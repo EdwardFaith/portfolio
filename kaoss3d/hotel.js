@@ -925,6 +925,63 @@ export async function buildHotel(scene, ctx) {
   // qualche lumaca piccola che striscia per terra, figlia di quella grande
   const lumache = buildLumache(scene, [[X0 + 0.5, -1.0, -3.4, 4.8, Y]], hi ? 6 : 3, colliders.map(c => ({ ...c })));
 
+  /* ---------------- AL SITO 2D: il montacarichi sul muro del bar, e il computer della reception ----------------
+     Due modi per uscire dal 3D e andare nel museo a scorrimento (museo.html):
+     · il montacarichi di servizio, sul muro di destra dopo il bar: le porte si aprono su una luce a pixel
+     · il vecchio computer sul tavolino in fondo a sinistra, sotto il ritratto: liminal.exe chiede «sito 2D?» */
+  const vaiAl2D = (come) => {
+    say(come); velo2D.style.opacity = '1';
+    try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { }
+    setTimeout(() => { location.href = 'museo.html'; }, 1100);
+  };
+  const velo2D = document.createElement('div'); velo2D.style.cssText = 'position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;transition:opacity 1s;background:repeating-linear-gradient(0deg,#000 0 3px,#0a0a0a 3px 6px),#000;mix-blend-mode:normal'; document.body.appendChild(velo2D);
+  addEventListener('pageshow', () => { velo2D.style.opacity = '0'; });   // tornando indietro col browser il velo non resta
+  const mont = new THREE.Group(); mont.position.set(X1 - 0.02, 0, -4.6); mont.rotation.y = -Math.PI / 2; g.add(mont);
+  const telaio2 = new THREE.MeshStandardMaterial({ color: 0x2a2620, metalness: 0.7, roughness: 0.5 });
+  [[-0.72, 1.2, 0.18, 2.4], [0.72, 1.2, 0.18, 2.4], [0, 2.5, 1.62, 0.26]].forEach(([x, y, w, h]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.14), telaio2); m.position.set(x, y, 0.05); mont.add(m); });
+  // dentro: lo schermo a pixel del museo 2D, che si vede quando le porte si aprono
+  const pxC = cv(128, 192), pxF = pxC.getContext('2d');
+  { const rp = rng(3990); pxF.fillStyle = '#05040a'; pxF.fillRect(0, 0, 128, 192); for (let y = 0; y < 192; y += 8) for (let x = 0; x < 128; x += 8) { const v = rp(); pxF.fillStyle = v < 0.05 ? '#ff3aa0' : v < 0.1 ? '#3ae0ff' : v < 0.13 ? '#ffe040' : `rgba(255,255,255,${(rp() * 0.08).toFixed(3)})`; pxF.fillRect(x, y, 7, 7); } pxF.fillStyle = '#f0ead8'; pxF.font = `bold 22px ${FONT}`; pxF.textAlign = 'center'; pxF.fillText('2D', 64, 100); }
+  const pxT = toTex(pxC); pxT.magFilter = THREE.NearestFilter;
+  const dentro2 = new THREE.Mesh(new THREE.PlaneGeometry(1.26, 2.3), new THREE.MeshBasicMaterial({ map: pxT, toneMapped: false })); dentro2.position.set(0, 1.15, 0.006); mont.add(dentro2);
+  const griglia = new THREE.MeshStandardMaterial({ color: 0x3a342a, metalness: 0.8, roughness: 0.45 });
+  const anteM2 = [-1, 1].map(k => { const a = new THREE.Group(); a.position.set(k * 0.32, 1.15, 0.03); mont.add(a); for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.3, 0.03), griglia); b.position.x = (i - 3) * 0.09; a.add(b); } for (let j = 0; j < 9; j++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.025, 0.025), griglia); b.position.y = (j - 4) * 0.27; b.rotation.z = (j % 2 ? 0.35 : -0.35); a.add(b); } return { a, k }; });   // la grata a pantografo
+  const n2D = neon('SITO 2D', '#ffe040', 1.4, 0.35, X1 - 0.04, 3.05, -4.6, -Math.PI / 2);
+  const pulsM2 = new THREE.MeshStandardMaterial({ color: 0xd8d4cc, emissive: 0xffe040, emissiveIntensity: 1.2 });
+  const puls2 = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 20), pulsM2); puls2.rotation.x = Math.PI / 2; puls2.position.set(0.98, 1.2, 0.04); mont.add(puls2);
+  const luce2D = new THREE.PointLight(0xffd040, 0, 4, 1.6); luce2D.position.set(X1 - 0.8, 1.6, -4.6); g.add(luce2D);
+  shade(mont);
+  const nMont = { id: 'sito2d', label: 'il montacarichi · al sito 2D', view: view(at(X1 - 2.0, 1.6, -4.6), at(X1, 1.3, -4.6)) }; nodes.push(nMont);
+  let apre2 = 0, versoMont = false;
+  const chiamaMont = () => { if (versoMont) return; versoMont = true; pulsM2.emissiveIntensity = 3.5; say('il montacarichi sale con un rumore di catene…'); ctx.suoni && ctx.suoni.evento && ctx.suoni.evento('porta'); setTimeout(() => vaiAl2D('le grate si aprono: di là è tutto piatto. il sito 2D'), 1700); };
+  [mont, ...anteM2.map(o => o.a)].forEach(o => o.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'il montacarichi · al sito 2D', view: nMont.view, action: chiamaMont }); }));
+  colliders.push({ x: X1 - 0.2, z: -4.6, w: 0.5, d: 1.9 });
+  // il computer: un CRT beige sul tavolino, con liminal.exe acceso
+  const pc = new THREE.Group(); pc.position.set(-5.5, 0, Z0 + 0.55); g.add(pc);
+  const legnoPc = new THREE.MeshStandardMaterial({ color: 0x3a2618, roughness: 0.7 });
+  { const top = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 0.7), legnoPc); top.position.y = 0.78; pc.add(top); [[-0.55, -0.3], [0.55, -0.3], [-0.55, 0.3], [0.55, 0.3]].forEach(([x, z]) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.78, 0.05), legnoPc); l.position.set(x, 0.39, z); pc.add(l); }); }
+  const beige = new THREE.MeshStandardMaterial({ color: 0xc8bea4, roughness: 0.6 });
+  const crt = new THREE.Mesh(new RoundedBoxGeometry(0.52, 0.44, 0.46, 3, 0.04), beige); crt.position.set(0, 1.03, -0.05); pc.add(crt);
+  const tastiera = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.03, 0.16), beige); tastiera.position.set(0, 0.82, 0.24); tastiera.rotation.x = 0.08; pc.add(tastiera);
+  const schC = cv(256, 192), schF = schC.getContext('2d'), schT = toTex(schC);
+  let cursT = 0, cursOn = true;
+  const disegnaPc = () => { schF.fillStyle = '#04120a'; schF.fillRect(0, 0, 256, 192); schF.fillStyle = '#5aff8a'; schF.shadowColor = '#5aff8a'; schF.shadowBlur = 6; schF.font = 'bold 16px Consolas, monospace'; schF.fillText('liminal.exe', 14, 28); schF.font = '13px Consolas, monospace'; ['> il corpo è nel 3D', '> vuoi tornare piatto?', '', '  [ SITO 2D ]  clic'].forEach((l, i) => schF.fillText(l, 14, 60 + i * 22)); if (cursOn) schF.fillRect(14, 150, 9, 14); schF.shadowBlur = 0; for (let y = 0; y < 192; y += 3) { schF.fillStyle = 'rgba(0,0,0,.25)'; schF.fillRect(0, y, 256, 1); } schT.needsUpdate = true; };
+  disegnaPc();
+  const vetro = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.32), new THREE.MeshBasicMaterial({ map: schT, toneMapped: false })); vetro.position.set(0, 1.04, 0.181); pc.add(vetro);
+  const lucePc = new THREE.PointLight(0x5aff8a, 1.6, 2.6, 1.8); lucePc.position.set(0, 1.1, 0.5); pc.add(lucePc);
+  shade(pc);
+  const nPc = { id: 'computer', label: 'il computer', view: view(at(-5.5, 1.5, Z0 + 1.7), at(-5.5, 1.05, Z0)) }; nodes.push(nPc);
+  pc.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'il computer · liminal.exe → sito 2D', view: nPc.view, action: () => { schF.fillStyle = '#5aff8a'; schF.fillRect(0, 0, 256, 192); schT.needsUpdate = true; vaiAl2D('liminal.exe: «ok. ti appiattisco.» · il sito 2D'); } }); });
+  colliders.push({ x: -5.5, z: Z0 + 0.55, w: 1.3, d: 0.8 });
+  const aggiorna2D = (t, dt, camK) => {
+    const vicino = camK.distanceTo(V2D.set(X1 - 1, 1.6, -4.6)) < 3.2 || versoMont;
+    apre2 += ((vicino ? 1 : 0) - apre2) * Math.min(1, dt * 2.5);
+    anteM2.forEach(({ a, k }) => { a.position.x = k * (0.32 + apre2 * 0.3); a.position.z = 0.03 + apre2 * 0.02; a.scale.x = 1 - apre2 * 0.75; });
+    luce2D.intensity = apre2 * (3 + Math.sin(t * 9) * 0.6); n2D && n2D.material && (n2D.material.opacity = 1);
+    if ((cursT -= dt) <= 0) { cursT = 0.5; cursOn = !cursOn; if (camK.distanceTo(V2D.set(-5.5, 1.5, Z0 + 1)) < 5) disegnaPc(); }
+  };
+  const V2D = new THREE.Vector3();
+
   const entry = view(at(-2.4, 1.6, Z1 - 1.6), at(0, 1.9, -5));
   const camK = new THREE.Vector3();
   return {
@@ -934,7 +991,7 @@ export async function buildHotel(scene, ctx) {
     attiva(v) { if (v && ctx.limitaLuci) { } },
     update(t, dt, camera) {
       if (!g.visible) return;
-      if (camera) { camK.copy(camera.position); g.worldToLocal(camK); }
+      if (camera) { camK.copy(camera.position); g.worldToLocal(camK); aggiorna2D(t, dt, camK); }
       lumache(t, dt);
       // la polvere nella luce: scende piano e gira
       const pa = polvere.geometry.attributes.position.array;

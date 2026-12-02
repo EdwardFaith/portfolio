@@ -143,3 +143,51 @@ http://localhost:8091/radio-kaoss.html?cuoci=desktop&parte=base     (poi parte=v
 http://localhost:8091/radio-kaoss.html?cuoci=telefono&parte=base    (poi parte=visual, chi, cosmo, codice = la hall dell'hotel, lift = l'ascensore)
 ```
 Aspetta «cottura finita». Le cartelle `kaoss3d/tex/` vanno pubblicate col sito.
+
+---
+
+## Revisione di dicembre 2026
+- **Il mix** (`kaoss3d/mix.js`): tutti i suoni del 3D passano da una catena sola (taglio dei bassi sporchi,
+  acuti smussati, un po' di riverbero, compressore, limitatore). Anche i suoni che prima andavano dritti alle
+  casse (spari, vento, droni, fogne) ora passano dal volume del sito: «suono: no» spegne tutto.
+  Ogni stanza ha la sua quantità di riverbero (`mix.aria`, in `main.js`).
+- **I filtri della mostra** (VI · Illustrazioni): quattro prove VHS / glitch / neon — `1 VHS neon`,
+  `2 glitch magenta`, `3 CRT ciano`, `4 sogno rosa`, `0 originale`. Tasto F o i bottoni in basso; la scelta
+  si ricorda (`localStorage kaoss.filtro`). Coi filtri accesi i quadri hanno il tubo al neon intorno.
+- **Fuori, il mondo aperto**:
+  - la mira: tasto destro (o C; MIRA sul telefono) stringe la vista, rallenta il mouse e chiude la rosa dei
+    colpi; correndo si allarga. Un piccolo aiuto alla mira per la pistola (2 gradi).
+  - chi arriva fuori a mani vuote trova la pistola; la vista è più larga (FOV 76) e lo schermo della piazza è
+    più grande.
+  - le margherite: niente più passeggini; trovano la strada con un campo di flusso sulla griglia del mondo
+    (città e fogne), si aggirano gli ostacoli, se si incastrano cambiano lato, ti circondano invece di
+    mettersi in fila, non si compenetrano. Salgono dai **tombini** (il coperchio si alza e scivola).
+  - **il quartiere del mercato** a nord della via delle ossa: strade A e B, la traversa, la piazzetta con le
+    bancarelle. Le costole del gigante piantate in strada sono ostacoli veri.
+  - **le fogne**: ogni tombino è una porta (clic per scendere, la scala per risalire). Cunicoli sotto le strade,
+    la camera di raccolta (cassa di munizioni, biglietto) e il nido. Stanno a `x + 400` (`FX` in `fuori.js`).
+  - i video di Memorie del Cosmo sugli schermi: la presentazione e gli estratti prima, il corto per ultimo.
+- **La hall dell'hotel**: il montacarichi «SITO 2D» sul muro del bar e il computer con liminal.exe sotto il
+  ritratto di Edward portano a `museo.html`.
+- Le stanze cambiate (fuori, mostra, hotel) vanno **ricotte** (`parte=fuori`, `illustrazioni`, `codice`):
+  finché non lo sono, quelle stanze disegnano le texture dal vivo.
+
+### Seconda revisione (dicembre 2026)
+- **Filtro VHS rosso** fisso su tutto il sito 3D (main.js, `VHS`): leggero, senza selettore. Sta dopo il pass `film` e ne rispetta l'alfa (i buchi magenta degli schermi restano buchi). Il rumore usa `fract(t)`/`mod`: col tempo che cresce il vecchio hash faceva strisce nel nero.
+- **Corridoio**: insegne tutte rosse "EXIT" (sotto, piccolo, la stanza), porte chiuse, corridoio largo 3.9 m (era 3.2). Il canvas delle insegne ha misura nuova, così non torna fuori la vecchia cottura.
+- **Open world**:
+  - collisioni: chi gioca è un cerchio di 0.42 m (`liberoP`), le margherite vive sono solide, macerie, contrafforti, teschio e altare hanno collider;
+  - il **quartiere dei neon** (`CITTA`): griglia di strade a nord-est, palazzi generati lungo le strade (`filaCitta`, mai sopra una strada), insegne al neon da un atlante, fili di lampadine, piazza con la fontana secca, auto nuove;
+  - estetica: asfalto e selciato bagnati con riflessi (PMREM di un piccolo mondo finto), finestre accese (emissive), pioggia con suono, filtro "distopia" più morbido;
+  - funzioni: minimappa (in alto a destra, ruota con lo sguardo), mappa grande col tasto **M**, **spazio** salta, **F** usa la cosa davanti.
+- Le texture nuove sono canvas propri (`tela()`), fuori dalla cottura: quelle già cotte restano valide.
+
+### Terza revisione (dicembre 2026)
+- **La discoteca (tg0)**: ogni 30 minuti (la prima dopo 2 minuti e mezzo). Si fa notte piano (`notte` nel cielo: nuvole nere, stelle; sole, luce e nebbia si spengono), tutti i video vanno in pausa con «BALLATE MARGHERITE» sopra e alla fine riprendono da dove erano.
+- **I video sparsi**: cartelloni sui tetti dei palazzi alti, schermi sulle facciate intorno alla piazza, pile di televisori davanti ai negozi, l'altare. Lo schermo grande ha sempre il suo video; gli altri 4 (2 sul telefono) vanno agli schermi che si vedono meglio e non sono coperti da un palazzo. Gli altri mostrano il segnale di riserva (l'occhio, la neve). I video stanno in uno strato sotto la scena ordinati per distanza: uno schermo lontano non si infila più dentro quello grande. Il video è ritagliato (non stirato) e un po' più grande, così i bordi di YouTube restano fuori.
+- **Edward Industries**: tetti a shed veri, cornicioni, corpi addossati, torri scale, tubi in facciata, serbatoi, sfiati, nastri trasportatori; la valle con tetti a falde e finestre accese; veli di foschia fra i piani. Fuori il piano vicino della camera è a 0.09 (era 0.03): la profondità basta anche a 400 m e i palazzi lontani non sfarfallano più.
+- **Il pavimento**: niente più plastica lucida; asfalto e selciato opachi con chiazze bagnate (`bagnato()`, una roughness map grande), pozze con il bordo sfumato.
+- **Le fogne**: la volta è bucata sotto ogni tombino; guardando in su si vede il pozzo, la scala che sale e la luce che passa dai fori del coperchio.
+- **I palazzi dove si entra** (`PALAZZI`, interni a `x - 700`, `PX`): quattro portoni aperti nel quartiere dei neon. Dentro: stanze con carta da parati marcia, lampadine nude, finestre murate, mobili, scritte tetre colate sui muri, scale vere fra un piano e l'altro. Il palazzo più alto (insegna «memorie del cosmo» sul portone) ha 6 piani: in cima la stanza delle candele e la porta che porta alla **cameretta** (`ctx.entra('cosmo')`). La porta EXIT al piano terra riporta in strada.
+- **I banditi**: nelle case, accucciati dietro i mobili; quando ti vedono (o senti sparare) si alzano e sparano. Colpo in testa = morto; morti lasciano 4 colpi di pistola.
+- La grana del filtro ora sparisce nel nero (main.js): nelle stanze buie non ci sono più puntini.

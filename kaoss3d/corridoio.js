@@ -26,7 +26,7 @@ import { buildLumache } from './lumache.js';
 import { ragno } from './ragno.js';
 
 export const Y = -80;
-const X0 = -1.6, X1 = 1.6, Z0 = -19, Z1 = 2.2, H = 3.1;
+const X0 = -1.95, X1 = 1.95, Z0 = -19, Z1 = 2.2, H = 3.1;
 
 /* frasi dal libro «anche i conigli hanno le ali» */
 const FRASI = [
@@ -130,24 +130,35 @@ function terriccio(seed) {
   const t = toTex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 
-/* il neon sopra la porta: il nome, e sotto una frase */
-function neon(nome, frase, colore) {
-  const c = canvas(1024, 256), f = c.getContext('2d');
-  f.clearRect(0, 0, 1024, 256);
-  // la tavola scura su cui è montato il neon: dà contrasto sulla carta gialla
-  f.fillStyle = 'rgba(10,8,12,.82)'; f.beginPath(); f.roundRect ? f.roundRect(14, 14, 996, 228, 18) : f.rect(14, 14, 996, 228); f.fill();
-  f.strokeStyle = 'rgba(60,56,50,.9)'; f.lineWidth = 4; f.stroke();
+/* l'insegna sopra la porta: EXIT, rossa, come quelle d'emergenza. Sotto, piccolo, dove porta.
+   (misura del canvas diversa da prima: così le vecchie insegne "cotte" non tornano fuori) */
+const ROSSO = '#ff1e14';
+function neon(nome) {
+  const c = canvas(1024, 400), f = c.getContext('2d');
+  f.clearRect(0, 0, 1024, 400);
+  // la scatola di metallo scuro, col vetro rosso dentro
+  f.fillStyle = '#120807'; f.beginPath(); f.roundRect ? f.roundRect(8, 8, 1008, 384, 22) : f.rect(8, 8, 1008, 384); f.fill();
+  f.strokeStyle = '#3a2a26'; f.lineWidth = 8; f.stroke();
+  const gv = f.createLinearGradient(0, 30, 0, 370); gv.addColorStop(0, '#3a0604'); gv.addColorStop(0.5, '#220302'); gv.addColorStop(1, '#300504');
+  f.fillStyle = gv; f.fillRect(36, 36, 952, 328);
   f.textAlign = 'center'; f.textBaseline = 'middle';
-  const scrivi = (txt, y, size, blur) => {
-    f.font = `bold ${size}px ${FONT}`;
-    const largo = f.measureText(txt).width; if (largo > 940) { size = Math.floor(size * 940 / largo); f.font = `bold ${size}px ${FONT}`; }
-    f.shadowColor = colore; f.shadowBlur = blur; f.fillStyle = colore; f.fillText(txt, 512, y);
-    f.shadowBlur = 0; f.fillStyle = colore; f.globalAlpha = 1; f.fillText(txt, 512, y); f.fillStyle = '#fff6f0'; f.globalAlpha = 0.55; f.fillText(txt, 512, y); f.globalAlpha = 1;
+  const scrivi = (txt, y, size, blur, spazio) => {
+    f.font = `900 ${size}px Arial Black, Arial, sans-serif`;
+    if ('letterSpacing' in f) f.letterSpacing = spazio + 'px';
+    const largo = f.measureText(txt).width; if (largo > 900) { size = Math.floor(size * 900 / largo); f.font = `900 ${size}px Arial Black, Arial, sans-serif`; }
+    f.shadowColor = ROSSO; f.shadowBlur = blur; f.fillStyle = ROSSO; f.fillText(txt, 512, y); f.fillText(txt, 512, y);
+    f.shadowBlur = 0; f.fillStyle = '#ffb0a0'; f.globalAlpha = 0.5; f.fillText(txt, 512, y); f.globalAlpha = 1;
   };
-  scrivi(nome.toUpperCase(), 92, 92, 34); scrivi(nome.toUpperCase(), 92, 92, 60);
-  scrivi(frase, 192, 46, 20); scrivi(frase, 192, 46, 36);
+  scrivi('EXIT', 165, 220, 50, 28);
+  if ('letterSpacing' in f) f.letterSpacing = '0px';
+  f.fillStyle = 'rgba(255,30,20,.5)'; f.fillRect(120, 282, 784, 4);
+  scrivi(nome.toUpperCase(), 326, 44, 18, 6);
+  if ('letterSpacing' in f) f.letterSpacing = '0px';
   const t = toTex(c);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.375), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthWrite: false }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.36), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthWrite: false }));
+  // la scatola vera, dietro il vetro
+  const cassa = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.38, 0.05), new THREE.MeshStandardMaterial({ color: 0x140a08, metalness: 0.6, roughness: 0.45 }));
+  cassa.position.z = -0.027; m.add(cassa);
   return m;
 }
 
@@ -323,25 +334,23 @@ export function buildCorridoio(scene, ctx) {
   ];
   const nodoPorta = {};
   PORTE.forEach(p => {
-    const d = p.id === 'codice' ? portaHotel({ aperta: -0.32 }) : porta({ colore: p.colore, aperta: p.aperta ? -p.aperta : 0, lavori: !p.viva });
-    const ne = neon(p.num + ' · ' + p.nome, p.frase, p.col);
+    // le porte sono tutte chiuse: si aprono solo quando le tocchi
+    const d = p.id === 'codice' ? portaHotel({ aperta: 0 }) : porta({ colore: p.colore, aperta: 0, lavori: !p.viva });
+    const ne = neon(p.num + ' · ' + p.nome);
     let pos, look;
     if (p.lato === 0) {
-      d.position.set(0, 0, Z0 + 0.07); ne.position.set(0, p.id === 'codice' ? 2.88 : 2.55, Z0 + 0.04);
+      d.position.set(0, 0, Z0 + 0.07); ne.position.set(0, p.id === 'codice' ? 2.84 : 2.5, Z0 + 0.06);
       pos = [0, 1.6, Z0 + 2.2]; look = [0, 1.3, Z0];
     } else {
       const x = p.lato < 0 ? X0 + 0.07 : X1 - 0.07;
       d.position.set(x, 0, p.z); d.rotation.y = p.lato < 0 ? Math.PI / 2 : -Math.PI / 2;
-      ne.position.set(p.lato < 0 ? X0 + 0.04 : X1 - 0.04, 2.55, p.z); ne.rotation.y = d.rotation.y;
+      ne.position.set(p.lato < 0 ? X0 + 0.06 : X1 - 0.06, 2.5, p.z); ne.rotation.y = d.rotation.y;
       pos = [-p.lato * 0.35, 1.6, p.z]; look = [x, 1.3, p.z];
     }
     g.add(d); g.add(ne);
     neons.push({ m: ne.material, fase: Math.random() * 10, guasto: p.id === 'chi' });
-    if (p.viva) {   // dietro la porta di Radio KaOsS c'è la luce rossa della sala
-      const col = p.luce || 0xff2a1a;
-      const rosso = new THREE.PointLight(col, 3, 3.2, 1.6); rosso.position.set(p.lato === 0 ? 0 : (p.lato < 0 ? X0 + 0.4 : X1 - 0.4), 1.3, p.lato === 0 ? Z0 + 0.5 : p.z + 0.3); g.add(rosso);
-      const fessura = new THREE.Mesh(new THREE.PlaneGeometry(d.userData.W || 0.95, d.userData.Hd || 2.1), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(0.45) }));
-      fessura.position.set(0, (d.userData.Hd || 2.1) / 2, -0.05); d.add(fessura);
+    {   // il riverbero rosso dell'insegna sul muro e sulla porta
+      const rosso = new THREE.PointLight(0xff1e14, 2.2, 2.6, 1.8); rosso.position.set(p.lato === 0 ? 0 : (p.lato < 0 ? X0 + 0.35 : X1 - 0.35), 2.35, p.lato === 0 ? Z0 + 0.4 : p.z); g.add(rosso);
       d.userData.rosso = rosso;
     }
     const n = { id: p.id, label: p.nome, view: view(at(...pos), at(...look)) }; nodes.push(n); nodoPorta[p.id] = n;
@@ -402,7 +411,7 @@ export function buildCorridoio(scene, ctx) {
   /* la porta da dove si arriva: torna a liminal.exe */
   const uscita = porta({ colore: 0x1a1a1a });
   uscita.position.set(0, 0, Z1 - 0.07); uscita.rotation.y = Math.PI; g.add(uscita);
-  const nu = neon('◁ liminal.exe', 'non tornare indietro', '#f2f2f2'); nu.position.set(0, 2.55, Z1 - 0.04); nu.rotation.y = Math.PI; g.add(nu);
+  const nu = neon('◁ liminal.exe'); nu.position.set(0, 2.5, Z1 - 0.06); nu.rotation.y = Math.PI; g.add(nu);
   neons.push({ m: nu.material, fase: 3, guasto: true });
   const nUscita = { id: 'uscita', label: 'liminal.exe', view: view(at(0, 1.6, Z1 - 2), at(0, 1.3, Z1)) }; nodes.push(nUscita);
   const esci = () => { location.href = 'index.html'; };
@@ -475,7 +484,7 @@ export function buildCorridoio(scene, ctx) {
       porte.forEach(d => {
         const u = d.userData;
         if (u.trema > 0) { u.trema -= dt; u.cerniera.rotation.y = u.base + Math.sin(u.trema * 60) * 0.03 * u.trema; }
-        if (u.rosso) u.rosso.intensity = 2.6 + Math.sin(t * 2.1) * 0.6 + (Math.random() < 0.03 ? -1.5 : 0);
+        if (u.rosso) u.rosso.intensity = (blackout > 0 ? 0.8 : 2.2) + Math.sin(t * 50) * 0.08;
       });
       // l'inchiostro: la goccia scende, si ferma, riparte, cade; la scia si allunga dietro
       gocce.forEach(q => {

@@ -38,7 +38,7 @@ export function createViaggio(camera, dom, { onTap, onHover, veil, canStand = ()
   const locked = () => document.pointerLockElement === dom;
   document.addEventListener('mousemove', e => {
     if (!locked() || !st.enabled || st.trip) return;
-    st.yaw -= e.movementX * 0.0024; st.pitch = THREE.MathUtils.clamp(st.pitch - e.movementY * 0.0024, -1.35, 1.35);
+    const k = 0.0024 * (st.sens || 1); st.yaw -= e.movementX * k; st.pitch = THREE.MathUtils.clamp(st.pitch - e.movementY * k, -1.35, 1.35);   // sens: mirando si rallenta
   });
   /* sul telefono il dito genera anche un «mousedown» finto: prima
      chiedeva il blocco del cursore, e Android rispondeva «per usare il

@@ -209,6 +209,7 @@ export async function buildMostra(scene, ctx) {
     [-3.7, -29.84, 0], [3.7, -29.84, 0], [0, -29.84, 0, 1.15],
     [-3.84, -3, Math.PI / 2, 1.05]   // Whisky, da solo all'ingresso
   ];
+  const NEONC = [0xff2a9a, 0x2ae8ff, 0xb04aff, 0xff6a2a, 0x3aff9a], neonQ = [], neonM = [];
   OPERE.forEach(([file, titolo, sotto, ar], i) => {
     const [x, z, ry, grande = 1, storto = 0] = POSTI[i];
     const H = (ar >= 1 ? 1.2 : 1.55) * grande, Wd = Math.min(H * ar, 2.3 * grande), Hh = Wd / ar;
@@ -222,7 +223,17 @@ export async function buildMostra(scene, ctx) {
     caricatore.load(`kaoss3d/opere/${modo}/${file}.webp`, tx => { tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = hi ? 8 : 2; telaM.map = tx; telaM.emissiveMap = tx; telaM.color.set(0xffffff); telaM.emissiveIntensity = 0.34; telaM.needsUpdate = true; });
     const apri = () => apriQuadro(file, titolo, sotto);
     [tela, fondo].forEach(m => interact.push({ mesh: m, label: titolo, view: null, action: apri }));
+    // il tubo al neon intorno alla cornice: si accende coi filtri VHS (vedi main.js, «i filtri della mostra»)
+    const nc = NEONC[i % NEONC.length], nm = new THREE.MeshBasicMaterial({ color: nc, toneMapped: false, transparent: true });
+    const ow = Wd / 2 + fw + 0.06, oh = Hh / 2 + fw + 0.06;
+    [[0, oh, ow * 2 + 0.025, 0.022], [0, -oh, ow * 2 + 0.025, 0.022], [ow, 0, 0.022, oh * 2], [-ow, 0, 0.022, oh * 2]].forEach(([cx, cy, w, h]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.022), nm); b.position.set(cx, cy, 0.06); b.raycast = () => { }; q.add(b); neonQ.push(b); });
+    neonM.push({ m: nm, base: new THREE.Color(nc), t: 1 + (i * 0.37) % 4 });
   });
+  // tre luci colorate basse lungo la sala: il riflesso dei neon sul marmo bagnato
+  const luciNeon = [[0xff2a9a, -3, -11], [0x2ae8ff, 3, -19], [0x9a3aff, -2, -26]].map(([c, x, z]) => { const l = new THREE.PointLight(c, 0, 9, 1.5); l.position.set(x, 1.2, z); g.add(l); return l; });
+  let neonSu = 1;
+  const accendiNeon = e => { neonSu = e.detail && e.detail.neon != null ? e.detail.neon : 1; neonQ.forEach(b => { b.visible = neonSu > 0; }); };
+  addEventListener('kaoss-filtro', accendiNeon);
   // il quadro aperto grande, come nel 2D
   let aperto = null;
   function apriQuadro(file, titolo, sotto) {
@@ -304,6 +315,9 @@ export async function buildMostra(scene, ctx) {
       if (!detto.has(1) && cam.z < -7) { detto.add(1); say('la sala della carta. il soffitto è venuto giù, e piove sui quadri.'); }
       if (!detto.has(2) && cam.z < -19) { detto.add(2); say('la sala dell\'inchiostro. i conigli sono entrati dalla finestra rotta.'); }
       conigli.forEach(k => k.vaga(t, dt, libero, areaConigli, cam));
+      // i neon: respirano piano, ogni tanto uno sfarfalla come un tubo vecchio
+      neonM.forEach(n => { n.t -= dt; let k = 0.85 + Math.sin(t * 1.3 + n.base.r * 9) * 0.15; if (n.t < 0) { k = Math.random() < 0.5 ? 0.1 : 1; if (n.t < -0.25) n.t = 2 + Math.random() * 7; } n.m.color.copy(n.base).multiplyScalar(k * 1.6); n.m.opacity = 0.65 + k * 0.35; });
+      luciNeon.forEach((l, i) => { l.intensity = neonSu ? 3.2 + Math.sin(t * 0.8 + i * 2) * 0.8 : 0; });
     }
   };
 }
