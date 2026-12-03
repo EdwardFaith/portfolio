@@ -508,6 +508,7 @@ body > .ch-btn {
   .ch-crt {
     width: 100%;
     max-height: 94vh;
+    max-height: 94dvh;   /* il vh del telefono conta anche la barra del browser: il campo in fondo finiva sotto */
     border-radius: 8px 8px 0 0;
     border-bottom: 0;
   }
@@ -516,7 +517,12 @@ body > .ch-btn {
     gap: 14px;
     padding: 14px 14px 12px;
     max-height: 94vh;
+    max-height: 94dvh;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
   }
+  /* sotto i 16px l'iPhone ingrandisce la pagina quando si tocca il campo, e la finestra si rompe */
+  .ch-input { font-size: 16px; }
+  .ch-opts button { touch-action: manipulation; min-height: 40px; }
   /* la X sopra la faccia, non addosso: sul telefono la faccia è una
      riga sola e il tasto le sarebbe finito sopra */
   .ch-peng { padding-top: 56px; }

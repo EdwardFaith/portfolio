@@ -29,20 +29,35 @@
 
   var de = document.documentElement;
   function on() { return document.fullscreenElement || document.webkitFullscreenElement; }
+  /* una richiesta alla volta: prima partivano 4-5 richieste per lo stesso tocco
+     (pointerdown, pointerup, touchend, click) e su Android lo schermo intero
+     entrava, usciva o restava a meta' */
+  var inCorso = false;
   function go(e) {
-    if (on()) return;
+    if (on() || inCorso) return;
+    if (e && e.target && e.target.closest && e.target.closest("iframe, input, textarea, select, [data-no-fs]")) return;
     if (e && e.type === "keydown" && (e.key === "Escape" || e.key === "F11")) return;
     var req = de.requestFullscreen || de.webkitRequestFullscreen;
     if (!req) return;
     try {
       // solo lo schermo intero: l'orientamento lo sceglie chi tiene il telefono (verticale o orizzontale, come sempre)
+      inCorso = true;
       var p = req.call(de, { navigationUI: "hide" });
-      if (p && p.then) p.then(function () { try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (er) { } }, function () { });
-    } catch (err) { }
+      var fine = function () { setTimeout(function () { inCorso = false; }, 250); };
+      if (p && p.then) p.then(function () { fine(); try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (er) { } }, fine);
+      else fine();
+    } catch (err) { inCorso = false; }
   }
   /* pointerup e touchend sono i gesti che il telefono accetta davvero
      (pointerdown col dito non basta) */
-  ["pointerdown", "pointerup", "keydown", "touchend", "click"].forEach(function (t) { window.addEventListener(t, go, true); });
+  /* entrando/uscendo dallo schermo intero (o girando il telefono) la misura
+     della finestra arriva in ritardo: si avvisa la pagina di nuovo, cosi' il
+     3D e i giochi non restano tagliati o stirati */
+  function rimisura() { [60, 250, 600].forEach(function (ms) { setTimeout(function () { try { window.dispatchEvent(new Event("resize")); } catch (er) { } }, ms); }); }
+  document.addEventListener("fullscreenchange", rimisura);
+  document.addEventListener("webkitfullscreenchange", rimisura);
+  window.addEventListener("orientationchange", rimisura);
+  ["pointerup", "keydown", "touchend", "click"].forEach(function (t) { window.addEventListener(t, go, true); });
 
   /* IL BOTTONCINO — solo sul telefono, piccolo, in alto al centro (gli
      angoli sono dei tasti del gioco). Si vede solo quando NON si è a

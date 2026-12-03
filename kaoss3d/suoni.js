@@ -18,7 +18,7 @@
    · le PORTE quando entri in una stanza, il campanello dell'ascensore
    ========================================================= */
 
-const PAVIMENTO = { sala: 'legno', live: 'legno', corridoio: 'terra', cucina: 'piastrelle', cinema: 'moquette', cameretta: 'legno', ascensore: 'metallo', stanza: 'legno', casa: 'legno' };
+const PAVIMENTO = { sala: 'legno', live: 'legno', corridoio: 'terra', cucina: 'piastrelle', cinema: 'moquette', cameretta: 'legno', ascensore: 'metallo', lucidus: 'terra', stanza: 'legno', casa: 'legno' };
 
 export function creaSuoni(listener) {
   const AC = listener.context, OUT = listener.getInput();

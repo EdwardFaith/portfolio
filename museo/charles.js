@@ -1075,9 +1075,23 @@
   }
 
   /* una riga di testo, con gli a capo doppi rispettati */
+  /* sul telefono i tasti non ci sono: Charles parla dei bottoni a schermo
+     (← →, SALTA, il tasto grande in basso a destra) invece che di E, F e spazio */
+  function perDito(t) {
+    if (!dito()) return t;
+    var en = lingua() === "en";
+    return String(t)
+      .replace(/ \(o A \/ D\)/g, "").replace(/ \(or A \/ D\)/g, "")
+      .replace(/\bcon spazio\b/g, "con SALTA").replace(/\bwith space\b/gi, "with JUMP")
+      .replace(/\bcon E\b/g, "col tasto grande in basso a destra").replace(/\bwith E\b/g, "with the big button bottom-right")
+      .replace(/\(E\)/g, en ? "(big button)" : "(tasto grande)")
+      .replace(/\bcon F \(o X\)/g, "con ✦").replace(/\bwith F \(or X\)/g, "with ✦")
+      .replace(/\bcon F\b/g, "con ✦").replace(/\bwith F\b/g, "with ✦")
+      .replace(/\bCammina con →/g, "Cammina con la freccia → in basso");
+  }
   function paragrafi(testo, cls) {
     var p = crea("div", cls || "ch-righe");
-    var righe = String(testo || "").split("\n\n");
+    var righe = perDito(String(testo || "")).split("\n\n");
     for (var i = 0; i < righe.length; i++) {
       if (i) {
         p.appendChild(crea("br"));

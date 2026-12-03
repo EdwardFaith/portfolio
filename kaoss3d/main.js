@@ -57,7 +57,7 @@ async function build() {
   // in cottura: ?parte=base cuoce sala, stanza del live e corridoio; ?parte=<porta> una stanza sola
   // (la base è già cotta e arriva dalla cache: così la memoria basta)
   const PARTE = new URLSearchParams(location.search).get('parte') || 'base';
-  const ZONE_PARTE = { base: ['sala', 'live', 'corridoio'], visual: ['cinema'], chi: ['cucina'], cosmo: ['cameretta'], codice: ['hotel'], lift: ['ascensore'], gioco1: ['gioco1'], bunker: ['bunker'], fuori: ['fuori'], illustrazioni: ['mostra'] };
+  const ZONE_PARTE = { base: ['sala', 'live', 'corridoio'], visual: ['cinema'], chi: ['cucina'], cosmo: ['cameretta'], codice: ['hotel'], lift: ['ascensore'], gioco1: ['gioco1'], gioco2: ['lucidus'], bunker: ['bunker'], fuori: ['fuori'], illustrazioni: ['mostra'] };
   if (COTTURA) registraCottura(ZONE_PARTE[PARTE] || []);
   if ((!COTTURA || PARTE !== 'base') && !/[?&]senzacache\b/.test(location.search)) {
     status('le immagini…');
@@ -132,6 +132,7 @@ async function build() {
     codice: { zona: 'hotel', file: './hotel.js', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js', fn: 'buildAscensore', nome: 'l\'ascensore' },
     gioco1: { zona: 'gioco1', file: './gioco1.js', fn: 'buildGioco1', nome: 'il fanciullo' },
+    gioco2: { zona: 'lucidus', file: './gioco2.js', fn: 'buildLucidus', nome: 'lucidus' },   // bottone 2 dell'ascensore: il supermercato e i cunicoli
     bunker: { zona: 'bunker', file: './bunker.js', fn: 'buildBunker', nome: 'il bunker' },   // dietro il vault della hall
     illustrazioni: { zona: 'mostra', file: './mostra.js', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
     fuori: { zona: 'fuori', file: './fuori.js', fn: 'buildFuori', nome: 'fuori' }   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
@@ -265,7 +266,8 @@ async function build() {
   /* ---------- post-produzione, misurata ---------- */
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.28, 0.45, 0.82));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.28, 0.45, 0.82);
+  composer.addPass(bloom);
   const film = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, t: { value: 0 }, res: { value: new THREE.Vector2(innerWidth, innerHeight) }, amount: { value: reduced ? 0.01 : 0.018 }, chiave: { value: 0 }, distopia: { value: 0 } },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
@@ -289,7 +291,11 @@ async function build() {
   $('suono').addEventListener('click', () => { muted = !muted; listener.setMasterVolume(muted ? 0 : 1); $('suono').textContent = muted ? 'suono: no' : 'suono: sì'; });
 
   /* ---------- entrare ---------- */
-  $('loading').hidden = true; $('entra').hidden = false;
+  // la schermata «entra» compare solo alla prima visita della sala: tornando indietro/avanti o ricaricando si è subito dentro
+  const navTipo = (() => { try { return performance.getEntriesByType('navigation')[0].type; } catch (e) { return 'navigate'; } })();
+  const qp0 = new URLSearchParams(location.search);
+  const diretta = !!qp0.get('stanza') || navTipo === 'back_forward' || navTipo === 'reload';
+  if (!diretta) { $('loading').hidden = true; $('entra').hidden = false; }
   $('istruzioni').innerHTML = touch
     ? 'muovi il telefono o trascina il dito per guardarti intorno<br>cammina con la levetta · tocca le cose da vicino'
     : 'clicca per prendere il mouse: muovi il mouse per guardarti intorno · W A S D o le frecce per camminare<br>clic su quello che hai al centro per usarlo · Esc libera il mouse';
@@ -299,7 +305,7 @@ async function build() {
   let gestoFatto = false;
   async function dopoIlGesto() {
     if (gestoFatto) return; gestoFatto = true;
-    { try { const de = document.documentElement; if (!document.fullscreenElement) await (de.requestFullscreen ? de.requestFullscreen({ navigationUI: "hide" }) : de.webkitRequestFullscreen && de.webkitRequestFullscreen()); } catch (e) { } await viaggio.enableGyro(); }
+    await viaggio.enableGyro();   // lo schermo intero lo chiede schermo-intero.js, una volta sola per tocco
     try { await listener.context.resume(); } catch (e) { }
   }
   $('entra-btn').addEventListener('click', async () => {
@@ -310,7 +316,7 @@ async function build() {
   });
   /* entrare senza premere niente: finito il caricamento si è già dentro */
   function entraDaSolo() {
-    $('entra').hidden = true;
+    $('entra').hidden = true; $('loading').hidden = true;
     viaggio.enable(true);
     if (touch) viaggio.enableGyro();   // su Android il sensore parte subito; sugli iPhone al primo tocco
     const primo = () => { removeEventListener('pointerdown', primo, true); dopoIlGesto(); };
@@ -352,7 +358,17 @@ async function build() {
       else if (moduloDi(z)) ctx.entra(moduloDi(z));
     } catch (er) { console.error(er); daStoria = false; }
   });
-  let frames = 0, fpsT = 0, lowered = false;
+  let frames = 0, fpsT = 0, livello = 0;
+  const pr0 = renderer.getPixelRatio();
+  const LIVELLI = mobile ? [{ pr: pr0 }, { pr: 1 }, { pr: 0.85, bloom: false }, { pr: 0.7, bloom: false, ombre: false }] : [{ pr: pr0 }, { pr: 1 }, { pr: 1, bloom: false }, { pr: 0.85, bloom: false, ombre: false }];
+  function applicaLivello() {
+    const L = LIVELLI[livello];
+    renderer.setPixelRatio(Math.min(pr0, L.pr)); composer.setPixelRatio && composer.setPixelRatio(Math.min(pr0, L.pr)); composer.setSize(innerWidth, innerHeight);
+    bloom.enabled = L.bloom !== false;
+    if (L.ombre === false && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
+  }
+  // tornando sulla pagina (cambio app, schermo spento) il primo secondo e' sempre lento: non conta
+  document.addEventListener('visibilitychange', () => { frames = 0; fpsT = 0; clock.getDelta(); });
   renderer.setAnimationLoop(() => {
     const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
     viaggio.update(dt);
@@ -382,7 +398,12 @@ async function build() {
     film.uniforms.t.value = t;
     composer.render();
     frames++; fpsT += dt;
-    if (!lowered && fpsT > 4) { if (frames / fpsT < 32) { renderer.setPixelRatio(1); composer.setSize(innerWidth, innerHeight); lowered = true; } frames = 0; fpsT = 0; }
+    /* la qualita' si adatta sempre (non una volta sola): sotto i 30 fps meno pixel, poi via il bagliore e le ombre;
+       sul telefono si scende fino a 0,7 pixel per punto. Cosi' il sito non si impalla */
+    if (fpsT > 3) {
+      const fps = frames / fpsT; frames = 0; fpsT = 0;
+      if (fps < 30 && livello < LIVELLI.length - 1) { livello++; applicaLivello(); }
+    }
   });
   window.__kaoss = { scene, camera, viaggio, interact, sala };
 
@@ -434,10 +455,16 @@ async function build() {
   if (entrata) { const e = entrata; viaggio.place(e.pos, Math.atan2(-(e.look[0] - e.pos[0]), -(e.look[2] - e.pos[2])), -0.05); }
   // ?stanza=<zona> di una stanza che si carica al momento (cinema, cucina, cameretta, ascensore, gioco1)
   const modDiretto = Object.keys(MODULI).find(k => MODULI[k].zona === qp.get('stanza'));
-  if (modDiretto) { const o = await caricaStanza(modDiretto); const e = o.entry; viaggio.place(e.pos, Math.atan2(-(e.look[0] - e.pos[0]), -(e.look[2] - e.pos[2])), -0.05); if (!qp.has('auto')) entraDaSolo(); }
-  if (entrata && !qp.has('auto')) entraDaSolo();
+  if (modDiretto) {
+    status('si apre ' + MODULI[modDiretto].nome + '…');
+    try { const o = await caricaStanza(modDiretto); const e = o.entry; viaggio.place(e.pos, Math.atan2(-(e.look[0] - e.pos[0]), -(e.look[2] - e.pos[2])), -0.05); }
+    catch (er) { console.error(er); }   // la stanza non si apre: si resta nella sala, ma senza schermata bloccata
+    if (!qp.has('auto')) entraDaSolo();
+  }
+  else if (entrata && !qp.has('auto')) entraDaSolo();
+  else if (diretta && !qp.has('auto')) entraDaSolo();   // la sala, tornando indietro/avanti o ricaricando
   if (qp.has('auto')) {
-    $('entra').hidden = true; viaggio.enable(true);
+    $('entra').hidden = true; $('loading').hidden = true; viaggio.enable(true);
     const c = (qp.get('cam') || '').split(',').map(Number);
     if (c.length >= 4 && c.every(n => !isNaN(n))) viaggio.place(c.slice(0, 3), c[3], c[4] || 0);
   }

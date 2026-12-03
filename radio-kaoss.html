@@ -110,7 +110,16 @@
 
   <script>
     // dal Sito 3D di liminal.exe: il caricamento si chiama come il posto dove si arriva
-    if (/[?&]stanza=corridoio\b/.test(location.search)) { document.querySelector('#loading h1').textContent = 'sito 3D'; document.getElementById('loading-step').textContent = 'si accendono le lampadine…'; document.title = 'liminal.exe · sito 3D'; }
+    // ogni stanza ha il suo nome: tornando indietro o avanti (o ricaricando) non compare più «radio kaoss» se non sei nella sala
+    (function () {
+      var m = /[?&]stanza=([a-z0-9]+)/i.exec(location.search), z = m ? m[1] : '';
+      var NOMI = { corridoio: 'sito 3D', live: 'radio kaoss · live', cinema: 'il cinema', cucina: 'la cucina', cameretta: 'la cameretta', hotel: 'l\'hotel', ascensore: 'l\'ascensore', gioco1: 'il fanciullo', lucidus: 'lucidus', bunker: 'il bunker', fuori: 'fuori', mostra: 'la mostra' };
+      if (!NOMI[z]) return;
+      document.querySelector('#loading h1').textContent = NOMI[z];
+      document.querySelector('#entra h1').textContent = NOMI[z];
+      document.getElementById('loading-step').textContent = z === 'corridoio' ? 'si accendono le lampadine…' : 'si torna dov\'eri…';
+      document.title = 'liminal.exe · sito 3D · ' + NOMI[z];
+    })();
   </script>
   <script src="kaoss3d/caricamento.js"></script>
   <section id="testo-muri" class="sr" aria-label="I testi scritti sui muri"></section>

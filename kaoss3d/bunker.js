@@ -379,7 +379,7 @@ export async function buildBunker(scene, ctx) {
   let statoU = 0, t0U = 0, aperturaU = 0, uscendo = false;
   const giraVolante = () => { if (statoU) return; statoU = 1; t0U = performance.now() / 1000; say('il volante gira…'); ctx.suoni && ctx.suoni.evento && ctx.suoni.evento('porta'); try { navigator.vibrate && navigator.vibrate([60, 80, 60]); } catch (e) { } };
   bk.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'il portellone · gira il volante', view: null, action: giraVolante }); });
-  ctx.allaUscita = () => ctx.viaggio && ctx.viaggio.go(view(at(0, 1.6, UZ1 + 2.8), at(0, 1.4, UZ0)), () => say('di nuovo nel bunker. il portellone si richiude da solo'));
+  ctx.allaUscita = () => ctx.viaggio && ctx.viaggio.go(view(at(-0.4, 1.6, UZ1 + 1.4), at(-0.4, 1.4, UZ0)), () => say('di nuovo nel bunker. il portellone si richiude da solo'));
   function libero(x, z) {
     if (z > -CL - 0.2) { if (Math.abs(x) > CW - 0.3 || z > -0.4) return false; if (z < -CL + 0.6 && apertura < 0.8) return false; }
     else { if (z > UZ0 - 0.3 && Math.abs(x) > CW - 0.3) return false; if (Math.abs(x) > UW - 0.3) return false; if (z < UZ1 + 0.8 && !(aperturaU > 0.85 && Math.abs(x) < 0.8 && z > UZ1 - 2.6)) return false; }   // il portellone: ci si passa solo quando e' aperto

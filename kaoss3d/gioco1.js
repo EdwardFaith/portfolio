@@ -65,60 +65,63 @@ function foglioTex(seed, righe) {
 }
 
 /* IL FANCIULLO: una sagoma nera di bambino, seduto per terra a gambe
-   incrociate, la testa grande, i capelli spettinati. Gli occhi rossi,
-   accesi. In grembo tiene un coniglio (lo mette chi lo usa). I fili
-   gli escono dalla schiena. */
+   incrociate, che stringe al petto un coniglio (nero anche lui, una
+   sagoma sola). La testa china sul coniglio, gli occhi rossi accesi.
+   Nient'altro: niente fili, niente prese, niente capelli a punta. */
 function bambino() {
   const g = new THREE.Group();
-  const nero = new THREE.MeshStandardMaterial({ color: 0x030303, roughness: 0.85 });
-  const tornio = (pts, zs = 0.75) => { const m = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), 28), nero); m.scale.z = zs; return m; };
-  const tronco = (r0, r1, l) => { const geo = new THREE.CylinderGeometry(r1, r0, l, 14); geo.translate(0, -l / 2, 0); return new THREE.Mesh(geo, nero); };
-  const palla = (r, ws = 16, hs = 12) => new THREE.Mesh(new THREE.SphereGeometry(r, ws, hs), nero);
-  // un osso tra due punti (per le gambe incrociate)
-  const tra = (par, a, b, r0, r1) => { const v = new THREE.Vector3().subVectors(b, a), L = v.length(); const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, L, 14), nero); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.clone().normalize()); m.position.copy(a).addScaledVector(v, 0.5); par.add(m); const j = palla(r1 * 1.05); j.position.copy(b); par.add(j); return m; };
-  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const nero = new THREE.MeshStandardMaterial({ color: 0x020202, roughness: 0.95, metalness: 0 });
+  const SU = new THREE.Vector3(0, 1, 0), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const palla = (r, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), nero); m.scale.set(sx, sy, sz); return m; };
+  // un pezzo morbido (capsula) tra due punti: gambe e braccia senza giunture che si vedono
+  const tra = (par, a, b, r) => { const v = b.clone().sub(a), L = v.length(); const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(0.001, L), 6, 16), nero); m.quaternion.setFromUnitVectors(SU, v.normalize()); m.position.copy(a).add(b).multiplyScalar(0.5); par.add(m); return m; };
 
-  const bacino = new THREE.Group(); bacino.position.y = 0.12; g.add(bacino);
-  const anche = palla(0.12, 20, 14); anche.scale.set(1.05, 0.62, 0.85); bacino.add(anche);
-  // le gambe incrociate: le cosce aperte in avanti, gli stinchi che si incrociano davanti
+  const bacino = new THREE.Group(); bacino.position.y = 0.1; g.add(bacino);
+  bacino.add(palla(0.13, 1, 0.55, 0.85));
+  // le gambe incrociate: le ginocchia aperte ai lati, gli stinchi che si incrociano davanti, i piedi sotto
   [-1, 1].forEach(k => {
-    const anca = V(k * 0.07, -0.02, 0.02), gin = V(k * 0.27, -0.07, 0.2), cav = V(-k * 0.1, -0.075 + k * 0.022, 0.29);
-    tra(bacino, anca, gin, 0.062, 0.046);
-    tra(bacino, gin, cav, 0.044, 0.033);
-    const pie = palla(0.034); pie.scale.set(0.8, 0.6, 1.7); pie.position.copy(cav).add(V(-k * 0.05, -0.004, -0.02)); pie.rotation.y = k * 1.1; bacino.add(pie);
+    const anca = V(k * 0.07, 0, 0.02), gin = V(k * 0.25, 0.0, 0.17), cav = V(-k * 0.11, -0.045 + (k > 0 ? 0.035 : 0), 0.25);
+    tra(bacino, anca, gin, 0.055);
+    tra(bacino, gin, cav, 0.042);
+    const pie = palla(0.035, 0.8, 0.55, 1.6); pie.position.copy(cav).add(V(-k * 0.045, -0.01, -0.01)); pie.rotation.y = k * 1.2; bacino.add(pie);
   });
-  // il busto, un po' curvo in avanti
-  const busto = new THREE.Group(); busto.position.y = 0.04; busto.rotation.x = 0.14; bacino.add(busto);
-  busto.add(tornio([[0.1, 0], [0.112, 0.1], [0.118, 0.2], [0.112, 0.27], [0.082, 0.31], [0.04, 0.33], [0, 0.335]], 0.72));
-  const collo = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.04, 0.08, 12), nero); collo.position.y = 0.35; busto.add(collo);
-  // la testa, grande, leggermente piegata
-  const testa = new THREE.Group(); testa.position.y = 0.46; busto.add(testa);
-  const cr = palla(0.105, 28, 20); cr.scale.set(0.94, 1.04, 0.98); testa.add(cr);
-  const rc = rng(1661);
-  for (let i = 0; i < 26; i++) { const a = rc() * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.02 + rc() * 0.012, 0.07 + rc() * 0.06, 6), nero); c.position.set(Math.cos(a) * 0.085, 0.045 + rc() * 0.03, Math.sin(a) * 0.085); c.rotation.set(Math.sin(a) * (0.9 + rc() * 0.6), 0, -Math.cos(a) * (0.9 + rc() * 0.6)); testa.add(c); }
+  // il busto, curvo in avanti sul coniglio
+  const busto = new THREE.Group(); busto.position.y = 0.04; busto.rotation.x = 0.24; bacino.add(busto);
+  const tornio = new THREE.Mesh(new THREE.LatheGeometry([[0.1, 0], [0.118, 0.08], [0.12, 0.18], [0.108, 0.26], [0.07, 0.305], [0.03, 0.32], [0, 0.322]].map(([x, y]) => new THREE.Vector2(x, y)), 28), nero); tornio.scale.z = 0.74; busto.add(tornio);
+  const collo = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.042, 0.07, 14), nero); collo.position.y = 0.34; busto.add(collo);
+  // la testa: grande, tonda, china sul coniglio
+  const testa = new THREE.Group(); testa.position.y = 0.44; testa.rotation.x = 0.3; busto.add(testa);
+  testa.add(palla(0.112, 0.95, 1.03, 0.98));
+  [[-0.05, 0.08, -0.02, 0.045], [0.04, 0.09, 0.01, 0.04], [0, 0.1, -0.05, 0.05], [0.07, 0.04, -0.05, 0.035]].forEach(([x, y, z, r]) => { const c = palla(r); c.position.set(x, y, z); testa.add(c); });   // i capelli: ciuffi morbidi
   // gli occhi rossi: accesi, con un alone
   const rosso = new THREE.MeshBasicMaterial({ color: 0xff2414, toneMapped: false });
   const alone = document.createElement('canvas'); alone.width = alone.height = 64; { const f = alone.getContext('2d'), gr = f.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,60,30,1)'); gr.addColorStop(0.25, 'rgba(255,20,10,.55)'); gr.addColorStop(1, 'rgba(255,0,0,0)'); f.fillStyle = gr; f.fillRect(0, 0, 64, 64); }
   const aloneM = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(alone), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false });
   const occhi = [];
   [-1, 1].forEach(k => {
-    const o = new THREE.Mesh(new THREE.SphereGeometry(0.016, 14, 10), rosso); o.scale.set(1.25, 0.75, 0.5); o.position.set(k * 0.036, -0.006, 0.094); o.rotation.z = k * 0.18; testa.add(o);
-    const s = new THREE.Sprite(aloneM); s.scale.setScalar(0.06); s.position.set(k * 0.036, -0.006, 0.11); testa.add(s);
+    const o = new THREE.Mesh(new THREE.SphereGeometry(0.017, 14, 10), rosso); o.scale.set(1.3, 0.7, 0.5); o.position.set(k * 0.038, -0.01, 0.1); o.rotation.z = k * 0.15; testa.add(o);
+    const s = new THREE.Sprite(aloneM); s.scale.setScalar(0.06); s.position.set(k * 0.038, -0.01, 0.12); testa.add(s);
     occhi.push(o, s);
   });
-  // le braccia: piegate a culla attorno al coniglio, in grembo
+  // il coniglio, stretto al petto: una sagoma nera, le orecchie lunghe (una piegata)
+  const con = new THREE.Group(); con.position.set(0, 0.15, 0.12); con.rotation.x = -0.2; busto.add(con);
+  con.add(palla(0.095, 0.95, 1.15, 0.8));
+  const cTesta = palla(0.062, 1, 0.95, 1); cTesta.position.set(0, 0.13, 0.03); con.add(cTesta);
+  const or1 = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.12, 4, 10), nero); or1.scale.z = 0.5; or1.position.set(-0.025, 0.24, 0.0); or1.rotation.z = 0.2; con.add(or1);
+  const or2 = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.11, 4, 10), nero); or2.scale.z = 0.5; or2.position.set(0.06, 0.2, 0.0); or2.rotation.z = -1.1; con.add(or2);
+  [-1, 1].forEach(k => { const z = palla(0.03, 1, 0.8, 1.5); z.position.set(k * 0.05, -0.09, 0.06); con.add(z); });   // le zampe che pendono
+  // le braccia: lo abbracciano, gli avambracci si incrociano davanti al coniglio
   const braccia = [-1, 1].map(k => {
-    const s = new THREE.Group(); s.position.set(k * 0.115, 0.27, 0); busto.add(s);
-    s.add(palla(0.038)); s.add(tronco(0.036, 0.029, 0.16));
-    const go = new THREE.Group(); go.position.y = -0.16; s.add(go);
-    go.add(palla(0.03)); go.add(tronco(0.028, 0.022, 0.15));
-    const m = palla(0.026); m.scale.set(0.8, 1.3, 0.6); m.position.y = -0.16; go.add(m);
-    s.rotation.x = -0.25; s.rotation.z = k * 0.12; go.rotation.x = -1.45; go.rotation.z = -k * 0.5;
+    const s = new THREE.Group(); s.position.set(k * 0.112, 0.26, 0); busto.add(s);
+    s.add(palla(0.04));
+    const gomito = V(k * 0.05, -0.13, 0.13);
+    tra(s, V(0, 0, 0), gomito, 0.034);
+    const go = new THREE.Group(); go.position.copy(gomito); s.add(go);
+    const mano = V(-k * 0.16, 0.0, 0.11);
+    tra(go, V(0, 0, 0), mano, 0.028);
+    const m = palla(0.03, 0.9, 0.7, 1.2); m.position.copy(mano); go.add(m);
     return { s, go };
   });
-  // le prese nella schiena, da dove escono i fili
-  const presaM = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.6, roughness: 0.4 });
-  [[0, 0.22], [-0.05, 0.14], [0.05, 0.14], [0, 0.06]].forEach(([x, y]) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.02, 10), presaM); p.rotation.x = Math.PI / 2; p.position.set(x, y, -0.082); busto.add(p); });
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   return { g, busto, testa, braccia, occhi };
 }
@@ -367,7 +370,7 @@ export async function buildGioco1(scene, ctx) {
 
   /* ---- il bambino, col coniglio, legato ai fili ---- */
   const B = bambino(); B.g.position.set(BX, 0, BZ); landa.add(B.g);
-  const C = coniglio(1610, 'bianco', 0.75); C.g.position.set(0.0, 0.17, 0.16); C.g.rotation.y = 0.4; B.g.add(C.g);   // in grembo
+  const C = coniglio(1610, 'bianco', 0.75);   // costruito ma non messo: il coniglio adesso e' la sagoma nera che abbraccia (cosi' le texture gia' cotte della stanza restano valide)
   const nB = { id: 'bambino', label: 'il bambino', view: view(at(BX, 1.6, BZ + 2.4), at(BX, 0.5, BZ)) }; nodes.push(nB);
   // i fili: partono da lui, strisciano per terra e finiscono nelle lampadine
   const filoM = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.4, metalness: 0.5 });
@@ -380,7 +383,7 @@ export async function buildGioco1(scene, ctx) {
     let x = BX + Math.cos(a) * R, z = BZ + Math.sin(a) * R * 0.9; x = Math.max(-RX + 0.5, Math.min(RX - 0.5, x)); z = Math.max(-RZ + 0.6, Math.min(RZ - 1.2, z));
     const p0 = new THREE.Vector3(BX + (rr() - 0.5) * 0.1, 0.22 + rr() * 0.18, BZ - 0.1);   // dalle prese nella schiena
     const curva = new THREE.CatmullRomCurve3([p0, new THREE.Vector3(BX + Math.cos(a) * 0.35, 0.03, BZ + Math.sin(a) * 0.35), new THREE.Vector3((BX + x) / 2 + (rr() - 0.5) * 0.8, 0.02, (BZ + z) / 2 + (rr() - 0.5) * 0.8), new THREE.Vector3(x, 0.06, z)]);
-    landa.add(new THREE.Mesh(new THREE.TubeGeometry(curva, 40, 0.011, 5), filoM));
+    void curva;   // i fili non ci sono piu': il fanciullo e' solo una sagoma col coniglio
     const lamp = new THREE.Group(); lamp.position.set(x, 0, z); lamp.rotation.z = (rr() - 0.5) * 1.4; landa.add(lamp);
     const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.08, 10), portalampadaM); pl.position.y = 0.04; lamp.add(pl);
     const accesa = i % 4 === 0;   // solo poche sono accese
@@ -441,7 +444,7 @@ export async function buildGioco1(scene, ctx) {
   const FRASI_B = [
     'sei uscito dalla scatola che scende.', 'qui i denti cadono da soli. guarda per terra.', 'i conigli sono morti tutti. anche quelli con le ali.',
     'il mare si è mangiato il muro. adesso guarda dentro.', 'il mare non ha fondo. io l\'ho visto.', 'le lampadine si accendono solo quando qualcuno mente.',
-    'non diventare trasparente, visitatore.', 'ciao "uomo", non ti ricordi di me?', 'tengo il coniglio così non scappa. scappano sempre.', 'i fili vanno dentro di me. non toccarli.'
+    'non diventare trasparente, visitatore.', 'ciao "uomo", non ti ricordi di me?', 'tengo il coniglio così non scappa. scappano sempre.', 'il coniglio respira solo se lo stringo.'
   ];
   const dlg = document.createElement('div'); dlg.id = 'bambino-dlg';
   dlg.style.cssText = 'position:fixed;left:50%;bottom:max(70px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:min(560px,90vw);padding:18px 22px;background:rgba(0,0,0,.84);border:1px solid rgba(255,255,255,.16);color:#eee;font:20px Consolas,monospace;text-align:center;display:none';

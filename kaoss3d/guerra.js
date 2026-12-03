@@ -279,7 +279,7 @@ export function armeria(ctx) {
   if (ctx.__armeria) return ctx.__armeria;
   const hi = ctx.quality.high;
   SC = hi ? 1 : 0.5;
-  const A = { armi: { fucile: { presa: false, colpi: 2, max: 2 }, pistola: { presa: false, colpi: 8, max: 8 }, katana: { presa: false } }, arma: null, stato: 'pronta', t: 0, rinculo: 0, bob: 0, ultimoDanno: -99, vita: 100, morto: 0, stanza: null, visibile: false, inseriti: 0, cambio: 0 };
+  const A = { armi: { fucile: { presa: false, colpi: 2, max: 2 }, pistola: { presa: false, colpi: 8, max: 8 }, katana: { presa: false }, mitra: { presa: false, colpi: 30, max: 30 }, cecchino: { presa: false, colpi: 5, max: 5 } }, arma: null, stato: 'pronta', t: 0, rinculo: 0, bob: 0, ultimoDanno: -99, vita: 100, morto: 0, stanza: null, visibile: false, inseriti: 0, cambio: 0 };
   Object.defineProperty(A, 'presa', { get: () => !!A.arma });
   Object.defineProperty(A, 'colpi', { get: () => A.arma && A.armi[A.arma].colpi != null ? A.armi[A.arma].colpi : 0, set: v => { if (A.arma && A.armi[A.arma].colpi != null) A.armi[A.arma].colpi = v; } });
   ctx.__armeria = A;
@@ -365,11 +365,44 @@ export function armeria(ctx) {
     gr.userData = { lama, sciaT: toTex(sciaC), punta: new THREE.Vector3(0, 0.78, 0) };
     return gr;
   }
+  /* ---- le armi di Lucidus (si comprano nel supermercato): il mitra e il fucile di precisione.
+     Fatte solo di pezzi, senza tele disegnate: cosi' le texture gia' cotte delle stanze restano al loro posto */
+  function mitra() {
+    const gr = new THREE.Group();
+    const corpo = new THREE.Mesh(new RoundedBoxGeometry(0.045, 0.06, 0.3, 2, 0.008), acc); corpo.position.set(0, 0.01, -0.12); gr.add(corpo);
+    const canna = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.22, 12), brunito); canna.rotation.x = Math.PI / 2; canna.position.set(0, 0.02, -0.37); gr.add(canna);
+    const manicotto = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.14, 12), acc); manicotto.rotation.x = Math.PI / 2; manicotto.position.set(0, 0.02, -0.32); gr.add(manicotto);
+    const caric = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.16, 0.04), brunito); caric.position.set(0, -0.08, -0.14); caric.rotation.x = 0.25; gr.add(caric);
+    const imp = new THREE.Mesh(new RoundedBoxGeometry(0.03, 0.1, 0.045, 2, 0.008), new THREE.MeshStandardMaterial({ color: 0x1a1410, roughness: 0.7 })); imp.position.set(0, -0.06, 0.0); imp.rotation.x = 0.3; gr.add(imp);
+    const calcio = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.05, 0.16), acc); calcio.position.set(0, -0.005, 0.1); gr.add(calcio);
+    const occhio = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.012, 0.01), new THREE.MeshBasicMaterial({ color: 0x9dff3a, toneMapped: false })); occhio.position.set(0, 0.05, -0.05); gr.add(occhio);
+    const palmo = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), guantoM); palmo.scale.set(1.1, 1.4, 1.1); palmo.position.set(0.006, -0.06, 0.02); gr.add(palmo);
+    gr.userData = { caric, bocca: new THREE.Vector3(0, 0.02, -0.49) };
+    return gr;
+  }
+  function cecchino() {
+    const gr = new THREE.Group();
+    const corpo = new THREE.Mesh(new RoundedBoxGeometry(0.04, 0.05, 0.34, 2, 0.008), acc); corpo.position.set(0, 0.01, -0.1); gr.add(corpo);
+    const canna = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.012, 0.62, 12), brunito); canna.rotation.x = Math.PI / 2; canna.position.set(0, 0.02, -0.55); gr.add(canna);
+    const ottica = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.2, 14), brunito); ottica.rotation.x = Math.PI / 2; ottica.position.set(0, 0.075, -0.1); gr.add(ottica);
+    const lente = new THREE.Mesh(new THREE.CircleGeometry(0.018, 14), new THREE.MeshBasicMaterial({ color: 0x3a8aff, toneMapped: false })); lente.position.set(0, 0.075, -0.201); lente.rotation.y = Math.PI; gr.add(lente);
+    const otturatore = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.05, 8), brunito); otturatore.rotation.z = Math.PI / 2; otturatore.position.set(0.035, 0.03, 0.0); gr.add(otturatore);
+    const calcio = new THREE.Mesh(new RoundedBoxGeometry(0.035, 0.08, 0.2, 2, 0.01), new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.6 })); calcio.position.set(0, -0.02, 0.14); gr.add(calcio);
+    const palmo = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), guantoM); palmo.scale.set(1.1, 1.4, 1.1); palmo.position.set(0.006, -0.05, 0.04); gr.add(palmo);
+    gr.userData = { otturatore, bocca: new THREE.Vector3(0, 0.02, -0.87) };
+    return gr;
+  }
+  /* come sparano le armi "semplici": quanti colpi al secondo, quanto si apre la rosa, quanto fanno male */
+  const SEMPLICI = {
+    mitra: { ogni: 0.085, ricarica: 1.5, rosa: 0.04, forza: 1.15, lontano: 60, suono: 'pistola', vol: 0.45, alza: 0.006, auto: true },
+    cecchino: { ogni: 1.0, ricarica: 2.0, rosa: 0.002, forza: 8, lontano: 140, suono: 'sparo', vol: 0.9, alza: 0.07 }
+  };
+  A.semplici = SEMPLICI;
   A.fucile = fucile; A.pistola = pistola; A.katana = katana;
 
   const vm = new THREE.Group(); ctx.camera.add(vm); vm.visible = false;
-  const modelli = { fucile: fucile(), pistola: pistola(), katana: katana() };
-  const BASE = { fucile: new THREE.Vector3(0.155, -0.175, -0.36), pistola: new THREE.Vector3(0.13, -0.15, -0.32), katana: new THREE.Vector3(0.2, -0.2, -0.36) };
+  const modelli = { fucile: fucile(), pistola: pistola(), katana: katana(), mitra: mitra(), cecchino: cecchino() };
+  const BASE = { fucile: new THREE.Vector3(0.155, -0.175, -0.36), pistola: new THREE.Vector3(0.13, -0.15, -0.32), katana: new THREE.Vector3(0.2, -0.2, -0.36), mitra: new THREE.Vector3(0.14, -0.16, -0.3), cecchino: new THREE.Vector3(0.14, -0.16, -0.28) };
   Object.entries(modelli).forEach(([k, m]) => { m.visible = false; vm.add(m); });
   modelli.katana.rotation.set(-0.35, 0.25, -0.45);
   // la mano sulla pompa del fucile (una sola)
@@ -434,25 +467,30 @@ export function armeria(ctx) {
   const tasto = (txt, size) => { const b = document.createElement('div'); b.textContent = txt; b.style.cssText = `width:${size}px;height:${size}px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 12px Consolas,monospace;color:#f0ead8;background:rgba(160,20,15,.25);border:1.5px solid rgba(235,228,209,.55);touch-action:none;user-select:none;-webkit-user-select:none`; tastiT.appendChild(b); return b; };
   const tArma = tasto('ARMA', 46), tRic = tasto('R', 46), tSpara = tasto('SPARA', 84);
   document.body.appendChild(tastiT);
-  tSpara.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); A.spara(); tSpara.style.background = 'rgba(220,40,30,.5)'; setTimeout(() => { tSpara.style.background = 'rgba(160,20,15,.25)'; }, 140); });
+  let premuto = false;   // il grilletto tenuto giu': il mitra continua a sparare
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => tSpara.addEventListener(ev, () => { premuto = false; }));
+  addEventListener('mouseup', e => { if (e.button === 0) premuto = false; });
+  addEventListener('blur', () => { premuto = false; });
+  tSpara.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); premuto = true; A.spara(); tSpara.style.background = 'rgba(220,40,30,.5)'; setTimeout(() => { tSpara.style.background = 'rgba(160,20,15,.25)'; }, 140); });
   tRic.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); A.ricarica(); });
   tArma.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); A.prossima(); });
-  const NOMI = ['fucile', 'pistola', 'katana'];
+  const NOMI = ['fucile', 'pistola', 'katana', 'mitra', 'cecchino'];
   A.hud = () => {
     const a = A.arma, s = a && A.armi[a];
     if (a === 'fucile') $('colpi').innerHTML = [0, 1].map(i => `<i style="display:block;width:12px;height:34px;border-radius:2px;background:${i < s.colpi ? 'linear-gradient(#c4211c 70%,#c8a040 70%)' : 'rgba(255,255,255,.12)'};box-shadow:0 0 4px #000"></i>`).join('') + `<span style="margin-left:8px;opacity:.7">${A.stato === 'ricarica' ? 'ricarico…' : s.colpi ? '' : 'R · ricarica'}</span>`;
     else if (a === 'pistola') $('colpi').innerHTML = Array.from({ length: 8 }, (_, i) => `<i style="display:block;width:5px;height:20px;border-radius:2px;background:${i < s.colpi ? '#c8a040' : 'rgba(255,255,255,.12)'};box-shadow:0 0 3px #000"></i>`).join('') + `<span style="margin-left:8px;opacity:.7">${A.stato === 'ricarica' ? 'ricarico…' : s.colpi ? '' : 'R · ricarica'}</span>`;
+    else if (SEMPLICI[a]) $('colpi').innerHTML = `<span style="font-size:22px;color:#c8a040">${s.colpi}</span><span style="opacity:.6">/${s.max}</span><span style="margin-left:8px;opacity:.7">${A.stato === 'ricarica' ? 'ricarico…' : s.colpi ? '' : 'R · ricarica'}</span>`;
     else $('colpi').innerHTML = a === 'katana' ? '<span style="opacity:.7">la katana</span>' : '';
     $('armi').innerHTML = NOMI.map((n, i) => A.armi[n].presa ? `<span style="padding:2px 6px;border:1px solid ${n === a ? '#c4211c' : 'rgba(235,228,209,.3)'};background:${n === a ? 'rgba(196,33,28,.25)' : 'rgba(0,0,0,.35)'}">${i + 1} ${n}</span>` : '').join('');
     $('vita').firstElementChild.style.width = Math.max(0, A.vita) + '%';
   };
   A.mostra = si => { A.visibile = si; hud.style.display = si ? 'block' : 'none'; if (!si) { tastiT.style.display = 'none'; vm.visible = false; } };
   const attivo = () => A.visibile && A.arma && A.stanza;
-  addEventListener('mousedown', e => { if (!attivo() || !document.pointerLockElement || e.button !== 0) return; A.spara(); });
+  addEventListener('mousedown', e => { if (!attivo() || !document.pointerLockElement || e.button !== 0) return; premuto = true; A.spara(); });
   addEventListener('keydown', e => {
     if (!A.visibile) return;
     if (e.code === 'KeyR') A.ricarica();
-    const k = { Digit1: 'fucile', Digit2: 'pistola', Digit3: 'katana' }[e.code]; if (k) A.impugna(k);
+    const k = { Digit1: 'fucile', Digit2: 'pistola', Digit3: 'katana', Digit4: 'mitra', Digit5: 'cecchino' }[e.code]; if (k) A.impugna(k);
   });
   addEventListener('wheel', e => { if (attivo()) A.prossima(e.deltaY > 0 ? 1 : -1); }, { passive: true });
 
@@ -467,7 +505,7 @@ export function armeria(ctx) {
   A.prendi = (nome = 'fucile') => {
     if (A.armi[nome].presa) { A.impugna(nome); return; }
     A.armi[nome].presa = true;
-    ctx.say && ctx.say({ fucile: 'il fucile a pompa. due colpi, una pompata fra l\'uno e l\'altro, poi si ricarica (R). 1 2 3 per cambiare arma', pistola: 'la pistola. otto colpi, poi il caricatore (R). 1 2 3 per cambiare arma', katana: 'la katana. taglia gli arti di netto. 1 2 3 per cambiare arma' }[nome]);
+    ctx.say && ctx.say({ fucile: 'il fucile a pompa. due colpi, una pompata fra l\'uno e l\'altro, poi si ricarica (R). 1 2 3 per cambiare arma', pistola: 'la pistola. otto colpi, poi il caricatore (R). 1 2 3 per cambiare arma', katana: 'la katana. taglia gli arti di netto. 1 2 3 per cambiare arma', mitra: 'il mitra. tieni premuto: trenta colpi, poi R. 4 per prenderlo', cecchino: 'il fucile di precisione. cinque colpi, uno passa da parte a parte. 5 per prenderlo' }[nome]);
     A.arma = null; A.impugna(nome);
   };
   const segno = () => { const h = $('hit'); h.style.opacity = 1; clearTimeout(h._t); h._t = setTimeout(() => { h.style.opacity = 0; }, 140); };
@@ -495,6 +533,17 @@ export function armeria(ctx) {
     }
     const s = A.armi[a];
     if (s.colpi <= 0) { A.suono('vuoto'); A.ricarica(); return; }
+    const SM = SEMPLICI[a];
+    if (SM) {
+      s.colpi--; A.stato = 'rinculo'; A.t = 0; A.rinculo = 1;
+      lampo.visible = true; lampo.rotation.z = Math.random() * 6; luceSparo.intensity = 8;
+      A.suono(SM.suono, SM.vol); ctx.viaggio.st.pitch = Math.min(1.3, ctx.viaggio.st.pitch + SM.alza); ctx.viaggio.st.yaw += (Math.random() - 0.5) * SM.alza;
+      const colpiti = raggi(1, SM.rosa, SM.rosa, SM.lontano, SM.forza);
+      colpiti.forEach(c => S.colpisci(c.m, c.p, c.d, c.forza));
+      if (colpiti.size) { segno(); A.suono('carne', 0.6); }
+      S.sparo && S.sparo(); A.hud();
+      return;
+    }
     s.colpi--; A.stato = 'rinculo'; A.t = 0; A.rinculo = 1;
     lampo.visible = true; lampo.rotation.z = Math.random() * 6; luceSparo.intensity = a === 'fucile' ? 16 : 9;
     if (a === 'fucile') { A.suono('sparo'); ctx.viaggio.st.pitch = Math.min(1.3, ctx.viaggio.st.pitch + 0.05); }
@@ -585,6 +634,18 @@ export function armeria(ctx) {
           if (k > 1.0) { car.position.z = k < 1.12 ? 0.035 : 0; if (!A.pompato && k > 1.12) { A.pompato = true; A.suono('carrello'); } }
           if (k > 1.35) { A.stato = 'pronta'; s.colpi = 8; car.position.z = 0; caricVecchio.position.y = -0.06; A.hud(); }
         }
+      } else if (SEMPLICI[a]) {
+        const SM = SEMPLICI[a];
+        if (A.stato === 'rinculo' && A.t > SM.ogni) { A.stato = s.colpi > 0 ? 'pronta' : 'ricarica'; A.t = 0; A.hud(); }
+        if (A.stato === 'pronta' && premuto && SM.auto) A.spara();
+        if (A.stato === 'ricarica') {
+          const k = A.t / SM.ricarica, gira = Math.sin(Math.min(1, k) * Math.PI);
+          rotZ = -0.6 * gira; rotX = 0.3 * gira; giu = -0.04 * gira;
+          if (M.userData.caric) M.userData.caric.position.y = -0.08 - Math.max(0, Math.sin(Math.min(1, k * 2) * Math.PI)) * 0.12;
+          if (k > 0.5 && !A.inseriti) { A.inseriti = 1; A.suono('caricatore'); }
+          if (k >= 1) { A.stato = 'pronta'; s.colpi = s.max; A.suono('carrello'); A.hud(); }
+        }
+        if (A.stato === 'rinculo' && M.userData.otturatore) M.userData.otturatore.position.z = Math.sin(Math.min(1, A.t / SM.ogni) * Math.PI) * 0.05;
       } else if (a === 'katana') {
         if (A.stato === 'fendente') {
           const k = Math.min(1, A.t / 0.42), v = A.verso;
@@ -605,7 +666,7 @@ export function armeria(ctx) {
     }
     if (!A.morto && A.vita < 100 && performance.now() / 1000 - A.ultimoDanno > 5) { A.vita = Math.min(100, A.vita + dt * 12); A.hud(); }
     const ro = $('rosso'); ro.style.opacity = Math.max(+ro.style.opacity - dt * 1.2, (100 - A.vita) / 220);
-    if (A.morto) { A.morto += dt; if (A.morto > 3.1) { A.morto = 0; A.vita = 100; ctx.viaggio.enable(true); A.hud(); if (ctx.entra) ctx.entra('codice'); else if (A.stanza && A.stanza.rinasci) A.stanza.rinasci(); } }   // si riavvia: si ricompare nella hall dell'hotel
+    if (A.morto) { A.morto += dt; if (A.morto > 3.1) { A.morto = 0; A.vita = 100; ctx.viaggio.enable(true); A.hud(); if (A.stanza && A.stanza.rinasciQui && A.stanza.rinasci) A.stanza.rinasci(); else if (ctx.entra) ctx.entra('codice'); else if (A.stanza && A.stanza.rinasci) A.stanza.rinasci(); } }   // si riavvia: si ricompare nella hall dell'hotel
   };
   function espelli(pist) {
     const S = A.stanza; if (!S) return;

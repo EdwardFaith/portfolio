@@ -2049,11 +2049,11 @@
      c'è, si apre il lavoro stesso (video, tavola o gioco che sia). */
   function fetchMedia(work, act) {
     if (!work && !act) return;
-    /* senza operaio (o fuori dal magazzino) non c'è gesto da fare */
-    if (!room || !room.worker) { finishFetch(work, act); return; }
-    workerJob = { work: work || null, act: act || null, phase: "toTruck", t: 0 };
-    if (room.worker.placed) room.worker.placed = null;
-    toast(say("cat.fetch") || "l'operaio va a staccarlo dal camion");
+    /* si apre SUBITO: prima l'operaio andava al camion e tornava, e chi
+       toccava una riga dell'archivio aspettava secondi senza capire se il
+       tocco era arrivato (sul telefono sembrava che non funzionasse) */
+    cancelFetch();
+    finishFetch(work, act);
   }
   G.fetch = fetchMedia;
 
@@ -2469,6 +2469,9 @@
         var kk = b.getAttribute("data-k");
         var pDown = function (e) {
           e.preventDefault();
+          /* il dito resta "agganciato" al tasto: se scivola di qualche pixel
+             fuori dal bordo il coniglio non si ferma piu' di colpo */
+          try { b.setPointerCapture(e.pointerId); } catch (er) { }
           if (kk === "left") keys.left = true;
           else if (kk === "right") keys.right = true;
           else if (kk === "run") keys.run = true;
@@ -2485,7 +2488,8 @@
         b.addEventListener("pointerdown", pDown);
         b.addEventListener("pointerup", pUp);
         b.addEventListener("pointercancel", pUp);
-        b.addEventListener("pointerleave", pUp);
+        b.addEventListener("lostpointercapture", pUp);
+        b.addEventListener("contextmenu", function (e) { e.preventDefault(); });   // il dito tenuto premuto non apre il menu del telefono
       });
     }
     var promptEl = $("prompt");
@@ -2682,18 +2686,19 @@
         var prp = room.props[pi];
         if (prp.kind === "door") {
           var dDoor = dxw(prp.x + prp.w / 2);
-          if (dDoor < 700 && wx >= prp.x - 45 && wx <= prp.x + prp.w + 45 && wy >= prp.y - 70 && wy <= prp.y + prp.h + 70) {
+          /* la distanza "sul giro": nelle stanze ad anello la porta oltre la giunzione si tocca lo stesso */
+          if (dDoor <= prp.w / 2 + 45 && wy >= prp.y - 70 && wy <= prp.y + prp.h + 70) {
             go(prp.to);
             return;
           }
         }
       }
     }
-    if (room && room.doorR && wx >= room.doorR.x - 45 && wx <= room.doorR.x + room.doorR.w + 45 && wy >= room.doorR.y - 70 && wy <= room.doorR.y + room.doorR.h + 70) {
+    if (room && room.doorR && dxw(room.doorR.x + room.doorR.w / 2) <= room.doorR.w / 2 + 45 && wy >= room.doorR.y - 70 && wy <= room.doorR.y + room.doorR.h + 70) {
       go(uscita(room.next || "hub"));
       return;
     }
-    if (room && room.doorL && wx >= room.doorL.x - 45 && wx <= room.doorL.x + room.doorL.w + 45 && wy >= room.doorL.y - 70 && wy <= room.doorL.y + room.doorL.h + 70) {
+    if (room && room.doorL && dxw(room.doorL.x + room.doorL.w / 2) <= room.doorL.w / 2 + 45 && wy >= room.doorL.y - 70 && wy <= room.doorL.y + room.doorL.h + 70) {
       esciInCorridoio();
       return;
     }

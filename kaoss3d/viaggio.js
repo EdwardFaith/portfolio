@@ -108,7 +108,8 @@ export function createViaggio(camera, dom, { onTap, onHover, veil, canStand = ()
         const sp = (K.ShiftLeft || K.ShiftRight ? 2.6 : J ? 0.6 + 1.6 * Math.min(1, jm) : 1.5) * dt;
         const nx = camera.position.x + (-Math.sin(st.yaw) * f + Math.cos(st.yaw) * s) * sp;
         const nz = camera.position.z + (-Math.cos(st.yaw) * f - Math.sin(st.yaw) * s) * sp;
-        if (canStand(nx, nz)) { camera.position.x = nx; camera.position.z = nz; }
+        // se il punto dove sei non e' "libero" (un arrivo finito dentro un mobile, una porta che si e' chiusa) non si resta bloccati: ci si puo' muovere per uscirne
+        if (canStand(nx, nz) || !canStand(camera.position.x, camera.position.z)) { camera.position.x = nx; camera.position.z = nz; }
         else if (canStand(nx, camera.position.z)) camera.position.x = nx;
         else if (canStand(camera.position.x, nz)) camera.position.z = nz;
       }
