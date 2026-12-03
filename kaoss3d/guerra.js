@@ -590,22 +590,41 @@ export function armeria(ctx) {
   tArma.style.fontSize = '13px'; tArma.textContent = 'ARMA ⟳';
   const tela3D = ctx.renderer && ctx.renderer.domElement;
   const puntoDa = (x, y) => { const rc = tela3D.getBoundingClientRect(); return { x: (x - rc.left) / rc.width * 2 - 1, y: -((y - rc.top) / rc.height) * 2 + 1 }; };
+  /* il dito punta: la visuale si gira dove hai toccato (in un attimo), poi spara li' */
+  const rayT = new THREE.Raycaster(), ndcT = new THREE.Vector2();
+  function verso(x, y) {
+    const nd = puntoDa(x, y); ndcT.set(nd.x, nd.y); rayT.setFromCamera(ndcT, ctx.camera); const d = rayT.ray.direction, st = ctx.viaggio.st;
+    let dy = Math.atan2(-d.x, -d.z) - st.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    return { dy, dp: Math.asin(THREE.MathUtils.clamp(d.y, -1, 1)) - st.pitch };
+  }
+  const gira = (dy, dp) => { const st = ctx.viaggio.st; if (st.gyro) { st.off += dy; st.offP = THREE.MathUtils.clamp(st.offP + dp, -1.2, 1.2); } else { st.yaw += dy; st.pitch = THREE.MathUtils.clamp(st.pitch + dp, -1.35, 1.35); } };
+  let tween = 0;
+  function puntaVerso(x, y, poi) {
+    const { dy, dp } = verso(x, y), t0 = performance.now(), D = 90, id = ++tween; let fatto = 0;
+    const passo = () => { if (id !== tween) return; const k = Math.min(1, (performance.now() - t0) / D), e = k * (2 - k); gira(dy * (e - fatto), dp * (e - fatto)); fatto = e; if (k < 1) requestAnimationFrame(passo); else if (poi) poi(); };
+    requestAnimationFrame(passo);
+  }
   let dito = null;
   if (tela3D) {
     tela3D.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse') return; A.lungo = false;
       if (!(A.visibile && A.arma && A.stanza) || dito) return;
-      dito = { id: e.pointerId, x: e.clientX, y: e.clientY, t: setTimeout(() => { if (!dito) return; A.lungo = true; A.punta = puntoDa(dito.x, dito.y); A.grilletto = true; A.spara(); }, 260) };
+      // tenuto premuto (senza trascinare): punta e spara a raffica, seguendo il dito
+      dito = { id: e.pointerId, x: e.clientX, y: e.clientY, t: setTimeout(() => { if (!dito) return; A.lungo = true; ctx.viaggio.st.drag = null; puntaVerso(dito.x, dito.y, () => { if (dito) { A.grilletto = true; A.spara(); } }); }, 260) };
     });
-    tela3D.addEventListener('pointermove', e => { if (dito && e.pointerId === dito.id && Math.hypot(e.clientX - dito.x, e.clientY - dito.y) > 12) { clearTimeout(dito.t); if (!A.lungo) dito = null; } });
-    const via = e => { if (dito && e.pointerId === dito.id) { clearTimeout(dito.t); dito = null; A.grilletto = false; setTimeout(() => { if (!A.grilletto) A.punta = null; }, 0); } };
+    tela3D.addEventListener('pointermove', e => {
+      if (!dito || e.pointerId !== dito.id) return;
+      if (A.lungo) { const { dy, dp } = verso(e.clientX, e.clientY); tween++; gira(dy * 0.5, dp * 0.5); return; }   // la raffica segue il dito
+      if (Math.hypot(e.clientX - dito.x, e.clientY - dito.y) > 12) { clearTimeout(dito.t); dito = null; }   // trascina: si guarda intorno, non si spara
+    });
+    const via = e => { if (dito && e.pointerId === dito.id) { clearTimeout(dito.t); dito = null; A.grilletto = false; } };
     tela3D.addEventListener('pointerup', via); tela3D.addEventListener('pointercancel', via);
   }
-  // il tocco breve: chiamato da main.js quando il dito non ha toccato una cosa da usare
+  // il tocco breve (main.js lo passa qui quando il dito non ha toccato una cosa da usare): punta e spara
   ctx.sparaTocco = (x, y) => {
     if (!(telefono && A.visibile && A.arma && A.stanza)) return false;
     if (A.lungo) { A.lungo = false; return true; }   // era la raffica: ha gia' sparato
-    A.punta = puntoDa(x, y); A.spara(); A.punta = null; return true;
+    A.punta = null; puntaVerso(x, y, () => A.spara()); return true;
   };
   tMira.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); A.miraSu = !A.miraSu; tMira.style.background = A.miraSu ? 'rgba(220,40,30,.5)' : 'rgba(160,20,15,.25)'; });
   document.body.appendChild(tastiT);

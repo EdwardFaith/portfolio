@@ -699,6 +699,54 @@ export async function buildGioco2(scene, ctx) {
   /* IL SUPERMERCATO (le tre stanze oltre l'atrio): scaffali a isola pieni di roba, i frigoriferi, le casse,
      i cartelli appesi che dondolano, un carrello che si muove da solo, la roba che ogni tanto cade dagli scaffali */
   const PAL = [0xd8342a, 0xf0c030, 0x2a6ad8, 0x3aa84a, 0xe8e0d0, 0xd86a1a, 0x8a3ab8, 0x1a1a1a, 0x3dff62, 0xff6a9a];
+  /* GLI ALIMENTI: ognuno col suo pacco e la sua etichetta (marca Lucidus): cereali, pasta, biscotti, latte,
+     pelati, zuppa, acqua, vino, olio, mele, arance, pane, pizze surgelate, gelato, succo, caffe'. Ogni tipo e' un
+     disegno solo (istanze), e sullo scaffale stanno in fila, come in un supermercato vero. */
+  const CIBI = (() => {
+    const F = '900 {s}px Inconsolata, Consolas, monospace';
+    const tela = (fondo, fn) => { const c = telaLibera(256, 256), f = c.getContext('2d'); f.fillStyle = fondo; f.fillRect(0, 0, 256, 256); fn(f); return texLibera(c); };
+    const scritta = (f, t, col, y, sz = 44) => { f.fillStyle = col; f.font = F.replace('{s}', sz); f.textAlign = 'center'; f.textBaseline = 'middle'; f.fillText(t, 128, y); };
+    const marca = (f, col) => { f.fillStyle = col; f.font = F.replace('{s}', 18); f.textAlign = 'center'; f.fillText('· LUCIDUS ·', 128, 236); };
+    const tonda = (f, x, y, rr, col) => { f.fillStyle = col; f.beginPath(); f.arc(x, y, rr, 0, 7); f.fill(); };
+    const scatola = cond(new THREE.BoxGeometry(1, 1, 1)), lattina = cond(new THREE.CylinderGeometry(0.5, 0.5, 1, 16)), palla = cond(new THREE.SphereGeometry(0.5, 12, 9)), filone = cond(new THREE.CapsuleGeometry(0.5, 1, 4, 10));
+    const bottiglia = cond(new THREE.LatheGeometry([[0, 0], [0.48, 0], [0.5, 0.04], [0.5, 0.56], [0.42, 0.68], [0.18, 0.8], [0.16, 0.96], [0.18, 1], [0, 1]].map(([a, b]) => new THREE.Vector2(a, b)), 16));
+    const vasetto = cond(new THREE.CylinderGeometry(0.5, 0.45, 1, 16));
+    const M = (map, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ map, roughness: 0.55 }, o));
+    return [
+      { n: 'cereali', geo: scatola, w: 0.2, h: 0.3, d: 0.08, mat: M(tela('#e8b020', f => { scritta(f, 'FLAKES', '#8a1a10', 60, 52); tonda(f, 128, 150, 56, '#f4f0e8'); for (let k = 0; k < 40; k++) tonda(f, 90 + Math.random() * 76, 128 + Math.random() * 40, 6, '#d8902a'); marca(f, '#3a1a0a'); })) },
+      { n: 'pasta', geo: scatola, w: 0.12, h: 0.24, d: 0.07, mat: M(tela('#1a4aa8', f => { scritta(f, 'PASTA', '#f0ead8', 50, 50); f.fillStyle = '#f4e8a0'; f.fillRect(50, 90, 156, 110); f.strokeStyle = '#d8b040'; f.lineWidth = 5; for (let k = 0; k < 14; k++) { f.beginPath(); f.moveTo(58 + k * 10, 96); f.lineTo(52 + k * 10, 194); f.stroke(); } marca(f, '#f0ead8'); })) },
+      { n: 'biscotti', geo: scatola, w: 0.18, h: 0.1, d: 0.1, mat: M(tela('#6a3a1a', f => { scritta(f, 'BISCOTTI', '#f8e8c0', 56, 38); for (let k = 0; k < 6; k++) { tonda(f, 50 + k * 32, 150, 20, '#c88a3a'); tonda(f, 50 + k * 32, 150, 6, '#5a2a10'); } marca(f, '#f8e8c0'); })) },
+      { n: 'latte', geo: scatola, w: 0.1, h: 0.22, d: 0.1, mat: M(tela('#f4f4f0', f => { f.fillStyle = '#2a6ad8'; f.fillRect(0, 150, 256, 106); scritta(f, 'LATTE', '#2a6ad8', 60, 52); scritta(f, 'intero', '#f4f4f0', 190, 30); marca(f, '#f4f4f0'); })) },
+      { n: 'pelati', geo: lattina, w: 0.09, h: 0.12, d: 0.09, mat: M(tela('#c4211c', f => { for (let k = 0; k < 4; k++) tonda(f, 32 + k * 64, 150, 26, '#e84a2a'); scritta(f, 'PELATI', '#f0ead8', 60, 44); marca(f, '#f0ead8'); }), { metalness: 0.4, roughness: 0.35 }) },
+      { n: 'zuppa', geo: lattina, w: 0.1, h: 0.11, d: 0.1, mat: M(tela('#f0c030', f => { f.fillStyle = '#c4211c'; f.fillRect(0, 0, 256, 90); scritta(f, 'ZUPPA', '#f0ead8', 46, 44); for (let k = 0; k < 4; k++) tonda(f, 32 + k * 64, 160, 24, '#d86a1a'); marca(f, '#3a1a0a'); }), { metalness: 0.4, roughness: 0.35 }) },
+      { n: 'acqua', geo: bottiglia, w: 0.09, h: 0.32, d: 0.09, mat: M(tela('#9ad8f0', f => { f.fillStyle = '#2a6ad8'; f.fillRect(0, 80, 256, 70); scritta(f, 'ACQUA', '#f4f4f0', 116, 40); }), { transparent: true, opacity: 0.85, roughness: 0.1 }) },
+      { n: 'vino', geo: bottiglia, w: 0.08, h: 0.34, d: 0.08, mat: M(tela('#1a3a1a', f => { f.fillStyle = '#e8dcc0'; f.fillRect(0, 60, 256, 90); scritta(f, 'ROSSO', '#6a0a1a', 104, 40); }), { roughness: 0.15, metalness: 0.2 }) },
+      { n: 'olio', geo: bottiglia, w: 0.08, h: 0.3, d: 0.08, mat: M(tela('#8a9a2a', f => { f.fillStyle = '#f4ecd0'; f.fillRect(0, 60, 256, 90); scritta(f, 'OLIO', '#3a4a0a', 104, 44); }), { roughness: 0.15, transparent: true, opacity: 0.9 }) },
+      { n: 'mela', geo: palla, w: 0.08, h: 0.075, d: 0.08, mat: new THREE.MeshStandardMaterial({ color: 0xb8201a, roughness: 0.35 }) },
+      { n: 'arancia', geo: palla, w: 0.085, h: 0.085, d: 0.085, mat: new THREE.MeshStandardMaterial({ color: 0xe8801a, roughness: 0.7 }) },
+      { n: 'pane', geo: filone, w: 0.1, h: 0.16, d: 0.1, mat: new THREE.MeshStandardMaterial({ color: 0xb8803a, roughness: 0.9 }), sdraiato: true },
+      { n: 'pizza', geo: scatola, w: 0.28, h: 0.04, d: 0.28, mat: M(tela('#f4f0e8', f => { tonda(f, 128, 128, 100, '#d8a050'); tonda(f, 128, 128, 86, '#c4311c'); for (let k = 0; k < 9; k++) tonda(f, 80 + Math.random() * 96, 80 + Math.random() * 96, 12, '#f4e8b0'); scritta(f, 'PIZZA', '#1a1a1a', 24, 30); })) },
+      { n: 'gelato', geo: vasetto, w: 0.12, h: 0.09, d: 0.12, mat: M(tela('#f4d8e8', f => { scritta(f, 'GELATO', '#8a2a5a', 70, 40); tonda(f, 80, 160, 30, '#f8f0d8'); tonda(f, 128, 150, 30, '#e88aa8'); tonda(f, 176, 160, 30, '#6a3a1a'); })) },
+      { n: 'succo', geo: scatola, w: 0.09, h: 0.2, d: 0.06, mat: M(tela('#3aa84a', f => { tonda(f, 128, 150, 50, '#e8801a'); scritta(f, 'SUCCO', '#f4f4f0', 56, 44); marca(f, '#f4f4f0'); })) },
+      { n: 'caffe', geo: vasetto, w: 0.1, h: 0.14, d: 0.1, mat: M(tela('#2a1a10', f => { scritta(f, 'CAFFÈ', '#d8b070', 80, 44); tonda(f, 128, 160, 36, '#5a3a20'); marca(f, '#d8b070'); }), { roughness: 0.4 }) }
+    ];
+  })();
+  const CIBO = {}; CIBI.forEach((c, k) => { CIBO[c.n] = k; });
+  const SCAFFALE = ['cereali', 'pasta', 'biscotti', 'pelati', 'zuppa', 'acqua', 'vino', 'olio', 'caffe', 'succo', 'latte'].map(n => CIBO[n]);
+  // una fila dello stesso prodotto, come sugli scaffali veri
+  function fila(lista, x0, y, z0, dx, dz, lungo, tipo, rnd) { const C = CIBI[tipo], passo = Math.max(C.w, C.d) + 0.03; for (let a = 0; a < lungo - passo * 0.5; a += passo) { if (rnd() < 0.07) continue; lista.push([x0 + dx * a, y, z0 + dz * a, tipo, rnd()]); } }
+  // le istanze: un disegno per tipo di alimento
+  function mettiProdotti(lista, ce) {
+    const per = new Map();
+    for (const q of lista) { if (!per.has(q[3])) per.set(q[3], []); per.get(q[3]).push(q); }
+    const Mq = new THREE.Matrix4(), qq = new THREE.Quaternion(), qx = new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), Math.PI / 2), su = V3(0, 1, 0);
+    per.forEach((arr, t) => {
+      const C = CIBI[t], m = new THREE.InstancedMesh(C.geo, C.mat, arr.length);
+      arr.forEach(([x, y, z, , j], k) => { const sc = 0.94 + j * 0.12; qq.setFromAxisAngle(su, (j - 0.5) * 0.35); if (C.sdraiato) qq.multiply(qx); Mq.compose(V3(x, y + (C.sdraiato ? C.w * sc / 2 : C.h * sc / 2), z), qq, V3(C.w * sc, C.h * sc, C.d * sc)); m.setMatrixAt(k, Mq); });
+      m.castShadow = hi; m.raycast = () => { }; g.add(m); ce.mesh.push(m);
+    });
+  }
+
   const scatolaG = cond(new THREE.BoxGeometry(1, 1, 1)), lattinaG = cond(new THREE.CylinderGeometry(0.5, 0.5, 1, 10)), bottigliaG = cond(new THREE.CylinderGeometry(0.22, 0.5, 1, 8));
   const prodM = new THREE.MeshStandardMaterial({ roughness: 0.55 }), lattM = new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.6 }), bottM = new THREE.MeshStandardMaterial({ roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.8 });
   const freddoM = new THREE.MeshStandardMaterial({ color: 0x9ad8ff, emissive: 0x4a9ad8, emissiveIntensity: 0.8, transparent: true, opacity: 0.55, roughness: 0.05 });
@@ -719,15 +767,16 @@ export async function buildGioco2(scene, ctx) {
       K.add(scatola(w + 0.04, 0.14, d + 0.04, x, 1.82, z), verdeM);
       for (const e of [-1, 1]) K.add(scatola(lungoX ? 0.06 : w + 0.06, 1.9, lungoX ? d + 0.06 : 0.06, lungoX ? x + e * lungo / 2 : x, 0.95, lungoX ? z : z + e * lungo / 2), verdeM);   // le testate
       K.col(x, z, w + 0.08, d + 0.08);
-      for (const y of [0.115, 0.515, 0.915, 1.315]) for (const lato of [-1, 1]) for (let a = -lungo / 2 + 0.14; a < lungo / 2 - 0.12; a += 0.19 + rp() * 0.07) {
-        if (rp() < 0.1) continue; const off = lato * 0.2;
-        prodotti.push([lungoX ? x + a : x + off, y, lungoX ? z + off : z + a, rp(), rp()]);
+      for (const y of [0.115, 0.515, 0.915, 1.315]) for (const lato of [-1, 1]) {
+        // ogni ripiano: due o tre prodotti, in file
+        const parti = 2 + (rp() < 0.5 ? 1 : 0), tratto = (lungo - 0.24) / parti;
+        for (let q = 0; q < parti; q++) { const tipo = SCAFFALE[(rp() * SCAFFALE.length) | 0], a0 = -lungo / 2 + 0.12 + q * tratto; fila(prodotti, lungoX ? x + a0 : x + lato * 0.2, y, lungoX ? z + lato * 0.2 : z + a0, lungoX ? 1 : 0, lungoX ? 0 : 1, tratto, tipo, rp); }
       }
     };
     const frigo = (x, z, ry) => {   // il frigorifero verticale, la porta a vetri che fa luce fredda
       K.add(scatola(1.0, 2.1, 0.8, x, 1.05, z, ry), plasticaB); K.col(x, z, 1.0, 1.0);
       const v = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 1.7), freddoM); const [ox, oz] = ruota(ry, 0, 0.41); v.position.set(x + ox, 1.1, z + oz); v.rotation.y = ry; v.raycast = () => { }; g.add(v); ce.mesh.push(v);
-      for (let k = 0; k < 4; k++) for (let q = 0; q < 5; q++) { const [px, pz] = ruota(ry, -0.3 + q * 0.15, 0.2); prodotti.push([x + px, 0.4 + k * 0.42, z + pz, rp(), 0.9]); }
+      for (let k = 0; k < 4; k++) { const tipo = CIBO[['latte', 'succo', 'latte', 'acqua'][k]]; for (let q = 0; q < 5; q++) { const [px, pz] = ruota(ry, -0.3 + q * 0.15, 0.2); prodotti.push([x + px, 0.3 + k * 0.42, z + pz, tipo, rp()]); } }
       ce.anim.push(t => { freddoM.emissiveIntensity = 0.7 + Math.sin(t * 1.3) * 0.12; });
     };
     const pozzo = (x, z, lungoX) => { K.add(scatola(lungoX ? 2.2 : 0.95, 0.85, lungoX ? 0.95 : 2.2, x, 0.425, z), plasticaB); K.col(x, z, lungoX ? 2.3 : 1.0, lungoX ? 1.0 : 2.3); const v = new THREE.Mesh(new THREE.PlaneGeometry(lungoX ? 2.0 : 0.8, lungoX ? 0.8 : 2.0), freddoM); v.rotation.x = -Math.PI / 2; v.position.set(x, 0.86, z); v.raycast = () => { }; g.add(v); ce.mesh.push(v); ce.fumo = ce.fumo || []; ce.fumo.push([x, z]); };
@@ -741,6 +790,12 @@ export async function buildGioco2(scene, ctx) {
       gondola(cx - 1.7, cz - 0.2, 4.4, false); gondola(cx + 0.9, cz - 0.2, 4.4, false);
       K.add(scatola(1.2, 0.14, 1.0, cx + 2.9, 0.07, cz + 2.9), legnoM); for (let k = 0; k < 6; k++) K.add(scatola(0.38, 0.3, 0.32, cx + 2.6 + (k % 3) * 0.3, 0.29 + Math.floor(k / 3) * 0.3, cz + 2.9, (rp() - 0.5) * 0.2), cartoneM); K.col(cx + 2.9, cz + 2.9, 1.2, 1.0);
       appeso('OFFERTE', cx - 0.4, cz - 1.5, 0, '#c4211c'); appeso('-50%', cx - 0.4, cz + 1.8, 0, '#1a6a2a');
+      // la frutta e il pane: le cassette di legno
+      [['mela', 2.8, 0.6], ['arancia', 2.8, -0.5], ['pane', 2.8, -1.6]].forEach(([n, ox, oz]) => {
+        const bx = cx + ox, bz = cz + oz; K.add(scatola(0.9, 0.06, 0.7, bx, 0.7, bz), legnoM); for (const e of [-1, 1]) { K.add(scatola(0.9, 0.22, 0.03, bx, 0.82, bz + e * 0.34), legnoM); K.add(scatola(0.03, 0.22, 0.7, bx + e * 0.44, 0.82, bz), legnoM); } K.add(scatola(0.06, 0.7, 0.06, bx - 0.4, 0.35, bz - 0.3), legnoM); K.add(scatola(0.06, 0.7, 0.06, bx + 0.4, 0.35, bz + 0.3), legnoM); K.col(bx, bz, 0.95, 0.75);
+        const C = CIBI[CIBO[n]]; for (let a = -0.36; a < 0.36; a += C.w + 0.01) for (let b = -0.28; b < 0.28; b += C.d + 0.01) for (let h = 0; h < (n === 'pane' ? 1 : 2); h++) prodotti.push([bx + a + (h ? C.w / 2 : 0), 0.73 + h * C.h * 0.8, bz + b + (n === 'pane' ? 0 : h ? C.d / 2 : 0), CIBO[n], rp()]);
+      });
+      appeso('FRUTTA E PANE', cx + 2.8, cz - 0.5, Math.PI / 2, '#3a8a2a');
       // il carrello che va da solo, avanti e indietro nella corsia
       const car = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.48, 0.82, 2, 2, 3), carrelloM); car.position.set(cx - 0.4, 0.55, cz); car.raycast = () => { }; g.add(car); ce.mesh.push(car);
       let cz2 = cz, verso = 1, fermo = 0;
@@ -748,6 +803,7 @@ export async function buildGioco2(scene, ctx) {
     } else if (i === 0 && j === -1) {   // i frigoriferi e i surgelati
       frigo(cx - 3.2, cz - 3.2, Math.PI / 4); frigo(cx + 3.0, cz - 3.2, -Math.PI / 4);
       pozzo(cx - 1.5, cz - 0.4, true); pozzo(cx + 1.5, cz - 0.4, true);
+      for (const px of [-1.5, 1.5]) for (let q = 0; q < 6; q++) for (let h = 0; h < 2; h++) prodotti.push([cx + px - 0.85 + q * 0.32, 0.4 + h * 0.05, cz - 0.4 + (px < 0 ? 0 : (q % 2 ? 0.15 : -0.15)), px < 0 ? CIBO.pizza : CIBO.gelato, rp()]);   // dentro: pizze e gelati
       appeso('SURGELATI', cx, cz - 2.2, 0, '#2a6ad8');
       gondola(cx, cz + 2.0, 3.2, true);
     } else if (i === 1 && j === -1) {   // le casse
@@ -758,22 +814,12 @@ export async function buildGioco2(scene, ctx) {
         K.add(new THREE.CylinderGeometry(0.02, 0.02, 1.4, 6).translate(x + 0.25, 1.65, cz - 0.6), cromoM);
         const n = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.06), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: k === 1 ? 0x3dff62 : 0xff2a1a, emissiveIntensity: 1.6 })); n.position.set(x + 0.25, 2.45, cz - 0.6); n.raycast = () => { }; g.add(n); ce.mesh.push(n);
         const ph = k * 2; ce.anim.push(t => { n.material.emissiveIntensity = (Math.sin(t * 2 + ph) > 0.8 && k !== 1) ? 0.2 : 1.6; });
-        for (let q = 0; q < 6; q++) prodotti.push([x + (rp() - 0.5) * 0.3, 0.98, cz + 0.2 + q * 0.22, rp(), rp()]);   // la spesa lasciata sul nastro
+        for (let q = 0; q < 6; q++) prodotti.push([x + (rp() - 0.5) * 0.3, 0.98, cz + 0.2 + q * 0.22, (rp() * CIBI.length) | 0, rp()]);   // la spesa lasciata sul nastro
       }
       appeso('CASSE', cx, cz - 1.8, 0, '#1a1a1a'); appeso('TUTTO DEVE ANDARE', cx + 2.2, cz + 2.4, Math.PI / 2, '#c4211c');
       gondola(cx + 3.0, cz - 3.0, 1.6, true);
     }
-    // i prodotti: scatole, barattoli, bottiglie (istanze: tre disegni per stanza)
-    const N = prodotti.length, sc = new THREE.InstancedMesh(scatolaG, prodM, N), la = new THREE.InstancedMesh(lattinaG, lattM, N), bo = new THREE.InstancedMesh(bottigliaG, bottM, N);
-    let ns = 0, nla = 0, nb = 0; const Mq = new THREE.Matrix4(), qq = new THREE.Quaternion(), su = V3(0, 1, 0);
-    for (const [x, y, z, a, b] of prodotti) {
-      const col = colT.setHex(PAL[(a * PAL.length) | 0]);
-      if (b < 0.55) { const h = 0.18 + a * 0.14, w = 0.12 + b * 0.1; Mq.compose(V3(x, y + h / 2, z), qq.setFromAxisAngle(su, (b - 0.3) * 0.5), V3(0.18, h, w)); sc.setMatrixAt(ns, Mq); sc.setColorAt(ns++, col); }
-      else if (b < 0.85) { const h = 0.12 + a * 0.06; Mq.compose(V3(x, y + h / 2, z), qq.identity(), V3(0.085, h, 0.085)); la.setMatrixAt(nla, Mq); la.setColorAt(nla++, col); }
-      else { const h = 0.28 + a * 0.06; Mq.compose(V3(x, y + h / 2, z), qq.identity(), V3(0.08, h, 0.08)); bo.setMatrixAt(nb, Mq); bo.setColorAt(nb++, col); }
-    }
-    sc.count = ns; la.count = nla; bo.count = nb;
-    [sc, la, bo].forEach(m => { m.castShadow = hi; m.raycast = () => { }; g.add(m); ce.mesh.push(m); });
+    mettiProdotti(prodotti, ce);
     ce.prodotti = prodotti; ce.cadeT = 6 + rp() * 8;
   }
   // il supermercato vive: i cartelli dondolano, il carrello va, la roba cade, il freddo fuma
@@ -783,7 +829,7 @@ export async function buildGioco2(scene, ctx) {
       if (Math.abs(ce.cx - cam.x) > 14 || Math.abs(ce.cz - cam.z) > 14) return;
       ce.anim.forEach(f => f(t, dt));
       if (ce.fumo && Math.random() < dt * 6) { const [x, z] = ce.fumo[(Math.random() * ce.fumo.length) | 0]; E.emetti(V3(x + (Math.random() - 0.5) * 1.6, 0.9, z + (Math.random() - 0.5) * 0.6), V3(0, 0.15, 0), 1, 0.25, [[0.8, 0.9, 1]], 0.4); }
-      if (ce.prodotti && ce.prodotti.length) { ce.cadeT -= dt; if (ce.cadeT <= 0) { ce.cadeT = 8 + Math.random() * 12; const [x, y, z, a] = ce.prodotti[(Math.random() * ce.prodotti.length) | 0]; if (y > 0.4) { const m = new THREE.Mesh(scatolaG, new THREE.MeshStandardMaterial({ color: PAL[(a * PAL.length) | 0], roughness: 0.55 })); m.scale.set(0.16, 0.22, 0.14); m.position.set(x, y + 0.12, z); m.raycast = () => { }; g.add(m); E.lancia(m, V3((Math.random() - 0.5) * 1.2, 0.6, (Math.random() - 0.5) * 1.2), V3(Math.random() * 6, Math.random() * 6, Math.random() * 6), true); detrito(m, 25); setTimeout(() => suono('tonfo', 0.35), 450); } } }
+      if (ce.prodotti && ce.prodotti.length) { ce.cadeT -= dt; if (ce.cadeT <= 0) { ce.cadeT = 8 + Math.random() * 12; const [x, y, z, tp] = ce.prodotti[(Math.random() * ce.prodotti.length) | 0]; if (y > 0.4) { const C = CIBI[tp], m = new THREE.Mesh(C.geo, C.mat); m.scale.set(C.w, C.h, C.d); m.position.set(x, y + 0.12, z); m.raycast = () => { }; g.add(m); E.lancia(m, V3((Math.random() - 0.5) * 1.2, 0.6, (Math.random() - 0.5) * 1.2), V3(Math.random() * 6, Math.random() * 6, Math.random() * 6), true); detrito(m, 25); setTimeout(() => suono('tonfo', 0.35), 450); } } }
     });
   }
   function vhs(K, n, rr, cx, cz) { for (let k = 0; k < n; k++) K.add(scatola(0.19, 0.025, 0.1, cx + (rr() - 0.5) * 6, 0.013, cz + (rr() - 0.5) * 6, rr() * 6), vhsM, false); }
@@ -1338,15 +1384,9 @@ export async function buildGioco2(scene, ctx) {
     K.add(scatola(1.6, 0.8, 0.75, -3.0, 0.4, -3.3), plasticaB); K.col(-3.0, -3.3, 1.6, 0.75);
     secchi.forEach(({ mat, solido, geos }) => { const m = new THREE.Mesh(mergeGeometries(geos, false), mat); m.receiveShadow = true; m.castShadow = hi && solido; g.add(m); hub.mesh.push(m); if (solido) { ostacoli.push(m); coperture.push(m); } else m.raycast = () => { }; geos.forEach(q => q.dispose()); });
     { // i prodotti: scatole e barattoli colorati, istanze (pochi disegni)
-      const rp = rng(5390), PAL = [0xd8342a, 0xf0c030, 0x2a6ad8, 0x3aa84a, 0xe8e0d0, 0xd86a1a, 0x8a3ab8, 0x1a1a1a, 0x3dff62];
-      const sc = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.6 }), 160), ba = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 10), new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.6 }), 160);
-      let ns = 0, nb = 0; const Mq = new THREE.Matrix4(), qq = new THREE.Quaternion(), su = V3(0, 1, 0);
-      for (const gx of [-0.9, 1.6]) for (const y of [0.135, 0.515, 0.895, 1.275]) for (const lato of [-1, 1]) for (let z = -1.1; z < 1.1; z += 0.22 + rp() * 0.06) {
-        if (rp() < 0.12) continue;
-        if (rp() < 0.6 && ns < 160) { const h = 0.18 + rp() * 0.14, w = 0.12 + rp() * 0.08; Mq.compose(V3(gx + lato * 0.2, y + h / 2, z), qq.setFromAxisAngle(su, (rp() - 0.5) * 0.3), V3(0.2, h, w)); sc.setMatrixAt(ns, Mq); sc.setColorAt(ns++, colT.setHex(PAL[(rp() * PAL.length) | 0])); }
-        else if (nb < 160) { const h = 0.12 + rp() * 0.08; Mq.compose(V3(gx + lato * 0.2, y + h / 2, z), qq.identity(), V3(0.09, h, 0.09)); ba.setMatrixAt(nb, Mq); ba.setColorAt(nb++, colT.setHex(PAL[(rp() * PAL.length) | 0])); }
-      }
-      sc.count = ns; ba.count = nb; [sc, ba].forEach(m => { m.castShadow = hi; m.raycast = () => { }; g.add(m); hub.mesh.push(m); });
+      const rp = rng(5390), lista = [];
+      for (const gx of [-0.9, 1.6]) for (const y of [0.135, 0.515, 0.895, 1.275]) for (const lato of [-1, 1]) { const t1 = SCAFFALE[(rp() * SCAFFALE.length) | 0], t2 = SCAFFALE[(rp() * SCAFFALE.length) | 0]; fila(lista, gx + lato * 0.2, y, -1.15, 0, 1, 1.1, t1, rp); fila(lista, gx + lato * 0.2, y, 0.0, 0, 1, 1.1, t2, rp); }
+      mettiProdotti(lista, hub);
       // il vetro del frigorifero, che fa luce fredda
       const fv = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.65), new THREE.MeshStandardMaterial({ color: 0x9ad8ff, emissive: 0x4a9ad8, emissiveIntensity: 0.8, transparent: true, opacity: 0.6 })); fv.rotation.x = -Math.PI / 2; fv.position.set(-3.0, 0.81, -3.3); fv.raycast = () => { }; g.add(fv);
       // i carrelli abbandonati
@@ -1511,7 +1551,7 @@ export async function buildGioco2(scene, ctx) {
   const MERCE = [
     { id: 'colpi', nome: 'Colpi', desc: 'una sacca: colpi per tutte le armi che hai', prezzo: 5, sblocco: 0, ripete: true },
     { id: 'vita', nome: 'Lampadina verde', desc: '+60 vita. non chiedere come', prezzo: 6, sblocco: 0, ripete: true },
-    { id: 'pistola', nome: 'Pistola', desc: 'otto colpi, leggera. ce l\'hai già', prezzo: 8, sblocco: 0, arma: true },
+    { id: 'pistola', nome: 'Pistola', desc: 'otto colpi, leggera. le lampade che hai bastano giuste', prezzo: 8, sblocco: 0, arma: true },
     { id: 'piccone', nome: 'Piccone', desc: 'spacca i muri e le lampadine', prezzo: 7, sblocco: 0, arma: true },
     { id: 'revolver', nome: 'Revolver', desc: 'sei colpi pesanti', prezzo: 10, sblocco: 0, arma: true },
     { id: 'fucile', nome: 'Fucile a pompa', desc: 'due colpi larghi, da vicino', prezzo: 14, sblocco: 0, arma: true },
@@ -1839,7 +1879,7 @@ export async function buildGioco2(scene, ctx) {
   const maxVivi = n => Math.min(hi ? 14 : 9, 4 + n * 1.5);
   function aggiornaHud() {
     $('ondaN').textContent = onda ? 'ONDATA ' + onda : 'LUCIDUS'; $('ondaW').textContent = onda ? 'WAVE ' + onda : 'ILLUMINA ANCHE L\'INFERNO';
-    $('restano').textContent = stato === 'ondata' ? `restano ${Math.max(0, daFare - uccisi)} · la prossima fra ${mmss(prossimaT)}` : stato === 'pausa' ? `la prossima ondata fra ${mmss(prossimaT)} · compra, costruisci` : stato === 'attesa' ? `la prima ondata fra ${mmss(avvioT)}` : '';
+    $('restano').textContent = stato === 'ondata' ? `restano ${Math.max(0, daFare - uccisi)} · la prossima fra ${mmss(prossimaT)}` : stato === 'pausa' ? `la prossima ondata fra ${mmss(prossimaT)} · compra, costruisci` : stato === 'attesa' ? `la prima ondata fra ${mmss(avvioT)}` + (A.arma ? '' : ' · compra la pistola') : '';
     const inm = ORDINE_D.filter(k => inv[k] > 0).map(k => NOMI_D[k].split(' ')[0] + ' ' + inv[k]).join(' · ');
     const tastiPc = telefono ? '' : '<br><span style="opacity:.45">F negozio · B costruisci · V metti · M mappa · T torcia · R ricarica</span>';
     $('costr').innerHTML = (scelta ? `costruisci: <b style="color:#8aff6a">${NOMI_D[scelta]}</b> ×${inv[scelta]}<br><span style="opacity:.7">${telefono ? 'METTI · COSTRUISCI cambia' : 'V metti · B cambia'}</span>` : (inm ? `<span style="opacity:.75">${inm}</span><br><span style="opacity:.55">${telefono ? 'COSTRUISCI per sceglierne uno' : 'B costruisci'}</span>` : '')) + tastiPc;
@@ -1877,7 +1917,7 @@ export async function buildGioco2(scene, ctx) {
     mappaSi = false; torciaGrande = false; torcia.angle = 0.5; torcia.distance = 14; mini.style.display = 'none'; apriMappa(false);
     Object.keys(A.armi).forEach(k => { A.armi[k].presa = false; delete A.armi[k].scorta; }); A.arma = null; A.stato = 'pronta';
     nelGioco.fucile.scorta = 16; nelGioco.revolver.scorta = 12;
-    Object.assign(A.armi.pistola, DOTE.pistola); A.prendi('pistola');   // l'unica arma che hai: il resto si compra
+    lampadeN = 8;   // si parte a mani vuote, con le lampade giuste per la pistola (8): il resto si compra
     raccolte.forEach(o => { o.via = false; o.gr.visible = true; });
     tvs.forEach(o => { if (o.video && o.rotto) { o.rotto = false; o.fumo = 0; o.mat = identM; const [id, titolo] = SPOT[spotN++ % SPOT.length]; o.titolo = titolo; video.ripara(o.video, id, identM); } });
     pcI = 0; pcJ = 0; visti.add(KC(0, 0)); centraCampo();
@@ -1906,7 +1946,7 @@ export async function buildGioco2(scene, ctx) {
 
   const obj = {
     Y, group: g, interact, nodes, colliders: [], entry, libero,
-    benvenuto: 'il supermercato Lucidus. l\'uomo lanterna vende armi e difese. hai solo la pistola: fra un minuto arrivano',
+    benvenuto: 'il supermercato Lucidus. l\'uomo lanterna vende armi e difese. sei a mani vuote: con le tue 8 lampade compri la pistola. fra un minuto arrivano',
     bounds: { x0: -1e4, x1: 1e4, z0: -1e4, z1: 1e4 },
     attiva(v) {
       attiva_ = v;
