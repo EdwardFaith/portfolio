@@ -26,6 +26,7 @@ import { portaLive } from './cantina.js';
 import { piazzaScritte, larghezza } from './scritte.js';
 import { coniglio } from './coniglio.js';
 import { buildLumache } from './lumache.js';
+import { entraNelCabinato } from './cabinato.js';
 
 export const Y = -320;
 const X0 = -7, X1 = 7, Z0 = -6, Z1 = 6, H = 4.4;
@@ -788,7 +789,15 @@ export async function buildHotel(scene, ctx) {
 
   /* ---------------- la porta del corridoio ---------------- */
   const porta = portaLive('CORRIDOIO');
-  porta.position.set(-2.4, 0, Z1 - 0.02); porta.rotation.y = Math.PI; g.add(porta);
+  porta.position.set(-2.4, 0, Z1 - 0.09); porta.rotation.y = Math.PI; g.add(porta);   // staccata dal muro: il varco (disegnato 4 cm dietro l'anta) deve stare davanti alla carta da parati
+  // socchiusa davvero: l'anta aperta a meta', e di la' la luce gialla del corridoio
+  // socchiusa: la cerniera dall'altra parte (cosi' arrivando dalla hall l'anta non copre il varco), aperta a meta';
+  // nel varco la luce gialla del corridoio. Il muro dietro non ha buchi: il varco e' dipinto subito davanti
+  { const cer = porta.userData.cerniera; cer.position.x = 0.475; cer.scale.x = -1; cer.rotation.y = 1.0;
+    cer.children.forEach(m => { if (m.geometry && m.geometry.parameters && m.geometry.parameters.width === 0.4 && m.geometry.parameters.height === 0.4) m.scale.x = -1; });   // l'adesivo ON AIR resta dritto
+    const [, buio, fondo] = porta.userData.pezzi;
+    buio.material = new THREE.MeshBasicMaterial({ color: 0x6a5a2a }); fondo.material = new THREE.MeshBasicMaterial({ color: 0xe8d088 }); fondo.scale.set(1.2, 1.5, 1); fondo.position.set(-0.1, 0.95, -0.035); }
+  { const lc = new THREE.PointLight(0xffd890, 2.2, 3.2, 1.6); lc.position.set(-2.4, 1.3, Z1 - 0.5); g.add(lc); }
   const nPorta = { id: 'porta', label: 'la porta', view: view(at(-2.4, 1.6, Z1 - 1.8), at(-2.4, 1.2, Z1)) }; nodes.push(nPorta);
   porta.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · torna nel corridoio', view: nPorta.view, action: () => ctx.alCorridoio && ctx.alCorridoio('codice') }); });
   await tick();
@@ -930,13 +939,14 @@ export async function buildHotel(scene, ctx) {
      · il montacarichi di servizio, sul muro di destra dopo il bar: le porte si aprono su una luce a pixel
      · il vecchio computer sul tavolino in fondo a sinistra, sotto il ritratto: liminal.exe chiede «sito 2D?» */
   const vaiAl2D = (come) => {
-    say(come); velo2D.style.opacity = '1';
+    say(come);
     try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { }
-    setTimeout(() => { location.href = 'museo.html'; }, 1100);
+    setTimeout(() => { velo2D.style.opacity = '0'; entraNelCabinato(ctx, { schermo: vetro, url: 'museo.html', titolo: 'il sito 2D', vicino: 0.55 }); }, 10);
   };
   const velo2D = document.createElement('div'); velo2D.style.cssText = 'position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;transition:opacity 1s;background:repeating-linear-gradient(0deg,#000 0 3px,#0a0a0a 3px 6px),#000;mix-blend-mode:normal'; document.body.appendChild(velo2D);
   addEventListener('pageshow', () => { velo2D.style.opacity = '0'; });   // tornando indietro col browser il velo non resta
-  const mont = new THREE.Group(); mont.position.set(X1 - 0.02, 0, -4.6); mont.rotation.y = -Math.PI / 2; g.add(mont);
+  // il montacarichi del sito 2D e' tolto (c'e' gia' il computer): si costruisce ancora, ma non si appende (le texture cotte restano al loro posto)
+  const mont = new THREE.Group(); mont.position.set(X1 - 0.02, 0, -4.6); mont.rotation.y = -Math.PI / 2;
   const telaio2 = new THREE.MeshStandardMaterial({ color: 0x2a2620, metalness: 0.7, roughness: 0.5 });
   [[-0.72, 1.2, 0.18, 2.4], [0.72, 1.2, 0.18, 2.4], [0, 2.5, 1.62, 0.26]].forEach(([x, y, w, h]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.14), telaio2); m.position.set(x, y, 0.05); mont.add(m); });
   // dentro: lo schermo a pixel del museo 2D, che si vede quando le porte si aprono
@@ -946,16 +956,15 @@ export async function buildHotel(scene, ctx) {
   const dentro2 = new THREE.Mesh(new THREE.PlaneGeometry(1.26, 2.3), new THREE.MeshBasicMaterial({ map: pxT, toneMapped: false })); dentro2.position.set(0, 1.15, 0.006); mont.add(dentro2);
   const griglia = new THREE.MeshStandardMaterial({ color: 0x3a342a, metalness: 0.8, roughness: 0.45 });
   const anteM2 = [-1, 1].map(k => { const a = new THREE.Group(); a.position.set(k * 0.32, 1.15, 0.03); mont.add(a); for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.3, 0.03), griglia); b.position.x = (i - 3) * 0.09; a.add(b); } for (let j = 0; j < 9; j++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.025, 0.025), griglia); b.position.y = (j - 4) * 0.27; b.rotation.z = (j % 2 ? 0.35 : -0.35); a.add(b); } return { a, k }; });   // la grata a pantografo
-  const n2D = neon('SITO 2D', '#ffe040', 1.4, 0.35, X1 - 0.04, 3.05, -4.6, -Math.PI / 2);
+  const n2D = neon('SITO 2D', '#ffe040', 1.4, 0.35, X1 - 0.04, 3.05, -4.6, -Math.PI / 2); g.remove(n2D);
   const pulsM2 = new THREE.MeshStandardMaterial({ color: 0xd8d4cc, emissive: 0xffe040, emissiveIntensity: 1.2 });
   const puls2 = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 20), pulsM2); puls2.rotation.x = Math.PI / 2; puls2.position.set(0.98, 1.2, 0.04); mont.add(puls2);
-  const luce2D = new THREE.PointLight(0xffd040, 0, 4, 1.6); luce2D.position.set(X1 - 0.8, 1.6, -4.6); g.add(luce2D);
+  const luce2D = new THREE.PointLight(0xffd040, 0, 4, 1.6); luce2D.position.set(X1 - 0.8, 1.6, -4.6);
   shade(mont);
-  const nMont = { id: 'sito2d', label: 'il montacarichi · al sito 2D', view: view(at(X1 - 2.0, 1.6, -4.6), at(X1, 1.3, -4.6)) }; nodes.push(nMont);
+  const nMont = { id: 'sito2d', label: 'il montacarichi · al sito 2D', view: view(at(X1 - 2.0, 1.6, -4.6), at(X1, 1.3, -4.6)) };
   let apre2 = 0, versoMont = false;
   const chiamaMont = () => { if (versoMont) return; versoMont = true; pulsM2.emissiveIntensity = 3.5; say('il montacarichi sale con un rumore di catene…'); ctx.suoni && ctx.suoni.evento && ctx.suoni.evento('porta'); setTimeout(() => vaiAl2D('le grate si aprono: di là è tutto piatto. il sito 2D'), 1700); };
-  [mont, ...anteM2.map(o => o.a)].forEach(o => o.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'il montacarichi · al sito 2D', view: nMont.view, action: chiamaMont }); }));
-  colliders.push({ x: X1 - 0.2, z: -4.6, w: 0.5, d: 1.9 });
+  void chiamaMont; void nMont;
   // il computer: un CRT beige sul tavolino, con liminal.exe acceso
   const pc = new THREE.Group(); pc.position.set(-5.5, 0, Z0 + 0.55); g.add(pc);
   const legnoPc = new THREE.MeshStandardMaterial({ color: 0x3a2618, roughness: 0.7 });

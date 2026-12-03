@@ -17,6 +17,7 @@ import { canvas, toTex, rng } from '../stanza/tex.js';
 import { panel, spray, FONT } from '../stanza/graffiti.js';
 import { buildLumache } from './lumache.js';
 import { coniglio } from './coniglio.js';
+import { entraNelCabinato } from './cabinato.js';
 
 export const Y0 = -40;                       // il pavimento della cantina
 export const CANTINA = { x0: -4, x1: 4, z0: -3.5, z1: 3.5, h: 2.9 };
@@ -188,26 +189,8 @@ export function buildCantina(scene, ctx) {
   }
 
   /* lo schermo si allarga fino a diventare tutta la vista (come il computer di Zona Larga) */
-  function apri(src, titolo) {
-    if (document.getElementById('live-finestra')) return;
-    ctx.audio.claim('video');
-    try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { }
-    if (ctx.onWindowOpen) ctx.onWindowOpen();
-    const d = document.createElement('div'); d.id = 'live-finestra';
-    d.style.cssText = 'position:fixed;inset:0;z-index:40;background:#000;opacity:0;transition:opacity .35s';
-    d.innerHTML = '<iframe allow="autoplay; fullscreen; gyroscope; accelerometer" style="width:100%;height:100%;border:0;display:block;transform:scale(.9);transition:transform .45s"></iframe>' +
-      '<button type="button" aria-label="torna nella stanza" style="position:fixed;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));z-index:2;font:15px Consolas,monospace;background:#c4211c;color:#fff;border:0;padding:6px 12px;cursor:pointer">esci ✕</button>';
-    const fr = d.querySelector('iframe'); fr.src = src; fr.title = titolo;
-    document.body.appendChild(d);
-    requestAnimationFrame(() => { d.style.opacity = '1'; fr.style.transform = 'scale(1)'; });
-    let voce = null;
-    const close = daStoria => { if (d._chiuso) return; d._chiuso = true; removeEventListener('keydown', onKey, true); d.style.opacity = '0'; fr.src = 'about:blank'; setTimeout(() => d.remove(), 350); if (ctx.onWindowClose) ctx.onWindowClose(); if (voce && daStoria !== true && window.Storia) window.Storia.chiuso(voce); };
-    if (window.Storia) voce = window.Storia.apri(() => close(true));
-    const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
-    addEventListener('keydown', onKey, true);
-    d.querySelector('button').addEventListener('click', () => close());
-    say(titolo);
-  }
+  // LIVE e IL GIOCO: ci si avvicina allo schermo grande e ci si entra dentro (kaoss3d/cabinato.js); INDIETRO riporta nella stanza
+  function apri(src, titolo) { entraNelCabinato(ctx, { schermo, url: src, titolo, vicino: 1.55 }); }
 
   /* ---- le casse acustiche, impilate lungo i muri ---- */
   const casse = [];

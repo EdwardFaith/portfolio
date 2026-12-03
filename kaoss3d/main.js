@@ -222,7 +222,10 @@ async function build() {
     veil: k => { velo.style.opacity = k.toFixed(3); },
     canStand: freeSpot,
     onTap(x, y, type) {
-      const p = pick(x, y); if (!p) return;
+      const p = pick(x, y);
+      // col dito e un'arma in mano: toccare lo schermo e' attaccare (tranne quando tocchi una cosa da usare, da vicino)
+      if (type !== 'mouse' && ctx.sparaTocco && !(p && p.it && camera.position.distanceTo(p.punto) < 4) && ctx.sparaTocco(x, y)) return;
+      if (!p) return;
       // non ci si teletrasporta più: si cammina (W A S D, frecce, levetta) e le cose si usano da vicino
       if (p.floor) return;
       const it = p.it;
@@ -424,6 +427,7 @@ async function build() {
   // tornando sulla pagina (cambio app, schermo spento) il primo secondo e' sempre lento: non conta
   document.addEventListener('visibilitychange', () => { frames = 0; fpsT = 0; clock.getDelta(); });
   renderer.setAnimationLoop(() => {
+    if (ctx.pausa) { clock.getDelta(); return; }   // dentro un cabinato (kaoss3d/cabinato.js): il 3D dietro non si disegna
     const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
     viaggio.update(dt);
     lights.update(t, dt, reduced);

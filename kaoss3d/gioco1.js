@@ -260,7 +260,87 @@ function mobili(tipo, MAT, r, W, D) {
     box(10, 13, 4, MAT.armadio, hw - 2.2, 6.5, 5, Math.PI / 2); blocca(hw - 2.2, 5, 4.4, 10.4);
     box(14, 0.06, 8, MAT.tappeto, -1, 0.03, bz + 10);
   }
-  return { g, col };
+  dettagli(tipo, MAT, r, W, D, box, cil, blocca);
+  // i pezzi uniti per materiale: da centinaia di oggetti a pochi disegni (il telefono ringrazia)
+  return { g: unisci(g), col };
+}
+
+/* I DETTAGLI DELLE STANZE GIGANTI: le cornici sotto il soffitto, la finestra con le tende e la notte fuori,
+   i quadri, la presa della corrente, le cose cadute per terra (enormi, perche' tu sei piccolo), e per ogni
+   stanza le sue: gli asciugamani e la tenda della doccia, i pensili e le pentole, la libreria e la pianta,
+   i disegni da bambino e i giocattoli. */
+function dettagli(tipo, MAT, r, W, D, box, cil, blocca) {
+  const hw = W / 2, hd = D / 2, H = 16;
+  const M2 = (k, c, ro = 0.6, me = 0, em) => MAT[k] || (MAT[k] = new THREE.MeshStandardMaterial({ color: c, roughness: ro, metalness: me, emissive: em || 0x000000 }));
+  const cornice = M2('cornice', 0xe8e0cc, 0.7), notte = M2('notte', 0x0a1428, 0.2, 0, 0x060c1a), tenda = M2('tenda_' + tipo, tipo === 'bagno' ? 0xd8e8e4 : tipo === 'cucina' ? 0xc8a040 : tipo === 'salotto' ? 0x6a2a2a : 0x2a3a6a, 0.95);
+  const bianco = M2('bianco', 0xf0ece4, 0.5), ottone = M2('ottone', 0xb8902a, 0.35, 0.9), scuro = M2('scuro', 0x1a1410, 0.6);
+  // le cornici in alto e il battiscopa alto
+  [[0, -hd + 0.25, W, 0.5], [0, hd - 0.25, W, 0.5], [-hw + 0.25, 0, 0.5, D], [hw - 0.25, 0, 0.5, D]].forEach(([x, z, w, d]) => { box(w, 0.7, d, cornice, x, H - 0.35, z); box(w, 0.25, d, cornice, x, H - 0.95, z); });
+  // la finestra sul muro di sinistra (non nel bagno): la notte fuori, la luna, le tende
+  if (tipo !== 'bagno') {
+    const wz = tipo === 'salotto' ? -6 : 2;
+    box(0.5, 9.4, 8.4, cornice, -hw + 0.2, 8.5, wz); box(0.1, 8.6, 7.6, notte, -hw + 0.46, 8.5, wz);
+    box(0.4, 9, 0.3, cornice, -hw + 0.4, 8.5, wz); box(0.4, 0.3, 7.6, cornice, -hw + 0.4, 8.5, wz);   // la croce
+    const luna = new THREE.Mesh(new THREE.CircleGeometry(0.9, 20), M2('luna', 0xfff4d0, 1, 0, 0xfff0c0)); luna.position.set(-hw + 0.52, 10.6, wz + 1.8); luna.rotation.y = Math.PI / 2; box(0.01, 0.01, 0.01, scuro, 0, -9, 0).parent.add(luna);
+    box(1.6, 0.4, 9.6, cornice, -hw + 0.8, 3.7, wz);   // il davanzale
+    [-1, 1].forEach(k => { for (let f = 0; f < 4; f++) box(0.5, 12.5, 1.1, tenda, -hw + 0.9 + (f % 2) * 0.25, 7.6, wz + k * (4.9 + f * 0.6)); });   // le tende, a pieghe
+    box(0.3, 0.3, 14, ottone, -hw + 1.2, 14.1, wz);   // il bastone
+  }
+  // i quadri sul muro di destra (e sopra il letto, il divano)
+  const quadro = (x, y, z, w, h, ry, c) => { box(w + 0.6, h + 0.6, 0.3, ottone, x, y, z, ry); box(w, h, 0.32, M2('q' + c, c, 0.8), x, y, z, ry); };
+  const colQ = [0x2a4a3a, 0x6a2a1a, 0x1a2a4a, 0xa88a3a, 0x3a1a3a];
+  if (tipo !== 'cucina') quadro(hw - 0.2, 9.5, -8, 5, 3.6, Math.PI / 2, colQ[(r() * 5) | 0]);
+  if (tipo === 'salotto') quadro(0, 10, -hd + 0.2, 7, 4.4, 0, colQ[(r() * 5) | 0]);
+  // la presa della corrente, l'interruttore vicino all'entrata
+  box(1.2, 1.4, 0.2, bianco, 6, 1.6, hd - 0.12); box(0.12, 0.5, 0.25, scuro, 5.8, 1.6, hd - 0.12); box(0.12, 0.5, 0.25, scuro, 6.2, 1.6, hd - 0.12);
+  box(1.0, 1.6, 0.2, bianco, -3.5, 7, hd - 0.12); box(0.4, 0.7, 0.3, bianco, -3.5, 7, hd - 0.16);
+  // le cose cadute per terra, enormi: una moneta, un bottone, una matita, briciole
+  const moneta = cil(2.2, 2.2, 0.25, ottone, 4 + r() * 4, 0.13, hd - 9 + r() * 3, 28); void moneta;
+  const bott = cil(1.4, 1.4, 0.35, M2('bottone', 0x8a1a1a, 0.4), -6 + r() * 3, 0.18, hd - 6, 24); void bott; blocca(-6, hd - 6, 2.4, 2.4);
+  const mx = -2 + r() * 6, mz = 4 + r() * 4; const mat = cil(0.45, 0.45, 12, M2('matita', 0xf0c030, 0.5), mx, 0.45, mz, 6); mat.rotation.set(Math.PI / 2, 0, 0.6); const pt = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.6, 6), M2('legnoChiaro', 0xe0c8a0, 0.7)); pt.position.set(mx + Math.sin(0.6) * 6.8, 0.45, mz + Math.cos(0.6) * 6.8); pt.rotation.set(Math.PI / 2, 0, 0.6); mat.parent.add(pt);
+  for (let k = 0; k < 14; k++) box(0.2 + r() * 0.5, 0.15 + r() * 0.3, 0.2 + r() * 0.5, M2('briciola', 0xc8a060, 0.9), (r() - 0.5) * (W - 6), 0.12, (r() - 0.5) * (D - 6), r() * 3);
+  if (tipo === 'bagno') {
+    // le piastrelle a meta' muro, la tenda della doccia, l'asciugamano, il bicchiere con gli spazzolini
+    [[0, -hd + 0.08, W, 0.1, 0], [-hw + 0.08, 0, 0.1, D, 0], [hw - 0.08, 0, 0.1, D, 0]].forEach(([x, z, w, d]) => box(w, 6.5, d, M2('piastrelleMuro', 0xdce8ec, 0.25), x, 3.25, z));
+    box(0.3, 0.3, 18, M2('cromo2', 0xc8ccd0, 0.2, 0.95), -hw + 9, 13, -2);
+    for (let k = 0; k < 9; k++) box(0.25, 9.5, 2.0, M2('tendaDoccia', 0xd8f0ec, 0.6), -hw + 9 + (k % 2) * 0.35, 8.2, -10 + k * 2.0);
+    box(0.4, 0.4, 5, ottone, hw - 0.4, 8, -1); box(0.5, 5, 3.6, M2('asciugamano', 0xc84a4a, 1), hw - 0.6, 6, -1);
+    cil(0.6, 0.5, 1.6, M2('bicchiere', 0x9ad8e8, 0.1), hw - 3, 6.6, 4.8, 12); [0.2, -0.2].forEach(o => cil(0.08, 0.08, 2.4, M2('spazzolino' + o, o > 0 ? 0x3a8ad8 : 0xd83a3a, 0.5), hw - 3 + o, 7.6, 4.8, 6));
+  } else if (tipo === 'cucina') {
+    // i pensili, il fornello con le manopole, il lavello col rubinetto, le pentole appese, la sedia
+    const cz = -hd + 1.6;
+    for (let x = -hw + 1.6; x < -hw + W * 0.6 - 2; x += 3.2) { box(3.0, 4, 2.4, MAT.mobile, x + 1.3, 11.5, cz); box(2.8, 3.6, 0.12, MAT.anta, x + 1.3, 11.5, cz + 1.25); box(0.2, 0.9, 0.3, ottone, x + 2.4, 10.4, cz + 1.4); }
+    box(5, 0.3, 3.4, M2('fornello', 0x1a1a1a, 0.3, 0.5), -2, 5.65, cz + 0.2); [-1, 1].forEach(a => [-0.7, 0.7].forEach(b => cil(0.6, 0.6, 0.1, M2('fuoco', 0x2a2a2a, 0.5, 0.6), -2 + a * 1.2, 5.85, cz + 0.2 + b, 16)));
+    for (let k = 0; k < 4; k++) cil(0.22, 0.22, 0.4, bianco, -3.6 + k * 1.0, 4.4, cz + 1.95, 10).rotation.x = Math.PI / 2;
+    box(4, 0.2, 2.6, M2('acciaio', 0xb8bcc0, 0.25, 0.9), -hw + 6, 5.5, cz + 0.2); cil(0.18, 0.18, 2.4, M2('cromo2', 0xc8ccd0, 0.2, 0.95), -hw + 6, 6.7, cz - 0.6, 10);
+    for (let k = 0; k < 3; k++) { const pz = -hw + 13 + k * 2.6; box(0.1, 1.6, 0.1, scuro, pz, 9.4, cz + 0.6); cil(0.9 + k * 0.15, 0.8 + k * 0.15, 1.0, M2('rame', 0xb86a3a, 0.35, 0.8), pz, 8.2, cz + 0.6, 18); }
+  } else if (tipo === 'salotto') {
+    // la libreria coi libri, la pianta nel vaso, il giradischi
+    const lx = hw - 1.6, lz = -hd + 9;
+    box(3, 13, 8, MAT.legno, lx, 6.5, lz); blocca(lx, lz, 3.4, 8.4);
+    for (let q = 0; q < 5; q++) { box(2.8, 0.25, 7.6, scuro, lx - 0.1, 1.2 + q * 2.6, lz); let z0 = lz - 3.6; while (z0 < lz + 3.4) { const lw = 0.35 + r() * 0.4, lh = 1.4 + r() * 0.8; box(2.2, lh, lw, M2('libro' + ((r() * 6) | 0), [0x6a1a1a, 0x1a3a5a, 0x2a4a2a, 0x8a6a2a, 0x3a2a4a, 0xd8d0c0][(r() * 6) | 0], 0.8), lx - 0.3, 1.35 + q * 2.6 + lh / 2, z0 + lw / 2, (r() - 0.5) * 0.05); z0 += lw + 0.05; } }
+    const vx = -hw + 4, vz = hd - 6; cil(1.6, 1.2, 3, M2('vaso', 0xa84a2a, 0.8), vx, 1.5, vz, 18); blocca(vx, vz, 3.4, 3.4);
+    for (let k = 0; k < 9; k++) { const f = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), M2('foglia', 0x2a5a2a, 0.7)); const a = k / 9 * Math.PI * 2; f.scale.set(1.8, 0.25, 0.8); f.position.set(vx + Math.cos(a) * 1.6, 4.5 + (k % 3) * 1.2, vz + Math.sin(a) * 1.6); f.rotation.set(0, -a, 0.5); box(0.01, 0.01, 0.01, scuro, 0, -9, 0).parent.add(f); }
+    box(4, 0.6, 3.4, MAT.legno, -hw + 2, 3.7, 4, Math.PI / 2);
+  } else {
+    // la camera del bambino: i disegni attaccati al muro, la mensola coi giocattoli, i cubi, la palla, le pantofole
+    for (let k = 0; k < 5; k++) { const dx = -8 + k * 3.6, dy = 8 + (k % 2) * 1.5; box(2.6, 2, 0.08, M2('disegno' + k, [0xf8f4e8, 0xf0e8d0, 0xf8f0f0][k % 3], 0.9), dx, dy, -hd + 0.9, 0); box(1.2, 0.9, 0.1, M2('pastello' + k, [0xd83a3a, 0x3a8ad8, 0x3ad86a, 0xf0c030, 0xa83ad8][k], 0.9), dx + (r() - 0.5), dy + (r() - 0.5) * 0.5, -hd + 0.95, (r() - 0.5) * 0.4); }
+    box(10, 0.4, 2.4, MAT.legno, -hw + 6, 9, hd - 1.4); for (let k = 0; k < 5; k++) box(1.2, 1.2 + r(), 1.2, M2('giocattolo' + k, [0xd83a3a, 0x3a8ad8, 0x3ad86a, 0xf0c030, 0xa83ad8][k], 0.5), -hw + 2.5 + k * 1.8, 9.8, hd - 1.4, r());
+    for (let k = 0; k < 4; k++) { const cx2 = 6 + (k % 2) * 2.4, cz2 = 8 + Math.floor(k / 2) * 2.4; box(2.2, 2.2, 2.2, M2('cubo' + k, [0xd83a3a, 0x3a8ad8, 0x3ad86a, 0xf0c030][k], 0.5), cx2, k > 1 ? 3.3 : 1.1, k > 1 ? 8.6 : cz2, r()); }
+    blocca(7.2, 9.2, 5, 5);
+    const palla = new THREE.Mesh(new THREE.SphereGeometry(2, 20, 14), M2('palla', 0xd83a3a, 0.4)); palla.position.set(-7, 2, 9); box(0.01, 0.01, 0.01, scuro, 0, -9, 0).parent.add(palla); blocca(-7, 9, 4.2, 4.2);
+    [-1, 1].forEach(k => box(1.6, 0.6, 3.2, M2('pantofola', 0x8a4a6a, 1), 3 + k * 1.1, 0.3, -hd + 16, k * 0.15));
+  }
+}
+// tutti i pezzi di un gruppo, uniti per materiale (un disegno per materiale); quelli che non si uniscono restano come sono
+function unisci(g) {
+  g.updateMatrixWorld(true);
+  const per = new Map(), fuori = new THREE.Group();
+  const sole = [];
+  g.traverse(o => { if (!o.isMesh || !o.geometry) return; if (!o.geometry.index) { sole.push(o); return; } const k = o.material.uuid; if (!per.has(k)) per.set(k, { mat: o.material, geos: [] }); const ge = o.geometry.clone(); ge.applyMatrix4(o.matrixWorld); ['uv1', 'uv2', 'color'].forEach(a => ge.deleteAttribute(a)); per.get(k).geos.push(ge); });
+  sole.forEach(o => { const c = o.clone(); o.matrixWorld.decompose(c.position, c.quaternion, c.scale); fuori.add(c); });
+  per.forEach(({ mat, geos }) => { try { const m = new THREE.Mesh(mergeGeometries(geos, false), mat); m.castShadow = m.receiveShadow = true; fuori.add(m); } catch (e) { } geos.forEach(q => q.dispose()); });
+  return fuori;
 }
 
 /* LO SCHELETRO DI CONIGLIO: un solo pezzo (geometrie unite, colori per vertice:
@@ -741,7 +821,7 @@ export async function buildGioco1(scene, ctx) {
   let aperturaT = 0;
   let nebbia = null;
   // per le prove: lo stato dei ragni e la stanza (window.__stanze)
-  window.__stanze = { get ragni() { return ragniC.map(q => ({ stato: q.stato, x: +(q.s.g.position.x + CX).toFixed(1), z: +q.s.g.position.z.toFixed(1), dir: +q.dir.toFixed(2) })); }, get livello() { return livello; }, get inCasa() { return inCasa; }, muori: () => preso(), get arm() { return arm; }, get tele() { return tele.length; }, fendente: () => fendente(), provaTela: () => { const v = ctx.camera.getWorldDirection(new THREE.Vector3()); spara(null, camL.clone().addScaledVector(v, 8)); }, calma: () => ragniC.forEach(q => { q.calmo = 999; q.stato = 'vaga'; }), get ragniMuro() { return ragniC.filter(q => q.sup !== null).length; } };
+  window.__stanze = { get ragni() { return ragniC.map(q => ({ stato: q.stato, x: +(q.s.g.position.x + CX).toFixed(1), z: +q.s.g.position.z.toFixed(1), dir: +q.dir.toFixed(2) })); }, get livello() { return livello; }, get inCasa() { return inCasa; }, muori: () => preso(), get arm() { return arm; }, get tele() { return tele.length; }, fendente: () => fendente(), provaTela: () => { const v = ctx.camera.getWorldDirection(new THREE.Vector3()); spara(null, camL.clone().addScaledVector(v, 8)); }, calma: () => ragniC.forEach(q => { q.calmo = 999; q.stato = 'vaga'; }), get ragniMuro() { return ragniC.filter(q => q.sup !== null).length; }, inizia: () => inizia(), avanti: () => avanti() };
   const obj = {
     Y, group: g, interact, nodes, entry,
     benvenuto: 'il fanciullo',

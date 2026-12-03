@@ -11,6 +11,12 @@
    · i riquadri sono ordinati per distanza: il piu' vicino sta sopra
    · il riquadro e' tagliato al bordo dello schermo (overflow hidden)
    Il volume segue la distanza; uno schermo rotto tace per sempre.
+
+   IL GIRO (opt.giro = [id, id, ...]): tutti gli schermi mostrano la
+   STESSA pubblicita' nello stesso momento; quando finisce passano
+   tutti insieme alla prossima, e dopo l'ultima si ricomincia. Il primo
+   schermo acceso fa da orologio, gli altri lo seguono; si sente solo
+   quello piu' vicino (niente eco).
    ========================================================= */
 import * as THREE from 'three';
 
@@ -36,7 +42,11 @@ export function schermiVideo(ctx, opt = {}) {
   addEventListener('message', e => {
     if (!acceso || typeof e.data !== 'string' || e.data[0] !== '{') return;
     const S = lista.find(q => q.ifr && q.ifr.contentWindow === e.source); if (!S) return;
-    try { const d = JSON.parse(e.data); if (d.event === 'onReady' || d.event === 'initialDelivery' || d.event === 'infoDelivery') { if (!S.pronto) { S.pronto = true; S.vol = -1; } } } catch (er) { }
+    try {
+      const d = JSON.parse(e.data);
+      if (d.event === 'onReady' || d.event === 'initialDelivery' || d.event === 'infoDelivery') { if (!S.pronto) { S.pronto = true; S.vol = -1; } }
+      if (d.info) { if (typeof d.info.playlistIndex === 'number' && d.info.playlistIndex >= 0) S.idx = d.info.playlistIndex; if (typeof d.info.currentTime === 'number') { S.tempo = d.info.currentTime; S.tempoA = performance.now(); } }
+    } catch (er) { }
   });
 
   /* uno schermo: la mesh (un piano, centrato, che guarda +z), la sua misura, il video, il materiale quando non c'e' il video */
@@ -48,7 +58,8 @@ export function schermiVideo(ctx, opt = {}) {
   }
   function carica(S) {
     if (S.rotto || S.ifr) return;
-    const src = `https://www.youtube-nocookie.com/embed/${S.id}?autoplay=1&mute=1&controls=0&loop=1&playlist=${S.id}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+    const giro = opt.giro && opt.giro.length ? opt.giro : null;
+    const src = `https://www.youtube-nocookie.com/embed/${giro ? giro[0] : S.id}?autoplay=1&mute=1&controls=0&loop=1&playlist=${giro ? giro.join(',') : S.id}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
     // il video riempie lo schermo ritagliato (non stirato), un po' piu' grande: i bordi di YouTube restano fuori
     let w0 = S.H * 16 / 9, h0 = S.H; if (w0 < S.W) { w0 = S.W; h0 = S.W * 9 / 16; } w0 *= 1.12; h0 *= 1.12;
     S.div.innerHTML = `<iframe src="${src}" allow="autoplay; encrypted-media" tabindex="-1" title="${S.titolo}" style="position:absolute;border:0;width:${w0}px;height:${h0}px;left:${(S.W - w0) / 2}px;top:${(S.H - h0) / 2}px"></iframe><div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 2px,transparent 2px 4px)"></div>`;
@@ -89,7 +100,25 @@ export function schermiVideo(ctx, opt = {}) {
     }
     visti.sort((a, b) => b.d - a.d).forEach((S, i) => { S.div.style.zIndex = String(i + 1); });
     // il volume: forte da vicino, piano da lontano; senza un gesto dell'utente si resta muti (il browser non lascia)
-    volT -= dt; if (volT <= 0 && gesto) { volT = 0.3; for (const S of lista) { if (!S.pronto || S.rotto) continue; const v = Math.round(Math.max(0, Math.min(100, 100 * (opt.volume || 0.7) * (1.6 / Math.max(1.6, S.d)) ** 1.2))); if (Math.abs(v - S.vol) >= 3) { if (S.vol < 0) comanda(S, 'unMute'); comanda(S, 'setVolume', [v]); S.vol = v; } } }
+    if (opt.giro) sincronizza(dt);
+    // nel giro si sente solo lo schermo piu' vicino: gli altri muti
+    const piuVicino = opt.giro ? lista.filter(S => S.pronto && !S.rotto).sort((a, b) => a.d - b.d)[0] : null;
+    volT -= dt; if (volT <= 0 && gesto) { volT = 0.3; for (const S of lista) { if (!S.pronto || S.rotto) continue; const v = piuVicino && S !== piuVicino ? 0 : Math.round(Math.max(0, Math.min(100, 100 * (opt.volume || 0.7) * (1.6 / Math.max(1.6, S.d)) ** 1.2))); if (Math.abs(v - S.vol) >= 3) { if (S.vol < 0) comanda(S, 'unMute'); comanda(S, 'setVolume', [v]); S.vol = v; } } }
+  }
+  // il giro: il primo schermo acceso e' l'orologio; chi e' su un'altra pubblicita' (o indietro di piu' di due secondi) lo raggiunge
+  let sincT = 0;
+  function sincronizza(dt) {
+    sincT -= dt; if (sincT > 0) return; sincT = 1;
+    const vivi = lista.filter(S => S.pronto && !S.rotto && S.ifr);
+    const capo = vivi.find(S => S.idx != null && S.tempo != null); if (!capo) return;
+    const ora = capo.tempo + (performance.now() - capo.tempoA) / 1000;
+    for (const S of vivi) {
+      if (S === capo) continue;
+      if (S.idx !== capo.idx) { comanda(S, 'playVideoAt', [capo.idx]); S.idx = capo.idx; S.tempo = 0; S.tempoA = performance.now(); S.salta = 2; continue; }
+      if (S.salta > 0) { S.salta--; continue; }
+      const suo = S.tempo != null ? S.tempo + (performance.now() - S.tempoA) / 1000 : 0;
+      if (Math.abs(suo - ora) > 2) { comanda(S, 'seekTo', [ora + 0.4, true]); S.tempo = ora + 0.4; S.tempoA = performance.now(); S.salta = 2; }
+    }
   }
   const pausa = si => lista.forEach(S => comanda(S, si ? 'pauseVideo' : 'playVideo'));
   return { lista, aggiungi, accendi, rompi, ripara, aggiorna, pausa, CHIAVE, get acceso() { return acceso; } };

@@ -27,6 +27,7 @@ import { person } from './notte.js';
 import { buildLumache } from './lumache.js';
 import { buildMusica } from '../stanza/musica.js';
 import { KAOSS, KAOSS_VIDEO, KAOSS_EPISODI } from '../stanza/dati.js';
+import { entraNelCabinato } from './cabinato.js';
 
 const RED = '#c4211c', CHALK = '#ebe4d1';
 const LINES = [   // l'ospite della sala, le sue frasi nel museo (museo/world.js, «kaoss»)
@@ -274,24 +275,7 @@ export async function buildSala(scene, ctx) {
      liminal.exe, il desktop di Zona Larga. Esc, «esci» o «arresta il
      sistema» riportano nella sala. */
   function playFoglio() {
-    if (document.getElementById('zl-desktop')) return;
-    ctx.audio.claim('video');
-    try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { }
-    const d = document.createElement('div'); d.id = 'zl-desktop';
-    d.style.cssText = 'position:fixed;inset:0;z-index:40;background:#000;opacity:0;transition:opacity .35s';
-    d.innerHTML = '<iframe src="desktop/index.html?acceso" title="zona larga · accesso ai file dell&#39;artista" allow="autoplay; fullscreen" style="width:100%;height:100%;border:0;display:block;transform:scale(.9);transition:transform .45s"></iframe>' +
-      '<button type="button" aria-label="esci dal computer" style="position:fixed;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));z-index:2;font:15px Consolas,monospace;background:#c4211c;color:#fff;border:0;padding:6px 12px;cursor:pointer">esci ✕</button>';
-    document.body.appendChild(d);
-    const fr = d.querySelector('iframe');
-    requestAnimationFrame(() => { d.style.opacity = '1'; fr.style.transform = 'scale(1)'; });
-    let voce = null;
-    const close = daStoria => { if (d._chiuso) return; d._chiuso = true; removeEventListener('keydown', onKey, true); removeEventListener('message', onMsg); d.style.opacity = '0'; setTimeout(() => d.remove(), 350); if (voce && daStoria !== true && window.Storia) window.Storia.chiuso(voce); };
-    if (window.Storia) voce = window.Storia.apri(() => close(true));   // «indietro» del browser: si esce dal computer
-    const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
-    const onMsg = e => { if (e.data === 'zl-desktop-exit') close(); };
-    addEventListener('keydown', onKey, true); addEventListener('message', onMsg);
-    d.querySelector('button').addEventListener('click', () => close());
-    ctx.say("zona larga · accesso ai file dell'artista");
+    entraNelCabinato(ctx, { schermo: fScreen, url: 'desktop/index.html?acceso', titolo: "zona larga · accesso ai file dell'artista", vicino: 0.5, onMessaggio: (d, chiudi) => { if (d === 'zl-desktop-exit') chiudi(); } });
   }
   [fScreen, aBody, marquee].forEach(m => interact.push({ mesh: m, label: 'zona larga · accendi il computer', view: nodes[7].view, action: playFoglio }));
   function drawFoglio(t) {

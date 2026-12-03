@@ -386,12 +386,29 @@ export function armeria(ctx) {
     return gr;
   }
   /* ---- il piccone: il manico lungo di legno, la testa di ferro arrugginita a due punte ---- */
+  /* ---- il piccone: la testa di ferro forgiato, curva, con una punta lunga e una penna piatta; il manico di frassino
+     un po' storto, l'impugnatura fasciata di cuoio, il cuneo che tiene la testa ---- */
   function piccone() {
     const gr = new THREE.Group();
-    const manico = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.78, 10), legno); manico.position.y = 0.2; gr.add(manico);
-    const ferroP = new THREE.MeshStandardMaterial({ color: 0x4a3a30, metalness: 0.75, roughness: 0.62 });
-    const occhio = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 0.05), ferroP); occhio.position.y = 0.6; gr.add(occhio);
-    for (const k of [-1, 1]) { const p = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.3, 6), ferroP); p.rotation.z = k * (Math.PI / 2 + 0.22); p.position.set(k * 0.16, 0.58, 0); p.scale.z = 0.7; gr.add(p); }
+    const ferroP = new THREE.MeshStandardMaterial({ color: 0x3e3a36, metalness: 0.85, roughness: 0.48 }), taglioM = new THREE.MeshStandardMaterial({ color: 0xa8a8ac, metalness: 0.95, roughness: 0.22 });
+    const cuoioM = new THREE.MeshStandardMaterial({ color: 0x3a2416, roughness: 0.82 });
+    // il manico: si allarga verso la testa
+    const manico = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.016, 0.8, 12), legno); manico.position.y = 0.2; manico.rotation.z = 0.015; gr.add(manico);
+    for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(new THREE.TorusGeometry(0.0185, 0.004, 5, 14), cuoioM); f.rotation.x = Math.PI / 2 + (i % 2 ? 0.25 : -0.25); f.position.y = -0.14 + i * 0.022; gr.add(f); }   // la fascia di cuoio
+    const pomo = new THREE.Mesh(new THREE.SphereGeometry(0.021, 10, 8), cuoioM); pomo.scale.y = 0.6; pomo.position.y = -0.2; gr.add(pomo);
+    // la testa: un arco di ferro, piu' spesso al centro, che si assottiglia nelle due punte
+    const testa = new THREE.Group(); testa.position.y = 0.6; gr.add(testa);
+    const occhio = new THREE.Mesh(new RoundedBoxGeometry(0.06, 0.07, 0.05, 2, 0.008), ferroP); testa.add(occhio);
+    const cuneo = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.02, 0.03), legno); cuneo.position.y = 0.04; testa.add(cuneo);
+    const ramo = (lato, lungo, piatta) => {
+      const pts = []; for (let k = 0; k <= 10; k++) { const t = k / 10; pts.push(new THREE.Vector3(lato * (0.025 + t * lungo), -t * t * 0.07, 0)); }
+      const curva = new THREE.CatmullRomCurve3(pts), geo = new THREE.TubeGeometry(curva, 16, 0.02, 8, false);
+      const pos = geo.attributes.position, v = new THREE.Vector3(), n = pos.count, giri = 9;
+      for (let q = 0; q < n; q++) { const t = Math.floor(q / giri) / 16, c = curva.getPointAt(Math.min(1, t)); v.set(pos.getX(q), pos.getY(q), pos.getZ(q)).sub(c); const k = (1 - t * 0.85); v.multiplyScalar(k); if (piatta) v.z *= 1 + t * 1.6, v.y *= 1 - t * 0.6; v.add(c); pos.setXYZ(q, v.x, v.y, v.z); }
+      geo.computeVertexNormals(); const m = new THREE.Mesh(geo, ferroP); testa.add(m);
+      const punta = new THREE.Mesh(new THREE.ConeGeometry(piatta ? 0.012 : 0.006, 0.03, 6), taglioM); const fine = curva.getPointAt(1), tg = curva.getTangentAt(1); punta.position.copy(fine).addScaledVector(tg, 0.012); punta.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tg); if (piatta) punta.scale.set(2.4, 1, 0.5); testa.add(punta);
+    };
+    ramo(1, 0.27, false); ramo(-1, 0.2, true);
     const mano = new THREE.Group(); mano.position.y = -0.1; gr.add(mano);
     const palmo = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), guantoM); palmo.scale.set(1.25, 1.5, 1.15); palmo.position.set(0.012, 0, 0); mano.add(palmo);
     for (let i = 0; i < 4; i++) { const d = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.03, 3, 6), guantoM); d.rotation.z = Math.PI / 2; d.position.set(-0.02, 0.03 - i * 0.02, 0.012); mano.add(d); }
@@ -566,7 +583,30 @@ export function armeria(ctx) {
   hud.appendChild(mirinoC);
   const tastiT = document.createElement('div'); tastiT.style.cssText = 'position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(110px,calc(env(safe-area-inset-bottom) + 110px));z-index:14;display:none;flex-direction:column;align-items:center;gap:12px';
   const tasto = (txt, size) => { const b = document.createElement('div'); b.textContent = txt; b.style.cssText = `width:${size}px;height:${size}px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 12px Consolas,monospace;color:#f0ead8;background:rgba(160,20,15,.25);border:1.5px solid rgba(235,228,209,.55);touch-action:none;user-select:none;-webkit-user-select:none`; tastiT.appendChild(b); return b; };
-  const tArma = tasto('ARMA', 46), tRic = tasto('R', 46), tMira = tasto('MIRA', 56), tSpara = tasto('SPARA', 84);
+  const tArma = tasto('ARMA', 64), tRic = tasto('R', 46), tMira = tasto('MIRA', 56), tSpara = tasto('SPARA', 84);
+  /* SUL TELEFONO un tasto solo, ARMA (cambia arma). Per attaccare si tocca lo schermo dove si vuole colpire;
+     tenendo premuto si spara a raffica; trascinando ci si guarda intorno. La ricarica e' automatica. */
+  tRic.style.display = 'none'; tMira.style.display = 'none'; tSpara.style.display = 'none';
+  tArma.style.fontSize = '13px'; tArma.textContent = 'ARMA ⟳';
+  const tela3D = ctx.renderer && ctx.renderer.domElement;
+  const puntoDa = (x, y) => { const rc = tela3D.getBoundingClientRect(); return { x: (x - rc.left) / rc.width * 2 - 1, y: -((y - rc.top) / rc.height) * 2 + 1 }; };
+  let dito = null;
+  if (tela3D) {
+    tela3D.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse') return; A.lungo = false;
+      if (!(A.visibile && A.arma && A.stanza) || dito) return;
+      dito = { id: e.pointerId, x: e.clientX, y: e.clientY, t: setTimeout(() => { if (!dito) return; A.lungo = true; A.punta = puntoDa(dito.x, dito.y); A.grilletto = true; A.spara(); }, 260) };
+    });
+    tela3D.addEventListener('pointermove', e => { if (dito && e.pointerId === dito.id && Math.hypot(e.clientX - dito.x, e.clientY - dito.y) > 12) { clearTimeout(dito.t); if (!A.lungo) dito = null; } });
+    const via = e => { if (dito && e.pointerId === dito.id) { clearTimeout(dito.t); dito = null; A.grilletto = false; setTimeout(() => { if (!A.grilletto) A.punta = null; }, 0); } };
+    tela3D.addEventListener('pointerup', via); tela3D.addEventListener('pointercancel', via);
+  }
+  // il tocco breve: chiamato da main.js quando il dito non ha toccato una cosa da usare
+  ctx.sparaTocco = (x, y) => {
+    if (!(telefono && A.visibile && A.arma && A.stanza)) return false;
+    if (A.lungo) { A.lungo = false; return true; }   // era la raffica: ha gia' sparato
+    A.punta = puntoDa(x, y); A.spara(); A.punta = null; return true;
+  };
   tMira.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); A.miraSu = !A.miraSu; tMira.style.background = A.miraSu ? 'rgba(220,40,30,.5)' : 'rgba(160,20,15,.25)'; });
   document.body.appendChild(tastiT);
   tSpara.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); A.grilletto = true; A.spara(); tSpara.style.background = 'rgba(220,40,30,.5)'; setTimeout(() => { tSpara.style.background = 'rgba(160,20,15,.25)'; }, 140); });
@@ -620,7 +660,9 @@ export function armeria(ctx) {
     const S = A.stanza, bersagli = S.bersagli(), colpiti = new Map();
     ctx.camera.getWorldPosition(orig); ctx.camera.getWorldQuaternion(q);
     for (let k = 0; k < n; k++) {
-      avanti.set((Math.random() - 0.5) * sx, (Math.random() - 0.5) * sy, -1).normalize().applyQuaternion(q);
+      // col dito si spara dove si tocca, non solo al centro
+      const tf = Math.tan(THREE.MathUtils.degToRad(ctx.camera.fov) / 2), ox = A.punta ? A.punta.x * tf * ctx.camera.aspect : 0, oy = A.punta ? A.punta.y * tf : 0;
+      avanti.set(ox + (Math.random() - 0.5) * sx, oy + (Math.random() - 0.5) * sy, -1).normalize().applyQuaternion(q);
       ray.set(orig, avanti); ray.far = far; ray.camera = ctx.camera;
       if (pen > 1) {
         // il colpo che trapassa: un corpo dopo l'altro, finche' non trova un muro
