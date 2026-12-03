@@ -8,7 +8,7 @@
    stanza in rovina: muri sfondati, soffitto bucato, macerie, travi.
    Ai muri i manifesti «anche i conigli hanno le ali»; per terra tanti
    scheletri di coniglio e centinaia di denti. In mezzo il fanciullo,
-   una sagoma nera col coniglio in braccio, legato a fili che strisciano
+   un bambino grigio, col maglione a righe e il coniglio in braccio, legato a fili che strisciano
    sul pavimento fino a lampadine: poche sono accese, e vanno a scatti.
    Dietro di lui il muro è crollato: il mare nero, il cielo cieco, e
    all'orizzonte un ragno immenso che passeggia. Dice cose storte, poi
@@ -335,6 +335,37 @@ export async function buildGioco1(scene, ctx) {
   const davanti = muroRotto(RX * 2, [vano, crollo(2.2, 2.5, 0.5, 0.35, 2103)], 7, 2104); davanti.rotation.y = Math.PI; davanti.position.set(RX, 0, RZ + 0.3); landa.add(davanti);
   const sinistra = muroRotto(RZ * 2, [crollo(4, 1.9, 0.7, 0.55, 2105), crollo(9.2, 2.6, 0.5, 0.4, 2106)], 6, 2107); sinistra.rotation.y = Math.PI / 2; sinistra.position.set(-RX - 0.3, 0, RZ); landa.add(sinistra);
   const destra = muroRotto(RZ * 2, [crollo(3.2, 1.2, 0.6, 0.6, 2108)], 6, 2109); destra.rotation.y = -Math.PI / 2; destra.position.set(RX + 0.3, 0, -RZ); landa.add(destra);
+  // il conto: sul muro a sinistra il fanciullo segna col gesso le stanze che hai fatto (il record),
+  // a stanghette, cinque alla volta, con la scrittura storta di un bambino. Tela sua, fuori dalla cottura.
+  const contoC = document.createElement('canvas'); contoC.width = 1024; contoC.height = 512;
+  const contoT = new THREE.CanvasTexture(contoC); contoT.colorSpace = THREE.SRGBColorSpace; contoT.anisotropy = 4;
+  const conto = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.05), new THREE.MeshStandardMaterial({ map: contoT, transparent: true, roughness: 1, emissive: 0xffffff, emissiveMap: contoT, emissiveIntensity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  conto.rotation.y = Math.PI / 2; conto.position.set(-RX + 0.012, 1.12, -1.62); landa.add(conto);
+  let contoN = -1;
+  const segnaConto = () => {
+    const n = +(localStorage.getItem(RECORD) || 0); if (n === contoN) return; contoN = n;
+    const f = contoC.getContext('2d'), r = rng(1663); f.clearRect(0, 0, 1024, 512);
+    const gesso = (x0, y0, x1, y1, w) => { f.strokeStyle = `rgba(226,222,208,${0.7 + r() * 0.25})`; f.lineWidth = w; f.lineCap = 'round'; f.beginPath(); f.moveTo(x0, y0); const mx = (x0 + x1) / 2 + (r() - 0.5) * 6, my = (y0 + y1) / 2 + (r() - 0.5) * 6; f.quadraticCurveTo(mx, my, x1, y1); f.stroke();
+      f.strokeStyle = 'rgba(240,236,224,.25)'; f.lineWidth = w * 0.4; f.beginPath(); f.moveTo(x0 + 2, y0 + 1); f.lineTo(x1 + 1, y1 - 1); f.stroke(); };
+    // la scritta in alto, lettere grandi e storte
+    f.save(); f.translate(40, 92); f.rotate(-0.05); f.font = 'bold 74px "Comic Sans MS", "Chalkboard", cursive'; f.fillStyle = 'rgba(228,224,210,.85)';
+    let x = 0; 'stanze'.split('').forEach(ch => { f.save(); f.translate(x, (r() - 0.5) * 12); f.rotate((r() - 0.5) * 0.25); f.fillText(ch === 'n' && r() < 0.5 ? 'N' : ch, 0, 0); f.restore(); x += f.measureText(ch).width + 4 + r() * 6; });
+    f.restore();
+    if (n === 0) { f.font = '54px "Comic Sans MS", cursive'; f.fillStyle = 'rgba(220,216,200,.55)'; f.fillText('ancora niente', 80, 250); contoT.needsUpdate = true; return; }
+    // le stanghette: gruppi da cinque (quattro dritte e una di traverso); se sono troppe si stringono
+    const gruppi = Math.ceil(n / 5), perRiga = 8, righe = Math.ceil(gruppi / perRiga), sc = Math.min(1, 3 / righe);
+    for (let gI = 0; gI < gruppi; gI++) {
+      const riga = Math.floor(gI / perRiga), col = gI % perRiga, k = Math.min(5, n - gI * 5);
+      const gx = 50 + col * 118 * Math.max(0.7, sc) + (r() - 0.5) * 8, gy = 150 + riga * 120 * sc + (r() - 0.5) * 10, h = 96 * sc;
+      for (let s = 0; s < Math.min(4, k); s++) { const sx = gx + s * 20 * Math.max(0.75, sc); gesso(sx + (r() - 0.5) * 5, gy + (r() - 0.5) * 6, sx + (r() - 0.5) * 7, gy + h + (r() - 0.5) * 8, 7 * Math.max(0.7, sc)); }
+      if (k === 5) gesso(gx - 12, gy + h * 0.78, gx + 82 * Math.max(0.75, sc), gy + h * 0.22, 7 * Math.max(0.7, sc));
+    }
+    // il numero, cerchiato, in basso a destra
+    f.save(); f.translate(860, 440); f.rotate(0.06); f.font = 'bold 86px "Comic Sans MS", cursive'; f.fillStyle = 'rgba(232,228,214,.9)'; f.textAlign = 'center'; f.fillText(String(n), 0, 0);
+    f.strokeStyle = 'rgba(226,222,208,.7)'; f.lineWidth = 5; f.beginPath(); f.ellipse(0, -28, 90, 62, -0.1, 0.2, Math.PI * 2.1); f.stroke(); f.restore();
+    contoT.needsUpdate = true;
+  };
+  segnaConto();
   await tick();
   // il pavimento di assi, il soffitto sfondato
   const ft = floorTextures(2110, RX * 2, RZ * 2);
@@ -435,7 +466,7 @@ export async function buildGioco1(scene, ctx) {
   const cabinaLuce = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 2.25), new THREE.MeshBasicMaterial({ color: 0xd8e0f0, toneMapped: false })); cabinaLuce.position.set(0, 1.125, RZ + 0.28); cabinaLuce.rotation.y = Math.PI; landa.add(cabinaLuce);
   const luceAsc = new THREE.PointLight(0xc8d4f0, 4, 5, 1.6); luceAsc.position.set(0, 1.8, RZ - 0.3); landa.add(luceAsc);
   const nAsc = { id: 'ascensore', label: 'l\'ascensore', view: view(at(0, 1.6, RZ - 1.4), at(0, 1.2, RZ)) }; nodes.push(nAsc);
-  const torna = () => { chiudiDialogo(); ctx.entra && ctx.entra('lift'); };
+  const torna = () => { chiudiDialogo(); ctx.esciDalGioco ? ctx.esciDalGioco('lift') : ctx.entra && ctx.entra('lift'); };
   [...anteA.map(q => q.a), cabinaLuce].forEach(m => interact.push({ mesh: m, label: 'l\'ascensore · torna su', view: nAsc.view, action: torna }));
   const fioca = new THREE.HemisphereLight(0x4a5878, 0x0a0806, 2.6); landa.add(fioca);
   await tick();
@@ -666,7 +697,7 @@ export async function buildGioco1(scene, ctx) {
     battito(() => {
       inCasa = false; casa.visible = false; landa.visible = true; armi(false); hud.style.display = 'none';
       [uscitaIt, uscitaB].forEach(it => { const i = ctx.interact.indexOf(it); if (i >= 0) ctx.interact.splice(i, 1); }); uscitaIt = uscitaB = null;
-      ctx.viaggio.place(nB.view.pos, 0, -0.1); dopoNo = 5; passaggio = false;
+      ctx.viaggio.place(nB.view.pos, 0, -0.1); dopoNo = 5; passaggio = false; segnaConto();
       say('sei tornato dal fanciullo');
     });
   }
@@ -698,7 +729,7 @@ export async function buildGioco1(scene, ctx) {
     glitch(1700, () => {
       casa.visible = false; landa.visible = true;
       [uscitaIt, uscitaB].forEach(it => { const i = ctx.interact.indexOf(it); if (i >= 0) ctx.interact.splice(i, 1); }); uscitaIt = uscitaB = null;
-      ctx.viaggio.place(nB.view.pos, 0, -0.1);
+      ctx.viaggio.place(nB.view.pos, 0, -0.1); segnaConto();
     }, () => setTimeout(() => parla(true), 500));
   }
 

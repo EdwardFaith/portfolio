@@ -1,0 +1,96 @@
+/* =========================================================
+   GLI SCHERMI COL VIDEO VERO (YouTube) dentro la scena 3D.
+   Lo schermo e' dipinto di un colore-chiave (magenta) e il film di
+   main.js lo buca: dietro la tela c'e' il riquadro col video, girato
+   in prospettiva (matrix3d) esattamente sopra lo schermo.
+
+   Perche' due video non si sovrappongano mai:
+   · ogni schermo ha il SUO riquadro e il SUO video (non si scambiano)
+   · un riquadro si mostra solo se lo schermo si vede davvero: davanti
+     alla camera, girato verso di te, non coperto da un muro
+   · i riquadri sono ordinati per distanza: il piu' vicino sta sopra
+   · il riquadro e' tagliato al bordo dello schermo (overflow hidden)
+   Il volume segue la distanza; uno schermo rotto tace per sempre.
+   ========================================================= */
+import * as THREE from 'three';
+
+function matriceQuad(w, h, q) {
+  const [x0, y0, x1, y1, x2, y2, x3, y3] = q;
+  const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+  const det = dx1 * dy2 - dx2 * dy1; if (Math.abs(det) < 1e-9) return null;
+  const a13 = (dx3 * dy2 - dx2 * dy3) / det, a23 = (dx1 * dy3 - dx3 * dy1) / det;
+  const a11 = x1 - x0 + a13 * x1, a21 = x3 - x0 + a23 * x3, a12 = y1 - y0 + a13 * y1, a22 = y3 - y0 + a23 * y3;
+  return `matrix3d(${a11 / w},${a12 / w},0,${a13 / w},${a21 / h},${a22 / h},0,${a23 / h},0,0,1,0,${x0},${y0},0,1)`;
+}
+
+export function schermiVideo(ctx, opt = {}) {
+  const CHIAVE = new THREE.MeshBasicMaterial({ color: 0xff00ff, toneMapped: false, fog: false });
+  const strato = document.createElement('div'); strato.style.cssText = 'position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;display:none'; document.body.appendChild(strato);
+  const lista = [];
+  const coperture = opt.coperture || [];   // le cose che coprono uno schermo (i muri)
+  const va = new THREE.Vector3(), vc = new THREE.Vector3(), ray = new THREE.Raycaster();
+  let acceso = false, gesto = false, volT = 0;
+  addEventListener('pointerdown', () => { gesto = true; }, true); addEventListener('keydown', () => { gesto = true; }, true);
+
+  const comanda = (S, func, args = []) => { try { if (S.ifr && S.ifr.contentWindow) S.ifr.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*'); } catch (e) { } };
+  addEventListener('message', e => {
+    if (!acceso || typeof e.data !== 'string' || e.data[0] !== '{') return;
+    const S = lista.find(q => q.ifr && q.ifr.contentWindow === e.source); if (!S) return;
+    try { const d = JSON.parse(e.data); if (d.event === 'onReady' || d.event === 'initialDelivery' || d.event === 'infoDelivery') { if (!S.pronto) { S.pronto = true; S.vol = -1; } } } catch (er) { }
+  });
+
+  /* uno schermo: la mesh (un piano, centrato, che guarda +z), la sua misura, il video, il materiale quando non c'e' il video */
+  function aggiungi(mesh, w, h, id, mat, titolo = '') {
+    const W = 480, H = Math.round(W * h / w);
+    const div = document.createElement('div'); div.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0;pointer-events:none;display:none;overflow:hidden;background:#05040a;filter:contrast(1.15) saturate(.85) sepia(.15)`; strato.appendChild(div);
+    const S = { mesh, w, h, W, H, id, mat: mat || mesh.material, titolo, div, ifr: null, pronto: false, rotto: false, vol: -1, d: 99, vis: false, ang: [[-w / 2, h / 2], [w / 2, h / 2], [w / 2, -h / 2], [-w / 2, -h / 2]].map(([x, y]) => new THREE.Vector3(x, y, 0.002)) };
+    lista.push(S); if (acceso) carica(S); return S;
+  }
+  function carica(S) {
+    if (S.rotto || S.ifr) return;
+    const src = `https://www.youtube-nocookie.com/embed/${S.id}?autoplay=1&mute=1&controls=0&loop=1&playlist=${S.id}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+    // il video riempie lo schermo ritagliato (non stirato), un po' piu' grande: i bordi di YouTube restano fuori
+    let w0 = S.H * 16 / 9, h0 = S.H; if (w0 < S.W) { w0 = S.W; h0 = S.W * 9 / 16; } w0 *= 1.12; h0 *= 1.12;
+    S.div.innerHTML = `<iframe src="${src}" allow="autoplay; encrypted-media" tabindex="-1" title="${S.titolo}" style="position:absolute;border:0;width:${w0}px;height:${h0}px;left:${(S.W - w0) / 2}px;top:${(S.H - h0) / 2}px"></iframe><div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 2px,transparent 2px 4px)"></div>`;
+    S.ifr = S.div.querySelector('iframe'); S.pronto = false;
+    S.ifr.addEventListener('load', () => { const asc = () => S.ifr && S.ifr.contentWindow && S.ifr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 's' + lista.indexOf(S), channel: 'widget' }), '*'); asc(); setTimeout(asc, 700); setTimeout(asc, 2000); });
+  }
+  function spegni(S) { S.div.innerHTML = ''; S.div.style.display = 'none'; S.ifr = null; S.pronto = false; S.vis = false; if (S.mesh.material === CHIAVE) S.mesh.material = S.mat; }
+  function accendi(si) {
+    if (si === acceso) return; acceso = si;
+    strato.style.display = si ? 'block' : 'none';
+    if (si) { lista.forEach(carica); ctx.chiave && ctx.chiave(true); }
+    else { lista.forEach(spegni); ctx.chiave && ctx.chiave(false); }
+  }
+  // lo schermo rotto: il video si ferma e se ne va, resta il vetro spaccato
+  function rompi(S, matRotto) { if (S.rotto) return; S.rotto = true; comanda(S, 'stopVideo'); spegni(S); S.mat = matRotto || S.mat; S.mesh.material = S.mat; }
+  // lo schermo che si riaccende (con un altro video)
+  function ripara(S, id, mat) { S.rotto = false; if (id) S.id = id; if (mat) S.mat = mat; S.mesh.material = S.mat; if (acceso) carica(S); }
+
+  function posa(S, camera, rect) {
+    const q2 = [];
+    for (const p of S.ang) { va.copy(p); S.mesh.localToWorld(va); va.project(camera); if (va.z > 1 || va.z < -1) return false; q2.push(rect.left + (va.x + 1) / 2 * rect.width, rect.top + (1 - va.y) / 2 * rect.height); }
+    const m = matriceQuad(S.W, S.H, q2); if (!m) return false; S.div.style.transform = m; return true;
+  }
+  const normale = new THREE.Vector3(), centro = new THREE.Vector3();
+  function aggiorna(camera, renderer, dt) {
+    if (!acceso) return;
+    const rect = renderer.domElement.getBoundingClientRect(), cp = camera.position, visti = [];
+    for (const S of lista) {
+      if (S.rotto || !S.ifr) continue;
+      S.mesh.updateWorldMatrix(true, false); S.mesh.getWorldPosition(centro); normale.set(0, 0, 1).transformDirection(S.mesh.matrixWorld);
+      vc.copy(centro).sub(cp); S.d = vc.length();
+      let ok = S.mesh.visible && vc.dot(normale) < -0.02 * S.d;   // girato verso di te
+      if (ok) { va.copy(centro).project(camera); ok = va.z < 1 && Math.abs(va.x) < 1.6 && Math.abs(va.y) < 1.6; }
+      if (ok && coperture.length) { ray.set(cp, vc.normalize()); ray.near = 0; ray.far = Math.max(0.05, S.d - 0.12); ok = !ray.intersectObjects(coperture, false).length; }
+      if (ok) ok = posa(S, camera, rect);
+      S.vis = ok; S.div.style.display = ok ? 'block' : 'none'; S.mesh.material = ok ? CHIAVE : S.mat;
+      if (ok) visti.push(S);
+    }
+    visti.sort((a, b) => b.d - a.d).forEach((S, i) => { S.div.style.zIndex = String(i + 1); });
+    // il volume: forte da vicino, piano da lontano; senza un gesto dell'utente si resta muti (il browser non lascia)
+    volT -= dt; if (volT <= 0 && gesto) { volT = 0.3; for (const S of lista) { if (!S.pronto || S.rotto) continue; const v = Math.round(Math.max(0, Math.min(100, 100 * (opt.volume || 0.7) * (1.6 / Math.max(1.6, S.d)) ** 1.2))); if (Math.abs(v - S.vol) >= 3) { if (S.vol < 0) comanda(S, 'unMute'); comanda(S, 'setVolume', [v]); S.vol = v; } } }
+  }
+  const pausa = si => lista.forEach(S => comanda(S, si ? 'pauseVideo' : 'playVideo'));
+  return { lista, aggiungi, accendi, rompi, ripara, aggiorna, pausa, CHIAVE, get acceso() { return acceso; } };
+}

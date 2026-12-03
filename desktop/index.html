@@ -876,9 +876,17 @@
         chiudiTutto();
         if (cosa === 'riavvia') { nero.innerHTML = ''; setTimeout(() => accendi(), 600); return; }
         nero.innerHTML = '<div style="color:#e89a2c;font-size:16px">È ora possibile spegnere il computer.</div>' +
-          (dentro ? '<div class="piccolo">torni nella stanza…</div>' : '<button type="button" aria-label="accendi">⏻</button>');
-        if (dentro) { setTimeout(() => { try { window.parent.postMessage('zl-desktop-exit', '*'); } catch (e) { /* niente */ } }, 1500); }
-        else nero.querySelector('button').addEventListener('click', () => accendi());
+          (dentro ? '<div class="piccolo">torni nella stanza…</div>' : '');
+        if (dentro) { setTimeout(() => { try { window.parent.postMessage('zl-desktop-exit', '*'); } catch (e) { /* niente */ } }, 1500); return; }
+        // spento davvero: lo schermo si fa nero e il sito riparte da capo, come appena aperto
+        // (la sessione si svuota; le impostazioni del desktop, salvate nel browser, restano)
+        setTimeout(() => {
+          nero.style.transition = 'opacity .6s'; nero.innerHTML = '';
+          setTimeout(() => {
+            try { sessionStorage.clear(); } catch (e) { /* niente */ }
+            try { window.top.location.href = '../index.html?riavvio'; } catch (e) { location.href = '../index.html?riavvio'; }
+          }, 900);
+        }, 1800);
       }, 1600);
     }
     const giaAcceso = /[?&]acceso\b/.test(location.search);

@@ -22,6 +22,7 @@ import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js';
 import { createSentinella } from './sentinella.js';
 import { creaSuoni } from './suoni.js?v=2';
+import { creaMix } from './mix.js';
 
 const $ = id => document.getElementById(id);
 // ?cuoci=desktop|telefono: si cuociono le texture (vedi tools/cuoci-server.js)
@@ -45,6 +46,7 @@ $('scena').appendChild(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x050203);
 const camera = new THREE.PerspectiveCamera(mobile ? 74 : 68, innerWidth / innerHeight, 0.03, 900); scene.add(camera);
 const listener = new THREE.AudioListener(); camera.add(listener);
+const mix = creaMix(listener);   // tutti i suoni passano da un mix solo: volume comune, compressore, un po' di stanza
 
 const label = $('etichetta'), sub = $('sottotitolo'), velo = $('velo');
 let subTimer = 0;
@@ -57,7 +59,7 @@ async function build() {
   // in cottura: ?parte=base cuoce sala, stanza del live e corridoio; ?parte=<porta> una stanza sola
   // (la base è già cotta e arriva dalla cache: così la memoria basta)
   const PARTE = new URLSearchParams(location.search).get('parte') || 'base';
-  const ZONE_PARTE = { base: ['sala', 'live', 'corridoio'], visual: ['cinema'], chi: ['cucina'], cosmo: ['cameretta'], codice: ['hotel'], lift: ['ascensore'], gioco1: ['gioco1'], gioco2: ['lucidus'], bunker: ['bunker'], fuori: ['fuori'], illustrazioni: ['mostra'] };
+  const ZONE_PARTE = { base: ['sala', 'live', 'corridoio'], visual: ['cinema'], chi: ['cucina'], cosmo: ['cameretta'], codice: ['hotel'], lift: ['ascensore'], gioco1: ['gioco1'], gioco2: ['gioco2'], bunker: ['bunker'], fuori: ['fuori'], illustrazioni: ['mostra'] };
   if (COTTURA) registraCottura(ZONE_PARTE[PARTE] || []);
   if ((!COTTURA || PARTE !== 'base') && !/[?&]senzacache\b/.test(location.search)) {
     status('le immagini…');
@@ -80,7 +82,7 @@ async function build() {
   const stops = {};
   const audio = { register(n, f) { stops[n] = f; }, claim(n) { Object.keys(stops).forEach(k => { if (k !== n) stops[k](); }); } };
   const ctx = {
-    listener, quality, view, say, audio,
+    listener, quality, view, say, audio, mix,
     busy: () => viaggio.moving,
     onWindowOpen: () => { viaggio.enable(false); label.classList.remove('on'); },
     onWindowClose: () => viaggio.enable(true)
@@ -132,7 +134,7 @@ async function build() {
     codice: { zona: 'hotel', file: './hotel.js', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js', fn: 'buildAscensore', nome: 'l\'ascensore' },
     gioco1: { zona: 'gioco1', file: './gioco1.js', fn: 'buildGioco1', nome: 'il fanciullo' },
-    gioco2: { zona: 'lucidus', file: './gioco2.js', fn: 'buildLucidus', nome: 'lucidus' },   // bottone 2 dell'ascensore: il supermercato e i cunicoli
+    gioco2: { zona: 'gioco2', file: './gioco2.js', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
     bunker: { zona: 'bunker', file: './bunker.js', fn: 'buildBunker', nome: 'il bunker' },   // dietro il vault della hall
     illustrazioni: { zona: 'mostra', file: './mostra.js', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
     fuori: { zona: 'fuori', file: './fuori.js', fn: 'buildFuori', nome: 'fuori' }   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
@@ -161,6 +163,8 @@ async function build() {
   ctx.entra = async id => {
     if (id === 'kaoss') { viaggio.go(sala.nodes[0].view, () => say('la sala di Radio KaOsS')); return; }
     if (!MODULI[id]) return;
+    // i giochi si ricordano da dove sei entrato: uscendo si torna li' (l'ascensore dell'hotel, o la fermata della metro)
+    if (/^gioco/.test(id)) { const z0 = zona(); if (!/^gioco/.test(z0)) ctx.provenienza = { zona: z0, pos: camera.position.toArray(), yaw: viaggio.st.yaw, pitch: viaggio.st.pitch }; }
     say('si apre la porta… ' + MODULI[id].nome);
     velo.style.transition = 'opacity .4s'; velo.style.opacity = '0.85';
     try {
@@ -168,6 +172,12 @@ async function build() {
       velo.style.opacity = '0'; setTimeout(() => { velo.style.transition = ''; }, 450);
       viaggio.go(o.entry, () => say(o.benvenuto || MODULI[id].nome));
     } catch (e) { console.error(e); velo.style.opacity = '0'; say('la porta non si apre: ' + e.message); }
+  };
+  ctx.esciDalGioco = (riserva = 'lift') => {
+    const p = ctx.provenienza;
+    if (!p || p.zona === 'ascensore' || !STANZE[p.zona]) { ctx.entra(riserva); return; }
+    velo.style.transition = 'opacity .35s'; velo.style.opacity = '0.9';
+    setTimeout(() => { viaggio.place(p.pos, p.yaw, p.pitch); velo.style.opacity = '0'; setTimeout(() => { velo.style.transition = ''; }, 400); }, 380);
   };
   ctx.alCorridoio = id => viaggio.go(corridoio.porta[id].view, () => say('il corridoio'));
   ctx.openWindow = openWindow; ctx.closeWindow = closeWindow;
@@ -268,6 +278,50 @@ async function build() {
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.28, 0.45, 0.82);
   composer.addPass(bloom);
+  /* ---------- IL FILTRO VHS ROSSO, su tutto il sito 3D ----------
+     Uno solo, sempre acceso, leggero: il nastro rosso. Niente scelta, è il colore del posto.
+     Sta DOPO il film (che buca il magenta degli schermi) e ne rispetta la trasparenza. */
+  const VHS = { split: 0.0022, grade: 0.2, a: [0.045, 0.0, 0.025], b: [0.95, 0.07, 0.2], c: [1.0, 0.72, 0.62], scan: 0.035, track: 0.3, blocchi: 0.2, curva: 0.0, alone: 0.14 };
+  const vhs = new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, t: { value: 0 }, res: { value: new THREE.Vector2(innerWidth, innerHeight) }, split: { value: 0 }, grade: { value: 0 }, ca: { value: new THREE.Vector3() }, cb: { value: new THREE.Vector3() }, cc: { value: new THREE.Vector3() }, scan: { value: 0 }, track: { value: 0 }, blocchi: { value: 0 }, curva: { value: 0 }, alone: { value: 0 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float t, split, grade, scan, track, blocchi, curva, alone; uniform vec2 res; uniform vec3 ca, cb, cc; varying vec2 vUv;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      vec3 neon(float l){ return l < 0.5 ? mix(ca, cb, l * 2.0) : mix(cb, cc, (l - 0.5) * 2.0); }
+      void main(){
+        float al = texture2D(tDiffuse, vUv).a;
+        if (al < 0.01) { gl_FragColor = vec4(0.0); return; }                            // il buco dello schermo resta buco
+        vec2 uv = vUv, d = uv - 0.5;
+        uv += d * dot(d, d) * curva;                                                    // il vetro curvo del televisore
+        float riga = floor(uv.y * res.y / 2.0);
+        // il nastro: le righe tremano appena, e ogni tanto passa la banda di tracking che scivola
+        float banda = smoothstep(0.035, 0.0, abs(uv.y - fract(t * 0.055))) * track;
+        uv.x += (h(vec2(riga, mod(floor(t * 24.0), 997.0))) - 0.5) * 0.0012 * track + banda * 0.012 * sin(uv.y * 380.0 + t * 30.0);
+        // i blocchi del glitch: rari, a scatti brevi
+        float scatto = step(0.93, h(vec2(mod(floor(t * 3.0), 991.0), 7.0))) * blocchi;
+        vec2 blk = floor(uv * vec2(10.0, 22.0)); float bh = h(blk + mod(floor(t * 14.0), 983.0));
+        if (scatto > 0.0 && bh > 0.86) uv.x += (bh - 0.93) * 0.22 * scatto;
+        // i colori che non stanno nel loro posto
+        float s = split * (1.0 + banda * 3.0 + scatto * 2.0);
+        vec3 c = vec3(texture2D(tDiffuse, uv + vec2(s, 0.0)).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - vec2(s, 0.0)).b);
+        // l'alone del VHS: le luci sbavano in orizzontale
+        vec3 sb = (texture2D(tDiffuse, uv + vec2(0.004, 0.0)).rgb + texture2D(tDiffuse, uv - vec2(0.004, 0.0)).rgb + texture2D(tDiffuse, uv + vec2(0.009, 0.0)).rgb) / 3.0;
+        c = mix(c, max(c, sb), alone);
+        // il colore al neon: la luminosita' diventa una sfumatura viola, magenta, ciano; si tiene un po' del colore vero
+        float l = dot(c, vec3(0.299, 0.587, 0.114));
+        vec3 n = neon(clamp(pow(l, 0.85) * 1.15, 0.0, 1.0)) * (0.35 + l * 1.1);
+        c = mix(c, n, grade); c = mix(vec3(dot(c, vec3(0.333))), c, 1.25);   // un filo di saturazione in piu'
+        // le righe del televisore, e la maschera dei fosfori sul CRT
+        c *= 1.0 - scan * (0.5 + 0.5 * sin(uv.y * res.y * 3.14159));
+        if (curva > 0.0) { float m = mod(gl_FragCoord.x, 3.0); c *= vec3(m < 1.0 ? 1.08 : 0.94, m >= 1.0 && m < 2.0 ? 1.08 : 0.94, m >= 2.0 ? 1.08 : 0.94); if (abs(d.x) > 0.5 - curva * 0.1 || abs(d.y) > 0.5 - curva * 0.1) c *= 0.0; }
+        c += banda * 0.04 + (h(gl_FragCoord.xy + fract(t * 7.3) * 91.0) - 0.5) * 0.01 * (0.03 + l);                  // la neve del nastro
+        c *= 1.0 - smoothstep(0.25, 0.75, dot(d, d) * 2.0) * 0.2;
+        gl_FragColor = vec4(c, al);
+      }`
+  });
+  { const u = vhs.uniforms; ['split', 'grade', 'scan', 'track', 'blocchi', 'curva', 'alone'].forEach(k => { u[k].value = VHS[k]; }); u.ca.value.set(...VHS.a); u.cb.value.set(...VHS.b); u.cc.value.set(...VHS.c); }
+  bloom.strength = 0.4;
+  ctx.filtroZona = () => { dispatchEvent(new CustomEvent('kaoss-filtro', { detail: { neon: 1 } })); };
   const film = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, t: { value: 0 }, res: { value: new THREE.Vector2(innerWidth, innerHeight) }, amount: { value: reduced ? 0.01 : 0.018 }, chiave: { value: 0 }, distopia: { value: 0 } },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
@@ -278,14 +332,14 @@ async function build() {
         if (chiave > 0.5) { float kr = c.r - c.g, kb = c.b - c.g, k = min(kr, kb); if (k > 0.2 && c.g < 0.6 * min(c.r, c.b)) { k = min(1.0, k * 1.15); gl_FragColor = vec4(max(c - k * vec3(1.0, 0.0, 1.0), 0.0) * 0.6, k > 0.75 ? 0.0 : 1.0 - k); return; } }   // schermo = k*magenta + quello che ci sta davanti (fumo, nebbia): si toglie il magenta e resta il velo sopra il video
         // il mondo fuori: l'aria distopica. Le aberrazioni ai bordi, i colori spenti verso l'ocra, il contrasto duro, la vignetta pesante, il respiro
         if (distopia > 0.5) { vec2 ab = d * (0.0015 + r2 * 0.012); c.r = texture2D(tDiffuse, vUv + ab).r; c.b = texture2D(tDiffuse, vUv - ab).b;
-          float l = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(vec3(l), c, 0.58); c *= vec3(1.04, 1.0, 0.86); c = mix(c, c * c * (3.0 - 2.0 * c), 0.3);
-          c *= 1.0 - smoothstep(0.12, 0.6, r2) * (0.35 + 0.05 * sin(t * 0.7)); c += (rand(floor(vUv * res / 3.0) + floor(t * 12.0)) - 0.5) * 0.025; }
-        c *= 1.0 - smoothstep(0.2, 0.8, r2) * 0.5; c += (rand(vUv*res + t*61.0) - 0.5) * amount; gl_FragColor = vec4(c, 1.0); }`
+          float l = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(vec3(l), c, 0.88); c *= vec3(1.02, 1.0, 0.95); c = mix(c, c * c * (3.0 - 2.0 * c), 0.16);
+          c *= 1.0 - smoothstep(0.15, 0.65, r2) * (0.2 + 0.04 * sin(t * 0.7)); c += (rand(floor(gl_FragCoord.xy / 3.0) + mod(floor(t * 12.0), 977.0)) - 0.5) * 0.008 * (0.03 + l); }
+        c *= 1.0 - smoothstep(0.2, 0.8, r2) * 0.5; c += (rand(gl_FragCoord.xy + fract(t * 3.1) * 97.0) - 0.5) * amount * (0.03 + dot(c, vec3(0.33))); gl_FragColor = vec4(c, 1.0); }`
   });
-  composer.addPass(film); composer.addPass(new OutputPass());
+  composer.addPass(film); composer.addPass(vhs); composer.addPass(new OutputPass());
   ctx.chiave = si => { film.uniforms.chiave.value = si ? 1 : 0; };
   ctx.distopia = si => { film.uniforms.distopia.value = si ? 1 : 0; };
-  addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); film.uniforms.res.value.set(innerWidth, innerHeight); });
+  addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); film.uniforms.res.value.set(innerWidth, innerHeight); vhs.uniforms.res.value.set(innerWidth, innerHeight); });
 
   let muted = false;
   $('suono').addEventListener('click', () => { muted = !muted; listener.setMasterVolume(muted ? 0 : 1); $('suono').textContent = muted ? 'suono: no' : 'suono: sì'; });
@@ -390,12 +444,14 @@ async function build() {
       // la stanza che si lascia e quella in cui si entra lo sanno (nebbia, dialoghi, HUD)
       if (prima && STANZE[prima] && STANZE[prima].obj && STANZE[prima].obj.attiva) STANZE[prima].obj.attiva(false);
       if (STANZE[z].obj && STANZE[z].obj.attiva) STANZE[z].obj.attiva(true);
+      mix.aria({ fuori: 0.22, fogne: 0.34, bunker: 0.3, cinema: 0.26, mostra: 0.24, corridoio: 0.2, hotel: 0.2, cucina: 0.1, ascensore: 0.08, gioco2: 0.12 }[z] ?? 0.15);
+      ctx.filtroZona && ctx.filtroZona(z);
     }
     const qui = STANZE[z].obj;
     if (qui) qui.update(t, dt, camera, renderer); else sala.update(t, dt, camera, renderer);
     if (!COTTURA) suoni.update(dt, (qui && qui.ambiente) || z, qui && qui.suono, camera, !!viaggio.st.trip);
     if (sentinella) sentinella.update(t, dt);
-    film.uniforms.t.value = t;
+    film.uniforms.t.value = t; vhs.uniforms.t.value = t;
     composer.render();
     frames++; fpsT += dt;
     /* la qualita' si adatta sempre (non una volta sola): sotto i 30 fps meno pixel, poi via il bagliore e le ombre;
@@ -405,7 +461,7 @@ async function build() {
       if (fps < 30 && livello < LIVELLI.length - 1) { livello++; applicaLivello(); }
     }
   });
-  window.__kaoss = { scene, camera, viaggio, interact, sala };
+  window.__kaoss = { scene, camera, viaggio, interact, sala, freeSpot };
 
   if (COTTURA) { cuoci(COTTURA).catch(e => { console.error(e); status('cottura fallita: ' + e.message); }); return; }
 

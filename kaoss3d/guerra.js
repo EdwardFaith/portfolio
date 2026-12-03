@@ -279,7 +279,7 @@ export function armeria(ctx) {
   if (ctx.__armeria) return ctx.__armeria;
   const hi = ctx.quality.high;
   SC = hi ? 1 : 0.5;
-  const A = { armi: { fucile: { presa: false, colpi: 2, max: 2 }, pistola: { presa: false, colpi: 8, max: 8 }, katana: { presa: false }, mitra: { presa: false, colpi: 30, max: 30 }, cecchino: { presa: false, colpi: 5, max: 5 } }, arma: null, stato: 'pronta', t: 0, rinculo: 0, bob: 0, ultimoDanno: -99, vita: 100, morto: 0, stanza: null, visibile: false, inseriti: 0, cambio: 0 };
+  const A = { armi: { fucile: { presa: false, colpi: 2, max: 2 }, pistola: { presa: false, colpi: 8, max: 8 }, katana: { presa: false } }, arma: null, stato: 'pronta', t: 0, rinculo: 0, bob: 0, ultimoDanno: -99, vita: 100, morto: 0, stanza: null, visibile: false, inseriti: 0, cambio: 0 };
   Object.defineProperty(A, 'presa', { get: () => !!A.arma });
   Object.defineProperty(A, 'colpi', { get: () => A.arma && A.armi[A.arma].colpi != null ? A.armi[A.arma].colpi : 0, set: v => { if (A.arma && A.armi[A.arma].colpi != null) A.armi[A.arma].colpi = v; } });
   ctx.__armeria = A;
@@ -365,44 +365,136 @@ export function armeria(ctx) {
     gr.userData = { lama, sciaT: toTex(sciaC), punta: new THREE.Vector3(0, 0.78, 0) };
     return gr;
   }
-  /* ---- le armi di Lucidus (si comprano nel supermercato): il mitra e il fucile di precisione.
-     Fatte solo di pezzi, senza tele disegnate: cosi' le texture gia' cotte delle stanze restano al loro posto */
+  /* ---- il revolver: il tamburo che gira, la canna lunga, il calcio di legno ---- */
+  function revolver() {
+    const gr = new THREE.Group();
+    const telaio = new THREE.Mesh(new RoundedBoxGeometry(0.03, 0.05, 0.09, 3, 0.006), brunito); telaio.position.set(0, 0.022, -0.04); gr.add(telaio);
+    const canna = new THREE.Mesh(new THREE.CylinderGeometry(0.0095, 0.0095, 0.17, 14), brunito); canna.rotation.x = Math.PI / 2; canna.position.set(0, 0.034, -0.165); gr.add(canna);
+    const sotto = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.15), acc); sotto.position.set(0, 0.02, -0.16); gr.add(sotto);
+    const mir = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.01, 0.012), acc); mir.position.set(0, 0.046, -0.24); gr.add(mir);
+    const tamburo = new THREE.Group(); tamburo.position.set(0, 0.024, -0.045); gr.add(tamburo);
+    const tb = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.042, 18), acc); tb.rotation.x = Math.PI / 2; tamburo.add(tb);
+    for (let i = 0; i < 6; i++) { const sc2 = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.043, 6), new THREE.MeshBasicMaterial({ color: 0x060606 })); const a = i / 6 * Math.PI * 2; sc2.rotation.x = Math.PI / 2; sc2.position.set(Math.cos(a) * 0.021, Math.sin(a) * 0.021, 0); tamburo.add(sc2); }
+    const cane = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.02, 0.012), brunito); cane.position.set(0, 0.05, 0.008); cane.rotation.x = -0.5; gr.add(cane);
+    const guard = new THREE.Mesh(new THREE.TorusGeometry(0.017, 0.0035, 6, 14, Math.PI), acc); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -0.006, -0.03); gr.add(guard);
+    const imp = new THREE.Group(); imp.position.set(0, -0.004, 0.018); imp.rotation.x = 0.42; gr.add(imp);
+    const impM = new THREE.Mesh(new RoundedBoxGeometry(0.028, 0.105, 0.042, 3, 0.012), legno); impM.position.y = -0.05; imp.add(impM);
+    const mano = new THREE.Group(); mano.position.set(0, -0.055, 0.025); imp.add(mano);
+    const palmo = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), guantoM); palmo.scale.set(1.1, 1.45, 1.1); palmo.position.set(0.006, 0, 0.012); mano.add(palmo);
+    for (let i = 0; i < 3; i++) { const d = new THREE.Mesh(new THREE.CapsuleGeometry(0.0095, 0.028, 3, 6), guantoM); d.rotation.x = Math.PI / 2; d.position.set(-0.005, 0.03 - i * 0.022, -0.03); mano.add(d); }
+    gr.userData = { tamburo, cane, bocca: new THREE.Vector3(0, 0.034, -0.26) };
+    return gr;
+  }
+  /* ---- il piccone: il manico lungo di legno, la testa di ferro arrugginita a due punte ---- */
+  function piccone() {
+    const gr = new THREE.Group();
+    const manico = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.78, 10), legno); manico.position.y = 0.2; gr.add(manico);
+    const ferroP = new THREE.MeshStandardMaterial({ color: 0x4a3a30, metalness: 0.75, roughness: 0.62 });
+    const occhio = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 0.05), ferroP); occhio.position.y = 0.6; gr.add(occhio);
+    for (const k of [-1, 1]) { const p = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.3, 6), ferroP); p.rotation.z = k * (Math.PI / 2 + 0.22); p.position.set(k * 0.16, 0.58, 0); p.scale.z = 0.7; gr.add(p); }
+    const mano = new THREE.Group(); mano.position.y = -0.1; gr.add(mano);
+    const palmo = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), guantoM); palmo.scale.set(1.25, 1.5, 1.15); palmo.position.set(0.012, 0, 0); mano.add(palmo);
+    for (let i = 0; i < 4; i++) { const d = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.03, 3, 6), guantoM); d.rotation.z = Math.PI / 2; d.position.set(-0.02, 0.03 - i * 0.02, 0.012); mano.add(d); }
+    gr.userData = { punta: new THREE.Vector3(0.3, 0.55, 0) };
+    return gr;
+  }
+  // la mano col guanto: palmo e quattro dita chiuse (per le armi nuove)
+  const manoG = (dita = 4, giro = 'x') => { const mano = new THREE.Group(); const palmo = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), guantoM); palmo.scale.set(1.1, 1.45, 1.1); palmo.position.set(0.006, 0, 0.012); mano.add(palmo); for (let i = 0; i < dita; i++) { const d = new THREE.Mesh(new THREE.CapsuleGeometry(0.0095, 0.028, 3, 6), guantoM); if (giro === 'x') d.rotation.x = Math.PI / 2; else d.rotation.z = Math.PI / 2; d.position.set(giro === 'x' ? -0.005 : -0.02, 0.03 - i * 0.021, giro === 'x' ? -0.03 : 0.012); mano.add(d); } return mano; };
+  const plasticaN = new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.55 });
+  /* ---- il mitra: corpo squadrato, caricatore lungo, calcio di filo, la maniglia d'armamento ---- */
   function mitra() {
     const gr = new THREE.Group();
-    const corpo = new THREE.Mesh(new RoundedBoxGeometry(0.045, 0.06, 0.3, 2, 0.008), acc); corpo.position.set(0, 0.01, -0.12); gr.add(corpo);
-    const canna = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.22, 12), brunito); canna.rotation.x = Math.PI / 2; canna.position.set(0, 0.02, -0.37); gr.add(canna);
-    const manicotto = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.14, 12), acc); manicotto.rotation.x = Math.PI / 2; manicotto.position.set(0, 0.02, -0.32); gr.add(manicotto);
-    const caric = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.16, 0.04), brunito); caric.position.set(0, -0.08, -0.14); caric.rotation.x = 0.25; gr.add(caric);
-    const imp = new THREE.Mesh(new RoundedBoxGeometry(0.03, 0.1, 0.045, 2, 0.008), new THREE.MeshStandardMaterial({ color: 0x1a1410, roughness: 0.7 })); imp.position.set(0, -0.06, 0.0); imp.rotation.x = 0.3; gr.add(imp);
-    const calcio = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.05, 0.16), acc); calcio.position.set(0, -0.005, 0.1); gr.add(calcio);
-    const occhio = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.012, 0.01), new THREE.MeshBasicMaterial({ color: 0x9dff3a, toneMapped: false })); occhio.position.set(0, 0.05, -0.05); gr.add(occhio);
-    const palmo = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), guantoM); palmo.scale.set(1.1, 1.4, 1.1); palmo.position.set(0.006, -0.06, 0.02); gr.add(palmo);
-    gr.userData = { caric, bocca: new THREE.Vector3(0, 0.02, -0.49) };
+    const corpo = new THREE.Mesh(new RoundedBoxGeometry(0.048, 0.07, 0.32, 3, 0.008), acc); corpo.position.set(0, 0.012, -0.1); gr.add(corpo);
+    const coper = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.016, 0.26), brunito); coper.position.set(0, 0.052, -0.11); gr.add(coper);
+    const canna = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.14, 12), brunito); canna.rotation.x = Math.PI / 2; canna.position.set(0, 0.024, -0.33); gr.add(canna);
+    const manic = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.13, 14), acc); manic.rotation.x = Math.PI / 2; manic.position.set(0, 0.024, -0.3); gr.add(manic);
+    for (let i = 0; i < 5; i++) { const f = new THREE.Mesh(new THREE.CircleGeometry(0.005, 8), new THREE.MeshBasicMaterial({ color: 0x050505 })); f.position.set(0.0195, 0.024, -0.25 - i * 0.022); f.rotation.y = Math.PI / 2; gr.add(f); }
+    const caric = new THREE.Group(); caric.position.set(0, -0.025, -0.09); gr.add(caric);
+    const c1 = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.12, 0.045), acc); c1.position.y = -0.06; caric.add(c1);
+    const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.1, 0.045), acc); c2.position.set(0, -0.15, -0.012); c2.rotation.x = 0.22; caric.add(c2);
+    const imp = new THREE.Group(); imp.position.set(0, -0.022, 0.03); imp.rotation.x = 0.32; gr.add(imp);
+    const impM = new THREE.Mesh(new RoundedBoxGeometry(0.032, 0.11, 0.045, 3, 0.01), plasticaN); impM.position.y = -0.05; imp.add(impM);
+    const m1 = manoG(); m1.position.set(0, -0.055, 0.025); imp.add(m1);
+    const guard = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.0035, 6, 14, Math.PI), acc); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -0.026, -0.015); gr.add(guard);
+    const anter = new THREE.Mesh(new RoundedBoxGeometry(0.03, 0.075, 0.035, 2, 0.008), plasticaN); anter.position.set(0, -0.05, -0.24); gr.add(anter);
+    const m2 = manoG(4, 'z'); m2.position.set(-0.012, -0.06, -0.24); m2.rotation.y = Math.PI / 2; gr.add(m2);
+    for (const s of [-1, 1]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.24, 6), acc); f.rotation.x = Math.PI / 2; f.position.set(s * 0.016, 0.0, 0.17); gr.add(f); }
+    const piastra = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.07, 0.012), acc); piastra.position.set(0, -0.02, 0.29); gr.add(piastra);
+    const otturatore = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.03), new THREE.MeshStandardMaterial({ color: 0xa8a8a8, metalness: 1, roughness: 0.2 })); otturatore.position.set(0.03, 0.03, -0.06); gr.add(otturatore);
+    const tacca = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.014, 0.008), acc); tacca.position.set(0, 0.066, 0.01); gr.add(tacca);
+    const mir = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.018, 0.006), acc); mir.position.set(0, 0.066, -0.23); gr.add(mir);
+    gr.userData = { caric, otturatore, ot0: -0.06, bocca: new THREE.Vector3(0, 0.024, -0.41) };
     return gr;
   }
-  function cecchino() {
+  /* ---- la carabina: canna lunga, il cannocchiale, l'otturatore girevole, il calcio di legno ---- */
+  function carabina() {
     const gr = new THREE.Group();
-    const corpo = new THREE.Mesh(new RoundedBoxGeometry(0.04, 0.05, 0.34, 2, 0.008), acc); corpo.position.set(0, 0.01, -0.1); gr.add(corpo);
-    const canna = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.012, 0.62, 12), brunito); canna.rotation.x = Math.PI / 2; canna.position.set(0, 0.02, -0.55); gr.add(canna);
-    const ottica = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.2, 14), brunito); ottica.rotation.x = Math.PI / 2; ottica.position.set(0, 0.075, -0.1); gr.add(ottica);
-    const lente = new THREE.Mesh(new THREE.CircleGeometry(0.018, 14), new THREE.MeshBasicMaterial({ color: 0x3a8aff, toneMapped: false })); lente.position.set(0, 0.075, -0.201); lente.rotation.y = Math.PI; gr.add(lente);
-    const otturatore = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.05, 8), brunito); otturatore.rotation.z = Math.PI / 2; otturatore.position.set(0.035, 0.03, 0.0); gr.add(otturatore);
-    const calcio = new THREE.Mesh(new RoundedBoxGeometry(0.035, 0.08, 0.2, 2, 0.01), new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.6 })); calcio.position.set(0, -0.02, 0.14); gr.add(calcio);
-    const palmo = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), guantoM); palmo.scale.set(1.1, 1.4, 1.1); palmo.position.set(0.006, -0.05, 0.04); gr.add(palmo);
-    gr.userData = { otturatore, bocca: new THREE.Vector3(0, 0.02, -0.87) };
+    const canna = new THREE.Mesh(new THREE.CylinderGeometry(0.0105, 0.013, 0.62, 16), brunito); canna.rotation.x = Math.PI / 2; canna.position.set(0, 0.03, -0.47); gr.add(canna);
+    const freno = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.05, 12), acc); freno.rotation.x = Math.PI / 2; freno.position.set(0, 0.03, -0.79); gr.add(freno);
+    const cass = new THREE.Mesh(new RoundedBoxGeometry(0.04, 0.05, 0.22, 3, 0.008), acc); cass.position.set(0, 0.028, -0.07); gr.add(cass);
+    const legnoF = new THREE.Mesh(new RoundedBoxGeometry(0.05, 0.05, 0.42, 3, 0.012), legno); legnoF.position.set(0, 0.0, -0.32); gr.add(legnoF);
+    const calcio = new THREE.Mesh(new RoundedBoxGeometry(0.048, 0.12, 0.34, 4, 0.02), legno); calcio.position.set(0, -0.04, 0.2); calcio.rotation.x = 0.1; gr.add(calcio);
+    const calcioP = new THREE.Mesh(new RoundedBoxGeometry(0.052, 0.13, 0.024, 2, 0.008), plasticaN); calcioP.position.set(0, -0.058, 0.37); calcioP.rotation.x = 0.1; gr.add(calcioP);
+    const imp = new THREE.Group(); imp.position.set(0, -0.03, 0.04); imp.rotation.x = 0.45; gr.add(imp);
+    const m1 = manoG(); m1.position.set(0, -0.035, 0.02); imp.add(m1);
+    const guard = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0035, 6, 14, Math.PI), acc); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -0.012, -0.03); gr.add(guard);
+    // il cannocchiale
+    const tubo = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.24, 16), plasticaN); tubo.rotation.x = Math.PI / 2; tubo.position.set(0, 0.085, -0.08); gr.add(tubo);
+    for (const [z, rr] of [[-0.215, 0.024], [0.055, 0.021]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr * 0.8, 0.05, 16), plasticaN); c.rotation.x = Math.PI / 2; c.position.set(0, 0.085, z); gr.add(c); }
+    const lente = new THREE.Mesh(new THREE.CircleGeometry(0.02, 16), new THREE.MeshStandardMaterial({ color: 0x203048, metalness: 0.9, roughness: 0.05, emissive: 0x081020 })); lente.position.set(0, 0.085, -0.241); lente.rotation.y = Math.PI; gr.add(lente);
+    for (const z of [-0.12, -0.02]) { const a = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.03, 0.016), acc); a.position.set(0, 0.06, z); gr.add(a); }
+    const torretta = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.02, 10), acc); torretta.position.set(0, 0.106, -0.08); gr.add(torretta);
+    const otturatore = new THREE.Group(); otturatore.position.set(0.024, 0.035, -0.02); gr.add(otturatore);
+    const ob = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.05, 8), new THREE.MeshStandardMaterial({ color: 0xa8a8a8, metalness: 1, roughness: 0.2 })); ob.rotation.z = Math.PI / 2; ob.position.x = 0.022; otturatore.add(ob);
+    const pomo = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 8), acc); pomo.position.x = 0.046; otturatore.add(pomo);
+    const m2 = manoG(4, 'z'); m2.position.set(-0.014, -0.03, -0.36); m2.rotation.y = Math.PI / 2; gr.add(m2);
+    gr.userData = { otturatore, ot0: -0.02, bocca: new THREE.Vector3(0, 0.03, -0.83) };
     return gr;
   }
-  /* come sparano le armi "semplici": quanti colpi al secondo, quanto si apre la rosa, quanto fanno male */
-  const SEMPLICI = {
-    mitra: { ogni: 0.085, ricarica: 1.5, rosa: 0.04, forza: 1.15, lontano: 60, suono: 'pistola', vol: 0.45, alza: 0.006, auto: true },
-    cecchino: { ogni: 1.0, ricarica: 2.0, rosa: 0.002, forza: 8, lontano: 140, suono: 'sparo', vol: 0.9, alza: 0.07 }
-  };
-  A.semplici = SEMPLICI;
-  A.fucile = fucile; A.pistola = pistola; A.katana = katana;
+  /* ---- la mazza: il manico lungo di frassino, la testa d'acciaio pesante ---- */
+  function mazza() {
+    const gr = new THREE.Group();
+    const manico = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.022, 0.86, 10), legno); manico.position.y = 0.24; gr.add(manico);
+    const testaM = new THREE.MeshStandardMaterial({ color: 0x3a3c40, metalness: 0.85, roughness: 0.4 });
+    const testa = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.1, 0.1, 3, 0.012), testaM); testa.position.y = 0.68; gr.add(testa);
+    for (const k of [-1, 1]) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.105, 0.105), new THREE.MeshStandardMaterial({ color: 0x8a8a8e, metalness: 1, roughness: 0.25 })); f.position.set(k * 0.15, 0.68, 0); gr.add(f); }
+    const fascia = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.12, 10), new THREE.MeshStandardMaterial({ color: 0x8a1410, roughness: 0.8 })); fascia.position.y = -0.12; gr.add(fascia);
+    const m1 = manoG(4, 'z'); m1.position.y = -0.12; gr.add(m1);
+    gr.userData = { punta: new THREE.Vector3(0.15, 0.68, 0) };
+    return gr;
+  }
+  /* ---- il lanciagranate: canna grossa, il tamburo da sei, due impugnature ---- */
+  function lanciagranate() {
+    const gr = new THREE.Group();
+    const canna = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.32, 18), acc); canna.rotation.x = Math.PI / 2; canna.position.set(0, 0.04, -0.36); gr.add(canna);
+    const bocca = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.006, 8, 18), brunito); bocca.position.set(0, 0.04, -0.52); gr.add(bocca);
+    const foro = new THREE.Mesh(new THREE.CircleGeometry(0.024, 16), new THREE.MeshBasicMaterial({ color: 0x000000 })); foro.position.set(0, 0.04, -0.519); foro.rotation.y = Math.PI; gr.add(foro);
+    const tamburo = new THREE.Group(); tamburo.position.set(0, 0.02, -0.1); gr.add(tamburo);
+    const tb = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.16, 18), new THREE.MeshStandardMaterial({ color: 0x3a3a2a, metalness: 0.6, roughness: 0.5 })); tb.rotation.x = Math.PI / 2; tamburo.add(tb);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const s = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.161, 10), new THREE.MeshStandardMaterial({ color: 0x6a5a20, metalness: 0.7, roughness: 0.4 })); s.rotation.x = Math.PI / 2; s.position.set(Math.cos(a) * 0.042, Math.sin(a) * 0.042, 0); tamburo.add(s); }
+    const telaio = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.02, 0.3), acc); telaio.position.set(0, -0.055, -0.14); gr.add(telaio);
+    const imp = new THREE.Group(); imp.position.set(0, -0.05, 0.05); imp.rotation.x = 0.35; gr.add(imp);
+    const impM = new THREE.Mesh(new RoundedBoxGeometry(0.034, 0.11, 0.05, 3, 0.01), plasticaN); impM.position.y = -0.05; imp.add(impM);
+    const m1 = manoG(); m1.position.set(0, -0.055, 0.025); imp.add(m1);
+    const anter = new THREE.Mesh(new RoundedBoxGeometry(0.03, 0.09, 0.04, 2, 0.008), plasticaN); anter.position.set(0, -0.06, -0.3); gr.add(anter);
+    const m2 = manoG(4, 'z'); m2.position.set(-0.012, -0.075, -0.3); m2.rotation.y = Math.PI / 2; gr.add(m2);
+    const calcio = new THREE.Mesh(new RoundedBoxGeometry(0.045, 0.09, 0.26, 3, 0.02), plasticaN); calcio.position.set(0, -0.02, 0.2); gr.add(calcio);
+    const mir = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.004), acc); mir.position.set(0, 0.09, -0.2); gr.add(mir);
+    gr.userData = { tamburo, bocca: new THREE.Vector3(0, 0.04, -0.55) };
+    return gr;
+  }
+  A.fucile = fucile; A.pistola = pistola; A.katana = katana; A.revolver = revolver; A.piccone = piccone; A.mitra = mitra; A.carabina = carabina; A.mazza = mazza; A.lanciagranate = lanciagranate;
+  A.armi.revolver = { presa: false, colpi: 6, max: 6 }; A.armi.piccone = { presa: false };
+  A.armi.mitra = { presa: false, colpi: 30, max: 30 }; A.armi.carabina = { presa: false, colpi: 5, max: 5 }; A.armi.lanciagranate = { presa: false, colpi: 6, max: 6 }; A.armi.mazza = { presa: false };
+  const MISCHIA = { katana: true, piccone: true, mazza: true };   // le armi che non sparano: un fendente
+  // le armi nuove: quanto dura il rinculo, il giro dell'otturatore, la ricarica
+  const GEN = { mitra: { cad: 0.078, ric: 1.6, auto: true }, carabina: { cad: 0.14, ciclo: 0.8, ric: 2.3 }, lanciagranate: { cad: 0.4, ric: 2.7 } };
 
   const vm = new THREE.Group(); ctx.camera.add(vm); vm.visible = false;
-  const modelli = { fucile: fucile(), pistola: pistola(), katana: katana(), mitra: mitra(), cecchino: cecchino() };
-  const BASE = { fucile: new THREE.Vector3(0.155, -0.175, -0.36), pistola: new THREE.Vector3(0.13, -0.15, -0.32), katana: new THREE.Vector3(0.2, -0.2, -0.36), mitra: new THREE.Vector3(0.14, -0.16, -0.3), cecchino: new THREE.Vector3(0.14, -0.16, -0.28) };
+  const modelli = { fucile: fucile(), pistola: pistola(), katana: katana(), revolver: revolver(), piccone: piccone(), mitra: mitra(), carabina: carabina(), mazza: mazza(), lanciagranate: lanciagranate() };
+  const BASE = { fucile: new THREE.Vector3(0.155, -0.175, -0.36), pistola: new THREE.Vector3(0.13, -0.15, -0.32), katana: new THREE.Vector3(0.2, -0.2, -0.36), revolver: new THREE.Vector3(0.13, -0.15, -0.3), piccone: new THREE.Vector3(0.22, -0.3, -0.42), mitra: new THREE.Vector3(0.14, -0.16, -0.3), carabina: new THREE.Vector3(0.15, -0.175, -0.34), mazza: new THREE.Vector3(0.24, -0.34, -0.44), lanciagranate: new THREE.Vector3(0.15, -0.19, -0.32) };
+  const MIRA_Y = { pistola: 0.075, revolver: 0.075, fucile: 0.085, mitra: 0.09, carabina: 0.098, lanciagranate: 0.1 };
+  modelli.piccone.rotation.set(-0.25, 0.2, -0.35); modelli.mazza.rotation.set(-0.3, 0.2, -0.4);
   Object.entries(modelli).forEach(([k, m]) => { m.visible = false; vm.add(m); });
   modelli.katana.rotation.set(-0.35, 0.25, -0.45);
   // la mano sulla pompa del fucile (una sola)
@@ -429,7 +521,7 @@ export function armeria(ctx) {
   A.suono = (tipo, vol = 1) => {
     try {
       if (AC.state !== 'running') AC.resume();
-      const out = AC.createGain(); out.gain.value = vol; out.connect(AC.destination); const t0 = AC.currentTime;
+      const out = AC.createGain(); out.gain.value = vol * 0.5; const morb = AC.createBiquadFilter(); morb.type = "lowpass"; morb.frequency.value = 5200; out.connect(morb).connect(AC.destination); const t0 = AC.currentTime;   // piu' bassi e smussati: stanno nel mix invece di bucarlo
       const clic = (dt, f, v, d = 0.05) => { const n = AC.createBufferSource(); n.buffer = rumore(d + 0.01); const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 3; const gn = AC.createGain(); gn.gain.setValueAtTime(v, t0 + dt); gn.gain.exponentialRampToValueAtTime(0.001, t0 + dt + d); n.connect(bp).connect(gn).connect(out); n.start(t0 + dt); };
       const botto = (f0, f1, d, v, lp) => { const n = AC.createBufferSource(); n.buffer = rumore(d + 0.1); const l = AC.createBiquadFilter(); l.type = 'lowpass'; l.frequency.setValueAtTime(lp, t0); l.frequency.exponentialRampToValueAtTime(300, t0 + d * 0.6); const gn = AC.createGain(); gn.gain.setValueAtTime(v, t0); gn.gain.exponentialRampToValueAtTime(0.001, t0 + d); n.connect(l).connect(gn).connect(out); n.start(); const o = AC.createOscillator(); o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + d * 0.3); const go = AC.createGain(); go.gain.setValueAtTime(v * 0.8, t0); go.gain.exponentialRampToValueAtTime(0.001, t0 + d * 0.4); o.connect(go).connect(out); o.start(); o.stop(t0 + d * 0.45); };
       if (tipo === 'sparo') { botto(120, 36, 1.1, 1.2, 6000); clic(0.25, 900, 0.12, 0.4); }
@@ -446,6 +538,11 @@ export function armeria(ctx) {
       else if (tipo === 'vuoto') clic(0, 3500, 0.35);
       else if (tipo === 'tonfo') { const o = AC.createOscillator(); o.frequency.setValueAtTime(70, t0); o.frequency.exponentialRampToValueAtTime(30, t0 + 0.2); const go = AC.createGain(); go.gain.setValueAtTime(0.5, t0); go.gain.exponentialRampToValueAtTime(0.001, t0 + 0.25); o.connect(go).connect(out); o.start(); o.stop(t0 + 0.3); clic(0, 300, 0.3, 0.1); }
       else if (tipo === 'urlo') { const n = AC.createBufferSource(); n.buffer = rumore(0.9); const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(1500, t0); bp.frequency.linearRampToValueAtTime(650, t0 + 0.8); bp.Q.value = 7; const gn = AC.createGain(); gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(0.4, t0 + 0.08); gn.gain.exponentialRampToValueAtTime(0.001, t0 + 0.85); const tr = AC.createOscillator(); tr.frequency.value = 26; const tg = AC.createGain(); tg.gain.value = 0.35; tr.connect(tg).connect(gn.gain); tr.start(); tr.stop(t0 + 0.9); n.connect(bp).connect(gn).connect(out); n.start(); }
+      else if (tipo === 'mitra') { botto(260, 90, 0.22, 0.75, 8000); clic(0.01, 3200, 0.15, 0.02); }
+      else if (tipo === 'carabina') { botto(150, 34, 1.4, 1.35, 7500); clic(0.02, 5000, 0.3, 0.03); clic(0.5, 600, 0.06, 0.6); }
+      else if (tipo === 'granata') { botto(95, 55, 0.35, 0.7, 1600); clic(0, 700, 0.3, 0.08); }
+      else if (tipo === 'esplosione') { botto(70, 18, 2.2, 1.7, 3200); clic(0.03, 300, 0.6, 1.2); clic(0.15, 1800, 0.15, 0.8); }
+      else if (tipo === 'otturatore') { clic(0, 2200, 0.5, 0.04); clic(0.18, 1500, 0.45, 0.04); clic(0.32, 2800, 0.5, 0.03); }
       else if (tipo === 'colpito') { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(90, t0); o.frequency.exponentialRampToValueAtTime(40, t0 + 0.25); const go = AC.createGain(); go.gain.setValueAtTime(0.5, t0); go.gain.exponentialRampToValueAtTime(0.001, t0 + 0.3); o.connect(go).connect(out); o.start(); o.stop(t0 + 0.32); }
     } catch (e) { }
   };
@@ -463,34 +560,43 @@ export function armeria(ctx) {
     <div data-k="morto" style="position:absolute;inset:0;opacity:0;background:#000;display:flex;align-items:center;justify-content:center;font-size:30px;letter-spacing:.3em;color:#c4211c;transition:opacity .6s">TI HANNO PRESO</div>`;
   document.body.appendChild(hud);
   const $ = k => hud.querySelector(`[data-k="${k}"]`);
+  // il cannocchiale della carabina: il cerchio nero, il reticolo
+  const mirinoC = document.createElement('div'); mirinoC.style.cssText = 'position:absolute;inset:0;display:none;background:radial-gradient(circle at center,rgba(0,0,0,0) 0,rgba(0,0,0,0) 31vmin,#000 31.5vmin)';
+  mirinoC.innerHTML = '<i style="position:absolute;left:50%;top:19vmin;bottom:19vmin;width:1px;background:rgba(0,0,0,.85)"></i><i style="position:absolute;top:50%;left:calc(50% - 31vmin);right:calc(50% - 31vmin);height:1px;background:rgba(0,0,0,.85)"></i><i style="position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#c4211c"></i>';
+  hud.appendChild(mirinoC);
   const tastiT = document.createElement('div'); tastiT.style.cssText = 'position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(110px,calc(env(safe-area-inset-bottom) + 110px));z-index:14;display:none;flex-direction:column;align-items:center;gap:12px';
   const tasto = (txt, size) => { const b = document.createElement('div'); b.textContent = txt; b.style.cssText = `width:${size}px;height:${size}px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 12px Consolas,monospace;color:#f0ead8;background:rgba(160,20,15,.25);border:1.5px solid rgba(235,228,209,.55);touch-action:none;user-select:none;-webkit-user-select:none`; tastiT.appendChild(b); return b; };
-  const tArma = tasto('ARMA', 46), tRic = tasto('R', 46), tSpara = tasto('SPARA', 84);
+  const tArma = tasto('ARMA', 46), tRic = tasto('R', 46), tMira = tasto('MIRA', 56), tSpara = tasto('SPARA', 84);
+  tMira.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); A.miraSu = !A.miraSu; tMira.style.background = A.miraSu ? 'rgba(220,40,30,.5)' : 'rgba(160,20,15,.25)'; });
   document.body.appendChild(tastiT);
-  let premuto = false;   // il grilletto tenuto giu': il mitra continua a sparare
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => tSpara.addEventListener(ev, () => { premuto = false; }));
-  addEventListener('mouseup', e => { if (e.button === 0) premuto = false; });
-  addEventListener('blur', () => { premuto = false; });
-  tSpara.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); premuto = true; A.spara(); tSpara.style.background = 'rgba(220,40,30,.5)'; setTimeout(() => { tSpara.style.background = 'rgba(160,20,15,.25)'; }, 140); });
+  tSpara.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); A.grilletto = true; A.spara(); tSpara.style.background = 'rgba(220,40,30,.5)'; setTimeout(() => { tSpara.style.background = 'rgba(160,20,15,.25)'; }, 140); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => tSpara.addEventListener(t, () => { A.grilletto = false; }));
   tRic.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); A.ricarica(); });
   tArma.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); A.prossima(); });
-  const NOMI = ['fucile', 'pistola', 'katana', 'mitra', 'cecchino'];
+  const NOMI = ['fucile', 'pistola', 'katana', 'revolver', 'piccone', 'mitra', 'carabina', 'mazza', 'lanciagranate'];
+  const scorta = s => s.scorta != null ? `<span style="margin-left:10px;opacity:.85">+${s.scorta}</span>` : '';
   A.hud = () => {
     const a = A.arma, s = a && A.armi[a];
     if (a === 'fucile') $('colpi').innerHTML = [0, 1].map(i => `<i style="display:block;width:12px;height:34px;border-radius:2px;background:${i < s.colpi ? 'linear-gradient(#c4211c 70%,#c8a040 70%)' : 'rgba(255,255,255,.12)'};box-shadow:0 0 4px #000"></i>`).join('') + `<span style="margin-left:8px;opacity:.7">${A.stato === 'ricarica' ? 'ricarico…' : s.colpi ? '' : 'R · ricarica'}</span>`;
     else if (a === 'pistola') $('colpi').innerHTML = Array.from({ length: 8 }, (_, i) => `<i style="display:block;width:5px;height:20px;border-radius:2px;background:${i < s.colpi ? '#c8a040' : 'rgba(255,255,255,.12)'};box-shadow:0 0 3px #000"></i>`).join('') + `<span style="margin-left:8px;opacity:.7">${A.stato === 'ricarica' ? 'ricarico…' : s.colpi ? '' : 'R · ricarica'}</span>`;
-    else if (SEMPLICI[a]) $('colpi').innerHTML = `<span style="font-size:22px;color:#c8a040">${s.colpi}</span><span style="opacity:.6">/${s.max}</span><span style="margin-left:8px;opacity:.7">${A.stato === 'ricarica' ? 'ricarico…' : s.colpi ? '' : 'R · ricarica'}</span>`;
-    else $('colpi').innerHTML = a === 'katana' ? '<span style="opacity:.7">la katana</span>' : '';
+    else if (a === 'revolver') $('colpi').innerHTML = Array.from({ length: 6 }, (_, i) => `<i style="display:block;width:7px;height:16px;border-radius:3px 3px 1px 1px;background:${i < s.colpi ? '#c8a040' : 'rgba(255,255,255,.12)'};box-shadow:0 0 3px #000"></i>`).join('') + `<span style="margin-left:8px;opacity:.7">${A.stato === 'ricarica' ? 'ricarico…' : s.colpi ? '' : (s.scorta === 0 ? 'niente colpi' : 'R · ricarica')}</span>`;
+    else if (a === 'mitra') $('colpi').innerHTML = `<span style="font-size:22px;letter-spacing:.05em;text-shadow:0 0 4px #000">${s.colpi}</span><span style="opacity:.55;margin-left:4px">/ ${s.max}</span><i style="display:block;width:70px;height:6px;margin-left:8px;background:rgba(255,255,255,.12);box-shadow:0 0 3px #000"><b style="display:block;height:100%;width:${s.colpi / s.max * 100}%;background:#c8a040"></b></i><span style="margin-left:8px;opacity:.7">${A.stato === 'ricarica' ? 'ricarico…' : s.colpi ? '' : (s.scorta === 0 ? 'niente colpi' : 'R · ricarica')}</span>`;
+    else if (a === 'carabina' || a === 'lanciagranate') { const gr = a === 'lanciagranate'; $('colpi').innerHTML = Array.from({ length: s.max }, (_, i) => `<i style="display:block;width:${gr ? 13 : 6}px;height:${gr ? 20 : 26}px;border-radius:${gr ? '6px 6px 2px 2px' : '3px 3px 1px 1px'};background:${i < s.colpi ? (gr ? 'linear-gradient(#6a7a30 60%,#c8a040 60%)' : '#c8a040') : 'rgba(255,255,255,.12)'};box-shadow:0 0 3px #000"></i>`).join('') + `<span style="margin-left:8px;opacity:.7">${A.stato === 'ricarica' ? 'ricarico…' : s.colpi ? '' : (s.scorta === 0 ? 'niente colpi' : 'R · ricarica')}</span>`; }
+    else $('colpi').innerHTML = a === 'katana' ? '<span style="opacity:.7">la katana</span>' : a === 'piccone' ? '<span style="opacity:.7">il piccone</span>' : a === 'mazza' ? '<span style="opacity:.7">la mazza</span>' : '';
+    if (s && s.scorta != null) $('colpi').insertAdjacentHTML('beforeend', scorta(s));
     $('armi').innerHTML = NOMI.map((n, i) => A.armi[n].presa ? `<span style="padding:2px 6px;border:1px solid ${n === a ? '#c4211c' : 'rgba(235,228,209,.3)'};background:${n === a ? 'rgba(196,33,28,.25)' : 'rgba(0,0,0,.35)'}">${i + 1} ${n}</span>` : '').join('');
     $('vita').firstElementChild.style.width = Math.max(0, A.vita) + '%';
   };
-  A.mostra = si => { A.visibile = si; hud.style.display = si ? 'block' : 'none'; if (!si) { tastiT.style.display = 'none'; vm.visible = false; } };
+  A.mostra = si => { A.visibile = si; hud.style.display = si ? 'block' : 'none'; if (!si) { tastiT.style.display = 'none'; vm.visible = false; A.miraSu = false; A.mira = 0; if (A.fov0 != null) { ctx.camera.fov = A.fov0; ctx.camera.updateProjectionMatrix(); A.fov0 = null; } if (ctx.viaggio) ctx.viaggio.st.sens = 1; } };
   const attivo = () => A.visibile && A.arma && A.stanza;
-  addEventListener('mousedown', e => { if (!attivo() || !document.pointerLockElement || e.button !== 0) return; premuto = true; A.spara(); });
+  addEventListener('mousedown', e => { if (!attivo() || !document.pointerLockElement) return; if (e.button === 0) { A.grilletto = true; A.spara(); } else if (e.button === 2) A.miraSu = true; });
+  addEventListener('mouseup', e => { if (e.button === 2) A.miraSu = false; if (e.button === 0) A.grilletto = false; });
+  addEventListener('contextmenu', e => { if (A.visibile) e.preventDefault(); });
+  addEventListener('keydown', e => { if (A.visibile && e.code === 'KeyC') A.miraSu = !A.miraSu; });   // senza tasto destro: C mira e smette
   addEventListener('keydown', e => {
     if (!A.visibile) return;
     if (e.code === 'KeyR') A.ricarica();
-    const k = { Digit1: 'fucile', Digit2: 'pistola', Digit3: 'katana', Digit4: 'mitra', Digit5: 'cecchino' }[e.code]; if (k) A.impugna(k);
+    const k = { Digit1: 'fucile', Digit2: 'pistola', Digit3: 'katana', Digit4: 'revolver', Digit5: 'piccone', Digit6: 'mitra', Digit7: 'carabina', Digit8: 'mazza', Digit9: 'lanciagranate' }[e.code]; if (k) A.impugna(k);
   });
   addEventListener('wheel', e => { if (attivo()) A.prossima(e.deltaY > 0 ? 1 : -1); }, { passive: true });
 
@@ -499,24 +605,42 @@ export function armeria(ctx) {
     A.arma = nome; A.stato = 'cambio'; A.t = 0; A.cambio = 1;
     Object.entries(modelli).forEach(([k, m]) => { m.visible = k === nome; });
     lampo.position.copy(modelli[nome].userData.bocca || new THREE.Vector3(0, 0, -0.8));
-    A.suono(nome === 'katana' ? 'lama' : nome === 'pistola' ? 'carrello' : 'pompa', 0.7); A.hud();
+    A.suono(nome === 'katana' ? 'lama' : nome === 'piccone' || nome === 'mazza' ? 'tonfo' : nome === 'pistola' || nome === 'revolver' || nome === 'mitra' ? 'carrello' : nome === 'carabina' ? 'otturatore' : 'pompa', 0.7); A.hud();
   };
   A.prossima = (d = 1) => { const prese = NOMI.filter(n => A.armi[n].presa); if (!prese.length) return; const i = prese.indexOf(A.arma); A.impugna(prese[(i + d + prese.length) % prese.length]); };
   A.prendi = (nome = 'fucile') => {
     if (A.armi[nome].presa) { A.impugna(nome); return; }
     A.armi[nome].presa = true;
-    ctx.say && ctx.say({ fucile: 'il fucile a pompa. due colpi, una pompata fra l\'uno e l\'altro, poi si ricarica (R). 1 2 3 per cambiare arma', pistola: 'la pistola. otto colpi, poi il caricatore (R). 1 2 3 per cambiare arma', katana: 'la katana. taglia gli arti di netto. 1 2 3 per cambiare arma', mitra: 'il mitra. tieni premuto: trenta colpi, poi R. 4 per prenderlo', cecchino: 'il fucile di precisione. cinque colpi, uno passa da parte a parte. 5 per prenderlo' }[nome]);
+    ctx.say && ctx.say({ fucile: 'il fucile a pompa. due colpi, una pompata fra l\'uno e l\'altro, poi si ricarica (R). 1 2 3 per cambiare arma', pistola: 'la pistola. otto colpi, poi il caricatore (R). 1 2 3 per cambiare arma', katana: 'la katana. taglia gli arti di netto. 1 2 3 per cambiare arma', revolver: 'il revolver. sei colpi, pesanti: uno in testa basta. R per ricaricare, 4 per prenderlo', piccone: 'il piccone. spacca teste, muri, televisori. 5 per prenderlo', mitra: 'il mitra. tieni premuto: trenta colpi a raffica. 6 per prenderlo', carabina: 'la carabina col cannocchiale. un colpo trapassa più corpi; mira (tasto destro) per vedere lontano. 7 per prenderla', mazza: 'la mazza. lenta, pesantissima: sfonda i muri in un colpo. 8 per prenderla', lanciagranate: 'il lanciagranate. sei granate: scoppiano dove toccano e aprono i muri. non tirarle ai piedi. 9 per prenderlo' }[nome]);
     A.arma = null; A.impugna(nome);
   };
   const segno = () => { const h = $('hit'); h.style.opacity = 1; clearTimeout(h._t); h._t = setTimeout(() => { h.style.opacity = 0; }, 140); };
   const ray = new THREE.Raycaster();
-  function raggi(n, sx, sy, far, forzaBase) {
+  function raggi(n, sx, sy, far, forzaBase, pen = 1) {
     const S = A.stanza, bersagli = S.bersagli(), colpiti = new Map();
     ctx.camera.getWorldPosition(orig); ctx.camera.getWorldQuaternion(q);
     for (let k = 0; k < n; k++) {
       avanti.set((Math.random() - 0.5) * sx, (Math.random() - 0.5) * sy, -1).normalize().applyQuaternion(q);
       ray.set(orig, avanti); ray.far = far; ray.camera = ctx.camera;
-      const hN = ray.intersectObjects(bersagli, false)[0], hO = ray.intersectObjects(S.ostacoli, false)[0];
+      if (pen > 1) {
+        // il colpo che trapassa: un corpo dopo l'altro, finche' non trova un muro
+        const hO = ray.intersectObjects(S.ostacoli, false)[0], corpi = new Set(); let f = forzaBase;
+        for (const h of ray.intersectObjects(bersagli, false)) {
+          if (hO && h.distance > hO.distance) break;
+          const chi = h.object.userData.nem || h.object.userData.bandito || h.object.uuid; if (corpi.has(chi)) continue;
+          corpi.add(chi); colpiti.set(h.object.uuid, { m: h.object, p: h.point.clone(), d: avanti.clone(), forza: f }); f *= 0.75; if (corpi.size >= pen) break;
+        }
+        if (hO && corpi.size < pen) { tmp.copy(hO.point); S.g.worldToLocal(tmp); S.impatto && S.impatto(tmp, hO, forzaBase * 0.8); }
+        continue;
+      }
+      let hN = ray.intersectObjects(bersagli, false)[0];
+      const hO = ray.intersectObjects(S.ostacoli, false)[0];
+      // un aiuto piccolo, come nei giochi col mouse: se il colpo sfiora una margherita (meno di 2 gradi) la prende
+      if (!hN && n === 1) {
+        let best = null, bestA = 0.035;
+        for (const m of bersagli) { m.getWorldPosition(tmp); const d = tmp.distanceTo(orig); if (d > far || d < 0.3) continue; const ang = tmp.sub(orig).normalize().angleTo(avanti); if (ang < bestA) { bestA = ang; best = { m, d }; } }
+        if (best && (!hO || best.d < hO.distance)) { best.m.getWorldPosition(tmp); hN = { object: best.m, point: tmp.clone(), distance: best.d }; }
+      }
       if (hN && (!hO || hN.distance < hO.distance)) { const m = hN.object, forza = Math.max(0.3, 1 - hN.distance / 26) * forzaBase, c = colpiti.get(m.uuid); colpiti.set(m.uuid, { m, p: hN.point.clone(), d: avanti.clone(), forza: (c ? c.forza : 0) + forza }); }
       else if (hO) { tmp.copy(hO.point); S.g.worldToLocal(tmp); S.impatto && S.impatto(tmp, hO); }
     }
@@ -526,30 +650,31 @@ export function armeria(ctx) {
     const S = A.stanza, a = A.arma;
     if (!a || A.morto || !S) return;
     if (A.stato !== 'pronta') return;
-    if (a === 'katana') {
+    if (MISCHIA[a]) {
       // il fendente: si carica dietro la spalla, poi taglia; a meta' colpisce tutto quello che c'e' nell'arco
       A.stato = 'fendente'; A.t = 0; A.colpito = false; A.verso = A.verso === 1 ? -1 : 1; A.suono('fendente');
       return;
     }
     const s = A.armi[a];
     if (s.colpi <= 0) { A.suono('vuoto'); A.ricarica(); return; }
-    const SM = SEMPLICI[a];
-    if (SM) {
-      s.colpi--; A.stato = 'rinculo'; A.t = 0; A.rinculo = 1;
-      lampo.visible = true; lampo.rotation.z = Math.random() * 6; luceSparo.intensity = 8;
-      A.suono(SM.suono, SM.vol); ctx.viaggio.st.pitch = Math.min(1.3, ctx.viaggio.st.pitch + SM.alza); ctx.viaggio.st.yaw += (Math.random() - 0.5) * SM.alza;
-      const colpiti = raggi(1, SM.rosa, SM.rosa, SM.lontano, SM.forza);
-      colpiti.forEach(c => S.colpisci(c.m, c.p, c.d, c.forza));
-      if (colpiti.size) { segno(); A.suono('carne', 0.6); }
-      S.sparo && S.sparo(); A.hud();
-      return;
-    }
     s.colpi--; A.stato = 'rinculo'; A.t = 0; A.rinculo = 1;
-    lampo.visible = true; lampo.rotation.z = Math.random() * 6; luceSparo.intensity = a === 'fucile' ? 16 : 9;
+    lampo.visible = true; lampo.rotation.z = Math.random() * 6; luceSparo.intensity = a === 'fucile' || a === 'carabina' ? 16 : a === 'lanciagranate' ? 6 : 9;
     if (a === 'fucile') { A.suono('sparo'); ctx.viaggio.st.pitch = Math.min(1.3, ctx.viaggio.st.pitch + 0.05); }
+    else if (a === 'revolver') { A.suono('sparo', 0.75); A.suono('pistola', 0.9); ctx.viaggio.st.pitch = Math.min(1.3, ctx.viaggio.st.pitch + 0.04); }
+    else if (a === 'mitra') { A.suono('mitra', 0.8); ctx.viaggio.st.pitch = Math.min(1.3, ctx.viaggio.st.pitch + 0.009 + (A.apri || 0) * 0.006); }
+    else if (a === 'carabina') { A.suono('carabina'); ctx.viaggio.st.pitch = Math.min(1.3, ctx.viaggio.st.pitch + 0.06); }
+    else if (a === 'lanciagranate') { A.suono('granata'); ctx.viaggio.st.pitch = Math.min(1.3, ctx.viaggio.st.pitch + 0.035); }
     else { A.suono('pistola'); ctx.viaggio.st.pitch = Math.min(1.3, ctx.viaggio.st.pitch + 0.018); }
-    ctx.viaggio.st.yaw += (Math.random() - 0.5) * 0.012;
-    const colpiti = a === 'fucile' ? raggi(10, 0.1, 0.085, 60, 1) : raggi(1, 0.012, 0.012, 80, 2.2);
+    ctx.viaggio.st.yaw += (Math.random() - 0.5) * (a === 'mitra' ? 0.02 : 0.012);
+    // la rosa dei colpi: mirando si stringe, correndo si allarga
+    const st0 = ctx.viaggio.st, K0 = st0.keys, corre = (K0.KeyW || K0.KeyS || K0.KeyA || K0.KeyD || Math.hypot(st0.joy.x, st0.joy.y) > 0.2) ? 1 : 0, ap = (1 - 0.6 * (A.mira || 0)) * (1 + corre * 0.5);
+    if (a === 'lanciagranate') { lanciaGranata(); A.apri = 1; S.sparo && S.sparo(); A.hud(); return; }
+    const preciso = A.mira > 0.8 ? 0.2 : 1;
+    const colpiti = a === 'fucile' ? raggi(10, 0.1 * ap, 0.085 * ap, 60, 1)
+      : a === 'mitra' ? raggi(1, (0.02 + (A.apri || 0) * 0.05) * ap, (0.02 + (A.apri || 0) * 0.05) * ap, 70, 1.35)
+      : a === 'carabina' ? raggi(1, 0.006 * ap * preciso, 0.006 * ap * preciso, 140, 6, 3)
+      : raggi(1, 0.012 * ap * preciso, 0.012 * ap * preciso, 80, a === 'revolver' ? 4 : 2.2);
+    A.apri = Math.min(1, (A.apri || 0) + (a === 'fucile' ? 0.8 : a === 'mitra' ? 0.12 : 0.35));
     colpiti.forEach(c => S.colpisci(c.m, c.p, c.d, c.forza));
     if (colpiti.size) { segno(); A.suono('carne', 0.8); }
     S.sparo && S.sparo();
@@ -558,21 +683,57 @@ export function armeria(ctx) {
   function taglia() {
     // tanti raggi corti a ventaglio: cio' che tocca la lama si stacca
     const S = A.stanza; if (!S) return;
-    const bersagli = S.bersagli(), fatti = new Set();
+    const bersagli = S.bersagli(), fatti = new Set(), maz = A.arma === 'mazza', pic = A.arma === 'piccone' || maz;
     ctx.camera.getWorldPosition(orig); ctx.camera.getWorldQuaternion(q);
     let colpo = false;
     for (let k = 0; k < 11; k++) {
-      const a = (k / 10 - 0.5) * 1.3 * A.verso;
+      const a = (k / 10 - 0.5) * (pic ? 0.7 : 1.3) * A.verso;
       avanti.set(Math.sin(a), -a * 0.35, -Math.cos(a)).normalize().applyQuaternion(q);
-      ray.set(orig, avanti); ray.far = 2.3; ray.camera = ctx.camera;
+      ray.set(orig, avanti); ray.far = pic ? 2.0 : 2.3; ray.camera = ctx.camera;
       const h = ray.intersectObjects(bersagli, false)[0];
-      if (h && !fatti.has(h.object.uuid)) { fatti.add(h.object.uuid); S.colpisci(h.object, h.point.clone(), avanti.clone(), 3, true); colpo = true; }
+      if (h && !fatti.has(h.object.uuid)) { fatti.add(h.object.uuid); S.colpisci(h.object, h.point.clone(), avanti.clone(), maz ? 7 : pic ? 4.5 : 3, !pic); colpo = true; }
     }
-    if (colpo) { segno(); A.suono('taglio'); ctx.viaggio.st.yaw += A.verso * 0.01; }
+    // il piccone (e la mazza, piu' forte) spaccano anche i muri, gli schermi, le cose: un colpo al centro
+    if (pic && !colpo && S.ostacoli) { avanti.set(0, 0, -1).applyQuaternion(q); ray.set(orig, avanti); ray.far = 2.0; const hO = ray.intersectObjects(S.ostacoli, false)[0]; if (hO) { tmp.copy(hO.point); S.g.worldToLocal(tmp); S.impatto && S.impatto(tmp, hO, maz ? 7 : 3); A.suono(maz ? 'tonfo' : 'osso', 0.9); ctx.viaggio.st.pitch += maz ? 0.05 : 0.02; } }
+    if (colpo) { segno(); A.suono(pic ? 'carne' : 'taglio'); ctx.viaggio.st.yaw += A.verso * 0.01; }
+  }
+  /* ---- la granata: vola a parabola, scoppia dove tocca. La stanza decide cosa si rompe (S.esplosione) ---- */
+  const granate = [];
+  const granataGeo = new THREE.CapsuleGeometry(0.02, 0.035, 4, 8), granataM = new THREE.MeshStandardMaterial({ color: 0x5a6a28, roughness: 0.5, metalness: 0.4 });
+  const rayG = new THREE.Raycaster();
+  function lanciaGranata() {
+    const S = A.stanza; if (!S) return;
+    ctx.camera.getWorldPosition(orig); ctx.camera.getWorldQuaternion(q);
+    avanti.set(0, 0.035, -1).normalize().applyQuaternion(q);
+    const m = new THREE.Mesh(granataGeo, granataM); m.raycast = () => { }; S.g.add(m);
+    const p = orig.clone().addScaledVector(avanti, 0.6); p.y -= 0.08;
+    granate.push({ m, p, v: avanti.clone().multiplyScalar(26), t: 0, S });
+  }
+  A.esplodi = (pW, S, R = 3.2, forza = 9) => {
+    S = S || A.stanza; if (!S) return;
+    const pl = S.g.worldToLocal(pW.clone());
+    A.suono('esplosione', 1); ctx.viaggio.st.pitch += (Math.random() - 0.5) * 0.06; ctx.viaggio.st.yaw += (Math.random() - 0.5) * 0.05;
+    S.effetti.emetti(pl, new THREE.Vector3(0, 1.2, 0), hi ? 60 : 34, 5.5, COLORI.SCINTILLA, 2.6); S.effetti.emetti(pl, new THREE.Vector3(0, 0.8, 0), hi ? 40 : 22, 2.2, COLORI.FUMO, 2.2);
+    luceSparo.intensity = 30;
+    // chi c'e' intorno: la stanza, se sa farlo; altrimenti i corpi vicini
+    if (S.esplosione) S.esplosione(pl, R, forza);
+    else S.bersagli().forEach(mm => { mm.getWorldPosition(tmp); const d = tmp.distanceTo(pW); if (d < R) S.colpisci(mm, tmp.clone(), tmp.clone().sub(pW).normalize(), forza * (1 - d / R)); });
+    ctx.camera.getWorldPosition(orig); const dp = orig.distanceTo(pW); if (dp < R) A.danneggia(Math.round(70 * (1 - dp / R)));
+  };
+  function aggiornaGranate(dt) {
+    for (let i = granate.length - 1; i >= 0; i--) {
+      const gr = granate[i]; gr.t += dt; gr.v.y -= 9.8 * dt;
+      const passo = gr.v.length() * dt; avanti.copy(gr.v).normalize(); rayG.set(gr.p, avanti); rayG.far = passo + 0.05;
+      const S = gr.S, h = rayG.intersectObjects(S.ostacoli.concat(S.bersagli()), false)[0];
+      if (h || gr.t > 4) { const pE = h ? h.point.clone().addScaledVector(avanti, -0.08) : gr.p.clone(); gr.m.parent && gr.m.parent.remove(gr.m); granate.splice(i, 1); A.esplodi(pE, S); continue; }
+      gr.p.addScaledVector(gr.v, dt); tmp.copy(gr.p); S.g.worldToLocal(tmp); gr.m.position.copy(tmp); gr.m.rotation.x += dt * 12;
+      if (Math.random() < 0.6) S.effetti.emetti(tmp.clone(), new THREE.Vector3(0, 0.2, 0), 1, 0.3, COLORI.FUMO, 0.2);
+    }
   }
   A.ricarica = () => {
-    const a = A.arma; if (!a || a === 'katana') return;
-    const s = A.armi[a]; if (s.colpi >= s.max || A.stato === 'ricarica') return;
+    const a = A.arma; if (!a || MISCHIA[a]) return;
+    const s = A.armi[a]; if (s.colpi >= s.max || A.stato === 'ricarica' || A.stato === 'rinculo') return;
+    if (s.scorta != null && s.scorta <= 0) { A.suono('vuoto'); A.hud(); return; }   // le munizioni di scorta (solo dove contano): finite, finite
     A.stato = 'ricarica'; A.t = 0; A.inseriti = 0; A.pompato = false; A.hud();
   };
   A.danneggia = (d) => {
@@ -583,20 +744,24 @@ export function armeria(ctx) {
     if (A.vita <= 0) { A.morto = 0.001; ctx.viaggio.enable(false); crash(ctx, 3.2); }   // non «game over»: si rompe il computer
     A.hud();
   };
+  // la ricarica finita: pieno, oppure quanto resta nella scorta (dove la scorta c'e')
+  const ricaricato = s => { if (s.scorta == null) { s.colpi = s.max; return; } const n = Math.min(s.max - s.colpi, s.scorta); s.colpi += n; s.scorta -= n; };
   let yaw0 = 0, pit0 = 0, lagX = 0, lagY = 0;
   const caricVecchio = modelli.pistola.userData.caric;
   A.update = (t, dt) => {
+    if (granate.length) aggiornaGranate(Math.min(dt, 0.05));
     if (!A.visibile) return;
     const a = A.arma;
     vm.visible = !!a && !A.morto; tastiT.style.display = a && telefono ? 'flex' : 'none';
-    $('mirino').style.display = a && a !== 'katana' ? 'block' : 'none'; $('colpi').style.display = a ? 'flex' : 'none';
+    $('mirino').style.display = a && !MISCHIA[a] ? 'block' : 'none'; $('colpi').style.display = a ? 'flex' : 'none';
     if (a) {
       const st = ctx.viaggio.st, K = st.keys, M = modelli[a], s = A.armi[a];
       const mv = Math.hypot(st.joy.x, st.joy.y) + (K.KeyW || K.KeyS || K.KeyA || K.KeyD || K.ArrowUp || K.ArrowDown || K.ArrowLeft || K.ArrowRight ? 1 : 0);
       A.bob += dt * (mv > 0.1 ? 9.5 : 1.6);
       const bA = mv > 0.1 ? 0.011 : 0.0025;
       lagX += ((st.yaw - yaw0) * 0.6 - lagX) * Math.min(1, dt * 10); lagY += ((st.pitch - pit0) * 0.6 - lagY) * Math.min(1, dt * 10); yaw0 = st.yaw; pit0 = st.pitch; lagX *= 0.9; lagY *= 0.9;
-      A.rinculo = Math.max(0, A.rinculo - dt * (a === 'pistola' ? 7 : 4.5));
+      A.rinculo = Math.max(0, A.rinculo - dt * (a === 'pistola' ? 7 : a === 'revolver' ? 5 : a === 'mitra' ? 11 : 4.5));
+      if (GEN[a] && GEN[a].auto && A.grilletto && A.stato === 'pronta' && s.colpi > 0) A.spara();   // il mitra: finche' tieni premuto
       const rc = Math.sin(Math.min(1, A.rinculo) * Math.PI * 0.5);
       let pumpZ = 0, giu = 0, rotZ = 0, rotX = 0, rotY = 0, avX = 0;
       A.t += dt;
@@ -616,10 +781,10 @@ export function armeria(ctx) {
             if (A.inseriti > i) return;
             const kk = (k - f0) / 0.42;
             if (kk > 0 && kk < 1) { cartuccia.visible = true; const sale = kk < 0.55 ? kk / 0.55 : 1, spinge = kk > 0.55 ? (kk - 0.55) / 0.45 : 0; cartuccia.position.set(0, -0.16 + sale * 0.125, 0.03 - spinge * 0.09); cartuccia.rotation.x = Math.PI / 2 - (1 - sale) * 0.6; }
-            if (kk >= 1) { A.inseriti++; s.colpi = Math.min(2, s.colpi + 1); A.suono('cartuccia'); A.hud(); }
+            if (kk >= 1) { A.inseriti++; if (s.scorta == null) s.colpi = Math.min(2, s.colpi + 1); A.suono('cartuccia'); A.hud(); }
           });
           if (k > 1.6) { const kp = Math.min(1, (k - 1.6) / 0.45), sn = Math.sin(kp * Math.PI); pumpZ = sn * 0.11; rotX += sn * 0.05; M.userData.otturatore.position.z = -0.045 + sn * 0.07; if (kp > 0.35 && !A.pompato) { A.pompato = true; A.suono('pompa'); } }
-          if (k > 2.1) { A.stato = 'pronta'; s.colpi = 2; cartuccia.visible = false; M.userData.otturatore.position.z = -0.045; A.hud(); }
+          if (k > 2.1) { A.stato = 'pronta'; ricaricato(s); cartuccia.visible = false; M.userData.otturatore.position.z = -0.045; A.hud(); }
         }
         M.userData.pompa.position.z = -0.37 + pumpZ;
       } else if (a === 'pistola') {
@@ -632,41 +797,74 @@ export function armeria(ctx) {
           else if (k < 0.95) { const kk = (k - 0.35) / 0.6; caricVecchio.position.y = -0.26 + Math.min(1, kk / 0.7) * 0.2; if (!A.inseriti && kk > 0.7) { A.inseriti = 1; A.suono('caricatore'); } }
           else caricVecchio.position.y = -0.06;
           if (k > 1.0) { car.position.z = k < 1.12 ? 0.035 : 0; if (!A.pompato && k > 1.12) { A.pompato = true; A.suono('carrello'); } }
-          if (k > 1.35) { A.stato = 'pronta'; s.colpi = 8; car.position.z = 0; caricVecchio.position.y = -0.06; A.hud(); }
+          if (k > 1.35) { A.stato = 'pronta'; ricaricato(s); car.position.z = 0; caricVecchio.position.y = -0.06; A.hud(); }
         }
-      } else if (SEMPLICI[a]) {
-        const SM = SEMPLICI[a];
-        if (A.stato === 'rinculo' && A.t > SM.ogni) { A.stato = s.colpi > 0 ? 'pronta' : 'ricarica'; A.t = 0; A.hud(); }
-        if (A.stato === 'pronta' && premuto && SM.auto) A.spara();
-        if (A.stato === 'ricarica') {
-          const k = A.t / SM.ricarica, gira = Math.sin(Math.min(1, k) * Math.PI);
-          rotZ = -0.6 * gira; rotX = 0.3 * gira; giu = -0.04 * gira;
-          if (M.userData.caric) M.userData.caric.position.y = -0.08 - Math.max(0, Math.sin(Math.min(1, k * 2) * Math.PI)) * 0.12;
-          if (k > 0.5 && !A.inseriti) { A.inseriti = 1; A.suono('caricatore'); }
-          if (k >= 1) { A.stato = 'pronta'; s.colpi = s.max; A.suono('carrello'); A.hud(); }
+      } else if (a === 'revolver') {
+        // un colpo alla volta: il cane torna su, il tamburo gira di uno; la ricarica apre il tamburo di lato e le cartucce entrano insieme
+        const tb = M.userData.tamburo;
+        if (A.stato === 'rinculo') { M.userData.cane.rotation.x = -0.5 + Math.min(1, A.t / 0.05) * 0.5; tb.rotation.z = (6 - s.colpi) * Math.PI / 3 * Math.min(1, A.t / 0.2); if (A.t > 0.28) { A.stato = s.colpi > 0 ? 'pronta' : 'ricarica'; A.t = 0; A.inseriti = 0; A.pompato = false; A.espulso = false; M.userData.cane.rotation.x = -0.5; A.hud(); } }
+        else if (A.stato === 'ricarica') {
+          const k = A.t; rotZ = 0.9 * Math.min(1, k / 0.25) * (k > 1.5 ? Math.max(0, 1 - (k - 1.5) / 0.25) : 1); rotX = 0.3 * Math.min(1, k / 0.25);
+          tb.position.x = k > 0.25 && k < 1.4 ? -0.03 : 0; if (k > 0.4 && k < 1.2) tb.rotation.z += dt * 14;
+          if (k > 0.45 && !A.espulso) { A.espulso = true; A.suono('cartuccia', 0.7); }
+          if (k > 1.0 && !A.inseriti) { A.inseriti = 1; A.suono('caricatore'); }
+          if (k > 1.42 && !A.pompato) { A.pompato = true; A.suono('carrello', 0.8); }
+          if (k > 1.75) { A.stato = 'pronta'; ricaricato(s); tb.position.x = 0; A.espulso = false; A.hud(); }
         }
-        if (A.stato === 'rinculo' && M.userData.otturatore) M.userData.otturatore.position.z = Math.sin(Math.min(1, A.t / SM.ogni) * Math.PI) * 0.05;
-      } else if (a === 'katana') {
+      } else if (GEN[a]) {
+        // le armi nuove: il rinculo, il giro dell'otturatore (la carabina), la ricarica (caricatore, o il tamburo che gira)
+        const G = GEN[a], U = M.userData;
+        if (A.stato === 'rinculo' && A.t > G.cad) { A.stato = s.colpi > 0 ? (G.ciclo ? 'ciclo' : 'pronta') : 'ricarica'; A.t = 0; A.inseriti = 0; A.pompato = false; A.espulso = false; A.hud(); if (a === 'mitra' && A.stato === 'pronta') espelli(true); }
+        if (A.stato === 'rinculo' && a === 'mitra' && U.otturatore) U.otturatore.position.z = U.ot0 + Math.sin(Math.min(1, A.t / G.cad) * Math.PI) * 0.03;
+        if (A.stato === 'rinculo' && a === 'lanciagranate') U.tamburo.rotation.z = (6 - s.colpi) * Math.PI / 3 - (1 - Math.min(1, A.t / G.cad)) * Math.PI / 3;
+        if (A.stato === 'ciclo') {
+          const k = Math.min(1, A.t / G.ciclo), sn = Math.sin(k * Math.PI); rotZ = sn * 0.22; rotX = sn * 0.06;
+          U.otturatore.rotation.z = Math.min(1, k * 3) * (1 - Math.max(0, k * 3 - 2)) * 1.1; U.otturatore.position.z = U.ot0 + sn * 0.06;
+          if (k > 0.35 && !A.espulso) { A.espulso = true; A.suono('otturatore', 0.8); espelli(true); }
+          if (k >= 1) { A.stato = 'pronta'; U.otturatore.position.z = U.ot0; U.otturatore.rotation.z = 0; }
+        } else if (A.stato === 'ricarica') {
+          const k = A.t, su = Math.min(1, k / 0.3), via = k > G.ric - 0.3 ? Math.min(1, (k - G.ric + 0.3) / 0.3) : 0, gira = su * (1 - via);
+          rotZ = (a === 'lanciagranate' ? 0.7 : -0.6) * gira; rotX = 0.3 * gira; giu = -0.03 * gira;
+          if (U.caric) U.caric.position.y = -0.025 - (k > 0.3 && k < G.ric * 0.7 ? Math.sin(Math.min(1, (k - 0.3) / (G.ric * 0.4)) * Math.PI) * 0.22 : 0);
+          if (U.tamburo && k > 0.4 && k < G.ric - 0.5) U.tamburo.rotation.z += dt * 9;
+          if (k > 0.45 && !A.espulso) { A.espulso = true; A.suono('caricatore', 0.8); }
+          if (k > G.ric * 0.62 && !A.inseriti) { A.inseriti = 1; A.suono(a === 'lanciagranate' ? 'cartuccia' : 'caricatore'); }
+          if (k > G.ric * 0.8 && !A.pompato) { A.pompato = true; A.suono(a === 'carabina' ? 'otturatore' : 'carrello', 0.8); }
+          if (k > G.ric) { A.stato = 'pronta'; ricaricato(s); if (U.caric) U.caric.position.y = -0.025; if (U.tamburo) U.tamburo.rotation.z = 0; A.espulso = false; A.hud(); }
+        }
+      } else if (MISCHIA[a]) {
         if (A.stato === 'fendente') {
-          const k = Math.min(1, A.t / 0.42), v = A.verso;
+          const k = Math.min(1, A.t / (a === 'piccone' ? 0.62 : a === 'mazza' ? 0.9 : 0.42)), v = a === 'piccone' || a === 'mazza' ? 1 : A.verso;
           // carica (0 - 0.3), taglio (0.3 - 0.6), ritorno
           const fase = k < 0.3 ? k / 0.3 : k < 0.62 ? 1 + (k - 0.3) / 0.32 : 2 + (k - 0.62) / 0.38;
           if (fase < 1) { rotZ = v * 0.9 * fase; rotX = -0.5 * fase; avX = v * 0.12 * fase; }
           else if (fase < 2) { const f = fase - 1; rotZ = v * (0.9 - 2.2 * f); rotX = -0.5 + 1.3 * f; avX = v * (0.12 - 0.34 * f); scia.visible = true; scia.rotation.z = v > 0 ? Math.PI * 0.15 - f * 2.4 : Math.PI * 0.85 + f * 2.4; scia.material.opacity = 0.9 * (1 - Math.abs(f - 0.5) * 2); if (f > 0.35 && !A.colpito) { A.colpito = true; taglia(); } }
           else { const f = fase - 2; rotZ = v * (-1.3 * (1 - f)); rotX = 0.8 * (1 - f); avX = v * -0.22 * (1 - f); scia.visible = false; }
+          if (a === 'piccone' || a === 'mazza') { scia.visible = false; rotZ *= 0.4; avX *= 0.3; const am = a === 'mazza' ? 1.25 : 1; rotX = am * (fase < 1 ? -0.9 * fase : fase < 2 ? -0.9 + 2.1 * (fase - 1) : 1.2 * (3 - fase)); }
           if (k >= 1) { A.stato = 'pronta'; scia.visible = false; }
         }
       }
       const B = BASE[a];
-      vm.position.set(B.x + Math.sin(A.bob) * bA - lagX * 0.08 + avX, B.y + Math.abs(Math.cos(A.bob)) * bA * 0.8 + giu - lagY * 0.06, B.z + rc * (a === 'fucile' ? 0.1 : 0.05));
-      vm.rotation.set(rc * (a === 'fucile' ? 0.24 : 0.35) + rotX + lagY * 0.3, rotY + lagX * 0.4, rotZ + Math.sin(A.bob * 0.5) * bA * 2);
-      lampo.visible = A.rinculo > 0.85 && a !== 'katana'; luceSparo.intensity *= 0.55;
+      // LA MIRA: tasto destro (o C, o MIRA sul telefono). L'arma sale al centro, la vista si stringe, il mouse rallenta
+      const vuole = A.miraSu && !MISCHIA[a] && A.stato !== 'ricarica' ? 1 : 0;
+      A.mira = (A.mira || 0) + (vuole - (A.mira || 0)) * Math.min(1, dt * 12);
+      const cam = ctx.camera; if (A.fov0 == null) A.fov0 = cam.fov;
+      const fov = A.fov0 - (A.fov0 - (a === 'pistola' || a === 'revolver' ? 46 : a === 'carabina' ? 22 : 52)) * A.mira; if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+      st.sens = 1 - (a === 'carabina' ? 0.72 : 0.5) * A.mira;
+      A.apri = Math.max(0, (A.apri || 0) - dt * 2.2);
+      const mm = A.mira, cX = B.x * (1 - mm * 0.97), cY = B.y + mm * (MIRA_Y[a] || 0.085);
+      $('mirino').style.transform = `scale(${(0.55 + (1 - mm) * 0.45 + (mv > 0.1 ? 0.35 : 0) + (A.apri || 0) * 0.6).toFixed(3)})`;
+      const kR = a === 'fucile' || a === 'carabina' ? 1 : a === 'mitra' ? 0.35 : a === 'lanciagranate' ? 0.8 : 0.5;
+      vm.position.set(cX + (Math.sin(A.bob) * bA - lagX * 0.08) * (1 - mm * 0.7) + avX, cY + (Math.abs(Math.cos(A.bob)) * bA * 0.8 - lagY * 0.06) * (1 - mm * 0.7) + giu, B.z + mm * (a === 'carabina' ? 0.1 : 0.06) + rc * 0.1 * kR);
+      vm.rotation.set(rc * (a === 'fucile' || a === 'carabina' ? 0.24 : a === 'mitra' ? 0.08 : 0.35) + rotX + lagY * 0.3, rotY + lagX * 0.4, rotZ + Math.sin(A.bob * 0.5) * bA * 2);
+      if (a === 'carabina') { const cieco = mm > 0.85; M.visible = !cieco; $('mirino').style.display = cieco ? 'none' : 'block'; mirinoC.style.display = cieco ? 'block' : 'none'; } else mirinoC.style.display = 'none';
+      lampo.visible = A.rinculo > 0.85 && !MISCHIA[a]; luceSparo.intensity *= 0.55;
       const S = A.stanza;
-      if (S && A.rinculo > 0.4 && a !== 'katana') { lampo.getWorldPosition(tmp); S.g.worldToLocal(tmp); S.effetti.emetti(tmp, new THREE.Vector3(0, 0.6, 0), 1, 0.5, COLORI.FUMO, 0.3); }
+      if (S && A.rinculo > 0.4 && !MISCHIA[a]) { lampo.getWorldPosition(tmp); S.g.worldToLocal(tmp); S.effetti.emetti(tmp, new THREE.Vector3(0, 0.6, 0), 1, 0.5, COLORI.FUMO, 0.3); }
     }
     if (!A.morto && A.vita < 100 && performance.now() / 1000 - A.ultimoDanno > 5) { A.vita = Math.min(100, A.vita + dt * 12); A.hud(); }
     const ro = $('rosso'); ro.style.opacity = Math.max(+ro.style.opacity - dt * 1.2, (100 - A.vita) / 220);
-    if (A.morto) { A.morto += dt; if (A.morto > 3.1) { A.morto = 0; A.vita = 100; ctx.viaggio.enable(true); A.hud(); if (A.stanza && A.stanza.rinasciQui && A.stanza.rinasci) A.stanza.rinasci(); else if (ctx.entra) ctx.entra('codice'); else if (A.stanza && A.stanza.rinasci) A.stanza.rinasci(); } }   // si riavvia: si ricompare nella hall dell'hotel
+    if (A.morto) { A.morto += dt; if (A.morto > 3.1) { A.morto = 0; A.vita = 100; ctx.viaggio.enable(true); A.hud(); if (A.stanza && A.stanza.morte) A.stanza.morte(); else if (ctx.entra) ctx.entra('codice'); else if (A.stanza && A.stanza.rinasci) A.stanza.rinasci(); } }   // si riavvia: si ricompare nella hall dell'hotel
   };
   function espelli(pist) {
     const S = A.stanza; if (!S) return;
@@ -688,7 +886,7 @@ export function orda(g, E, A, opt) {
   function nuova(seed, pos, stato, extra = {}) {
     const n = margherita(seed, { hi: opt.hi, ombre: opt.ombre });
     n.g.position.set(pos.x, terra(pos.x, pos.z), pos.z); n.g.rotation.y = pos.ry != null ? pos.ry : Math.random() * 6.28; g.add(n.g);
-    Object.assign(n, { stato, fase: Math.random() * 10, t: 0, hp: { testa: 2, busto: 9, bacino: 6, braccio: [3, 3], avambraccio: [2, 2], coscia: [4, 4], stinco: [3, 3] }, via: { braccio: [0, 0], avambraccio: [0, 0], coscia: [0, 0], stinco: [0, 0] }, colpo: 0, attacco: 0, morto: 0, sparisci: 60, th: 0, om: 0, vy: 0, salto: 0, alza: 0 }, extra);
+    Object.assign(n, { stato, fase: Math.random() * 10, t: 0, hp: { testa: 2, busto: 9, bacino: 6, braccio: [3, 3], avambraccio: [2, 2], coscia: [4, 4], stinco: [3, 3] }, via: { braccio: [0, 0], avambraccio: [0, 0], coscia: [0, 0], stinco: [0, 0] }, colpo: 0, attacco: 0, morto: 0, sparisci: 60, th: 0, om: 0, vy: 0, salto: 0, alza: 0, emerge: 0 }, extra);
     n.parti.forEach(m => { m.userData.nem = n; });
     if (stato === 'aterra') { mettiPosa(n, Math.random() < 0.5 ? POSE.prono : POSE.supino); n.posaTerra = leggiPosa(n); }
     else if (stato === 'feto') { mettiPosa(n, POSE.feto); n.posaTerra = leggiPosa(n); }
@@ -778,6 +976,71 @@ export function orda(g, E, A, opt) {
     n.gambe.forEach((b, i) => { const s = Math.sin(ph + i * Math.PI); b.anca.rotation.x = -s * amp * 0.75; b.ginocchio.rotation.x = Math.max(0, -Math.sin(ph + i * Math.PI + 1.2)) * amp * 1.35; });
     if (n.attacco <= 0) n.braccia.forEach((b, i) => { const s = Math.sin(ph + i * Math.PI); b.spalla.rotation.x = corsa ? -1.0 - s * 0.45 : s * amp * 0.6; b.spalla.rotation.z = b.k * (corsa ? 0.25 : 0.08); b.gomito.rotation.x = corsa ? -0.7 : -0.15 - Math.max(0, s) * 0.3; });
   };
+  /* IL PASSO: prima andavano dritte verso di te e, se c'era un muro, giravano
+     su se stesse sul posto. Adesso guardano avanti di mezzo metro: se e' chiuso
+     provano a destra e a sinistra (prima dal lato che stavano gia' aggirando),
+     scivolano lungo il muro, e se in un secondo e mezzo non hanno fatto strada
+     cambiano lato. */
+  /* LA STRADA: nel mondo aperto non basta andare dritte. Una griglia sopra il mondo (opt.griglie)
+     sa dove si cammina; dal punto dove sei tu si allarga un'onda (BFS) che segna quanti passi
+     mancano da ogni cella. Chi ti insegue scende l'onda: gira gli angoli, prende la strada
+     lunga se quella corta non c'e', esce dai vicoli ciechi. Si ricalcola quando cambi cella. */
+  const griglie = (opt.griglie || []).map(G => ({ ...G, nx: Math.ceil((G.x1 - G.x0) / G.S), nz: Math.ceil((G.z1 - G.z0) / G.S), ok: null, pc: -1, t: -9 }));
+  const grigliaDi = (x, z) => griglie.find(G => x >= G.x0 && x < G.x1 && z >= G.z0 && z < G.z1);
+  function prepara(G) {
+    if (G.ok) return;
+    const N = G.nx * G.nz; G.ok = new Uint8Array(N); G.dist = new Int32Array(N); G.coda = new Int32Array(N);
+    for (let j = 0; j < G.nz; j++) for (let i = 0; i < G.nx; i++) G.ok[j * G.nx + i] = libero(G.x0 + (i + 0.5) * G.S, G.z0 + (j + 0.5) * G.S) ? 1 : 0;
+  }
+  const VIC = [[1, 0, 2], [-1, 0, 2], [0, 1, 2], [0, -1, 2], [1, 1, 3], [1, -1, 3], [-1, 1, 3], [-1, -1, 3]];
+  function onda(G, cam, t) {
+    const ci = Math.floor((cam.x - G.x0) / G.S), cj = Math.floor((cam.z - G.z0) / G.S); if (ci < 0 || cj < 0 || ci >= G.nx || cj >= G.nz) return;
+    const pc = cj * G.nx + ci; if (pc === G.pc && t - G.t < 2) return; G.pc = pc; G.t = t;
+    const D = G.dist, Q = G.coda, ok = G.ok, nx = G.nx; D.fill(-1); D[pc] = 0;
+    // una coda a costi 2 (dritto) e 3 (in diagonale): due passate bastano a dare una distanza buona
+    let a = 0, b = 0; Q[b++] = pc;
+    while (a < b) {
+      const c = Q[a++], i = c % nx, j = (c / nx) | 0, dc = D[c];
+      for (const [di, dj, k] of VIC) {
+        const i2 = i + di, j2 = j + dj; if (i2 < 0 || j2 < 0 || i2 >= nx || j2 >= G.nz) continue;
+        const c2 = j2 * nx + i2; if (!ok[c2]) continue;
+        if (di && dj && (!ok[j * nx + i2] || !ok[j2 * nx + i])) continue;   // niente angoli tagliati
+        if (D[c2] === -1 || D[c2] > dc + k) { if (D[c2] === -1) Q[b++] = c2; D[c2] = dc + k; }
+      }
+    }
+  }
+  // dove andare: due celle piu' in giu' lungo l'onda
+  function via(G, x, z) {
+    let i = Math.floor((x - G.x0) / G.S), j = Math.floor((z - G.z0) / G.S); const nx = G.nx, D = G.dist;
+    if (i < 0 || j < 0 || i >= nx || j >= G.nz) return null;
+    let c = j * nx + i;
+    if (D[c] < 0) { let best = -1; for (const [di, dj] of VIC) { const c2 = (j + dj) * nx + i + di; if (D[c2] >= 0 && (best < 0 || D[c2] < D[best])) best = c2; } if (best < 0) return null; c = best; }   // sei finita in una cella «chiusa» (un mobile): la vicina buona
+    for (let s = 0; s < 2; s++) { const ci = c % nx, cj = (c / nx) | 0; let best = c; for (const [di, dj] of VIC) { const i2 = ci + di, j2 = cj + dj; if (i2 < 0 || j2 < 0 || i2 >= nx || j2 >= G.nz) continue; const c2 = j2 * nx + i2; if (D[c2] >= 0 && D[c2] < D[best] && (!di || !dj || (G.ok[cj * nx + i2] && G.ok[j2 * nx + ci]))) best = c2; } if (best === c) break; c = best; }
+    return { x: G.x0 + (c % nx + 0.5) * G.S, z: G.z0 + (((c / nx) | 0) + 0.5) * G.S };
+  }
+  let Gora = null;
+  const PROVE = [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35, 1.9, -1.9, 2.6, -2.6];
+  function passo(n, vel, dt) {
+    const pos = n.g.position, base = n.g.rotation.y, lato = n.aggira || (n.aggira = Math.random() < 0.5 ? 1 : -1);
+    let scelto = null;
+    for (const o of PROVE) {
+      const a = base + o * lato, cx = Math.sin(a), cz = Math.cos(a);
+      if (libero(pos.x + cx * 0.55, pos.z + cz * 0.55) && libero(pos.x + cx * vel * dt, pos.z + cz * vel * dt)) { scelto = o * lato; break; }
+    }
+    let mosso = false;
+    if (scelto !== null) {
+      const a = base + scelto, sx = pos.x + Math.sin(a) * vel * dt, sz = pos.z + Math.cos(a) * vel * dt;
+      pos.x = sx; pos.z = sz; mosso = true;
+      if (scelto) n.g.rotation.y += scelto * Math.min(1, dt * 5);   // il corpo segue la strada che prende
+    } else {   // chiusa davanti: almeno scivola lungo il muro
+      const sx = pos.x + Math.sin(base) * vel * dt, sz = pos.z + Math.cos(base) * vel * dt;
+      if (libero(sx, pos.z)) { pos.x = sx; mosso = true; } else if (libero(pos.x, sz)) { pos.z = sz; mosso = true; }
+    }
+    // incastrata? cambia lato
+    n.trT = (n.trT || 0) + dt;
+    if (n.trT > 1.5) { const fatto = n.trP ? Math.hypot(pos.x - n.trP.x, pos.z - n.trP.z) : 9; if (fatto < 0.35 * vel) { n.aggira = -lato; n.g.rotation.y += lato * 1.2; } n.trP = { x: pos.x, z: pos.z }; n.trT = 0; }
+    return mosso;
+  }
   function anima(n, t, dt, cam, vicino) {
     const pos = n.g.position, terraY = terra(pos.x, pos.z);
     // la caduta: un pendolo rovesciato, con la gravita'
@@ -801,7 +1064,20 @@ export function orda(g, E, A, opt) {
     }
     // LA DISCOTECA: quando l'occhio diventa la palla, tutte ballano e nessuna attacca
     if (balla && !(n.stato in STATI_A_TERRA) && n.stato !== 'rialza') { danza(n, t, dt, terraY); return; }
-    const dx = cam.x - pos.x, dz = cam.z - pos.z, dist = Math.hypot(dx, dz);
+    // L'EMERSIONE: escono dal tombino, si tirano su con le braccia
+    if (n.stato === 'emerge') {
+      n.emerge += dt / 1.8; const k = Math.min(1, n.emerge), e = k * k * (3 - 2 * k);
+      pos.y = terraY - 1.9 * (1 - e);
+      n.braccia.forEach((b, i) => { b.spalla.rotation.x = -2.8 + e * 2.2 + Math.sin(t * 9 + i * 3) * 0.25 * (1 - e); b.gomito.rotation.x = -0.3 - (1 - e) * 0.6; });
+      n.collo.rotation.x = -0.5 + Math.sin(t * 40) * 0.08; n.fiore.rotation.z = Math.sin(t * 30) * 0.2;
+      if (k >= 1) { n.stato = 'scatto'; n.scatto = 0.35; pos.y = terraY; A.suono('urlo', 0.35); }
+      return;
+    }
+    // si circonda, non si fa la fila: da lontano ognuna punta un posto suo intorno a te
+    const giro = n.lato ?? (n.lato = Math.random() * 6.283), dist0 = Math.hypot(cam.x - pos.x, cam.z - pos.z), off = dist0 > 3.2 ? Math.min(1.6, (dist0 - 3.2) * 0.3) : 0;
+    let tx = cam.x + Math.cos(giro) * off, tz = cam.z + Math.sin(giro) * off;
+    if (dist0 > 3 && Gora && (n.stato === 'insegue' || n.stato === 'striscia' || n.stato === 'saltella' || n.stato === 'scatto') && grigliaDi(pos.x, pos.z) === Gora) { const v = via(Gora, pos.x, pos.z); if (v) { tx = v.x; tz = v.z; } }   // lontana: segue la strada, non la linea d'aria
+    const dx = tx - pos.x, dz = tz - pos.z, dist = dist0;
     const dirV = Math.atan2(dx, dz); let dA = dirV - n.g.rotation.y; while (dA > Math.PI) dA -= 6.283; while (dA < -Math.PI) dA += 6.283;
     const gv = gambeVia(n), bv = bracciaVia(n);
     let vel = 0, corsa = 0;
@@ -887,9 +1163,9 @@ export function orda(g, E, A, opt) {
       pos.y = terraY;
     } else {
       if (vel > 0) {
-        const sx = pos.x + Math.sin(n.g.rotation.y) * vel * dt, sz = pos.z + Math.cos(n.g.rotation.y) * vel * dt;
-        if (libero(sx, sz)) { pos.x = sx; pos.z = sz; } else if (n.stato === 'vaga' || n.stato === 'passeggino') n.meta = null; else n.g.rotation.y += dt * 2.5;
-        n.fase += dt * (corsa ? 9.8 : 5.2);
+        const mosso = passo(n, vel, dt);
+        if (!mosso && (n.stato === 'vaga' || n.stato === 'passeggino')) n.meta = null;
+        n.fase += dt * (corsa ? 9.8 : 5.2) * (mosso ? 1 : 0.3);
       }
       const amp = vel > 0 ? (corsa ? 0.85 : 0.45) : 0;
       posaCamminata(n, n.fase, amp, corsa, false);
@@ -946,6 +1222,8 @@ export function orda(g, E, A, opt) {
   }
   function update(t, dt, cam, vicino) {
     // le lontane non si animano (e non si vedono): cosi' il mondo grande regge
+    Gora = cam ? grigliaDi(cam.x, cam.z) || null : null;
+    if (Gora && nemici.some(n => !n.morto && !n.lontana && (n.stato === 'insegue' || n.stato === 'striscia' || n.stato === 'scatto'))) { prepara(Gora); onda(Gora, cam, t); }
     nemici.forEach(n => { const d = Math.hypot(cam.x - n.g.position.x, cam.z - n.g.position.z); n.lontana = d > (opt.lontano || 90); n.g.visible = d < (opt.lontano || 90) + 40; if (!n.lontana || (n.morto && n.sparisci > 0)) anima(n, t, dt, cam, vicino); });
     const C = nemici.map(corpi);
     for (let i = 0; i < nemici.length; i++) for (let j = i + 1; j < nemici.length; j++) {

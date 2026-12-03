@@ -18,8 +18,7 @@ const X0 = -1.25, X1 = 1.25, Z0 = -1.25, Z1 = 1.25, H = 2.6;
 
 const GIOCHI = [
   { n: 1, nome: 'il fanciullo', modulo: 'gioco1', vivo: true },
-  { n: 2, nome: 'lucidus', modulo: 'gioco2', vivo: true },   // il supermercato e i cunicoli: un tower defense (gioco2.js)
-  { n: 3, nome: '· · ·' }, { n: 4, nome: '· · ·' }, { n: 5, nome: '· · ·' }, { n: 6, nome: '· · ·' }
+  { n: 2, nome: 'lucidus', modulo: 'gioco2', vivo: true }, { n: 3, nome: '· · ·' }, { n: 4, nome: '· · ·' }, { n: 5, nome: '· · ·' }, { n: 6, nome: '· · ·' }
 ];
 
 function acciaio(seed, w, h) {
