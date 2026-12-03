@@ -8,7 +8,7 @@
    stanza in rovina: muri sfondati, soffitto bucato, macerie, travi.
    Ai muri i manifesti «anche i conigli hanno le ali»; per terra tanti
    scheletri di coniglio e centinaia di denti. In mezzo il fanciullo,
-   una sagoma nera col coniglio in braccio, legato a fili che strisciano
+   un bambino grigio, col maglione a righe e il coniglio in braccio, legato a fili che strisciano
    sul pavimento fino a lampadine: poche sono accese, e vanno a scatti.
    Dietro di lui il muro è crollato: il mare nero, il cielo cieco, e
    all'orizzonte un ragno immenso che passeggia. Dice cose storte, poi
@@ -64,38 +64,84 @@ function foglioTex(seed, righe) {
   return toTex(c);
 }
 
-/* IL FANCIULLO: una sagoma nera di bambino, seduto per terra a gambe
-   incrociate, la testa grande, i capelli spettinati. Gli occhi rossi,
-   accesi. In grembo tiene un coniglio (lo mette chi lo usa). I fili
-   gli escono dalla schiena. */
+/* IL FANCIULLO: un bambino seduto per terra a gambe incrociate, la
+   testa grande. La pelle grigia, da cantina; il maglione a righe sporco
+   e sformato, le maniche tirate su; i pantaloncini, i piedi nudi e neri
+   di polvere. I capelli lunghi e spettinati che gli cadono sulla faccia.
+   Gli occhi rossi, accesi, in fondo a due orbite scure. In grembo tiene
+   un coniglio (lo mette chi lo usa). I fili gli escono dalla schiena. */
 function bambino() {
   const g = new THREE.Group();
   const nero = new THREE.MeshStandardMaterial({ color: 0x030303, roughness: 0.85 });
-  const tornio = (pts, zs = 0.75) => { const m = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), 28), nero); m.scale.z = zs; return m; };
-  const tronco = (r0, r1, l) => { const geo = new THREE.CylinderGeometry(r1, r0, l, 14); geo.translate(0, -l / 2, 0); return new THREE.Mesh(geo, nero); };
-  const palla = (r, ws = 16, hs = 12) => new THREE.Mesh(new THREE.SphereGeometry(r, ws, hs), nero);
+  const pelle = new THREE.MeshStandardMaterial({ color: 0x7e7770, roughness: 0.74 });
+  const piediM = new THREE.MeshStandardMaterial({ color: 0x4a423a, roughness: 0.9 });
+  const calzoni = new THREE.MeshStandardMaterial({ color: 0x23242a, roughness: 0.92 });
+  const capelliM = new THREE.MeshStandardMaterial({ color: 0x17110d, roughness: 0.5, metalness: 0.05 });
+  const orbitaM = new THREE.MeshStandardMaterial({ color: 0x140c0a, roughness: 1 });
+  // il maglione: righe senape e marrone, macchie, buchi (una tela sua, fuori dalla cottura)
+  const maglione = (() => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256; const f = c.getContext('2d'), r = rng(1662);
+    for (let y = 0; y < 256; y += 32) { f.fillStyle = (y / 32) % 2 ? '#3a2a1c' : '#7a6234'; f.fillRect(0, y, 256, 32); }
+    for (let i = 0; i < 2600; i++) { f.fillStyle = `rgba(${r() < 0.5 ? '20,14,8' : '140,120,80'},${r() * 0.18})`; f.fillRect(r() * 256, r() * 256, 2, 1); }
+    for (let i = 0; i < 14; i++) { f.fillStyle = `rgba(16,10,6,${0.3 + r() * 0.4})`; torn(f, r, r() * 256, r() * 256, 6 + r() * 22, 5 + r() * 16, 0.6, 14); f.fill(); }
+    for (let i = 0; i < 5; i++) { f.fillStyle = '#050403'; torn(f, r, r() * 256, r() * 256, 3 + r() * 6, 3 + r() * 5, 0.7, 10); f.fill(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 1); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 });
+  })();
+  const tornio = (pts, zs = 0.75, mat = nero) => { const m = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), 28), mat); m.scale.z = zs; return m; };
+  const tronco = (r0, r1, l, mat = nero) => { const geo = new THREE.CylinderGeometry(r1, r0, l, 14); geo.translate(0, -l / 2, 0); return new THREE.Mesh(geo, mat); };
+  const palla = (r, ws = 16, hs = 12, mat = nero) => new THREE.Mesh(new THREE.SphereGeometry(r, ws, hs), mat);
   // un osso tra due punti (per le gambe incrociate)
-  const tra = (par, a, b, r0, r1) => { const v = new THREE.Vector3().subVectors(b, a), L = v.length(); const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, L, 14), nero); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.clone().normalize()); m.position.copy(a).addScaledVector(v, 0.5); par.add(m); const j = palla(r1 * 1.05); j.position.copy(b); par.add(j); return m; };
+  const tra = (par, a, b, r0, r1, mat = nero) => { const v = new THREE.Vector3().subVectors(b, a), L = v.length(); const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, L, 14), mat); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.clone().normalize()); m.position.copy(a).addScaledVector(v, 0.5); par.add(m); const j = palla(r1 * 1.05, 16, 12, mat); j.position.copy(b); par.add(j); return m; };
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
   const bacino = new THREE.Group(); bacino.position.y = 0.12; g.add(bacino);
-  const anche = palla(0.12, 20, 14); anche.scale.set(1.05, 0.62, 0.85); bacino.add(anche);
+  const anche = palla(0.12, 20, 14, calzoni); anche.scale.set(1.05, 0.62, 0.85); bacino.add(anche);
   // le gambe incrociate: le cosce aperte in avanti, gli stinchi che si incrociano davanti
   [-1, 1].forEach(k => {
     const anca = V(k * 0.07, -0.02, 0.02), gin = V(k * 0.27, -0.07, 0.2), cav = V(-k * 0.1, -0.075 + k * 0.022, 0.29);
-    tra(bacino, anca, gin, 0.062, 0.046);
-    tra(bacino, gin, cav, 0.044, 0.033);
-    const pie = palla(0.034); pie.scale.set(0.8, 0.6, 1.7); pie.position.copy(cav).add(V(-k * 0.05, -0.004, -0.02)); pie.rotation.y = k * 1.1; bacino.add(pie);
+    tra(bacino, anca, gin, 0.062, 0.046, calzoni);
+    tra(bacino, anca.clone().lerp(gin, 0.72), gin, 0.05, 0.047, pelle);   // il ginocchio nudo, sotto i pantaloncini
+    tra(bacino, gin, cav, 0.044, 0.033, pelle);
+    const pie = palla(0.034, 16, 12, piediM); pie.scale.set(0.8, 0.6, 1.7); pie.position.copy(cav).add(V(-k * 0.05, -0.004, -0.02)); pie.rotation.y = k * 1.1; bacino.add(pie);
   });
   // il busto, un po' curvo in avanti
   const busto = new THREE.Group(); busto.position.y = 0.04; busto.rotation.x = 0.14; bacino.add(busto);
-  busto.add(tornio([[0.1, 0], [0.112, 0.1], [0.118, 0.2], [0.112, 0.27], [0.082, 0.31], [0.04, 0.33], [0, 0.335]], 0.72));
-  const collo = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.04, 0.08, 12), nero); collo.position.y = 0.35; busto.add(collo);
+  busto.add(tornio([[0.104, -0.01], [0.118, 0.1], [0.124, 0.2], [0.116, 0.27], [0.086, 0.31], [0.046, 0.33], [0.03, 0.34]], 0.72, maglione));
+  { const orlo = new THREE.Mesh(new THREE.TorusGeometry(0.104, 0.014, 6, 24), maglione); orlo.rotation.x = Math.PI / 2; orlo.scale.y = 0.72; orlo.position.y = -0.005; busto.add(orlo); const coll = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.012, 6, 18), maglione); coll.rotation.x = Math.PI / 2; coll.position.y = 0.335; busto.add(coll); }
+  const collo = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.08, 12), pelle); collo.position.y = 0.35; busto.add(collo);
   // la testa, grande, leggermente piegata
   const testa = new THREE.Group(); testa.position.y = 0.46; busto.add(testa);
-  const cr = palla(0.105, 28, 20); cr.scale.set(0.94, 1.04, 0.98); testa.add(cr);
-  const rc = rng(1661);
-  for (let i = 0; i < 26; i++) { const a = rc() * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.02 + rc() * 0.012, 0.07 + rc() * 0.06, 6), nero); c.position.set(Math.cos(a) * 0.085, 0.045 + rc() * 0.03, Math.sin(a) * 0.085); c.rotation.set(Math.sin(a) * (0.9 + rc() * 0.6), 0, -Math.cos(a) * (0.9 + rc() * 0.6)); testa.add(c); }
+  const cr = palla(0.105, 28, 20, pelle); cr.scale.set(0.94, 1.04, 0.98); testa.add(cr);
+  // la faccia: le orbite scure, il naso appena, la bocca: una fessura
+  [-1, 1].forEach(k => { const o = palla(0.026, 14, 10, orbitaM); o.scale.set(1.25, 0.9, 0.55); o.position.set(k * 0.036, -0.004, 0.083); testa.add(o); });
+  { const n = palla(0.012, 10, 8, pelle); n.scale.set(0.8, 1, 0.9); n.position.set(0, -0.03, 0.1); testa.add(n); const b = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.004, 0.01), orbitaM); b.position.set(0, -0.058, 0.094); b.rotation.z = 0.08; testa.add(b); }
+  [-1, 1].forEach(k => { const o = palla(0.018, 10, 8, pelle); o.scale.set(0.5, 1, 0.8); o.position.set(k * 0.1, -0.005, 0); testa.add(o); });   // le orecchie
+  // i capelli: ciocche che seguono la testa dalla cima in giù, spettinate; la frangia si ferma sopra gli occhi
+  {
+    const rc = rng(1661), ciocche = [];
+    // a: l'angolo attorno alla testa (π/2 = la faccia); el0 → el1: da dove parte a dove arriva (in elevazione)
+    const ciocca = (a, el0, el1, spess, giro, pende) => {
+      const pts = [], N = 7;
+      for (let k = 0; k <= N; k++) {
+        const t = k / N, el = el0 + (el1 - el0) * t, az = a + giro * t + (rc() - 0.5) * 0.06, r = 0.109 + 0.012 * Math.sin(t * Math.PI * 0.9) + t * 0.006;
+        pts.push(new THREE.Vector3(Math.cos(az) * Math.cos(el) * r * 0.95, Math.sin(el) * r * 1.04 + 0.004 - (t > 0.75 ? (t - 0.75) * pende : 0), Math.sin(az) * Math.cos(el) * r * 0.99));
+      }
+      const curva = new THREE.CatmullRomCurve3(pts), geo = new THREE.TubeGeometry(curva, 12, spess, 5, false);
+      const pos = geo.attributes.position, nT = pos.count, raggi = 6, anelli = nT / raggi, v = new THREE.Vector3();
+      for (let q = 0; q < nT; q++) { const t = Math.floor(q / raggi) / (anelli - 1); v.set(pos.getX(q), pos.getY(q), pos.getZ(q)); const cc = curva.getPointAt(Math.min(1, t)); v.sub(cc).multiplyScalar(t < 0.15 ? 0.7 + t * 2 : 1 - (t - 0.15) * 0.95).add(cc); pos.setXYZ(q, v.x, v.y, v.z); }
+      geo.computeVertexNormals(); ciocche.push(geo);
+    };
+    for (let i = 0; i < 64; i++) {
+      const a = rc() * Math.PI * 2, s = Math.sin(a), el0 = 1.05 + rc() * 0.45;
+      const el1 = s > 0.55 ? 0.3 + rc() * 0.14 : s > -0.2 ? -0.05 - rc() * 0.3 : -0.55 - rc() * 0.3;   // davanti corti, ai lati sulle orecchie, dietro fino alla nuca
+      ciocca(a, el0, el1, 0.013 + rc() * 0.007, (rc() - 0.5) * 0.5, s > 0.55 ? 0.01 : 0.05 + rc() * 0.05);
+    }
+    for (let i = 0; i < 12; i++) ciocca(Math.PI / 2 + (rc() - 0.5) * 1.1, 0.95 + rc() * 0.3, 0.2 + rc() * 0.12, 0.012 + rc() * 0.004, (rc() - 0.5) * 0.7, 0.012);   // la frangia, storta
+    for (let i = 0; i < 10; i++) { const a = rc() * Math.PI * 2; ciocca(a, 1.35, 0.85 + rc() * 0.3, 0.012, (rc() - 0.5) * 1.6, -0.06); }   // ciuffi ritti sulla cima
+    // la calotta sotto le ciocche: inclinata all'indietro, scopre la fronte e copre la nuca
+    const calotta = new THREE.Mesh(new THREE.SphereGeometry(0.109, 24, 14, 0, Math.PI * 2, 0, 1.3), capelliM); calotta.scale.set(0.95, 1.04, 0.99); calotta.rotation.x = -0.5; calotta.position.y = 0.004; testa.add(calotta);
+    const m = new THREE.Mesh(mergeGeometries(ciocche, false), capelliM); m.castShadow = true; testa.add(m); ciocche.forEach(q => q.dispose());
+  }
   // gli occhi rossi: accesi, con un alone
   const rosso = new THREE.MeshBasicMaterial({ color: 0xff2414, toneMapped: false });
   const alone = document.createElement('canvas'); alone.width = alone.height = 64; { const f = alone.getContext('2d'), gr = f.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,60,30,1)'); gr.addColorStop(0.25, 'rgba(255,20,10,.55)'); gr.addColorStop(1, 'rgba(255,0,0,0)'); f.fillStyle = gr; f.fillRect(0, 0, 64, 64); }
@@ -109,10 +155,10 @@ function bambino() {
   // le braccia: piegate a culla attorno al coniglio, in grembo
   const braccia = [-1, 1].map(k => {
     const s = new THREE.Group(); s.position.set(k * 0.115, 0.27, 0); busto.add(s);
-    s.add(palla(0.038)); s.add(tronco(0.036, 0.029, 0.16));
+    s.add(palla(0.042, 16, 12, maglione)); s.add(tronco(0.04, 0.033, 0.16, maglione));
     const go = new THREE.Group(); go.position.y = -0.16; s.add(go);
-    go.add(palla(0.03)); go.add(tronco(0.028, 0.022, 0.15));
-    const m = palla(0.026); m.scale.set(0.8, 1.3, 0.6); m.position.y = -0.16; go.add(m);
+    go.add(palla(0.036, 16, 12, maglione)); go.add(tronco(0.026, 0.021, 0.15, pelle));   // la manica tirata su
+    const m = palla(0.026, 16, 12, pelle); m.scale.set(0.8, 1.3, 0.6); m.position.y = -0.16; go.add(m);
     s.rotation.x = -0.25; s.rotation.z = k * 0.12; go.rotation.x = -1.45; go.rotation.z = -k * 0.5;
     return { s, go };
   });
@@ -332,6 +378,37 @@ export async function buildGioco1(scene, ctx) {
   const davanti = muroRotto(RX * 2, [vano, crollo(2.2, 2.5, 0.5, 0.35, 2103)], 7, 2104); davanti.rotation.y = Math.PI; davanti.position.set(RX, 0, RZ + 0.3); landa.add(davanti);
   const sinistra = muroRotto(RZ * 2, [crollo(4, 1.9, 0.7, 0.55, 2105), crollo(9.2, 2.6, 0.5, 0.4, 2106)], 6, 2107); sinistra.rotation.y = Math.PI / 2; sinistra.position.set(-RX - 0.3, 0, RZ); landa.add(sinistra);
   const destra = muroRotto(RZ * 2, [crollo(3.2, 1.2, 0.6, 0.6, 2108)], 6, 2109); destra.rotation.y = -Math.PI / 2; destra.position.set(RX + 0.3, 0, -RZ); landa.add(destra);
+  // il conto: sul muro a sinistra il fanciullo segna col gesso le stanze che hai fatto (il record),
+  // a stanghette, cinque alla volta, con la scrittura storta di un bambino. Tela sua, fuori dalla cottura.
+  const contoC = document.createElement('canvas'); contoC.width = 1024; contoC.height = 512;
+  const contoT = new THREE.CanvasTexture(contoC); contoT.colorSpace = THREE.SRGBColorSpace; contoT.anisotropy = 4;
+  const conto = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.05), new THREE.MeshStandardMaterial({ map: contoT, transparent: true, roughness: 1, emissive: 0xffffff, emissiveMap: contoT, emissiveIntensity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  conto.rotation.y = Math.PI / 2; conto.position.set(-RX + 0.012, 1.12, -1.62); landa.add(conto);
+  let contoN = -1;
+  const segnaConto = () => {
+    const n = +(localStorage.getItem(RECORD) || 0); if (n === contoN) return; contoN = n;
+    const f = contoC.getContext('2d'), r = rng(1663); f.clearRect(0, 0, 1024, 512);
+    const gesso = (x0, y0, x1, y1, w) => { f.strokeStyle = `rgba(226,222,208,${0.7 + r() * 0.25})`; f.lineWidth = w; f.lineCap = 'round'; f.beginPath(); f.moveTo(x0, y0); const mx = (x0 + x1) / 2 + (r() - 0.5) * 6, my = (y0 + y1) / 2 + (r() - 0.5) * 6; f.quadraticCurveTo(mx, my, x1, y1); f.stroke();
+      f.strokeStyle = 'rgba(240,236,224,.25)'; f.lineWidth = w * 0.4; f.beginPath(); f.moveTo(x0 + 2, y0 + 1); f.lineTo(x1 + 1, y1 - 1); f.stroke(); };
+    // la scritta in alto, lettere grandi e storte
+    f.save(); f.translate(40, 92); f.rotate(-0.05); f.font = 'bold 74px "Comic Sans MS", "Chalkboard", cursive'; f.fillStyle = 'rgba(228,224,210,.85)';
+    let x = 0; 'stanze'.split('').forEach(ch => { f.save(); f.translate(x, (r() - 0.5) * 12); f.rotate((r() - 0.5) * 0.25); f.fillText(ch === 'n' && r() < 0.5 ? 'N' : ch, 0, 0); f.restore(); x += f.measureText(ch).width + 4 + r() * 6; });
+    f.restore();
+    if (n === 0) { f.font = '54px "Comic Sans MS", cursive'; f.fillStyle = 'rgba(220,216,200,.55)'; f.fillText('ancora niente', 80, 250); contoT.needsUpdate = true; return; }
+    // le stanghette: gruppi da cinque (quattro dritte e una di traverso); se sono troppe si stringono
+    const gruppi = Math.ceil(n / 5), perRiga = 8, righe = Math.ceil(gruppi / perRiga), sc = Math.min(1, 3 / righe);
+    for (let gI = 0; gI < gruppi; gI++) {
+      const riga = Math.floor(gI / perRiga), col = gI % perRiga, k = Math.min(5, n - gI * 5);
+      const gx = 50 + col * 118 * Math.max(0.7, sc) + (r() - 0.5) * 8, gy = 150 + riga * 120 * sc + (r() - 0.5) * 10, h = 96 * sc;
+      for (let s = 0; s < Math.min(4, k); s++) { const sx = gx + s * 20 * Math.max(0.75, sc); gesso(sx + (r() - 0.5) * 5, gy + (r() - 0.5) * 6, sx + (r() - 0.5) * 7, gy + h + (r() - 0.5) * 8, 7 * Math.max(0.7, sc)); }
+      if (k === 5) gesso(gx - 12, gy + h * 0.78, gx + 82 * Math.max(0.75, sc), gy + h * 0.22, 7 * Math.max(0.7, sc));
+    }
+    // il numero, cerchiato, in basso a destra
+    f.save(); f.translate(860, 440); f.rotate(0.06); f.font = 'bold 86px "Comic Sans MS", cursive'; f.fillStyle = 'rgba(232,228,214,.9)'; f.textAlign = 'center'; f.fillText(String(n), 0, 0);
+    f.strokeStyle = 'rgba(226,222,208,.7)'; f.lineWidth = 5; f.beginPath(); f.ellipse(0, -28, 90, 62, -0.1, 0.2, Math.PI * 2.1); f.stroke(); f.restore();
+    contoT.needsUpdate = true;
+  };
+  segnaConto();
   await tick();
   // il pavimento di assi, il soffitto sfondato
   const ft = floorTextures(2110, RX * 2, RZ * 2);
@@ -432,7 +509,7 @@ export async function buildGioco1(scene, ctx) {
   const cabinaLuce = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 2.25), new THREE.MeshBasicMaterial({ color: 0xd8e0f0, toneMapped: false })); cabinaLuce.position.set(0, 1.125, RZ + 0.28); cabinaLuce.rotation.y = Math.PI; landa.add(cabinaLuce);
   const luceAsc = new THREE.PointLight(0xc8d4f0, 4, 5, 1.6); luceAsc.position.set(0, 1.8, RZ - 0.3); landa.add(luceAsc);
   const nAsc = { id: 'ascensore', label: 'l\'ascensore', view: view(at(0, 1.6, RZ - 1.4), at(0, 1.2, RZ)) }; nodes.push(nAsc);
-  const torna = () => { chiudiDialogo(); ctx.entra && ctx.entra('lift'); };
+  const torna = () => { chiudiDialogo(); ctx.esciDalGioco ? ctx.esciDalGioco('lift') : ctx.entra && ctx.entra('lift'); };
   [...anteA.map(q => q.a), cabinaLuce].forEach(m => interact.push({ mesh: m, label: 'l\'ascensore · torna su', view: nAsc.view, action: torna }));
   const fioca = new THREE.HemisphereLight(0x4a5878, 0x0a0806, 2.6); landa.add(fioca);
   await tick();
@@ -663,7 +740,7 @@ export async function buildGioco1(scene, ctx) {
     battito(() => {
       inCasa = false; casa.visible = false; landa.visible = true; armi(false); hud.style.display = 'none';
       [uscitaIt, uscitaB].forEach(it => { const i = ctx.interact.indexOf(it); if (i >= 0) ctx.interact.splice(i, 1); }); uscitaIt = uscitaB = null;
-      ctx.viaggio.place(nB.view.pos, 0, -0.1); dopoNo = 5; passaggio = false;
+      ctx.viaggio.place(nB.view.pos, 0, -0.1); dopoNo = 5; passaggio = false; segnaConto();
       say('sei tornato dal fanciullo');
     });
   }
@@ -695,7 +772,7 @@ export async function buildGioco1(scene, ctx) {
     glitch(1700, () => {
       casa.visible = false; landa.visible = true;
       [uscitaIt, uscitaB].forEach(it => { const i = ctx.interact.indexOf(it); if (i >= 0) ctx.interact.splice(i, 1); }); uscitaIt = uscitaB = null;
-      ctx.viaggio.place(nB.view.pos, 0, -0.1);
+      ctx.viaggio.place(nB.view.pos, 0, -0.1); segnaConto();
     }, () => setTimeout(() => parla(true), 500));
   }
 

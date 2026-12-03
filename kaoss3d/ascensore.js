@@ -96,30 +96,6 @@ export async function buildAscensore(scene, ctx) {
     return { m, b, gi };
   });
   interact.push({ mesh: targhe, label: 'i giochi', view: nPannello.view, action: () => say('scegli un bottone: ogni bottone è un gioco') });
-  // LUCIDUS: la targhetta accesa accanto al bottone 2, e l'adesivo della compagnia sopra la pulsantiera
-  {
-    const logo = (f, x, y, s, col) => { f.fillStyle = col; for (let i = 0; i < 3; i++) { const o = i * s * 0.16; f.fillRect(x + o, y - s + o * 0.2, s * 0.12, s - o * 1.1); f.fillRect(x + o, y - s * 0.12 - o * 0.9, s * (0.75 - i * 0.12), s * 0.12); } };
-    const STEN = '"Arial Black", "Helvetica Neue", Arial, sans-serif';
-    const c1 = canvas(320, 112), f1 = c1.getContext('2d');
-    f1.fillStyle = '#120c04'; f1.fillRect(0, 0, 320, 112); f1.strokeStyle = '#ffb040'; f1.lineWidth = 4; f1.strokeRect(4, 4, 312, 104);
-    f1.shadowColor = '#ffb040'; f1.shadowBlur = 16; logo(f1, 18, 86, 62, '#ffd890'); f1.font = `900 48px ${STEN}`; f1.fillStyle = '#ffd890'; f1.textBaseline = 'middle'; f1.fillText('LUCIDUS', 86, 52); f1.shadowBlur = 0;
-    f1.font = '600 13px Consolas, monospace'; f1.fillStyle = '#c89a50'; f1.fillText('ILLUMINA ANCHE L\'INFERNO', 88, 90);
-    const tLuc = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.07), new THREE.MeshBasicMaterial({ map: toTex(c1), toneMapped: false }));
-    tLuc.position.set(0.32, 0.294, 0.012); pan.add(tLuc);
-    const bagliore = new THREE.PointLight(0xffb040, 0.35, 0.9, 2); bagliore.position.set(0.32, 0.294, 0.12); pan.add(bagliore);
-    interact.push({ mesh: tLuc, label: '2 · lucidus', view: nPannello.view, action: () => premi(bottoni[1].gi, bottoni[1].m, bottoni[1].b) });
-    // l'adesivo: carta gialla, mezzo strappato, a stampino
-    const c2 = canvas(512, 240), f2 = c2.getContext('2d'), rr = rng(2207);
-    f2.fillStyle = '#d8c070'; f2.fillRect(0, 0, 512, 240);
-    logo(f2, 34, 150, 110, '#141210'); f2.fillStyle = '#141210'; f2.font = `900 78px ${STEN}`; f2.textBaseline = 'middle'; f2.fillText('LUCIDUS', 160, 98);
-    f2.font = `900 28px ${STEN}`; f2.fillText('C O M P A N Y', 166, 150); f2.font = `900 26px ${STEN}`; f2.fillStyle = '#8a1410'; f2.fillText('LAMPADE GRATIS · PIANO 2', 40, 208);
-    f2.globalCompositeOperation = 'destination-out';
-    for (let i = 0; i < 500; i++) { f2.fillStyle = `rgba(0,0,0,${0.3 + rr() * 0.7})`; f2.fillRect(rr() * 512, rr() * 240, 1 + rr() * 3, 1 + rr() * 3); }
-    f2.beginPath(); f2.moveTo(512, 0); f2.lineTo(420, 0); for (let k = 0; k < 9; k++) f2.lineTo(430 + rr() * 50 + k * 8, k * 14); f2.lineTo(512, 120); f2.fill();   // l'angolo strappato
-    f2.globalCompositeOperation = 'source-over';
-    const ades = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.19), new THREE.MeshStandardMaterial({ map: toTex(c2), transparent: true, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2 }));
-    ades.position.set(0.02, 0.68, 0.006); ades.rotation.z = 0.04; pan.add(ades);
-  }
 
   let viaggio = null;   // la corsa in corso
   const blocca = nome => {

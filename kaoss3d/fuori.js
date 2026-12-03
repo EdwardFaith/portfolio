@@ -1537,32 +1537,109 @@ export async function buildFuori(scene, ctx) {
     });
   }
 
-  /* ---- I BANDITI: passamontagna, giaccone, la pistola. Accucciati finche' non ti vedono ---- */
-  const bandM = { giacca: new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 0.55, metalness: 0.1 }), panta: new THREE.MeshStandardMaterial({ color: 0x1c1e22, roughness: 0.9 }), passa: new THREE.MeshStandardMaterial({ color: 0x0c0c0c, roughness: 0.95 }), pelle: new THREE.MeshStandardMaterial({ color: 0x8a6a52, roughness: 0.7 }), arma: new THREE.MeshStandardMaterial({ color: 0x18181a, metalness: 0.7, roughness: 0.35 }), fascia: new THREE.MeshStandardMaterial({ color: 0x8a1410, roughness: 0.8 }) };
+  /* ---- I BANDITI: gente vera. Giaccone o felpa, jeans, anfibi; chi il passamontagna, chi il cappuccio,
+     chi la cuffia e la bandana sul naso. La pistola a due mani. Accucciati dietro i mobili finche' non ti vedono ---- */
+  // la stoffa: trama, pieghe, sporco (una tela sola per tutti i vestiti, fuori dalla cottura)
+  const stoffa = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const f = c.getContext('2d'), r = rng(4401);
+    f.fillStyle = '#d6d6d6'; f.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 128; y += 2) { f.fillStyle = `rgba(0,0,0,${0.04 + r() * 0.05})`; f.fillRect(0, y, 128, 1); }
+    for (let x = 0; x < 128; x += 2) { f.fillStyle = `rgba(255,255,255,${r() * 0.05})`; f.fillRect(x, 0, 1, 128); }
+    for (let i = 0; i < 26; i++) { const x = r() * 128, w = 2 + r() * 6; const gr = f.createLinearGradient(x - w, 0, x + w, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, `rgba(0,0,0,${0.08 + r() * 0.14})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); f.fillStyle = gr; f.fillRect(x - w, 0, w * 2, 128); }
+    for (let i = 0; i < 9; i++) { f.fillStyle = `rgba(40,30,20,${0.08 + r() * 0.12})`; torn(f, r, r() * 128, r() * 128, 6 + r() * 16, 4 + r() * 12, 0.6, 12); f.fill(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); return t;
+  })();
+  const sm = (c, r = 0.8, m = 0, tela) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, map: tela || null, bumpMap: tela || null, bumpScale: tela ? 0.8 : 0 });
+  const bandM = {
+    giacche: [sm(0x3a2c20, 0.62, 0.04, stoffa), sm(0x3a4434, 0.9, 0, stoffa), sm(0x2a303c, 0.85, 0, stoffa), sm(0x4c4c50, 0.95, 0, stoffa), sm(0x5a3424, 0.66, 0.03, stoffa)],
+    panta: [sm(0x34465e, 0.92, 0, stoffa), sm(0x24262a, 0.92, 0, stoffa), sm(0x4a4634, 0.94, 0, stoffa), sm(0x38383a, 0.9, 0, stoffa)],
+    pelli: [sm(0x8a6a52, 0.68), sm(0xb08a70, 0.66), sm(0x5c4232, 0.7), sm(0xc29e84, 0.66)],
+    passa: sm(0x0d0d0e, 0.95), scarpa: sm(0x141210, 0.6), suola: sm(0x2a2622, 0.9), cintura: sm(0x1a1410, 0.5, 0.1), fibbia: sm(0x8a8a84, 0.3, 0.8),
+    cuffie: [sm(0x6a1612, 0.95), sm(0x1a1c20, 0.95), sm(0x3a4a2a, 0.95)], bandana: sm(0x7a1a14, 0.9), occhio: sm(0x0a0806, 0.3), capelli: sm(0x1a1410, 0.7),
+    arma: sm(0x18181a, 0.35, 0.7), zip: sm(0x6a6a66, 0.35, 0.8)
+  };
   const lampoBM = new THREE.SpriteMaterial({ map: T.alone, color: 0xffc070, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const luceB = new THREE.PointLight(0xffb060, 0, 9, 2); g.add(luceB);
   const banditi = [];
+  // i pezzi riusati: si fanno una volta sola
+  const GB = {
+    coscia: (() => { const q = new THREE.CapsuleGeometry(0.074, 0.32, 4, 10); q.translate(0, -0.2, 0); return q; })(),
+    stinco: (() => { const q = new THREE.CapsuleGeometry(0.058, 0.34, 4, 10); q.translate(0, -0.21, 0); return q; })(),
+    scarpa: new RoundedBoxGeometry(0.12, 0.1, 0.27, 2, 0.035), suola: new THREE.BoxGeometry(0.125, 0.025, 0.28),
+    busto: (() => { const q = new THREE.LatheGeometry([[0.0, -0.13], [0.19, -0.13], [0.195, -0.06], [0.185, 0.08], [0.178, 0.22], [0.2, 0.4], [0.215, 0.5], [0.19, 0.58], [0.1, 0.63], [0.0, 0.64]].map(([a, b]) => new THREE.Vector2(a, b)), 20); q.scale(1, 1, 0.62); return q; })(),
+    bacino: (() => { const q = new THREE.SphereGeometry(0.17, 16, 10); q.scale(1, 0.55, 0.66); return q; })(),
+    cintura: (() => { const q = new THREE.TorusGeometry(0.172, 0.022, 6, 22); q.rotateX(Math.PI / 2); q.scale(1, 1, 0.64); return q; })(),
+    collo: new THREE.CylinderGeometry(0.048, 0.056, 0.12, 10), testa: (() => { const q = new THREE.SphereGeometry(0.105, 20, 14); q.scale(0.9, 1.08, 1.0); return q; })(),
+    mascella: (() => { const q = new THREE.SphereGeometry(0.075, 14, 10); q.scale(1, 0.8, 1); return q; })(),
+    naso: new THREE.ConeGeometry(0.016, 0.04, 6), orecchio: (() => { const q = new THREE.SphereGeometry(0.022, 8, 6); q.scale(0.45, 1, 0.75); return q; })(),
+    occhio: new THREE.SphereGeometry(0.012, 8, 6), mano: (() => { const q = new THREE.SphereGeometry(0.042, 10, 8); q.scale(0.9, 0.75, 1.15); return q; })(),
+    calotta: new THREE.SphereGeometry(0.112, 20, 12, 0, Math.PI * 2, 0, 1.55), risvolto: new THREE.CylinderGeometry(0.114, 0.114, 0.05, 20, 1, true),
+    visiera: (() => { const q = new THREE.CylinderGeometry(0.12, 0.12, 0.012, 16, 1, false, -0.9, 1.8); return q; })(),
+    cappuccio: (() => { const q = new THREE.SphereGeometry(0.135, 18, 12, Math.PI * 0.62, Math.PI * 1.76, 0, 2.2); q.scale(1, 1.08, 1.12); return q; })(),
+    collo2: new THREE.TorusGeometry(0.075, 0.025, 6, 16), zip: new THREE.BoxGeometry(0.008, 0.5, 0.01), tasca: new THREE.BoxGeometry(0.1, 0.07, 0.012),
+    carrello: new THREE.BoxGeometry(0.036, 0.034, 0.2), impugnatura: new THREE.BoxGeometry(0.032, 0.1, 0.045)
+  };
+  // un osso tra due punti (per le braccia che tengono la pistola)
+  const ossoB = (par, a, b2, r0, r1, mat, bb) => { const v = new THREE.Vector3().subVectors(b2, a), L = v.length(); const m = new THREE.Mesh(new THREE.CapsuleGeometry((r0 + r1) / 2, Math.max(0.01, L - (r0 + r1) / 2), 4, 8), mat); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.clone().normalize()); m.position.copy(a).addScaledVector(v, 0.5); m.castShadow = hi; m.userData.bandito = bb; par.add(m); bb.parti.push(m); return m; };
+  let nB = 0;
   const nuovoBandito = (x, z, q) => {
-    const b = { vita: 3.6, stato: 'nascosto', t: Math.random() * 2, sparoT: 1 + Math.random(), visto: 0, morto: false, cade: 0, x, z, q, ry: 0, alza: 0, vedeT: 0, vede: false };
+    const k = nB++, b = { vita: 3.6, stato: 'nascosto', t: Math.random() * 2, sparoT: 1 + Math.random(), visto: 0, morto: false, cade: 0, x, z, q, ry: 0, alza: 0, vedeT: 0, vede: false, passo: 0, parti: [] };
+    const giacca = bandM.giacche[k % bandM.giacche.length], panta = bandM.panta[(k * 3 + 1) % bandM.panta.length], pelle = bandM.pelli[(k * 7 + 2) % bandM.pelli.length];
+    const testaTipo = ['passamontagna', 'cuffia', 'cappuccio', 'berretto', 'passamontagna', 'nudo'][k % 6], bandana = testaTipo === 'cuffia' || testaTipo === 'nudo' && k % 2 === 0;
     const gr = new THREE.Group(); gr.position.set(x, q, z); g.add(gr); b.g = gr;
     const corpo = new THREE.Group(); gr.add(corpo); b.corpo = corpo;
-    const parte = (geo, m, x2, y2, z2, testa) => { const me = new THREE.Mesh(geo, m); me.position.set(x2, y2, z2); me.castShadow = hi; me.userData.bandito = b; me.userData.testa = !!testa; corpo.add(me); return me; };
-    const parti = [];
-    for (const s of [-1, 1]) { parti.push(parte(new THREE.BoxGeometry(0.17, 0.82, 0.19), bandM.panta, s * 0.11, 0.41, 0)); parte(new THREE.BoxGeometry(0.19, 0.1, 0.28), bandM.passa, s * 0.11, 0.05, 0.04); }
-    parti.push(parte(new RoundedBoxGeometry(0.48, 0.62, 0.27, 2, 0.06), bandM.giacca, 0, 1.13, 0));
-    parte(new THREE.BoxGeometry(0.5, 0.06, 0.29), bandM.fascia, 0, 0.86, 0);
-    const testa = parte(new THREE.SphereGeometry(0.135, 14, 10), bandM.passa, 0, 1.6, 0, true); testa.scale.set(1, 1.15, 1.05); parti.push(testa);
-    parte(new THREE.BoxGeometry(0.16, 0.035, 0.02), bandM.pelle, 0, 1.62, 0.13);   // la fessura degli occhi
-    parte(new THREE.CylinderGeometry(0.06, 0.07, 0.1, 8), bandM.pelle, 0, 1.43, 0);
+    const parte = (par, geo, m, x2, y2, z2, testa) => { const me = new THREE.Mesh(geo, m); me.position.set(x2, y2, z2); me.castShadow = hi; me.userData.bandito = b; me.userData.testa = !!testa; par.add(me); b.parti.push(me); return me; };
+    // le gambe: l'anca, il ginocchio, l'anfibio
+    const bacino = new THREE.Group(); bacino.position.y = 0.9; corpo.add(bacino); b.bacino = bacino;
+    parte(bacino, GB.bacino, panta, 0, 0.0, 0);
+    b.gambe = [-1, 1].map(s => {
+      const anca = new THREE.Group(); anca.position.set(s * 0.095, 0, 0); bacino.add(anca);
+      parte(anca, GB.coscia, panta, 0, 0, 0);
+      const gin = new THREE.Group(); gin.position.y = -0.43; anca.add(gin);
+      parte(gin, GB.stinco, panta, 0, 0, 0);
+      const pie = new THREE.Group(); pie.position.y = -0.42; gin.add(pie);
+      parte(pie, GB.scarpa, bandM.scarpa, 0, -0.01, 0.045); parte(pie, GB.suola, bandM.suola, 0, -0.06, 0.045);
+      return { anca, gin, pie };
+    });
+    // il busto: giaccone, cintura, zip, tasche, il colletto
+    const busto = new THREE.Group(); busto.position.y = 0.04; bacino.add(busto); b.busto = busto;
+    parte(busto, GB.busto, giacca, 0, 0, 0);
+    parte(busto, GB.cintura, giacca, 0, -0.12, 0).scale.set(1.12, 1.3, 1.12);   // l'orlo del giaccone
+    parte(busto, GB.zip, bandM.zip, 0, 0.24, 0.128).scale.y = 1.4;
+    [-1, 1].forEach(s => { const t2 = parte(busto, GB.tasca, giacca, s * 0.1, 0.16, 0.118); t2.rotation.y = s * 0.3; });
+    parte(busto, GB.collo2, testaTipo === 'cappuccio' ? giacca : giacca, 0, 0.62, 0).rotation.x = Math.PI / 2;
+    // la testa
+    const capo = new THREE.Group(); capo.position.y = 0.66; busto.add(capo); b.capo = capo;
+    parte(capo, GB.collo, testaTipo === 'passamontagna' ? bandM.passa : pelle, 0, 0.04, 0, true);
+    const vis = testaTipo === 'passamontagna' ? bandM.passa : pelle;
+    parte(capo, GB.testa, vis, 0, 0.17, 0.005, true);
+    parte(capo, GB.mascella, vis, 0, 0.11, 0.03, true);
+    parte(capo, GB.naso, vis, 0, 0.165, 0.105, true).rotation.x = Math.PI / 2 + 0.25;
+    [-1, 1].forEach(s => { parte(capo, GB.orecchio, vis, s * 0.094, 0.17, 0, true); parte(capo, GB.occhio, bandM.occhio, s * 0.035, 0.19, 0.088, true); });
+    if (testaTipo === 'passamontagna') { const fs = parte(capo, new THREE.BoxGeometry(0.12, 0.034, 0.02), pelle, 0, 0.19, 0.083, true); fs.scale.z = 0.8; }   // la fessura degli occhi, la pelle che si vede
+    else if (testaTipo === 'cuffia') { parte(capo, GB.calotta, bandM.cuffie[k % 3], 0, 0.185, -0.004, true); parte(capo, GB.risvolto, bandM.cuffie[k % 3], 0, 0.2, -0.004, true); }
+    else if (testaTipo === 'berretto') { parte(capo, GB.calotta, bandM.cuffie[(k + 1) % 3], 0, 0.19, -0.004, true).scale.set(1, 0.85, 1); parte(capo, GB.visiera, bandM.cuffie[(k + 1) % 3], 0, 0.2, 0.05, true).rotation.x = 0.12; }
+    else if (testaTipo === 'cappuccio') { parte(capo, GB.cappuccio, giacca, 0, 0.17, -0.012, true); parte(capo, GB.calotta, bandM.capelli, 0, 0.19, -0.006, true).scale.set(0.95, 0.8, 0.95); }
+    else parte(capo, GB.calotta, bandM.capelli, 0, 0.19, -0.008, true).scale.set(0.96, 0.75, 0.98);   // a testa nuda: i capelli rasati
+    if (bandana) { const bd = parte(capo, new THREE.CylinderGeometry(0.1, 0.12, 0.08, 16, 1, true, -1.5, 3), bandM.bandana, 0, 0.12, 0.012, true); bd.scale.z = 1.05; }
     // le braccia tese avanti, la pistola a due mani
-    for (const s of [-1, 1]) { const br = parte(new THREE.BoxGeometry(0.11, 0.11, 0.52), bandM.giacca, s * 0.17, 1.3, 0.24); br.rotation.y = -s * 0.28; }
-    parte(new THREE.BoxGeometry(0.05, 0.12, 0.24), bandM.arma, 0, 1.33, 0.56);
-    b.canna = new THREE.Object3D(); b.canna.position.set(0, 1.36, 0.7); corpo.add(b.canna);
+    const spalle = [-1, 1].map(s => new THREE.Vector3(s * 0.2, 0.55, 0)), gomiti = [-1, 1].map(s => new THREE.Vector3(s * 0.2, 0.4, 0.24)), mani = [-1, 1].map(s => new THREE.Vector3(s * 0.035, 0.5, 0.46));
+    [0, 1].forEach(i => { parte(busto, new THREE.SphereGeometry(0.07, 12, 8), giacca, spalle[i].x, spalle[i].y, 0); ossoB(busto, spalle[i], gomiti[i], 0.066, 0.058, giacca, b); ossoB(busto, gomiti[i], mani[i], 0.054, 0.042, giacca, b); parte(busto, GB.mano, pelle, mani[i].x, mani[i].y, mani[i].z + 0.02); });
+    parte(busto, GB.carrello, bandM.arma, 0, 0.55, 0.53); parte(busto, GB.impugnatura, bandM.arma, 0, 0.5, 0.47).rotation.x = -0.25;
+    b.canna = new THREE.Object3D(); b.canna.position.set(0, 0.55, 0.65); busto.add(b.canna);
     b.lampo = new THREE.Sprite(lampoBM); b.lampo.scale.setScalar(0.5); b.lampo.visible = false; b.lampo.raycast = () => { }; b.canna.add(b.lampo);
-    b.parti = parti; b.lampoT = 0;
+    b.lampoT = 0;
     const tr = new THREE.BufferGeometry(); tr.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3)); b.traccia = new THREE.Line(tr, new THREE.LineBasicMaterial({ color: 0xffe0a0, transparent: true, opacity: 0, toneMapped: false })); b.traccia.frustumCulled = false; b.traccia.raycast = () => { }; g.add(b.traccia);
+    posaB(b, 0, 0);
     banditi.push(b); return b;
   };
+  // la posa: c (0 = accucciato, 1 = in piedi), il passo che oscilla quando cammina
+  function posaB(b, c, passo) {
+    const acc = 1 - c, sw = Math.sin(passo) * 0.45 * c;
+    b.gambe.forEach((L, i) => { const s = i ? 1 : -1; L.anca.rotation.x = -1.35 * acc + s * sw; L.gin.rotation.x = 2.3 * acc + Math.max(0, -s * sw) * 0.9; L.pie.rotation.x = -0.95 * acc; L.anca.rotation.z = s * 0.12 * acc; });
+    b.bacino.position.y = 0.9 - 0.47 * acc + Math.abs(Math.cos(passo)) * 0.02 * c;
+    b.busto.rotation.x = 0.32 * acc; b.capo.rotation.x = -0.3 * acc;
+  }
   bandDa.forEach(([x, z, q]) => nuovoBandito(x, z, q));
   const occhiB = new THREE.Vector3(), versoB = new THREE.Vector3(), rayB = new THREE.Raycaster(), camL = new THREE.Vector3();
   // si vedono? dalla testa del bandito alla tua, senza muri in mezzo
@@ -1584,7 +1661,7 @@ export async function buildFuori(scene, ctx) {
       b.vedeT -= dt; if (b.vedeT <= 0) { b.vedeT = 0.25; b.vede = casa && stessoPiano && d < 22 && vedeB(b, cam); }
       // accucciato: piccolo dietro il mobile; in piedi: si gira verso di te
       const alto = b.stato === 'nascosto' ? 0 : 1; b.alza += (alto - b.alza) * Math.min(1, dt * 6);
-      b.corpo.scale.y = 0.62 + 0.38 * b.alza; b.corpo.position.y = 0;
+      posaB(b, b.alza, b.passo);
       if (b.stato === 'nascosto') { if (b.vede && d < 14) { b.stato = 'alza'; b.t = 0.35 + Math.random() * 0.4; } continue; }
       const ry = Math.atan2(dx, dz); let dr = ry - b.ry; while (dr > Math.PI) dr -= 2 * Math.PI; while (dr < -Math.PI) dr += 2 * Math.PI; b.ry += dr * Math.min(1, dt * 7); b.g.rotation.y = b.ry;
       if (b.stato === 'alza') { b.t -= dt; if (b.t <= 0) { b.stato = 'spara'; b.sparoT = 1.0 + Math.random() * 0.7; if (!detto.has('banditi')) { detto.add('banditi'); say && say('un bandito! nelle case si nascondono armati: spara prima tu, o riparati'); } } continue; }
@@ -1601,7 +1678,7 @@ export async function buildFuori(scene, ctx) {
         if (prende) A.danneggia(8 + Math.random() * 5); else E.emetti(fine.clone(), new THREE.Vector3(0, 0.6, 0), 4, 1.2, COLORI.POLVERE, 0.6);
       } else if (!b.vede && b.sparoT < -3) {
         // non ti vede da un po': viene a cercarti, piano, verso dove eri
-        const sx = b.x + dx / d * dt * 1.3, sz = b.z + dz / d * dt * 1.3; if (d > 2.5 && libero(sx, sz) && Math.abs(terra(sx, sz) - b.q) < 0.2) { b.x = sx; b.z = sz; b.g.position.set(b.x, b.q, b.z); }
+        const sx = b.x + dx / d * dt * 1.3, sz = b.z + dz / d * dt * 1.3; if (d > 2.5 && libero(sx, sz) && Math.abs(terra(sx, sz) - b.q) < 0.2) { b.x = sx; b.z = sz; b.g.position.set(b.x, b.q, b.z); b.passo += dt * 7; }
       }
     }
     luceB.intensity = Math.max(0, luceB.intensity - dt * 160);

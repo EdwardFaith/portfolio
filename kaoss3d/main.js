@@ -163,6 +163,8 @@ async function build() {
   ctx.entra = async id => {
     if (id === 'kaoss') { viaggio.go(sala.nodes[0].view, () => say('la sala di Radio KaOsS')); return; }
     if (!MODULI[id]) return;
+    // i giochi si ricordano da dove sei entrato: uscendo si torna li' (l'ascensore dell'hotel, o la fermata della metro)
+    if (/^gioco/.test(id)) { const z0 = zona(); if (!/^gioco/.test(z0)) ctx.provenienza = { zona: z0, pos: camera.position.toArray(), yaw: viaggio.st.yaw, pitch: viaggio.st.pitch }; }
     say('si apre la porta… ' + MODULI[id].nome);
     velo.style.transition = 'opacity .4s'; velo.style.opacity = '0.85';
     try {
@@ -170,6 +172,12 @@ async function build() {
       velo.style.opacity = '0'; setTimeout(() => { velo.style.transition = ''; }, 450);
       viaggio.go(o.entry, () => say(o.benvenuto || MODULI[id].nome));
     } catch (e) { console.error(e); velo.style.opacity = '0'; say('la porta non si apre: ' + e.message); }
+  };
+  ctx.esciDalGioco = (riserva = 'lift') => {
+    const p = ctx.provenienza;
+    if (!p || p.zona === 'ascensore' || !STANZE[p.zona]) { ctx.entra(riserva); return; }
+    velo.style.transition = 'opacity .35s'; velo.style.opacity = '0.9';
+    setTimeout(() => { viaggio.place(p.pos, p.yaw, p.pitch); velo.style.opacity = '0'; setTimeout(() => { velo.style.transition = ''; }, 400); }, 380);
   };
   ctx.alCorridoio = id => viaggio.go(corridoio.porta[id].view, () => say('il corridoio'));
   ctx.openWindow = openWindow; ctx.closeWindow = closeWindow;
