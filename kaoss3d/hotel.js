@@ -789,15 +789,9 @@ export async function buildHotel(scene, ctx) {
 
   /* ---------------- la porta del corridoio ---------------- */
   const porta = portaLive('CORRIDOIO');
-  porta.position.set(-2.4, 0, Z1 - 0.09); porta.rotation.y = Math.PI; g.add(porta);   // staccata dal muro: il varco (disegnato 4 cm dietro l'anta) deve stare davanti alla carta da parati
-  // socchiusa davvero: l'anta aperta a meta', e di la' la luce gialla del corridoio
-  // socchiusa: la cerniera dall'altra parte (cosi' arrivando dalla hall l'anta non copre il varco), aperta a meta';
-  // nel varco la luce gialla del corridoio. Il muro dietro non ha buchi: il varco e' dipinto subito davanti
-  { const cer = porta.userData.cerniera; cer.position.x = 0.475; cer.scale.x = -1; cer.rotation.y = 1.0;
-    cer.children.forEach(m => { if (m.geometry && m.geometry.parameters && m.geometry.parameters.width === 0.4 && m.geometry.parameters.height === 0.4) m.scale.x = -1; });   // l'adesivo ON AIR resta dritto
-    const [, buio, fondo] = porta.userData.pezzi;
-    buio.material = new THREE.MeshBasicMaterial({ color: 0x6a5a2a }); fondo.material = new THREE.MeshBasicMaterial({ color: 0xe8d088 }); fondo.scale.set(1.2, 1.5, 1); fondo.position.set(-0.1, 0.95, -0.035); }
-  { const lc = new THREE.PointLight(0xffd890, 2.2, 3.2, 1.6); lc.position.set(-2.4, 1.3, Z1 - 0.5); g.add(lc); }
+  porta.position.set(-2.4, 0, Z1 - 0.09); porta.rotation.y = Math.PI; g.add(porta);   // staccata dal muro: l'anta e il telaio stanno davanti alla carta da parati
+  // la porta per uscire e' CHIUSA: l'anta dritta nel telaio, niente luce di la'
+  { const cer = porta.userData.cerniera; cer.rotation.y = 0; const [, buio, fondo] = porta.userData.pezzi; buio.visible = false; fondo.visible = false; }
   const nPorta = { id: 'porta', label: 'la porta', view: view(at(-2.4, 1.6, Z1 - 1.8), at(-2.4, 1.2, Z1)) }; nodes.push(nPorta);
   porta.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · torna nel corridoio', view: nPorta.view, action: () => ctx.alCorridoio && ctx.alCorridoio('codice') }); });
   await tick();

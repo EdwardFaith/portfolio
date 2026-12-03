@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>liminal.exe · accesso ai file dell'artista</title>
-<meta name="description" content="Accesso ai file dell'artista Emanuele Baccigalupi: video, canzoni, disegni, giochi e il museo 3D.">
+<meta name="description" content="Accesso ai file dell'artista Emanuele Baccigalupi: video, canzoni, disegni, giochi e il sito 3D.">
 <style>
   /* liminal.exe — il computer della zona larga (motore liminal).
      Un desktop vero: sfondo, icone, finestre, barra con il menu,
@@ -556,7 +556,7 @@
         spot && { type: 'dir', name: 'Spot & sponsor', kids: spot.kids },
         { type: 'dir', name: 'Canzoni', kids: songs },
         { type: 'web', name: 'Radio KaOsS dal vivo.lnk', href: '../RadioKaoSs/index.html' },
-        { type: 'tab', name: 'Radio KaOsS 3D · computer.lnk', href: '../radio-kaoss.html' }, { type: 'tab', name: 'Radio KaOsS 3D · telefono.lnk', href: '../radio-kaoss.html?telefono' }
+        { type: 'tab', name: 'Radio KaOsS in 3D · la sala.lnk', href: '../radio-kaoss.html' }, { type: 'tab', name: 'Radio KaOsS in 3D · la stanza del live.lnk', href: '../radio-kaoss.html?stanza=live' }
       ] },
       { type: 'dir', name: 'Memorie del Cosmo', kids: [
         yt('kdEGkCbDpNo', 'Memorie del Cosmo · il film'),
@@ -583,9 +583,39 @@
       ] },
       { type: 'dir', name: 'Contatti', kids: [...notes('contatti'), ...links('contatti')] },
       { type: 'dir', name: 'Libri', kids: ['anche i conigli hanno le ali', 'appunti il diabolcio', 'eye in the sky coretto'].map(b => ({ type: 'book', name: b + '.txt', src: '../libri/' + b + '.txt', odt: '../libri/' + b + '.odt' })) },
-      { type: 'dir', name: 'Museo 3D', kids: [
-        { type: 'tab', name: 'Radio KaOsS 3D · computer.lnk', href: '../radio-kaoss.html' }, { type: 'tab', name: 'Radio KaOsS 3D · telefono.lnk', href: '../radio-kaoss.html?telefono' },
-        { type: 'txt', name: 'leggimi.txt', text: 'Qui, piano piano, nasce il museo in 3D.\nUna stanza alla volta.\n\nLa prima è Radio KaOsS.' }
+      // IL SITO 3D: un collegamento per ogni stanza (radio-kaoss.html?stanza=...). Si entra dal corridoio, l'ingresso;
+      // le porte del corridoio portano alle stanze, la porta V (Codice) alla hall dell'hotel, e da li' ascensore, bunker, fuori
+      { type: 'dir', name: 'Sito 3D', kids: [
+        { type: 'tab', name: "0 · il corridoio (l'ingresso).lnk", href: '../radio-kaoss.html?stanza=corridoio' },
+        { type: 'dir', name: 'Le stanze', kids: [
+          { type: 'tab', name: 'I · Radio KaOsS · la sala.lnk', href: '../radio-kaoss.html' },
+          { type: 'tab', name: 'I · Radio KaOsS · la stanza del live.lnk', href: '../radio-kaoss.html?stanza=live' },
+          { type: 'tab', name: 'II · Chi sono · la cucina.lnk', href: '../radio-kaoss.html?stanza=cucina' },
+          { type: 'tab', name: 'III · Visual & AI · il cinema.lnk', href: '../radio-kaoss.html?stanza=cinema' },
+          { type: 'tab', name: 'IV · Memorie del Cosmo · la cameretta.lnk', href: '../radio-kaoss.html?stanza=cameretta' },
+          { type: 'tab', name: 'VI · Illustrazioni · la mostra.lnk', href: '../radio-kaoss.html?stanza=mostra' }
+        ] },
+        { type: 'dir', name: "V · Codice · l'hotel", kids: [
+          { type: 'tab', name: "la hall dell'hotel.lnk", href: '../radio-kaoss.html?stanza=hotel' },
+          { type: 'tab', name: "l'ascensore (i giochi).lnk", href: '../radio-kaoss.html?stanza=ascensore' },
+          { type: 'tab', name: 'gioco 1 · il fanciullo.lnk', href: '../radio-kaoss.html?stanza=gioco1' },
+          { type: 'tab', name: 'gioco 2 · lucidus.lnk', href: '../radio-kaoss.html?stanza=gioco2' },
+          { type: 'tab', name: 'il bunker.lnk', href: '../radio-kaoss.html?stanza=bunker' },
+          { type: 'tab', name: 'fuori · il mondo aperto.lnk', href: '../radio-kaoss.html?stanza=fuori' }
+        ] },
+        { type: 'txt', name: 'leggimi.txt', text: [
+          'IL SITO 3D', '',
+          'Si entra dal corridoio: ogni porta è una stanza del sito.', '',
+          'I · Radio KaOsS: la sala col bancone, e dalla porta LIVE la stanza del live.',
+          'II · Chi sono: la cucina.',
+          'III · Visual & AI: il cinema.',
+          'IV · Memorie del Cosmo: la cameretta.',
+          "V · Codice: la hall dell'hotel. Da lì l'ascensore (gioco 1, il fanciullo; gioco 2, lucidus), il bunker dietro il vault, e dal bunker il mondo fuori.",
+          'VI · Illustrazioni: la mostra.', '',
+          'Dal computer: mouse per guardare, W A S D per camminare, clic per usare.',
+          "Dal telefono: muovi il telefono o trascina per guardare, la levetta per camminare, tocca per usare (e, con un'arma in mano, per sparare).", '',
+          'Ogni collegamento qui apre una stanza direttamente.'
+        ].join(String.fromCharCode(10)) }
       ] },
       { type: 'web', name: 'il museo.exe', href: '../museo.html' },
       { type: 'tab', name: 'il sito.lnk', href: '../sito.html' }
@@ -891,7 +921,7 @@
     }
     const giaAcceso = /[?&]acceso\b/.test(location.search);
     (giaAcceso ? (cb => { nero.hidden = true; cb(); }) : accendi)(() => {
-      // ?apri=Museo%203D apre subito una cartella
+      // ?apri=Sito%203D apre subito una cartella
       const q = new URLSearchParams(location.search).get('apri');
       if (q) { const t = TREE.find(x => x.name.toLowerCase() === q.toLowerCase()); if (t) open(t, ['C:', 'Utenti', 'artista', 'Desktop']); }
     });

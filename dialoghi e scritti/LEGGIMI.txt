@@ -1,0 +1,48 @@
+DIALOGHI E SCRITTI
+==================
+
+Qui dentro c'è un blocco note solo, enorme:
+
+    TUTTI I TESTI DEL SITO.txt
+
+con tutto quello che si legge nel sito, diviso per parti:
+  · il sito classico (sito.html)
+  · liminal.exe, la prima pagina
+  · il sito 2D, il museo: le sale, i personaggi e tutto quello che dicono
+    (il pinguino, il pagliaccio, la donna alla scrivania, l'archivista,
+    Charles, il terminale, ...), in italiano [it] e in inglese [en]
+  · il sito 3D: le stanze, le scritte sui muri, le frasi, il commesso, i nemici
+  · il sito desktop (Zona Larga)
+  · Radio KaOsS live, Memorie del Cosmo, il subconscio, le terre, la spiaggia,
+    la terza porta, lucidus, luce, godkiller, sandpay, simbolo, ...
+
+
+COME SI CORREGGE
+----------------
+1. Apri TUTTI I TESTI DEL SITO.txt (va bene il Blocco note di Windows).
+   Per trovare una frase: Ctrl+F.
+2. Ogni testo sta sotto una riga che comincia con ◆, per esempio:
+
+       ◆ 02158 · museo/data.js · riga 812 · [hello]
+       «Questo è il banco. Dimmi un titolo e te lo passo: ...»
+
+   Cambia il testo SOTTO la riga ◆. Può andare anche su più righe.
+3. NON toccare le righe con ◆ (sono l'indirizzo del testo nel sito),
+   e non toccare il file "_mappa, non toccare.json".
+4. Salva, e scrivi a Claude: «correggi le scritte del sito».
+   Claude lancia   node tools/scritti.js applica
+   e ogni testo cambiato viene riscritto nel suo file, al suo posto.
+   Poi il blocco note si rifà da solo, allineato al sito.
+
+
+DA SAPERE
+---------
+· Prima di una giornata di correzioni conviene chiedere a Claude
+  «aggiorna il blocco note» (node tools/scritti.js estrai): se il sito è
+  cambiato nel frattempo, i testi nuovi entrano e gli indirizzi tornano giusti.
+· Le frasi costruite col codice (per esempio «ondata 3 · restano 12», dove il
+  numero cambia mentre giochi) non sono qui: si cambiano chiedendolo a Claude.
+· I libri (cartella libri/) e i testi di "scrittura creativa" non sono qui:
+  hanno già i loro file.
+· Se una correzione non si può applicare (il codice intorno è cambiato),
+  Claude te lo dice, testo per testo.
