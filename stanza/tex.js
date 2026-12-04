@@ -27,6 +27,7 @@ export const Q = { ppm: 170, aniso: 8 };   // pixel per metro: main.js lo abbass
    ============================================================ */
 const CACHE = { man: null, base: '', amb: 'sala', n: 0, ok: true, reg: null };
 export function cacheTexture(manifest, base) { CACHE.man = manifest; CACHE.base = base; }
+if (typeof window !== 'undefined') window.__texCache = CACHE;   // per le prove: quale stanza ha perso le texture cotte, e dove
 export function ambito(nome) { CACHE.amb = nome; CACHE.n = 0; CACHE.ok = true; }
 export function registraCottura(ambiti) { CACHE.reg = ambiti ? {} : null; CACHE.quali = ambiti; }   // ambiti: quelli da cuocere
 export function registro() { return CACHE.reg; }
@@ -66,7 +67,7 @@ export function canvas(w, h) {
   if (!registra) {
     const lista = CACHE.man && CACHE.man.stanze && CACHE.man.stanze[amb];
     const voce = CACHE.ok && lista ? lista[idx] : null;
-    if (lista && CACHE.ok && (!voce || voce.w !== W || voce.h !== H)) CACHE.ok = false;   // la stanza è cambiata: si disegna dal vivo
+    if (lista && CACHE.ok && (!voce || voce.w !== W || voce.h !== H)) { CACHE.ok = false; (CACHE.rotti = CACHE.rotti || []).push({ amb, idx, W, H, cotto: voce ? voce.w + 'x' + voce.h : 'niente' }); }   // la stanza è cambiata: si disegna dal vivo (in window.__texCache.rotti: dove)
     else if (voce && (voce.t === 's' || voce.t === 'i')) return finto(W, H, voce);
   }
   const c = document.createElement('canvas'); c.width = W; c.height = H;
