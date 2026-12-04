@@ -191,3 +191,116 @@ Aspetta «cottura finita». Le cartelle `kaoss3d/tex/` vanno pubblicate col sito
 - **I palazzi dove si entra** (`PALAZZI`, interni a `x - 700`, `PX`): quattro portoni aperti nel quartiere dei neon. Dentro: stanze con carta da parati marcia, lampadine nude, finestre murate, mobili, scritte tetre colate sui muri, scale vere fra un piano e l'altro. Il palazzo più alto (insegna «memorie del cosmo» sul portone) ha 6 piani: in cima la stanza delle candele e la porta che porta alla **cameretta** (`ctx.entra('cosmo')`). La porta EXIT al piano terra riporta in strada.
 - **I banditi**: nelle case, accucciati dietro i mobili; quando ti vedono (o senti sparare) si alzano e sparano. Colpo in testa = morto; morti lasciano 4 colpi di pistola.
 - La grana del filtro ora sparisce nel nero (main.js): nelle stanze buie non ci sono più puntini.
+
+### La notte del 4 dicembre 2026 (lavoro da solo, dal PROMPT-STASERA)
+**Lucidus — fase 1: si rompe tutto** (fatto, provato nel pannello)
+- I mobili (`nuovoK(ce).mob(mat, hp, fn)`) hanno vita e materiale (`MAT_MOB`: legno, metallo, plastica, vetro, carne, carta). A metà vita fanno schegge; rotti tolgono i collider, rifanno i secchi uniti della stanza, volano i pezzi e cade la merce degli scaffali (a volte una lampada). Ricordati per cella in `mobRotti`.
+- Le porte (`L.porta`): si chiudono a metà dei lati 'porta', si sfondano a colpi o di spalla camminandoci contro; i nemici le sfondano. Le plafoniere si rompono (`rompiNeon`).
+- Le cose sciolte (`SCIOLTI`: cassa, armadietto, carrello) si spingono camminandoci contro (barricate), si rompono e lasciano roba.
+- Il bruto sfonda mobili e barricate sulla sua strada; i nemici bloccati attaccano quello che hanno davanti (stato 'rompe'). Le esplosioni rompono mobili, porte, neon.
+- L'uomo lanterna e il suo bancone non si rompono (scelta: è il negozio). L'atrio torna com'era a partita nuova (`ripristinaHub`).
+
+**Lucidus — fase 2: difese e basi** (fatto, provato)
+- La buca è tolta dal negozio (la voragine dal pavimento resta).
+- Fantasma a griglia di 25 cm, rosso/verde (`ciSta`), montaggio con rimbalzo, barra della vita sulla difesa che guardi, tieni premuto V/METTI per riparare (1 lampada per terzo di vita; ripara anche il generatore rotto). Torretta con inerzia, rinculo, bossoli, laser.
+- Il generatore fa una **base**: luce calda, ronzio, cavo luminoso fino all'atrio, bordo, segno sulla mappa. Nelle basi accese le torrette hanno corrente e i nemici bruciano. I nemici attaccano i generatori (campo `distG`); le ondate dichiarano la base che vogliono («stanno andando al…»), le basi lontane subiscono un assedio astratto.
+- **Robot sorvegliante** (30 lampade, sblocco 3): due per base, pattuglia, spara, raccoglie le lampade nel cesto e le porta a te; si spegne se la base va al buio.
+- Pagina «le basi» nel menu Esc.
+
+**Lucidus — fase 3 (lista gameplay)** (fatto, provato)
+- **Potenziamenti**: alla fine di ogni ondata, 1.8 s dopo, tre carte a caso (tasti 1-2-3 o clic/tocco); si sommano. Mano pesante, occhio fino, pelle di cartone, cuore nuovo, calamita, raccolto, pila lunga, muratore, officina, scintilla, sete. Azzerati a partita nuova. Il gioco è fermo mentre scegli (stesso meccanismo del negozio).
+- **Élite** dall'ondata 3 (fino al 30%): corazzato, rapido, esplosivo, gemello, vampiro. Anello colorato che gira sopra la lampadina + alone sul corpo, luce del colore del modificatore; la prima volta che ne vedi uno per tipo, l'annuncio. +3 lampade.
+- **Batteria della torcia**: si scarica accesa (0.45/s, 0.6 con la torcia grande), si ricarica spenta e nelle basi, +4 per lampada raccolta. Sotto 15 la torcia trema; a 0 si spegne. Barra «TORCIA» in alto a destra (si tocca sul telefono per accendere/spegnere).
+- **Labirinto del giorno**: pagina nel menu Esc; seme dalla data (uguale per tutti fino a mezzanotte), record a parte (`kaoss/lucidus-record-giorno-AAAA-MM-GG`).
+
+**Mondo fuori — la Edward Industries rifatta (richiesta: «la mappa così fa schifo, deve essere accurata»)** (fatto, provato)
+- Nuovo file `edward.js`: la pianta sta in costanti (`SALA`, `ALA`, `PORTONE`, `MURI`, `AREE`, `STANZE`, `PB`) e da lì nascono muri, collider e mappa: quello che vedi è quello che c'è sulla mappa.
+- **La sala dei giganti** (46×44 m, alta 18, oltre il piazzale, portone di 10 m): quattro presse che battono (il maglio sale piano e cade, tonfo e scintille), il nastro che porta casse e teste di gigante (InstancedMesh), due fornaci col bagliore sul pavimento, la culla d'impalcatura con le catene, il carroponte che va avanti e indietro con un braccio di gigante appeso, passerelle in alto (solo da vedere), plafoniere, «REPARTO GIGANTI» dipinto per terra, lucernari del tetto a shed.
+- **Il gigante (missioni.js) dorme lì**, davanti alle fornaci, e guarda il portone: è il padrone di casa (`PB` viene da edward.js). Testi del lavoro aggiornati.
+- **L'ala nord**: gli uffici (scrivanie con schermi che glitchano, lattine, cavi), l'ufficio di Edward (scrivania, ritratto, **cassaforte**: 15 teste e un biglietto, una volta), il covo dei robot (armadi server coi led, trono di monitor, luce verde), il magazzino (due scaffalature, merce, muletto) con la porta sulla via nord. Le scritte impossibili dei robot (tela generata una volta) sui muri degli uffici, del covo e sopra le fornaci.
+- Dentro la fabbrica: niente pioggia, nebbia scura da interno, sole e cielo smorzati (`inFab` in fuori.js).
+- Il vecchio portale col cartello nel piazzale è tolto (due insegne sovrapposte). Le due fabbriche di sfondo che stavano sopra la nuova sono spostate.
+- **La mappa** (mappina e M): adesso disegna le impronte vere di tutti i palazzi (`impronte`), i muri e le macchine della fabbrica, i nomi delle stanze. La mappa si allarga a ovest fino a x = -241.
+- Da fare ancora qui: passerelle percorribili, robot impazziti di guardia nel covo, ondate che partono dalla fabbrica.
+
+**Lucidus — fase 3: grafica e animazioni** (fatto, provato)
+- Colpito, il nemico va indietro col busto (`ferT`) e la lampadina sfarfalla forte; ogni nemico ha la luce finta della lampadina sul pavimento (un disco additivo, `pozza`), che si spegne con lui.
+- Il direttore arriva a teatro: tre passi negli ultimi 3 secondi (tonfo, polvere dal soffitto, la torcia che manca, la scossa che cresce), poi il lampo e la scossa grande quando sfonda.
+- Segno sul mirino a ogni colpo (bianco, giallo in testa, rosso ruotato quando lo spegni) e numeri del danno discreti che salgono dal punto colpito (pochi sul telefono).
+- La scossa della camera passa da `ctx.corpo.scuoti` (corpo.js): con «il passo muove la visuale» spento è più debole. Scuotono: i colpi presi, le esplosioni vicine, i passi del direttore.
+
+**Mondo fuori — fase 4: occhio, bordi, distruzione** (fatto, provato)
+- L'occhio nel cielo è più alto (`OCCHIO` = 40° circa): si vede sopra i palazzi da ogni strada.
+- **Niente muri invisibili**: a fine costruzione la pianta si scandisce a mezzo metro (`bordi`); ogni lato dove si cammina e accanto non si può, senza un palazzo o un ostacolo entro 2 m, prende una recinzione vera (new jersey, rete a rombi, filo spinato, cartello «ZONA ROSSA · oltre questa rete l'occhio non vede») e una frase quando ti avvicini. Le stesse linee rosse tratteggiate sono sulla mappa. Esclusi la rampa, la chiesa e il belvedere (hanno già muri e parapetti).
+- **La valle della Edward si cammina tutta**: i palazzi della valle sono diventati ostacoli veri (collider dalle impronte), non più strade con muri invisibili ai lati; le case visitabili tengono i loro muri. Restano 10 tratti di recinzione: il perimetro della valle e quattro angolini.
+- **Si rompe** (`rovine.js`): barili rossi che esplodono a catena; casse (teste o colpi); vetrine ai pianterreni (si frantumano); carcasse d'auto che prendono fuoco sotto metà vita, bruciano e saltano; cavi scoperti nelle pozze che scottano (spara alla centralina per spegnerli); assi inchiodate sulla porta laterale del magazzino e sulla porta del covo (si sfondano, si passa). Le granate e la mazza rompono tutto (`stanza.esplosione`, `stanza.impatto`).
+- Da fare: muri dei cortili a mattoni con buchi veri, lampioni e insegne che cadono.
+
+### Notte del 4 dicembre · fase 4b — fuori: i robot impazziti, i covi, l'assedio, il cantiere
+- **I banditi sono robot impazziti** (fuori.js, `nuovoBandito`): stessa sagoma (le parti, i colpi per pezzo, la mischia restano), ma
+  lamiera rattoppata (tela `latta`: piastre, bulloni, ruggine, nastro; metallo *poco* metallico perche' la scena non ha mappa
+  d'ambiente: col metallo vero venivano neri), testa a scatola con **schermo-faccia** (6 facce disegnate una volta: occhi diversi,
+  X, ERR, ciclope, spirali, ? ?), antenna col led, altoparlanti, nastro sullo schermo crepato; chi aveva il cappuccio o la cuffia
+  li tiene. Si **inchiodano a scatti** (`b.tic`/`b.blocco`), la testa fa tic, lo schermo cambia faccia e sfarfalla; **voce rotta**
+  (WebAudio, bip quadrati) e una frase ogni tanto (`FRASI_R`). Colpiti: **scintille e gocce d'olio** (`SCINTR`, `sprizzo` al posto
+  del sangue), i monconi sono fili di rame. Morti: **lo schermo si spegne come un televisore vecchio** (riga, punto, buio).
+  Perche': il prompt chiede robot "rotti, rattoppati, con schermi al posto della faccia"; tenere lo scheletro dei banditi vuol dire
+  tenere tutta la mischia (afferra, strappa, lancia) gia' collaudata.
+- Corretto un difetto vecchio: all'aperto l'aggiornamento dei banditi si fermava se nessuno era "attivo", quindi chi moriva fuori
+  restava a mezz'aria: ora chi cade o si spegne finisce di farlo.
+- **Covi degli hacker** nelle case (tipo `covo`, ~40%): il banco lungo coi monitor storti (4 pagine della tela schermo di edward.js,
+  `teleRobot()` esportata e condivisa: una tela sola), tastiere, server coi led, cavi per terra, lattine, la poltrona sfondata
+  girata verso gli schermi, i muri scritti fino al soffitto; la lampada della stanza diventa verde.
+- **Le guardie**: quelle della Edward ora vedono e sparano anche all'aperto (`b.fuori`); 5 robot nuovi nell'ala nord (il covo, gli
+  uffici), accucciati.
+- **L'assedio** (fuori.js): ogni 5 minuti all'aperto (la prima dopo 4) suona la **sirena**; i robot arrivano dalle **recinzioni della
+  zona rossa** (`bordi`), di corsa (e scivolano lungo i muri; chi resta incastrato rispunta altrove), con qualche margherita.
+  Contatore in alto (ondata, robot rimasti, record), record in `kaoss/fuori-ondate`. Respinta: teste di margherita. Dalla 3ª i
+  corazzati; **ogni 5ª il CAPOCANTIERE**: due volte piu' grande, scende dal cielo (la terra trema), a meta' vita si infuria (schermo
+  rosso, spara il triplo). Morto con l'assedio in corso: si ricomincia dalla prima. Tutto col dt; la sirena e' WebAudio (il menu
+  sospende l'AudioContext).
+- **Il cantiere** (mondo.js, come in Lucidus): B accende e sceglie (torretta → sacchi → spento), davanti il **fantasma** verde/rosso,
+  V mette. Le cose messe hanno la **vita con la barra** sopra; le rompono le esplosioni e i robot dell'assedio che ci passano;
+  F sopra: **ripara** (2 teste) se rotta, se no **riprendi**. Sul telefono: il tasto METTI di prima, col fantasma sempre visibile.
+
+### Notte del 4 dicembre · fase 5 — fuori: furtività, allarme, eventi
+- **Spegnimento alle spalle**: dietro un robot che non ti vede (o che dorme), F gli apre lo sportello della schiena e si spegne in
+  silenzio (nel covo fa meno rumore di un corpo che cade). Sul telefono compare il tasto SPEGNI solo quando si puo'. Il capocantiere no.
+- **L'allarme**: all'aperto ogni sparo (+4) e ogni esplosione (+14) lo alzano, scende da solo; si vede sotto la mappa sopra il 15%;
+  a 100 la sirena suona subito. Perche': lega la furtivita' all'assedio (sparare tanto ha un prezzo).
+- **Gli eventi** ogni 3-4 minuti all'aperto, fuori dall'assedio: una **crepa nel cielo** da cui piovono teste di margherita per 7
+  secondi (il messaggio dice da che parte), o **uno sciame** di margherite che ti ha sentito.
+- Gia' c'erano e restano: il giorno e la notte (il sole in dieci minuti, la canzone fa notte). Non fatti stanotte: tetti e
+  arrampicate, coperture, banco delle armi.
+
+### Notte del 4 dicembre · controllo finale
+- Provato nel pannello: fuori su desktop e telefono (375×812: il contatore dell'assedio va sotto la mappa, a destra; il tasto SPEGNI
+  compare solo quando si puo'), Lucidus si carica pulito. `__texCache.ok` vero, nessun errore nuovo in console.
+- Salvataggi rimessi com'erano (`kaoss/fuori-mondo` all'originale; tolti `kaoss/lucidus-conto`, `kaoss/lucidus-record`,
+  `kaoss/fuori-ondate` e i record del labirinto del giorno nati dalle prove).
+- Copie di prima stanotte (scratchpad della sessione): gioco2, fuori, missioni, mondo.
+
+### 4 dicembre · giro di rifinitura estetica (Edward, robot, covi)
+- **La sala dei giganti non e' piu' nera**: dentro la fabbrica la luce d'ambiente diventa quella fredda dei lucernari (cielo
+  grigio-azzurro, pavimento che rimanda caldo) invece di spegnersi; foschia piu' chiara; la luce della fornace c'e' sempre (anche
+  sul telefono), quella grande della sala su desktop. **Lame di luce** dai lucernari (piani incrociati additivi, una tela sola) e
+  **la polvere** che ci galleggia dentro (Points).
+- **La sala vissuta**: sporco alla base di tutti i muri (dentro e fuori), macchie d'olio lucide, tubi sul muro sud e ovest coi
+  giunti, quattro calate con valvola a volantino e manometro, cavi che pendono a catenaria fra le travi, catene coi ganci, cartelli
+  consumati (PERICOLO · GIGANTI CHE SOGNANO, VIETATO SVEGLIARE IL GIGANTE, LA PRESSA NON PERDONA, REPARTO 9), bidoni a gruppi (uno
+  rovesciato), paletti gialli e neri davanti alle presse, pezzi di gigante scartati (una testa rovesciata, una mano, un piede).
+- **La facciata da fuori**: la ruggine che cola, i fari sul portone col loro cono e la pozza, tre ventole, la scala di ferro alla
+  porticina della passerella, i tubi che escono dal muro, la banchina di carico con la serranda piccola.
+- **I robot hanno un corpo da macchina**: ginocchia e gomiti a sfera, caviglie di ferro, sportello sul petto col **nucleo acceso**
+  (verde, rosso o azzurro; si spegne quando muore), la batteria sulla schiena; su desktop i pistoni sulle cosce e i cavi dalla nuca.
+  Tolti i lacci, la zip, le tasche: i pezzi per robot restano circa gli stessi. **Il capocantiere** e' giallo da cantiere, con due
+  scarichi che fumano (scintille quando e' infuriato) e il lampeggiante in testa.
+- **I covi**: scritte attenuate (prima erano carta da parati), cavi veri che serpeggiano per terra, il riflesso verde degli schermi
+  sul muro. Il fantasma del cantiere e' piu' trasparente.
+
+## La citta' della valle Edward, vissuta (notte, dopo la rifinitura)
+- **Strade** (`fuori.js`, blocco "LE STRADE OPERAIE, VISSUTE"): marciapiedi con cordolo (interrotti agli incroci), strisce consumate, tombini, auto lasciate accostate, cassonetti con sacchi, lampioni con alone, cavi tesi fra le facciate (solo se trova i due muri), manifesti, targhe delle vie (VIALE EDWARD, VIA DELLE PRESSE, VIA DEI FORNI, VIA DEI BINARI), 22 pozze. Lungo i binari: rotaie, traversine, vagone merci con la porta aperta.
+- **Piazzale** (blocco "IL PIAZZALE, VISSUTO"): garitta del custode con sbarra alzata, strisce gialle dei posti camion, rimorchio senza motrice, bancali coi sacchi, due torri faro, bidone che brucia.
+- Tutto fuso nel cantiere (nessuna mesh in piu', nessuna luce vera in piu': le luci sono aloni). Collider su tutto quello che sta in strada.
+- Perche': la valle era strade vuote fra palazzi; ora si legge come un quartiere operaio abbandonato. Telefono: ~44 fps nel test, texture ok.
+- Backup: scratchpad `fuori.prima-piazzale.js`.

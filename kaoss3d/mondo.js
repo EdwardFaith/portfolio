@@ -50,7 +50,7 @@ export function mondoVivo(ctx, D) {
     hud.innerHTML = `🌼 <b style="color:#ffe27a">${stato.teste}</b> teste di margherita${guadT > 0 ? ` <span style="color:#9aff7a">${guadTxt}</span>` : ''}`
       + (stato.corrente ? '<br><span style="opacity:.75">⚡ allacciato</span>' : '')
       + (stato.canzone ? `<br><span style="color:${disco.attiva ? '#ff9ae0' : rc ? '#a8a090' : '#ffb0f0'}">♪ canzone: ${disco.attiva ? 'suona' : rc ? 'tra ' + Math.ceil(rc / 60000) + ' min' : 'pronta (' + (telefono ? '♪' : 'N') + ')'}</span>` : '')
-      + (inv.torretta || inv.sacchi ? `<br><span style="color:#9aff7a">${telefono ? 'METTI' : 'V'}: ${scelta === 'sacchi' ? 'sacchi' : 'torretta'} ×${inv[scelta] || 0}</span>` : '');
+      + (inv.torretta || inv.sacchi ? `<br><span style="color:#9aff7a">${telefono ? 'METTI' : modo ? '🔨 V' : 'B cantiere · V'}: ${scelta === 'sacchi' ? 'sacchi' : 'torretta'} ×${inv[scelta] || 0}</span>` : '');
   }
 
   /* ---------------- le teste di margherita: cadono, si raccolgono ---------------- */
@@ -158,21 +158,64 @@ export function mondoVivo(ctx, D) {
   const cose = [];   // { tipo, gr, x, z, y, ... }
   const inv = { torretta: 0, sacchi: 0 };
   let scelta = 'torretta';
+  /* IL CANTIERE (come in Lucidus): B lo accende e sceglie cosa mettere (torretta, sacchi, poi si spegne); davanti a te
+     si vede il fantasma di dove andra', verde se ci sta e rosso se no; V (sul telefono il tasto METTI) lo mette.
+     F su una cosa messa: se e' rotta la ripari (2 teste), se no la riprendi. Le cose messe hanno la vita (la barra
+     sopra): le rompono le esplosioni e i robot dell'assedio che ci passano addosso. */
+  let modo = false;
+  const fantM = new THREE.MeshBasicMaterial({ color: 0x8aff6a, transparent: true, opacity: 0.2, depthWrite: false });
+  const fantCM = new THREE.MeshBasicMaterial({ color: 0x8aff6a, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide });   // il cono di tiro, appena accennato
+  const fantasmi = {}, camW = V3(), nulla = () => { };
+  const fantasma = tipo => { if (!fantasmi[tipo]) { const m = modello(tipo); m.traverse(q => { if (q.isMesh) { q.material = q.geometry.type === 'CircleGeometry' ? fantCM : fantM; q.castShadow = false; q.raycast = nulla; } }); m.visible = false; g.add(m); fantasmi[tipo] = m; } return fantasmi[tipo]; };
+  const dove = () => { const yaw = ctx.viaggio.st.yaw, d = scelta === 'sacchi' ? 1.8 : 1.6; return { yaw, x: cam.x - Math.sin(yaw) * d, z: cam.z - Math.cos(yaw) * d }; };
+  const ciSta = (x, z) => libero(x, z) && !cose.some(o => !o.segue && Math.hypot(o.x - x, o.z - z) < 0.9);
+  const barraG = new THREE.PlaneGeometry(0.6, 0.06), barraBM = new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0.7, depthWrite: false }), barraVM = new THREE.MeshBasicMaterial({ color: 0x8aff6a, toneMapped: false }), barraRM = new THREE.MeshBasicMaterial({ color: 0xff4a3a, toneMapped: false });
+  const barra = y => { const b = new THREE.Group(); b.position.y = y; const fondo = new THREE.Mesh(barraG, barraBM), pieno = new THREE.Mesh(barraG, barraVM); pieno.position.z = 0.002; [fondo, pieno].forEach(m => { m.raycast = nulla; m.userData.barra = true; b.add(m); }); b.userData.pieno = pieno; b.visible = false; return b; };
+  const nomeC = o => o.tipo === 'sacchi' ? 'i sacchi' : 'la torretta';
+  const etichetta = o => o.hp < o.max ? `${nomeC(o)} · riparala (2 teste) · ${Math.ceil(o.hp / o.max * 100)}%` : `${nomeC(o)} · riprendila`;
+  const registra = o => { o.voci = []; o.gr.traverse(m => { if (m.isMesh && !m.userData.barra && m.geometry.type !== 'CircleGeometry') { const v = { mesh: m, view: {}, get label() { return etichetta(o); }, action: () => tocca(o) }; interact.push(v); o.voci.push(v); } }); };
+  function togli(o, riprendi) {
+    if (o.gr.parent) o.gr.parent.remove(o.gr);
+    (o.voci || []).forEach(v => { const i = interact.indexOf(v); if (i >= 0) interact.splice(i, 1); });
+    if (o.col) { const i = colliders.indexOf(o.col); if (i >= 0) colliders.splice(i, 1); }
+    o.gr.traverse(q => { const i = ostacoli.indexOf(q); if (i >= 0) ostacoli.splice(i, 1); });
+    const i = cose.indexOf(o); if (i >= 0) cose.splice(i, 1);
+    if (riprendi) { inv[o.tipo] = (inv[o.tipo] || 0) + 1; A.suono('carrello', 0.5); say(nomeC(o) + ': ripres' + (o.tipo === 'sacchi' ? 'i' : 'a') + ' (' + inv[o.tipo] + ')'); }
+    else { E.emetti(V3(o.x, o.y + 0.6, o.z), V3(0, 1, 0), 40, 3, COLORI.SCINTILLA, 1.6); E.emetti(V3(o.x, o.y + 0.4, o.z), V3(0, 1, 0), 30, 2, COLORI.POLVERE, 1.4); A.suono('tonfo', 0.8); say(nomeC(o) + ': distrutt' + (o.tipo === 'sacchi' ? 'i' : 'a')); }
+    disegnaHud();
+  }
+  function tocca(o) {
+    if (o.hp < o.max) {
+      if (stato.teste < 2) { say('per ripararla servono 2 teste di margherita'); return; }
+      stato.teste -= 2; salva(); o.hp = o.max; A.suono('carrello', 0.6); E.emetti(V3(o.x, o.y + 0.8, o.z), V3(0, 1, 0), 18, 1.6, COLORI.SCINTILLA, 1.2); say(nomeC(o) + ': come nuov' + (o.tipo === 'sacchi' ? 'i' : 'a') + ' (−2 teste)'); disegnaHud(); return;
+    }
+    togli(o, true);
+  }
+  function dannoCose(x, z, R, danno) {
+    for (const o of cose.slice()) { if (o.segue || o.hp == null) continue; const d = Math.hypot(o.x - x, o.z - z); if (d < R) { o.hp -= danno * (1 - d / R * 0.6); if (o.hp <= 0) togli(o, false); } }
+  }
   const conta = tipo => cose.filter(o => o.tipo === tipo).length;
   function metti() {
     if (!inv[scelta]) scelta = inv.torretta ? 'torretta' : inv.sacchi ? 'sacchi' : scelta;
     if (!inv[scelta]) { say('non hai niente da mettere: il robot della piazza vende torrette e sacchi (per teste di margherita)'); return; }
-    const yaw = ctx.viaggio.st.yaw, d = scelta === 'sacchi' ? 1.8 : 1.6, x = cam.x - Math.sin(yaw) * d, z = cam.z - Math.cos(yaw) * d;
-    if (!libero(x, z) || cose.some(o => !o.segue && Math.hypot(o.x - x, o.z - z) < 0.9)) { say('qui non ci sta'); A.suono('tonfo', 0.2); return; }
+    const { yaw, x, z } = dove();
+    if (!ciSta(x, z)) { say('qui non ci sta'); A.suono('tonfo', 0.2); return; }
     const tipo = scelta, gr = modello(tipo), y = terra(x, z); gr.position.set(x, y, z); g.add(gr);
     const o = { tipo, gr, x, z, y, t: 0, cd: 0, mT: 0, bers: null, dir: yaw + Math.PI };
     if (tipo === 'torretta') gr.rotation.y = o.dir;
     else { const giro = Math.abs(Math.sin(yaw)) > 0.707; gr.rotation.y = giro ? Math.PI / 2 : 0; o.col = { x, z, w: giro ? 0.6 : 2.0, d: giro ? 2.0 : 0.6 }; colliders.push(o.col); gr.traverse(q => { if (q.isMesh) ostacoli.push(q); }); }
+    o.hp = o.max = tipo === 'sacchi' ? 160 : 100; o.barra = barra(tipo === 'sacchi' ? 1.15 : 1.55); gr.add(o.barra); registra(o);
     cose.push(o); inv[tipo]--; A.suono('tonfo', 0.6);
     say(tipo === 'torretta' ? 'la torretta guarda dove guardavi tu' + (stato.corrente ? ' · con la corrente spara il doppio' : '') : 'i sacchi: le margherite ci girano intorno, i colpi si fermano');
     disegnaHud();
   }
-  function cambia() { scelta = scelta === 'torretta' ? 'sacchi' : 'torretta'; say('da mettere: ' + (scelta === 'sacchi' ? 'sacchi di sabbia' : 'torretta') + ' (' + (inv[scelta] || 0) + ')'); disegnaHud(); }
+  function cambia() {
+    const tipi = ['torretta', 'sacchi'].filter(k => inv[k] > 0);
+    if (telefono) { scelta = scelta === 'torretta' ? 'sacchi' : 'torretta'; say('da mettere: ' + (scelta === 'sacchi' ? 'sacchi di sabbia' : 'torretta') + ' (' + (inv[scelta] || 0) + ')'); disegnaHud(); return; }
+    if (!tipi.length) { modo = false; say('non hai niente da mettere: il robot della piazza vende torrette e sacchi (per teste di margherita)'); return; }
+    if (!modo) { modo = true; scelta = tipi.includes(scelta) ? scelta : tipi[0]; } else { const i = tipi.indexOf(scelta); if (i >= 0 && i + 1 < tipi.length) scelta = tipi[i + 1]; else modo = false; }
+    say(modo ? `cantiere: ${scelta === 'sacchi' ? 'sacchi di sabbia' : 'torretta'} (${inv[scelta]}) · V la mette, B cambia` : 'cantiere chiuso'); disegnaHud();
+  }
   function schiera(tipo, dotazione) {
     const gr = modello(tipo), a = Math.random() * 6.28, x = cam.x + Math.cos(a) * 1.2, z = cam.z + Math.sin(a) * 1.2;
     const o = { tipo, gr, x, z, y: tipo === 'drone' ? cam.y + 0.6 : terra(x, z), t: Math.random() * 9, cd: 0, mT: 0, bers: null, segue: true, k: conta(tipo), dotazione };
@@ -368,6 +411,9 @@ export function mondoVivo(ctx, D) {
     if (!attivo) return;
     cam.copy(camL);
     aggiornaTeste(dt, t); aggiornaCose(dt, t); disegnaScasso(dt);
+    { const vuole = (telefono ? (inv.torretta || inv.sacchi) : modo) && !aperto && !scasso && inv[scelta] > 0 && !A.morto; for (const k in fantasmi) fantasmi[k].visible = false;
+      if (vuole) { const f = fantasma(scelta), p = dove(); f.visible = true; f.position.set(p.x, terra(p.x, p.z), p.z); f.rotation.y = scelta === 'torretta' ? p.yaw + Math.PI : (Math.abs(Math.sin(p.yaw)) > 0.707 ? Math.PI / 2 : 0); fantM.color.setHex(ciSta(p.x, p.z) ? 0x8aff6a : 0xff4a3a); fantCM.color.copy(fantM.color); }
+      ctx.camera.getWorldPosition(camW); for (const o of cose) if (o.barra) { const r = Math.max(0, o.hp / o.max); o.barra.visible = r < 0.999; if (o.barra.visible) { const p = o.barra.userData.pieno; p.scale.x = Math.max(0.001, r); p.position.x = -(1 - r) * 0.3; p.material = r < 0.35 ? barraRM : barraVM; o.barra.lookAt(camW); } } }
     // sei nei guai e la canzone e' pronta: te lo ricorda (una volta ogni tanto)
     if (stato.canzone && A.vita < 35 && !A.morto && !disco.attiva && !restaCanzone() && t - guaiDetto > 45) { guaiDetto = t; say('sei nei guai: metti la canzone (' + (telefono ? 'tasto ♪' : 'N') + '). le margherite ballano e smettono di attaccare'); }
     const pronta = stato.canzone && (disco.attiva || !restaCanzone());
@@ -386,8 +432,9 @@ export function mondoVivo(ctx, D) {
     attivo = v; hud.style.display = v ? 'block' : 'none';
     if (!v) { chiudi(); chiudiScasso(); tasto.style.display = 'none'; nota.style.display = 'none'; toast.style.display = 'none'; scrivi(); }
     else { disegnaHud(); setTimeout(dotazione, 1500); }
+    if (!v) { modo = false; for (const k in fantasmi) fantasmi[k].visible = false; }
   }
-  const api = { update, attiva, canzone, scassina, premio: (a, b) => { scrivi(); annuncia(a, b); A.suono('carrello', 0.7); disegnaHud(); }, morteO, morteB, apri, chiudi, stato, cose, inv, lasciaTesta, get aperto() { return aperto || scasso != null; },
+  const api = { update, attiva, canzone, scassina, dannoCose, premio: (a, b) => { scrivi(); annuncia(a, b); A.suono('carrello', 0.7); disegnaHud(); }, morteO, morteB, apri, chiudi, stato, cose, inv, lasciaTesta, get aperto() { return aperto || scasso != null; },
     salva: scrivi, aggiorna: () => disegnaHud(), ridisegna: () => { if (aperto) disegna(); }, hudRect: () => (hud.style.display === 'none' ? null : hud.getBoundingClientRect()), lavori: null };
   return api;
 }

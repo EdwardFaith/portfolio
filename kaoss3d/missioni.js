@@ -29,6 +29,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { COLORI } from './guerra.js';
+import { PB as PB_E } from './edward.js';
 
 export const CONTO = 'kaoss/lucidus-conto';   // le lampade che passano fra Lucidus e la citta'
 export const leggiConto = () => { const c = { lampade: 0, sblocchi: {} }; try { Object.assign(c, JSON.parse(localStorage.getItem(CONTO) || '{}')); } catch (e) { } c.sblocchi = c.sblocchi || {}; return c; };
@@ -141,7 +142,7 @@ export function missioni(ctx, D) {
     faro: { nome: 'Il faro del campanile', luogo: 'la chiesa', premio: 12, chi: 'il robot', testo: 'il faro della chiesa ti cerca e chiama i droni. alla base del campanile c\'è la centralina che lo tiene acceso: sabotala.', libero: 'LA CHIESA È LIBERA', dopo: 'il faro è spento. i droni non ti vedono più dal campanile' },
     schermo: { nome: 'Lo schermo gigante', luogo: 'la piazza', premio: 16, chi: 'il robot', testo: 'lo schermo ipnotizza le margherite e le tiene in piazza. lo tengono acceso tre ripetitori: abbattili a colpi d\'arma.', libero: 'LA PIAZZA È LIBERA', dopo: 'lo schermo è morto. in piazza non arriva più nessuno' },
     nido: { nome: 'Il nido', luogo: 'le fogne', premio: 14, chi: 'un biglietto bagnato', testo: 'sotto il mercato, nelle fogne, c\'è il nido: tre bozzoli. bruciali, e dai tombini non salirà più niente.', libero: 'LE FOGNE SONO LIBERE', dopo: 'il nido brucia. dai tombini non sale più niente' },
-    edward: { nome: 'L\'ultimo gigante', luogo: 'la Edward Industries', premio: 40, chi: 'il robot', testo: 'nel piazzale della Edward Industries dorme l\'ultimo gigante. svegliato, distrugge tutto. abbattilo: le valvole e l\'occhio sono i punti deboli.', libero: 'LA EDWARD INDUSTRIES È LIBERA', dopo: 'il gigante è caduto. le ciminiere si spengono' }
+    edward: { nome: 'L\'ultimo gigante', luogo: 'la Edward Industries', premio: 40, chi: 'il robot', testo: 'nella sala dei giganti della Edward Industries, davanti alle fornaci, dorme l\'ultimo gigante: è lui il padrone di casa. svegliato, distrugge tutto. abbattilo: le valvole e l\'occhio sono i punti deboli.', libero: 'LA EDWARD INDUSTRIES È LIBERA', dopo: 'il gigante è caduto. le ciminiere si spengono' }
   };
   const ORDINE = ['faro', 'schermo', 'nido', 'edward'];
   const fatto = id => S.lavori[id] === 'fatto', dato = id => S.lavori[id] === 'dato';
@@ -329,7 +330,7 @@ export function missioni(ctx, D) {
     occhio: new THREE.MeshStandardMaterial({ color: 0x302810, emissive: 0xfff0c0, emissiveIntensity: 3.2, toneMapped: false }),
     spento: new THREE.MeshStandardMaterial({ color: 0x18140e, roughness: 0.3, metalness: 0.6 })
   };
-  const PB = { x: -174, z: -5 };   // dove dorme: il piazzale della Edward
+  const PB = { x: PB_E.x, z: PB_E.z };   // dove dorme: nella sala dei giganti, davanti alle fornaci (edward.js)
   const boss = { stato: fatto('edward') ? 'relitto' : 'dorme', vita: 1, VITA: hi ? 150 : 130, x: PB.x, z: PB.z, ry: Math.PI / 2, fase: 0, t: 0, att: 0, cd: 3, chiamate: 0, danno: 0, valvole: [], occhioV: 32, lampo: 0, cade: 0, attesa: 0 };
   const G = new THREE.Group(); g.add(G);
   const gp = {};
@@ -576,7 +577,7 @@ export function missioni(ctx, D) {
     if (id === 'faro') return { id, x: centralina.position.x, z: centralina.position.z + 0.6, passo: sab.on ? 'resta vicino alla centralina finché non salta' : 'la centralina è alla base del campanile, a sinistra della chiesa. ' + (telefono ? 'toccala' : 'F') + ' per sabotarla' };
     if (id === 'schermo') { if (piazzaT > 0) return { id, x: 4, z: 0, passo: 'le margherite si sono svegliate: pulisci la piazza' }; const R = ripetitori.filter(q => !q.morto).sort((a, b) => vicino(a.x, a.z) - vicino(b.x, b.z))[0]; return R ? { id, x: R.x, z: R.z, passo: 'ripetitori rimasti: ' + ripetitori.filter(q => !q.morto).length + '. sparagli (la luce rossa che lampeggia)' } : null; }
     if (id === 'nido') { if (!sotto) { const tb = tombini[8] || tombini[0]; return { id, x: tb.x, z: tb.z, passo: 'scendi nelle fogne dal tombino della piazzetta del mercato' }; } const B = bozzoli.filter(q => !q.bruciato).sort((a, b) => vicino(a.x, a.z) - vicino(b.x, b.z))[0]; return B ? { id, x: B.x, z: B.z, passo: 'bozzoli rimasti: ' + bozzoli.filter(q => !q.bruciato).length + '. ' + (telefono ? 'toccali' : 'F') + ' per dargli fuoco' } : null; }
-    if (id === 'edward') return { id, x: boss.x, z: boss.z, passo: boss.stato === 'dorme' ? 'scendi dalla rampa del belvedere fino al piazzale della Edward Industries' : 'abbattilo: valvole e occhio' };
+    if (id === 'edward') return { id, x: boss.x, z: boss.z, passo: boss.stato === 'dorme' ? 'scendi dalla rampa del belvedere, attraversa il piazzale della Edward Industries ed entra dal portone: dorme nella sala dei giganti' : 'abbattilo: valvole e occhio' };
     return null;
   }
   let hudId = null;
