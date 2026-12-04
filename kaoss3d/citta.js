@@ -233,6 +233,25 @@ export function macchine(g, ctx, A, E, opt) {
     return S;
   }
 
+  /* il robot gentile: e' il negozio. Fa il giro della piazza piano; se ti avvicini si ferma, si gira
+     verso di te e ti saluta con la pinza. L'occhio verde, il cannone abbassato, niente faro. */
+  function gentile(S, t, dt) {
+    const p = S.g.position, dP = Math.hypot(occhiPlayer.x - p.x, occhiPlayer.z - p.z);
+    let meta = null, vel = 0;
+    if (dP > 5.5) { const w = S.percorso[S.wp]; meta = { x: w[0], z: w[1] }; vel = 0.8; if (Math.hypot(w[0] - p.x, w[1] - p.z) < 0.6) S.wp = (S.wp + 1) % S.percorso.length; }
+    const guarda = dP <= 5.5 ? occhiPlayer : meta;
+    if (guarda) { const yaw = Math.atan2(guarda.x - p.x, guarda.z - p.z); let dA = yaw - S.g.rotation.y; while (dA > Math.PI) dA -= 6.283; while (dA < -Math.PI) dA += 6.283; S.g.rotation.y += Math.max(-dt * 2, Math.min(dt * 2, dA)); if (Math.abs(dA) > 0.6) vel *= 0.3; }
+    if (vel > 0) { const sx = p.x + Math.sin(S.g.rotation.y) * vel * dt, sz = p.z + Math.cos(S.g.rotation.y) * vel * dt; if (libero(sx, sz) && Math.hypot(sx - occhiPlayer.x, sz - occhiPlayer.z) > 1.4) { p.x = sx; p.z = sz; } else { S.g.rotation.y += dt * 2; S.bloccato = (S.bloccato || 0) + dt; if (S.bloccato > 1.5) { S.wp = (S.wp + 1) % S.percorso.length; S.bloccato = 0; } } S.passo += dt * vel * 3.4; }
+    p.y = terra(p.x, p.z);
+    const amp = vel > 0 ? Math.min(1, vel / 1.2) : 0;
+    S.gambe.forEach((G, k) => { const s = Math.sin(S.passo + k * Math.PI); G.an.rotation.x = -s * 0.42 * amp; G.gin.rotation.x = Math.max(0, Math.sin(S.passo + k * Math.PI - 1.1)) * 0.6 * amp; G.cav.rotation.x = s * 0.2 * amp; });
+    S.bacino.position.y = 1.12 - Math.abs(Math.cos(S.passo)) * 0.05 * amp;
+    S.testa.rotation.y *= 1 - Math.min(1, dt * 4); S.testa.rotation.x = dP < 5.5 ? -0.12 + Math.sin(t * 2) * 0.04 : 0;
+    const bc = S.braccia[0]; bc.sp.rotation.x += (-0.1 - bc.sp.rotation.x) * Math.min(1, dt * 4); bc.gom.rotation.x = 0.1;
+    const bp = S.braccia[1], saluta = dP < 4.5;
+    bp.sp.rotation.x += ((saluta ? -2.5 : Math.sin(S.passo + Math.PI) * 0.3 * amp) - bp.sp.rotation.x) * Math.min(1, dt * 5); bp.sp.rotation.z = saluta ? Math.sin(t * 7) * 0.35 : 0; bp.gom.rotation.x = saluta ? -0.6 : -0.4;
+    S.occM.emissiveIntensity = 2.2 + Math.sin(t * 2.5) * 0.6;
+  }
   /* ---------- colpire le macchine ---------- */
   function colpisci(m, punto, dir, forza, taglio) {
     const M = m.userData.macchina; if (!M) return false;
@@ -261,7 +280,7 @@ export function macchine(g, ctx, A, E, opt) {
     const b = [];
     telecamere.forEach(T => { if (!T.morta) b.push(...T.parti); });
     droni.forEach(D => { if (!D.morto) b.push(...D.parti); });
-    robot.forEach(S => { if (!S.morto) b.push(...S.parti); });
+    robot.forEach(S => { if (!S.morto && !S.gentile) b.push(...S.parti); });   // il robot gentile (il negozio) non si colpisce
     return b;
   };
   const esplodi = p => {
@@ -370,6 +389,7 @@ export function macchine(g, ctx, A, E, opt) {
         return;
       }
       if (S.colpo > 0) S.colpo -= dt;
+      if (S.gentile) { gentile(S, t, dt); return; }
       // l'occhio: davanti, dalla testa
       S.testa.getWorldPosition(V); g.worldToLocal(V); const occhio = V.clone();
       const av = new THREE.Vector3(Math.sin(S.g.rotation.y + S.testa.rotation.y), -0.08, Math.cos(S.g.rotation.y + S.testa.rotation.y)).normalize();

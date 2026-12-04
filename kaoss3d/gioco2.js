@@ -479,7 +479,7 @@ export async function buildGioco2(scene, ctx) {
     if (lz > MZ - W && bloccaLato(lato('S', i, j), lx, m)) return true;
     if (lz < -MZ + W && bloccaLato(lato('S', i, j - 1), lx, m)) return true;
     const ce = celle.get(KC(i, j)); if (ce) for (const c of ce.col) if (Math.abs(x - c.x) < c.w / 2 + m && Math.abs(z - c.z) < c.d / 2 + m) return true;
-    for (const d of difese) if (d.blocca && !(senzaSacchi && d.tipo === 'sacchi') && Math.abs(x - d.x) < d.w / 2 + m && Math.abs(z - d.z) < d.d / 2 + m) return true;
+    for (const d of difese) if (d.blocca && d !== ignoraD && !(senzaSacchi && d.tipo === 'sacchi') && Math.abs(x - d.x) < d.w / 2 + m && Math.abs(z - d.z) < d.d / 2 + m) return true;
     return false;
   }
   // il muro che c'e' davanti a chi cammina (per sfondarlo)
@@ -1092,6 +1092,12 @@ export async function buildGioco2(scene, ctx) {
   };
   const nemici = [];
   const luciB = Array.from({ length: hi ? 4 : 2 }, () => { const l = new THREE.PointLight(0xffc27a, 0, 5.5, 1.7); g.add(l); return l; });
+  // i materiali degli uomini lampadina esistono gia' (nascosti) prima che arrivi il primo: la pancia che
+  // brucia del kamikaze, il vetro, il fascio. Cosi' la prima ondata non ferma il gioco a compilare gli shader
+  [new THREE.MeshStandardMaterial({ color: 0x100804, emissive: 0xff6a10, emissiveMap: panciaT, emissiveIntensity: 1.6, roughness: 0.6 }),
+   new THREE.MeshStandardMaterial({ color: 0xfff2d6, emissive: 0xffffff, emissiveIntensity: 1.9, roughness: 0.12, transparent: true, opacity: 0.93 }),
+   new THREE.MeshBasicMaterial({ map: fascioT, transparent: true, opacity: 0.11, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })
+  ].forEach(m => { const me = new THREE.Mesh(GE.proiettile, m); me.visible = false; me.raycast = () => { }; g.add(me); });
   function nuovoNemico(tipo, x, z) {
     const T_ = TIPI[tipo];
     const g2 = new THREE.Group(); g2.rotation.order = 'YXZ'; g2.position.set(x, 0, z); g.add(g2);
@@ -1265,6 +1271,7 @@ export async function buildGioco2(scene, ctx) {
       ce.casse.forEach(o => { if (!o.via && Math.hypot(o.x - pl.x, o.z - pl.z) < R) rompiCassa(o, V3(o.x - pl.x, 0, o.z - pl.z).normalize()); });
     });
     tvs.slice().forEach(o => { o.sc.getWorldPosition(tmp); g.worldToLocal(tmp); if (tmp.distanceTo(pl) < R) rompiTV(o, tmp.clone().sub(pl).normalize()); });
+    if (pl.y < 1.2 && R > 2.5 && r() < 0.75) voragine(pl.x, pl.z);   // a terra: il pavimento cede
     sporco(pl.x - R, pl.z - R, pl.x + R, pl.z + R);
   }
   function scoppiaKamikaze(n) {
@@ -1339,7 +1346,7 @@ export async function buildGioco2(scene, ctx) {
         if (cand.length) {
           const { L, k, a } = cand[(r() * cand.length) | 0], sgn = (k === 0 || k === 2) ? 1 : -1;
           const x = L.s ? L.i * C + a : L.i * C + MZ + sgn * 0.7, z = L.s ? L.j * C + MZ + sgn * 0.7 : L.j * C + a;
-          if (!solido(x, z, 0.25)) { const n = nuovoNemico(tipo, x, z); n.stato = 'sfonda'; n.muro = { L, a }; n.g.rotation.y = Math.atan2(L.s ? 0 : -sgn, L.s ? -sgn : 0); return n; }
+          if (!solido(x, z, 0.25) && !illuminato(x, z)) { const n = nuovoNemico(tipo, x, z); n.stato = 'sfonda'; n.muro = { L, a }; n.g.rotation.y = Math.atan2(L.s ? 0 : -sgn, L.s ? -sgn : 0); return n; }
         }
       }
     }
@@ -1347,6 +1354,7 @@ export async function buildGioco2(scene, ctx) {
       const di = ((r() * 7) | 0) - 3, dj = ((r() * 7) | 0) - 3, d = Math.abs(di) + Math.abs(dj); if (d < 2 || d > 3) continue;
       const i = pcI + di, j = pcJ + dj; if (!celle.has(KC(i, j)) || (!i && !j) || temaDi(i, j) === 'mercato') continue;
       const x = i * C + (r() - 0.5) * 6, z = j * C + (r() - 0.5) * 6;
+      if (illuminato(x, z)) continue;   // nella luce dei fari non nasce nessuno
       if (solido(x, z, 0.3)) continue;
       const gc = gcella(x, z); if (gc < 0 || dist[gc] < 0) continue;
       const nn = nuovoNemico(tipo, x, z);
@@ -1570,7 +1578,15 @@ export async function buildGioco2(scene, ctx) {
     { id: 'trappola', nome: 'Trappola a punte', desc: 'chi ci cammina sopra sanguina', prezzo: 9, sblocco: 0, ripete: true, dif: 1 },
     { id: 'buca', nome: 'Buca', desc: 'ci cadono dentro. sei, poi è piena', prezzo: 12, sblocco: 0, ripete: true, dif: 1 },
     { id: 'torretta', nome: 'Torretta', desc: 'spara da sola, davanti a sé. V la punta dove guardi, doppio V la riprende', prezzo: 25, sblocco: 0, ripete: true, dif: 1 },
-    { id: 'robot', nome: 'Robot', desc: 'ti segue e spara a quello che si muove', prezzo: 40, sblocco: 6, ripete: true, dif: 1 }
+    { id: 'robot', nome: 'Robot', desc: 'ti segue e spara a quello che si muove', prezzo: 40, sblocco: 6, ripete: true, dif: 1 },
+    // I TUOI AIUTANTI (partono subito, ti seguono) e LA CORRENTE (B per sceglierli, V per metterli)
+    { id: 'raccoglitore', nome: 'Raccoglitore', desc: 'un robottino coi cingoli: raccoglie le lampade per terra e te le porta. massimo 3', prezzo: 26, sblocco: 2, ripete: true, aiuto: true },
+    { id: 'drone', nome: 'Drone', desc: 'ti vola sopra la spalla e spara a chi ti viene addosso. massimo 3', prezzo: 34, sblocco: 4, ripete: true, aiuto: true },
+    { id: 'vedetta', nome: 'Vedetta', desc: 'una pedana alta: ci sali (spingici contro, o spazio) e spari dall\'alto. ci arrivano i rampicanti', prezzo: 16, sblocco: 0, ripete: true, dif: 1 },
+    { id: 'generatore', nome: 'Generatore', desc: 'la corrente: accende fari, bobine e torrette entro 10 metri. i cavi li stende da solo', prezzo: 20, sblocco: 0, ripete: true, dif: 1 },
+    { id: 'faro', nome: 'Faro', desc: 'con la corrente illumina la zona: li\' non nasce piu\' nessuno, e chi entra ci vede male', prezzo: 10, sblocco: 0, ripete: true, dif: 1 },
+    { id: 'bobina', nome: 'Bobina di Tesla', desc: 'con la corrente fulmina chi le passa vicino, anche due alla volta', prezzo: 28, sblocco: 3, ripete: true, dif: 1 },
+    { id: 'lampione', nome: 'Lampioni ×4', desc: 'luci piccole: con la corrente segnano la strada e tengono lontano il buio (il marcio)', prezzo: 8, sblocco: 0, ripete: true, dif: 4 }
   ];
   const DOTE = { fucile: { colpi: 2, scorta: 16 }, revolver: { colpi: 6, scorta: 12 }, piccone: {}, pistola: { colpi: 8, scorta: 24 }, mitra: { colpi: 30, scorta: 60 }, carabina: { colpi: 5, scorta: 10 }, lanciagranate: { colpi: 6, scorta: 4 }, katana: {}, mazza: {} };
   const VOCI = ['benvenuto al supermercato Lucidus. qui si vende tutto quello che serve per non morire', 'qui le lampade si pagano in lampade', 'ogni due minuti. puntuali come le consegne', 'la luce che porto in testa non è mia. me l\'hanno prestata', 'più scendi, più i muri si ricordano di essere stati vivi', 'compra i sacchi. compra i mattoni. chiudi le porte'];
@@ -1611,7 +1627,8 @@ export async function buildGioco2(scene, ctx) {
     else if (it.id === 'mappa') { mappaSi = true; mini.style.display = 'block'; voce('la mappa. si ricorda dove sei passato'); }
     else if (it.id === 'torcia') { torciaGrande = true; torcia.angle = 0.72; torcia.distance = 22; voce('adesso li vedi arrivare'); }
     else if (it.id === 'granate') { const s = A.armi.lanciagranate; s.scorta = Math.min(12, (s.scorta || 0) + 4); A.hud(); voce('quattro. contale'); }
-    else if (it.dif) { inv[it.id] += it.dif; if (!scelta) scelta = it.id; voce(it.id === 'mattoni' ? 'guarda un buco nel muro e premi ' + (telefono ? 'METTI' : 'V') : 'nel labirinto: ' + (telefono ? 'COSTRUISCI e METTI' : 'B per sceglierlo, V per metterlo')); }
+    else if (it.aiuto) { const n = difese.filter(o => o.tipo === it.id).length; if (n >= 3) { lampadeN += it.prezzo; suono('no'); voce('ne hai già tre. bzz'); disegnaNegozio(); aggiornaHud(); return; } schiera(it.id); voce(it.id === 'drone' ? 'il drone è tuo: ti segue e spara' : 'il raccoglitore: va a prendere le lampade che lasci per terra'); }
+    else if (it.dif) { inv[it.id] += it.dif; scelta = it.id; voce(it.id === 'torretta' ? 'la torretta. nel labirinto: ' + (telefono ? 'METTI' : 'V') + ' per piazzarla' : it.id === 'generatore' ? 'il generatore: mettilo vicino a fari, bobine e torrette' :it.id === 'mattoni' ? 'guarda un buco nel muro e premi ' + (telefono ? 'METTI' : 'V') : 'nel labirinto: ' + (telefono ? 'COSTRUISCI e METTI' : 'B per sceglierlo, V per metterlo')); }
     disegnaNegozio(); aggiornaHud();
   }
   function apriNegozio() {
@@ -1635,6 +1652,7 @@ export async function buildGioco2(scene, ctx) {
     if (e.code === 'KeyF' && vicinoCommesso) apriNegozio();
     if (e.code === 'KeyB') cicla();
     if (e.code === 'KeyV') usa();
+    if (e.code === 'Space') { salta = true; e.preventDefault(); }
     if (e.code === 'KeyM') { if (mappaSi) apriMappa(!mappaGrande); else say("la mappa si compra dall'uomo lanterna"); }
   });
 
@@ -1653,13 +1671,15 @@ export async function buildGioco2(scene, ctx) {
      B sceglie cosa costruire (sacchi, mattoni, torretta, trappola, buca, robot), V lo mette davanti a te.
      I mattoni non si mettono per terra: rifanno i blocchi rotti del muro che guardi (e chiudono le porte).
      V guardando una torretta (o dei sacchi, una trappola, un robot) senza niente scelto: la riprendi. */
-  const inv = { sacchi: 0, mattoni: 0, lamiere: 0, torretta: 0, trappola: 0, buca: 0, robot: 0 };
-  const NOMI_D = { sacchi: 'sacchi di sabbia', mattoni: 'mattoni', lamiere: 'lamiere', torretta: 'torretta', trappola: 'trappola a punte', buca: 'buca', robot: 'robot' };
-  const ORDINE_D = ['sacchi', 'mattoni', 'lamiere', 'torretta', 'trappola', 'buca', 'robot'];
+  const inv = { sacchi: 0, mattoni: 0, lamiere: 0, torretta: 0, trappola: 0, buca: 0, robot: 0, vedetta: 0, generatore: 0, faro: 0, bobina: 0, lampione: 0 };
+  const NOMI_D = { sacchi: 'sacchi di sabbia', mattoni: 'mattoni', lamiere: 'lamiere', torretta: 'torretta', trappola: 'trappola a punte', buca: 'buca', robot: 'robot', vedetta: 'vedetta', generatore: 'generatore', faro: 'faro', bobina: 'bobina di Tesla', lampione: 'lampione', raccoglitore: 'raccoglitore', drone: 'drone' };
+  const ORDINE_D = ['sacchi', 'mattoni', 'lamiere', 'torretta', 'trappola', 'buca', 'robot', 'vedetta', 'generatore', 'faro', 'bobina', 'lampione'];
+  const CORRENTE = { faro: 1, bobina: 1, torretta: 1, lampione: 1 }, RAGGIO_G = 10;   // chi vuole la corrente, fin dove arriva un generatore
+  const ALTO = { vedetta: 1.0 };   // dove si sale: la vedetta; i sacchi, alti quanto le file
   const CONO = 1.15;   // la torretta spara solo davanti a se': 130 gradi
   const lamiere = [];
   const lamieraM = (() => { const c = telaLibera(128, 128), f = c.getContext('2d'), rl = rng(5411); f.fillStyle = '#5a5e62'; f.fillRect(0, 0, 128, 128); for (let k = 0; k < 400; k++) { f.fillStyle = `rgba(${rl() < 0.5 ? '20,20,22' : '200,200,205'},${rl() * 0.12})`; f.fillRect(rl() * 128, rl() * 128, 1 + rl() * 3, 1); } for (let k = 0; k < 8; k++) { f.fillStyle = `rgba(120,60,20,${0.1 + rl() * 0.2})`; torn(f, rl, rl() * 128, rl() * 128, 6 + rl() * 18, 5 + rl() * 12, 0.6, 12); f.fill(); } f.fillStyle = '#2a2c2e'; for (const [x, y] of [[10, 10], [118, 10], [10, 118], [118, 118], [64, 10], [64, 118]]) { f.beginPath(); f.arc(x, y, 5, 0, 7); f.fill(); f.fillStyle = '#9a9ea2'; f.beginPath(); f.arc(x - 1, y - 1, 2, 0, 7); f.fill(); f.fillStyle = '#2a2c2e'; } return new THREE.MeshStandardMaterial({ map: texLibera(c), metalness: 0.7, roughness: 0.45 }); })();
-  const DIMD = { sacchi: [2.0, 0.55, 260], torretta: [0.6, 0.6, 220], trappola: [1.1, 1.1, 0], buca: [1.2, 1.2, 0], robot: [0.6, 0.6, 180] };
+  const DIMD = { sacchi: [2.0, 0.55, 260], torretta: [0.6, 0.6, 220], trappola: [1.1, 1.1, 0], buca: [1.2, 1.2, 0], robot: [0.6, 0.6, 180], vedetta: [1.4, 1.4, 340], generatore: [0.9, 0.6, 260], faro: [0.45, 0.45, 120], bobina: [0.6, 0.6, 200], lampione: [0.25, 0.25, 60], raccoglitore: [0.5, 0.5, 120], drone: [0.4, 0.4, 0] };
   let scelta = null;
   const camL = V3();
   const sacchiDM = new THREE.MeshStandardMaterial({ color: 0x8a7a52, roughness: 0.95 }), puntaM = new THREE.MeshStandardMaterial({ color: 0xb8b8c0, metalness: 0.9, roughness: 0.25 });
@@ -1701,6 +1721,82 @@ export async function buildGioco2(scene, ctx) {
       const sp = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), rM); sp.position.set(0.27, 1.12, 0); m.add(sp);
       m.userData.punta = punta;
     }
+    else if (tipo === 'vedetta') {
+      // la vedetta: quattro tubi, la pedana di tavole a un metro, la ringhiera su tre lati, la scaletta davanti (sotto il controsoffitto: ci stai in piedi)
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const tb = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.5, 8), ferroM); tb.position.set(sx * 0.64, 0.75, sz * 0.64); m.add(tb); }
+      for (let k = 0; k < 5; k++) { const tv = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.05, 0.27), legnoM); tv.position.set(0, 0.98, -0.56 + k * 0.28); tv.rotation.y = (k % 2 ? 0.01 : -0.01); m.add(tv); }
+      for (const [x, z, w, d] of [[0, -0.66, 1.4, 0.04], [-0.66, 0, 0.04, 1.4], [0.66, 0, 0.04, 1.4]]) { const rg = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, d), ferroM); rg.position.set(x, 1.48, z); m.add(rg); const rb = rg.clone(); rb.position.y = 1.24; m.add(rb); }
+      for (const sx of [-1, 1]) { const cr = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 1.5), ferroM); cr.position.set(sx * 0.64, 0.48, 0); cr.rotation.x = 0.62; m.add(cr); }   // le croci che la tengono ferma
+      for (const sx of [-0.22, 0.22]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.1, 0.04), legnoM); st.position.set(sx, 0.53, 0.8); st.rotation.x = -0.2; m.add(st); }
+      for (let k = 0; k < 4; k++) { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.03, 0.05), legnoM); pl.position.set(0, 0.2 + k * 0.24, 0.9 - k * 0.05); m.add(pl); }
+    }
+    else if (tipo === 'generatore') {
+      // il generatore: il motore giallo sporco, le alette, lo scarico, il volano che gira, la spia
+      const gM = new THREE.MeshStandardMaterial({ color: 0x8a7424, metalness: 0.5, roughness: 0.55 });
+      const corpo = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 0.5), gM); corpo.position.y = 0.36; m.add(corpo);
+      for (let k = 0; k < 7; k++) { const al = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.36, 0.52), ferroM); al.position.set(-0.3 + k * 0.05, 0.4, 0); m.add(al); }
+      const ser = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.5, 14), new THREE.MeshStandardMaterial({ color: 0x6a1a14, metalness: 0.4, roughness: 0.5 })); ser.rotation.z = Math.PI / 2; ser.position.set(0.05, 0.75, 0); m.add(ser);
+      const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.5, 8), ferroM); sc.position.set(0.32, 0.8, -0.18); m.add(sc);
+      const volano = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.03, 6, 16), ferroM); volano.position.set(0, 0.38, 0.27); m.add(volano);
+      const raggio = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.025, 0.02), ferroM); volano.add(raggio);
+      for (const x of [-0.32, 0.32]) for (const z of [-0.2, 0.2]) { const pd = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.11, 0.1), ferroM); pd.position.set(x, 0.055, z); m.add(pd); }
+      const spia = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: 0x5aff4a, toneMapped: false })); spia.position.set(-0.3, 0.64, 0.26); m.add(spia);
+      m.userData.volano = volano; m.userData.scarico = new THREE.Vector3(0.32, 1.06, -0.18);
+    }
+    else if (tipo === 'faro') {
+      // il faro da cantiere: il treppiede, l'asta, la testa con la lente; acceso, il fascio
+      for (let k = 0; k < 3; k++) { const ak = k / 3 * Math.PI * 2, z = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.7, 6), ferroM); z.position.set(Math.cos(ak) * 0.16, 0.32, Math.sin(ak) * 0.16); z.rotation.set(Math.sin(ak) * 0.5, 0, -Math.cos(ak) * 0.5); m.add(z); }
+      const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.1, 8), ferroM); asta.position.y = 1.2; m.add(asta);
+      const testa = new THREE.Group(); testa.position.y = 2.28; testa.rotation.x = 0.32; m.add(testa);
+      testa.add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.3, 0.16), new THREE.MeshStandardMaterial({ color: 0xc8b020, metalness: 0.4, roughness: 0.5 })));
+      const lenteM = new THREE.MeshStandardMaterial({ color: 0xfff6e0, emissive: 0xfff0c8, emissiveIntensity: 0, roughness: 0.2 });
+      const lente = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.24), lenteM); lente.position.z = 0.082; testa.add(lente);
+      const fascio = new THREE.Sprite(new THREE.SpriteMaterial({ map: aloneT, color: 0xfff2c8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); fascio.scale.setScalar(1.6); fascio.position.z = 0.12; testa.add(fascio);   // il bagliore della lente
+      const pozza = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial({ map: aloneT, color: 0xfff0c0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); pozza.rotation.x = -Math.PI / 2; pozza.position.set(0, 0.025, 3.4); pozza.raycast = () => { }; m.add(pozza);
+      m.userData.lenteM = lenteM; m.userData.fascio = fascio; m.userData.pozza = pozza;
+    }
+    else if (tipo === 'bobina') {
+      // la bobina di Tesla: la base, il cilindro avvolto di rame, il toro lucido in cima
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.16, 16), ferroM); base.position.y = 0.08; m.add(base);
+      const rame = new THREE.MeshStandardMaterial({ color: 0xb8662a, metalness: 0.9, roughness: 0.3 });
+      const nucleo = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.1, 12), rame); nucleo.position.y = 0.72; m.add(nucleo);
+      for (let k = 0; k < 14; k++) { const sp = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 5, 14), rame); sp.rotation.x = Math.PI / 2; sp.position.y = 0.24 + k * 0.07; m.add(sp); }
+      const toro = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.07, 10, 22), new THREE.MeshStandardMaterial({ color: 0xc8ccd0, metalness: 1, roughness: 0.15, emissive: 0x2a6aff, emissiveIntensity: 0 })); toro.rotation.x = Math.PI / 2; toro.position.y = 1.36; m.add(toro);
+      m.userData.toro = toro;
+    }
+    else if (tipo === 'lampione') {
+      const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, 1.6, 6), ferroM); asta.position.y = 0.8; m.add(asta);
+      const pi = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.05, 10), ferroM); pi.position.y = 0.025; m.add(pi);
+      const lenteM = new THREE.MeshStandardMaterial({ color: 0xfff2d6, emissive: 0xffd890, emissiveIntensity: 0, roughness: 0.15, transparent: true, opacity: 0.9 });
+      const bulbo = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), lenteM); bulbo.scale.y = 1.2; bulbo.position.y = 1.68; m.add(bulbo);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.08, 12, 1, true), ferroM); cap.position.y = 1.78; m.add(cap);
+      const alone = new THREE.Sprite(new THREE.SpriteMaterial({ map: aloneT, color: 0xffd890, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); alone.scale.setScalar(1.1); alone.position.y = 1.68; m.add(alone);
+      m.userData.lenteM = lenteM; m.userData.alone = alone;
+    }
+    else if (tipo === 'raccoglitore') {
+      // il raccoglitore: basso, coi cingoli, la pala davanti, il cesto dietro dove si vedono le lampade che porta
+      const rM = new THREE.MeshStandardMaterial({ color: 0xc87a1a, metalness: 0.5, roughness: 0.5 });
+      const corpo = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.2, 0.42), rM); corpo.position.y = 0.2; m.add(corpo);
+      for (const sx of [-1, 1]) { const cg = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.36, 3, 10), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 })); cg.rotation.x = Math.PI / 2; cg.position.set(sx * 0.22, 0.08, 0); m.add(cg); }
+      const pala = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.04), ferroM); pala.position.set(0, 0.08, 0.27); pala.rotation.x = -0.5; m.add(pala);
+      const cesto = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.14, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0x3a3a3a, metalness: 0.6, roughness: 0.5, side: THREE.DoubleSide })); cesto.position.set(0, 0.37, -0.08); m.add(cesto);
+      const carico = []; for (let k = 0; k < 6; k++) { const lp = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), lampM); lp.position.set(Math.cos(k * 1.05) * 0.07, 0.36 + (k > 2 ? 0.05 : 0), -0.08 + Math.sin(k * 1.05) * 0.07); lp.visible = false; m.add(lp); carico.push(lp); }
+      const occhio = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.02), occhioVM); occhio.position.set(0, 0.25, 0.215); m.add(occhio);
+      const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.3, 4), ferroM); ant.position.set(0.14, 0.45, -0.15); m.add(ant);
+      m.userData.carico = carico;
+    }
+    else if (tipo === 'drone') {
+      // il drone: il guscio, quattro bracci con le eliche, la canna sotto, la luce
+      const dM = new THREE.MeshStandardMaterial({ color: 0x2a2e32, metalness: 0.7, roughness: 0.35 });
+      const corpo = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), dM); corpo.scale.set(1.2, 0.55, 1.2); m.add(corpo);
+      const eliche = [];
+      for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + Math.PI / 4, br = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.02, 0.03), dM); br.position.set(Math.cos(a) * 0.15, 0, Math.sin(a) * 0.15); br.rotation.y = -a; m.add(br); const el = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.004, 0.025), new THREE.MeshBasicMaterial({ color: 0x9aa0a4, transparent: true, opacity: 0.55 })); el.position.set(Math.cos(a) * 0.27, 0.03, Math.sin(a) * 0.27); m.add(el); eliche.push(el); }
+      const canna = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 6), ferroM); canna.rotation.x = Math.PI / 2; canna.position.set(0, -0.06, 0.08); m.add(canna);
+      const luce = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), occhioVM); luce.position.set(0, -0.02, 0.13); m.add(luce);
+      m.userData.eliche = eliche;
+    }
+    // la spia della corrente: verde accesa, rossa spenta
+    if (CORRENTE[tipo]) { const spia = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2a1a, toneMapped: false })); spia.position.set(0.12, tipo === 'faro' ? 2.05 : tipo === 'bobina' ? 0.2 : tipo === 'lampione' ? 0.9 : 0.95, 0.12); m.add(spia); m.userData.spia = spia; }
     m.traverse(o => { if (o.isMesh) o.castShadow = hi; });
     return m;
   }
@@ -1713,7 +1809,7 @@ export async function buildGioco2(scene, ctx) {
     const i = scelta ? disp.indexOf(scelta) : -1; scelta = i + 1 < disp.length ? disp[i + 1] : null;
     say(scelta ? 'costruisci: ' + NOMI_D[scelta] + ' (' + inv[scelta] + ')' : 'niente in mano da costruire'); aggiornaHud();
   }
-  function guardata() { const p = davanti(1.3); let best = null, bd = 1.6; for (const o of difese) { if (o.tipo === 'buca') continue; const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < bd) { bd = d; best = o; } } return best; }
+  function guardata() { const p = davanti(1.3); let best = null, bd = 1.6; for (const o of difese) { if (o.tipo === 'buca' || o.segue) continue; const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < bd) { bd = d; best = o; } } return best; }
   let ultimoV = 0, ultimoO = null;
   function usa() {
     if (scelta) { metti(); return; }
@@ -1726,18 +1822,20 @@ export async function buildGioco2(scene, ctx) {
     if (scelta === 'mattoni') return ripara();
     if (scelta === 'lamiere') return fortifica();
     if (!inv[scelta]) { say('finiti: ne vende l\'uomo lanterna'); suono('no'); scelta = prossimaScelta(); aggiornaHud(); return false; }
-    const tipo = scelta, p = davanti(tipo === 'sacchi' ? 1.7 : 1.4), giro = Math.abs(Math.sin(p.yaw)) > 0.707;
+    const tipo = scelta, p = davanti(tipo === 'sacchi' || tipo === 'vedetta' ? 1.8 : tipo === 'lampione' ? 1.1 : 1.4), giro = Math.abs(Math.sin(p.yaw)) > 0.707;
     // i sacchi sopra altri sacchi: si impilano, fino a tre file (un muro: non lo scavalca nessuno)
     if (tipo === 'sacchi') { const base = difese.find(o => o.tipo === 'sacchi' && Math.hypot(o.x - p.x, o.z - p.z) < 1.0); if (base) { if (base.livelli >= 3) { say('tre file: è già un muro'); suono('no'); return false; } impila(base); return true; } }
     const [w0, d0, hp] = DIMD[tipo], w = tipo === 'sacchi' && giro ? d0 : w0, d = tipo === 'sacchi' && giro ? w0 : d0;
-    if (solido(p.x, p.z, 0.3) || difese.some(o => Math.abs(o.x - p.x) < (o.w + w) / 2 && Math.abs(o.z - p.z) < (o.d + d) / 2)) { suono('no'); say('qui non ci sta'); return false; }
+    if (solido(p.x, p.z, 0.3) || difese.some(o => !o.segue && Math.abs(o.x - p.x) < (o.w + w) / 2 && Math.abs(o.z - p.z) < (o.d + d) / 2)) { suono('no'); say('qui non ci sta'); return false; }
     inv[tipo]--;
     const gr = modelloD(tipo); gr.position.set(p.x, 0, p.z); if (tipo === 'sacchi' && giro) gr.rotation.y = Math.PI / 2; g.add(gr);
-    const o = { tipo, gr, x: p.x, z: p.z, w, d, hp, max: hp, cd: 0, usi: 0, t: 0, mT: 0, bers: null, blocca: tipo === 'sacchi' || tipo === 'torretta', livelli: 1, dir: p.yaw + Math.PI };
-    if (tipo === 'torretta') gr.rotation.y = o.dir;   // guarda dove guardavi tu
+    const o = { tipo, gr, x: p.x, z: p.z, w, d, hp, max: hp, cd: 0, usi: 0, t: 0, mT: 0, bers: null, blocca: tipo === 'sacchi' || tipo === 'torretta' || tipo === 'vedetta' || tipo === 'generatore' || tipo === 'bobina', livelli: 1, dir: p.yaw + Math.PI };
+    if (tipo === 'torretta' || tipo === 'faro') gr.rotation.y = o.dir;   // guarda dove guardavi tu
+    if (tipo === 'vedetta') gr.rotation.y = Math.round((p.yaw + Math.PI) / (Math.PI / 2)) * Math.PI / 2;   // la scaletta verso di te
     gr.traverse(q => { if (q.isMesh) { q.userData.difesa = o; if (o.blocca) { ostacoli.push(q); coperture.push(q); } } });
-    difese.push(o); sporco(p.x - 1.5, p.z - 1.5, p.x + 1.5, p.z + 1.5);
-    suono('tonfo', 0.7); if (tipo === 'robot') say('il robot si accende: ti segue e spara');
+    difese.push(o); sporco(p.x - 1.5, p.z - 1.5, p.x + 1.5, p.z + 1.5); versD++;
+    suono('tonfo', 0.7);
+    say({ robot: 'il robot si accende: ti segue e spara', vedetta: 'la vedetta: spingici contro (o spazio) e ci sali. da lassù non ti prendono, tranne i rampicanti', generatore: 'il generatore parte. fari, bobine e torrette entro dieci metri prendono la corrente', faro: alimentato(o) ? 'il faro è acceso: lì non nasce più nessuno' : 'il faro è spento: serve un generatore vicino', bobina: 'la bobina: con la corrente fulmina chi le passa vicino', lampione: 'un lampione: con la corrente fa luce' }[tipo] || '');
     if (!inv[tipo]) scelta = prossimaScelta();
     aggiornaHud(); return true;
   }
@@ -1783,13 +1881,14 @@ export async function buildGioco2(scene, ctx) {
     if (!inv.lamiere) scelta = prossimaScelta(); aggiornaHud(); return true;
   }
   function togliD(o, rotta) {
-    togli(difese, o); g.remove(o.gr); o.gr.traverse(q => { togli(ostacoli, q); togli(coperture, q); });
+    togli(difese, o); g.remove(o.gr); o.gr.traverse(q => { togli(ostacoli, q); togli(coperture, q); }); versD++;
+    if (sopra === o) { scendi(); if (rotta) say('giù! te l\'hanno buttata giù'); }
     sporco(o.x - 1.5, o.z - 1.5, o.x + 1.5, o.z + 1.5);
     if (rotta) { E.emetti(V3(o.x, 0.6, o.z), V3(0, 1, 0), 30, 3, o.tipo === 'sacchi' ? COLORI.POLVERE : COLORI.SCINTILLA, 1.3); suono('muro', 0.6); say({ sacchi: 'hanno sfondato i sacchi', torretta: 'una torretta è andata', robot: 'un robot è andato' }[o.tipo] || ''); }
   }
   function riprendi() {
     const p = davanti(1.3); let best = null, bd = 1.6;
-    for (const o of difese) { if (o.tipo === 'buca') continue; const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < bd) { bd = d; best = o; } }
+    for (const o of difese) { if (o.tipo === 'buca' || o.segue) continue; const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < bd) { bd = d; best = o; } }
     if (!best) return false;
     togliD(best, false); inv[best.tipo]++; scelta = best.tipo; say('ripreso: ' + NOMI_D[best.tipo] + ' · rimettilo dove vuoi (V)'); suono('tonfo', 0.4); aggiornaHud(); return true;
   }
@@ -1818,10 +1917,10 @@ export async function buildGioco2(scene, ctx) {
     const tipo = scelta && scelta !== 'mattoni' && inv[scelta] > 0 ? scelta : null;
     if (fantT !== tipo) { if (fant) g.remove(fant); fant = null; fantT = tipo; if (tipo) { fant = modelloD(tipo); fant.traverse(q => { if (q.isMesh) { q.material = fantM; q.raycast = () => { }; q.castShadow = false; } }); g.add(fant); } }
     if (!fant) return;
-    const p = davanti(tipo === 'sacchi' ? 1.7 : 1.4);
+    const p = davanti(tipo === 'sacchi' || tipo === 'vedetta' ? 1.8 : tipo === 'lampione' ? 1.1 : 1.4);
     const base = tipo === 'sacchi' ? difese.find(o => o.tipo === 'sacchi' && Math.hypot(o.x - p.x, o.z - p.z) < 1.0) : null;
     if (base) { fant.position.set(base.x, 0.92 * base.livelli, base.z); fant.rotation.y = base.gr.rotation.y; fantM.color.setHex(base.livelli >= 3 ? 0xff3a2a : 0x5aff4a); return; }
-    fant.position.set(p.x, 0, p.z); fant.rotation.y = tipo === 'sacchi' ? (Math.abs(Math.sin(p.yaw)) > 0.707 ? Math.PI / 2 : 0) : tipo === 'torretta' ? p.yaw + Math.PI : 0;
+    fant.position.set(p.x, 0, p.z); fant.rotation.y = tipo === 'sacchi' ? (Math.abs(Math.sin(p.yaw)) > 0.707 ? Math.PI / 2 : 0) : tipo === 'torretta' || tipo === 'faro' ? p.yaw + Math.PI : tipo === 'vedetta' ? Math.round((p.yaw + Math.PI) / (Math.PI / 2)) * Math.PI / 2 : 0;
     fantM.color.setHex(solido(p.x, p.z, 0.3) ? 0xff3a2a : 0x5aff4a);
   }
   // le scie dei colpi delle torrette e dei robot
@@ -1832,10 +1931,168 @@ export async function buildGioco2(scene, ctx) {
   function sparaD(o, n) {
     const part = n.parti.find(m => m.userData.parte === 'busto' && !m.userData.via) || n.parti.find(m => !m.userData.via); if (!part) return;
     part.getWorldPosition(tmp3); const pw = tmp3.clone(), pl = g.worldToLocal(tmp3.clone());
-    const da = V3(o.x, o.tipo === 'robot' ? 1.05 : 1.02, o.z); traccia(da, pl);
+    const da = V3(o.x, o.tipo === 'drone' ? o.y - 0.06 : o.tipo === 'robot' ? 1.05 : 1.02, o.z); traccia(da, pl);
     colpisci(part, pw, pl.clone().sub(da).normalize(), o.tipo === 'robot' ? 0.7 : 0.55);
     if (Math.hypot(camL.x - o.x, camL.z - o.z) < 16) A.suono('pistola', 0.12);
   }
+  /* ================= LA CORRENTE: i generatori, i cavi per terra, chi e' acceso =================
+     Fari, bobine, torrette e lampioni prendono la corrente dal generatore piu' vicino (entro 10 m):
+     il cavo si stende da solo, per terra. La spia verde: acceso; rossa: serve un generatore. */
+  let versD = 0, versC = -1, cavi = null;
+  const caviM = new THREE.LineBasicMaterial({ color: 0x14110e });
+  const alimentato = o => difese.some(q => q.tipo === 'generatore' && q !== o && Math.hypot(q.x - o.x, q.z - o.z) < RAGGIO_G);
+  function ricalcolaCorrente() {
+    versC = versD;
+    if (cavi) { g.remove(cavi); cavi.geometry.dispose(); cavi = null; }
+    const pts = [];
+    for (const o of difese) {
+      if (!CORRENTE[o.tipo]) continue;
+      let best = null, bd = RAGGIO_G;
+      for (const q of difese) if (q.tipo === 'generatore') { const d = Math.hypot(q.x - o.x, q.z - o.z); if (d < bd) { bd = d; best = q; } }
+      o.acceso = !!best;
+      if (o.gr.userData.spia) o.gr.userData.spia.material.color.setHex(best ? 0x5aff4a : 0xff2a1a);
+      if (!best) continue;
+      // il cavo: una curva morbida per terra, dal generatore ai piedi della cosa
+      const n = Math.max(4, Math.ceil(bd / 0.5)), dx = o.x - best.x, dz = o.z - best.z, px = -dz / (bd || 1), pz = dx / (bd || 1), curva = (o.x * 7.3 + o.z * 3.1) % 1 > 0.5 ? 0.35 : -0.35;
+      for (let k = 0; k < n; k++) for (const a of [k / n, (k + 1) / n]) { const b = Math.sin(a * Math.PI) * curva; pts.push(best.x + dx * a + px * b, 0.018, best.z + dz * a + pz * b); }
+    }
+    if (pts.length) { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); cavi = new THREE.LineSegments(ge, caviM); cavi.raycast = () => { }; cavi.frustumCulled = false; g.add(cavi); }
+  }
+  // dove c'e' luce (un faro acceso, un lampione acceso) non nasce nessuno, e chi ci entra rallenta
+  function illuminato(x, z) {
+    for (const o of difese) {
+      if (!o.acceso) continue;
+      if (o.tipo === 'faro' && Math.hypot(o.x + Math.sin(o.dir) * 3.4 - x, o.z + Math.cos(o.dir) * 3.4 - z) < 4.2) return true;
+      if (o.tipo === 'lampione' && Math.hypot(o.x - x, o.z - z) < 3.2) return true;
+    }
+    return false;
+  }
+  // le luci vere dei fari: poche, vanno ai fari accesi piu' vicini a te
+  const luciF = []; for (let i = 0; i < (hi ? 3 : 1); i++) { const l = new THREE.PointLight(0xfff0c8, 0, 9, 1.4); g.add(l); luciF.push(l); }
+  // i fulmini delle bobine: linee spezzate azzurre, per un attimo
+  const fulmM = new THREE.LineBasicMaterial({ color: 0x9ad8ff, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const fulmini = []; for (let i = 0; i < 6; i++) { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(10 * 3), 3)); const l = new THREE.Line(ge, fulmM); l.visible = false; l.frustumCulled = false; l.raycast = () => { }; g.add(l); fulmini.push({ l, t: 0 }); }
+  let fuI = 0;
+  function fulmine(a, b) {
+    const f = fulmini[fuI]; fuI = (fuI + 1) % fulmini.length; const pa = f.l.geometry.attributes.position;
+    for (let k = 0; k < 10; k++) { const u = k / 9, j = k && k < 9 ? 0.22 : 0; pa.setXYZ(k, a.x + (b.x - a.x) * u + (r() - 0.5) * j, a.y + (b.y - a.y) * u + (r() - 0.5) * j, a.z + (b.z - a.z) * u + (r() - 0.5) * j); }
+    pa.needsUpdate = true; f.l.visible = true; f.t = 0.09;
+  }
+
+  /* ---------------- gli aiutanti che ti seguono: il raccoglitore, il drone ---------------- */
+  function schiera(tipo) {
+    const gr = modelloD(tipo), a = r() * Math.PI * 2, x = camL.x + Math.cos(a) * 0.8, z = camL.z + Math.sin(a) * 0.8;
+    const [w, d, hp] = DIMD[tipo];
+    const o = { tipo, gr, x: solido(x, z, 0.2) ? camL.x : x, z: solido(x, z, 0.2) ? camL.z : z, y: tipo === 'drone' ? 2.2 : 0, w, d, hp, max: hp, cd: 0, usi: 0, t: r() * 9, mT: 0, bers: null, blocca: false, livelli: 1, dir: 0, carico: 0, segue: true, k: difese.filter(q => q.tipo === tipo).length, bloccoT: 0 };
+    gr.position.set(o.x, o.y, o.z); g.add(gr);
+    gr.traverse(q => { if (q.isMesh) q.userData.difesa = o; });
+    difese.push(o); versD++;
+    E.emetti(V3(o.x, 0.4, o.z), V3(0, 1, 0), 12, 1.4, COLORI.SCINTILLA, 1.1); suono('tink', 0.8);
+  }
+  // la strada verso di te: segue il campo delle distanze (quello che usano i nemici)
+  function versoTe(x, z) {
+    const c0 = gcella(x, z); if (c0 < 0 || dist[c0] <= 0) return null;
+    let best = dist[c0], bi = -1; const i0 = c0 % GN, j0 = (c0 / GN) | 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const ii = i0 + di, jj = j0 + dj; if (ii < 0 || jj < 0 || ii >= GN || jj >= GN) continue; const cc = jj * GN + ii; if (dist[cc] >= 0 && dist[cc] < best) { best = dist[cc]; bi = cc; } }
+    return bi < 0 ? null : [GX0 + (bi % GN + 0.5) * GS, GZ0 + (((bi / GN) | 0) + 0.5) * GS];
+  }
+  // un passo per terra verso (tx, tz), scivolando sui muri. torna quanto ha camminato
+  function passo(o, tx, tz, v, dt) {
+    const dx = tx - o.x, dz = tz - o.z, dd = Math.hypot(dx, dz) || 1, sp = Math.min(dd, v * dt), nx = o.x + dx / dd * sp, nz = o.z + dz / dd * sp, x0 = o.x, z0 = o.z;
+    if (!solido(nx, nz, 0.22)) { o.x = nx; o.z = nz; } else if (!solido(nx, o.z, 0.22)) o.x = nx; else if (!solido(o.x, nz, 0.22)) o.z = nz;
+    if (dd > 0.05) { let da = Math.atan2(dx, dz) - o.gr.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); o.gr.rotation.y += da * Math.min(1, dt * 8); }
+    return Math.hypot(o.x - x0, o.z - z0);
+  }
+  function aggiornaAiuti(o, dt, vivi, t) {
+    if (o.tipo === 'raccoglitore') {
+      // cerca la lampada ferma per terra piu' vicina (non quelle che stanno gia' venendo da te), la prende, poi te le porta
+      if (o.mira && (!lampade.includes(o.mira) || !o.mira.fermo)) o.mira = null;
+      o.mT -= dt;
+      if (o.mT <= 0 && o.carico < 6 && !o.torna) { o.mT = 0.5; let best = null, bd = 16 * 16; for (const l of lampade) { if (!l.fermo || (l.presa && l.presa !== o) || l.salta === o) continue; const lp = l.gr.position, dd = (lp.x - o.x) ** 2 + (lp.z - o.z) ** 2, dc = (lp.x - camL.x) ** 2 + (lp.z - camL.z) ** 2; if (dd < bd && dc > 3.6 * 3.6 && dc < 22 * 22) { bd = dd; best = l; } } if (best !== o.mira) { if (o.mira) o.mira.presa = null; o.mira = best; if (best) { best.presa = o; o.bloccoT = 0; } } }
+      const dC = Math.hypot(camL.x - o.x, camL.z - o.z);
+      let tx, tz, v = 2.8;
+      if (o.mira && !o.torna) {
+        const lp = o.mira.gr.position; tx = lp.x; tz = lp.z;
+        if (Math.hypot(tx - o.x, tz - o.z) < 0.35) {   // presa: dentro il cesto
+          g.remove(o.mira.gr); togli(lampade, o.mira); o.mira = null; o.gr.userData.carico[Math.min(5, o.carico)].visible = true; o.carico++;
+          suono('tink', Math.max(0.1, 0.6 - dC / 30)); if (o.carico >= 6) o.torna = true; o.mT = 0;
+        }
+      } else if (o.carico > 0 || dC > 3) {
+        if (o.carico > 0) o.torna = true;
+        const via = dC > 1.4 ? versoTe(o.x, o.z) : null; tx = via ? via[0] : camL.x; tz = via ? via[1] : camL.z;
+        if (o.carico > 0 && dC < 1.6) {   // consegna
+          lampadeN += o.carico; guadagno('+' + o.carico + (o.carico > 1 ? ' lampade' : ' lampada') + ' · il raccoglitore'); suono('cassa', 0.5);
+          o.gr.userData.carico.forEach(q => { q.visible = false; }); o.carico = 0; o.torna = false; aggiornaHud();
+        }
+        if (dC < 1.8 && !o.carico) { tx = null; }
+      }
+      if (tx != null) {
+        const fatto = passo(o, tx, tz, v, dt);
+        if (fatto < v * dt * 0.2) { o.bloccoT += dt; if (o.bloccoT > 2.5 && o.mira) { o.mira.salta = o; o.mira.presa = null; o.mira = null; o.bloccoT = 0; if (o.carico) o.torna = true; } } else o.bloccoT = 0;
+      }
+      o.gr.position.set(o.x, Math.abs(Math.sin(o.t * 14)) * 0.012, o.z);
+    } else if (o.tipo === 'drone') {
+      // vola alla tua spalla (tre posti: destra, sinistra, sopra), spara a chi vede entro 12 metri
+      const yaw = ctx.viaggio.st.yaw, lato = [1, -1, 0][o.k % 3], rx = Math.cos(yaw), rz = -Math.sin(yaw), bx = Math.sin(yaw), bz = Math.cos(yaw);
+      const tx = camL.x + rx * 0.85 * lato + bx * (lato ? 0.35 : 0.7), tz = camL.z + rz * 0.85 * lato + bz * (lato ? 0.35 : 0.7), ty = Math.min(HC - 0.3, camL.y + (lato ? 0.55 : 0.85)) + Math.sin(o.t * 2.6 + o.k) * 0.06;
+      const k = Math.min(1, dt * 3.2); o.x += (tx - o.x) * k; o.z += (tz - o.z) * k; o.y += (ty - o.y) * k;
+      o.gr.position.set(o.x, o.y, o.z);
+      o.gr.userData.eliche.forEach((e2, i) => { e2.rotation.y += dt * (40 + i * 3); });
+      if (o.bers && (o.bers.morto || o.bers.via)) o.bers = null;
+      o.mT -= dt;
+      if (o.mT <= 0) { o.mT = 0.25; let best = null, bd = 12; for (const n of vivi) { const d = Math.hypot(n.g.position.x - o.x, n.g.position.z - o.z); if (d < bd && vede(o.x, o.z, n.g.position.x, n.g.position.z)) { bd = d; best = n; } } o.bers = best; }
+      const want = o.bers ? Math.atan2(o.bers.g.position.x - o.x, o.bers.g.position.z - o.z) : yaw + Math.PI;
+      let da = want - o.gr.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); o.gr.rotation.y += da * Math.min(1, dt * 7);
+      o.gr.rotation.z = Math.sin(o.t * 1.7) * 0.06; o.gr.rotation.x = o.bers ? 0.15 : 0;
+      if (o.bers && o.cd <= 0 && Math.abs(da) < 0.4) { o.cd = 0.38; sparaD(o, o.bers); }
+    }
+  }
+
+  /* ---------------- salire: sulla vedetta, sui sacchi (una fila sola: piu' su c'e' il controsoffitto) ---------------- */
+  let sopra = null, inAlto = 0, salta = false, spintaT = 0, ignoraD = null;
+  const salibile = o => o.tipo === 'vedetta' || (o.tipo === 'sacchi' && o.livelli === 1);
+  const altezzaD = o => o.tipo === 'vedetta' ? ALTO.vedetta : 0.84;
+  // da lassu' non ti prendono (tranne chi corre sul soffitto e il bruto, che ti tira giu')
+  const lassu = n => inAlto > 0.5 && !n.T.soffitto && n.tipo !== 'bruto';
+  function sali(o) {
+    sopra = o; spintaT = 0;
+    const m = 0.2, px = Math.max(o.x - o.w / 2 + m, Math.min(o.x + o.w / 2 - m, camL.x)), pz = Math.max(o.z - o.d / 2 + m, Math.min(o.z + o.d / 2 - m, camL.z));
+    ctx.camera.position.x += px - camL.x; ctx.camera.position.z += pz - camL.z;
+    suono('legno', 0.5); say(o.tipo === 'vedetta' ? 'sei sulla vedetta: da quassù non ti prendono · scendi camminando oltre il bordo' : 'sopra i sacchi');
+  }
+  function scendi() { if (!sopra) return; sopra = null; suono('tonfo', 0.4); }
+
+  /* ---------------- il pavimento si rompe: la mazza, il piccone, le granate. Prima le crepe, poi la voragine ---------------- */
+  const crepaPT = (() => { const c = telaLibera(256, 256), f = c.getContext('2d'), rl = rng(5511); f.clearRect(0, 0, 256, 256); f.strokeStyle = 'rgba(8,6,4,0.9)'; f.lineCap = 'round';
+    for (let k = 0; k < 9; k++) { let x = 128, y = 128, a = k / 9 * Math.PI * 2 + rl() * 0.5; f.lineWidth = 3.2; f.beginPath(); f.moveTo(x, y); for (let s = 0; s < 9; s++) { a += (rl() - 0.5) * 0.9; const l = 8 + rl() * 10; x += Math.cos(a) * l; y += Math.sin(a) * l; f.lineTo(x, y); f.lineWidth = Math.max(0.6, 3.2 - s * 0.35); } f.stroke();
+      if (rl() < 0.6) { f.lineWidth = 1; f.beginPath(); f.moveTo(x, y); f.lineTo(x + (rl() - 0.5) * 40, y + (rl() - 0.5) * 40); f.stroke(); } }
+    const gr = f.createRadialGradient(128, 128, 0, 128, 128, 40); gr.addColorStop(0, 'rgba(0,0,0,.65)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); f.fillStyle = gr; f.fillRect(0, 0, 256, 256);
+    return texLibera(c); })();
+  const crepaPM = new THREE.MeshBasicMaterial({ map: crepaPT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const crepaPG = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const crepe = new Map();
+  const nelSicuro = (x, z) => Math.abs(x) < MZ + 0.5 && Math.abs(z) < MZ + 0.5;   // l'atrio non si rompe (c'e' l'ascensore)
+  function colpoPavimento(p, forza) {
+    if (nelSicuro(p.x, p.z) || temaDi(Math.round(p.x / C), Math.round(p.z / C)) === 'mercato') { E.emetti(V3(p.x, 0.03, p.z), V3(0, 1, 0), 6, 1.2, COLORI.POLVERE, 1); return true; }
+    const k = Math.round(p.x / 0.9) + ',' + Math.round(p.z / 0.9);
+    let c = crepe.get(k);
+    if (!c) { const m = new THREE.Mesh(crepaPG, crepaPM); m.position.set(p.x, 0.014, p.z); m.rotation.y = r() * 6.3; m.scale.setScalar(0.4); m.raycast = () => { }; g.add(m); c = { m, hp: 0, x: p.x, z: p.z }; crepe.set(k, c); }
+    c.hp += forza; c.m.scale.setScalar(Math.min(1.6, 0.4 + c.hp * 0.17));
+    E.emetti(V3(p.x, 0.04, p.z), V3(0, 1, 0), 10, 1.6, COLORI.POLVERE, 1.2); E.emetti(V3(p.x, 0.04, p.z), V3(0, 1, 0), 5, 1.8, MATTONE, 1);
+    suono('colpoMuro', 0.5);
+    if (c.hp >= 7) { g.remove(c.m); crepe.delete(k); voragine(c.x, c.z); }
+    return true;
+  }
+  function voragine(x, z) {
+    if (nelSicuro(x, z) || difese.some(o => o.tipo === 'buca' && Math.hypot(o.x - x, o.z - z) < 1.1)) return;
+    const gr = modelloD('buca'); gr.position.set(x, 0, z); g.add(gr);
+    const o = { tipo: 'buca', gr, x, z, w: 1.2, d: 1.2, hp: 0, max: 0, cd: 0, usi: 0, t: 0, mT: 0, bers: null, blocca: false, livelli: 1, dir: 0, rotta: true };
+    difese.push(o);
+    E.emetti(V3(x, 0.1, z), V3(0, 1, 0), 40, 2.4, COLORI.POLVERE, 1.6); E.emetti(V3(x, 0.1, z), V3(0, 1, 0), 16, 2.2, MATTONE, 1.3);
+    suono('muro', 0.8); if (Math.hypot(camL.x - x, camL.z - z) < 7) { ctx.viaggio.st.pitch += 0.03; say('il pavimento ha ceduto: una voragine. ci cadono dentro'); }
+  }
+  function pulisciPavimento() { crepe.forEach(c => g.remove(c.m)); crepe.clear(); }
+
   function aggiornaDifese(dt, vivi, t) {
     for (let i = difese.length - 1; i >= 0; i--) {
       const o = difese[i]; o.cd -= dt; o.t += dt;
@@ -1848,15 +2105,51 @@ export async function buildGioco2(scene, ctx) {
         if (o.tipo === 'robot') {
           const tx = o.bers ? o.bers.g.position.x : camL.x, tz = o.bers ? o.bers.g.position.z : camL.z, ferma = o.bers ? 4.5 : 2.2;
           const dx = tx - o.x, dz = tz - o.z, dd = Math.hypot(dx, dz) || 1;
-          if (dd > ferma) { const sp = 2.1 * dt, nx = o.x + dx / dd * sp, nz = o.z + dz / dd * sp; if (!solido(nx, nz, 0.25)) { o.x = nx; o.z = nz; } else if (!solido(nx, o.z, 0.25)) o.x = nx; else if (!solido(o.x, nz, 0.25)) o.z = nz; o.gr.userData.gambe.forEach((q, k) => { q.rotation.x = Math.sin(o.t * 9 + k * Math.PI) * 0.5; }); }
-          o.gr.position.set(o.x, 0, o.z); o.gr.rotation.y = Math.atan2(dx, dz);
+          // senza bersaglio ti viene dietro per la strada vera (non attraverso i muri)
+          if (dd > ferma) { const via = !o.bers ? versoTe(o.x, o.z) : null; passo(o, via ? via[0] : tx, via ? via[1] : tz, 2.1, dt); o.gr.userData.gambe.forEach((q, k) => { q.rotation.x = Math.sin(o.t * 9 + k * Math.PI) * 0.5; }); }
+          o.gr.position.set(o.x, 0, o.z); if (o.bers || dd <= ferma) o.gr.rotation.y = Math.atan2(dx, dz);
         } else {
           const tst = o.gr.userData.testa;
           const vuole = o.bers ? Math.atan2(Math.sin(Math.atan2(o.bers.g.position.x - o.x, o.bers.g.position.z - o.z) - o.dir), Math.cos(Math.atan2(o.bers.g.position.x - o.x, o.bers.g.position.z - o.z) - o.dir)) : Math.sin(o.t * 0.7) * CONO * 0.8;   // senza bersaglio scruta a destra e a sinistra
           tst.rotation.y += (vuole - tst.rotation.y) * Math.min(1, dt * (o.bers ? 10 : 1.5));
           tst.position.y = 1.02 - (o.cd > 0.16 ? 0.01 : 0);   // il rinculo
         }
-        if (o.bers && o.cd <= 0) { o.cd = o.tipo === 'robot' ? 0.45 : 0.22; sparaD(o, o.bers); }
+        if (o.bers && o.cd <= 0) { o.cd = o.tipo === 'robot' ? 0.45 : o.acceso ? 0.13 : 0.22; sparaD(o, o.bers); }   // con la corrente la torretta spara quasi il doppio
+      }
+      if (o.segue) aggiornaAiuti(o, dt, vivi, t);
+      if (o.tipo === 'generatore') {
+        const ud = o.gr.userData; ud.volano.rotation.z += dt * 22; o.gr.position.y = Math.sin(o.t * 60) * 0.004;   // trema
+        if (Math.random() < dt * 5) { tmp.copy(ud.scarico).applyAxisAngle(V3(0, 1, 0), o.gr.rotation.y); tmp.x += o.x; tmp.z += o.z; E.emetti(tmp, V3(0, 0.9, 0), 1, 0.4, COLORI.FUMO, 0.5); }
+      }
+      if (o.tipo === 'faro') {
+        const ud = o.gr.userData, k = o.acceso ? (Math.random() < 0.006 ? 0.3 : 1) : 0;
+        ud.lenteM.emissiveIntensity = 2.4 * k; ud.fascio.material.opacity = 0.8 * k; ud.pozza.material.opacity = 0.3 * k;
+        if (o.acceso) { const cx = o.x + Math.sin(o.dir) * 3.4, cz = o.z + Math.cos(o.dir) * 3.4; for (const n of vivi) if (Math.hypot(n.g.position.x - cx, n.g.position.z - cz) < 4.2) n.luce = t; }
+      }
+      if (o.tipo === 'lampione') {
+        const ud = o.gr.userData, k = o.acceso ? 0.85 + Math.sin(o.t * 13) * 0.05 : 0;
+        ud.lenteM.emissiveIntensity = 2.2 * k; ud.alone.material.opacity = 0.55 * k;
+        if (o.acceso) for (const n of vivi) if (Math.hypot(n.g.position.x - o.x, n.g.position.z - o.z) < 3.2) n.luce = t;
+      }
+      if (o.tipo === 'bobina') {
+        const toro = o.gr.userData.toro;
+        if (!o.acceso) toro.material.emissiveIntensity = 0;
+        else {
+          toro.material.emissiveIntensity = 0.4 + Math.max(0, 1 - o.cd / 0.9) * 1.6 + (Math.random() < 0.05 ? 1 : 0);
+          if (o.cd <= 0) {
+            const vicini = vivi.filter(n => !n.morto && Math.hypot(n.g.position.x - o.x, n.g.position.z - o.z) < 3.4).sort((a, b) => a.g.position.distanceToSquared(o.gr.position) - b.g.position.distanceToSquared(o.gr.position)).slice(0, 2);
+            if (vicini.length) {
+              o.cd = 0.9; const da = V3(o.x, 1.36, o.z);
+              vicini.forEach(n => {
+                tmp2.set(n.g.position.x, 1.1 + (n.su || 0) * HC * 0.6, n.g.position.z); fulmine(da, tmp2); fulmine(da, tmp2);
+                E.emetti(tmp2, V3(0, 0.5, 0), 10, 2.4, COLORI.SCINTILLA, 1.2);
+                n.vita -= 1.3; n.stordito = 0.55; n.colpo = 1;
+                if (n.vita <= 0) muore(n, V3(n.g.position.x - o.x, 0.3, n.g.position.z - o.z).normalize(), false);
+              });
+              if (Math.hypot(camL.x - o.x, camL.z - o.z) < 18) suono('zap', 0.8);
+            }
+          }
+        }
       }
       if (o.tipo === 'trappola') for (const n of vivi) { if (n.morto || (n.su || 0) > 0.3 || n.scavalca > 0) continue; if (Math.abs(n.g.position.x - o.x) < 0.6 && Math.abs(n.g.position.z - o.z) < 0.6) { n.vita -= dt * 2.2; n.stordito = 0.15; if (Math.random() < dt * 8) E.emetti(V3(n.g.position.x, 0.25, n.g.position.z), V3(0, 1, 0), 3, 1.4, INCHIOSTRO, 1); if (n.vita <= 0) muore(n, null, false); } }
       if (o.tipo === 'buca' && o.usi < 6) for (const n of vivi) { if (n.morto || n.tipo === 'bruto' || (n.su || 0) > 0.3 || n.scavalca > 0) continue; if (Math.hypot(n.g.position.x - o.x, n.g.position.z - o.z) < 0.55) { n.inBuca = 0.001; o.usi++; muore(n, null, false); suono('urlo', 0.6); if (o.usi >= 6) { o.gr.children[0].material = macerieM; say('una buca è piena'); } } }
@@ -1865,6 +2158,15 @@ export async function buildGioco2(scene, ctx) {
       if (o.max > 0) { for (const n of vivi) { if (n.morto) continue; const dx = Math.abs(n.g.position.x - o.x) - o.w / 2, dz = Math.abs(n.g.position.z - o.z) - o.d / 2; if (dx < 0.5 && dz < 0.5) o.hp -= dt * (n.tipo === 'bruto' ? 40 : 7); } if (o.hp <= 0) togliD(o, true); }
     }
     traccianti.forEach(tr => { if (tr.t > 0) { tr.t -= dt; if (tr.t <= 0) tr.l.visible = false; } });
+    fulmini.forEach(f => { if (f.t > 0) { f.t -= dt; fulmM.opacity = Math.random() < 0.5 ? 1 : 0.5; if (f.t <= 0) f.l.visible = false; } });
+    // la corrente: si ricalcola quando metti o togli qualcosa
+    if (versC !== versD) ricalcolaCorrente();
+    // le luci vere ai fari accesi piu' vicini a te
+    if (luciF.length) {
+      const fari = difese.filter(o => o.tipo === 'faro' && o.acceso);
+      if (fari.length > luciF.length) fari.sort((a, b) => Math.hypot(a.x - camL.x, a.z - camL.z) - Math.hypot(b.x - camL.x, b.z - camL.z));
+      luciF.forEach((l, i) => { const o = fari[i]; if (!o || Math.hypot(o.x - camL.x, o.z - camL.z) > 24) { l.intensity = 0; return; } l.position.set(o.x + Math.sin(o.dir) * 2.6, 2.1, o.z + Math.cos(o.dir) * 2.6); l.intensity = 4; });
+    }
   }
   // i tasti del telefono: COSTRUISCI e METTI, a sinistra sopra la levetta
   const tastiD = document.createElement('div'); tastiD.style.cssText = 'position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(188px,calc(env(safe-area-inset-bottom) + 188px));z-index:14;display:none;flex-direction:column;gap:10px';
@@ -1881,11 +2183,11 @@ export async function buildGioco2(scene, ctx) {
     $('ondaN').textContent = onda ? 'ONDATA ' + onda : 'LUCIDUS'; $('ondaW').textContent = onda ? 'WAVE ' + onda : 'ILLUMINA ANCHE L\'INFERNO';
     $('restano').textContent = stato === 'ondata' ? `restano ${Math.max(0, daFare - uccisi)} · la prossima fra ${mmss(prossimaT)}` : stato === 'pausa' ? `la prossima ondata fra ${mmss(prossimaT)} · compra, costruisci` : stato === 'attesa' ? `la prima ondata fra ${mmss(avvioT)}` + (A.arma ? '' : ' · compra la pistola') : '';
     const inm = ORDINE_D.filter(k => inv[k] > 0).map(k => NOMI_D[k].split(' ')[0] + ' ' + inv[k]).join(' · ');
-    const tastiPc = telefono ? '' : '<br><span style="opacity:.45">F negozio · B costruisci · V metti · M mappa · T torcia · R ricarica</span>';
+    const tastiPc = telefono ? '' : '<br><span style="opacity:.45">F negozio · B costruisci · V metti · G pugni (tieni: afferra) · spazio sali · M mappa · T torcia</span>';
     $('costr').innerHTML = (scelta ? `costruisci: <b style="color:#8aff6a">${NOMI_D[scelta]}</b> ×${inv[scelta]}<br><span style="opacity:.7">${telefono ? 'METTI · COSTRUISCI cambia' : 'V metti · B cambia'}</span>` : (inm ? `<span style="opacity:.75">${inm}</span><br><span style="opacity:.55">${telefono ? 'COSTRUISCI per sceglierne uno' : 'B costruisci'}</span>` : '')) + tastiPc;
     $('lamp').textContent = lampadeN + ' LAMPADE'; $('ucc').textContent = 'spenti ' + uccisiTot;
     $('rec').textContent = `record: ondata ${record.onda} · ${record.uccisi} spenti`;
-    $('tasti').textContent = telefono ? '' : 'F negozio · B costruisci · V metti · M mappa · T torcia · R ricarica';
+    $('tasti').textContent = telefono ? '' : 'F negozio · B costruisci · V metti · G pugni (tieni: afferra) · spazio sali · M mappa · T torcia';
   }
   function annuncia(t1, t2, dur = 3) { $('annT').textContent = t1; $('annS').textContent = t2 || ''; const el = $('annuncio'); el.style.opacity = 1; clearTimeout(el._t); el._t = setTimeout(() => { el.style.opacity = 0; }, dur * 1000); }
   function guadagno(testo) { const el = $('punto'); el.textContent = testo; el.style.transition = 'none'; el.style.opacity = 1; el.style.top = '58%'; requestAnimationFrame(() => { el.style.transition = 'opacity .9s, top .9s'; el.style.opacity = 0; el.style.top = '54%'; }); }
@@ -1913,7 +2215,7 @@ export async function buildGioco2(scene, ctx) {
     hubCielo.forEach((m, id) => hub.cielo.setMatrixAt(id, m)); hub.cielo.instanceMatrix.needsUpdate = true; hub.fatte = new Set(hubFatte); cadute.set(hub.key, hub.fatte);
     for (let i = 0; i < NBUCHI; i++) { buchi.setMatrixAt(i, ZERO); bPos[i].set(0, -99, 0); } buchi.instanceMatrix.needsUpdate = true;
     onda = 0; stato = 'attesa'; avvioT = 60; prossimaT = 0; uccisi = 0; uccisiTot = 0; lampadeN = 0; fatti = 0;
-    difese.slice().forEach(o => togliD(o, false)); lamiere.forEach(m => { g.remove(m); m.dispose(); }); lamiere.length = 0; Object.keys(inv).forEach(k => { inv[k] = 0; }); inv.sacchi = 3; inv.mattoni = 8; scelta = null;
+    difese.slice().forEach(o => togliD(o, false)); sopra = null; inAlto = 0; pulisciPavimento(); lamiere.forEach(m => { g.remove(m); m.dispose(); }); lamiere.length = 0; Object.keys(inv).forEach(k => { inv[k] = 0; }); inv.sacchi = 3; inv.mattoni = 8; scelta = null;
     mappaSi = false; torciaGrande = false; torcia.angle = 0.5; torcia.distance = 14; mini.style.display = 'none'; apriMappa(false);
     Object.keys(A.armi).forEach(k => { A.armi[k].presa = false; delete A.armi[k].scorta; }); A.arma = null; A.stato = 'pronta';
     nelGioco.fucile.scorta = 16; nelGioco.revolver.scorta = 12;
@@ -1924,8 +2226,84 @@ export async function buildGioco2(scene, ctx) {
     A.hud(); aggiornaHud();
   }
 
+  /* ---- LE MANI (mischia.js): l'omino lampadina si afferra, si strappa in due, si spinge, si lancia.
+     Il bruto no: pesa troppo, al massimo lo smuovi. Il kamikaze lanciato scoppia dove cade; strappato, scoppia in mano ---- */
+  const PRENDE = { caccia: 1, attacca: 1, lancia: 1, sfonda: 1 };
+  const libero2 = (x, z) => !solido(x, z, 0.22);
+  const prendibile = n => !n.morto && !n.via && !n.preso && !n.volo && n.stato in PRENDE && !((n.su || 0) > 0.3) && !(n.scavalca > 0) && !(n.giu > 0.3) && n.busto.parent === n.anca;
+  const prese2 = {
+    libero: libero2, terra: () => 0,
+    cerca(o, f, R) {
+      let best = null, bd = R;
+      for (const n of nemici) {
+        if (!prendibile(n) || n.tipo === 'bruto') continue;
+        const p = n.g.position, dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz);
+        if (d > bd || (d > 0.5 && (dx * f.x + dz * f.z) / d < 0.45)) continue;
+        best = n; bd = d;
+      }
+      return best && { chi: best, d: bd };
+    },
+    afferra(n) { n.preso = true; n.spinta = null; n.aTerra = 0; n.giu = 0; n.stato = 'caccia'; n.attT = 0; n.g.position.y = 0; n.g.rotation.x = 0; n.g.rotation.z = 0; suono('urlo', 0.7); return true; },
+    radice: n => n.g, fianchi: n => 0.95 * n.g.scale.y,
+    vivo: n => !n.morto && n.busto.parent === n.anca,
+    posa(n, t, dt, k) {
+      const f = t * (10 + k * 5) + n.ph;
+      n.gm.forEach((L, i) => { if (L.via) return; L.an.rotation.x = -0.45 + Math.sin(f + i * 2.4) * 0.75; L.gin.rotation.x = 0.7 + Math.sin(f * 1.3 + i) * 0.55; });
+      n.br.forEach((b, i) => { if (b.via) return; b.sp.rotation.x = -1.6 + Math.sin(f * 0.9 + i * 3) * 0.7; b.sp.rotation.z = (i ? -1 : 1) * (0.25 + Math.sin(f * 1.4 + i) * 0.2); b.gom.rotation.x = -0.7 + Math.sin(f * 1.7 + i) * 0.45; });
+      n.busto.rotation.x = 0.12 + Math.sin(f * 0.7) * 0.14; n.collo.rotation.x = -0.35 + Math.sin(f * 1.1) * 0.3;
+      n.fl = Math.random() < 0.2 ? 0.2 : 1; n.vm.emissiveIntensity = 1.9 * n.fl;   // la lampadina sfarfalla dalla paura
+    },
+    lascia(n) { n.preso = false; n.volo = false; n.g.rotation.x = 0; n.g.rotation.z = 0; n.g.position.y = 0; n.stordito = 0.3; },
+    strappa(n, lato, av) {
+      const sopra = n.busto, sotto = n.anca;
+      sopra.getWorldPosition(tmp); g.worldToLocal(tmp); const pl = tmp.clone();
+      [sopra, sotto].forEach(o => o.traverse(m => { if (m.isMesh) m.userData.via = true; }));
+      const c1 = new THREE.Mesh(GE.bacino, tumoreM); c1.scale.set(0.9, 0.35, 0.7); sopra.add(c1);
+      const c2 = new THREE.Mesh(GE.bacino, tumoreM); c2.scale.set(0.9, 0.35, 0.7); c2.position.y = 0.04; sotto.add(c2);
+      g.attach(sopra); g.attach(sotto);
+      E.lancia(sopra, V3(lato.x * 3.4 + av.x * 1.2, 2.8, lato.z * 3.4 + av.z * 1.2), V3((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 4, 7), false);
+      E.lancia(sotto, V3(-lato.x * 3 + av.x * 1.2, 1.9, -lato.z * 3 + av.z * 1.2), V3((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 4, -6), false);
+      sparsi.push({ o: sopra, t: 14 }, { o: sotto, t: 14 });
+      n.moncherini.push({ o: sopra, pos: V3(0, 0, 0), t: 5 }, { o: sotto, pos: V3(0, 0.05, 0), t: 5 });
+      E.emetti(pl, V3(0, 1, 0), 120, 4.6, INCHIOSTRO, 1.8); E.emetti(pl, av, 40, 3.2, INCHIOSTRO, 1.2); macchia(pl.x, pl.z, 1.4);
+      suono('urlo', 1); suono('tonfo', 0.8); A.suono('taglio', 1); A.suono('osso', 0.8);
+      n.preso = false; n.g.rotation.x = 0; n.g.rotation.z = 0; n.g.position.y = 0;
+      muore(n, av, false); n.cade = 10;   // il fusto e' vuoto: niente caduta
+    },
+    vola(n) { n.preso = false; n.volo = true; },
+    atterra(n, vel, dir, muro) {
+      n.volo = false; n.g.position.y = 0; n.g.rotation.x = 0; n.g.rotation.z = 0;
+      suono('tonfo', 1); tmp.copy(n.g.position); tmp.y = 0.4; E.emetti(tmp, V3(0, 1, 0), 24 + vel * 3 | 0, 2.2, INCHIOSTRO, 1.4); macchia(n.g.position.x - dir.x * 0.5, n.g.position.z - dir.z * 0.5, 0.6);
+      n.vita -= muro ? 1.5 + vel * 0.4 : vel * 0.2; if (n.tipo === 'kamikaze') n.vita = 0;
+      if (n.vita <= 0) muore(n, dir, false); else { n.aTerra = 1.8; n.giu = 0.9; n.g.rotation.x = -1.3; }
+    },
+    spingi(o, f, R, forza) {
+      let quanti = 0;
+      for (const n of nemici) {
+        if (!prendibile(n) && !(n.stato === 'innesco' && !n.morto && !n.preso && !n.volo)) continue;   // il kamikaze che sta per scoppiare: spingilo via
+        const p = n.g.position, dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz);
+        if (d > R || (d > 0.5 && (dx * f.x + dz * f.z) / d < 0.35)) continue;
+        const v = forza * (1.15 - 0.45 * d / R) * (n.tipo === 'bruto' ? 0.3 : n.quattro ? 0.6 : 1), w2 = d > 0.3 ? 0.5 : 0, ux = dx / (d || 1) * w2 + f.x * (1 - w2), uz = dz / (d || 1) * w2 + f.z * (1 - w2), ul = Math.hypot(ux, uz);
+        n.spinta = { x: ux / ul * v, z: uz / ul * v, cade: Math.random() < 0.55 || d < 1 }; if (n.stato === 'attacca') n.stato = 'caccia';
+        quanti++;
+      }
+      return quanti;
+    },
+    urta(x, z, r2, dir, forza, escl) {
+      let si = false;
+      for (const n of nemici) {
+        if (n === escl || !prendibile(n) || n.spinta) continue;
+        if (Math.hypot(n.g.position.x - x, n.g.position.z - z) > r2 + 0.35) continue;
+        n.spinta = { x: dir.x * Math.max(3, forza * 0.7) * (n.tipo === 'bruto' ? 0.3 : 1), z: dir.z * Math.max(3, forza * 0.7) * (n.tipo === 'bruto' ? 0.3 : 1), cade: n.tipo !== 'bruto' }; n.vita -= 0.5; si = true;
+      }
+      return si;
+    }
+  };
+  ctx.__lucidus = { nemici, nuovoNemico };   // per le prove (window.__kaoss.ctx)
   const stanza = {
     g, effetti: E, ostacoli,
+    prese: [prese2],
+    pavimento: colpoPavimento,
     bersagli: () => { const l = []; nemici.forEach(n => { if (!n.morto) n.parti.forEach(m => { if (!m.userData.via && (m.userData.parte !== 'testa' || !n.testaRotta)) l.push(m); }); }); return l; },
     colpisci, impatto, esplosione,
     sparo: () => { },
@@ -1939,10 +2317,15 @@ export async function buildGioco2(scene, ctx) {
   };
 
   const entry = view(at(0, 1.6, 2.3), at(0, 1.5, -2));
-  const libero = (x, z) => !solido(x, z, 0.3);
+  // dove puoi camminare: fuori dai muri e dalle difese; sopra la vedetta, dentro la pedana (oltre il bordo scendi); mai dentro una voragine
+  const libero = (x, z) => {
+    if (difese.some(o => o.tipo === 'buca' && Math.hypot(o.x - x, o.z - z) < 0.75)) return false;
+    if (sopra) { if (Math.abs(x - sopra.x) < sopra.w / 2 + 0.12 && Math.abs(z - sopra.z) < sopra.d / 2 + 0.12) return true; ignoraD = sopra; const ok = !solido(x, z, 0.3); ignoraD = null; return ok; }
+    return !solido(x, z, 0.3);
+  };
   const P0 = V3();
   let identT = 0, distT = 0, mappaT = 0, polT = 0, hudT = 0;
-  window.__lucidus = { inv, difese, metti, ripara, cicla, usa, get scelta() { return scelta; }, set scelta(v) { scelta = v; }, get prossimaT() { return prossimaT; }, set avvio(v) { avvioT = v; }, nemici, celle, lati, tvs, A, solido, spawna, nuovoNemico, get stato() { return stato; }, nuovaOnda, set onda(v) { onda = v; }, get onda() { return onda; }, dai: n => { lampadeN += n; aggiornaHud(); }, set uccisi(v) { uccisiTot = v; }, apriNegozio, chiudiNegozio, esplosione };
+  window.__lucidus = { inv, difese, metti, ripara, cicla, usa, get scelta() { return scelta; }, set scelta(v) { scelta = v; }, get prossimaT() { return prossimaT; }, set avvio(v) { avvioT = v; }, nemici, celle, lati, tvs, A, solido, spawna, nuovoNemico, get stato() { return stato; }, nuovaOnda, set onda(v) { onda = v; }, get onda() { return onda; }, dai: n => { lampadeN += n; aggiornaHud(); }, set uccisi(v) { uccisiTot = v; }, apriNegozio, chiudiNegozio, esplosione, schiera, voragine, colpoPavimento, lampade, get sopra() { return sopra; }, get inAlto() { return inAlto; }, sali };
 
   const obj = {
     Y, group: g, interact, nodes, colliders: [], entry, libero,
@@ -1997,6 +2380,17 @@ export async function buildGioco2(scene, ctx) {
       video.aggiorna(camera, renderer, dt);
       if (negAperto) return;
 
+      // ---- salire: spingi contro la vedetta (o i sacchi) per un attimo, o spazio; oltre il bordo scendi ----
+      if (!sopra) {
+        const K = ctx.viaggio.st.keys || {}, J = ctx.viaggio.st.joy || { x: 0, y: 0 }, avanti = K.KeyW || K.ArrowUp || J.y < -0.35;
+        const yaw = ctx.viaggio.st.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+        let cand = null;
+        for (const o of difese) { if (!salibile(o)) continue; const ex = Math.abs(cam.x - o.x) - o.w / 2, ez = Math.abs(cam.z - o.z) - o.d / 2; if (ex < 0.6 && ez < 0.6) { const dx = o.x - cam.x, dz = o.z - cam.z, dd = Math.hypot(dx, dz) || 1; if ((dx * fx + dz * fz) / dd > 0.3) cand = o; } }
+        if (cand && (avanti || salta)) { spintaT += dt; if (spintaT > 0.3 || salta) sali(cand); } else spintaT = 0;
+      } else if (!difese.includes(sopra) || Math.abs(cam.x - sopra.x) > sopra.w / 2 + 0.06 || Math.abs(cam.z - sopra.z) > sopra.d / 2 + 0.06) scendi();
+      salta = false;
+      { const vuole = sopra ? altezzaD(sopra) : 0; if (inAlto !== vuole) { inAlto += (vuole - inAlto) * Math.min(1, dt * (vuole > inAlto ? 5 : 10)); if (Math.abs(vuole - inAlto) < 0.004) inAlto = vuole; camera.position.y = Y + 1.6 + inAlto; cam.y = camL.y = 1.6 + inAlto; } }
+
       // ---- la partita ----
       if (stato === 'attesa') { avvioT -= dt; if (avvioT <= 0) nuovaOnda(); }
       else { prossimaT -= dt; if (prossimaT <= 0) nuovaOnda(); }   // ogni due minuti, anche se la prima non e' finita
@@ -2036,6 +2430,28 @@ export async function buildGioco2(scene, ctx) {
         n.flT -= dt; if (n.flT <= 0) { n.flT = 0.04 + r() * 0.3; n.fl = r() < 0.12 ? 0.15 + r() * 0.3 : 0.85 + r() * 0.3; }
         n.vm.emissiveIntensity = 1.9 * n.fl; n.aM.opacity = 0.85 * n.fl; n.fM.opacity = 0.11 * n.fl;
         if (n.panciaM) n.panciaM.emissiveIntensity = n.stato === 'innesco' ? (Math.sin(n.t * 40) > 0 ? 5 : 0.6) : 2.4 + Math.sin(n.t * 5) * 0.9;
+        if (n.preso || n.volo) continue;   // in mano tua, o in volo (mischia.js)
+        // spinto: scivola indietro; contro un muro ci sbatte; se il colpo era forte cade, poi si rialza
+        if (n.spinta) {
+          const s = n.spinta, v = Math.hypot(s.x, s.z) || 0.001, nx = p.x + s.x * dt, nz = p.z + s.z * dt;
+          if (solido(nx, nz, 0.22)) {
+            n.spinta = null;
+            if (v > 1.8) { suono('tonfo', 0.9); n.vita -= 0.8 + v * 0.35; tmp.set(p.x, 1.2, p.z); E.emetti(tmp, V3(-s.x / v, 0.4, -s.z / v), 30, 2.4, INCHIOSTRO, 1.1); macchia(p.x, p.z, 0.5); }
+            if (n.vita <= 0) { muore(n, V3(s.x / v, 0, s.z / v), false); continue; }
+            if (!n.quattro && n.tipo !== 'bruto') n.aTerra = 1.7; n.stordito = 0.6;
+          } else {
+            p.x = nx; p.z = nz; const k = Math.max(0, v - dt * 7.5) / v; s.x *= k; s.z *= k;
+            if (v * k < 0.35) { n.spinta = null; if (s.cade && !n.quattro && n.tipo !== 'bruto') n.aTerra = 1.5; n.stordito = 0.4; }
+          }
+          posa(n, dt, 0); if (!n.quattro) n.busto.rotation.x = -0.45; continue;
+        }
+        // a terra (spinto o lanciato): un momento giu', poi si tira su
+        if (n.aTerra > 0 || n.giu > 0) {
+          if (n.aTerra > 0) n.aTerra -= dt;
+          n.giu = Math.max(0, Math.min(1, (n.giu || 0) + (n.aTerra > 0 ? dt * 2.6 : -dt * 1.3)));
+          const e = n.giu * n.giu * (3 - 2 * n.giu); n.g.rotation.x = -1.45 * e; n.g.position.y = 0.1 * e;
+          if (n.giu > 0) { posa(n, dt, 0); continue; }
+        }
         if (n.stordito > 0) n.stordito -= dt;
         n.lancioT -= dt;
         let mov = 0, mx = 0, mz = 0, guarda = null;
@@ -2047,7 +2463,7 @@ export async function buildGioco2(scene, ctx) {
           n.vedeT -= dt; if (n.vedeT <= 0) { n.vedeT = 0.4; n.vedi = dP < 14 && vede(p.x, p.z, cam.x, cam.z); }
           if (n.tipo === 'kamikaze' && dP < 2.2 && n.vedi) { n.stato = 'innesco'; n.attT = 0; suono('innesco', 1); }
           else if (n.tipo === 'lanciatore' && n.lancioT <= 0 && dP > 3.5 && dP < 12 && n.vedi && !n.br[1].viaG) { n.stato = 'lancia'; n.attT = 0; n.lanciato = false; }
-          else if (dP < (n.tipo === 'bruto' ? 1.6 : 1.15) && !A.morto && n.tipo !== 'kamikaze') { n.stato = 'attacca'; n.attT = 0; n.colpito = false; }
+          else if (dP < (n.tipo === 'bruto' ? 1.6 : 1.15) && !A.morto && n.tipo !== 'kamikaze' && !lassu(n)) { n.stato = 'attacca'; n.attT = 0; n.colpito = false; }
           else {
             let tx = cam.x, tz = cam.z;
             const c0 = gcella(p.x, p.z);
@@ -2081,7 +2497,7 @@ export async function buildGioco2(scene, ctx) {
           if (!bloccaLato(L, a, 0.3) || L.fisso) { n.stato = 'caccia'; if (r() < 0.6) suono('urlo', 0.7); }
         } else if (st === 'attacca') {
           n.attT += dt; guarda = [dx, dz];
-          if (n.attT > 0.3 && !n.colpito) { n.colpito = true; if (dP < (n.tipo === 'bruto' ? 2.1 : 1.7) && !A.morto) { const d = n.forzaBr > 0 ? n.T.danno * (0.45 + 0.55 * n.forzaBr) : 6; A.danneggia(Math.round(d + Math.min(8, onda * 0.5))); suono('legno', 0.3); if (n.tipo === 'bruto') { ctx.viaggio.st.pitch += 0.08; ctx.viaggio.st.yaw += (r() - 0.5) * 0.2; } } }
+          if (n.attT > 0.3 && !n.colpito) { n.colpito = true; if (dP < (n.tipo === 'bruto' ? 2.1 : 1.7) && !A.morto && !lassu(n)) { if (n.tipo === 'bruto' && sopra) { scendi(); say('il bruto ti ha tirato giù'); } const d = n.forzaBr > 0 ? n.T.danno * (0.45 + 0.55 * n.forzaBr) : 6; A.danneggia(Math.round(d + Math.min(8, onda * 0.5))); suono('legno', 0.3); if (n.tipo === 'bruto') { ctx.viaggio.st.pitch += 0.08; ctx.viaggio.st.yaw += (r() - 0.5) * 0.2; } } }
           if (n.attT > (n.tipo === 'bruto' ? 0.9 : 0.6)) { n.stato = 'caccia'; n.strappoT = 0; }
         } else if (st === 'lancia') {
           n.attT += dt; guarda = [dx, dz];
@@ -2093,7 +2509,7 @@ export async function buildGioco2(scene, ctx) {
         }
         // il passo: separati fra loro, contro muri e mobili scivolano; bloccati a lungo, sfondano
         if (mov > 0 && !(n.stordito > 0)) {
-          const v = n.vel * mov * (n.furia > 0 ? 1.65 : 1);   // chi ha sentito l'urlatore corre
+          const v = n.vel * mov * (n.furia > 0 ? 1.65 : 1) * (n.luce && t - n.luce < 0.4 ? 0.55 : 1);   // chi ha sentito l'urlatore corre; nella luce dei fari arranca
           let sx = mx * v * dt, sz = mz * v * dt;
           for (const o of nemici) { if (o === n || o.morto) continue; const ex = p.x - o.g.position.x, ez = p.z - o.g.position.z, ed = ex * ex + ez * ez; if (ed < 0.36 && ed > 1e-6) { const k = (0.6 - Math.sqrt(ed)) * 0.5 * dt * 6; sx += ex * k; sz += ez * k; } }
           const nx = p.x + sx, nz = p.z + sz, ox = p.x, oz = p.z;

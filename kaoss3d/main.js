@@ -60,7 +60,11 @@ async function build() {
   // (la base è già cotta e arriva dalla cache: così la memoria basta)
   const PARTE = new URLSearchParams(location.search).get('parte') || 'base';
   const ZONE_PARTE = { base: ['sala', 'live', 'corridoio'], visual: ['cinema'], chi: ['cucina'], cosmo: ['cameretta'], codice: ['hotel'], lift: ['ascensore'], gioco1: ['gioco1'], gioco2: ['gioco2'], bunker: ['bunker'], fuori: ['fuori'], illustrazioni: ['mostra'] };
-  if (COTTURA) registraCottura(ZONE_PARTE[PARTE] || []);
+  /* la versione delle texture di una stanza: quando una stanza cambia i suoi canvas (ne aggiunge, li
+     riordina), le immagini cotte prima non valgono piu'. Si alza il numero: il vecchio manifest per
+     quella stanza non si usa (si disegna dal vivo, giusto) finche' non la si cuoce di nuovo. */
+  const VERSIONE_TEX = { fuori: 2, gioco2: 2 }, chiaveTex = z => VERSIONE_TEX[z] ? z + 'v' + VERSIONE_TEX[z] : z;
+  if (COTTURA) registraCottura((ZONE_PARTE[PARTE] || []).map(chiaveTex));
   if ((!COTTURA || PARTE !== 'base') && !/[?&]senzacache\b/.test(location.search)) {
     status('le immagini…');
     try { const r = await fetch(`kaoss3d/tex/${modoTex}/manifest.json`, { cache: 'no-cache' }); if (r.ok) cacheTexture(await r.json(), `kaoss3d/tex/${modoTex}/`); } catch (e) { }
@@ -97,7 +101,8 @@ async function build() {
     if (quality.high) return;
     const luci = [];
     group.traverse(o => { if (o.isPointLight || o.isSpotLight) luci.push(o); });
-    luci.sort((a, b) => (b.intensity * (b.distance || 10)) - (a.intensity * (a.distance || 10)));
+    // prima quelle segnate come importanti (userData.prio: le lampade che si accendono dopo, quando ci arrivi), poi le piu' forti
+    luci.sort((a, b) => ((b.userData.prio || 0) - (a.userData.prio || 0)) || (b.intensity * (b.distance || 10)) - (a.intensity * (a.distance || 10)));
     luci.slice(max).forEach(l => { l.visible = false; l.castShadow = false; });
   }
   ctx.limitaLuci = limitaLuci;
@@ -150,7 +155,7 @@ async function build() {
     if (STANZE[m.zona]) return STANZE[m.zona].obj;
     if (!caricando[id]) caricando[id] = (async () => {
       const mod = await import(m.file);
-      ambito(m.zona);
+      ambito(chiaveTex(m.zona));
       const obj = await mod[m.fn](scene, ctx);
       obj.group.visible = false;
       limitaLuci(obj.group, 7);
@@ -426,9 +431,24 @@ async function build() {
   }
   // tornando sulla pagina (cambio app, schermo spento) il primo secondo e' sempre lento: non conta
   document.addEventListener('visibilitychange', () => { frames = 0; fpsT = 0; clock.getDelta(); });
+  /* appena si entra in una stanza, tutto quello che puo' comparire (le armi, le mani, gli schizzi,
+     i pezzi nascosti in attesa) passa una volta dalla scheda video con le luci di quella stanza
+     (renderer.compile prende tutti i materiali, anche dei pezzi nascosti): cosi' il primo sparo,
+     la prima presa, il primo sangue non fanno scattare il gioco */
+  function precompila() {
+    // la scena si disegna dentro il composer (non sullo schermo): gli shader vanno preparati per quel bersaglio,
+    // se no tono e colori sono diversi e la scheda video li rifarebbe comunque al primo uso
+    const prima = renderer.getRenderTarget();
+    try {
+      renderer.setRenderTarget(composer.renderTarget1);
+      if (renderer.compileAsync) renderer.compileAsync(scene, camera).catch(() => { }); else renderer.compile(scene, camera);
+    } catch (e) { }
+    renderer.setRenderTarget(prima);
+  }
   renderer.setAnimationLoop(() => {
     if (ctx.pausa) { clock.getDelta(); return; }   // dentro un cabinato (kaoss3d/cabinato.js): il 3D dietro non si disegna
-    const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
+    let dt = Math.min(0.05, clock.getDelta()); const t = clock.elapsedTime;
+    if (ctx.fermo > 0) { ctx.fermo -= dt; dt *= 0.07; }   // il colpo d'arresto (mischia.js): un istante quasi fermo, e il colpo pesa
     viaggio.update(dt);
     lights.update(t, dt, reduced);
     notte(t, dt, camera);
@@ -448,6 +468,7 @@ async function build() {
       // la stanza che si lascia e quella in cui si entra lo sanno (nebbia, dialoghi, HUD)
       if (prima && STANZE[prima] && STANZE[prima].obj && STANZE[prima].obj.attiva) STANZE[prima].obj.attiva(false);
       if (STANZE[z].obj && STANZE[z].obj.attiva) STANZE[z].obj.attiva(true);
+      if (STANZE[z].obj && z !== 'sala') precompila();
       mix.aria({ fuori: 0.22, fogne: 0.34, bunker: 0.3, cinema: 0.26, mostra: 0.24, corridoio: 0.2, hotel: 0.2, cucina: 0.1, ascensore: 0.08, gioco2: 0.12 }[z] ?? 0.15);
       ctx.filtroZona && ctx.filtroZona(z);
     }
@@ -465,7 +486,7 @@ async function build() {
       if (fps < 30 && livello < LIVELLI.length - 1) { livello++; applicaLivello(); }
     }
   });
-  window.__kaoss = { scene, camera, viaggio, interact, sala, freeSpot };
+  window.__kaoss = { scene, camera, viaggio, interact, sala, freeSpot, get armeria() { return ctx.__armeria; }, get ctx() { return ctx; } };
 
   if (COTTURA) { cuoci(COTTURA).catch(e => { console.error(e); status('cottura fallita: ' + e.message); }); return; }
 

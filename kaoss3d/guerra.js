@@ -19,6 +19,7 @@
    ========================================================= */
 import * as THREE from 'three';
 import { crash } from './glitch.js';
+import { mani } from './mischia.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
@@ -525,7 +526,9 @@ export function armeria(ctx) {
   const lampo = new THREE.Group(); vm.add(lampo);
   [0, 1, 2].forEach(i => { const qd = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.36), flM); qd.rotation.set(i === 2 ? -Math.PI / 2 : 0, i === 1 ? Math.PI / 2 : 0, 0); if (i === 2) qd.scale.setScalar(0.7); lampo.add(qd); });
   lampo.visible = false;
-  const luceSparo = new THREE.PointLight(0xffb060, 0, 10, 2); luceSparo.position.set(0, 0, -0.9); vm.add(luceSparo);
+  // la luce dello sparo sta sulla camera, non nell'arma: se sparisse con l'arma (arma riposta, mani occupate)
+  // cambierebbe il numero di luci e la scheda video rifarebbe tutti gli shader: il gioco si pianterebbe
+  const luceSparo = new THREE.PointLight(0xffb060, 0, 10, 2); luceSparo.position.set(0.05, -0.08, -0.9); ctx.camera.add(luceSparo);
   // la scia della katana
   const scia = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.95, 24, 1, 0, Math.PI * 0.7), new THREE.MeshBasicMaterial({ map: modelli.katana.userData.sciaT, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); scia.position.set(0, 0, -0.45); scia.visible = false; vm.add(scia);
   vm.traverse(o => { if (o.isMesh) { o.renderOrder = 10; o.frustumCulled = false; o.raycast = () => { }; } });
@@ -710,6 +713,7 @@ export function armeria(ctx) {
   A.spara = () => {
     const S = A.stanza, a = A.arma;
     if (!a || A.morto || !S) return;
+    if (A.mani && A.mani.occupate) return;   // le mani sono occupate: niente spari
     if (A.stato !== 'pronta') return;
     if (MISCHIA[a]) {
       // il fendente: si carica dietro la spalla, poi taglia; a meta' colpisce tutto quello che c'e' nell'arco
@@ -755,7 +759,13 @@ export function armeria(ctx) {
       if (h && !fatti.has(h.object.uuid)) { fatti.add(h.object.uuid); S.colpisci(h.object, h.point.clone(), avanti.clone(), maz ? 7 : pic ? 4.5 : 3, !pic); colpo = true; }
     }
     // il piccone (e la mazza, piu' forte) spaccano anche i muri, gli schermi, le cose: un colpo al centro
-    if (pic && !colpo && S.ostacoli) { avanti.set(0, 0, -1).applyQuaternion(q); ray.set(orig, avanti); ray.far = 2.0; const hO = ray.intersectObjects(S.ostacoli, false)[0]; if (hO) { tmp.copy(hO.point); S.g.worldToLocal(tmp); S.impatto && S.impatto(tmp, hO, maz ? 7 : 3); A.suono(maz ? 'tonfo' : 'osso', 0.9); ctx.viaggio.st.pitch += maz ? 0.05 : 0.02; } }
+    let muro = false;
+    if (pic && !colpo && S.ostacoli) { avanti.set(0, 0, -1).applyQuaternion(q); ray.set(orig, avanti); ray.far = 2.0; const hO = ray.intersectObjects(S.ostacoli, false)[0]; if (hO) { muro = true; tmp.copy(hO.point); S.g.worldToLocal(tmp); S.impatto && S.impatto(tmp, hO, maz ? 7 : 3); A.suono(maz ? 'tonfo' : 'osso', 0.9); ctx.viaggio.st.pitch += maz ? 0.05 : 0.02; } }
+    // guardando in basso, senza niente davanti: il colpo va sul pavimento (la stanza decide se si crepa: S.pavimento)
+    if (!colpo && !muro && S.pavimento) {
+      avanti.set(0, 0, -1).applyQuaternion(q);
+      if (avanti.y < -0.35) { tmp.copy(orig); S.g.worldToLocal(tmp); const d = tmp.y / -avanti.y; if (d > 0 && d < 2.6) { tmp.addScaledVector(avanti, d); tmp.y = 0; if (S.pavimento(tmp, maz ? 7 : pic ? 3.5 : 1)) { A.suono(pic ? 'tonfo' : 'taglio', 0.7); ctx.viaggio.st.pitch += maz ? 0.04 : 0.015; } } }
+    }
     if (colpo) { segno(); A.suono(pic ? 'carne' : 'taglio'); ctx.viaggio.st.yaw += A.verso * 0.01; }
   }
   /* ---- la granata: vola a parabola, scoppia dove tocca. La stanza decide cosa si rompe (S.esplosione) ---- */
@@ -811,9 +821,10 @@ export function armeria(ctx) {
   const caricVecchio = modelli.pistola.userData.caric;
   A.update = (t, dt) => {
     if (granate.length) aggiornaGranate(Math.min(dt, 0.05));
+    if (A.mani) A.mani.update(t, dt);
     if (!A.visibile) return;
     const a = A.arma;
-    vm.visible = !!a && !A.morto; tastiT.style.display = a && telefono ? 'flex' : 'none';
+    vm.visible = !!a && !A.morto && !(A.mani && A.mani.occupate); tastiT.style.display = a && telefono ? 'flex' : 'none';
     $('mirino').style.display = a && !MISCHIA[a] ? 'block' : 'none'; $('colpi').style.display = a ? 'flex' : 'none';
     if (a) {
       const st = ctx.viaggio.st, K = st.keys, M = modelli[a], s = A.armi[a];
@@ -933,6 +944,7 @@ export function armeria(ctx) {
     ctx.camera.getWorldDirection(avanti);
     S.effetti.lancia(b, new THREE.Vector3(-avanti.z * 2.4 + avanti.x * 0.3, 2.2, avanti.x * 2.4 + avanti.z * 0.3), new THREE.Vector3(10, 5, 16), true);
   }
+  A.mani = mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI });   // il corpo a corpo: pugni, spallata, pestone, afferra, strappa, lancia, schianta
   A.hud();
   return A;
 }
@@ -984,6 +996,7 @@ export function orda(g, E, A, opt) {
     n.morto = 0.001; n.stato = 'morto'; A.suono('urlo', 0.5);
     if (!n.cade) cadi(n, dir, true); else n.cade.morto = true;
     n.g.getWorldPosition(tmp); g.worldToLocal(tmp); E.chiazza(tmp.x + dir.x * 0.7, tmp.z + dir.z * 0.7, 1.5 + Math.random());
+    if (opt.morte) opt.morte(n, tmp.clone());
   }
   function colpisci(m, punto, dir, forza, taglio) {
     const n = m.userData.nem; if (!n) return;
@@ -1057,7 +1070,18 @@ export function orda(g, E, A, opt) {
   function onda(G, cam, t) {
     const ci = Math.floor((cam.x - G.x0) / G.S), cj = Math.floor((cam.z - G.z0) / G.S); if (ci < 0 || cj < 0 || ci >= G.nx || cj >= G.nz) return;
     const pc = cj * G.nx + ci; if (pc === G.pc && t - G.t < 2) return; G.pc = pc; G.t = t;
-    const D = G.dist, Q = G.coda, ok = G.ok, nx = G.nx; D.fill(-1); D[pc] = 0;
+    bfs(G, pc, G.dist, G.coda);
+  }
+  // un'onda ferma, verso un punto che non si muove (la bandiera da riprendere): si calcola una volta sola
+  const campi = new Map();
+  function campoVerso(x, z) {
+    const G = grigliaDi(x, z); if (!G) return null; prepara(G);
+    const ci = Math.floor((x - G.x0) / G.S), cj = Math.floor((z - G.z0) / G.S), pc = cj * G.nx + ci, k = G.x0 + ':' + pc;
+    if (campi.has(k)) return campi.get(k);
+    const c = { G, dist: new Int32Array(G.nx * G.nz) }; bfs(G, pc, c.dist, G.coda); campi.set(k, c); return c;
+  }
+  function bfs(G, pc, D, Q) {
+    const ok = G.ok, nx = G.nx; D.fill(-1); D[pc] = 0;
     // una coda a costi 2 (dritto) e 3 (in diagonale): due passate bastano a dare una distanza buona
     let a = 0, b = 0; Q[b++] = pc;
     while (a < b) {
@@ -1071,8 +1095,8 @@ export function orda(g, E, A, opt) {
     }
   }
   // dove andare: due celle piu' in giu' lungo l'onda
-  function via(G, x, z) {
-    let i = Math.floor((x - G.x0) / G.S), j = Math.floor((z - G.z0) / G.S); const nx = G.nx, D = G.dist;
+  function via(G, x, z, Dx) {
+    let i = Math.floor((x - G.x0) / G.S), j = Math.floor((z - G.z0) / G.S); const nx = G.nx, D = Dx || G.dist;
     if (i < 0 || j < 0 || i >= nx || j >= G.nz) return null;
     let c = j * nx + i;
     if (D[c] < 0) { let best = -1; for (const [di, dj] of VIC) { const c2 = (j + dj) * nx + i + di; if (D[c2] >= 0 && (best < 0 || D[c2] < D[best])) best = c2; } if (best < 0) return null; c = best; }   // sei finita in una cella «chiusa» (un mobile): la vicina buona
@@ -1109,7 +1133,7 @@ export function orda(g, E, A, opt) {
       const c = n.cade, L = 0.95;
       c.om += c.verso * (9.8 / L) * Math.max(0.15, Math.abs(Math.sin(c.th))) * dt;
       c.th += c.om * dt;
-      if (Math.abs(c.th) >= 1.48) { c.th = 1.48 * c.verso; if (Math.abs(c.om) > 1.2) { c.om = -c.om * 0.22; A.suono('tonfo', 0.6); E.chiazza(pos.x + Math.sin(n.g.rotation.y) * c.verso * 0.9, pos.z + Math.cos(n.g.rotation.y) * c.verso * 0.9, 0.6 + Math.random() * 0.6); } else { c.om = 0; c.finito = true; if (!c.morto) n.stato = 'striscia'; } }
+      if (Math.abs(c.th) >= 1.48) { c.th = 1.48 * c.verso; if (Math.abs(c.om) > 1.2) { c.om = -c.om * 0.22; A.suono('tonfo', 0.6); E.chiazza(pos.x + Math.sin(n.g.rotation.y) * c.verso * 0.9, pos.z + Math.cos(n.g.rotation.y) * c.verso * 0.9, 0.6 + Math.random() * 0.6); } else { c.om = 0; c.finito = true; if (!c.morto) { if (c.rialza && gambeVia(n) < 2) { n.stato = 'stordito'; n.t = 0; } else n.stato = 'striscia'; } } }
       n.perno.rotation.x = c.th; n.perno.position.y = 0.13 * Math.abs(Math.sin(c.th));
       n.braccia.forEach(b => { b.spalla.rotation.x += (-c.verso * 1.8 - b.spalla.rotation.x) * dt * 3; b.spalla.rotation.z += (b.k * 0.8 - b.spalla.rotation.z) * dt * 3; });
       n.collo.rotation.x += (c.verso * 0.6 - n.collo.rotation.x) * dt * 3;
@@ -1121,6 +1145,34 @@ export function orda(g, E, A, opt) {
       n.morto += dt;
       if (n.morto < 2.2) { const s = Math.max(0, 2.2 - n.morto); n.braccia[0].gomito.rotation.x = -0.3 + Math.sin(t * 38) * 0.18 * s; n.gambe[1].ginocchio.rotation.x = 0.2 + Math.max(0, Math.sin(t * 31)) * 0.25 * s; }   // gli spasmi
       n.sparisci -= dt; pos.y = terraY - (n.sparisci < 3 ? (3 - n.sparisci) * 0.15 : 0);
+      return;
+    }
+    // SPINTA: scivola indietro sbracciandosi; se c'e' un muro ci sbatte; se il colpo era forte cade
+    if (n.spinta) {
+      const s = n.spinta, v = Math.hypot(s.x, s.z) || 0.001, nx = pos.x + s.x * dt, nz = pos.z + s.z * dt, dir = T2.set(s.x / v, 0, s.z / v);
+      n.busto.rotation.x += (-0.55 * Math.min(1, v / 4) - n.busto.rotation.x) * Math.min(1, dt * 14); n.collo.rotation.x = 0.5;
+      n.braccia.forEach((b, i) => { b.spalla.rotation.x = -1.5 + Math.sin(t * 22 + i * 3) * 0.6; b.spalla.rotation.z = b.k * 0.9; });
+      pos.y = terraY;
+      if (n.stato !== 'striscia' && !libero(nx, nz)) {
+        n.spinta = null;
+        if (v > 1.8) {
+          tmp.set(pos.x, terraY + 1.3, pos.z); E.emetti(tmp, dir.clone().negate(), 40, 2.6, COLORI.ROSSO, 1.1); E.chiazza(pos.x, pos.z, 0.7);
+          A.suono('tonfo', 0.9); A.suono('osso', 0.6); n.hp.busto -= 1.5 + v * 0.9;
+          if (n.hp.busto <= 0) { uccidi(n, dir.clone()); return; }
+        }
+        cadi(n, dir.clone(), false); n.cade.om *= 2.4; n.cade.rialza = true; n.stato = 'cade';
+        return;
+      }
+      if (libero(nx, nz)) { pos.x = nx; pos.z = nz; }
+      const k = Math.max(0, v - dt * 7.5) / v; s.x *= k; s.z *= k;
+      if (v * k < 0.35) { n.spinta = null; if (s.cade && n.stato !== 'striscia') { cadi(n, dir.clone(), false); n.cade.om *= 2.4; n.cade.rialza = true; n.stato = 'cade'; } }
+      return;
+    }
+    // STORDITO: e' caduto per una spinta, o l'hai lanciato. Un momento a terra, poi si rialza
+    if (n.stato === 'stordito') {
+      n.t += dt; pos.y = terraY;
+      n.braccia[0].gomito.rotation.x = -0.4 + Math.sin(t * 17) * 0.15 * Math.max(0, 1.2 - n.t); n.collo.rotation.x += (0.3 - n.collo.rotation.x) * dt * 2;
+      if (n.t > 1.5) { n.stato = 'rialza'; n.alza = 0; n.posaInizio = leggiPosa(n); n.cade = null; A.suono('urlo', 0.3); }
       return;
     }
     // LA DISCOTECA: quando l'occhio diventa la palla, tutte ballano e nessuna attacca
@@ -1135,9 +1187,13 @@ export function orda(g, E, A, opt) {
       return;
     }
     // si circonda, non si fa la fila: da lontano ognuna punta un posto suo intorno a te
-    const giro = n.lato ?? (n.lato = Math.random() * 6.283), dist0 = Math.hypot(cam.x - pos.x, cam.z - pos.z), off = dist0 > 3.2 ? Math.min(1.6, (dist0 - 3.2) * 0.3) : 0;
-    let tx = cam.x + Math.cos(giro) * off, tz = cam.z + Math.sin(giro) * off;
-    if (dist0 > 3 && Gora && (n.stato === 'insegue' || n.stato === 'striscia' || n.stato === 'saltella' || n.stato === 'scatto') && grigliaDi(pos.x, pos.z) === Gora) { const v = via(Gora, pos.x, pos.z); if (v) { tx = v.x; tz = v.z; } }   // lontana: segue la strada, non la linea d'aria
+    // L'ASSALTO: quelle di un'ondata vanno alla bandiera (n.assalto), finche' non arrivi tu vicino
+    const as = n.assalto, assalta = !!(as && !as.finito && Math.hypot(cam.x - pos.x, cam.z - pos.z) > 8), mira = assalta ? as : cam;
+    const giro = n.lato ?? (n.lato = Math.random() * 6.283), dist0 = Math.hypot(mira.x - pos.x, mira.z - pos.z), off = dist0 > 3.2 ? Math.min(1.6, (dist0 - 3.2) * 0.3) : 0;
+    let tx = mira.x + Math.cos(giro) * off, tz = mira.z + Math.sin(giro) * off;
+    const inMarcia = n.stato === 'insegue' || n.stato === 'striscia' || n.stato === 'saltella' || n.stato === 'scatto';
+    if (assalta) { if (dist0 > 3 && inMarcia && as.campo && grigliaDi(pos.x, pos.z) === as.campo.G) { const v = via(as.campo.G, pos.x, pos.z, as.campo.dist); if (v) { tx = v.x; tz = v.z; } } }
+    else if (dist0 > 3 && Gora && inMarcia && grigliaDi(pos.x, pos.z) === Gora) { const v = via(Gora, pos.x, pos.z); if (v) { tx = v.x; tz = v.z; } }   // lontana: segue la strada, non la linea d'aria
     const dx = tx - pos.x, dz = tz - pos.z, dist = dist0;
     const dirV = Math.atan2(dx, dz); let dA = dirV - n.g.rotation.y; while (dA > Math.PI) dA -= 6.283; while (dA < -Math.PI) dA += 6.283;
     const gv = gambeVia(n), bv = bracciaVia(n);
@@ -1197,7 +1253,7 @@ export function orda(g, E, A, opt) {
       n.attacco -= dt; const k = 1 - n.attacco / 0.75, alza = k < 0.55 ? k / 0.55 : 1 - (k - 0.55) / 0.45;
       if (bv < 2 && n.stato !== 'striscia') n.braccia.forEach(b => { b.spalla.rotation.x = -2.7 * alza - (k > 0.55 ? 0.6 : 0); b.gomito.rotation.x = -0.4 * alza; });
       else if (n.stato !== 'striscia') { n.busto.rotation.x = -0.4 * alza + (k > 0.55 ? 0.6 : 0); }
-      if (k > 0.6 && !n.colpito) { n.colpito = true; if (dist < 1.9) A.danneggia(n.stato === 'striscia' ? 9 : bv === 2 ? 10 : 17); }
+      if (k > 0.6 && !n.colpito) { n.colpito = true; if (dist < 1.9) { if (assalta) as.colpo && as.colpo(n); else A.danneggia(n.stato === 'striscia' ? 9 : bv === 2 ? 10 : 17); } }
     }
     // muoversi
     if (n.stato === 'saltella') {
@@ -1285,10 +1341,10 @@ export function orda(g, E, A, opt) {
     // le lontane non si animano (e non si vedono): cosi' il mondo grande regge
     Gora = cam ? grigliaDi(cam.x, cam.z) || null : null;
     if (Gora && nemici.some(n => !n.morto && !n.lontana && (n.stato === 'insegue' || n.stato === 'striscia' || n.stato === 'scatto'))) { prepara(Gora); onda(Gora, cam, t); }
-    nemici.forEach(n => { const d = Math.hypot(cam.x - n.g.position.x, cam.z - n.g.position.z); n.lontana = d > (opt.lontano || 90); n.g.visible = d < (opt.lontano || 90) + 40; if (!n.lontana || (n.morto && n.sparisci > 0)) anima(n, t, dt, cam, vicino); });
+    nemici.forEach(n => { const d = Math.hypot(cam.x - n.g.position.x, cam.z - n.g.position.z); n.lontana = d > (opt.lontano || 90); n.g.visible = d < (opt.lontano || 90) + 40; if (n.preso || n.volo) return; if (!n.lontana || (n.morto && n.sparisci > 0)) anima(n, t, dt, cam, vicino); });
     const C = nemici.map(corpi);
     for (let i = 0; i < nemici.length; i++) for (let j = i + 1; j < nemici.length; j++) {
-      const a = nemici[i], b = nemici[j], fa = fermo(a), fb = fermo(b); if ((fa && fb && a.stato !== 'immobile' && b.stato !== 'immobile') || a.lontana || b.lontana) continue;   // anche due ferme in piedi non stanno una dentro l'altra
+      const a = nemici[i], b = nemici[j], fa = fermo(a), fb = fermo(b); if ((fa && fb && a.stato !== 'immobile' && b.stato !== 'immobile') || a.lontana || b.lontana || a.preso || b.preso || a.volo || b.volo) continue;   // anche due ferme in piedi non stanno una dentro l'altra
       if (Math.abs(a.g.position.x - b.g.position.x) > 4 || Math.abs(a.g.position.z - b.g.position.z) > 4) continue;
       for (const ca of C[i]) for (const cb of C[j]) {
         const dx = cb[0] - ca[0], dz = cb[1] - ca[1], d = Math.hypot(dx, dz) || 0.001, min = ca[2] + cb[2];
@@ -1299,11 +1355,105 @@ export function orda(g, E, A, opt) {
       }
     }
     // gli altri corpi che si muovono (i robot): le margherite si scansano
-    if (opt.altri) opt.altri().forEach(([ox, oz, orr]) => nemici.forEach((n, i) => { if (n.morto || n.lontana) return; for (const c of C[i]) { const dx = c[0] - ox, dz = c[1] - oz, d = Math.hypot(dx, dz) || 0.001, min = c[2] + orr; if (d < min) spingi(n, dx / d * (min - d), dz / d * (min - d)); } }));
+    if (opt.altri) opt.altri().forEach(([ox, oz, orr]) => nemici.forEach((n, i) => { if (n.morto || n.lontana || n.preso || n.volo) return; for (const c of C[i]) { const dx = c[0] - ox, dz = c[1] - oz, d = Math.hypot(dx, dz) || 0.001, min = c[2] + orr; if (d < min) spingi(n, dx / d * (min - d), dz / d * (min - d)); } }));
     // e non ti entrano dentro: restano fuori dal tuo corpo
-    if (cam) nemici.forEach((n, i) => { if (fermo(n)) return; for (const c of C[i]) { const dx = c[0] - cam.x, dz = c[1] - cam.z, d = Math.hypot(dx, dz) || 0.001, min = c[2] + 0.38; if (d < min) spingi(n, dx / d * (min - d), dz / d * (min - d)); } });
+    if (cam) nemici.forEach((n, i) => { if (fermo(n) || n.preso || n.volo) return; for (const c of C[i]) { const dx = c[0] - cam.x, dz = c[1] - cam.z, d = Math.hypot(dx, dz) || 0.001, min = c[2] + 0.38; if (d < min) spingi(n, dx / d * (min - d), dz / d * (min - d)); } });
   }
   // lo sparo: le immobili alzano la testa tutte insieme e si girano verso di te
   function allarme() { nemici.forEach((n, i) => { if (n.stato === 'immobile' && n.svegliata == null) n.svegliata = 0.6 + i * 0.03; }); }
-  return { nemici, nuova, update, bersagli: () => bersagli().filter(m => !m.userData.nem.lontana), colpisci, allarme, danza: danzaTutte, get balla() { return balla; } };
+
+  /* ---- LE MANI (mischia.js): come si prende una margherita, come si strappa in due, come vola ---- */
+  const PRENDIBILI = { insegue: 1, scatto: 1, vaga: 1, passeggino: 1, immobile: 1, saltella: 1, barcolla: 1, striscia: 1, stordito: 1 };
+  const SPINGIBILI = { insegue: 1, scatto: 1, vaga: 1, passeggino: 1, immobile: 1, saltella: 1, barcolla: 1, striscia: 1 };
+  const prese = {
+    libero, terra,
+    cerca(o, f, R) {
+      let best = null, bd = R;
+      for (const n of nemici) {
+        if (n.morto || n.lontana || n.preso || n.volo || !(n.stato in PRENDIBILI) || n.busto.parent !== n.bacino) continue;
+        const p = n.g.position, dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz);
+        if (d > bd || (d > 0.5 && (dx * f.x + dz * f.z) / d < 0.45)) continue;
+        best = n; bd = d;
+      }
+      return best && { chi: best, d: bd };
+    },
+    afferra(n) {
+      n.preso = true; lasciaPasseggino(n); n.attacco = 0; n.spinta = null; n.cade = null; n.colpo = 0;
+      n.perno.rotation.set(0, 0, 0); n.perno.position.y = 0; n.bacino.position.y = 0.95; n.bacino.rotation.set(0, 0, 0); n.busto.rotation.y = 0;
+      A.suono('urlo', 0.55); return true;
+    },
+    radice: n => n.g,
+    fianchi: n => 0.95 * n.g.scale.y,
+    vivo: n => !n.morto && n.busto.parent === n.bacino,
+    posa(n, t, dt, k) {
+      // scalcia, si dimena, ti graffia le braccia
+      const f = t * (9 + k * 5) + n.fase;
+      n.gambe.forEach((b, i) => { b.anca.rotation.x = -0.45 + Math.sin(f + i * 2.4) * 0.75; b.ginocchio.rotation.x = 0.7 + Math.sin(f * 1.3 + i) * 0.55; });
+      n.braccia.forEach((b, i) => { b.spalla.rotation.x = -1.6 + Math.sin(f * 0.9 + i * 3) * 0.7; b.spalla.rotation.z = b.k * (0.25 + Math.sin(f * 1.4 + i) * 0.2); b.gomito.rotation.x = -0.7 + Math.sin(f * 1.7 + i) * 0.45; });
+      n.busto.rotation.x = 0.12 + Math.sin(f * 0.7) * 0.14; n.collo.rotation.x = -0.35 + Math.sin(f * 1.1) * 0.3; n.fiore.rotation.z = Math.sin(f * 2.3) * 0.6;
+    },
+    lascia(n, scappa) {
+      n.preso = false; const p = n.g.position; n.g.rotation.x = 0; n.g.rotation.z = 0; p.y = terra(p.x, p.z);
+      if (n.morto) return;
+      mettiPosa(n, IN_PIEDI);
+      if (gambeVia(n) === 2) { n.stato = 'striscia'; n.cade = { verso: 1, th: 1.48, om: 0, finito: true }; n.perno.rotation.x = 1.48; }
+      else { n.stato = 'scatto'; n.scatto = scappa ? 0.7 : 0.4; }
+    },
+    strappa(n, lato, av) {
+      // in due, ai fianchi: sopra il busto (con le braccia e il fiore), sotto il bacino e le gambe
+      const R = risorse(), sopra = n.busto, sotto = n.bacino;
+      sopra.getWorldPosition(tmp); g.worldToLocal(tmp); const pl = tmp.clone();
+      [sopra, sotto].forEach(o => o.traverse(m => { if (m.isMesh) m.userData.via = true; }));
+      const c1 = new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 8), R.carneM); c1.scale.set(1.05, 0.32, 0.72); c1.position.y = 0.01; sopra.add(c1);
+      const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.022, 0.15, 6), R.ossoM); sp.position.set(0, -0.06, -0.06); sopra.add(sp);
+      for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.024, 0.12 + k * 0.05, 3, 6), R.carneM); b.position.set((k - 1) * 0.05, -0.08 - k * 0.03, 0.03); b.rotation.z = (k - 1) * 0.4; sopra.add(b); }   // quello che pende
+      const c2 = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), R.carneM); c2.scale.set(1.08, 0.32, 0.74); c2.position.y = 0.07; sotto.add(c2);
+      const sp2 = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.08, 6), R.ossoM); sp2.position.set(0, 0.1, -0.06); sotto.add(sp2);
+      g.attach(sopra); g.attach(sotto);
+      E.lancia(sopra, new THREE.Vector3(lato.x * 3.4 + av.x * 1.2, 2.8, lato.z * 3.4 + av.z * 1.2), new THREE.Vector3((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 4, 7 * Math.sign(Math.random() - 0.5)), false);
+      E.lancia(sotto, new THREE.Vector3(-lato.x * 3 + av.x * 1.2, 1.9, -lato.z * 3 + av.z * 1.2), new THREE.Vector3((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 4, -6), false);
+      E.zampillo(sopra, new THREE.Vector3(0, 0.01, 0), 5.5, null); E.zampillo(sotto, new THREE.Vector3(0, 0.08, 0), 4.5, null);
+      E.emetti(pl, su, 140, 4.8, COLORI.ROSSO, 1.8); E.emetti(pl, av, 50, 3.4, COLORI.ROSSO, 1.2);
+      E.chiazza(pl.x, pl.z, 2.4); for (let k = 0; k < 4; k++) E.chiazza(pl.x + (Math.random() - 0.5) * 2.4, pl.z + (Math.random() - 0.5) * 2.4, 0.4 + Math.random() * 0.6);
+      for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.022 + Math.random() * 0.015, 0.06 + Math.random() * 0.08, 3, 6), R.carneM); b.position.copy(pl); g.add(b); E.lancia(b, new THREE.Vector3((Math.random() - 0.5) * 5, 2 + Math.random() * 2.5, (Math.random() - 0.5) * 5), new THREE.Vector3((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14), true); }
+      A.suono('taglio', 1); A.suono('osso', 0.9); A.suono('carne', 1); A.suono('urlo', 0.8);
+      n.preso = false; n.morto = 0.001; n.stato = 'morto'; n.strappato = true; n.cade = { verso: 1, th: 0, om: 0, finito: true, morto: true }; n.sparisci = 40;
+      n.g.rotation.x = 0; n.g.rotation.z = 0;
+      if (opt.morte) opt.morte(n, pl, 'strappata');
+    },
+    vola(n) { n.preso = false; n.volo = true; },
+    atterra(n, vel, dir, muro) {
+      n.volo = false; const p = n.g.position; p.y = terra(p.x, p.z);
+      // giace sulla schiena, la testa lontano da te, come dopo una caduta
+      n.cade = { verso: -1, th: -1.48, om: 0, finito: true, morto: false };
+      n.perno.rotation.set(-1.48, 0, 0); n.perno.position.y = 0.13;
+      A.suono('tonfo', 1); tmp.set(p.x, p.y + 0.3, p.z); E.emetti(tmp, su, 30 + vel * 4, 2.4, COLORI.ROSSO, 1.4); E.chiazza(p.x - dir.x * 0.6, p.z - dir.z * 0.6, 0.8 + Math.random() * 0.6);
+      n.hp.busto -= muro ? 3 + vel * 0.7 : vel * 0.35;
+      if (n.hp.busto <= 0) uccidi(n, dir); else { n.stato = 'stordito'; n.t = 0; }
+    },
+    spingi(o, f, R, forza) {
+      let quanti = 0;
+      for (const n of nemici) {
+        if (n.morto || n.lontana || n.preso || n.volo || !(n.stato in SPINGIBILI)) continue;
+        const p = n.g.position, dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz);
+        if (d > R || (d > 0.5 && (dx * f.x + dz * f.z) / d < 0.35)) continue;
+        const v = forza * (1.15 - 0.45 * d / R) * (n.stato === 'striscia' ? 0.5 : 1), w2 = d > 0.3 ? 0.5 : 0, ux = dx / (d || 1) * w2 + f.x * (1 - w2), uz = dz / (d || 1) * w2 + f.z * (1 - w2), ul = Math.hypot(ux, uz);
+        n.spinta = { x: ux / ul * v, z: uz / ul * v, cade: Math.random() < 0.55 || d < 1 }; n.attacco = 0; n.svegliata = null;
+        if (n.stato === 'immobile' || n.stato === 'vaga' || n.stato === 'passeggino') { n.stato = 'insegue'; lasciaPasseggino(n); }
+        n.g.getWorldPosition(tmp); g.worldToLocal(tmp); tmp.y += 1.2; E.emetti(tmp, T.set(f.x, 0.3, f.z), 8, 1.6, COLORI.ROSSO, 0.8);
+        quanti++;
+      }
+      return quanti;
+    },
+    urta(x, z, r, dir, forza, escl) {
+      let si = false;
+      for (const n of nemici) {
+        if (n === escl || n.morto || n.lontana || n.preso || n.volo || n.spinta || !(n.stato in SPINGIBILI)) continue;
+        const p = n.g.position; if (Math.hypot(p.x - x, p.z - z) > r + 0.36) continue;
+        n.spinta = { x: dir.x * Math.max(3, forza * 0.7), z: dir.z * Math.max(3, forza * 0.7), cade: true }; n.hp.busto -= 1; si = true;
+      }
+      return si;
+    }
+  };
+  return { nemici, nuova, update, bersagli: () => bersagli().filter(m => !m.userData.nem.lontana), colpisci, allarme, danza: danzaTutte, get balla() { return balla; }, prese, campoVerso };
 }
