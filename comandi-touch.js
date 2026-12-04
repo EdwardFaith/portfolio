@@ -37,8 +37,17 @@
   'use strict';
   if (window.ComandiTouch) return;
 
-  var touch = (window.matchMedia && matchMedia('(pointer: coarse)').matches) ||
-    ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  /* conta il puntatore PRINCIPALE, non quello che lo schermo saprebbe fare:
+     su Windows il touchpad (o un portatile col touchscreen) dice di avere
+     dei «punti di tocco», ma c'è un mouse, quindi è un computer e le levette
+     non devono comparire. Solo se il browser non sa dire che puntatore ha,
+     si guarda ai punti di tocco (come museo/device.js). */
+  function mq(q) { try { return window.matchMedia ? matchMedia(q) : null; } catch (e) { return null; } }
+  var fino = mq('(pointer: fine)'), grosso = mq('(pointer: coarse)'), touch;
+  if (fino && fino.matches) touch = false;
+  else if (grosso && grosso.matches) touch = true;
+  else if (fino || grosso) touch = false;
+  else touch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
   if (/[?&]touch=1\b/.test(location.search)) touch = true;   // per provarlo dal computer
 
   /* ---------------- i tasti finti ---------------- */
