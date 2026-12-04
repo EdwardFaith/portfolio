@@ -27,7 +27,7 @@ export function crash(ctx, durata = 3.2) {
   // il suono: un ronzio digitale che si rompe a scatti
   try {
     const AC = ctx.listener.context, a0 = AC.currentTime;
-    for (let i = 0; i < 26; i++) { const o = AC.createOscillator(); o.type = i % 3 ? 'square' : 'sawtooth'; o.frequency.value = 60 + Math.random() * 1400; const gn = AC.createGain(); const t1 = a0 + i * 0.09 + Math.random() * 0.05; gn.gain.setValueAtTime(0.0001, t1); gn.gain.exponentialRampToValueAtTime(0.05, t1 + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, t1 + 0.06 + Math.random() * 0.1); o.connect(gn).connect(AC.destination); o.start(t1); o.stop(t1 + 0.2); }
+    for (let i = 0; i < 26; i++) { const o = AC.createOscillator(); o.type = i % 3 ? 'square' : 'sawtooth'; o.frequency.value = 60 + Math.random() * 1400; const gn = AC.createGain(); const t1 = a0 + i * 0.09 + Math.random() * 0.05; gn.gain.setValueAtTime(0.0001, t1); gn.gain.exponentialRampToValueAtTime(0.05, t1 + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, t1 + 0.06 + Math.random() * 0.1); o.connect(gn).connect(ctx.listener.getInput ? ctx.listener.getInput() : AC.destination); o.start(t1); o.stop(t1 + 0.2); }
   } catch (e) { }
   const finestra = (x, y, [tit, msg]) => {
     const w = 230 * S, h = 92 * S;

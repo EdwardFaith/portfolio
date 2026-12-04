@@ -2,6 +2,8 @@
 <html lang="it">
 
 <head>
+  <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
+  <script src="audio-spento.js?v=1"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -36,7 +38,7 @@
     <!-- il foglio che si apre in fondo a Radio Kaoss -->
     <link rel="stylesheet" href="museo/foglio.css">
     <!-- il punto di domanda rosso: Charles, in fila con gli altri bottoni -->
-    <link rel="stylesheet" href="museo/charles.css?v=11">
+    <link rel="stylesheet" href="museo/charles.css?v=12">
 </head>
 
 <body>
@@ -62,7 +64,7 @@
             <span class="icon">📄</span> <span id="foglioPagesCount" class="count"></span> <span id="foglioPagesLabel" class="label"></span>
         </div>
         <div id="tools">
-            <button id="back" type="button" title="torna al sito classico" aria-label="torna al sito classico">↩</button>
+            <button id="back" type="button" title="torna all'inizio (login)" aria-label="torna all'inizio del sito">↩</button>
             <button id="radio" type="button" title="radio (R)" aria-label="radio kaoss">◉</button>
             <button id="menu" type="button" title="questionario (Q)" aria-label="questionario">≡</button>
         </div>
@@ -161,7 +163,7 @@
     <script src="museo/gl.js"></script>
     <script src="museo/fx.js"></script>
     <script src="museo/scene.js"></script>
-    <script src="museo/player.js?v=2"></script>
+    <script src="museo/player.js?v=3"></script>
     <!-- la strada delle memorie: la città, il robot spento, il razzo, la nave -->
     <script src="museo/cosmo.js?v=2"></script>
     <!-- il ministero della carne: la sala d'attesa dietro il portello del razzo -->
@@ -201,7 +203,8 @@
          tempo passa ── -->
     <script src="museo/sosta.js?v=1"></script>
 
-    <script src="museo/main.js?v=27"></script>
+    <script src="comandi-touch.js?v=1"></script>
+    <script src="museo/main.js?v=28"></script>
     <!-- Charles: il punto di domanda. Va per ultimo: si costruisce da
          solo, e legge la sala corrente dal motore quando lo apri -->
     <script src="museo/charles.js?v=20"></script>

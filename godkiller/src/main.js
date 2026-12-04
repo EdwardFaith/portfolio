@@ -55,6 +55,13 @@ const g = canvas.getContext('2d');
 g.imageSmoothingEnabled = false;
 
 const input = new Input(canvas);
+// per i comandi del telefono (../comandi-touch.js): dove sta il giocatore sullo schermo
+window.__gkCentro = () => {
+  const w = state.world, p = w && w.player;
+  if (!p) return null;
+  const r = canvas.getBoundingClientRect();
+  return { x: r.left + (p.x - state.cam.x) / VIEW_W * r.width, y: r.top + (p.y - state.cam.y) / VIEW_H * r.height };
+};
 const audio = new AudioEngine();
 
 // schermate: hub -> pannelli -> missione -> crediti

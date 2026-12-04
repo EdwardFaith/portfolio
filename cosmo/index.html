@@ -1,4 +1,6 @@
-<!DOCTYPE html><html lang="it" data-orienta="landscape"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>SPEDIZIONE · MEMORIE DEL COSMO</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;700&display=swap">
+<!DOCTYPE html><html lang="it" data-orienta="landscape"><head>
+  <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
+  <script src="../audio-spento.js?v=1"></script><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>SPEDIZIONE · MEMORIE DEL COSMO</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;700&display=swap">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}html,body{height:100%;overflow:hidden;background:#050607;font-family:Consolas, Inconsolata, cursive;color:#cfd3d6;-webkit-user-select:none;user-select:none}
 #cv{display:block;touch-action:none}
@@ -178,7 +180,7 @@ body.touch-device #ver { display: none !important; }
 }
 </style>
 <!-- il punto di domanda di Charles: lo stesso foglio del museo -->
-<link rel="stylesheet" href="../museo/charles.css?v=10">
+<link rel="stylesheet" href="../museo/charles.css?v=12">
 <style>
 /* il «?» di Charles: in alto a sinistra, che qui è l'angolo libero — in
    basso a destra stanno i comandi del dito, e coprirebbe il FUOCO */
@@ -219,6 +221,9 @@ body > .ch-btn {
   </div>
 </div>
 
+<!-- I COMANDI DEL TELEFONO: le levette del sito (passo, mira, armi) al posto
+     della croce e dei sei tasti. Il collegamento sta in fondo al gioco -->
+<script src="../comandi-touch.js?v=1"></script>
 <script>"use strict";
 (function(){
 /* ============================================================
@@ -4370,6 +4375,43 @@ window.COSMO_DBG={
 
 
 
+/* LE LEVETTE DEL TELEFONO (../comandi-touch.js): passo, mira, armi */
+(function(){
+  var CT=window.ComandiTouch; if(!CT||!CT.touch) return;
+  var st=document.createElement("style");
+  st.textContent="#cosmoTouch{display:none!important}";
+  document.head.appendChild(st);
+  var saltoOk=true, ICO={pistol:"⌐",eye:"◉"};
+  function fermo(){var M=window.MUSEO||{};return !!(M.SOSTA&&M.SOSTA.fermo&&M.SOSTA.fermo());}
+  CT.monta({
+    attivo:function(){return !fermo();},
+    muovi:{fn:function(x,y,m){
+      keys["a"]=x<-0.3; keys["d"]=x>0.3; keys["s"]=y>0.6; keys["w"]=false;
+      keys["shift"]=m>0.92;
+      if(y<-0.62&&saltoOk){saltoOk=false;
+        if(typeof P!=="undefined"&&P.ground&&typeof coyote!=="undefined"){P.vy=-880;P.ground=false;coyote=0;if(typeof SFX!=="undefined")SFX.jump();}
+        keys["space"]=true; setTimeout(function(){keys["space"]=false;},90);
+      }
+      if(y>-0.3) saltoOk=true;
+    }},
+    mira:{modo:"funzione",fn:function(x,y,on,m){
+      if(!P) return;
+      var ex=P.x-camx, ey=P.y-56-camy, n=Math.hypot(x,y)||1;
+      if(m>0.15){mouse.x=ex+x/n*240; mouse.y=ey+y/n*240;}
+      mouse.down=!!on; keys["j"]=!!on;
+    }, tap:function(){ if(typeof fire==="function") fire(); }},
+    armi:{
+      voci:function(){return SLOTS.map(function(id){var d=WDEF[id]||{};return {nome:(d.short||d.name||id).toString().toLowerCase().slice(0,12),icona:ICO[id]||"✦"};});},
+      corrente:function(){return WI;},
+      scegli:function(i){WI=i;},
+      gira:function(){if(SLOTS.length>1)WI=(WI+1)%SLOTS.length;}
+    },
+    tasti:[
+      {icona:"◦",nome:"entra",tasto:"KeyE"},
+      {icona:"⧖",nome:"stasi",tasto:"KeyF",mostra:function(){return SLOTS.indexOf("eye")>=0;}}
+    ]
+  });
+})();
 })();
 </script>
 <!-- lo schermo del telefono: a tutto schermo, in verticale -->
@@ -4385,4 +4427,6 @@ window.COSMO_DBG={
      ne' il ritorno ne' i comandi del dito. E' lui che spiega, e una volta
      sola per meccanica: la riga arriva quando si arriva in un posto nuovo -->
 <script src="../museo/charles.js?v=19"></script>
+
+
 </body></html>

@@ -68,7 +68,7 @@
       });
     }
 
-    for (i = 0; i < 46; i++) {
+    for (i = 0; i < 30; i++) {
       props.grass.push({
         x: rnd(i * 4.7 + 811) * WORLD.w,
         y: HORIZON + 44 + rnd(i * 3.3 + 913) * (VIEW.h - HORIZON - 60),
@@ -107,6 +107,36 @@
     g.addColorStop(1, "#2a3149");
     ctx.fillStyle = g;
     ctx.fillRect(-80, -80, VIEW.w + 160, SEA_TOP + 80);
+
+    /* LA VIA LATTEA: una fascia di polvere chiara che attraversa il
+       cielo in diagonale, appena: si vede solo se la si cerca */
+    ctx.save();
+    ctx.translate(VIEW.w * 0.42, SEA_TOP * 0.42);
+    ctx.rotate(-0.32);
+    var mw = ctx.createLinearGradient(0, -70, 0, 70);
+    mw.addColorStop(0, "rgba(150,140,200,0)");
+    mw.addColorStop(0.5, "rgba(170,160,215,0.075)");
+    mw.addColorStop(1, "rgba(150,140,200,0)");
+    ctx.fillStyle = mw;
+    ctx.fillRect(-1100, -70, 2200, 140);
+    for (var d = 0; d < 260; d++) {
+      var dx = (rnd(d + 1301) - 0.5) * 2100, dy = (rnd(d + 1701) + rnd(d + 1901) - 1) * 52;
+      ctx.fillStyle = "rgba(225,220,255," + (0.05 + rnd(d + 2101) * 0.22).toFixed(3) + ")";
+      ctx.fillRect(dx, dy, 1, 1);
+    }
+    ctx.restore();
+
+    /* una stella cadente, ogni tanto: una sola, e veloce */
+    var ciclo = t % 13, k0 = Math.floor(t / 13);
+    if (ciclo < 0.9) {
+      var q = ciclo / 0.9, sx0 = 200 + rnd(k0 + 77) * 900, sy0 = 20 + rnd(k0 + 91) * 90;
+      var ex = sx0 + 320 * q, ey = sy0 + 110 * q;
+      var sg = ctx.createLinearGradient(ex - 120, ey - 41, ex, ey);
+      sg.addColorStop(0, "rgba(230,236,255,0)");
+      sg.addColorStop(1, "rgba(240,244,255," + (0.75 * (1 - q)).toFixed(3) + ")");
+      ctx.strokeStyle = sg; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(ex - 120, ey - 41); ctx.lineTo(ex, ey); ctx.stroke();
+    }
 
     /* stelle: poche, basse, ognuna col suo respiro */
     for (var i = 0; i < 110; i++) {
@@ -201,6 +231,25 @@
       }
     }
     ctx.restore();
+
+    /* la foschia sull'orizzonte: il mare e il cielo non si toccano
+       con un taglio, si confondono */
+    var fg = ctx.createLinearGradient(0, SEA_TOP - 26, 0, SEA_TOP + 22);
+    fg.addColorStop(0, "rgba(120,136,180,0)");
+    fg.addColorStop(0.5, "rgba(120,136,180,0.13)");
+    fg.addColorStop(1, "rgba(120,136,180,0)");
+    ctx.fillStyle = fg;
+    ctx.fillRect(-80, SEA_TOP - 26, VIEW.w + 160, 48);
+    /* i lampi della luna sulle creste: punti che si accendono e muoiono */
+    for (var gl = 0; gl < 34; gl++) {
+      var gy = SEA_TOP + 6 + rnd(gl + 401) * (HORIZON - SEA_TOP - 10);
+      var spread = 30 + (gy - SEA_TOP) * 1.6;
+      var gx = 1216 - px + (rnd(gl + 433) - 0.5) * spread * 2;
+      var on = Math.max(0, Math.sin(t * (2 + rnd(gl + 457) * 3) + gl * 1.7));
+      if (on < 0.6) continue;
+      ctx.fillStyle = "rgba(235,242,255," + ((on - 0.6) * 1.6).toFixed(3) + ")";
+      ctx.fillRect(gx, gy, 2.4, 1.2);
+    }
 
     /* la linea d'acqua: un filo chiaro */
     ctx.fillStyle = "rgba(190,210,240,0.28)";
@@ -468,6 +517,23 @@
     g.addColorStop(1, "#0a0907");
     ctx.fillStyle = g;
     ctx.fillRect(-80, HORIZON, VIEW.w + 160, VIEW.h - HORIZON + 80);
+
+    /* la luna sulla sabbia: una pozza fredda, larga, che viene dal
+       lato della luna e si spegne verso di te */
+    var lx = 1216 - cam.x * 0.08;
+    var mg = ctx.createRadialGradient(lx, HORIZON + 40, 10, lx, HORIZON + 140, 760);
+    mg.addColorStop(0, "rgba(150,166,210,0.16)");
+    mg.addColorStop(0.45, "rgba(120,136,180,0.06)");
+    mg.addColorStop(1, "rgba(120,136,180,0)");
+    ctx.fillStyle = mg;
+    ctx.fillRect(-80, HORIZON, VIEW.w + 160, VIEW.h - HORIZON + 80);
+    /* il riflesso della luna nella sabbia bagnata: una striscia che trema */
+    for (var rr = 0; rr < 10; rr++) {
+      var ryy = HORIZON + 6 + rr * 5;
+      var rw = 70 + rr * 14 + Math.sin(t * 1.3 + rr) * 12;
+      ctx.fillStyle = "rgba(200,214,255," + (0.10 * (1 - rr / 10)).toFixed(3) + ")";
+      ctx.fillRect(lx - rw / 2 + Math.sin(t * 0.9 + rr * 1.3) * 6, ryy, rw, 1.4);
+    }
 
     /* la lingua di sabbia bagnata */
     var wg = ctx.createLinearGradient(0, HORIZON, 0, HORIZON + 66);
@@ -926,9 +992,48 @@
     ctx.stroke();
   }
 
+  /* ============================================================
+     L'ARIA — sopra a tutto, sotto alla vignetta
+     La nebbia bassa che scorre sulla sabbia in tre fasce, e le
+     lucciole del mare: punti freddi che salgono piano dalla riva e
+     si spengono. Pochi, lenti: è un sogno, non una festa.
+     ============================================================ */
+  function drawAtmos(ctx, t, cam) {
+    var ox = cam ? cam.x : 0, i;
+    ctx.save();
+    for (i = 0; i < 3; i++) {
+      var fy = HORIZON + 120 + i * 170;
+      var drift = (t * (9 + i * 5) + ox * (0.25 + i * 0.2)) % 1400;
+      for (var k = -1; k < 3; k++) {
+        var fx = k * 1400 - drift;
+        var g = ctx.createRadialGradient(fx + 700, fy, 20, fx + 700, fy, 760);
+        g.addColorStop(0, "rgba(150,164,200," + (0.055 - i * 0.012).toFixed(3) + ")");
+        g.addColorStop(1, "rgba(150,164,200,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.ellipse(fx + 700, fy, 760, 70 + i * 16, 0, 0, 6.2832); ctx.fill();
+      }
+    }
+    ctx.globalCompositeOperation = "lighter";
+    for (i = 0; i < 30; i++) {
+      var life = (t * (0.05 + rnd(i + 3001) * 0.07) + rnd(i + 3101)) % 1;
+      var mx = wrap(rnd(i + 3201) * 2600 - ox + Math.sin(t * 0.4 + i) * 30, 1800) - 100;
+      var my = HORIZON + 20 + rnd(i + 3301) * 520 - life * 140;
+      var a = Math.sin(life * Math.PI) * (0.35 + 0.3 * Math.sin(t * 3 + i));
+      if (a <= 0.02) continue;
+      var r = 1.2 + rnd(i + 3401) * 1.8;
+      var mg = ctx.createRadialGradient(mx, my, 0, mx, my, r * 3.4);
+      mg.addColorStop(0, "rgba(190,220,255," + (a * 0.7).toFixed(3) + ")");
+      mg.addColorStop(1, "rgba(190,220,255,0)");
+      ctx.fillStyle = mg;
+      ctx.beginPath(); ctx.arc(mx, my, r * 3.4, 0, 6.2832); ctx.fill();
+    }
+    ctx.restore();
+  }
+
   buildProps();
 
   SP.Beach = {
+    drawAtmos: drawAtmos,
     VIEW: VIEW,
     WORLD: WORLD,
     HORIZON: HORIZON,

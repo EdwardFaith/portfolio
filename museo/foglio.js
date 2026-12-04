@@ -71,6 +71,8 @@
   /* ---- i tasti del foglio, per chi gioca col pollice ---- */
   function buildTouch() {
     if (document.getElementById("fglTouch")) return;
+    /* con le levette i tasti non servono: si costruiscono lo stesso (il
+       nome di ENTRA si legge da lì) ma restano nascosti */
     var box = document.createElement("div");
     box.id = "fglTouch";
     var l = document.createElement("div"), r = document.createElement("div");
@@ -115,6 +117,21 @@
      ENTRARE E USCIRE
      ============================================================ */
   G.isOn = function () { return on; };
+
+  /* la levetta del telefono (../comandi-touch.js, montata dal museo):
+     di lato si cammina, in su si salta (tenendo, si salta più alto),
+     in giù si scende. Il tasto ENTRA resta, e cambia nome da solo */
+  var ditoSalto = false;
+  G.dito = function (x, y, m) {
+    input.left = x < -0.3; input.right = x > 0.3;
+    input.down = y > 0.6; input.up = y < -0.45;
+    var su = y < -0.55;
+    if (su && !ditoSalto) edge.jump = true;
+    input.hold = su;
+    ditoSalto = su;
+  };
+  G.usa = function () { edge.act = true; };
+  G.usaNome = function () { var a = document.getElementById("fglAct"); return a ? a.textContent.toLowerCase() : "entra"; };
 
 
   G.enter = function () {

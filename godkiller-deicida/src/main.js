@@ -45,6 +45,14 @@
     input = new GK.Input();
     input.view = { x: 0, y: 0, w: VIEW_W, h: VIEW_H };
     input.attach(canvas);
+    /* per i comandi del telefono (../comandi-touch.js): dove sta il
+       soldato sullo schermo, così la levetta della mira gira attorno a lui */
+    window.__gkCentro = function () {
+      var p = (S.world && S.world.player) || (S.hub && S.hub.player);
+      if (!p) return null;
+      var r = canvas.getBoundingClientRect(), w = input.view.w || VIEW_W, h = input.view.h || VIEW_H;
+      return { x: r.left + (p.x - S.cam.x) / w * r.width, y: r.top + (p.y - S.cam.y) / h * r.height };
+    };
     audio = new GK.Audio2();
 
     GK.ui.init({

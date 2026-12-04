@@ -54,7 +54,7 @@ export function macchine(g, ctx, A, E, opt) {
         const o2 = AC.createOscillator(); o2.type = 'square'; o2.frequency.value = 151.7;
         const lfo = AC.createOscillator(); lfo.frequency.value = 23; const lg = AC.createGain(); lg.gain.value = 9; lfo.connect(lg).connect(o.frequency);
         const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; const gn = AC.createGain(); gn.gain.value = 0;
-        o.connect(lp); o2.connect(lp); lp.connect(gn).connect(AC.destination); o.start(); o2.start(); lfo.start(); ronzio = { o, o2, lfo, gn };
+        o.connect(lp); o2.connect(lp); lp.connect(gn).connect(ctx.listener.getInput ? ctx.listener.getInput() : AC.destination); o.start(); o2.start(); lfo.start(); ronzio = { o, o2, lfo, gn };
       }
       if (!si && ronzio) { ronzio.o.stop(); ronzio.o2.stop(); ronzio.lfo.stop(); ronzio = null; }
     } catch (e) { }
@@ -65,16 +65,16 @@ export function macchine(g, ctx, A, E, opt) {
       const t0 = AC.currentTime, o = AC.createOscillator(); o.type = 'square';
       for (let k = 0; k < dur / 0.9; k++) { o.frequency.setValueAtTime(620, t0 + k * 0.9); o.frequency.linearRampToValueAtTime(880, t0 + k * 0.9 + 0.45); o.frequency.linearRampToValueAtTime(620, t0 + k * 0.9 + 0.9); }
       const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; const gn = AC.createGain(); gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(vol, t0 + 0.2); gn.gain.setValueAtTime(vol, t0 + dur - 0.4); gn.gain.linearRampToValueAtTime(0, t0 + dur);
-      o.connect(lp).connect(gn).connect(AC.destination); o.start(); o.stop(t0 + dur); sirena = { fine: t0 + dur };
+      o.connect(lp).connect(gn).connect(ctx.listener.getInput ? ctx.listener.getInput() : AC.destination); o.start(); o.stop(t0 + dur); sirena = { fine: t0 + dur };
     } catch (e) { }
   };
   const raffica = (vol, acuto) => {
     try {
       const t0 = AC.currentTime;
-      for (let k = 0; k < 3; k++) { const n = AC.createBufferSource(); n.buffer = rumoreB; const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = acuto ? 2600 : 1300; bp.Q.value = 1.2; const gn = AC.createGain(); gn.gain.setValueAtTime(vol, t0 + k * 0.09); gn.gain.exponentialRampToValueAtTime(0.001, t0 + k * 0.09 + 0.12); n.connect(bp).connect(gn).connect(AC.destination); n.start(t0 + k * 0.09, Math.random()); n.stop(t0 + k * 0.09 + 0.14); }
+      for (let k = 0; k < 3; k++) { const n = AC.createBufferSource(); n.buffer = rumoreB; const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = acuto ? 2600 : 1300; bp.Q.value = 1.2; const gn = AC.createGain(); gn.gain.setValueAtTime(vol, t0 + k * 0.09); gn.gain.exponentialRampToValueAtTime(0.001, t0 + k * 0.09 + 0.12); n.connect(bp).connect(gn).connect(ctx.listener.getInput ? ctx.listener.getInput() : AC.destination); n.start(t0 + k * 0.09, Math.random()); n.stop(t0 + k * 0.09 + 0.14); }
     } catch (e) { }
   };
-  const bip = (f, vol) => { try { const t0 = AC.currentTime, o = AC.createOscillator(); o.frequency.value = f; const gn = AC.createGain(); gn.gain.setValueAtTime(vol, t0); gn.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12); o.connect(gn).connect(AC.destination); o.start(); o.stop(t0 + 0.13); } catch (e) { } };
+  const bip = (f, vol) => { try { const t0 = AC.currentTime, o = AC.createOscillator(); o.frequency.value = f; const gn = AC.createGain(); gn.gain.setValueAtTime(vol, t0); gn.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12); o.connect(gn).connect(ctx.listener.getInput ? ctx.listener.getInput() : AC.destination); o.start(); o.stop(t0 + 0.13); } catch (e) { } };
   const vol = p => Math.max(0, Math.min(1, 1.2 - p.distanceTo(occhiPlayer) / 40));
 
   /* ---------- i traccianti: le righe di luce dei colpi ---------- */

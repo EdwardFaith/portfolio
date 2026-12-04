@@ -481,6 +481,19 @@
     ctx.beginPath();
     ctx.ellipse(0, 0, sw, 9 * s, 0, 0, 6.3);
     ctx.fill();
+    /* il contatto: un'ombra stretta e scura proprio sotto le zampe,
+       che lo appoggia per terra invece di farlo galleggiare. In aria
+       si apre e sbiadisce */
+    var core = Math.max(0, 1 - S2.hop * 1.4) * (S2.state === "jump" ? 0.35 : 1);
+    if (core > 0.02) {
+      var sc2 = ctx.createRadialGradient(0, 0, 0, 0, 0, sw * 0.55);
+      sc2.addColorStop(0, "rgba(0,0,0," + (0.5 * core).toFixed(3) + ")");
+      sc2.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = sc2;
+      ctx.beginPath();
+      ctx.ellipse(-4 * s * S2.dir, -1, sw * 0.55, 4 * s, 0, 0, 6.3);
+      ctx.fill();
+    }
 
     ctx.scale(S2.dir, 1);
     ctx.translate(0, -sit + bob);
@@ -542,6 +555,16 @@
     bg.addColorStop(1, furDark);
     ctx.fillStyle = bg;
     ctx.fill();
+    /* la pancia nell'ombra: la luce viene da sopra, sotto il pelo si
+       scurisce piano (un'occlusione, non una riga) */
+    ctx.save();
+    ctx.clip();
+    var ao = ctx.createLinearGradient(0, hipY - 6 * s, 0, hipY + 14 * s);
+    ao.addColorStop(0, "rgba(40,30,24,0)");
+    ao.addColorStop(1, "rgba(40,30,24,0.32)");
+    ctx.fillStyle = ao;
+    ctx.fillRect(-bodyW * 1.2, hipY - 8 * s, bodyW * 2.4, 30 * s);
+    ctx.restore();
     /* il pelo: quattro ciuffi sul dorso, non di più */
     ctx.strokeStyle = "rgba(255,255,255,0.26)";
     ctx.lineWidth = 1.1;
@@ -552,8 +575,13 @@
       ctx.stroke();
     }
     /* la luce di taglio: il bordo che lo stacca dal buio */
-    ctx.strokeStyle = "rgba(255,255,255,0.18)";
-    ctx.lineWidth = 2;
+    var rim = ctx.createLinearGradient(-bodyW, hipY, headX * 0.3, -bodyH);
+    rim.addColorStop(0, "rgba(255,236,210,0)");
+    rim.addColorStop(0.55, "rgba(255,240,218,0.34)");
+    rim.addColorStop(1, "rgba(255,250,240,0.12)");
+    ctx.strokeStyle = rim;
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = "round";
     ctx.beginPath();
     ctx.moveTo(-bodyW * 0.7, hipY + 4 * s);
     ctx.bezierCurveTo(-bodyW * 0.95, hipY - bodyH * 0.5, -bodyW * 0.3, -bodyH - 2 * s, headX * 0.3, -bodyH);
@@ -596,6 +624,16 @@
       ctx.beginPath();
       ctx.ellipse(0, -len * 0.52, wdt * 0.22, len * 0.4, 0, 0, 6.3);
       ctx.fill();
+      /* la luce che passa dentro l'orecchio: è sottile, e in controluce
+         diventa calda */
+      ctx.globalCompositeOperation = "lighter";
+      var tg = ctx.createRadialGradient(0, -len * 0.55, 0, 0, -len * 0.55, len * 0.45);
+      tg.addColorStop(0, "rgba(255,150,120," + (0.16 * (alpha == null ? 1 : alpha)).toFixed(3) + ")");
+      tg.addColorStop(1, "rgba(255,150,120,0)");
+      ctx.fillStyle = tg;
+      ctx.beginPath();
+      ctx.ellipse(0, -len * 0.55, wdt * 0.42, len * 0.46, 0, 0, 6.3);
+      ctx.fill();
       ctx.restore();
     }
     ear(S2.ear2A - 0.16, 62 * s, 15 * s, furDark, 0.95);
@@ -624,9 +662,20 @@
     ctx.ellipse(6.5 * s, -3.5 * s, 3.4 * s, 4.2 * s * blink, 0, 0, 6.3);
     ctx.fill();
     if (blink > 0.5) {
-      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      /* un'iride appena accennata, scura e calda, e due punti di luce:
+         uno grande dalla lampada, uno piccolo di rimbalzo dal basso */
+      ctx.strokeStyle = "rgba(92,52,38,0.55)";
+      ctx.lineWidth = 0.9 * s;
       ctx.beginPath();
-      ctx.arc(7.6 * s, -5.2 * s, 1.1 * s, 0, 6.3);
+      ctx.ellipse(6.5 * s, -3.5 * s, 2.5 * s, 3.2 * s, 0, 0, 6.3);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.beginPath();
+      ctx.arc(7.6 * s, -5.2 * s, 1.15 * s, 0, 6.3);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.35)";
+      ctx.beginPath();
+      ctx.arc(5.6 * s, -1.6 * s, 0.55 * s, 0, 6.3);
       ctx.fill();
     }
     /* i baffi: tre per lato, sottilissimi */

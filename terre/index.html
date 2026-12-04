@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
+  <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
+  <script src="../audio-spento.js?v=1"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <script src="../schermo-intero.js?v=4" data-telefono></script>
@@ -12,7 +14,7 @@
         rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=17">
   <!-- il punto di domanda di Charles: lo stesso foglio del museo -->
-  <link rel="stylesheet" href="../museo/charles.css?v=10">
+  <link rel="stylesheet" href="../museo/charles.css?v=12">
   <!-- il ◉ della radio e la sua schermata: lo stesso tubo del museo -->
   <link rel="stylesheet" href="../museo/radio-schermo.css?v=1">
 </head>
@@ -76,7 +78,7 @@
   <script src="../museo/stato.js?v=6"></script>
   <!-- il coniglio è lo stesso del museo: stesso corpo, stessa
        animazione (RABBIT.anima), stessi comandi -->
-  <script src="../museo/player.js?v=2"></script>
+  <script src="../museo/player.js?v=3"></script>
   <!-- LA RADIO DEL SITO, anche qui. Non è la musica del posto (quella
        la fa suono.js): è la stazione di RadioKaoSs, la stessa del
        corridoio, con la stessa fila (radio-fila.js) e lo stesso motore
@@ -102,7 +104,7 @@
        GL.ok resta falso e mondo.js lascia acceso il velo CSS (#vhs) -->
   <script src="../museo/gl.js?v=1"></script>
   <script src="../museo/fx.js?v=1"></script>
-  <script src="mondo.js?v=33"></script>
+  <script src="mondo.js?v=34"></script>
   <script src="orrori.js?v=5"></script>
   <script src="spiaggia.js?v=24"></script>
   <!-- sotto la sabbia: la stazione, la banchina, e il treno che passa
@@ -128,11 +130,83 @@
        sciolgono con l'acqua. In città non c'è una scritta: le insegne
        sono figure, perché chi è nato qui non ha mai imparato a leggere -->
   <script src="zoan.js?v=21"></script>
+  <!-- l'apertura: il tubo che si accende, le bande, il titolo e il
+       cartello di ogni zona; e la cenere che scende sempre -->
+  <script src="apertura.js?v=1"></script>
   <!-- Charles: il punto di domanda rosso. È la guida, e si parla con lui
        come con un personaggio: le domande sono lì sotto, e le risposte
        arrivano nel fumetto. Niente schede, niente tour. Con lui aperto
        il mondo si ferma (museo/sosta.js) -->
   <script src="../museo/charles.js?v=19"></script>
+
+  <!-- I COMANDI DEL TELEFONO: le tre levette (passo, mira, armi), le
+       stesse di tutto il sito. Sostituiscono la fila di tasti #tocco -->
+  <script src="../comandi-touch.js?v=1"></script>
+  <script>
+    (function () {
+      var CT = window.ComandiTouch, M = window.MUSEO || {}, T = M.TERRE;
+      if (!CT || !CT.touch || !T) return;
+      document.documentElement.classList.add("ct-terre");
+      var ICONE = { gomma: "▭", forbici: "✂", acqua: "≈" };
+      var NOMI = { gomma: "gomma", forbici: "forbici", acqua: "acqua" };
+      var tk = T.tasti || {}, saltoOk = true, colpoT = 0, miraX = 0, miraOn = false;
+      function fermo() { return !!(M.SOSTA && M.SOSTA.fermo && M.SOSTA.fermo()); }
+      CT.monta({
+        attivo: function () { return !fermo(); },
+        muovi: {
+          fn: function (x, y, m) {
+            var td = T.treD && T.treD();
+            if (td) {
+              /* dentro le case: avanti, indietro, e di lato */
+              tk.avanti = y < -0.3; tk.indietro = y > 0.3;
+              tk.strafeL = x < -0.4; tk.strafeR = x > 0.4;
+              tk.left = tk.right = false; tk.run = false;
+            } else {
+              tk.left = x < -0.3; tk.right = x > 0.3; tk.run = m > 0.92;
+              tk.avanti = tk.indietro = tk.strafeL = tk.strafeR = false;
+              if (y < -0.62 && saltoOk) { saltoOk = false; T.salta && T.salta(); }
+              if (y > -0.3) saltoOk = true;
+            }
+          }
+        },
+        mira: {
+          modo: "funzione",
+          fn: function (x, y, on) {
+            miraX = x; miraOn = on;
+            tk.fuoco = on;
+            if (!on) return;
+            if (!(T.treD && T.treD()) && Math.abs(x) > 0.3 && T.g) T.g.dir = x > 0 ? 1 : -1;
+          },
+          /* un tocco breve a destra: un colpo solo */
+          tap: function () { T.batte && T.batte(); }
+        },
+        armi: {
+          voci: function () {
+            var p = (T.possedute && T.possedute()) || [];
+            return p.map(function (id) { return { id: id, nome: NOMI[id] || id, icona: ICONE[id] || "✦" }; });
+          },
+          corrente: function () {
+            var p = (T.possedute && T.possedute()) || [], a = T.arma ? T.arma() : null;
+            return p.indexOf(a);
+          },
+          scegli: function (i) { T.scegliArma && T.scegliArma(i); },
+          gira: function () { T.cambiaArma && T.cambiaArma(); }
+        },
+        tasti: [
+          { icona: "◦", nome: "usa", fn: function (on) { T.premi("act", on); } }
+        ]
+      });
+      /* finché tieni la mira si colpisce, un colpo ogni volta che il braccio è libero;
+         dentro le case la mira gira anche la testa */
+      (function ciclo() {
+        if (miraOn) {
+          T.batte && T.batte();
+          if (T.treD && T.treD() && Math.abs(miraX) > 0.2) T.guardaTreD(miraX * 9, 0);
+        }
+        requestAnimationFrame(ciclo);
+      })();
+    })();
+  </script>
 
   <script>
     (function () {

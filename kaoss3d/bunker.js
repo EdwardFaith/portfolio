@@ -403,7 +403,7 @@ export async function buildBunker(scene, ctx) {
   const AC = ctx.listener.context;
   const pioggiaSuono = si => {
     try {
-      if (si && !rumore) { const b = AC.createBuffer(1, AC.sampleRate * 3, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = AC.createBufferSource(); n.buffer = b; n.loop = true; const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 0.5; const gn = AC.createGain(); gn.gain.value = 0.06; n.connect(f).connect(gn).connect(AC.destination); n.start(); rumore = { n, gn }; }
+      if (si && !rumore) { const b = AC.createBuffer(1, AC.sampleRate * 3, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = AC.createBufferSource(); n.buffer = b; n.loop = true; const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 0.5; const gn = AC.createGain(); gn.gain.value = 0.014; n.connect(f).connect(gn).connect((ctx.listener.getInput ? ctx.listener.getInput() : AC.destination)); n.start(); rumore = { n, gn }; }
       if (!si && rumore) { rumore.n.stop(); rumore = null; }
     } catch (e) { }
   };

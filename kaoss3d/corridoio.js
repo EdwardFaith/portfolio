@@ -414,7 +414,7 @@ export function buildCorridoio(scene, ctx) {
   const nu = neon('◁ liminal.exe'); nu.position.set(0, 2.5, Z1 - 0.06); nu.rotation.y = Math.PI; g.add(nu);
   neons.push({ m: nu.material, fase: 3, guasto: true });
   const nUscita = { id: 'uscita', label: 'liminal.exe', view: view(at(0, 1.6, Z1 - 2), at(0, 1.3, Z1)) }; nodes.push(nUscita);
-  const esci = () => { location.href = 'index.html'; };
+  const esci = () => { location.href = 'index.html?riavvio'; };
   uscita.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'torna a liminal.exe', view: nUscita.view, action: esci }); });
 
   /* l'inchiostro che cola: gocce nere che scendono lungo la carta e cadono */

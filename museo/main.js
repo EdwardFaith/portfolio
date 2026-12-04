@@ -629,7 +629,7 @@
        lo posa e lo accende. Poi lo schermo si apre come tutti gli altri. */
     if (workerJob && room.worker) {
       var wj = workerJob, wk = room.worker, spot = room.screenSpot;
-      var spd = 300, truckX = room.truck ? room.truck.x : 1500;
+      var spd = 820, truckX = room.truck ? room.truck.x : 1500;
       if (wj.phase === "toTruck") {
         wk.walk = 1; wk.dir = 1;
         wk.step = (wk.step || 0) + dt * 7.4;
@@ -642,7 +642,7 @@
       } else if (wj.phase === "grab") {
         wk.walk = 0;
         wj.t += dt;
-        if (wj.t > 0.6) {
+        if (wj.t > 0.35) {
           wk.carry = wj.work;
           wk.carryPower = 0.1;
           wj.phase = "back"; wj.t = 0;
@@ -665,7 +665,7 @@
         }
       } else if (wj.phase === "plug") {
         wj.t += dt;
-        var pw = Math.min(1, wj.t / 0.8);
+        var pw = Math.min(1, wj.t / 0.5);
         if (wk.placed) wk.placed.power = pw;
         if (pw >= 1) {
           /* lo schermo è acceso: adesso succede quello che era stato
@@ -2053,6 +2053,16 @@
        toccava una riga dell'archivio aspettava secondi senza capire se il
        tocco era arrivato (sul telefono sembrava che non funzionasse) */
     cancelFetch();
+    /* l'operaio torna a portare la roba: va al camion, stacca lo
+       schermo, lo porta e lo accende. Il gesto è svelto (vedi spd) e
+       un avviso dice subito che il tocco è arrivato. Dove non c'è
+       l'operaio o il posto per lo schermo, si apre e basta. */
+    if (room && room.worker && room.screenSpot && work) {
+      if (room.worker.home == null) room.worker.home = room.worker.x;
+      workerJob = { phase: "toTruck", t: 0, work: work, act: act };
+      toast(om("l'omino va a prenderlo…", "the worker is fetching it…"));
+      return;
+    }
     finishFetch(work, act);
   }
   G.fetch = fetchMedia;
@@ -2258,7 +2268,8 @@
     var dove = SITE_DOOR[room && room.id] || "home";
     toast(say("hud.out.going") || "si esce dal museo");
     setTimeout(function () {
-      root.location.href = "sito.html#" + dove;
+      /* si torna all'inizio di tutto: il computer, il login (liminal.exe) */
+      root.location.href = "index.html?riavvio";
     }, 150);
   }
   G.exit = leaveToSite;
@@ -2490,6 +2501,39 @@
         b.addEventListener("pointercancel", pUp);
         b.addEventListener("lostpointercapture", pUp);
         b.addEventListener("contextmenu", function (e) { e.preventDefault(); });   // il dito tenuto premuto non apre il menu del telefono
+      });
+    }
+    /* LE LEVETTE DEL TELEFONO (../comandi-touch.js): al posto delle
+       frecce e di SALTA, una levetta sola che compare dove tocchi —
+       di lato si cammina, spinta in fondo si corre, in su si salta.
+       Resta un tasto solo, quello che dice cosa fa (USA, ENTRA, PARLA) */
+    if (root.ComandiTouch && root.ComandiTouch.touch) {
+      document.documentElement.classList.add("ct-museo");
+      var saltoOk = true;
+      var foglioOn = function () { return !!(M.FOGLIO && M.FOGLIO.isOn && M.FOGLIO.isOn()); };
+      root.ComandiTouch.monta({
+        attivo: function () {
+          return (mode === "walk" && !dialog && !(M.PANEL && M.PANEL.isOpen && M.PANEL.isOpen()) &&
+            !(M.SOSTA && M.SOSTA.fermo && M.SOSTA.fermo())) || foglioOn();
+        },
+        muovi: {
+          fn: function (x, y, m) {
+            /* nel Mondo del Foglio la levetta è sua */
+            if (foglioOn()) { if (M.FOGLIO.dito) M.FOGLIO.dito(x, y, m); keys.left = keys.right = keys.run = false; return; }
+            keys.left = x < -0.3; keys.right = x > 0.3; keys.run = m > 0.92;
+            if (y < -0.62 && saltoOk) { saltoOk = false; keys.jump = true; setTimeout(function () { keys.jump = false; }, 120); }
+            if (y > -0.3) saltoOk = true;
+          }
+        },
+        tasti: [{
+          icona: "◦", nome: "usa",
+          etichetta: function () {
+            if (foglioOn()) return M.FOGLIO.usaNome ? M.FOGLIO.usaNome() : "entra";
+            var a = $("touchAct"); return a ? a.textContent.toLowerCase() : "usa";
+          },
+          mostra: function () { return foglioOn() || !!target; },
+          fn: function (on) { if (!on) return; if (foglioOn()) { if (M.FOGLIO.usa) M.FOGLIO.usa(); } else interact(); }
+        }]
       });
     }
     var promptEl = $("prompt");

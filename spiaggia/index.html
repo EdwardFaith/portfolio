@@ -2,6 +2,10 @@
 <html lang="it">
 
 <head>
+  <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
+  <script src="../audio-spento.js?v=1"></script>
+  <!-- lo schermo intero, sempre: al primo tocco o tasto (anche quello che chiude l'intro) -->
+  <script src="../schermo-intero.js?v=4" data-sempre></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
   <title>PORTA 01 // LA SPIAGGIA ONIRICA</title>
@@ -12,7 +16,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=7">
   <!-- il punto di domanda di Charles, lo stesso del museo -->
-  <link rel="stylesheet" href="../museo/charles.css?v=10">
+  <link rel="stylesheet" href="../museo/charles.css?v=12">
   <!-- la schermata della radio: lo stesso tubo del museo -->
   <link rel="stylesheet" href="../museo/radio-schermo.css?v=1">
 </head>
@@ -51,9 +55,9 @@
     <a id="back" href="../museo.html?stanza=soffitta&amp;x=860" title="Torna alla soffitta, davanti alla grata della lumaca">◀ SOFFITTA</a>
   </div>
 
-  <script src="sound.js?v=2"></script>
+  <script src="sound.js?v=3"></script>
   <script src="powers.js"></script>
-  <script src="beach.js"></script>
+  <script src="beach.js?v=2"></script>
   <script src="arena.js"></script>
   <!-- la pausa: Charles o la radio aperti fermano la spiaggia sotto.
        Va prima di game.js, che la chiede a ogni fotogramma -->
@@ -62,7 +66,7 @@
        Va prima di game.js, che lo chiama alla fine di ogni fotogramma -->
   <script src="../museo/gl.js?v=1"></script>
   <script src="../museo/fx.js?v=1"></script>
-  <script src="game.js?v=5"></script>
+  <script src="game.js?v=6"></script>
   <!-- lo schermo del telefono: a tutto schermo, in verticale -->
   <script src="../museo/orienta.js?v=8"></script>
   <!-- la radio: la stessa stazione del museo (RadioKaoSs), la stessa
@@ -78,6 +82,90 @@
   <!-- Charles: per ultimo, così non si mette in mezzo all'avvio.
        Con lui o con la radio aperti la spiaggia si ferma -->
   <script src="../museo/charles.js?v=19"></script>
+
+  <!-- L'INGRESSO A CODICE: al posto del foglio col titolo, il terminale
+       che spiega dove sei e cosa fare (lo stesso di God Killer). E sul
+       telefono le levette del sito: sinistra cammina, destra mena la
+       spada verso dove trascini, la ruota accende i poteri -->
+  <script src="../intro-codice.js?v=1"></script>
+  <script src="../comandi-touch.js?v=1"></script>
+  <script>
+    (function () {
+      var SP = window.SPIAGGIA || {}, M = window.MUSEO || {};
+      var intro = document.getElementById("intro");
+      if (intro) intro.style.display = "none";
+      var ICO = { time: "⧖", warp: "↯", love: "♥", shield: "◈" };
+      if (window.ComandiTouch && window.ComandiTouch.touch) {
+        var CT = window.ComandiTouch, sel = 0, giro = 0;
+        CT.monta({
+          attivo: function () {
+            return !(window.IntroCodice && window.IntroCodice.aperta) &&
+              !(M.SOSTA && M.SOSTA.fermo && M.SOSTA.fermo());
+          },
+          muovi: { su: "KeyW", giu: "KeyS", sinistra: "KeyA", destra: "KeyD" },
+          /* la mira: il puntatore va dove trascini, attorno al coniglio,
+             e finché tieni la spada continua a menare */
+          mira: {
+            modo: "funzione",
+            fn: function (x, y, on, m) {
+              var cv = document.getElementById("cv"), c = SP.centro ? SP.centro() : null;
+              if (!cv) return;
+              var r = cv.getBoundingClientRect();
+              if (!c) c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+              var n = Math.hypot(x, y) || 1, R = Math.min(r.width, r.height) * 0.16;
+              if (m > 0.15) {
+                try { cv.dispatchEvent(new PointerEvent("pointermove", { clientX: c.x + x / n * R, clientY: c.y + y / n * R, bubbles: true, pointerType: "mouse" })); } catch (e) { }
+              }
+              if (on && !giro) { CT.batti("Space"); giro = setInterval(function () { CT.batti("Space"); }, 300); }
+              if (!on && giro) { clearInterval(giro); giro = 0; }
+            },
+            tap: function () { CT.batti("Space"); }
+          },
+          armi: {
+            voci: function () {
+              var p = (SP.modo && SP.modo() === "arena" && SP.poteri) ? SP.poteri() : [];
+              return p.map(function (x) { return { nome: x.nome, icona: ICO[x.id] || "✦", tasto: x.tasto }; });
+            },
+            corrente: function () { return sel; },
+            scegli: function (i, v) { sel = i; CT.batti(v.tasto); },
+            gira: function () { var p = SP.poteri ? SP.poteri() : []; if (p[sel]) CT.batti(p[sel].tasto); }
+          },
+          tasti: [{ icona: "◦", nome: "siediti", tasto: "KeyE",
+            etichetta: function () { return SP.modo && SP.modo() === "arena" ? "alzati" : "siediti"; } }]
+        });
+      }
+      function parti() { if (SP.start) SP.start(); }
+      if (!window.IntroCodice) { parti(); return; }
+      window.IntroCodice.mostra({
+        id: "spiaggia",
+        titolo: "porta_01 // spiaggia_onirica",
+        righe: [
+          "> open /soffitta/grata_della_lumaca/porta_01",
+          "> load sogno.dat ... [OK]",
+          "# LA SPIAGGIA ONIRICA",
+          "Notte. La luna, un mare che scorre di lato, e quattro tavoli",
+          "piantati nella sabbia. A ogni tavolo si siede qualcuno che *non è vivo*.",
+          "",
+          "> obiettivo",
+          "  · cammina sulla sabbia e siediti a un [TAVOLO]",
+          "  · dal tavolo arrivano da tutti i lati: [SOPRAVVIVI] 42 secondi con la spada",
+          "  · ogni tavolo chiuso ti insegna un [POTERE]: tempo, salto, amore, scudo",
+          "  · chiusi tutti e quattro, la [DONNA DAGLI OCCHI ROSSI] apre gli occhi",
+          "> nota: i tavoli si aprono in fila. nessuno salta quello prima."
+        ],
+        tastiera: [
+          "  [W A S D] cammina     [E] siediti / alzati     [SPAZIO / CLIC] spada",
+          "  [1 2 3 4] poteri      [ESC] alzati dal tavolo  [R] radio"
+        ],
+        telefono: [
+          "  [levetta sinistra]  cammina",
+          "  [levetta destra]    trascina verso dove colpire: la spada",
+          "  [ruota ✦]           i poteri, seduti a un tavolo",
+          "  [◦ siediti]         il tasto in alto a destra"
+        ]
+      }, parti);
+    })();
+  </script>
 </body>
 
 </html>

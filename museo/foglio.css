@@ -40,3 +40,6 @@ body.desktop-device #fglTouch { display: none !important; }
 }
 #fglTouch button:active { background: rgba(220, 38, 38, 0.22); border-color: rgba(220, 38, 38, 0.7); }
 #fglTouch #fglAct { font-size: 12px; letter-spacing: 0.14em; }
+
+/* le levette del telefono (comandi-touch.js) sostituiscono i tasti del foglio */
+html.ct-museo #fglTouch { display: none !important; }

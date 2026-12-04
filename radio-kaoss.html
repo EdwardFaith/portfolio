@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
+  <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
+  <script src="audio-spento.js?v=1"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -92,7 +94,7 @@
   <div id="scena"></div>
   <div id="velo"></div>
   <div id="punto" aria-hidden="true"></div>
-  <a id="torna" class="ui" href="sito.html">← il sito</a>
+  <a id="torna" class="ui" href="index.html?riavvio">← il sito</a>
   <button id="suono" class="ui" type="button">suono: sì</button>
   <div id="etichetta"></div>
   <div id="sottotitolo" role="status" aria-live="polite"></div>

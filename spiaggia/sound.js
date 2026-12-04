@@ -44,6 +44,7 @@
   var ac = null;              /* l'AudioContext, creato al primo gesto */
   var master = null;          /* il guadagno che passa tutto */
   var noise = null;           /* il rumore bianco, riusato sempre */
+  var wet = null;             /* l'ingresso del riverbero */
   var muted = false;
   var lastAt = Object.create(null);
   var ends = [];              /* quando finirà ogni voce accesa */
@@ -77,6 +78,20 @@
         master.gain.value = MASTER;
         master.connect(ac.destination);
         noise = makeNoise(ac);
+        /* LA STANZA DEL SOGNO: un riverbero lungo e scuro, fatto in casa
+           (rumore che si spegne in 3,2 secondi). Ogni suono ne manda un
+           po' qui dentro: la spiaggia è grande e vuota, e deve sentirsi */
+        try {
+          var len = Math.floor(ac.sampleRate * 3.2), ir = ac.createBuffer(2, len, ac.sampleRate);
+          for (var ch = 0; ch < 2; ch++) {
+            var dd = ir.getChannelData(ch);
+            for (var j = 0; j < len; j++) dd[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / len, 2.6);
+          }
+          var conv = ac.createConvolver(); conv.buffer = ir;
+          var tono = ac.createBiquadFilter(); tono.type = "lowpass"; tono.frequency.value = 3200;
+          wet = ac.createGain(); wet.gain.value = 0.9;
+          wet.connect(conv); conv.connect(tono); tono.connect(master);
+        } catch (e) { wet = null; }
       } catch (err) {
         ac = null;
         master = null;
@@ -135,8 +150,14 @@
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     osc.connect(g);
     g.connect(master);
+    mandaRiverbero(a, g, o.rev == null ? 0.35 : o.rev);
     osc.start(t0);
     osc.stop(t0 + dur + 0.03);
+  }
+
+  function mandaRiverbero(a, nodo, quanto) {
+    if (!wet || !quanto) return;
+    try { var sg = a.createGain(); sg.gain.value = quanto; nodo.connect(sg); sg.connect(wet); } catch (e) { }
   }
 
   /* un soffio: la spada, la sabbia, il colpo che passa vicino */
@@ -156,10 +177,19 @@
     src.buffer = noise;
     var g = a.createGain();
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(o.g, t0 + 0.012);
+    g.gain.linearRampToValueAtTime(o.g, t0 + (o.att || 0.012));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    src.connect(g);
+    if (o.bp) {
+      /* il fruscio passa in un filtro che si sposta: è questo che
+         fa sembrare una lama che taglia l'aria, invece di una radio */
+      var bp = a.createBiquadFilter();
+      bp.type = "bandpass"; bp.Q.value = o.q || 1.6;
+      bp.frequency.setValueAtTime(o.bp[0], t0);
+      bp.frequency.exponentialRampToValueAtTime(o.bp[1], t0 + dur);
+      src.connect(bp); bp.connect(g);
+    } else src.connect(g);
     g.connect(master);
+    mandaRiverbero(a, g, o.rev == null ? 0.2 : o.rev);
     src.start(t0);
     src.stop(t0 + dur + 0.03);
   }
@@ -169,18 +199,24 @@
      ------------------------------------------------------------ */
   var SOUNDS = {
     /* la spada taglia l'aria: solo aria, nessun metallo */
-    swing: function () { hiss({ dur: 0.13, g: 0.05 }); },
+    swing: function () {
+      var su = Math.random() < 0.5;
+      hiss({ dur: 0.17, g: 0.085, bp: su ? [700, 3400] : [3000, 800], q: 2.2, att: 0.03, rev: 0.15 });
+    },
 
     /* un colpo a segno, sordo */
     hit: function () {
-      tone({ type: "triangle", f: 210, f2: 118, dur: 0.09, g: 0.14 });
-      hiss({ dur: 0.05, g: 0.028 });
+      tone({ type: "sine", f: 150, f2: 58, dur: 0.14, g: 0.2, rev: 0.12 });
+      tone({ type: "triangle", f: 420, f2: 210, dur: 0.06, g: 0.06, rev: 0.1 });
+      hiss({ dur: 0.07, g: 0.05, bp: [2400, 900], q: 0.9, rev: 0.1 });
     },
 
     /* la creatura cade */
     kill: function () {
-      tone({ type: "sine", f: 320, f2: 92, dur: 0.2, g: 0.1 });
-      hiss({ dur: 0.11, g: 0.035 });
+      /* un tonfo, e una scia di vetro che sale e si perde nel riverbero */
+      tone({ type: "sine", f: 240, f2: 70, dur: 0.24, g: 0.12, rev: 0.2 });
+      tone({ type: "sine", f: [1047, 1319, 1568][(Math.random() * 3) | 0], dur: 0.5, g: 0.022, delay: 0.04, rev: 0.9 });
+      hiss({ dur: 0.18, g: 0.03, bp: [5000, 1200], rev: 0.5 });
     },
 
     /* ti hanno preso: basso, corto, e basta */
@@ -196,7 +232,10 @@
     },
 
     /* un potere che si accende */
-    power: function () { tone({ type: "sine", f: 300, f2: 960, dur: 0.32, g: 0.08 }); },
+    power: function () {
+      tone({ type: "sine", f: 300, f2: 960, dur: 0.42, g: 0.08, rev: 0.7 });
+      tone({ type: "triangle", f: 600, f2: 1920, dur: 0.42, g: 0.025, delay: 0.03, rev: 0.8 });
+    },
 
     /* il tavolo è sigillato */
     locked: function () {
@@ -211,7 +250,8 @@
     win: function () {
       tone({ type: "sine", f: 392, dur: 0.45, g: 0.08 });
       tone({ type: "sine", f: 523, dur: 0.45, g: 0.075, delay: 0.16 });
-      tone({ type: "sine", f: 659, dur: 0.7, g: 0.07, delay: 0.32 });
+      tone({ type: "sine", f: 659, dur: 0.9, g: 0.07, delay: 0.32, rev: 0.8 });
+      tone({ type: "sine", f: 988, dur: 1.4, g: 0.03, delay: 0.5, rev: 1 });
     },
 
     /* ti hanno steso: due note che scendono */
@@ -287,10 +327,71 @@
         droni.push(o);
       }
 
+      /* LE ONDE: ogni otto secondi una risacca che sale e si ritira
+         (rumore scuro con una busta lenta), a destra o a sinistra */
+      var risacca = function () {
+        if (!wind || !noise) return;
+        try {
+          var t0 = a.currentTime, d = 3.6 + Math.random() * 2;
+          var s2 = a.createBufferSource(); s2.buffer = noise; s2.loop = true;
+          var f2 = a.createBiquadFilter(); f2.type = "lowpass";
+          f2.frequency.setValueAtTime(300, t0);
+          f2.frequency.linearRampToValueAtTime(1300, t0 + d * 0.4);
+          f2.frequency.linearRampToValueAtTime(260, t0 + d);
+          var g2 = a.createGain();
+          g2.gain.setValueAtTime(0.0001, t0);
+          g2.gain.linearRampToValueAtTime(0.32, t0 + d * 0.4);
+          g2.gain.linearRampToValueAtTime(0.0001, t0 + d);
+          var pan = a.createStereoPanner ? a.createStereoPanner() : null;
+          s2.connect(f2); f2.connect(g2);
+          if (pan) { pan.pan.value = Math.random() * 1.2 - 0.6; g2.connect(pan); pan.connect(g); } else g2.connect(g);
+          mandaRiverbero(a, g2, 0.25);
+          s2.start(t0); s2.stop(t0 + d + 0.1);
+        } catch (e) { }
+      };
+      /* IL SOGNO: un accordo che respira (re minore con la nona),
+         sinusoidi un filo stonate fra loro, e ogni tanto una nota di
+         carillon che cade nel riverbero. Sotto a tutto, mai sopra */
+      var pad = a.createGain(); pad.gain.value = 0.0001; pad.connect(g);
+      var padLp = a.createBiquadFilter(); padLp.type = "lowpass"; padLp.frequency.value = 900;
+      padLp.connect(pad); mandaRiverbero(a, pad, 0.9);
+      var accordi = [[146.8, 174.6, 220, 329.6], [130.8, 164.8, 196, 293.7], [116.5, 146.8, 174.6, 261.6], [130.8, 155.6, 196, 293.7]];
+      var voci = [];
+      for (var v = 0; v < 4; v++) {
+        for (var dt2 = -1; dt2 <= 1; dt2 += 2) {
+          var ov = a.createOscillator(), ovg = a.createGain();
+          ov.type = "sine"; ov.frequency.value = accordi[0][v]; ov.detune.value = dt2 * 6;
+          ovg.gain.value = 0.05 / (v + 1);
+          ov.connect(ovg); ovg.connect(padLp); ov.start();
+          voci.push(ov);
+        }
+      }
+      pad.gain.linearRampToValueAtTime(0.5, a.currentTime + 8);
+      var quale = 0;
+      var cambia = function () {
+        if (!wind) return;
+        quale = (quale + 1) % accordi.length;
+        var t0 = a.currentTime;
+        for (var i2 = 0; i2 < voci.length; i2++) {
+          voci[i2].frequency.cancelScheduledValues(t0);
+          voci[i2].frequency.setValueAtTime(voci[i2].frequency.value, t0);
+          voci[i2].frequency.linearRampToValueAtTime(accordi[quale][i2 >> 1], t0 + 3);
+        }
+      };
+      var PENTA = [587.3, 659.3, 784, 880, 1046.5, 1174.7];
+      var carillon = function () {
+        if (!wind || Math.random() < 0.35) return;
+        var f0 = PENTA[(Math.random() * PENTA.length) | 0];
+        tone({ type: "sine", f: f0, dur: 1.6, g: 0.018, rev: 1.4 });
+        if (Math.random() < 0.4) tone({ type: "sine", f: f0 * 1.5, dur: 1.4, g: 0.01, delay: 0.35, rev: 1.4 });
+      };
+      var timers = [root.setInterval(risacca, 8200), root.setInterval(cambia, 14000), root.setInterval(carillon, 3100)];
+      root.setTimeout(risacca, 1500);
+
       /* si accende in quattro secondi: chi entra non sente uno stacco */
       g.gain.linearRampToValueAtTime(WIND_MASTER, a.currentTime + 4);
 
-      wind = { g: g, src: src, lfo: lfo, droni: droni, filtro: lp };
+      wind = { g: g, src: src, lfo: lfo, droni: droni.concat(voci), filtro: lp, timers: timers };
       return true;
     } catch (err) {
       return false;
@@ -301,6 +402,7 @@
     if (!wind) return;
     var a = ac, w = wind;
     wind = null;
+    if (w.timers) for (var ti = 0; ti < w.timers.length; ti++) root.clearInterval(w.timers[ti]);
     try {
       var t = a.currentTime;
       w.g.gain.cancelScheduledValues(t);
@@ -370,6 +472,16 @@
     else startWind();
     save();
     return muted;
+  }
+
+  /* chi lascia la pagina (un'altra scheda, il telefono in tasca) non
+     deve sentire la spiaggia che continua: il contesto si sospende */
+  if (root.document) {
+    root.document.addEventListener("visibilitychange", function () {
+      if (!ac) return;
+      try { if (root.document.hidden) ac.suspend(); else if (!muted) ac.resume(); } catch (e) { }
+    });
+    root.addEventListener("pagehide", function () { try { if (ac) ac.suspend(); } catch (e) { } });
   }
 
   load();

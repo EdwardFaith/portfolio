@@ -403,3 +403,8 @@ body.in-3d #vhs { opacity: 0.12; }
    trova lo stesso) ma non si vedono */
 #tocco .t { transition: opacity .45s ease; }
 #tocco.dormi .t { opacity: 0; }
+
+/* ── i comandi del telefono (comandi-touch.js) ─────────────────
+   Le levette prendono il posto della fila di tasti: la vecchia fila
+   si spegne quando le levette ci sono */
+html.ct-terre #tocco { display: none !important; }

@@ -983,7 +983,7 @@ export async function buildFuori(scene, ctx) {
   const suonoPioggia = on => {
     try {
       if (on && !rumoreP) rumoreP = creaRumoreP();
-      if (on && !pioSuono && rumoreP) { const n = AC.createBufferSource(); n.buffer = rumoreP; n.loop = true; const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900; const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200; const gn = AC.createGain(); gn.gain.value = 0; n.connect(hp).connect(lp).connect(gn).connect(AC.destination); n.start(); gn.gain.linearRampToValueAtTime(0.05, AC.currentTime + 2.5); pioSuono = { n, gn, lp }; }
+      if (on && !pioSuono && rumoreP) { const n = AC.createBufferSource(); n.buffer = rumoreP; n.loop = true; const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900; const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000; const gn = AC.createGain(); gn.gain.value = 0; n.connect(hp).connect(lp).connect(gn).connect((ctx.listener.getInput ? ctx.listener.getInput() : AC.destination)); n.start(); gn.gain.linearRampToValueAtTime(0.012, AC.currentTime + 2.5); pioSuono = { n, gn, lp }; }
       else if (!on && pioSuono) { const s2 = pioSuono; pioSuono = null; s2.gn.gain.linearRampToValueAtTime(0, AC.currentTime + 0.6); setTimeout(() => { try { s2.n.stop(); } catch (e) { } }, 800); }
     } catch (e) { }
   };
@@ -1235,9 +1235,9 @@ export async function buildFuori(scene, ctx) {
   /* ======================= L'AUDIO: vento, tuono, propaganda ======================= */
   const rumore = (() => { try { const b = AC.createBuffer(1, AC.sampleRate * 3, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; } catch (e) { return null; } })();
   let vento = null;
-  const ventoSuono = si => { try { if (si && !vento) { const n = AC.createBufferSource(); n.buffer = rumore; n.loop = true; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; const gn = AC.createGain(); gn.gain.value = 0.07; n.connect(f).connect(gn).connect(AC.destination); n.start(); vento = { n, f, gn }; } if (!si && vento) { vento.n.stop(); vento = null; } } catch (e) { } };
-  const tuono = (vol, ritardo) => { try { const t0 = AC.currentTime + ritardo, n = AC.createBufferSource(); n.buffer = rumore; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(900, t0); f.frequency.exponentialRampToValueAtTime(80, t0 + 3); const gn = AC.createGain(); gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(vol, t0 + 0.08); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + 4); n.connect(f).connect(gn).connect(AC.destination); n.start(t0, Math.random()); n.stop(t0 + 4.2); } catch (e) { } };
-  const campanello = vol => { try { const t0 = AC.currentTime; [[880, 0], [660, 0.32]].forEach(([fr, dt2]) => { const o = AC.createOscillator(); o.type = 'sine'; o.frequency.value = fr; const gn = AC.createGain(); gn.gain.setValueAtTime(0.0001, t0 + dt2); gn.gain.exponentialRampToValueAtTime(vol, t0 + dt2 + 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dt2 + 0.6); o.connect(gn).connect(AC.destination); o.start(t0 + dt2); o.stop(t0 + dt2 + 0.65); }); } catch (e) { } };
+  const ventoSuono = si => { try { if (si && !vento) { const n = AC.createBufferSource(); n.buffer = rumore; n.loop = true; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; const gn = AC.createGain(); gn.gain.value = 0.05; n.connect(f).connect(gn).connect((ctx.listener.getInput ? ctx.listener.getInput() : AC.destination)); n.start(); vento = { n, f, gn }; } if (!si && vento) { vento.n.stop(); vento = null; } } catch (e) { } };
+  const tuono = (vol, ritardo) => { try { const t0 = AC.currentTime + ritardo, n = AC.createBufferSource(); n.buffer = rumore; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(900, t0); f.frequency.exponentialRampToValueAtTime(80, t0 + 3); const gn = AC.createGain(); gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(vol, t0 + 0.08); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + 4); n.connect(f).connect(gn).connect(ctx.listener.getInput ? ctx.listener.getInput() : AC.destination); n.start(t0, Math.random()); n.stop(t0 + 4.2); } catch (e) { } };
+  const campanello = vol => { try { const t0 = AC.currentTime; [[880, 0], [660, 0.32]].forEach(([fr, dt2]) => { const o = AC.createOscillator(); o.type = 'sine'; o.frequency.value = fr; const gn = AC.createGain(); gn.gain.setValueAtTime(0.0001, t0 + dt2); gn.gain.exponentialRampToValueAtTime(vol, t0 + dt2 + 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dt2 + 0.6); o.connect(gn).connect(ctx.listener.getInput ? ctx.listener.getInput() : AC.destination); o.start(t0 + dt2); o.stop(t0 + dt2 + 0.65); }); } catch (e) { } };
   const ANNUNCI = ['cittadini. la paranoia di Dio deve essere punita.', 'restate nelle zone illuminate. l\'occhio vi protegge.', 'è vietato guardare il cielo per più di tre secondi.', 'le margherite non sono pericolose. non avvicinatevi alle margherite.', 'niente perdono per il creatore.', 'lo schermo trasmette. guardate lo schermo.'];
   let annT = 25, annI = 0;
   const annuncia = cam => {
@@ -1364,7 +1364,7 @@ export async function buildFuori(scene, ctx) {
   let emergiT = 30;
   // il suono delle fogne: l'acqua che scorre e le gocce
   let gocciaT = 1;
-  const goccia = vol => { try { const t0 = AC.currentTime, o = AC.createOscillator(); o.frequency.setValueAtTime(900 + Math.random() * 900, t0); o.frequency.exponentialRampToValueAtTime(300, t0 + 0.12); const gn = AC.createGain(); gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(vol, t0 + 0.005); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18); o.connect(gn).connect(AC.destination); o.start(t0); o.stop(t0 + 0.2); } catch (e) { } };
+  const goccia = vol => { try { const t0 = AC.currentTime, o = AC.createOscillator(); o.frequency.setValueAtTime(900 + Math.random() * 900, t0); o.frequency.exponentialRampToValueAtTime(300, t0 + 0.12); const gn = AC.createGain(); gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(vol, t0 + 0.005); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18); o.connect(gn).connect(ctx.listener.getInput ? ctx.listener.getInput() : AC.destination); o.start(t0); o.stop(t0 + 0.2); } catch (e) { } };
   const nebbiaF = new THREE.FogExp2(0x0a0d08, hi ? 0.085 : 0.1);
   let eraFogna = 'strada';
   const aggiornaFogna = (t, dt, cam) => {
@@ -1385,7 +1385,7 @@ export async function buildFuori(scene, ctx) {
     aggiornaBanditi(t, dt, cam, casa);
     if (giu) {
       sole.intensity = 0; sguardo.intensity = 0; emi.intensity = 0.34; emi.color.setHex(0x6a8a5a); emi.groundColor.setHex(0x1a2010); luceSchermo.intensity = 0;
-      if (vento) vento.gn.gain.value += (0.11 - vento.gn.gain.value) * dt;
+      if (vento) vento.gn.gain.value += (0.07 - vento.gn.gain.value) * dt;
       lampF.forEach(L => { L.t -= dt; const lv = L.morta ? (Math.random() < 0.01 ? 0.8 : 0.03) : (L.t <= 0 ? (L.t < -0.15 ? (L.t = 2 + Math.random() * 6, 1) : 0.15) : 1); L.lv = lv; });
       lampF.slice().sort((a2, b2) => a2.pos.distanceTo(cam) - b2.pos.distanceTo(cam)).slice(0, luciFo.length).forEach((L, i) => { luciFo[i].position.copy(L.pos); luciFo[i].intensity = 10 * L.lv; });
       if ((gocciaT -= dt) <= 0) { gocciaT = 0.4 + Math.random() * 1.4; goccia(0.03 + Math.random() * 0.04); }
@@ -1848,7 +1848,7 @@ export async function buildFuori(scene, ctx) {
       luceTV.intensity = 6 + Math.random() * 3;
       fumi.forEach(s2 => { const u = s2.userData; u.t = (u.t + dt * 0.03) % 1; s2.position.set(u.p.x + u.t * 20 + Math.sin(u.t * 5 + u.k) * 2, u.p.y + u.t * 32, u.p.z + u.t * 6); const sc = 5 + u.t * 18; s2.scale.set(sc, sc, 1); });
       { const a = pulv.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 3) { a[i] += (Math.sin(t * 0.3 + i) * 0.15 + 0.25) * dt; a[i + 1] += Math.sin(t * 0.5 + i * 0.7) * 0.05 * dt - 0.03 * dt; if (Math.abs(a[i] - cam.x) > 25 || Math.abs(a[i + 2] - cam.z) > 25 || a[i + 1] < 0) { a[i] = cam.x + (Math.random() - 0.5) * 50; a[i + 1] = Math.random() * 14; a[i + 2] = cam.z + (Math.random() - 0.5) * 50; } } pulv.geometry.attributes.position.needsUpdate = true; }
-      if (vento) vento.gn.gain.value += ((cam.x < -55 ? 0.13 : 0.07) - vento.gn.gain.value) * dt;   // al belvedere il vento e' piu' forte
+      if (vento) vento.gn.gain.value += ((cam.x < -55 ? 0.08 : 0.045) - vento.gn.gain.value) * dt;   // al belvedere il vento e' piu' forte
 
       /* il video: lo schermo grande sempre; gli altri video vanno agli schermi che vedi meglio (cartelloni, facciate, televisori) */
       if (renderer && acceso) {
@@ -1886,7 +1886,7 @@ export async function buildFuori(scene, ctx) {
       const sottoT = cam.x > FX - 100 || cam.x < PX + 200;   // sotto terra o dentro una casa: niente pioggia, niente insegne
       pioggia.visible = !sottoT;
       if (!sottoT) { const a = pioP; for (let i = 0; i < NR; i++) { const o = i * 6, v = pioV[i] * dt; a[o + 1] -= v; a[o + 4] -= v; a[o] += 0.8 * dt; a[o + 3] += 0.8 * dt; if (a[o + 1] < 0 || Math.abs(a[o] - cam.x) > 22 || Math.abs(a[o + 2] - cam.z) > 22) { const y = a[o + 1] < 0 ? 18 + Math.random() * 4 : Math.random() * 22, x = cam.x + (Math.random() - 0.5) * 44, z = cam.z + (Math.random() - 0.5) * 44; a[o] = x; a[o + 1] = y; a[o + 2] = z; a[o + 3] = x - 0.05; a[o + 4] = y + 0.55; a[o + 5] = z + 0.02; } } pioG.attributes.position.needsUpdate = true; }
-      if (pioSuono) { pioSuono.gn.gain.value += ((sottoT ? 0.01 : 0.05) - pioSuono.gn.gain.value) * Math.min(1, dt * 2); pioSuono.lp.frequency.value = sottoT ? 600 : 5200; }
+      if (pioSuono) { pioSuono.gn.gain.value += ((sottoT ? 0.003 : 0.012) - pioSuono.gn.gain.value) * Math.min(1, dt * 2); pioSuono.lp.frequency.value = sottoT ? 600 : 3000; }   // la pioggia è un sottofondo, non un muro
       assegnaN -= dt;
       if (assegnaN <= 0) { assegnaN = 0.4; insegneVicine = sottoT ? [] : insegne.filter(s2 => Math.abs(s2.p.x - cam.x) < 26 && Math.abs(s2.p.z - cam.z) < 26).sort((a2, b2) => a2.p.distanceToSquared(cam) - b2.p.distanceToSquared(cam)).slice(0, NN); luciN.forEach((l, i) => { const s2 = insegneVicine[i]; if (s2) { l.position.copy(s2.p); l.color.copy(s2.col); } else l.intensity = 0; }); }
       const guasto = Math.sin(t * 2.3) > 0.85 || Math.random() < 0.03; neonG.opacity = guasto ? 0.12 + Math.random() * 0.25 : 1;

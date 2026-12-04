@@ -226,6 +226,8 @@
   T.svuotaTasti = svuotaTasti;
 
   function inTreD() { return !!(zona && zona.mod && zona.mod.treD); }
+  T.treD = inTreD;
+  T.guardaTreD = function (dx, dy) { if (inTreD() && zona.mod.guarda) zona.mod.guarda(dx, dy || 0); };
 
   /* CHI STA SCRIVENDO NON STA GIOCANDO. La finestra di Charles ha una
      riga per le domande, ed è un <input> dentro questa pagina: finché

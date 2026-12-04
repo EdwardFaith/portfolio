@@ -1834,3 +1834,7 @@ body.desktop-device #touch { display: none; }
 @media (max-width: 700px), (max-height: 500px) {
   .dest.map.tela .cartella.sotto .cartella-c { width: 28px; height: 22px; }
 }
+
+/* i comandi del telefono (comandi-touch.js): la levetta prende il posto
+   delle frecce e di SALTA; il tasto USA vive dentro le levette */
+html.ct-museo #touch { display: none !important; }

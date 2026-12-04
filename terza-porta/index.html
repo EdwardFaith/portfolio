@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
+  <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
+  <script src="../audio-spento.js?v=1"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>PORTA 03 // L'OCCHIO</title>
@@ -61,6 +63,31 @@
   <script src="../museo/gl.js?v=1"></script>
   <script src="../museo/fx.js?v=1"></script>
   <script src="game.js?v=3"></script>
+  <!-- I COMANDI DEL TELEFONO: le levette del sito. Sinistra cammina
+       (avanti, indietro, di lato), destra gira la testa; un tocco breve
+       a destra sputa il boccone. Sostituiscono i quattro tasti #tocco -->
+  <script src="../comandi-touch.js?v=1"></script>
+  <script>
+    (function () {
+      var CT = window.ComandiTouch; if (!CT || !CT.touch) return;
+      var st = document.createElement("style");
+      st.textContent = "#tocco{display:none!important}"; document.head.appendChild(st);
+      var M = window.MUSEO || {};
+      CT.monta({
+        attivo: function () { return !(M.SOSTA && M.SOSTA.fermo && M.SOSTA.fermo()); },
+        muovi: { su: "KeyW", giu: "KeyS", sinistra: "KeyA", destra: "KeyD" },
+        mira: {
+          modo: "funzione",
+          fn: function (x, y, on) {
+            CT.tasto("ArrowLeft", on && x < -0.25);
+            CT.tasto("ArrowRight", on && x > 0.25);
+          },
+          tap: function () { CT.batti("Space"); }
+        },
+        tasti: [{ icona: "●", nome: "sputa", tasto: "Space" }]
+      });
+    })();
+  </script>
   <!-- la radio del museo: la stessa fila, lo stesso secondo, e la stessa
        schermata del corridoio — il ◉ apre la scaletta con i tasti
        ⏮ ▶ ⏭. Il tasto R qui non si prende (data-tasto="-"): nel

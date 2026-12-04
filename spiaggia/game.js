@@ -635,6 +635,20 @@
 
   elStart.addEventListener("click", startGame);
 
+  /* per chi sta fuori (l'intro a codice, le levette del telefono) */
+  SP.start = startGame;
+  SP.modo = function () { return mode; };
+  SP.poteri = function () {
+    var out = [], ids = ["time", "warp", "love", "shield"], i, sl;
+    for (i = 0; i < ids.length; i++) { sl = powers.slot(ids[i]); if (sl && sl.unlocked) out.push({ id: ids[i], nome: String(sl.short || sl.name || ids[i]).toLowerCase(), tasto: "Digit" + (i + 1) }); }
+    return out;
+  };
+  SP.centro = function () {
+    if (mode !== "arena" || !arena || !arena.player) return null;
+    var r = canvas.getBoundingClientRect();
+    return { x: r.left + arena.player.x / VIEW.w * r.width, y: r.top + arena.player.y / VIEW.h * r.height };
+  };
+
   /* ------------------------------------------------------------
      IL VENTO
      Il suono non ha più un bottone: si accende col primo gesto e
@@ -782,6 +796,9 @@
 
     ctx.restore();
 
+    /* l'aria: la nebbia bassa e le lucciole del mare (beach.js) */
+    if (B.drawAtmos) B.drawAtmos(ctx, t, hub.cam);
+
     /* il buio ai bordi: la spiaggia non finisce, si scurisce */
     var vg = ctx.createRadialGradient(VIEW.w / 2, VIEW.h * 0.56, 250, VIEW.w / 2, VIEW.h * 0.56, 980);
     vg.addColorStop(0, "rgba(0,0,0,0)");
@@ -793,6 +810,7 @@
   function drawArena(t) {
     drawBackground(t, { x: 300, y: 0 });
     arena.draw(ctx, t, powers);
+    if (B.drawAtmos) B.drawAtmos(ctx, t, { x: 300, y: 0 });
   }
 
   /* ============================================================
