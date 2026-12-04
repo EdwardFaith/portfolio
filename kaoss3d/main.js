@@ -23,6 +23,8 @@ import { createViaggio } from './viaggio.js';
 import { createSentinella } from './sentinella.js';
 import { creaSuoni } from './suoni.js?v=2';
 import { creaMix } from './mix.js';
+import { creaMenu } from './menu.js';
+import { creaCorpo } from './corpo.js';
 
 const $ = id => document.getElementById(id);
 // ?cuoci=desktop|telefono: si cuociono le texture (vedi tools/cuoci-server.js)
@@ -353,11 +355,11 @@ async function build() {
   $('suono').addEventListener('click', () => { muted = !muted; listener.setMasterVolume(muted ? 0 : 1); $('suono').textContent = muted ? 'suono: no' : 'suono: sì'; });
 
   /* ---------- entrare ---------- */
-  // la schermata «entra» compare solo alla prima visita della sala: tornando indietro/avanti o ricaricando si è subito dentro
+  // niente schermata «entra»: finito il caricamento si è subito dentro. Il primo clic (o tocco) nella scena
+  // dà quello che il browser concede solo dopo un gesto: il suono, il mouse, lo schermo intero
   const navTipo = (() => { try { return performance.getEntriesByType('navigation')[0].type; } catch (e) { return 'navigate'; } })();
   const qp0 = new URLSearchParams(location.search);
-  const diretta = !!qp0.get('stanza') || navTipo === 'back_forward' || navTipo === 'reload';
-  if (!diretta) { $('loading').hidden = true; $('entra').hidden = false; }
+  const diretta = !!qp0.get('stanza') || navTipo === 'back_forward' || navTipo === 'reload';   // non e' la prima volta: il benvenuto senza i comandi
   $('istruzioni').innerHTML = touch
     ? 'muovi il telefono o trascina il dito per guardarti intorno<br>cammina con la levetta · tocca le cose da vicino'
     : 'clicca per prendere il mouse: muovi il mouse per guardarti intorno · W A S D o le frecce per camminare<br>clic su quello che hai al centro per usarlo · Esc libera il mouse';
@@ -383,7 +385,9 @@ async function build() {
     if (touch) viaggio.enableGyro();   // su Android il sensore parte subito; sugli iPhone al primo tocco
     const primo = () => { removeEventListener('pointerdown', primo, true); dopoIlGesto(); };
     addEventListener('pointerdown', primo, true);
-    setTimeout(() => { const m = Object.values(MODULI).find(q => q.zona === zona()); say(((benvenuto[zona()] || (m ? m.nome + '.' : '')) + (touch ? '' : ' Clicca per guardarti intorno col mouse.')).trim()); }, 700);
+    // la prima volta il benvenuto dice anche come ci si muove (prima lo diceva la schermata «entra»)
+    const comandi = touch ? (diretta ? '' : ' Trascina il dito per guardarti intorno, la levetta per camminare.') : diretta ? ' Clicca per guardarti intorno col mouse.' : ' Clicca per guardarti intorno col mouse · W A S D per camminare · Esc il menu.';
+    setTimeout(() => { const m = Object.values(MODULI).find(q => q.zona === zona()); say(((benvenuto[zona()] || (m ? m.nome + '.' : '')) + comandi).trim()); }, 700);
   }
 
   const clock = new THREE.Clock();
@@ -427,8 +431,15 @@ async function build() {
     const L = LIVELLI[livello];
     renderer.setPixelRatio(Math.min(pr0, L.pr)); composer.setPixelRatio && composer.setPixelRatio(Math.min(pr0, L.pr)); composer.setSize(innerWidth, innerHeight);
     bloom.enabled = L.bloom !== false;
-    if (L.ombre === false && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
+    const ombre = L.ombre !== false;   // tornando su (dal menu) le ombre si riaccendono
+    if (ombre !== renderer.shadowMap.enabled) { renderer.shadowMap.enabled = ombre; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
   }
+  /* la qualita' scelta nel menu: auto (si adatta, come sempre), oppure ferma su alta, media, bassa */
+  let modoQ = 'auto';
+  ctx.qualita = m => {
+    const L = { alta: 0, media: Math.min(2, LIVELLI.length - 1), bassa: LIVELLI.length - 1 };
+    if (m === modoQ) return; modoQ = m; livello = L[m] ?? 0; frames = 0; fpsT = 0; applicaLivello();
+  };
   // tornando sulla pagina (cambio app, schermo spento) il primo secondo e' sempre lento: non conta
   document.addEventListener('visibilitychange', () => { frames = 0; fpsT = 0; clock.getDelta(); });
   /* appena si entra in una stanza, tutto quello che puo' comparire (le armi, le mani, gli schizzi,
@@ -445,10 +456,14 @@ async function build() {
     } catch (e) { }
     renderer.setRenderTarget(prima);
   }
+  // IL CORPO (kaoss3d/corpo.js): guardando giu' ci sei, e il passo muove la testa
+  const corpo = COTTURA ? null : creaCorpo(camera, { ombre: quality.high, opz: () => ctx.opz || {} });
+  ctx.corpo = corpo;
   renderer.setAnimationLoop(() => {
     if (ctx.pausa) { clock.getDelta(); return; }   // dentro un cabinato (kaoss3d/cabinato.js): il 3D dietro non si disegna
     let dt = Math.min(0.05, clock.getDelta()); const t = clock.elapsedTime;
     if (ctx.fermo > 0) { ctx.fermo -= dt; dt *= 0.07; }   // il colpo d'arresto (mischia.js): un istante quasi fermo, e il colpo pesa
+    if (corpo) corpo.prima();   // la telecamera torna dov'e' davvero: il gioco ragiona senza l'ondeggiamento del passo
     viaggio.update(dt);
     lights.update(t, dt, reduced);
     notte(t, dt, camera);
@@ -476,6 +491,7 @@ async function build() {
     if (qui) qui.update(t, dt, camera, renderer); else sala.update(t, dt, camera, renderer);
     if (!COTTURA) suoni.update(dt, (qui && qui.ambiente) || z, qui && qui.suono, camera, !!viaggio.st.trip);
     if (sentinella) sentinella.update(t, dt);
+    if (corpo) corpo.dopo(t, dt, { yaw: viaggio.st.yaw, pitch: viaggio.st.pitch, viaggio: !!viaggio.st.trip });   // il corpo e il passo (kaoss3d/corpo.js)
     film.uniforms.t.value = t; vhs.uniforms.t.value = t;
     composer.render();
     frames++; fpsT += dt;
@@ -483,12 +499,30 @@ async function build() {
        sul telefono si scende fino a 0,7 pixel per punto. Cosi' il sito non si impalla */
     if (fpsT > 3) {
       const fps = frames / fpsT; frames = 0; fpsT = 0;
-      if (fps < 30 && livello < LIVELLI.length - 1) { livello++; applicaLivello(); }
+      if (modoQ === 'auto' && fps < 30 && livello < LIVELLI.length - 1) { livello++; applicaLivello(); }
     }
   });
   window.__kaoss = { scene, camera, viaggio, interact, sala, freeSpot, get armeria() { return ctx.__armeria; }, get ctx() { return ctx; } };
 
   if (COTTURA) { cuoci(COTTURA).catch(e => { console.error(e); status('cottura fallita: ' + e.message); }); return; }
+
+  /* IL MENU (kaoss3d/menu.js): Esc, come nei giochi, in tutto il sito 3D */
+  const NOMI_Z = { sala: 'la sala di Radio KaOsS', live: 'la stanza del live', corridoio: 'il corridoio' };
+  const CONSIGLI = {
+    sala: 'Al bancone c\'è chi trasmette: vai a sentirlo. La porta in fondo torna al corridoio.',
+    live: 'Sulla parete c\'è lo schermo di Radio KaOsS live.',
+    corridoio: 'Ogni porta è una stanza del sito. Sul muro di destra c\'è la mappa della metro: tocca una fermata e ci vai.',
+    ascensore: 'Il bottone 1 è il fanciullo, il bottone 2 è Lucidus.',
+    bunker: 'Le armi sono sulla parete. Il portellone in fondo porta fuori.'
+  };
+  creaMenu(ctx, {
+    viaggio, camera, mix, dom: renderer.domElement, touch, zona,
+    nomeZona: z => NOMI_Z[z] || (Object.values(MODULI).find(m => m.zona === z) || {}).nome || z,
+    consiglio: z => CONSIGLI[z] || 'Guardati intorno: le cose si usano da vicino.',
+    qualita: m => ctx.qualita(m),
+    vaiCorridoio: () => viaggio.go(corridoio.entry, () => say('il corridoio')),
+    schermataSu: () => !$('entra').hidden || !$('loading').hidden
+  });
 
   /* LA COTTURA: costruisce tutte le stanze, le visita una per una (così le texture
      che si animano si fanno riconoscere), poi manda al server le texture ferme come
@@ -502,7 +536,15 @@ async function build() {
     if (MODULI[PARTE]) { status('cottura: costruisco ' + MODULI[PARTE].nome + '…'); await caricaStanza(PARTE); fotografa(); }
     viaggio.enable(true);
     const giri = PARTE === 'base' ? [['sala', sala.nodes[0].view], ['live', cantina.entry], ['corridoio', corridoio.entry]] : [[MODULI[PARTE].zona, STANZE[MODULI[PARTE].zona].obj.entry]];
-    for (const [nome, v] of giri) { status('cottura: guardo ' + nome + '…'); viaggio.place(v.pos, 0, 0); await aspetta(6000); }
+    // si guarda ogni stanza almeno 6 secondi E almeno 240 fotogrammi: se la finestra e' nascosta i fotogrammi
+    // non arrivano, le texture che si animano sembrano ferme e verrebbero cotte congelate. Allora si aspetta
+    const guarda = async nome => {
+      let n = 0, vivo = true; const conta = () => { n++; if (vivo) requestAnimationFrame(conta); }; requestAnimationFrame(conta);
+      const t0 = performance.now();
+      while ((performance.now() - t0 < 6000 || n < 240) && performance.now() - t0 < 180000) { status(n < 240 && performance.now() - t0 > 6000 ? 'cottura in pausa: la finestra deve restare visibile…' : 'cottura: guardo ' + nome + '…'); await aspetta(250); }
+      vivo = false;
+    };
+    for (const [nome, v] of giri) { viaggio.place(v.pos, 0, 0); await guarda(nome); }
     const man = { modo, creato: new Date().toISOString(), stanze: {} };
     let n = 0, byte = 0;
     for (const a in reg) {
@@ -543,7 +585,7 @@ async function build() {
     if (!qp.has('auto')) entraDaSolo();
   }
   else if (entrata && !qp.has('auto')) entraDaSolo();
-  else if (diretta && !qp.has('auto')) entraDaSolo();   // la sala, tornando indietro/avanti o ricaricando
+  else if (!qp.has('auto')) entraDaSolo();   // la sala: si entra sempre da soli, anche la prima volta
   if (qp.has('auto')) {
     $('entra').hidden = true; $('loading').hidden = true; viaggio.enable(true);
     const c = (qp.get('cam') || '').split(',').map(Number);

@@ -28,9 +28,13 @@ export function createViaggio(camera, dom, { onTap, onHover, veil, canStand = ()
       if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
         if (await DeviceOrientationEvent.requestPermission() !== 'granted') return false;
       }
+      if (spento) return false;   // spento dal menu: resta spento
       addEventListener('deviceorientation', onOrient, true); return true;
     } catch (e) { return false; }
   }
+  let spento = false;
+  function disableGyro() { spento = true; removeEventListener('deviceorientation', onOrient, true); if (st.gyro) { st.gyro = false; st.off = 0; st.offP = 0; } o = null; }
+  function riaccendiGyro() { if (!spento) return; spento = false; enableGyro(); }
 
   /* dal computer: come in un gioco. Un clic cattura il mouse, poi la
      visuale segue il mouse (senza trascinare); il clic agisce su quello
@@ -38,7 +42,7 @@ export function createViaggio(camera, dom, { onTap, onHover, veil, canStand = ()
   const locked = () => document.pointerLockElement === dom;
   document.addEventListener('mousemove', e => {
     if (!locked() || !st.enabled || st.trip) return;
-    const k = 0.0024 * (st.sens || 1); st.yaw -= e.movementX * k; st.pitch = THREE.MathUtils.clamp(st.pitch - e.movementY * k, -1.35, 1.35);   // sens: mirando si rallenta
+    const k = 0.0024 * (st.sens || 1) * (st.sensU || 1); st.yaw -= e.movementX * k; st.pitch = THREE.MathUtils.clamp(st.pitch - e.movementY * k * (st.invY ? -1 : 1), -1.35, 1.35);   // sens: mirando si rallenta · sensU, invY: le opzioni del menu
   });
   /* sul telefono il dito genera anche un «mousedown» finto: prima
      chiedeva il blocco del cursore, e Android rispondeva «per usare il
@@ -63,10 +67,10 @@ export function createViaggio(camera, dom, { onTap, onHover, veil, canStand = ()
     if (d && d.id === e.pointerId) {
       if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 7) d.moved = true;
       if (d.moved && !st.trip) {
-        const k = d.type === 'mouse' ? 0.0034 : 0.0062;
+        const k = (d.type === 'mouse' ? 0.0034 : 0.0062) * (st.sensU || 1), kv = k * (st.invY ? -1 : 1);
         // col giroscopio acceso il dito sposta lo "zero" del telefono: si gira lo stesso
-        if (st.gyro && d.type !== 'mouse') { st.off += (e.clientX - d.x) * k; st.offP = THREE.MathUtils.clamp(st.offP + (e.clientY - d.y) * k, -1.2, 1.2); }
-        else { st.yaw += (e.clientX - d.x) * k; st.pitch = THREE.MathUtils.clamp(st.pitch + (e.clientY - d.y) * k, -1.35, 1.35); }
+        if (st.gyro && d.type !== 'mouse') { st.off += (e.clientX - d.x) * k; st.offP = THREE.MathUtils.clamp(st.offP + (e.clientY - d.y) * kv, -1.2, 1.2); }
+        else { st.yaw += (e.clientX - d.x) * k; st.pitch = THREE.MathUtils.clamp(st.pitch + (e.clientY - d.y) * kv, -1.35, 1.35); }
       }
       d.x = e.clientX; d.y = e.clientY;
     } else if (e.pointerType === 'mouse') { if (locked()) { const r = dom.getBoundingClientRect(); onHover(r.left + r.width / 2, r.top + r.height / 2); } else onHover(e.clientX, e.clientY); }
@@ -118,7 +122,7 @@ export function createViaggio(camera, dom, { onTap, onHover, veil, canStand = ()
   }
 
   return {
-    st, update, go, here, enableGyro, align,
+    st, update, go, here, align, enableGyro, disableGyro, riaccendiGyro,
     place(pos, yaw, pitch = 0) { camera.position.set(...pos); st.yaw = yaw; st.pitch = pitch; camera.rotation.set(pitch, yaw, 0); },
     enable(v = true) { st.enabled = v; },
     get moving() { return !!st.trip; }

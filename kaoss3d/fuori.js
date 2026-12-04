@@ -36,6 +36,7 @@
    vicini. Sul telefono meno luci, niente ombre, meno margherite.
    ========================================================= */
 import { mondoVivo } from './mondo.js';
+import { missioni } from './missioni.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -441,6 +442,7 @@ export async function buildFuori(scene, ctx) {
   const RP = 0.42, ANELLO = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4) * RP, Math.sin(i * Math.PI / 4) * RP]);
   const qui = { x: 0, z: 0 };
   let corpiVivi = () => [];
+  let LV = null;   // i lavori (missioni.js): arrivano dopo il mondo vivo
   const liberoP = (x, z) => {
     if (!dentro(x, z)) return false;
     for (const [a, b] of ANELLO) if (!dentro(x + a, z + b)) return false;
@@ -1238,7 +1240,11 @@ export async function buildFuori(scene, ctx) {
   faroCono.raycast = () => { }; g.add(faroCono);
   const faroPozza = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: T.alone, color: 0xd8e4ff, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false })); faroPozza.rotation.x = -Math.PI / 2; faroPozza.raycast = () => { }; g.add(faroPozza);
   const faroBersaglio = new THREE.Vector3(), Vd = new THREE.Vector3(), Vs = new THREE.Vector3(0, -1, 0), rayF = new THREE.Raycaster();
-  let faroSosp = 0, faroAttesa = 0, faroT = 0, faroVisto = false;
+  let faroSosp = 0, faroAttesa = 0, faroT = 0, faroVisto = false, faroSpento = false;
+  // il lavoro del faro (missioni.js): la centralina sabotata lo spegne per sempre
+  const faroApi = { pos: FARO, get spento() { return faroSpento; },
+    spegni() { faroSpento = true; faroSosp = 0; faroVisto = false; faroLuce.intensity = 0; faroCono.visible = false; faroPozza.visible = false; },
+    cerca() { if (!faroSpento) { faroSosp = 1; faroAttesa = 0; } } };
 
   /* ======================= IL VIDEO: uno solo, su tutti gli schermi =======================
      Il video vero sta DIETRO la scena: gli schermi sono dipinti di un colore-chiave e il film
@@ -1282,6 +1288,11 @@ export async function buildFuori(scene, ctx) {
   const nuovoSchermo = (mesh, w, h, mat, lista = true) => { const sc = { mesh, mat: mat || mesh.material, ang: angoli(w, h), asp: w / h, area: w * h, centro: new THREE.Vector3(), normale: new THREE.Vector3(), pronto: false, d: 99, punti: 0 }; if (lista) schermiV.push(sc); return sc; };
   const fissa = sc => { if (sc.pronto) return; sc.mesh.updateWorldMatrix(true, false); sc.mesh.getWorldPosition(sc.centro); sc.normale.set(0, 0, 1).transformDirection(sc.mesh.matrixWorld); sc.pronto = true; };
   capo.schermo = nuovoSchermo(schermo, SW, SH, riservaM, false);
+  // lo schermo spento (il lavoro dei ripetitori, missioni.js): vetro nero crepato, qualche modulo morto acceso a caso
+  let schermoSpento = false;
+  const spentoM = new THREE.MeshStandardMaterial({ roughness: 0.18, metalness: 0.55, color: 0x9a9aa0, map: (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 288; const f = c.getContext('2d'); f.fillStyle = '#050507'; f.fillRect(0, 0, 512, 288); for (let i = 0; i < 26; i++) { f.fillStyle = ['rgba(255,0,60,.5)', 'rgba(0,200,255,.4)', 'rgba(40,255,90,.35)', 'rgba(255,255,255,.25)'][i % 4]; f.fillRect(Math.random() * 512, Math.random() * 288, 4 + Math.random() * 30, 2 + Math.random() * 10); } f.strokeStyle = 'rgba(210,220,230,.55)'; const cx = 330, cy = 120; for (let k = 0; k < 16; k++) { f.lineWidth = 0.6 + Math.random() * 1.6; f.beginPath(); f.moveTo(cx, cy); let x = cx, y = cy; const a = k / 16 * 6.283 + Math.random() * 0.3; for (let s = 0; s < 6; s++) { x += Math.cos(a + (Math.random() - 0.5) * 0.7) * (20 + Math.random() * 40); y += Math.sin(a + (Math.random() - 0.5) * 0.7) * (20 + Math.random() * 40); f.lineTo(x, y); } f.stroke(); } for (let r2 = 14; r2 < 70; r2 += 18) { f.beginPath(); f.arc(cx, cy, r2, 0, 7); f.stroke(); } const g2 = f.createLinearGradient(0, 0, 512, 288); g2.addColorStop(0, 'rgba(255,255,255,.07)'); g2.addColorStop(0.5, 'rgba(255,255,255,0)'); f.fillStyle = g2; f.fillRect(0, 0, 512, 288); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })() });
+  const schermoApi = { SX, SYc, SW, SH, get spento() { return schermoSpento; },
+    spegni() { schermoSpento = true; capo.schermo = null; capo.div.style.display = 'none'; comanda(capo, 'mute'); schermo.material = spentoM; luceSchermo.intensity = 0; } };
   tvAltare.slice(3, 6).forEach(t2 => nuovoSchermo(t2.sc, t2.w, t2.h, tvM));
   // il pezzo di ferro fuso: tante scatole in un disegno solo
   const ferraglia = (pezzi, mat, gr) => { const geo = mergeGeometries(pezzi, false); pezzi.forEach(q => q.dispose()); const m = new THREE.Mesh(geo, mat); m.castShadow = hi; gr.add(m); return m; };
@@ -1342,8 +1353,10 @@ export async function buildFuori(scene, ctx) {
       tuttiSlot.forEach((S, i) => { S.div.innerHTML = `<iframe src="${ytSrc()}" allow="autoplay; encrypted-media" style="position:absolute;border:0" tabindex="-1" title="Memorie del Cosmo"></iframe><div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 2px,transparent 2px 4px)"></div><div class="kaoss-ballate" style="font-size:${Math.round(S.w * 0.12)}px"><span>BALLATE</span><span>MARGHERITE</span></div>`; S.ifr = S.div.querySelector('iframe'); S.info = null; taglia(S, S.schermo ? S.schermo.asp : 16 / 9); S.ifr.addEventListener('load', () => { const asc = () => S.ifr && S.ifr.contentWindow && S.ifr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'f' + i, channel: 'widget' }), '*'); asc(); setTimeout(asc, 800); setTimeout(asc, 2500); }); });
       ctx.chiave && ctx.chiave(true);
     }
-    if (!si && acceso) { acceso = false; tuttiSlot.forEach(S => { S.div.innerHTML = ''; S.div.style.display = 'none'; S.ifr = null; S.info = null; }); piccoli.forEach(S => assegna(S, null)); schermo.material = riservaM; ctx.chiave && ctx.chiave(false); }
+    if (!si && acceso) { acceso = false; tuttiSlot.forEach(S => { S.div.innerHTML = ''; S.div.style.display = 'none'; S.ifr = null; S.info = null; }); piccoli.forEach(S => assegna(S, null)); schermo.material = schermoSpento ? spentoM : riservaM; ctx.chiave && ctx.chiave(false); }
   };
+  // il menu (Esc) ferma anche gli schermi; riprendono tornando a giocare (non durante la discoteca: li' sono gia' fermi)
+  (ctx.alMenu = ctx.alMenu || new Set()).add(si => { if (acceso && !disco) tuttiSlot.forEach(S => comanda(S, si ? 'pauseVideo' : 'playVideo')); });
   const ballate = si => tuttiSlot.forEach(S => { comanda(S, si ? 'pauseVideo' : 'playVideo'); const b = S.div.querySelector('.kaoss-ballate'); if (b) b.style.display = si ? 'flex' : 'none'; });
   addEventListener('message', e => {
     if (!acceso || typeof e.data !== 'string' || e.data[0] !== '{') return;
@@ -1504,8 +1517,8 @@ export async function buildFuori(scene, ctx) {
   { const tb = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 1.2, 20, 1, true), MAT.ferroR); tb.material = MAT.ferroR; tb.rotation.x = Math.PI / 2; tb.position.set(-20, 2.2, -5.6); fogna.add(tb);
     const cas = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 2.2), new THREE.MeshStandardMaterial({ map: T2.acqua, color: 0xc8e0b0, transparent: true, opacity: 0.55, roughness: 0.1, depthWrite: false })); cas.position.set(-20, 1.1, -5.1); cas.raycast = () => { }; fogna.add(cas); fogna.userData.cascata = cas;
     const bg = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.22), new THREE.MeshStandardMaterial({ color: 0xe8e0cc, roughness: 0.9 })); bg.rotation.x = -Math.PI / 2; bg.position.set(-15.5, 0.06, 4.6); fogna.add(bg);
-    const LF = ['un biglietto bagnato: «non sono morte. dormono. quando suona la canzone sognano di ballare.»', '«sopra c\'è l\'occhio. qui sotto no. per questo scendiamo.»'];
-    let lf = 0; interact.push({ mesh: bg, label: 'un biglietto bagnato', view: {}, action: () => say(LF[lf++ % LF.length]) });
+    const LF = ['un biglietto bagnato: «non sono morte. dormono. quando suona la canzone sognano di ballare.»', '«sopra c\'è l\'occhio. qui sotto no. per questo scendiamo.»', '«il nido è qui vicino, sotto il mercato. i bozzoli bruciano. se bruci quelli, non sale più nessuno.»'];
+    let lf = 0; interact.push({ mesh: bg, label: 'un biglietto bagnato', view: {}, action: () => { say(LF[lf++ % LF.length]); if (lf >= 3 && LV) LV.nota('nido'); } });
     // casse di munizioni: qui sotto si ricarica tutto
     const cassa = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.4, 0.45), new THREE.MeshStandardMaterial({ color: 0x3a4a2a, roughness: 0.7 })); cassa.position.set(-24.6, 0.2, 4.8); fogna.add(cassa); colliders.push({ x: FX - 24.6, z: 4.8, w: 0.8, d: 0.6 });
     interact.push({ mesh: cassa, label: 'una cassa di munizioni', view: {}, action: () => { let n2 = 0; Object.values(A.armi).forEach(s2 => { if (s2.presa && s2.max) { s2.colpi = s2.max; n2++; } }); if (!A.armi.pistola.presa) { A.prendi('pistola'); } else say(n2 ? 'munizioni. le armi sono cariche' : 'la cassa è piena di bossoli vuoti'); A.hud(); } });
@@ -1583,7 +1596,7 @@ export async function buildFuori(scene, ctx) {
     } else if (!(casa && luciC === luciFo)) luciFo.forEach(l => { l.intensity = 0; });
     // i coperchi: si alzano e scivolano quando qualcuno esce o entra
     tombini.forEach(tb => { if (tb.apre > 0) tb.apre -= dt; const k = Math.max(0, Math.min(1, tb.apre > 0 ? (tb.apre > 3.6 ? (4.5 - tb.apre) / 0.9 : tb.apre / 1.2) : 0)); tb.coperchio.position.set(tb.x + k * 0.85, terra(tb.x, tb.z) + 0.03 + Math.sin(k * Math.PI) * 0.12, tb.z); tb.coperchio.rotation.z = k * 0.15; tb.buco.visible = k > 0.05; });
-    if (!giu && !casa) { emergiT -= dt; if (emergiT <= 0) { emergiT = (hi ? 22 : 30) + Math.random() * 18; emergi(); } }
+    if (!giu && !casa && !(LV && LV.libero('nido'))) { emergiT -= dt; if (emergiT <= 0) { emergiT = (hi ? 22 : 30) + Math.random() * 18; emergi(); } }   // il nido bruciato: dai tombini non sale piu' niente
   };
 
   /* ======================= I PALAZZI DOVE SI ENTRA =======================
@@ -2233,6 +2246,12 @@ export async function buildFuori(scene, ctx) {
   const MV = mondoVivo(ctx, { g, A, E, O, M, stanza, colliders, ostacoli, interact, say, hi, telefono: telefonoF, aloneT: T.alone, fioreT: T.fiore, terra, libero, negoziante, banditi: () => banditi, disco: { avvia: () => avviaDisco(), ferma: () => fermaDisco(), get attiva() { return disco; } } });
   window.__fuori.MV = MV;
   morteO = MV.morteO; morteB = MV.morteB; window.__mondo = MV;
+  // I LAVORI: il faro, lo schermo, il nido, il gigante; i tombini come stazioni; lo sportello Lucidus (missioni.js)
+  LV = missioni(ctx, { g, A, E, O, M, MV, stanza, interact, colliders, say, hi, telefono: telefonoF, terra, libero, FX, tombini, NOMI: [['il cortile', 0, 50], ['via dei manifesti', 0, 31], ['la piazza', -2, 2], ['la chiesa', 0, -24], ['via delle ossa', -40, 0], ['il belvedere', -61, -9], ['il mercato', -45, 43], ['quartiere dei neon', 49, 61], ['via del cortile', 38, 50.5], ['via bassa', 46, 31], ['la rampa', -83, 8], ['la Edward', -175, -18], ['strada A', -38, 20], ['strada B', -52, 22], ['la traversa', -44, 24.5]], view, at,
+    faro: faroApi, schermo: schermoApi, salto: () => saltoY, aloneT: T.alone, fiammaT: T.fiamma,
+    pianta: () => ({ P: piantaC || (piantaC = disegnaPianta(MX0, MX1, MZ0, MZ1, MS, false)), x0: MX0, z0: MZ0, s: MS }),
+    ciminiere: si => fumi.forEach(s2 => { if (s2.userData.k < fumiS.length) s2.visible = si; }) });
+  window.__fuori.LV = LV;
   const entry = view(at(0, 1.6, 50.3), at(0, 1.8, 30));
   const P0 = new THREE.Vector3(), occ = new THREE.Vector3(), col1 = new THREE.Color(), col2 = new THREE.Color();
   let saltoV = 0, saltoY = 0;
@@ -2259,6 +2278,15 @@ export async function buildFuori(scene, ctx) {
   const grandeM = document.createElement('canvas'); grandeM.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;pointer-events:none;display:none;max-width:92vw;max-height:86vh;box-shadow:0 0 0 2px rgba(255,40,30,.6),0 0 40px rgba(0,0,0,.8)';
   document.body.appendChild(hudM); document.body.appendChild(grandeM);
   let mappaAperta = false, mappaT = 0;
+  // sul telefono non c'e' la M: si tocca la mappina per aprire quella grande, e la grande per chiuderla (e la mappina e' piu' piccola: lo schermo e' stretto)
+  if (telefonoF) {
+    hudM.style.width = hudM.style.height = '132px'; hudM.style.top = 'calc(66px + env(safe-area-inset-top, 0px))'; hudM.style.pointerEvents = 'auto'; hudM.style.touchAction = 'manipulation';
+    grandeM.style.pointerEvents = 'auto'; grandeM.style.touchAction = 'manipulation';
+    ['pointerdown', 'mousedown', 'touchstart'].forEach(t => {
+      hudM.addEventListener(t, e => { e.stopPropagation(); if (t === 'pointerdown') { mappaAperta = !mappaAperta; grandeM.style.display = mappaAperta ? 'block' : 'none'; } });
+      grandeM.addEventListener(t, e => { e.stopPropagation(); if (t === 'pointerdown') { mappaAperta = false; grandeM.style.display = 'none'; } });
+    });
+  }
   const yawCam = () => (ctx.viaggio && ctx.viaggio.st ? ctx.viaggio.st.yaw : 0);
   const disegnaHud = (cam, grande) => {
     const sotto = cam.x > FX - 100, P = sotto ? (piantaF = piantaF || disegnaPianta(FX0, FX1, FZ0, FZ1, FS, true)) : (piantaC = piantaC || disegnaPianta(MX0, MX1, MZ0, MZ1, MS, false));
@@ -2271,6 +2299,7 @@ export async function buildFuori(scene, ctx) {
       // i tombini, le margherite vive vicine
       f.fillStyle = '#ffd24a'; TOMBINI.forEach(([tx, tz]) => { const X = ((sotto ? FX + tx : tx) - x0) * s, Z = (tz - z0) * s; f.beginPath(); f.arc(X, Z, 1.2 * s, 0, 7); f.fill(); });
       f.fillStyle = '#ff2a1a'; vivi.forEach(n => { const p = n.g.position; f.beginPath(); f.arc((p.x - x0) * s, (p.z - z0) * s, 0.9 * s, 0, 7); f.fill(); });
+      LV && LV.segni(f, x0, z0, s, sotto, false);   // il lavoro: un rombo verde
       f.restore();
       // chi gioca: la freccia, sempre in su
       f.fillStyle = '#fff'; f.strokeStyle = '#ff2a1a'; f.lineWidth = 2; f.beginPath(); f.moveTo(R, R - 9); f.lineTo(R + 6, R + 7); f.lineTo(R, R + 3); f.lineTo(R - 6, R + 7); f.closePath(); f.fill(); f.stroke();
@@ -2280,10 +2309,11 @@ export async function buildFuori(scene, ctx) {
     }
     const W = P.width, H = P.height, f = grandeM.getContext('2d'), GZ = 2; if (grandeM.width !== (W + 40) * GZ || grandeM.height !== (H + 70) * GZ) { grandeM.width = (W + 40) * GZ; grandeM.height = (H + 70) * GZ; grandeM.style.width = 'min(92vw, calc(84vh * ' + ((W + 40) / (H + 70)).toFixed(3) + '))'; } f.setTransform(GZ, 0, 0, GZ, 0, 0);
     f.fillStyle = 'rgba(8,4,6,.94)'; f.fillRect(0, 0, grandeM.width, grandeM.height); f.drawImage(P, 20, 50);
-    f.fillStyle = '#ff3a2a'; f.font = 'bold 20px Consolas,monospace'; f.textAlign = 'left'; f.fillText(sotto ? 'LE FOGNE' : 'LA CITTÀ', 20, 32); f.fillStyle = 'rgba(240,230,220,.7)'; f.font = '13px Consolas,monospace'; f.fillText('M chiude · gialli i tombini · rossi le margherite', 160, 32);
+    f.fillStyle = '#ff3a2a'; f.font = 'bold 20px Consolas,monospace'; f.textAlign = 'left'; f.fillText(sotto ? 'LE FOGNE' : 'LA CITTÀ', 20, 32); f.fillStyle = 'rgba(240,230,220,.7)'; f.font = '13px Consolas,monospace'; f.fillText((telefonoF ? 'tocca per chiudere' : 'M chiude') + ' · gialli i tombini · rossi le margherite · il rombo verde è il lavoro', 160, 32);
     f.save(); f.translate(20, 50);
     f.fillStyle = '#ffd24a'; TOMBINI.forEach(([tx, tz]) => { f.beginPath(); f.arc(((sotto ? FX + tx : tx) - x0) * s, (tz - z0) * s, 4, 0, 7); f.fill(); });
     f.fillStyle = '#ff2a1a'; vivi.forEach(n => { const p = n.g.position; f.beginPath(); f.arc((p.x - x0) * s, (p.z - z0) * s, 3, 0, 7); f.fill(); });
+    LV && LV.segni(f, x0, z0, s, sotto, true);
     if (!sotto) { f.font = 'italic 13px Georgia,serif'; f.textAlign = 'center'; NOMI.forEach(([t, x, z]) => { f.fillStyle = 'rgba(0,0,0,.7)'; f.fillText(t, (x - x0) * s + 1, (z - z0) * s + 1); f.fillStyle = '#f4e8dc'; f.fillText(t, (x - x0) * s, (z - z0) * s); }); }
     f.translate((cam.x - x0) * s, (cam.z - z0) * s); f.rotate(-yaw); f.fillStyle = '#fff'; f.strokeStyle = '#ff2a1a'; f.lineWidth = 2; f.beginPath(); f.moveTo(0, -11); f.lineTo(7, 8); f.lineTo(0, 4); f.lineTo(-7, 8); f.closePath(); f.fill(); f.stroke();
     f.restore();
@@ -2315,12 +2345,12 @@ export async function buildFuori(scene, ctx) {
         nebbiaPrima = scene.fog; scene.fog = nebbia; eraFogna = 'strada'; volta.visible = true;
         // fuori la vista si allarga: si vede di piu' della citta' (e la mira la stringe)
         fovPrima = cam0.fov; cam0.fov = Math.max(cam0.fov, 76); nearPrima = cam0.near; cam0.near = 0.09; cam0.updateProjectionMatrix();   // il piano vicino piu' lontano: la profondita' basta anche per le fabbriche a 400 m (niente palazzi che sfarfallano)
-        A.stanza = stanza; A.mostra(true); ventoSuono(true); accendi(true); occhioHud.style.display = 'block'; suonoPioggia(true); hudM.style.display = 'block'; MV.attiva(true);
+        A.stanza = stanza; A.mostra(true); ventoSuono(true); accendi(true); occhioHud.style.display = 'block'; suonoPioggia(true); hudM.style.display = 'block'; MV.attiva(true); LV.attiva(true);
         // senza un'arma non si gioca: chi arriva qui a mani vuote trova la pistola
         if (!Object.values(A.armi).some(s2 => s2.presa)) setTimeout(() => { if (A.stanza === stanza && !A.arma) A.prendi('pistola'); }, 2200);
-        say && setTimeout(() => say('tasto sinistro spara · tasto destro (o C) mira · R ricarica · 1 2 3 le armi · spazio salta · F usa · M la mappa · i tombini portano nelle fogne'), 6000);
+        say && setTimeout(() => say(telefonoF ? 'tocca dove vuoi sparare · ARMA cambia · la mano usa · tocca la mappa per aprirla' : 'tasto sinistro spara · tasto destro (o C) mira · R ricarica · 1 2 3 le armi · spazio salta · F usa · M la mappa · i tombini portano nelle fogne'), 6000);
       }
-      else { MV.attiva(false); if (disco) fermaDisco(); scene.fog = nebbiaPrima; if (A.stanza === stanza) A.stanza = null; A.mostra(false); if (fovPrima) { cam0.fov = fovPrima; if (nearPrima) cam0.near = nearPrima; cam0.updateProjectionMatrix(); } ventoSuono(false); accendi(false); M.attiva(false); occhioHud.style.display = 'none'; suonoPioggia(false); hudM.style.display = 'none'; grandeM.style.display = 'none'; mappaAperta = false; luciFo.forEach(l => { l.intensity = 0; }); try { speechSynthesis.cancel(); } catch (e) { } }
+      else { MV.attiva(false); LV.attiva(false); if (disco) fermaDisco(); scene.fog = nebbiaPrima; if (A.stanza === stanza) A.stanza = null; A.mostra(false); if (fovPrima) { cam0.fov = fovPrima; if (nearPrima) cam0.near = nearPrima; cam0.updateProjectionMatrix(); } ventoSuono(false); accendi(false); M.attiva(false); occhioHud.style.display = 'none'; suonoPioggia(false); hudM.style.display = 'none'; grandeM.style.display = 'none'; mappaAperta = false; luciFo.forEach(l => { l.intensity = 0; }); try { speechSynthesis.cancel(); } catch (e) { } }
     },
     update(t, dt, camera, renderer) {
       if (!g.visible) return;
@@ -2333,6 +2363,7 @@ export async function buildFuori(scene, ctx) {
       A.update(t, dt); E.update(dt);
       O.update(t, dt, cam, true);
       MV.update(t, dt, cam);
+      LV.update(t, dt, cam);
       // le case: la lampada vera va nella casa dove sei; la prima volta che entri, qualche testa nascosta
       { const kc = CASE.length ? inCasa(cam.x, cam.z) : null; if (kc !== casaQui) { casaQui = kc; if (kc) { const L = lumiCase.find(o => o.casa === kc); if (L) { luceCasa.position.copy(L.p); luceCasa.intensity = 5; } if (!kc.vista) { kc.vista = true; MV.lasciaTesta(kc.cx, kc.cz, 1 + ((Math.random() * 3) | 0)); say({ casa: 'una casa. il letto è ancora fatto. qualcuno ha lasciato delle teste di margherita', bottega: 'una bottega. sotto il bancone, delle teste di margherita', officina: 'una vecchia officina. fra i bidoni, delle teste di margherita' }[kc.tipo]); } } else luceCasa.intensity = 0; } }
       occ.copy(cam); M.update(t, dt, occ);
@@ -2363,7 +2394,8 @@ export async function buildFuori(scene, ctx) {
       sguardo.position.set(cam.x + OCCHIO.x * 120, OCCHIO.y * 120, cam.z + OCCHIO.z * 120); sguardo.target.position.set(cam.x, 0, cam.z); sguardo.target.updateMatrixWorld();
       sguardo.intensity = disco ? 0 : 0.7 + 0.4 * Math.sin(t * 0.4) + allarme * 4; sguardo.color.setHex(0xffe4cc).lerp(col2.setHex(0xff3a24), allarme);
 
-      /* il faro del campanile: spazza la piazza; se ti prende, ti segue e chiama i droni */
+      /* il faro del campanile: spazza la piazza; se ti prende, ti segue e chiama i droni (finche' la centralina non salta) */
+      if (!faroSpento) {
       faroT += dt;
       const giroX = Math.sin(faroT * 0.21) * 13, giroZ = 2 + Math.sin(faroT * 0.29 + 1.3) * 13;
       if (faroSosp > 0.05) faroBersaglio.lerp(Vd.set(cam.x, 0, cam.z), Math.min(1, dt * 3)); else faroBersaglio.lerp(Vd.set(giroX, 0, giroZ), Math.min(1, dt * 1.5));
@@ -2375,6 +2407,7 @@ export async function buildFuori(scene, ctx) {
       faroSosp = faroVisto ? Math.min(1, faroSosp + dt * 1.4) : Math.max(0, faroSosp - dt * 0.35);
       faroAttesa -= dt; if (faroSosp >= 1 && faroAttesa <= 0) { faroAttesa = 25; M.chiamaDroni(cam.clone(), 2); }
       faroCono.material.opacity = (0.045 + faroSosp * 0.07) * Math.min(1, Math.max(0.2, (FARO.distanceTo(cam) - 4) / 10)); faroLuce.color.setHex(faroSosp > 0.3 ? 0xffb0a0 : 0xe8f0ff);
+      }
       occhioHud.style.opacity = allarme > 0.05 ? Math.min(1, 0.3 + allarme) : 0; occhioHud.style.color = allarme >= 1 ? '#ff1a0a' : '#ff8a3a';
 
       /* i lampioni, i fuochi, le candele, lo schermo */
@@ -2386,7 +2419,7 @@ export async function buildFuori(scene, ctx) {
       fuochi.slice().sort((a2, b2) => a2.distanceTo(cam) - b2.distanceTo(cam)).slice(0, luceFuoco.length).forEach((p, i) => { luceFuoco[i].position.copy(p); luceFuoco[i].intensity = 9 + Math.sin(t * 17 + i) * 3 + Math.random() * 3; });
       if (Math.random() < dt * 4) { const p = fuochi[(Math.random() * fuochi.length) | 0]; E.emetti(p.clone(), new THREE.Vector3(0, 1, 0), 1, 1.0, COLORI.SCINTILLA, 0.5); }
       candele.forEach((c3, i) => { c3.scale.set(0.08, 0.15 + Math.sin(t * 11 + i) * 0.03, 1); }); luceCandele.intensity = 3.5 + Math.random() * 1.2;
-      luceSchermo.color.setHSL(0.6 + Math.sin(t * 0.37) * 0.05, 0.22, 0.62); luceSchermo.intensity = (hi ? 18 : 14) + Math.sin(t * 3.1) * 5 + (Math.random() < 0.05 ? -14 : 0);
+      luceSchermo.color.setHSL(0.6 + Math.sin(t * 0.37) * 0.05, 0.22, 0.62); luceSchermo.intensity = schermoSpento ? 0 : (hi ? 18 : 14) + Math.sin(t * 3.1) * 5 + (Math.random() < 0.05 ? -14 : 0);
       tvT0 -= dt; if (tvT0 <= 0 && cam.z < -10) { tvT0 = 0.08; disturbo(t); }
       luceTV.intensity = 6 + Math.random() * 3;
       fumi.forEach(s2 => { const u = s2.userData; u.t = (u.t + dt * 0.03) % 1; s2.position.set(u.p.x + u.t * 20 + Math.sin(u.t * 5 + u.k) * 2, u.p.y + u.t * 32, u.p.z + u.t * 6); const sc = 5 + u.t * 18; s2.scale.set(sc, sc, 1); });
@@ -2401,7 +2434,7 @@ export async function buildFuori(scene, ctx) {
         tuttiSlot.forEach(S => { const sc = S.schermo, ok = !!sc && posa(S, camera, renderer); S.div.style.display = ok ? 'block' : 'none'; if (sc) { sc.mesh.material = ok ? CHIAVE : sc.mat; if (ok) { fissa(sc); S.dist = sc.centro.distanceTo(camera.position); visti.push(S); } } });
         visti.sort((a2, b2) => b2.dist - a2.dist).forEach((S, i) => { S.div.style.zIndex = String(i + 1); });   // il piu' vicino sopra
         syncT -= dt; if (syncT <= 0) { syncT = 1.2; if (!disco) allinea(); }
-        audioT -= dt; if (audioT <= 0 && gesto) { audioT = 0.5; if (disco) comanda(capo, 'mute'); else { const dist = Math.min(Math.hypot(cam.x - SX, cam.z), Math.hypot(cam.x, cam.z + 36) + 12); comanda(capo, 'unMute'); comanda(capo, 'setVolume', [Math.round(Math.max(3, Math.min(100, 105 - dist * 2.4)))]); } }
+        audioT -= dt; if (audioT <= 0 && gesto) { audioT = 0.5; if (disco || schermoSpento) comanda(capo, 'mute'); else { const dist = Math.min(Math.hypot(cam.x - SX, cam.z), Math.hypot(cam.x, cam.z + 36) + 12); comanda(capo, 'unMute'); comanda(capo, 'setVolume', [Math.round(Math.max(3, Math.min(100, 105 - dist * 2.4)))]); } }
       }
       rifT -= dt; if (rifT <= 0 && cam.x < FX - 100) { rifT = 0.1; disegnaRiserva(t); }
 
@@ -2422,7 +2455,8 @@ export async function buildFuori(scene, ctx) {
 
       /* le margherite morte spariscono; ogni tanto, in piazza, ne arriva un'altra */
       for (let i = O.nemici.length - 1; i >= 0; i--) { const n = O.nemici[i]; if (n.morto && n.sparisci <= 0) { g.remove(n.g); if (n.passeggino && n.passeggino.parent) n.passeggino.parent.remove(n.passeggino); O.nemici.splice(i, 1); } }
-      rinforzoT -= dt; if (rinforzoT <= 0) { rinforzoT = 90; if (O.nemici.filter(n => !n.morto).length < (hi ? 10 : 6)) { const p = postoPiazza(); if (Math.hypot(p.x - cam.x, p.z - cam.z) > 14) O.nuova(semi++, p, 'vaga'); } }
+      // la piazza liberata (lo schermo spento, missioni.js): non arriva piu' nessuno
+      rinforzoT -= dt; if (rinforzoT <= 0) { rinforzoT = 90; if (!LV.libero('schermo') && O.nemici.filter(n => !n.morto).length < (hi ? 10 : 6)) { const p = postoPiazza(); if (Math.hypot(p.x - cam.x, p.z - cam.z) > 14) O.nuova(semi++, p, 'vaga'); } }
       /* le fogne (luce, nebbia, suono) e i tombini: per ultimi, cosi' sotto terra il sole non entra */
       aggiornaFogna(t, dt, cam);
       /* la pioggia (sotto terra no), le insegne che si accendono e sfarfallano, la mappa */

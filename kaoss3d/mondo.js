@@ -229,13 +229,14 @@ export function mondoVivo(ctx, D) {
   ].filter(it => !it.arma || A.armi[it.id]);
   const neg = document.createElement('div');
   neg.style.cssText = 'position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(6,8,6,.62);font-family:Inconsolata,Consolas,monospace';
-  neg.innerHTML = '<div style="width:min(560px,94vw);max-height:86vh;overflow:auto;background:rgba(14,18,14,.96);border:1px solid rgba(140,255,150,.35);border-radius:10px;padding:16px 16px 12px;color:#e8f0d8;box-shadow:0 10px 40px #000"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:18px;letter-spacing:.06em;color:#9aff7a">IL ROBOT · NEGOZIO</b><span data-k="teste" style="color:#ffe27a"></span></div><div data-k="voce" style="opacity:.75;font-size:12.5px;margin:4px 0 12px;font-style:italic"></div><div data-k="lista" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div><div data-k="chiudi" style="margin-top:12px;text-align:center;padding:10px;border:1px solid rgba(200,230,200,.3);border-radius:8px;cursor:pointer">chiudi (F)</div></div>';
+  neg.innerHTML = '<div style="width:min(560px,94vw);max-height:86vh;overflow:auto;background:rgba(14,18,14,.96);border:1px solid rgba(140,255,150,.35);border-radius:10px;padding:16px 16px 12px;color:#e8f0d8;box-shadow:0 10px 40px #000"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:18px;letter-spacing:.06em;color:#9aff7a">IL ROBOT · NEGOZIO</b><span data-k="teste" style="color:#ffe27a"></span></div><div data-k="voce" style="opacity:.75;font-size:12.5px;margin:4px 0 12px;font-style:italic"></div><div data-k="lavoro"></div><div data-k="lista" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div><div data-k="chiudi" style="margin-top:12px;text-align:center;padding:10px;border:1px solid rgba(200,230,200,.3);border-radius:8px;cursor:pointer">chiudi (F)</div></div>';
   document.body.appendChild(neg);
   const $n = k => neg.querySelector(`[data-k="${k}"]`);
   let aperto = false;
   const VOCI = ['la canzone ce l’ho io. quando la metti le margherite si mettono a ballare. bzz', 'bzz. buongiorno. qui si paga in teste di margherita', 'prima sparavo a tutti. adesso vendo. è meglio', 'una torretta per ogni strada. bzz', 'la corrente della città funziona ancora: allacciati', 'la Edward Industries è giù dalla rampa del belvedere. non andarci a mani vuote'];
   function disegna() {
     $n('teste').textContent = '🌼 ' + stato.teste + ' teste';
+    if (api.lavori) api.lavori($n('lavoro'), voce); else $n('lavoro').innerHTML = '';   // i lavori del robot (missioni.js), in cima
     const L = $n('lista'); L.innerHTML = '';
     MERCE.forEach(it => {
       const fatto = (it.una && stato[it.id]) || (it.arma && A.armi[it.id] && A.armi[it.id].presa), caro = stato.teste < it.prezzo;
@@ -386,5 +387,7 @@ export function mondoVivo(ctx, D) {
     if (!v) { chiudi(); chiudiScasso(); tasto.style.display = 'none'; nota.style.display = 'none'; toast.style.display = 'none'; scrivi(); }
     else { disegnaHud(); setTimeout(dotazione, 1500); }
   }
-  return { update, attiva, canzone, scassina, premio: (a, b) => { scrivi(); annuncia(a, b); A.suono('carrello', 0.7); disegnaHud(); }, morteO, morteB, apri, chiudi, stato, cose, inv, lasciaTesta, get aperto() { return aperto; } };
+  const api = { update, attiva, canzone, scassina, premio: (a, b) => { scrivi(); annuncia(a, b); A.suono('carrello', 0.7); disegnaHud(); }, morteO, morteB, apri, chiudi, stato, cose, inv, lasciaTesta, get aperto() { return aperto || scasso != null; },
+    salva: scrivi, aggiorna: () => disegnaHud(), ridisegna: () => { if (aperto) disegna(); }, hudRect: () => (hud.style.display === 'none' ? null : hud.getBoundingClientRect()), lavori: null };
+  return api;
 }

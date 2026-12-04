@@ -37,6 +37,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
 import { armeria, effetti, COLORI } from './guerra.js';
 import { schermiVideo } from './schermi.js';
+import { leggiConto, scriviConto } from './missioni.js';   // il conto Lucidus: le lampade che restano fra una partita e l'altra (e lo sportello in citta')
 
 export const Y = -520;
 // gli spot della radio, dal sito (museo/data.js · SPOT & SPONSOR)
@@ -615,6 +616,7 @@ export async function buildGioco2(scene, ctx) {
   const rottiM = [0, 1, 2].map(i => new THREE.MeshBasicMaterial({ map: texDi(rottoTex(5400 + i)), color: 0x9a9a9a }));
   const casseM = [new THREE.MeshStandardMaterial({ color: 0x2a2622, roughness: 0.5 }), new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 0.45 }), new THREE.MeshStandardMaterial({ color: 0x8a8478, roughness: 0.5 })];
   const video = schermiVideo(ctx, { coperture, volume: 0.75, giro: SPOT.map(s => s[0]) });   // una pubblicita' sola per tutti gli schermi, e via alla prossima, in giro
+  (ctx.alMenu = ctx.alMenu || new Set()).add(si => { if (attiva_ && video.acceso) video.pausa(si); });   // il menu (Esc) ferma anche le pubblicita'
   const tvs = [];
   const tvGeo = {};
   const tvG = sz => tvGeo[sz] || (tvGeo[sz] = { cassa: cond(new RoundedBoxGeometry(sz * 1.32, sz, sz * 0.95, 3, sz * 0.06)), cornice: cond(new THREE.BoxGeometry(sz * 1.2, sz * 0.88, 0.02)), sc: cond(new THREE.PlaneGeometry(sz, sz * 0.75)) });
@@ -1068,7 +1070,8 @@ export async function buildGioco2(scene, ctx) {
     scheggia: { nome: 'la scheggia', vita: 1.0, vel: 3.9, lamp: 1, bulbo: 'candela', luce: 0xff6a2a, corpo: 0x120707, pelle: 0x1e0a08, dal: 2, danno: 6, testa: 0.4, quattro: true, scala: 0.62, branco: 3 },   // piccole, velocissime, arrivano in tre
     urlatore: { nome: "l'urlatore", vita: 4.2, vel: 1.4, lamp: 3, bulbo: 'globo', luce: 0xff2a2a, corpo: 0x2a0a0a, pelle: 0x2a0a0a, dal: 4, danno: 12, testa: 1.8, magro: true, scala: 1.12, urla: true },   // urla: gli altri vicino corrono il doppio
     idra: { nome: "l'idra", vita: 9, vel: 1.25, lamp: 5, bulbo: 'spirale', luce: 0xc04aff, corpo: 0x1a0a1e, pelle: 0x2a0a2e, dal: 7, danno: 18, testa: 3, scala: 1.25, gobbo: true, divide: true },   // morta, si apre in due striscianti
-    rampicante: { nome: 'il rampicante', vita: 2.4, vel: 2.6, lamp: 2, bulbo: 'pera', luce: 0x9aff4a, corpo: 0x2a0c0c, pelle: 0x3a1410, dal: 3, danno: 11, testa: 0.7, quattro: true, soffitto: true }   // cammina sul soffitto, scavalca le barricate, ti cade addosso
+    rampicante: { nome: 'il rampicante', vita: 2.4, vel: 2.6, lamp: 2, bulbo: 'pera', luce: 0x9aff4a, corpo: 0x2a0c0c, pelle: 0x3a1410, dal: 3, danno: 11, testa: 0.7, quattro: true, soffitto: true },   // cammina sul soffitto, scavalca le barricate, ti cade addosso
+    direttore: { nome: 'il direttore', vita: 46, vel: 1.1, lamp: 18, bulbo: 'globo', luce: 0x8aff5a, corpo: 0x0e1a10, pelle: 0x16201a, dal: 999, danno: 30, testa: 26, scala: 1.5 }   // il boss: arriva da solo ogni cinque ondate (vestiDirettore)
   };
   const PESI = { camminatore: 5, strisciante: 2, corridore: 2.2, kamikaze: 1.3, lanciatore: 1.3, bruto: 0.55, rampicante: 1.8, scheggia: 1.4, urlatore: 0.8, idra: 0.6 };
   // la crepa sulla lampadina: prima si incrina, poi si spacca
@@ -1110,10 +1113,11 @@ export async function buildGioco2(scene, ctx) {
     const anca = new THREE.Group(); anca.position.y = 0.95; g2.add(anca);
     mesh(GE.bacino, cm, anca, 'busto').rotation.z = Math.PI / 2;
     const busto = new THREE.Group(); anca.add(busto);
-    const tor = mesh(GE.torso, cm, busto, 'busto'); tor.position.y = 0.3; tor.scale.set(tipo === 'bruto' ? 1.55 : 1.25, 1, tipo === 'bruto' ? 0.95 : 0.72);
+    const grosso = tipo === 'bruto' || tipo === 'direttore';
+    const tor = mesh(GE.torso, cm, busto, 'busto'); tor.position.y = 0.3; tor.scale.set(grosso ? 1.55 : 1.25, 1, grosso ? 0.95 : 0.72);
     // la divisa della Lucidus: il colletto, la cintura
     mesh(GE.colletto, mm, busto).position.y = 0.6; busto.children[busto.children.length - 1].rotation.x = Math.PI / 2;
-    const cin = mesh(GE.cintura, cinturaM, busto); cin.position.y = 0.06; cin.scale.set(tipo === 'bruto' ? 1.35 : 1.12, 1, tipo === 'bruto' ? 0.95 : 0.78);
+    const cin = mesh(GE.cintura, cinturaM, busto); cin.position.y = 0.06; cin.scale.set(grosso ? 1.35 : 1.12, 1, grosso ? 0.95 : 0.78);
     let pancia = null, panciaM = null;
     if (T_.pancia) { panciaM = new THREE.MeshStandardMaterial({ color: 0x100804, emissive: 0xff6a10, emissiveMap: panciaT, emissiveIntensity: 1.6, roughness: 0.6 }); pancia = mesh(GE.pancia, panciaM, busto, 'pancia'); pancia.position.set(0, 0.2, 0.07); pancia.scale.set(1.15, 1.05, 1); }
     const collo = new THREE.Group(); collo.position.y = 0.6; busto.add(collo);
@@ -1136,7 +1140,7 @@ export async function buildGioco2(scene, ctx) {
     const alone = new THREE.Sprite(aM); alone.scale.setScalar(B === 'globo' ? 1.0 : 0.7); alone.position.y = hb; alone.raycast = () => { }; testa.add(alone);
     const fM = new THREE.MeshBasicMaterial({ map: fascioT, color: T_.luce, transparent: true, opacity: 0.11, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
     const fascio = new THREE.Mesh(GE.fascio, fM); fascio.position.y = hb; fascio.rotation.x = -Math.PI / 2 + 0.38; fascio.raycast = () => { }; testa.add(fascio);
-    const braccio = s => { const sp = new THREE.Group(); sp.position.set(s * (tipo === 'bruto' ? 0.27 : 0.22), 0.5, 0); busto.add(sp); mesh(GE.omero, cm, sp, 'omero', s).position.y = -0.17; const gom = new THREE.Group(); gom.position.y = -0.34; sp.add(gom); mesh(GE.avamb, cm, gom, 'avamb', s).position.y = -0.2; const mano = mesh(GE.mano, mm, gom, 'avamb', s); mano.position.y = -0.43; mano.scale.set(0.8, 1.7, 0.5); return { sp, gom, mano, via: false, viaG: false, dS: 0, dG: 0 }; };
+    const braccio = s => { const sp = new THREE.Group(); sp.position.set(s * (grosso ? 0.27 : 0.22), 0.5, 0); busto.add(sp); mesh(GE.omero, cm, sp, 'omero', s).position.y = -0.17; const gom = new THREE.Group(); gom.position.y = -0.34; sp.add(gom); mesh(GE.avamb, cm, gom, 'avamb', s).position.y = -0.2; const mano = mesh(GE.mano, mm, gom, 'avamb', s); mano.position.y = -0.43; mano.scale.set(0.8, 1.7, 0.5); return { sp, gom, mano, via: false, viaG: false, dS: 0, dG: 0 }; };
     const gamba = s => { const an = new THREE.Group(); an.position.set(s * 0.1, -0.03, 0); anca.add(an); mesh(GE.coscia, cm, an, 'coscia', s).position.y = -0.22; const gin = new THREE.Group(); gin.position.y = -0.46; an.add(gin); mesh(GE.stinco, cm, gin, 'stinco', s).position.y = -0.23; const pie = mesh(GE.piede, cinturaM, gin, 'stinco', s); pie.position.set(0, -0.46, 0.05); return { an, gin, via: false, viaG: false, dS: 0, dG: 0 }; };
     const br = [braccio(-1), braccio(1)], gm = [gamba(-1), gamba(1)];
     // il lanciatore tiene in mano la prossima lampadina
@@ -1153,6 +1157,7 @@ export async function buildGioco2(scene, ctx) {
       vm.emissive.lerp(colT.setHex(0xff2010), orr * 0.6); aM.color.lerp(colT.setHex(0xff3020), orr * 0.6);
     }
     parti.forEach(m => { m.userData.nem = n; });
+    if (tipo === 'direttore') vestiDirettore(n);
     nemici.push(n); return n;
   }
   const filoM = new THREE.MeshBasicMaterial({ color: 0xffe0a0, toneMapped: false });
@@ -1215,6 +1220,7 @@ export async function buildGioco2(scene, ctx) {
   }
   function muore(n, dir, testa) {
     if (n.morto) return; n.morto = true; n.cade = 0.001; n.velCade = 0;
+    if (n.boss) direttoreSpento(n);
     n.dirCade = dir ? (Math.sign(dir.x * Math.sin(n.g.rotation.y) + dir.z * Math.cos(n.g.rotation.y)) || -1) : -1;
     uccisi++; uccisiTot++;
     if (n.T.divide) for (let b = 0; b < 2; b++) { const bx = n.g.position.x + (b ? 0.5 : -0.5), bz = n.g.position.z + (r() - 0.5) * 0.6; if (!solido(bx, bz, 0.22)) { const fi = nuovoNemico('strisciante', bx, bz); fi.stordito = 0.6; } }   // l'idra si apre
@@ -1234,7 +1240,7 @@ export async function buildGioco2(scene, ctx) {
     E.emetti(pl, dir, 8 + forza * 6 | 0, 1.6 + forza * 0.4, INCHIOSTRO, 0.9);
     if (parte === 'testa') {
       n.testaHp -= forza;
-      if (n.testaHp > 0) { n.crepa.visible = true; n.fl = 0.15; n.flT = 0.2; E.emetti(pl, dir, 12, 2, VETRO, 1.2); suono('vetro', 0.4); n.stordito = 0.3; return; }
+      if (n.testaHp > 0) { n.crepa.visible = true; n.fl = 0.15; n.flT = 0.2; E.emetti(pl, dir, 12, 2, VETRO, 1.2); suono('vetro', 0.4); n.stordito = n.boss ? 0 : 0.3; return; }
       rompiTesta(n, dir); muore(n, dir, true); return;
     }
     if (parte === 'pancia') { n.vita = 0; muore(n, dir, false); n.boom = 0.05; return; }
@@ -1244,8 +1250,8 @@ export async function buildGioco2(scene, ctx) {
     if (!solido(nx, nz, 0.2)) { n.g.position.x = nx; n.g.position.z = nz; }
     if (parte !== 'busto') {
       const lista = parte === 'omero' || parte === 'avamb' ? n.br : n.gm, arto = lista[m.userData.lato > 0 ? 1 : 0];
-      if (parte === 'avamb' || parte === 'stinco') { arto.dG += forza; if (arto.dG > (n.tipo === 'bruto' ? 4 : 1.5)) stacca(n, arto, false, dir); }
-      else { arto.dS += forza; if (arto.dS > (n.tipo === 'bruto' ? 6 : 2.3)) stacca(n, arto, true, dir); }
+      if (parte === 'avamb' || parte === 'stinco') { arto.dG += forza; if (arto.dG > (n.tipo === 'bruto' ? (n.boss ? 14 : 4) : 1.5)) stacca(n, arto, false, dir); }
+      else { arto.dS += forza; if (arto.dS > (n.tipo === 'bruto' ? (n.boss ? 20 : 6) : 2.3)) stacca(n, arto, true, dir); }
     }
     if (n.vita <= 0) muore(n, dir, false);
     else if (r() < 0.2) suono('urlo', 0.5);
@@ -1256,8 +1262,8 @@ export async function buildGioco2(scene, ctx) {
       if (n.morto) return;
       tmp.copy(n.g.position); tmp.y += 0.9; const d = tmp.distanceTo(pl); if (d > R + 0.4) return;
       const k = 1 - d / (R + 0.4), dir = tmp.clone().sub(pl).normalize();
-      [...n.br, ...n.gm].forEach(a => { if (!a.via && r() < k * 0.85) stacca(n, a, r() < 0.6, dir); });
-      n.vita -= forza * k * (n.tipo === 'bruto' ? 0.6 : 1); if (n.vita <= 0) muore(n, dir, false); else n.stordito = 0.7;
+      [...n.br, ...n.gm].forEach(a => { if (!a.via && !n.boss && r() < k * 0.85) stacca(n, a, r() < 0.6, dir); });   // il direttore no: le braccia gliele stacchi a colpi
+      n.vita -= forza * k * (n.tipo === 'bruto' ? 0.6 : 1); if (n.vita <= 0) muore(n, dir, false); else n.stordito = n.boss ? 0.15 : 0.7;
     });
     lati.forEach(L => {
       if (!L.mesh || L.fisso) return;
@@ -1335,10 +1341,10 @@ export async function buildGioco2(scene, ctx) {
     for (const k of ok) { q -= PESI[k]; if (q <= 0) return k; }
     return 'camminatore';
   }
-  function spawna() {
-    const tipo = scegliTipo();
+  function spawna(vuole) {
+    const tipo = vuole || scegliTipo();
     // dietro un muro della stanza dove sei: si sente grattare, poi il muro si apre
-    if (r() < (tipo === 'bruto' ? 0.7 : 0.28)) {
+    if (r() < (tipo === 'bruto' ? 0.7 : tipo === 'direttore' ? 0.85 : 0.28)) {   // il direttore entra sfondando il muro della stanza dove sei
       const ce = celle.get(KC(pcI, pcJ));
       if (ce && !ce.hub && !ce.mercato) {
         const cand = [];
@@ -1508,7 +1514,7 @@ export async function buildGioco2(scene, ctx) {
   const mmss = x => Math.floor(Math.max(0, x) / 60) + ':' + String(Math.floor(Math.max(0, x) % 60)).padStart(2, '0');
   const hud = document.createElement('div'); hud.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:13;display:none;font-family:Inconsolata,Consolas,monospace;color:#e8e0cc';
   hud.innerHTML = `
-    <style>@media (max-width:620px){.g2-conti{top:calc(env(safe-area-inset-top) + 52px)!important}.g2-titolo{top:calc(env(safe-area-inset-top) + 172px)!important}.g2-titolo [data-k="ondaN"]{font-size:17px!important}.g2-titolo [data-k="ondaW"]{font-size:9px!important;letter-spacing:.25em!important}.g2-conti{font-size:11px!important;max-width:40vw!important}.g2-conti [data-k="rec"]{display:none}.g2-titolo{max-width:70vw!important}.g2-conti [data-k="lamp"]{font-size:17px!important;line-height:1.3!important}}</style>
+    <style>@media (max-width:620px){.g2-conti{top:calc(env(safe-area-inset-top) + 52px)!important}.g2-titolo{top:calc(env(safe-area-inset-top) + 172px)!important}.g2-titolo [data-k="ondaN"]{font-size:17px!important}.g2-titolo [data-k="ondaW"]{font-size:9px!important;letter-spacing:.25em!important}.g2-conti{font-size:11px!important;max-width:40vw!important}.g2-conti [data-k="rec"]{display:none}.g2-titolo{max-width:70vw!important}.g2-conti [data-k="lamp"]{font-size:17px!important;line-height:1.3!important}.g2-boss{top:calc(env(safe-area-inset-top) + 236px)!important;width:84vw!important}[data-k="annuncio"]{top:46%!important}}</style>
     <div class="g2-titolo" style="position:absolute;top:max(30px,calc(env(safe-area-inset-top) + 30px));left:50%;transform:translateX(-50%);text-align:center;max-width:46vw;text-shadow:0 0 6px #000,0 0 2px #000"><div data-k="ondaN" style="font:600 22px/1.1 Inconsolata,Consolas,monospace;letter-spacing:.2em">LUCIDUS</div><div data-k="ondaW" style="font-size:11px;letter-spacing:.35em;opacity:.65"></div><div data-k="restano" style="font-size:11px;letter-spacing:.15em;opacity:.55;margin-top:4px"></div></div>
     <div class="g2-conti" style="position:absolute;top:max(50px,calc(env(safe-area-inset-top) + 50px));right:max(22px,env(safe-area-inset-right));text-align:right;max-width:24vw;text-shadow:0 0 5px #000;font-size:13px;letter-spacing:.08em"><div data-k="lamp" style="font:700 20px/1.3 Inconsolata,Consolas,monospace;color:#ffd890;white-space:nowrap;margin-bottom:3px"></div><div data-k="ucc" style="opacity:.8"></div><div data-k="rec" style="opacity:.55;font-size:11px"></div><div data-k="tasti" style="display:none"></div></div>
     <div data-k="aiuto" style="position:absolute;left:50%;bottom:max(96px,calc(env(safe-area-inset-bottom) + 96px));transform:translateX(-50%);display:none;font-size:13px;letter-spacing:.06em;text-shadow:0 0 4px #000;color:#b8ffc4"></div>
@@ -1551,6 +1557,18 @@ export async function buildGioco2(scene, ctx) {
     f.fillStyle = '#6dff86'; f.font = `900 ${Math.max(12, W * 0.06) | 0}px Inconsolata, Consolas, monospace`; f.textAlign = 'center'; f.textBaseline = 'middle';
     if (dentro) f.fillText('S', hx, hz);
     else { const ang = Math.atan2(hz - W / 2, hx - W / 2), rr = W / 2 - 12; f.save(); f.translate(W / 2 + Math.cos(ang) * rr, W / 2 + Math.sin(ang) * rr); f.rotate(ang); f.beginPath(); f.moveTo(9, 0); f.lineTo(-7, -7); f.lineTo(-7, 7); f.fill(); f.restore(); }
+    // il filamento d'oro, nel profondo: un rombo che pulsa (o una freccia d'oro sul bordo)
+    if (RQ.attivo) {
+      const gx = ox + RQ.i * C * s, gz = oz + RQ.j * C * s, den = gx > 10 && gz > 10 && gx < W - 10 && gz < W - 10, q = Math.max(5, W * 0.022) * (1 + Math.sin(performance.now() / 200) * 0.2);
+      f.save(); f.fillStyle = '#ffc850'; f.strokeStyle = 'rgba(0,0,0,.7)'; f.lineWidth = 2; f.shadowColor = '#ffb030'; f.shadowBlur = q * 1.6;
+      if (den) { f.translate(gx, gz); f.rotate(Math.PI / 4); f.fillRect(-q, -q, 2 * q, 2 * q); f.strokeRect(-q, -q, 2 * q, 2 * q); }
+      else {   // fuori dalla mappa: una freccia d'oro grande sul bordo, che pulsa verso dove sta
+        const ang = Math.atan2(gz - W / 2, gx - W / 2), k = Math.max(1, W / 190) * (1 + Math.sin(performance.now() / 160) * 0.15), rr = W / 2 - 16 * k;
+        f.translate(W / 2 + Math.cos(ang) * rr, W / 2 + Math.sin(ang) * rr); f.rotate(ang); f.scale(k, k);
+        f.beginPath(); f.moveTo(13, 0); f.lineTo(-7, -10); f.lineTo(-2, 0); f.lineTo(-7, 10); f.closePath(); f.fill(); f.stroke();
+      }
+      f.restore();
+    }
     // tu
     f.save(); f.translate(W / 2, W / 2); f.rotate(-yaw); f.fillStyle = '#ffd890'; f.beginPath(); f.moveTo(0, -W * 0.035); f.lineTo(W * 0.022, W * 0.025); f.lineTo(-W * 0.022, W * 0.025); f.fill(); f.restore();
   }
@@ -1595,6 +1613,7 @@ export async function buildGioco2(scene, ctx) {
   neg.innerHTML = `<div style="width:min(780px,94vw);max-height:88vh;overflow:auto;padding:20px 22px;background:linear-gradient(#0c1a0e,#050b06);border:1px solid rgba(120,255,140,.35);box-shadow:0 0 60px rgba(60,255,100,.15)">
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><div style="font:900 clamp(22px,5vw,32px) 'Arial Black',Inconsolata,sans-serif;letter-spacing:.12em;color:#8dff9c">SUPERMERCATO LUCIDUS</div><div data-n="lamp" style="font-size:17px;color:#ffd890"></div></div>
     <div data-n="voce" style="margin:6px 0 14px;font-size:13px;opacity:.8;font-style:italic"></div>
+    <div data-n="conto" style="margin:0 0 16px"></div>
     <div data-n="lista" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:9px"></div>
     <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;opacity:.85;flex-wrap:wrap"><span>spenti: <b data-n="ucc"></b> · più ne spegni, più roba si sblocca</span><button data-n="esci" style="font:600 13px Inconsolata,Consolas,monospace;color:#e8f0d8;background:rgba(80,255,110,.1);border:1px solid rgba(120,255,140,.5);padding:10px 22px;cursor:pointer;touch-action:manipulation">ESCI (F)</button></div></div>`;
   document.body.appendChild(neg);
@@ -1604,6 +1623,7 @@ export async function buildGioco2(scene, ctx) {
   const voce = t => { N$('voce').textContent = 'l\'uomo lanterna: «' + t + '»'; };
   function disegnaNegozio() {
     N$('lamp').textContent = lampadeN + ' lampade'; N$('ucc').textContent = uccisiTot;
+    disegnaConto(N$('conto'));
     const L = N$('lista'); L.innerHTML = '';
     MERCE.forEach(it => {
       const chiuso = uccisiTot < it.sblocco, preso = (it.arma && A.armi[it.id] && A.armi[it.id].presa) || (it.id === 'mappa' && mappaSi) || (it.id === 'torcia' && torciaGrande), manca = it.serve && !A.armi[it.serve].presa;
@@ -2196,11 +2216,12 @@ export async function buildGioco2(scene, ctx) {
     onda++; daFare = totale(onda) + resto; fatti = 0; uccisi = 0; stato = 'ondata'; spawnT = 2.5; prossimaT = OGNI;
     annuncia('ONDATA ' + onda, 'WAVE ' + onda); suono('onda'); parla(onda === 1 ? 'Lucidus illumina anche l\'inferno. Ondata uno.' : 'ondata ' + onda);
     const nuovi = Object.values(TIPI).filter(t => t.dal === onda); if (nuovi.length && onda > 1) setTimeout(() => say('arriva ' + nuovi[0].nome), 2500);
+    if (onda % 5 === 0) { bossT = 7; setTimeout(() => { if (attiva_) say('un passo pesante, dietro i muri. la Lucidus manda il direttore'); }, 3200); }   // ogni cinque ondate, il capo
     sacca.via = false; sacca.gr.visible = true;
     if (onda > 1) { const rotto = tvs.find(o => o.video && o.rotto); if (rotto && tvs.filter(o => o.video && !o.rotto).length < 2) { const [id, titolo] = SPOT[spotN++ % SPOT.length]; rotto.rotto = false; rotto.fumo = 0; rotto.titolo = titolo; rotto.mat = identM; video.ripara(rotto.video, id, identM); } }
     aggiornaHud();
   }
-  function fineOnda() { stato = 'pausa'; pausaT = 16; annuncia('ONDATA ' + onda, 'superata · la prossima arriva fra ' + mmss(prossimaT), 3); suono('fine', 0.8); lampadeN += onda * 2; guadagno('+' + onda * 2 + ' lampade · ondata superata'); aggiornaHud(); }
+  function fineOnda() { stato = 'pausa'; pausaT = 16; annuncia('ONDATA ' + onda, 'superata · la prossima arriva fra ' + mmss(prossimaT), 3); suono('fine', 0.8); lampadeN += onda * 2; guadagno('+' + onda * 2 + ' lampade · ondata superata'); aggiornaHud(); setTimeout(sussurraFilamento, 4500); }
   const salvaRecord = () => { if (onda > record.onda || (onda === record.onda && uccisiTot > record.uccisi)) { record = { onda, uccisi: uccisiTot }; try { localStorage.setItem(RECORD, JSON.stringify(record)); } catch (e) { } } };
   const hubCielo = []; for (let id = 0; id < QN * QN; id++) { hub.cielo.getMatrixAt(id, Mx); hubCielo.push(Mx.clone()); }
   const hubFatte = new Set(hub.fatte);
@@ -2223,6 +2244,8 @@ export async function buildGioco2(scene, ctx) {
     raccolte.forEach(o => { o.via = false; o.gr.visible = true; });
     tvs.forEach(o => { if (o.video && o.rotto) { o.rotto = false; o.fumo = 0; o.mat = identM; const [id, titolo] = SPOT[spotN++ % SPOT.length]; o.titolo = titolo; video.ripara(o.video, id, identM); } });
     pcI = 0; pcJ = 0; visti.add(KC(0, 0)); centraCampo();
+    bossT = -1; bossN = null; bossVita = null; barraD.style.display = 'none'; versato = false;
+    applicaSblocchi(); nuovoReliquiario(true);
     A.hud(); aggiornaHud();
   }
 
@@ -2299,6 +2322,202 @@ export async function buildGioco2(scene, ctx) {
       return si;
     }
   };
+  /* ================= IL DIRETTORE, IL FILAMENTO D'ORO, IL CONTO =================
+     · ogni cinque ondate arriva IL DIRETTORE: un bruto gigante col globo verde e la corona di
+       lampadine. entra sfondando un muro, il controsoffitto gli cade intorno; ogni tanto la testa
+       si gonfia di luce e scoppia: se ti vede, ti acceca e ti brucia (nasconditi dietro un muro).
+       a meta' chiama le schegge. spento, lascia una pioggia di lampade e ne versa sul conto.
+     · nel profondo del labirinto (dove e' carne) brilla IL FILAMENTO D'ORO: lo prendi passandoci
+       sopra. lampade, vita piena, lampade sul conto. poi ce n'e' un altro, ancora piu' giu'.
+     · IL CONTO (missioni.js, lo stesso dello sportello in citta'): resta fra una partita e l'altra.
+       quando muori (o esci) ci va meta' di quello che hai guadagnato, piu' due lampade per ondata.
+       con il conto l'uomo lanterna vende gli SBLOCCHI: per sempre, ogni partita parte piu' forte.
+     Niente tele del registro qui: la cottura non si sposta. ================= */
+  const SBLOCCHI = [
+    { id: 'tasche', nome: 'Tasche larghe', desc: 'ogni partita cominci con 20 lampade, non 8', prezzo: 30 },
+    { id: 'cantiere', nome: 'Il cantiere', desc: 'ogni partita: +6 sacchi, +16 mattoni e una torretta', prezzo: 35 },
+    { id: 'torcia', nome: 'La torcia grande', desc: 'ogni partita cominci con la torcia grande', prezzo: 40 },
+    { id: 'pistola', nome: 'La pistola di scorta', desc: 'ogni partita cominci con la pistola in mano', prezzo: 45 },
+    { id: 'mappa', nome: 'La mappa del commesso', desc: 'ogni partita cominci con la mappa', prezzo: 50 },
+    { id: 'drone', nome: 'Il drone fedele', desc: 'ogni partita un drone ti segue da subito', prezzo: 90 }
+  ];
+  let lampadeInizio = 8, versato = false;
+  function applicaSblocchi() {
+    const S2 = leggiConto().sblocchi;
+    if (S2.tasche) lampadeN = 20;
+    lampadeInizio = lampadeN;
+    if (S2.cantiere) { inv.sacchi += 6; inv.mattoni += 16; inv.torretta += 1; }
+    if (S2.torcia) { torciaGrande = true; torcia.angle = 0.72; torcia.distance = 22; }
+    if (S2.mappa) { mappaSi = true; mini.style.display = 'block'; }
+    if (S2.pistola && A.armi.pistola) { Object.assign(A.armi.pistola, DOTE.pistola); A.armi.pistola.presa = false; A.prendi('pistola'); }
+    if (S2.drone) setTimeout(() => { if (attiva_ && !difese.some(o => o.tipo === 'drone')) schiera('drone'); }, 1500);
+  }
+  // a fine partita: meta' del guadagno, piu' due lampade per ondata (una volta sola per partita)
+  function versa() {
+    if (versato) return 0; versato = true;
+    const q = Math.floor(Math.max(0, lampadeN - lampadeInizio) / 2) + onda * 2;
+    if (q <= 0) return 0;
+    const c = leggiConto(); c.lampade += q; scriviConto(c); return q;
+  }
+  function disegnaConto(el) {
+    const CO = leggiConto();
+    let h = `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding:9px 12px;border:1px solid rgba(255,216,144,.4);background:linear-gradient(90deg,rgba(255,200,80,.1),rgba(255,200,80,.02))"><span><b style="color:#ffd890;letter-spacing:.14em">IL CONTO LUCIDUS</b> <span style="opacity:.65;font-size:11.5px">· resta fra una partita e l'altra · gli sblocchi sono per sempre</span></span><span style="display:flex;gap:10px;align-items:center"><b style="color:#ffd890;font-size:16px">${CO.lampade} sul conto</b><button data-ritira style="font:600 12px Inconsolata,Consolas,monospace;color:#ffe9b0;background:rgba(255,200,80,.1);border:1px solid rgba(255,216,144,.5);padding:6px 10px;cursor:${CO.lampade >= 10 ? 'pointer' : 'default'};opacity:${CO.lampade >= 10 ? 1 : 0.4};touch-action:manipulation">ritira 10</button></span></div>`;
+    h += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:7px;margin-top:7px">';
+    SBLOCCHI.forEach(sb => {
+      const mio = !!CO.sblocchi[sb.id], caro = CO.lampade < sb.prezzo;
+      h += `<button data-sb="${sb.id}" style="text-align:left;font:12.5px Inconsolata,Consolas,monospace;color:#f0e8d0;background:${mio ? 'rgba(255,200,80,.14)' : 'rgba(255,255,255,.03)'};border:1px solid ${mio ? 'rgba(255,216,144,.7)' : 'rgba(255,216,144,.25)'};padding:8px 11px;cursor:${mio ? 'default' : 'pointer'};touch-action:manipulation;display:flex;flex-direction:column;gap:2px"><span style="display:flex;justify-content:space-between;gap:8px"><b>${mio ? '★ ' : ''}${sb.nome}</b><span style="color:${mio ? '#ffd890' : caro ? '#c46a5a' : '#ffd890'}">${mio ? 'tuo' : sb.prezzo + ' dal conto'}</span></span><span style="opacity:.65;font-size:11px">${sb.desc}</span></button>`;
+    });
+    el.innerHTML = h + '</div>';
+    el.querySelectorAll('[data-sb]').forEach(b => b.addEventListener('click', () => compraSblocco(SBLOCCHI.find(s => s.id === b.dataset.sb))));
+    el.querySelector('[data-ritira]').addEventListener('click', () => { const c = leggiConto(); if (c.lampade < 10) { suono('no'); voce('il conto è vuoto. bzz'); return; } c.lampade -= 10; scriviConto(c); lampadeN += 10; lampadeInizio += 10; suono('cassa'); voce('dieci lampade dal conto. spendile bene'); disegnaNegozio(); aggiornaHud(); });
+  }
+  function compraSblocco(sb) {
+    const c = leggiConto();
+    if (c.sblocchi[sb.id]) { voce('è già tuo. per sempre. bzz'); return; }
+    if (c.lampade < sb.prezzo) { suono('no'); voce('sul conto ne mancano ' + (sb.prezzo - c.lampade) + '. il conto si riempie a fine partita, coi direttori e coi filamenti d\'oro'); return; }
+    c.lampade -= sb.prezzo; c.sblocchi[sb.id] = true; scriviConto(c); suono('cassa'); suono('onda', 0.4);
+    voce(sb.nome.toLowerCase() + ': da adesso, ogni partita. la Lucidus non dimentica');
+    disegnaNegozio();
+  }
+
+  // ---- il direttore ----
+  const coronaM = new THREE.MeshBasicMaterial({ color: 0xffc860, toneMapped: false }), spentaCM = new THREE.MeshStandardMaterial({ color: 0x3a3a30, roughness: 0.4 });
+  const fasciaM = new THREE.MeshStandardMaterial({ color: 0x1e7a1a, emissive: 0x0a3a08, roughness: 0.5 });
+  let bossT = -1, bossN = null, bossVita = null;
+  function vestiDirettore(n) {
+    n.tipo = 'bruto'; n.boss = true;   // si comporta da bruto (sfonda i muri, non lo afferri), ma e' il capo
+    n.vita = n.vitaMax = 40 + onda * 6; n.testaHp = n.testaMax = 22 + onda * 2.4;
+    n.vel = 1.05 + Math.min(onda, 20) * 0.015;
+    n.scala = 1.5; n.g.scale.set(1.5 * 1.14, 1.5, 1.5 * 1.14);
+    // la corona: otto lampadine piccole su un anello, sopra il globo; gira piano
+    const cor = new THREE.Group(); cor.position.y = n.hb + 0.2; n.testa.add(cor);
+    const an = new THREE.Mesh(GE.gabbia, ferroM); an.rotation.x = Math.PI / 2; an.scale.set(0.72, 0.72, 2.2); an.raycast = () => { }; cor.add(an);
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, b = new THREE.Mesh(GE.mano, coronaM); b.scale.set(0.85, 1.3, 0.85); b.position.set(Math.cos(a) * 0.155, 0.06, Math.sin(a) * 0.155); b.raycast = () => { }; cor.add(b); }
+    n.corona = cor;
+    // la fascia della Lucidus, di traverso sul petto
+    const fa = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.03, 4, 20), fasciaM); fa.position.y = 0.3; fa.rotation.set(Math.PI / 2, 0.62, 0); fa.scale.set(1.3, 0.78, 1); fa.raycast = () => { }; n.busto.add(fa);
+    n.alone.scale.setScalar(1.6);
+    n.lampoT = 6 + r() * 3; n.carica = 0; n.chiamato = false; n.tileT = 0;
+  }
+  const barraD = document.createElement('div');
+  barraD.className = 'g2-boss';   // sul telefono (la regola nello <style> del hud) scende sotto il titolo dell'ondata
+  barraD.style.cssText = `position:absolute;left:50%;top:max(104px,calc(env(safe-area-inset-top) + 104px));transform:translateX(-50%);width:min(520px,72vw);display:none;text-align:center;text-shadow:0 0 6px #000`;
+  barraD.innerHTML = '<div style="font:900 clamp(15px,2.2vw,21px)/1 \'Arial Black\',Inconsolata,sans-serif;letter-spacing:.16em;color:#a8ff7a;text-shadow:0 0 14px rgba(120,255,80,.6),0 2px 6px #000">IL DIRETTORE</div><div style="position:relative;height:9px;margin:6px 0 4px;background:rgba(6,16,6,.85);border:1px solid rgba(150,255,120,.55);box-shadow:0 0 16px rgba(120,255,80,.35);overflow:hidden"><div data-b="v" style="position:absolute;inset:0;transform-origin:0 50%;background:linear-gradient(90deg,#1a6a10,#8aff4a 70%,#f0ffc0);transition:transform .15s"></div></div><div style="font-size:11px;letter-spacing:.06em;opacity:.78">mira al globo · quando si gonfia di luce, mettiti dietro un muro</div>';
+  hud.appendChild(barraD);
+  const vB = barraD.querySelector('[data-b="v"]');
+  // il lampo: tutto bianco-verde per un attimo, poi si spegne piano
+  const lampoEl = document.createElement('div'); lampoEl.style.cssText = 'position:fixed;inset:0;z-index:12;pointer-events:none;background:radial-gradient(circle at 50% 45%,#fbfff4,#d8ffc0 45%,rgba(170,255,130,.88));opacity:0';
+  document.body.appendChild(lampoEl);
+  function flash(k) { lampoEl.style.transition = 'none'; lampoEl.style.opacity = String(0.86 * k); void lampoEl.offsetWidth; lampoEl.style.transition = 'opacity 1.7s cubic-bezier(.2,.7,.3,1)'; lampoEl.style.opacity = '0'; }
+  function spawnaDirettore() {
+    if (bossN && !bossN.morto) return;
+    const n = spawna('direttore'); if (!n) { bossT = 1.5; return; }   // nessun posto buono adesso: riprova fra poco
+    bossN = n; bossT = -1; daFare++; fatti++;   // conta come uno dell'ondata: finche' c'e' lui, l'ondata non finisce
+    if (bossVita) { n.vita = Math.min(n.vitaMax, bossVita[0]); n.testaHp = Math.min(n.testaMax, bossVita[1]); if (n.testaHp < n.testaMax) n.crepa.visible = true; bossVita = null; }
+    else { annuncia('IL DIRETTORE', 'la Lucidus manda il capo', 3.5); parla('il direttore', 0.3, 0.7); }
+    barraD.style.display = 'block'; suono('ruggito', 1); suono('muro', 0.8);
+  }
+  function aggiornaDirettore(n, dt, dP, cam, t) {
+    const p = n.g.position;
+    // il controsoffitto non lo regge: dove passa, le piastrelle cadono
+    n.tileT -= dt;
+    if (n.tileT <= 0) { n.tileT = 0.3 + r() * 0.3; const ce = celle.get(KC(Math.round(p.x / C), Math.round(p.z / C))); if (ce && ce.cielo) { const a = Math.floor((p.x - (ce.cx - QN * QS / 2)) / QS + (r() - 0.5) * 2.4), b = Math.floor((p.z - (ce.cz - QN * QS / 2)) / QS + (r() - 0.5) * 2.4); if (a >= 0 && b >= 0 && a < QN && b < QN) cadePiastrella(ce, a * QN + b, V3((r() - 0.5) * 0.6, 0, (r() - 0.5) * 0.6)); } }
+    n.corona.rotation.y += dt * 0.7;
+    // il lampo: si ferma, la testa si gonfia di luce (1.2 s); se ti vede quando scoppia, ti acceca
+    if (n.carica > 0) {
+      n.carica += dt; const k = Math.min(1, n.carica / 1.2);
+      n.vm.emissiveIntensity = 1.9 * (1 + k * 3) + Math.sin(t * 50) * k; n.aM.opacity = 1; n.alone.scale.setScalar(1.6 + k * 3.2); n.stordito = 0.05;
+      if (n.carica >= 1.2) {
+        n.carica = 0; n.alone.scale.setScalar(1.6); n.lampoT = 7 + r() * 5; suono('zap', 1); suono('vetro', 0.4);
+        if (dP < 24 && vede(p.x, p.z, cam.x, cam.z) && !A.morto) { A.danneggia(Math.round(9 + Math.min(10, onda * 0.6))); flash(1); ctx.viaggio.st.pitch += (r() - 0.5) * 0.05; if (!n.detto) { n.detto = true; say('il direttore ti si accende addosso: quando si gonfia di luce, mettiti dietro un muro'); } }
+        else flash(dP < 24 ? 0.22 : 0);
+      }
+    } else if (n.stato === 'caccia') { n.lampoT -= dt; if (n.lampoT <= 0 && dP < 18 && n.vedi && !n.testaRotta) { n.carica = 0.001; suono('bzz', 1); } }
+    // a meta' chiama i suoi: tre schegge
+    if (!n.chiamato && (n.vita / n.vitaMax < 0.5 || n.testaHp / n.testaMax < 0.5)) {
+      n.chiamato = true; suono('ruggito', 1); say('il direttore chiama i suoi: le schegge');
+      for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2, x = p.x + Math.cos(a) * 1.5, z = p.z + Math.sin(a) * 1.5; if (!solido(x, z, 0.25)) { const s2 = nuovoNemico('scheggia', x, z); s2.furia = 3; daFare++; fatti++; } }
+    }
+  }
+  function direttoreSpento(n) {
+    bossN = null; barraD.style.display = 'none'; n.carica = 0;
+    n.corona.traverse(m => { if (m.material === coronaM) m.material = spentaCM; });
+    const p = n.g.position.clone(), q = 12 + onda * 2;
+    const c = leggiConto(); c.lampade += q; c.direttori = (c.direttori || 0) + 1; scriviConto(c);
+    lasciaVita(p.x + 0.7, p.z); lasciaColpi(p.x - 0.6, p.z + 0.5);
+    for (let k = 0; k < 7; k++) setTimeout(() => { if (!attiva_) return; tmp.set(p.x + (r() - 0.5) * 1.8, 1 + r() * 2, p.z + (r() - 0.5) * 1.8); E.emetti(tmp.clone(), V3(0, 1, 0), 34, 3.2, COLORI.SCINTILLA, 1.9); suono('zap', 0.6); }, k * 170);
+    flash(0.45); annuncia('DIRETTORE SPENTO', `+${q} lampade sul conto Lucidus`, 4.2); suono('fine', 1);
+  }
+
+  // ---- il filamento d'oro: nel profondo, sempre piu' giu' ----
+  const RQ = { i: 0, j: 0, n: 0, attivo: false, gr: null, bulbo: null, al: null };
+  const oroM = new THREE.MeshStandardMaterial({ color: 0xffe6a8, emissive: 0xffb040, emissiveIntensity: 2.4, roughness: 0.12, metalness: 0.2, toneMapped: false });
+  const altareM = new THREE.MeshStandardMaterial({ color: 0x4a0c0e, roughness: 0.28, emissive: 0x1a0002 });
+  const filoOroM = new THREE.MeshBasicMaterial({ color: 0xfff4d0, toneMapped: false });
+  function nuovoReliquiario(daCapo) {
+    if (daCapo) RQ.n = 0;
+    if (RQ.gr) { g.remove(RQ.gr); RQ.gr = null; }
+    const dist = 11 + RQ.n * 5, a = r() * Math.PI * 2;   // la stanza: a 11 stanze dall'atrio, poi 16, 21...
+    RQ.i = Math.max(-dist, Math.min(dist, Math.round(Math.cos(a) * dist))); RQ.j = (dist - Math.abs(RQ.i)) * (Math.sin(a) < 0 ? -1 : 1);
+    RQ.attivo = true;
+  }
+  function costruisciReliquiario() {
+    let x = RQ.i * C, z = RQ.j * C;
+    if (solido(x, z, 0.6)) { cerca: for (let rr = 0.6; rr < 3.4; rr += 0.5) for (let a = 0; a < 6.28; a += 0.55) { const px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr; if (!solido(px, pz, 0.6)) { x = px; z = pz; break cerca; } } }
+    const gr = new THREE.Group(); gr.position.set(x, 0, z);
+    // un altare di carne, i fili che salgono dal pavimento, e sospesa la lampadina d'oro
+    const alt = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.56, 0.9, 12), altareM); alt.position.y = 0.45; gr.add(alt);
+    const orlo = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 6, 20), altareM); orlo.rotation.x = Math.PI / 2; orlo.position.y = 0.9; gr.add(orlo);
+    const bulbo = new THREE.Mesh(GE.globo, oroM); bulbo.position.y = 1.55; bulbo.scale.set(1.15, 1.4, 1.15); gr.add(bulbo);
+    const att = new THREE.Mesh(GE.attacco, attaccoM); att.position.y = 1.26; att.scale.setScalar(1.7); gr.add(att);
+    const fil = new THREE.Mesh(GE.filo, filoOroM); fil.position.y = 1.58; fil.scale.setScalar(2.2); gr.add(fil);
+    const al = new THREE.Sprite(new THREE.SpriteMaterial({ map: aloneT, color: 0xffc060, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.85 })); al.scale.setScalar(2.8); al.position.y = 1.55; gr.add(al);
+    gr.traverse(o => { o.raycast = () => { }; if (o.isMesh) o.castShadow = hi; });
+    g.add(gr); RQ.gr = gr; RQ.bulbo = bulbo; RQ.fil = fil; RQ.al = al;
+  }
+  function aggiornaReliquiario(dt, t, cam) {
+    if (!RQ.attivo) return;
+    const dc = Math.abs(pcI - RQ.i) + Math.abs(pcJ - RQ.j);
+    if (!RQ.gr && dc <= 2 && celle.has(KC(RQ.i, RQ.j))) { costruisciReliquiario(); say('qualcosa d\'oro brilla, qui vicino'); }
+    else if (RQ.gr && dc > 4) { g.remove(RQ.gr); RQ.gr = null; }
+    if (!RQ.gr) return;
+    const p = RQ.gr.position, k = 0.5 + 0.5 * Math.sin(t * 2.6);
+    RQ.bulbo.position.y = 1.55 + Math.sin(t * 1.4) * 0.06; RQ.fil.position.y = RQ.bulbo.position.y + 0.03; RQ.al.position.y = RQ.bulbo.position.y;
+    RQ.fil.rotation.y += dt * 3; oroM.emissiveIntensity = 1.8 + k * 1.6; RQ.al.material.opacity = 0.55 + k * 0.4; RQ.al.scale.setScalar(2.5 + k * 0.8);
+    if (Math.random() < dt * 6) E.emetti(V3(p.x + (r() - 0.5) * 0.5, 1.2 + r() * 0.8, p.z + (r() - 0.5) * 0.5), V3(0, 0.6, 0), 1, 0.4, COLORI.SCINTILLA, 0.4);
+    if (Math.hypot(cam.x - p.x, cam.z - p.z) < 1.1 && !A.morto) prendiReliquiario();
+  }
+  function prendiReliquiario() {
+    const p = RQ.gr.position.clone(), n = RQ.n + 1, inTasca = 20 + n * 10, sulConto = 15 + n * 5;
+    lampadeN += inTasca; A.vita = 100; A.hud();
+    const c = leggiConto(); c.lampade += sulConto; c.filamenti = (c.filamenti || 0) + 1; scriviConto(c);
+    E.emetti(V3(p.x, 1.5, p.z), V3(0, 1, 0), hi ? 70 : 40, 3.6, COLORI.SCINTILLA, 2.2); suono('cassa', 1); suono('onda', 0.5);
+    annuncia('IL FILAMENTO D\'ORO', `+${inTasca} lampade · vita piena · +${sulConto} sul conto`, 4.5);
+    say('il filamento d\'oro. ce n\'è un altro, ancora più giù');
+    RQ.n++; nuovoReliquiario(false); aggiornaHud();
+  }
+  // senza mappa: ogni tanto qualcuno ti dice dov'e' (a fine ondata)
+  function sussurraFilamento() {
+    if (!attiva_ || !RQ.attivo) return;
+    const di = RQ.i - pcI, dj = RQ.j - pcJ, d = Math.abs(di) + Math.abs(dj); if (d < 2) return;
+    const nord = dj < -Math.abs(di) * 0.4 ? 'nord' : dj > Math.abs(di) * 0.4 ? 'sud' : '', est = di > Math.abs(dj) * 0.4 ? 'est' : di < -Math.abs(dj) * 0.4 ? 'ovest' : '';
+    say(`nel profondo brilla il filamento d'oro: a ${nord && est ? nord + '-' + est : nord || est}, a ${d} stanze da qui` + (mappaSi ? ' (il rombo d\'oro sulla mappa)' : ''));
+  }
+
+  // ---- la pagina del menu (Esc): la partita, il conto, gli sblocchi ----
+  ctx.menuZona = ctx.menuZona || {};
+  ctx.menuZona.gioco2 = (ctx.menuZona.gioco2 || []).filter(p => p.id !== 'conto').concat([{
+    id: 'conto', nome: 'conto e sblocchi',
+    riassunto: () => `<p>${onda ? 'ondata ' + onda : 'la prima ondata deve ancora arrivare'} · ${uccisiTot} spenti · ${lampadeN} lampade in tasca</p><p style="opacity:.6">sul conto Lucidus: ${leggiConto().lampade} lampade · record: ondata ${record.onda}</p>`,
+    disegna(el) {
+      const CO = leggiConto();
+      let h = `<h2>Il conto Lucidus</h2><p>le lampade sul conto restano fra una partita e l'altra. quando ti spengono (o esci) ci va metà di quello che hai guadagnato, più due lampade per ogni ondata. le versano anche il direttore e il filamento d'oro. si spendono dall'uomo lanterna, per gli sblocchi, o allo sportello in città.</p><p><b style="color:#ffd890">${CO.lampade} lampade sul conto</b> · direttori spenti: ${CO.direttori || 0} · filamenti d'oro: ${CO.filamenti || 0}</p><h3>gli sblocchi (per sempre)</h3>`;
+      SBLOCCHI.forEach(sb => { h += `<p>${CO.sblocchi[sb.id] ? '★' : '·'} <b style="color:#f4ecd8">${sb.nome}</b> — ${sb.desc} <span style="opacity:.6">(${CO.sblocchi[sb.id] ? 'tuo' : sb.prezzo + ' dal conto'})</span></p>`; });
+      h += `<h3>il direttore</h3><p>ogni cinque ondate. entra sfondando un muro. mira al globo; quando la testa si gonfia di luce, mettiti dietro un muro. a metà chiama le schegge.</p><h3>il filamento d'oro</h3><p>nel profondo del labirinto, dove i muri sono carne. passaci sopra: lampade, vita piena, lampade sul conto. poi ce n'è un altro, più giù.</p>`;
+      el.innerHTML = h;
+    }
+  }]);
+
   ctx.__lucidus = { nemici, nuovoNemico };   // per le prove (window.__kaoss.ctx)
   const stanza = {
     g, effetti: E, ostacoli,
@@ -2309,7 +2528,8 @@ export async function buildGioco2(scene, ctx) {
     sparo: () => { },
     morte: () => {
       salvaRecord(); suono('fine');
-      annuncia('TI HANNO SPENTO', `ondata ${onda} · ${uccisiTot} spenti`, 4.5);
+      const q = versa();   // meta' di quello che hai guadagnato, piu' le ondate, va sul conto: la prossima partita parte da li'
+      annuncia('TI HANNO SPENTO', `ondata ${onda} · ${uccisiTot} spenti` + (q ? ` · +${q} sul conto` : ''), 4.5);
       nuovaPartita();
       const e = entry; ctx.viaggio.place(e.pos, Math.atan2(-(e.look[0] - e.pos[0]), -(e.look[2] - e.pos[2])), -0.05);
     },
@@ -2325,7 +2545,7 @@ export async function buildGioco2(scene, ctx) {
   };
   const P0 = V3();
   let identT = 0, distT = 0, mappaT = 0, polT = 0, hudT = 0;
-  window.__lucidus = { inv, difese, metti, ripara, cicla, usa, get scelta() { return scelta; }, set scelta(v) { scelta = v; }, get prossimaT() { return prossimaT; }, set avvio(v) { avvioT = v; }, nemici, celle, lati, tvs, A, solido, spawna, nuovoNemico, get stato() { return stato; }, nuovaOnda, set onda(v) { onda = v; }, get onda() { return onda; }, dai: n => { lampadeN += n; aggiornaHud(); }, set uccisi(v) { uccisiTot = v; }, apriNegozio, chiudiNegozio, esplosione, schiera, voragine, colpoPavimento, lampade, get sopra() { return sopra; }, get inAlto() { return inAlto; }, sali };
+  window.__lucidus = { inv, difese, metti, ripara, cicla, usa, get scelta() { return scelta; }, set scelta(v) { scelta = v; }, get prossimaT() { return prossimaT; }, set avvio(v) { avvioT = v; }, nemici, celle, lati, tvs, A, solido, spawna, nuovoNemico, get stato() { return stato; }, nuovaOnda, set onda(v) { onda = v; }, get onda() { return onda; }, dai: n => { lampadeN += n; aggiornaHud(); }, set uccisi(v) { uccisiTot = v; }, apriNegozio, chiudiNegozio, esplosione, schiera, voragine, colpoPavimento, lampade, get sopra() { return sopra; }, get inAlto() { return inAlto; }, sali, direttore: spawnaDirettore, get boss() { return bossN; }, RQ, prendiReliquiario, versa };
 
   const obj = {
     Y, group: g, interact, nodes, colliders: [], entry, libero,
@@ -2344,7 +2564,7 @@ export async function buildGioco2(scene, ctx) {
       } else {
         chiudiNegozio(); apriMappa(false); mini.style.display = 'none'; tastiD.style.display = 'none'; scelta = null; aggiornaFantasma();
         scene.fog = this._nebbia || null; if (A.stanza === stanza) A.stanza = null;
-        salvaRecord();
+        salvaRecord(); versa(); lampoEl.style.opacity = '0';
         A.mostra(false); hud.style.display = 'none'; ctx.camera.remove(torcia, torcia.target);
         video.accendi(false); ronzio(false); try { speechSynthesis.cancel(); } catch (e) { }
         if (this._armi) { Object.keys(this._armi).forEach(k => { A.armi[k] = this._armi[k]; }); Object.values(A.armi).forEach(s => { delete s.scorta; }); A.arma = null; if (this._arma && A.armi[this._arma] && A.armi[this._arma].presa) A.impugna(this._arma); }
@@ -2402,6 +2622,9 @@ export async function buildGioco2(scene, ctx) {
         }
         if (fatti >= daFare && uccisi >= daFare) fineOnda();
       }
+      if (bossT > 0 && stato !== 'attesa') { bossT -= dt; if (bossT <= 0) spawnaDirettore(); }
+      if (bossN && !bossN.morto) vB.style.transform = `scaleX(${Math.max(0, Math.min(bossN.vita / bossN.vitaMax, bossN.testaHp / bossN.testaMax))})`;
+      aggiornaReliquiario(dt, t, cam);
 
       distT -= dt; if (distT <= 0) { distT = 0.2; calcolaDistanze(cam.x, cam.z); }
 
@@ -2425,10 +2648,11 @@ export async function buildGioco2(scene, ctx) {
         }
         const p = n.g.position, dx = cam.x - p.x, dz = cam.z - p.z, dP = Math.hypot(dx, dz);
         // troppo lontano (sei scappato): torna nel mucchio e rinasce piu' vicino
-        if (dP > 34) { g.remove(n.g); n.via = true; fatti = Math.max(0, fatti - 1); continue; }
+        if (dP > 34) { g.remove(n.g); n.via = true; if (n.boss) { bossVita = [n.vita, n.testaHp]; bossN = null; bossT = 6; daFare--; barraD.style.display = 'none'; } fatti = Math.max(0, fatti - 1); continue; }   // il direttore torna, con le ferite che aveva
         vivi.push(n);
         n.flT -= dt; if (n.flT <= 0) { n.flT = 0.04 + r() * 0.3; n.fl = r() < 0.12 ? 0.15 + r() * 0.3 : 0.85 + r() * 0.3; }
         n.vm.emissiveIntensity = 1.9 * n.fl; n.aM.opacity = 0.85 * n.fl; n.fM.opacity = 0.11 * n.fl;
+        if (n.boss) aggiornaDirettore(n, dt, dP, cam, t);
         if (n.panciaM) n.panciaM.emissiveIntensity = n.stato === 'innesco' ? (Math.sin(n.t * 40) > 0 ? 5 : 0.6) : 2.4 + Math.sin(n.t * 5) * 0.9;
         if (n.preso || n.volo) continue;   // in mano tua, o in volo (mischia.js)
         // spinto: scivola indietro; contro un muro ci sbatte; se il colpo era forte cade, poi si rialza
@@ -2463,7 +2687,7 @@ export async function buildGioco2(scene, ctx) {
           n.vedeT -= dt; if (n.vedeT <= 0) { n.vedeT = 0.4; n.vedi = dP < 14 && vede(p.x, p.z, cam.x, cam.z); }
           if (n.tipo === 'kamikaze' && dP < 2.2 && n.vedi) { n.stato = 'innesco'; n.attT = 0; suono('innesco', 1); }
           else if (n.tipo === 'lanciatore' && n.lancioT <= 0 && dP > 3.5 && dP < 12 && n.vedi && !n.br[1].viaG) { n.stato = 'lancia'; n.attT = 0; n.lanciato = false; }
-          else if (dP < (n.tipo === 'bruto' ? 1.6 : 1.15) && !A.morto && n.tipo !== 'kamikaze' && !lassu(n)) { n.stato = 'attacca'; n.attT = 0; n.colpito = false; }
+          else if (dP < (n.tipo === 'bruto' ? (n.boss ? 2.05 : 1.6) : 1.15) && !A.morto && n.tipo !== 'kamikaze' && !lassu(n)) { n.stato = 'attacca'; n.attT = 0; n.colpito = false; }
           else {
             let tx = cam.x, tz = cam.z;
             const c0 = gcella(p.x, p.z);
@@ -2497,7 +2721,7 @@ export async function buildGioco2(scene, ctx) {
           if (!bloccaLato(L, a, 0.3) || L.fisso) { n.stato = 'caccia'; if (r() < 0.6) suono('urlo', 0.7); }
         } else if (st === 'attacca') {
           n.attT += dt; guarda = [dx, dz];
-          if (n.attT > 0.3 && !n.colpito) { n.colpito = true; if (dP < (n.tipo === 'bruto' ? 2.1 : 1.7) && !A.morto && !lassu(n)) { if (n.tipo === 'bruto' && sopra) { scendi(); say('il bruto ti ha tirato giù'); } const d = n.forzaBr > 0 ? n.T.danno * (0.45 + 0.55 * n.forzaBr) : 6; A.danneggia(Math.round(d + Math.min(8, onda * 0.5))); suono('legno', 0.3); if (n.tipo === 'bruto') { ctx.viaggio.st.pitch += 0.08; ctx.viaggio.st.yaw += (r() - 0.5) * 0.2; } } }
+          if (n.attT > 0.3 && !n.colpito) { n.colpito = true; if (dP < (n.tipo === 'bruto' ? (n.boss ? 2.6 : 2.1) : 1.7) && !A.morto && !lassu(n)) { if (n.tipo === 'bruto' && sopra) { scendi(); say('il bruto ti ha tirato giù'); } const d = n.forzaBr > 0 ? n.T.danno * (0.45 + 0.55 * n.forzaBr) : 6; A.danneggia(Math.round(d + Math.min(8, onda * 0.5))); suono('legno', 0.3); if (n.tipo === 'bruto') { ctx.viaggio.st.pitch += 0.08; ctx.viaggio.st.yaw += (r() - 0.5) * 0.2; } } }
           if (n.attT > (n.tipo === 'bruto' ? 0.9 : 0.6)) { n.stato = 'caccia'; n.strappoT = 0; }
         } else if (st === 'lancia') {
           n.attT += dt; guarda = [dx, dz];

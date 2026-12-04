@@ -1,0 +1,292 @@
+/* =========================================================
+   IL MENU — Esc, come nei giochi. In tutto il sito 3D.
+   · computer: Esc (anche quando libera il mouse) apre il menu e
+     ferma tutto; Esc di nuovo, o «riprendi», e si torna dentro.
+     Se e' aperta un'altra finestra (il negozio, un video, un
+     cabinato) Esc chiude quella, non apre il menu.
+   · telefono: il tasto ❚❚ in alto a destra.
+   · dentro: riprendi · opzioni (volume, sensibilita', asse
+     invertito, campo visivo, ondeggiamento, qualita', giroscopio)
+     · comandi (quelli della stanza dove sei) · le pagine della
+     stanza (il diario del mondo fuori, gli sblocchi di Lucidus)
+     · torna al corridoio · esci dal sito 3D.
+   Le opzioni restano (localStorage 'kaoss/opzioni') e le leggono
+   tutti: ctx.opz.
+   ========================================================= */
+const SALVA = 'kaoss/opzioni';
+
+export function creaMenu(ctx, D) {
+  const { viaggio, camera, mix, dom, touch, zona, nomeZona, qualita, vaiCorridoio, schermataSu } = D;
+  const BASE = { volume: 100, muto: false, sens: 1, invY: false, fov: Math.round(camera.fov), ondeggia: true, qualita: 'auto', giro: true };
+  const O = Object.assign({}, BASE);
+  try { Object.assign(O, JSON.parse(localStorage.getItem(SALVA) || '{}')); } catch (e) { }
+  const salva = () => { try { localStorage.setItem(SALVA, JSON.stringify(O)); } catch (e) { } };
+  ctx.opz = O;
+  ctx.menuZona = ctx.menuZona || {};   // le stanze aggiungono le loro pagine: ctx.menuZona[zona] = [{ id, nome, disegna(el) }]
+
+  /* ---------------- applicare le opzioni ---------------- */
+  const volume = () => { try { mix.volume(O.muto ? 0 : 0.62 * O.volume / 100); } catch (e) { } };
+
+  /* ---------------- LA PAUSA: col menu aperto si ferma tutto, anche il suono ----------------
+     Il 3D si ferma gia' da solo (ctx.pausa: main.js non disegna e non fa avanzare niente). Il suono:
+     · i rumori del sito (Web Audio: un contesto solo, passano tutti dal mix) → il contesto si sospende
+       e riparte esattamente da dove era
+     · la radio della sala, la canzone della discoteca (elementi <audio>/<video>) → in pausa; al ritorno
+       ripartono solo quelli che stavano suonando
+     · la voce che parla (sintesi vocale) → in pausa
+     · gli schermi coi video (YouTube): ogni stanza mette in ctx.alMenu la sua funzione (si) => ... */
+  const AC = mix && mix.master ? mix.master.context : null;
+  const media = new Set(), playVero = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function (...a) { media.add(this); return playVero.apply(this, a); };
+  ctx.alMenu = ctx.alMenu || new Set();
+  let fermati = [], sospeso = false, voceFerma = false, sospendiT = 0;
+  function fermaTutto(si) {
+    clearTimeout(sospendiT);
+    if (si) {
+      fermati = [...media].filter(m => !m.paused && !m.ended);
+      fermati.forEach(m => { try { m.pause(); } catch (e) { } });
+      try { if (speechSynthesis.speaking && !speechSynthesis.paused) { speechSynthesis.pause(); voceFerma = true; } } catch (e) { }
+      ctx.alMenu.forEach(f => { try { f(true); } catch (e) { } });
+      // il contesto si sospende un attimo dopo: il «tic» del menu che si apre fa in tempo a suonare
+      sospendiT = setTimeout(() => { if (aperto && AC && AC.state === 'running') { sospeso = true; AC.suspend().catch(() => { }); } }, 140);
+    } else {
+      if (sospeso && AC) AC.resume().catch(() => { });
+      sospeso = false;
+      fermati.forEach(m => { try { const p = playVero.call(m); if (p && p.catch) p.catch(() => { }); } catch (e) { } });
+      fermati = [];
+      if (voceFerma) { try { speechSynthesis.resume(); } catch (e) { } voceFerma = false; }
+      ctx.alMenu.forEach(f => { try { f(false); } catch (e) { } });
+    }
+  }
+  function fov() {
+    const f = zona() === 'fuori' ? Math.max(O.fov, 76) : O.fov;   // il mondo fuori vuole almeno 76 gradi: e' grande
+    const A = ctx.__armeria;
+    if (A && A.fov0 != null) A.fov0 = f;   // l'arma, mirando, stringe a partire da qui
+    if (!(A && A.mira > 0.01)) { camera.fov = f; camera.updateProjectionMatrix(); }
+  }
+  ctx.fovUtente = () => (zona() === 'fuori' ? Math.max(O.fov, 76) : O.fov);
+  function applica() {
+    volume();
+    viaggio.st.sensU = O.sens; viaggio.st.invY = O.invY;
+    fov(); qualita(O.qualita);
+    if (touch && !O.giro) viaggio.disableGyro();   // riacceso solo dal menu (un tocco: sugli iPhone il permesso vuole un gesto)
+    const b = document.getElementById('suono'); if (b) b.textContent = O.muto ? 'suono: no' : 'suono: sì';
+  }
+
+  /* ---------------- l'aspetto ---------------- */
+  const css = document.createElement('style');
+  css.textContent = `
+  #menuK { position: fixed; inset: 0; z-index: 60; display: flex; color: #ebe4d1; font-family: Inconsolata, Consolas, monospace;
+    background: radial-gradient(ellipse at 22% 45%, rgba(46,8,8,.62), rgba(4,2,2,.9) 70%); backdrop-filter: blur(4px) saturate(.6); -webkit-backdrop-filter: blur(4px) saturate(.6);
+    opacity: 0; transition: opacity .2s; user-select: none; -webkit-user-select: none; }
+  #menuK.on { opacity: 1; }
+  #menuK::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(0,0,0,.22) 0 1px, transparent 1px 3px); }
+  #menuK::after { content: ""; position: absolute; left: 0; right: 0; height: 18%; top: -20%; pointer-events: none; background: linear-gradient(to bottom, transparent, rgba(255,255,255,.035), transparent); animation: mkBanda 7s linear infinite; }
+  @keyframes mkBanda { to { top: 110%; } }
+  .mk-col { position: relative; z-index: 1; flex: none; width: min(460px, 42vw); padding: max(7vh, env(safe-area-inset-top)) 0 5vh max(6vw, env(safe-area-inset-left)); display: flex; flex-direction: column; transform: translateX(-14px); transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+  #menuK.on .mk-col { transform: none; }
+  .mk-titolo { font: 400 clamp(46px, 5.4vw, 84px)/.86 "Arial Black", "Helvetica Neue", Arial, sans-serif; letter-spacing: -.03em; color: #c4211c; text-shadow: 3px 0 rgba(0,190,255,.28), -3px 0 rgba(255,0,90,.42); margin: 0; }
+  .mk-dove { margin: 12px 0 30px; font-size: 13px; letter-spacing: .28em; text-transform: uppercase; opacity: .62; }
+  .mk-dove b { color: #ff6a52; font-weight: 400; }
+  .mk-voce { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; font-size: 23px; line-height: 1.15; padding: 8px 14px 8px 18px; border-left: 2px solid transparent; color: rgba(235,228,209,.86); transition: padding .14s, color .14s, background .14s, border-color .14s; }
+  .mk-voce small { font-size: 13px; opacity: .5; letter-spacing: .08em; margin-left: auto; }
+  .mk-voce:hover, .mk-voce:focus-visible, .mk-voce.on { border-left-color: #c4211c; padding-left: 28px; color: #fff; background: linear-gradient(90deg, rgba(196,33,28,.22), rgba(196,33,28,0) 85%); outline: none; }
+  .mk-sep { height: 1px; margin: 14px 18px; background: linear-gradient(90deg, rgba(235,228,209,.22), transparent); }
+  .mk-piede { margin-top: auto; padding: 22px 18px 0; font-size: 13px; opacity: .45; letter-spacing: .06em; line-height: 1.5; }
+  .mk-pann { position: relative; z-index: 1; flex: 1; min-width: 0; padding: max(9vh, env(safe-area-inset-top)) max(6vw, env(safe-area-inset-right)) 6vh 3vw; overflow-y: auto; opacity: 0; transform: translateY(8px); transition: opacity .2s .05s, transform .25s .05s; }
+  #menuK.on .mk-pann { opacity: 1; transform: none; }
+  .mk-pann h2 { margin: 0 0 6px; font: 400 30px/1.1 "Arial Black", Arial, sans-serif; letter-spacing: -.01em; color: #f4ecd8; }
+  .mk-pann h3 { margin: 30px 0 10px; font-size: 12px; font-weight: 400; letter-spacing: .32em; text-transform: uppercase; color: #ff6a52; opacity: .85; }
+  .mk-pann p { font-size: 17px; line-height: 1.55; opacity: .78; max-width: 620px; margin: 8px 0; }
+  .mk-riga { display: flex; align-items: center; gap: 18px; max-width: 620px; padding: 11px 0; border-bottom: 1px solid rgba(235,228,209,.08); font-size: 18px; }
+  .mk-riga > span:first-child { flex: 1; }
+  .mk-riga output { min-width: 52px; text-align: right; font-size: 15px; opacity: .7; }
+  .mk-riga input[type=range] { -webkit-appearance: none; appearance: none; width: min(240px, 38vw); height: 26px; background: transparent; cursor: pointer; }
+  .mk-riga input[type=range]::-webkit-slider-runnable-track { height: 3px; background: linear-gradient(90deg, #c4211c var(--k, 50%), rgba(235,228,209,.2) var(--k, 50%)); }
+  .mk-riga input[type=range]::-moz-range-track { height: 3px; background: rgba(235,228,209,.2); }
+  .mk-riga input[type=range]::-moz-range-progress { height: 3px; background: #c4211c; }
+  .mk-riga input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6.5px; border-radius: 50%; background: #ebe4d1; border: 2px solid #c4211c; box-shadow: 0 0 10px rgba(196,33,28,.6); }
+  .mk-riga input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #ebe4d1; border: 2px solid #c4211c; }
+  .mk-sino { all: unset; cursor: pointer; position: relative; width: 52px; height: 26px; border-radius: 13px; background: rgba(235,228,209,.16); transition: background .15s; flex: none; }
+  .mk-sino::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #ebe4d1; transition: transform .18s cubic-bezier(.2,.8,.2,1); }
+  .mk-sino.si { background: #c4211c; } .mk-sino.si::after { transform: translateX(26px); }
+  .mk-sino:focus-visible { box-shadow: 0 0 0 2px #fff; }
+  .mk-scelte { display: flex; border: 1px solid rgba(235,228,209,.22); }
+  .mk-scelte button { all: unset; cursor: pointer; padding: 5px 12px; font-size: 15px; opacity: .65; }
+  .mk-scelte button.si { background: #c4211c; opacity: 1; color: #fff; }
+  .mk-scelte button:focus-visible { outline: 1px solid #fff; }
+  .mk-tasti { display: grid; grid-template-columns: minmax(120px, max-content) 1fr; gap: 9px 22px; max-width: 640px; font-size: 17px; align-items: baseline; }
+  .mk-tasti kbd { font: inherit; font-size: 14px; padding: 2px 8px; border: 1px solid rgba(235,228,209,.35); border-bottom-width: 3px; border-radius: 4px; background: rgba(255,255,255,.04); white-space: nowrap; color: #fff; }
+  .mk-tasti span { opacity: .78; }
+  .mk-azione { all: unset; cursor: pointer; display: inline-block; margin-top: 26px; padding: 8px 20px; border: 1px solid rgba(235,228,209,.3); font-size: 16px; }
+  .mk-azione:hover, .mk-azione:focus-visible { border-color: #c4211c; color: #fff; }
+  #menuBtn { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); z-index: 30; display: none; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid rgba(235,228,209,.28); border-radius: 17px; background: rgba(10,8,7,.55); color: #ebe4d1; font: 14px Inconsolata, Consolas, monospace; letter-spacing: .06em; cursor: pointer; opacity: .75; transition: opacity .15s, border-color .15s; }
+  #menuBtn:hover { opacity: 1; border-color: #c4211c; }
+  #menuBtn.tondo { width: 44px; height: 44px; border-radius: 50%; padding: 0; justify-content: center; font-size: 15px; letter-spacing: -1px; }
+  @media (max-width: 760px) {
+    #menuK { flex-direction: column; overflow-y: auto; }
+    .mk-col { width: auto; padding: max(18px, env(safe-area-inset-top)) 18px 6px max(18px, env(safe-area-inset-left)); }
+    .mk-titolo { font-size: 46px; } .mk-dove { margin: 6px 0 12px; }
+    .mk-voce { font-size: 19px; padding: 6px 10px 6px 14px; }
+    .mk-piede { display: none; } .mk-sep { margin: 8px 14px; }
+    .mk-pann { padding: 8px 18px max(24px, env(safe-area-inset-bottom)); overflow: visible; }
+    .mk-pann.vuoto { display: none; }
+    .mk-riga { font-size: 16px; } .mk-riga input[type=range] { width: 42vw; }
+  }`;
+  document.head.appendChild(css);
+
+  const el = document.createElement('div'); el.id = 'menuK'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'menu');
+  el.innerHTML = `<div class="mk-col"><h1 class="mk-titolo">PAUSA</h1><div class="mk-dove"></div><nav class="mk-voci"></nav><div class="mk-piede"></div></div><section class="mk-pann"></section>`;
+  document.body.appendChild(el);
+  const $v = el.querySelector('.mk-voci'), $p = el.querySelector('.mk-pann'), $dove = el.querySelector('.mk-dove'), $piede = el.querySelector('.mk-piede');
+  // i tasti non arrivano al gioco mentre il menu e' aperto (ma Esc si')
+  el.addEventListener('keydown', e => { if (e.code !== 'Escape') e.stopPropagation(); });
+  ['pointerdown', 'mousedown', 'click', 'wheel', 'touchstart'].forEach(t => el.addEventListener(t, e => e.stopPropagation(), { passive: t === 'wheel' || t === 'touchstart' }));
+
+  const bottone = document.createElement('button'); bottone.id = 'menuBtn'; bottone.type = 'button';
+  bottone.setAttribute('aria-label', 'menu'); bottone.title = 'menu (Esc)';
+  if (touch) { bottone.classList.add('tondo'); bottone.textContent = '❚❚'; } else bottone.innerHTML = '<span style="opacity:.6">Esc</span> menu';
+  bottone.addEventListener('pointerdown', e => e.stopPropagation());
+  bottone.addEventListener('click', e => { e.stopPropagation(); aperto ? chiudi(true) : apri(); });
+  document.body.appendChild(bottone);
+  const vecchio = document.getElementById('suono'); if (vecchio) vecchio.style.display = 'none';   // il suono adesso sta nel menu
+  setInterval(() => { bottone.style.display = !aperto && viaggio.st.enabled && !schermataSu() && !document.pointerLockElement ? 'flex' : 'none'; }, 250);
+
+  /* ---------------- le pagine ---------------- */
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const tasti = righe => `<div class="mk-tasti">${righe.map(([k, v]) => `<div>${k.split(' / ').map(x => `<kbd>${esc(x)}</kbd>`).join(' ')}</div><span>${esc(v)}</span>`).join('')}</div>`;
+  function comandi() {
+    const z = zona(), A = ctx.__armeria, armi = A && A.visibile;
+    let h = '<h2>Comandi</h2>';
+    if (touch) {
+      h += '<h3>muoversi</h3>' + tasti([['levetta', 'camminare (spingi di più: corri)'], ['dito', 'guardarti intorno'], ['telefono', 'guardarti intorno col giroscopio (si spegne nelle opzioni)'], ['tocco', 'usare le cose da vicino'], ['❚❚', 'questo menu']]);
+      if (armi) h += '<h3>combattere</h3>' + tasti([['tocco', 'sparare dove tocchi'], ['mirino', 'mirare'], ['mano', 'pugno · tenuto: afferra'], ['↻', 'ricaricare']]);
+      if (z === 'fuori') h += '<h3>il mondo fuori</h3>' + tasti([['METTI', 'mettere torrette e sacchi (tieni premuto: cambia)'], ['♪', 'la canzone, quando sei nei guai'], ['mappa', 'tocca la mappa in alto per ingrandirla']]);
+      return h;
+    }
+    h += '<h3>muoversi</h3>' + tasti([['mouse', 'guardarti intorno'], ['W A S D / frecce', 'camminare'], ['Shift', 'correre'], ['Q / E', 'girarti'], ['clic', 'usare quello che hai al centro'], ['Esc', 'questo menu']]);
+    if (armi || z === 'fuori' || z === 'gioco2' || z === 'bunker') h += '<h3>combattere</h3>' + tasti([['clic', 'sparare · colpire'], ['tasto destro / C', 'mirare'], ['R', 'ricaricare'], ['1 – 9 / rotella', 'cambiare arma'], ['G', 'pugno (tre di fila: la spinta) · tenuto: afferra'], ['G guardando giù', 'pestone · con uno in mano: lo schianti'], ['clic con uno in mano', 'lo strappi in due']]);
+    if (z === 'fuori') h += '<h3>il mondo fuori</h3>' + tasti([['Spazio', 'saltare'], ['F', 'parlare · usare · il negozio del robot'], ['V', 'mettere una torretta o i sacchi'], ['B', 'cambiare cosa metti'], ['N', 'la canzone (le margherite ballano)'], ['M', 'la mappa grande'], ['T', 'viaggiare: dentro un tombino aperto']]);
+    if (z === 'gioco2') h += '<h3>lucidus</h3>' + tasti([['Spazio', 'salire, scavalcare'], ['F', 'il negozio dell\'uomo lanterna'], ['B', 'costruire'], ['V', 'mettere'], ['M', 'la mappa'], ['T', 'la torcia']]);
+    if (z === 'gioco1') h += '<h3>il fanciullo</h3>' + tasti([['Spazio / F', 'il fendente']]);
+    return h;
+  }
+  function opzioni() {
+    const r = (id, nome, ctrl) => `<div class="mk-riga" data-id="${id}"><span>${nome}</span>${ctrl}</div>`;
+    const sl = (id, min, max, step, v, fmt) => `<input type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-o="${id}" aria-label="${id}"><output>${fmt(v)}</output>`;
+    const sn = (id, v) => `<button class="mk-sino${v ? ' si' : ''}" data-o="${id}" role="switch" aria-checked="${v}"></button>`;
+    const q = ['auto', 'alta', 'media', 'bassa'];
+    let h = '<h2>Opzioni</h2><h3>suono</h3>';
+    h += r('volume', 'volume', sl('volume', 0, 150, 5, O.volume, v => v + '%'));
+    h += r('muto', 'muto', sn('muto', O.muto));
+    h += '<h3>visuale</h3>';
+    h += r('sens', touch ? 'sensibilità del dito' : 'sensibilità del mouse', sl('sens', 0.3, 2.5, 0.05, O.sens, v => (+v).toFixed(2)));
+    h += r('invY', 'inverti su e giù', sn('invY', O.invY));
+    h += r('fov', 'campo visivo', sl('fov', 55, 100, 1, O.fov, v => v + '°'));
+    h += r('ondeggia', 'il passo muove la visuale', sn('ondeggia', O.ondeggia));
+    if (touch) h += r('giro', 'giroscopio (muovi il telefono per guardare)', sn('giro', O.giro));
+    h += '<h3>grafica</h3>';
+    h += r('qualita', 'qualità', `<div class="mk-scelte">${q.map(x => `<button data-q="${x}" class="${O.qualita === x ? 'si' : ''}">${x}</button>`).join('')}</div>`);
+    h += '<p style="font-size:14px;opacity:.5">auto: si abbassa da sola se il gioco rallenta.</p>';
+    h += '<button class="mk-azione" data-ripristina>ripristina tutto</button>';
+    return h;
+  }
+  function legaOpzioni() {
+    $p.querySelectorAll('input[type=range]').forEach(i => {
+      const out = i.nextElementSibling, k = i.dataset.o;
+      const pinta = () => i.style.setProperty('--k', ((i.value - i.min) / (i.max - i.min) * 100) + '%'); pinta();
+      i.addEventListener('input', () => { O[k] = +i.value; out.textContent = k === 'volume' ? i.value + '%' : k === 'fov' ? i.value + '°' : (+i.value).toFixed(2); pinta(); if (k === 'volume') volume(); else applica(); salva(); });
+      i.addEventListener('change', () => { if (k === 'volume') volume(); });
+    });
+    $p.querySelectorAll('.mk-sino').forEach(b => b.addEventListener('click', () => { const k = b.dataset.o; O[k] = !O[k]; b.classList.toggle('si', O[k]); b.setAttribute('aria-checked', O[k]); if (k === 'giro' && O.giro) viaggio.riaccendiGyro(); applica(); salva(); }));
+    $p.querySelectorAll('.mk-scelte button').forEach(b => b.addEventListener('click', () => { O.qualita = b.dataset.q; $p.querySelectorAll('.mk-scelte button').forEach(x => x.classList.toggle('si', x === b)); applica(); salva(); }));
+    const rip = $p.querySelector('[data-ripristina]'); if (rip) rip.addEventListener('click', () => { Object.assign(O, BASE); applica(); salva(); mostra('opzioni'); });
+  }
+  function qui() {
+    const z = zona(), extra = (ctx.menuZona[z] || []).find(p => p.riassunto);
+    let h = `<h2>${esc(nomeZona(z))}</h2>`;
+    h += extra ? extra.riassunto() : `<p>${esc(D.consiglio ? D.consiglio(z) : '')}</p>`;
+    return h;
+  }
+
+  let aperto = false, pausaPrima = false, pagina = 'qui';
+  function voci() {
+    const z = zona(), V = [['qui', 'riprendi', touch ? '' : 'Esc']];
+    (ctx.menuZona[z] || []).forEach(p => V.push(['z:' + p.id, p.nome, '']));
+    V.push(['opzioni', 'opzioni', ''], ['comandi', 'comandi', '']);
+    V.push(['sep']);
+    if (z !== 'corridoio') V.push(['corridoio', 'torna al corridoio', '']);
+    V.push(['esci', 'esci dal sito 3D', '']);
+    $v.innerHTML = V.map(([id, n, k]) => id === 'sep' ? '<div class="mk-sep"></div>' : `<button class="mk-voce${pagina === id ? ' on' : ''}" data-v="${id}">${esc(n)}${k ? `<small>${k}</small>` : ''}</button>`).join('');
+    $v.querySelectorAll('.mk-voce').forEach(b => {
+      b.addEventListener('click', () => {
+        const id = b.dataset.v;
+        if (id === 'qui') { if (pagina === 'qui') chiudi(true); else mostra('qui'); return; }
+        if (id === 'corridoio') { chiudi(false); vaiCorridoio(); return; }
+        if (id === 'esci') { location.href = 'index.html?riavvio'; return; }
+        mostra(id);
+      });
+      b.addEventListener('mouseenter', () => b.focus({ preventScroll: true }));
+    });
+  }
+  function mostra(id) {
+    pagina = id; voci();
+    $p.classList.remove('vuoto');
+    if (id === 'opzioni') { $p.innerHTML = opzioni(); legaOpzioni(); }
+    else if (id === 'comandi') $p.innerHTML = comandi();
+    else if (id.startsWith('z:')) { const pg = (ctx.menuZona[zona()] || []).find(p => 'z:' + p.id === id); $p.innerHTML = ''; if (pg) pg.disegna($p); }
+    else { $p.innerHTML = qui(); if (touch && innerWidth < 760) $p.classList.add('vuoto'); }
+    // riprendi: il primo bottone ha la riga "riprendi" in evidenza
+    const b = $v.querySelector(`[data-v="${id}"]`); if (b && id !== 'qui') b.focus({ preventScroll: true });
+  }
+  ctx.menuRidisegna = () => { if (aperto) mostra(pagina); };
+
+  function apri(pg = 'qui') {
+    if (aperto || schermataSu()) return;
+    aperto = true; pausaPrima = !!ctx.pausa; ctx.pausa = true;
+    viaggio.st.keys = {}; viaggio.st.joy.x = 0; viaggio.st.joy.y = 0;
+    if (document.pointerLockElement) { uscitaProg = performance.now(); try { realeExit(); } catch (e) { } }
+    $dove.innerHTML = `sei in <b>${esc(nomeZona(zona()))}</b>`;
+    $piede.innerHTML = touch ? '' : 'Esc riprende · le opzioni restano anche la prossima volta';
+    el.hidden = false; mostra(pg); requestAnimationFrame(() => el.classList.add('on'));
+    const b = $v.querySelector('[data-v="qui"]'); if (b) b.focus({ preventScroll: true });
+    ctx.suoni && ctx.suoni.evento && ctx.suoni.evento('tocco');
+    fermaTutto(true);   // il gioco e' gia' fermo (ctx.pausa): adesso anche il suono
+  }
+  function chiudi(rientra) {
+    if (!aperto) return;
+    aperto = false; ctx.pausa = pausaPrima;
+    el.classList.remove('on'); setTimeout(() => { if (!aperto) el.hidden = true; }, 220);
+    fermaTutto(false);
+    if (rientra && !touch) { try { const p = dom.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
+    else if (!touch) ctx.say && ctx.say('clicca per tornare a guardarti intorno');
+  }
+  ctx.menu = { apri, chiudi, get aperto() { return aperto; } };
+
+  /* ---------------- Esc ----------------
+     Quando il mouse e' catturato il browser si tiene l'Esc: lo libera e basta. Allora si guarda
+     quando il mouse torna libero: se non l'ha liberato il gioco (un negozio, un video che si apre
+     chiamano exitPointerLock), e' stato Esc → il menu. */
+  const realeExit = document.exitPointerLock ? document.exitPointerLock.bind(document) : () => { };
+  let uscitaProg = 0;
+  document.exitPointerLock = function () { uscitaProg = performance.now(); return realeExit(); };
+  // c'e' gia' un'altra finestra sopra la scena? (il negozio, un video, un cabinato): Esc e' suo
+  const sopra = () => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return !!(e && e !== dom && !dom.contains(e) && !el.contains(e) && e !== document.body && e !== document.documentElement && e.id !== 'scena'); };
+  let eraPreso = false;
+  document.addEventListener('pointerlockchange', () => {
+    const preso = document.pointerLockElement === dom;
+    if (!preso && eraPreso && !aperto && performance.now() - uscitaProg > 450 && viaggio.st.enabled && !schermataSu() && !sopra()) apri();
+    eraPreso = preso;
+  });
+  addEventListener('keydown', e => {
+    if (e.code !== 'Escape') return;
+    if (aperto) { e.preventDefault(); e.stopImmediatePropagation(); if (pagina !== 'qui') mostra('qui'); else chiudi(false); return; }
+    if (document.pointerLockElement || !viaggio.st.enabled || schermataSu() || sopra()) return;
+    e.preventDefault(); e.stopImmediatePropagation(); apri();
+  }, true);
+  // cambiando stanza (dalla metro, da una porta) il campo visivo torna quello scelto
+  let zPrima = null; setInterval(() => { const z = zona(); if (z !== zPrima) { zPrima = z; setTimeout(fov, 50); } }, 400);
+
+  applica();
+  return ctx.menu;
+}

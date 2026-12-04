@@ -364,15 +364,16 @@ export function buildCorridoio(scene, ctx) {
      fuori, che si raggiunge solo a piedi). Si tocca una fermata e ci si va. */
   {
     const MW = 2.2, MH = 1.38, mz = -2.7;
-    const FERMATE = [   // [id, nome, x, y sulla mappa (0..1024, 0..640), linea]
+    const FERMATE = [   // [id, nome, x, y sulla mappa (0..1024, 0..640), dove va il nome ('sotto'; se manca: a destra, o a sinistra se non ci sta)]
       ['sala', 'Radio KaOsS', 150, 330], ['live', 'la stanza del live', 150, 470], ['corridoio', 'il corridoio', 400, 330],
       ['chi', 'I · la cucina', 400, 140], ['visual', 'III · il cinema', 560, 180], ['cosmo', 'IV · la cameretta', 600, 470],
-      ['codice', 'V · la hall dell\'hotel', 660, 330], ['lift', 'l\'ascensore', 820, 230], ['gioco1', 'il fanciullo', 930, 140], ['bunker', 'il bunker', 860, 430],
+      ['codice', 'V · la hall dell\'hotel', 660, 330], ['lift', 'l\'ascensore', 820, 230], ['gioco1', 'il fanciullo', 930, 140], ['gioco2', 'Lucidus', 930, 320, 'sotto'], ['bunker', 'il bunker', 860, 430],
       ['illustrazioni', 'VI · la mostra', 400, 560]
     ];
-    const LINEE = [   // [colore, nome, fermate]
+    const LINEE = [   // [colore, nome, fermate] · senza nome: un ramo di una linea che c'e' gia' (non va in legenda)
       ['#c4211c', 'linea KaOsS', ['live', 'sala', 'corridoio']], ['#e8b820', 'linea Chi sono', ['corridoio', 'chi']], ['#2ab8a0', 'linea Visual', ['corridoio', 'visual']],
-      ['#3a6ad8', 'linea Cosmo', ['corridoio', 'cosmo']], ['#5aa82a', 'linea Codice', ['corridoio', 'codice', 'lift', 'gioco1']], ['#7a7a76', 'diramazione bunker', ['codice', 'bunker']], ['#b89a6a', 'linea Illustrazioni', ['corridoio', 'illustrazioni']]
+      ['#3a6ad8', 'linea Cosmo', ['corridoio', 'cosmo']], ['#5aa82a', 'linea Codice', ['corridoio', 'codice', 'lift', 'gioco1']], ['#5aa82a', '', ['lift', 'gioco2']],   // i due giochi: i due bottoni dell'ascensore
+      ['#7a7a76', 'diramazione bunker', ['codice', 'bunker']], ['#b89a6a', 'linea Illustrazioni', ['corridoio', 'illustrazioni']]
     ];
     const pos = id => FERMATE.find(f => f[0] === id);
     const c = canvas(1024, 640), f = c.getContext('2d'), rr = rng(4040);
@@ -381,13 +382,15 @@ export function buildCorridoio(scene, ctx) {
     f.fillStyle = '#1a1816'; f.fillRect(0, 0, 1024, 64); f.fillStyle = '#ece6d8'; f.font = 'bold 34px Arial, sans-serif'; f.fillText('LIMINAL · RETE DELLE STANZE', 28, 44); f.font = '18px Arial, sans-serif'; f.fillStyle = '#c4211c'; f.fillText('tocca una fermata', 760, 42);
     // le linee: tratti orizzontali, verticali e a 45 gradi, come nelle mappe vere
     LINEE.forEach(([col, , ferm]) => { f.strokeStyle = col; f.lineWidth = 14; f.lineCap = 'round'; f.lineJoin = 'round'; f.beginPath(); ferm.forEach((id, i) => { const [, , x, y] = pos(id); if (!i) f.moveTo(x, y); else { const [, , px, py] = pos(ferm[i - 1]); const dx = x - px, dy = y - py, k = Math.min(Math.abs(dx), Math.abs(dy)); f.lineTo(px + Math.sign(dx) * k, py + Math.sign(dy) * k); f.lineTo(x, y); } }); f.stroke(); });
-    FERMATE.forEach(([id, nome, x, y]) => {
-      const scambio = id === 'corridoio' || id === 'codice' || id === 'sala';
+    FERMATE.forEach(([id, nome, x, y, dove]) => {
+      const scambio = id === 'corridoio' || id === 'codice' || id === 'sala' || id === 'lift';
       f.fillStyle = '#fff'; f.strokeStyle = '#1a1816'; f.lineWidth = scambio ? 7 : 5; f.beginPath(); f.arc(x, y, scambio ? 19 : 13, 0, 7); f.fill(); f.stroke();
-      f.fillStyle = '#1a1816'; f.font = `${scambio ? 'bold ' : ''}22px Arial, sans-serif`; const tw = f.measureText(nome).width; const tx = x + 26 + tw > 1010 ? x - 26 - tw : x + 26; f.fillText(nome, tx, y + (y < 200 ? -18 : 30) + (y < 200 ? 0 : -24) + 8);
+      f.fillStyle = '#1a1816'; f.font = `${scambio ? 'bold ' : ''}22px Arial, sans-serif`; const tw = f.measureText(nome).width;
+      if (dove === 'sotto') f.fillText(nome, x - tw / 2, y + 42);
+      else { const tx = x + 26 + tw > 1010 ? x - 26 - tw : x + 26; f.fillText(nome, tx, y + (y < 200 ? -18 : 30) + (y < 200 ? 0 : -24) + 8); }
     });
     // la legenda
-    let lx = 28; LINEE.forEach(([col, nome]) => { f.fillStyle = col; f.fillRect(lx, 606, 26, 10); f.fillStyle = '#3a3630'; f.font = '15px Arial, sans-serif'; f.fillText(nome, lx + 32, 616); lx += 40 + f.measureText(nome).width; });
+    let lx = 28; LINEE.forEach(([col, nome]) => { if (!nome) return; f.fillStyle = col; f.fillRect(lx, 606, 26, 10); f.fillStyle = '#3a3630'; f.font = '15px Arial, sans-serif'; f.fillText(nome, lx + 32, 616); lx += 40 + f.measureText(nome).width; });
     f.fillStyle = 'rgba(196,33,28,.9)'; f.font = 'italic 16px Arial, sans-serif'; f.fillText('il mondo fuori non è sulla mappa. ci si arriva a piedi, dal bunker.', 520, 580);
     for (let i = 0; i < 3000; i++) { f.fillStyle = rr() > 0.5 ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.06)'; f.fillRect(rr() * 1024, rr() * 640, 2, 2); }
     const mappa = new THREE.Group(); mappa.position.set(X1 - 0.04, 1.55, mz); mappa.rotation.y = -Math.PI / 2; g.add(mappa);
