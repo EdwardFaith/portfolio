@@ -2515,6 +2515,8 @@
       var saltoOk = true;
       var foglioOn = function () { return !!(M.FOGLIO && M.FOGLIO.isOn && M.FOGLIO.isOn()); };
       root.ComandiTouch.monta({
+        /* in alto a destra ci sono già radio, menu e capitoli */
+        tastiInBasso: true,
         attivo: function () {
           return (mode === "walk" && !dialog && !(M.PANEL && M.PANEL.isOpen && M.PANEL.isOpen()) &&
             !(M.SOSTA && M.SOSTA.fermo && M.SOSTA.fermo())) || foglioOn();

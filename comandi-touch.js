@@ -30,7 +30,9 @@
        armi:  { voci: () => [{ nome:'gomma', icona:'▭', tasto:'Digit1' }],
                 corrente: () => 0 },
        tasti: [{ id:'act', icona:'◦', nome:'usa', tasto:'KeyE', mostra: () => true }],
-       attivo: () => true   // false nei menu: allora tutto passa sotto
+       attivo: () => true,  // false nei menu: allora tutto passa sotto
+       piccoli: false,      // true: tasti minuscoli, solo icone, in fila in alto
+       tastiInBasso: false  // true: tasti in basso a destra, pillole con la scritta
      });
    ========================================================= */
 (function () {
@@ -124,7 +126,28 @@
     '#ct .tz button span{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:rgba(232,220,192,.75)}' +
     '#ct .tz button.giu{background:#c4211c;border-color:#ffd9c8}' +
     '#ct .tz button[hidden]{display:none}' +
-    '@media (max-height:420px){#ct .lv{width:112px;height:112px;margin:-56px 0 0 -56px}#ct .ru{bottom:calc(120px + env(safe-area-inset-bottom,0px))}#ct .tz{bottom:auto;top:calc(10px + env(safe-area-inset-top,0px));right:calc(86px + env(safe-area-inset-right,0px));flex-direction:row}#ct .tz button{height:42px;min-width:42px;padding:0 9px}#ct .tz button span{display:none}}';
+    '@media (max-height:420px){#ct .lv{width:112px;height:112px;margin:-56px 0 0 -56px}#ct .ru{bottom:calc(120px + env(safe-area-inset-bottom,0px))}#ct .tz{bottom:auto;top:calc(10px + env(safe-area-inset-top,0px));right:calc(86px + env(safe-area-inset-right,0px));flex-direction:row}#ct .tz button{height:42px;min-width:42px;padding:0 9px}#ct .tz button span{display:none}}' +
+    /* PICCOLI (monta({ piccoli:true })): tasti minuscoli in fila in alto a
+       destra, solo icone; ruota e levette più strette. Per i giochi dove
+       lo schermo serve tutto (God Killer: la Fornace). */
+    '#ct.piccoli .lv{width:104px;height:104px;margin:-52px 0 0 -52px}' +
+    '#ct.piccoli .lv::after{inset:10px}' +
+    '#ct.piccoli .lv i{width:40px;height:40px;margin:-20px 0 0 -20px}' +
+    '#ct.piccoli .lv b{height:56px}' +
+    '#ct.piccoli .fan{width:74px;height:74px;margin-left:-37px;font-size:8px;bottom:calc(36px + env(safe-area-inset-bottom,0px))}' +
+    '#ct.piccoli .ru{width:36px;height:36px;font-size:15px;right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));border-width:1px}' +
+    '#ct.piccoli .ru small{font-size:7px;margin-top:2px;letter-spacing:.1em}' +
+    '#ct.piccoli .rv .v{width:44px;height:44px;margin:-22px 0 0 -22px;font-size:16px}' +
+    '#ct.piccoli .rv .v em{font-size:7px}' +
+    '#ct.piccoli .tz{top:calc(6px + env(safe-area-inset-top,0px));bottom:auto;right:calc(10px + env(safe-area-inset-right,0px));flex-direction:row;gap:5px}' +
+    '#ct.piccoli .tz button{height:28px;min-width:28px;padding:0 6px;border-radius:14px;border-width:1px;font-size:13px;gap:0;justify-content:center;box-shadow:0 0 8px rgba(0,0,0,.5)}' +
+    '#ct.piccoli .tz button span{display:none}' +
+    /* IN BASSO (monta({ tastiInBasso:true })): i tasti in basso a destra,
+       piccole pillole con la scritta. Per le pagine che in alto a destra
+       hanno già i loro bottoni (il museo 2D). */
+    '#ct.basso .tz{top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:calc(14px + env(safe-area-inset-right,0px));flex-direction:column-reverse;gap:6px}' +
+    '#ct.basso .tz button{height:30px;min-width:30px;padding:0 10px;border-radius:15px;border-width:1px;font-size:13px;gap:6px}' +
+    '#ct.basso .tz button span{display:inline;font-size:9px}';
 
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 
@@ -139,6 +162,8 @@
       var st = el('style'); st.textContent = CSS; document.head.appendChild(st);
       document.documentElement.classList.add('ct-attivo');
       var root = el('div'); root.id = 'ct';
+      if (cfg.piccoli) root.classList.add('piccoli');
+      if (cfg.tastiInBasso) root.classList.add('basso');
       var lvS = el('div', 'lv', '<i></i>'), lvD = el('div', 'lv mira', '<b></b><i></i>');
       root.appendChild(lvS); root.appendChild(lvD);
       root.appendChild(el('div', 'fan s', 'tocca e<br>trascina<br>· muovi ·'));

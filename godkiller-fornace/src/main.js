@@ -118,6 +118,9 @@
     scene = U.layer(canvas.width, canvas.height);
     lights = GK.lighting.create(canvas.width, canvas.height);
     post = GK.post.create(canvas.width, canvas.height);
+    // telefono girato in verticale durante la missione: si mette in pausa
+    // (sopra c'è il «gira il telefono»), così nessuno ti spara mentre lo giri
+    if (touch && ah > aw && S.mode === 'gioco' && !S.paused) pausa(true);
   }
 
   function applicaOpzioni() {
@@ -1189,6 +1192,7 @@
       return out;
     }
     window.ComandiTouch.monta({
+      piccoli: true,
       attivo: function () { return S.mode === 'gioco' && !inPausa(); },
       muovi: { su: 'KeyW', giu: 'KeyS', sinistra: 'KeyA', destra: 'KeyD' },
       mira: { modo: 'puntatore', bersaglio: function () { return canvas; }, centro: window.__gkCentro, raggio: 0.22 },

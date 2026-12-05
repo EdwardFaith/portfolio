@@ -42,7 +42,7 @@ body { display: grid; place-items: center; }
   font-size: calc(var(--u) * 11); color: #e8e2d4; text-shadow: 0 1px 2px #000; }
 .h-inv .card { padding: 0 calc(var(--u) * 5); border-radius: calc(var(--u) * 2); color: #000; font-weight: 700; }
 .h-top { position: absolute; left: 50%; top: calc(var(--u) * 10); transform: translateX(-50%); text-align: center; width: calc(var(--u) * 430); }
-body.touch .h-top { top: 58px; width: 46%; }
+body.touch .h-top { top: 34px; width: 46%; }
 .h-obj { font-size: calc(var(--u) * 12); letter-spacing: .06em; color: #f1ead6; text-shadow: 0 1px 3px #000, 0 0 8px #000;
   background: rgba(0, 0, 0, .35); padding: calc(var(--u) * 3) calc(var(--u) * 10); border-left: 2px solid var(--rosso); display: inline-block; }
 .h-obj::before { content: '▸ '; color: var(--rosso); }
@@ -55,7 +55,7 @@ body.touch .h-top { top: 58px; width: 46%; }
 .h-boss .bb { height: calc(var(--u) * 7); background: rgba(0, 0, 0, .6); border: 1px solid rgba(255, 111, 148, .6); margin-top: calc(var(--u) * 3); }
 .h-boss .bb i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #8a0a20, #ff2f6d); transition: width .2s; }
 .h-tr { position: absolute; right: calc(var(--u) * 12); top: calc(var(--u) * 12); }
-body.touch .h-tr { top: 58px; transform: scale(.8); transform-origin: top right; }
+body.touch .h-tr { top: 40px; transform: scale(.8); transform-origin: top right; }
 #radar { display: block; width: calc(var(--u) * 150); height: calc(var(--u) * 95); border-radius: calc(var(--u) * 3); }
 .h-bl { position: absolute; left: calc(var(--u) * 14); bottom: calc(var(--u) * 12); }
 .h-arma { font-size: calc(var(--u) * 13); font-weight: 700; letter-spacing: .1em; text-shadow: 0 1px 3px #000;
@@ -338,3 +338,14 @@ body.touch .tasti.pc { display: none; }
 .fa-motivo { font-size: calc(var(--u) * 15) !important; letter-spacing: .14em; color: #ffd0c0 !important; }
 
 @media (max-aspect-ratio: 1/1) { .ko { flex-direction: column; width: 92%; } .ko-dx { width: 60%; } }
+
+/* ------------------------------------- telefono in verticale: giralo */
+#gira { display: none; }
+@media (orientation: portrait) {
+  body.touch #gira { position: fixed; inset: 0; z-index: 2147483600; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; padding: 24px; text-align: center; background: rgba(3, 3, 6, .96); touch-action: none; }
+  #gira b { font-size: 64px; line-height: 1; color: var(--rosso); text-shadow: 0 0 22px rgba(196, 33, 28, .6); animation: gira 2.4s ease-in-out infinite; }
+  #gira p { font-size: 18px; font-weight: 700; letter-spacing: .3em; color: #f4efe4; }
+  #gira small { font-size: 11px; line-height: 1.7; letter-spacing: .1em; color: #8a847a; }
+}
+@keyframes gira { 0%, 20% { transform: rotate(0); } 55%, 100% { transform: rotate(90deg); } }
