@@ -64,6 +64,25 @@ export function rovine(o) {
     const fuoco = []; for (let k = 0; k < 3; k++) { const s = new THREE.Sprite(M.fuoco); s.scale.set(1.2, 1.8, 1); s.position.set((r() - 0.5) * 1, 1.4, (r() - 0.5) * 2); s.visible = false; gr.add(s); fuoco.push(s); }
     const q = { tipo: 'auto', hp: 14, gr, x, z, y, col, fuoco, brucia: 0 }; gr.traverse(m => { m.userData.rovina = q; }); cose.push(q);
   };
+  /* ---- le auto ferme di fuori.js: disegnate tutte insieme (InstancedMesh), si rompono come le carcasse ----
+     lista: [{ x, z, y, ry, col, nascondi }]; ogni mesh ha in userData.lista l'auto di ogni istanza */
+  const AUTO_I = { tipo: 'autoI' };
+  function autoFerme(lista, meshes) {
+    lista.forEach(a => {
+      const fg = new THREE.Group(); fg.position.set(a.x, a.y, a.z); g.add(fg);
+      const fuoco = []; for (let k = 0; k < 2; k++) { const s = new THREE.Sprite(M.fuoco); s.scale.set(1.3, 1.9, 1); s.position.set((r() - 0.5) * 0.8, 1.4, (r() - 0.5) * 1.8); s.visible = false; fg.add(s); fuoco.push(s); }
+      a.q = { tipo: 'auto', hp: 14, gr: null, fg, x: a.x, z: a.z, y: a.y, ry: a.ry, col: a.col, fuoco, brucia: 0, nascondi: a.nascondi }; cose.push(a.q);
+    });
+    meshes.forEach(m => { m.userData.rovina = AUTO_I; ostacoli.push(m); });
+  }
+  // il relitto di un'auto ferma: la scocca bruciata e schiacciata, l'abitacolo sfondato, i cerchi senza gomme
+  const relittoFermo = q => {
+    const gr = new THREE.Group(); gr.position.set(q.x, q.y - 0.12, q.z); gr.rotation.set(0, q.ry, (r() - 0.5) * 0.12); g.add(gr);
+    const sc = new THREE.Mesh(GEO.rScocca || (GEO.rScocca = new THREE.BoxGeometry(1.78, 0.55, 4.3)), M.ruggine); sc.position.y = 0.6; sc.rotation.x = (r() - 0.5) * 0.06; gr.add(sc);
+    const ab = new THREE.Mesh(GEO.rAbit || (GEO.rAbit = new THREE.BoxGeometry(1.5, 0.34, 1.9)), M.autoB); ab.position.set(0, 1.04, -0.3); ab.rotation.z = (r() - 0.5) * 0.2; gr.add(ab);
+    gr.traverse(m => { if (m.isMesh) { m.castShadow = !!hi; ostacoli.push(m); } });
+    q.fg.position.y = q.y - 0.12; return gr;
+  };
   /* ---- i cavi nelle pozzanghere: la pozza, il cavo che sfrigola, la centralina con la spia ---- */
   const cavi = [];
   const nuovoCavo = (x, z) => {
@@ -130,6 +149,10 @@ export function rovine(o) {
       const u = r(); if (u < 0.5) { premio && premio(q.x, q.z, 1 + (r() < 0.3 ? 1 : 0)); } else if (u < 0.8) { colpi && colpi(q.x, q.z); say && say('nella cassa: dei colpi'); }
     } else if (q.tipo === 'assi') {
       q.gr.traverse(m => { if (m.isMesh) togliOst(m); }); g.remove(q.gr); vola(GEO.asse, M.asse, p, telefono ? 4 : 7, 5); vola(GEO.scheggia, M.cassa, p, telefono ? 3 : 6, 4); E.emetti(p, V3(0, 0.4, 0), 14, 1.8, COLORI.POLVERE, 1.4); A.suono('tonfo', 0.8); say && say('le assi saltano: si passa');
+    } else if (q.tipo === 'auto' && !q.gr) {   // un'auto ferma di fuori.js: sparisce l'istanza, resta il relitto
+      q.nascondi(); q.gr = relittoFermo(q); q.fuoco.forEach(s => { s.visible = true; s.scale.multiplyScalar(1.6); });
+      colliders.push(q.col); q.via = 'relitto';
+      q.boom = 0.05; boom.push(q); vola(GEO.lamiera, M.auto, p, telefono ? 4 : 9, 9);
     } else if (q.tipo === 'auto') {
       q.gr.traverse(m => { if (m.isMesh) togliOst(m); m.userData.rovina = null; }); q.fuoco.forEach(s => { s.visible = true; s.scale.multiplyScalar(1.6); });
       q.gr.children.forEach(m => { if (m.isMesh) m.material = M.ruggine; }); q.gr.position.y -= 0.18; q.gr.rotation.z = (r() - 0.5) * 0.15;
@@ -142,7 +165,8 @@ export function rovine(o) {
   }
   const boom = [];
   function colpo(hO, forza, pL) {
-    const ud = hO.object.userData, q = ud && ud.rovina; if (!q) return false;
+    const ud = hO.object.userData; let q = ud && ud.rovina; if (!q) return false;
+    if (q.tipo === 'autoI') { const a = ud.lista && ud.lista[hO.instanceId]; q = a && a.q; if (!q) return true; }   // un'auto ferma: quale, dall'istanza colpita
     if (q.tipo === 'vetrina') {
       const id = hO.instanceId; if (id == null || !vetrine[id] || vetrine[id].via) return true; const v = vetrine[id]; v.via = true;
       vetrineI.setMatrixAt(id, ZERO); vetrineI.instanceMatrix.needsUpdate = true;
@@ -177,5 +201,5 @@ export function rovine(o) {
       if (d < 1.5 && scossaT <= 0 && Math.abs(cam.y - q.pozza.y - 1.6) < 1) { scossaT = 0.45; A.danneggia(9); E.emetti(V3(cam.x, q.pozza.y + 0.3, cam.z), V3(0, 1, 0), 14, 2.6, COLORI.SCINTILLA, 1.4); say && say('la pozza è elettrica: spara alla centralina'); }
     });
   }
-  return { update, colpo, esplosione, cose, vetrine, cavi };
+  return { update, colpo, esplosione, cose, vetrine, cavi, autoFerme };
 }

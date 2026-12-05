@@ -903,11 +903,36 @@ export async function buildGioco2(scene, ctx) {
     const w = girato ? S.d : S.w, d = girato ? S.w : S.d, cr = { x, z, w, d }; ce.col.push(cr);
     const o = { m, x, z, w, d, hp: S.hp, ce, cr, chiave, via: false, tipo, S, scossa: 0, dentro: hash(ce.i, ce.j, 70 + idx), x0: x, z0: z };
     m.userData.cassa = o; ostacoli.push(m); coperture.push(m); ce.casse.push(o);
+    if (tipo !== 'carrello') regCassa(o);
     return o;
+  }
+  /* APRIRE LE CASSE SENZA ROMPERLE A COLPI: E da vicino (computer), o col dito toccandola (telefono).
+     Dentro c'e' lo stesso bottino di quando la rompi. */
+  function regCassa(o) {
+    if (o.it) return;
+    o.it = { mesh: o.m, label: o.tipo === 'armadio' ? 'l\'armadietto · aprilo' : 'la cassa · aprila', view: null, action: () => apriCassa(o) };
+    (ctx.interact || interact).push(o.it);
+  }
+  function sregCassa(o) { if (!o.it) return; for (const L of [ctx.interact, interact]) if (L) { const i = L.indexOf(o.it); if (i >= 0) L.splice(i, 1); } o.it = null; }
+  function apriCassa(o) {
+    if (o.via) return false;
+    const dx = o.x - camL.x, dz = o.z - camL.z, d = Math.hypot(dx, dz);
+    if (d > 2.4) { say('avvicinati per aprirla'); return false; }
+    rompiCassa(o, V3(dx / (d || 1), 0, dz / (d || 1)));
+    say(o.tipo === 'armadio' ? 'l\'armadietto si apre' : 'la cassa si apre: dentro, quello che c\'era');
+    return true;
+  }
+  function cassaDavanti() {   // la cassa piu' vicina, davanti agli occhi, a portata di mano
+    const y = ctx.viaggio.st.yaw, fx = -Math.sin(y), fz = -Math.cos(y); let best = null, bd = 2.2;
+    for (const ce of celle.values()) for (const o of ce.casse) {
+      if (o.via || !o.it) continue; const dx = o.x - camL.x, dz = o.z - camL.z, d = Math.hypot(dx, dz);
+      if (d < bd && (dx * fx + dz * fz) / (d || 1) > 0.45) { best = o; bd = d; }
+    }
+    return best;
   }
   const cassa = (ce, x, z, idx) => sciolto(ce, 'cassa', x, z, idx);
   function rompiCassa(o, dir) {
-    if (o.via) return; o.via = true; if (o.chiave >= 0) casseRotte.add(o.chiave);
+    if (o.via) return; o.via = true; if (o.chiave >= 0) casseRotte.add(o.chiave); sregCassa(o);
     g.remove(o.m); togli(ostacoli, o.m); togli(coperture, o.m); togli(o.ce.col, o.cr);
     const MM = MAT_MOB[o.S.mat];
     for (let k = 0; k < (o.tipo === 'cassa' ? 6 : hi ? 8 : 5); k++) { const a = new THREE.Mesh(o.tipo === 'cassa' ? assaGeo : PEZZI[k % PEZZI.length], o.tipo === 'cassa' ? legnoM : o.tipo === 'carrello' ? cromoM : armadioM); a.position.set(o.x + (r() - 0.5) * 0.4, 0.2 + r() * (o.tipo === 'armadio' ? 1.6 : 0.5), o.z + (r() - 0.5) * 0.4); a.rotation.set(r() * 3, r() * 3, r() * 3); a.raycast = () => { }; g.add(a); E.lancia(a, V3((dir ? dir.x * 2 : 0) + (r() - 0.5) * 3, 1.5 + r() * 2, (dir ? dir.z * 2 : 0) + (r() - 0.5) * 3), V3((r() - 0.5) * 12, (r() - 0.5) * 12, (r() - 0.5) * 12), true); detrito(a, 20); }
@@ -1149,7 +1174,7 @@ export async function buildGioco2(scene, ctx) {
     ce.mesh.forEach(m => { g.remove(m); togli(ostacoli, m); togli(coperture, m); if (m.isInstancedMesh) m.dispose(); else if (m.geometry && !m.geometry.userData.condivisa) m.geometry.dispose(); if (m.material && m.material.isMaterial && m !== ce.cielo && m.material !== fogliM && m.geometry && !(m.material.map)) { /* i materiali sono condivisi */ } });
     if (ce.luce) { ce.luce.m.material.dispose(); togli(luci, ce.luce); }
     ce.tvs.forEach(o => togliTV(o));
-    ce.casse.forEach(o => { if (!o.via) { g.remove(o.m); togli(ostacoli, o.m); togli(coperture, o.m); } });
+    ce.casse.forEach(o => { if (!o.via) { g.remove(o.m); togli(ostacoli, o.m); togli(coperture, o.m); sregCassa(o); } });
     ce.scritte.forEach(s => { g.remove(s.m); togli(s.L.scritte, s); });
     ce.lati.forEach(L => { L.ref--; if (L.ref <= 0) { L.ref = 0; smontaLato(L); } });
     celle.delete(ce.key);
@@ -1981,6 +2006,7 @@ export async function buildGioco2(scene, ctx) {
     if (negAperto) { if (e.code === 'KeyF' || e.code === 'Escape' || e.code === 'KeyE') chiudiNegozio(); return; }
     if (e.code === 'KeyT') cambiaTorcia();
     if (e.code === 'KeyF' && vicinoCommesso) apriNegozio();
+    if (e.code === "KeyE" && !e.repeat) { const c = cassaDavanti(); if (c) apriCassa(c); }
     if (e.code === 'KeyB') cicla();
     if (e.code === 'KeyV' && !e.repeat) premiInizio();
     if (e.code === 'Space') { salta = true; e.preventDefault(); }
@@ -2780,7 +2806,7 @@ export async function buildGioco2(scene, ctx) {
     hub.mobili.forEach(o => { if (!o.via) { o.hp = o.hp0; o.ferito = false; return; } o.via = false; o.hp = o.hp0; o.ferito = false; o.cols.forEach(c => hub.col.push(c)); o.extra.forEach(m => { m.visible = true; }); rifai = true; });
     if (rifai) hub.bk.forEach(b => { if (b.geos) faiSecchio(hub, b, null); });
     (hub.prodotti || []).forEach(q => { if (q.via && q.m) { q.via = false; q.m.setMatrixAt(q.k, q.mx); q.m.instanceMatrix.needsUpdate = true; } });
-    hub.casse.forEach(o => { if (o.via) { o.via = false; g.add(o.m); ostacoli.push(o.m); coperture.push(o.m); hub.col.push(o.cr); } o.hp = o.S.hp; o.x = o.cr.x = o.x0; o.z = o.cr.z = o.z0; o.m.position.x = o.x0; o.m.position.z = o.z0; });
+    hub.casse.forEach(o => { if (o.via) { o.via = false; g.add(o.m); ostacoli.push(o.m); coperture.push(o.m); hub.col.push(o.cr); if (o.tipo !== "carrello") regCassa(o); } o.hp = o.S.hp; o.x = o.cr.x = o.x0; o.z = o.cr.z = o.z0; o.m.position.x = o.x0; o.m.position.z = o.z0; });
     const L = hub.luce; if (L && L.rotta) { L.rotta = false; L.m.visible = true; luci.push(L); ostacoli.push(L.m); }
   }
   function nuovaPartita() {
@@ -3181,6 +3207,7 @@ export async function buildGioco2(scene, ctx) {
       animaCommesso(dt, dC);
       vicinoCommesso = dC < 2.6 && Math.abs(cam.z) < 2.6;
       const aiuto = $('aiuto'); aiuto.style.display = vicinoCommesso && !negAperto ? 'block' : 'none'; aiuto.textContent = telefono ? 'tocca l\'uomo lanterna: il negozio' : 'F · il negozio dell\'uomo lanterna';
+      if (!vicinoCommesso && !negAperto) { const cv = cassaDavanti(); if (cv) { aiuto.style.display = 'block'; aiuto.textContent = telefono ? (cv.tipo === 'armadio' ? 'tocca l\'armadietto: aprilo' : 'tocca la cassa: aprila') : (cv.tipo === 'armadio' ? 'E · apri l\'armadietto' : 'E · apri la cassa'); } }
       video.aggiorna(camera, renderer, dt);
       if (negAperto) return;
 

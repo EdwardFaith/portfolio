@@ -68,7 +68,7 @@ let GEO = null;
 export function coniglio(seed, manto = 'agouti', scala = 1) {
   if (!GEO) GEO = { corpo: corpoGeo() };
   const r = rng(seed), s = scala * (0.9 + r() * 0.25);
-  const g = new THREE.Group();
+  const g = new THREE.Group(); g.userData.persona = true;   // nelle stanze corrotte (main.js) le persone non ci sono
   const furT = pelo(seed, manto), bump = peloRilievo(seed + 3);
   const fur = new THREE.MeshPhysicalMaterial({ map: furT, bumpMap: bump, bumpScale: 0.9, roughness: 0.95, sheen: 0.45, sheenRoughness: 0.7, sheenColor: new THREE.Color(manto === 'nero' ? 0x3a3430 : 0x8a7e70) });
   const pancia = new THREE.MeshPhysicalMaterial({ color: MANTI[manto].pancia, bumpMap: bump, bumpScale: 0.9, roughness: 1, sheen: 0.4, sheenColor: new THREE.Color(0x9a9488) });

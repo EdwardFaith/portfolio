@@ -99,6 +99,8 @@
     }
     function avanti() { if (!finito) fine(); else chiudi(); }
     function tasto(e) {
+      var tn = (e.target && e.target.tagName) || '';
+      if (tn === 'INPUT' || tn === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;   // chi scrive (a Charles) scrive
       e.stopPropagation(); e.preventDefault();
       if (e.key === 'F11') return;
       avanti();

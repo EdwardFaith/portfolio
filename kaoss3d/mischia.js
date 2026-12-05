@@ -36,8 +36,19 @@ export function mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI }) {
      La mano va dove dice la posa; il gomito lo trova un IK a due ossa (in basso e in fuori): cosi' il braccio parte
      sempre dal corpo. Un pugno nasce dalla spalla, una presa tira con tutte e due le braccia ---- */
   const mv = new THREE.Group(); cam.add(mv); mv.visible = false;
-  const manicaM = new THREE.MeshStandardMaterial({ color: 0x24211d, roughness: 0.95 });
-  const manica2M = new THREE.MeshStandardMaterial({ color: 0x15130f, roughness: 0.97 });   // le pieghe e l'orlo, piu' scuri
+  // le maniche del cappotto (lo stesso di corpo.js): lana marrone scuro, la trama e le cuciture (si vede la forma del braccio, non un tubo nero)
+  const telaC = document.createElement('canvas'); telaC.width = telaC.height = 128;
+  {
+    const f = telaC.getContext('2d'); f.fillStyle = '#3e342c'; f.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 128; y += 2) { f.fillStyle = y % 4 ? 'rgba(0,0,0,.16)' : 'rgba(255,255,240,.05)'; f.fillRect(0, y, 128, 1); }
+    for (let x = 0; x < 128; x += 2) { f.fillStyle = 'rgba(0,0,0,.08)'; f.fillRect(x, 0, 1, 128); }
+    for (let i = 0; i < 900; i++) { f.fillStyle = `rgba(${Math.random() < 0.5 ? '20,18,12' : '120,112,90'},${Math.random() * 0.18})`; f.fillRect(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 3, 1); }
+    f.strokeStyle = 'rgba(20,18,12,.55)'; f.lineWidth = 1; f.setLineDash([3, 2]); f.beginPath(); f.moveTo(64, 0); f.lineTo(64, 128); f.stroke();
+  }
+  const telaT = new THREE.CanvasTexture(telaC); telaT.colorSpace = THREE.SRGBColorSpace; telaT.wrapS = telaT.wrapT = THREE.RepeatWrapping; telaT.repeat.set(2, 2);
+  const manicaM = new THREE.MeshStandardMaterial({ map: telaT, bumpMap: telaT, bumpScale: 0.6, color: 0x9a8e84, roughness: 0.9 });
+  const polsinoM = new THREE.MeshStandardMaterial({ color: 0x6a1814, roughness: 0.85 });   // il polsino della camicia rossa, che spunta dalla manica
+  const manica2M = new THREE.MeshStandardMaterial({ map: telaT, color: 0x5a5648, roughness: 0.92 });   // le pieghe e l'orlo, piu' scuri
   const borchiaM = new THREE.MeshStandardMaterial({ color: 0x48443e, roughness: 0.32, metalness: 0.9 });
   const sangueM = new THREE.MeshStandardMaterial({ color: 0x5a0408, roughness: 0.22, metalness: 0.25, transparent: true, opacity: 0, depthWrite: false });
   const gocciaM = new THREE.MeshBasicMaterial({ color: 0x4a0306, transparent: true, opacity: 0.92, depthWrite: false });
@@ -66,15 +77,15 @@ export function mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI }) {
     const pol = new THREE.Group(); pol.position.set(-lato * 0.046, -0.008, -0.03); pol.rotation.set(0, lato * 0.75, lato * 0.4); polso.add(pol);
     const pj = falange(pol, 0.024, 0.0128), pj2 = falange(pj, 0.019, 0.0118); falange(pj2, 0.014, 0.011);
     const macchia = new THREE.Mesh(new THREE.SphereGeometry(0.047, 12, 8), sangueM); macchia.scale.set(1.2, 0.58, 1.38); macchia.position.z = -0.037; polso.add(macchia);
-    const h = { polso, dita, pj, pj2, lato, p: V(lato * 0.24, -0.62, -0.22), r: V(0.2, 0, 0), c: 0 };
-    polso.position.copy(h.p);
+    const h = { polso, dita, pj, pj2, pol, lato, p: V(lato * 0.24, -0.62, -0.22), r: V(0.2, 0, 0), c: 0 };
+    polso.position.copy(h.p); polso.scale.setScalar(1.14);   // in prima persona una mano vera e' grande: quasi quanto il viso
     return h;
   }
   function braccio(lato) {
-    const omero = new THREE.Mesh(cilU(0.064, 0.054), manicaM), avamb = new THREE.Mesh(cilU(0.054, 0.044), manicaM);
-    const gomito = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 10), manicaM);
-    const orlo = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.009, 6, 18), manica2M);
-    const pieghe = [0, 1, 2].map(k => new THREE.Mesh(new THREE.TorusGeometry(0.053 - k * 0.003, 0.0055, 5, 16), manica2M));
+    const omero = new THREE.Mesh(cilU(0.078, 0.066), manicaM), avamb = new THREE.Mesh(cilU(0.066, 0.052), manicaM);
+    const gomito = new THREE.Mesh(new THREE.SphereGeometry(0.067, 14, 10), manicaM);
+    const orlo = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 18), polsinoM);
+    const pieghe = [0, 1, 2].map(k => new THREE.Mesh(new THREE.TorusGeometry(0.064 - k * 0.004, 0.0065, 5, 16), manica2M));
     [omero, avamb, gomito, orlo, ...pieghe].forEach(m => mv.add(m));
     return { lato, omero, avamb, gomito, orlo, pieghe, S: V(), E: V(), W: V() };
   }
@@ -89,17 +100,17 @@ export function mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI }) {
   // le pose, per la mano destra (la sinistra e' lo specchio): posizione, rotazione, quanto sono chiuse le dita
   const POSE = {
     giu: { p: [0.26, -0.66, -0.24], r: [0.3, 0, -0.2], c: 0.1 },
-    guardia: { p: [0.17, -0.3, -0.42], r: [0.45, 0, -0.55], c: -0.7 },
-    guardiaP: { p: [0.14, -0.27, -0.4], r: [0.62, 0, -0.62], c: -1.55 },
-    carica: { p: [0.17, -0.29, -0.3], r: [0.7, 0, -0.85], c: -1.6 },
-    pugno: { p: [0.035, -0.16, -0.74], r: [0.06, 0, -0.12], c: -1.6 },
+    guardia: { p: [0.17, -0.27, -0.42], r: [0.4, 0, -0.5], c: -0.7 },
+    guardiaP: { p: [0.135, -0.235, -0.4], r: [0.5, 0.1, -0.6], c: -1.6 },
+    carica: { p: [0.18, -0.25, -0.3], r: [0.62, 0.15, -0.9], c: -1.65 },
+    pugno: { p: [0.045, -0.15, -0.64], r: [0.04, -0.05, -0.18], c: -1.65 },
     spinta: { p: [0.135, -0.12, -0.68], r: [1.38, 0.05, -0.12], c: 0.12 },
     spalla: { p: [0.04, -0.3, -0.36], r: [0.25, 0.85, -1.2], c: -1.4 },
     equilibrio: { p: [0.44, -0.32, -0.42], r: [0.25, -0.4, -0.95], c: 0.25 },
-    afferra: { p: [0.22, -0.3, -0.7], r: [0.08, 0, -1.3], c: 0.3 },
-    tiene: { p: [0.17, -0.42, -0.7], r: [0.12, 0, -1.42], c: -1.15 },
-    strappoSu: { p: [0.1, -0.24, -0.7], r: [0.3, 0, -1.25], c: -1.35 },
-    strappoGiu: { p: [0.14, -0.6, -0.68], r: [-0.25, 0, -1.45], c: -1.35 },
+    afferra: { p: [0.27, -0.3, -0.66], r: [0.08, 0, -1.3], c: 0.3 },
+    tiene: { p: [0.235, -0.4, -0.64], r: [0.12, 0, -1.42], c: -1.15 },
+    strappoSu: { p: [0.2, -0.22, -0.64], r: [0.3, 0, -1.25], c: -1.35 },
+    strappoGiu: { p: [0.22, -0.56, -0.64], r: [-0.25, 0, -1.45], c: -1.35 },
     strappatoSu: { p: [0.36, -0.02, -0.52], r: [0.55, 0, -0.9], c: -0.6 },
     strappatoGiu: { p: [0.34, -0.74, -0.46], r: [-0.4, 0, -1.2], c: -0.6 },
     lancia: { p: [0.1, -0.04, -0.76], r: [1.05, 0, -0.25], c: 0.35 },
@@ -128,6 +139,8 @@ export function mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI }) {
       h.polso.position.copy(h.p); h.polso.rotation.set(h.r.x, h.r.y, h.r.z);
       h.dita.forEach((f, j) => { f.d.rotation.x = h.c * (0.85 + j * 0.05); f.j1.rotation.x = h.c * 1.05; f.j2.rotation.x = h.c * 0.75; });
       h.pj.rotation.x = h.c * 0.45; h.pj2.rotation.x = h.c * 0.55;
+      { const ch = Math.max(0, Math.min(1, -h.c / 1.6)), L = h.lato, pol = h.pol;   /* il pollice: aperto di lato; nel pugno scende sotto le dita (non resta su a uncino) */
+        pol.rotation.set(-0.9 * ch, L * (0.75 - 0.4 * ch), L * (0.4 + 0.5 * ch)); pol.position.set(-L * (0.046 - 0.006 * ch), -0.008 - 0.014 * ch, -0.03 - 0.015 * ch); }
       // il braccio: dal polsino alla spalla; se non arriva, la spalla va avanti (il pugno porta il corpo)
       const B = BRACCIA[i];
       B.W.set(0, 0, 0.05).applyEuler(h.polso.rotation).add(h.p);

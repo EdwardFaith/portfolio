@@ -36,6 +36,9 @@ export const leggiConto = () => { const c = { lampade: 0, sblocchi: {} }; try { 
 export const scriviConto = c => { try { localStorage.setItem(CONTO, JSON.stringify(c)); } catch (e) { } };
 
 export function missioni(ctx, D) {
+  /* LE QUEST SONO TOLTE (richiesta dell'artista): niente lavori, niente obiettivo, niente LUOGO LIBERATO.
+     Restano i tombini, lo sportello Lucidus e il gigante della Edward come boss da combattere. */
+  const LAVORI_ON = false;
   const { g, A, E, O, M, MV, stanza, interact, colliders, say, hi, telefono, terra, libero, FX, tombini, NOMI, view, at, faro, schermo, salto, aloneT, fiammaT, pianta } = D;
   const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
   const S = MV.stato;
@@ -181,7 +184,7 @@ export function missioni(ctx, D) {
     centralina.traverse(o => { if (o.isMesh) o.castShadow = !!hi; }); }
   colliders.push({ x: pC.x, z: pC.z - 0.32, w: 1.0, d: 0.55 });
   // il cavo: dalla centralina su per il campanile fino al faro (cosi' si capisce cosa tiene acceso cosa)
-  { const F = faro.pos, base = centralina.position, zT = -16.12;
+  if (LAVORI_ON) { const F = faro.pos, base = centralina.position, zT = -16.12;
     const CX = F.x + 0.5;   // sulla faccia della torre, prima del contrafforte della facciata
     const punti = [V3(base.x, base.y + 1.6, base.z), V3(base.x, base.y + 2.2, zT + 0.02), V3(CX, 3.2, zT + 0.02), V3(CX, 12, zT + 0.02), V3(CX, 24.6, zT + 0.02), V3(F.x + 0.3, F.y - 0.3, F.z + 0.6)];
     const curva = new THREE.CatmullRomCurve3(punti, false, 'catmullrom', 0.2);
@@ -197,6 +200,7 @@ export function missioni(ctx, D) {
     for (let k = 0; k < 2; k++) { const p = trova(pC.x + 6 - k * 12, pC.z + 6, 3); O.nuova(seme++, { x: p.x, z: p.z }, 'scatto', { scatto: 1.4 + k * 0.6 }); }
   } }); });
   function aggiornaFaro(dt) {
+    if (!LAVORI_ON) return;
     centralina.userData.spia.material = (Math.sin(performance.now() / 160) > 0 || faro.spento) ? (faro.spento ? scuroM : spiaR) : scuroM;
     if (!sab.on || faro.spento) return;
     const d = vicino(centralina.position.x, centralina.position.z + 0.5);
@@ -294,6 +298,13 @@ export function missioni(ctx, D) {
     return B;
   });
   if (S.liberi.nido) bozzoli.forEach(B => { B.bruciato = true; B.b.material = bruciatoM; B.b.scale.multiplyScalar(0.7); });
+  if (!LAVORI_ON) {   // via i pezzi delle quest: la centralina, i ripetitori, i bozzoli
+    const via = o => { const i = colliders.indexOf(o); if (i >= 0) colliders.splice(i, 1); };
+    g.remove(centralina); colliders.filter(c => Math.abs(c.x - pC.x) < 0.01 && Math.abs(c.z - (pC.z - 0.32)) < 0.01).forEach(via);
+    ripetitori.forEach(R => { R.morto = true; g.remove(R.gr); if (R.raggio) g.remove(R.raggio); });
+    bozzoli.forEach(B => { B.bruciato = true; g.remove(B.gr); colliders.filter(c => c.x === B.x && c.z === B.z).forEach(via); });
+    for (let i = interact.length - 1; i >= 0; i--) { const l = interact[i].label; if (typeof l === 'string' && (l.indexOf('centralina del faro') >= 0 || l.indexOf('bozzolo') >= 0)) interact.splice(i, 1); }
+  }
   function aggiornaNido(dt, t) {
     bozzoli.forEach(B => {
       if (!B.bruciato) { const k = 1 + Math.sin(t * 2.2 + B.ph) * 0.04; B.b.scale.set(0.9 * k, 1.45 / k, 0.9 * k); }
@@ -331,7 +342,7 @@ export function missioni(ctx, D) {
     spento: new THREE.MeshStandardMaterial({ color: 0x18140e, roughness: 0.3, metalness: 0.6 })
   };
   const PB = { x: PB_E.x, z: PB_E.z };   // dove dorme: nella sala dei giganti, davanti alle fornaci (edward.js)
-  const boss = { stato: fatto('edward') ? 'relitto' : 'dorme', vita: 1, VITA: hi ? 150 : 130, x: PB.x, z: PB.z, ry: Math.PI / 2, fase: 0, t: 0, att: 0, cd: 3, chiamate: 0, danno: 0, valvole: [], occhioV: 32, lampo: 0, cade: 0, attesa: 0 };
+  const boss = { stato: LAVORI_ON && fatto('edward') ? 'relitto' : 'dorme', vita: 1, VITA: hi ? 150 : 130, x: PB.x, z: PB.z, ry: Math.PI / 2, fase: 0, t: 0, att: 0, cd: 3, chiamate: 0, danno: 0, valvole: [], occhioV: 32, lampo: 0, cade: 0, attesa: 0 };
   const G = new THREE.Group(); g.add(G);
   const gp = {};
   {
@@ -446,7 +457,7 @@ export function missioni(ctx, D) {
     boss.stato = 'sveglia'; boss.t = 0; boss.vita = 1; boss.chiamate = 0; boss.occhioV = 32; boss.valvole.forEach(V => { V.rotta = false; V.vita = 16; V.m.material = GM.valvola.clone(); });
     gp.occhio.material = GM.occhio; barra.style.display = 'block'; barraBoss();
     ruggito(0.7, 2.6); scuoti(0.6);
-    if (!S.lavori.edward) { S.lavori.edward = 'dato'; S.lavoro = 'edward'; salva(); aggiornaHud(true); }
+    if (LAVORI_ON && !S.lavori.edward) { S.lavori.edward = 'dato'; S.lavoro = 'edward'; salva(); aggiornaHud(true); }
     say('il gigante di Edward si sveglia. l\'occhio si accende, la fornace ruggisce');
   }
   function muore() {
@@ -471,7 +482,10 @@ export function missioni(ctx, D) {
   function aggiornaBoss(dt, t) {
     boss.danno = 0;
     if (boss.lampo > 0) boss.lampo -= dt;
-    if (boss.stato === 'relitto') return;
+    if (boss.stato === 'relitto') {   // il relitto: dopo un quarto d'ora la fabbrica lo rimette in piedi, e dorme di nuovo
+      if (boss.rinasce > 0 && (boss.rinasce -= dt) <= 0) { boss.stato = 'dorme'; boss.x = PB.x; boss.z = PB.z; boss.ry = Math.PI / 2; G.rotation.set(0, boss.ry, 0); gp.braccia.forEach(B => { B.spalla.rotation.set(0, 0, 0); }); bc.w = bc.d = 3.6; posaBoss(); gp.occhio.material = GM.spento; D.ciminiere && D.ciminiere(true); }
+      return;
+    }
     const dx = cam.x - boss.x, dz = cam.z - boss.z, d = Math.hypot(dx, dz);
     if (boss.stato === 'dorme') {
       G.position.y = terra(boss.x, boss.z) - 0.05 + Math.sin(t * 0.6) * 0.03; gp.busto.rotation.x = 0.22; gp.testa.rotation.x = 0.35;   // dorme chino in avanti
@@ -513,7 +527,7 @@ export function missioni(ctx, D) {
         bc.w = 4; bc.d = 9; bc.x = boss.x + Math.sin(boss.ry) * 4.5; bc.z = boss.z + Math.cos(boss.ry) * 4.5;
         MV.lasciaTesta(boss.x + 2, boss.z + 2, 12);
         D.ciminiere && D.ciminiere(false);
-        setTimeout(() => compiuto('edward'), 1600);
+        if (LAVORI_ON) setTimeout(() => compiuto('edward'), 1600); else { S.teste += 40; MV.premio('IL GIGANTE DI EDWARD È CADUTO', '+40 teste di margherita · le ciminiere si spengono'); boss.rinasce = 900; }
       }
       return;
     }
@@ -559,7 +573,7 @@ export function missioni(ctx, D) {
   }
 
   /* ---------------- il robot da' i lavori (in cima al negozio) ---------------- */
-  MV.lavori = (el, voce) => {
+  if (LAVORI_ON) MV.lavori = (el, voce) => {
     const o = offerto(), corso = ORDINE.filter(dato);
     let h = '';
     corso.forEach(id => { const L = LAVORI[id]; h += `<div style="padding:10px 12px;margin-bottom:8px;border:1px solid rgba(255,226,122,.35);border-radius:6px;background:rgba(255,226,122,.06)"><div style="font-size:10px;letter-spacing:.24em;color:#ffe27a">◆ IN CORSO · ${L.luogo.toUpperCase()}</div><b style="font-size:15px">${L.nome}</b><div style="opacity:.75;font-size:12px;margin-top:3px">${L.testo}</div></div>`; });
@@ -572,6 +586,7 @@ export function missioni(ctx, D) {
 
   /* ---------------- il lavoro in alto a sinistra: cosa fare e dove ---------------- */
   function obiettivo() {
+    if (!LAVORI_ON) return null;
     const id = S.lavoro && dato(S.lavoro) ? S.lavoro : ORDINE.find(dato); if (!id) return null;
     const sotto = cam.x > FX - 100;
     if (id === 'faro') return { id, x: centralina.position.x, z: centralina.position.z + 0.6, passo: sab.on ? 'resta vicino alla centralina finché non salta' : 'la centralina è alla base del campanile, a sinistra della chiesa. ' + (telefono ? 'toccala' : 'F') + ' per sabotarla' };
@@ -597,6 +612,7 @@ export function missioni(ctx, D) {
   }
   // i segni sulla mappa: il lavoro (un rombo verde che pulsa)
   function segni(f, x0, z0, s, sotto, grande) {
+    if (!LAVORI_ON) return;
     if (!attivo) return;
     const o = obiettivo(); if (!o) return;
     if ((o.x > FX - 100) !== sotto) return;
@@ -751,11 +767,13 @@ export function missioni(ctx, D) {
   /* ---------------- la pagina del menu (Esc): i lavori, i posti liberi ---------------- */
   ctx.menuZona = ctx.menuZona || {};
   const pagina = {
-    id: 'lavori', nome: 'lavori',
-    riassunto: () => { const o = obiettivo(), n = ORDINE.filter(fatto).length; return `<p>${o ? 'stai facendo: <b>' + LAVORI[o.id].nome + '</b> — ' + o.passo : 'nessun lavoro in corso: il robot gentile della piazza ne ha.'}</p><p style="opacity:.6">posti liberati: ${n} di ${ORDINE.length} · teste di margherita: ${S.teste}</p>`; },
+    id: 'lavori', nome: 'il mondo',
+    riassunto: () => `<p>Edward White ha ucciso Dio. Da quel giorno la realtà ha smesso di apparire com'era. Dio è morto, ed Edward è scomparso.</p><p style="opacity:.6">difenditi: ondate, margherite, robot, giganti · teste di margherita: ${S.teste}</p>`,
     disegna(el) {
-      let h = '<h2>Lavori</h2><p>la città si libera un posto alla volta. i lavori li dà il robot gentile della piazza (nel negozio, in alto), e qualcuno lo trovi scritto in giro.</p>';
-      ORDINE.forEach(id => { const L = LAVORI[id], st = S.lavori[id]; h += `<h3>${st === 'fatto' ? '✓ libero' : st === 'dato' ? '◆ in corso' : '· ancora niente'} — ${L.luogo}</h3><p><b style="color:#f4ecd8">${L.nome}</b>${st ? ' — ' + (st === 'fatto' ? L.dopo : L.testo) : ''}</p>`; });
+      let h = `<h2>Il mondo</h2><p>Edward White ha ucciso Dio. Da quel giorno la realtà ha smesso di apparire com'era. Dio è morto, ed Edward è scomparso. Non ci sono lavori da fare: c'è da difendersi.</p>`;
+      h += `<h3>le porte</h3><p>le porte con la lampada rossa si aprono. dietro non c'è una casa: c'è una stanza del sito, corrotta e vuota. la porta rossa alle spalle riporta fuori.</p><h3>i giganti</h3><p>con le ondate arrivano la Madre delle margherite e il Ragno di ferro: si vedono da lontano, dai fari rossi. sui muri ci sono i rampicanti: scendono a testa in giù e saltano in strada.</p>`;
+      h += `<h3>il banco delle armi</h3><p>in piazza, accanto al robot gentile: con le teste di margherita rinforzi la canna, allunghi il caricatore, ti metti la corazza.</p>`;
+      h += `<h3>i tetti</h3><p>dove c'è una scala antincendio si sale: ${telefono ? 'tocca la scala' : 'F sulla scala'}. sui tetti si cammina da un palazzo all'altro.</p>`;
       h += `<h3>i tombini</h3><p>ne hai trovati ${S.tombini.length} di ${tombini.length}. vicino a un tombino che conosci (o giù nelle fogne) ${telefono ? 'il tasto VIAGGIA' : 'il tasto T'} apre la mappa: scegli dove riemergere.</p>`;
       h += `<h3>lo sportello Lucidus</h3><p>nel quartiere dei neon, sotto l'insegna verde: le teste diventano lampade per Lucidus, e le lampade del conto tornano teste. sul conto adesso: ${leggiConto().lampade} lampade.</p>`;
       el.innerHTML = h;

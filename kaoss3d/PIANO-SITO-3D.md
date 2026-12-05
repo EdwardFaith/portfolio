@@ -304,3 +304,41 @@ Aspetta «cottura finita». Le cartelle `kaoss3d/tex/` vanno pubblicate col sito
 - Tutto fuso nel cantiere (nessuna mesh in piu', nessuna luce vera in piu': le luci sono aloni). Collider su tutto quello che sta in strada.
 - Perche': la valle era strade vuote fra palazzi; ora si legge come un quartiere operaio abbandonato. Telefono: ~44 fps nel test, texture ok.
 - Backup: scratchpad `fuori.prima-piazzale.js`.
+
+## Lucidus: le casse si aprono (E / tocco)
+- `gioco2.js`: casse e armadietti (non i carrelli) si registrano in `ctx.interact` (`regCassa`/`sregCassa`, tolti quando si rompono o la cella si scarica, rimessi al reset dell'hub). `apriCassa(o)` entro 2.4 m = `rompiCassa` (stesso bottino). Computer: **E** sulla cassa davanti (`cassaDavanti`, 2.2 m, davanti agli occhi) con la scritta "E · apri la cassa". Telefono: si **tocca** la cassa (passa da `onTap` di main.js, che da vicino da' la precedenza alla cosa da usare invece dello sparo), scritta "tocca la cassa: aprila".
+- Perche': rompere a pugni o a colpi era l'unico modo, e sul telefono era scomodo. Romperle resta possibile.
+- Backup: scratchpad `gioco2.prima-casse-E.js`.
+
+## Maxischermo e ritmo delle margherite
+- Maxischermo (`fuori.js`, LO SCHERMO GIGANTE): era largo 36 m a y 24.5; i palazzi dell'anello (agli angoli 0.68 e -0.68 rad, alti fino a 22 m) ci entravano dentro ai due lati, e il video si vedeva spezzato e sovrapposto. Ora SW 28, SYc 30.6: il bordo basso (22.7) sta sopra i loro tetti. Backup: scratchpad `fuori.prima-schermo.js`.
+- Ritmo: assedio primo a 100 s (era 240), poi ogni 140 s (era 300); eventi primo a 45 s (era 150), poi ogni 70-110 s (era 180-240); lo sciame e' piu' probabile (60%) e di 9 margherite (6 su telefono). Richiesta dell'artista: "le margherite e le loro ondate devono venire spesso".
+
+## PUNTO DI ARRESTO — LEGGERE PRIMA DI TUTTO
+- **Ordine dell'artista:** niente idee di iniziativa propria. Niente "quaderno/libro di Edward", niente pagine da raccogliere o trovate simili. Si fa solo quello che chiede lui (§3a di `PROMPT-OPENWORLD.md`): la città perfetta, gli interni curati con una piccola quest per casa, e tutto quello che al gioco manca.
+- Il quaderno di Edward e le quest delle case di prova sono stati **tolti**: `missioni.js` e `fuori.js` sono tornati ai backup, e restano solo le correzioni richieste. Sintassi ok.
+- **Restano (fatte e provate):**
+  - maxischermo 28 m sopra i tetti, senza compenetrazioni;
+  - margherite e ondate piu' frequenti;
+  - casse di Lucidus apribili con E e col tocco;
+  - spazio nel campo di Charles (spiaggia).
+- Salvataggi rimessi come all'inizio. Niente commit.
+- **Superato (dicembre 2026):** "gli interni curati con una piccola quest per casa" non vale più. Ordine dell'artista: niente interni camminabili. Le porte con la lampada rossa portano, dopo un caricamento, in una stanza del sito corrotta e vuota (vedi sotto).
+
+## Open world, dicembre 2026 (PROMPT-OPUS-OPENWORLD.md)
+- **Porte**: niente case visitabili. Le porte con la lampada rossa fanno vedere un caricamento e poi una stanza del sito, corrotta e vuota. `interni.js` e `aperto.js` sono stati tolti (i due boss e la navigazione BFS sono passati in `giganti.js`).
+- **`abbellimenti.js`** (nuovo): rifinisce la città della valle zona per zona, Edward Industries compresa (insegne, dettagli sulle facciate e in strada). Le texture della valle si disegnano dal vivo: `VERSIONE_TEX` di fuori è 3, quindi non serve ricuocere.
+- **Auto ferme distruttibili**: sono istanziate e si rompono a colpi come le rovine (`rovine.js`).
+- **`giganti.js`** (nuovo), agganciato in `fuori.js` (`GI`, `window.__fuori.GI`):
+  - **La Madre**: margherita alta circa 19 m su 4 zampe con IK e piedi piantati. Lancia semi (dischi rossi dove cadono; a volte nasce una margherita) e salta, con un'onda d'urto all'atterraggio (si evita saltando). Si colpisce nei petali, poi nel disco. Quando è a metà vita chiama le margherite.
+  - **Il Ragno**: macchina su 6 zampe con andatura a treppiede. Ha un laser che prima mira con una linea sottile e poi spara un raggio spesso. I 3 serbatoi esplodono e gli occhi fanno molto danno. A metà vita chiama i rampicanti.
+  - Morte: crolla in 3 s con esplosioni. Il relitto affonda dopo 40 s e viene tolto. Il boss sparisce anche se il giocatore muore o si allontana oltre 260 m.
+  - **Rampicanti**: aspettano sulle facciate che danno sulla strada, scendono, saltano giù, corrono e mordono. Si muovono tra un'ondata e l'altra: al massimo 4 insieme sul computer e 2 sul telefono (6 e 3 durante le ondate).
+  - Le ondate dell'assedio chiamano un boss quando n%3 == 0 e n%5 != 0.
+  - La navigazione BFS (`GI.dir`) la usano anche i robot banditi per girare intorno ai palazzi.
+- **Mani**:
+  - `guerra.js`: i guanti delle armi sono di cuoio (texture disegnata, usata anche come bump), con la manica del cappotto e il polsino rosso su pistola e revolver.
+  - `mischia.js`: maniche di stoffa più spesse, polsino rosso e mani più grandi. Il pollice si chiude sopra le dita nel pugno. Le pose di guardia, pugno e presa sono state riviste, così le mani non spariscono dietro il corpo afferrato.
+- Il menu (`missioni.js`) spiega le porte e i giganti.
+- **Schermata d'attesa** (`attesa.js`, immagini in `kaoss3d/attesa/`): ogni caricamento mostra un'illustrazione dell'archivio con il suo nome, un racconto breve, un consiglio per il posto dove si va e l'occhio che gira in basso a destra. Vale per l'apertura della pagina (sopra il codice che scorre), per le porte che aprono una stanza ancora da costruire (`ctx.entra`, `popstate`) e per le stanze corrotte (in versione malata, con le lettere guaste). Resta su almeno 2,6 s e si chiude solo dopo che la stanza nuova è stata disegnata sotto. Se l'attesa dura, l'illustrazione cambia ogni 14 s. Le immagini sono copie da 1100 px (50–265 KB); la 7 e la 12 non ci sono. I testi stanno in cima ad `attesa.js`.
+- Limiti: le zampe dei boss possono compenetrare i palazzi. Gli fps sul telefono vanno misurati su un telefono vero, perché il pannello di prova non fa testo. Niente commit.

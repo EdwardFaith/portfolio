@@ -35,7 +35,7 @@ const touch = COTTURA ? COTTURA === 'telefono' : (/Android|iPhone|iPad|iPod|Mobi
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const quality = { high: !mobile };
 Q.ppm = quality.high ? 170 : 72; Q.aniso = quality.high ? 8 : 2;
-const status = t => { $('loading-step').textContent = t; };
+const status = t => { $('loading-step').textContent = t; if (window.Attesa && window.Attesa.aperta) window.Attesa.stato(t); };
 const tick = () => new Promise(r => { requestAnimationFrame(() => r()); setTimeout(r, 60); });
 
 const renderer = new THREE.WebGLRenderer({ antialias: quality.high, powerPreference: 'high-performance', alpha: true });   // alpha: gli schermi della citta' bucano la scena e dietro c'e' il video vero
@@ -65,7 +65,7 @@ async function build() {
   /* la versione delle texture di una stanza: quando una stanza cambia i suoi canvas (ne aggiunge, li
      riordina), le immagini cotte prima non valgono piu'. Si alza il numero: il vecchio manifest per
      quella stanza non si usa (si disegna dal vivo, giusto) finche' non la si cuoce di nuovo. */
-  const VERSIONE_TEX = { fuori: 2, gioco2: 2 }, chiaveTex = z => VERSIONE_TEX[z] ? z + 'v' + VERSIONE_TEX[z] : z;
+  const VERSIONE_TEX = { fuori: 3, gioco2: 2 }, chiaveTex = z => VERSIONE_TEX[z] ? z + 'v' + VERSIONE_TEX[z] : z;
   if (COTTURA) registraCottura((ZONE_PARTE[PARTE] || []).map(chiaveTex));
   if ((!COTTURA || PARTE !== 'base') && !/[?&]senzacache\b/.test(location.search)) {
     status('le immagini…');
@@ -167,12 +167,40 @@ async function build() {
     })();
     return caricando[id];
   }
+  /* LA SCHERMATA D'ATTESA (attesa.js): copre il lavoro, resta almeno il tempo di leggerla,
+     e si chiude solo dopo che la stanza nuova e' stata disegnata un paio di volte (sotto, coperta) */
+  const fotogrammi = n => new Promise(r => { const f = () => (n-- <= 0 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); });
+  async function conAttesa(opz, lavoro) {
+    const A = window.Attesa; if (!A) return lavoro();
+    const en = viaggio.st.enabled; viaggio.enable(false);
+    const t0 = performance.now();
+    try {
+      await A.apri(opz);
+      ctx.caricando = (ctx.caricando || 0) + 1;
+      let out; try { out = await lavoro(); } finally { ctx.caricando--; }
+      const resto = (opz.min || 2600) - (performance.now() - t0); if (resto > 0) await new Promise(r => setTimeout(r, resto));
+      return out;
+    } finally { viaggio.enable(en); }
+  }
+  async function chiudiA() { await fotogrammi(3); if (window.Attesa) window.Attesa.chiudi(); }
+  function arriva(e) {
+    const d = new THREE.Vector3(...e.look).sub(new THREE.Vector3(...e.pos));
+    viaggio.place(e.pos, Math.atan2(-d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z))); viaggio.align();
+  }
   ctx.entra = async id => {
     if (id === 'kaoss') { viaggio.go(sala.nodes[0].view, () => say('la sala di Radio KaOsS')); return; }
     if (!MODULI[id]) return;
     // i giochi si ricordano da dove sei entrato: uscendo si torna li' (l'ascensore dell'hotel, o la fermata della metro)
     if (/^gioco/.test(id)) { const z0 = zona(); if (!/^gioco/.test(z0)) ctx.provenienza = { zona: z0, pos: camera.position.toArray(), yaw: viaggio.st.yaw, pitch: viaggio.st.pitch }; }
     say('si apre la porta… ' + MODULI[id].nome);
+    // una stanza ancora da costruire: la schermata d'attesa (attesa.js), e si arriva gia' dentro
+    if (!STANZE[MODULI[id].zona] && window.Attesa) {
+      try {
+        const o = await conAttesa({ luogo: MODULI[id].zona, nome: MODULI[id].nome, stato: 'si apre la porta… ' + MODULI[id].nome }, () => caricaStanza(id));
+        arriva(o.entry); await chiudiA(); say(o.benvenuto || MODULI[id].nome);
+      } catch (e) { console.error(e); window.Attesa.chiudi(); say('la porta non si apre: ' + e.message); }
+      return;
+    }
     velo.style.transition = 'opacity .4s'; velo.style.opacity = '0.85';
     try {
       const o = await caricaStanza(id);
@@ -185,6 +213,74 @@ async function build() {
     if (!p || p.zona === 'ascensore' || !STANZE[p.zona]) { ctx.entra(riserva); return; }
     velo.style.transition = 'opacity .35s'; velo.style.opacity = '0.9';
     setTimeout(() => { viaggio.place(p.pos, p.yaw, p.pitch); velo.style.opacity = '0'; setTimeout(() => { velo.style.transition = ''; }, 400); }, 380);
+  };
+  /* LE STANZE CORROTTE: dalle porte delle case di "fuori" (fuori.js) si entra, col caricamento, in una stanza
+     del sito rivista: vuota, senza nessuno, i colori malati, le luci che tremano, il nastro rovinato.
+     Le cose della stanza non si toccano; si esce solo dalla porta rossa da cui si e' entrati, e si torna in strada. */
+  const corr = { on: null, va: false }, hslC = {}, SANGUE = new THREE.Color(0x4a0608), ROSSO_C = new THREE.Color(0xff2a24), TMP_C = new THREE.Color();
+  const caricamentoC = (testo, lavoro, nome) => conAttesa({ luogo: 'corrotta', corrotta: true, nome: nome || 'fuori', stato: testo }, lavoro);
+  const chiudiC = () => chiudiA();
+  const sotto = (o, G) => { for (let p = o; p; p = p.parent) if (p === G) return true; return false; };
+  function corrompi(o, zonaC) {
+    const G = o.group, s = { G, zona: zonaC, mat: new Map(), luci: [], nasc: [], tolte: [], vhs: {}, porta: null, tf: 0, giu: 1 };
+    G.traverse(x => {
+      if (x.userData.persona === true && x.visible) { s.nasc.push(x); x.visible = false; }
+      if (x.isLight) { s.luci.push([x, x.intensity, x.color.getHex()]); x.color.lerp(ROSSO_C, 0.6); }
+      if (x.material) for (const m of [].concat(x.material)) if (m && !s.mat.has(m)) {
+        const v = {}; if (m.color) v.c = m.color.getHex(); if (m.emissive) v.e = m.emissive.getHex(); s.mat.set(m, v);
+        if (m.color) { m.color.getHSL(hslC); m.color.setHSL(hslC.h, hslC.s * 0.3, hslC.l * 0.78).lerp(SANGUE, 0.2); }
+        if (m.emissive) { const l = m.emissive.r * 0.3 + m.emissive.g * 0.59 + m.emissive.b * 0.11; if (l > 0.004) m.emissive.lerp(TMP_C.copy(ROSSO_C).multiplyScalar(l * 1.3), 0.6); }
+      }
+    });
+    // niente si tocca: le cose della stanza (porte, schermi, persone) tornano solo quando si esce
+    for (let i = interact.length - 1; i >= 0; i--) if (interact[i].mesh && sotto(interact[i].mesh, G)) s.tolte.push(interact.splice(i, 1)[0]);
+    // il nastro rovinato
+    const u = vhs.uniforms; ['split', 'grade', 'track', 'blocchi'].forEach(k => { s.vhs[k] = u[k].value; }); s.vhs.ca = u.ca.value.clone(); s.vhs.cb = u.cb.value.clone(); s.vhs.cc = u.cc.value.clone();
+    u.split.value = Math.max(u.split.value, 0.0035); u.grade.value = Math.max(u.grade.value, 0.45); u.track.value = 1; u.blocchi.value = 1;
+    u.ca.value.set(0.02, 0, 0.01); u.cb.value.set(0.55, 0.04, 0.1); u.cc.value.set(1, 0.82, 0.75);
+    // la porta rossa da cui si e' entrati: alle spalle, un metro dietro l'arrivo
+    const e = o.entry, P = new THREE.Vector3(...e.pos), D = new THREE.Vector3(...e.look).sub(P); D.y = 0; D.normalize();
+    const pg = new THREE.Group(); G.updateMatrixWorld(true); pg.position.copy(G.worldToLocal(new THREE.Vector3(P.x - D.x * 0.9, P.y - 1.6, P.z - D.z * 0.9))); pg.rotation.y = Math.atan2(-D.x, -D.z) + Math.PI;
+    const buio = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.2), new THREE.MeshBasicMaterial({ color: 0x0c0204, side: THREE.DoubleSide })); buio.position.y = 1.1; pg.add(buio);
+    const bm = new THREE.MeshBasicMaterial({ color: 0xff2a1a, toneMapped: false });
+    [[0.05, 2.3, -0.6, 1.15], [0.05, 2.3, 0.6, 1.15], [1.25, 0.05, 0, 2.27], [1.25, 0.03, 0, 0.015]].forEach(([w, h, x, y]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), bm); m.position.set(x, y, 0); m.raycast = () => { }; pg.add(m); });
+    G.add(pg); s.porta = pg;
+    const it = { mesh: buio, label: 'la porta · torna fuori', view: {}, action: () => ctx.esciCorrotta() }; interact.push(it); s.it = it;
+    return s;
+  }
+  function ripristina(s) {
+    s.nasc.forEach(x => { x.visible = true; });
+    s.luci.forEach(([x, i, c]) => { x.intensity = i; x.color.setHex(c); });
+    s.mat.forEach((v, m) => { if (v.c !== undefined) m.color.setHex(v.c); if (v.e !== undefined) m.emissive.setHex(v.e); });
+    const k = interact.indexOf(s.it); if (k >= 0) interact.splice(k, 1); interact.push(...s.tolte);
+    const u = vhs.uniforms; ['split', 'grade', 'track', 'blocchi'].forEach(q => { u[q].value = s.vhs[q]; }); u.ca.value.copy(s.vhs.ca); u.cb.value.copy(s.vhs.cb); u.cc.value.copy(s.vhs.cc);
+    s.G.remove(s.porta); s.porta.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); });
+  }
+  // le luci tremano: col dt, cosi' il menu (Esc) le ferma
+  function tremaC(t, dt) {
+    const s = corr.on; if (!s) return;
+    if (zona() !== s.zona && !corr.va) { ripristina(s); corr.on = null; return; }   // uscito in un altro modo (il menu): la stanza torna com'era
+    if (s.msg) { s.msgT -= dt; if (s.msgT <= 0) { say(s.msg); s.msg = null; } }   // dopo i suggerimenti dei comandi, che arrivano entrando
+    s.tf -= dt; if (s.tf <= 0) { s.tf = 0.06 + Math.random() * 0.25; s.giu = Math.random() < 0.15 ? 0.1 + Math.random() * 0.2 : 0.7 + Math.random() * 0.2; }
+    s.luci.forEach(([x, i]) => { x.intensity = i * s.giu; });
+  }
+  ctx.entraCorrotta = async (id, ritorno) => {
+    if (corr.on || corr.va) return;
+    const vivo = id === 'live', nome = vivo ? 'la stanza del live' : MODULI[id] ? MODULI[id].nome : null; if (!nome) return;
+    corr.va = true;
+    try {
+      const o = await caricamentoC('si apre la porta… ' + nome + ' · corrotta', () => vivo ? STANZE.live.obj : caricaStanza(id), nome + ' · corrotta');
+      corr.on = corrompi(o, vivo ? 'live' : MODULI[id].zona); corr.on.ritorno = ritorno;
+      const e = o.entry, d = new THREE.Vector3(...e.look).sub(new THREE.Vector3(...e.pos));
+      viaggio.place(e.pos, Math.atan2(-d.x, -d.z), 0);
+      corr.on.msg = nome + '. ma non è la stessa: è vuota, non c\'è nessuno. la porta rossa alle spalle riporta fuori'; corr.on.msgT = 0.9;
+    } catch (err) { console.error(err); say('la porta non si apre: ' + err.message); }
+    corr.va = false; chiudiC();
+  };
+  ctx.esciCorrotta = async () => {
+    const s = corr.on; if (!s || corr.va) return; corr.va = true;
+    await conAttesa({ luogo: 'fuori', nome: 'fuori', stato: 'si torna fuori…' }, async () => { viaggio.place(s.ritorno.pos, s.ritorno.yaw, s.ritorno.pitch); ripristina(s); });
+    corr.on = null; corr.va = false; chiudiC(); say('fuori. la porta alle spalle si è richiusa');
   };
   ctx.alCorridoio = id => viaggio.go(corridoio.porta[id].view, () => say('il corridoio'));
   ctx.openWindow = openWindow; ctx.closeWindow = closeWindow;
@@ -414,8 +510,12 @@ async function build() {
     daStoria = z !== zonaOra; clearTimeout(tStoria); tStoria = setTimeout(() => { daStoria = false; }, 9000);
     try {
       if (st.pos) {
-        const id = moduloDi(z); if (id && !STANZE[z]) await caricaStanza(id);
-        const yaw = st.yaw || 0; viaggio.go({ pos: st.pos, look: [st.pos[0] - Math.sin(yaw), st.pos[1], st.pos[2] - Math.cos(yaw)] }, () => say('di nuovo qui'));
+        const id = moduloDi(z), yaw = st.yaw || 0;
+        if (id && !STANZE[z]) {   // la stanza non c'e' ancora: si costruisce dietro la schermata d'attesa
+          await conAttesa({ luogo: z, nome: MODULI[id].nome, stato: 'si torna dov\'eri…' }, () => caricaStanza(id));
+          viaggio.place(st.pos, yaw, 0); viaggio.align(); await chiudiA(); say('di nuovo qui');
+          return;
+        } viaggio.go({ pos: st.pos, look: [st.pos[0] - Math.sin(yaw), st.pos[1], st.pos[2] - Math.cos(yaw)] }, () => say('di nuovo qui'));
         return;
       }
       if (z === 'sala') ctx.entra('kaoss');
@@ -460,6 +560,7 @@ async function build() {
   const corpo = COTTURA ? null : creaCorpo(camera, { ombre: quality.high, opz: () => ctx.opz || {} });
   ctx.corpo = corpo;
   renderer.setAnimationLoop(() => {
+    if (ctx.caricando > 0) { clock.getDelta(); return; }   // sotto la schermata d'attesa non si disegna niente: la costruzione va a tutta velocita'
     if (ctx.pausa) { clock.getDelta(); return; }   // dentro un cabinato (kaoss3d/cabinato.js): il 3D dietro non si disegna
     let dt = Math.min(0.05, clock.getDelta()); const t = clock.elapsedTime;
     if (ctx.fermo > 0) { ctx.fermo -= dt; dt *= 0.07; }   // il colpo d'arresto (mischia.js): un istante quasi fermo, e il colpo pesa
@@ -489,6 +590,7 @@ async function build() {
     }
     const qui = STANZE[z].obj;
     if (qui) qui.update(t, dt, camera, renderer); else sala.update(t, dt, camera, renderer);
+    tremaC(t, dt);
     if (!COTTURA) suoni.update(dt, (qui && qui.ambiente) || z, qui && qui.suono, camera, !!viaggio.st.trip);
     if (sentinella) sentinella.update(t, dt);
     if (corpo) corpo.dopo(t, dt, { yaw: viaggio.st.yaw, pitch: viaggio.st.pitch, viaggio: !!viaggio.st.trip });   // il corpo e il passo (kaoss3d/corpo.js)
@@ -521,7 +623,7 @@ async function build() {
     consiglio: z => CONSIGLI[z] || 'Guardati intorno: le cose si usano da vicino.',
     qualita: m => ctx.qualita(m),
     vaiCorridoio: () => viaggio.go(corridoio.entry, () => say('il corridoio')),
-    schermataSu: () => !$('entra').hidden || !$('loading').hidden
+    schermataSu: () => !$('entra').hidden || !$('loading').hidden || !!(window.Attesa && window.Attesa.aperta)
   });
 
   /* LA COTTURA: costruisce tutte le stanze, le visita una per una (così le texture

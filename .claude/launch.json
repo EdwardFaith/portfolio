@@ -1,4 +1,5 @@
 { "version": "0.0.1", "configurations": [
   { "name": "sito", "runtimeExecutable": "node", "runtimeArgs": ["serve.js"], "port": 8080 },
-  { "name": "forno", "runtimeExecutable": "node", "runtimeArgs": ["tools/cuoci-server.js"], "port": 8091 }
+  { "name": "forno", "runtimeExecutable": "node", "runtimeArgs": ["tools/cuoci-server.js"], "port": 8091 },
+  { "name": "kaoss", "runtimeExecutable": "powershell", "runtimeArgs": ["-ExecutionPolicy", "Bypass", "-File", "server.ps1", "-Port", "8092", "-NoOpen", "-Page", "radio-kaoss.html"], "port": 8092 }
 ] }

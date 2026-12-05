@@ -172,6 +172,9 @@ export function macchine(g, ctx, A, E, opt) {
     allarmeT = 6; suonaSirena(5, 0.12);
     ctx.say && ctx.say('ti hanno visto. arrivano i droni');
   }
+  /* il drone di prova: uno vero, fermo, sepolto sotto la strada. Cosi' i suoi materiali passano dalla scheda
+     video quando entri (main.js precompila la stanza) e non quando arriva il primo drone: era quello lo scatto */
+  { const D0 = drone(new THREE.Vector3(0, -40, 0)); droni.splice(droni.indexOf(D0), 1); D0.g.traverse(m => { if (m.isMesh) { m.raycast = () => { }; m.castShadow = false; } }); D0.strobo.visible = true; }
 
   /* ======================= I ROBOT ======================= */
   const robot = [];

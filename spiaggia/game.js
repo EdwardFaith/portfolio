@@ -292,7 +292,14 @@
     " ": 1
   };
 
+  /* chi scrive (a Charles, in un campo di testo) scrive: spazio e lettere non sono del gioco */
+  function staScrivendo(e) {
+    var tg = e.target, tn = (tg && tg.tagName) || "";
+    return tn === "INPUT" || tn === "TEXTAREA" || !!(tg && tg.isContentEditable);
+  }
+
   function onKeyDown(e) {
+    if (staScrivendo(e)) return;
     var k = (e.key || "").toLowerCase();
     if (MOVE[k]) e.preventDefault();
     var wasDown = !!keys[k];
@@ -302,7 +309,7 @@
   }
 
   function onKeyUp(e) {
-    keys[(e.key || "").toLowerCase()] = false;
+    keys[(e.key || "").toLowerCase()] = false;   // anche scrivendo: un tasto rilasciato non resta premuto
   }
 
   function handleKey(k) {

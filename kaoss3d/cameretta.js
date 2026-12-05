@@ -360,7 +360,7 @@ export async function buildCameretta(scene, ctx) {
   cg2.computeVertexNormals();
   const coperta = new THREE.Mesh(cg2, new THREE.MeshStandardMaterial({ map: toTex(cop), roughness: 0.95, side: THREE.DoubleSide })); coperta.rotation.x = -Math.PI / 2; coperta.position.set(lx, 0.48, lz + 0.2); coperta.rotation.z = Math.PI; coperta.castShadow = coperta.receiveShadow = true; g.add(coperta);
   const cusc = box(0.6, 0.12, 0.35, new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: 1 }), lx, 0.52, lz - 0.75); cusc.rotation.z = 0.08;
-  const pel = coniglio(980, 'bianco', 0.9); pel.g.position.set(lx + 0.05, 0.58, lz - 0.62); pel.g.rotation.y = 0.45; g.add(pel.g);
+  const pel = coniglio(980, 'bianco', 0.9); pel.g.position.set(lx + 0.05, 0.58, lz - 0.62); pel.g.rotation.y = 0.45; pel.g.userData.persona = false; g.add(pel.g);
   colliders.push({ x: lx, z: lz, w: 1.0, d: 2.1 });
   await tick();
 

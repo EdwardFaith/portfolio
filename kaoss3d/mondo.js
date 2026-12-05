@@ -99,6 +99,9 @@ export function mondoVivo(ctx, D) {
  if (Math.hypot(b.x - da.x, b.z - da.z) < R) l.push({ p: V3(b.x, b.q, b.z), parti: b.parti }); });
     M.droni.forEach(d => { if (d.morto) return; const p = d.g.position; if (p.distanceTo(da) < R) l.push({ p, parti: d.parti, volo: true }); });
     M.robot.forEach(s => { if (s.morto || s.gentile) return; const p = s.g.position; if (Math.hypot(p.x - da.x, p.z - da.z) < R) l.push({ p, parti: s.parti }); });
+    // il boss di ferro (giganti.js): grosso, lo si vede da piu' lontano
+    const GG = window.__giganti, B = GG && GG.boss;
+    if (B && B.stato === 'cammina' && B.parti.length && Math.hypot(B.x - da.x, B.z - da.z) < R + 14) l.push({ p: V3(B.x, da.y, B.z), parti: B.parti, boss: true });
     return l;
   }
   const rayV = new THREE.Raycaster();
@@ -227,13 +230,24 @@ export function mondoVivo(ctx, D) {
     if (o.mT <= 0) { o.mT = 0.3; let best = null, bd = R; for (const b of bersagli(da, R)) { const d = b.p.distanceTo(da); if (d < bd && (!o.cono || Math.abs(Math.atan2(Math.sin(Math.atan2(b.p.x - o.x, b.p.z - o.z) - o.dir), Math.cos(Math.atan2(b.p.x - o.x, b.p.z - o.z) - o.dir))) < 1.15)) { bd = d; best = b; } } o.bers = best; }
     if (o.bers && o.cd <= 0) { o.cd = cad; if (!spara(da, o.bers, forza)) { o.bers = null; o.mT = 0; } }
   }
+  let colpiT = 0;
   function aggiornaCose(dt, t) {
     const yaw = ctx.viaggio.st.yaw;
+    /* i nemici rompono torrette e sacchi: banditi e margherite che ci arrivano addosso, il boss che ci passa vicino */
+    colpiT -= dt; if (colpiT <= 0) { colpiT = 0.5;
+      const GG = window.__giganti, B = GG && GG.boss && GG.boss.stato === 'cammina' ? GG.boss : null;
+      for (const o of cose.slice()) { if (o.segue || o.hp == null) continue; let dn = 0;
+        banditi().forEach(b => { if (!b.morto && b.stato !== 'nascosto' && b.stato !== 'dorme' && Math.hypot(b.x - o.x, b.z - o.z) < 1.8) dn += 7; });
+        O.nemici.forEach(n => { if (!n.morto && !n.lontana && Math.hypot(n.g.position.x - o.x, n.g.position.z - o.z) < 1.3) dn += 4; });
+        if (B && Math.hypot(B.x - o.x, B.z - o.z) < 7) dn += 45;
+        if (dn) { o.hp -= dn; if (o.hp <= 0) togli(o, false); }
+      }
+    }
     for (const o of cose) {
       o.t += dt; o.cd -= dt;
       if (o.tipo === 'torretta') {
         o.cono = true; const da = V3(o.x, o.y + 1.02, o.z);
-        mira(o, da, 18, 0.6, stato.corrente ? 0.13 : 0.24, dt);
+        mira(o, da, 16, 0.32, stato.corrente ? 0.26 : 0.42, dt);
         const tst = o.gr.userData.testa, vuole = o.bers ? Math.atan2(Math.sin(Math.atan2(o.bers.p.x - o.x, o.bers.p.z - o.z) - o.dir), Math.cos(Math.atan2(o.bers.p.x - o.x, o.bers.p.z - o.z) - o.dir)) : Math.sin(o.t * 0.7) * 0.9;
         tst.rotation.y += (vuole - tst.rotation.y) * Math.min(1, dt * (o.bers ? 10 : 1.5));
         o.gr.userData.occ.material = stato.corrente ? bluM : verdeM;
@@ -276,7 +290,10 @@ export function mondoVivo(ctx, D) {
   document.body.appendChild(neg);
   const $n = k => neg.querySelector(`[data-k="${k}"]`);
   let aperto = false;
-  const VOCI = ['la canzone ce l’ho io. quando la metti le margherite si mettono a ballare. bzz', 'bzz. buongiorno. qui si paga in teste di margherita', 'prima sparavo a tutti. adesso vendo. è meglio', 'una torretta per ogni strada. bzz', 'la corrente della città funziona ancora: allacciati', 'la Edward Industries è giù dalla rampa del belvedere. non andarci a mani vuote'];
+  // il robot spiega solo la premessa: nient'altro (niente lavori, niente incarichi)
+  const PREMESSA = 'Edward White ha ucciso Dio. da quel giorno la realtà ha smesso di apparire com’era. Dio è morto, ed Edward è scomparso. bzz';
+  const VOCI = [PREMESSA, 'Dio è morto. Edward è scomparso. le cose non sembrano più quelle che sono. bzz', 'da quando Edward White ha ucciso Dio, niente appare più com’era. bzz', 'Edward è sparito il giorno stesso. Dio no: Dio è morto. bzz'];
+  let premessaDetta = false;
   function disegna() {
     $n('teste').textContent = '🌼 ' + stato.teste + ' teste';
     if (api.lavori) api.lavori($n('lavoro'), voce); else $n('lavoro').innerHTML = '';   // i lavori del robot (missioni.js), in cima
@@ -312,7 +329,7 @@ export function mondoVivo(ctx, D) {
     if (aperto || !attivo) return; aperto = true;
     try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { }
     A.grilletto = false; A.stanza = null; ctx.viaggio.enable(false);
-    neg.style.display = 'flex'; voce(VOCI[(Math.random() * VOCI.length) | 0]); disegna();
+    neg.style.display = 'flex'; voce(premessaDetta ? VOCI[(Math.random() * VOCI.length) | 0] : PREMESSA); premessaDetta = true; disegna();
   }
   function chiudi() { if (!aperto) return; aperto = false; neg.style.display = 'none'; ctx.viaggio.enable(true); A.stanza = stanza; A.hud && A.hud(); }
   $n('chiudi').addEventListener('click', e => { e.stopPropagation(); chiudi(); });
@@ -425,7 +442,7 @@ export function mondoVivo(ctx, D) {
     if (telefono) tasto.textContent = 'METTI ' + (scelta === 'sacchi' ? 'SACCHI' : 'TORRETTA') + ' ×' + (inv[scelta] || 0);
     // vicino al robot: come si apre il negozio
     const np = negoziante.g.position, dR = Math.hypot(np.x - cam.x, np.z - cam.z);
-    if (dR < 3.2 && t - vicinoDetto > 25) { vicinoDetto = t; say(telefono ? 'il robot è gentile adesso: toccalo, è il negozio (paghi in teste di margherita)' : 'il robot è gentile adesso: F, è il negozio (paghi in teste di margherita)'); }
+    if (dR < 3.2 && t - vicinoDetto > 25) { vicinoDetto = t; say(!premessaDetta ? 'il robot: «Edward White ha ucciso Dio. da quel giorno la realtà ha smesso di apparire com’era. Dio è morto, ed Edward è scomparso.» · ' + (telefono ? 'toccalo' : 'F') + ': il negozio' : (telefono ? 'il robot gentile: toccalo, è il negozio (paghi in teste di margherita)' : 'il robot gentile: F, è il negozio (paghi in teste di margherita)')); premessaDetta = true; }
     hudT -= dt; if (hudT <= 0) { hudT = 1; disegnaHud(); }
   }
   function attiva(v) {

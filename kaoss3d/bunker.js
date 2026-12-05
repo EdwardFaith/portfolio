@@ -396,6 +396,7 @@ export async function buildBunker(scene, ctx) {
     bersagli: () => O.bersagli(),
     colpisci: (m, p, d, f) => O.colpisci(m, p, d, f),
     impatto: p => E.emetti(p, new THREE.Vector3(0, 0.5, 0), 6, 1.8, COLORI.SCINTILLA, 1.2),
+    prese: [O.prese],   // le mani (mischia.js): la margherita si prende, si strappa, si lancia
     rinasci: () => { ctx.viaggio.place(at(0, 1.6, -CL + 3), 0, 0); }
   };
   const nebbiaDentro = new THREE.Fog(0x0c0e0d, 12, 60);

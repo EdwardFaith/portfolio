@@ -158,6 +158,9 @@ export function creaSuoni(listener) {
     if (tipo === 'legno') { colpo({ tipo: 'lowpass', f: 900, dur: 0.09, vol: 0.16 * v }); tono({ f0: 110 + Math.random() * 20, f1: 70, dur: 0.1, vol: 0.07 * v }); if (Math.random() < 0.15) tono({ tipo: 'sawtooth', f0: 300, f1: 180, dur: 0.25, vol: 0.006, att: 0.05 }); }
     else if (tipo === 'piastrelle') { colpo({ tipo: 'highpass', f: 2500, dur: 0.04, vol: 0.12 * v }); colpo({ tipo: 'lowpass', f: 500, dur: 0.07, vol: 0.1 * v }); }
     else if (tipo === 'metallo') { colpo({ tipo: 'lowpass', f: 700, dur: 0.08, vol: 0.12 * v }); [1800, 2730].forEach(f => colpo({ f, q: 25, dur: 0.35, vol: 0.06 * v })); }
+    else if (tipo === 'asfalto') { colpo({ tipo: 'lowpass', f: 650, dur: 0.07, vol: 0.13 * v }); colpo({ tipo: 'bandpass', f: 2200 + Math.random() * 800, q: 1.2, dur: 0.025, vol: 0.035 * v, quando: 0.012 }); }   // la suola sull'asfalto, un po' di ghiaia
+    else if (tipo === 'pietra') { colpo({ tipo: 'bandpass', f: 1400, q: 1.6, dur: 0.06, vol: 0.12 * v }); colpo({ tipo: 'lowpass', f: 420, dur: 0.06, vol: 0.08 * v }); }   // i sampietrini, la navata
+    else if (tipo === 'acqua') { colpo({ tipo: 'highpass', f: 1600, dur: 0.16, vol: 0.09 * v }); colpo({ tipo: 'lowpass', f: 500, dur: 0.08, vol: 0.07 * v }); }   // una pozza
     else if (tipo === 'terra') { for (let i = 0; i < 4; i++) colpo({ tipo: 'bandpass', f: 1200 + Math.random() * 1500, q: 1.5, dur: 0.03, vol: 0.05 * v, quando: i * 0.018 + Math.random() * 0.01 }); colpo({ tipo: 'lowpass', f: 300, dur: 0.08, vol: 0.08 * v }); }
     else colpo({ tipo: 'lowpass', f: 380, dur: 0.1, vol: 0.12 * v });   // moquette
   }
@@ -188,7 +191,7 @@ export function creaSuoni(listener) {
       const p = cam.position;
       if (ultimoPos && !fermo) {
         const d = Math.hypot(p.x - ultimoPos.x, p.z - ultimoPos.z), v = d / Math.max(dt, 1e-3);
-        if (Math.abs(p.y - ultimoPos.y) < 0.5 && v > 0.3 && v < 7) { strada += d; if (strada > 0.7) { strada = 0; passo(PAVIMENTO[amb] || 'legno'); } }
+        if (Math.abs(p.y - ultimoPos.y) < 0.5 && v > 0.3 && v < 7) { strada += d; if (strada > 0.7) { strada = 0; passo((st && st.pavimento) || PAVIMENTO[amb] || 'legno'); } }   // una stanza puo' dire su cosa cammini (fuori: asfalto, pietra, ferro, pozze)
         else if (v <= 0.3) strada = 0.45;   // il primo passo arriva subito
       }
       ultimoPos = { x: p.x, y: p.y, z: p.z };
