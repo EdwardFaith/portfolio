@@ -57,6 +57,47 @@
       wood: '#6b5a40', stone: '#7a7262', metal: '#8a8478', accent: '#fff2cc',
       pattern: 'cross', ambientLevel: 1,
     },
+    // ---- i cinque fronti della guerra
+    {
+      id: 'confine', name: 'STAZIONE DI CONFINE',
+      floor: '#3a3530', floor2: '#433d35', floor3: '#4b443a', grout: '#1d1a16',
+      wallTop: '#4a4239', wallTop2: '#3a342d', wallFace: '#201c18', wallEdge: '#a8743e',
+      neon: '#ff9a2e', neon2: '#7fd8ff', light: '#ffb054', ambient: '#3c3226',
+      wood: '#5a4a36', stone: '#4c463e', metal: '#6a5e52', accent: '#ffd29a',
+      pattern: 'plate', ambientLevel: 1,
+    },
+    {
+      id: 'culto', name: 'IL MACELLO',
+      floor: '#cfc8bd', floor2: '#bdb4a6', floor3: '#a89c8c', grout: '#6a5e54',
+      wallTop: '#6e2a2a', wallTop2: '#5a2222', wallFace: '#2a1010', wallEdge: '#e8d8c8',
+      neon: '#ff3b3b', neon2: '#fff2dc', light: '#ffd8c0', ambient: '#3a2222',
+      wood: '#6b3c37', stone: '#8a7a6c', metal: '#9a8a7e', accent: '#ffe8d8',
+      pattern: 'tile', ambientLevel: 1,
+    },
+    {
+      id: 'flotta', name: 'LA FLOTTA DI DIO',
+      floor: '#9aa0a8', floor2: '#8a9098', floor3: '#b0b4ba', grout: '#4a4e56',
+      wallTop: '#d8d4c8', wallTop2: '#bcb6a6', wallFace: '#3a3830', wallEdge: '#e8c060',
+      neon: '#ffd23a', neon2: '#9fe8ff', light: '#dff0ff', ambient: '#2a3040',
+      wood: '#8a7a50', stone: '#a8a49a', metal: '#c8c4b8', accent: '#fff2c0',
+      pattern: 'grid', ambientLevel: 1,
+    },
+    {
+      id: 'cori', name: 'I CORI CELESTI',
+      floor: '#5c4c32', floor2: '#6a583a', floor3: '#786442', grout: '#2a2214',
+      wallTop: '#e8dcc0', wallTop2: '#c8b890', wallFace: '#4a3a20', wallEdge: '#ffd86a',
+      neon: '#ffd23a', neon2: '#9ff0ff', light: '#ffe0a0', ambient: '#4c3e22',
+      wood: '#8a6a3a', stone: '#d8ccb0', metal: '#c8a860', accent: '#fff4d0',
+      pattern: 'cross', ambientLevel: 1,
+    },
+    {
+      id: 'oltre', name: 'OLTRE IL CIELO',
+      floor: '#e8e6e0', floor2: '#f4f2ec', floor3: '#d8d6d0', grout: '#b8b6b0',
+      wallTop: '#0a0a0c', wallTop2: '#141416', wallFace: '#000000', wallEdge: '#ffffff',
+      neon: '#ffffff', neon2: '#ff2a1a', light: '#ffffff', ambient: '#6a6660',
+      wood: '#2a2a2a', stone: '#c8c6c0', metal: '#3a3a3a', accent: '#ffffff',
+      pattern: 'grid', ambientLevel: 1,
+    },
   ];
 
   // --------------------------------------- nomi procedurali

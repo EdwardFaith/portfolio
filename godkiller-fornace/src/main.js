@@ -1,16 +1,16 @@
 // ============================================================
 // main.js — GODKILLER: LA FORNACE.
 // Il ciclo, la camera, il disegno (dal motore di GODKILLER II),
-// e la campagna: settori in fila, carte, cancelli, allarme e
-// rinforzi, codec, boss, morte e continua, il finale.
+// e la guerra a contratto: la nave, i contratti, la missione,
+// il debriefing, i fronti, il finale. E l'Occhio, che guarda.
 // ============================================================
 
 (function (GK) {
   'use strict';
 
-  var U = GK.util, TILE = GK.gen.TILE, W = GK.weapons, E = GK.enemy, FX = GK.fx, ST = GK.storia;
+  var U = GK.util, TILE = GK.gen.TILE, W = GK.weapons, E = GK.enemy, FX = GK.fx, ST = GK.storia, L = GK.loadout, NV = GK.nave;
   var VIEW_W = 800, VIEW_H = 450, STEP = 1 / 60;
-  var SAVE_KEY = 'godkiller-fornace-v2';
+  var SAVE_KEY = 'godkiller-fornace-v3';
   var dentro = window.self !== window.top;
 
   var canvas, ctx, stage, input, audio, scene, lights, post, Q = 1;
@@ -24,33 +24,42 @@
   })();
 
   var S = {
-    mode: 'titolo', world: null, terrain: null, level: null, mappa: null, camp: null,
+    mode: 'titolo', world: null, terrain: null, level: null, camp: null, run: null,
     cam: { x: 0, y: 0 }, time: 0, acc: 0, last: 0,
-    paused: false, nota: false, transizione: false, coda: [],
+    paused: false, nota: false, coda: [], timers: [],
     gl: { spike: 0, pow: 0, next: 3 },
-    toastT: 0, toast: '', prompt: '', timers: [], prevAlert: false,
+    toastT: 0, toast: '', prompt: '', prevAlert: false, slow: 0,
     opts: { musica: true, effetti: true, sangue: true },
+    fronteT: 0, fineT: 0,
   };
 
   // =========================================================== salvataggi
   function leggiSave() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; } }
   function scriviSave(o) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(o)); } catch (e) { } }
+  function leggiOpts() { try { var o = JSON.parse(localStorage.getItem(SAVE_KEY + '-opts') || 'null'); if (o) S.opts = o; } catch (e) { } }
+  function scriviOpts() { try { localStorage.setItem(SAVE_KEY + '-opts', JSON.stringify(S.opts)); } catch (e) { } }
   function nuovoCamp() {
     return {
-      crediti: 0, settore: 1, carte: {}, flag: {}, razioni: 1,
-      perks: { stop: 0, blink: 0, dance: 0, super: 0 },
-      arma: { id: 'knife', ammo: 0 }, giubbotto: false,
-      contatti: ['direttore'],
-      stats: { uccisi: 0, esecuzioni: 0, allarmi: 0, continua: 0, tempo: 0 },
+      v: 3, crediti: 0, fatti: {},
+      perks: { stop: 0, blink: 0, dance: 0, occhio: 0, super: 0 },
+      armi: { knife: true }, arma: 'knife', tute: { standard: true }, tuta: 'standard',
+      scorte: { razioni: 0, piastre: 0, cuore: 0, caricatore: 0 },
+      contatti: ['direttore', 'nave'], visti: {}, morti: {}, ultima: null, fronteVisto: 0,
+      stats: { uccisi: 0, esecuzioni: 0, allarmi: 0, cadute: 0, tempo: 0 },
+      finito: false,
     };
   }
-  var PERSISTE = ['crediti', 'settore', 'carte', 'flag', 'razioni', 'perks', 'arma', 'giubbotto', 'contatti', 'stats'];
-  function istantanea(c) { var o = {}; PERSISTE.forEach(function (k) { o[k] = JSON.parse(JSON.stringify(c[k])); }); return o; }
-  function salvaCheckpoint() {
-    var c = S.camp; c.inizio = istantanea(c);
-    var o = istantanea(c); o.opts = S.opts;
-    scriviSave(o);
+  // un salvataggio vecchio o rotto non deve rompere il gioco: si riempiono i buchi
+  function sistema(sv) {
+    var c = nuovoCamp();
+    if (!sv || sv.v !== 3) return null;
+    for (var k in c) if (sv[k] != null && typeof sv[k] === typeof c[k]) c[k] = sv[k];
+    ['perks', 'scorte', 'stats'].forEach(function (k) { var base = nuovoCamp()[k]; for (var q in base) if (typeof c[k][q] !== 'number') c[k][q] = base[q]; });
+    if (!c.armi[c.arma]) c.arma = 'knife';
+    if (!c.tute[c.tuta] || !L.SUITS[c.tuta]) c.tuta = 'standard';
+    return c;
   }
+  function salva() { if (!S.camp) return; S.camp.fronte = ST.fronteAttuale(S.camp.fatti); scriviSave(S.camp); }
 
   // =========================================================== avvio
   function boot() {
@@ -64,24 +73,24 @@
     input.attach(canvas);
     audio = new GK.Audio2();
     GK.codec.init(audio);
+    NV.init(audio, {
+      camp: function () { return S.camp; }, salva: salva, opts: function () { return S.opts; }, dentro: function () { return dentro; },
+      chiama: function (id) { chiamaNave(id); }, rivedi: function () { if (S.camp.ultima) scena(S.camp.ultima); else scena('benvenuto'); },
+    });
 
-    var sv = leggiSave();
-    if (sv && sv.opts) S.opts = sv.opts;
+    leggiOpts();
     applicaOpzioni();
-
     window.addEventListener('resize', resize);
     resize();
     collegaBottoni();
-    aggiornaTitolo();
-    mostra('scr-titolo');
-    audio.setLayer('title');
+    alTitolo();
 
     function unlock() { audio.unlock(); applicaOpzioni(); }
     window.addEventListener('pointerdown', unlock, { once: true });
     window.addEventListener('keydown', unlock, { once: true });
 
     window.__gkCentro = function () {
-      var w = S.world; if (!w) return null;
+      var w = S.world; if (!w || S.mode !== 'gioco') return null;
       var p = w.player, r = canvas.getBoundingClientRect();
       return { x: r.left + (p.x - S.cam.x) / VIEW_W * r.width, y: r.top + (p.y - S.cam.y) / VIEW_H * r.height };
     };
@@ -91,10 +100,8 @@
       ts.href = '../museo.html?stanza=ministero&x=1340';
       ts.innerHTML = '&larr; IL MINISTERO DELLA CARNE';
     }
-    document.getElementById('tosite').classList.toggle('on', !dentro);
     document.getElementById('pa-esci').style.display = dentro ? '' : 'none';
     document.getElementById('fi-esci').style.display = dentro ? '' : 'none';
-
     requestAnimationFrame(frame);
   }
 
@@ -117,56 +124,63 @@
     audio.setMusicMuted(S.opts.musica === false);
     audio.setSfxMuted(S.opts.effetti === false);
     if (S.world) S.world.gore = S.opts.sangue !== false;
-    var m = document.getElementById('o-musica'), f = document.getElementById('o-effetti'), s = document.getElementById('o-sangue');
-    if (m) m.checked = S.opts.musica !== false;
-    if (f) f.checked = S.opts.effetti !== false;
-    if (s) s.checked = S.opts.sangue !== false;
+    document.querySelectorAll('input[data-opt]').forEach(function (el) { el.checked = S.opts[el.getAttribute('data-opt')] !== false; });
   }
 
   // =========================================================== schermi
-  var SCHERMI = ['scr-titolo', 'scr-comandi', 'scr-briefing', 'scr-pausa', 'scr-morte', 'scr-nota', 'scr-fine'];
+  var SCHERMI = ['scr-titolo', 'scr-comandi', 'scr-nave', 'scr-contratto', 'scr-pausa', 'scr-morte', 'scr-fallito', 'scr-nota', 'scr-debrief', 'scr-fronte', 'scr-fine'];
   function mostra(id) { document.getElementById(id).classList.add('on'); }
   function nascondi(id) { document.getElementById(id).classList.remove('on'); }
   function nascondiTutti() { SCHERMI.forEach(nascondi); }
   function visibile(id) { return document.getElementById(id).classList.contains('on'); }
 
   function aggiornaTitolo() {
-    var sv = leggiSave();
+    var sv = sistema(leggiSave());
     var b = document.getElementById('m-continua');
-    var ok = sv && sv.settore && !sv.finito;
-    b.disabled = !ok;
-    b.textContent = ok ? 'CONTINUA · SETTORE ' + sv.settore : 'CONTINUA';
+    b.disabled = !sv;
+    var n = sv ? Object.keys(sv.fatti).length : 0;
+    b.textContent = sv ? (sv.finito ? 'CONTINUA · GUERRA FINITA' : 'CONTINUA · FRONTE ' + NV.ROMANI[ST.fronteAttuale(sv.fatti)] + ' · ' + n + ' CONTRATTI') : 'CONTINUA';
+    var nb = document.getElementById('m-nuova');
+    nb.textContent = 'NUOVA GUERRA'; nb.classList.remove('conferma');
   }
 
   function collegaBottoni() {
     document.getElementById('ui').addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('[data-act]');
-      if (!b) return;
+      if (!b || b.disabled) return;
       audio.unlock();
+      var a = b.getAttribute('data-act'), id = b.getAttribute('data-id');
+      if (NV.click(a, id)) return;
       audio.play('ui', { vol: 0.7 });
-      var a = b.getAttribute('data-act');
-      if (a === 'nuova') apriBriefing();
+      if (a === 'nuova') {
+        if (leggiSave() && !b.classList.contains('conferma')) { b.classList.add('conferma'); b.textContent = 'SICURO? IL SALVATAGGIO SPARISCE'; return; }
+        nuovaGuerra();
+      }
       else if (a === 'continua') continua();
-      else if (a === 'comandi') { S.dalComandi = visibile('scr-pausa') ? 'scr-pausa' : 'scr-titolo'; nascondi(S.dalComandi); mostra('scr-comandi'); }
+      else if (a === 'comandi') { S.dalComandi = ['scr-pausa', 'scr-nave', 'scr-titolo'].filter(visibile)[0] || 'scr-titolo'; nascondi(S.dalComandi); mostra('scr-comandi'); }
       else if (a === 'chiudi-comandi') { nascondi('scr-comandi'); mostra(S.dalComandi || 'scr-titolo'); }
-      else if (a === 'parti' || a === 'salta') iniziaNuova();
+      else if (a === 'parti') { var k = document.getElementById('scr-contratto').getAttribute('data-id'); NV.chiudiPoster(); parti(k); }
+      else if (a === 'poster-via') { NV.chiudiPoster(); NV.apri(); }
       else if (a === 'riprendi') pausa(false);
-      else if (a === 'rifai') { pausa(false); rifaiSettore(false); }
+      else if (a === 'rifai') { pausa(false); riprova(false); }
+      else if (a === 'abbandona') { pausa(false); allaNave(); }
       else if (a === 'titolo') alTitolo();
       else if (a === 'esci') esci();
-      else if (a === 'continua-morte') rifaiSettore(true);
+      else if (a === 'riprova') riprova(true);
+      else if (a === 'riprova-inizio') riprova(false);
+      else if (a === 'nave') allaNave();
+      else if (a === 'debrief-via') { if (!document.getElementById('scr-debrief').classList.contains('fine-on')) NV.saltaDebrief(); else allaNave(); }
       else if (a === 'chiudi-nota') chiudiNota();
+      else if (a === 'fronte-via') S.fronteT = 99;
+    });
+    document.getElementById('ui').addEventListener('change', function (e) {
+      var k = e.target.getAttribute && e.target.getAttribute('data-opt');
+      if (!k) return;
+      S.opts[k] = e.target.checked;
+      applicaOpzioni(); scriviOpts();
     });
     document.getElementById('b-codec').addEventListener('click', function () { apriRubrica(); });
     document.getElementById('b-pausa').addEventListener('click', function () { if (S.mode === 'gioco') pausa(!S.paused); });
-    ['o-musica', 'o-effetti', 'o-sangue'].forEach(function (id) {
-      document.getElementById(id).addEventListener('change', function (e) {
-        var k = id === 'o-musica' ? 'musica' : id === 'o-effetti' ? 'effetti' : 'sangue';
-        S.opts[k] = e.target.checked;
-        applicaOpzioni();
-        var sv = leggiSave(); if (sv) { sv.opts = S.opts; scriviSave(sv); }
-      });
-    });
   }
 
   function esci() {
@@ -174,183 +188,292 @@
     else location.href = document.getElementById('tosite').href;
   }
 
-  function alTitolo() {
-    nascondiTutti();
+  function stacca() {
     GK.codec.chiudi();
-    S.mode = 'titolo'; S.paused = false; S.world = null; S.coda = []; S.timers = [];
+    S.world = null; S.run = null; S.coda = []; S.timers = []; S.paused = false;
     document.getElementById('hud').classList.remove('on');
     stage.classList.remove('gioca');
+    velo(false);
+  }
+
+  function alTitolo() {
+    nascondiTutti(); stacca();
+    S.mode = 'titolo';
     aggiornaTitolo();
     mostra('scr-titolo');
     document.getElementById('tosite').classList.toggle('on', !dentro);
-    audio.setLayer('title');
+    audio.setLayer('title'); audio.setDrone(0);
   }
 
-  // ------------------------------------------------- briefing
-  function apriBriefing() {
-    nascondiTutti();
-    mostra('scr-briefing');
-    S.mode = 'briefing';
-    S.brief = { i: 0, c: 0, t: 0 };
-    document.getElementById('br-testo').innerHTML = '';
-    audio.play('codec', { vol: 0.8 });
-    disegnaMappaBriefing();
-  }
-  function aggiornaBriefing(dt) {
-    var b = S.brief; if (!b) return;
-    var righe = ST.BRIEFING;
-    b.t += dt;
-    var box = document.getElementById('br-testo');
-    if (b.i < righe.length) {
-      var prima = Math.floor(b.c);
-      b.c += dt * 60;
-      var r = righe[b.i];
-      if (Math.floor(b.c) !== prima && prima % 3 === 0) audio.play('blip', { vol: 0.5 });
-      var ps = box.querySelectorAll('p');
-      var p = ps[b.i];
-      if (!p) { p = document.createElement('p'); box.appendChild(p); }
-      p.innerHTML = fmt(r.slice(0, Math.floor(b.c)));
-      if (b.c >= r.length + 18) { b.i++; b.c = 0; }
-      box.scrollTop = box.scrollHeight;
-    }
-    var rc = document.getElementById('br-ritratto');
-    rc.getContext('2d').drawImage(GK.codec.ritratto('direttore', S.time, Math.random() < 0.03), 0, 0);
-  }
-  function fmt(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*([^*]+)\*/g, '<i>$1</i>').replace(/\[([^\]]+)\]/g, '<b>[$1]</b>'); }
-  function disegnaMappaBriefing() {
-    var c = document.getElementById('br-mappa'), g = c.getContext('2d');
-    g.fillStyle = '#020a06'; g.fillRect(0, 0, 300, 200);
-    g.strokeStyle = 'rgba(154,255,200,.15)';
-    for (var x = 0; x < 300; x += 15) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 200); g.stroke(); }
-    for (var y = 0; y < 200; y += 15) { g.beginPath(); g.moveTo(0, y); g.lineTo(300, y); g.stroke(); }
-    var B = [[20, 140, 90, 44, '1 PIAZZALE'], [120, 140, 80, 44, '2 CELLE'], [120, 80, 80, 48, '3 CENTRALE'], [210, 70, 80, 70, '4 FORNACE'], [210, 12, 80, 46, '5 ???']];
-    g.font = '11px Consolas, monospace';
-    B.forEach(function (b, i) {
-      g.strokeStyle = i === 4 ? 'rgba(255,60,60,.8)' : 'rgba(154,255,200,.8)'; g.lineWidth = 1.5;
-      g.strokeRect(b[0], b[1], b[2], b[3]);
-      g.fillStyle = i === 4 ? '#ff6a6a' : '#9affc8'; g.fillText(b[4], b[0] + 5, b[1] + 15);
-    });
-    g.fillStyle = '#ff2f6d'; g.beginPath(); g.arc(30, 178, 4, 0, 7); g.fill();
-    g.fillText('ENTRATA: FOGNA', 40, 196 - 14);
-  }
-
-  // =========================================================== partite
-  function iniziaNuova() {
-    S.brief = null;
+  function nuovaGuerra() {
     S.camp = nuovoCamp();
-    S.camp.inizio = istantanea(S.camp);
-    caricaSettore(1);
+    salva();
+    allaNave();
   }
   function continua() {
-    var sv = leggiSave();
-    if (!sv || !sv.settore) return;
-    S.camp = nuovoCamp();
-    PERSISTE.forEach(function (k) { if (sv[k] != null) S.camp[k] = sv[k]; });
-    S.camp.inizio = istantanea(S.camp);
-    caricaSettore(S.camp.settore);
+    var sv = sistema(leggiSave());
+    if (!sv) return;
+    S.camp = sv;
+    allaNave();
   }
-  function rifaiSettore(morte) {
+
+  // =========================================================== la nave
+  function allaNave() {
+    nascondiTutti(); stacca();
     var c = S.camp;
-    var base = c.inizio || istantanea(c);
-    var cont = c.stats.continua + (morte ? 1 : 0);
-    var tempo = c.stats.tempo;
-    PERSISTE.forEach(function (k) { c[k] = JSON.parse(JSON.stringify(base[k])); });
-    c.stats.continua = cont; c.stats.tempo = tempo;
-    caricaSettore(c.settore);
+    c.fronte = ST.fronteAttuale(c.fatti);
+    S.mode = 'nave';
+    document.getElementById('tosite').classList.remove('on');
+    audio.setLayer('hub'); audio.setDrone(c.fronte, 0.025);
+    // un fronte nuovo: prima il cartello, poi la trasmissione
+    if (c.fronte > (c.fronteVisto || 0)) {
+      var primo = !c.fronteVisto;
+      c.fronteVisto = c.fronte; salva();
+      if (primo) { NV.apri('contratti'); setTimeout(function () { scena('benvenuto'); }, 500); return; }
+      cartelloFronte(c.fronte, function () { NV.apri('contratti'); scena('fronte' + c.fronte); });
+      return;
+    }
+    NV.apri();
+    var crd = document.getElementById('nv-cr');
+    crd.setAttribute('data-v', c.crediti);
+  }
+  function cartelloFronte(n, fatto) {
+    var F = ST.FRONTI[n];
+    S.mode = 'fronte'; S.fronteT = 0; S.fronteN = n; S.fronteFatto = fatto;
+    document.getElementById('fr-num').textContent = NV.ROMANI[n];
+    document.getElementById('fr-nome').textContent = F.nome;
+    document.getElementById('fr-sotto').textContent = F.sotto;
+    document.getElementById('scr-fronte').style.setProperty('--c', F.col);
+    mostra('scr-fronte');
+    audio.play('eye', { vol: 0.9 }); audio.play('choir', { vol: 0.4 + n * 0.1 });
+    glitch(0.6);
+  }
+  function chiamaNave(id) {
+    var c = S.camp;
+    var dove = 'Scegli un contratto dal terminale';
+    GK.codec.apri(ST.consiglio(id, { fronte: c.fronte, obiettivo: dove, razioni: 1 + c.scorte.razioni, commessoMorto: !!c.morti.commesso }), null, { subito: true });
+  }
+
+  // =========================================================== la missione
+  function parti(id) {
+    var c = S.camp, K = ST.CONTRATTI[id];
+    nascondiTutti();
+    velo(true);
+    audio.play('whoosh', { vol: 0.9 });
+    S.mode = 'partenza';
+    setTimeout(function () {
+      S.run = { id: id, K: K, ck: null, morti: 0, tempo: 0, uccisi: 0, esec: 0, allarmi: 0 };
+      carica(null);
+    }, 650);
   }
 
   function px(t) { return t * TILE + TILE / 2; }
 
-  function caricaSettore(n) {
+  function carica(ck) {
+    var c = S.camp, run = S.run, K = run.K;
     nascondiTutti();
     GK.codec.chiudi();
-    var c = S.camp;
-    c.settore = n;
-    var m = GK.mappe.SETTORI[n]();
+    var m = GK.mappe.MAPPE[run.id]();
     var level = GK.livello.costruisci(m);
-    c.generatori = 0; c.valvole = 0;
-    c.fanciulli = []; c.items = []; c.trig = []; c.npc = [];
-    c.extra = 0; c.rinfT = 4; c.allarmeTesto = '';
-    var gigante = null;
-    m.speciali.forEach(function (sp) {
-      if (sp.tipo === 'generatore') level.addProp('generatore', px(sp.x), px(sp.y), { w: 52, h: 52, hp: 16, explosive: true, custom: true, sid: sp.id });
-      else if (sp.tipo === 'valvola') level.addProp('valvola', px(sp.x), px(sp.y), { w: 30, h: 30, hp: 12, explosive: true, custom: true, sid: sp.id });
-      else if (sp.tipo === 'gigante') { gigante = { x: px(sp.x), y: px(sp.y) }; level.enemySpawns.push({ x: gigante.x, y: gigante.y, archetype: 'gigante', angle: Math.PI, patrol: [], boss: true }); }
-      else if (sp.tipo === 'fanciullo') c.fanciulli.push({ x: px(sp.x), y: px(sp.y), visibile: true, id: sp.id });
-    });
-    level.props.forEach(function (p) { if (p.type === 'valvola' && gigante) p.verso = gigante; });
+    level.dark = !!m.buio;
     var terrain = GK.terrain.bake(level);
     var world = GK.combat.createWorld(level, { audio: audio, decalCtx: terrain.decals.ctx, terrain: terrain, gore: S.opts.sangue !== false });
     world.gibs = [];
     world.input = input;
+    S.level = level; S.terrain = terrain; S.world = world; S.mappa = m;
+    run.vinto = false; run.finito = false; run.ck = ck; run.vivoT = 0; run.mortoT = 0;
+    run.items = m.oggetti.map(function (o) { return { x: px(o.x), y: px(o.y), id: o.id, testo: o.testo }; });
+    run.trig = m.trigger.map(function (t) { return { x: px(t.x), y: px(t.y), r: t.r, id: t.id, fatto: false }; });
+    run.npc = m.npc.map(function (q) { return { id: q.id, x: px(q.x), y: px(q.y) }; });
+    run.fanciulli = m.speciali.filter(function (s) { return s.tipo === 'fanciullo'; }).map(function (s) { return { x: px(s.x), y: px(s.y), visibile: true }; });
+    run.rinfPunti = m.rinforzi.map(function (r) { return { x: px(r[0]), y: px(r[1]) }; });
+    run.rinfTipi = m.rinfTipi || [];
+    run.navetta = level.props.filter(function (p) { return p.type === 'navetta'; })[0] || null;
+    run.rinfT = 4; run.allarmeTesto = '';
+    run.occhioT = 10 + Math.random() * 6; run.fintoT = 30 + Math.random() * 20;
+    run.propsMorti = 0;
+
     world.hooks = {
-      kill: function (e, a, how) { allaMorte(e, a, how); },
+      kill: allaMorte,
       use: usa,
-      dice: function (chi, t) { toast((ST.CONTATTI[chi] || {}).nome + ': ' + t, 4.5); },
+      dice: function (chi, t) { toast((ST.CONTATTI[chi] || {}).nome + ': ' + t, 3.6); if (chi === 'occhio') glitch(0.4); },
+      fase: function (e, n, nome) { banner(nome, e.name || '', 2.2); glitch(0.7); audio.play('roar', { vol: 0.8 }); },
+      finto: inputFinto,
       rinforzi: function (k, tipo) { for (var i = 0; i < k; i++) rinforzo(tipo); },
     };
-    world.enemies.forEach(function (e) { if (e.archetype === 'gigante') e.invuln = true; });
 
-    // il soldato
-    var p = world.player;
-    p.maxHp = 6; p.hp = 6;
-    p.armorMax = c.giubbotto ? 2 : 0; p.armor = p.armorMax;
-    p.weapon = W.makeWeapon(c.arma.id, c.arma.id === 'knife' || c.arma.id === 'fist' ? undefined : c.arma.ammo);
-    p.perkLevels = { stop: c.perks.stop, blink: c.perks.blink, dance: c.perks.dance, super: c.perks.super };
-    p.perkCd = { stop: 0, blink: 0, dance: 0, super: 0 };
-    p.colors = { body: '#2b3a4e', trim: '#4e7fa8', visor: '#7fd4ff' };
+    // il soldato: tuta, scorte, arma, poteri
+    var p = world.player, suit = L.SUITS[c.tuta] || L.SUITS.standard;
+    p.maxHp = suit.hp + (c.scorte.cuore || 0); p.hp = p.maxHp;
+    p.armorMax = suit.armor + (c.scorte.piastre || 0); p.armor = p.armorMax;
+    p.speedMul = suit.speed; p.noiseMul = suit.stealth; p.visibleMul = suit.visible; p.dashMul = suit.dash;
+    p.colors = { body: suit.body, trim: suit.trim, visor: suit.visor };
+    var spec = W.wspec(c.arma);
+    var ammo = spec.kind === 'gun' ? Math.round(spec.ammoMax * (1 + 0.5 * (c.scorte.caricatore || 0))) : undefined;
+    p.weapon = W.makeWeapon(c.arma, ammo);
+    p.perkLevels = {}; p.perkCd = {};
+    L.PERK_ORDER.forEach(function (k) { p.perkLevels[k] = c.perks[k] || 0; p.perkCd[k] = 0; });
     p.invuln = 1.2;
+    run.razioni = 1 + (c.scorte.razioni || 0);
 
-    c.items = m.oggetti.filter(function (o) {
-      // le carte gia prese non tornano
-      return !(o.id.indexOf('carta') === 0 && c.carte[Number(o.id.slice(-1))]);
-    }).map(function (o) { return { x: px(o.x), y: px(o.y), id: o.id, testo: o.testo }; });
-    c.trig = m.trigger.map(function (t) { return { x: px(t.x), y: px(t.y), r: t.r, id: t.id, fatto: false }; });
-    c.npc = m.npc.map(function (q) { return { id: q.id, x: px(q.x), y: px(q.y) }; });
-    c.uscita = m.uscita ? { x: px(m.uscita.x), y: px(m.uscita.y) } : null;
-    c.uscitaAttiva = false;
-    c.rinforzi = m.rinforzi.map(function (r) { return { x: px(r[0]), y: px(r[1]) }; });
-    c.nomeSettore = m.nome;
+    run.x = contesto();
+    var M = GK.missioni[run.id];
+    run.M = M;
+    run.x.silenzio = !!ck;
+    if (M.init) M.init(run.x);
+    run.x.silenzio = false;
+    if (ck && M.ripresa) M.ripresa(run.x, ck);
 
-    S.mappa = m; S.level = level; S.terrain = terrain; S.world = world;
-    S.mode = 'gioco'; S.paused = false; S.acc = 0; S.timers = []; S.coda = []; S.prevAlert = false; S.mortoT = 0;
-    S.transizione = false;
+    S.mode = 'gioco'; S.paused = false; S.acc = 0; S.timers = S.timers || []; S.prevAlert = false; S.slow = 0;
     input.clearAll();
     snapCam();
-    salvaCheckpoint();
     document.getElementById('hud').classList.add('on');
     document.getElementById('tosite').classList.remove('on');
     stage.classList.add('gioca');
-    var K = ST.CONTRATTI[n];
-    banner('CONTRATTO ' + ['', 'I', 'II', 'III', 'IV', 'V'][n] + ' · ' + K.titolo, 'bersaglio: ' + K.bersaglio + (K.paga ? ' · paga ' + K.paga + ' cr' : ''), 4.5);
-    c.penT = 14;
+    var F = ST.FRONTI[K.fronte];
+    banner(K.titolo, ck ? '◆ checkpoint' : 'fronte ' + NV.ROMANI[K.fronte] + ' · ' + F.nome.toLowerCase(), 3);
     audio.setLayer(m.musica === 'combat' ? 'combat' : 'stealth');
+    audio.setDrone(K.fronte, 0.04 + K.fronte * 0.01);
+    audio.play('codec', { vol: 0.4 });
     velo(false);
-    dopo(1.6, function () { scena('inizio' + n); });
   }
 
-  function prossimoSettore() {
-    var c = S.camp, p = S.world.player;
-    if (S.transizione) return;
-    S.transizione = true;
-    c.arma = { id: p.weapon.id, ammo: p.weapon.ammo };
-    audio.play('gate', { vol: 0.8 });
+  // il contesto che i copioni delle missioni usano
+  function contesto() {
+    var run = S.run, w = S.world, lv = S.level;
+    var x = {
+      w: w, lv: lv, m: S.mappa, K: run.K, camp: S.camp, f: {}, carte: {}, px: px,
+      tag: function (n) { return w.enemies.filter(function (e) { return e.tag === n; }); },
+      arredi: function (t) { return lv.props.filter(function (p) { return p.type === t; }); },
+      npc: function (id) { return run.npc.filter(function (q) { return q.id === id; })[0]; },
+      togliNpc: function (id) { run.npc = run.npc.filter(function (q) { return q.id !== id; }); },
+      scena: function (id, fn) { if (x.silenzio) { if (fn) fn(); return; } scena(id, fn); },
+      banner: banner, toast: toast, dopo: dopo, glitch: glitch,
+      sfx: function (n, v) { audio.play(n, { vol: v == null ? 1 : v }); },
+      allarme: function () { GK.combat.setAlert(w, true); },
+      vinci: function (o) {
+        if (run.vinto || run.finito) return;
+        run.vinto = true;
+        audio.setLayer('extract');
+        if ((o && o.auto) || !run.navetta) { dopo(o && o.auto ? o.auto : 2, estrai); return; }
+        run.navetta.attiva = true;
+        dopo(1.2, function () { toast('NAVETTA ATTIVA', 2); });
+      },
+      fallisci: function (motivo) { fallito(motivo); },
+      checkpoint: function (id) { if (run.ck === id) return; run.ck = id; dopo(0.4, function () { toast('◆ CHECKPOINT', 1.6); }); },
+      svegliaBoss: function (e, sotto) {
+        GK.boss.sveglia(w, e);
+        banner(e.name, sotto || '', 3);
+        audio.setLayer('combat');
+        glitch(0.6);
+      },
+      evoca: function (tipo, ex, ey, opt) { return GK.celesti.evoca(w, tipo, ex, ey, opt); },
+      ripulisci: function (fn) {
+        w.enemies = w.enemies.filter(function (e) { return !(fn(e) && !e.dead); });
+        w.total = w.enemies.length;
+        w.alert = false;
+      },
+      teletrasporta: function (tx, ty) { w.player.x = px(tx); w.player.y = px(ty); snapCam(); },
+      potere: function (id) {
+        var p = w.player;
+        p.perkLevels[id] = Math.max(1, S.camp.perks[id] || 0);
+        run.potereDato = id;
+        var d = L.PERKS[id];
+        audio.play('perk', { vol: 1 });
+        toast(d.icon + ' ' + d.name + ' · tasto ' + d.key, 3.4);
+      },
+      morto: function (chi) { S.camp.morti[chi] = true; },
+      finale: function () { finale(); },
+    };
+    return x;
+  }
+
+  // la navetta ti riporta su: il debriefing
+  function estrai() {
+    var run = S.run, c = S.camp;
+    if (!run || run.finito) return;
+    run.finito = true;
+    audio.play('win', { vol: 0.8 });
     velo(true);
-    setTimeout(function () { c.settore++; c.inizio = istantanea(c); caricaSettore(c.settore); }, 900);
+    setTimeout(function () { chiudiContratto(); }, 700);
   }
 
-  function velo(on) { document.getElementById('velo').classList.toggle('on', !!on); }
+  function voto(run) {
+    var punti = 0;
+    if (!run.allarmi) punti += 2;
+    if (!run.morti) punti += 2;
+    if (run.esec >= 3) punti += 1;
+    if (run.tempo < 240) punti += 1;
+    return punti >= 6 ? 'S' : punti >= 4 ? 'A' : punti >= 2 ? 'B' : 'C';
+  }
+
+  function chiudiContratto() {
+    var run = S.run, c = S.camp, K = run.K;
+    var ripetuto = !!c.fatti[run.id];
+    var base = Math.round(K.paga * (ripetuto ? 0.25 : 1));
+    var furtivo = run.allarmi ? 0 : Math.round(base * 0.25);
+    var nEsec = Math.min(10, run.esec);
+    var esec = nEsec * 150;
+    var tot = base + furtivo + esec;
+    var v = voto(run);
+    c.crediti += tot;
+    var prima = c.fatti[run.id];
+    c.fatti[run.id] = { voto: prima && 'SABC'.indexOf(prima.voto) < 'SABC'.indexOf(v) ? prima.voto : v };
+    var nuovoPotere = null;
+    if (K.potere && !(c.perks[K.potere] > 0)) { c.perks[K.potere] = 1; nuovoPotere = K.potere; }
+    if (K.fronte >= 1 && c.contatti.indexOf('commesso') < 0 && run.id === 'c2') c.contatti.push('commesso');
+    c.stats.uccisi += run.uccisi; c.stats.esecuzioni += run.esec; c.stats.allarmi += run.allarmi; c.stats.tempo += run.tempo;
+    salva();
+    stacca();
+    S.mode = 'debrief';
+    var mm = Math.floor(run.tempo / 60), ss = Math.floor(run.tempo % 60);
+    NV.debrief({
+      id: run.id, timbro: K.boss ? 'ABBATTUTO' : ({ CORSA: 'PASSATO', DIFESA: 'TENUTO', FUGA: 'ESTRATTO', FURTIVA: 'INVISIBILE', SABOTAGGIO: 'SABOTATO', RECUPERO: 'RECUPERATO', ARENA: 'SOPRAVVISSUTO' })[K.tipo] || (K.opz ? 'ESEGUITO' : 'ELIMINATO'),
+      base: base, furtivo: furtivo, allarmi: run.allarmi, esec: esec, nEsec: nEsec, totale: tot,
+      tempo: mm + ':' + ('0' + ss).slice(-2), uccisi: run.uccisi, morti: run.morti, voto: v,
+      potere: nuovoPotere,
+    });
+    document.getElementById('db-paga').textContent = ripetuto ? 'contratto ripetuto · paga ridotta' : '';
+    audio.setLayer('hub');
+  }
+
+  function fallito(motivo) {
+    var run = S.run;
+    if (!run || run.finito) return;
+    run.finito = true;
+    glitch(1);
+    audio.play('lose', { vol: 0.9 });
+    dopo(1.2, function () {
+      document.getElementById('fa-motivo').textContent = motivo;
+      document.getElementById('fa-ck').style.display = run.ck ? '' : 'none';
+      mostra('scr-fallito');
+    });
+  }
+
+  function riprova(daCk) {
+    var run = S.run;
+    if (!run) return;
+    nascondiTutti();
+    var ck = daCk ? run.ck : null;
+    if (!ck) { run.allarmi = 0; run.uccisi = 0; run.esec = 0; run.tempo = 0; }
+    S.timers = []; S.coda = [];
+    run.finito = true;   // il vecchio mondo si ferma: niente seconda schermata di morte
+    velo(true);
+    setTimeout(function () { carica(ck); }, 350);
+  }
 
   // =========================================================== scene e codec
   function scena(id, fatto) {
     var righe = ST.SCENE[id];
     if (!righe) { if (fatto) fatto(); return; }
     if (GK.codec.aperto()) { S.coda.push([id, fatto]); return; }
+    var c = S.camp;
     righe.forEach(function (r) {
       var chi = r[0];
-      if (chi === 'nove' || chi === 'edward') return;
-      if (S.camp.contatti.indexOf(chi) < 0 && chi !== 'sette') S.camp.contatti.push(chi);
+      if (chi === 'nove' || chi === 'edward' || chi === 'sette') return;
+      if (c && c.contatti.indexOf(chi) < 0) c.contatti.push(chi);
     });
+    if (c) c.ultima = id;
     input.clearAll();
     GK.codec.apri(righe, function () {
       input.clearAll();
@@ -359,31 +482,26 @@
     });
   }
   function apriRubrica() {
-    if (S.mode !== 'gioco' || GK.codec.aperto() || S.paused || S.transizione) return;
+    if (S.mode !== 'gioco' || GK.codec.aperto() || S.paused || !S.run || S.run.finito) return;
     var c = S.camp;
-    var st = statoStoria();
-    var lista = c.contatti.filter(function (k) { return k !== 'sette' || !c.flag.sette; });
-    GK.codec.rubrica(lista, st, function () { input.clearAll(); });
+    var lista = c.contatti.filter(function (k) { return k !== 'nave' && !(k === 'commesso' && c.morti.commesso && Math.random() < 0.5); });
+    GK.codec.rubrica(lista, statoStoria(), function () { input.clearAll(); });
   }
   function statoStoria() {
-    var c = S.camp, w = S.world;
-    return { settore: c.settore, flag: c.flag, carte: c.carte, generatori: c.generatori, valvole: c.valvole, razioni: c.razioni, allarme: w && w.alert };
+    var c = S.camp, run = S.run, w = S.world;
+    return { fronte: run ? run.K.fronte : c.fronte, obiettivo: run && run.M.obiettivo ? run.M.obiettivo(run.x) : '', razioni: run ? run.razioni : 0, allarme: w && w.alert, commessoMorto: !!c.morti.commesso };
   }
 
-  function apriNota(testo) {
-    S.nota = true;
-    document.getElementById('no-testo').textContent = testo;
-    mostra('scr-nota');
-  }
+  function apriNota(testo) { S.nota = true; document.getElementById('no-testo').textContent = testo; mostra('scr-nota'); }
   function chiudiNota() { S.nota = false; nascondi('scr-nota'); input.clearAll(); }
 
   function pausa(on) {
-    if (S.mode !== 'gioco') return;
+    if (S.mode !== 'gioco' || !S.run) return;
     S.paused = on;
     input.clearAll();
     if (on) {
-      var c = S.camp;
-      document.getElementById('pa-stato').textContent = 'SETTORE ' + c.settore + ' · ' + c.nomeSettore + '\n' + ST.obiettivo(statoStoria());
+      var run = S.run;
+      document.getElementById('pa-stato').textContent = run.K.titolo + '\n' + (run.M.obiettivo ? run.M.obiettivo(run.x) : '');
       mostra('scr-pausa');
     } else { nascondi('scr-pausa'); nascondi('scr-comandi'); }
   }
@@ -394,271 +512,195 @@
     document.getElementById('ban-t').textContent = t;
     document.getElementById('ban-s').textContent = s || '';
     var b = document.getElementById('banner');
-    b.classList.add('on');
+    b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
     clearTimeout(S.banT);
     S.banT = setTimeout(function () { b.classList.remove('on'); }, (sec || 2.6) * 1000);
   }
   function glitch(p) { S.gl.spike = Math.max(S.gl.spike, 0.08 + p * 0.12); S.gl.pow = Math.max(S.gl.pow, p); }
+  function velo(on) { document.getElementById('velo').classList.toggle('on', !!on); }
 
-  // =========================================================== la campagna
+  // =========================================================== in missione
   function allaMorte(e, ang, how) {
-    var c = S.camp, w = S.world;
+    var run = S.run, w = S.world;
+    if (!run) return;
     var arma = w.player.weapon ? w.player.weapon.id : 'fist';
-    if (w.player.finisher) arma = w.player.weapon.id;
     GK.sangue.smembra(w, e, ang, how, arma);
-    if (!e.camera) c.stats.uccisi++;
-    if (how === 'exec') c.stats.esecuzioni++;
-    if (e.drop) { c.items.push({ x: e.x, y: e.y, id: e.drop }); toast('HA LASCIATO CADERE QUALCOSA', 2); }
-    else if (!e.mech && !e.boss && Math.random() < 0.07) c.items.push({ x: e.x + 8, y: e.y, id: 'razione' });
-    if (e.boss) bossMorto(e);
-  }
-
-  // un contratto chiuso: la paga, e il potere che sblocca (il BLINK lo da' Sette)
-  function chiudiContratto(n) {
-    var c = S.camp, K = ST.CONTRATTI[n];
-    c.crediti = (c.crediti || 0) + K.paga;
-    toast('CONTRATTO ' + n + ' CHIUSO · +' + K.paga + ' CR' + (K.potere ? ' · POTERE: ' + GK.loadout.PERKS[K.potere].name : ''), 4);
-    if (K.potere && K.potere !== 'blink') prendiPerk(K.potere);
-  }
-
-  function bossMorto(e) {
-    var c = S.camp, w = S.world;
-    glitch(1);
-    audio.setLayer('extract');
-    if (e.archetype === 'capocantiere') { c.flag.boss1 = true; c.uscitaAttiva = true; banner('IL CAPPELLANO DI FERRO', 'contratto I chiuso', 2.6); chiudiContratto(1); dopo(2, function () { scena('boss1'); }); }
-    else if (e.archetype === 'madre') { c.flag.boss2 = true; c.uscitaAttiva = true; banner('LA MADRE DEL CORO', 'contratto II chiuso', 2.6); chiudiContratto(2); dopo(2, function () { scena('boss2'); }); }
-    else if (e.archetype === 'celebrante') { c.flag.boss3 = true; c.uscitaAttiva = true; banner('IL CELEBRANTE DELLA FLOTTA', 'contratto III chiuso', 2.6); chiudiContratto(3); dopo(2, function () { scena('boss3'); }); }
-    else if (e.archetype === 'gigante') {
-      c.flag.boss4 = true;
-      banner('IL SERAFINO', 'contratto IV chiuso', 3.5); chiudiContratto(4);
-      for (var i = 0; i < 9; i++) (function (k) {
-        dopo(0.25 * k, function () {
-          var a = Math.random() * U.TAU, d = Math.random() * 40;
-          var x = e.x + Math.cos(a) * d, y = e.y + Math.sin(a) * d;
-          FX.flash(w, x, y, 320, '#ffb45c', 1.6, 0.35); FX.ring(w, x, y, 10, 160, '#ffd08a', 0.45);
-          FX.spark(w, x, y, 0, 30, '#ffd98a'); FX.smoke(w, x, y, 12, '#4a4238', 22); FX.blood(w, x, y, a, 20, 400);
-          for (var g = 0; g < 4; g++) GK.sangue.pezzo(w, x, y, Math.random() * U.TAU, ['lamiera', 'budella', 'vite', 'braccio'][g], g === 3 ? 'guardia' : 'gigante', 480);
-          if (w.decalCtx) { FX.bakeScorch(w.decalCtx, x, y, 50); FX.bakePool(w.decalCtx, x, y, 30); }
-          audio.play('boom', { vol: 1 }); w.shake = Math.min(26, w.shake + 16); glitch(0.7);
-        });
-      })(i);
-      dopo(3.2, function () { c.uscitaAttiva = true; scena('boss4'); });
-    }
-    else if (e.archetype === 'edward') {
-      c.flag.boss5 = true;
-      banner("L'ARCANGELO DELL'OCCHIO", 'contratto V chiuso', 3.5);
-      w.enemies.forEach(function (o) { if (!o.dead && o !== e) { o.hp = 0; o.dying = 0.1 + Math.random() * 0.6; o.dyingMax = o.dying; o.deathAngle = Math.random() * 6; o.killHow = 'boom'; } });
-      dopo(3, function () {
-        var f = { x: px(44), y: px(17), visibile: true, finale: true, alpha: 0 };
-        c.fanciulli.push(f);
-        audio.play('static', { vol: 1 });
-        glitch(1);
+    if (!e.camera && !e.nocount) run.uccisi++;
+    if (how === 'exec' && !e.nocount) run.esec++;
+    if (e.drop) { run.items.push({ x: e.x, y: e.y, id: e.drop }); toast('HA LASCIATO CADERE QUALCOSA', 2); }
+    else if (!e.mech && !e.boss && !e.celeste && !e.nocount && Math.random() < 0.06) run.items.push({ x: e.x + 8, y: e.y, id: 'razione' });
+    if (run.M.uccisione) run.M.uccisione(run.x, e, how);
+    if (e.boss) {
+      // il colpo di grazia al rallentatore, poi lo spettacolo
+      S.slow = 1.4;
+      glitch(1);
+      audio.setLayer('extract');
+      w.enemies.forEach(function (o) { if (!o.dead && o !== e && !(o.dying > 0)) { o.hp = 0; o.dying = 0.3 + Math.random() * 1.2; o.dyingMax = o.dying; o.deathAngle = Math.random() * 6; o.killHow = 'boom'; o.nocount = true; } });
+      GK.boss.morte(w, e, function () {
+        if (run.M.bossMorto) run.M.bossMorto(run.x, e);
+        else { banner(e.name, 'abbattuto', 2.4); scena(run.id + '_fatto'); run.x.vinci({ auto: 2.4 }); }
       });
-      dopo(5, function () { scena('fine', fine); });
     }
   }
 
   function usa() {
-    var c = S.camp, p = S.world.player;
-    for (var i = 0; i < c.npc.length; i++) {
-      var n = c.npc[i];
-      if (U.dist(p.x, p.y, n.x, n.y) < 56) {
-        if (n.id === 'sette') {
-          c.npc.splice(i, 1);
-          var nn = n;
-          scena('sette', function () { prendiPerk('blink', true); madreArriva(nn); });
-          c.npc.push(nn); nn.parlato = true;
-          return true;
-        }
-      }
-    }
-    if (c.uscita && U.dist(p.x, p.y, c.uscita.x, c.uscita.y) < 46) {
-      if (c.uscitaAttiva) prossimoSettore();
-      else { toast('L\'ASCENSORE NON RISPONDE', 1.6); audio.play('deny', { vol: 0.8 }); }
+    var run = S.run, p = S.world.player;
+    if (!run || run.finito) return false;
+    if (run.M.usa && run.M.usa(run.x)) return true;
+    if (run.navetta && U.dist(p.x, p.y, run.navetta.x, run.navetta.y) < 50) {
+      if (run.navetta.attiva) estrai();
+      else { toast('LA NAVETTA NON PARTE · prima il contratto', 1.8); audio.play('deny', { vol: 0.8 }); }
       return true;
     }
     return false;
   }
 
-  function madreArriva(n) {
-    var c = S.camp, w = S.world;
-    c.npc = c.npc.filter(function (q) { return q !== n; });
-    c.flag.sette = true;
-    // la Madre esce dal muro e Sette finisce sotto di lei
-    var e = GK.boss.evoca(w, 'madre', n.x - 30, n.y - 10);
-    e.boss = true; w.boss = e; w.bossMaxHp = e.maxHp; w.bossHp = e.hp; w.bossDead = false;
-    GK.combat.hitWall(w, n.x, px(26), 30, -Math.PI / 2);
-    for (var k = 0; k < 7; k++) GK.sangue.pezzo(w, n.x, n.y, Math.random() * U.TAU, ['testa', 'braccio', 'gamba', 'budella', 'budella', 'busto', 'braccio'][k], 'guardia', 380);
-    FX.blood(w, n.x, n.y, 0, 60, 420);
-    if (w.decalCtx) { FX.bakePool(w.decalCtx, n.x, n.y, 40); FX.bakePool(w.decalCtx, n.x + 20, n.y + 8, 24); }
-    w.shake = 24; glitch(1);
-    audio.play('roar', { vol: 1 }); audio.play('gore', { vol: 1 });
-    audio.setLayer('combat');
-    banner('LA MADRE DEL CORO', 'quando suona la canzone', 3);
-    dopo(0.9, function () { scena('madre'); });
-  }
-
-  function prendiPerk(id, zitto) {
-    var c = S.camp, p = S.world.player;
-    c.perks[id] = Math.min(3, (c.perks[id] || 0) + 1);
-    if (id !== 'blink' && c.perks[id] < 2 && c.settore >= 4) c.perks[id] = 2;
-    p.perkLevels[id] = c.perks[id];
-    var nome = GK.loadout.PERKS[id].name;
-    var tasto = GK.loadout.PERKS[id].key;
-    audio.play('perk', { vol: 1 });
-    toast(nome + ' · premi ' + tasto, 3.5);
-  }
-
   function prendi(it) {
-    var c = S.camp, w = S.world, p = w.player;
+    var run = S.run, p = S.world.player;
     it.preso = true;
     var inf = GK.oggetti.INFO[it.id] || {};
     audio.play('item', { vol: 0.9 });
     if (it.id.indexOf('carta') === 0) {
-      var n = Number(it.id.slice(-1));
-      c.carte[n] = true;
-      toast(inf.nome + ' PRESA', 2.4);
-      scena('carta' + n);
+      run.x.carte[Number(it.id.slice(-1))] = true;
+      toast(inf.nome + ' PRESA', 2.2);
     } else if (it.id === 'razione') {
-      c.razioni = Math.min(5, c.razioni + 1);
-      toast('RAZIONE · ' + c.razioni + ' · premi H', 2);
-    } else if (inf.perk) {
-      prendiPerk(inf.perk);
-    } else if (it.id === 'giubbotto') {
-      c.giubbotto = true; p.armorMax = 2; p.armor = 2;
-      toast('GIUBBOTTO · due colpi in piu', 2.6);
+      run.razioni = Math.min(6, run.razioni + 1);
+      toast('RAZIONE · ' + run.razioni + (touch ? '' : ' · premi H'), 2);
     } else if (it.id === 'nota') {
       apriNota(it.testo || '');
+    } else if (it.id === 'scatola') {
+      toast('LA SCATOLA NERA', 2);
     }
+    if (run.M.preso) run.M.preso(run.x, it);
   }
 
   function mangia() {
-    var c = S.camp, p = S.world.player;
-    if (c.razioni <= 0) { toast('NIENTE RAZIONI', 1.4); audio.play('deny', { vol: 0.6 }); return; }
-    if (p.hp >= p.maxHp) { toast('SEI GIA IN FORZE', 1.4); return; }
-    c.razioni--;
+    var run = S.run, p = S.world.player;
+    if (run.razioni <= 0) { toast('NIENTE RAZIONI', 1.4); audio.play('deny', { vol: 0.6 }); return; }
+    if (p.hp >= p.maxHp) { toast('SEI GIÀ IN FORZE', 1.4); return; }
+    run.razioni--;
     p.hp = Math.min(p.maxHp, p.hp + 3);
     audio.play('item', { vol: 0.8 });
-    toast('RAZIONE · LIFE +3', 1.6);
+    toast('RAZIONE · VITA +3', 1.6);
   }
 
   function rinforzo(tipo) {
-    var c = S.camp, w = S.world, p = w.player;
-    var pts = c.rinforzi.filter(function (q) { return U.dist(q.x, q.y, p.x, p.y) > 320; });
-    if (!pts.length) pts = c.rinforzi;
-    if (!pts.length) return;
+    var run = S.run, w = S.world, p = w.player;
+    var pts = run.rinfPunti.filter(function (q) { return U.dist(q.x, q.y, p.x, p.y) > 320; });
+    if (!pts.length) pts = run.rinfPunti;
+    var tt = tipo || run.rinfTipi[Math.floor(Math.random() * run.rinfTipi.length)];
+    if (!pts.length || !tt) return;
     var q = pts[Math.floor(Math.random() * pts.length)];
-    var tt = tipo || [null, 'guardia', 'cultist', 'guardia', 'robot', 'robot'][c.settore];
-    var e = GK.boss.evoca(w, tt, q.x, q.y);
+    var e = GK.celesti.evoca(w, tt, q.x, q.y);
     e.rinforzo = true;
-    c.extra++;
   }
 
-  function trigger(id) {
-    var c = S.camp, w = S.world;
-    if (id === 'fanciullo1') { scena('fanciullo1'); return; }
-    if (id === 'arena1') { c.flag.cancello1 = true; banner('IL CAPPELLANO DI FERRO', 'il prete fuso nella corazza', 2.6); audio.setLayer('combat'); scena('arena1'); return; }
-    if (id === 'fornace') { c.flag.fornace = true; banner('IL SERAFINO', 'il piu alto dei cori', 3); audio.setLayer('combat'); scena('fornace'); return; }
-    if (id === 'rivela3') { scena('rivela3', function () { c.flag.rivela3 = true; c.contatti = c.contatti.filter(function (k) { return k !== 'direttore'; }); glitch(1); }); return; }
-    if (id === 'trono') { c.flag.trono = true; banner("L'ARCANGELO DELL'OCCHIO", 'la guardia di chi ti legge', 3); audio.setLayer('combat'); scena('trono'); return; }
-    scena(id);
+  // ------------------------------------------------- l'Occhio
+  // legge quello che fai e te lo dice. Piu sali, piu e preciso.
+  function lettura() {
+    var w = S.world, p = w.player, f = S.run.K.fronte, mv = input.moveVector();
+    var r = [];
+    if (p.hp <= 2) r.push('ti resta poco. lo sento.');
+    if (mv.m > 0.1) {
+      var d = Math.abs(mv.x) > Math.abs(mv.y) ? (mv.x > 0 ? 'destra' : 'sinistra') : (mv.y > 0 ? 'giù' : 'su');
+      r.push('vai a ' + d + '. lo sapevo.');
+    } else r.push('stai fermo. aspetti. lo so.');
+    if (w.alert) r.push('ti cercano. io ti ho già trovato.');
+    L.PERK_ORDER.forEach(function (id) { if (p.perkLevels[id] && GK.combat.perkStatus(w, id).ready && f >= 3) r.push('vuoi usare ' + L.PERKS[id].name.toLowerCase() + '. aspetta.'); });
+    if (S.run.uccisi > 5) r.push(S.run.uccisi + '. li conto anche io.');
+    return r[Math.floor(Math.random() * r.length)];
   }
-
-  function generatoreGiu(n) {
-    var c = S.camp, w = S.world;
-    if (n === 1) scena('gen');
-    else if (n === 2) scena('gen2');
-    else if (n === 3) {
-      c.flag.gen3done = true;
-      S.level.dark = true;
-      banner('BLACKOUT', 'la flotta e senza luce', 2.6);
-      glitch(1);
-      scena('gen3', function () {
-        scena('boss3intro', function () {
-          var e = GK.boss.evoca(w, 'celebrante', px(28), px(18));
-          e.boss = true; w.boss = e; w.bossMaxHp = e.maxHp; w.bossHp = e.hp; w.bossDead = false;
-          banner('IL CELEBRANTE DELLA FLOTTA', 'ha in mano la testa del commesso', 3);
-          audio.setLayer('combat');
-        });
-      });
-    }
+  function occhioParla(dt) {
+    var run = S.run, f = run.K.fronte;
+    run.occhioT -= dt;
+    if (run.occhioT > 0) return;
+    run.occhioT = Math.max(9, 34 - f * 5) + Math.random() * 10;
+    if (GK.codec.aperto()) return;
+    var pl = ST.PENSIERI[f] || [];
+    var t = (f >= 2 && Math.random() < 0.55) || !pl.length ? lettura() : pl[Math.floor(Math.random() * pl.length)];
+    toast("L'OCCHIO: " + t, 3.2);
+    glitch(0.15 + f * 0.1);
+    audio.play('static', { vol: 0.3 });
+    S.occhioFlash = 1;
+  }
+  // dal quarto fronte finge i tuoi comandi
+  function inputFinto() {
+    var w = S.world; if (!w) return;
+    var p = w.player, k = Math.floor(Math.random() * 3);
+    if (k === 0) { p.aim += (Math.random() < 0.5 ? -1 : 1) * 0.9; toast('◉ NON SEI TU A MIRARE', 1.4); }
+    else if (k === 1) { var a = Math.random() * U.TAU; GK.player.moveActor(p, Math.cos(a) * 18, Math.sin(a) * 18, w.level, GK.player.PLAYER_RAD); toast('◉ UN PASSO CHE NON HAI FATTO', 1.4); }
+    else { var ids = L.PERK_ORDER.filter(function (q) { return p.perkLevels[q]; }); toast('[' + (ids.length ? L.PERKS[ids[0]].key : '1') + '] ' + (ids.length ? L.PERKS[ids[0]].name : 'STOP DEL TEMPO'), 1.2); }
+    glitch(0.7);
+    audio.play('static', { vol: 0.5 });
   }
 
   function campagna(dt) {
-    var c = S.camp, w = S.world, lv = S.level, p = w.player;
-    c.stats.tempo += dt;
+    var run = S.run, w = S.world, lv = S.level, p = w.player;
+    if (!run) return;
     var prompt = '';
-
-    // timer
     for (var ti = S.timers.length - 1; ti >= 0; ti--) {
       S.timers[ti].t -= dt;
-      if (S.timers[ti].t <= 0) { var f = S.timers[ti].fn; S.timers.splice(ti, 1); f(); }
+      if (S.timers[ti].t <= 0) { var f = S.timers[ti].fn; S.timers.splice(ti, 1); f(); if (S.world !== w) return; }
     }
+    if (run.finito) return;
+    run.tempo += dt;
     if (p.dead) {
-      S.mortoT += dt;
-      if (S.mortoT > 2 && !visibile('scr-morte')) {
+      run.mortoT += dt;
+      if (run.mortoT > 1.8 && !visibile('scr-morte')) {
+        run.morti++; S.camp.stats.cadute++;
         audio.play('lose', { vol: 1 });
-        document.getElementById('mo-testo').textContent = ['Il segnale si interrompe.', 'Sul codec, solo neve.', 'Qualcuno ti guarda ancora.'][Math.floor(Math.random() * 3)];
+        document.getElementById('mo-testo').textContent = ['Il segnale si interrompe.', 'Sul codec, solo neve.', "L'Occhio guarda ancora."][Math.floor(Math.random() * 3)];
+        document.getElementById('mo-ck').textContent = run.ck ? 'RIPROVA DAL CHECKPOINT' : 'RIPROVA';
+        document.getElementById('mo-inizio').style.display = run.ck ? '' : 'none';
         mostra('scr-morte');
         glitch(1);
       }
       return;
     }
+    if (lv.aggiornaVuoti) lv.aggiornaVuoti(dt, w);
+    if (run.M.update) run.M.update(run.x, dt);
+    if (S.world !== w || run.finito) return;
 
-    // l'Occhio ti legge la mente: piu' sali, piu' spesso parla
-    c.penT = (c.penT == null ? 14 : c.penT) - dt;
-    if (c.penT <= 0) {
-      c.penT = Math.max(7, 28 - c.settore * 4) + Math.random() * 8;
-      var pl = ST.PENSIERI[c.settore];
-      if (pl && pl.length && !GK.codec.aperto()) { toast("L'OCCHIO: " + pl[Math.floor(Math.random() * pl.length)], 3.2); glitch(0.2 + c.settore * 0.1); audio.play('static', { vol: 0.35 }); }
+    occhioParla(dt);
+    if (run.K.fronte >= 4) { run.fintoT -= dt; if (run.fintoT <= 0) { run.fintoT = 35 + Math.random() * 25; if (!GK.codec.aperto()) inputFinto(); } }
+
+    for (var i = 0; i < run.trig.length; i++) {
+      var t = run.trig[i];
+      if (!t.fatto && U.dist(p.x, p.y, t.x, t.y) < t.r) { t.fatto = true; if (run.M.trigger) run.M.trigger(run.x, t.id); }
     }
-    // inneschi
-    for (var i = 0; i < c.trig.length; i++) {
-      var t = c.trig[i];
-      if (!t.fatto && U.dist(p.x, p.y, t.x, t.y) < t.r) { t.fatto = true; trigger(t.id); }
+    for (var fi = 0; fi < run.fanciulli.length; fi++) {
+      var fa = run.fanciulli[fi];
+      if (fa.visibile && U.dist(p.x, p.y, fa.x, fa.y) < 110) { fa.visibile = false; glitch(0.8); audio.play('static', { vol: 0.7 }); }
     }
-    // il fanciullo: sparisce quando ti avvicini
-    for (var fi = 0; fi < c.fanciulli.length; fi++) {
-      var fa = c.fanciulli[fi];
-      if (fa.finale) { fa.alpha = Math.min(1, (fa.alpha || 0) + dt * 0.6); continue; }
-      if (fa.visibile && U.dist(p.x, p.y, fa.x, fa.y) < 120) { fa.visibile = false; glitch(0.8); audio.play('static', { vol: 0.7 }); }
-    }
-    // oggetti
-    for (var k = 0; k < c.items.length; k++) {
-      var it = c.items[k];
+    for (var k = 0; k < run.items.length; k++) {
+      var it = run.items[k];
       if (!it.preso && U.dist(p.x, p.y, it.x, it.y) < 28) prendi(it);
     }
-    // cancelli
+    // arredi che cadono (ripetitori, sigilli...)
+    var morti = 0;
+    for (var pi = 0; pi < lv.props.length; pi++) {
+      var pr = lv.props[pi];
+      if (pr.dead && !pr.notato) { pr.notato = true; if (run.M.prop) run.M.prop(run.x, pr); }
+    }
+    void morti;
+    // cancelli a carta
     for (var gi = 0; gi < lv.gates.length; gi++) {
       var gt = lv.gates[gi];
       gt.negato = Math.max(0, gt.negato - dt);
       if (gt.aperto) { gt.open = Math.min(1, gt.open + dt * 1.6); continue; }
-      var dg = U.dist(p.x, p.y, gt.x, gt.y);
-      if (dg < 80) {
-        if (c.carte[gt.livello]) {
+      if (U.dist(p.x, p.y, gt.x, gt.y) < 80) {
+        if (run.x.carte[gt.livello]) {
           lv.apriCancello(gt);
-          c.flag['cancello' + gt.livello] = true;
           audio.play('gate', { vol: 1 });
-          toast('CARTA ' + gt.livello + ' · ACCESSO CONSENTITO', 2);
+          toast('ACCESSO CONSENTITO', 2);
         } else {
-          prompt = 'SERVE LA CARTA ' + gt.livello;
+          prompt = run.id === 'c2' ? 'IL DEPOSITO È SIGILLATO' : run.id === 's3' ? 'BLOCCATO DALL\'INTERNO' : 'SERVE LA CARTA ' + gt.livello;
           if (gt.negato <= 0) { gt.negato = 2; audio.play('deny', { vol: 0.7 }); }
         }
       }
     }
-    // generatori e valvole
-    var giu = 0, rotte = 0;
-    for (var pi = 0; pi < lv.props.length; pi++) {
-      var pr = lv.props[pi];
-      if (pr.type === 'generatore' && pr.dead) giu++;
-      if (pr.type === 'valvola' && pr.dead) rotte++;
-    }
-    if (giu > c.generatori) { c.generatori = giu; generatoreGiu(giu); }
-    if (rotte > c.valvole) {
-      c.valvole = rotte; w.valvoleRotte = rotte;
-      if (rotte >= 4) { banner('I SIGILLI SONO ROTTI', 'colpisci il Serafino', 2.6); glitch(0.8); audio.play('roar', { vol: 1 }); }
-      else toast('VALVOLA ' + rotte + ' / 4', 1.6);
-    }
+    // la navetta: ci sali e parti
+    if (run.navetta && run.navetta.attiva && U.dist(p.x, p.y, run.navetta.x, run.navetta.y) < 34) { estrai(); return; }
 
     // allarme e rinforzi
     var inseguono = 0;
@@ -666,48 +708,80 @@
       var en = w.enemies[ei];
       if (!en.dead && en.dying <= 0 && !en.camera && (en.state === 'chase' || en.state === 'attack')) inseguono++;
     }
-    if (w.alert && !S.prevAlert) { c.stats.allarmi++; audio.play('spotted', { vol: 0.9 }); c.rinfT = 3.5; glitch(0.4); }
+    if (w.alert && !S.prevAlert) { run.allarmi++; audio.play('spotted', { vol: 0.9 }); run.rinfT = 3.5; glitch(0.4); }
     S.prevAlert = w.alert;
-    var bossVivo = w.boss && !w.boss.dead && U.dist(p.x, p.y, w.boss.x, w.boss.y) < 700;
+    var bossVivo = w.boss && !w.boss.dead && !w.boss.dormiente;
     if (w.alert) {
-      c.allarmeTesto = inseguono ? 'ti cercano: ' + inseguono : 'evasione ' + Math.max(0, 7 - w.alertT).toFixed(1);
-      if (!bossVivo) {
-        c.rinfT -= dt;
+      run.allarmeTesto = inseguono ? 'ti cercano: ' + inseguono : 'evasione ' + Math.max(0, 7 - w.alertT).toFixed(1);
+      if (!bossVivo && run.rinfTipi.length) {
+        run.rinfT -= dt;
         var vivi = 0;
         w.enemies.forEach(function (q) { if (q.rinforzo && !q.dead) vivi++; });
-        if (c.rinfT <= 0 && vivi < 4 && inseguono > 0) { c.rinfT = 6; rinforzo(); }
+        if (run.rinfT <= 0 && vivi < 4 && inseguono > 0) { run.rinfT = 6; rinforzo(); }
       }
-    } else c.allarmeTesto = '';
+    } else run.allarmeTesto = '';
 
-    // prompt
-    if (!prompt) {
-      for (var ni = 0; ni < c.npc.length; ni++) if (U.dist(p.x, p.y, c.npc[ni].x, c.npc[ni].y) < 56) prompt = 'E  PARLA CON SETTE';
-      if (c.uscita && U.dist(p.x, p.y, c.uscita.x, c.uscita.y) < 46) prompt = c.uscitaAttiva ? 'E  PRENDI L\'ASCENSORE' : 'ASCENSORE BLOCCATO';
-    }
+    if (!prompt && run.M.prompt) prompt = run.M.prompt(run.x);
+    if (!prompt && run.navetta && U.dist(p.x, p.y, run.navetta.x, run.navetta.y) < 60) prompt = run.navetta.attiva ? 'SALI SULLA NAVETTA' : 'NAVETTA BLOCCATA';
     S.prompt = prompt || w.prompt || '';
   }
 
-  function fine() {
+  // =========================================================== il finale
+  function finale() {
+    var run = S.run;
+    run.finito = true;
     var c = S.camp;
-    S.mode = 'fine';
-    document.getElementById('hud').classList.remove('on');
-    stage.classList.remove('gioca');
-    var s = c.stats;
-    var mm = Math.floor(s.tempo / 60), ss = Math.floor(s.tempo % 60);
-    var righe = [
-      ['CREDITI', (c.crediti || 0)], ['TEMPO', mm + ':' + (ss < 10 ? '0' : '') + ss], ['UCCISI', s.uccisi], ['ESECUZIONI', s.esecuzioni],
-      ['ALLARMI', s.allarmi], ['CONTINUA', s.continua],
-    ];
-    document.getElementById('fi-righe').innerHTML = righe.map(function (r) { return '<div><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'; }).join('');
-    var g = s.allarmi === 0 && s.continua === 0 ? ['IL FANTASMA', "nessuno ti ha visto. nemmeno l'Occhio."]
-      : s.esecuzioni >= 30 ? ['IL MACELLAIO', 'li hai finiti tutti a mano.']
-      : s.continua === 0 ? ['IL SOLDATO PERFETTO', 'non sei mai caduto.']
-      : s.allarmi <= 6 ? ['LA VOLPE', 'ti hanno visto poco, e male.']
-      : ['IL CANE DI EDWARD', 'hai obbedito fino in fondo.'];
-    document.getElementById('fi-grado').innerHTML = g[0] + '<small>' + g[1] + '</small>';
-    var sv = istantanea(c); sv.finito = true; sv.opts = S.opts; scriviSave(sv);
-    mostra('scr-fine');
-    audio.setLayer('title');
+    c.fatti.c10 = { voto: voto(run) };
+    c.finito = true;
+    c.stats.uccisi += run.uccisi; c.stats.esecuzioni += run.esec; c.stats.allarmi += run.allarmi; c.stats.tempo += run.tempo;
+    salva();
+    dopo(1, function () {
+      scena('c10_fatto', function () {
+        GK.codec.apri(ST.FINALE, function () {
+          velo(true);
+          setTimeout(function () {
+            stacca();
+            S.mode = 'fine'; S.fineT = 0; S.fineFase = 0;
+            document.getElementById('fi-testo').innerHTML = '';
+            mostra('scr-fine');
+            document.getElementById('scr-fine').classList.remove('chiuso');
+            audio.setLayer('title'); audio.setDrone(5, 0.03);
+          }, 900);
+        });
+      });
+    });
+  }
+  var FINE_RIGHE = [
+    [1.5, 'Edward White sale da solo.'],
+    [5.5, 'Nessuno lo segue.'],
+    [9.5, 'Sulla soglia, si ferma.'],
+    [13.5, 'domani qualcuno ucciderà Dio.'],
+  ];
+  function aggiornaFine(dt) {
+    S.fineT += dt;
+    var box = document.getElementById('fi-testo');
+    while (S.fineFase < FINE_RIGHE.length && S.fineT >= FINE_RIGHE[S.fineFase][0]) {
+      var p = document.createElement('p');
+      p.textContent = FINE_RIGHE[S.fineFase][1];
+      if (S.fineFase === FINE_RIGHE.length - 1) { p.className = 'ultima'; glitch(1); audio.play('static', { vol: 0.8 }); }
+      box.appendChild(p);
+      S.fineFase++;
+    }
+    if (S.fineT > 17 && !document.getElementById('scr-fine').classList.contains('chiuso')) {
+      document.getElementById('scr-fine').classList.add('chiuso');
+      var s = S.camp.stats, mm = Math.floor(s.tempo / 60);
+      var voti = Object.keys(S.camp.fatti).map(function (k) { return S.camp.fatti[k].voto; });
+      var esse = voti.filter(function (v) { return v === 'S'; }).length;
+      document.getElementById('fi-righe').innerHTML = [
+        ['CONTRATTI', voti.length + ' / ' + ST.ORDINE.length], ['VOTI S', esse], ['CREDITI', NV.cr(S.camp.crediti)], ['TEMPO', mm + ' min'],
+        ['UCCISI', s.uccisi], ['ESECUZIONI', s.esecuzioni], ['ALLARMI', s.allarmi], ['CADUTE', s.cadute],
+      ].map(function (r) { return '<div><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'; }).join('');
+      var g = s.allarmi <= 3 && s.cadute <= 3 ? ['IL FANTASMA', "nemmeno l'Occhio ti ha visto bene."]
+        : s.esecuzioni >= 40 ? ['IL MACELLAIO', 'li hai finiti a mano.']
+        : s.cadute === 0 ? ['IL SOLDATO PERFETTO', 'non sei mai caduto.']
+        : ['IL CANE DI EDWARD', 'hai obbedito fino in fondo.'];
+      document.getElementById('fi-grado').innerHTML = g[0] + '<small>' + g[1] + '</small>';
+    }
   }
 
   // =========================================================== tasti
@@ -722,37 +796,46 @@
       if (q.KeyE || q.Enter || q.Space || q.Escape) { q.KeyE = q.Enter = q.Space = q.Escape = false; chiudiNota(); }
       return;
     }
-    if (S.mode === 'briefing') {
-      if (q.Enter || q.Space) { q.Enter = q.Space = false; iniziaNuova(); }
+    if (q.Escape && visibile('scr-comandi')) { q.Escape = false; nascondi('scr-comandi'); mostra(S.dalComandi || 'scr-titolo'); return; }
+    if (S.mode === 'titolo' || S.mode === 'fine') {
+      if (q.Escape) { q.Escape = false; if (dentro) esci(); else if (S.mode === 'fine') alTitolo(); }
+      if (q.Enter && S.mode === 'titolo') { q.Enter = false; if (!document.getElementById('m-continua').disabled) continua(); else nuovaGuerra(); }
+      return;
+    }
+    if (S.mode === 'fronte') { if (q.Enter || q.Space || q.Escape || q.KeyE) { q.Enter = q.Space = q.Escape = q.KeyE = false; S.fronteT = 99; } return; }
+    if (S.mode === 'debrief') {
+      if (q.Enter || q.Space || q.KeyE || q.Escape) { q.Enter = q.Space = q.KeyE = q.Escape = false; if (!document.getElementById('scr-debrief').classList.contains('fine-on')) NV.saltaDebrief(); else allaNave(); }
+      return;
+    }
+    if (S.mode === 'nave') {
+      if (visibile('scr-contratto')) {
+        if (q.Enter) { q.Enter = false; var k = document.getElementById('scr-contratto').getAttribute('data-id'); NV.chiudiPoster(); parti(k); }
+        if (q.Escape) { q.Escape = false; NV.chiudiPoster(); NV.apri(); }
+        return;
+      }
       if (q.Escape) { q.Escape = false; if (dentro) esci(); else alTitolo(); }
       return;
     }
-    if (S.mode === 'titolo' || S.mode === 'fine') {
-      if (q.Escape) { q.Escape = false; if (visibile('scr-comandi')) { nascondi('scr-comandi'); mostra('scr-titolo'); } else if (dentro) esci(); }
-      if (q.Enter && S.mode === 'titolo' && visibile('scr-titolo')) { q.Enter = false; apriBriefing(); }
-      return;
-    }
     if (S.mode !== 'gioco') return;
-    if (visibile('scr-morte')) {
-      if (q.Enter || q.Space || q.KeyE) { q.Enter = q.Space = q.KeyE = false; rifaiSettore(true); }
-      if (q.Escape) { q.Escape = false; if (dentro) esci(); }
+    if (visibile('scr-morte') || visibile('scr-fallito')) {
+      if (q.Enter || q.Space || q.KeyE) { q.Enter = q.Space = q.KeyE = false; riprova(true); }
+      if (q.Escape) { q.Escape = false; allaNave(); }
       return;
     }
     if (q.Escape) {
       q.Escape = false;
-      if (visibile('scr-comandi')) { nascondi('scr-comandi'); mostra('scr-pausa'); }
-      else if (S.paused) { if (dentro) esci(); else pausa(false); }
+      if (S.paused) { if (dentro) esci(); else pausa(false); }
       else pausa(true);
       return;
     }
     if (q.KeyP) { q.KeyP = false; pausa(!S.paused); return; }
-    if (S.paused || S.transizione) return;
+    if (S.paused || !S.run || S.run.finito) return;
     if (q.KeyC) { q.KeyC = false; apriRubrica(); }
     if (q.KeyH) { q.KeyH = false; mangia(); }
-    if (q.KeyM) { q.KeyM = false; S.opts.musica = !S.opts.musica; applicaOpzioni(); }
+    if (q.KeyM) { q.KeyM = false; S.opts.musica = !S.opts.musica; applicaOpzioni(); scriviOpts(); }
   }
 
-  function inPausa() { return S.paused || GK.codec.aperto() || S.nota || S.transizione || visibile('scr-morte'); }
+  function inPausa() { return S.paused || GK.codec.aperto() || S.nota || visibile('scr-morte') || visibile('scr-fallito'); }
 
   // =========================================================== ciclo
   function frame(now) {
@@ -764,27 +847,52 @@
     audio.update(dt);
     GK.codec.update(dt, S.time);
     tasti();
-    if (S.mode === 'briefing') aggiornaBriefing(dt);
 
     if (S.mode === 'gioco' && S.world) {
       if (!inPausa()) passo(dt);
       else {
         input.endFrame();
-        // il mondo resta vivo dietro al codec: fumo, sangue, luci
-        if (!S.paused) { FX.update(S.world, dt * 0.25); }
-        if (visibile('scr-morte') || S.world.player.dead) { GK.combat.updateWorld(S.world, 0); }
+        if (!S.paused) FX.update(S.world, dt * 0.25);
+        if (S.world && S.world.player.dead) GK.combat.updateWorld(S.world, 0);
+        // i timer del copione vanno avanti anche col codec aperto? no: aspettano
       }
       if (S.world) disegna(dt);
-      hud(dt);
-    } else if (S.mode === 'fine' && S.world) {
-      disegna(dt);
+      if (S.world) hud(dt);
+    } else if (S.mode === 'fronte') {
+      S.fronteT += dt;
+      sfondo(function (g) { NV.disegnaFronte(g, VIEW_W, VIEW_H, S.time, S.fronteN, Math.min(1, S.fronteT / 2)); });
+      if (S.fronteT > 4.2) { nascondi('scr-fronte'); S.mode = 'nave'; var f = S.fronteFatto; S.fronteFatto = null; if (f) f(); }
+    } else if (S.mode === 'fine') {
+      aggiornaFine(dt);
+      sfondo(function (g) { NV.disegnaFinale(g, VIEW_W, VIEW_H, S.time, Math.min(1, S.fineT / 14)); });
+    } else if (S.mode === 'nave' || S.mode === 'debrief' || S.mode === 'partenza') {
+      var fr = S.camp ? ST.fronteAttuale(S.camp.fatti) : 1;
+      sfondo(function (g) { NV.disegnaNave(g, VIEW_W, VIEW_H, S.time, fr); });
+      aggiornaCrediti(dt);
     } else {
-      disegnaSfondo();
+      sfondo(function (g) { NV.disegnaTitolo(g, VIEW_W, VIEW_H, S.time); });
     }
+  }
+  function sfondo(fn) {
+    ctx.setTransform(Q, 0, 0, Q, 0, 0);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    fn(ctx);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    applicaGlitch(1 / 60);
+  }
+  var crVisti = -1;
+  function aggiornaCrediti(dt) {
+    if (!S.camp) return;
+    var v = S.camp.crediti;
+    if (crVisti < 0) crVisti = v;
+    if (crVisti !== v) { var d = v - crVisti; crVisti += Math.sign(d) * Math.max(1, Math.min(Math.abs(d), Math.abs(d) * dt * 5)); if (Math.abs(v - crVisti) < 1) crVisti = v; }
+    var el = document.getElementById('nv-cr'), s = NV.cr(crVisti) + ' CR';
+    if (el.textContent !== s) el.textContent = s;
   }
 
   function passo(dt) {
     var w = S.world;
+    if (S.slow > 0) { S.slow -= dt; dt *= 0.3; }
     S.acc += dt;
     var guard = 0, ran = false;
     while (S.acc >= STEP && guard++ < 5) {
@@ -792,6 +900,7 @@
       w.aimX = S.cam.x + input.mouse.x;
       w.aimY = S.cam.y + input.mouse.y;
       GK.combat.updateWorld(w, STEP);
+      GK.celesti.update(w, STEP);
       GK.boss.update(w, STEP);
       GK.sangue.update(w, STEP);
       if (S.world !== w) return;
@@ -828,37 +937,8 @@
   }
 
   // =========================================================== disegno
-  function disegnaSfondo() {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#030304';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    // le ciminiere della Edward, lontane
-    var t = S.time;
-    ctx.save();
-    ctx.scale(Q, Q);
-    var gr = ctx.createLinearGradient(0, 0, 0, VIEW_H);
-    gr.addColorStop(0, '#0a0405'); gr.addColorStop(0.7, '#2a0a08'); gr.addColorStop(1, '#050203');
-    ctx.fillStyle = gr; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-    ctx.fillStyle = '#050303';
-    var cx = [90, 170, 610, 700];
-    for (var i = 0; i < cx.length; i++) {
-      ctx.fillRect(cx[i], 200 + i * 9, 26, 260);
-      for (var k = 0; k < 6; k++) {
-        var y = 200 + i * 9 - ((t * 14 + k * 40) % 240);
-        ctx.fillStyle = 'rgba(40,30,30,' + (0.35 * (1 - (200 - y) / 260)) + ')';
-        ctx.beginPath(); ctx.arc(cx[i] + 13 + Math.sin(t + k) * 12, y, 14 + (200 - y) * 0.12, 0, 7); ctx.fill();
-      }
-      ctx.fillStyle = '#050303';
-    }
-    ctx.fillRect(0, 380, VIEW_W, 70);
-    ctx.fillStyle = 'rgba(255,90,40,' + (0.25 + 0.1 * Math.sin(t * 2)) + ')';
-    ctx.fillRect(0, 378, VIEW_W, 2);
-    ctx.restore();
-    applicaGlitch(1 / 60);
-  }
-
   function disegna(dt) {
-    var w = S.world, lv = S.level, terrain = S.terrain, c = S.camp;
+    var w = S.world, lv = S.level, terrain = S.terrain, run = S.run;
     var g = scene.ctx;
     g.setTransform(Q, 0, 0, Q, 0, 0);
     g.globalCompositeOperation = 'source-over';
@@ -877,42 +957,41 @@
     g.drawImage(terrain.floor.cv, 0, 0);
     g.drawImage(terrain.ao.cv, 0, 0);
     g.drawImage(terrain.decals.cv, 0, 0);
+    if (lv.disegnaVuoti) lv.disegnaVuoti(g, t, cam, VIEW_W, VIEW_H);
 
-    if (c.uscita) GK.oggetti.drawAscensore(g, c.uscita.x, c.uscita.y, c.uscitaAttiva, t);
-    for (var ii = 0; ii < c.items.length; ii++) GK.oggetti.drawItem(g, c.items[ii], t);
-
+    for (var ii = 0; ii < run.items.length; ii++) GK.oggetti.drawItem(g, run.items[ii], t);
     for (var vi = 0; vi < w.enemies.length; vi++) {
       var ve = w.enemies[vi];
-      if (ve.boss || ve.dying > 0 || ve.state === 'sleep') continue;
+      if (ve.boss || ve.custom || ve.ai || ve.dying > 0 || ve.state === 'sleep' || ve.dead) continue;
       GK.actors.drawVisionCone(g, ve);
     }
-    for (var ci = 0; ci < w.corpses.length; ci++) GK.actors.drawCorpse(g, w.corpses[ci], t);
+    for (var ci = 0; ci < w.corpses.length; ci++) if (!w.corpses[ci].gone) GK.actors.drawCorpse(g, w.corpses[ci], t);
     for (var pi = 0; pi < w.pickups.length; pi++) GK.actors.drawGroundWeapon(g, w.pickups[pi], t);
     GK.sangue.draw(g, w);
     for (var ri = 0; ri < lv.props.length; ri++) {
       var pr = lv.props[ri];
-      if (pr.custom) GK.boss.drawSpeciale(g, pr, t);
+      if (pr.custom && GK.arredi.TIPI[pr.type]) GK.arredi.draw(g, pr, t, lv.palette);
       else GK.props.drawProp(g, pr, t, lv.palette);
     }
-    for (var ni = 0; ni < c.npc.length; ni++) GK.oggetti.drawSette(g, c.npc[ni], t);
-    for (var fi = 0; fi < c.fanciulli.length; fi++) GK.boss.drawFanciullo(g, c.fanciulli[fi], t);
+    for (var ni = 0; ni < run.npc.length; ni++) GK.oggetti.drawSette(g, run.npc[ni], t);
+    for (var fi = 0; fi < run.fanciulli.length; fi++) GK.boss.drawFanciullo(g, run.fanciulli[fi], t);
+    GK.celesti.drawTelegrafi(g, w, t);
 
     var cast = [];
     for (var ei = 0; ei < w.enemies.length; ei++) if (!w.enemies[ei].dead) cast.push(w.enemies[ei]);
     if (!w.player.dead) cast.push(w.player);
-    cast.sort(function (a, b) { return (a.custom ? 1 : 0) - (b.custom ? 1 : 0) || a.y - b.y; });
+    cast.sort(function (a, b) { return (a.vola ? 1 : 0) - (b.vola ? 1 : 0) || (a.custom ? 1 : 0) - (b.custom ? 1 : 0) || a.y - b.y; });
     for (var k = 0; k < cast.length; k++) {
       var a = cast[k];
-      // chi dorme: le Z sopra la testa
       GK.actors.drawActor(g, a, t, { marks: a.kind === 'enemy' && !a.boss });
-      if (a.state === 'sleep') {
+      if (a.state === 'sleep' && !a.dormiente) {
         g.save(); g.fillStyle = 'rgba(200,220,255,.75)'; g.font = 'bold 11px Consolas, monospace';
         g.fillText('z', a.x + 10, a.y - 16 - (t * 8 % 8)); g.fillText('Z', a.x + 16, a.y - 24 - (t * 6 % 6)); g.restore();
       }
     }
     for (var ti = 0; ti < w.enemies.length; ti++) {
       var en = w.enemies[ti];
-      if (en.dead || !(en.charge > 0) || en.melee) continue;
+      if (en.dead || !(en.charge > 0) || en.melee || en.ai) continue;
       var al = U.clamp01(en.charge / Math.max(0.001, en.telegraph));
       g.save(); g.globalAlpha = 0.14 + al * 0.4; g.strokeStyle = '#ff8a5a'; g.lineWidth = 1; g.setLineDash([7, 7]);
       g.beginPath(); g.moveTo(en.x, en.y); g.lineTo(w.player.x, w.player.y); g.stroke(); g.restore();
@@ -924,7 +1003,8 @@
     }
     FX.drawBullets(g, w);
     FX.draw(g, w, t);
-    GK.boss.drawOnde(g, w);
+    GK.celesti.disegnaPericoli(g, w, t);
+    GK.boss.drawSpettacoli(g, w, t);
     if (p.muzzle) FX.drawMuzzle(g, p.muzzle.x, p.muzzle.y, p.muzzle.ang, p.muzzle.size);
     for (var mi = 0; mi < w.enemies.length; mi++) {
       var me = w.enemies[mi];
@@ -942,22 +1022,48 @@
     g.globalCompositeOperation = 'source-over';
     g.drawImage(lights.fog.cv, 0, 0, VIEW_W, VIEW_H);
 
-    // le carte e l'ascensore si vedono anche al buio
+    // quello che si vede anche al buio: carte, navetta attiva, e col Terzo Occhio tutti
     g.save(); g.translate(-camX, -camY);
-    for (var ij = 0; ij < c.items.length; ij++) {
-      var it = c.items[ij];
-      if (it.preso || it.id.indexOf('carta') !== 0) continue;
-      g.globalCompositeOperation = 'lighter';
-      g.fillStyle = U.rgba(GK.oggetti.INFO[it.id].col, 0.25 + 0.2 * Math.sin(t * 5));
+    g.globalCompositeOperation = 'lighter';
+    for (var ij = 0; ij < run.items.length; ij++) {
+      var it = run.items[ij];
+      if (it.preso || (it.id.indexOf('carta') !== 0 && it.id !== 'scatola')) continue;
+      g.fillStyle = U.rgba((GK.oggetti.INFO[it.id] || {}).col || '#fff', 0.25 + 0.2 * Math.sin(t * 5));
       g.beginPath(); g.arc(it.x, it.y, 12, 0, U.TAU); g.fill();
     }
+    if (run.navetta && run.navetta.attiva) {
+      g.strokeStyle = 'rgba(154,255,90,' + (0.4 + 0.3 * Math.sin(t * 4)) + ')'; g.lineWidth = 2;
+      g.beginPath(); g.arc(run.navetta.x, run.navetta.y, 40 + Math.sin(t * 3) * 4, 0, U.TAU); g.stroke();
+    }
+    if (p.occhioT > 0) {
+      for (var oi = 0; oi < w.enemies.length; oi++) {
+        var oe = w.enemies[oi];
+        if (oe.dead || oe.dying > 0) continue;
+        g.strokeStyle = oe.boss ? 'rgba(255,60,40,.8)' : 'rgba(255,210,110,.75)'; g.lineWidth = 1.5;
+        g.beginPath(); g.arc(oe.x, oe.y - (oe.vola ? 10 : 0), (oe.rad || 12) + 6, 0, U.TAU); g.stroke();
+        g.fillStyle = 'rgba(255,200,90,.25)'; g.beginPath(); g.arc(oe.x, oe.y - (oe.vola ? 10 : 0), (oe.rad || 12) + 2, 0, U.TAU); g.fill();
+      }
+    }
     g.restore();
+
+    // l'Occhio dietro a tutto: piu sali, piu si vede
+    var fr = run.K.fronte;
+    if (fr >= 2) {
+      var aimA = p.aim;
+      GK.occhio.fondale(g, VIEW_W, VIEW_H, S.time, fr, Math.cos(aimA), Math.sin(aimA), (run.id === 'c10' ? 1.6 : 1) + (S.occhioFlash || 0) * 2);
+    }
+    S.occhioFlash = Math.max(0, (S.occhioFlash || 0) - dt * 0.8);
+    if (p.occhioT > 0) {
+      var ov = g.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.3, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.62);
+      ov.addColorStop(0, 'rgba(255,200,80,0)'); ov.addColorStop(1, 'rgba(255,170,40,.28)');
+      g.fillStyle = ov; g.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
 
     if (S.mode === 'gioco' && !inPausa() && input.mouse.inside && !touch) mirino(g, input.mouse.x, input.mouse.y, w);
 
     GK.post.apply(ctx, scene, post, {
       bloom: true, hit: w.hitFx || 0,
-      chroma: (w.frozen > 0 ? 0.3 : 0) + (w.edwardStop > 0 ? 0.8 : 0),
+      chroma: (w.frozen > 0 ? 0.3 : 0) + (w.edwardStop > 0 ? 0.8 : 0) + (S.slow > 0 ? 0.5 : 0),
       frozen: w.frozenMax > 0 ? U.clamp01(w.frozen / 0.6) : 0,
       rage: w.rage || 0, time: S.time,
     });
@@ -992,8 +1098,7 @@
   function applicaGlitch(dt) {
     var gl = S.gl;
     gl.next -= dt;
-    var tear = false;
-    if (gl.next <= 0) { gl.next = 2 + Math.random() * 5; tear = true; gl.pow = Math.max(gl.pow, 0.15); gl.spike = Math.max(gl.spike, 0.05); }
+    if (gl.next <= 0) { gl.next = 2 + Math.random() * 5; gl.pow = Math.max(gl.pow, 0.15); gl.spike = Math.max(gl.spike, 0.05); }
     if (gl.spike <= 0) return;
     gl.spike -= dt;
     var Wc = canvas.width, Hc = canvas.height;
@@ -1012,14 +1117,15 @@
     }
     ctx.restore();
     if (gl.spike <= 0) gl.pow = 0;
-    void tear;
   }
 
   // =========================================================== HUD
   var hudCache = {};
   function setH(id, html) { if (hudCache[id] === html) return; hudCache[id] = html; document.getElementById(id).innerHTML = html; }
+  function fmt(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*([^*]+)\*/g, '<i>$1</i>').replace(/\[([^\]]+)\]/g, '<b>[$1]</b>'); }
   function hud(dt) {
-    var w = S.world, c = S.camp, p = w.player;
+    var w = S.world, run = S.run, p = w.player;
+    if (!run) return;
     var v = '';
     for (var i = 0; i < p.maxHp; i++) v += '<i class="' + (i < p.hp ? 'on' : '') + '"></i>';
     setH('h-vita', v);
@@ -1027,34 +1133,37 @@
     var ar = '';
     for (var a = 0; a < p.armorMax; a++) ar += a < p.armor ? '<i></i>' : '<i style="opacity:.2"></i>';
     setH('h-armor', ar);
-    var inv = '<span>✚ ' + c.razioni + '</span>';
-    for (var k = 1; k <= 4; k++) if (c.carte[k]) inv += '<span class="card" style="background:' + GK.oggetti.INFO['carta' + k].col + '">' + k + '</span>';
+    var inv = '<span>✚ ' + run.razioni + '</span>';
+    for (var k = 1; k <= 4; k++) if (run.x.carte[k]) inv += '<span class="card" style="background:' + GK.oggetti.INFO['carta' + k].col + '">' + k + '</span>';
     setH('h-inv', inv);
-    setH('h-obj', fmt(ST.obiettivo(statoStoria())));
+    setH('h-obj', fmt(run.M.obiettivo ? run.M.obiettivo(run.x) : ''));
     var al = document.getElementById('h-allarme');
-    var at = w.alert ? (c.allarmeTesto.indexOf('evasione') === 0 ? 'EVASIONE ' + c.allarmeTesto.slice(9) : '! ALLERTA !') : '';
+    var at = w.alert && !run.finito ? (run.allarmeTesto.indexOf('evasione') === 0 ? 'EVASIONE ' + run.allarmeTesto.slice(9) : '! ALLERTA !') : '';
     setH('h-allarme', at);
     al.classList.toggle('evasione', at.indexOf('EVASIONE') === 0);
     var b = w.boss, hb = document.getElementById('h-boss');
-    var bon = b && !b.dead && b.dying <= 0 && (U.dist(p.x, p.y, b.x, b.y) < 620 || b.state === 'chase');
-    if (b && b.archetype === 'gigante') bon = bon && b.sveglio;
+    var bon = b && !b.dead && !(b.dying > 0) && !b.dormiente;
     hb.classList.toggle('on', !!bon);
     if (bon) {
-      setH('h-bossnome', E.ARCHETYPES[b.archetype].name + (b.invuln ? ' · CORAZZATO' : ''));
+      setH('h-bossnome', (b.name || '') + (b.invuln && !(b.entrata > 0) ? ' · SCHERMATO' : '') + (b.fase > 1 ? ' · ' + NV.ROMANI[b.fase] : ''));
       document.getElementById('h-bossvita').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%';
     }
     var spec = W.wspec(p.weapon.id);
     setH('h-arma', spec.name + (spec.kind === 'gun' ? '<em class="' + (p.weapon.ammo <= 0 ? 'vuota' : '') + '">' + p.weapon.ammo + ' / ' + spec.ammoMax + '</em>' : ''));
-    var po = '', IC = { stop: '⏸', blink: '↯', dance: '✶', super: '⚡' };
-    GK.loadout.PERK_ORDER.forEach(function (id, ix) {
+    var po = '';
+    L.PERK_ORDER.forEach(function (id) {
       var lvl = p.perkLevels[id] || 0;
       if (!lvl) return;
       var st = GK.combat.perkStatus(w, id);
       var frac = st.total ? st.cd / st.total : 0;
-      po += '<div class="' + (st.ready ? 'pronto' : '') + '"><b>' + (ix + 1) + '</b>' + IC[id] + '<i style="height:' + Math.round(frac * 100) + '%"></i></div>';
+      po += '<div class="' + (st.ready ? 'pronto' : '') + '"><b>' + L.PERKS[id].key + '</b>' + L.PERKS[id].icon + '<i style="height:' + Math.round(frac * 100) + '%"></i></div>';
     });
     setH('h-poteri', po);
-    GK.oggetti.drawRadar(document.getElementById('radar'), w, c, S.time);
+    GK.oggetti.drawRadar(document.getElementById('radar'), w, { items: run.items, uscita: run.navetta, uscitaAttiva: run.navetta && run.navetta.attiva, allarmeTesto: run.allarmeTesto }, S.time);
+    // l'icona dell'Occhio: guarda dove guardi tu
+    var fr = run.K.fronte;
+    GK.occhio.icona(document.getElementById('h-occhio'), fr, S.time, Math.cos(p.aim) * 0.8, Math.sin(p.aim) * 0.8, S.occhioFlash > 0.5);
+    document.getElementById('hud').classList.toggle('sporco', fr >= 4);
     var pr = document.getElementById('h-prompt');
     var ptxt = inPausa() ? '' : S.prompt;
     if (touch) ptxt = ptxt.replace(/^E  /, '◦  ').replace(/^SPAZIO  /, '☠  ');
@@ -1065,19 +1174,17 @@
     var ttxt = S.toastT > 0 ? S.toast : (w.toast ? w.toast.text : '');
     setH('h-toast', fmt(ttxt));
     to.classList.toggle('on', !!ttxt);
+    to.classList.toggle('occhio', ttxt.indexOf("L'OCCHIO") === 0 || ttxt.indexOf('◉') === 0);
   }
 
   // =========================================================== telefono
   function montaTouch() {
     if (!window.ComandiTouch || !window.ComandiTouch.touch) return;
-    var IC = { stop: '⏸', blink: '↯', dance: '✶', super: '⚡' };
-    var KEYS = { stop: 'Digit1', blink: 'Digit2', dance: 'Digit3', super: 'Digit4' };
-    var NOMI = { stop: 'stop', blink: 'blink', dance: 'danza', super: 'sovracc.' };
     var cur = 0;
     function voci() {
       var p = S.world && S.world.player;
       var out = [];
-      GK.loadout.PERK_ORDER.forEach(function (id) { if (p && p.perkLevels[id]) out.push({ nome: NOMI[id], icona: IC[id], tasto: KEYS[id] }); });
+      L.PERK_ORDER.forEach(function (id) { if (p && p.perkLevels[id]) out.push({ nome: L.PERKS[id].name.toLowerCase(), icona: L.PERKS[id].icon, tasto: 'Digit' + L.PERKS[id].key }); });
       if (!out.length) out.push({ nome: 'nessun potere', icona: '·', tasto: 'F13' });
       return out;
     }
@@ -1117,8 +1224,13 @@
       S.time += STEP;
       GK.codec.update(STEP, S.time);
       if (S.mode === 'gioco' && S.world && !inPausa()) passo(STEP);
+      else if (S.mode === 'fronte') { S.fronteT += STEP; if (S.fronteT > 4.2) { nascondi('scr-fronte'); S.mode = 'nave'; var f = S.fronteFatto; S.fronteFatto = null; if (f) f(); } }
+      else if (S.mode === 'fine') aggiornaFine(STEP);
     }
   }
 
-  GK.main = { get state() { return S; }, glitch: glitch, scena: scena, toast: toast, avanza: avanza };
+  GK.main = {
+    get state() { return S; }, glitch: glitch, scena: scena, toast: toast, avanza: avanza,
+    parti: parti, allaNave: allaNave, nuovaGuerra: nuovaGuerra,
+  };
 }(window.GK));

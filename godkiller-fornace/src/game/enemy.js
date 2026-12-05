@@ -99,7 +99,7 @@
     var bossMul = ap.boss ? Math.max(1, level.bossHpMul || 1) : 1;
     var hp = Math.max(1, (ap.hp + hpBonus) * bossMul);
 
-    return {
+    var o = {
       id: 'e' + (UID++), kind: 'enemy',
       archetype: spawn.archetype || 'marine',
       boss: !!ap.boss || !!spawn.boss,
@@ -137,7 +137,11 @@
       homeAim: spawn.angle == null ? 0 : spawn.angle,
       drop: spawn.drop || null, tag: spawn.tag || null,
       scale: spawn.scale || 1,
+      ai: ap.ai || null, vola: !!ap.vola, celeste: !!ap.celeste, noExec: !!ap.noExec,
+      fronte: ap.fronte || 0,
     };
+    if (spawn.extra) for (var xk in spawn.extra) o[xk] = spawn.extra[xk];
+    return o;
   }
 
   function wake(e) {
@@ -146,7 +150,7 @@
 
   // ------------------------------------------------- percezione
   function sees(e, p, level) {
-    if (p.dead || e.state === 'sleep' || p.hidden) return false;
+    if (p.dead || e.state === 'sleep' || p.hidden || p.occhioT > 0) return false;
     var dx = p.x - e.x, dy = p.y - e.y;
     var d = Math.hypot(dx, dy);
     var range = e.vision * (p.visibleMul || 1);
@@ -265,7 +269,7 @@
       return;
     }
 
-    if (e.custom) return;
+    if (e.custom || e.ai) return;
     if (e.state === 'sleep') { e.moving = false; e.walk += dt * 0.6; return; }
     if (e.camera) { updateCamera(e, dt, ctx); return; }
     if (e.anim) { stepAnim(e.anim, dt); if (e.anim.done) e.anim = null; }

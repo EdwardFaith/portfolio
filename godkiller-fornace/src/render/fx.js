@@ -329,6 +329,16 @@
       var b = world.bullets[i];
       if (b.dead) continue;
       var col = C[b.kind] || C.small;
+      if (b.orb) {
+        // i colpi dei celesti: globi di luce, lenti e leggibili
+        var R = b.orb, og = g.createRadialGradient(b.x, b.y, 0, b.x, b.y, R * 2.6);
+        og.addColorStop(0, 'rgba(255,255,255,0.95)');
+        og.addColorStop(0.35, U.rgba(col, 0.85));
+        og.addColorStop(1, U.rgba(col, 0));
+        g.fillStyle = og;
+        g.beginPath(); g.arc(b.x, b.y, R * 2.6, 0, TAU); g.fill();
+        continue;
+      }
       var len = b.kind === 'bolt' ? 22 : b.kind === 'big' ? 15 : 11;
       var tx = b.x - Math.cos(b.angle) * len;
       var ty = b.y - Math.sin(b.angle) * len;

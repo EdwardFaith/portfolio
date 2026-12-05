@@ -83,14 +83,16 @@
     },
     occhio: function (g, t) {
       sfondo(g, '#1a0a02', '#000');
-      var gl = g.createRadialGradient(22, 26, 2, 22, 26, 26); gl.addColorStop(0, 'rgba(255,200,90,.55)'); gl.addColorStop(1, 'rgba(120,20,0,0)');
-      g.fillStyle = gl; g.fillRect(0, 0, PW, PH);
-      for (var r = 0; r < 12; r++) { var a = r / 12 * 6.283 + t * 0.15; g.strokeStyle = 'rgba(255,190,80,.35)'; g.beginPath(); g.moveTo(22 + Math.cos(a) * 15, 26 + Math.sin(a) * 15); g.lineTo(22 + Math.cos(a) * 26, 26 + Math.sin(a) * 26); g.stroke(); }
-      g.fillStyle = '#f2e8d0'; g.beginPath(); g.moveTo(5, 26); g.quadraticCurveTo(22, 8, 39, 26); g.quadraticCurveTo(22, 44, 5, 26); g.fill();
-      var px = 22 + Math.sin(t * 0.9) * 4, py = 26 + Math.cos(t * 0.7) * 2;
-      g.fillStyle = '#c4211c'; g.beginPath(); g.arc(px, py, 7, 0, 7); g.fill();
-      g.fillStyle = '#000'; g.beginPath(); g.arc(px, py, 3.2, 0, 7); g.fill();
-      g.fillStyle = '#fff'; g.fillRect(px - 3, py - 4, 2, 2);
+      GK.occhio.disegna(g, 22, 26, 15, { apertura: 0.75 + 0.25 * Math.sin(t * 0.8), t: t, raggi: 0.8, gx: Math.sin(t * 0.9) * 0.5, gy: Math.cos(t * 0.7) * 0.3 });
+    },
+    nave: function (g, t) {
+      sfondo(g, '#02140a', '#000');
+      g.strokeStyle = '#1f6a3a'; g.lineWidth = 2; g.strokeRect(6, 8, 32, 26);
+      g.fillStyle = '#5affb0';
+      for (var r = 0; r < 4; r++) g.fillRect(9, 12 + r * 5, 6 + ((r * 7 + Math.floor(t * 2)) % 18), 2);
+      if ((t * 2 % 1) < 0.5) g.fillRect(9, 32, 3, 1);
+      g.fillStyle = '#0a2a16'; g.fillRect(14, 36, 16, 4); g.fillRect(8, 40, 28, 12);
+      g.fillStyle = '#5affb0'; g.fillRect(32, 44, 2, 2);
     },
     nove: function (g) {
       sfondo(g, '#061018', '#01040a');
@@ -163,6 +165,7 @@
     el.classList.toggle('rosso', (stato.sx === 'edward' || stato.sx === 'occhio'));
     stato.shown = 0; stato.t = 0;
     stato.fx = r[2] || null;
+    stato.auto = stato.fx === 'taglia' ? 0.35 : 0;
     if (stato.fx === 'static') { el.classList.remove('neve'); void el.offsetWidth; el.classList.add('neve'); if (audio) audio.play('static', { vol: 0.8 }); }
     if (stato.fx === 'glitch') { stato.glitchT = 1.2; if (GK.main && GK.main.glitch) GK.main.glitch(0.9); }
     el.querySelector('.cd-riga').innerHTML = '';
@@ -261,12 +264,15 @@
           scrivi();
           if (audio && prima % 3 === 0 && r[0] !== 'nove') audio.play('blip', { vol: 0.6 });
         }
+      } else if (stato.auto > 0) {
+        stato.auto -= dt;
+        if (stato.auto <= 0) { if (GK.main && GK.main.glitch) GK.main.glitch(0.8); if (audio) audio.play('static', { vol: 0.7 }); avanti(); if (!stato) return; }
       }
     }
     stato.glitchT = Math.max(0, (stato.glitchT || 0) - dt);
     var sxId = stato.sx;
     // il Direttore, verso la fine, a volte ha un'altra faccia
-    if (sxId === 'direttore' && GK.main && GK.main.state && GK.main.state.camp && GK.main.state.camp.settore >= 2 && Math.random() < 0.025 * (GK.main.state.camp.settore - 1)) sxId = 'occhio';
+    if (sxId === 'direttore' && GK.main && GK.main.state && GK.main.state.camp && (GK.main.state.camp.fronte || 1) >= 3 && Math.random() < 0.02 * ((GK.main.state.camp.fronte || 1) - 2)) sxId = 'occhio';
     var cs = el.querySelector('.cd-sx canvas'), cd = el.querySelector('.cd-dx canvas');
     var a = disegnaRitratto(sxId, t, stato.glitchT > 0 || (sxId === 'fanciullo' && Math.random() < 0.1));
     var b = disegnaRitratto('nove', t, false);

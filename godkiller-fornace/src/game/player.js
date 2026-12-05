@@ -13,6 +13,22 @@
   // ------------------------------------------------- movimento
   // assi separati e passi piccoli: niente incastri negli angoli
   function moveActor(a, dx, dy, level, rad) {
+    // oltre il cielo il pavimento ha dei buchi: chi non vola non ci passa
+    if (level.vuotoAt && !a.vola && !level.vuotoAt(a.x, a.y, rad * 0.6)) {
+      var ox = a.x, oy = a.y;
+      moveSolid(a, dx, dy, level, rad);
+      if (level.vuotoAt(a.x, a.y, rad * 0.6)) {
+        a.x = ox; a.y = oy;
+        moveSolid(a, dx, 0, level, rad);
+        if (level.vuotoAt(a.x, a.y, rad * 0.6)) a.x = ox;
+        moveSolid(a, 0, dy, level, rad);
+        if (level.vuotoAt(a.x, a.y, rad * 0.6)) a.y = oy;
+      }
+      return;
+    }
+    moveSolid(a, dx, dy, level, rad);
+  }
+  function moveSolid(a, dx, dy, level, rad) {
     var steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4));
     var sx = dx / steps, sy = dy / steps;
     for (var i = 0; i < steps; i++) {

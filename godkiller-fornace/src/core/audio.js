@@ -134,6 +134,7 @@
   Audio2.prototype.play = function (name, opt) {
     if (!this.ready || this.mutedSfx) return;
     var o = opt || {};
+    var self = this;
     var vol = o.vol == null ? 1 : o.vol;
     var now = this.ctx.currentTime;
     var th = THROTTLE[name];
@@ -273,7 +274,6 @@
       // ---- la fornace
       case 'codec': // lo squillo del codec: due toni che si rincorrono
         for (var ci = 0; ci < 3; ci++) {
-          var self = this;
           (function (k) { setTimeout(function () {
             self.tone({ type: 'square', f0: 1320, dur: 0.07, vol: 0.12 * vol });
             setTimeout(function () { self.tone({ type: 'square', f0: 990, dur: 0.07, vol: 0.12 * vol }); }, 80);
@@ -306,10 +306,104 @@
       case 'static':
         this.noise({ vol: 0.25 * vol, dur: 0.6, freq: 3000, filter: 'bandpass', q: 0.4 });
         break;
+      // ---- i celesti
+      case 'choir': // un accordo di voci che non respirano
+        [220, 277, 330, 440].forEach(function (f, i) {
+          self.tone({ type: 'sine', f0: f * (1 + (Math.random() - 0.5) * 0.01), dur: 1.4, atk: 0.3, vol: 0.06 * vol });
+          self.tone({ type: 'triangle', f0: f * 2.001, dur: 1.2, atk: 0.4, vol: 0.02 * vol });
+          void i;
+        });
+        break;
+      case 'bell':
+        this.tone({ type: 'sine', f0: 523, dur: 2.2, vol: 0.22 * vol });
+        this.tone({ type: 'sine', f0: 1310, dur: 1.4, vol: 0.08 * vol });
+        this.tone({ type: 'sine', f0: 262, dur: 2.6, vol: 0.12 * vol });
+        break;
+      case 'beam': // la carica del raggio
+        this.tone({ type: 'sawtooth', f0: 110, f1: 880, dur: 0.6, vol: 0.12 * vol });
+        this.noise({ vol: 0.2 * vol, dur: 0.6, freq: 900, sweep: 4000, filter: 'bandpass', q: 2 });
+        break;
+      case 'laser':
+        this.tone({ type: 'square', f0: 1760, f1: 220, dur: 0.35, vol: 0.12 * vol });
+        this.noise({ vol: 0.35 * vol, dur: 0.4, freq: 5000, filter: 'highpass' });
+        break;
+      case 'shatter': // vetro e luce che si rompono
+        this.noise({ vol: 0.7 * vol, dur: 0.5, freq: 6000, filter: 'highpass' });
+        for (var si = 0; si < 4; si++) this.tone({ type: 'sine', f0: 1800 + Math.random() * 2400, dur: 0.3 + Math.random() * 0.4, vol: 0.05 * vol });
+        break;
+      case 'eye': // l'Occhio si apre
+        this.tone({ type: 'sine', f0: 60, f1: 30, dur: 1.6, vol: 0.4 * vol });
+        this.noise({ vol: 0.18 * vol, dur: 1.4, freq: 200, sweep: 2400, filter: 'bandpass', q: 6 });
+        this.tone({ type: 'triangle', f0: 1244, dur: 1.2, atk: 0.5, vol: 0.04 * vol });
+        break;
+      case 'heart':
+        this.tone({ type: 'sine', f0: 58, f1: 40, dur: 0.18, vol: 0.5 * vol });
+        setTimeout(function () { self.tone({ type: 'sine', f0: 52, f1: 36, dur: 0.2, vol: 0.4 * vol }); }, 170);
+        break;
+      case 'credit':
+        this.tone({ type: 'square', f0: 1320 + Math.random() * 60, dur: 0.03, vol: 0.05 * vol });
+        break;
+      case 'stamp':
+        this.noise({ vol: 0.9 * vol, dur: 0.22, freq: 400, sweep: 80 });
+        this.tone({ type: 'sine', f0: 90, f1: 40, dur: 0.25, vol: 0.5 * vol });
+        break;
+      case 'whoosh':
+        this.noise({ vol: 0.4 * vol, dur: 0.45, freq: 300, sweep: 3000, filter: 'bandpass', q: 1.5 });
+        break;
+      case 'chime': // un lume che nasce
+        this.tone({ type: 'sine', f0: 1568, f1: 2093, dur: 0.4, vol: 0.06 * vol });
+        break;
       default:
         this.noise({ vol: 0.2 * vol, dur: 0.08, freq: 1400 });
     }
   };
 
   GK.Audio2 = Audio2;
+}(window.GK));
+
+// il bordone: ogni fronte ha il suo fondo sonoro, sintetizzato.
+// Due oscillatori lenti e un filtro; costa niente, cambia tutto.
+(function (GK) {
+  'use strict';
+  var A = GK.Audio2.prototype;
+  var NOTE = [0, 55, 49, 61.7, 73.4, 41.2];   // un'altezza per fronte
+  A.setDrone = function (fronte, forza) {
+    if (!this.ready) { this.droneWanted = [fronte, forza]; return; }
+    var c = this.ctx, t = c.currentTime;
+    if (!this.drone) {
+      var g = c.createGain(); g.gain.value = 0;
+      var f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; f.Q.value = 4;
+      var o1 = c.createOscillator(), o2 = c.createOscillator(), o3 = c.createOscillator();
+      o1.type = 'sawtooth'; o2.type = 'sawtooth'; o3.type = 'sine';
+      var lfo = c.createOscillator(), lg = c.createGain();
+      lfo.frequency.value = 0.07; lg.gain.value = 260;
+      lfo.connect(lg); lg.connect(f.frequency);
+      o1.connect(f); o2.connect(f); o3.connect(f); f.connect(g); g.connect(this.master);
+      o1.start(); o2.start(); o3.start(); lfo.start();
+      this.drone = { g: g, f: f, o1: o1, o2: o2, o3: o3 };
+    }
+    var d = this.drone, n = NOTE[fronte] || 0;
+    var vol = n ? (forza == null ? 0.05 : forza) : 0;
+    if (this.mutedMusic) vol = 0;
+    d.g.gain.cancelScheduledValues(t);
+    d.g.gain.setTargetAtTime(vol, t, 1.2);
+    if (n) {
+      d.o1.frequency.setTargetAtTime(n, t, 0.8);
+      d.o2.frequency.setTargetAtTime(n * 1.505 + fronte * 0.4, t, 0.8);   // la quinta stonata
+      d.o3.frequency.setTargetAtTime(n * (fronte >= 4 ? 4.02 : 2), t, 0.8);
+      d.f.frequency.setTargetAtTime(fronte >= 4 ? 900 : 380, t, 1);
+    }
+    this.droneNow = [fronte, forza];
+  };
+  var unlock0 = A.unlock;
+  A.unlock = function () {
+    var was = this.ready;
+    unlock0.call(this);
+    if (!was && this.ready && this.droneWanted) this.setDrone(this.droneWanted[0], this.droneWanted[1]);
+  };
+  var mute0 = A.setMusicMuted;
+  A.setMusicMuted = function (m) {
+    mute0.call(this, m);
+    if (this.drone && this.droneNow) this.setDrone(this.droneNow[0], this.droneNow[1]);
+  };
 }(window.GK));

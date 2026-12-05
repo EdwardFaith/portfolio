@@ -14,6 +14,7 @@
   var U = GK.util, FX = GK.fx, TAU = U.TAU;
   var A = GK.actors;
   var MAXG = 90;
+  var LUCE = { scheggia: 1, piuma: 1, anello: 1, cenere: 1 };
 
   function colori(style) {
     var st = A.STYLES[style] || A.STYLES.marine;
@@ -28,7 +29,7 @@
     world.gibs.push({
       x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
       rot: Math.random() * TAU, spin: (Math.random() - 0.5) * 26,
-      kind: kind, style: style, t: 0, drip: 0,
+      kind: kind, style: style, t: 0, drip: 0, seed: Math.random(),
     });
   }
 
@@ -84,6 +85,22 @@
       g.beginPath(); g.ellipse(0, 0, 3.6, 1.5, 0, 0, TAU); g.fill();
     } else if (gb.kind === 'vite') {
       g.fillStyle = '#9a948a'; g.fillRect(-3, -1, 6, 2); g.fillRect(-3, -2, 1.5, 4);
+    } else if (gb.kind === 'scheggia') {
+      // vetro di vetrata: un triangolo che prende la luce
+      g.fillStyle = gb.seed < 0.5 ? 'rgba(255,236,190,0.85)' : 'rgba(170,220,255,0.7)';
+      g.beginPath(); g.moveTo(-4, -3); g.lineTo(5, -1); g.lineTo(-1, 4); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 0.6; g.stroke();
+    } else if (gb.kind === 'piuma') {
+      g.strokeStyle = 'rgba(255,248,230,0.9)'; g.lineWidth = 0.8;
+      g.beginPath(); g.moveTo(-6, 0); g.lineTo(6, 0); g.stroke();
+      g.fillStyle = 'rgba(250,240,220,0.75)';
+      g.beginPath(); g.moveTo(-5, 0); g.quadraticCurveTo(0, -4, 6, 0); g.quadraticCurveTo(0, 2, -5, 0); g.fill();
+    } else if (gb.kind === 'anello') {
+      g.strokeStyle = '#d8a830'; g.lineWidth = 1.6;
+      g.beginPath(); g.arc(0, 0, 4.5, 0, Math.PI * 1.3); g.stroke();
+    } else if (gb.kind === 'cenere') {
+      g.fillStyle = 'rgba(70,64,58,0.7)';
+      g.beginPath(); g.arc(0, 0, 2.4, 0, TAU); g.arc(3, 1, 1.4, 0, TAU); g.fill();
     } else if (gb.kind === 'lamiera') {
       g.fillStyle = U.shade(st.body, 0.9); g.beginPath(); g.moveTo(-6, -4); g.lineTo(6, -2); g.lineTo(4, 5); g.lineTo(-5, 3); g.fill();
       g.strokeStyle = U.rgba(st.trim, 0.6); g.lineWidth = 1; g.stroke();
@@ -108,7 +125,7 @@
       var v = Math.hypot(gb.vx, gb.vy);
       // la scia: pisciano sangue mentre volano
       gb.drip -= dt;
-      if (gb.drip <= 0 && v > 30 && gb.kind !== 'petalo' && gb.kind !== 'vite') {
+      if (gb.drip <= 0 && v > 30 && !LUCE[gb.kind] && gb.kind !== 'petalo' && gb.kind !== 'vite') {
         gb.drip = 0.03;
         var mech = colori(gb.style).screen;
         if (world.decalCtx && world.gore) FX.bakeBlood ? FX.bakeBlood(world.decalCtx, gb.x, gb.y, 2 + Math.random() * 2.5, mech ? '#17130f' : '#6d0f1c') : null;
@@ -137,6 +154,7 @@
     var mech = e.mech, flower = e.flower;
     var forte = how === 'exec' || how === 'boom' || PESANTI[armaId] || e.boss;
     var testo = null, col = '#ff6f94';
+    if (e.celeste) { GK.celesti.muore(world, e, ang, how); return; }
     if (how === 'dance') return;
 
     if (how === 'boom') {

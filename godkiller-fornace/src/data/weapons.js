@@ -122,6 +122,9 @@
     big: '#ffb03a',
     pellet: '#ffd9a0',
     bolt: '#bfe9ff',
+    luce: '#ffd86a',
+    lacrima: '#fff4d8',
+    rosso: '#ff3a2a',
   };
 
   function wspec(id) { return WEAPONS[id] || WEAPONS.fist; }

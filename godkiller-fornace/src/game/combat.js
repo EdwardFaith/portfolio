@@ -69,6 +69,9 @@
     if (world.audio) world.audio.play(name, { vol: vol == null ? 1 : vol });
   }
 
+  // il sangue dei celesti e luce, quello dei robot olio
+  function sangueDi(e) { return e.celeste ? '#ffe08a' : e.mech ? '#2a2018' : undefined; }
+
   function shake(world, n) { world.shake = Math.min(26, world.shake + n); }
   function hitstop(world, s) { world.stopT = Math.max(world.stopT, s); }
 
@@ -129,6 +132,7 @@
 
   function damageProp(world, prop, dmg, angle) {
     if (prop.dead) return;
+    if (prop.indistruttibile) { prop.shake = 0.3; FX.spark(world, prop.x, prop.y, angle + Math.PI, 3, '#ffe8b0'); return; }
     prop.hp -= dmg;
     prop.shake = 0.5;
     FX.debris(world, prop.x, prop.y, angle, 4, world.level.palette.wood);
@@ -244,7 +248,9 @@
     FX.text(world, e.x, e.y - 18, '+' + Math.round(base * (1 + world.combo * 0.25)),
       how === 'exec' ? '#ff6f94' : '#ffcf5c');
 
-    if (e.mech) {
+    if (e.celeste) {
+      FX.spark(world, e.x, e.y, angle, 22, '#ffe08a');
+    } else if (e.mech) {
       FX.blood(world, e.x, e.y, angle, 14, 260, '#17130f');
       FX.spark(world, e.x, e.y, angle, 18, '#ffd98a');
       FX.smoke(world, e.x, e.y, 6, '#3a3a3a', 10);
@@ -371,7 +377,7 @@
         fromX: p.x, fromY: p.y, how: 'melee',
       });
       knock(world, e, ang, spec.knock * (superOn ? 1.8 : 1));
-      FX.blood(world, e.x, e.y, ang, world.gore ? 9 : 3, 200);
+      FX.blood(world, e.x, e.y, ang, world.gore ? 9 : 3, 200, sangueDi(e));
       FX.flash(world, e.x, e.y, 46, '#ff5577', 0.4, 0.1);
       sfx(world, spec.sound, 0.9);
       hitstop(world, (spec.stop || 0.02) + 0.01);
@@ -494,7 +500,7 @@
     for (var i = 0; i < world.enemies.length; i++) {
       var e = world.enemies[i];
       if (e.dead || e.dying > 0) continue;
-      if (e.custom || e.camera) continue;
+      if (e.custom || e.camera || e.noExec) continue;
       if (!(e.stun > 0 || e.silhouette || e.state === 'sleep')) continue;
       if (e.boss && e.hp > e.maxHp * 0.25) continue;
       var d = U.dist(p.x, p.y, e.x, e.y);
@@ -543,7 +549,7 @@
       e.killHow = 'exec';
       world.executions++;
       p.gore = Math.min(1, p.gore + 0.5);
-      FX.blood(world, e.x, e.y, f.ang, world.gore ? 34 : 6, 360);
+      FX.blood(world, e.x, e.y, f.ang, world.gore ? 34 : 6, 360, sangueDi(e));
       FX.ring(world, e.x, e.y, 6, 58, '#ff3355', 0.3);
       shake(world, 11);
       hitstop(world, 0.08);
@@ -589,7 +595,7 @@
       for (var s = 10; s <= range; s += 8) {
         var nx = p.x + Math.cos(dir) * s;
         var ny = p.y + Math.sin(dir) * s;
-        if (!world.level.blockedAt(nx, ny, PLAYER_RAD)) lastGood = { x: nx, y: ny };
+        if (!world.level.blockedAt(nx, ny, PLAYER_RAD) && !(world.level.vuotoAt && world.level.vuotoAt(nx, ny, 6))) lastGood = { x: nx, y: ny };
       }
       FX.smoke(world, p.x, p.y, 8, '#9fb6ff', 9);
       FX.ring(world, p.x, p.y, 4, 40, '#b98cff', 0.3);
@@ -612,6 +618,16 @@
       FX.ring(world, p.x, p.y, 10, rad, '#c8ff4d', 0.6);
       sfx(world, 'perk', 1);
       toast(world, n ? 'DANZA MACABRA: ' + n + ' SAGOME' : 'NESSUNO DA FAR BALLARE');
+    } else if (id === 'occhio') {
+      p.occhioT = L.perkDuration('occhio', lvl);
+      FX.ring(world, p.x, p.y, 10, 520, '#ff3a2a', 0.8);
+      FX.ring(world, p.x, p.y, 6, 260, '#ffd86a', 0.5);
+      sfx(world, 'eye', 1);
+      toast(world, 'IL TERZO OCCHIO');
+      for (var oi = 0; oi < world.enemies.length; oi++) {
+        var oe = world.enemies[oi];
+        if (!oe.dead && (oe.state === 'chase' || oe.state === 'attack')) { oe.state = 'suspicious'; oe.stateT = 0; }
+      }
     } else if (id === 'super') {
       p.superT = L.perkDuration('super', lvl);
       world.rage = 1;
@@ -742,7 +758,7 @@
             if (U.dist2(b.x, b.y, e.x, e.y) > er * er) continue;
             var ang = b.angle;
             E.hurtEnemy(e, b.dmg, ang, { pierce: b.pierce, fromX: b.px, fromY: b.py, how: 'shot' });
-            FX.blood(world, b.x, b.y, ang, world.gore ? 10 : 3, 230);
+            FX.blood(world, b.x, b.y, ang, world.gore ? 10 : 3, 230, sangueDi(e));
             FX.flash(world, b.x, b.y, 40, '#ff5577', 0.4, 0.08);
             sfx(world, 'hit', 0.6);
             p.hitShots++;
@@ -807,7 +823,7 @@
           E.stunEnemy(e, 2.6);
           knock(world, e, ang, 260);
           FX.text(world, e.x, e.y - 20, 'STESO', '#ffcf5c');
-          FX.blood(world, e.x, e.y, ang, world.gore ? 6 : 2, 160);
+          FX.blood(world, e.x, e.y, ang, world.gore ? 6 : 2, 160, sangueDi(e));
           sfx(world, 'bone', 0.9);
           shake(world, 5);
           hitstop(world, 0.04);
@@ -853,9 +869,9 @@
     if (!inp || world.over || world.player.finisher) return;
     var p = world.player;
 
-    var keys = ['Digit1', 'Digit2', 'Digit3', 'Digit4'];
+    var keys = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'];
     for (var i = 0; i < keys.length; i++) {
-      if (inp.consume(keys[i])) castPerk(world, GK.loadout.PERK_ORDER[i]);
+      if (inp.consume(keys[i]) && GK.loadout.PERK_ORDER[i]) castPerk(world, GK.loadout.PERK_ORDER[i]);
     }
     if (inp.consume('ShiftLeft') || inp.consume('ShiftRight')) {
       if (P.tryDash(p)) {
@@ -934,6 +950,7 @@
       var id = order[k];
       if (p.perkCd[id] > 0) p.perkCd[id] = Math.max(0, p.perkCd[id] - dt);
     }
+    if (p.occhioT > 0) p.occhioT = Math.max(0, p.occhioT - dt);
 
     if (p.finisher) {
       updateFinisher(world, dt);
@@ -1112,5 +1129,6 @@
     playerFinisher: playerFinisher, castPerk: castPerk, perkStatus: perkStatus,
     tryExtract: tryExtract, explode: explode, hitWall: hitWall,
     execTarget: execTarget, noise: noise,
+    setAlert: setAlert, shout: shout, knock: knock, damageProp: damageProp, breakGlass: breakGlass,
   };
 }(window.GK));

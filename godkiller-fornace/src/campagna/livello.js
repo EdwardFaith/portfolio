@@ -153,7 +153,13 @@
     }
     for (var ai = 0; ai < m.arredi.length; ai++) {
       var ar = m.arredi[ai];
-      addProp(ar.tipo, px(ar.x), px(ar.y), null);
+      var T = GK.arredi && GK.arredi.TIPI[ar.tipo];
+      if (T) {
+        var ex = { w: T.w, h: T.h, hp: T.hp, solid: T.solid, custom: true, explosive: !!T.explosive, indistruttibile: !!T.indistruttibile };
+        if (T.luce) { ex.lightR = T.luce; ex.lightColor = T.col; }
+        for (var ak in ar) if (ak !== 'x' && ak !== 'y' && ak !== 'tipo') ex[ak] = ar[ak];
+        addProp(ar.tipo, px(ar.x), px(ar.y), ex);
+      } else addProp(ar.tipo, px(ar.x), px(ar.y), null);
     }
     level.addProp = addProp;
 
@@ -274,11 +280,126 @@
       }
     };
 
+    // ---------------- il vuoto: oltre il cielo il pavimento cede ----------------
+    // 0 pavimento, 2 crepato (avviso), 1 vuoto. vT = tempo che manca al prossimo stato.
+    var vuoto = new Uint8Array(W * H), vT = new Float32Array(W * H), vD = new Float32Array(W * H);
+    level.vuoto = vuoto;
+    level.vuotiAttivi = false;
+    (m.vuoti || []).forEach(function (r) {
+      for (var yy = r[1]; yy < r[1] + r[3]; yy++) for (var xx = r[0]; xx < r[0] + r[2]; xx++) {
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+        vuoto[yy * W + xx] = 1; vT[yy * W + xx] = -1;
+      }
+    });
+    function vuotoTile(x, y) {
+      var tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
+      if (tx < 0 || ty < 0 || tx >= W || ty >= H) return false;
+      return vuoto[ty * W + tx] === 1;
+    }
+    level.vuotoAt = function (x, y, r) {
+      r = r || 0;
+      return vuotoTile(x, y) || vuotoTile(x - r, y) || vuotoTile(x + r, y) || vuotoTile(x, y - r) || vuotoTile(x, y + r);
+    };
+    // crepa: fn(cx, cy) sceglie le piastrelle; pre = secondi di avviso; dur = quanto resta vuoto (Infinity = per sempre)
+    level.crepa = function (fn, pre, dur) {
+      for (var i = 0; i < W * H; i++) {
+        if (tiles[i] || vuoto[i] || region[i] < 0) continue;
+        var cx = (i % W) * TILE + TILE / 2, cy = ((i / W) | 0) * TILE + TILE / 2;
+        if (!fn(cx, cy, i % W, (i / W) | 0)) continue;
+        vuoto[i] = 2; vT[i] = pre; vD[i] = dur;
+        level.vuotiAttivi = true;
+      }
+    };
+    function salvo(x, y) {
+      for (var rr = 1; rr < 12; rr++) for (var k = 0; k < 16; k++) {
+        var a = k / 16 * U.TAU, nx = x + Math.cos(a) * rr * TILE * 0.7, ny = y + Math.sin(a) * rr * TILE * 0.7;
+        var tx = Math.floor(nx / TILE), ty = Math.floor(ny / TILE);
+        if (tx < 1 || ty < 1 || tx >= W - 1 || ty >= H - 1) continue;
+        var i2 = ty * W + tx;
+        if (!tiles[i2] && vuoto[i2] === 0 && !level.blockedAt(nx, ny, 12)) return { x: nx, y: ny };
+      }
+      return null;
+    }
+    level.aggiornaVuoti = function (dt, world) {
+      if (!level.vuotiAttivi) return;
+      var ancora = false;
+      for (var i = 0; i < W * H; i++) {
+        var v = vuoto[i];
+        if (!v || vT[i] < 0) continue;
+        ancora = true;
+        vT[i] -= dt;
+        if (vT[i] > 0) continue;
+        var cx = (i % W) * TILE + TILE / 2, cy = ((i / W) | 0) * TILE + TILE / 2;
+        if (v === 2) {
+          vuoto[i] = 1; vT[i] = vD[i] === Infinity ? -1 : vD[i];
+          if (world) {
+            var p = world.player;
+            if (!p.dead && level.vuotoAt(p.x, p.y, 6)) {
+              GK.player.hurtPlayer(p, 2, 0, world.events);
+              world.hitFx = 1; world.shake = Math.min(26, world.shake + 10);
+              GK.fx.text(world, p.x, p.y - 24, 'CADI', '#ffffff');
+              var s = salvo(p.x, p.y); if (s) { p.x = s.x; p.y = s.y; }
+              p.invuln = Math.max(p.invuln, 1);
+            }
+            for (var ei = 0; ei < world.enemies.length; ei++) {
+              var en = world.enemies[ei];
+              if (en.dead || en.dying > 0 || en.vola || en.boss) continue;
+              if (level.vuotoAt(en.x, en.y, 4)) { en.hp = 0; en.dying = 0.2; en.dyingMax = 0.2; en.killHow = 'boom'; en.deathAngle = 0; }
+            }
+            if (Math.random() < 0.15) GK.fx.debris(world, cx, cy, Math.random() * 6, 3, '#ffffff');
+          }
+        } else { vuoto[i] = 0; vT[i] = 0; }
+      }
+      level.vuotiAttivi = ancora;
+    };
+    level.disegnaVuoti = function (g, t, cam, vw, vh) {
+      var tx0 = Math.max(0, Math.floor(cam.x / TILE)), ty0 = Math.max(0, Math.floor(cam.y / TILE));
+      var tx1 = Math.min(W - 1, Math.ceil((cam.x + vw) / TILE)), ty1 = Math.min(H - 1, Math.ceil((cam.y + vh) / TILE));
+      for (var ty = ty0; ty <= ty1; ty++) for (var tx = tx0; tx <= tx1; tx++) {
+        var i = ty * W + tx, v = vuoto[i];
+        if (!v) continue;
+        var x = tx * TILE, y = ty * TILE;
+        if (v === 1) {
+          // il nero dietro al pavimento: puntini fermi, e ogni tanto un occhio
+          g.fillStyle = '#000';
+          g.fillRect(x, y, TILE + 0.5, TILE + 0.5);
+          var h = (tx * 73856093) ^ (ty * 19349663);
+          g.fillStyle = 'rgba(255,255,255,0.5)';
+          g.fillRect(x + (h & 31), y + ((h >> 5) & 31), 1, 1);
+          g.fillRect(x + ((h >> 10) & 31), y + ((h >> 15) & 31), 1, 1);
+          if ((h & 255) < 6) GK.occhio.disegna(g, x + TILE / 2, y + TILE / 2, 6, { apertura: 0.4 + 0.4 * Math.sin(t + h), t: t, raggi: 0, anello: false });
+        } else {
+          var k = 1 - Math.max(0, vT[i]) / 1.6;
+          g.save();
+          g.globalCompositeOperation = 'lighter';
+          g.fillStyle = 'rgba(255,60,40,' + (0.08 + 0.25 * k * (0.6 + 0.4 * Math.sin(t * 20))) + ')';
+          g.fillRect(x, y, TILE, TILE);
+          g.strokeStyle = 'rgba(255,255,255,' + (0.3 + 0.6 * k) + ')';
+          g.lineWidth = 1;
+          g.beginPath();
+          g.moveTo(x + 4, y + 6); g.lineTo(x + 14, y + 15); g.lineTo(x + 11, y + 27);
+          g.moveTo(x + 14, y + 15); g.lineTo(x + 28, y + 11);
+          g.stroke();
+          g.restore();
+        }
+      }
+    };
+
     // ---------------- nemici ----------------
     for (var ni = 0; ni < m.nemici.length; ni++) {
       var ne = m.nemici[ni];
       var patrol = (ne.patrol || []).map(function (pt) { return { x: px(pt[0]), y: px(pt[1]) }; });
+      // tutto il resto passa al nemico cosi com'e (via e arena in piastrelle diventano pixel)
+      var extra = null;
+      for (var nk in ne) {
+        if (/^(x|y|tipo|patrol|angle|sleep|drop|tag|boss)$/.test(nk)) continue;
+        extra = extra || {};
+        if (nk === 'via') extra.via = ne.via.map(function (pt) { return { x: px(pt[0]), y: px(pt[1]) }; });
+        else if (nk === 'arena') extra.arena = { x0: ne.arena[0] * TILE, y0: ne.arena[1] * TILE, x1: (ne.arena[0] + ne.arena[2]) * TILE, y1: (ne.arena[1] + ne.arena[3]) * TILE };
+        else extra[nk] = ne[nk];
+      }
       level.enemySpawns.push({
+        extra: extra,
         x: px(ne.x), y: px(ne.y), archetype: ne.tipo,
         angle: ne.angle != null ? ne.angle : rng() * U.TAU,
         patrol: patrol, sleep: !!ne.sleep, drop: ne.drop || null, tag: ne.tag || null,

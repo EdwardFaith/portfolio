@@ -19,6 +19,7 @@
     fiala_super: { nome: 'FIALA · SOVRACCARICO', col: '#ff8a2b', perk: 'super' },
     nota: { nome: 'UN FOGLIO', col: '#f1ead6' },
     giubbotto: { nome: 'GIUBBOTTO ANTIPROIETTILE', col: '#9cafc6' },
+    scatola: { nome: 'SCATOLA NERA', col: '#ff8a3a' },
   };
 
   function drawItem(g, it, t) {
@@ -45,6 +46,10 @@
       g.fillStyle = '#ddd'; g.fillRect(-2, -10, 4, 3);
       g.fillStyle = U.rgba(inf.col, 0.9); GK.props.roundRect(g, -4, -7, 8, 15, 3); g.fill();
       g.strokeStyle = '#fff'; g.lineWidth = 1; g.stroke();
+    } else if (it.id === 'scatola') {
+      g.fillStyle = '#1a1410'; GK.props.roundRect(g, -11, -8, 22, 16, 2); g.fill();
+      g.strokeStyle = '#ff8a3a'; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = (t * 3 % 1) < 0.5 ? '#ff3a2a' : '#401010'; g.fillRect(-7, -4, 3, 3);
     } else if (it.id === 'giubbotto') {
       g.fillStyle = '#4a5a6a'; GK.props.roundRect(g, -9, -9, 18, 18, 4); g.fill();
       g.fillStyle = '#2a3440'; g.fillRect(-3, -9, 6, 18);
