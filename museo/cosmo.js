@@ -419,15 +419,15 @@
      e' l'arena a ondate del museo, e si apre sempre — nessuna chiave,
      nessun sigillo. Il ministero si apre dall'altra parte: dal
      portello rotondo del razzo, in strada. */
-  /* La saga ha due capitoli e due cartelle: 1 e' il vecchio
-     Operation Godkiller, 2 e' Protocollo Deicida. Senza numero si
-     apre il secondo, che e' quello in vetrina. */
-  function openGodkiller(which) {
+  /* La saga adesso e' un gioco solo: GODKILLER — LA FORNACE, che
+     unisce il primo capitolo (in pixel) e Protocollo Deicida.
+     Le cartelle vecchie restano dove sono, ma il museo apre questo. */
+  function openGodkiller() {
     var loc = root.location;
     if (!loc || !loc.href) return false;
-    var dir = (Number(which) === 1) ? "godkiller" : "godkiller-deicida";
-    /* fs=1: il gioco si mette a schermo intero al primo tasto (schermo-intero.js) */
-    try { loc.href = dir + "/index.html?fs=1"; return true; } catch (e) { return false; }
+    /* fs=1: il gioco si mette a schermo intero al primo tasto (schermo-intero.js);
+       da=museo: la freccia per uscire riporta al ministero, non al bunker */
+    try { loc.href = "godkiller-fornace/fornace.html?fs=1&da=museo"; return true; } catch (e) { return false; }
   }
   CZ.openGodkiller = openGodkiller;
 

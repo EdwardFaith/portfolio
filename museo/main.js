@@ -11,6 +11,9 @@
   "use strict";
   var M = root.MUSEO || (root.MUSEO = {});
   var G = M.GAME = {};
+  /* l'indirizzo con cui si e' aperta la pagina: goRoom lo riscrive (?stanza=hub) prima che begin() lo legga,
+     e ?stanza=kaoss (il cabinato della stanza del live, nel sito 3D) finiva nel corridoio */
+  var QS0 = String((root.location && root.location.search) || "");
 
   var stage, sctx, painted, pctx, overlay, octx, view = { w: 1, h: 1, k: 1 };
   var scrT = null, mixT = null, sceneTex = null, screenTex = null, overTex = null;
@@ -2976,7 +2979,7 @@
   function begin() {
     if (mode !== "boot") return;
     mode = "walk";
-    var qs = String((root.location && root.location.search) || "");
+    var qs = QS0; QS0 = String((root.location && root.location.search) || "");   /* la prima volta: l'indirizzo vero di partenza */
     /* ?da=treno — si torna dalle terre avendo GUIDATO il treno. La
        banchina è già vuota, il vagone è rientrato nel buio, e qui non
        c'è niente da riavvolgere. Si mette a posto adesso, prima che il

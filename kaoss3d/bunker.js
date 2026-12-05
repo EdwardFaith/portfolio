@@ -25,6 +25,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
 import { FONT } from '../stanza/graffiti.js';
 import { armeria, effetti, orda, cadavere, mettiPosa, POSA_IN_PIEDI, COLORI } from './guerra.js';
+import { entraNelCabinato } from './cabinato.js';
 
 export const Y = -360;
 const CW = 1.6, CL = 40, CH = 3.0;
@@ -336,6 +337,53 @@ export async function buildBunker(scene, ctx) {
   [-2.5, 2.5].forEach(x => { const m = new THREE.MeshStandardMaterial({ color: 0xe8fff0, emissive: 0xd0fff0, emissiveIntensity: 1.6, toneMapped: false }); const tb = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 8), m); tb.rotation.x = Math.PI / 2; tb.position.set(x, UH - 0.12, ZC); uscita.add(tb); const l = new THREE.PointLight(0xd0ffe8, 7, 12, 1.4); l.position.set(x, UH - 0.5, ZC); uscita.add(l); neonU.push({ m, l, stato: 'on', t: 1 + r() * 4, lv: 1 }); });
   const riv = [[-UW + 1.4, 2.4, UZ0 - 4.6, 0x7ad8ff], [0, 1.6, ZC, 0x9affc8]].map(([x, y, z, c]) => { const l = new THREE.PointLight(c, 5, 9, 1.5); l.position.set(x, y, z); uscita.add(l); return l; });
 
+  /* IL CABINATO DI GODKILLER: sotto la passerella, contro il muro di destra.
+     Si tocca lo schermo e ci si entra dentro (kaoss3d/cabinato.js): GODKILLER — LA FORNACE,
+     godkiller-fornace/fornace.html. Esc nel gioco mette in pausa, Esc di nuovo (o «esci ✕») e si torna qui. */
+  const gkCab = new THREE.Group();
+  const gkM = new THREE.MeshStandardMaterial({ color: 0x150708, roughness: 0.45, metalness: 0.3 });
+  const gkLato = new THREE.Shape(); gkLato.moveTo(0, 0); gkLato.lineTo(0.78, 0); gkLato.lineTo(0.78, 1.0); gkLato.lineTo(0.56, 1.15); gkLato.lineTo(0.64, 1.88); gkLato.lineTo(0.2, 1.95); gkLato.lineTo(0, 1.95); gkLato.lineTo(0, 0);
+  const gkLatoG = new THREE.ExtrudeGeometry(gkLato, { depth: 0.04, bevelEnabled: false });
+  const gkLatoM = new THREE.MeshStandardMaterial({ color: 0x7a0c0c, roughness: 0.5, metalness: 0.2 });
+  [-0.38, 0.34].forEach(x => { const s = new THREE.Mesh(gkLatoG, gkLatoM); s.rotation.y = -Math.PI / 2; s.position.set(x + 0.04, 0, -0.36); gkCab.add(s); });
+  const gkCorpo = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.0, 0.72), gkM); gkCorpo.position.set(0, 0.5, 0.02); gkCab.add(gkCorpo);
+  const gkPann = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.06, 0.3), new THREE.MeshStandardMaterial({ color: 0x220a0a, roughness: 0.6 })); gkPann.position.set(0, 1.04, 0.29); gkPann.rotation.x = -0.25; gkCab.add(gkPann);
+  const gkStick = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 10), new THREE.MeshStandardMaterial({ color: 0xc4211c, roughness: 0.3 })); gkStick.position.set(-0.13, 1.12, 0.29); gkCab.add(gkStick);
+  [0.04, 0.12, 0.2].forEach(x => { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.015, 16), new THREE.MeshStandardMaterial({ color: 0xe8e0cc })); b.position.set(x, 1.09, 0.29); b.rotation.x = -0.25; gkCab.add(b); });
+  const gkSc = canvas(256, 192), gkF = gkSc.getContext('2d'), gkTx = toTex(gkSc);
+  const gkSchermo = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.44), new THREE.MeshStandardMaterial({ map: gkTx, emissive: 0xffffff, emissiveMap: gkTx, emissiveIntensity: 0.55, roughness: 0.35 }));
+  gkSchermo.position.set(0, 1.47, 0.2); gkSchermo.rotation.x = -0.12; gkCab.add(gkSchermo);
+  const gkMc = canvas(512, 128), gkMf = gkMc.getContext('2d');
+  gkMf.fillStyle = '#0a0203'; gkMf.fillRect(0, 0, 512, 128);
+  gkMf.textAlign = 'center'; gkMf.font = `bold 64px ${FONT}`; gkMf.shadowColor = '#ff2a1a'; gkMf.shadowBlur = 18; gkMf.fillStyle = '#ff3b2a'; gkMf.fillText('GODKILLER', 256, 72);
+  gkMf.shadowBlur = 0; gkMf.font = `22px ${FONT}`; gkMf.fillStyle = '#e8d8c0'; gkMf.fillText('la fornace', 256, 108);
+  for (let i = 0; i < 9; i++) { gkMf.fillStyle = 'rgba(140,0,10,.8)'; const x = 40 + r() * 430; gkMf.fillRect(x, 0, 2 + r() * 3, 8 + r() * 26); }
+  const gkMTx = toTex(gkMc);
+  const gkMarq = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.17), new THREE.MeshStandardMaterial({ map: gkMTx, emissive: 0xffffff, emissiveMap: gkMTx, emissiveIntensity: 0.8 }));
+  gkMarq.position.set(0, 1.85, 0.13); gkMarq.rotation.x = 0.08; gkCab.add(gkMarq);
+  gkCab.position.set(6.35, 0, -47.6); gkCab.rotation.y = -Math.PI / 2; uscita.add(gkCab);
+  colliders.push({ x: 6.35, z: -47.6, w: 0.9, d: 0.9 });
+  const gkLuce = new THREE.PointLight(0xff3a2a, 1.0, 3.2, 2); gkLuce.position.set(5.5, 0.9, -47.6); uscita.add(gkLuce);
+  function giocaGodkiller() {
+    entraNelCabinato(ctx, { schermo: gkSchermo, url: 'godkiller-fornace/fornace.html', titolo: 'godkiller · la fornace', vicino: 0.55, onMessaggio: (d, chiudi) => { if (d === 'gk-fornace-exit') chiudi(); } });
+  }
+  [gkSchermo, gkCorpo, gkMarq].forEach(m => interact.push({ mesh: m, label: 'GODKILLER · la fornace · gioca', view: null, action: giocaGodkiller }));
+  function disegnaGodkiller(t) {
+    const f = gkF;
+    f.fillStyle = '#050203'; f.fillRect(0, 0, 256, 192);
+    // le ciminiere della Edward e il fumo
+    f.fillStyle = '#1a0606'; f.fillRect(0, 130, 256, 62);
+    [40, 70, 190, 214].forEach((x, i) => { f.fillStyle = '#0c0303'; f.fillRect(x, 70 + i * 6, 14, 70); f.fillStyle = 'rgba(70,40,40,.5)'; f.beginPath(); f.arc(x + 7 + Math.sin(t + i) * 4, 60 + i * 6 - ((t * 10 + i * 9) % 30), 8, 0, 7); f.fill(); });
+    f.fillStyle = `rgba(255,70,30,${0.4 + 0.2 * Math.sin(t * 3)})`; f.fillRect(0, 128, 256, 2);
+    f.textAlign = 'center'; f.font = `bold 34px ${FONT}`; f.shadowColor = '#ff2a1a'; f.shadowBlur = 12;
+    const gx = Math.random() < 0.06 ? (Math.random() - 0.5) * 14 : 0;
+    f.fillStyle = '#ff3b2a'; f.fillText('GODKILLER', 128 + gx, 60);
+    f.shadowBlur = 0; f.font = `14px ${FONT}`; f.fillStyle = '#e8d8c0'; f.fillText('LA FORNACE', 128, 82);
+    if (Math.floor(t * 1.5) % 2) { f.fillStyle = '#ffe27a'; f.font = `13px ${FONT}`; f.fillText('INSERT COIN', 128, 170); }
+    f.fillStyle = 'rgba(0,0,0,.35)'; for (let y = (t * 30 | 0) % 3; y < 192; y += 3) f.fillRect(0, y, 256, 1);
+    gkTx.needsUpdate = true;
+  }
+
   /* LA PORTA DEL MONDO ESTERNO: un portellone da bunker, tondo, d'acciaio, coi bulloni e il volante.
      Si gira il volante, i chiavistelli rientrano, la porta si apre sui cardini verso la sala; dall'altra
      parte un tunnel corto, e in fondo la luce sporca del tramonto. Si cammina dentro e si e' fuori. */
@@ -470,6 +518,7 @@ export async function buildBunker(scene, ctx) {
       // la sala degli schermi: i neon freddi saltano, gli schermi cambiano a turno
       neonU.forEach(n => { n.t -= dt; if (buio > 0) n.lv = 0; else if (n.stato === 'on') { n.lv = Math.random() < 0.02 ? 0.15 : 1; if (n.t <= 0) { n.stato = 'off'; n.t = 0.2 + Math.random() * 1.6; } } else { n.lv = Math.random() < 0.3 ? 1 : 0.02; if (n.t <= 0) { n.stato = 'on'; n.t = 2 + Math.random() * 6; } } n.m.emissiveIntensity = 1.6 * n.lv; n.l.intensity = 7 * n.lv; });
       riv.forEach((l, i) => { l.intensity = 5 * (0.75 + 0.25 * Math.sin(t * (3 + i) + i)) * (buio > 0 ? 0.6 : 1); });
+      if (cam.z < -CL + 4 && ((t * 20) | 0) % 2) { disegnaGodkiller(t); gkLuce.intensity = 0.8 + 0.2 * Math.sin(t * 5); }
       if (cam.z < -CL + 4) { const k = ((t * 12) | 0) % quadri.length; disegnaQuadro(quadri[k], t); if (Math.random() < 0.5) disegnaQuadro(quadri[2], t); }
       O.update(t, dt, cam, cam.z < -CL + 0.5);
       if (O.nemici.length && O.nemici.every(n => n.morto && n.morto > 40) && cam.z > -CL + 2) { O.nemici.forEach(n => g.remove(n.g)); O.nemici.length = 0; sacca(); }

@@ -5,10 +5,10 @@
    portello rotondo di Memorie del Cosmo e non si finisce più dentro
    a un altro sito: si scende qui. È una sala d'attesa lunga e bassa,
    col cemento a vista, i tubi al soffitto, due panchine vuote e i
-   neon che sfarfallano. In mezzo alla sala, uno accanto all'altro,
-   ci sono i due cabinet della saga: GODKILLER 1 (Operazione
-   Godkiller, il capitolo in pixel) e GODKILLER 2 (Protocollo
-   Deicida, quello nuovo). Nessuno dei due parte da solo — nel museo
+   neon che sfarfallano. In mezzo alla sala
+   c'e' il cabinet della saga: GODKILLER — LA FORNACE, il gioco
+   che unisce Operazione Godkiller e Protocollo Deicida. Non
+   parte da solo — nel museo
    niente parte da solo, e meno ancora un gioco: ci si mette davanti
    e si preme E, come davanti a un jukebox.
 
@@ -35,6 +35,16 @@
      disegno sono gli stessi — e' una sala giochi, non due stanze.
      ============================================================ */
   var SAGA = {
+    3: {
+      n: 3, dir: "godkiller-fornace", page: "fornace.html",
+      top: "LA FORNACE", name: "GODKILLER",
+      screen: "GODKILLER", screenSub: "LA  FORNACE",
+      plate: "GK-03", wall: "ARRUOLAMENTO · CABINET 03",
+      label: "GODKILLER · LA FORNACE",
+      toast: "GODKILLER · LA FORNACE · gettone inserito · si comincia",
+      rgb: "255,59,42", soft: "255,150,120", warm: "255,226,214",
+      bg: "#160505", glow: "#ff3b2a"
+    },
     1: {
       n: 1, dir: "godkiller",
       top: "OPERAZIONE", name: "GODKILLER",
@@ -57,7 +67,7 @@
     }
   };
 
-  function saga(c) { return SAGA[(c && c.n) || 1] || SAGA[1]; }
+  function saga(c) { return SAGA[(c && c.n) || 3] || SAGA[3]; }
 
   function S() { return M.SCENE; }
   function toast(m) { if (m && M.PANEL && M.PANEL.toast) M.PANEL.toast(m); }
@@ -85,9 +95,8 @@
     /* i due cabinet della saga, uno accanto all'altro come in sala
        giochi: il primo capitolo e il secondo. Stessa altezza, stesso
        mobile, due insegne diverse. */
-    g.cab = { x: 1060, y: f - 390, w: 240, h: 390, cx: 1180, n: 1 };
-    g.cab2 = { x: 1380, y: f - 390, w: 240, h: 390, cx: 1500, n: 2 };
-    g.cabs = [g.cab, g.cab2];
+    g.cab = { x: 1220, y: f - 390, w: 240, h: 390, cx: 1340, n: 3 };
+    g.cabs = [g.cab];
 
     /* il monitor morto appeso alla parete, e la fila di panchine */
     g.mon = { x: 1900, y: f - 520, w: 232, h: 172 };
@@ -272,8 +281,8 @@
     S2.paint(ctx, "SALA D'ATTESA · SETTORE IX", 436, f - 466, 17, "rgba(226,220,206,0.26)",
       { weight: 700, drip: false, seed: 3 });
     /* sopra i cabinet: la saga, e sotto la targa di ognuno */
-    S2.paint(ctx, "SAGA GODKILLER · DUE CAPITOLI",
-      (g.cab.cx + g.cab2.cx) / 2 - 196, g.cab.y - 96, 23,
+    S2.paint(ctx, "SAGA GODKILLER · LA FORNACE",
+      g.cab.cx - 196, g.cab.y - 96, 23,
       "rgba(226,220,206,0.22)", { weight: 900, drip: false, seed: 13 });
     for (i = 0; i < g.cabs.length; i++) {
       var cw = g.cabs[i], sg = saga(cw);
@@ -537,7 +546,7 @@
 
   /* ---- i segni sul pavimento: la fila, le frecce, le carte ----- */
   function floorMarks(ctx, g, t) {
-    var S2 = S(), f = g.f, c = g.cab, c2 = g.cab2, i;
+    var S2 = S(), f = g.f, c = g.cab, c2 = g.cabs[g.cabs.length - 1], i;
     var qa = c.x - 190, qb = c2.x + c2.w + 190;
     /* la linea di fila davanti ai cabinet: tratteggiata, consumata */
     ctx.save();
@@ -559,7 +568,7 @@
     /* il numero del capitolo, dipinto sul pavimento sotto ogni mobile */
     for (i = 0; i < g.cabs.length; i++) {
       var cw = g.cabs[i], sg = saga(cw);
-      S2.paint(ctx, i ? "II" : "I", cw.cx - 16, f + 126, 30,
+      S2.paint(ctx, "III", cw.cx - 24, f + 126, 30,
         "rgba(" + sg.rgb + ",0.26)", { weight: 900, drip: false, alpha: 0.8 });
     }
     /* la freccia che indica la coppia */
@@ -793,7 +802,7 @@
      lo schermo è l'unica parte della sala che si muove. */
   function attract(ctx, s, t, sg) {
     var i;
-    sg = sg || SAGA[1];
+    sg = sg || SAGA[3];
     ctx.save();
     ctx.beginPath();
     ctx.rect(s.x, s.y, s.w, s.h);
@@ -906,7 +915,7 @@
       return "PORTA DEL RAZZO · " + (touch ? "TOCCA PER RISALIRE" : "PREMI E PER RISALIRE");
     }
     if (t.mn === "cab") {
-      var sg = SAGA[t.which] || SAGA[1];
+      var sg = SAGA[t.which] || SAGA[3];
       return sg.label + " · " + (touch ? "TOCCA PER GIOCARE" : "PREMI E PER GIOCARE");
     }
     return "";
@@ -918,11 +927,11 @@
      è il gesto di premere il tasto di un cabinet, non un redirect. */
   function gioca(which) {
     var loc = root.location, ok = false;
-    var sg = SAGA[which] || SAGA[1];
+    var sg = SAGA[which] || SAGA[3];
     toast(sg.toast);
     if (M.COSMO && M.COSMO.openGodkiller) ok = M.COSMO.openGodkiller(sg.n);
     if (!ok && loc && loc.href) {
-      try { loc.href = sg.dir + "/index.html"; ok = true; } catch (e) { ok = false; }
+      try { loc.href = sg.dir + "/" + (sg.page || "index.html"); ok = true; } catch (e) { ok = false; }
     }
     return ok;
   }

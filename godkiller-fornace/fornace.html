@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+  <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
+  <script src="../audio-spento.js?v=2"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>GODKILLER — LA FORNACE // Edward Industries</title>
+  <meta name="description" content="God Killer: La Fornace. Cinque contratti contro la flotta di Dio, un codec, e un Occhio che legge la mente.">
+  <meta name="theme-color" content="#050507">
+  <link rel="icon" type="image/png" sizes="32x32" href="../immagini/favicon.png">
+  <link rel="stylesheet" href="css/fornace.css?v=2">
+</head>
+
+<body>
+  <div id="shell">
+    <div id="stage">
+      <canvas id="game" aria-label="God Killer: La Fornace"></canvas>
+      <div id="crt" aria-hidden="true"><i class="scan"></i><i class="vig"></i></div>
+
+      <div id="ui">
+        <!-- ================= HUD ================= -->
+        <div id="hud">
+          <div class="h-tl">
+            <div class="h-life"><span>LIFE</span><div id="h-vita" class="barra"></div></div>
+            <div id="h-armor" class="h-armor"></div>
+            <div id="h-inv" class="h-inv"></div>
+          </div>
+          <div class="h-top">
+            <div id="h-obj" class="h-obj"></div>
+            <div id="h-allarme" class="h-allarme"></div>
+            <div id="h-boss" class="h-boss"><b id="h-bossnome"></b><div class="bb"><i id="h-bossvita"></i></div></div>
+          </div>
+          <div class="h-tr"><canvas id="radar" width="300" height="190"></canvas></div>
+          <div class="h-bl">
+            <div id="h-arma" class="h-arma"></div>
+            <div id="h-poteri" class="h-poteri"></div>
+          </div>
+          <div class="h-br">
+            <button id="b-codec" class="hb" type="button" title="codec (C)">CODEC</button>
+            <button id="b-pausa" class="hb" type="button" title="pausa (P)">❚❚</button>
+          </div>
+          <div id="h-prompt" class="h-prompt"></div>
+          <div id="h-toast" class="h-toast"></div>
+        </div>
+
+        <div id="banner"><div id="ban-t"></div><div id="ban-s"></div></div>
+        <div id="velo"></div>
+
+        <!-- ================= TITOLO ================= -->
+        <div id="scr-titolo" class="scr on">
+          <div class="tit">
+            <div class="marca">EDWARD INDUSTRIES · DIVISIONE CONTRATTI</div>
+            <h1 data-t="GODKILLER">GODKILLER</h1>
+            <h2>la fornace</h2>
+            <p class="pitch">La Edward Industries è in guerra con Dio.<br>
+              Cinque contratti. Un codec. Un Occhio che ti legge.</p>
+            <div class="menu">
+              <button class="btn big" data-act="nuova">NUOVO CONTRATTO</button>
+              <button class="btn" data-act="continua" id="m-continua">CONTINUA</button>
+              <button class="btn ghost" data-act="comandi">COMANDI</button>
+            </div>
+            <div class="nota-saga">GODKILLER I + GODKILLER II · un solo gioco</div>
+          </div>
+        </div>
+
+        <!-- ================= COMANDI ================= -->
+        <div id="scr-comandi" class="scr">
+          <div class="foglio">
+            <h3>COMANDI</h3>
+            <div class="tasti pc">
+              <p><kbd>W A S D</kbd> muoviti <kbd>MOUSE</kbd> mira <kbd>CLIC</kbd> colpisci / spara</p>
+              <p><kbd>CLIC DESTRO</kbd> lancia l'arma <kbd>SHIFT</kbd> scatto (salta le onde) <kbd>SPAZIO</kbd> esecuzione</p>
+              <p><kbd>E</kbd> raccogli / usa / parla <kbd>Q</kbd> munizioni dai caduti <kbd>1 2 3 4</kbd> poteri</p>
+              <p><kbd>C</kbd> codec <kbd>H</kbd> razione <kbd>P</kbd> pausa <kbd>ESC</kbd> pausa · due volte: esci dal cabinato</p>
+            </div>
+            <div class="tasti tel">
+              <p><b>pollice sinistro</b> trascina: cammini · <b>pollice destro</b> trascina: miri e colpisci</p>
+              <p><b>ruota ✦</b> i poteri · <b>»</b> scatto · <b>◦</b> usa · <b>⤴</b> lancia · <b>☠</b> esegui · <b>☎</b> codec · <b>✚</b> razione</p>
+            </div>
+            <h3>COME SI GIOCA</h3>
+            <p>Entri da solo. Le guardie hanno un cono di vista: stagli alle spalle, uccidi in silenzio, nascondi la tua strada.
+              Se ti vedono suona l'allarme, il radar si spegne e arrivano i rinforzi: rompi la linea di vista e aspetta che
+              l'allarme cali. Le porte numerate vogliono la loro carta. I muri sottili si rompono, quelli di cemento no.
+              Chi è stordito o dorme si esegue con lo spazio. Il codec ti dice cosa fare: ascoltalo. O forse no.</p>
+            <div class="menu"><button class="btn" data-act="chiudi-comandi">INDIETRO</button></div>
+          </div>
+        </div>
+
+        <!-- ================= BRIEFING ================= -->
+        <div id="scr-briefing" class="scr">
+          <div class="brief">
+            <div class="br-sx">
+              <canvas id="br-ritratto" width="44" height="52"></canvas>
+              <b>IL DIRETTORE</b><em>140.66</em>
+              <canvas id="br-mappa" width="300" height="200"></canvas>
+            </div>
+            <div class="br-dx">
+              <div class="br-titolo">BRIEFING · CONTRATTO I</div>
+              <div id="br-testo" class="br-testo"></div>
+              <div class="menu"><button class="btn big" data-act="parti">INIZIA L'INFILTRAZIONE</button>
+                <button class="btn ghost" data-act="salta">SALTA</button></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= PAUSA ================= -->
+        <div id="scr-pausa" class="scr">
+          <div class="foglio stretto">
+            <h3>PAUSA</h3>
+            <div id="pa-stato" class="pa-stato"></div>
+            <div class="menu col">
+              <button class="btn" data-act="riprendi">RIPRENDI</button>
+              <button class="btn ghost" data-act="rifai">RICOMINCIA IL SETTORE</button>
+              <button class="btn ghost" data-act="comandi">COMANDI</button>
+              <button class="btn ghost" data-act="titolo">TORNA AL TITOLO</button>
+              <button class="btn ghost danger" data-act="esci" id="pa-esci">ESCI DAL CABINATO</button>
+            </div>
+            <div class="opzioni">
+              <label><input type="checkbox" id="o-musica" checked> musica</label>
+              <label><input type="checkbox" id="o-effetti" checked> effetti</label>
+              <label><input type="checkbox" id="o-sangue" checked> sangue</label>
+            </div>
+            <div class="pa-nota">ESC di nuovo: esci dal cabinato · il gioco riparte dall'inizio del settore</div>
+          </div>
+        </div>
+
+        <!-- ================= MORTE ================= -->
+        <div id="scr-morte" class="scr">
+          <div class="foglio stretto rosso">
+            <h3 class="glitch" data-t="NOVE? NOVE! NOOOVE!">NOVE? NOVE! NOOOVE!</h3>
+            <p id="mo-testo">Il segnale si interrompe.</p>
+            <div class="menu col">
+              <button class="btn big" data-act="continua-morte">CONTINUA</button>
+              <button class="btn ghost" data-act="titolo">TORNA AL TITOLO</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= NOTA ================= -->
+        <div id="scr-nota" class="scr">
+          <div class="carta">
+            <div id="no-testo"></div>
+            <div class="menu"><button class="btn small" data-act="chiudi-nota">CHIUDI</button></div>
+          </div>
+        </div>
+
+        <!-- ================= FINE ================= -->
+        <div id="scr-fine" class="scr">
+          <div class="foglio">
+            <h3>MISSIONE COMPIUTA</h3>
+            <p class="fine-sub">l'Occhio è chiuso. domani tocca a Dio.</p>
+            <div id="fi-righe" class="righe"></div>
+            <div id="fi-grado" class="grado"></div>
+            <div class="menu col">
+              <button class="btn" data-act="titolo">TORNA AL TITOLO</button>
+              <button class="btn ghost danger" data-act="esci" id="fi-esci">ESCI DAL CABINATO</button>
+            </div>
+          </div>
+        </div>
+
+        <a id="tosite" href="../radio-kaoss.html?stanza=bunker&amp;auto">&larr; RADIO KAOSS · IL BUNKER</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="../schermo-intero.js"></script>
+  <script>window.GK = window.GK || {};</script>
+  <script src="src/core/util.js"></script>
+  <script src="src/core/input.js"></script>
+  <script src="src/core/audio.js?v=2"></script>
+  <script src="src/core/save.js"></script>
+  <script src="src/data/weapons.js"></script>
+  <script src="src/data/loadout.js"></script>
+  <script src="src/world/generator.js?v=2"></script>
+  <script src="src/render/terrain.js"></script>
+  <script src="src/render/props.js"></script>
+  <script src="src/render/lighting.js"></script>
+  <script src="src/render/actors.js?v=2"></script>
+  <script src="src/render/fx.js"></script>
+  <script src="src/render/post.js"></script>
+  <script src="src/game/player.js"></script>
+  <script src="src/game/enemy.js?v=2"></script>
+  <script src="src/game/combat.js?v=2"></script>
+  <script src="src/campagna/mappe.js?v=2"></script>
+  <script src="src/campagna/livello.js?v=2"></script>
+  <script src="src/campagna/storia.js?v=2"></script>
+  <script src="src/campagna/codec.js?v=2"></script>
+  <script src="src/campagna/sangue.js?v=2"></script>
+  <script src="src/campagna/boss.js?v=2"></script>
+  <script src="src/campagna/oggetti.js?v=2"></script>
+  <script src="src/main.js?v=2"></script>
+  <script src="../comandi-touch.js?v=2"></script>
+</body>
+
+</html>

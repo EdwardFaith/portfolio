@@ -60,6 +60,7 @@ export function openWindow(tv, { onOpen, onClose } = {}) {
   win.querySelector('.fv-titolo').textContent = tv.title;
   win.querySelector('.fv-video').innerHTML = `<iframe src="https://www.youtube.com/embed/${tv.yt}?autoplay=1&rel=0&modestbranding=1&playsinline=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen title="${tv.title}"></iframe>`;
   win.hidden = false; requestAnimationFrame(() => win.classList.add('on'));
+  try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { }   // il cursore torna: si puo' cliccare la ✕
   if (!voceStoria && window.Storia) voceStoria = window.Storia.apri(() => closeWindow(true));   // «indietro» del browser chiude il video
   if (onOpen) onOpen();
 }

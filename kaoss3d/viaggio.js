@@ -56,7 +56,8 @@ export function createViaggio(camera, dom, { onTap, onHover, veil, canStand = ()
     if (!locked()) { try { dom.requestPointerLock(); } catch (er) { } return; }
     const r = dom.getBoundingClientRect(); onTap(r.left + r.width / 2, r.top + r.height / 2, 'mouse');
     // se si è aperta una finestra (video, gioco) il mouse torna libero
-    setTimeout(() => { if ([...document.querySelectorAll('.finestra-video, .tv-overlay')].some(el => el.offsetParent && !el.hidden)) document.exitPointerLock(); }, 120);
+    // (non offsetParent: per gli elementi «fixed» e' sempre null, e il mouse restava preso: niente cursore, niente ✕)
+    setTimeout(() => { if ([...document.querySelectorAll('.finestra-video')].some(el => !el.hidden && getComputedStyle(el).display !== 'none')) document.exitPointerLock(); }, 120);
   });
   document.addEventListener('pointerlockchange', () => { document.body.classList.toggle('mirino', locked()); });
   /* mouse e dita */
