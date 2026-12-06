@@ -9844,9 +9844,14 @@
 
       if (T.tensione) T.tensione(0);
 
-      /* a sinistra si torna alla luce, che è ancora aperta */
+      /* a sinistra si torna alla luce, che è ancora aperta: si
+         ripassa da dove si è arrivati — si esce DALLA luce, girati
+         verso la strada da cui si torna, come all'andata ci si era
+         entrati. Prima si ricompariva trecento passi più in là, girati
+         dall'altra parte, e il ritorno non somigliava all'andata */
       if (T.g.x < 60) {
-        T.vai(S5.id, { x: S5.luce + 300, dir: 1 });
+        snd("acqua", 0.8);
+        T.vai(S5.id, { x: S5.luce, dir: -1 });
         return;
       }
       T.punta(vicinoPorta || (bVicino && bDetto >= 2 && !bFatto) || (bVicino && bFatto));
