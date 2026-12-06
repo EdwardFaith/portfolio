@@ -112,12 +112,22 @@
     stage.style.height = Math.round(h) + 'px';
     stage.style.setProperty('--u', (w / VIEW_W).toFixed(4) + 'px');
     var dpr = window.devicePixelRatio || 1;
-    Q = U.clamp((w * dpr) / VIEW_W, 1, 2);
-    canvas.width = Math.round(VIEW_W * Q);
-    canvas.height = Math.round(VIEW_H * Q);
-    scene = U.layer(canvas.width, canvas.height);
-    lights = GK.lighting.create(canvas.width, canvas.height);
-    post = GK.post.create(canvas.width, canvas.height);
+    // sul telefono la risoluzione resta 1x: a 2x le tele (scena, luci,
+    // nebbia, bagliore) pesano troppo e Safari chiude la pagina
+    Q = U.clamp((w * dpr) / VIEW_W, 1, touch ? 1 : 2);
+    var cw = Math.round(VIEW_W * Q), chh = Math.round(VIEW_H * Q);
+    // si ricrea tutto solo se la misura in pixel è cambiata davvero
+    // (su iOS il resize scatta spesso: barra degli indirizzi, rotazione)
+    if (!scene || canvas.width !== cw || canvas.height !== chh) {
+      if (scene) U.libera(scene);
+      if (lights) { U.libera(lights.light); U.libera(lights.fog); U.libera(lights.glow); }
+      if (post) U.libera(post.glow);
+      canvas.width = cw;
+      canvas.height = chh;
+      scene = U.layer(cw, chh);
+      lights = GK.lighting.create(cw, chh);
+      post = GK.post.create(cw, chh);
+    }
     // telefono girato in verticale durante la missione: si mette in pausa
     // (sopra c'è il «gira il telefono»), così nessuno ti spara mentre lo giri
     if (touch && ah > aw && S.mode === 'gioco' && !S.paused) pausa(true);
@@ -279,6 +289,12 @@
     var m = GK.mappe.MAPPE[run.id]();
     var level = GK.livello.costruisci(m);
     level.dark = !!m.buio;
+    // le quattro tele del livello di prima si liberano subito, prima di
+    // farne altre quattro: sul telefono la memoria non basta per otto
+    if (S.terrain) {
+      U.libera(S.terrain.floor); U.libera(S.terrain.walls);
+      U.libera(S.terrain.ao); U.libera(S.terrain.decals);
+    }
     var terrain = GK.terrain.bake(level);
     var world = GK.combat.createWorld(level, { audio: audio, decalCtx: terrain.decals.ctx, terrain: terrain, gore: S.opts.sangue !== false });
     world.gibs = [];

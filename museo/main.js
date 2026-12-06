@@ -2303,14 +2303,14 @@
     M.PANEL.map(list, cur, function (k) {
       var pick = list[k];
       if (!pick) return;
+      if (pick.href) { M.PANEL.close(true); root.location.replace(pick.href); return; }
       M.PANEL.close();
-      if (pick.href) { root.location.href = pick.href; return; }
       if (room && pick.id === room.id) { closeFocus(); return; }
       if (mode !== "walk") closeFocus();
       go(pick.id);
     }, {
       site: "index.html",
-      onSite: function () { root.location.href = "index.html"; }
+      onSite: function () { root.location.replace("index.html"); }
     });
   }
   G.map = openMap;

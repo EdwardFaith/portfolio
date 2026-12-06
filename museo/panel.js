@@ -1760,7 +1760,7 @@ P.book = function (work, key, onClose) {
     });
     var site = body.querySelector("[data-site]");
     if (site) site.addEventListener("click", function () {
-      P.close();
+      P.close(true);
       if (opt.onSite) opt.onSite();
       else if (opt.site) root.location.href = opt.site;
     });

@@ -140,6 +140,16 @@ window.GK = window.GK || {};
     return { cv: cv, ctx: ctx, w: cv.width, h: cv.height };
   }
 
+  // riduce la tela a 1x1: la memoria dei pixel si libera subito, senza
+  // aspettare il garbage collector (Safari sul telefono chiude la pagina
+  // se le tele vecchie si accumulano)
+  function libera(L) {
+    var cv = L && (L.cv || L);
+    if (!cv || typeof cv.width !== 'number') return;
+    cv.width = 1;
+    cv.height = 1;
+  }
+
   function fmt(n) {
     n = Math.max(0, Math.floor(Number(n) || 0));
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -152,6 +162,6 @@ window.GK = window.GK || {};
     chance: chance, shuffle: shuffle, vnoise: vnoise,
     dist: dist, dist2: dist2, segmentDist: segmentDist, raySegment: raySegment,
     hex2rgb: hex2rgb, rgba: rgba, mixHex: mixHex, shade: shade,
-    layer: layer, fmt: fmt,
+    layer: layer, libera: libera, fmt: fmt,
   };
 }(window.GK));

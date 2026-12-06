@@ -1780,6 +1780,8 @@ body.desktop-device #touch { display: none; }
    ============================================================ */
 .card-map { width: min(980px, 94vw) !important; max-width: none !important; }
 .card-map .p-body { max-height: none; }
+#panelBody.card-map { max-height: calc(100vh - 86px); max-height: calc(100dvh - 86px); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
+.card-map .map-foot { position: sticky; bottom: 0; z-index: 3; margin-top: 0; padding: 10px 0 4px; background: #0b0c0e; }
 .dest.map.tela {
   position: relative; display: block; width: 100%;
   aspect-ratio: 1000 / 640; max-height: calc(100dvh - 210px); min-height: 300px;
