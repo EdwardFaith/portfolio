@@ -136,7 +136,7 @@
 
       "peng.name": "IL PINGUINO",
       "peng.hello": "«Sei al bar. È il portfolio di Emanuele Baccigalupi. Lui fa video, canzoni e disegni; io sto qui al banco e verso senza farmi pagare. Bevi o guarda.»",
-      "peng.intro": "«Sei al bar. Prima di iniziare, firma il questionario di bordo: metti il nome, scegli la lingua e accedi con Google o registrati per conservare i tuoi salvataggi, altrimenti ad ogni rientro la memoria si azzera da capo!»",
+      "peng.intro": "«Sei al bar. Prima di iniziare, firma il questionario di bordo: metti il nome e scegli la lingua.»",
       "peng.a1": "«È un portfolio mascherato da corridoio. Otto stanze, un anello continuo. Se cammini dritto torni qui: il trucco più pigro della terra.»",
       "peng.a2": "«A e D ti sposti. Spazio salti. E davanti a porte e schermi. R apre la radio. Non c'è altro.»",
       "peng.radioOn": "«Radio Kaoss accesa. Tasto R se ti dà noia.»",
@@ -324,7 +324,7 @@
 
       "peng.name": "THE PENGUIN",
       "peng.hello": "«You're at the bar. This is Emanuele Baccigalupi's portfolio. He makes videos, music and drawings; I pour drinks here unpaid. Drink or look.»",
-      "peng.intro": "«You're at the bar. Before starting, sign the ship's questionnaire: enter your name, choose your language, and log in with Google or register to keep your saves, otherwise each visit memory resets from scratch!»",
+      "peng.intro": "«You're at the bar. Before starting, sign the ship's questionnaire: enter your name and choose your language.»",
       "peng.a1": "«It's a portfolio disguised as a hallway. Eight rooms in a loop. Walk straight and you're back here: world's laziest trick.»",
       "peng.a2": "«A and D to move. Space to jump. E for doors and screens. R opens the radio. That's all.»",
       "peng.radioOn": "«Radio Kaoss is on. Press R if it annoys you.»",

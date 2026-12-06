@@ -1170,11 +1170,6 @@
         { v: "it", label: { it: "italiano", en: "italian" }, gl: "IT" },
         { v: "en", label: { it: "inglese", en: "english" }, gl: "EN" }
       ]
-    },
-    {
-      id: "auth", k: "auth",
-      q: { it: "accesso e salvataggi", en: "login & save data" },
-      hint: { it: "accedi con Google o registrati per conservare i salvataggi (armi, memorie e fogli). Come ospite i dati si resettano ad ogni rientro.", en: "sign in with Google or register to preserve saves (weapons, memories and sheets). As a guest data resets on each visit." }
     }
   ];
 

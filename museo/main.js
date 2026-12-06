@@ -2323,12 +2323,6 @@
       M.DATA.look.lingua = v;
       try { root.localStorage.setItem("cosmo_lang", v); } catch(e){}
       rebuild();
-    } else if (k === "auth") {
-      if (M.AUTH && M.AUTH.saveUserProgress) M.AUTH.saveUserProgress();
-      if (v && v.name) {
-        M.DATA.look.name = v.name;
-        toast((M.lang && M.lang.l === "en" ? "CONNECTED · HELLO " : "CONNESSO · CIAO ") + v.name.toUpperCase());
-      }
     } else if (k === "accent") {
       M.DATA.look.accent = v;
       paintAccent(v);
@@ -2344,7 +2338,6 @@
       M.DATA.look.name = v;
       if (v) toast((M.lang && M.lang.l === "en" ? "Hello " : "Ciao ") + v);
     } else if (k === "__done") {
-      if (M.AUTH && M.AUTH.saveUserProgress) M.AUTH.saveUserProgress();
       rebuild();
     }
     look = M.DATA.look;
@@ -3045,14 +3038,6 @@
            già guidato chi è qui, e la stazione è già vuota (vedi
            sopra, prima dell'ingresso) */
         return;
-      }
-    }
-    /* Gestione account e salvataggi: se ospite, resetta; se utente, carica */
-    if (M.AUTH) {
-      if (!M.AUTH.isLoggedIn()) {
-        M.AUTH.resetGuestSession();
-      } else {
-        M.AUTH.loadUserProgress();
       }
     }
     /* si comincia al banco, e zitti. Nessun sipario, nessuna battuta
