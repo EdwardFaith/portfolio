@@ -104,7 +104,7 @@
        GL.ok resta falso e mondo.js lascia acceso il velo CSS (#vhs) -->
   <script src="../museo/gl.js?v=1"></script>
   <script src="../museo/fx.js?v=1"></script>
-  <script src="mondo.js?v=35"></script>
+  <script src="mondo.js?v=37"></script>
   <script src="orrori.js?v=5"></script>
   <script src="spiaggia.js?v=24"></script>
   <!-- sotto la sabbia: la stazione, la banchina, e il treno che passa
@@ -179,8 +179,8 @@
           },
           /* un tocco breve a destra: se davanti c'è qualcosa da usare
              si usa (come nel museo: si tocca, e basta); se no, un colpo */
-          tap: function () {
-            if (T.puntabile && T.puntabile()) { T.atto && T.atto(); return; }
+          tap: function (x) {
+            if (T.puntabile && T.puntabile() && T.toccoVicino(x)) { T.atto && T.atto(); return; }
             T.batte && T.batte();
           }
         },

@@ -52,6 +52,22 @@
     }
     ctx = cv.getContext("2d");
     buildTouch();
+    /* LA LOGICA DEL MUSEO: si tocca, e si usa. Un tocco sul foglio (o
+       un clic) chiude la schermata d'ingresso, e poi vale il tasto E:
+       esci dalla porta, nasconditi, apri la fessura, parla. Solo se
+       davanti c'e' qualcosa: un tocco a vuoto non fa niente */
+    /* il tocco del telefono arriva come clic senza coordinate (i
+       comandi del pollice lo passano con click()): il punto vero e'
+       quello del pointerdown che lo precede */
+    var giu = { x: 0, y: 0 };
+    cv.addEventListener("pointerdown", function (e) { giu.x = e.clientX; giu.y = e.clientY; });
+    cv.addEventListener("click", function (e) {
+      if (!on) return;
+      if (S.intro) { S.intro = 0; edge.act = false; return; }
+      var x = e.clientX, y = e.clientY;
+      if (!x && !y) { x = giu.x; y = giu.y; }
+      if (azione() && toccoVicino(x, y)) edge.act = true;
+    });
   }
 
   function resize() {
@@ -130,8 +146,35 @@
     input.hold = su;
     ditoSalto = su;
   };
-  G.usa = function () { edge.act = true; };
-  G.usaNome = function () { var a = document.getElementById("fglAct"); return a ? a.textContent.toLowerCase() : "entra"; };
+  G.usa = function () { if (S.intro) { S.intro = 0; return; } edge.act = true; };
+  /* che cosa farebbe E adesso (lo stesso ordine di updatePlay): serve
+     al dito e alla pillola del telefono, che compare solo quando c'e'
+     qualcosa da fare e dice cosa */
+  function azione() {
+    if (!on || !rab || !S.reg || S.dying || S.over || S.trans > 0) return null;
+    var en = !!(M.lang && M.lang.l === "en");
+    if (isNearStartDoor()) return en ? "exit" : "esci";
+    if (rab.hidden >= 0) return en ? "come out" : "esci";
+    if (WD().secretNear(S.reg, rab.x, rab.y)) return en ? "enter" : "entra";
+    if (hideNear() >= 0 || hideTaken() >= 0) return en ? "hide" : "nasconditi";
+    if (npcNear() >= 0) return en ? "talk" : "parla";
+    return null;
+  }
+  G.azione = azione;
+  /* il dito ha toccato la cosa? Le cose che si usano stanno tutte
+     accanto al coniglio (porta, nascondiglio, fessura, chi parla), e
+     si tocca lì: un tocco dall'altra parte dello schermo non fa uscire
+     dalla porta per sbaglio */
+  function toccoVicino(x, y) {
+    if (!rab) return false;
+    var wx = x * dpr / sc + cam.x, wy = y * dpr / sc + cam.y;
+    return Math.abs(wx - rab.x) < 260 && wy > rab.y - 400 && wy < rab.y + 140;
+  }
+  G.puntabile = function () { return !!(S.intro || azione()); };
+  G.usaNome = function () {
+    if (S.intro) return (M.lang && M.lang.l === "en") ? "go" : "via";
+    return azione() || "entra";
+  };
 
 
   G.enter = function () {

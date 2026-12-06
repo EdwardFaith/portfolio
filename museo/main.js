@@ -2529,7 +2529,12 @@
             if (foglioOn()) return M.FOGLIO.usaNome ? M.FOGLIO.usaNome() : "entra";
             var a = $("touchAct"); return a ? a.textContent.toLowerCase() : "usa";
           },
-          mostra: function () { return foglioOn() || !!target; },
+          /* nel foglio la pillola c'è solo quando davanti c'è qualcosa
+             da fare (come nel museo, dove c'è solo con un bersaglio) */
+          mostra: function () {
+            if (foglioOn()) return M.FOGLIO.puntabile ? M.FOGLIO.puntabile() : true;
+            return !!target;
+          },
           fn: function (on) { if (!on) return; if (foglioOn()) { if (M.FOGLIO.usa) M.FOGLIO.usa(); } else interact(); }
         }]
       });

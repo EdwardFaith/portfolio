@@ -276,9 +276,15 @@
        tocco sul telefono, vale il tasto E: si entra, si sale, si parla.
        Dentro le case il clic resta il colpo */
     if (cv) {
-      cv.addEventListener("click", function () {
+      /* il tocco del telefono arriva come clic senza coordinate (i
+         comandi del pollice lo passano con click()): il punto vero è
+         quello del pointerdown che lo precede */
+      var giuX = 0;
+      cv.addEventListener("pointerdown", function (e) { giuX = e.clientX; });
+      cv.addEventListener("click", function (e) {
         if (inTreD()) return;
-        if (puntabile) atto();
+        var x = e.clientX || giuX;
+        if (puntabile && T.toccoVicino(x)) atto();
       });
     }
     /* il dito che guarda: dentro le case si trascina, e la testa gira */
@@ -2063,6 +2069,15 @@
   /* c'è qualcosa da usare davanti al coniglio? (il dito e il clic lo
      chiedono: se sì, toccare lo schermo vuol dire usarlo) */
   T.puntabile = function () { return puntabile; };
+  /* il dito ha toccato la cosa? Quello che si usa sta accanto al
+     coniglio (le scale, il treno, la porta, la luce): vale il tocco
+     vicino a lui, non dall'altra parte dello schermo — così chi tocca
+     per colpire non si ritrova giù dalle scale. Dentro le case il
+     coniglio non si vede: lì vale tutto lo schermo */
+  T.toccoVicino = function (x) {
+    if (inTreD()) return true;
+    return Math.abs(x - (T.g.x - T.cam.x)) < Math.max(240, W * 0.2);
+  };
 
   function mirino(t) {
     if (!mouse.mosso) return;
