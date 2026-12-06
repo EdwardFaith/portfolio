@@ -919,6 +919,7 @@
     tasti();
 
     if (S.mode === 'gioco' && S.world) {
+      if (touch) comandiDita();
       if (!inPausa()) passo(dt);
       else {
         input.endFrame();
@@ -1250,7 +1251,7 @@
     document.getElementById('hud').classList.toggle('sporco', fr >= 4);
     var pr = document.getElementById('h-prompt');
     var ptxt = inPausa() ? '' : S.prompt;
-    if (touch) ptxt = ptxt.replace(/^E  /, '◦  ').replace(/^SPAZIO  /, '☠  ');
+    if (touch) ptxt = ptxt.replace(/^E  /, '☝  ').replace(/^SPAZIO  /, '☠  ');
     setH('h-prompt', fmt(ptxt));
     pr.classList.toggle('on', !!ptxt);
     S.toastT -= dt;
@@ -1262,6 +1263,19 @@
   }
 
   // =========================================================== telefono
+  /* ---- I COMANDI DEL TELEFONO ----
+     Un dito a sinistra: ci si muove. Il secondo dito, a destra:
+       · tenuto premuto = attacca (trascinandolo si mira; le armi da
+         fuoco sparano finché lo tieni, quelle bianche menano a ripetizione)
+       · tocco veloce = lancia l'arma verso dove hai toccato (a mani
+         nude è un pugno)
+       · tocco vicino al coniglio (o sulla scritta «☝ …») quando c'è
+         qualcosa da usare: un'arma per terra, una porta, una carta, la
+         navetta = lo prendi / lo usi
+     A mani vuote l'arma che hai sotto i piedi si prende da sola.
+     Restano tre tastini: scatto, esecuzione, razione. */
+  var dita = { x: 0, y: 0, m: 0, destro: null, attacca: false, attaccato: false };
+  var TIENI_MS = 300;   // più lungo del tocco breve dei comandi (280 ms): un tocco non diventa mai un attacco
   function montaTouch() {
     if (!window.ComandiTouch || !window.ComandiTouch.touch) return;
     var cur = 0;
@@ -1276,7 +1290,11 @@
       piccoli: true,
       attivo: function () { return S.mode === 'gioco' && !inPausa(); },
       muovi: { su: 'KeyW', giu: 'KeyS', sinistra: 'KeyA', destra: 'KeyD' },
-      mira: { modo: 'puntatore', bersaglio: function () { return canvas; }, centro: window.__gkCentro, raggio: 0.22 },
+      mira: {
+        modo: 'funzione',
+        fn: function (x, y, spara, m) { dita.x = x; dita.y = y; dita.m = m || 0; },
+        tap: toccoBreve
+      },
       armi: {
         voci: voci,
         corrente: function () { return Math.min(cur, voci().length - 1); },
@@ -1285,17 +1303,76 @@
       },
       tasti: [
         { icona: '»', nome: 'scatto', tasto: 'ShiftLeft' },
-        { icona: '◦', nome: 'usa', tasto: 'KeyE' },
-        { icona: '⤴', nome: 'lancia', tasto: 'KeyQ', fn: function (on) {
-          if (!on) return;
-          var cc = window.__gkCentro && window.__gkCentro(); var r = canvas.getBoundingClientRect();
-          var x = cc ? cc.x : r.left + r.width / 2, y = cc ? cc.y : r.top + r.height / 2;
-          try { canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, button: 2, bubbles: true })); canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: x, clientY: y, button: 2, bubbles: true })); } catch (e) { }
-        } },
         { icona: '☠', nome: 'esegui', tasto: 'Space' },
         { icona: '✚', nome: 'razione', tasto: 'KeyH' },
       ],
     });
+    /* il dito destro appoggiato: lo si guarda prima dei comandi (in
+       cattura), che poi se lo tengono per la levetta */
+    var destra = function (e) { return e.clientX >= (window.innerWidth || screen.width) * 0.46; };
+    window.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' || dita.destro || !destra(e)) return;
+      if (e.target && e.target.closest && e.target.closest('.ru, .tz button')) return;
+      if (S.mode !== 'gioco' || inPausa()) return;
+      dita.destro = { id: e.pointerId, t0: performance.now() };
+      dita.attaccato = false;
+    }, true);
+    var alzato = function (e) { if (dita.destro && e.pointerId === dita.destro.id) dita.destro = null; };
+    window.addEventListener('pointerup', alzato, true);
+    window.addEventListener('pointercancel', alzato, true);
+  }
+
+  /* dal tocco sullo schermo al punto del mondo */
+  function puntoDa(x, y) {
+    var r = canvas.getBoundingClientRect();
+    var vx = (x - r.left) / r.width * VIEW_W, vy = (y - r.top) / r.height * VIEW_H;
+    return { vx: vx, vy: vy, x: vx + S.cam.x, y: vy + S.cam.y };
+  }
+
+  function toccoBreve(x, y) {
+    var w = S.world;
+    if (!w || S.mode !== 'gioco' || inPausa()) return;
+    if (dita.attaccato) { dita.attaccato = false; return; }
+    var p = w.player, q = puntoDa(x, y);
+    /* sulla cosa da usare, vicino: si prende / si usa */
+    var scritta = document.getElementById('h-prompt').getBoundingClientRect();
+    var suScritta = x >= scritta.left - 20 && x <= scritta.right + 20 && y >= scritta.top - 20 && y <= scritta.bottom + 20;
+    if (/^E  /.test(S.prompt || '') && (suScritta || U.dist(q.x, q.y, p.x, p.y) < 110)) { window.ComandiTouch.batti('KeyE'); return; }
+    /* se no si punta dove hai toccato, e si lancia (a mani nude: pugno) */
+    input.mouse.x = q.vx; input.mouse.y = q.vy;
+    p.aim = Math.atan2(q.y - p.y, q.x - p.x);
+    if (W.wspec(p.weapon.id).id !== 'fist') input.mouse.rightQueue = true;
+    else input.mouse.leftQueue = true;
+  }
+
+  /* a ogni fotogramma: il dito tenuto attacca, e a mani vuote si raccoglie */
+  function comandiDita() {
+    var w = S.world;
+    if (!w || S.mode !== 'gioco' || inPausa()) {
+      if (dita.attacca) { input.mouse.left = false; dita.attacca = false; }
+      return;
+    }
+    var p = w.player;
+    var tiene = dita.destro && (dita.m > 0.25 || performance.now() - dita.destro.t0 > TIENI_MS);
+    if (tiene && !p.dead) {
+      var ang = dita.m > 0.25 ? Math.atan2(dita.y, dita.x) : p.aim;
+      input.mouse.x = p.x - S.cam.x + Math.cos(ang) * 140;
+      input.mouse.y = p.y - S.cam.y + Math.sin(ang) * 140;
+      if (W.wspec(p.weapon.id).kind === 'gun') input.mouse.left = true;
+      else if (p.cd <= 0) input.mouse.leftQueue = true;
+      dita.attacca = true;
+      dita.attaccato = true;
+    } else if (dita.attacca) {
+      input.mouse.left = false;
+      dita.attacca = false;
+    }
+    /* a mani vuote: l'arma sotto i piedi si prende da sola */
+    if (!p.dead && W.wspec(p.weapon.id).id === 'fist') {
+      for (var i = 0; i < w.pickups.length; i++) {
+        var pk = w.pickups[i];
+        if (pk.settled && U.dist2(p.x, p.y, pk.x, pk.y) < 46 * 46) { GK.combat.playerPickup(w); break; }
+      }
+    }
   }
 
   // =========================================================== via
