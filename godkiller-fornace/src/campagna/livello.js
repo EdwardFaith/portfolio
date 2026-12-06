@@ -23,11 +23,48 @@
 
   function px(t) { return t * TILE + TILE / 2; }
 
+  /* Ogni missione ha la sua aria: lo stesso fronte, ma un'altra ora,
+     un'altra ruggine, un'altra luce. [colore verso cui tirare, quanto,
+     motivo del pavimento dei corridoi] */
+  var VARIANTI = {
+    c1: null,                                  // il tramonto al confine
+    c2: ['#6a3a22', 0.3, 'plate'],             // ruggine del deposito
+    s1: ['#22303e', 0.4, 'grid'],              // la notte fredda
+    c3: null,                                  // il macello
+    c4: ['#8fa898', 0.3, 'tile'],              // le piastrelle verdi dell'ospedale
+    s2: ['#3a1414', 0.45, 'cross'],            // la cripta
+    c5: null,                                  // la flotta
+    c6: ['#5a7aa8', 0.3, 'grid'],              // il ponte blu
+    s3: ['#2a3038', 0.45, 'plate'],            // la stiva al buio
+    c7: null,                                  // i cori d'oro
+    c8: ['#a87080', 0.3, 'cross'],             // il coro rosa
+    s4: ['#262c58', 0.4, 'tile'],              // il coro di notte
+    c9: null,                                  // oltre il cielo
+    c10: ['#8a2018', 0.25, 'grid'],            // la fine
+  };
+  function hexMix(a, b, t) {
+    function h(x) { var c = String(x).replace('#', ''); var n = parseInt(c, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+    var A = h(a), B = h(b), o = '#';
+    for (var i = 0; i < 3; i++) o += ('0' + Math.round(A[i] + (B[i] - A[i]) * t).toString(16)).slice(-2);
+    return o;
+  }
+  function variante(pal, id) {
+    var v = VARIANTI[id];
+    if (!v) return pal;
+    var o = {};
+    for (var k in pal) o[k] = pal[k];
+    ['floor', 'floor2', 'floor3', 'grout', 'wallTop', 'wallTop2', 'wallFace'].forEach(function (k) { o[k] = hexMix(pal[k], v[0], v[1]); });
+    o.ambient = hexMix(pal.ambient, v[0], v[1] * 0.5);
+    if (v[2]) o.pattern = v[2];
+    return o;
+  }
+
   function costruisci(m) {
     var W = m.W, H = m.H;
     var tiles = new Uint8Array(W * H);
     var palette = GK.gen.PALETTES[0];
     for (var pi = 0; pi < GK.gen.PALETTES.length; pi++) if (GK.gen.PALETTES[pi].id === m.palette) palette = GK.gen.PALETTES[pi];
+    palette = variante(palette, m.id);
     var rng = U.mulberry32(U.hashSeed('fornace-' + m.id));
 
     var level = {
@@ -192,12 +229,48 @@
     }
 
     // ---------------- muri che si rompono ----------------
+    /* Anche il cemento (X) ora si rompe: la mappa si scava. Restano
+       di cemento armato solo il bordo, i cancelli a carta e le pareti
+       delle zone che all'inizio non si raggiungono (dietro un cancello
+       o aperte dal copione): se no le si aggirerebbe scavando. Le
+       pareti '#' disegnate apposta si rompono sempre, come prima. */
+    var raggiunto = new Uint8Array(W * H);
+    var coda = [clamp(m.spawn.y, 0, H - 1) * W + clamp(m.spawn.x, 0, W - 1)];
+    raggiunto[coda[0]] = 1;
+    while (coda.length) {
+      var cq = coda.pop(), cqx = cq % W;
+      var vic = [cqx > 0 ? cq - 1 : -1, cqx < W - 1 ? cq + 1 : -1, cq - W, cq + W];
+      for (var cv = 0; cv < 4; cv++) {
+        var nv = vic[cv];
+        if (nv < 0 || nv >= W * H || raggiunto[nv] || tiles[nv]) continue;
+        raggiunto[nv] = 1; coda.push(nv);
+      }
+    }
+    var chiuso = new Uint8Array(W * H);   // pavimento che non si raggiunge
+    for (var ci = 0; ci < W * H; ci++) if (!tiles[ci] && !raggiunto[ci]) chiuso[ci] = 1;
+    var cancello = new Uint8Array(W * H);
+    level.gates.forEach(function (gt) { gt.cells.forEach(function (c) { cancello[c] = 1; }); });
+    function vicino(arr, x0, y0, r) {
+      for (var yy = y0 - r; yy <= y0 + r; yy++) for (var xx = x0 - r; xx <= x0 + r; xx++) {
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+        if (arr[yy * W + xx]) return true;
+      }
+      return false;
+    }
     var wallHp = new Int16Array(W * H), wallMax = new Int16Array(W * H);
+    level.armato = new Uint8Array(W * H);
     for (var wy = 0; wy < H; wy++) for (var wx = 0; wx < W; wx++) {
       var wi = wy * W + wx;
       if (tiles[wi] !== 1) continue;
-      if (level.hard[wi] || wx === 0 || wy === 0 || wx === W - 1 || wy === H - 1) { wallHp[wi] = -1; wallMax[wi] = -1; continue; }
-      wallHp[wi] = 6; wallMax[wi] = 6;
+      var bordo = wx === 0 || wy === 0 || wx === W - 1 || wy === H - 1;
+      if (bordo || cancello[wi] || (m.g[wy][wx] !== '#' && (vicino(cancello, wx, wy, 2) || vicino(chiuso, wx, wy, 2)))) {
+        wallHp[wi] = -1; wallMax[wi] = -1;
+        if (!bordo && !cancello[wi]) level.armato[wi] = 1;
+        continue;
+      }
+      // la parete sottile cede prima del cemento pieno
+      var hpW = m.g[wy][wx] === '#' ? 6 : vicino(raggiunto, wx, wy, 1) ? 8 : 10;
+      wallHp[wi] = hpW; wallMax[wi] = hpW;
     }
     level.wallHp = wallHp; level.wallMax = wallMax; level.border = 1;
 
