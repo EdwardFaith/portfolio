@@ -303,6 +303,8 @@
   function playerAttack(world) {
     var p = world.player;
     if (p.dead || p.cd > 0 || p.stun > 0 || p.finisher) return false;
+    if (p.scudo) { lasciaScudo(world, 'lancio'); return true; }
+    if (p.cyber) smascheraCyber(world);
     var spec = W.wspec(p.weapon.id);
     var superOn = p.superT > 0;
 
@@ -454,6 +456,7 @@
   function playerThrow(world) {
     var p = world.player;
     if (p.dead || p.finisher) return false;
+    if (p.scudo) { lasciaScudo(world, 'lancio'); return true; }
     var spec = W.wspec(p.weapon.id);
     if (spec.id === 'fist') { sfx(world, 'empty', 0.5); return false; }
     var pk = W.makePickup(p.weapon.id, p.weapon.ammo,
@@ -518,6 +521,8 @@
     var e = execTarget(world);
     if (!e) return false;
     var ang = Math.atan2(e.y - p.y, e.x - p.x);
+    if (p.scudo) lasciaScudo(world, 'posa');
+    if (p.cyber) smascheraCyber(world);
     p.finisher = { target: e, t: 0, dur: 0.42, ang: ang };
     p.aim = ang;
     e.stun = Math.max(e.stun, 0.6);
@@ -542,6 +547,8 @@
     var ok = presaPossibile(world, e);
     if (ok !== true) return ok;
     var ang = Math.atan2(e.y - p.y, e.x - p.x);
+    if (p.scudo) lasciaScudo(world, 'posa');
+    if (p.cyber) smascheraCyber(world);
     p.finisher = { target: e, t: 0, dur: 0.42, ang: ang, presa: true };
     p.aim = ang;
     e.stun = Math.max(e.stun, 0.6);
@@ -597,10 +604,250 @@
     }
   }
 
+  // ============================================ SCUDO DI CARNE
+  /* Clicchi (o tocchi) un nemico a terra e te lo tiri su davanti:
+     para i proiettili e i colpi che arrivano da davanti finche' regge.
+     Qualsiasi attacco lo scaglia avanti (e stende chi prende), E lo
+     posa. Posarlo altrove serve anche a nascondere i corpi. */
+  var SCUDO_HP = 7;
+  function corpoA(world, x, y, raggio) {
+    var p = world.player, best = null, bd = raggio == null ? 26 : raggio;
+    for (var i = 0; i < world.corpses.length; i++) {
+      var c = world.corpses[i];
+      if (c.gone || c.inMano) continue;
+      var d = U.dist(x, y, c.x, c.y);
+      if (d < bd && U.dist(p.x, p.y, c.x, c.y) < 96) { bd = d; best = c; }
+    }
+    return best;
+  }
+  function prendiScudo(world, c) {
+    var p = world.player;
+    if (!c || p.dead || p.finisher || p.scudo || p.cyber) return false;
+    c.inMano = true;
+    p.scudo = { c: c, hp: SCUDO_HP, colpoT: 0 };
+    p.anim = P.makeAnim('punch', 0.2);
+    sfx(world, 'bone', 0.7);
+    toast(world, 'SCUDO DI CARNE · para da davanti');
+    return true;
+  }
+  function puntoScudo(p) { return { x: p.x + Math.cos(p.aim) * 17, y: p.y + Math.sin(p.aim) * 17 }; }
+  // il corpo torna a terra dove puo' stare
+  function posaCorpo(world, c, x, y, ang) {
+    var lv = world.level, p = world.player;
+    var px = x, py = y;
+    for (var k = 0; k < 8 && lv.blockedAt(px, py, 6); k++) { px = (px + p.x) / 2; py = (py + p.y) / 2; }
+    c.x = px; c.y = py; c.angle = ang; c.inMano = false; c.visto = false;
+  }
+  function lasciaScudo(world, motivo) {
+    var p = world.player, sc = p.scudo;
+    if (!sc) return;
+    p.scudo = null;
+    var c = sc.c;
+    if (motivo === 'rotto') {
+      FX.blood(world, p.x + Math.cos(p.aim) * 16, p.y + Math.sin(p.aim) * 16, p.aim, world.gore ? 24 : 5, 260);
+      posaCorpo(world, c, p.x + Math.cos(p.aim) * 18, p.y + Math.sin(p.aim) * 18, p.aim + 1.4);
+      sfx(world, 'gore', 0.8);
+      toast(world, 'LO SCUDO È A PEZZI');
+      return;
+    }
+    if (motivo === 'lancio') {
+      var lv = world.level, hit = null, dist = 130;
+      for (var i = 0; i < world.enemies.length; i++) {
+        var e = world.enemies[i];
+        if (e.dead || e.dying > 0 || e.camera || e.custom) continue;
+        var d = U.dist(p.x, p.y, e.x, e.y);
+        if (d > 150) continue;
+        if (Math.abs(U.angleDiff(p.aim, Math.atan2(e.y - p.y, e.x - p.x))) > 0.55) continue;
+        if (!GK.lighting.hasLOS(lv, p.x, p.y, e.x, e.y)) continue;
+        if (!hit || d < dist) { hit = e; dist = d; }
+      }
+      var tx = p.x + Math.cos(p.aim) * dist, ty = p.y + Math.sin(p.aim) * dist;
+      // non oltre i muri
+      var muro = GK.lighting.rayDist(lv, p.x, p.y, p.aim, dist);
+      if (muro < dist) { tx = p.x + Math.cos(p.aim) * Math.max(12, muro - 14); ty = p.y + Math.sin(p.aim) * Math.max(12, muro - 14); }
+      if (hit) {
+        E.stunEnemy(hit, 2.4);
+        knock(world, hit, p.aim, 340);
+        FX.text(world, hit.x, hit.y - 20, 'TRAVOLTO', '#ffcf5c');
+        shake(world, 6); hitstop(world, 0.05);
+        sfx(world, 'bone', 1);
+      } else sfx(world, 'swing', 0.8);
+      p.anim = P.makeAnim('punch', 0.24);
+      p.cd = 0.3;
+      posaCorpo(world, c, tx, ty, p.aim + 1.2);
+      noise(world, tx, ty, 160, false);
+      return;
+    }
+    posaCorpo(world, c, p.x + Math.cos(p.aim) * 16, p.y + Math.sin(p.aim) * 16, p.aim + 1.4);
+    sfx(world, 'bone', 0.4);
+  }
+  // un colpo che arriva da ang (direzione di volo): lo para lo scudo?
+  function scudoPara(world, ang, x, y) {
+    var p = world.player, sc = p.scudo;
+    if (!sc) return false;
+    // arriva da davanti se vola contro di te
+    if (Math.abs(U.angleDiff(p.aim, ang + Math.PI)) > 1.25) return false;
+    sc.hp--;
+    sc.colpoT = 0.15;
+    var q = puntoScudo(p);
+    FX.blood(world, q.x, q.y, ang, world.gore ? 8 : 2, 180);
+    FX.spark(world, q.x, q.y, ang + Math.PI, 3, '#ffd0a0');
+    sfx(world, 'hit', 0.7);
+    shake(world, 3);
+    if (sc.hp <= 0) lasciaScudo(world, 'rotto');
+    return true;
+  }
+
+  // ============================================ CYBER
+  /* Entri nella testa di un nemico: lo muovi tu, con la sua arma, per
+     5 secondi o finche' quel corpo non muore. Gli altri ti credono uno
+     di loro finche' non colpisci davanti ai loro occhi. Il tuo corpo
+     resta fermo dov'era. Si ricarica in 3 secondi, ma ogni volta lasci
+     una traccia: usalo troppo di fila e vengono a cercare il tuo corpo. */
+  var CYBER_RANGE = 360;
+  function bersaglioCyber(world) {
+    var p = world.player, lv = world.level, best = null, bs = 1e9;
+    for (var i = 0; i < world.enemies.length; i++) {
+      var e = world.enemies[i];
+      if (e.dead || e.dying > 0 || e.boss || e.custom || e.camera || e.ai || e.celeste || e.immobile || e.silhouette) continue;
+      var d = U.dist(p.x, p.y, e.x, e.y);
+      if (d > CYBER_RANGE) continue;
+      if (!GK.lighting.hasLOS(lv, p.x, p.y, e.x, e.y)) continue;
+      var sc = Math.abs(U.angleDiff(p.aim, Math.atan2(e.y - p.y, e.x - p.x))) * 140 + d * 0.5;
+      var dm = U.dist(world.aimX, world.aimY, e.x, e.y);
+      if (dm < 40) sc -= 400;
+      if (sc < bs) { bs = sc; best = e; }
+    }
+    return best;
+  }
+  function iniziaCyber(world, e) {
+    var p = world.player;
+    if (p.scudo) lasciaScudo(world, 'posa');
+    var ix = world.enemies.indexOf(e);
+    if (ix >= 0) world.enemies.splice(ix, 1);
+    var corpo = {};
+    for (var k in p) if (Object.prototype.hasOwnProperty.call(p, k)) corpo[k] = p[k];
+    corpo.anim = null; corpo.moving = false; corpo.muzzle = null; corpo.swingFx = null; corpo.dashing = false; corpo.cyber = null;
+    p.cyber = {
+      e: e, t: GK.loadout.perkDuration('cyber', p.perkLevels.cyber || 1), hp: Math.max(1, e.hp),
+      corpo: corpo, x: p.x, y: p.y, aim: p.aim, arma: p.weapon, armor: p.armor,
+      smascherato: false, trovato: false,
+    };
+    FX.ring(world, p.x, p.y, 4, 46, '#38e8ff', 0.35);
+    FX.ring(world, e.x, e.y, 4, 60, '#38e8ff', 0.45);
+    FX.flash(world, e.x, e.y, 120, '#38e8ff', 0.8, 0.2);
+    p.x = e.x; p.y = e.y; p.aim = e.aim;
+    p.weapon = e.weapon;
+    if (W.wspec(p.weapon.id).kind === 'gun' && !(p.weapon.ammo > 0)) p.weapon.ammo = Math.max(3, W.wspec(p.weapon.id).ammoMax || 6);
+    p.armor = 0;
+    p.invuln = 0.3;
+    p.finisher = null;
+    // chi stava inseguendo te non sa che sei li' dentro
+    for (var i = 0; i < world.enemies.length; i++) {
+      var o = world.enemies[i];
+      if (o.dead || o.dying > 0) continue;
+      if (o.state === 'chase' || o.state === 'attack') { o.state = 'suspicious'; o.stateT = 0; o.lastSeen = { x: p.cyber.x, y: p.cyber.y }; o.lastSeenAge = 0; }
+    }
+    sfx(world, 'static', 0.9);
+    sfx(world, 'teleport', 0.6);
+    toast(world, 'CYBER · ' + (e.name || 'NEMICO').toUpperCase() + ' È TUO');
+    // la traccia
+    p.cyberTraccia = (p.cyberTraccia || 0) + 1;
+    if (p.cyberTraccia >= 4) {
+      p.cyber.trovato = true;
+      var n = 0;
+      for (var j = 0; j < world.enemies.length; j++) {
+        var q = world.enemies[j];
+        if (q.dead || q.dying > 0 || q.camera || q.custom || q.ai) continue;
+        if (U.dist(q.x, q.y, p.cyber.x, p.cyber.y) > 900) continue;
+        E.alertTo(q, p.cyber.x, p.cyber.y, false);
+        q.inquieto = true;
+        n++;
+      }
+      banner(world, 'TI HANNO TRACCIATO', n ? 'vengono a cercare il tuo corpo' : 'il segnale si è sentito', 2.4);
+      sfx(world, 'alarm', 0.5);
+    } else if (p.cyberTraccia >= 3) {
+      FX.text(world, p.x, p.y - 34, 'TRACCIA ALTA', '#ff8a5a');
+    }
+  }
+  function smascheraCyber(world) {
+    var p = world.player, cy = p.cyber;
+    if (!cy || cy.smascherato) return;
+    for (var i = 0; i < world.enemies.length; i++) {
+      var o = world.enemies[i];
+      if (o.dead || o.dying > 0 || o.state === 'sleep') continue;
+      if (!E.vede(o, p.x, p.y, 1, world.level)) continue;
+      cy.smascherato = true;
+      FX.text(world, p.x, p.y - 30, 'TRADITORE!', '#ff2f6d');
+      toast(world, 'TI HANNO VISTO COLPIRE');
+      return;
+    }
+  }
+  function fineCyber(world, motivo) {
+    var p = world.player, cy = p.cyber;
+    if (!cy) return;
+    p.cyber = null;
+    if (p.finisher) p.finisher = null;
+    if (p.scudo) lasciaScudo(world, 'posa');
+    var e = cy.e;
+    e.x = p.x; e.y = p.y; e.aim = p.aim;
+    e.weapon = p.weapon;
+    e.anim = null; e.charge = 0; e.vx = 0; e.vy = 0;
+    e.viaP = null;
+    world.enemies.push(e);
+    if (cy.hp <= 0) {
+      e.hp = 0; e.dying = 0.14; e.dyingMax = 0.14; e.deathAngle = p.aim + Math.PI; e.killHow = 'shot';
+    } else {
+      e.hp = Math.min(e.maxHp, cy.hp);
+      E.stunEnemy(e, 1.3);
+      e.lastSeen = null; e.alerted = false; e.seeT = 0; e.sospetto = 0;
+      FX.text(world, e.x, e.y - 24, '?', '#38e8ff');
+    }
+    FX.ring(world, e.x, e.y, 4, 50, '#38e8ff', 0.35);
+    p.x = cy.x; p.y = cy.y; p.aim = cy.aim;
+    p.weapon = cy.arma; p.armor = cy.armor;
+    p.invuln = Math.max(p.invuln, 0.5);
+    p.anim = null; p.dashing = false;
+    FX.ring(world, p.x, p.y, 4, 46, '#38e8ff', 0.35);
+    sfx(world, 'teleport', 0.6);
+    p.perkCd.cyber = GK.loadout.perkCooldown('cyber', p.perkLevels.cyber || 1);
+    if (motivo === 'morto') toast(world, 'CYBER · IL CORPO È CADUTO');
+    else if (motivo === 'trovato') { banner(world, 'HANNO TROVATO IL TUO CORPO', 'svegliati', 1.8); }
+    else if (motivo === 'tempo') toast(world, 'CYBER · SEGNALE PERSO');
+  }
+  function aggiornaCyber(world, dt) {
+    var p = world.player;
+    p.cyberTraccia = Math.max(0, (p.cyberTraccia || 0) - dt / 9);
+    var cy = p.cyber;
+    if (!cy) return;
+    cy.t -= dt;
+    var e = cy.e;
+    // il corpo di lui segue te
+    e.x = p.x; e.y = p.y; e.aim = p.aim; e.walk = p.walk; e.moving = p.moving;
+    e.anim = p.anim; e.weapon = p.weapon; e.flash = p.flash; e.hurtT = p.hurtT;
+    e.state = 'patrol'; e.stun = 0; e.charge = 0;
+    if (cy.hp <= 0) { fineCyber(world, 'morto'); return; }
+    if (cy.t <= 0) { fineCyber(world, 'tempo'); return; }
+    // qualcuno arriva al tuo corpo vero
+    for (var i = 0; i < world.enemies.length; i++) {
+      var o = world.enemies[i];
+      if (o.dead || o.dying > 0 || o.state === 'sleep' || o.camera) continue;
+      if (U.dist(o.x, o.y, cy.x, cy.y) < 46 && (o.state === 'suspicious' || o.state === 'chase' || E.vede(o, cy.x, cy.y, 1, world.level))) {
+        E.alertTo(o, cy.x, cy.y, true);
+        fineCyber(world, 'trovato');
+        return;
+      }
+    }
+  }
+
   // ---------------------------------------------------- poteri
   function perkStatus(world, id) {
     var p = world.player;
     var lvl = p.perkLevels[id] || 0;
+    if (id === 'cyber' && p.cyber) {
+      var tot = GK.loadout.perkDuration('cyber', lvl || 1);
+      return { level: lvl, cd: tot - p.cyber.t, total: tot, ready: true, attivo: true };
+    }
     return {
       level: lvl,
       cd: p.perkCd[id] || 0,
@@ -614,8 +861,16 @@
     if (p.dead || p.finisher) return false;
     var lvl = p.perkLevels[id] || 0;
     if (lvl < 1) { sfx(world, 'deny', 0.5); return false; }
+    // di nuovo il tasto mentre sei dentro: torni subito nel tuo corpo
+    if (id === 'cyber' && p.cyber) { fineCyber(world, 'lascia'); return true; }
     if ((p.perkCd[id] || 0) > 0) { sfx(world, 'deny', 0.45); return false; }
     var L = GK.loadout;
+    if (id === 'cyber') {
+      var bc = bersaglioCyber(world);
+      if (!bc) { sfx(world, 'deny', 0.5); toast(world, 'CYBER · NESSUNA MENTE A PORTATA'); return false; }
+      iniziaCyber(world, bc);
+      return true;
+    }
 
     if (id === 'stop') {
       world.frozen = L.perkDuration('stop', lvl);
@@ -703,7 +958,8 @@
     var d = U.dist(e.x, e.y, p.x, p.y);
     var ang = Math.atan2(p.y - e.y, p.x - e.x);
     if (d < spec.range + PLAYER_RAD + 4 && Math.abs(U.angleDiff(e.aim, ang)) < 1.1) {
-      if (P.hurtPlayer(p, spec.dmg, ang, world.events)) {
+      if (p.scudo && p.invuln <= 0 && scudoPara(world, ang, p.x, p.y)) { knock(world, p, ang, spec.knock * 0.3); }
+      else if (P.hurtPlayer(p, spec.dmg, ang, world.events)) {
         world.hitFx = 1;
         shake(world, 8);
         hitstop(world, 0.05);
@@ -804,6 +1060,12 @@
             break;
           }
         } else if (!p.dead) {
+          if (p.scudo) {
+            var qs = puntoScudo(p);
+            if (U.dist2(b.x, b.y, qs.x, qs.y) < 15 * 15 || U.dist2(b.x, b.y, p.x, p.y) < (PLAYER_RAD + 1) * (PLAYER_RAD + 1)) {
+              if (scudoPara(world, b.angle, b.x, b.y)) { b.dead = true; break; }
+            }
+          }
           if (U.dist2(b.x, b.y, p.x, p.y) < (PLAYER_RAD + 1) * (PLAYER_RAD + 1)) {
             if (P.hurtPlayer(p, b.dmg, b.angle, world.events)) {
               world.hitFx = 1;
@@ -904,9 +1166,14 @@
     if (!inp || world.over || world.player.finisher) return;
     var p = world.player;
 
-    var keys = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'];
-    for (var i = 0; i < keys.length; i++) {
-      if (inp.consume(keys[i]) && GK.loadout.PERK_ORDER[i]) castPerk(world, GK.loadout.PERK_ORDER[i]);
+    var ord = GK.loadout.PERK_ORDER;
+    for (var i = 0; i < ord.length; i++) {
+      if (inp.consume(GK.loadout.perkCodice(ord[i]))) castPerk(world, ord[i]);
+    }
+    // clic su un nemico a terra: te lo tiri su come scudo
+    if (!p.scudo && !p.cyber && inp.mouse.leftQueue && !inp.locked) {
+      var cc = corpoA(world, world.aimX, world.aimY, 26);
+      if (cc) { inp.consumeLeft(); inp.mouse.left = false; prendiScudo(world, cc); }
     }
     if (inp.consume('ShiftLeft') || inp.consume('ShiftRight')) {
       if (P.tryDash(p)) {
@@ -919,7 +1186,8 @@
     }
     if (inp.consumeRight()) playerThrow(world);
     if (inp.consume('KeyE')) {
-      if (world.hooks && world.hooks.use && world.hooks.use()) { /* la campagna */ }
+      if (p.scudo) lasciaScudo(world, 'posa');
+      else if (world.hooks && world.hooks.use && world.hooks.use()) { /* la campagna */ }
       else if (!playerPickup(world)) tryExtract(world);
     }
     if (inp.consume('KeyQ')) {
@@ -986,6 +1254,11 @@
       if (p.perkCd[id] > 0) p.perkCd[id] = Math.max(0, p.perkCd[id] - dt);
     }
     if (p.occhioT > 0) p.occhioT = Math.max(0, p.occhioT - dt);
+    aggiornaCyber(world, dt);
+    if (p.scudo) {
+      p.scudo.colpoT = Math.max(0, p.scudo.colpoT - dt);
+      if (p.dead) lasciaScudo(world, 'posa');
+    }
 
     if (p.finisher) {
       updateFinisher(world, dt);
@@ -1015,7 +1288,7 @@
 
     // nemici
     var ectx = {
-      player: p, level: lv,
+      player: p, level: lv, enemies: world.enemies,
       enemyFire: function (e, n) { enemyFire(world, e, n); },
       enemyMelee: function (e) { enemyMelee(world, e); },
       shout: function (e, at, r) { shout(world, e, at, r); },
@@ -1037,25 +1310,65 @@
       if (e.muzzle) { e.muzzle.t -= dt; if (e.muzzle.t <= 0) e.muzzle = null; }
     }
 
-    // separazione fra nemici: evita l'ammasso
-    for (var a = 0; a < world.enemies.length; a++) {
-      var ea = world.enemies[a];
-      if (ea.dead || ea.dying > 0) continue;
-      for (var b = a + 1; b < world.enemies.length; b++) {
-        var eb = world.enemies[b];
-        if (eb.dead || eb.dying > 0) continue;
-        if (ea.immobile || eb.immobile || ea.camera || eb.camera) continue;
-        var dx = eb.x - ea.x, dy = eb.y - ea.y;
-        var dd = Math.hypot(dx, dy);
-        if (dd > ENEMY_RAD * 2 || dd < 0.001) continue;
-        var push = (ENEMY_RAD * 2 - dd) * 0.5;
-        var ux = dx / dd, uy = dy / dd;
-        if (!lv.blockedAt(ea.x - ux * push, ea.y - uy * push, ENEMY_RAD)) {
-          ea.x -= ux * push; ea.y -= uy * push;
+    // separazione: nessuno entra dentro un altro, e nessuno dentro di te
+    for (var it = 0; it < 2; it++) {
+      for (var a = 0; a < world.enemies.length; a++) {
+        var ea = world.enemies[a];
+        if (ea.dead || ea.dying > 0 || ea.camera || ea.vola) continue;
+        for (var b = a + 1; b < world.enemies.length; b++) {
+          var eb = world.enemies[b];
+          if (eb.dead || eb.dying > 0 || eb.camera || eb.vola) continue;
+          if (ea.immobile && eb.immobile) continue;
+          var ra = ea.rad || ENEMY_RAD, rb = eb.rad || ENEMY_RAD;
+          var dx = eb.x - ea.x, dy = eb.y - ea.y;
+          var dd = Math.hypot(dx, dy);
+          if (dd > ra + rb + 2) continue;
+          if (dd < 0.001) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; dd = Math.hypot(dx, dy); }
+          var over = ra + rb + 2 - dd;
+          var ux = dx / dd, uy = dy / dd;
+          var qa = ea.immobile ? 0 : eb.immobile ? 1 : 0.5, qb = 1 - qa;
+          var okA = !ea.immobile && !lv.blockedAt(ea.x - ux * over * qa, ea.y - uy * over * qa, ra);
+          var okB = !eb.immobile && !lv.blockedAt(eb.x + ux * over * qb, eb.y + uy * over * qb, rb);
+          if (okA && !okB) qa = 1; else if (okB && !okA) qb = 1;
+          if (okA) { ea.x -= ux * over * qa; ea.y -= uy * over * qa; }
+          if (okB) { eb.x += ux * over * qb; eb.y += uy * over * qb; }
         }
-        if (!lv.blockedAt(eb.x + ux * push, eb.y + uy * push, ENEMY_RAD)) {
-          eb.x += ux * push; eb.y += uy * push;
+        if (!p.dead && !ea.immobile && !(ea.dying > 0)) {
+          var px0 = ea.x - p.x, py0 = ea.y - p.y, pd0 = Math.hypot(px0, py0), lim0 = (ea.rad || ENEMY_RAD) + PLAYER_RAD;
+          if (pd0 < lim0 && pd0 > 0.001) {
+            var ov = lim0 - pd0;
+            if (!lv.blockedAt(ea.x + px0 / pd0 * ov, ea.y + py0 / pd0 * ov, ea.rad || ENEMY_RAD)) { ea.x += px0 / pd0 * ov; ea.y += py0 / pd0 * ov; }
+          }
         }
+      }
+    }
+
+    // i cadaveri si notano: chi ne trova uno si mette a cercare
+    for (var ci2 = 0; ci2 < world.enemies.length; ci2++) {
+      var ec = world.enemies[ci2];
+      if (ec.dead || ec.dying > 0 || ec.camera || ec.custom || ec.ai || ec.state === 'sleep' || ec.stun > 0 || ec.silhouette) continue;
+      if (ec.state === 'chase' || ec.state === 'attack') continue;
+      ec.corpiT = (ec.corpiT || Math.random() * 0.3) - dt;
+      if (ec.corpiT > 0) continue;
+      ec.corpiT = 0.3;
+      for (var cj = 0; cj < world.corpses.length; cj++) {
+        var cc = world.corpses[cj];
+        if (cc.gone || cc.inMano || cc.visto) continue;
+        if (U.dist(ec.x, ec.y, cc.x, cc.y) > ec.vision * 0.75) continue;
+        if (!E.vede(ec, cc.x, cc.y, 0.75, lv)) continue;
+        cc.visto = true;
+        ec.inquieto = true;
+        E.alertTo(ec, cc.x, cc.y, false);
+        FX.text(world, ec.x, ec.y - 26, '?!', '#ffcf5c');
+        sfx(world, 'deny', 0.25);
+        for (var ck = 0; ck < world.enemies.length; ck++) {
+          var ok2 = world.enemies[ck];
+          if (ok2 === ec || ok2.dead || ok2.dying > 0 || ok2.camera || ok2.custom || ok2.ai) continue;
+          if (U.dist(ok2.x, ok2.y, ec.x, ec.y) > 280) continue;
+          ok2.inquieto = true;
+          E.alertTo(ok2, cc.x, cc.y, false);
+        }
+        break;
       }
     }
 
@@ -1110,6 +1423,8 @@
         world.prompt = 'E  ESTRAZIONE';
       } else if (execTarget(world)) {
         world.prompt = 'SPAZIO  ESECUZIONE';
+      } else if (p.scudo) {
+        world.prompt = 'CLIC  LANCIA IL CORPO · E  POSALO';
       } else {
         for (var ki = 0; ki < world.pickups.length; ki++) {
           var pk = world.pickups[ki];
@@ -1118,6 +1433,7 @@
             break;
           }
         }
+        if (!world.prompt && !p.cyber && corpoA(world, p.x, p.y, 40)) world.prompt = 'CLIC SUL CORPO  SCUDO';
       }
     }
 
@@ -1164,6 +1480,7 @@
     playerFinisher: playerFinisher, castPerk: castPerk, perkStatus: perkStatus,
     tryExtract: tryExtract, explode: explode, hitWall: hitWall,
     playerPresa: playerPresa, presaPossibile: presaPossibile,
+    corpoA: corpoA, prendiScudo: prendiScudo, lasciaScudo: lasciaScudo, fineCyber: fineCyber,
     execTarget: execTarget, noise: noise,
     setAlert: setAlert, shout: shout, knock: knock, damageProp: damageProp, breakGlass: breakGlass,
   };

@@ -151,9 +151,17 @@
   // ------------------------------------------------- percezione
   function sees(e, p, level) {
     if (p.dead || e.state === 'sleep' || p.hidden || p.occhioT > 0) return false;
+    // col cyber sei dentro un loro compagno: finche' non ti tradisci non ti vedono
+    if (p.cyber && !p.cyber.smascherato) return false;
+    return vede(e, p.x, p.y, p.visibleMul || 1, level);
+  }
+  // il cono puro: serve anche per i cadaveri e per chi assiste a un colpo
+  function vede(e, x, y, mul, level) {
+    if (e.state === 'sleep' || e.dead || e.dying > 0) return false;
+    var p = { x: x, y: y };
     var dx = p.x - e.x, dy = p.y - e.y;
     var d = Math.hypot(dx, dy);
-    var range = e.vision * (p.visibleMul || 1);
+    var range = e.vision * (mul || 1);
     if (d > range) return false;
     var a = Math.atan2(dy, dx);
     var half = e.fov / 2 + (e.state === 'chase' ? 0.3 : 0);
@@ -173,6 +181,103 @@
     e.lastSeen = { x: x, y: y };
     e.lastSeenAge = 0;
     e.alerted = true;
+  }
+
+  // ------------------------------------------------- percorsi
+  // Un campo di distanze (BFS a 8 direzioni) verso la casella-meta:
+  // chi insegue scende il campo e gira attorno ai muri invece di
+  // sbatterci contro. I campi si tengono in cache per qualche istante
+  // e si rifanno quando un muro cade.
+  function passabile(level) {
+    var W = level.W, H = level.H, T = level.TILE;
+    var m = new Uint8Array(W * H);
+    for (var i = 0; i < W * H; i++) m[i] = level.tiles[i] === 1 ? 0 : 1;
+    for (var g = 0; g < level.glass.length; g++) {
+      var gm = level.glass[g];
+      if (gm.broken) continue;
+      var n = Math.max(1, Math.ceil(Math.hypot(gm.bx - gm.ax, gm.by - gm.ay) / 8));
+      for (var k = 0; k <= n; k++) {
+        var x = gm.ax + (gm.bx - gm.ax) * k / n, y = gm.ay + (gm.by - gm.ay) * k / n;
+        var tx = Math.floor(x / T), ty = Math.floor(y / T);
+        if (tx >= 0 && ty >= 0 && tx < W && ty < H) m[ty * W + tx] = 0;
+      }
+    }
+    return m;
+  }
+  function firma(level) {
+    var f = level.wallBroken || 0;
+    for (var g = 0; g < level.glass.length; g++) if (level.glass[g].broken) f += 1000;
+    for (var c = 0; c < level.gates.length; c++) if (level.gates[c].aperto) f += 100000;
+    return f;
+  }
+  var N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  function campo(level, gi) {
+    if (!level.tiles || !level.W) return null;
+    var fm = firma(level);
+    if (!level._vie || level._vie.f !== fm) level._vie = { f: fm, pass: passabile(level), campi: {}, n: 0 };
+    var V = level._vie;
+    if (V.campi[gi]) return V.campi[gi];
+    if (V.n > 40) { V.campi = {}; V.n = 0; }
+    var W = level.W, H = level.H, pass = V.pass;
+    var d = new Int16Array(W * H).fill(-1);
+    if (!pass[gi]) { V.campi[gi] = d; return d; }
+    var q = new Int32Array(W * H), qa = 0, qb = 0;
+    d[gi] = 0; q[qb++] = gi;
+    while (qa < qb) {
+      var c = q[qa++], cx = c % W, cy = (c / W) | 0;
+      for (var k = 0; k < 8; k++) {
+        var nx = cx + N8[k][0], ny = cy + N8[k][1];
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        var ni = ny * W + nx;
+        if (!pass[ni] || d[ni] >= 0) continue;
+        // niente tagli d'angolo
+        if (k >= 4 && (!pass[cy * W + nx] || !pass[ny * W + cx])) continue;
+        d[ni] = d[c] + 1;
+        q[qb++] = ni;
+      }
+    }
+    V.campi[gi] = d; V.n++;
+    return d;
+  }
+  function libero(level, ax, ay, bx, by) {
+    var dd = Math.hypot(bx - ax, by - ay);
+    var n = Math.ceil(dd / 10);
+    for (var i = 1; i <= n; i++) {
+      var x = ax + (bx - ax) * i / n, y = ay + (by - ay) * i / n;
+      if (level.blockedAt(x, y, ENEMY_RAD - 3)) return false;
+    }
+    return true;
+  }
+  // il prossimo punto verso cui camminare per arrivare a goal
+  function via(e, goal, level, dt) {
+    if (!level.tiles || e.vola) return goal;
+    e.viaT = (e.viaT || 0) - dt;
+    var gk = Math.floor(goal.x / 32) + ':' + Math.floor(goal.y / 32);
+    if (e.viaT > 0 && e.viaP && e.viaK === gk && U.dist(e.x, e.y, e.viaP.x, e.viaP.y) > 8) return e.viaP;
+    e.viaT = 0.22 + Math.random() * 0.08;
+    e.viaK = gk;
+    var T = level.TILE, W = level.W;
+    if (U.dist(e.x, e.y, goal.x, goal.y) < 48 || libero(level, e.x, e.y, goal.x, goal.y)) { e.viaP = goal; return goal; }
+    var gx = Math.floor(goal.x / T), gy = Math.floor(goal.y / T);
+    var sx = Math.floor(e.x / T), sy = Math.floor(e.y / T);
+    var C = campo(level, gy * W + gx);
+    if (!C || C[sy * W + sx] < 0) { e.viaP = goal; return goal; }
+    var cur = sy * W + sx, best = null;
+    for (var k = 0; k < 6; k++) {
+      var cx = cur % W, cy = (cur / W) | 0, nb = -1, nd = C[cur];
+      for (var j = 0; j < 8; j++) {
+        var ni = (cy + N8[j][1]) * W + cx + N8[j][0];
+        if (ni >= 0 && ni < C.length && C[ni] >= 0 && C[ni] < nd) { nd = C[ni]; nb = ni; }
+      }
+      if (nb < 0) break;
+      cur = nb;
+      var px = (cur % W) * T + T / 2, py = ((cur / W) | 0) * T + T / 2;
+      if (k === 0 || libero(level, e.x, e.y, px, py)) best = { x: px, y: py };
+      else break;
+      if (C[cur] === 0) break;
+    }
+    e.viaP = best || goal;
+    return e.viaP;
   }
 
   // ------------------------------------------------------ danni
@@ -290,22 +395,41 @@
 
     var seen = sees(e, p, level);
     if (seen) {
+      // ti nota a poco a poco: lontano e fermo ci mette di piu
+      var dvis = U.dist(e.x, e.y, p.x, p.y), rvis = e.vision * (p.visibleMul || 1);
+      var need = 0;
+      if (e.state === 'patrol') need = 0.3 + 0.95 * (dvis / rvis);
+      else if (e.state === 'suspicious') need = 0.14 + 0.4 * (dvis / rvis);
+      if (need && !p.moving) need *= 1.4;
+      if (need && e.inquieto) need *= 0.6;
+      if (dvis < 64) need = Math.min(need, 0.1);
       e.seeT += dt;
+      e.sospetto = need ? Math.min(1, e.seeT / need) : 1;
       e.lastSeen = { x: p.x, y: p.y };
       e.lastSeenAge = 0;
-      var react = e.state === 'patrol' ? 0.1 : 0;
-      if (e.seeT > react) {
+      if (e.seeT >= need) {
         if (e.state === 'patrol' || e.state === 'suspicious') {
           e.state = 'chase';
           e.stateT = 0;
+          e.cerca = null;
           if (!e.alerted) {
             e.alerted = true;
             ctx.onSpot(e);
           }
         }
+      } else if (e.state === 'patrol' && e.seeT > need * 0.35) {
+        // qualcosa si e' mosso: si gira e guarda
+        e.state = 'suspicious'; e.stateT = 0; e.cerca = null;
       }
     } else {
       e.seeT = Math.max(0, e.seeT - dt * 0.6);
+      if (e.state === 'chase' || e.state === 'attack') e.sospetto = 1;
+      else e.sospetto = Math.max(0, (e.sospetto || 0) - dt * 0.5);
+      // da vicino ti sente anche dietro l'angolo: non lo semini girando un muro
+      if ((e.state === 'chase' || e.state === 'attack') && !(p.cyber && !p.cyber.smascherato) && !p.dead &&
+          U.dist(e.x, e.y, p.x, p.y) < 150 && e.lastSeenAge < 2.5) {
+        e.lastSeen = { x: p.x, y: p.y };
+      }
     }
 
     // chiama i compagni quando ti vede
@@ -342,25 +466,53 @@
       }
     } else if (e.state === 'suspicious') {
       speed *= 0.8;
-      if (e.lastSeen) {
-        if (U.dist(e.x, e.y, e.lastSeen.x, e.lastSeen.y) > 26) goal = e.lastSeen;
+      if (seen) {
+        // ti sta mettendo a fuoco: si ferma e guarda
+        wantFace = Math.atan2(p.y - e.y, p.x - e.x);
+        speed *= 0.4;
+        goal = e.lastSeen;
+      } else if (e.cerca && e.cerca.length) {
+        // perlustra attorno all'ultimo punto
+        var cp = e.cerca[0];
+        if (U.dist(e.x, e.y, cp.x, cp.y) > 24 && e.stateT < 5) goal = cp;
+        else {
+          wantFace = e.aim + dt * 2.6;
+          e.cercaT = (e.cercaT || 0) + dt;
+          if (e.cercaT > 1.1 || e.stateT >= 5) { e.cerca.shift(); e.cercaT = 0; e.stateT = 0; }
+        }
+        if (!e.cerca.length) { e.state = 'patrol'; e.stateT = 0; e.lastSeen = null; e.alerted = false; e.cerca = null; }
+      } else if (e.lastSeen) {
+        if (U.dist(e.x, e.y, e.lastSeen.x, e.lastSeen.y) > 26 && e.stateT < 9) goal = e.lastSeen;
         else {
           wantFace = e.aim + dt * 2.4;
-          if (e.stateT > 4.5) { e.state = 'patrol'; e.stateT = 0; e.lastSeen = null; e.alerted = false; }
+          if (e.stateT > 1.4 || e.stateT >= 9) {
+            // non c'e' piu': gira un po' li' intorno
+            e.cerca = [];
+            for (var ci = 0; ci < 12 && e.cerca.length < 3; ci++) {
+              var ca = Math.random() * TAU, cr = 70 + Math.random() * 120;
+              var cx = e.lastSeen.x + Math.cos(ca) * cr, cy = e.lastSeen.y + Math.sin(ca) * cr;
+              if (level.freeSpot && level.freeSpot(cx, cy, ENEMY_RAD) && GK.lighting.hasLOS(level, e.lastSeen.x, e.lastSeen.y, cx, cy)) e.cerca.push({ x: cx, y: cy });
+            }
+            e.cercaT = 0; e.stateT = 0;
+            if (!e.cerca.length) { e.cerca = null; e.state = 'patrol'; e.lastSeen = null; e.alerted = false; }
+          }
         }
       } else if (e.stateT > 3) { e.state = 'patrol'; e.stateT = 0; }
     } else if (e.state === 'chase' || e.state === 'attack') {
       var d = U.dist(e.x, e.y, p.x, p.y);
-      wantFace = Math.atan2(p.y - e.y, p.x - e.x);
+      // insegue dove ti ha visto l'ultima volta, non dove sei davvero
+      var tp = seen || !e.lastSeen ? p : e.lastSeen;
+      wantFace = Math.atan2(tp.y - e.y, tp.x - e.x);
 
       if (!seen && e.lastSeenAge > 3.2) {
         e.state = 'suspicious';
         e.stateT = 0;
+        e.cerca = null;
       } else {
         var spec = GK.weapons.wspec(e.weapon.id);
         if (e.melee) {
           // addosso, e il seguace scatta
-          goal = { x: p.x, y: p.y };
+          goal = { x: tp.x, y: tp.y };
           if (d < spec.range + 6 && seen) {
             if (e.charge <= 0 && e.fireCd <= 0) e.charge = 0.0001;
           }
@@ -378,7 +530,7 @@
             goal = { x: e.x - (p.x - e.x), y: e.y - (p.y - e.y) };
             speed *= 0.9;
           } else if (d > e.keepAway * 1.5 || !seen) {
-            goal = { x: p.x, y: p.y };
+            goal = { x: tp.x, y: tp.y };
           } else {
             e.strafeT -= dt;
             if (e.strafeT <= 0) { e.strafeT = 0.9 + Math.random() * 1.2; e.strafeDir *= -1; }
@@ -413,13 +565,34 @@
 
     // ------------- spostamento -------------
     if (goal) {
-      var ga = Math.atan2(goal.y - e.y, goal.x - e.x);
+      var wp = via(e, goal, level, dt);
+      var ga = Math.atan2(wp.y - e.y, wp.x - e.x);
       if (e.detourT > 0) {
         e.detourT -= dt;
         ga += e.detourA;
       }
-      var mvx = Math.cos(ga) * speed * dt;
-      var mvy = Math.sin(ga) * speed * dt;
+      var ux = Math.cos(ga), uy = Math.sin(ga);
+      // non si pestano i piedi: si scostano da chi hanno accanto
+      var altri = ctx.enemies || [];
+      var rx = 0, ry = 0;
+      for (var oi = 0; oi < altri.length; oi++) {
+        var o = altri[oi];
+        if (o === e || o.dead || o.dying > 0 || o.camera || o.vola) continue;
+        var ox = e.x - o.x, oy = e.y - o.y, od = Math.hypot(ox, oy);
+        var lim = (e.rad || ENEMY_RAD) + (o.rad || ENEMY_RAD) + 12;
+        if (od > lim || od < 0.01) continue;
+        var wgt = (lim - od) / lim;
+        rx += ox / od * wgt; ry += oy / od * wgt;
+      }
+      // e non ti entrano dentro
+      if (!p.dead) {
+        var qx = e.x - p.x, qy = e.y - p.y, qd = Math.hypot(qx, qy), ql = ENEMY_RAD + 11 + 6;
+        if (qd < ql && qd > 0.01) { rx += qx / qd * (ql - qd) / ql * 1.5; ry += qy / qd * (ql - qd) / ql * 1.5; }
+      }
+      ux += rx * 1.1; uy += ry * 1.1;
+      var ul = Math.hypot(ux, uy) || 1;
+      var mvx = ux / ul * speed * dt;
+      var mvy = uy / ul * speed * dt;
       var bx = e.x, by = e.y;
       moveActor(e, mvx, mvy, level, ENEMY_RAD);
       // separazione: non si sovrappongono
@@ -472,6 +645,6 @@
     ARCHETYPES: ARCHETYPES, ENEMY_RAD: ENEMY_RAD,
     createEnemy: createEnemy, updateEnemy: updateEnemy,
     hurtEnemy: hurtEnemy, stunEnemy: stunEnemy, danceEnemy: danceEnemy,
-    alertTo: alertTo, sees: sees, wake: wake,
+    alertTo: alertTo, sees: sees, vede: vede, wake: wake, via: via,
   };
 }(window.GK));

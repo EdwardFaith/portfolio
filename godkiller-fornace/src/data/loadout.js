@@ -63,6 +63,11 @@
   // ----------------------------------------------------- poteri
   // si sbloccano coi contratti, si potenziano coi crediti
   var PERKS = {
+    cyber: {
+      id: 'cyber', key: 'F', codice: 'KeyF', name: 'CYBER', icon: '⌬', maxLevel: 1, prezzi: [0],
+      cd: [3], dur: [5],
+      desc: 'Entri nella testa di un nemico e lo muovi tu. 5 secondi. Usalo troppo e ti trovano.',
+    },
     stop: {
       id: 'stop', key: '1', name: 'STOP DEL TEMPO', icon: '⏸', maxLevel: 3, prezzi: [0, 7000, 15000],
       cd: [36, 30, 24], dur: [3, 4.5, 6],
@@ -89,7 +94,7 @@
       desc: 'Colpi tripli, muri sfondati di corsa.',
     },
   };
-  var PERK_ORDER = ['stop', 'blink', 'dance', 'occhio', 'super'];
+  var PERK_ORDER = ['cyber', 'stop', 'blink', 'dance', 'occhio', 'super'];
 
   // ----------------------------------------------------- scorte
   var SCORTE = {
@@ -110,6 +115,11 @@
     if (!d || lvl < 1) return 0;
     return d.dur[Math.min(d.dur.length - 1, lvl - 1)];
   }
+  // il tasto: i numeri per i poteri dei contratti, F per il cyber
+  function perkCodice(id) {
+    var d = PERKS[id];
+    return d ? (d.codice || 'Digit' + d.key) : '';
+  }
   function perkRange(id, lvl) {
     var d = PERKS[id];
     if (!d || !d.range || lvl < 1) return 0;
@@ -119,6 +129,6 @@
   GK.loadout = {
     SUITS: SUITS, SUIT_ORDER: SUIT_ORDER, WEAPON_SHOP: WEAPON_SHOP,
     PERKS: PERKS, PERK_ORDER: PERK_ORDER, SCORTE: SCORTE, SCORTE_ORDER: SCORTE_ORDER,
-    perkCooldown: perkCooldown, perkDuration: perkDuration, perkRange: perkRange,
+    perkCooldown: perkCooldown, perkDuration: perkDuration, perkRange: perkRange, perkCodice: perkCodice,
   };
 }(window.GK));

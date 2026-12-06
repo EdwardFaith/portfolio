@@ -99,7 +99,7 @@
     } else if (sub === 'poteri') {
       L.PERK_ORDER.forEach(function (id) {
         var d = L.PERKS[id], lv = c.perks[id] || 0;
-        var tacche = '<span class="tacche">' + [1, 2, 3].map(function (k) { return '<i class="' + (k <= lv ? 'on' : '') + '"></i>'; }).join('') + '</span>';
+        var tacche = '<span class="tacche">' + d.prezzi.map(function (q, k) { return '<i class="' + (k < lv ? 'on' : '') + '"></i>'; }).join('') + '</span>';
         var testo, cls;
         if (!lv) { testo = 'DA SBLOCCARE'; cls = 'cara'; }
         else if (lv >= d.maxLevel) { testo = 'AL MASSIMO'; cls = 'su'; }

@@ -73,8 +73,8 @@
       colors: { body: '#2b3a4e', trim: '#4e7fa8', visor: '#7fd4ff' },
       suitId: 'standard', suitName: 'TUTA STANDARD MARINE',
       noiseMul: 1, visibleMul: 1,
-      perkLevels: { stop: 0, blink: 0, dance: 0, super: 0 },
-      perkCd: { stop: 0, blink: 0, dance: 0, super: 0 },
+      perkLevels: { cyber: 0, stop: 0, blink: 0, dance: 0, super: 0 },
+      perkCd: { cyber: 0, stop: 0, blink: 0, dance: 0, super: 0 },
       superT: 0, frozenT: 0, danceT: 0,
       combo: 0, comboT: 0, kills: 0, shots: 0, hitShots: 0,
     };
@@ -129,6 +129,7 @@
       if (p.dashT <= 0) p.dashing = false;
     }
     if (p.stun > 0) speed *= 0.35;
+    if (p.scudo) speed *= 0.72;
     if (p.anim && p.anim.kind === 'blunt' && !p.anim.done) speed *= 0.5;
     if (p.finisher) speed = 0;
 
@@ -162,6 +163,15 @@
 
   function hurtPlayer(p, dmg, fromAngle, events) {
     if (p.dead || p.invuln > 0) return false;
+    // col cyber i colpi li prende il corpo che stai usando, non il tuo
+    if (p.cyber) {
+      p.cyber.hp -= dmg;
+      p.invuln = 0.3;
+      p.flash = 1;
+      p.hurtT = 0.3;
+      if (events) events.push({ type: 'playerHurt', x: p.x, y: p.y, angle: fromAngle || 0, armor: false });
+      return true;
+    }
     var absorbed = p.armor > 0;
     if (absorbed) p.armor -= 1;
     else p.hp -= dmg;

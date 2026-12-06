@@ -88,7 +88,7 @@
   function nuovoCamp() {
     return {
       v: 3, crediti: 0, fatti: {},
-      perks: { stop: 0, blink: 0, dance: 0, occhio: 0, super: 0 },
+      perks: { cyber: 1, stop: 0, blink: 0, dance: 0, occhio: 0, super: 0 },
       armi: { knife: true }, arma: 'knife', tute: { standard: true }, tuta: 'standard',
       scorte: { razioni: 0, piastre: 0, cuore: 0, caricatore: 0 },
       contatti: ['direttore', 'nave'], visti: {}, morti: {}, ultima: null, fronteVisto: 0,
@@ -625,6 +625,7 @@
   function usa() {
     var run = S.run, p = S.world.player;
     if (!run || run.finito) return false;
+    if (p.cyber) return false;
     if (run.M.usa && run.M.usa(run.x)) return true;
     if (run.navetta && U.dist(p.x, p.y, run.navetta.x, run.navetta.y) < 50) {
       if (run.navetta.attiva) estrai();
@@ -743,7 +744,8 @@
     occhioParla(dt);
     if (run.K.fronte >= 4) { run.fintoT -= dt; if (run.fintoT <= 0) { run.fintoT = 35 + Math.random() * 25; if (!GK.codec.aperto()) inputFinto(); } }
 
-    for (var i = 0; i < run.trig.length; i++) {
+    var altrui = !!p.cyber;
+    for (var i = 0; i < run.trig.length && !altrui; i++) {
       var t = run.trig[i];
       if (!t.fatto && U.dist(p.x, p.y, t.x, t.y) < t.r) { t.fatto = true; if (run.M.trigger) run.M.trigger(run.x, t.id); }
     }
@@ -751,7 +753,7 @@
       var fa = run.fanciulli[fi];
       if (fa.visibile && U.dist(p.x, p.y, fa.x, fa.y) < 110) { fa.visibile = false; glitch(0.8); audio.play('static', { vol: 0.7 }); }
     }
-    for (var k = 0; k < run.items.length; k++) {
+    for (var k = 0; k < run.items.length && !altrui; k++) {
       var it = run.items[k];
       if (!it.preso && U.dist(p.x, p.y, it.x, it.y) < 28) prendi(it);
     }
@@ -779,7 +781,7 @@
       }
     }
     // la navetta: ci sali e parti
-    if (run.navetta && run.navetta.attiva && U.dist(p.x, p.y, run.navetta.x, run.navetta.y) < 34) { estrai(); return; }
+    if (!altrui && run.navetta && run.navetta.attiva && U.dist(p.x, p.y, run.navetta.x, run.navetta.y) < 34) { estrai(); return; }
 
     // allarme e rinforzi
     var inseguono = 0;
@@ -1012,6 +1014,53 @@
     var maxX = lv.pw - VIEW_W, maxY = lv.ph - VIEW_H;
     return { x: U.clamp(p.x + ox - VIEW_W / 2, 0, maxX), y: U.clamp(p.y + oy - VIEW_H / 2, 0, maxY) };
   }
+  // il corpo tenuto davanti: dietro di te se guardi in su, davanti se guardi in giu
+  function disegnaScudo(g, p, t, dietro) {
+    var su = Math.sin(p.aim) < 0;
+    if (su !== dietro) return;
+    var sc = p.scudo, c = sc.c;
+    var ox = Math.cos(p.aim) * 15, oy = Math.sin(p.aim) * 15;
+    var trema = sc.colpoT > 0 ? (Math.random() - 0.5) * 4 : 0;
+    var pr = { x: p.x + ox + trema, y: p.y + oy + trema, angle: p.aim + Math.PI / 2, style: c.style, scale: (c.scale || 1) * 1.05, t: c.t };
+    GK.actors.drawCorpse(g, pr, t);
+    // quanto regge ancora
+    g.save();
+    g.globalAlpha = 0.85;
+    for (var i = 0; i < 7; i++) {
+      g.fillStyle = i < sc.hp ? '#ff6f94' : 'rgba(255,255,255,.15)';
+      g.fillRect(p.x - 17 + i * 5, p.y - 34, 4, 3);
+    }
+    g.restore();
+  }
+  function disegnaCyber(g, p, cy, t) {
+    var c = cy.corpo;
+    g.save();
+    // il filo fra il tuo corpo e quello che guidi
+    g.globalCompositeOperation = 'lighter';
+    g.strokeStyle = 'rgba(56,232,255,' + (0.18 + 0.12 * Math.sin(t * 20)) + ')';
+    g.lineWidth = 1.5; g.setLineDash([3, 6]); g.lineDashOffset = -t * 40;
+    g.beginPath(); g.moveTo(c.x, c.y); g.lineTo(p.x, p.y); g.stroke();
+    g.setLineDash([]);
+    g.strokeStyle = 'rgba(56,232,255,' + (0.5 + 0.3 * Math.sin(t * 9)) + ')';
+    g.lineWidth = 2;
+    g.beginPath(); g.arc(p.x, p.y, 17 + Math.sin(t * 12) * 1.5, 0, U.TAU); g.stroke();
+    g.strokeStyle = 'rgba(56,232,255,.35)';
+    g.beginPath(); g.arc(c.x, c.y, 15, 0, U.TAU); g.stroke();
+    g.globalCompositeOperation = 'source-over';
+    // il tempo che resta e la vita del corpo preso
+    var tot = L.perkDuration('cyber', p.perkLevels.cyber || 1), f = Math.max(0, cy.t / tot);
+    g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(p.x - 23, p.y - 40, 46, 7);
+    g.fillStyle = '#38e8ff'; g.fillRect(p.x - 22, p.y - 39, 44 * f, 5);
+    for (var i = 0; i < cy.e.maxHp; i++) {
+      g.fillStyle = i < cy.hp ? '#9fffea' : 'rgba(255,255,255,.15)';
+      g.fillRect(p.x - 22 + i * 6, p.y - 31, 5, 3);
+    }
+    if (cy.smascherato) { g.fillStyle = '#ff2f6d'; g.font = 'bold 10px Consolas, monospace'; g.textAlign = 'center'; g.fillText('SCOPERTO', p.x, p.y - 42); }
+    g.fillStyle = 'rgba(56,232,255,.8)'; g.font = 'bold 9px Consolas, monospace'; g.textAlign = 'center';
+    g.fillText('TU', c.x, c.y - 22);
+    g.restore();
+  }
+
   function snapCam() { var g = camGoal(null, null); S.cam.x = g.x; S.cam.y = g.y; }
   function stepCam(dt) {
     var w = S.world;
@@ -1057,9 +1106,10 @@
     for (var vi = 0; vi < w.enemies.length; vi++) {
       var ve = w.enemies[vi];
       if (ve.boss || ve.custom || ve.ai || ve.dying > 0 || ve.state === 'sleep' || ve.dead) continue;
-      GK.actors.drawVisionCone(g, ve);
+      if (ve.x < cam.x - ve.vision || ve.x > cam.x + VIEW_W + ve.vision || ve.y < cam.y - ve.vision || ve.y > cam.y + VIEW_H + ve.vision) continue;
+      GK.actors.drawVisionCone(g, ve, lv);
     }
-    for (var ci = 0; ci < w.corpses.length; ci++) if (!w.corpses[ci].gone) GK.actors.drawCorpse(g, w.corpses[ci], t);
+    for (var ci = 0; ci < w.corpses.length; ci++) if (!w.corpses[ci].gone && !w.corpses[ci].inMano) GK.actors.drawCorpse(g, w.corpses[ci], t);
     for (var pi = 0; pi < w.pickups.length; pi++) GK.actors.drawGroundWeapon(g, w.pickups[pi], t);
     GK.sangue.draw(g, w);
     for (var ri = 0; ri < lv.props.length; ri++) {
@@ -1075,11 +1125,19 @@
 
     var cast = [];
     for (var ei = 0; ei < w.enemies.length; ei++) if (!w.enemies[ei].dead) cast.push(w.enemies[ei]);
-    if (!w.player.dead) cast.push(w.player);
+    var cyb = w.player.cyber;
+    if (cyb) {
+      // il tuo corpo resta li', in trance; tu sei dentro di lui
+      cyb.corpo.t = w.player.t; cyb.corpo.walk = 0;
+      cast.push(cyb.corpo);
+      cast.push(cyb.e);
+    } else if (!w.player.dead) cast.push(w.player);
     cast.sort(function (a, b) { return (a.vola ? 1 : 0) - (b.vola ? 1 : 0) || (a.custom ? 1 : 0) - (b.custom ? 1 : 0) || a.y - b.y; });
     for (var k = 0; k < cast.length; k++) {
       var a = cast[k];
-      GK.actors.drawActor(g, a, t, { marks: a.kind === 'enemy' && !a.boss });
+      if (a === w.player && a.scudo) disegnaScudo(g, a, t, true);
+      GK.actors.drawActor(g, a, t, { marks: a.kind === 'enemy' && !a.boss && !(cyb && a === cyb.e) });
+      if (a === w.player && a.scudo) disegnaScudo(g, a, t, false);
       if (a.state === 'sleep' && !a.dormiente) {
         g.save(); g.fillStyle = 'rgba(200,220,255,.75)'; g.font = 'bold 11px Consolas, monospace';
         g.fillText('z', a.x + 10, a.y - 16 - (t * 8 % 8)); g.fillText('Z', a.x + 16, a.y - 24 - (t * 6 % 6)); g.restore();
@@ -1093,6 +1151,7 @@
       g.beginPath(); g.moveTo(en.x, en.y); g.lineTo(w.player.x, w.player.y); g.stroke(); g.restore();
     }
     var p = w.player;
+    if (cyb) disegnaCyber(g, p, cyb, t);
     if (p.swingFx) {
       var spec = W.wspec(p.weapon.id);
       FX.drawSlash(g, p.x, p.y, p.swingFx.ang, p.swingFx.arc, 1 - p.swingFx.t / p.swingFx.max, p.swingFx.reach, spec.anim === 'blunt' ? '#ffd8a0' : '#dff2ff');
@@ -1262,7 +1321,7 @@
     document.getElementById('hud').classList.toggle('sporco', fr >= 4);
     var pr = document.getElementById('h-prompt');
     var ptxt = inPausa() ? '' : S.prompt;
-    if (touch) ptxt = ptxt.replace(/^E  /, '☝  ').replace(/^SPAZIO  /, '☝  ');
+    if (touch) ptxt = ptxt.replace(/^E  /, '☝  ').replace(/^SPAZIO  /, '☝  ').replace(/^CLIC SUL CORPO  /, '☝ IL CORPO  ').replace(/^CLIC  LANCIA IL CORPO · E  POSALO/, 'TOCCA  LANCIA IL CORPO');
     setH('h-prompt', fmt(ptxt));
     pr.classList.toggle('on', !!ptxt);
     S.toastT -= dt;
@@ -1311,7 +1370,7 @@
     L.PERK_ORDER.forEach(function (id) {
       var d = L.PERKS[id];
       tasti.push({
-        icona: d.icon, nome: d.name.toLowerCase().split(' ')[0].slice(0, 7), tasto: 'Digit' + d.key,
+        icona: d.icon, nome: d.name.toLowerCase().split(' ')[0].slice(0, 7), tasto: L.perkCodice(id),
         mostra: function () { return poteriAvuti().indexOf(id) >= 0; },
         pos: function () { return slot(1 + poteriAvuti().indexOf(id)); },
         carica: function () {
@@ -1386,7 +1445,10 @@
     var suScritta = x >= scritta.left - 20 && x <= scritta.right + 20 && y >= scritta.top - 20 && y <= scritta.bottom + 20;
     if (suScritta && /^SPAZIO  /.test(S.prompt || '')) { window.ComandiTouch.batti('Space'); return true; }
     if (/^E  /.test(S.prompt || '') && (suScritta || U.dist(q.x, q.y, p.x, p.y) < 110)) { window.ComandiTouch.batti('KeyE'); return true; }
-    /* hai toccato un nemico che hai vicino: la presa */
+    if (/^SPAZIO  /.test(S.prompt || '') === false && /^CLIC SUL CORPO/.test(S.prompt || '') && suScritta) {
+      var cv = GK.combat.corpoA(w, p.x, p.y, 40);
+      if (cv && GK.combat.prendiScudo(w, cv)) return true;
+    }
     var preso = null, pd = 48;
     for (var i = 0; i < w.enemies.length; i++) {
       var e = w.enemies[i];
@@ -1399,6 +1461,9 @@
       if (r === true) return true;
       if (r === 'stordisci') { toast('STORDISCILO PRIMA · lanciagli addosso qualcosa', 1.8); audio.play('deny', { vol: 0.6 }); return true; }
     }
+    /* hai toccato un nemico a terra: te lo tiri su come scudo */
+    var corpo = GK.combat.corpoA(w, q.x, q.y, 40);
+    if (corpo && !p.cyber && GK.combat.prendiScudo(w, corpo)) return true;
     return false;
   }
 

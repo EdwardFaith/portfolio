@@ -493,13 +493,22 @@
   function drawMarks(g, a, t) {
     if (a.dead) return;
     var y = a.y - 26;
-    if (a.state === 'suspicious') {
+    var so = a.sospetto || 0;
+    if (a.state === 'suspicious' || (a.state === 'patrol' && so > 0.04)) {
       g.save();
-      g.globalAlpha = 0.85;
+      g.globalAlpha = a.state === 'patrol' ? 0.4 + so * 0.5 : 0.85;
       g.fillStyle = '#ffcf5c';
       g.font = 'bold 15px "Bahnschrift", "Segoe UI", sans-serif';
       g.textAlign = 'center';
-      g.fillText('?', a.x, y - Math.abs(Math.sin(t * 6)) * 2);
+      var yy = y - Math.abs(Math.sin(t * 6)) * 2;
+      g.fillText('?', a.x, yy);
+      // quanto ti ha messo a fuoco: quando il cerchio si chiude, ti ha visto
+      if (so > 0.02) {
+        g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 3.5;
+        g.beginPath(); g.arc(a.x, yy - 5, 10, 0, TAU); g.stroke();
+        g.strokeStyle = so > 0.7 ? '#ff8a5a' : '#ffcf5c'; g.lineWidth = 2.2;
+        g.beginPath(); g.arc(a.x, yy - 5, 10, -Math.PI / 2, -Math.PI / 2 + TAU * so); g.stroke();
+      }
       g.restore();
     } else if (a.state === 'chase' || a.state === 'attack') {
       g.save();
@@ -713,22 +722,32 @@
   }
 
   // ---------------------------------- cono di vista dei nemici
-  function drawVisionCone(g, e) {
+  // con il livello il cono si ferma contro i muri: si vede dove ci si
+  // puo' nascondere
+  function drawVisionCone(g, e, level) {
     if (e.dead || e.stun > 0 || e.silhouette) return;
     var col = e.state === 'chase' || e.state === 'attack' ? '#ff2f6d'
       : e.state === 'suspicious' ? '#ffcf5c' : '#7fd4ff';
     g.save();
     g.globalCompositeOperation = 'lighter';
-    g.globalAlpha = 0.1;
+    g.globalAlpha = 0.1 + Math.min(0.12, (e.sospetto || 0) * 0.12);
     g.translate(e.x, e.y);
-    g.rotate(e.aim);
-    var grd = g.createLinearGradient(0, 0, e.vision, 0);
+    var grd = g.createRadialGradient(0, 0, 0, 0, 0, e.vision);
     grd.addColorStop(0, U.rgba(col, 0.55));
     grd.addColorStop(1, U.rgba(col, 0));
     g.fillStyle = grd;
     g.beginPath();
     g.moveTo(0, 0);
-    g.arc(0, 0, e.vision, -e.fov / 2, e.fov / 2);
+    if (level && GK.lighting && GK.lighting.rayDist) {
+      var n = Math.max(8, Math.round(e.fov * 9));
+      for (var i = 0; i <= n; i++) {
+        var a = e.aim - e.fov / 2 + e.fov * i / n;
+        var r = GK.lighting.rayDist(level, e.x, e.y, a, e.vision);
+        g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+    } else {
+      g.arc(0, 0, e.vision, e.aim - e.fov / 2, e.aim + e.fov / 2);
+    }
     g.closePath();
     g.fill();
     g.restore();
