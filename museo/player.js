@@ -464,7 +464,11 @@
     var sc = S2.scale || 1;
     var s = S2.build * sc;
     var run = S2.state === "run", walk = S2.state === "walk";
-    var stride = (run ? 42 : walk ? 26 : 0) * Math.min(1, S2.speed / 240);
+    /* il passo è lungo quanto il coniglio: si moltiplica per s come
+       tutto il resto del corpo. Prima no, e nelle terre — dove il
+       coniglio è piccolo quanto lo schermo è basso — su un telefono
+       le zampe facevano passi da coniglio grande: gambe enormi */
+    var stride = (run ? 42 : walk ? 26 : 0) * Math.min(1, S2.speed / 240) * s;
     var bob = Math.sin(S2.phase * 2) * (walk ? 2.4 : run ? 5 : 0) * s;
     var breathe = Math.sin(time * 1.6) * 1.2;
     var sit = S2.bodyY;

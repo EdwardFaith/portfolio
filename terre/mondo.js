@@ -271,6 +271,16 @@
       });
     }
     doc.addEventListener("mouseup", function () { tasti.fuoco = false; });
+    /* LA LOGICA DEL MUSEO: quello che c'è davanti si usa toccandolo.
+       Quando il mirino è rosso (c'è qualcosa da usare) un clic, o un
+       tocco sul telefono, vale il tasto E: si entra, si sale, si parla.
+       Dentro le case il clic resta il colpo */
+    if (cv) {
+      cv.addEventListener("click", function () {
+        if (inTreD()) return;
+        if (puntabile) atto();
+      });
+    }
     /* il dito che guarda: dentro le case si trascina, e la testa gira */
     if (cv) {
       var dito = null, ultimoDito = 0;
@@ -2050,6 +2060,9 @@
      ============================================================ */
   var puntabile = false;
   T.punta = function (attivo) { puntabile = !!attivo; };
+  /* c'è qualcosa da usare davanti al coniglio? (il dito e il clic lo
+     chiedono: se sì, toccare lo schermo vuol dire usarlo) */
+  T.puntabile = function () { return puntabile; };
 
   function mirino(t) {
     if (!mouse.mosso) return;
