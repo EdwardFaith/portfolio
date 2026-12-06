@@ -9667,8 +9667,16 @@
      alla porta con la donna nera non si usciva più: si restava lì a
      sentirsi dire che anche i conigli hanno le ali. */
   function soglia() {
-    if (bPassato || bFatto) { sali(); return; }
-    apri();
+    /* la porta si tocca e si sale in soffitta, sempre. Prima la prima
+       volta faceva solo «passare di là» — ma di là è lo stesso bosco,
+       che si raggiunge anche a piedi — e a chi la toccava sembrava una
+       porta che non porta da nessuna parte. Quello che il passaggio
+       lasciava lo lascia lo stesso: il ragno sbloccato e il posto
+       segnato nel quaderno (la grata n.2 riprende da qui) */
+    if (!(bPassato || bFatto) && M.STATO && M.STATO.sblocca && !M.STATO.sbloccato("ragno")) {
+      try { M.STATO.sblocca("ragno"); } catch (e) { }
+    }
+    sali();
   }
 
   /* il modulo della zona, con un nome: la scena non nasconde più il
