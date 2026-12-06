@@ -378,15 +378,20 @@
     g.clearRect(rx, ry, rw, rh);
 
     var pad = 3;
-    g.filter = 'blur(9px)';
-    g.fillStyle = 'rgba(0,0,0,0.78)';
+    // tutti i blocchi in un solo tracciato e UNA sola sfocatura: una
+    // sfocatura per blocco (centinaia, su una tela enorme) faceva finire
+    // la memoria a Safari sul telefono appena partiva la missione
+    g.beginPath();
     for (var ty = ty0 - pad; ty <= ty1 + pad; ty++) {
       for (var tx = tx0 - pad; tx <= tx1 + pad; tx++) {
         if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
         if (level.tiles[ty * W + tx] !== 1) continue;
-        g.fillRect(tx * TILE - 2, ty * TILE - 2, TILE + 4, TILE + 7);
+        g.rect(tx * TILE - 2, ty * TILE - 2, TILE + 4, TILE + 7);
       }
     }
+    g.filter = 'blur(9px)';
+    g.fillStyle = 'rgba(0,0,0,0.78)';
+    g.fill();
     g.filter = 'none';
 
     // l'ombra non deve coprire il muro stesso

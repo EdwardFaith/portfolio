@@ -22,6 +22,8 @@
     } catch (e) { }
     return ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
   })();
+  // sul telefono il disegno si alleggerisce (niente sfocature a ogni fotogramma)
+  GK.leggero = touch;
 
   var S = {
     mode: 'titolo', world: null, terrain: null, level: null, camp: null, run: null,
@@ -1081,7 +1083,7 @@
     if (S.mode === 'gioco' && !inPausa() && input.mouse.inside && !touch) mirino(g, input.mouse.x, input.mouse.y, w);
 
     GK.post.apply(ctx, scene, post, {
-      bloom: true, hit: w.hitFx || 0,
+      bloom: !touch, hit: w.hitFx || 0,
       chroma: (w.frozen > 0 ? 0.3 : 0) + (w.edwardStop > 0 ? 0.8 : 0) + (S.slow > 0 ? 0.5 : 0),
       frozen: w.frozenMax > 0 ? U.clamp01(w.frozen / 0.6) : 0,
       rage: w.rage || 0, time: S.time,

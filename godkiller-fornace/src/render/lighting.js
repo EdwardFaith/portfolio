@@ -200,7 +200,8 @@
       fg.scale(fw / view.w, fh / view.h);
       fg.translate(-cam.x, -cam.y);
       fg.globalCompositeOperation = 'destination-out';
-      fg.filter = 'blur(6px)';
+      // sul telefono niente sfocatura a ogni fotogramma: su Safari pesa
+      if (!GK.leggero) fg.filter = 'blur(6px)';
       fg.beginPath();
       fg.moveTo(L.poly[0].x, L.poly[0].y);
       for (var v = 1; v < L.poly.length; v++) fg.lineTo(L.poly[v].x, L.poly[v].y);
