@@ -49,6 +49,16 @@
 
   function htmlContratti(c) {
     var f = ST.fronteAttuale(c.fatti), out = '';
+    // il lavoro a giornata: sempre disponibile, sempre diverso, paga poco
+    var KI = GK.impiego.attuale(c);
+    out += '<div class="nv-gruppo"><div class="nv-gt" style="--c:#9affc8">CONTRATTO D\'IMPIEGO <i>lavoro a giornata · ogni volta un posto nuovo' + (c.impieghi ? ' · fatti ' + c.impieghi : '') + '</i></div>' +
+      '<button class="nv-k nuovo opz" data-act="impiego">' +
+      '<span class="k-t">◇ ' + esc(KI.titolo) + '</span>' +
+      '<span class="k-tipo">' + KI.tipo + '</span>' +
+      '<span class="k-paga">' + cr(KI.paga) + ' CR</span>' +
+      '<span class="k-s">CASUALE</span></button>' +
+      '<button class="nv-k nuovo opz" data-act="impiego-altro"><span class="k-t">↻ CHIEDINE UN ALTRO</span><span class="k-tipo"></span><span class="k-paga"></span><span class="k-s">CAMBIA</span></button>' +
+      '</div>';
     for (var n = f; n >= 1; n--) {
       var F = ST.FRONTI[n];
       out += '<div class="nv-gruppo"><div class="nv-gt" style="--c:' + F.col + '">' + ROMANI[n] + ' · ' + F.nome + ' <i>' + F.sotto + '</i></div>';
@@ -169,6 +179,8 @@
     if (act === 'sub') { sub = id; sfx('ui', 0.6); rendi(); return true; }
     if (act === 'arma' || act === 'tuta' || act === 'potere' || act === 'scorta') { compra(act, id); return true; }
     if (act === 'contratto') { poster(id); return true; }
+    if (act === 'impiego') { GK.impiego.attuale(api.camp()); poster('imp'); return true; }
+    if (act === 'impiego-altro') { GK.impiego.altro(api.camp()); api.salva(); sfx('ui', 0.7); rendi(); return true; }
     if (act === 'chiama') { api.chiama(id); return true; }
     if (act === 'rivedi') { api.rivedi(); return true; }
     return false;
@@ -183,7 +195,7 @@
     var el = $('scr-contratto');
     el.style.setProperty('--c', F.col);
     $('ko-fronte').textContent = 'FRONTE ' + ROMANI[K.fronte] + ' · ' + F.nome;
-    $('ko-tipo').textContent = K.tipo + (K.opz ? ' · EXTRA' : '');
+    $('ko-tipo').textContent = K.tipo + (K.impiego ? " · D'IMPIEGO" : K.opz ? ' · EXTRA' : '');
     $('ko-titolo').textContent = K.titolo;
     $('ko-bersaglio').textContent = K.bersaglio;
     $('ko-paga').innerHTML = K.paga ? cr(K.paga) + ' <small>CR</small>' : '<small>NESSUNA PAGA</small>';
@@ -255,7 +267,7 @@
     var righe = [
       ['PAGA', r.base, 0],
       ['FURTIVITÀ', r.furtivo, r.allarmi ? 'allarme suonato' : 'nessun allarme · +25%'],
-      ['ESECUZIONI', r.esec, r.nEsec + ' × 150'],
+      ['ESECUZIONI', r.esec, r.nEsec + ' × ' + (r.nEsec ? Math.round(r.esec / r.nEsec) : 150)],
     ];
     var box = $('db-righe');
     box.innerHTML = righe.map(function (q) {

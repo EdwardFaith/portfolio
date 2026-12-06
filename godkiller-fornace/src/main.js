@@ -93,7 +93,7 @@
       scorte: { razioni: 0, piastre: 0, cuore: 0, caricatore: 0 },
       contatti: ['direttore', 'nave'], visti: {}, morti: {}, ultima: null, fronteVisto: 0,
       stats: { uccisi: 0, esecuzioni: 0, allarmi: 0, cadute: 0, tempo: 0 },
-      finito: false,
+      finito: false, impieghi: 0, impiego: null,
     };
   }
   // un salvataggio vecchio o rotto non deve rompere il gioco: si riempiono i buchi
@@ -335,6 +335,8 @@
     GK.codec.chiudi();
     diag('avvio missione ' + run.id + ' · costruzione livello');
     var m = GK.mappe.MAPPE[run.id]();
+    // le mappe della trama si arredano qui (quelle d'impiego nascono arredate)
+    if (run.id !== 'imp') GK.arreda.arreda(m, run.id);
     var level = GK.livello.costruisci(m);
     level.dark = !!m.buio;
     // le quattro tele del livello di prima si liberano subito, prima di
@@ -479,16 +481,23 @@
 
   function chiudiContratto() {
     var run = S.run, c = S.camp, K = run.K;
-    var ripetuto = !!c.fatti[run.id];
+    var impiego = !!K.impiego;
+    var ripetuto = !impiego && !!c.fatti[run.id];
     var base = Math.round(K.paga * (ripetuto ? 0.25 : 1));
     var furtivo = run.allarmi ? 0 : Math.round(base * 0.25);
     var nEsec = Math.min(10, run.esec);
-    var esec = nEsec * 150;
+    var esec = nEsec * (impiego ? 60 : 150);
     var tot = base + furtivo + esec;
     var v = voto(run);
     c.crediti += tot;
-    var prima = c.fatti[run.id];
-    c.fatti[run.id] = { voto: prima && 'SABC'.indexOf(prima.voto) < 'SABC'.indexOf(v) ? prima.voto : v };
+    if (impiego) {
+      // il lavoro a giornata non conta per la guerra: si segna e se ne offre un altro
+      c.impieghi = (c.impieghi || 0) + 1;
+      c.impiego = null;
+    } else {
+      var prima = c.fatti[run.id];
+      c.fatti[run.id] = { voto: prima && 'SABC'.indexOf(prima.voto) < 'SABC'.indexOf(v) ? prima.voto : v };
+    }
     var nuovoPotere = null;
     if (K.potere && !(c.perks[K.potere] > 0)) { c.perks[K.potere] = 1; nuovoPotere = K.potere; }
     if (K.fronte >= 1 && c.contatti.indexOf('commesso') < 0 && run.id === 'c2') c.contatti.push('commesso');
@@ -503,7 +512,7 @@
       tempo: mm + ':' + ('0' + ss).slice(-2), uccisi: run.uccisi, morti: run.morti, voto: v,
       potere: nuovoPotere,
     });
-    document.getElementById('db-paga').textContent = ripetuto ? 'contratto ripetuto · paga ridotta' : '';
+    document.getElementById('db-paga').textContent = impiego ? "contratto d'impiego n. " + c.impieghi : ripetuto ? 'contratto ripetuto · paga ridotta' : '';
     audio.setLayer('hub');
   }
 
@@ -1055,6 +1064,8 @@
     GK.sangue.draw(g, w);
     for (var ri = 0; ri < lv.props.length; ri++) {
       var pr = lv.props[ri];
+      // fuori dallo schermo non si disegna (le mappe ora sono piene di cose)
+      if (pr.x < cam.x - 90 || pr.x > cam.x + VIEW_W + 90 || pr.y < cam.y - 90 || pr.y > cam.y + VIEW_H + 90) continue;
       if (pr.custom && GK.arredi.TIPI[pr.type]) GK.arredi.draw(g, pr, t, lv.palette);
       else GK.props.drawProp(g, pr, t, lv.palette);
     }

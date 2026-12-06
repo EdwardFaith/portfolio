@@ -20,6 +20,7 @@
     nota: { nome: 'UN FOGLIO', col: '#f1ead6' },
     giubbotto: { nome: 'GIUBBOTTO ANTIPROIETTILE', col: '#9cafc6' },
     scatola: { nome: 'SCATOLA NERA', col: '#ff8a3a' },
+    reliquia: { nome: 'LA RELIQUIA', col: '#ffd86a' },
   };
 
   function drawItem(g, it, t) {
@@ -50,6 +51,12 @@
       g.fillStyle = '#1a1410'; GK.props.roundRect(g, -11, -8, 22, 16, 2); g.fill();
       g.strokeStyle = '#ff8a3a'; g.lineWidth = 1.5; g.stroke();
       g.fillStyle = (t * 3 % 1) < 0.5 ? '#ff3a2a' : '#401010'; g.fillRect(-7, -4, 3, 3);
+    } else if (it.id === 'reliquia') {
+      // un piccolo reliquiario d'oro con la croce
+      g.fillStyle = '#6a4a10'; GK.props.roundRect(g, -9, -7, 18, 15, 2); g.fill();
+      g.fillStyle = '#ffd86a'; GK.props.roundRect(g, -8, -8, 16, 13, 2); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.6)'; g.fillRect(-5, -6, 3, 8);
+      g.strokeStyle = '#7a1010'; g.lineWidth = 2; g.beginPath(); g.moveTo(1, -6); g.lineTo(1, 3); g.moveTo(-2, -3); g.lineTo(4, -3); g.stroke();
     } else if (it.id === 'giubbotto') {
       g.fillStyle = '#4a5a6a'; GK.props.roundRect(g, -9, -9, 18, 18, 4); g.fill();
       g.fillStyle = '#2a3440'; g.fillRect(-3, -9, 6, 18);

@@ -402,40 +402,7 @@
     g.fillRect(x, y, w, h);
 
     decoraStanza(g, level, r, rng, x, y, w, h, cx, cy);
-
-    // motivo centrale nella sala principale
-    if (r.theme === 'chapel' && r.area > 60) {
-      g.save();
-      g.translate(cx, cy);
-      g.globalAlpha = 0.16;
-      g.strokeStyle = pal.accent;
-      g.lineWidth = 3;
-      var s = Math.min(w, h) * 0.3;
-      g.beginPath();
-      g.moveTo(0, -s); g.lineTo(0, s);
-      g.moveTo(-s * 0.55, -s * 0.3); g.lineTo(s * 0.55, -s * 0.3);
-      g.stroke();
-      g.globalAlpha = 0.08;
-      g.beginPath();
-      g.arc(0, 0, s * 0.95, 0, U.TAU);
-      g.stroke();
-      g.restore();
-
-      // tappeto rosso
-      if (w > h) {
-        g.fillStyle = 'rgba(96,16,32,0.32)';
-        g.fillRect(x + TILE, cy - TILE * 0.9, w - TILE * 2, TILE * 1.8);
-        g.strokeStyle = 'rgba(255,190,120,0.1)';
-        g.lineWidth = 2;
-        g.strokeRect(x + TILE, cy - TILE * 0.9, w - TILE * 2, TILE * 1.8);
-      } else {
-        g.fillStyle = 'rgba(96,16,32,0.32)';
-        g.fillRect(cx - TILE * 0.9, y + TILE, TILE * 1.8, h - TILE * 2);
-        g.strokeStyle = 'rgba(255,190,120,0.1)';
-        g.lineWidth = 2;
-        g.strokeRect(cx - TILE * 0.9, y + TILE, TILE * 1.8, h - TILE * 2);
-      }
-    }
+    sacri(g, level, r, rng, x, y, w, h, cx, cy);
 
     // macchie e crepe
     var stains = 3 + Math.floor(rng() * 5);
@@ -502,6 +469,133 @@
     g.beginPath(); g.ellipse(-rx * 0.3, -rx * 0.3, rx * 0.35, rx * 0.12, -0.4, 0, U.TAU); g.fill();
     g.restore();
   }
+  // ---- i simboli sacri dipinti o intarsiati nel pavimento
+  var MOTTI = ['AD MAIOREM DEI GLORIAM', 'MEMENTO MORI', 'DEUS VULT', 'SANCTUS SANCTUS SANCTUS', 'NON NOBIS DOMINE',
+    'IN HOC SIGNO VINCES', 'FIAT VOLUNTAS TUA', 'DOMINUS VOBISCUM', 'REQUIESCAT IN PACE', 'EXTRA ECCLESIAM NULLA SALUS',
+    'AGNUS DEI', 'DIES IRAE', 'LUX IN TENEBRIS', 'ORA PRO NOBIS', 'SIC TRANSIT GLORIA MUNDI'];
+  function simbolo(g, tipo, x, y, s, col) {
+    g.save();
+    g.translate(x, y);
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = Math.max(1.5, s * 0.08); g.lineCap = 'round';
+    g.beginPath();
+    if (tipo === 'croce') {
+      g.moveTo(0, -s); g.lineTo(0, s); g.moveTo(-s * 0.55, -s * 0.35); g.lineTo(s * 0.55, -s * 0.35);
+      g.stroke();
+    } else if (tipo === 'chirho') {
+      g.moveTo(0, -s); g.lineTo(0, s); g.stroke();
+      g.beginPath(); g.arc(s * 0.22, -s * 0.62, s * 0.3, -Math.PI / 2, Math.PI / 2); g.stroke();
+      g.beginPath(); g.moveTo(-s * 0.6, -s * 0.2); g.lineTo(s * 0.6, s * 0.7); g.moveTo(s * 0.6, -s * 0.2); g.lineTo(-s * 0.6, s * 0.7); g.stroke();
+      g.beginPath(); g.arc(0, 0, s * 1.15, 0, U.TAU); g.stroke();
+    } else if (tipo === 'ihs') {
+      g.font = 'bold ' + Math.round(s) + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('IHS', 0, s * 0.1);
+      g.beginPath(); g.moveTo(0, -s * 0.95); g.lineTo(0, -s * 0.45); g.moveTo(-s * 0.2, -s * 0.75); g.lineTo(s * 0.2, -s * 0.75); g.stroke();
+      for (var k = 0; k < 16; k++) { var a = k / 16 * U.TAU; g.beginPath(); g.moveTo(Math.cos(a) * s * 1.0, Math.sin(a) * s * 1.0); g.lineTo(Math.cos(a) * s * 1.3, Math.sin(a) * s * 1.3); g.stroke(); }
+    } else if (tipo === 'chiavi') {
+      for (var c = -1; c <= 1; c += 2) {
+        g.save(); g.rotate(c * 0.7);
+        g.beginPath(); g.moveTo(0, -s * 0.9); g.lineTo(0, s * 0.7); g.stroke();
+        g.beginPath(); g.arc(0, s * 0.85, s * 0.2, 0, U.TAU); g.stroke();
+        g.fillRect(0, -s * 0.9, s * 0.25, s * 0.1); g.fillRect(0, -s * 0.7, s * 0.2, s * 0.1);
+        g.restore();
+      }
+    } else if (tipo === 'occhio') {
+      g.moveTo(0, -s); g.lineTo(s * 0.95, s * 0.65); g.lineTo(-s * 0.95, s * 0.65); g.closePath(); g.stroke();
+      g.beginPath(); g.ellipse(0, s * 0.15, s * 0.38, s * 0.2, 0, 0, U.TAU); g.stroke();
+      g.beginPath(); g.arc(0, s * 0.15, s * 0.09, 0, U.TAU); g.fill();
+      for (var q = 0; q < 12; q++) { var b = q / 12 * U.TAU; g.beginPath(); g.moveTo(Math.cos(b) * s * 1.15, Math.sin(b) * s * 1.15); g.lineTo(Math.cos(b) * s * 1.45, Math.sin(b) * s * 1.45); g.stroke(); }
+    } else if (tipo === 'cuore') {
+      g.moveTo(0, s * 0.7);
+      g.bezierCurveTo(-s, 0, -s * 0.6, -s * 0.8, 0, -s * 0.3);
+      g.bezierCurveTo(s * 0.6, -s * 0.8, s, 0, 0, s * 0.7);
+      g.stroke();
+      g.beginPath(); g.moveTo(0, -s * 0.35); g.lineTo(0, -s * 1.05); g.moveTo(-s * 0.2, -s * 0.8); g.lineTo(s * 0.2, -s * 0.8); g.stroke();
+    }
+    g.restore();
+  }
+  // il rosone intarsiato al centro della navata
+  function rosone(g, x, y, s, pal, rng) {
+    var cols = [pal.neon, pal.accent, pal.neon2, pal.wallEdge];
+    g.save(); g.translate(x, y);
+    var petali = 8 + Math.floor(rng() * 3) * 4;
+    for (var i = 0; i < petali; i++) {
+      g.fillStyle = U.rgba(cols[i % cols.length], 0.16);
+      g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, s, i / petali * U.TAU, (i + 1) / petali * U.TAU); g.closePath(); g.fill();
+    }
+    g.strokeStyle = U.rgba(pal.accent, 0.3); g.lineWidth = 2;
+    [1, 0.66, 0.33].forEach(function (k) { g.beginPath(); g.arc(0, 0, s * k, 0, U.TAU); g.stroke(); });
+    g.lineWidth = 1;
+    for (var j = 0; j < petali; j++) { var a = j / petali * U.TAU; g.beginPath(); g.moveTo(Math.cos(a) * s * 0.33, Math.sin(a) * s * 0.33); g.lineTo(Math.cos(a) * s, Math.sin(a) * s); g.stroke(); }
+    simbolo(g, pal.id === 'cori' || pal.id === 'oltre' || pal.id === 'flotta' ? 'occhio' : 'croce', 0, 0, s * 0.22, U.rgba(pal.accent, 0.5));
+    g.restore();
+  }
+  // la lapide nel pavimento: HIC IACET
+  function lapide(g, x, y, vert, rng, pal) {
+    var lw = vert ? 26 : 50, lh = vert ? 50 : 26;
+    g.save();
+    g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(x - lw / 2 + 2, y - lh / 2 + 2, lw, lh);
+    g.fillStyle = U.rgba(pal.stone, 0.75); g.fillRect(x - lw / 2, y - lh / 2, lw, lh);
+    g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1; g.strokeRect(x - lw / 2 + 2.5, y - lh / 2 + 2.5, lw - 5, lh - 5);
+    g.translate(x, y); if (vert) g.rotate(-Math.PI / 2);
+    g.fillStyle = 'rgba(0,0,0,0.45)'; g.font = 'bold 7px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('HIC IACET', 4, -4);
+    g.fillText(['FR. ', 'D. ', 'S. ', 'P. '][Math.floor(rng() * 4)] + ['ANSELMVS', 'BENEDICTVS', 'CLEMENS', 'IGNATIVS', 'LEO', 'MAVRVS'][Math.floor(rng() * 6)], 4, 5);
+    simbolo(g, 'croce', -17, 0, 6, 'rgba(0,0,0,0.45)');
+    g.restore();
+  }
+  // la scritta in latino lungo il bordo della stanza
+  function motto(g, x, y, w, testo, col) {
+    g.save();
+    g.font = 'bold 11px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = col;
+    var t = testo.split('').join(String.fromCharCode(8202));
+    g.fillText('✠ ' + t + ' ✠', x + w / 2, y, w - 16);
+    g.restore();
+  }
+  function sacri(g, level, r, rng, x, y, w, h, cx, cy) {
+    var pal = level.palette, T = TILE;
+    var celeste = pal.id === 'cori' || pal.id === 'oltre' || pal.id === 'flotta';
+    var colS = U.rgba(pal.accent, 0.16);
+    if (r.theme === 'chapel') {
+      // il tappeto rosso lungo la navata
+      if (r.area > 40) {
+        g.fillStyle = 'rgba(96,16,32,0.34)'; g.strokeStyle = U.rgba(pal.accent, 0.14); g.lineWidth = 2;
+        if (w > h) { g.fillRect(x + T, cy - T * 0.9, w - T * 2, T * 1.8); g.strokeRect(x + T + 3, cy - T * 0.9 + 3, w - T * 2 - 6, T * 1.8 - 6); }
+        else { g.fillRect(cx - T * 0.9, y + T, T * 1.8, h - T * 2); g.strokeRect(cx - T * 0.9 + 3, y + T + 3, T * 1.8 - 6, h - T * 2 - 6); }
+      }
+      if (r.area > 40 && w > T * 5 && h > T * 5) rosone(g, cx, cy, Math.min(w, h) * 0.28, pal, rng);
+      // le lapidi in fila nella navata
+      var vert = h > w, n = Math.min(4, Math.floor((vert ? h : w) / (T * 3)));
+      for (var i = 0; i < n; i++) {
+        var t = (i + 0.5) / n;
+        var lx = vert ? x + T * 1.2 : x + T + t * (w - T * 2), ly = vert ? y + T + t * (h - T * 2) : y + h - T * 1.2;
+        if (rng() < 0.75) lapide(g, lx, ly, vert, rng, pal);
+      }
+      if (w > T * 6) motto(g, x, y + T * 0.6, w, MOTTI[Math.floor(rng() * MOTTI.length)], U.rgba(pal.accent, 0.3));
+    } else {
+      // in ogni altra stanza un segno, intarsiato o dipinto alla buona
+      var tipi = celeste ? ['occhio', 'occhio', 'croce', 'ihs', 'cuore'] : ['croce', 'chirho', 'ihs', 'chiavi', 'cuore', 'croce'];
+      if (r.area > 16 && rng() < 0.85) {
+        var sx = x + w * (0.25 + rng() * 0.5), sy = y + h * (0.25 + rng() * 0.5);
+        simbolo(g, tipi[Math.floor(rng() * tipi.length)], sx, sy, Math.min(T * 1.3, Math.min(w, h) * 0.22), colS);
+      }
+      if (r.area > 50 && w > T * 7 && rng() < 0.55) motto(g, x, y + h - T * 0.55, w, MOTTI[Math.floor(rng() * MOTTI.length)], U.rgba(pal.accent, 0.16));
+      if (r.theme === 'cell' && rng() < 0.7) {
+        // graffiato nel muro dal prigioniero
+        g.save(); g.font = '9px monospace'; g.fillStyle = 'rgba(255,255,255,0.14)'; g.textAlign = 'right';
+        g.fillText(['MEMENTO MORI', 'MISERERE', 'LIBERA ME', 'DOVE SEI'][Math.floor(rng() * 4)], x + w - T * 0.4, y + T * 0.55);
+        g.restore();
+      }
+    }
+    // nei corridoi lunghi, croci intarsiate a intervalli
+    if ((w <= T * 3 && h > T * 6) || (h <= T * 3 && w > T * 6)) {
+      var lungo = h > w;
+      for (var k = T * 2.5; k < (lungo ? h : w) - T; k += T * 4) {
+        simbolo(g, celeste ? 'occhio' : 'croce', lungo ? cx : x + k, lungo ? y + k : cy, T * 0.35, U.rgba(pal.accent, 0.13));
+      }
+    }
+  }
+
   function decoraStanza(g, level, r, rng, x, y, w, h, cx, cy) {
     var pal = level.palette;
     var T = TILE;
