@@ -287,20 +287,27 @@ body.in-viaggio #vhs {
 }
 
 /* ── il «?» di Charles ────────────────────────────────────────
-   Sulla tastiera sta in basso a destra, dove non c'è altro. Sul
-   telefono quell'angolo è del ◦, e il «?» ci finiva sopra: si sposta
-   in basso al centro, che resta libero fra i due pollici. */
-@media (pointer: coarse) {
-  body > .ch-btn {
-    right: auto;
-    left: 50%;
-    transform: translateX(-50%);
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-  }
-  body > .ch-btn:hover,
-  body > .ch-btn:focus-visible {
-    transform: translateX(-50%) translateY(-1px);
-  }
+   Piccolo, in alto a destra, subito sotto «◀ corridoio»: in basso
+   stava fra i due pollici e copriva il gioco. La nuvoletta si aggancia
+   da sola al bottone (charles.js, posizionaNuvoletta). */
+body > .ch-btn {
+  top: calc(44px + env(safe-area-inset-top, 0px));
+  right: calc(14px + env(safe-area-inset-right, 0px));
+  bottom: auto;
+  left: auto;
+  transform: none;
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+  border-width: 1px;
+  background: rgba(8, 8, 9, 0.55);
+  box-shadow: none;
+  opacity: 0.8;
+}
+body > .ch-btn:hover,
+body > .ch-btn:focus-visible {
+  transform: none;
+  opacity: 1;
 }
 
 /* ── chi usa il dito, chi il mouse ─────────────────────────── */
