@@ -1251,7 +1251,7 @@
     document.getElementById('hud').classList.toggle('sporco', fr >= 4);
     var pr = document.getElementById('h-prompt');
     var ptxt = inPausa() ? '' : S.prompt;
-    if (touch) ptxt = ptxt.replace(/^E  /, '☝  ').replace(/^SPAZIO  /, '☠  ');
+    if (touch) ptxt = ptxt.replace(/^E  /, '☝  ').replace(/^SPAZIO  /, '☝  ');
     setH('h-prompt', fmt(ptxt));
     pr.classList.toggle('on', !!ptxt);
     S.toastT -= dt;
@@ -1278,16 +1278,40 @@
   var TIENI_MS = 300;   // più lungo del tocco breve dei comandi (280 ms): un tocco non diventa mai un attacco
   function montaTouch() {
     if (!window.ComandiTouch || !window.ComandiTouch.touch) return;
-    var cur = 0;
-    function voci() {
-      var p = S.world && S.world.player;
-      var out = [];
-      L.PERK_ORDER.forEach(function (id) { if (p && p.perkLevels[id]) out.push({ nome: L.PERKS[id].name.toLowerCase(), icona: L.PERKS[id].icon, tasto: 'Digit' + L.PERKS[id].key }); });
-      if (!out.length) out.push({ nome: 'nessun potere', icona: '·', tasto: 'F13' });
-      return out;
+    /* i tasti stanno tutti in basso a destra, attorno al pollice:
+       al centro lo scatto (il più usato), sull'arco la razione e i
+       poteri, uno per tasto, con l'attesa che si riempie. */
+    var C0 = 44;   // centro dello scatto, dal bordo in basso a destra
+    function slot(k) {
+      // primo giro: tre posti (a sinistra, in diagonale, sopra); il
+      // secondo giro, più largo, altri tre in mezzo
+      var giro = k < 3 ? 0 : 1, n = giro ? k - 3 : k;
+      var R = giro ? 152 : 88, a = giro ? (0.3 + n * 0.48) : n * Math.PI / 4;
+      return [C0 + Math.cos(a) * R - 23, C0 + Math.sin(a) * R - 23];
     }
+    function poteriAvuti() {
+      var p = S.world && S.world.player;
+      return p ? L.PERK_ORDER.filter(function (id) { return p.perkLevels[id] > 0; }) : [];
+    }
+    var tasti = [
+      { icona: '»', nome: 'scatto', tasto: 'ShiftLeft', classe: 'grande', pos: [C0 - 30, C0 - 30] },
+      { icona: '✚', nome: 'razione', tasto: 'KeyH', pos: slot(0), mostra: function () { return !!(S.run && S.run.razioni > 0); } },
+    ];
+    L.PERK_ORDER.forEach(function (id) {
+      var d = L.PERKS[id];
+      tasti.push({
+        icona: d.icon, nome: d.name.toLowerCase().split(' ')[0].slice(0, 7), tasto: 'Digit' + d.key,
+        mostra: function () { return poteriAvuti().indexOf(id) >= 0; },
+        pos: function () { return slot(1 + poteriAvuti().indexOf(id)); },
+        carica: function () {
+          var st = S.world && GK.combat.perkStatus(S.world, id);
+          return st && st.total ? st.cd / st.total : 0;
+        },
+      });
+    });
     window.ComandiTouch.monta({
       piccoli: true,
+      arco: true,
       attivo: function () { return S.mode === 'gioco' && !inPausa(); },
       muovi: { su: 'KeyW', giu: 'KeyS', sinistra: 'KeyA', destra: 'KeyD' },
       mira: {
@@ -1295,17 +1319,8 @@
         fn: function (x, y, spara, m) { dita.x = x; dita.y = y; dita.m = m || 0; },
         tap: toccoBreve
       },
-      armi: {
-        voci: voci,
-        corrente: function () { return Math.min(cur, voci().length - 1); },
-        scegli: function (i) { cur = i; var v = voci()[i]; if (v) window.ComandiTouch.batti(v.tasto); },
-        gira: function () { var v = voci()[Math.min(cur, voci().length - 1)]; if (v) window.ComandiTouch.batti(v.tasto); },
-      },
-      tasti: [
-        { icona: '»', nome: 'scatto', tasto: 'ShiftLeft' },
-        { icona: '☠', nome: 'esegui', tasto: 'Space' },
-        { icona: '✚', nome: 'razione', tasto: 'KeyH' },
-      ],
+      tocco: function (x, y) { toccoBreve(x, y, true); },
+      tasti: tasti,
     });
     /* il dito destro appoggiato: lo si guarda prima dei comandi (in
        cattura), che poi se lo tengono per la levetta */
@@ -1329,20 +1344,51 @@
     return { vx: vx, vy: vy, x: vx + S.cam.x, y: vy + S.cam.y };
   }
 
-  function toccoBreve(x, y) {
+  /* sinistra: il tocco è caduto sulla metà della levetta del passo
+     (il coniglio e chi gli sta accanto spesso stanno lì): vale solo per
+     la presa e per prendere/usare, mai per lanciare */
+  function toccoBreve(x, y, sinistra) {
     var w = S.world;
     if (!w || S.mode !== 'gioco' || inPausa()) return;
-    if (dita.attaccato) { dita.attaccato = false; return; }
+    if (!sinistra && dita.attaccato) { dita.attaccato = false; return; }
+    if (sinistra) {
+      var fatto = toccoVicino(x, y);
+      if (fatto) { input.mouse.leftQueue = false; input.mouse.left = false; }
+      return;
+    }
+    if (toccoVicino(x, y)) return;
     var p = w.player, q = puntoDa(x, y);
-    /* sulla cosa da usare, vicino: si prende / si usa */
-    var scritta = document.getElementById('h-prompt').getBoundingClientRect();
-    var suScritta = x >= scritta.left - 20 && x <= scritta.right + 20 && y >= scritta.top - 20 && y <= scritta.bottom + 20;
-    if (/^E  /.test(S.prompt || '') && (suScritta || U.dist(q.x, q.y, p.x, p.y) < 110)) { window.ComandiTouch.batti('KeyE'); return; }
     /* se no si punta dove hai toccato, e si lancia (a mani nude: pugno) */
     input.mouse.x = q.vx; input.mouse.y = q.vy;
     p.aim = Math.atan2(q.y - p.y, q.x - p.x);
     if (W.wspec(p.weapon.id).id !== 'fist') input.mouse.rightQueue = true;
     else input.mouse.leftQueue = true;
+  }
+
+  /* il tocco su qualcosa che hai accanto: la scritta, l'arma, il nemico.
+     true se è servito a qualcosa */
+  function toccoVicino(x, y) {
+    var w = S.world;
+    var p = w.player, q = puntoDa(x, y);
+    /* sulla cosa da usare, vicino: si prende / si usa */
+    var scritta = document.getElementById('h-prompt').getBoundingClientRect();
+    var suScritta = x >= scritta.left - 20 && x <= scritta.right + 20 && y >= scritta.top - 20 && y <= scritta.bottom + 20;
+    if (suScritta && /^SPAZIO  /.test(S.prompt || '')) { window.ComandiTouch.batti('Space'); return true; }
+    if (/^E  /.test(S.prompt || '') && (suScritta || U.dist(q.x, q.y, p.x, p.y) < 110)) { window.ComandiTouch.batti('KeyE'); return true; }
+    /* hai toccato un nemico che hai vicino: la presa */
+    var preso = null, pd = 48;
+    for (var i = 0; i < w.enemies.length; i++) {
+      var e = w.enemies[i];
+      if (e.dead || e.dying > 0 || e.camera) continue;
+      var de = U.dist(q.x, q.y, e.x, e.y);
+      if (de < pd) { pd = de; preso = e; }
+    }
+    if (preso) {
+      var r = GK.combat.playerPresa(w, preso);
+      if (r === true) return true;
+      if (r === 'stordisci') { toast('STORDISCILO PRIMA · lanciagli addosso qualcosa', 1.8); audio.play('deny', { vol: 0.6 }); return true; }
+    }
+    return false;
   }
 
   /* a ogni fotogramma: il dito tenuto attacca, e a mani vuote si raccoglie */

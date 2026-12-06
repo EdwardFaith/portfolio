@@ -32,7 +32,10 @@
        tasti: [{ id:'act', icona:'◦', nome:'usa', tasto:'KeyE', mostra: () => true }],
        attivo: () => true,  // false nei menu: allora tutto passa sotto
        piccoli: false,      // true: tasti minuscoli, solo icone, in fila in alto
-       tastiInBasso: false  // true: tasti in basso a destra, pillole con la scritta
+       tastiInBasso: false, // true: tasti in basso a destra, pillole con la scritta
+       arco: false          // true: tasti tondi attorno al pollice destro; ogni
+                            //   tasto ha pos:[destra,basso] (anche funzione),
+                            //   classe:'grande', carica:()=>0..1 (attesa)
      });
    ========================================================= */
 (function () {
@@ -147,7 +150,16 @@
        hanno già i loro bottoni (il museo 2D). */
     '#ct.basso .tz{top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:calc(14px + env(safe-area-inset-right,0px));flex-direction:column-reverse;gap:6px}' +
     '#ct.basso .tz button{height:30px;min-width:30px;padding:0 10px;border-radius:15px;border-width:1px;font-size:13px;gap:6px}' +
-    '#ct.basso .tz button span{display:inline;font-size:9px}';
+    '#ct.basso .tz button span{display:inline;font-size:9px}' +
+    /* AD ARCO (monta({ arco:true })): i tasti tondi attorno al pollice
+       destro, in basso a destra, ognuno al suo posto (tasto.pos). Un
+       tasto con «carica» mostra quanto manca (i poteri). */
+    '#ct.arco .tz{position:absolute;top:auto;left:auto;right:0;bottom:0;width:0;height:0;display:block}' +
+    '#ct.arco .tz button{position:absolute;width:46px;height:46px;min-width:0;padding:0;border-radius:50%;flex-direction:column;justify-content:center;gap:1px;font-size:18px;border-width:1.5px;overflow:hidden}' +
+    '#ct.arco .tz button.grande{width:60px;height:60px;font-size:24px}' +
+    '#ct.arco .tz button span{display:block;font-size:7px;letter-spacing:.08em;line-height:1}' +
+    '#ct.arco .tz button::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:conic-gradient(rgba(0,0,0,.72) calc(var(--cd,0) * 360deg),transparent 0)}' +
+    '#ct.arco .tz button.pronto{border-color:#9affc8;box-shadow:0 0 12px rgba(154,255,200,.45)}';
 
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 
@@ -164,6 +176,7 @@
       var root = el('div'); root.id = 'ct';
       if (cfg.piccoli) root.classList.add('piccoli');
       if (cfg.tastiInBasso) root.classList.add('basso');
+      if (cfg.arco) root.classList.add('arco');
       var lvS = el('div', 'lv', '<i></i>'), lvD = el('div', 'lv mira', '<b></b><i></i>');
       root.appendChild(lvS); root.appendChild(lvD);
       root.appendChild(el('div', 'fan s', 'tocca e<br>trascina<br>· muovi ·'));
@@ -377,7 +390,7 @@
 
       /* ---- i tasti ---- */
       var bottoni = (cfg.tasti || []).map(function (t) {
-        var b = el('button', '', (t.icona || '●') + (t.nome ? '<span>' + t.nome + '</span>' : ''));
+        var b = el('button', t.classe || '', (t.icona || '●') + (t.nome ? '<span>' + t.nome + '</span>' : ''));
         b.type = 'button';
         b.addEventListener('pointerdown', function (e) {
           e.preventDefault(); e.stopPropagation();
@@ -417,6 +430,19 @@
         for (var i = 0; i < bottoni.length; i++) {
           var mo = bottoni[i].t.mostra ? !!bottoni[i].t.mostra() : true;
           bottoni[i].b.hidden = !mo;
+          var tt = bottoni[i].t;
+          if (mo && tt.pos) {
+            var ps = typeof tt.pos === 'function' ? tt.pos() : tt.pos;
+            if (ps) {
+              bottoni[i].b.style.right = 'calc(' + ps[0] + 'px + env(safe-area-inset-right,0px))';
+              bottoni[i].b.style.bottom = 'calc(' + ps[1] + 'px + env(safe-area-inset-bottom,0px))';
+            }
+          }
+          if (mo && tt.carica) {
+            var cd = Math.max(0, Math.min(1, tt.carica() || 0));
+            bottoni[i].b.style.setProperty('--cd', cd.toFixed(3));
+            bottoni[i].b.classList.toggle('pronto', cd <= 0);
+          }
           if (bottoni[i].t.etichetta) {
             var et = bottoni[i].t.etichetta();
             var sp = bottoni[i].b.querySelector('span');

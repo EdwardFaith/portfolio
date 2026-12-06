@@ -69,6 +69,11 @@ body.touch .h-tr { top: 40px; transform: scale(.8); transform-origin: top right;
 .h-poteri div i { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, .7); }
 .h-poteri div.pronto { border-color: #9affc8; box-shadow: 0 0 8px rgba(154, 255, 200, .4); }
 .h-br { position: absolute; right: calc(var(--u) * 12); bottom: calc(var(--u) * 12); display: flex; gap: calc(var(--u) * 6); }
+/* sul telefono in basso a destra c'è il pollice: codec e pausa salgono in
+   alto, sopra la mappa; i poteri sono i tasti tondi a destra */
+body.touch .h-br { bottom: auto; top: 6px; right: 12px; }
+body.touch .h-br .hb { padding: 4px 8px; font-size: 10px; }
+body.touch .h-poteri { display: none; }
 .hb { font: 700 calc(var(--u) * 11) var(--mono); letter-spacing: .12em; color: #cfe; background: rgba(0, 20, 14, .6);
   border: 1px solid rgba(154, 255, 200, .45); padding: calc(var(--u) * 5) calc(var(--u) * 9); cursor: pointer; }
 .hb:hover { background: rgba(20, 60, 40, .8); }

@@ -526,6 +526,30 @@
     return true;
   }
 
+  /* LA PRESA (dal telefono: tocchi un nemico che hai vicino). Chiunque
+     si afferra e si finisce, sveglio o no; i boss solo se storditi, e
+     a un boss la presa toglie un pezzo di vita invece di finirlo. */
+  function presaPossibile(world, e) {
+    var p = world.player;
+    if (!e || e.dead || e.dying > 0 || e.custom || e.camera || e.noExec) return false;
+    if (p.dead || p.finisher || p.finisherCd > 0) return false;
+    if (U.dist(p.x, p.y, e.x, e.y) > 84) return false;
+    if (e.boss && !(e.stun > 0)) return 'stordisci';
+    return true;
+  }
+  function playerPresa(world, e) {
+    var p = world.player;
+    var ok = presaPossibile(world, e);
+    if (ok !== true) return ok;
+    var ang = Math.atan2(e.y - p.y, e.x - p.x);
+    p.finisher = { target: e, t: 0, dur: 0.42, ang: ang, presa: true };
+    p.aim = ang;
+    e.stun = Math.max(e.stun, 0.6);
+    hitstop(world, 0.06);
+    sfx(world, 'bone', 1);
+    return true;
+  }
+
   function updateFinisher(world, dt) {
     var p = world.player;
     var f = p.finisher;
@@ -538,6 +562,17 @@
     if (d > 26) {
       var a = Math.atan2(e.y - p.y, e.x - p.x);
       P.moveActor(p, Math.cos(a) * 200 * dt, Math.sin(a) * 200 * dt, world.level, PLAYER_RAD);
+    }
+    if (f.t > f.dur * 0.45 && !f.struck && e.boss && e.hp > e.maxHp * 0.25) {
+      // un boss stordito non si finisce in un colpo: la presa lo spezza
+      f.struck = true;
+      p.anim = P.makeAnim('blunt', 0.3);
+      E.hurtEnemy(e, Math.max(3, Math.round(e.maxHp * 0.22)), f.ang, { pierce: true, how: 'exec' });
+      E.stunEnemy(e, 1.2);
+      FX.blood(world, e.x, e.y, f.ang, world.gore ? 20 : 4, 300, sangueDi(e));
+      shake(world, 12);
+      hitstop(world, 0.1);
+      sfx(world, 'gore', 1);
     }
     if (f.t > f.dur * 0.45 && !f.struck) {
       f.struck = true;
@@ -1128,6 +1163,7 @@
     playerAttack: playerAttack, playerThrow: playerThrow, playerPickup: playerPickup,
     playerFinisher: playerFinisher, castPerk: castPerk, perkStatus: perkStatus,
     tryExtract: tryExtract, explode: explode, hitWall: hitWall,
+    playerPresa: playerPresa, presaPossibile: presaPossibile,
     execTarget: execTarget, noise: noise,
     setAlert: setAlert, shout: shout, knock: knock, damageProp: damageProp, breakGlass: breakGlass,
   };
