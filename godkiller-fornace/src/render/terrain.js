@@ -381,18 +381,35 @@
     // tutti i blocchi in un solo tracciato e UNA sola sfocatura: una
     // sfocatura per blocco (centinaia, su una tela enorme) faceva finire
     // la memoria a Safari sul telefono appena partiva la missione
-    g.beginPath();
-    for (var ty = ty0 - pad; ty <= ty1 + pad; ty++) {
-      for (var tx = tx0 - pad; tx <= tx1 + pad; tx++) {
-        if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
-        if (level.tiles[ty * W + tx] !== 1) continue;
-        g.rect(tx * TILE - 2, ty * TILE - 2, TILE + 4, TILE + 7);
+    function blocchi(c) {
+      c.beginPath();
+      for (var ty = ty0 - pad; ty <= ty1 + pad; ty++) {
+        for (var tx = tx0 - pad; tx <= tx1 + pad; tx++) {
+          if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
+          if (level.tiles[ty * W + tx] !== 1) continue;
+          c.rect(tx * TILE - 2, ty * TILE - 2, TILE + 4, TILE + 7);
+        }
       }
+      c.fillStyle = 'rgba(0,0,0,0.78)';
+      c.fill();
     }
-    g.filter = 'blur(9px)';
-    g.fillStyle = 'rgba(0,0,0,0.78)';
-    g.fill();
-    g.filter = 'none';
+    if (GK.leggero) {
+      // sul telefono nessun filtro: l'ombra si disegna su una tela otto
+      // volte piu piccola e si ingrandisce, e l'ingrandimento la sfuma
+      var k = 1 / 8, m = pad * TILE;
+      var ex = rx - m, ey = ry - m, ew = rw + 2 * m, eh = rh + 2 * m;
+      var tmp = U.layer(ew * k, eh * k);
+      tmp.ctx.scale(k, k);
+      tmp.ctx.translate(-ex, -ey);
+      blocchi(tmp.ctx);
+      g.imageSmoothingEnabled = true;
+      g.drawImage(tmp.cv, ex, ey, tmp.w / k, tmp.h / k);
+      U.libera(tmp);
+    } else {
+      g.filter = 'blur(9px)';
+      blocchi(g);
+      g.filter = 'none';
+    }
 
     // l'ombra non deve coprire il muro stesso
     g.globalCompositeOperation = 'destination-out';

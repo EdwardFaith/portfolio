@@ -25,6 +25,51 @@
   // sul telefono il disegno si alleggerisce (niente sfocature a ogni fotogramma)
   GK.leggero = touch;
 
+  // ------------------------------------------------ diagnosi
+  // si segna in che punto è il gioco; se la pagina si chiude da sola
+  // (crash) il segno resta, e al rientro si legge dove si era fermato.
+  // Uscendo normalmente (pagehide) il segno si cancella.
+  var DIAG = 'gk_diag';
+  function diag(s) { try { sessionStorage.setItem(DIAG, s); } catch (e) { } }
+  function avviso(t) {
+    var d = document.getElementById('gk-diag');
+    if (!d) {
+      d = document.createElement('div');
+      d.id = 'gk-diag';
+      d.style.cssText = 'position:fixed;left:6px;right:6px;top:6px;z-index:99999;padding:8px 10px;' +
+        'background:rgba(20,0,0,.92);border:1px solid #c4211c;color:#ffd0c8;font:12px/1.35 monospace;' +
+        'white-space:pre-wrap;word-break:break-word;';
+      d.title = 'tocca per chiudere';
+      d.addEventListener('click', function () { d.remove(); });
+      document.body.appendChild(d);
+    }
+    d.textContent = t + '\n(tocca per chiudere)';
+  }
+  (function () {
+    var prima = null;
+    try { prima = sessionStorage.getItem(DIAG); } catch (e) { }
+    if (prima && prima !== 'ok') {
+      window.addEventListener('load', function () {
+        avviso('L\'ULTIMA VOLTA IL GIOCO SI È CHIUSO QUI: ' + prima +
+          '\n' + (touch ? 'telefono/tablet' : 'computer') + ' · ' + navigator.userAgent);
+      });
+    }
+    diag('ok');
+    window.addEventListener('pagehide', function () { diag('ok'); });
+    window.addEventListener('error', function (e) {
+      var m = 'ERRORE: ' + (e && e.message) + (e && e.filename ? ' · ' + e.filename.split('/').pop() + ':' + e.lineno : '');
+      diag(m);
+      avviso(m);
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      var r = e && e.reason;
+      if (r && r.name === 'NotAllowedError') return;   // l'audio che aspetta un tocco: normale
+      var m = 'ERRORE: ' + (r && r.message ? r.message : String(r));
+      diag(m);
+    });
+  })();
+  var diagFr = 0;
+
   var S = {
     mode: 'titolo', world: null, terrain: null, level: null, camp: null, run: null,
     cam: { x: 0, y: 0 }, time: 0, acc: 0, last: 0,
@@ -288,6 +333,7 @@
     var c = S.camp, run = S.run, K = run.K;
     nascondiTutti();
     GK.codec.chiudi();
+    diag('avvio missione ' + run.id + ' · costruzione livello');
     var m = GK.mappe.MAPPE[run.id]();
     var level = GK.livello.costruisci(m);
     level.dark = !!m.buio;
@@ -297,11 +343,14 @@
       U.libera(S.terrain.floor); U.libera(S.terrain.walls);
       U.libera(S.terrain.ao); U.libera(S.terrain.decals);
     }
+    diag('avvio missione ' + run.id + ' · disegno della mappa');
     var terrain = GK.terrain.bake(level);
+    diag('avvio missione ' + run.id + ' · creazione del mondo');
     var world = GK.combat.createWorld(level, { audio: audio, decalCtx: terrain.decals.ctx, terrain: terrain, gore: S.opts.sangue !== false });
     world.gibs = [];
     world.input = input;
     S.level = level; S.terrain = terrain; S.world = world; S.mappa = m;
+    diag('avvio missione ' + run.id + ' · primo fotogramma'); diagFr = 0;
     run.vinto = false; run.finito = false; run.ck = ck; run.vivoT = 0; run.mortoT = 0;
     run.items = m.oggetti.map(function (o) { return { x: px(o.x), y: px(o.y), id: o.id, testo: o.testo }; });
     run.trig = m.trigger.map(function (t) { return { x: px(t.x), y: px(t.y), r: t.r, id: t.id, fatto: false }; });
@@ -879,6 +928,11 @@
       }
       if (S.world) disegna(dt);
       if (S.world) hud(dt);
+      if (diagFr < 601) {
+        diagFr++;
+        if (diagFr === 2) diag('missione ' + (S.run && S.run.id) + ' · in gioco (primi secondi)');
+        else if (diagFr === 600) diag('missione ' + (S.run && S.run.id) + ' · in gioco (dopo ~10 secondi)');
+      }
     } else if (S.mode === 'fronte') {
       S.fronteT += dt;
       sfondo(function (g) { NV.disegnaFronte(g, VIEW_W, VIEW_H, S.time, S.fronteN, Math.min(1, S.fronteT / 2)); });
@@ -958,6 +1012,15 @@
   }
 
   // =========================================================== disegno
+  // di una tela grande quanto la mappa si disegna solo il pezzo che si
+  // vede (piu un margine per lo scuotimento): ridisegnarla tutta a ogni
+  // fotogramma era lavoro buttato, e sui telefoni pesa
+  function pezzo(g, L, cx, cy) {
+    var sx = U.clamp(cx - 16, 0, L.w), sy = U.clamp(cy - 16, 0, L.h);
+    var sw = Math.min(VIEW_W + 32, L.w - sx), sh = Math.min(VIEW_H + 32, L.h - sy);
+    if (sw > 0 && sh > 0) g.drawImage(L.cv, sx, sy, sw, sh, sx, sy, sw, sh);
+  }
+
   function disegna(dt) {
     var w = S.world, lv = S.level, terrain = S.terrain, run = S.run;
     var g = scene.ctx;
@@ -975,9 +1038,9 @@
 
     g.save();
     g.translate(-camX, -camY);
-    g.drawImage(terrain.floor.cv, 0, 0);
-    g.drawImage(terrain.ao.cv, 0, 0);
-    g.drawImage(terrain.decals.cv, 0, 0);
+    pezzo(g, terrain.floor, camX, camY);
+    pezzo(g, terrain.ao, camX, camY);
+    pezzo(g, terrain.decals, camX, camY);
     if (lv.disegnaVuoti) lv.disegnaVuoti(g, t, cam, VIEW_W, VIEW_H);
 
     for (var ii = 0; ii < run.items.length; ii++) GK.oggetti.drawItem(g, run.items[ii], t);
@@ -1031,7 +1094,7 @@
       var me = w.enemies[mi];
       if (me.muzzle) FX.drawMuzzle(g, me.muzzle.x, me.muzzle.y, me.muzzle.ang, me.muzzle.size, '#ffb86b');
     }
-    g.drawImage(terrain.walls.cv, 0, 0);
+    pezzo(g, terrain.walls, camX, camY);
     for (var di = 0; di < lv.doors.length; di++) GK.props.drawDoor(g, lv.doors[di], lv.palette);
     for (var gi = 0; gi < lv.glass.length; gi++) GK.props.drawGlass(g, lv.glass[gi], t);
     for (var ki = 0; ki < lv.gates.length; ki++) if (lv.gates[ki].open < 1) GK.oggetti.drawGate(g, lv.gates[ki], t);

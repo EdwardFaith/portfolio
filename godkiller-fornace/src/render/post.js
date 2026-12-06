@@ -43,7 +43,6 @@
       var off = Math.min(7, chroma * 3.2);
       out.globalCompositeOperation = 'lighter';
       out.globalAlpha = 0.24;
-      out.filter = 'url(#none)';
       out.filter = 'none';
       out.drawImage(scene.cv, -off, 0, W, H);
       out.globalAlpha = 0.16;
