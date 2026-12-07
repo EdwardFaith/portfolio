@@ -331,6 +331,38 @@ export function mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI }) {
     const viaM = e => { if (ditoM && e.pointerId === ditoM.id) { clearTimeout(ditoM.t); ditoM = null; } };
     tela.addEventListener('pointerup', viaM); tela.addEventListener('pointercancel', viaM);
   }
+  /* ---- il tasto PRESA (solo telefono, dove si puo' afferrare: Lucidus, fuori, il bunker) ----
+     Con un'arma in mano il dito tenuto spara, e afferrare non si poteva piu'. Un tasto tondo
+     come ARMA (guerra.js), alla sua sinistra:
+     · mani libere: tocca = afferra chi hai davanti
+     · con uno in mano: tocca = lancialo (guardando in basso: schiantalo), tieni premuto = strappalo */
+  const tastoP = document.createElement('div');
+  tastoP.textContent = 'PRESA';
+  tastoP.style.cssText = 'position:fixed;right:calc(max(18px,env(safe-area-inset-right)) + 3px);bottom:max(113px,calc(env(safe-area-inset-bottom) + 113px));z-index:14;width:58px;height:58px;border-radius:50%;display:none;align-items:center;justify-content:center;font:600 12px Consolas,monospace;color:#f0ead8;background:rgba(160,20,15,.25);border:1.5px solid rgba(235,228,209,.55);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
+  if (telefono) document.body.appendChild(tastoP);
+  let tP = null;
+  const accendiP = on => { tastoP.style.background = on ? 'rgba(220,40,30,.5)' : 'rgba(160,20,15,.25)'; };
+  tastoP.addEventListener('pointerdown', e => {
+    e.stopPropagation(); e.preventDefault(); if (!pronte()) return;
+    accendiP(true);
+    if (M.stato === 'tiene') { clearTimeout(tP); tP = setTimeout(() => { tP = 'fatto'; M.strappa(); }, 300); }
+    else { tP = null; M.afferra(); }
+  });
+  const lasciaP = e => {
+    e.stopPropagation(); accendiP(false);
+    if (tP && tP !== 'fatto') { clearTimeout(tP); M.lancia(); }
+    tP = null;
+  };
+  tastoP.addEventListener('pointerup', lasciaP); tastoP.addEventListener('pointercancel', e => { e.stopPropagation(); accendiP(false); if (tP && tP !== 'fatto') clearTimeout(tP); tP = null; });
+  const mostraP = () => {
+    if (!telefono) return;
+    const si = pronte() && ctx.viaggio.st.enabled;
+    tastoP.style.display = si ? 'flex' : 'none'; if (!si) return;
+    // accanto al tasto ARMA, a sinistra (sopra c'e' la mappa); senza arma prende il suo posto
+    const r = A.arma ? 'calc(max(18px,env(safe-area-inset-right)) + 78px)' : 'calc(max(18px,env(safe-area-inset-right)) + 3px)'; if (tastoP._r !== r) { tastoP._r = r; tastoP.style.right = r; }
+    const scritta = M.stato === 'tiene' ? 'LANCIA' : 'PRESA'; if (tastoP.textContent !== scritta) tastoP.textContent = scritta;
+    tastoP.style.opacity = M.stato === 'tiene' || M.stato === 'libere' ? '1' : '0.5';
+  };
   // il tocco breve (main.js lo passa qui quando il dito non ha toccato una cosa da usare)
   const sparaPrima = ctx.sparaTocco;
   ctx.sparaTocco = (x, y) => {
@@ -395,6 +427,7 @@ export function mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI }) {
   const prima = V();
   const liscia = x => x * x * (3 - 2 * x);
   M.update = (t, dt) => {
+    mostraP();
     if (!pronte() || (M.S && A.stanza !== M.S)) {
       if (M.chi) molla(false);
       if (M.stato !== 'libere') vai('libere');
@@ -414,9 +447,9 @@ export function mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI }) {
     cerca -= dt;
     if (cerca <= 0 && M.stato === 'libere') { cerca = 0.15; vicino = bersaglio(2.0); }
     // le scritte
-    if (M.stato === 'tiene') scrivi(telefono ? 'tieni premuto: strappalo · tocca: lancialo (in basso: schiantalo)' : 'clic · strappalo      G · lancialo      guarda giù + G · schiantalo');
+    if (M.stato === 'tiene') scrivi(telefono ? 'LANCIA: lancialo (in basso: schiantalo) · tienilo premuto: strappalo' : 'clic · strappalo      G · lancialo      guarda giù + G · schiantalo');
     else if (M.stato === 'libere' && vicino && corsa > 2.05) scrivi(telefono ? 'di corsa: tocca = spallata' : 'di corsa: G = spallata');
-    else if (M.stato === 'libere' && vicino && M.usi < 10) scrivi(telefono ? 'tocca = pugni (il terzo spinge) · tieni premuto = afferra' : 'G · pugni (il terzo spinge)      tieni premuto G · afferra');
+    else if (M.stato === 'libere' && vicino && M.usi < 10) scrivi(telefono ? (A.arma ? 'PRESA = afferra' : 'tocca = pugni (il terzo spinge) · PRESA = afferra') : 'G · pugni (il terzo spinge)      tieni premuto G · afferra');
     else if (M.stato !== 'pugno' && M.stato !== 'spinta') scrivi('');
     // la barra della presa
     if (M.stato === 'tiene') {

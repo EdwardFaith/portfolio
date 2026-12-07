@@ -2723,7 +2723,7 @@ export async function buildFuori(scene, ctx) {
         A.stanza = stanza; A.mostra(true); ventoSuono(true); accendi(true); occhioHud.style.display = 'block'; suonoPioggia(true); hudM.style.display = 'block'; MV.attiva(true); LV.attiva(true);
         // senza un'arma non si gioca: chi arriva qui a mani vuote trova la pistola
         if (!Object.values(A.armi).some(s2 => s2.presa)) setTimeout(() => { if (A.stanza === stanza && !A.arma) A.prendi('pistola'); }, 2200);
-        say && setTimeout(() => say(telefonoF ? 'tocca dove vuoi sparare · ARMA cambia · la mano usa · tocca la mappa per aprirla' : 'tasto sinistro spara · tasto destro (o C) mira · R ricarica · 1 2 3 le armi · spazio salta · F usa · M la mappa · i tombini portano nelle fogne'), 6000);
+        say && setTimeout(() => say(telefonoF ? 'tocca dove vuoi sparare · ARMA cambia · PRESA afferra · la mano usa · tocca la mappa per aprirla' : 'tasto sinistro spara · tasto destro (o C) mira · R ricarica · 1 2 3 le armi · spazio salta · F usa · M la mappa · i tombini portano nelle fogne'), 6000);
       }
       else { MV.attiva(false); LV.attiva(false); spegniEl.style.display = 'none'; assEl.style.display = 'none'; rumoreEl.style.display = 'none'; if (disco) fermaDisco(); scene.fog = nebbiaPrima; if (A.stanza === stanza) A.stanza = null; A.mostra(false); if (fovPrima) { cam0.fov = fovPrima; if (nearPrima) cam0.near = nearPrima; cam0.updateProjectionMatrix(); } ventoSuono(false); accendi(false); M.attiva(false); occhioHud.style.display = 'none'; suonoPioggia(false); hudM.style.display = 'none'; grandeM.style.display = 'none'; mappaAperta = false; luciFo.forEach(l => { l.intensity = 0; }); try { speechSynthesis.cancel(); } catch (e) { } }
     },
