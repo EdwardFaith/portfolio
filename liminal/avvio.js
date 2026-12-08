@@ -372,7 +372,6 @@
       '<h1 class="titolo">' + titolo + '</h1><div class="sotto">non tutte le porte riportano qui</div>' +
       '<div class="scelte">' + PORTE.map(porta).join('') + '</div>' +
       '<div class="piccolo">liminal.exe · motore liminal</div>' +
-      '<div class="giu" aria-hidden="true">scorri · sconsigliato<b>↓</b></div>' +
       '</section>' +
       /* 1 · la diagnostica */
       '<section class="diag">' +
