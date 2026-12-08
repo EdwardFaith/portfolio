@@ -28,6 +28,7 @@ import { canvas, toTex, rng, torn, ceilingTextures, floorTextures, wallTextures 
 import { panel, scrawl, FONT } from '../stanza/graffiti.js';
 import { muroCurato } from './corridoio.js';
 import { ragno } from './ragno.js';
+import { creaPassi } from './ragni-passi.js';
 import { coniglio } from './coniglio.js';
 import { buildLumache } from './lumache.js';
 
@@ -206,70 +207,72 @@ function spada() {
    la casa: i mobili, giganti, per tipo di stanza
    --------------------------------------------------------- */
 function mobili(tipo, MAT, r, W, D) {
-  const g = new THREE.Group(), col = [];
+  const g = new THREE.Group(), col = [], sol = [];
   const box = (w, h, d, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; g.add(o); return o; };
   const cil = (r0, r1, h, m, x, y, z, seg = 24) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
   const blocca = (x, z, w, d) => col.push({ x, z, w, d });
+  // per i ragni: la forma piena di ogni mobile, con l'altezza (ci si arrampicano); palo = ci girano intorno
+  const solido = (x, z, w, d, h, palo) => sol.push({ x, z, w, d, h, palo: !!palo });
   const hw = W / 2, hd = D / 2;
   if (tipo === 'bagno') {
     // la vasca lungo il muro di sinistra
     const vx = -hw + 4.6, vz = -2;
     box(8.4, 3.4, 18, MAT.ceramica, vx, 1.7, vz); box(7.2, 0.4, 16.8, MAT.acqua, vx, 3.0, vz);
-    box(8.6, 0.35, 18.2, MAT.ceramicaB, vx, 3.55, vz); blocca(vx, vz, 8.8, 18.4);
+    box(8.6, 0.35, 18.2, MAT.ceramicaB, vx, 3.55, vz); blocca(vx, vz, 8.8, 18.4); solido(vx, vz, 8.6, 18.2, 3.72);
     cil(0.25, 0.25, 2.2, MAT.cromo, vx, 4.6, vz - 8.4); const bocca = cil(0.2, 0.2, 1.8, MAT.cromo, vx, 5.6, vz - 7.6); bocca.rotation.x = Math.PI / 2;
     // il water
     const wx = hw - 4, wz = -hd + 5;
     cil(1.6, 1.2, 2.4, MAT.ceramica, wx, 1.2, wz); const sed = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.25, 10, 28), MAT.ceramicaB); sed.rotation.x = Math.PI / 2; sed.position.set(wx, 2.5, wz); sed.castShadow = true; g.add(sed);
-    box(3.4, 4.2, 1.4, MAT.ceramica, wx, 4.2, wz - 2.4); blocca(wx, wz - 0.5, 4, 5.5);
+    box(3.4, 4.2, 1.4, MAT.ceramica, wx, 4.2, wz - 2.4); blocca(wx, wz - 0.5, 4, 5.5); solido(wx, wz + 0.2, 3.4, 3.4, 2.75); solido(wx, wz - 2.4, 3.4, 1.6, 6.3);
     // il lavandino a colonna e lo specchio
     const lx = hw - 4, lz = 4;
-    cil(0.7, 1.0, 5.0, MAT.ceramica, lx, 2.5, lz); box(4.2, 0.9, 3.2, MAT.ceramica, lx, 5.3, lz); box(3.4, 0.2, 2.4, MAT.acqua, lx, 5.76, lz); blocca(lx, lz, 2.4, 2.4);
+    cil(0.7, 1.0, 5.0, MAT.ceramica, lx, 2.5, lz); box(4.2, 0.9, 3.2, MAT.ceramica, lx, 5.3, lz); box(3.4, 0.2, 2.4, MAT.acqua, lx, 5.76, lz); blocca(lx, lz, 2.4, 2.4); solido(lx, lz, 2.4, 2.4, 5.0, true);
     box(0.1, 5, 4, MAT.specchio, hw - 0.06, 9.5, lz);
     // il tappetino, il rotolo
     box(6, 0.08, 4, MAT.tappetino, vx + 6.5, 0.04, vz + 3);
     cil(0.6, 0.6, 1.1, MAT.carta, hw - 0.7, 3.2, wz + 2.2);
   } else if (tipo === 'cucina') {
     const cz = -hd + 1.9;
-    box(W * 0.62, 5.2, 3.6, MAT.mobile, -hw + W * 0.31, 2.6, cz); box(W * 0.62 + 0.3, 0.3, 3.9, MAT.piano, -hw + W * 0.31, 5.35, cz); blocca(-hw + W * 0.31, cz, W * 0.62, 4.2);
+    box(W * 0.62, 5.2, 3.6, MAT.mobile, -hw + W * 0.31, 2.6, cz); box(W * 0.62 + 0.3, 0.3, 3.9, MAT.piano, -hw + W * 0.31, 5.35, cz); blocca(-hw + W * 0.31, cz, W * 0.62, 4.2); solido(-hw + W * 0.31, cz, W * 0.62, 3.7, 5.5);
     for (let x = -hw + 0.3; x < -hw + W * 0.62 - 2; x += 3.1) box(2.9, 4.2, 0.12, MAT.anta, x + 1.45, 2.8, cz + 1.86);
-    box(4.4, 10.8, 3.9, MAT.frigo, hw - 2.6, 5.4, -hd + 2.2); blocca(hw - 2.6, -hd + 2.2, 4.8, 4.4);
+    box(4.4, 10.8, 3.9, MAT.frigo, hw - 2.6, 5.4, -hd + 2.2); blocca(hw - 2.6, -hd + 2.2, 4.8, 4.4); solido(hw - 2.6, -hd + 2.2, 4.4, 3.9, 10.8);
     const tx = 1, tz = 3; box(8, 0.4, 5.4, MAT.legno, tx, 4.5, tz);
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { box(0.45, 4.5, 0.45, MAT.legno, tx + a * 3.5, 2.25, tz + b * 2.3); blocca(tx + a * 3.5, tz + b * 2.3, 0.6, 0.6); });
-    box(2.8, 0.25, 2.8, MAT.legno, tx - 2.5, 2.7, tz + 5); box(2.8, 2.7, 0.25, MAT.legno, tx - 2.5, 4.1, tz + 6.3); blocca(tx - 2.5, tz + 5, 3, 3);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { box(0.45, 4.5, 0.45, MAT.legno, tx + a * 3.5, 2.25, tz + b * 2.3); blocca(tx + a * 3.5, tz + b * 2.3, 0.6, 0.6); solido(tx + a * 3.5, tz + b * 2.3, 0.5, 0.5, 4.3, true); });
+    box(2.8, 0.25, 2.8, MAT.legno, tx - 2.5, 2.7, tz + 5); box(2.8, 2.7, 0.25, MAT.legno, tx - 2.5, 4.1, tz + 6.3); blocca(tx - 2.5, tz + 5, 3, 3); solido(tx - 2.5, tz + 5, 2.8, 2.8, 2.82); solido(tx - 2.5, tz + 6.3, 2.8, 0.4, 5.45, true);
   } else if (tipo === 'salotto') {
     // il divano contro il muro di fondo
     const dz = -hd + 3.4;
     box(16, 2.4, 6, MAT.stoffa, 0, 1.6, dz); box(16, 4.4, 1.6, MAT.stoffa, 0, 4.2, dz - 2.2);
     [-1, 1].forEach(k => box(1.6, 3.6, 6, MAT.stoffa, k * 8.6, 2.2, dz)); [-1, 0, 1].forEach(k => box(5.1, 0.8, 4.6, MAT.stoffaB, k * 5.25, 3.2, dz + 0.3));
-    blocca(0, dz, 18, 6.4);
+    blocca(0, dz, 18, 6.4); solido(0, dz + 0.6, 16, 4.8, 2.8); solido(0, dz + 0.3, 15.75, 4.6, 3.6); solido(0, dz - 2.2, 16, 1.6, 6.4); [-1, 1].forEach(k => solido(k * 8.6, dz, 1.6, 6, 4));
     // il tavolino, il tappeto, la poltrona, la tv, la lampada
-    box(8, 0.35, 4.4, MAT.legno, 0, 2.6, dz + 8); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(0.3, 2.5, 0.3, MAT.legno, a * 3.6, 1.25, dz + 8 + b * 1.9)); blocca(0, dz + 8, 8.4, 4.8);
+    box(8, 0.35, 4.4, MAT.legno, 0, 2.6, dz + 8); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(0.3, 2.5, 0.3, MAT.legno, a * 3.6, 1.25, dz + 8 + b * 1.9)); blocca(0, dz + 8, 8.4, 4.8); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => solido(a * 3.6, dz + 8 + b * 1.9, 0.4, 0.4, 2.5, true));
     box(20, 0.06, 13, MAT.tappeto, 0, 0.03, dz + 8);
-    const px = hw - 5, pz = 4; box(6, 2.4, 6, MAT.stoffaB, px, 1.4, pz); box(6, 4.2, 1.4, MAT.stoffaB, px + 2.3, 3.6, pz, Math.PI / 2); blocca(px, pz, 6.4, 6.4);
-    box(9, 3.4, 3, MAT.legno, -hw + 2, 1.7, 4, Math.PI / 2); const tv = box(7, 4.6, 0.6, MAT.nero, -hw + 2, 5.8, 4, Math.PI / 2); blocca(-hw + 2, 4, 3.4, 9.4);
+    const px = hw - 5, pz = 4; box(6, 2.4, 6, MAT.stoffaB, px, 1.4, pz); box(6, 4.2, 1.4, MAT.stoffaB, px + 2.3, 3.6, pz, Math.PI / 2); blocca(px, pz, 6.4, 6.4); solido(px - 0.7, pz, 4.6, 6, 2.6); solido(px + 2.3, pz, 1.4, 6, 5.7);
+    box(9, 3.4, 3, MAT.legno, -hw + 2, 1.7, 4, Math.PI / 2); const tv = box(7, 4.6, 0.6, MAT.nero, -hw + 2, 5.8, 4, Math.PI / 2); blocca(-hw + 2, 4, 3.4, 9.4); solido(-hw + 2, 4, 3, 9, 3.4); solido(-hw + 2, 4, 0.6, 7, 8.1);
     const sc = box(6.4, 4, 0.1, MAT.schermo, -hw + 2.36, 5.8, 4, Math.PI / 2);
-    cil(0.2, 0.2, 10, MAT.cromo, -hw + 3, 5, -hd + 3); cil(1.4, 2.4, 2.2, MAT.paralume, -hw + 3, 10.6, -hd + 3, 20); blocca(-hw + 3, -hd + 3, 1.6, 1.6);
+    cil(0.2, 0.2, 10, MAT.cromo, -hw + 3, 5, -hd + 3); cil(1.4, 2.4, 2.2, MAT.paralume, -hw + 3, 10.6, -hd + 3, 20); blocca(-hw + 3, -hd + 3, 1.6, 1.6); solido(-hw + 3, -hd + 3, 0.6, 0.6, 10, true);
   } else {   // camera da letto
     const bz = -hd + 7;
     box(13, 2.6, 14.5, MAT.legno, 0, 1.3, bz); box(12.4, 1.6, 13.8, MAT.materasso, 0, 3.4, bz); box(13, 6, 0.8, MAT.legno, 0, 3, -hd + 0.4);
     const cop = box(12.8, 0.5, 9.5, MAT.coperta, 0, 4.4, bz + 2.4); cop.rotation.z = 0.02;
     [-3, 3].forEach(x => { const c = box(4.6, 1.2, 2.6, MAT.cuscino, x, 4.6, -hd + 2.6); c.rotation.x = -0.2; });
-    blocca(0, bz, 13.4, 15);
-    [-1, 1].forEach(k => { box(3.4, 3.6, 3.2, MAT.legno, k * 9, 1.8, -hd + 2); blocca(k * 9, -hd + 2, 3.6, 3.4); });
+    blocca(0, bz, 13.4, 15); solido(0, bz, 13, 14.5, 2.6); solido(0, bz + 0.15, 12.6, 14.1, 4.65); solido(0, -hd + 0.4, 13, 0.8, 6);
+    [-1, 1].forEach(k => { box(3.4, 3.6, 3.2, MAT.legno, k * 9, 1.8, -hd + 2); blocca(k * 9, -hd + 2, 3.6, 3.4); solido(k * 9, -hd + 2, 3.4, 3.2, 3.6); });
     cil(0.9, 1.4, 1.4, MAT.paralume, -9, 5, -hd + 2, 18);
-    box(10, 13, 4, MAT.armadio, hw - 2.2, 6.5, 5, Math.PI / 2); blocca(hw - 2.2, 5, 4.4, 10.4);
+    box(10, 13, 4, MAT.armadio, hw - 2.2, 6.5, 5, Math.PI / 2); blocca(hw - 2.2, 5, 4.4, 10.4); solido(hw - 2.2, 5, 4, 10, 13);
     box(14, 0.06, 8, MAT.tappeto, -1, 0.03, bz + 10);
   }
-  dettagli(tipo, MAT, r, W, D, box, cil, blocca);
+  dettagli(tipo, MAT, r, W, D, box, cil, blocca, solido);
   // i pezzi uniti per materiale: da centinaia di oggetti a pochi disegni (il telefono ringrazia)
-  return { g: unisci(g), col };
+  return { g: unisci(g), col, sol };
 }
 
 /* I DETTAGLI DELLE STANZE GIGANTI: le cornici sotto il soffitto, la finestra con le tende e la notte fuori,
    i quadri, la presa della corrente, le cose cadute per terra (enormi, perche' tu sei piccolo), e per ogni
    stanza le sue: gli asciugamani e la tenda della doccia, i pensili e le pentole, la libreria e la pianta,
    i disegni da bambino e i giocattoli. */
-function dettagli(tipo, MAT, r, W, D, box, cil, blocca) {
+function dettagli(tipo, MAT, r, W, D, box, cil, blocca, solido) {
   const hw = W / 2, hd = D / 2, H = 16;
   const M2 = (k, c, ro = 0.6, me = 0, em) => MAT[k] || (MAT[k] = new THREE.MeshStandardMaterial({ color: c, roughness: ro, metalness: me, emissive: em || 0x000000 }));
   const cornice = M2('cornice', 0xe8e0cc, 0.7), notte = M2('notte', 0x0a1428, 0.2, 0, 0x060c1a), tenda = M2('tenda_' + tipo, tipo === 'bagno' ? 0xd8e8e4 : tipo === 'cucina' ? 0xc8a040 : tipo === 'salotto' ? 0x6a2a2a : 0x2a3a6a, 0.95);
@@ -295,9 +298,11 @@ function dettagli(tipo, MAT, r, W, D, box, cil, blocca) {
   box(1.2, 1.4, 0.2, bianco, 6, 1.6, hd - 0.12); box(0.12, 0.5, 0.25, scuro, 5.8, 1.6, hd - 0.12); box(0.12, 0.5, 0.25, scuro, 6.2, 1.6, hd - 0.12);
   box(1.0, 1.6, 0.2, bianco, -3.5, 7, hd - 0.12); box(0.4, 0.7, 0.3, bianco, -3.5, 7, hd - 0.16);
   // le cose cadute per terra, enormi: una moneta, un bottone, una matita, briciole
-  const moneta = cil(2.2, 2.2, 0.25, ottone, 4 + r() * 4, 0.13, hd - 9 + r() * 3, 28); void moneta;
-  const bott = cil(1.4, 1.4, 0.35, M2('bottone', 0x8a1a1a, 0.4), -6 + r() * 3, 0.18, hd - 6, 24); void bott; blocca(-6, hd - 6, 2.4, 2.4);
+  const moneta = cil(2.2, 2.2, 0.25, ottone, 4 + r() * 4, 0.13, hd - 9 + r() * 3, 28); solido(moneta.position.x, moneta.position.z, 3.6, 3.6, 0.26);
+  const bott = cil(1.4, 1.4, 0.35, M2('bottone', 0x8a1a1a, 0.4), -6 + r() * 3, 0.18, hd - 6, 24); blocca(-6, hd - 6, 2.4, 2.4); solido(bott.position.x, bott.position.z, 2.4, 2.4, 0.36);
   const mx = -2 + r() * 6, mz = 4 + r() * 4; const mat = cil(0.45, 0.45, 12, M2('matita', 0xf0c030, 0.5), mx, 0.45, mz, 6); mat.rotation.set(Math.PI / 2, 0, 0.6); const pt = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.6, 6), M2('legnoChiaro', 0xe0c8a0, 0.7)); pt.position.set(mx + Math.sin(0.6) * 6.8, 0.45, mz + Math.cos(0.6) * 6.8); pt.rotation.set(Math.PI / 2, 0, 0.6); mat.parent.add(pt);
+  // la matita per terra: un gradino lungo, i ragni ci passano sopra alzando il corpo
+  { const a = new THREE.Vector3(0, 1, 0).applyEuler(mat.rotation); for (let k = -6; k <= 6; k += 1) solido(mx + a.x * k, mz + a.z * k, 1.0, 1.0, 0.9); }
   for (let k = 0; k < 14; k++) box(0.2 + r() * 0.5, 0.15 + r() * 0.3, 0.2 + r() * 0.5, M2('briciola', 0xc8a060, 0.9), (r() - 0.5) * (W - 6), 0.12, (r() - 0.5) * (D - 6), r() * 3);
   if (tipo === 'bagno') {
     // le piastrelle a meta' muro, la tenda della doccia, l'asciugamano, il bicchiere con gli spazzolini
@@ -317,9 +322,9 @@ function dettagli(tipo, MAT, r, W, D, box, cil, blocca) {
   } else if (tipo === 'salotto') {
     // la libreria coi libri, la pianta nel vaso, il giradischi
     const lx = hw - 1.6, lz = -hd + 9;
-    box(3, 13, 8, MAT.legno, lx, 6.5, lz); blocca(lx, lz, 3.4, 8.4);
+    box(3, 13, 8, MAT.legno, lx, 6.5, lz); blocca(lx, lz, 3.4, 8.4); solido(lx, lz, 3, 8, 13);
     for (let q = 0; q < 5; q++) { box(2.8, 0.25, 7.6, scuro, lx - 0.1, 1.2 + q * 2.6, lz); let z0 = lz - 3.6; while (z0 < lz + 3.4) { const lw = 0.35 + r() * 0.4, lh = 1.4 + r() * 0.8; box(2.2, lh, lw, M2('libro' + ((r() * 6) | 0), [0x6a1a1a, 0x1a3a5a, 0x2a4a2a, 0x8a6a2a, 0x3a2a4a, 0xd8d0c0][(r() * 6) | 0], 0.8), lx - 0.3, 1.35 + q * 2.6 + lh / 2, z0 + lw / 2, (r() - 0.5) * 0.05); z0 += lw + 0.05; } }
-    const vx = -hw + 4, vz = hd - 6; cil(1.6, 1.2, 3, M2('vaso', 0xa84a2a, 0.8), vx, 1.5, vz, 18); blocca(vx, vz, 3.4, 3.4);
+    const vx = -hw + 4, vz = hd - 6; cil(1.6, 1.2, 3, M2('vaso', 0xa84a2a, 0.8), vx, 1.5, vz, 18); blocca(vx, vz, 3.4, 3.4); solido(vx, vz, 3.2, 3.2, 3);
     for (let k = 0; k < 9; k++) { const f = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), M2('foglia', 0x2a5a2a, 0.7)); const a = k / 9 * Math.PI * 2; f.scale.set(1.8, 0.25, 0.8); f.position.set(vx + Math.cos(a) * 1.6, 4.5 + (k % 3) * 1.2, vz + Math.sin(a) * 1.6); f.rotation.set(0, -a, 0.5); box(0.01, 0.01, 0.01, scuro, 0, -9, 0).parent.add(f); }
     box(4, 0.6, 3.4, MAT.legno, -hw + 2, 3.7, 4, Math.PI / 2);
   } else {
@@ -327,8 +332,8 @@ function dettagli(tipo, MAT, r, W, D, box, cil, blocca) {
     for (let k = 0; k < 5; k++) { const dx = -8 + k * 3.6, dy = 8 + (k % 2) * 1.5; box(2.6, 2, 0.08, M2('disegno' + k, [0xf8f4e8, 0xf0e8d0, 0xf8f0f0][k % 3], 0.9), dx, dy, -hd + 0.9, 0); box(1.2, 0.9, 0.1, M2('pastello' + k, [0xd83a3a, 0x3a8ad8, 0x3ad86a, 0xf0c030, 0xa83ad8][k], 0.9), dx + (r() - 0.5), dy + (r() - 0.5) * 0.5, -hd + 0.95, (r() - 0.5) * 0.4); }
     box(10, 0.4, 2.4, MAT.legno, -hw + 6, 9, hd - 1.4); for (let k = 0; k < 5; k++) box(1.2, 1.2 + r(), 1.2, M2('giocattolo' + k, [0xd83a3a, 0x3a8ad8, 0x3ad86a, 0xf0c030, 0xa83ad8][k], 0.5), -hw + 2.5 + k * 1.8, 9.8, hd - 1.4, r());
     for (let k = 0; k < 4; k++) { const cx2 = 6 + (k % 2) * 2.4, cz2 = 8 + Math.floor(k / 2) * 2.4; box(2.2, 2.2, 2.2, M2('cubo' + k, [0xd83a3a, 0x3a8ad8, 0x3ad86a, 0xf0c030][k], 0.5), cx2, k > 1 ? 3.3 : 1.1, k > 1 ? 8.6 : cz2, r()); }
-    blocca(7.2, 9.2, 5, 5);
-    const palla = new THREE.Mesh(new THREE.SphereGeometry(2, 20, 14), M2('palla', 0xd83a3a, 0.4)); palla.position.set(-7, 2, 9); box(0.01, 0.01, 0.01, scuro, 0, -9, 0).parent.add(palla); blocca(-7, 9, 4.2, 4.2);
+    blocca(7.2, 9.2, 5, 5); solido(7.2, 8.2, 4.8, 3, 2.2); solido(7.2, 8.6, 4.8, 2.4, 4.4);
+    const palla = new THREE.Mesh(new THREE.SphereGeometry(2, 20, 14), M2('palla', 0xd83a3a, 0.4)); palla.position.set(-7, 2, 9); box(0.01, 0.01, 0.01, scuro, 0, -9, 0).parent.add(palla); blocca(-7, 9, 4.2, 4.2); solido(-7, 9, 3, 3, 4, true);
     [-1, 1].forEach(k => box(1.6, 0.6, 3.2, M2('pantofola', 0x8a4a6a, 1), 3 + k * 1.1, 0.3, -hd + 16, k * 0.15));
   }
 }
@@ -704,11 +709,8 @@ export async function buildGioco1(scene, ctx) {
     tele.push({ m, v: Math.min(10.5, 6.5 + livello * 0.3), fatto: 0, morta: false, k: 0, giro: (Math.random() - 0.5) * 6 });
     suono('tela');
   }
-  // i muri della stanza (coordinate della stanza): normale verso dentro, tangente, centro, mezza lunghezza
-  const MW = [{ n: [0, 0, 1], t: [1, 0, 0], b: [0, 0, -hd], L: hw }, { n: [0, 0, -1], t: [-1, 0, 0], b: [0, 0, hd], L: hw }, { n: [1, 0, 0], t: [0, 0, -1], b: [-hw, 0, 0], L: hd }, { n: [-1, 0, 0], t: [0, 0, 1], b: [hw, 0, 0], L: hd }];
-  MW.forEach(w => { w.ry = Math.atan2(w.n[0], w.n[2]); });
 
-  let stanza = null, livello = 0, inCasa = false, ragniC = [], uscitaIt = null, uscitaB = null, colliderCasa = [], passaggio = false;
+  let stanza = null, livello = 0, inCasa = false, ragniC = [], uscitaIt = null, uscitaB = null, colliderCasa = [], passaggio = false, passi = null;
   const TIPI = ['bagno', 'cucina', 'salotto', 'camera'];
   const NOMI = { bagno: 'il bagno', cucina: 'la cucina', salotto: 'il salotto', camera: 'la camera da letto' };
   const liberoCasa = (x, z, m = 0.35) => x > CX - hw + 0.6 && x < CX + hw - 0.6 && z > -hd + 0.6 && z < hd - 0.6 && !colliderCasa.some(c => Math.abs(x - c.x) < c.w / 2 + m && Math.abs(z - c.z) < c.d / 2 + m);
@@ -726,6 +728,7 @@ export async function buildGioco1(scene, ctx) {
     const bs = st(0x2a2018, 0.6); [[0, -hd + 0.06, W, 0.12], [0, hd - 0.06, W, 0.12], [-hw + 0.06, 0, 0.12, D], [hw - 0.06, 0, 0.12, D]].forEach(([x, z, w, d]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.6, d), bs); b.position.set(x, 0.3, z); stanza.add(b); });
     const M = mobili(tipo, MAT, r, W, D); stanza.add(M.g);
     colliderCasa = M.col.map(c => ({ x: c.x + CX, z: c.z, w: c.w, d: c.d }));
+    passi = creaPassi({ solidi: M.sol, W, D, H });
     // la luce della stanza: un lampadario, a volte rotto
     const lampada = new THREE.PointLight(tipo === 'bagno' ? 0xe0f0ff : 0xffd8a0, 120, 55, 1.2); lampada.position.set((r() - 0.5) * 6, H - 3, (r() - 0.5) * 6); if (hi) { lampada.castShadow = true; lampada.shadow.mapSize.set(1024, 1024); lampada.shadow.bias = -0.002; } stanza.add(lampada);
     const bulbo = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), new THREE.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffd8a0, emissiveIntensity: 1.6 })); bulbo.position.copy(lampada.position); stanza.add(bulbo);
@@ -750,10 +753,12 @@ export async function buildGioco1(scene, ctx) {
     ragniC.forEach(q => casa.remove(q.s.g)); ragniC = []; pulisciTele(); libera();
     const n = Math.min(hi ? 10 : 6, 2 + Math.floor(livello * 0.8));
     for (let i = 0; i < n; i++) {
-      const s = ragno(1900 + livello * 13 + i, 0.32 + r() * 0.26);
-      let x, z, k = 0; do { x = CX + (r() - 0.5) * (W - 4); z = -hd + 2 + r() * (D - 12); k++; } while (k < 40 && !liberoCasa(x, z, 0.8));
-      s.g.position.set(x - CX, 0, z); stanza.add(s.g);
-      ragniC.push({ s, stato: 'vaga', dir: r() * 6.28, meta: null, pausa: r() * 2, allerta: 0, perso: 0, vel: Math.min(3.3, 2.0 + livello * 0.12), sup: null, u: 0, v: 0, tela: 1.2 + r() * 2, ferma: 0, calmo: 0, paura: 0, bagnato: 0 });
+      const s = ragno(1900 + livello * 13 + i, 0.32 + r() * 0.26), R = s.s * 1.75;
+      // nasce in un posto libero: non dentro un mobile, non addosso a un altro ragno
+      let x, z, k = 0; do { x = (r() - 0.5) * (W - 4); z = -hd + 2 + r() * (D - 12); k++; } while (k < 80 && (!passi.libero(x, z, R) || ragniC.some(q => Math.hypot(q.m.pos.x - x, q.m.pos.z - z) < R + q.m.R)));
+      stanza.add(s.g);
+      const m = passi.nuovo(s, x, z, r() * 6.28);
+      ragniC.push({ s, m, stato: 'vaga', meta: null, pausa: r() * 2, allerta: 0, perso: 0, vel: Math.min(3.3, 2.0 + livello * 0.12), tela: 1.2 + r() * 2, ferma: 0, calmo: 0, paura: 0, bagnato: 0 });
     }
     ctx.limitaLuci && ctx.limitaLuci(stanza, 6);
     hud.textContent = `stanza ${livello} · ${NOMI[tipo]} · record ${+(localStorage.getItem(RECORD) || 0)}`;
@@ -821,7 +826,7 @@ export async function buildGioco1(scene, ctx) {
   let aperturaT = 0;
   let nebbia = null;
   // per le prove: lo stato dei ragni e la stanza (window.__stanze)
-  window.__stanze = { get ragni() { return ragniC.map(q => ({ stato: q.stato, x: +(q.s.g.position.x + CX).toFixed(1), z: +q.s.g.position.z.toFixed(1), dir: +q.dir.toFixed(2) })); }, get livello() { return livello; }, get inCasa() { return inCasa; }, muori: () => preso(), get arm() { return arm; }, get tele() { return tele.length; }, fendente: () => fendente(), provaTela: () => { const v = ctx.camera.getWorldDirection(new THREE.Vector3()); spara(null, camL.clone().addScaledVector(v, 8)); }, calma: () => ragniC.forEach(q => { q.calmo = 999; q.stato = 'vaga'; }), get ragniMuro() { return ragniC.filter(q => q.sup !== null).length; }, inizia: () => inizia(), avanti: () => avanti() };
+  window.__stanze = { get ragni() { return ragniC.map(q => ({ stato: q.stato, x: +(q.m.pos.x + CX).toFixed(1), y: +q.m.pos.y.toFixed(2), z: +q.m.pos.z.toFixed(1), modo: q.m.modo, giro: !!q.m.tr })); }, get livello() { return livello; }, get inCasa() { return inCasa; }, muori: () => preso(), get arm() { return arm; }, get tele() { return tele.length; }, fendente: () => fendente(), provaTela: () => { const v = ctx.camera.getWorldDirection(new THREE.Vector3()); spara(null, camL.clone().addScaledVector(v, 8)); }, calma: () => ragniC.forEach(q => { q.calmo = 999; q.stato = 'vaga'; }), get ragniMuro() { return ragniC.filter(q => q.m.modo === 'muro').length; }, get ragniSopra() { return ragniC.filter(q => q.m.modo !== 'piano' || q.m.y0 > 0.01).length; }, get passi() { return passi; }, get lista() { return ragniC; }, inizia: () => inizia(), avanti: () => avanti(), metti: (x, z, yaw = 0, pitch = 0) => ctx.viaggio.place([CX + x, Y + 1.6, z], yaw, pitch) };
   const obj = {
     Y, group: g, interact, nodes, entry,
     benvenuto: 'il fanciullo',
@@ -905,7 +910,7 @@ export async function buildGioco1(scene, ctx) {
         // i ragni nel getto: si spaventano e scappano
         ragniC.forEach(q => {
           const c = centroRagno(q), v = c.clone().sub(camL), d = v.length();
-          if (d < 8 && v.normalize().dot(avanti3) > Math.cos(0.3 + 0.25 / Math.max(1, d))) { if (q.stato !== 'paura') { q.s.g.rotation.x = q.sup === null ? 0 : q.s.g.rotation.x; } q.stato = 'paura'; q.paura = 2.8; q.meta = null; q.bagnato = 1; }
+          if (d < 8 && v.normalize().dot(avanti3) > Math.cos(0.3 + 0.25 / Math.max(1, d))) { q.stato = 'paura'; q.paura = 2.8; q.meta = null; q.bagnato = 1; q.m.alza = 0; }
         });
       } else { arm.acqua = Math.min(1, arm.acqua + dt * 0.13); gAcc = 0; }
       PIS.livello(arm.acqua);
@@ -954,101 +959,72 @@ export async function buildGioco1(scene, ctx) {
         anello.style.borderColor = ora ? 'rgba(90,255,140,.95)' : 'rgba(255,255,255,.75)'; anello.style.background = ora ? 'rgba(90,255,140,.18)' : 'none';
       } else anello.style.display = bersaglio.style.display = 'none';
 
-      // ---- i ragni: sul pavimento o sui muri ----
+      // ---- i ragni: per terra, sui mobili, sui muri (i passi veri sono in ragni-passi.js) ----
+      const io = { x: px - CX, y: py, z: pz };
       ragniC.forEach(q => {
-        const c = centroRagno(q), dx = px - c.x, dz = pz - c.z, dh = Math.hypot(dx, dz), d3 = c.distanceTo(camL);
-        const versoMe = Math.atan2(dx, dz);
+        const m = q.m, c = centroRagno(q), dx = px - c.x, dz = pz - c.z, dh = Math.hypot(dx, dz), d3 = c.distanceTo(camL);
         if (q.calmo > 0) q.calmo -= dt;
         if (q.bagnato > 0) q.bagnato -= dt;
         let vede;
-        if (q.sup === null) { let ang = versoMe - q.dir; while (ang > Math.PI) ang -= 2 * Math.PI; while (ang < -Math.PI) ang += 2 * Math.PI; vede = (dh < 13 && Math.abs(ang) < 0.65) || dh < 4; }
+        if (m.modo === 'piano' && !m.tr) { let ang = Math.atan2(dx, dz) - m.dir; while (ang > Math.PI) ang -= 2 * Math.PI; while (ang < -Math.PI) ang += 2 * Math.PI; vede = (dh < 13 && Math.abs(ang) < 0.65) || dh < 4; }
         else vede = d3 < 9;
         if (arm.trap && d3 < 16) vede = true;   // intrappolato: arrivano tutti
         if (q.calmo > 0) vede = false;
-        // sputa la tela (fermo un attimo, poi parte)
-        if (q.ferma > 0) { q.ferma -= dt; q.s.update(dt, 0, t); if (q.ferma <= 0) spara(q, c); return; }
+        // sputa la tela: si alza sulle zampe di dietro, fermo un attimo, poi parte
+        if (q.ferma > 0) { q.ferma -= dt; passi.fermo(m, dt, io); if (q.ferma <= 0) { spara(q, c); m.alza = 0; } return; }
         if (q.stato === 'caccia') {
           q.tela -= dt;
-          if (q.tela <= 0 && d3 > 3.5 && d3 < 20 && !arm.trap && tele.filter(w => !w.morta).length < 2) { q.ferma = 0.4; q.tela = Math.max(2.6, 6 - livello * 0.25) + Math.random() * 3; if (q.sup === null) q.s.g.rotation.x = -0.3; return; }
-          if (q.sup === null) q.s.g.rotation.x = 0;
+          if (q.tela <= 0 && !m.tr && d3 > 3.5 && d3 < 20 && !arm.trap && tele.filter(w => !w.morta).length < 2) { q.ferma = 0.45; q.tela = Math.max(2.6, 6 - livello * 0.25) + Math.random() * 3; if (m.modo === 'piano') m.alza = 0.32; return; }
         }
         if (q.stato === 'paura') {
           q.paura -= dt;
-          if (q.sup === null) { q.dir = gira(q.dir, versoMe + Math.PI, dt * 8); passo(q, q.vel * 1.25, dt, t); }
-          else sulMuro(q, q.u, H - 1.4, q.vel * 1.1);
+          passi.scappa(m, io, q.vel * 1.25, dt);
           if (q.paura <= 0) { q.stato = 'vaga'; q.calmo = 2.5; q.meta = null; }
           return;
         }
         if (q.stato === 'vaga') {
           if (vede) { q.stato = 'allerta'; q.allerta = 0.6; return; }
-          if (q.pausa > 0) { q.pausa -= dt; q.s.update(dt, 0, t); return; }
-          if (q.sup === null) {
-            if (!q.meta) {
-              // a volte va verso un muro, per salirci
-              if (Math.random() < 0.45) { const w = Math.floor(Math.random() * 4), Lm = MW[w].L - 2.5, u = (Math.random() - 0.5) * 2 * Lm, fx = MW[w].b[0] + MW[w].n[0] * 1 + MW[w].t[0] * u + CX, fz = MW[w].b[2] + MW[w].n[2] * 1 + MW[w].t[2] * u; if (liberoCasa(fx, fz, 0.2)) q.meta = { x: fx, z: fz, muro: w, u }; }
-              if (!q.meta) for (let i = 0; i < 10; i++) { const mx = CX + (Math.random() - 0.5) * (W - 4), mz = (Math.random() - 0.5) * (D - 4); if (liberoCasa(mx, mz, 0.6)) { q.meta = { x: mx, z: mz }; break; } }
-              if (!q.meta) { q.pausa = 1; return; }
+          if (q.pausa > 0) { q.pausa -= dt; passi.fermo(m, dt); return; }
+          if (!q.meta) {
+            const rr = Math.random();
+            if (m.modo === 'muro') {
+              // sul muro: gira un po', poi torna giù
+              const w = passi.MURI[m.muro];
+              q.meta = rr < 0.35 ? { giu: true, x: w.b.x + w.n.x * 6, z: w.b.z + w.n.z * 6 } : { uv: [THREE.MathUtils.clamp(m.u + (Math.random() - 0.5) * 10, -w.L + 2, w.L - 2), 2 + Math.random() * (H - 5)] };
+            } else if (rr < 0.3 && !m.tr) {
+              // verso un muro, per salirci
+              const wi = Math.floor(Math.random() * 4), w = passi.MURI[wi], u = (Math.random() - 0.5) * 2 * (w.L - 3);
+              q.meta = { x: w.b.x + w.t.x * u, z: w.b.z + w.t.z * u, muro: wi };
+            } else if (rr < 0.55 && passi.alti.length) {
+              // sopra un mobile
+              const o = passi.alti[Math.floor(Math.random() * passi.alti.length)];
+              q.meta = { x: o.x, z: o.z };
+            } else {
+              for (let i = 0; i < 10; i++) { const mx = (Math.random() - 0.5) * (W - 4), mz = (Math.random() - 0.5) * (D - 4); if (passi.terra(mx, mz) < 0.01) { q.meta = { x: mx, z: mz }; break; } }
             }
-            const ddx = q.meta.x - c.x, ddz = q.meta.z - c.z, dd = Math.hypot(ddx, ddz);
-            if (dd < 0.5) { if (q.meta.muro != null) { attacca(q, q.meta.muro, q.meta.u); q.meta = null; } else { q.meta = null; q.pausa = 1 + Math.random() * 3; } return; }
-            q.dir = gira(q.dir, Math.atan2(ddx, ddz), dt * 3); passo(q, 0.9, dt, t);
-          } else {
-            if (!q.meta) q.meta = Math.random() < 0.3 ? { u: q.u, v: 0, giu: true } : { u: THREE.MathUtils.clamp(q.u + (Math.random() - 0.5) * 10, -MW[q.sup].L + 1.5, MW[q.sup].L - 1.5), v: 1.5 + Math.random() * (H - 4) };
-            if (sulMuro(q, q.meta.u, q.meta.v, 1.0)) { const giu = q.meta.giu; q.meta = null; if (giu) stacca(q); q.pausa = giu ? 0.4 : 1 + Math.random() * 3; }
+            if (!q.meta) { q.pausa = 1; return; }
+            q.metaT = 0;
           }
+          q.metaT += dt;
+          const prima = m.modo;
+          const fatto = passi.verso(m, q.meta, 0.95, dt, { muro: q.meta.muro, uv: q.meta.uv });
+          // arrivato, salito sul muro, sceso dal muro, o ci mette troppo: un'altra meta
+          if (fatto || (q.meta.muro != null && m.modo === 'muro') || (q.meta.giu && prima === 'muro' && m.modo === 'piano' && !m.tr) || q.metaT > 25) { q.meta = null; q.pausa = m.modo === 'muro' ? 0.6 + Math.random() * 2 : 1 + Math.random() * 3; }
         } else if (q.stato === 'allerta') {
-          q.allerta -= dt; q.s.update(dt, 0.2, t);
-          if (q.sup === null) { q.dir = gira(q.dir, versoMe, dt * 6); q.s.dir.rotation.y = q.dir; q.s.g.rotation.x = -0.25; }   // si alza sulle zampe di dietro
-          if (q.allerta <= 0) { q.stato = 'caccia'; if (q.sup === null) q.s.g.rotation.x = 0; }
-        } else {   // caccia
-          if (q.sup === null) {
-            q.dir = gira(q.dir, versoMe, dt * 4); passo(q, q.vel, dt, t);
-            if (dh < 0.85 + q.s.s * 1.5) preso();
-          } else {
-            // scende dal muro dritto verso di te
-            const w = MW[q.sup], up = (px - CX - w.b[0]) * w.t[0] + (pz - w.b[2]) * w.t[2];
-            if (sulMuro(q, THREE.MathUtils.clamp(up, -w.L + 1, w.L - 1), 0, q.vel) || q.v < 0.15) stacca(q);
-          }
+          q.allerta -= dt; passi.fermo(m, dt, io);
+          if (m.modo === 'piano') m.alza = 0.28;   // si alza sulle zampe di dietro
+          if (q.allerta <= 0) { q.stato = 'caccia'; m.alza = 0; }
+        } else {   // caccia: dritto verso di te, scavalcando quello che c'è in mezzo
+          passi.verso(m, io, q.vel, dt, { arrivo: 0.05 });
+          if (dh < 0.85 + q.s.s * 1.5 && c.y < py + 1.2) preso();
           if (d3 > 20) { q.perso += dt; if (q.perso > 2.5) { q.stato = 'vaga'; q.perso = 0; q.meta = null; } } else q.perso = 0;
         }
       });
-      function gira(a, b, k) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + THREE.MathUtils.clamp(d, -k, k); }
-      function passo(q, v, dt2, t2) {
-        const p3 = q.s.g.position, nx = p3.x + Math.sin(q.dir) * v * dt2, nz = p3.z + Math.cos(q.dir) * v * dt2;
-        if (liberoCasa(nx + CX, nz, 0.5)) { p3.x = nx; p3.z = nz; }
-        else if (liberoCasa(nx + CX, p3.z, 0.5)) p3.x = nx;
-        else if (liberoCasa(p3.x + CX, nz, 0.5)) p3.z = nz;
-        else { q.dir += 1.2; q.meta = null; }
-        q.s.dir.rotation.y = q.dir; q.s.update(dt2, Math.min(1.6, v / 1.2), t2);
-      }
-      // sul muro: u lungo il muro, v in altezza; la "direzione" ruota attorno alla normale
-      function sulMuro(q, tu, tv, v) {
-        const du = tu - q.u, dv = tv - q.v, d = Math.hypot(du, dv);
-        if (d < 0.25) { q.s.update(dt, 0, t); return true; }
-        q.dir = gira(q.dir, Math.atan2(du, -dv), dt * 5);
-        const st2 = Math.min(d, v * dt), Lm = MW[q.sup].L - 0.8;
-        q.u = THREE.MathUtils.clamp(q.u + Math.sin(q.dir) * st2, -Lm, Lm); q.v = THREE.MathUtils.clamp(q.v - Math.cos(q.dir) * st2, 0, H - 1.2);
-        mettiSulMuro(q); q.s.update(dt, Math.min(1.6, v / 1.2), t);
-        return false;
-      }
+      passi.separa(ragniC.map(q => q.m), dt);
+      ragniC.forEach(q => passi.applica(q.m, dt, t));
     }
   };
-  function centroRagno(q) {
-    const p = q.s.g.position, s = q.s.s * 1.05;
-    if (q.sup === null) return new THREE.Vector3(p.x + CX, s, p.z);
-    const w = MW[q.sup]; return new THREE.Vector3(p.x + CX + w.n[0] * s, p.y, p.z + w.n[2] * s);
-  }
-  function mettiSulMuro(q) {
-    const w = MW[q.sup];
-    q.s.g.position.set(w.b[0] + w.n[0] * 0.03 + w.t[0] * q.u, q.v, w.b[2] + w.n[2] * 0.03 + w.t[2] * q.u);
-    q.s.g.rotation.set(Math.PI / 2, w.ry, 0, 'YXZ'); q.s.dir.rotation.y = q.dir;
-  }
-  function attacca(q, w, u) { q.sup = w; q.u = u; q.v = 0.05; q.dir = Math.PI; mettiSulMuro(q); }
-  function stacca(q) {
-    const w = MW[q.sup];
-    q.s.g.rotation.set(0, 0, 0, 'XYZ'); q.s.g.position.set(w.b[0] + w.n[0] * 1 + w.t[0] * q.u, 0, w.b[2] + w.n[2] * 1 + w.t[2] * q.u);
-    q.dir = Math.atan2(w.n[0], w.n[2]); q.s.dir.rotation.y = q.dir; q.sup = null;
-  }
+  function centroRagno(q) { const c = passi.centro(q.m); c.x += CX; return c; }
   let tProva = 0;
   window.__stanze.avanza = (sec) => { for (let i = 0; i < sec * 20; i++) { tProva += 0.05; obj.update(tProva, 0.05, ctx.camera); } };
   return obj;
