@@ -93,6 +93,7 @@
     '#liminal .err-barra{margin:10px 20px 18px;height:6px;background:#2a0505;border:1px solid #5a0c08}' +
     '#liminal .err-barra i{display:block;height:100%;width:0;background:#ff2a1a;animation:lmCarica 2.6s steps(14) forwards}' +
     '@keyframes lmCarica{to{width:100%}}' +
+    '#liminal .lampo{position:absolute;inset:0;z-index:48;background:#000 center/contain no-repeat;filter:invert(1) contrast(2.2) grayscale(1);mix-blend-mode:difference}' +
     '@media (max-width:820px){#liminal .scelte{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
     '@media (max-width:600px){#liminal .scelte{grid-template-columns:1fr;gap:10px}#liminal .scelta{flex-direction:row;text-align:left;padding:13px 14px;gap:14px}#liminal .scelta svg{width:42px;height:42px;flex:none}#liminal .scelta div{gap:2px;align-items:flex-start}#liminal .ora b{font-size:48px}#liminal .fase{gap:16px}}' +
     '@media (prefers-reduced-motion:reduce){#liminal .grana,#liminal .sfondo{animation:none}}';
@@ -107,27 +108,46 @@
   var GRANA = '<div class="grana" aria-hidden="true"></div>';
   function fase(html) { L.innerHTML = GRANA + '<div class="fase">' + html + '</div>'; return L.lastChild; }
 
-  /* gli scatti: ogni tanto lo schermo perde il segnale per un attimo */
-  var scatti = setInterval(function () {
-    if (!document.body.contains(L)) { clearInterval(scatti); return; }
-    if (Math.random() < 0.45) { L.classList.add('scatto'); setTimeout(function () { L.classList.remove('scatto'); }, 170); }
-  }, 2300);
+  /* gli scatti: ogni tanto lo schermo perde il segnale per un attimo.
+     Più il programma è guasto (C, da 0 a 1, cresce scendendo nella
+     scelta) più gli scatti sono spessi e lunghi. */
+  var C = 0, calmo = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function bersaglio() { return L.querySelector('.pagina') || L; }
+  (function scatto() {
+    if (!document.body.contains(L)) return;
+    if (!calmo && Math.random() < 0.45 + C * 0.5) {
+      var b = bersaglio(); b.classList.add('scatto');
+      setTimeout(function () { b.classList.remove('scatto'); }, 170 + C * 260);
+    }
+    setTimeout(scatto, 2300 * (1 - C * 0.82));
+  })();
 
   /* 1 · l'accensione (chi l'ha già vista in questa visita va dritto alla scelta) */
   if (giaAcceso) { scegli(); return; }
   var righe = [
     'liminal bios 0.9 · memoria ok',
     'monto /artista ...',
-    'carico motore liminal ... 13% ... 13% ... 13%',
+    'carico motore liminal ... 13% ... 13% ... 13% ... 13%',
     'cerco il corridoio ... <b>è più lungo di ieri</b>',
     'controllo le porte ... 8 su 7',
+    'conto i presenti ... 1 ... 2',
     '<b>qualcuno è già connesso</b>',
+    'non è un problema',
     'avvio liminal.exe'
   ];
   var f = fase('<div class="logo">' + LOGO + '</div><div class="nome">liminal<i>.</i>exe</div>' + RUOTA + '<div class="log"></div><div class="piccolo">motore liminal</div>');
   var log = f.querySelector('.log'), i = 0, testo = '';
   var tl = setInterval(function () {
-    if (i < righe.length) { testo += (i ? '\n' : '') + '> ' + righe[i++]; log.innerHTML = testo + ' <u>_</u>'; return; }
+    if (i < righe.length) {
+      testo += (i ? '\n' : '') + '> ' + righe[i++]; log.innerHTML = testo + ' <u>_</u>';
+      // alla riga di chi è già connesso, per un fotogramma, c'è una faccia
+      if (i === 7 && !calmo) {
+        var v = document.createElement('div'); v.className = 'lampo';
+        v.style.backgroundImage = 'url(' + BASE + 'liminal/artista.jpg)';
+        L.appendChild(v); setTimeout(function () { v.remove(); }, 90);
+      }
+      return;
+    }
     clearInterval(tl); setTimeout(accesso, 450);
   }, 280);
 
@@ -159,45 +179,469 @@
     setTimeout(function () { var b = g.querySelector('.accedi'); if (b) b.focus(); }, 50);
   }
 
-  /* 3 · la scelta */
+  /* ============================================================
+     3 · la scelta — e sotto, il programma che si guasta.
+     In cima le quattro porte, subito usabili. Chi scende trova il
+     resto del programma: la diagnostica, il corridoio che si
+     allunga, le porte che sono otto su sette, e in fondo il crollo.
+     Più si scende più liminal.exe si rompe (C va da 0 a 1): righe
+     strappate, finestre d'errore che si moltiplicano, il cursore che
+     lascia la scia, il titolo della scheda che «non risponde».
+     Risalendo torna tutto a posto. Le porte vere funzionano sempre.
+     ============================================================ */
+  var CSS2 = '' +
+    '#liminal.scorre{display:block;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;text-align:center}' +
+    '#liminal.scorre::-webkit-scrollbar{display:none}' +
+    '#liminal.scorre::before,#liminal.scorre .grana{position:fixed}' +
+    '#liminal .pagina{position:relative;z-index:2;--c:0;text-shadow:calc(var(--c)*3.5px) 0 rgba(255,0,40,.55),calc(var(--c)*-3.5px) 0 rgba(0,220,255,.45)}' +
+    '#liminal .pagina.scatto{animation:lmScatto .16s steps(2) 1}' +
+    '#liminal section{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:48px 22px}' +
+    '#liminal .entra{animation:lmIn .6s ease-out}' +
+    /* il logo grande con l'occhio che segue */
+    '#liminal .logo.grande{width:96px;height:96px}' +
+    '#liminal .titolo{font:200 clamp(30px,5.4vw,58px)/1.05 "Segoe UI",system-ui,sans-serif;letter-spacing:.01em}' +
+    '#liminal .titolo span{display:inline-block;animation:lmLettera 7s infinite}' +
+    '@keyframes lmLettera{0%,96%,100%{transform:none;color:inherit}97%{transform:translateY(-.06em) skewX(-14deg);color:#c4211c}}' +
+    '#liminal .scelta{overflow:hidden;cursor:pointer;color:#fff;backdrop-filter:blur(2px)}' +
+    '#liminal .scelta::after{content:"";position:absolute;left:0;right:0;top:-40%;height:40%;background:linear-gradient(transparent,rgba(196,33,28,.18),transparent);opacity:0;pointer-events:none}' +
+    '#liminal .scelta:hover::after,#liminal .scelta:focus-visible::after{opacity:1;animation:lmPassa 1.1s linear infinite}' +
+    '@keyframes lmPassa{to{top:110%}}' +
+    '#liminal .scelta svg{transition:transform .3s}' +
+    '#liminal .scelta:hover svg{transform:scale(1.08) rotate(-2deg)}' +
+    '#liminal .scelta .cod{position:absolute;left:10px;top:8px;font:9px Consolas,monospace;letter-spacing:.14em;color:#5b6370}' +
+    '#liminal .giu{position:absolute;bottom:22px;left:0;right:0;font:10px Consolas,monospace;letter-spacing:.32em;text-transform:uppercase;color:#7d8590;animation:lmGiu 2.4s ease-in-out infinite}' +
+    '#liminal .giu b{display:block;font-weight:400;color:#c4211c;font-size:16px;letter-spacing:0;margin-top:4px}' +
+    '@keyframes lmGiu{50%{transform:translateY(6px);opacity:.55}}' +
+    /* la diagnostica */
+    '#liminal .term{width:min(640px,100%);text-align:left;font:13px/1.75 Consolas,"Lucida Console",monospace;color:#7d8590;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.55);padding:18px 20px;min-height:19em}' +
+    '#liminal .term .tt{display:flex;justify-content:space-between;border-bottom:1px solid rgba(196,33,28,.45);padding-bottom:8px;margin-bottom:12px;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:#9a948a}' +
+    '#liminal .term .tt b,#liminal .term p b{color:#c4211c;font-weight:400}' +
+    '#liminal .term p{margin:0;opacity:0;transform:translateX(-8px);transition:opacity .25s,transform .25s;white-space:pre-wrap}' +
+    '#liminal .term p.on{opacity:1;transform:none}' +
+    '#liminal .cpu{font:200 clamp(54px,13vw,150px)/1 "Segoe UI",system-ui,sans-serif;color:#f1ece4;letter-spacing:-.02em;font-variant-numeric:tabular-nums}' +
+    '#liminal .cpu small{display:block;font:11px Consolas,monospace;letter-spacing:.3em;color:#7d8590;text-transform:uppercase;margin-top:6px}' +
+    '#liminal .cpu.rossa{color:#ff3b2b}' +
+    /* il corridoio */
+    '#liminal .corr{height:320vh;padding:0;display:block}' +
+    '#liminal .scena{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;display:flex;align-items:center;justify-content:center}' +
+    '#liminal .telaio{position:absolute;left:50%;top:50%;width:46vmin;height:70vmin;margin:-35vmin 0 0 -23vmin;border:1px solid #bdb6aa;will-change:transform,opacity}' +
+    '#liminal .telaio:nth-child(3n){border-color:#c4211c}' +
+    '#liminal .fondo{position:absolute;left:50%;top:50%;width:3.2vmin;height:4.9vmin;margin:-2.45vmin 0 0 -1.6vmin;background:#000;box-shadow:0 0 30px 6px rgba(196,33,28,.5);border:1px solid #c4211c}' +
+    '#liminal .fondo i{position:absolute;left:30%;top:42%;width:40%;height:9%;border-radius:50%;background:#e9e2d6;animation:lmBatte 4s infinite}' +
+    '#liminal .scritta{position:relative;z-index:3;font:200 clamp(26px,6vw,74px)/1 "Segoe UI",system-ui,sans-serif;color:#f1ece4;mix-blend-mode:difference;white-space:nowrap}' +
+    '#liminal .metri{position:absolute;bottom:28px;left:0;right:0;z-index:3;font:11px Consolas,monospace;letter-spacing:.3em;color:#9a948a;text-transform:uppercase}' +
+    '#liminal .metri b{color:#c4211c;font-weight:400}' +
+    /* otto porte su sette */
+    '#liminal .otto{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:min(1040px,100%)}' +
+    '#liminal .scelta.finta{border-style:dashed}' +
+    '#liminal .scelta.finta b{color:#c4211c}' +
+    '#liminal .scelta.murata{animation:lmMurata .4s steps(4);background:rgba(196,33,28,.25)}' +
+    '@keyframes lmMurata{25%{transform:translate(-6px,2px)}50%{transform:translate(5px,-3px)}75%{transform:translate(-3px,1px)}}' +
+    '#liminal .nota{font:11px Consolas,monospace;letter-spacing:.2em;color:#7d8590;text-transform:uppercase}' +
+    /* il crollo */
+    '#liminal .fine{min-height:120vh}' +
+    '#liminal .bloccato{position:sticky;top:30vh;width:min(480px,92vw);background:#0d0d0f;border:1px solid #3a3a40;box-shadow:0 30px 80px rgba(0,0,0,.8),0 0 0 1px #000;text-align:left;font-size:13px}' +
+    '#liminal .bloccato .bt{display:flex;justify-content:space-between;align-items:center;background:#1b1b20;padding:7px 10px;font-size:12px;color:#cfcac2}' +
+    '#liminal .bloccato .bt span{opacity:.6}' +
+    '#liminal .bloccato .bc{padding:20px 20px 8px;color:#cfcac2;line-height:1.55}' +
+    '#liminal .bloccato .bc b{display:block;font:400 18px "Segoe UI",system-ui,sans-serif;color:#f1ece4;margin-bottom:8px}' +
+    '#liminal .bloccato .bb{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:14px 20px 18px}' +
+    '#liminal .bloccato button,#liminal .pop button{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);padding:7px 16px;font-size:12px;letter-spacing:.04em}' +
+    '#liminal .bloccato button:hover,#liminal .bloccato button:focus-visible,#liminal .pop button:hover{background:#c4211c;border-color:#c4211c;outline:none}' +
+    /* gli strati sopra la pagina */
+    '#liminal canvas.rumore,#liminal canvas.scie{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}' +
+    '#liminal canvas.rumore{z-index:30;image-rendering:pixelated;mix-blend-mode:screen;opacity:0}' +
+    '#liminal canvas.scie{z-index:31}' +
+    '#liminal .pops{position:fixed;inset:0;z-index:40;pointer-events:none}' +
+    '#liminal .pop{position:absolute;width:min(300px,84vw);background:#120303;border:1px solid #ff2a1a;box-shadow:0 0 0 1px #000,0 12px 40px rgba(0,0,0,.7),0 0 40px rgba(255,20,10,.25);text-align:left;pointer-events:auto;animation:lmPop .22s steps(3)}' +
+    '@keyframes lmPop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.04) translateX(3px)}}' +
+    '#liminal .pop .pt{touch-action:none;cursor:move;display:flex;justify-content:space-between;align-items:center;background:#c4211c;color:#fff;padding:3px 4px 3px 9px;font-size:11px;letter-spacing:.04em}' +
+    '#liminal .pop .pt button{padding:0 7px;border:0;background:transparent;font-size:14px;line-height:18px}' +
+    '#liminal .pop .pc{display:flex;gap:12px;padding:14px 14px 4px;color:#e9b2ac;font-size:12.5px;line-height:1.45}' +
+    '#liminal .pop .pc svg{width:28px;height:28px;flex:none}' +
+    '#liminal .pop .pb{display:flex;justify-content:flex-end;padding:8px 12px 12px}' +
+    '#liminal .pops.via .pop{opacity:.12;pointer-events:none;transition:opacity .3s}' +
+    '#liminal .viso{position:absolute;inset:0;z-index:-1;background:center 30%/min(90vh,90vw) no-repeat;filter:grayscale(1) contrast(1.6) brightness(.5) blur(2px);opacity:.07;mix-blend-mode:screen;animation:lmViso 11s ease-in-out infinite;pointer-events:none}' +
+    '@keyframes lmViso{0%,100%{opacity:.05;transform:scale(1)}50%{opacity:.11;transform:scale(1.04)}86%{opacity:.06;transform:scale(1.02) translateX(0)}87%{opacity:.22;transform:scale(1.02) translateX(-12px);filter:grayscale(1) invert(1) contrast(2.4) brightness(.6)}88%{opacity:.06;transform:scale(1.02)}}' +
+    '#liminal .stato{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;gap:12px;padding:14px 22px;font:10px Consolas,monospace;letter-spacing:.22em;text-transform:uppercase;color:#5b6370}' +
+    '#liminal .stato b{font-weight:400;color:#c4211c}' +
+    '#liminal .memoria{position:fixed;right:10px;top:50%;z-index:41;height:46vh;margin-top:-23vh;width:3px;background:rgba(255,255,255,.08);pointer-events:none}' +
+    '#liminal .memoria i{position:absolute;left:0;right:0;bottom:0;height:0;background:#bdb6aa}' +
+    '#liminal .memoria span{position:absolute;right:10px;bottom:0;writing-mode:vertical-rl;transform:rotate(180deg);font:9px Consolas,monospace;letter-spacing:.25em;color:#7d8590;text-transform:uppercase;white-space:nowrap}' +
+    '#liminal .crollo{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden;text-align:center;padding:24px}' +
+    '#liminal .crollo .faccia{position:absolute;inset:0;background:center/cover no-repeat;filter:grayscale(1) contrast(2.6) brightness(.7);opacity:0;mix-blend-mode:screen}' +
+    '#liminal .crollo .faccia.on{opacity:.55;filter:grayscale(1) invert(1) contrast(3)}' +
+    '#liminal .crollo b{position:relative;font:700 clamp(20px,4vw,40px) Consolas,monospace;color:#ff3b2b;letter-spacing:.06em;text-shadow:4px 0 rgba(255,0,40,.8),-4px 0 rgba(0,220,255,.7)}' +
+    '#liminal .crollo pre{position:relative;margin:0;font:11px/1.4 Consolas,monospace;color:#7d8590;text-align:left;max-width:92vw;overflow:hidden;white-space:pre-wrap;word-break:break-all;max-height:40vh}' +
+    '#liminal .avviso{position:fixed;left:50%;bottom:26px;z-index:42;transform:translateX(-50%);font:11px Consolas,monospace;letter-spacing:.24em;text-transform:uppercase;color:#cfcac2;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.15);padding:9px 16px;animation:lmIn .4s;white-space:nowrap}' +
+    '@media (max-width:820px){#liminal .otto{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
+    '@media (max-width:600px){#liminal .stato span:last-child{display:none}#liminal .otto{grid-template-columns:1fr;gap:10px}#liminal .memoria{right:4px}#liminal .term{font-size:11.5px;padding:14px}#liminal section{padding:40px 16px}}';
+
   function scegli() {
-    var C = '#bdb6aa', R = '#c4211c', B = '#e9e2d6';
+    if (!document.getElementById('lm-css2')) {
+      var st2 = document.createElement('style'); st2.id = 'lm-css2'; st2.textContent = CSS2; document.head.appendChild(st2);
+    }
+    var co = '#bdb6aa', R = '#c4211c', B = '#e9e2d6';
     var ic = {
       // una pagina cucita, con un occhio nell'angolo
-      classico: '<svg viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="34" fill="none" stroke="' + C + '" stroke-width="2"/><path d="M6 13h36" stroke="' + C + '" stroke-width="2"/>' +
-        '<path d="M11 20h20M11 26h24M11 32h14" stroke="' + C + '" stroke-width="1.5" stroke-dasharray="2 2"/><path d="M12 18v4M16 18v4M20 18v4M24 18v4M28 18v4" stroke="' + R + '" stroke-width="1"/>' +
+      classico: '<svg viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="34" fill="none" stroke="' + co + '" stroke-width="2"/><path d="M6 13h36" stroke="' + co + '" stroke-width="2"/>' +
+        '<path d="M11 20h20M11 26h24M11 32h14" stroke="' + co + '" stroke-width="1.5" stroke-dasharray="2 2"/><path d="M12 18v4M16 18v4M20 18v4M24 18v4M28 18v4" stroke="' + R + '" stroke-width="1"/>' +
         '<ellipse cx="35" cy="33" rx="4" ry="2" fill="' + B + '"/><circle cx="35" cy="33" r="1.1" fill="#000"/></svg>',
       // un controller che al posto dei tasti ha occhi
-      gioco: '<svg viewBox="0 0 48 48"><path d="M10 15h28c5 0 8 5 8 11s-2 10-6 10c-3 0-5-4-8-6H16c-3 2-5 6-8 6-4 0-6-4-6-10s3-11 8-11z" fill="none" stroke="' + C + '" stroke-width="2"/>' +
-        '<path d="M14 21v8M10 25h8" stroke="' + C + '" stroke-width="2"/><ellipse cx="31" cy="22" rx="2.6" ry="1.5" fill="' + B + '"/><circle cx="31" cy="22" r=".9" fill="#000"/>' +
+      gioco: '<svg viewBox="0 0 48 48"><path d="M10 15h28c5 0 8 5 8 11s-2 10-6 10c-3 0-5-4-8-6H16c-3 2-5 6-8 6-4 0-6-4-6-10s3-11 8-11z" fill="none" stroke="' + co + '" stroke-width="2"/>' +
+        '<path d="M14 21v8M10 25h8" stroke="' + co + '" stroke-width="2"/><ellipse cx="31" cy="22" rx="2.6" ry="1.5" fill="' + B + '"/><circle cx="31" cy="22" r=".9" fill="#000"/>' +
         '<ellipse cx="36" cy="27" rx="2.6" ry="1.5" fill="' + B + '"/><circle cx="36.6" cy="27" r=".9" fill="#000"/><path d="M22 33l1 2 1-2 1 2 1-2" stroke="' + R + '" stroke-width="1" fill="none"/></svg>',
       // lo schermo con la collina, e la collina guarda
-      desktop: '<svg viewBox="0 0 48 48"><rect x="4" y="6" width="40" height="28" fill="#0e2240" stroke="' + C + '" stroke-width="2"/><path d="M5 25c8-6 18-7 38-2v10H5z" fill="#1f4a17"/>' +
+      desktop: '<svg viewBox="0 0 48 48"><rect x="4" y="6" width="40" height="28" fill="#0e2240" stroke="' + co + '" stroke-width="2"/><path d="M5 25c8-6 18-7 38-2v10H5z" fill="#1f4a17"/>' +
         '<ellipse cx="18" cy="29" rx="5" ry="2.1" fill="' + B + '"/><circle cx="18.6" cy="29" r="1.3" fill="#000"/><path d="M30 18v4" stroke="#000" stroke-width="1.6"/><circle cx="30" cy="17" r="1" fill="#000"/>' +
-        '<path d="M17 42h14M24 34v8" stroke="' + C + '" stroke-width="2"/></svg>',
+        '<path d="M17 42h14M24 34v8" stroke="' + co + '" stroke-width="2"/></svg>',
       // un cubo aperto, e dentro una porta con qualcuno
-      tre: '<svg viewBox="0 0 48 48"><path d="M24 4l18 10v20L24 44 6 34V14z" fill="none" stroke="' + C + '" stroke-width="2"/><path d="M6 14l18 10 18-10M24 24v20" stroke="' + C + '" stroke-width="1.4" stroke-dasharray="3 2"/>' +
-        '<path d="M28 27l7-4v12l-7 4z" fill="#000" stroke="' + R + '" stroke-width="1.4"/><circle cx="31.5" cy="30" r="1.1" fill="' + B + '"/><path d="M31.5 31.5v4" stroke="' + B + '" stroke-width="1"/></svg>'
+      tre: '<svg viewBox="0 0 48 48"><path d="M24 4l18 10v20L24 44 6 34V14z" fill="none" stroke="' + co + '" stroke-width="2"/><path d="M6 14l18 10 18-10M24 24v20" stroke="' + co + '" stroke-width="1.4" stroke-dasharray="3 2"/>' +
+        '<path d="M28 27l7-4v12l-7 4z" fill="#000" stroke="' + R + '" stroke-width="1.4"/><circle cx="31.5" cy="30" r="1.1" fill="' + B + '"/><path d="M31.5 31.5v4" stroke="' + B + '" stroke-width="1"/></svg>',
+      // una porta murata: mattoni, e una fessura
+      murata: '<svg viewBox="0 0 48 48"><rect x="12" y="5" width="24" height="38" fill="none" stroke="' + R + '" stroke-width="2" stroke-dasharray="4 2"/><path d="M12 13h24M12 21h24M12 29h24M12 37h24M20 5v8M28 13v8M20 21v8M28 29v8" stroke="' + co + '" stroke-width="1" opacity=".6"/>' +
+        '<ellipse cx="24" cy="25" rx="3" ry="1.3" fill="' + B + '"/><circle cx="24" cy="25" r=".8" fill="#000"/></svg>',
+      errore: '<svg viewBox="0 0 48 48"><path d="M24 4L45 42H3z" fill="#2a0505" stroke="#ff2a1a" stroke-width="2.5"/><path d="M24 17v13" stroke="#ff3b2b" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="36" r="2.4" fill="#ff3b2b"/></svg>'
     };
-    var f = fase('<div class="logo" style="width:46px;height:46px">' + LOGO + '</div><div class="titolo">Come vuoi entrare?</div><div class="sotto">non tutte le porte riportano qui</div>' +
-      '<div class="scelte">' +
-      '<button type="button" class="scelta" data-v="classico">' + ic.classico + '<div><b>Sito classico</b><span>l\'interfaccia del sito: le sezioni, i lavori, la radio</span></div></button>' +
-      '<button type="button" class="scelta" data-v="gioco">' + ic.gioco + '<div><b>Sito 2D</b><span>il gioco: il museo da attraversare a piedi</span></div></button>' +
-      '<button type="button" class="scelta" data-v="desktop">' + ic.desktop + '<div><b>Sito desktop</b><span>Zona Larga: accesso ai file dell\'artista</span></div></button>' +
-      '<button type="button" class="scelta" data-v="tre">' + ic.tre + '<div><b>Sito 3D</b><span>il corridoio: ogni porta è una stanza</span></div></button>' +
-      '</div><div class="piccolo">liminal.exe · motore liminal</div>');
-    f.addEventListener('click', function (e) {
-      var b = e.target.closest('.scelta'); if (!b) return;
+    var PORTE = [
+      { v: 'classico', n: 'Sito classico', d: 'l\'interfaccia del sito: le sezioni, i lavori, la radio', i: ic.classico },
+      { v: 'gioco', n: 'Sito 2D', d: 'il gioco: il museo da attraversare a piedi', i: ic.gioco },
+      { v: 'desktop', n: 'Sito desktop', d: 'Zona Larga: accesso ai file dell\'artista', i: ic.desktop },
+      { v: 'tre', n: 'Sito 3D', d: 'il corridoio: ogni porta è una stanza', i: ic.tre }
+    ];
+    var FINTE = [
+      { n: 'Sito 0D', d: 'non c\'è niente, ed è pieno' },
+      { n: 'Uscita', d: 'non disponibile in questa versione' },
+      { n: 'Sito di ieri', d: 'chiuso dall\'interno' },
+      { n: '???', d: 'ti stava aspettando' }
+    ];
+    function porta(p, k) {
+      return '<button type="button" class="scelta" data-v="' + p.v + '"><span class="cod">0' + (k + 1) + '</span>' + p.i + '<div><b>' + p.n + '</b><span>' + p.d + '</span></div></button>';
+    }
+    function finta(p, k) {
+      return '<button type="button" class="scelta finta" data-f="' + k + '"><span class="cod">0' + (k + 5) + '</span>' + ic.murata + '<div><b>' + p.n + '</b><span>' + p.d + '</span></div></button>';
+    }
+    // le otto porte, mescolate: quattro vere e quattro no
+    var otto = PORTE.map(porta).concat(FINTE.map(finta));
+    var ordine = [4, 0, 1, 5, 6, 2, 3, 7].map(function (k) { return otto[k]; });
+
+    var DIAG = [
+      'memoria ......... ok',
+      'disco ........... ok',
+      'porte ........... <b>8 su 7</b>',
+      'utenti connessi . 2  (tu, e un altro)',
+      'artista.exe ..... <b>non risponde</b>',
+      'corridoio ....... 14 m ... 31 m ... 77 m ... <b>continua</b>',
+      'ultima modifica . 03:33 di domani',
+      'finestre aperte . 1 (quella dietro di te)',
+      'esito ........... <b>non tornare su. o sì.</b>'
+    ];
+    var TELAI = 16, telai = '';
+    for (var t = 0; t < TELAI; t++) telai += '<div class="telaio"></div>';
+    var titolo = 'Come vuoi entrare?'.split('').map(function (ch, k) {
+      return ch === ' ' ? ' ' : '<span style="animation-delay:' + (k * 0.37 % 7).toFixed(2) + 's">' + ch + '</span>';
+    }).join('');
+
+    L.classList.add('scorre');
+    L.setAttribute('tabindex', '-1');
+    L.innerHTML = GRANA +
+      '<canvas class="rumore" aria-hidden="true"></canvas><canvas class="scie" aria-hidden="true"></canvas>' +
+      '<div class="pops" aria-live="polite"></div>' +
+      '<div class="memoria" aria-hidden="true"><i></i><span>memoria 13%</span></div>' +
+      '<div class="pagina">' +
+      /* 0 · le porte */
+      '<section class="entra"><div class="viso" style="background-image:url(' + BASE + 'liminal/artista.jpg)"></div>' +
+      '<div class="stato" aria-hidden="true"><span>liminal.exe · sessione <b>0333</b></span><span class="orolo">--:--</span><span>utenti: 2</span></div>' +
+      '<div class="logo grande">' + LOGO + '</div>' +
+      '<h1 class="titolo">' + titolo + '</h1><div class="sotto">non tutte le porte riportano qui</div>' +
+      '<div class="scelte">' + PORTE.map(porta).join('') + '</div>' +
+      '<div class="piccolo">liminal.exe · motore liminal</div>' +
+      '<div class="giu" aria-hidden="true">scorri · sconsigliato<b>↓</b></div>' +
+      '</section>' +
+      /* 1 · la diagnostica */
+      '<section class="diag">' +
+      '<div class="cpu">13%<small>artista.exe · processore</small></div>' +
+      '<div class="term"><div class="tt"><span>liminal://<b>diagnostica</b></span><span>non interrompere</span></div>' +
+      DIAG.map(function (r) { return '<p>&gt; ' + r + '</p>'; }).join('') + '</div>' +
+      '</section>' +
+      /* 2 · il corridoio */
+      '<section class="corr"><div class="scena">' + telai + '<div class="fondo"><i></i></div>' +
+      '<div class="scritta">è più lungo di ieri</div><div class="metri">corridoio · <b>14</b> m</div></div></section>' +
+      /* 3 · otto porte su sette */
+      '<section class="porte8">' +
+      '<div class="titolo" style="font-size:clamp(24px,4vw,40px)">Le porte sono otto. Erano sette.</div>' +
+      '<div class="nota">quattro portano da qualche parte</div>' +
+      '<div class="otto">' + ordine.join('') + '</div>' +
+      '</section>' +
+      /* 4 · il crollo */
+      '<section class="fine"><div class="bloccato" role="alertdialog" aria-label="liminal.exe non risponde">' +
+      '<div class="bt">liminal.exe <span>(Non risponde)</span></div>' +
+      '<div class="bc"><b>liminal.exe non risponde</b>Se chiudi il programma, le informazioni non salvate andranno perse. Anche le tue.</div>' +
+      '<div class="bb"><button type="button" data-a="attendi">Attendi che risponda</button><button type="button" data-a="chiudi">Chiudi il programma</button></div>' +
+      '</div></section>' +
+      '</div>';
+
+    var pagina = L.querySelector('.pagina');
+    var rum = L.querySelector('canvas.rumore'), scie = L.querySelector('canvas.scie');
+    var pops = L.querySelector('.pops'), mem = L.querySelector('.memoria i'), memT = L.querySelector('.memoria span');
+    var cpu = L.querySelector('.cpu'), righeDiag = L.querySelectorAll('.term p');
+    var corr = L.querySelector('.corr'), elTelai = L.querySelectorAll('.telaio'), scritta = L.querySelector('.scritta'), metri = L.querySelector('.metri b');
+    var diag = L.querySelector('.diag');
+    var pupilla = L.querySelector('.logo.grande .lm-pupilla'), occhio = L.querySelector('.logo.grande .lm-occhio');
+    var titoloOrig = document.title;
+    var piccolo = matchMedia('(max-width:600px)').matches;
+    var touch = matchMedia('(pointer:coarse)').matches;
+
+    /* ---- la scelta: le porte vere aprono, le finte si murano ---- */
+    L.addEventListener('click', function (e) {
+      var b = e.target.closest('.scelta');
+      if (b) {
+        if (b.dataset.f != null) {
+          b.classList.remove('murata'); void b.offsetWidth; b.classList.add('murata');
+          finestra(['questa porta è murata dall\'altra parte.', 'accesso negato: c\'è già qualcuno.', 'la porta non esiste. eppure l\'hai toccata.', 'ti stava aspettando. adesso non più.'][b.dataset.f], true);
+          return;
+        }
+        vai(b.dataset.v); return;
+      }
+      var a = e.target.closest('[data-a]');
+      if (a) { a.dataset.a === 'chiudi' ? crollo() : attendi(a); }
+    });
+    function vai(v) {
       try { sessionStorage.setItem(CHIAVE, '1'); } catch (er) { /* niente */ }
-      var v = b.dataset.v;
+      document.title = titoloOrig;
       if (v === 'gioco') { location.href = BASE + 'museo.html'; return; }
       if (v === 'desktop') { location.href = BASE + 'desktop/index.html?acceso'; return; }
       if (v === 'tre') { location.href = BASE + 'radio-kaoss.html?stanza=corridoio'; return; }
       // il sito classico: lo schermo si spegne e si apre l'altra pagina
       L.style.opacity = '0';
       setTimeout(function () { location.href = BASE + 'sito.html'; }, 380);
+    }
+
+    /* ---- le finestre d'errore ---- */
+    var FRASI = [
+      'qualcuno è già connesso.',
+      'impossibile chiudere il corridoio: è in uso.',
+      'artista.exe non risponde.',
+      'memoria piena di ricordi non tuoi.',
+      'errore 0x0333: sei ancora qui?',
+      'il file «te.jpg» è già aperto da un altro utente.',
+      'non scendere oltre.',
+      'la finestra dietro di te è aperta.',
+      'impossibile trovare l\'uscita. riprovare?',
+      'hai già scelto. non ricordi?',
+      'il corridoio è più lungo di ieri.',
+      'la porta 8 non esiste. eppure è aperta.',
+      'questo errore si è verificato 7 volte. questa è l\'ottava.',
+      'chi ha spento la luce nella stanza 3?'
+    ];
+    var MAXPOP = piccolo ? 5 : 12, nf = 0;
+    function finestra(testo, subito) {
+      if (pops.children.length >= MAXPOP + 4) pops.firstChild.remove();
+      var w = document.createElement('div'); w.className = 'pop';
+      var vw = innerWidth, vh = innerHeight, larg = Math.min(300, vw * 0.84);
+      var x = Math.random() * Math.max(8, vw - larg - 16) + 8;
+      // sul computer le finestre si ammucchiano ai lati: le porte vere, al centro, restano libere
+      if (!subito && vw > 900) x = Math.random() < 0.5 ? Math.random() * vw * 0.12 : vw - larg - Math.random() * vw * 0.12 - 8;
+      w.style.left = Math.round(x) + 'px';
+      w.style.top = Math.round(Math.random() * Math.max(8, vh - 170) + 8) + 'px';
+      w.innerHTML = '<div class="pt"><span>liminal.exe</span><button type="button" aria-label="chiudi">×</button></div>' +
+        '<div class="pc">' + ic.errore + '<span>' + (testo || FRASI[nf % FRASI.length]) + '</span></div>' +
+        '<div class="pb"><button type="button">OK</button></div>';
+      nf++;
+      w.dataset.auto = subito ? '0' : '1';
+      pops.appendChild(w);
+      return w;
+    }
+    pops.addEventListener('click', function (e) {
+      if (!e.target.closest('button')) return;
+      var w = e.target.closest('.pop'); if (!w) return;
+      w.remove();
+      // quando è molto guasto, chiuderne una ne apre due
+      if (C > 0.72 && Math.random() < 0.7) { finestra(); if (Math.random() < 0.5) finestra(); }
     });
-    var primo = f.querySelector('.scelta'); if (primo && matchMedia('(pointer:fine)').matches) primo.focus();
+    // si trascinano per la barra del titolo
+    var presa = null;
+    pops.addEventListener('pointerdown', function (e) {
+      var bar = e.target.closest('.pt'); if (!bar || e.target.closest('button')) return;
+      var w = bar.parentNode; pops.appendChild(w);
+      presa = { w: w, dx: e.clientX - w.offsetLeft, dy: e.clientY - w.offsetTop };
+      e.preventDefault();
+    });
+    addEventListener('pointermove', function (e) {
+      if (presa) { presa.w.style.left = (e.clientX - presa.dx) + 'px'; presa.w.style.top = (e.clientY - presa.dy) + 'px'; }
+    });
+    addEventListener('pointerup', function () { presa = null; });
+
+    function regolaFinestre() {
+      var vuole = C < 0.18 ? 0 : Math.floor((C - 0.18) / 0.82 * MAXPOP) + 1;
+      var auto = pops.querySelectorAll('.pop[data-auto="1"]');
+      if (auto.length < vuole && (!regolaFinestre.ult || Date.now() - regolaFinestre.ult > 140)) {
+        regolaFinestre.ult = Date.now(); finestra();
+      } else if (auto.length > vuole) auto[auto.length - 1].remove();
+    }
+
+    /* ---- il rumore: righe strappate, blocchi, la faccia ---- */
+    var faccia = new Image(); faccia.src = BASE + 'liminal/artista.jpg';
+    var rx = rum.getContext('2d'), RW = 0, RH = 0;
+    var sx = scie.getContext('2d'), DPR = Math.min(2, window.devicePixelRatio || 1);
+    function misura() {
+      RW = rum.width = Math.ceil(innerWidth / 5); RH = rum.height = Math.ceil(innerHeight / 5);
+      scie.width = innerWidth * DPR; scie.height = innerHeight * DPR;
+      sx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    misura(); addEventListener('resize', function () { misura(); aggiorna(); });
+    var ultimo = 0;
+    function disturbo(ora) {
+      if (!document.body.contains(L)) return;
+      requestAnimationFrame(disturbo);
+      if (document.hidden || calmo || ora - ultimo < 55) return;
+      ultimo = ora;
+      // le scie del cursore svaniscono: piano quando è guasto, subito quando è sano
+      sx.globalCompositeOperation = 'destination-out';
+      sx.fillStyle = 'rgba(0,0,0,' + (0.04 + (1 - C) * 0.5) + ')';
+      sx.fillRect(0, 0, innerWidth, innerHeight);
+      sx.globalCompositeOperation = 'source-over';
+      if (C < 0.03) { rum.style.opacity = 0; return; }
+      rum.style.opacity = Math.min(0.9, C * 1.05);
+      rx.clearRect(0, 0, RW, RH);
+      var n = Math.floor(2 + C * 26), k, y, h;
+      for (k = 0; k < n; k++) {
+        y = Math.random() * RH; h = 1 + Math.random() * (1 + C * 5);
+        rx.fillStyle = Math.random() < 0.3 ? 'rgba(196,33,28,' + (0.3 + C * 0.5) + ')' : 'rgba(' + (Math.random() < 0.5 ? '0,220,255' : '233,226,214') + ',' + (0.08 + C * 0.3) + ')';
+        rx.fillRect(Math.random() * RW * 0.3 - 10, y, RW * (0.4 + Math.random()), h);
+      }
+      // blocchi di dati rotti
+      for (k = 0; k < C * 14; k++) {
+        rx.fillStyle = 'rgba(255,255,255,' + Math.random() * 0.25 * C + ')';
+        rx.fillRect(Math.random() * RW, Math.random() * RH, 2 + Math.random() * 14, 1 + Math.random() * 6);
+      }
+      // ogni tanto, quando è molto guasto, la faccia
+      if (C > 0.55 && faccia.complete && Math.random() < (C - 0.5) * 0.18) {
+        var lato = Math.min(RW, RH) * (0.5 + Math.random() * 0.7);
+        rx.globalAlpha = 0.35 + Math.random() * 0.4;
+        rx.imageSmoothingEnabled = false;
+        rx.drawImage(faccia, (RW - lato) / 2 + (Math.random() - 0.5) * 20, (RH - lato) / 2, lato, lato);
+        rx.globalAlpha = 1;
+      }
+    }
+    requestAnimationFrame(disturbo);
+
+    /* il cursore lascia la scia, come un computer che non ridisegna più */
+    function freccia(x, y) {
+      sx.beginPath(); sx.moveTo(x, y); sx.lineTo(x, y + 17); sx.lineTo(x + 4.5, y + 13); sx.lineTo(x + 7.5, y + 20); sx.lineTo(x + 10, y + 19); sx.lineTo(x + 7, y + 12); sx.lineTo(x + 12.5, y + 12); sx.closePath();
+      sx.fillStyle = '#fff'; sx.fill(); sx.strokeStyle = '#000'; sx.lineWidth = 1; sx.stroke();
+    }
+    var mx = innerWidth / 2, my = innerHeight / 2, ultScia = 0;
+    L.addEventListener('pointermove', function (e) {
+      mx = e.clientX; my = e.clientY;
+      occhioSegue();
+      if (e.pointerType !== 'mouse' || calmo || C < 0.32) return;
+      var ora = performance.now(); if (ora - ultScia < 16) return; ultScia = ora;
+      freccia(mx, my);
+    });
+    function occhioSegue() {
+      if (!pupilla) return;
+      var r = pupilla.ownerSVGElement.getBoundingClientRect();
+      var cx = r.left + r.width * 38 / 64, cy = r.top + r.height * 30 / 64;
+      var a = Math.atan2(my - cy, mx - cx), d = Math.min(1, Math.hypot(mx - cx, my - cy) / 300);
+      pupilla.setAttribute('cx', (38 + Math.cos(a) * 3 * d).toFixed(2));
+      pupilla.setAttribute('cy', (30 + Math.sin(a) * 1 * d).toFixed(2));
+    }
+
+    /* ---- lo scorrimento comanda tutto ---- */
+    function lim(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+    var inCoda = false;
+    L.addEventListener('scroll', function () { if (!inCoda) { inCoda = true; requestAnimationFrame(aggiorna); } }, { passive: true });
+    function aggiorna() {
+      inCoda = false;
+      var top = L.scrollTop, vh = L.clientHeight, max = L.scrollHeight - vh;
+      C = lim((top - vh * 0.35) / Math.max(1, max - vh * 0.35));
+      pagina.style.setProperty('--c', C.toFixed(3));
+      mem.style.height = (C * 100) + '%';
+      mem.style.background = C > 0.6 ? '#c4211c' : '#bdb6aa';
+      memT.textContent = 'memoria ' + Math.round(13 + C * 87) + '%';
+      // la diagnostica si scrive scendendo
+      var pd = lim((top - diag.offsetTop + vh * 0.75) / (diag.offsetHeight * 0.8));
+      var on = Math.ceil(pd * righeDiag.length);
+      for (var k = 0; k < righeDiag.length; k++) righeDiag[k].classList.toggle('on', k < on);
+      var v = Math.round(13 + Math.pow(lim((top - diag.offsetTop + vh) / (corr.offsetTop + corr.offsetHeight - diag.offsetTop)), 2.2) * 9986);
+      cpu.firstChild.nodeValue = v + '%';
+      cpu.classList.toggle('rossa', v > 100);
+      // il corridoio: i telai vengono incontro, uno dopo l'altro
+      var pc = lim((top - corr.offsetTop) / (corr.offsetHeight - vh));
+      for (k = 0; k < elTelai.length; k++) {
+        var z = ((k / elTelai.length) + pc * 2.5) % 1;
+        var s = 0.04 + Math.pow(z, 3.2) * 7;
+        elTelai[k].style.transform = 'scale(' + s.toFixed(4) + ') rotate(' + ((C > 0.4 ? (k % 2 ? 1 : -1) * (C - 0.4) * 8 * z : 0)).toFixed(2) + 'deg)';
+        elTelai[k].style.opacity = z > 0.9 ? ((1 - z) * 10).toFixed(2) : Math.min(1, z * 2.5).toFixed(2);
+      }
+      scritta.style.letterSpacing = (pc * 0.5).toFixed(3) + 'em';
+      scritta.style.transform = 'scaleY(' + (1 + pc * 1.6).toFixed(3) + ')';
+      metri.textContent = Math.round(14 + Math.pow(pc, 2.4) * 9000).toLocaleString('it-IT');
+      // il titolo della scheda
+      document.title = C > 0.78 ? 'liminal.exe (Non risponde)' : C > 0.5 ? 'liminal.exe — errore' : titoloOrig;
+      regolaFinestre();
+      // davanti alle otto porte le finestre si fanno da parte (sul telefono coprirebbero tutto)
+      var p8 = L.querySelector('.porte8');
+      var davanti = innerWidth <= 900 && p8.offsetTop - top < vh * 0.6 && p8.offsetTop + p8.offsetHeight - top > vh * 0.4;
+      pops.classList.toggle('via', davanti);
+      if (C > 0.18 && pops.querySelectorAll('.pop[data-auto="1"]').length < (C < 0.18 ? 0 : Math.floor((C - 0.18) / 0.82 * MAXPOP) + 1)) {
+        setTimeout(aggiorna, 150);   // ne mancano ancora: arrivano una dopo l'altra
+      }
+    }
+    aggiorna();
+
+    /* ---- in fondo: attendere, o chiudere ---- */
+    function avviso(t) {
+      var a = document.createElement('div'); a.className = 'avviso'; a.textContent = t; L.appendChild(a);
+      setTimeout(function () { a.remove(); }, 3200);
+    }
+    function daCapo(t) {
+      pops.innerHTML = ''; sx.clearRect(0, 0, innerWidth, innerHeight);
+      L.scrollTop = 0; aggiorna();
+      document.title = titoloOrig;
+      if (t) avviso(t);
+      var p = L.querySelector('.scelta'); if (p && !touch) p.focus({ preventScroll: true });
+    }
+    function attendi(b) {
+      b.disabled = true; b.textContent = 'attendo ...';
+      setTimeout(function () { b.textContent = 'attendo ... ancora'; }, 900);
+      setTimeout(function () {
+        b.disabled = false; b.textContent = 'Attendi che risponda';
+        L.scrollTo({ top: 0, behavior: calmo ? 'auto' : 'smooth' });
+        setTimeout(function () { daCapo('ha risposto. è tutto a posto.'); }, calmo ? 0 : 900);
+      }, 2000);
+    }
+    function crollo() {
+      var c = document.createElement('div'); c.className = 'crollo'; c.setAttribute('role', 'alert');
+      c.innerHTML = '<div class="faccia" style="background-image:url(' + BASE + 'liminal/artista.jpg)"></div><b>liminal.exe ha smesso di funzionare</b><pre></pre>';
+      L.appendChild(c);
+      var pre = c.querySelector('pre'), fa = c.querySelector('.faccia'), giri = 0, hex = '0123456789ABCDEF';
+      var tm = setInterval(function () {
+        var s = '';
+        for (var k = 0; k < 6; k++) {
+          s += '0x' + Array.apply(null, Array(8)).map(function () { return hex[Math.random() * 16 | 0]; }).join('') + '  ';
+          s += ['artista.exe', 'corridoio.dll', 'porta_8.sys', 'te.jpg', 'ricordo.tmp', 'chi_sei.ini'][Math.random() * 6 | 0] + '  ';
+        }
+        pre.textContent = (s + '\n' + pre.textContent).slice(0, 2400);
+        fa.classList.toggle('on', !calmo && Math.random() < 0.22);
+        if (++giri > 26) {
+          clearInterval(tm); c.remove();
+          daCapo('riavvio completato. non è successo niente.');
+        }
+      }, 85);
+    }
+
+    // l'orologio in alto: giusto, quasi sempre
+    var orolo = L.querySelector('.orolo');
+    (function tic() {
+      if (!document.body.contains(orolo)) return;
+      var o = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      orolo.textContent = Math.random() < 0.06 + C * 0.3 ? '03:33:33' : o;
+      setTimeout(tic, 1000);
+    })();
+
+    var primo = L.querySelector('.scelta'); if (primo && matchMedia('(pointer:fine)').matches) primo.focus({ preventScroll: true });
   }
 
 })();

@@ -68,7 +68,7 @@
     if (!t && R.armato) t = R.segno || 0;
     /* `on` è l'intenzione, non il fatto: una radio che aspetta il gesto
        deve ritrovarsi accesa dopo il cambio di pagina, non spenta */
-    var d = { on: !!(R.on || R.armato), i: R.i, url: tr ? tr.url : null, t: t };
+    var d = { on: !!(R.on || R.armato), i: R.i, url: tr ? tr.url : null, t: t, w: Date.now() };
     try { root.localStorage.setItem(R.CHIAVE, JSON.stringify(d)); } catch (e) { }
     return d;
   };
@@ -405,7 +405,19 @@
       return R;
     }
 
+    /* la ripresa vale solo per un cambio di pagina appena fatto, nella
+       stessa visita: una radio lasciata accesa ieri (o un'ora fa) non
+       deve ripartire al primo click di oggi. E una pagina può dire
+       «qui la musica parte solo se la accendi tu» con data-no-ripresa
+       sul suo <script> (il sito classico lo fa). */
+    var noRipresa = !!(root.document && root.document.querySelector &&
+      root.document.querySelector('script[src*="radio.js"][data-no-ripresa]'));
     var d = R.leggi();
+    var fresco = d && typeof d.w === "number" && (Date.now() - d.w) < 2 * 60 * 1000;
+    if (d && d.on && (!fresco || noRipresa)) {
+      try { root.localStorage.removeItem(R.CHIAVE); } catch (e) { }
+      d = null;
+    }
     if (d && d.on) {
       R.dove = d;
       if (R.riprendi()) ascoltaGesti();

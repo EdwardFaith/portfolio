@@ -12,6 +12,13 @@ Un progetto artistico multimediale interattivo che fonde teatro, narrativa noir/
      (`desktop/index.html`) e sito 3D (in lavorazione → `radio-kaoss.html`).
    - Pesa ~30 KB: le pagine pesanti si caricano solo quando si sceglie, una alla volta.
      `index.html?riavvio` rifà l'accensione; nella stessa visita si va dritti alla scelta.
+   - La scelta è una pagina che scorre: in cima le quattro porte; scendendo il
+     programma si guasta (diagnostica, corridoio che si allunga, finestre d'errore
+     che si moltiplicano, scie del cursore, «8 porte su 7»), e in fondo il crollo
+     («Chiudi il programma» / «Attendi») che riporta in cima. Risalendo torna calmo.
+   - La radio (`museo/radio.js`) riprende da sola solo dopo un cambio di pagina
+     appena fatto (meno di 2 minuti); nel sito classico (`data-no-ripresa`) mai:
+     la musica parte solo se la accendi tu.
 
 1. **Portfolio Principale (`sito.html`)**
    - Il sito-portfolio dell'artista (il "sito classico").
