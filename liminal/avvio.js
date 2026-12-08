@@ -122,63 +122,6 @@
     setTimeout(scatto, 2300 * (1 - C * 0.82));
   })();
 
-  /* 1 · l'accensione (chi l'ha già vista in questa visita va dritto alla scelta) */
-  if (giaAcceso) { scegli(); return; }
-  var righe = [
-    'liminal bios 0.9 · memoria ok',
-    'monto /artista ...',
-    'carico motore liminal ... 13% ... 13% ... 13% ... 13%',
-    'cerco il corridoio ... <b>è più lungo di ieri</b>',
-    'controllo le porte ... 8 su 7',
-    'conto i presenti ... 1 ... 2',
-    '<b>qualcuno è già connesso</b>',
-    'non è un problema',
-    'avvio liminal.exe'
-  ];
-  var f = fase('<div class="logo">' + LOGO + '</div><div class="nome">liminal<i>.</i>exe</div>' + RUOTA + '<div class="log"></div><div class="piccolo">motore liminal</div>');
-  var log = f.querySelector('.log'), i = 0, testo = '';
-  var tl = setInterval(function () {
-    if (i < righe.length) {
-      testo += (i ? '\n' : '') + '> ' + righe[i++]; log.innerHTML = testo + ' <u>_</u>';
-      // alla riga di chi è già connesso, per un fotogramma, c'è una faccia
-      if (i === 7 && !calmo) {
-        var v = document.createElement('div'); v.className = 'lampo';
-        v.style.backgroundImage = 'url(' + BASE + 'liminal/artista.jpg)';
-        L.appendChild(v); setTimeout(function () { v.remove(); }, 90);
-      }
-      return;
-    }
-    clearInterval(tl); setTimeout(accesso, 450);
-  }, 280);
-
-  /* 2 · l'accesso: basta un click */
-  function accesso() {
-    var d = new Date();
-    var ora = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    L.innerHTML = GRANA + '<div class="sfondo"></div>';
-    var g = document.createElement('div'); g.className = 'fase login';
-    g.innerHTML = '<div class="avatar" style="background-image:url(' + BASE + 'liminal/artista.jpg)"></div><div class="utente">artista</div>' +
-      '<button type="button" class="accedi">Accedi</button>' +
-      '<div class="ora"><b>' + ora + '</b>' + d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '</div>';
-    L.appendChild(g);
-    // l'ora, ogni tanto, dice un'altra ora
-    var oraEl = g.querySelector('.ora b'), nomeEl = g.querySelector('.utente');
-    var strano = setInterval(function () {
-      if (!document.body.contains(oraEl)) { clearInterval(strano); return; }
-      if (Math.random() < 0.35) { oraEl.textContent = '03:33'; nomeEl.textContent = 'artista?'; setTimeout(function () { oraEl.textContent = ora; nomeEl.textContent = 'artista'; }, 260); }
-    }, 1900);
-    var fatto = false;
-    function entra() {
-      if (fatto) return; fatto = true; clearInterval(strano);
-      g.innerHTML = '<div class="utente" style="font-size:24px">Benvenuto, artista</div>' + RUOTA;
-      setTimeout(scegli, 1100);
-    }
-    g.addEventListener('click', entra);
-    function tasto(e) { if (e.key === 'Enter' || e.key === ' ') { removeEventListener('keydown', tasto); entra(); } }
-    addEventListener('keydown', tasto);
-    setTimeout(function () { var b = g.querySelector('.accedi'); if (b) b.focus(); }, 50);
-  }
-
   /* ============================================================
      3 · la scelta — e sotto, il programma che si guasta.
      In cima le quattro porte, subito usabili. Chi scende trova il
@@ -228,7 +171,10 @@
     '#liminal .telaio:nth-child(3n){border-color:#c4211c}' +
     '#liminal .fondo{position:absolute;left:50%;top:50%;width:3.2vmin;height:4.9vmin;margin:-2.45vmin 0 0 -1.6vmin;background:#000;box-shadow:0 0 30px 6px rgba(196,33,28,.5);border:1px solid #c4211c}' +
     '#liminal .fondo i{position:absolute;left:30%;top:42%;width:40%;height:9%;border-radius:50%;background:#e9e2d6;animation:lmBatte 4s infinite}' +
-    '#liminal .scritta{position:relative;z-index:3;font:200 clamp(26px,6vw,74px)/1 "Segoe UI",system-ui,sans-serif;color:#f1ece4;mix-blend-mode:difference;white-space:nowrap}' +
+    '#liminal .scritta{position:relative;z-index:3;max-width:min(980px,88vw);font:200 clamp(24px,4.6vw,60px)/1.12 "Segoe UI",system-ui,sans-serif;color:#f1ece4;mix-blend-mode:difference;text-wrap:balance;transition:opacity .25s}' +
+    '#liminal .scritta.cambia{opacity:0}' +
+    '#liminal .fonte{position:absolute;top:26px;left:0;right:0;z-index:3;font:10px Consolas,monospace;letter-spacing:.3em;color:#7d8590;text-transform:uppercase}' +
+    '#liminal .fonte i{font-style:normal;color:#c4211c}' +
     '#liminal .metri{position:absolute;bottom:28px;left:0;right:0;z-index:3;font:11px Consolas,monospace;letter-spacing:.3em;color:#9a948a;text-transform:uppercase}' +
     '#liminal .metri b{color:#c4211c;font-weight:400}' +
     /* otto porte su sette */
@@ -272,10 +218,80 @@
     '#liminal .crollo .faccia{position:absolute;inset:0;background:center/cover no-repeat;filter:grayscale(1) contrast(2.6) brightness(.7);opacity:0;mix-blend-mode:screen}' +
     '#liminal .crollo .faccia.on{opacity:.55;filter:grayscale(1) invert(1) contrast(3)}' +
     '#liminal .crollo b{position:relative;font:700 clamp(20px,4vw,40px) Consolas,monospace;color:#ff3b2b;letter-spacing:.06em;text-shadow:4px 0 rgba(255,0,40,.8),-4px 0 rgba(0,220,255,.7)}' +
+    '#liminal .crollo-frase{position:relative;font:300 clamp(16px,2.4vw,24px) "Segoe UI",system-ui,sans-serif;color:#f1ece4;letter-spacing:.04em}' +
     '#liminal .crollo pre{position:relative;margin:0;font:11px/1.4 Consolas,monospace;color:#7d8590;text-align:left;max-width:92vw;overflow:hidden;white-space:pre-wrap;word-break:break-all;max-height:40vh}' +
     '#liminal .avviso{position:fixed;left:50%;bottom:26px;z-index:42;transform:translateX(-50%);font:11px Consolas,monospace;letter-spacing:.24em;text-transform:uppercase;color:#cfcac2;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.15);padding:9px 16px;animation:lmIn .4s;white-space:nowrap}' +
     '@media (max-width:820px){#liminal .otto{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
     '@media (max-width:600px){#liminal .stato span:last-child{display:none}#liminal .otto{grid-template-columns:1fr;gap:10px}#liminal .memoria{right:4px}#liminal .term{font-size:11.5px;padding:14px}#liminal section{padding:40px 16px}}';
+
+  /* le frasi del corridoio: da «Anche i conigli hanno le ali» */
+  var LIBRO = [
+    'Chiudi gli occhi, ED.',
+    'ED guardava il muro e si sentiva osservato.',
+    'Il rumore del mondo spaventa i conigli.',
+    'Prima o poi anche il muro sarà trasparente.',
+    'Il buio può rapire solo se si può vedere.',
+    'L\'occhio dei vostri passati vi osserva.',
+    'La mattina uccide i conigli.',
+    'Anche i conigli hanno le ali?'
+  ];
+
+  /* 1 · l'accensione (chi l'ha già vista in questa visita va dritto alla scelta) */
+  if (giaAcceso) { scegli(); return; }
+  var righe = [
+    'liminal bios 0.9 · memoria ok',
+    'monto /artista ...',
+    'carico motore liminal ... 13% ... 13% ... 13% ... 13%',
+    'cerco il corridoio ... <b>ED, dove sei finito?</b>',
+    'controllo le porte ... 8 su 7',
+    'conto i presenti ... 1 ... 2',
+    '<b>qualcuno è già connesso</b>',
+    'non è un problema',
+    'avvio liminal.exe'
+  ];
+  var f = fase('<div class="logo">' + LOGO + '</div><div class="nome">liminal<i>.</i>exe</div>' + RUOTA + '<div class="log"></div><div class="piccolo">motore liminal</div>');
+  var log = f.querySelector('.log'), i = 0, testo = '';
+  var tl = setInterval(function () {
+    if (i < righe.length) {
+      testo += (i ? '\n' : '') + '> ' + righe[i++]; log.innerHTML = testo + ' <u>_</u>';
+      // alla riga di chi è già connesso, per un fotogramma, c'è una faccia
+      if (i === 7 && !calmo) {
+        var v = document.createElement('div'); v.className = 'lampo';
+        v.style.backgroundImage = 'url(' + BASE + 'liminal/artista.jpg)';
+        L.appendChild(v); setTimeout(function () { v.remove(); }, 90);
+      }
+      return;
+    }
+    clearInterval(tl); setTimeout(accesso, 450);
+  }, 280);
+
+  /* 2 · l'accesso: basta un click */
+  function accesso() {
+    var d = new Date();
+    var ora = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    L.innerHTML = GRANA + '<div class="sfondo"></div>';
+    var g = document.createElement('div'); g.className = 'fase login';
+    g.innerHTML = '<div class="avatar" style="background-image:url(' + BASE + 'liminal/artista.jpg)"></div><div class="utente">artista</div>' +
+      '<button type="button" class="accedi">Accedi</button>' +
+      '<div class="ora"><b>' + ora + '</b>' + d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '</div>';
+    L.appendChild(g);
+    // l'ora, ogni tanto, dice un'altra ora
+    var oraEl = g.querySelector('.ora b'), nomeEl = g.querySelector('.utente');
+    var strano = setInterval(function () {
+      if (!document.body.contains(oraEl)) { clearInterval(strano); return; }
+      if (Math.random() < 0.35) { oraEl.textContent = '03:33'; nomeEl.textContent = 'artista?'; setTimeout(function () { oraEl.textContent = ora; nomeEl.textContent = 'artista'; }, 260); }
+    }, 1900);
+    var fatto = false;
+    function entra() {
+      if (fatto) return; fatto = true; clearInterval(strano);
+      g.innerHTML = '<div class="utente" style="font-size:24px">Benvenuto, artista</div>' + RUOTA;
+      setTimeout(scegli, 1100);
+    }
+    g.addEventListener('click', entra);
+    function tasto(e) { if (e.key === 'Enter' || e.key === ' ') { removeEventListener('keydown', tasto); entra(); } }
+    addEventListener('keydown', tasto);
+    setTimeout(function () { var b = g.querySelector('.accedi'); if (b) b.focus(); }, 50);
+  }
 
   function scegli() {
     if (!document.getElementById('lm-css2')) {
@@ -334,7 +350,7 @@
       'corridoio ....... 14 m ... 31 m ... 77 m ... <b>continua</b>',
       'ultima modifica . 03:33 di domani',
       'finestre aperte . 1 (quella dietro di te)',
-      'esito ........... <b>non tornare su. o sì.</b>'
+      'esito ........... <b>Chiudi gli occhi, ED.</b>'
     ];
     var TELAI = 16, telai = '';
     for (var t = 0; t < TELAI; t++) telai += '<div class="telaio"></div>';
@@ -366,7 +382,7 @@
       '</section>' +
       /* 2 · il corridoio */
       '<section class="corr"><div class="scena">' + telai + '<div class="fondo"><i></i></div>' +
-      '<div class="scritta">è più lungo di ieri</div><div class="metri">corridoio · <b>14</b> m</div></div></section>' +
+      '<div class="fonte">da <i>anche i conigli hanno le ali</i></div><div class="scritta">' + LIBRO[0] + '</div><div class="metri">corridoio · <b>14</b> m</div></div></section>' +
       /* 3 · otto porte su sette */
       '<section class="porte8">' +
       '<div class="titolo" style="font-size:clamp(24px,4vw,40px)">Le porte sono otto. Erano sette.</div>' +
@@ -376,7 +392,7 @@
       /* 4 · il crollo */
       '<section class="fine"><div class="bloccato" role="alertdialog" aria-label="liminal.exe non risponde">' +
       '<div class="bt">liminal.exe <span>(Non risponde)</span></div>' +
-      '<div class="bc"><b>liminal.exe non risponde</b>Se chiudi il programma, le informazioni non salvate andranno perse. Anche le tue.</div>' +
+      '<div class="bc"><b>liminal.exe non risponde</b>Se chiudi il programma, le informazioni non salvate andranno perse.<br><br><i style="color:#e9b2ac;font-style:normal">«Smetti di scappare, ED, spegni la luce.»</i></div>' +
       '<div class="bb"><button type="button" data-a="attendi">Attendi che risponda</button><button type="button" data-a="chiudi">Chiudi il programma</button></div>' +
       '</div></section>' +
       '</div>';
@@ -398,7 +414,7 @@
       if (b) {
         if (b.dataset.f != null) {
           b.classList.remove('murata'); void b.offsetWidth; b.classList.add('murata');
-          finestra(['questa porta è murata dall\'altra parte.', 'accesso negato: c\'è già qualcuno.', 'la porta non esiste. eppure l\'hai toccata.', 'ti stava aspettando. adesso non più.'][b.dataset.f], true);
+          finestra(['Il muro sembra più alto e lui rimane sempre sopra.', 'Apri gli occhi e smettila di sussurrare.', 'Non ti lascerò solo con loro.', 'Sei tu il mio coniglio?'][b.dataset.f], true);
           return;
         }
         vai(b.dataset.v); return;
@@ -418,21 +434,24 @@
     }
 
     /* ---- le finestre d'errore ---- */
+    var fraseOra = 0;
     var FRASI = [
-      'qualcuno è già connesso.',
-      'impossibile chiudere il corridoio: è in uso.',
-      'artista.exe non risponde.',
-      'memoria piena di ricordi non tuoi.',
-      'errore 0x0333: sei ancora qui?',
-      'il file «te.jpg» è già aperto da un altro utente.',
-      'non scendere oltre.',
-      'la finestra dietro di te è aperta.',
-      'impossibile trovare l\'uscita. riprovare?',
-      'hai già scelto. non ricordi?',
-      'il corridoio è più lungo di ieri.',
-      'la porta 8 non esiste. eppure è aperta.',
-      'questo errore si è verificato 7 volte. questa è l\'ottava.',
-      'chi ha spento la luce nella stanza 3?'
+      'Ogni giorno più buio.',
+      'ED, dove sei finito?',
+      'Il muro rumoroso invade la stanza, piega il silenzio.',
+      'Sei solo un coniglio spaventato dal mondo.',
+      'Notte fonda, la sentenza bussa alla porta.',
+      'Non senti il mondo gridare?',
+      'Smetti di scappare, ED, spegni la luce.',
+      'Bisogna tenere gli occhi aperti.',
+      'Tra le pozzanghere ho perso l\'ombra.',
+      'Cammino nel buio, non so chi incontrare.',
+      'L\'urlo del folle spalanca la via del non ritorno.',
+      'Un rifugio, c\'è bisogno di un rifugio.',
+      'Lui mi guarda da sopra.',
+      'Nessuno deve vedermi in questo stato.',
+      'La sveglia uccide i conigli.',
+      'Quanti conigli ancora devono morire prima di spiccare il volo?'
     ];
     var MAXPOP = piccolo ? 5 : 12, nf = 0;
     function finestra(testo, subito) {
@@ -575,8 +594,16 @@
         elTelai[k].style.transform = 'scale(' + s.toFixed(4) + ') rotate(' + ((C > 0.4 ? (k % 2 ? 1 : -1) * (C - 0.4) * 8 * z : 0)).toFixed(2) + 'deg)';
         elTelai[k].style.opacity = z > 0.9 ? ((1 - z) * 10).toFixed(2) : Math.min(1, z * 2.5).toFixed(2);
       }
-      scritta.style.letterSpacing = (pc * 0.5).toFixed(3) + 'em';
-      scritta.style.transform = 'scaleY(' + (1 + pc * 1.6).toFixed(3) + ')';
+      // le frasi del libro, una dopo l'altra, mentre il corridoio si allunga
+      var nf2 = Math.min(LIBRO.length - 1, Math.floor(pc * LIBRO.length));
+      if (nf2 !== fraseOra) {
+        fraseOra = nf2;
+        scritta.classList.add('cambia');
+        clearTimeout(aggiorna.tf);
+        aggiorna.tf = setTimeout(function () { scritta.textContent = LIBRO[fraseOra]; scritta.classList.remove('cambia'); }, 230);
+      }
+      scritta.style.letterSpacing = (pc * 0.12).toFixed(3) + 'em';
+      scritta.style.transform = 'scaleY(' + (1 + pc * 0.7).toFixed(3) + ')';
       metri.textContent = Math.round(14 + Math.pow(pc, 2.4) * 9000).toLocaleString('it-IT');
       // il titolo della scheda
       document.title = C > 0.78 ? 'liminal.exe (Non risponde)' : C > 0.5 ? 'liminal.exe — errore' : titoloOrig;
@@ -584,6 +611,9 @@
       // davanti alle otto porte le finestre si fanno da parte (sul telefono coprirebbero tutto)
       var p8 = L.querySelector('.porte8');
       var davanti = innerWidth <= 900 && p8.offsetTop - top < vh * 0.6 && p8.offsetTop + p8.offsetHeight - top > vh * 0.4;
+      // e davanti alla finestra finale, che si deve poter premere
+      var fin = L.querySelector('.fine');
+      if (fin.offsetTop - top < vh * 0.7) davanti = true;
       pops.classList.toggle('via', davanti);
       if (C > 0.18 && pops.querySelectorAll('.pop[data-auto="1"]').length < (C < 0.18 ? 0 : Math.floor((C - 0.18) / 0.82 * MAXPOP) + 1)) {
         setTimeout(aggiorna, 150);   // ne mancano ancora: arrivano una dopo l'altra
@@ -609,25 +639,25 @@
       setTimeout(function () {
         b.disabled = false; b.textContent = 'Attendi che risponda';
         L.scrollTo({ top: 0, behavior: calmo ? 'auto' : 'smooth' });
-        setTimeout(function () { daCapo('ha risposto. è tutto a posto.'); }, calmo ? 0 : 900);
+        setTimeout(function () { daCapo('Ma continuo a guardare avanti.'); }, calmo ? 0 : 900);
       }, 2000);
     }
     function crollo() {
       var c = document.createElement('div'); c.className = 'crollo'; c.setAttribute('role', 'alert');
-      c.innerHTML = '<div class="faccia" style="background-image:url(' + BASE + 'liminal/artista.jpg)"></div><b>liminal.exe ha smesso di funzionare</b><pre></pre>';
+      c.innerHTML = '<div class="faccia" style="background-image:url(' + BASE + 'liminal/artista.jpg)"></div><b>liminal.exe ha smesso di funzionare</b><div class="crollo-frase">La mattina uccide i conigli.</div><pre></pre>';
       L.appendChild(c);
       var pre = c.querySelector('pre'), fa = c.querySelector('.faccia'), giri = 0, hex = '0123456789ABCDEF';
       var tm = setInterval(function () {
         var s = '';
         for (var k = 0; k < 6; k++) {
           s += '0x' + Array.apply(null, Array(8)).map(function () { return hex[Math.random() * 16 | 0]; }).join('') + '  ';
-          s += ['artista.exe', 'corridoio.dll', 'porta_8.sys', 'te.jpg', 'ricordo.tmp', 'chi_sei.ini'][Math.random() * 6 | 0] + '  ';
+          s += ['ED.exe', 'coniglio.dll', 'muro.sys', 'charles.ini', 'veglia.tmp', 'ali.jpg'][Math.random() * 6 | 0] + '  ';
         }
         pre.textContent = (s + '\n' + pre.textContent).slice(0, 2400);
         fa.classList.toggle('on', !calmo && Math.random() < 0.22);
         if (++giri > 26) {
           clearInterval(tm); c.remove();
-          daCapo('riavvio completato. non è successo niente.');
+          daCapo('Apro la porta e respiro.');
         }
       }, 85);
     }
