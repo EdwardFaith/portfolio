@@ -406,6 +406,7 @@
     var titoloOrig = document.title;
     var piccolo = matchMedia('(max-width:600px)').matches;
     var touch = matchMedia('(pointer:coarse)').matches;
+    var inferno = null;
 
     /* ---- la scelta: le porte vere aprono, le finte si murano ---- */
     L.addEventListener('click', function (e) {
@@ -422,6 +423,7 @@
       if (a) { a.dataset.a === 'chiudi' ? crollo() : attendi(a); }
     });
     function vai(v) {
+      if (inferno) inferno.ferma();
       try { sessionStorage.setItem(CHIAVE, '1'); } catch (er) { /* niente */ }
       document.title = titoloOrig;
       if (v === 'gioco') { location.href = BASE + 'museo.html'; return; }
@@ -574,6 +576,7 @@
       inCoda = false;
       var top = L.scrollTop, vh = L.clientHeight, max = L.scrollHeight - vh;
       C = lim((top - vh * 0.35) / Math.max(1, max - vh * 0.35));
+      if (inferno) inferno.scorri(top, C);
       pagina.style.setProperty('--c', C.toFixed(3));
       mem.style.height = (C * 100) + '%';
       mem.style.background = C > 0.6 ? '#c4211c' : '#bdb6aa';
@@ -671,6 +674,18 @@
     })();
 
     var primo = L.querySelector('.scelta'); if (primo && matchMedia('(pointer:fine)').matches) primo.focus({ preventScroll: true });
+
+    /* ---- l'inferno dietro lo schermo (liminal/inferno.js): la camera si allontana e il
+       monitor e' su un banco, in una cattedrale di server che brucia. Si carica dopo, a parte ---- */
+    if (!calmo) {
+      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=1';
+      si.onload = function () {
+        if (!window.LiminalInferno || !document.body.contains(L)) return;
+        inferno = LiminalInferno.avvia({ L: L, sezione: L.querySelector('section.entra'), base: BASE });
+        if (inferno) inferno.scorri(L.scrollTop, C);
+      };
+      document.head.appendChild(si);
+    }
   }
 
 })();
