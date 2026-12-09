@@ -96,7 +96,22 @@
     '#liminal .lampo{position:absolute;inset:0;z-index:48;background:#000 center/contain no-repeat;filter:invert(1) contrast(2.2) grayscale(1);mix-blend-mode:difference}' +
     '@media (max-width:820px){#liminal .scelte{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
     '@media (max-width:600px){#liminal .scelte{grid-template-columns:1fr;gap:10px}#liminal .scelta{flex-direction:row;text-align:left;padding:13px 14px;gap:14px}#liminal .scelta svg{width:42px;height:42px;flex:none}#liminal .scelta div{gap:2px;align-items:flex-start}#liminal .ora b{font-size:48px}#liminal .fase{gap:16px}}' +
-    '@media (prefers-reduced-motion:reduce){#liminal .grana,#liminal .sfondo{animation:none}}';
+    /* la presentazione: il video a tutto schermo dopo l'accesso. Sopra c'e' ancora la grana e le righe del tubo (z 49-50) */
+    '#liminal .pres{position:fixed;inset:0;z-index:47;background:#000;opacity:0;transition:opacity .9s ease;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
+    '#liminal .pres.on{opacity:1}' +
+    '#liminal .pres video{width:100%;height:100%;object-fit:contain;background:#000;display:block;pointer-events:none}' +
+    '#liminal .pres-salta{position:absolute;top:calc(20px + env(safe-area-inset-top,0px));right:calc(24px + env(safe-area-inset-right,0px));font:11px Consolas,"Lucida Console",monospace;letter-spacing:.3em;text-transform:uppercase;color:#f1ece4;text-shadow:0 0 10px #000,0 0 3px #000;opacity:0;animation:lmPresSalta 1.2s 1.1s ease forwards,lmPresRespira 3.4s 2.4s ease-in-out infinite;pointer-events:none;white-space:nowrap}' +
+    '#liminal .pres-salta::after{content:" »";color:#c4211c;letter-spacing:0}' +
+    '@media (max-width:600px){#liminal .pres-salta{font-size:10px;letter-spacing:.2em;right:calc(16px + env(safe-area-inset-right,0px))}}' +
+    '@keyframes lmPresSalta{to{opacity:.58}}' +
+    '@keyframes lmPresRespira{0%,100%{opacity:.58}50%{opacity:.3}}' +
+    '#liminal .pres-att{position:absolute;left:0;right:0;top:50%;text-align:center;font:11px Consolas,"Lucida Console",monospace;letter-spacing:.3em;text-transform:uppercase;color:#cfcac2;opacity:0;transition:opacity .3s;pointer-events:none}' +
+    '#liminal .pres.attesa .pres-att{opacity:.7;transition-delay:.7s}' +
+    '#liminal .pres-barra{position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.07);pointer-events:none}' +
+    '#liminal .pres-barra i{display:block;height:100%;background:#c4211c;transform-origin:0 50%;transform:scaleX(0);box-shadow:0 0 8px rgba(196,33,28,.8)}' +
+    '#liminal .pres.esce{pointer-events:none;animation:lmPresEsce .85s ease-out forwards}' +
+    '@keyframes lmPresEsce{0%{opacity:1}16%{opacity:1;transform:translate(-7px,0) skewX(3deg);filter:hue-rotate(70deg) contrast(1.5)}34%{opacity:.8;transform:translate(6px,1px);filter:none}100%{opacity:0}}' +
+    '@media (prefers-reduced-motion:reduce){#liminal .grana,#liminal .sfondo{animation:none}#liminal .pres-salta{animation:none;opacity:.58}}';
 
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   // tornando indietro col browser la pagina si riprende dalla cache: niente schermo nero
@@ -265,8 +280,63 @@
     clearInterval(tl); setTimeout(accesso, 450);
   }, 280);
 
+  /* ---- la presentazione: partito l'accesso, il video a tutto schermo (liminal/presentazione.mp4, 4 MB).
+     Si precarica mentre si e' davanti all'accesso, e parte nello stesso gesto del click (cosi' ha il suono,
+     anche sugli iPhone). Un click, un tocco o un tasto lo salta; alla fine, o al salto, si arriva alla scelta.
+     Se non parte in pochi secondi, o si risparmia traffico, si va dritti alla scelta. ---- */
+  var VID = null;
+  function risparmio() { try { return !!(navigator.connection && navigator.connection.saveData); } catch (e) { return false; } }
+  function precarica() {
+    if (VID || risparmio()) return;
+    var v = document.createElement('video');
+    v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+    v.src = BASE + 'liminal/presentazione.mp4?v=1';
+    VID = v; try { v.load(); } catch (e) { /* niente */ }
+  }
+  function presentazione() {
+    var v = VID; if (!v || v.error) return false;
+    var touch2 = matchMedia('(pointer:coarse)').matches;
+    var p = document.createElement('div'); p.className = 'pres attesa'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'presentazione');
+    var att = document.createElement('div'); att.className = 'pres-att'; att.textContent = 'caricamento';
+    var lab = document.createElement('div'); lab.className = 'pres-salta'; lab.textContent = (touch2 ? 'tocca' : 'clicca') + ' per saltare';
+    var barra = document.createElement('div'); barra.className = 'pres-barra'; barra.innerHTML = '<i></i>';
+    p.appendChild(v); p.appendChild(att); p.appendChild(lab); p.appendChild(barra);
+    L.appendChild(p);
+    var t0 = Date.now(), chiuso = false, partito = false, tAtt = 0;
+    v.muted = false; v.volume = 1; v.controls = false; v.loop = false;
+    // play() nello stesso gesto del click; se il browser non da' il suono, parte muto (si vede, e si puo' saltare)
+    var pr = v.play();
+    if (pr && pr.catch) pr.catch(function () { v.muted = true; var p2 = v.play(); if (p2 && p2.catch) p2.catch(function () { finisci(); }); });
+    requestAnimationFrame(function () { p.classList.add('on'); });
+    v.addEventListener('playing', function () { partito = true; clearTimeout(tAtt); p.classList.remove('attesa'); });
+    v.addEventListener('waiting', function () { p.classList.add('attesa'); });
+    v.addEventListener('ended', function () { finisci(); });
+    v.addEventListener('error', function () { finisci(); });
+    tAtt = setTimeout(function () { if (!partito) finisci(); }, 9000);   // rete lenta: non si blocca il sito
+    (function giro() {
+      if (chiuso) return;
+      if (v.duration) barra.firstChild.style.transform = 'scaleX(' + Math.min(1, v.currentTime / v.duration).toFixed(4) + ')';
+      requestAnimationFrame(giro);
+    })();
+    function salta() { if (Date.now() - t0 > 450) finisci(); }   // il click che ha acceso il video non lo spegne
+    function tasto(e) { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || Date.now() - t0 < 600) return; e.preventDefault(); finisci(); }
+    p.addEventListener('click', salta);
+    addEventListener('keydown', tasto, true);
+    function finisci() {
+      if (chiuso) return; chiuso = true; clearTimeout(tAtt); removeEventListener('keydown', tasto, true);
+      // l'audio cala in un attimo; la scelta si costruisce sotto e il video si dissolve sopra, con uno scatto
+      var vol = 1, fo = setInterval(function () { vol -= 0.14; try { v.volume = Math.max(0, vol); } catch (e) { /* iPhone: il volume non si regola */ } if (vol <= 0) clearInterval(fo); }, 40);
+      setTimeout(function () { try { v.pause(); } catch (e) { /* niente */ } }, 380);
+      scegli();
+      L.appendChild(p); p.classList.add('on', 'esce');
+      setTimeout(function () { clearInterval(fo); p.remove(); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { /* niente */ } VID = null; }, 950);
+    }
+    return true;
+  }
+
   /* 2 · l'accesso: basta un click */
   function accesso() {
+    precarica();
     var d = new Date();
     var ora = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
     L.innerHTML = GRANA + '<div class="sfondo"></div>';
@@ -284,6 +354,7 @@
     var fatto = false;
     function entra() {
       if (fatto) return; fatto = true; clearInterval(strano);
+      if (presentazione()) return;   // il video; alla fine, o al salto, la scelta
       g.innerHTML = '<div class="utente" style="font-size:24px">Benvenuto, EB</div>' + RUOTA;
       setTimeout(scegli, 1100);
     }
