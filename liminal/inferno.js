@@ -541,7 +541,7 @@
         sez.style.backgroundColor = '#060505'; sez.style.willChange = anim ? 'transform' : '';
         cv.style.display = 'block'; hint.style.opacity = z > 0.97 ? '1' : '0'; if (memoria) memoria.style.opacity = String(1 - z);
       }
-      if (suono) suono.volume(suonoSi ? 0.55 * (0.3 + 0.7 * z) * (1 - 0.75 * Cora) : 0);
+      if (suono) suono.volume(suonoSi ? 0.09 * (0.3 + 0.7 * z) * (1 - 0.75 * Cora) : 0);   // un fondo appena sentito: l'ambiente non deve coprire niente
     }
     function vaiA(t, ms) { if (calmo) return; zDa = z; zA = t; zT0 = performance.now(); zDur = ms; anim = true; giro(); }
 
@@ -637,7 +637,21 @@
     });
     // la finestra si allarga o si stringe (o il browser ingrandisce): si ridisegna subito alla misura nuova, e l'inferno resta
     var tR = 0, ridim = 0;
-    function rifai() { tR = 0; prepara(); applica(); if (z > 0 || anim) { ultimoDisegno = 0; giro(); } }
+    /* LO ZOOM DEL BROWSER (Ctrl -, la pizzicata, Ctrl + rotella) e il ridimensionamento della finestra comandano la camera:
+       rimpicciolisci la pagina e lo schermo si allontana, e si vede l'inferno intorno; la rimetti com'era e si rientra.
+       Il rapporto dei pixel (devicePixelRatio) cambia solo con lo zoom, non con la finestra: cosi' i due si distinguono. */
+    var baseD = window.devicePixelRatio || 1, lastD = baseD, ultW = innerWidth;
+    function allontana() { if (z < 0.5 && !(anim && zA === 1)) vaiA(1, 2400); }
+    function decidiZoom() {
+      var d = window.devicePixelRatio || 1, zoomCambiato = Math.abs(d - lastD) > 0.02, w = innerWidth;
+      lastD = d;
+      if (L.scrollTop > 4) { ultW = w; return; }   // si sta scorrendo la pagina: l'inferno non c'entra
+      if (d < baseD * 0.93) allontana();                                                  // rimpicciolisci: si vede l'inferno
+      else if (!zoomCambiato && Math.abs(w / ultW - 1) > 0.12) allontana();               // la finestra cambia misura: anche
+      else if (zoomCambiato && d >= baseD * 0.97 && (z > 0.5 || (anim && zA === 1))) rientra();   // tornato com'era: si rientra nello schermo
+      ultW = w;
+    }
+    function rifai() { tR = 0; decidiZoom(); prepara(); applica(); if (z > 0 || anim) { ultimoDisegno = 0; giro(); } }
     ascolta(window, 'resize', function () { ridim = performance.now(); if (!tR) tR = requestAnimationFrame(rifai); });
 
     // dopo un momento la camera si allontana; e se resti fermo a lungo davanti alla scelta, si riallontana
