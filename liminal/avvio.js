@@ -779,7 +779,7 @@
     /* ---- l'inferno dietro lo schermo (liminal/inferno.js): la camera si allontana e il
        monitor e' su un banco, in una cattedrale di server che brucia. Si carica dopo, a parte ---- */
     if (!calmo) {
-      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=4';
+      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=5';
       si.onload = function () {
         if (!window.LiminalInferno || !document.body.contains(L)) return;
         inferno = LiminalInferno.avvia({ L: L, sezione: L.querySelector('section.entra'), base: BASE });

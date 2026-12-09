@@ -622,12 +622,36 @@
       if (z > 0.3 || (anim && zA === 1 && z > 0.05)) { e.preventDefault(); e.stopPropagation(); rientra(); }
     }, true);
     ascolta(L, 'pointerdown', function (e) { if (e.target === bt) return; azione(); if (anim && zA === 1 && z < 0.3) rientra(); }, true);
+    /* IL GESTO DELLO ZOOM, preso direttamente: non si aspetta che il browser cambi le misure della pagina.
+       Rimpicciolire (Ctrl -, Ctrl + rotella giu', la pizzicata che si stringe): si torna in cima alla pagina e la camera
+       si allontana, si vede l'inferno. Ingrandire o rimettere a posto (Ctrl +, Ctrl 0, rotella su, dita che si aprono):
+       si rientra nello schermo. */
+    function indietro() {
+      if (L.scrollTop > 4) L.scrollTop = 0;
+      if (!(anim && zA === 1) && z < 0.98) vaiA(1, 2200);
+    }
+    function avanti() { if (z > 0.5 || (anim && zA === 1)) rientra(); }
     ascolta(window, 'keydown', function (e) {
-      // le scorciatoie del browser (Ctrl + / Ctrl - per ingrandire, Ctrl R...) e i tasti da soli non contano: l'inferno resta
-      if (e.ctrlKey || e.metaKey || e.altKey || /^(Control|Meta|Alt|Shift|CapsLock|F\d+|\+|-|=|0)$/.test(e.key)) return;
+      if (e.ctrlKey || e.metaKey) {
+        var k = e.key, cd = e.code;
+        if (k === '-' || k === '_' || cd === 'Minus' || cd === 'NumpadSubtract') { indietro(); return; }
+        if (k === '+' || k === '=' || k === '0' || cd === 'Equal' || cd === 'NumpadAdd' || cd === 'Digit0' || cd === 'Numpad0') { avanti(); return; }
+      }
+      // le altre scorciatoie del browser (Ctrl R...) e i tasti da soli non contano: l'inferno resta
+      if (e.ctrlKey || e.metaKey || e.altKey || /^(Control|Meta|Alt|Shift|CapsLock|F\d+)$/.test(e.key)) return;
       azione();
       if (z > 0.05 || (anim && zA === 1)) { if (/^(Enter| |Tab|Escape|Arrow)/.test(e.key)) e.preventDefault(); rientra(); }
     }, true);
+    ascolta(window, 'wheel', function (e) { if (!e.ctrlKey) return; if (e.deltaY > 0) indietro(); else if (e.deltaY < 0) avanti(); }, { capture: true, passive: true });   // Ctrl + rotella, e la pizzicata del trackpad (che arriva cosi')
+    var pinza = null;
+    function dita(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+    ascolta(window, 'touchstart', function (e) { pinza = e.touches.length === 2 ? { d: dita(e.touches), fatto: false } : null; }, { capture: true, passive: true });
+    ascolta(window, 'touchmove', function (e) {
+      if (!pinza || pinza.fatto || e.touches.length !== 2) return;
+      var r = dita(e.touches) / Math.max(1, pinza.d);
+      if (r < 0.85) { pinza.fatto = true; indietro(); } else if (r > 1.18) { pinza.fatto = true; avanti(); }   // le dita si stringono: si rimpicciolisce
+    }, { capture: true, passive: true });
+    ascolta(window, 'touchend', function () { pinza = null; }, { capture: true, passive: true });
     ascolta(L, 'wheel', function (e) { if (e.ctrlKey) return; azione(); if (z > 0.05) { e.preventDefault(); rientra(); } }, { passive: false });   // Ctrl + rotella (o la pizzicata sul trackpad) e' lo zoom del browser
     ascolta(L, 'pointermove', function () { ultimoMoto = performance.now(); });
     ascolta(bt, 'click', function (e) {
@@ -641,16 +665,15 @@
        rimpicciolisci la pagina e lo schermo si allontana, e si vede l'inferno intorno; la rimetti com'era e si rientra.
        Il rapporto dei pixel (devicePixelRatio) cambia solo con lo zoom, non con la finestra: cosi' i due si distinguono. */
     var baseD = window.devicePixelRatio || 1, lastD = baseD, ultW = innerWidth;
-    function allontana() { if (z < 0.5 && !(anim && zA === 1)) vaiA(1, 2400); }
-    function decidiZoom() {
+    function decidiZoom() {   // il rinforzo: se il gesto non e' passato di qui, lo si vede dalla misura che cambia
       var d = window.devicePixelRatio || 1, zoomCambiato = Math.abs(d - lastD) > 0.02, w = innerWidth;
       lastD = d;
-      if (L.scrollTop > 4) { ultW = w; return; }   // si sta scorrendo la pagina: l'inferno non c'entra
-      if (d < baseD * 0.93) allontana();                                                  // rimpicciolisci: si vede l'inferno
-      else if (!zoomCambiato && Math.abs(w / ultW - 1) > 0.12) allontana();               // la finestra cambia misura: anche
-      else if (zoomCambiato && d >= baseD * 0.97 && (z > 0.5 || (anim && zA === 1))) rientra();   // tornato com'era: si rientra nello schermo
+      if (zoomCambiato && d < baseD * 0.93) indietro();                                  // rimpicciolito
+      else if (zoomCambiato && d >= baseD * 0.97) avanti();                              // tornato com'era
+      else if (!zoomCambiato && L.scrollTop <= 4 && Math.abs(w / ultW - 1) > 0.08) indietro();   // la finestra cambia misura
       ultW = w;
     }
+    var tZoom = setInterval(decidiZoom, 300);   // anche senza l'evento di ridimensionamento
     function rifai() { tR = 0; decidiZoom(); prepara(); applica(); if (z > 0 || anim) { ultimoDisegno = 0; giro(); } }
     ascolta(window, 'resize', function () { ridim = performance.now(); if (!tR) tR = requestAnimationFrame(rifai); });
 
@@ -663,7 +686,7 @@
     applica();
 
     function chiudi() {
-      clearTimeout(tPrimo); clearInterval(tOzio); if (tR) cancelAnimationFrame(tR);
+      clearTimeout(tPrimo); clearInterval(tOzio); clearInterval(tZoom); if (tR) cancelAnimationFrame(tR);
       su.forEach(function (a) { a[0].removeEventListener(a[1], a[2], a[3]); }); su = [];
       if (suono) { suono.ferma(); suono = null; }
     }
