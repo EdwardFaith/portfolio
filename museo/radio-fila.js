@@ -1,6 +1,6 @@
 /* ============================================================
    MUSEO — la fila delle canzoni.
-   Una fila sola per tutto il sito: le ventidue canzoni di Radio
+   Una fila sola per tutto il sito: le ventitré canzoni di Radio
    Kaoss, con il titolo e il file. Sta qui, in pochi chilobyte,
    perché la radio gira anche dove i contenuti del museo non si
    caricano: il portfolio, la spiaggia, le terre, la terza porta. Il
@@ -42,7 +42,8 @@
     ["Per un tempo futuro", "per un tempo futuro.mpeg"],
     ["Sarà", "sarà.mp3"],
     ["Satan", "satan.MP3"],
-    ["Sei sicura", "sei sicura.MP3"]
+    ["Sei sicura", "sei sicura.MP3"],
+    ["Grubbed Host", "grubbed host.mp3"]
   ];
 
   var NOME = "radio-fila.js";
@@ -75,7 +76,7 @@
     return out;
   };
 
-  /* i ventidue nomi, senza percorsi: servono a chi vuole solo
+  /* i ventitré nomi, senza percorsi: servono a chi vuole solo
      l'elenco (il conteggio dell'archivio, il questionario) */
   F.nomi = function () {
     var out = [], i;
