@@ -171,7 +171,7 @@
     <h3>Tutti i file</h3>
     <div id="programmi"></div>
     <div class="piede-menu">
-      <div class="utente"><i style="background-image:url(../immagini/io.png)"></i><span>artista</span></div>
+      <div class="utente"><i style="background-image:url(../immagini/io.png)"></i><span>EB</span></div>
       <button type="button" id="m-imp" title="Impostazioni">⚙ Impostazioni</button>
       <button type="button" id="m-power" title="Arresta">⏻</button>
     </div>
@@ -663,7 +663,7 @@
     const desk = $('icone');
     function disponi() {
       desk.innerHTML = '';
-      TREE.forEach(n => desk.appendChild(iconEl(n, ['C:', 'Utenti', 'artista', 'Desktop'])));
+      TREE.forEach(n => desk.appendChild(iconEl(n, ['C:', 'Utenti', 'EB', 'Desktop'])));
       desk.appendChild(iconEl({ type: 'imp', name: 'Impostazioni' }, [], () => impostazioni()));
     }
     disponi();
@@ -772,7 +772,7 @@
       const tipo = { dir: 'Cartella di file', video: 'Video', audio: 'Audio', txt: 'Documento di testo', img: 'Immagine', book: 'Libro', web: 'Applicazione', tab: 'Collegamento', out: 'Collegamento esterno' }[node.type] || 'File';
       win('Proprietà – ' + node.name, null, c => {
         c.innerHTML = `<div class="testo" style="font-family:var(--ui)">${pic(node).replace('<svg', '<svg style="width:40px;height:40px"')}\n\n<b>${esc(node.name)}</b>\n\nTipo: ${tipo}\nPercorso: ${esc([...path, node.name].join('\\\\'))}` +
-          (node.kids ? `\nContenuto: ${conta(node)} file` : '') + `\nProprietario: artista\nUltimo accesso: adesso. Anche prima.</div>`;
+          (node.kids ? `\nContenuto: ${conta(node)} file` : '') + `\nProprietario: EB\nUltimo accesso: adesso. Anche prima.</div>`;
       }, [380, 320], ICON.txt);
     }
 
@@ -809,7 +809,7 @@
             sec.querySelector('#s-reset').addEventListener('click', () => { IMP = Object.assign({}, BASE); salva(); applica(); vai('barra'); });
           } else {
             const tot = TREE.reduce((a, k) => a + conta(k), 0);
-            sec.innerHTML = `<h2>Sistema</h2><div class="testo" style="padding:0;font-family:var(--ui)">liminal.exe · motore liminal · edizione Zona Larga\nUtente: artista\nFile dell'artista: ${tot}\nMemoria: piena di cose che non ricorda\nProcessore: lumaca, 1 core\nStato: attivato\n\nQuesto computer contiene i file di Emanuele Baccigalupi: i video, le canzoni, i disegni, i giochi e il museo 3D.</div>`;
+            sec.innerHTML = `<h2>Sistema</h2><div class="testo" style="padding:0;font-family:var(--ui)">liminal.exe · motore liminal · edizione Zona Larga\nUtente: EB\nFile dell'artista: ${tot}\nMemoria: piena di cose che non ricorda\nProcessore: lumaca, 1 core\nStato: attivato\n\nQuesto computer contiene i file di Emanuele Baccigalupi: i video, le canzoni, i disegni, i giochi e il museo 3D.</div>`;
           }
         };
         w._vai = vai; vai(sez || 'pers');
@@ -819,11 +819,11 @@
     /* ================= menu avvio ================= */
     const menu = $('menu'), cerca = $('cerca'), progs = $('programmi'), pm = $('spegni-menu'), avvio = $('avvio');
     function tutti(nodes, path, out) { nodes.forEach(k => { const p = [...path, k.name]; out.push({ k, path }); if (k.kids) tutti(k.kids, p, out); }); return out; }
-    const INDICE = tutti(TREE, ['C:', 'Utenti', 'artista', 'Desktop'], []);
+    const INDICE = tutti(TREE, ['C:', 'Utenti', 'EB', 'Desktop'], []);
     function riempi() {
       const q = cerca.value.trim().toLowerCase();
       progs.innerHTML = '';
-      const lista = q ? INDICE.filter(x => x.k.name.toLowerCase().includes(q)).slice(0, 60) : TREE.map(k => ({ k, path: ['C:', 'Utenti', 'artista', 'Desktop'] }));
+      const lista = q ? INDICE.filter(x => x.k.name.toLowerCase().includes(q)).slice(0, 60) : TREE.map(k => ({ k, path: ['C:', 'Utenti', 'EB', 'Desktop'] }));
       if (!lista.length) { progs.innerHTML = '<div style="padding:10px 12px;color:#9aa3b2">nessun file con questo nome</div>'; return; }
       lista.forEach(({ k, path }) => {
         const b = document.createElement('button'); b.type = 'button';
@@ -892,7 +892,7 @@
       nero.innerHTML = LOGO + RUOTA + '<div style="font-size:22px;font-weight:300">liminal.exe</div><div class="piccolo">MOTORE LIMINAL · ZONA LARGA</div>';
       nero.hidden = false; nero.style.opacity = 1;
       setTimeout(() => {
-        nero.innerHTML = '<div style="font-size:22px;font-weight:300">Benvenuto, artista</div>' + RUOTA;
+        nero.innerHTML = '<div style="font-size:22px;font-weight:300">Benvenuto, EB</div>' + RUOTA;
         setTimeout(() => { nero.style.transition = 'opacity .5s'; nero.style.opacity = 0; setTimeout(() => { nero.hidden = true; nero.style.transition = ''; cb && cb(); }, 500); }, 700);
       }, 1300);
     }
@@ -925,7 +925,7 @@
     (giaAcceso ? (cb => { nero.hidden = true; cb(); }) : accendi)(() => {
       // ?apri=Sito%203D apre subito una cartella
       const q = new URLSearchParams(location.search).get('apri');
-      if (q) { const t = TREE.find(x => x.name.toLowerCase() === q.toLowerCase()); if (t) open(t, ['C:', 'Utenti', 'artista', 'Desktop']); }
+      if (q) { const t = TREE.find(x => x.name.toLowerCase() === q.toLowerCase()); if (t) open(t, ['C:', 'Utenti', 'EB', 'Desktop']); }
     });
   })();
   </script>

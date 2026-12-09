@@ -240,7 +240,7 @@
   if (giaAcceso) { scegli(); return; }
   var righe = [
     'liminal bios 0.9 · memoria ok',
-    'monto /artista ...',
+    'monto /EB ...',
     'carico motore liminal ... 13% ... 13% ... 13% ... 13%',
     'cerco il corridoio ... <b>ED, dove sei finito?</b>',
     'controllo le porte ... 8 su 7',
@@ -271,7 +271,7 @@
     var ora = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
     L.innerHTML = GRANA + '<div class="sfondo"></div>';
     var g = document.createElement('div'); g.className = 'fase login';
-    g.innerHTML = '<div class="avatar" style="background-image:url(' + BASE + 'liminal/artista.jpg)"></div><div class="utente">artista</div>' +
+    g.innerHTML = '<div class="avatar" style="background-image:url(' + BASE + 'liminal/artista.jpg)"></div><div class="utente">EB</div>' +
       '<button type="button" class="accedi">Accedi</button>' +
       '<div class="ora"><b>' + ora + '</b>' + d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '</div>';
     L.appendChild(g);
@@ -279,12 +279,12 @@
     var oraEl = g.querySelector('.ora b'), nomeEl = g.querySelector('.utente');
     var strano = setInterval(function () {
       if (!document.body.contains(oraEl)) { clearInterval(strano); return; }
-      if (Math.random() < 0.35) { oraEl.textContent = '03:33'; nomeEl.textContent = 'artista?'; setTimeout(function () { oraEl.textContent = ora; nomeEl.textContent = 'artista'; }, 260); }
+      if (Math.random() < 0.35) { oraEl.textContent = '03:33'; nomeEl.textContent = 'EB?'; setTimeout(function () { oraEl.textContent = ora; nomeEl.textContent = 'EB'; }, 260); }
     }, 1900);
     var fatto = false;
     function entra() {
       if (fatto) return; fatto = true; clearInterval(strano);
-      g.innerHTML = '<div class="utente" style="font-size:24px">Benvenuto, artista</div>' + RUOTA;
+      g.innerHTML = '<div class="utente" style="font-size:24px">Benvenuto, EB</div>' + RUOTA;
       setTimeout(scegli, 1100);
     }
     g.addEventListener('click', entra);
