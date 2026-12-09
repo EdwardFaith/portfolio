@@ -102,7 +102,7 @@ async function build() {
   function limitaLuci(group, max) {
     if (quality.high) return;
     const luci = [];
-    group.traverse(o => { if (o.isPointLight || o.isSpotLight) luci.push(o); });
+    group.traverse(o => { if ((o.isPointLight || o.isSpotLight) && !o.userData.virtuale) luci.push(o); });   // le virtuali (fuori.js: luciVere) non illuminano da sole: non contano
     // prima quelle segnate come importanti (userData.prio: le lampade che si accendono dopo, quando ci arrivi), poi le piu' forti
     luci.sort((a, b) => ((b.userData.prio || 0) - (a.userData.prio || 0)) || (b.intensity * (b.distance || 10)) - (a.intensity * (a.distance || 10)));
     luci.slice(max).forEach(l => { l.visible = false; l.castShadow = false; });
@@ -144,7 +144,7 @@ async function build() {
     gioco2: { zona: 'gioco2', file: './gioco2.js', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
     bunker: { zona: 'bunker', file: './bunker.js', fn: 'buildBunker', nome: 'il bunker' },   // dietro il vault della hall
     illustrazioni: { zona: 'mostra', file: './mostra.js', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
-    fuori: { zona: 'fuori', file: './fuori.js', fn: 'buildFuori', nome: 'fuori' }   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
+    fuori: { zona: 'fuori', file: './fuori.js?v=2', fn: 'buildFuori', nome: 'fuori' }   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
   };
   const zona = () => {
     const y = camera.position.y - 1.6; let best = 'sala', bd = 1e9;
@@ -556,6 +556,17 @@ async function build() {
     } catch (e) { }
     renderer.setRenderTarget(prima);
   }
+  ctx.precompila = () => { if (!COTTURA) precompila(); };   // le stanze che finiscono di costruirsi dopo (fuori.js, a pezzi) lo richiamano
+  /* IL MONDO FUORI SUL TELEFONO: e' grande, e le stanze gia' viste (la sala, il corridoio, l'hotel, il bunker...)
+     tenevano le loro immagini nella memoria della scheda video anche quando sei fuori: sul telefono e' quella che
+     finisce, e il sito crasha. Entrando fuori si liberano (le immagini restano: se torni, si ricaricano da sole) */
+  function liberaAltrove(qui) {
+    const tieni = new Set(), via = new Set();
+    const raccogli = (root, set) => root.traverse(o => { if (!o.material) return; for (const m of [].concat(o.material)) { if (!m) continue; for (const k in m) { const t = m[k]; if (t && t.isTexture) set.add(t); } if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k].value; if (v && v.isTexture) set.add(v); } } });
+    raccogli(qui, tieni); raccogli(camera, tieni);   // il mondo fuori, e quello che hai in mano
+    scene.children.forEach(o => { if (o !== qui && o !== camera && !o.visible) raccogli(o, via); });
+    via.forEach(t => { if (!tieni.has(t) && !t.isRenderTargetTexture && !t.isVideoTexture && !t.isCubeTexture && t.image) t.dispose(); });
+  }
   // IL CORPO (kaoss3d/corpo.js): guardando giu' ci sei, e il passo muove la testa
   const corpo = COTTURA ? null : creaCorpo(camera, { ombre: quality.high, opz: () => ctx.opz || {} });
   ctx.corpo = corpo;
@@ -585,6 +596,7 @@ async function build() {
       if (prima && STANZE[prima] && STANZE[prima].obj && STANZE[prima].obj.attiva) STANZE[prima].obj.attiva(false);
       if (STANZE[z].obj && STANZE[z].obj.attiva) STANZE[z].obj.attiva(true);
       if (STANZE[z].obj && z !== 'sala') precompila();
+      if (z === 'fuori' && mobile && !COTTURA) liberaAltrove(STANZE[z].obj.group);
       mix.aria({ fuori: 0.22, fogne: 0.34, bunker: 0.3, cinema: 0.26, mostra: 0.24, corridoio: 0.2, hotel: 0.2, cucina: 0.1, ascensore: 0.08, gioco2: 0.12 }[z] ?? 0.15);
       ctx.filtroZona && ctx.filtroZona(z);
     }
@@ -601,7 +613,8 @@ async function build() {
        sul telefono si scende fino a 0,7 pixel per punto. Cosi' il sito non si impalla */
     if (fpsT > 3) {
       const fps = frames / fpsT; frames = 0; fpsT = 0;
-      if (modoQ === 'auto' && fps < 30 && livello < LIVELLI.length - 1) { livello++; applicaLivello(); }
+      // il primo gradino (solo meno pixel: il bagliore e le ombre restano) scatta gia' sotto i 50: si punta ai 60, non ai 30
+      if (modoQ === 'auto' && (fps < 30 || (fps < 50 && livello === 0)) && livello < LIVELLI.length - 1) { livello++; applicaLivello(); }
     }
   });
   window.__kaoss = { scene, camera, viaggio, interact, sala, freeSpot, get armeria() { return ctx.__armeria; }, get ctx() { return ctx; } };

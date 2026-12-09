@@ -413,11 +413,55 @@ function uvMondo(geo, s) {   // la texture continua da un pezzo all'altro, in me
 const scatola = (w, h, d, x, y, z, ry = 0, rx = 0, rz = 0, s = 0) => { const g = pulisci(sposta(new THREE.BoxGeometry(w, h, d), x, y, z, rx, ry, rz)); return s ? uvMondo(g, s) : g; };
 const cilindro = (r0, r1, h, x, y, z, seg = 12, rx = 0, ry = 0, rz = 0) => pulisci(sposta(new THREE.CylinderGeometry(r0, r1, h, seg), x, y, z, rx, ry, rz));
 const tubo = (punti, r, seg = 24, rs = 6) => pulisci(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(punti), seg, r, rs, false));
-function cantiere(T = 32) {   // raccoglie i pezzi per materiale e per tessera, poi li fonde: poche chiamate di disegno
+function cantiere(T = 64) {   // raccoglie i pezzi per materiale e per tessera, poi li fonde: poche chiamate di disegno (tessere da 64 m: con 32 erano il doppio delle chiamate, e i vertici sono pochi)
   const m = new Map(), cc = new THREE.Vector3();
   return {
-    add(geo, mat, lontano) { geo.computeBoundingBox(); geo.boundingBox.getCenter(cc); const tx = Math.floor(cc.x / T), tz = Math.floor(cc.z / T), key = mat.uuid + '|' + tx + '|' + tz + (lontano ? 'L' : ''); let e = m.get(key); if (!e) { e = { mat, geos: [], lontano }; m.set(key, e); } e.geos.push(geo); },
+    add(geo, mat, lontano) { geo.computeBoundingBox(); geo.boundingBox.getCenter(cc); const TT = lontano ? T * 4 : T, tx = Math.floor(cc.x / TT), tz = Math.floor(cc.z / TT), key = mat.uuid + '|' + tx + '|' + tz + (lontano ? 'L' : ''); let e = m.get(key); if (!e) { e = { mat, geos: [], lontano }; m.set(key, e); } e.geos.push(geo); },
     chiudi(grp, ombre) { const out = []; m.forEach(e => { const g = mergeGeometries(e.geos, false); if (!g) return; g.computeBoundingSphere(); const mesh = new THREE.Mesh(g, e.mat); mesh.castShadow = !!ombre && !e.lontano && !e.mat.transparent; mesh.receiveShadow = !e.lontano && !e.mat.transparent; mesh.userData.lontano = !!e.lontano; mesh.matrixAutoUpdate = false; mesh.updateMatrix(); grp.add(mesh); out.push(mesh); e.geos.forEach(q => q.dispose()); }); m.clear(); return out; }
+  };
+}
+/* LE LUCI VERE: il mondo fuori ha una trentina di luci puntiformi (lampioni, fuochi, insegne, la Edward, gli spari...)
+   e ogni pixel le calcolava tutte, anche quelle a duecento metri o spente: era la prima causa degli scatti.
+   Ora quelle luci restano dove sono (il gioco le accende, le sposta, le fa sfarfallare come prima) ma non illuminano
+   piu' da sole: ogni fotogramma le K che contano di piu' da dove sei prestano posizione, colore e forza a K luci vere.
+   Il numero di luci non cambia mai, cosi' la scheda video non deve rifare gli shader (altro scatto) quando una luce
+   compare o sparisce. Il cambio fra una luce e l'altra e' una dissolvenza breve, non si vede. */
+function luciVere(g, K) {
+  const NESSUNA = {}, V = new THREE.Vector3(), VW = new THREE.Vector3(), FR = new THREE.Frustum(), PM = new THREE.Matrix4(), SF = new THREE.Sphere();
+  const slot = Array.from({ length: K }, () => { const l = new THREE.PointLight(0xffffff, 0, 10, 1.5); l.userData.prio = 99; l.userData.vera = true; g.add(l); return { l, v: null, next: null, w: 0 }; });
+  let tutte = [], cercaT = 0, sceltaT = 0;
+  const cerca = () => { const a = []; g.traverse(o => { if (o.isPointLight && !o.userData.vera) { if (!o.userData.virtuale) { o.userData.virtuale = true; o.layers.set(31); } a.push(o); } }); tutte = a; };
+  const accesa = o => { if (!(o.intensity > 0)) return false; let p = o; while (p && p !== g) { if (!p.visible) return false; p = p.parent; } return p === g; };
+  const dove = (o, v) => o.parent === g ? v.copy(o.position) : g.worldToLocal(o.getWorldPosition(v));
+  const peso = new Map();
+  cerca();
+  return {
+    cerca,
+    update(dt, cam, camera) {
+      cercaT -= dt; if (cercaT <= 0) { cercaT = 2; cerca(); }   // le luci che arrivano dopo (la Edward, le missioni)
+      sceltaT -= dt;
+      if (sceltaT <= 0) {
+        sceltaT = 0.1; peso.clear();
+        // conta solo una luce che arriva dentro l'inquadratura: quella alle spalle non illumina niente che si veda
+        if (camera) { camera.updateMatrixWorld(); PM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); FR.setFromProjectionMatrix(PM); }
+        for (const o of tutte) {
+          if (!accesa(o)) continue; const d = dove(o, V).distanceTo(cam), r = o.distance || 60; if (d > r + 30) continue;
+          if (camera && o.distance) { SF.center.copy(g.localToWorld(VW.copy(V))); SF.radius = r + 2; if (!FR.intersectsSphere(SF)) continue; }
+          peso.set(o, o.intensity * r / (d + 4));
+        }
+        const vuole = [...peso.keys()].sort((a, b) => peso.get(b) - peso.get(a)).slice(0, K), tiene = new Set();
+        slot.forEach(s => { if (s.v && vuole.includes(s.v)) { tiene.add(s.v); s.next = null; } });
+        const libere = vuole.filter(o => !tiene.has(o));
+        slot.forEach(s => { if (s.v && tiene.has(s.v)) return; const nv = libere.shift() || null; if (!s.v) { s.v = nv; s.w = 0; s.next = null; } else s.next = nv || NESSUNA; });
+      }
+      for (const s of slot) {
+        if (s.next) { s.w -= dt * 8; if (s.w <= 0) { s.v = s.next === NESSUNA ? null : s.next; s.next = null; s.w = 0; } }
+        else if (s.v) s.w = Math.min(1, s.w + dt * 8);
+        const o = s.v, l = s.l;
+        if (!o || !accesa(o)) { l.intensity = 0; continue; }
+        dove(o, l.position); l.color.copy(o.color); l.distance = o.distance; l.decay = o.decay; l.intensity = o.intensity * s.w;
+      }
+    }
   };
 }
 /* la matrice CSS che posa un rettangolo su un quadrilatero (il video sugli schermi, in prospettiva) */
@@ -1166,12 +1210,32 @@ export async function buildFuori(scene, ctx) {
   const tessere = C.chiudi(g, hi);
   tessere.forEach(m => { ostacoli.push(m); if (!m.material.transparent && !m.userData.lontano) vista.push(m); });
   const ist = (geo, m2, lista, conv, ombra) => { if (!lista.length) return null; const im = new THREE.InstancedMesh(geo, m2, lista.length); lista.forEach((x, i) => im.setMatrixAt(i, conv(x))); im.castShadow = hi && ombra; im.receiveShadow = true; im.computeBoundingSphere(); g.add(im); return im; };
+  /* LE MARGHERITE MORTE: erano il 75% dei triangoli di ogni fotogramma (12 mila l'una, coi vertici ripetuti per ogni
+     triangolo, tutte disegnate appena una era in vista). Ora i vertici sono condivisi (stessa forma, due volte e mezzo
+     meno vertici) e da lontano, dove non si vedono, niente dita e costole: ogni tanto si guarda chi e' vicino e chi no */
+  const mortiLod = [];
+  const fondi = geos => { const indice = geos.every(q => q.index); const pr = geos.map(q => { if (!indice) return pulisci(q); for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') q.deleteAttribute(k); q.morphAttributes = {}; q.clearGroups(); return q; }); const m2 = mergeGeometries(pr); pr.forEach(q => q.dispose()); return m2; };
   Object.keys(morti).forEach((posa, pi) => {
-    if (!morti[posa].length) return;
+    const lista = morti[posa]; if (!lista.length) return;
     const n = cadavere(9900 + pi, posa, { ombre: false }); n.g.updateMatrixWorld(true);
-    const per = new Map(); n.g.traverse(o => { if (o.isMesh && o.visible) { const k2 = o.material.uuid; if (!per.has(k2)) per.set(k2, { mat: o.material, geos: [] }); per.get(k2).geos.push(pulisci(o.geometry.clone().applyMatrix4(o.matrixWorld))); } });
-    per.forEach(e => ist(mergeGeometries(e.geos), e.mat, morti[posa], m2 => m2, true));
+    const piccoli = new Set(n.dettagli || []), per = new Map();
+    n.g.traverse(o => { if (o.isMesh && o.visible) { const k2 = o.material.uuid; if (!per.has(k2)) per.set(k2, { mat: o.material, tutti: [], senza: [] }); const e = per.get(k2), q = o.geometry.clone().applyMatrix4(o.matrixWorld); e.tutti.push(q); if (!piccoli.has(o)) e.senza.push(q.clone()); } });
+    const pos = lista.map(m2 => new THREE.Vector3().setFromMatrixPosition(m2));
+    per.forEach(e => {
+      const fai = geos => { if (!geos.length) return null; const im = new THREE.InstancedMesh(fondi(geos), e.mat, lista.length); im.castShadow = hi; im.receiveShadow = true; im.count = 0; im.visible = false; g.add(im); return im; };
+      mortiLod.push({ lista, pos, vicino: fai(e.tutti), lontano: fai(e.senza) });
+    });
   });
+  const mortiT = { t: 0, x: 1e9, z: 1e9 };
+  const aggiornaMorti = (cam, subito) => {
+    if (!subito && Math.abs(cam.x - mortiT.x) < 2 && Math.abs(cam.z - mortiT.z) < 2) return; mortiT.x = cam.x; mortiT.z = cam.z;
+    for (const L of mortiLod) {
+      let nv = 0, nl = 0;
+      L.lista.forEach((m2, i) => { const vicino = !L.lontano || Math.hypot(L.pos[i].x - cam.x, L.pos[i].z - cam.z) < 20; if (vicino) L.vicino.setMatrixAt(nv++, m2); else L.lontano.setMatrixAt(nl++, m2); });
+      for (const [im, c] of [[L.vicino, nv], [L.lontano, nl]]) { if (!im) continue; im.count = c; im.visible = c > 0; im.instanceMatrix.needsUpdate = true; if (c) im.computeBoundingSphere(); }
+    }
+  };
+  aggiornaMorti({ x: 0, z: 50 }, true);
   ist(new THREE.DodecahedronGeometry(1, 0), MAT.cem2, detriti.flatMap(([x, z, s2]) => Array.from({ length: 4 }, () => [x + (r() - 0.5) * s2 * 2, z + (r() - 0.5) * s2 * 2, s2 * (0.25 + r() * 0.5)])), ([x, z, s2]) => new THREE.Matrix4().compose(new THREE.Vector3(x, terra(x, z) + s2 * 0.25, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 3, r() * 3, r() * 3)), new THREE.Vector3(s2 * (1 + r()), s2 * (0.45 + r() * 0.45), s2 * (1 + r()))), true);
   await tick();
 
@@ -1255,14 +1319,13 @@ export async function buildFuori(scene, ctx) {
   // l'occhio ti illumina: un cono di luce pallida che ti segue
   const sguardo = new THREE.SpotLight(0xffe4cc, 3, 0, 0.07, 0.85, 0); g.add(sguardo, sguardo.target);
   // i lampioni: gialli, qualcuno rosso, qualcuno sfarfalla, qualcuno morto; le luci vere vanno ai piu' vicini
-  const lampioni = [], vetroLamp = [];
+  const lampioni = [], vetroLamp = []; let ferroLamp = null;
   const lampione = (x, z, rosso, umore) => {
     const gr = new THREE.Group(); gr.position.set(x, terra(x, z), z); g.add(gr);
-    const fus = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 4.6, 8), MAT.ferro); fus.position.y = 2.3; gr.add(fus);
-    const br = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 6), MAT.ferro); br.rotation.z = Math.PI / 2; br.position.set(0.45, 4.55, 0); gr.add(br);
+    // il palo, il braccio e il cappello sono dello stesso ferro: una forma sola (la stessa per tutti i lampioni), una chiamata di disegno
+    gr.add(new THREE.Mesh(ferroLamp || (ferroLamp = mergeGeometries([sposta(new THREE.CylinderGeometry(0.07, 0.12, 4.6, 8), 0, 2.3, 0), sposta(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 6), 0.45, 4.55, 0, 0, 0, Math.PI / 2), sposta(new THREE.ConeGeometry(0.24, 0.2, 6), 0.9, 4.65, 0)].map(q => pulisci(q)))), MAT.ferro));
     const vm = new THREE.MeshStandardMaterial({ color: rosso ? 0xff8070 : 0xffe0b0, emissive: rosso ? 0xff2a16 : 0xffa848, emissiveIntensity: 2.2, toneMapped: false });
     const v = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.11, 0.32, 6), vm); v.position.set(0.9, 4.4, 0); gr.add(v);
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.2, 6), MAT.ferro); cap.position.set(0.9, 4.65, 0); gr.add(cap);
     gr.rotation.y = r() * 6.28; gr.traverse(o => { if (o.isMesh && o !== v) o.castShadow = hi; });
     const p = new THREE.Vector3(); v.getWorldPosition(p); g.worldToLocal(p);
     lampioni.push({ vm, pos: p, colore: new THREE.Color(rosso ? 0xff2a16 : 0xffa848), umore, lv: 1, t: r() * 4, giu: false });
@@ -2709,6 +2772,69 @@ export async function buildFuori(scene, ctx) {
   // A PEZZI: quello che e' solo sfondo si costruisce dopo che sei entrato, un pezzo per fotogramma
   setTimeout(async () => { for (const f of DOPO) { await new Promise(res => requestAnimationFrame(() => res())); try { await f(); } catch (e) { console.error(e); } } }, 1500);
   const AB = abbellisci({ g, hi, impronte, dentro, libero, terra, quotaSuolo, colliders, ostacoli, vista, CITTA, MERCATO, EDWARD, YE, TOMBINI, FX, PX, cantiere, scatola, cilindro, sposta, pulisci, MAT, T, nebbia, scene, porte: PORTE });
+  const LP = luciVere(g, hi ? 10 : 5);
+  /* I ROBOT DA LONTANO: erano sempre disegnati tutti, anche i 28 che dormono nei covi dei palazzi a 700 m (≈1300 chiamate
+     di disegno per niente). Ora: i pezzi piccoli (dita, tasche, lacci, viti) solo da vicino, dove si vedono; quelli dei
+     covi solo quando sei nei palazzi; quelli in strada fin dove la nebbia li lascia vedere. Non cambia quello che vedi. */
+  const lodB = { t: 0 };
+  // un pezzo di raggio r sparisce quando, a schermo pieno su un monitor alto 1080 px, sarebbe meno di 2 px (d > 690 r)
+  const LOD_R = [0.05, 0.075, 0.11], LOD_D = [35, 52, 76];
+  const pezziPiccoli = b => {
+    if (b.lod0) return b.lod0;
+    const tieni = new Set([b.sch, b.nucleo, ...(b.saccaParti || [])]), L = { liste: [[], [], []], liv: 0 };
+    b.parti.forEach(me => { if (tieni.has(me) || !me.geometry) return; const ge = me.geometry; ge.boundingSphere || ge.computeBoundingSphere(); const rr = ge.boundingSphere.radius * Math.max(me.scale.x, me.scale.y, me.scale.z); const k = LOD_R.findIndex(x => rr < x); if (k >= 0) L.liste[k].push(me); });
+    return (b.lod0 = L);
+  };
+  const lodBanditi = (dt, cam) => {
+    lodB.t -= dt; if (lodB.t > 0) return; lodB.t = 0.2;
+    const fd = scene.fog && scene.fog.density ? 2.4 / scene.fog.density : 900;   // oltre: la nebbia l'ha gia' mangiato
+    for (const b of banditi) {
+      if (!b.g.parent) continue;
+      const d = Math.hypot(b.g.position.x - cam.x, b.g.position.z - cam.z);
+      b.g.visible = b.covo && !b.fuori ? d < 60 : d < fd;
+      const L = pezziPiccoli(b), liv = LOD_D.filter(x => d > x).length;   // 0: tutto; 1: via i pezzi sotto i 10 cm; 2: sotto i 15; 3: sotto i 22
+      if (liv !== L.liv) { L.liv = liv; L.liste.forEach((l, k) => l.forEach(me => { me.visible = k >= liv; })); }
+    }
+  };
+  /* LE ZONE: le fogne (a est) e gli interni dei palazzi (a ovest) stanno lontano dalla citta' apposta, e da fuori non si
+     vedono mai (e da dentro non si vede fuori: la nebbia fitta e i muri). Ma si disegnavano lo stesso, sempre. Ora i pezzi
+     fermi di ogni zona si disegnano solo quando ci sei (layers: per i colpi e la vista restano come prima). */
+  const ZBOX = { fogna: [FX - 60, FX + 15, -16, 50], casa: [PX - 12, PX + 112, -12, 110] };
+  const zonaDi = o => {
+    const ge = o.geometry; let r = 0;
+    if (ge) { ge.boundingSphere || ge.computeBoundingSphere(); if (!ge.boundingSphere) return null; V3z.copy(ge.boundingSphere.center).applyMatrix4(o.matrixWorld); r = ge.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis(); } else o.getWorldPosition(V3z);
+    g.worldToLocal(V3z);
+    for (const z in ZBOX) { const [x0, x1, z0, z1] = ZBOX[z]; if (V3z.x - r >= x0 && V3z.x + r <= x1 && V3z.z - r >= z0 && V3z.z + r <= z1) return z; }
+    return 'strada';
+  };
+  const V3z = new THREE.Vector3(), zone = { fogna: [], casa: [], strada: [] }, esclusi = new Set();
+  let zonaOra = null;
+  const classifica = () => {
+    g.updateMatrixWorld(true); zone.fogna = []; zone.casa = []; zone.strada = [];
+    banditi.forEach(b => esclusi.add(b.g)); O.nemici.forEach(n => esclusi.add(n.g));
+    for (const o of g.children) {
+      if (o.isLight || o.frustumCulled === false || esclusi.has(o)) continue;
+      const z = zonaDi(o); if (!z) continue;
+      if (z === 'strada') { if (o.isMesh && !o.matrixAutoUpdate) zone.strada.push(o); continue; }   // della citta' si spengono solo le tessere fuse (ferme per costruzione)
+      o.traverse(q => { if (q.isMesh || q.isSprite || q.isLine || q.isPoints) zone[z].push(q); });
+    }
+    zonaOra = null;
+  };
+  const zonaVista = luogo => {
+    if (luogo === zonaOra) return; zonaOra = luogo;
+    for (const z in zone) zone[z].forEach(o => { if (z === luogo) o.layers.enable(0); else o.layers.disable(0); });
+  };
+  /* LE IMMAGINI IN ANTICIPO: la scheda video riceve un'immagine solo la prima volta che la vedi, e quel fotogramma scatta
+     (girando l'angolo, entrando in una via nuova). Finito di costruire, le si manda tutte, due per fotogramma, mentre cammini */
+  let daCaricare = [], ombraT = false;
+  const preparaImmagini = () => {
+    const viste = new Set(), K = ['map', 'emissiveMap', 'bumpMap', 'roughnessMap', 'alphaMap', 'normalMap', 'metalnessMap', 'aoMap', 'lightMap'];
+    const altrove = new Set([...zone.fogna, ...zone.casa]);   // le fogne e i palazzi no: sul telefono la memoria conta, e li' magari non ci vai
+    g.traverse(o => { if (!o.material || altrove.has(o)) return; [].concat(o.material).forEach(m => K.forEach(k => { const t = m[k]; if (t && t.isTexture && !t.isVideoTexture && !t.isCubeTexture && (t.image || t.source?.data)) viste.add(t); })); });
+    daCaricare = [...viste];
+  };
+  // finito di costruire a pezzi: le luci e le zone si contano, e i materiali nuovi passano subito dalla scheda video (non al primo sguardo, a scatti)
+  DOPO.push(() => { LP.cerca(); classifica(); preparaImmagini(); if (g.visible && ctx.precompila) ctx.precompila(); });
   return {
     Y, group: g, interact, nodes, colliders, entry, libero: (x, z) => { const ok = liberoP(x, z); if (!ok && !liberoP(qui.x, qui.z) && dentro(x, z)) return true; return ok; },   // se per caso si e' gia' dentro qualcosa, si puo' uscire
     benvenuto: 'fuori. la guerra contro Dio è finita, e nessuno ha vinto. l\'occhio è a nord: non guardarlo troppo.',
@@ -2725,10 +2851,10 @@ export async function buildFuori(scene, ctx) {
         if (!Object.values(A.armi).some(s2 => s2.presa)) setTimeout(() => { if (A.stanza === stanza && !A.arma) A.prendi('pistola'); }, 2200);
         say && setTimeout(() => say(telefonoF ? 'tocca dove vuoi sparare · ARMA cambia · PRESA afferra · la mano usa · tocca la mappa per aprirla' : 'tasto sinistro spara · tasto destro (o C) mira · R ricarica · 1 2 3 le armi · spazio salta · F usa · M la mappa · i tombini portano nelle fogne'), 6000);
       }
-      else { MV.attiva(false); LV.attiva(false); spegniEl.style.display = 'none'; assEl.style.display = 'none'; rumoreEl.style.display = 'none'; if (disco) fermaDisco(); scene.fog = nebbiaPrima; if (A.stanza === stanza) A.stanza = null; A.mostra(false); if (fovPrima) { cam0.fov = fovPrima; if (nearPrima) cam0.near = nearPrima; cam0.updateProjectionMatrix(); } ventoSuono(false); accendi(false); M.attiva(false); occhioHud.style.display = 'none'; suonoPioggia(false); hudM.style.display = 'none'; grandeM.style.display = 'none'; mappaAperta = false; luciFo.forEach(l => { l.intensity = 0; }); try { speechSynthesis.cancel(); } catch (e) { } }
+      else { if (ctx.renderer) ctx.renderer.shadowMap.autoUpdate = true; MV.attiva(false); LV.attiva(false); spegniEl.style.display = 'none'; assEl.style.display = 'none'; rumoreEl.style.display = 'none'; if (disco) fermaDisco(); scene.fog = nebbiaPrima; if (A.stanza === stanza) A.stanza = null; A.mostra(false); if (fovPrima) { cam0.fov = fovPrima; if (nearPrima) cam0.near = nearPrima; cam0.updateProjectionMatrix(); } ventoSuono(false); accendi(false); M.attiva(false); occhioHud.style.display = 'none'; suonoPioggia(false); hudM.style.display = 'none'; grandeM.style.display = 'none'; mappaAperta = false; luciFo.forEach(l => { l.intensity = 0; }); try { speechSynthesis.cancel(); } catch (e) { } }
     },
     update(t, dt, camera, renderer) {
-      if (!g.visible) return;
+      if (!g.visible) { if (renderer) renderer.shadowMap.autoUpdate = true; return; }
       const cam = P0.copy(camera.position); g.worldToLocal(cam);
       qui.x = cam.x; qui.z = cam.z;
       // il salto: spazio. Si sale e si ricade; i piedi tornano sempre sul terreno
@@ -2848,6 +2974,11 @@ export async function buildFuori(scene, ctx) {
       const guasto = Math.sin(t * 2.3) > 0.85 || Math.random() < 0.03; neonG.opacity = guasto ? 0.12 + Math.random() * 0.25 : 1;
       insegneVicine.forEach((s2, i) => { luciN[i].intensity = (s2.g && guasto ? 0.5 : 7) * (0.95 + Math.sin(t * 60 + i) * 0.05); });
       mappaT -= dt; if (mappaT <= 0) { mappaT = 0.1; disegnaHud(cam, false); if (mappaAperta) disegnaHud(cam, true); }
+      // le ombre del sole: un fotogramma si' e uno no (la mappa resta ferma nel mondo, il sole gira in dieci minuti: non si vede, e costava un terzo della scheda video)
+      if (renderer) { const sm = renderer.shadowMap; sm.autoUpdate = false; ombraT = !ombraT; if (ombraT) sm.needsUpdate = true; }
+      if (daCaricare.length && renderer && renderer.initTexture) for (let i = 0; i < 2 && daCaricare.length; i++) { try { renderer.initTexture(daCaricare.pop()); } catch (e) { } }
+      aggiornaMorti(cam); lodBanditi(dt, cam); zonaVista(cam.x > FX - 100 ? 'fogna' : cam.x < PX + 200 ? 'casa' : 'strada');
+      LP.update(dt, cam, camera);   // per ultime: le luci vere prendono quello che il gioco ha appena deciso
     }
   };
   function avviaDisco() { disco = true; discoDur = 0; try { canzone.currentTime = 0; canzone.play().catch(() => { }); } catch (e) { } O.danza(true); palla.visible = true; cieloU.disco.value = 1; ballate(true); say && say('♪ la canzone · si fa notte. l\'occhio è diventato una palla da discoteca. le margherite ballano e non attaccano'); }

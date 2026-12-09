@@ -57,10 +57,13 @@ function risorse() {
     steloM: new THREE.MeshStandardMaterial({ color: 0x18240f, roughness: 0.7 }),
     carneM: new THREE.MeshStandardMaterial({ color: 0x5a0408, roughness: 0.3, emissive: 0x120000 }),
     ossoM: new THREE.MeshStandardMaterial({ color: 0xd8d0b8, roughness: 0.5 }),
-    petGeo, capsula: {}, corolla: {}
+    petGeo, capsula: {}, corolla: {}, geo: {}
   };
   return RIS;
 }
+/* le forme del corpo sono uguali per tutte le margherite: si fanno una volta sola e si condividono
+   (prima ogni margherita nuova ne faceva altre venti, e quelle sparite restavano in memoria per sempre) */
+const forma = (R, k, f) => R.geo[k] || (R.geo[k] = f());
 /* la corolla in un pezzo solo: due giri di petali fusi in una geometria (leggera da disegnare) */
 function corolla(R, seed, appassita) {
   const k = seed % 4 + (appassita ? 10 : 0);
@@ -89,18 +92,19 @@ export function margherita(seed, opt = {}) {
   const g = new THREE.Group(); g.scale.setScalar(s);
   const perno = new THREE.Group(); g.add(perno);                 // ruota sui piedi quando cade
   const bacino = new THREE.Group(); bacino.position.y = 0.95; perno.add(bacino);
-  const mBac = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), R.pelle); mBac.scale.set(1.15, 0.85, 0.8); bacino.add(mBac);
+  const mBac = new THREE.Mesh(forma(R, 'bacino', () => new THREE.SphereGeometry(0.15, 16, 12)), R.pelle); mBac.scale.set(1.15, 0.85, 0.8); bacino.add(mBac);
   const busto = new THREE.Group(); busto.position.y = 0.06; bacino.add(busto);
-  const tor = new THREE.Mesh(new THREE.LatheGeometry([[0.12, 0], [0.135, 0.12], [0.165, 0.3], [0.19, 0.44], [0.17, 0.52], [0.07, 0.58], [0.04, 0.6], [0, 0.6]].map(([a, b]) => new THREE.Vector2(a, b)), 24), R.pelle); tor.scale.z = 0.68; busto.add(tor);
+  const tor = new THREE.Mesh(forma(R, 'torso', () => new THREE.LatheGeometry([[0.12, 0], [0.135, 0.12], [0.165, 0.3], [0.19, 0.44], [0.17, 0.52], [0.07, 0.58], [0.04, 0.6], [0, 0.6]].map(([a, b]) => new THREE.Vector2(a, b)), 24)), R.pelle); tor.scale.z = 0.68; busto.add(tor);
   // le costole sotto la pelle, appena: sono magri
-  for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.TorusGeometry(0.155 - i * 0.004, 0.008, 6, 20, Math.PI * 0.9), R.pelle); c.position.set(0, 0.26 + i * 0.055, 0.0); c.rotation.set(Math.PI / 2, 0, Math.PI * 0.05); c.scale.set(1, 0.68, 1); busto.add(c); }
+  const dettagli = [];   // le costole e le dita: piccole, da lontano non si vedono e non si disegnano (orda: update)
+  for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(forma(R, 'costola' + i, () => new THREE.TorusGeometry(0.155 - i * 0.004, 0.008, 6, 20, Math.PI * 0.9)), R.pelle); dettagli.push(c); c.position.set(0, 0.26 + i * 0.055, 0.0); c.rotation.set(Math.PI / 2, 0, Math.PI * 0.05); c.scale.set(1, 0.68, 1); busto.add(c); }
   const collo = new THREE.Group(); collo.position.y = 0.58; busto.add(collo);
-  const stelo = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.04, 0.26, 10), R.steloM); stelo.position.y = 0.13; collo.add(stelo);
+  const stelo = new THREE.Mesh(forma(R, 'stelo', () => new THREE.CylinderGeometry(0.02, 0.04, 0.26, 10)), R.steloM); stelo.position.y = 0.13; collo.add(stelo);
   // una foglia sullo stelo
-  const foglia = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), R.steloM); foglia.scale.set(0.4, 1.4, 0.1); foglia.position.set(0.04, 0.12, 0); foglia.rotation.z = -0.8; collo.add(foglia);
+  const foglia = new THREE.Mesh(forma(R, 'foglia', () => new THREE.SphereGeometry(0.05, 8, 6)), R.steloM); foglia.scale.set(0.4, 1.4, 0.1); foglia.position.set(0.04, 0.12, 0); foglia.rotation.z = -0.8; collo.add(foglia);
   const fiore = new THREE.Group(); fiore.position.y = 0.3; collo.add(fiore);
-  const disco = new THREE.Mesh(new THREE.SphereGeometry(0.11, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2.4), R.discoM); disco.rotation.x = Math.PI / 2; fiore.add(disco);
-  const retro = new THREE.Mesh(new THREE.CircleGeometry(0.1, 20), R.steloM); retro.position.z = -0.012; retro.rotation.y = Math.PI; fiore.add(retro);
+  const disco = new THREE.Mesh(forma(R, 'disco', () => new THREE.SphereGeometry(0.11, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2.4)), R.discoM); disco.rotation.x = Math.PI / 2; fiore.add(disco);
+  const retro = new THREE.Mesh(forma(R, 'retro', () => new THREE.CircleGeometry(0.1, 20)), R.steloM); retro.position.z = -0.012; retro.rotation.y = Math.PI; fiore.add(retro);
   const petali = new THREE.Mesh(corolla(R, seed, opt.appassita), R.petaloM); fiore.add(petali);
   const braccia = [-1, 1].map(k => {
     const spalla = new THREE.Group(); spalla.position.set(k * 0.2, 0.5, 0); busto.add(spalla);
@@ -108,8 +112,8 @@ export function margherita(seed, opt = {}) {
     const gomito = new THREE.Group(); gomito.position.y = -0.32; spalla.add(gomito);
     const inf = osso(R, 0.036, 0.22); gomito.add(inf);
     const mano = new THREE.Group(); mano.position.y = -0.29; gomito.add(mano);
-    const palmo = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), R.pelle); palmo.scale.set(0.8, 1.2, 0.45); mano.add(palmo);
-    for (let d = 0; d < 4; d++) { const dito = osso(R, 0.009, 0.11 + (d % 2) * 0.03); dito.position.set((d - 1.5) * 0.018, -0.04, 0); dito.rotation.z = (d - 1.5) * 0.08; mano.add(dito); }
+    const palmo = new THREE.Mesh(forma(R, 'palmo', () => new THREE.SphereGeometry(0.045, 10, 8)), R.pelle); palmo.scale.set(0.8, 1.2, 0.45); mano.add(palmo);
+    for (let d = 0; d < 4; d++) { const dito = osso(R, 0.009, 0.11 + (d % 2) * 0.03); dettagli.push(dito); dito.position.set((d - 1.5) * 0.018, -0.04, 0); dito.rotation.z = (d - 1.5) * 0.08; mano.add(dito); }
     spalla.rotation.z = k * 0.08;
     return { spalla, gomito, mano, sup, inf, k };
   });
@@ -118,7 +122,7 @@ export function margherita(seed, opt = {}) {
     const cos = osso(R, 0.068, 0.36); anca.add(cos);
     const ginocchio = new THREE.Group(); ginocchio.position.y = -0.47; anca.add(ginocchio);
     const sti = osso(R, 0.05, 0.36); ginocchio.add(sti);
-    const piede = new THREE.Mesh(new RoundedBoxGeometry(0.08, 0.05, 0.22, 2, 0.02), R.pelle); piede.position.set(0, -0.46, 0.05); ginocchio.add(piede);
+    const piede = new THREE.Mesh(forma(R, 'piede', () => new RoundedBoxGeometry(0.08, 0.05, 0.22, 2, 0.02)), R.pelle); piede.position.set(0, -0.46, 0.05); ginocchio.add(piede);
     return { anca, ginocchio, cos, sti, piede, k };
   });
   const parti = [];
@@ -127,7 +131,7 @@ export function margherita(seed, opt = {}) {
   braccia.forEach((b, i) => { segna(b.sup, 'braccio', i); segna(b.inf, 'avambraccio', i); segna(b.mano, 'avambraccio', i); });
   gambe.forEach((b, i) => { segna(b.cos, 'coscia', i); segna(b.sti, 'stinco', i); segna(b.piede, 'stinco', i); });
   g.traverse(o => { if (o.isMesh) { o.castShadow = !!opt.ombre; o.receiveShadow = false; } });
-  return { g, perno, bacino, busto, collo, fiore, braccia, gambe, parti, s };
+  return { g, perno, bacino, busto, collo, fiore, braccia, gambe, parti, s, dettagli };
 }
 
 /* le pose: un vettore di angoli, cosi' si passa da una all'altra */
@@ -1002,11 +1006,11 @@ export function orda(g, E, A, opt) {
     gruppo.traverse(o => { if (o.isMesh) o.userData.via = true; });
     // il pezzo: con l'osso che esce e la carne
     const R = risorse();
-    const capo = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), R.carneM); capo.scale.set(1, 0.4, 1); gruppo.add(capo);
-    const os2 = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.013, 0.07, 6), R.ossoM); os2.position.y = 0.03; gruppo.add(os2);
+    const capo = new THREE.Mesh(forma(R, 'capo', () => new THREE.SphereGeometry(0.045, 10, 8)), R.carneM); capo.scale.set(1, 0.4, 1); gruppo.add(capo);
+    const os2 = new THREE.Mesh(forma(R, 'os2', () => new THREE.CylinderGeometry(0.01, 0.013, 0.07, 6)), R.ossoM); os2.position.y = 0.03; gruppo.add(os2);
     E.getta(gruppo, dir);
-    const mon = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), R.carneM); mon.position.copy(posLoc); mon.scale.set(1, 0.45, 1); padre.add(mon);
-    const os = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, 0.08, 6), R.ossoM); os.position.copy(posLoc); os.position.y -= 0.03; padre.add(os);
+    const mon = new THREE.Mesh(forma(R, 'moncone', () => new THREE.SphereGeometry(0.05, 10, 8)), R.carneM); mon.position.copy(posLoc); mon.scale.set(1, 0.45, 1); padre.add(mon);
+    const os = new THREE.Mesh(forma(R, 'os', () => new THREE.CylinderGeometry(0.01, 0.014, 0.08, 6)), R.ossoM); os.position.copy(posLoc); os.position.y -= 0.03; padre.add(os);
     E.zampillo(padre, posLoc, 3.2, null);
     n.via[tipo][i] = 1;
     if (tipo === 'braccio') n.via.avambraccio[i] = 1; if (tipo === 'coscia') n.via.stinco[i] = 1;
@@ -1362,7 +1366,7 @@ export function orda(g, E, A, opt) {
     // le lontane non si animano (e non si vedono): cosi' il mondo grande regge
     Gora = cam ? grigliaDi(cam.x, cam.z) || null : null;
     if (Gora && nemici.some(n => !n.morto && !n.lontana && (n.stato === 'insegue' || n.stato === 'striscia' || n.stato === 'scatto'))) { prepara(Gora); onda(Gora, cam, t); }
-    nemici.forEach(n => { const d = Math.hypot(cam.x - n.g.position.x, cam.z - n.g.position.z); n.lontana = d > (opt.lontano || 90); n.g.visible = d < (opt.lontano || 90) + 40; if (n.preso || n.volo) return; if (!n.lontana || (n.morto && n.sparisci > 0)) anima(n, t, dt, cam, vicino); });
+    nemici.forEach(n => { const d = Math.hypot(cam.x - n.g.position.x, cam.z - n.g.position.z); n.lontana = d > (opt.lontano || 90); n.g.visible = d < (opt.lontano || 90) + 40; const lod = d > 16; if (n.dettagli && n.lod !== lod) { n.lod = lod; n.dettagli.forEach(m => { m.visible = !lod; }); } if (n.preso || n.volo) return; if (!n.lontana || (n.morto && n.sparisci > 0)) anima(n, t, dt, cam, vicino); });
     const C = nemici.map(corpi);
     for (let i = 0; i < nemici.length; i++) for (let j = i + 1; j < nemici.length; j++) {
       const a = nemici[i], b = nemici[j], fa = fermo(a), fb = fermo(b); if ((fa && fb && a.stato !== 'immobile' && b.stato !== 'immobile') || a.lontana || b.lontana || a.preso || b.preso || a.volo || b.volo) continue;   // anche due ferme in piedi non stanno una dentro l'altra
