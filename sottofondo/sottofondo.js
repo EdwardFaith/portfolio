@@ -1,0 +1,164 @@
+/* =========================================================
+   LA MUSICA DI SOTTOFONDO — «Grubbed Host».
+   Come la musica di un videogioco: bassa, in giro, sempre lì.
+   · in liminal.exe parte dopo il video di presentazione, quando
+     arriva «Come vuoi entrare?» (la chiama avvio.js);
+   · nel sito classico (sito.html) e nel sito desktop parte da sola.
+   Quando suona qualcos'altro (una canzone, la radio, un video di
+   YouTube, un file audio del desktop) scende piano e si ferma
+   (fade out); quando torna il silenzio riparte piano (fade in) da
+   dove era. Passando da una pagina all'altra riprende dal punto in
+   cui era arrivata. Se il browser non la lascia partire da sola,
+   parte al primo tocco, clic o tasto.
+
+     <script src="sottofondo/sottofondo.js" data-attesa></script>
+       (data-attesa: non parte da sola, aspetta Sottofondo.avvia())
+
+   Va dopo audio-spento.js, che la ferma col resto quando la pagina
+   si nasconde.
+   ========================================================= */
+(function () {
+  'use strict';
+  if (window.Sottofondo) return;
+
+  var VOL = 0.16;                 // bassa: e' un sottofondo
+  var MS_SU = 2500, MS_GIU = 1000, SILENZIO = 1500;
+  var CHIAVE = 'sottofondo/punto';
+
+  var cs = document.currentScript;
+  var attesa = !!(cs && cs.hasAttribute('data-attesa'));
+  var src = (cs && cs.src || '').replace(/sottofondo\.js.*$/, '') + 'grubbed-host.mp3';
+
+  var el = null, ctx = null, guad = null;
+  var vuole = false, muto = false, bloccato = false, direzione = 0, livello = 0, timer = 0, ultimoRumore = 0;
+  var altri = [];                 // gli audio fuori dalla pagina (new Audio(), come la radio)
+
+  /* il volume: con WebAudio (cosi' si abbassa anche sugli iPhone), se no col volume del lettore */
+  function metti(v) {
+    livello = v;
+    if (guad) { try { guad.gain.value = v; } catch (e) { } }
+    else if (el) { try { el.volume = v; } catch (e) { } }
+  }
+  function prepara() {
+    if (el) return;
+    el = document.createElement('audio');
+    el.src = src; el.loop = true; el.preload = 'auto';
+    el.setAttribute('data-sottofondo', '');
+    el.style.display = 'none';
+    (document.body || document.documentElement).appendChild(el);   // nella pagina: il 🔊/🔇 del desktop vale anche per lei
+    try { var t = parseFloat(sessionStorage.getItem(CHIAVE)); if (t > 0) el.currentTime = t; } catch (e) { }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) {
+      try {
+        ctx = new AC();
+        guad = ctx.createGain(); guad.gain.value = 0;
+        ctx.createMediaElementSource(el).connect(guad); guad.connect(ctx.destination);
+      } catch (e) { ctx = null; guad = null; }
+    }
+    metti(0);
+    el.addEventListener('play', function () { if (zitta()) giu(); });   // ripresa da audio-spento mentre suona altro
+  }
+
+  function sfuma(a, ms, poi) {
+    clearInterval(timer);
+    var da = livello, t0 = Date.now();
+    timer = setInterval(function () {
+      var p = Math.min(1, (Date.now() - t0) / ms);
+      metti(da + (a - da) * (a > da ? Math.sin(p * Math.PI / 2) : 1 - Math.cos(p * Math.PI / 2)));
+      if (p >= 1) { clearInterval(timer); timer = 0; if (poi) poi(); }
+    }, 30);
+  }
+
+  function su() {
+    if (!el) return;
+    direzione = 1;
+    if (ctx && ctx.state !== 'running') {
+      try { ctx.resume(); } catch (e) { }
+      setTimeout(function () { if (ctx.state !== 'running') aspettaGesto(); }, 600);   // senza un gesto resta muta
+    }
+    if (el.paused) {
+      var p = el.play();
+      if (p && p.catch) p.catch(function () { bloccato = true; aspettaGesto(); });
+    }
+    sfuma(VOL, MS_SU);
+  }
+  function giu() {
+    direzione = -1;
+    if (!el || el.paused) { clearInterval(timer); timer = 0; metti(0); return; }
+    sfuma(0, MS_GIU, function () { try { el.pause(); } catch (e) { } salva(); });
+  }
+
+  /* c'e' qualcos'altro che suona? */
+  function suonaAltro() {
+    var lista = Array.prototype.slice.call(document.querySelectorAll('audio, video')).concat(altri), i, m;
+    for (i = 0; i < lista.length; i++) {
+      m = lista[i];
+      if (m === el || m.paused || m.ended || m.muted || m.volume === 0) continue;
+      return true;
+    }
+    // i video di YouTube e le pagine aperte dentro le finestre: se non sono muti, contano
+    var fr = document.querySelectorAll('iframe[allow*="autoplay"]');
+    for (i = 0; i < fr.length; i++) {
+      var s = fr[i].getAttribute('src') || '';
+      if (!s || s === 'about:blank' || /[?&]mute=1/.test(s)) continue;
+      return true;
+    }
+    return false;
+  }
+  function zitta() { return muto || suonaAltro(); }
+
+  function decidi() {
+    if (!vuole || !el || document.hidden) return;
+    var ora = Date.now();
+    if (zitta()) { ultimoRumore = ora; if (!el.paused && direzione !== -1) giu(); return; }
+    if (bloccato || ora - ultimoRumore < SILENZIO) return;   // fra una canzone e l'altra della radio non si riaffaccia
+    if (direzione !== 1 || el.paused) su();
+  }
+
+  /* chi suona fuori dalla pagina (la radio e' un new Audio()): lo si conosce quando parte */
+  var playOrig = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    if (this !== el && altri.indexOf(this) < 0 && !this.isConnected) altri.push(this);
+    var r = playOrig.apply(this, arguments);
+    if (this !== el) setTimeout(decidi, 0);
+    return r;
+  };
+  ['play', 'playing', 'pause', 'ended', 'volumechange', 'emptied'].forEach(function (t) {
+    document.addEventListener(t, function (e) { if (e.target !== el) setTimeout(decidi, 0); }, true);
+  });
+  setInterval(decidi, 600);   // le finestre che si chiudono, gli iframe che arrivano
+
+  /* il browser non la lascia partire da sola: al primo gesto */
+  var inAttesaGesto = false;
+  function aspettaGesto() {
+    if (inAttesaGesto) return; inAttesaGesto = true;
+    function via() {
+      ['pointerdown', 'keydown', 'touchend'].forEach(function (t) { removeEventListener(t, gesto, true); });
+      inAttesaGesto = false;
+    }
+    function gesto() {
+      via();
+      if (ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (e) { } }
+      // un attimo: se il gesto fa partire una canzone, il sottofondo resta zitto
+      setTimeout(function () { bloccato = false; ultimoRumore = 0; if (!zitta()) su(); }, 350);
+    }
+    ['pointerdown', 'keydown', 'touchend'].forEach(function (t) { addEventListener(t, gesto, true); });
+  }
+
+  function salva() { try { if (el && el.currentTime > 0) sessionStorage.setItem(CHIAVE, String(el.currentTime)); } catch (e) { } }
+  setInterval(function () { if (el && !el.paused) salva(); }, 2000);
+  addEventListener('pagehide', salva);
+
+  function avvia() {
+    if (vuole) return;
+    vuole = true;
+    var vai = function () { prepara(); ultimoRumore = 0; if (!zitta()) su(); };
+    if (document.body) vai(); else document.addEventListener('DOMContentLoaded', vai);
+  }
+
+  window.Sottofondo = {
+    avvia: avvia,
+    muto: function (m) { muto = !!m; decidi(); if (!muto && vuole) { ultimoRumore = 0; decidi(); } }
+  };
+  if (!attesa) avvia();
+})();

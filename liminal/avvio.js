@@ -394,7 +394,22 @@
     setTimeout(function () { var b = g.querySelector('.accedi'); if (b) b.focus(); }, 50);
   }
 
+  /* la musica di sottofondo (sottofondo/sottofondo.js, «Grubbed Host»): parte qui, dopo il video,
+     bassa, come in un videogioco; il tasto «suono» dell'inferno la spegne con il resto */
+  function sottofondo() {
+    if (window.Sottofondo) { window.Sottofondo.avvia(); return; }
+    if (document.getElementById('lm-sottofondo')) return;
+    var s = document.createElement('script'); s.id = 'lm-sottofondo'; s.src = BASE + 'sottofondo/sottofondo.js?v=1'; s.setAttribute('data-attesa', '');
+    s.onload = function () {
+      if (!window.Sottofondo) return;
+      var no = false; try { no = localStorage.getItem('liminal/suono') === '0'; } catch (e) { /* niente */ }
+      window.Sottofondo.muto(no); window.Sottofondo.avvia();
+    };
+    document.head.appendChild(s);
+  }
+
   function scegli() {
+    sottofondo();
     if (!document.getElementById('lm-css2')) {
       var st2 = document.createElement('style'); st2.id = 'lm-css2'; st2.textContent = CSS2; document.head.appendChild(st2);
     }
@@ -779,7 +794,7 @@
     /* ---- l'inferno dietro lo schermo (liminal/inferno.js): la camera si allontana e il
        monitor e' su un banco, in una cattedrale di server che brucia. Si carica dopo, a parte ---- */
     if (!calmo) {
-      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=5';
+      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=6';
       si.onload = function () {
         if (!window.LiminalInferno || !document.body.contains(L)) return;
         inferno = LiminalInferno.avvia({ L: L, sezione: L.querySelector('section.entra'), base: BASE });

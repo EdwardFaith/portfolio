@@ -656,6 +656,7 @@
     ascolta(L, 'pointermove', function () { ultimoMoto = performance.now(); });
     ascolta(bt, 'click', function (e) {
       e.stopPropagation(); suonoSi = !suonoSi; scriviBt();
+      if (window.Sottofondo) window.Sottofondo.muto(!suonoSi);   // anche la musica di sottofondo
       try { localStorage.setItem(CHIAVE, suonoSi ? '1' : '0'); } catch (er) { }
       sveglia(); applica();
     });

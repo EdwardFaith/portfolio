@@ -4,7 +4,8 @@
 <head>
   <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
   <script src="audio-spento.js?v=1"></script>
-  <script src="audio-dissolvenza.js?v=1"></script>
+  <!-- la musica di sottofondo, bassa: si fa da parte quando suona altro -->
+  <script src="sottofondo/sottofondo.js?v=1"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -452,7 +453,7 @@
          sola — e la stessa che suona nel museo. La radio si accende e si
          comanda là (il ◉ dell'HUD, il tasto R, il pinguino del bar); qui
          si ritrova accesa, allo stesso secondo, senza un secondo lettore -->
-    <script src="museo/radio-fila.js?v=2"></script>
+    <script src="museo/radio-fila.js?v=1"></script>
     <script src="museo/radio.js?v=6" data-no-ripresa></script>
     <!-- il ◉ della radio accanto al titolo delle canzoni, non più in
          alto a destra: `data-ancora` dice allo script dove montarlo
@@ -2039,7 +2040,7 @@
 
         /* ---- le canzoni: una fila sola ------------------------------
            La scaletta è quella della stazione (museo/radio-fila.js), la
-           stessa che suona nella radio in basso a sinistra: ventitré
+           stessa che suona nella radio in basso a sinistra: ventidue
            pezzi, un titolo per pezzo. Se un giorno se ne aggiunge uno,
            si aggiunge là — e compare qui, senza due liste da tenere
            allineate a mano. La copia qui sotto serve solo se quel file
@@ -2068,8 +2069,7 @@
                 { title: "Per un tempo futuro", url: "RadioKaoSs/canzoni/per un tempo futuro.mpeg" },
                 { title: "Sarà", url: "RadioKaoSs/canzoni/sarà.mp3" },
                 { title: "Satan", url: "RadioKaoSs/canzoni/satan.MP3" },
-                { title: "Sei sicura", url: "RadioKaoSs/canzoni/sei sicura.MP3" },
-                { title: "Grubbed Host", url: "RadioKaoSs/canzoni/grubbed host.mp3" }
+                { title: "Sei sicura", url: "RadioKaoSs/canzoni/sei sicura.MP3" }
             ];
 
         /* ---- la fila: solo canzoni ----------------------------------
@@ -2326,12 +2326,10 @@
                         <p className="text-neutral-500 text-xs font-mono uppercase tracking-wider mb-8">
                             venti canzoni in una fila sola: play e pausa fermano il pezzo dov'è, e quando finisce parte il successivo — dopo l'ultima si ricomincia dalla prima, senza fermarsi
                         </p>
-                        {/* due colonne; se le canzoni sono dispari, l'ultima in basso prende tutta la riga e non resta sola a metà */}
+                        {/* 22 canzoni: due colonne = undici righe piene, nessuna rimane sola */}
                         <div className="grid md:grid-cols-2 gap-4">
                             {radioSlots.map((track, idx) => (
-                                <div key={idx} className={radioSlots.length % 2 && idx === radioSlots.length - 1 ? 'md:col-span-2' : ''}>
-                                    <AudioTrack title={track.title} url={track.url} index={idx} />
-                                </div>
+                                <AudioTrack key={idx} title={track.title} url={track.url} index={idx} />
                             ))}
                         </div>
                     </div>
