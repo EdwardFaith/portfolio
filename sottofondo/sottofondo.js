@@ -34,6 +34,33 @@
   var vuole = false, muto = false, bloccato = false, direzione = 0, livello = 0, timer = 0, ultimoRumore = 0;
   var altri = [];                 // gli audio fuori dalla pagina (new Audio(), come la radio)
 
+  /* I VIDEO DI YOUTUBE: dall'iframe non si sente niente, ma con enablejsapi=1 il lettore dice
+     se sta andando, in pausa o finito (postMessage). Cosi' la musica si fa da parte mentre il
+     video va, e torna quando lo fermi o finisce. Su ogni iframe resta __yt: -1 non partito,
+     0 finito, 1 va, 2 pausa, 3 carica, 5 pronto (undefined: non risponde). */
+  var poiYT = null;   // chi avvisare quando un video cambia stato
+  addEventListener('message', function (e) {
+    if (!/^https:\/\/(www\.)?youtube(-nocookie)?\.com$/.test(e.origin || '')) return;
+    var d = e.data; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (er) { return; } }
+    if (!d || !d.event) return;
+    var st;
+    if (d.event === 'onStateChange') st = d.info;
+    else if (d.event === 'infoDelivery' && d.info && typeof d.info.playerState === 'number') st = d.info.playerState;
+    else if (d.event === 'initialDelivery' && d.info && typeof d.info.playerState === 'number') st = d.info.playerState;
+    if (typeof st !== 'number') return;
+    var fr = document.querySelectorAll('iframe');
+    for (var i = 0; i < fr.length; i++) if (fr[i].contentWindow === e.source) { if (fr[i].__yt !== st) { fr[i].__yt = st; if (poiYT) setTimeout(poiYT, 0); } }
+  });
+  // si chiede ai lettori di raccontare (una volta che rispondono, raccontano da soli)
+  setInterval(function () {
+    var fr = document.querySelectorAll('iframe[src*="enablejsapi=1"]');
+    for (var i = 0; i < fr.length; i++) {
+      if (fr[i].__ytOk > 3) continue;
+      fr[i].__ytOk = (fr[i].__ytOk || 0) + (fr[i].__yt !== undefined ? 1 : 0);
+      try { fr[i].contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'sottofondo', channel: 'widget' }), '*'); } catch (e) { }
+    }
+  }, 700);
+
   /* dentro un'altra pagina che ha gia' la musica (liminal.exe che apre il sito classico o il desktop
      senza cambiare pagina, il sito classico che mostra il desktop in una finestra): qui la musica non
      si crea, continua quella di fuori. Questa pagina dice solo a chi suona se qui c'e' altro audio. */
@@ -41,6 +68,7 @@
   try { var T = window.top; if (T !== window && T.Sottofondo && T.Sottofondo.padrone) padrone = T.Sottofondo; } catch (e) { }
   if (padrone) {
     var avvisa = function () { setTimeout(function () { try { padrone.decidi(); } catch (e) { } }, 0); };
+    poiYT = avvisa;
     var playO = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function () {
       if (altri.indexOf(this) < 0 && !this.isConnected) altri.push(this);
@@ -134,6 +162,8 @@
       if (!/autoplay/.test(fr[i].getAttribute('allow') || '')) continue;
       var s = fr[i].getAttribute('src') || '';
       if (!s || s === 'about:blank' || /[?&]mute=1/.test(s)) continue;
+      var yt = fr[i].__yt;
+      if (yt !== undefined) { if (yt === 1 || yt === 3) return true; continue; }   // il lettore ha detto com'e': conta solo se va
       return true;
     }
     return false;
@@ -160,6 +190,7 @@
     document.addEventListener(t, function (e) { if (e.target !== el) setTimeout(decidi, 0); }, true);
   });
   setInterval(decidi, 600);   // le finestre che si chiudono, gli iframe che arrivano
+  poiYT = decidi;
 
   /* il browser non la lascia partire da sola (tornando indietro col browser, o aprendo una pagina
      senza averci cliccato): parte al primo gesto, e intanto un bigliettino discreto lo dice */
