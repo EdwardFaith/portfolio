@@ -384,6 +384,7 @@
     var fatto = false;
     function entra() {
       if (fatto) return; fatto = true; clearInterval(strano);
+      if (window.Sottofondo) window.Sottofondo.sblocca();   // nel clic: il permesso di suonare dopo il video
       if (presentazione()) return;   // il video; alla fine, o al salto, la scelta
       g.innerHTML = '<div class="utente" style="font-size:24px">Benvenuto, EB</div>' + RUOTA;
       setTimeout(scegli, 1100);
@@ -397,15 +398,9 @@
   /* la musica di sottofondo (sottofondo/sottofondo.js, «Grubbed Host»): parte qui, dopo il video,
      bassa, come in un videogioco; il tasto «suono» dell'inferno la spegne con il resto */
   function sottofondo() {
-    if (window.Sottofondo) { window.Sottofondo.avvia(); return; }
-    if (document.getElementById('lm-sottofondo')) return;
-    var s = document.createElement('script'); s.id = 'lm-sottofondo'; s.src = BASE + 'sottofondo/sottofondo.js?v=1'; s.setAttribute('data-attesa', '');
-    s.onload = function () {
-      if (!window.Sottofondo) return;
-      var no = false; try { no = localStorage.getItem('liminal/suono') === '0'; } catch (e) { /* niente */ }
-      window.Sottofondo.muto(no); window.Sottofondo.avvia();
-    };
-    document.head.appendChild(s);
+    var S = window.Sottofondo; if (!S) return;   // sottofondo/sottofondo.js, caricato da index.html
+    var no = false; try { no = localStorage.getItem('liminal/suono') === '0'; } catch (e) { /* niente */ }
+    S.muto(no); S.avvia();
   }
 
   function scegli() {
