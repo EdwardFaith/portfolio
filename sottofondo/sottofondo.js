@@ -12,7 +12,8 @@
    parte al primo tocco, clic o tasto.
 
      <script src="sottofondo/sottofondo.js" data-attesa></script>
-       (data-attesa: non parte da sola, aspetta Sottofondo.avvia())
+       (data-attesa: non parte da sola, aspetta Sottofondo.avvia();
+        Sottofondo.sblocca() dentro un clic le da' il permesso prima)
 
    Va dopo audio-spento.js, che la ferma col resto quando la pagina
    si nasconde.
@@ -27,7 +28,7 @@
 
   var cs = document.currentScript;
   var attesa = !!(cs && cs.hasAttribute('data-attesa'));
-  var src = (cs && cs.src || '').replace(/sottofondo\.js.*$/, '') + 'grubbed-host.mp3';
+  var src = (cs && cs.src || '').replace(/sottofondo\.js.*$/, '') + 'grubbed-host.mp3?v=2';
 
   var el = null, ctx = null, guad = null;
   var vuole = false, muto = false, bloccato = false, direzione = 0, livello = 0, timer = 0, ultimoRumore = 0;
@@ -156,8 +157,22 @@
     if (document.body) vai(); else document.addEventListener('DOMContentLoaded', vai);
   }
 
+  /* da chiamare dentro un clic (l'«Accedi» di liminal.exe): il telefono da' il permesso
+     di suonare solo dentro un gesto, e il video dopo dura troppo. Qui la musica si prepara,
+     fa un play muto e si ferma subito: quando arriva avvia(), puo' partire senza altri tocchi */
+  function sblocca() {
+    prepara();
+    if (ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (e) { } }
+    if (!vuole && el.paused) {
+      metti(0);
+      var p = el.play();
+      if (p && p.then) p.then(function () { if (!vuole) { el.pause(); try { el.currentTime = 0; } catch (e) { } } }, function () { });
+    }
+  }
+
   window.Sottofondo = {
     avvia: avvia,
+    sblocca: sblocca,
     muto: function (m) { muto = !!m; decidi(); if (!muto && vuole) { ultimoRumore = 0; decidi(); } }
   };
   if (!attesa) avvia();
