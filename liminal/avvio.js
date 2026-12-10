@@ -296,10 +296,18 @@
     v.src = BASE + 'liminal/presentazione.mp4?v=1';
     VID = v; try { v.load(); } catch (e) { /* niente */ }
   }
-  function presentazione() {
+  /* il video, sbloccato nel gesto dell'«Accedi» (play muto e pausa): parte davvero dopo, dentro la pupilla */
+  function sbloccaVideo() {
+    var v = VID; if (!v || v.error) return;
+    try { v.volume = 0; } catch (e) { /* niente */ }
+    var pr = v.play();
+    if (pr && pr.then) pr.then(function () { if (!v.__vero) { v.pause(); try { v.currentTime = 0; } catch (e) { /* niente */ } } }, function () { /* niente */ });
+  }
+  function presentazione(iride) {
     var v = VID; if (!v || v.error) return false;
+    v.__vero = true;
     var touch2 = matchMedia('(pointer:coarse)').matches;
-    var p = document.createElement('div'); p.className = 'pres attesa'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'presentazione');
+    var p = document.createElement('div'); p.className = 'pres attesa' + (iride ? ' iride on' : ''); p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'presentazione');
     var att = document.createElement('div'); att.className = 'pres-att'; att.textContent = 'caricamento';
     var lab = document.createElement('div'); lab.className = 'pres-salta'; lab.innerHTML = '<span>tieni premuto per saltare</span><i><u></u></i>';
     var riemp = lab.querySelector('u');
@@ -308,6 +316,7 @@
     L.appendChild(p);
     var t0 = Date.now(), chiuso = false, partito = false, tAtt = 0;
     v.muted = false; v.volume = 1; v.controls = false; v.loop = false;
+    try { if (v.currentTime > 0.05) v.currentTime = 0; } catch (e) { /* niente */ }
     // play() nello stesso gesto del click; se il browser non da' il suono, parte muto (si vede, e si puo' saltare)
     var pr = v.play();
     if (pr && pr.catch) pr.catch(function () { v.muted = true; var p2 = v.play(); if (p2 && p2.catch) p2.catch(function () { finisci(); }); });
@@ -357,42 +366,43 @@
       // l'audio cala in un attimo; la scelta si costruisce sotto e il video si dissolve sopra, con uno scatto
       var vol = 1, fo = setInterval(function () { vol -= 0.14; try { v.volume = Math.max(0, vol); } catch (e) { /* iPhone: il volume non si regola */ } if (vol <= 0) clearInterval(fo); }, 40);
       setTimeout(function () { try { v.pause(); } catch (e) { /* niente */ } }, 380);
-      scegli();
-      L.appendChild(p); p.classList.add('on', 'esce');
+      perturbante();
+      p.classList.add('on', 'esce');
       setTimeout(function () { clearInterval(fo); p.remove(); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { /* niente */ } VID = null; }, 950);
     }
-    return true;
+    return p;
   }
 
-  /* 2 · l'accesso: basta un click */
+  /* dopo il video: l'avvio di liminal.exe (liminal/bocca.js), tre secondi e mezzo, poi la scelta */
+  function perturbante() {
+    sottofondo();
+    if (window.LiminalBocca) window.LiminalBocca.avvio(L, scegli); else scegli();
+  }
+
+  /* 2 · l'accesso: la bocca di codice (liminal/bocca.js). Basta un click, o Invio:
+     la bocca sorride, spalanca le fauci, dentro si apre un occhio e nella pupilla c'e' il video */
   function accesso() {
     precarica();
     var d = new Date();
     var ora = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    L.innerHTML = GRANA + '<div class="sfondo"></div>';
-    var g = document.createElement('div'); g.className = 'fase login';
-    g.innerHTML = '<div class="avatar" style="background-image:url(' + BASE + 'liminal/artista.jpg)"></div><div class="utente">EB</div>' +
-      '<button type="button" class="accedi">Accedi</button>' +
-      '<div class="ora"><b>' + ora + '</b>' + d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '</div>';
-    L.appendChild(g);
-    // l'ora, ogni tanto, dice un'altra ora
-    var oraEl = g.querySelector('.ora b'), nomeEl = g.querySelector('.utente');
-    var strano = setInterval(function () {
-      if (!document.body.contains(oraEl)) { clearInterval(strano); return; }
-      if (Math.random() < 0.35) { oraEl.textContent = '03:33'; nomeEl.textContent = 'EB?'; setTimeout(function () { oraEl.textContent = ora; nomeEl.textContent = 'EB'; }, 260); }
-    }, 1900);
+    var data = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+    L.innerHTML = GRANA;
+    if (!window.LiminalBocca) { L.innerHTML = ''; perturbante(); return; }
+    var bocca = window.LiminalBocca.monta(L, { base: BASE, ora: ora, data: data });
     var fatto = false;
     function entra() {
-      if (fatto) return; fatto = true; clearInterval(strano);
-      if (window.Sottofondo) window.Sottofondo.sblocca();   // nel clic: il permesso di suonare dopo il video
-      if (presentazione()) return;   // il video; alla fine, o al salto, la scelta
-      g.innerHTML = '<div class="utente" style="font-size:24px">Benvenuto, EB</div>' + RUOTA;
-      setTimeout(scegli, 1100);
+      if (fatto) return; fatto = true; removeEventListener('keydown', tasto);
+      if (window.Sottofondo) window.Sottofondo.sblocca();   // nel clic: il permesso di suonare dopo
+      sbloccaVideo();                                       // e quello del video, che parte nella pupilla
+      bocca.apri({
+        iride: function () { return presentazione(true) || null; },
+        fine: function (conVideo) { if (!conVideo) perturbante(); }
+      });
     }
-    g.addEventListener('click', entra);
-    function tasto(e) { if (e.key === 'Enter' || e.key === ' ') { removeEventListener('keydown', tasto); entra(); } }
+    bocca.el.addEventListener('click', entra);
+    function tasto(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); entra(); } }
     addEventListener('keydown', tasto);
-    setTimeout(function () { var b = g.querySelector('.accedi'); if (b) b.focus(); }, 50);
+    setTimeout(function () { try { bocca.accedi.focus({ preventScroll: true }); } catch (e) { /* niente */ } }, 50);
   }
 
   /* la musica di sottofondo (sottofondo/sottofondo.js, «Grubbed Host»): parte qui, dopo il video,

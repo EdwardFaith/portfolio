@@ -129,12 +129,29 @@
   });
   setInterval(decidi, 600);   // le finestre che si chiudono, gli iframe che arrivano
 
-  /* il browser non la lascia partire da sola: al primo gesto */
+  /* il browser non la lascia partire da sola (tornando indietro col browser, o aprendo una pagina
+     senza averci cliccato): parte al primo gesto, e intanto un bigliettino discreto lo dice */
+  var avviso = null;
+  function mostraAvviso() {
+    if (avviso || !document.body) return;
+    avviso = document.createElement('div');
+    avviso.setAttribute('aria-hidden', 'true');
+    avviso.textContent = '\u266A tocca per la musica';
+    avviso.style.cssText = 'position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483600;' +
+      'font:10px/1 Consolas,"Lucida Console",monospace;letter-spacing:.24em;text-transform:uppercase;color:#f1ece4;background:rgba(0,0,0,.6);' +
+      'border:1px solid rgba(196,33,28,.7);padding:7px 12px;pointer-events:none;opacity:0;transition:opacity .6s;white-space:nowrap';
+    document.body.appendChild(avviso);
+    requestAnimationFrame(function () { if (avviso) avviso.style.opacity = '.8'; });
+  }
+  function togliAvviso() { if (!avviso) return; var a = avviso; avviso = null; a.style.opacity = '0'; setTimeout(function () { a.remove(); }, 650); }
+
   var inAttesaGesto = false;
   function aspettaGesto() {
     if (inAttesaGesto) return; inAttesaGesto = true;
+    setTimeout(function () { if (inAttesaGesto && vuole && !muto) mostraAvviso(); }, 1200);
     function via() {
-      ['pointerdown', 'keydown', 'touchend'].forEach(function (t) { removeEventListener(t, gesto, true); });
+      togliAvviso();
+      ['pointerdown', 'pointerup', 'keydown', 'touchend', 'click'].forEach(function (t) { removeEventListener(t, gesto, true); });
       inAttesaGesto = false;
     }
     function gesto() {
@@ -143,7 +160,7 @@
       // un attimo: se il gesto fa partire una canzone, il sottofondo resta zitto
       setTimeout(function () { bloccato = false; ultimoRumore = 0; if (!zitta()) su(); }, 350);
     }
-    ['pointerdown', 'keydown', 'touchend'].forEach(function (t) { addEventListener(t, gesto, true); });
+    ['pointerdown', 'pointerup', 'keydown', 'touchend', 'click'].forEach(function (t) { addEventListener(t, gesto, true); });
   }
 
   function salva() { try { if (el && el.currentTime > 0) sessionStorage.setItem(CHIAVE, String(el.currentTime)); } catch (e) { } }
