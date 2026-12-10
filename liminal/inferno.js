@@ -533,6 +533,7 @@
       if (z <= 0.0005) {
         sez.style.transform = ''; sez.style.transformOrigin = ''; sez.style.clipPath = ''; sez.style.backgroundColor = ''; sez.style.willChange = '';
         cv.style.display = 'none'; hint.style.opacity = '0'; if (memoria) memoria.style.opacity = '';
+        L.classList.remove('lm-fuori');
       } else {
         var alto = sez.offsetHeight, extra = Math.max(0, alto - G.H);
         sez.style.transformOrigin = '0 0';
@@ -540,6 +541,7 @@
         sez.style.clipPath = extra ? 'inset(0 0 ' + extra + 'px 0)' : '';
         sez.style.backgroundColor = '#060505'; sez.style.willChange = anim ? 'transform' : '';
         cv.style.display = 'block'; hint.style.opacity = z > 0.97 ? '1' : '0'; if (memoria) memoria.style.opacity = String(1 - z);
+        L.classList.add('lm-fuori');   // quello che sta sopra lo schermo (errori, scie, rumore) non sta nell'inquadratura
       }
       if (suono) suono.volume(suonoSi ? 0.09 * (0.3 + 0.7 * z) * (1 - 0.75 * Cora) : 0);   // un fondo appena sentito: l'ambiente non deve coprire niente
     }
@@ -627,7 +629,9 @@
        si allontana, si vede l'inferno. Ingrandire o rimettere a posto (Ctrl +, Ctrl 0, rotella su, dita che si aprono):
        si rientra nello schermo. */
     function indietro() {
-      if (L.scrollTop > 4) L.scrollTop = 0;
+      if (L.querySelector('.crollo')) return;   // durante il crollo niente inferno
+      // chi era sceso nel guasto torna in cima: le finestre d'errore e le scie si puliscono, non restano fuori dallo schermo
+      if (L.scrollTop > 4) { L.scrollTop = 0; if (o.daCapo) o.daCapo(); }
       if (!(anim && zA === 1) && z < 0.98) vaiA(1, 2200);
     }
     function avanti() { if (z > 0.5 || (anim && zA === 1)) rientra(); }

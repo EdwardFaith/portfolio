@@ -195,7 +195,8 @@
   (function () {
     'use strict';
     const $ = id => document.getElementById(id);
-    const dentro = window.self !== window.top;
+    // «dentro»: aperto in una finestra di un'altra pagina (la stanza 3D, il sito classico). Aperto da liminal.exe a tutto schermo non conta
+    const dentro = window.self !== window.top && (function () { try { return !window.parent.LiminalDentro; } catch (e) { return true; } })();
 
     /* ================= le impostazioni ================= */
     const CHIAVE = 'liminal/desktop/v1';

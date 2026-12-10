@@ -242,6 +242,7 @@
     '#liminal .crollo-frase{position:relative;font:300 clamp(16px,2.4vw,24px) "Segoe UI",system-ui,sans-serif;color:#f1ece4;letter-spacing:.04em}' +
     '#liminal .crollo pre{position:relative;margin:0;font:11px/1.4 Consolas,monospace;color:#7d8590;text-align:left;max-width:92vw;overflow:hidden;white-space:pre-wrap;word-break:break-all;max-height:40vh}' +
     '#liminal .avviso{position:fixed;left:50%;bottom:26px;z-index:42;transform:translateX(-50%);font:11px Consolas,monospace;letter-spacing:.24em;text-transform:uppercase;color:#cfcac2;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.15);padding:9px 16px;animation:lmIn .4s;white-space:nowrap}' +
+    '#liminal.lm-fuori .pops,#liminal.lm-fuori canvas.rumore,#liminal.lm-fuori canvas.scie,#liminal.lm-fuori .avviso{opacity:0!important;pointer-events:none!important;transition:opacity .25s}' +
     '@media (max-width:820px){#liminal .otto{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
     '@media (max-width:600px){#liminal .stato span:last-child{display:none}#liminal .otto{grid-template-columns:1fr;gap:10px}#liminal .memoria{right:4px}#liminal .term{font-size:11.5px;padding:14px}#liminal section{padding:40px 16px}}';
 
@@ -275,7 +276,7 @@
     var fr = document.createElement('iframe');
     fr.src = BASE + DENTRO[chi];
     fr.title = chi === 'desktop' ? 'sito desktop' : 'sito classico';
-    fr.setAttribute('allow', 'fullscreen; clipboard-write; encrypted-media; picture-in-picture');
+    fr.setAttribute('allow', 'autoplay; fullscreen; clipboard-write; encrypted-media; picture-in-picture; accelerometer; gyroscope');
     fr.setAttribute('allowfullscreen', '');
     fr.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#000';
     box.appendChild(fr); document.body.appendChild(box);
@@ -853,10 +854,10 @@
     /* ---- l'inferno dietro lo schermo (liminal/inferno.js): la camera si allontana e il
        monitor e' su un banco, in una cattedrale di server che brucia. Si carica dopo, a parte ---- */
     if (!calmo) {
-      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=6';
+      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=7';
       si.onload = function () {
         if (!window.LiminalInferno || !document.body.contains(L)) return;
-        inferno = LiminalInferno.avvia({ L: L, sezione: L.querySelector('section.entra'), base: BASE });
+        inferno = LiminalInferno.avvia({ L: L, sezione: L.querySelector('section.entra'), base: BASE, daCapo: function () { daCapo(); } });
         if (inferno) inferno.scorri(L.scrollTop, C);
       };
       document.head.appendChild(si);
