@@ -34,6 +34,27 @@
   var vuole = false, muto = false, bloccato = false, direzione = 0, livello = 0, timer = 0, ultimoRumore = 0;
   var altri = [];                 // gli audio fuori dalla pagina (new Audio(), come la radio)
 
+  /* dentro un'altra pagina che ha gia' la musica (liminal.exe che apre il sito classico o il desktop
+     senza cambiare pagina, il sito classico che mostra il desktop in una finestra): qui la musica non
+     si crea, continua quella di fuori. Questa pagina dice solo a chi suona se qui c'e' altro audio. */
+  var padrone = null;
+  try { var T = window.top; if (T !== window && T.Sottofondo && T.Sottofondo.padrone) padrone = T.Sottofondo; } catch (e) { }
+  if (padrone) {
+    var avvisa = function () { setTimeout(function () { try { padrone.decidi(); } catch (e) { } }, 0); };
+    var playO = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      if (altri.indexOf(this) < 0 && !this.isConnected) altri.push(this);
+      var r = playO.apply(this, arguments); avvisa(); return r;
+    };
+    ['play', 'playing', 'pause', 'ended', 'volumechange', 'emptied'].forEach(function (t) { document.addEventListener(t, avvisa, true); });
+    window.Sottofondo = {
+      ospite: true, suonaQui: suonaAltro,
+      avvia: function () { }, sblocca: function () { },
+      muto: function (m) { try { padrone.muto(m); } catch (e) { } }
+    };
+    return;
+  }
+
   /* il volume: con WebAudio (cosi' si abbassa anche sugli iPhone), se no col volume del lettore */
   function metti(v) {
     livello = v;
@@ -97,9 +118,20 @@
       if (m === el || m.paused || m.ended || m.muted || m.volume === 0) continue;
       return true;
     }
-    // i video di YouTube e le pagine aperte dentro le finestre: se non sono muti, contano
-    var fr = document.querySelectorAll('iframe[allow*="autoplay"]');
+    var fr = document.querySelectorAll('iframe');
     for (i = 0; i < fr.length; i++) {
+      // una pagina del sito aperta qui dentro: si chiede a lei (e lei chiede alle sue)
+      try {
+        var cw = fr[i].contentWindow;
+        if (cw && cw.Sottofondo && cw.Sottofondo.suonaQui) { if (cw.Sottofondo.suonaQui()) return true; continue; }
+        if (cw && cw.document) {   // una pagina del sito senza questo foglietto (il gioco, il subconscio): si guarda dentro
+          var mm = cw.document.querySelectorAll('audio, video');
+          for (var j = 0; j < mm.length; j++) if (!mm[j].paused && !mm[j].ended && !mm[j].muted && mm[j].volume > 0) return true;
+          continue;
+        }
+      } catch (e) { }
+      // i video di YouTube e le pagine di fuori: se possono suonare e non sono muti, contano
+      if (!/autoplay/.test(fr[i].getAttribute('allow') || '')) continue;
       var s = fr[i].getAttribute('src') || '';
       if (!s || s === 'about:blank' || /[?&]mute=1/.test(s)) continue;
       return true;
@@ -188,6 +220,7 @@
   }
 
   window.Sottofondo = {
+    padrone: true, decidi: function () { decidi(); },
     avvia: avvia,
     sblocca: sblocca,
     muto: function (m) { muto = !!m; decidi(); if (!muto && vuole) { ultimoRumore = 0; decidi(); } }
