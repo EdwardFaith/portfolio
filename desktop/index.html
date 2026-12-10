@@ -4,7 +4,7 @@
   <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
   <script src="../audio-spento.js?v=1"></script>
   <!-- la musica di sottofondo, bassa: si fa da parte quando suona altro -->
-  <script src="../sottofondo/sottofondo.js?v=4"></script>
+  <script src="../sottofondo/sottofondo.js?v=5"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>liminal.exe · accesso ai file dell'artista</title>
@@ -760,7 +760,7 @@
       const p = [...path, node.name];
       const ic = pic(node);
       if (node.type === 'dir') return esplora(node, p);
-      if (node.type === 'video') return win(node.name, null, c => { c.innerHTML = `<iframe src="https://www.youtube.com/embed/${node.yt}?autoplay=1&rel=0&modestbranding=1&playsinline=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen title="${esc(node.name)}"></iframe>`; }, [760, 470], ICON.video);
+      if (node.type === 'video') return win(node.name, null, c => { c.innerHTML = `<iframe src="https://www.youtube.com/embed/${node.yt}?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen title="${esc(node.name)}"></iframe>`; }, [760, 470], ICON.video);
       if (node.type === 'img') return win(node.name, null, c => { c.innerHTML = `<img class="img" src="${esc(node.src)}" alt="${esc(node.name)}">`; }, [620, 520], ICON.img);
       if (node.type === 'txt') return win(node.name + ' – Blocco note', null, c => { c.innerHTML = `<div class="testo">${esc(node.text)}</div>`; }, [520, 420], ICON.txt);
       if (node.type === 'audio') return win(node.name, null, c => { c.innerHTML = `<div class="audio"><b>${esc(node.name.replace(/\.mp3$/, ''))}</b><audio controls autoplay src="${esc(node.src)}"></audio><span style="opacity:.6">Radio KaOsS · le canzoni</span></div>`; if (muto) c.querySelector('audio').muted = true; }, [420, 220], ICON.audio);
