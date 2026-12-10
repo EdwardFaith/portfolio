@@ -22,6 +22,8 @@
   try { giaAcceso = !forza && !!sessionStorage.getItem(CHIAVE); } catch (e) { /* niente */ }
 
   var BASE = (document.currentScript && document.currentScript.src || '').replace(/liminal\/avvio\.js.*$/, '');
+  // liminal aperto dentro il sito che e' gia' dentro liminal: si apre al posto di tutto, non dentro
+  try { if (window.top !== window && window.top.LiminalDentro) { window.top.location.href = location.href; return; } } catch (e) { /* niente */ }
 
   /* il logo: una porta socchiusa, e nella fessura qualcuno guarda */
   var LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true">' +
@@ -131,14 +133,15 @@
      scelta) più gli scatti sono spessi e lunghi. */
   var C = 0, calmo = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   function bersaglio() { return L.querySelector('.pagina') || L; }
-  (function scatto() {
+  function scatto() {
     if (!document.body.contains(L)) return;
     if (!calmo && Math.random() < 0.45 + C * 0.5) {
       var b = bersaglio(); b.classList.add('scatto');
       setTimeout(function () { b.classList.remove('scatto'); }, 170 + C * 260);
     }
     setTimeout(scatto, 2300 * (1 - C * 0.82));
-  })();
+  }
+  scatto();
 
   /* ============================================================
      3 · la scelta — e sotto, il programma che si guasta.
@@ -254,8 +257,61 @@
     'Anche i conigli hanno le ali?'
   ];
 
+  /* ============================================================
+     IL SITO DENTRO LIMINAL: il sito classico e il sito desktop non
+     cambiano pagina, si aprono a tutto schermo qui sopra (un iframe).
+     Cosi' liminal.exe resta acceso sotto, e con lui la musica di
+     sottofondo, che non si ferma mai: nemmeno tornando indietro.
+     «Indietro» del browser (o del telefono) chiude il sito e torna
+     alla scelta. Nell'indirizzo resta ?apri=classico / ?apri=desktop:
+     ricaricando, si riapre li'.
+     ============================================================ */
+  var TITOLO = document.title, dentro = null;
+  var DENTRO = { classico: 'sito.html', desktop: 'desktop/index.html?acceso' };
+  function apriDentro(chi, storia) {
+    if (dentro || !DENTRO[chi]) return;
+    var box = document.createElement('div'); box.id = 'lm-dentro';
+    box.style.cssText = 'position:fixed;inset:0;z-index:2147483100;background:#000;opacity:0;transition:opacity .45s';
+    var fr = document.createElement('iframe');
+    fr.src = BASE + DENTRO[chi];
+    fr.title = chi === 'desktop' ? 'sito desktop' : 'sito classico';
+    fr.setAttribute('allow', 'fullscreen; clipboard-write; encrypted-media; picture-in-picture');
+    fr.setAttribute('allowfullscreen', '');
+    fr.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#000';
+    box.appendChild(fr); document.body.appendChild(box);
+    dentro = { box: box, fr: fr };
+    var st = { lmDentro: chi }, url = location.pathname + '?apri=' + chi;
+    try { if (storia === 'nuova') history.pushState(st, '', url); else if (storia === 'sostituisci') history.replaceState(st, '', url); } catch (e) { /* niente */ }
+    L.style.transition = 'opacity .38s'; L.style.opacity = '0';
+    function primo() {
+      fr.removeEventListener('load', primo);
+      box.style.opacity = '1';
+      // sotto, liminal si spegne del tutto (niente animazioni che girano a vuoto)
+      setTimeout(function () { if (dentro && dentro.box === box && L.parentNode) L.parentNode.removeChild(L); }, 480);
+    }
+    fr.addEventListener('load', primo);
+    fr.addEventListener('load', function () { try { document.title = fr.contentDocument.title || TITOLO; fr.contentWindow.focus(); } catch (e) { /* niente */ } });
+  }
+  function chiudiDentro() {
+    if (!dentro) return;
+    var d = dentro; dentro = null;
+    if (!L.parentNode) document.body.insertBefore(L, document.body.firstChild);
+    L.style.opacity = '1'; document.title = TITOLO;
+    scegli(); scatto();
+    d.box.style.opacity = '0';
+    setTimeout(function () { try { d.fr.src = 'about:blank'; } catch (e) { /* niente */ } d.box.remove(); }, 470);
+  }
+  addEventListener('popstate', function (e) {
+    var chi = e.state && e.state.lmDentro;
+    if (dentro && !chi) chiudiDentro();
+    else if (!dentro && chi) apriDentro(chi);   // «avanti»: si riapre
+  });
+  window.LiminalDentro = { apri: function (chi) { apriDentro(chi, 'nuova'); }, chiudi: function () { if (dentro) history.back(); } };
+
   /* 1 · l'accensione (chi l'ha già vista in questa visita va dritto alla scelta) */
-  if (giaAcceso) { scegli(); return; }
+  var apri = (q.match(/[?&]apri=(classico|desktop)\b/) || [])[1];
+  if (giaAcceso) { scegli(); if (apri) apriDentro(apri, 'sostituisci'); return; }
+  if (apri) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* niente */ } }
   var righe = [
     'liminal bios 0.9 · memoria ok',
     'monto /EB ...',
@@ -548,11 +604,9 @@
       try { sessionStorage.setItem(CHIAVE, '1'); } catch (er) { /* niente */ }
       document.title = titoloOrig;
       if (v === 'gioco') { location.href = BASE + 'museo.html'; return; }
-      if (v === 'desktop') { location.href = BASE + 'desktop/index.html?acceso'; return; }
       if (v === 'tre') { location.href = BASE + 'radio-kaoss.html?stanza=corridoio'; return; }
-      // il sito classico: lo schermo si spegne e si apre l'altra pagina
-      L.style.opacity = '0';
-      setTimeout(function () { location.href = BASE + 'sito.html'; }, 380);
+      // il sito classico e il desktop: si aprono qui sopra, senza cambiare pagina (la musica continua)
+      apriDentro(v === 'desktop' ? 'desktop' : 'classico', 'nuova');
     }
 
     /* ---- le finestre d'errore ---- */

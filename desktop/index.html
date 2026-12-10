@@ -4,7 +4,7 @@
   <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
   <script src="../audio-spento.js?v=1"></script>
   <!-- la musica di sottofondo, bassa: si fa da parte quando suona altro -->
-  <script src="../sottofondo/sottofondo.js?v=3"></script>
+  <script src="../sottofondo/sottofondo.js?v=4"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>liminal.exe · accesso ai file dell'artista</title>
@@ -879,7 +879,7 @@
 
     /* ================= vassoio ================= */
     let muto = false;
-    $('volume').addEventListener('click', e => { e.stopPropagation(); muto = !muto; $('volume').textContent = muto ? '🔇' : '🔊'; document.querySelectorAll('audio').forEach(a => { a.muted = muto; }); });
+    $('volume').addEventListener('click', e => { e.stopPropagation(); muto = !muto; $('volume').textContent = muto ? '🔇' : '🔊'; document.querySelectorAll('audio').forEach(a => { a.muted = muto; }); try { if (window.Sottofondo) Sottofondo.muto(muto); } catch (er) { } });
     $('mostra').addEventListener('click', e => { e.stopPropagation(); document.querySelectorAll('.finestra').forEach(w => w._riduci && w._riduci()); });
     const ora = $('ora');
     const tick = () => { const d = new Date(); ora.innerHTML = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + '<br>' + d.toLocaleDateString('it-IT'); };
