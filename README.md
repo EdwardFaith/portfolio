@@ -691,6 +691,20 @@ qualche secondo torna bocca. Le immagini, i video e la webcam di `app.js` restan
 dietro ma spenti: si vedono **solo nei glitch**, a lampi, a fette, spostati
 (`body.rk-buio` / `body.rk-lampo`). La scritta RADIO KAOSS resta sempre sopra.
 
+**Il tempo e le scomposizioni.** Il volto ha un suo analizzatore, rapido, attaccato
+allo stesso suono: i colpi si trovano dal flusso dello spettro (cassa e resto),
+con una soglia che si adatta al pezzo; la battuta si stima dagli intervalli fra i
+colpi, e il passo del ballo avanza di uno a battuta riallineandosi sui colpi. Il
+*drop* (l'energia che esplode) cambia passo ai ballerini e fa scattare un passaggio.
+I passaggi (bocca → figura, figura → figura, figura → bocca) partono sul battere,
+durano due o quattro battute e hanno undici modi di rompersi e ricomporsi:
+esplosione in coriandoli, fette, pioggia, vortice, blocchi, caleidoscopio,
+risucchio, zoom, onda, rivelazione a battute, dissolvenza. Mentre una figura balla,
+sui colpi si scompone per mezza battuta e si ricompone. I ballerini hanno quattro
+passi (braccia alternate, robot sul battere, salti insieme, onda a canone).
+La bocca e' grande quasi da bordo a bordo. Le immagini dietro passano spesso, a
+lampi, a colpi o per qualche battuta intera, sopra il volto col nero tolto (screen).
+
 «La paura di finire» non c'è più: tolta da tutte le file (sito classico, museo,
 radio del museo, galleria, Radio KaOsS) e dai file.
 

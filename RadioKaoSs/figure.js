@@ -96,25 +96,35 @@
           var P = D[i], s = i === 1 ? 1.0 : 0.82;   // quello in mezzo e' piu' vicino
           P.sc = s;
           P.x0 = -0.88 + i * 0.88;
-          var f = ph + i * (giallo ? 0.9 : 1.6), dir = i % 2 ? 1 : -1;
+          /* IL PASSO: quattro stili, cambiano sui drop (M.mossa). Tutti agganciati alla battuta (M.passo):
+             0 le braccia alternate · 1 il robot, pose secche sul battere · 2 i salti, tutti insieme · 3 l'onda, a canone */
+          var mos = M.mossa || 0, pz = M.passo || t * 2;
+          var f = mos === 2 ? ph : mos === 3 ? ph - i * 0.7 : ph + i * (giallo ? 0.9 : 1.6), dir = i % 2 ? 1 : -1;
+          var posa = Math.floor(pz + (mos === 1 ? i * 0.5 : 0)), dentroB = pz - Math.floor(pz), scat = Math.min(1, dentroB / 0.12);   // il robot: la posa cambia in un decimo di battuta
+          var POSE = [[-0.35, -0.35, 0], [-1.7, -0.3, 0.5], [-0.3, -1.7, -0.5], [-2.3, -2.3, 0]];
+          var pA = POSE[posa % 4], pB = POSE[(posa + 3) % 4];
           // il corpo: il bacino ondeggia, il busto si piega, tutto va giu' sul battere e salta sui colpi
-          var giu = Math.abs(Math.sin(f)) * 0.07 + salto * 0.2;
-          var ond = Math.sin(f) * 0.09 * (0.6 + b);
+          var giu = mos === 2 ? Math.abs(Math.sin(f)) * 0.16 * (0.6 + b) + salto * 0.35 : Math.abs(Math.sin(f)) * 0.07 + salto * 0.2;
+          var ond = mos === 1 ? (pA[2] * scat + pB[2] * (1 - scat)) * 0.08 : mos === 3 ? Math.sin(f) * 0.14 * (0.6 + b) : Math.sin(f) * 0.09 * (0.6 + b);
           var by = 0.98 - 0.6 * s - giu, bx = P.x0 + ond * s * 1.6;
           P.bac[0] = bx; P.bac[1] = by;
           P.collo[0] = bx + Math.sin(f + 0.6) * 0.06 * s + dir * 0.02; P.collo[1] = by - 0.62 * s;
           P.testa[0] = P.collo[0] + Math.sin(f * 2) * 0.03 * s; P.testa[1] = P.collo[1] - (giallo ? 0.32 : 0.34) * s;
           // le braccia: su e giu' alternate, piu' alte coi bassi; i gomiti piegati
           for (var k = 0; k < 2; k++) {
-            var lato = k ? 1 : -1, ang = -0.6 - (0.5 + 0.9 * b) * (0.5 + 0.5 * Math.sin(f + k * Math.PI)) - (v * 0.6);
+            var lato = k ? 1 : -1, ang;
+            if (mos === 1) ang = pA[k] * scat + pB[k] * (1 - scat);                                     // il robot
+            else if (mos === 2) ang = -0.8 - (1.2 + 0.4 * b) * cl(Math.abs(Math.sin(f)) * 1.4);           // i salti: le braccia su insieme
+            else if (mos === 3) ang = -1.2 - Math.sin(f + k * 0.8) * 0.9;                                  // l'onda: le braccia di lato, a canone
+            else ang = -0.6 - (0.5 + 0.9 * b) * (0.5 + 0.5 * Math.sin(f + k * Math.PI)) - (v * 0.6);     // alternate
             var spx = P.collo[0] + lato * 0.13 * s, spy = P.collo[1] + 0.08 * s;
             P.sp[k][0] = spx; P.sp[k][1] = spy;
             var gx = spx + lato * Math.cos(ang) * 0.3 * s, gy = spy + Math.sin(-ang) * -0.3 * s;
             P.go[k][0] = gx; P.go[k][1] = gy;
-            var ang2 = ang - 0.9 + Math.sin(f * 2 + k) * 0.6;
+            var ang2 = mos === 1 ? ang - (posa % 2 ? 1.57 : 0.2) : ang - 0.9 + Math.sin(f * 2 + k) * 0.6;
             P.ma[k][0] = gx + lato * Math.cos(ang2) * 0.28 * s; P.ma[k][1] = gy + Math.sin(-ang2) * -0.28 * s;
             // le gambe: un passo per battuta, il ginocchio che si alza
-            var pas = Math.sin(f + k * Math.PI), alza = Math.max(0, pas);
+            var pas = mos === 1 ? (posa % 2 ? (k ? 0.5 : -0.2) : 0) : mos === 2 ? (k ? 0.3 : -0.3) * Math.abs(Math.sin(f)) : Math.sin(f + k * Math.PI), alza = mos === 2 ? Math.abs(Math.sin(f)) * 0.8 : Math.max(0, pas);
             P.gi[k][0] = bx + lato * 0.08 * s + pas * 0.1 * s; P.gi[k][1] = by + 0.32 * s - alza * 0.12 * s;
             P.pi[k][0] = bx + lato * 0.12 * s + pas * 0.06 * s; P.pi[k][1] = Math.min(1.0, by + 0.6 * s - alza * 0.1 * s + giu * 0.6);
           }

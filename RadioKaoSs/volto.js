@@ -65,7 +65,7 @@
     for (var i = 0; i < N; i++) { h2[i] = 0.3 + Math.random() * 2.2; h3[i] = Math.random(); }
     for (var k = 0; k < N * 4; k++) h1[k] = (Math.random() * NG) | 0;
     // la bocca grande, al centro (come il login di liminal.exe, ma piu' grande)
-    A = H > W ? Math.min(W * 0.47, H * 0.3) : Math.min(W * 0.4, H * 0.44);
+    A = H > W ? Math.min(W * 0.64, H * 0.38) : Math.min(W * 0.6, H * 0.62);   // grande: le labbra quasi da un bordo all'altro
     cx = W / 2; cy = H * 0.5;
   }
   misura();
@@ -107,6 +107,34 @@
     return cl(b * 1.4 + v * 1.6);
   }
 
+  /* ---- I COLPI. L'analizzatore di app.js e' liscio (va bene per l'energia, non per gli attacchi):
+     se ne attacca un altro allo stesso suono, rapido, e si guarda di quanto sale lo spettro da un
+     fotogramma all'altro (cassa a parte, il resto a parte). E' un colpo quando supera la soglia
+     dell'ultimo secondo e mezzo (mediana + un pezzo della distanza dall'85%), ed e' un picco. ---- */
+  var A2 = null, D2 = null, P2 = null, FLX = [], flPrima = 0, ultOn = -9;
+  function analizzatore() {
+    if (A2) return A2;
+    if (typeof gainNode === 'undefined' || !gainNode || typeof audioCtx === 'undefined' || !audioCtx) return null;
+    try { A2 = audioCtx.createAnalyser(); A2.fftSize = 1024; A2.smoothingTimeConstant = 0.15; gainNode.connect(A2); } catch (e) { A2 = null; return null; }
+    D2 = new Uint8Array(A2.frequencyBinCount); P2 = new Uint8Array(A2.frequencyBinCount);
+    return A2;
+  }
+  function colpoVero(t) {
+    var an = analizzatore(); if (!an) return 0;
+    an.getByteFrequencyData(D2);
+    var fb = 0, fl = 0, i, d;
+    for (i = 1; i < 4; i++) { d = D2[i] - P2[i]; if (d > 0) fb += d; }      // la cassa (40-180 Hz)
+    for (i = 4; i < 90; i++) { d = D2[i] - P2[i]; if (d > 0) fl += d; }     // il resto (rullante, attacchi)
+    P2.set(D2);
+    var x = fb / (3 * 255) * 1.4 + fl / (86 * 255) * 1.6;
+    FLX.push(x); if (FLX.length > 48) FLX.shift();
+    var so = FLX.slice().sort(function (a, b) { return a - b; }), med = so[so.length >> 1], q = so[(so.length * 0.85) | 0];
+    var picco = x > med + (q - med) * 1.1 + 0.012 && x >= flPrima && t - ultOn > 0.17;
+    flPrima = x;
+    if (picco) { ultOn = t; return x; }
+    return 0;
+  }
+
   /* ---- il giro: canta -> si spalanca -> l'occhio -> torna ---- */
   // S come in liminal/bocca.js: o apertura, k sorriso, g l'occhio in gola, e quanto e' aperto, pr la pupilla, ey dove sta
   var S = { o: 0.15, k: 1.2, g: 0, e: 0, pr: 1, ey: 0 };
@@ -117,7 +145,22 @@
   var T = { apre: 2.2, entra: 1.5, esce: 1.4, chiude: 1.6 };
   function vai(nome, t, dura) { fase.nome = nome; fase.t0 = t; fase.dura = dura; }
   var presenza = 0;
-  var trasm = { nome: null, ultimo: null, k: 0 };   // la figura, e quanto ci si e' trasmutati (0 bocca, 1 figura)
+  var trasm = { nome: null, ultimo: null, A: null, B: null, eff: 'dissolvi', specN: 5, seme: 0 };   // nome: la figura in scena; A -> B: il passaggio (null = la bocca)
+  var scossa = { eff: null, t0: -9, dur: 0.3, picco: 0, seme: 0 };   // la scomposizione breve sui colpi, mentre una figura balla
+  var BEAT = { P: 0.5, iv: [], fast: 0, slow: 0, ultDrop: -9 };      // il tempo: la battuta (s), gli intervalli fra i colpi, il drop
+  // i modi di scomporsi e ricomporsi
+  var EFF = ['esplode', 'fette', 'pioggia', 'vortice', 'blocchi', 'specchio', 'risucchio', 'zoom', 'onda', 'battuta', 'dissolvi'];
+  var EFF_SCOSSA = ['esplode', 'fette', 'pioggia', 'vortice', 'blocchi', 'specchio', 'risucchio', 'zoom', 'onda'];
+  function hs(n) { var v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
+  function sceltaFig(escludi) { var sc = NOMI_FIG.filter(function (n) { return n !== escludi && n !== trasm.ultimo; }); return sc[(Math.random() * sc.length) | 0]; }
+  function passa(t, A, B, forte) {
+    trasm.A = A; trasm.B = B; trasm.eff = EFF[(Math.random() * EFF.length) | 0];
+    if (forte && (trasm.eff === 'dissolvi' || trasm.eff === 'battuta')) trasm.eff = 'esplode';   // sul drop: qualcosa che si rompe davvero
+    trasm.specN = 3 + ((Math.random() * 5) | 0); trasm.seme = Math.random() * 100;
+    if (B) trasm.ultimo = B;
+    var battute = trasm.eff === 'battuta' ? 4 : forte ? 2 : (Math.random() < 0.5 ? 2 : 4);   // dura un numero intero di battute
+    vai('passa', t, Math.max(0.7, Math.min(3, BEAT.P * battute)));
+  }
   var FA = 1;   // la misura delle figure
   var BALLO = { ult: -9, y: 0, v: 0 };   // il rimbalzo sui colpi
 
@@ -152,26 +195,28 @@
     if (fase.nome === 'canta') {
       S.o += (oCanto - S.o) * (oCanto > S.o ? 0.22 : 0.12); S.k += (kCanto - S.k) * 0.15;
       S.g += (0 - S.g) * 0.2; S.e = 0; cam.Z += (1 - cam.Z) * 0.2;
-      // dopo un po' si spalanca (e sale l'occhio) o si trasmuta in una figura; sui colpi forti, prima
-      var colpoForte = ft > 7 && M.colpo > 0.95 && M.piena > 0.3;
-      if (suona && (ft > fase.dura || colpoForte)) {
-        if (FIG && (colpoForte || Math.random() < 0.6)) {
-          var scelte = NOMI_FIG.filter(function (n) { return n !== trasm.ultimo; });
-          trasm.nome = scelte[(Math.random() * scelte.length) | 0]; trasm.ultimo = trasm.nome;
-          vai('trasmuta', t, 1.1);
-        } else vai('apre', t, T.apre);
+      // dopo un po' (aspettando il battere) si spalanca e sale l'occhio, o si scompone in una figura; sul drop subito
+      var battere = M.colpo > 0.95 || ft > fase.dura + 1.6;
+      if (suona && ((ft > fase.dura && battere) || (M.drop && ft > 3))) {
+        if (FIG && (M.drop || Math.random() < 0.65)) passa(t, null, sceltaFig(null), M.drop);
+        else vai('apre', t, T.apre);
       }
-    } else if (fase.nome === 'trasmuta') {
-      S.o += (oCanto - S.o) * 0.4; cam.Z = 1;
-      trasm.k = liscio(0, 1, ft / fase.dura);
-      if (ft >= fase.dura) { trasm.k = 1; vai('figura', t, 6 + Math.random() * 5); }
+    } else if (fase.nome === 'passa') {
+      S.o += (oCanto - S.o) * 0.3; cam.Z = 1;
+      if (ft >= fase.dura) {
+        trasm.nome = trasm.B; M.mossa = (Math.random() * 4) | 0;
+        if (trasm.B) vai('figura', t, 4 + Math.random() * 5); else vai('canta', t, 7 + Math.random() * 7);
+      }
     } else if (fase.nome === 'figura') {
-      trasm.k = 1; S.o += (oCanto - S.o) * 0.4;
-      if (ft >= fase.dura || !suona) vai('ritorna', t, 1.0);
-    } else if (fase.nome === 'ritorna') {
-      S.o += (oCanto - S.o) * 0.4;
-      trasm.k = 1 - liscio(0, 1, ft / fase.dura);
-      if (ft >= fase.dura) { trasm.k = 0; trasm.nome = null; vai('canta', t, 9 + Math.random() * 8); }
+      S.o += (oCanto - S.o) * 0.3;
+      if (M.drop) M.mossa = (M.mossa + 1 + ((Math.random() * 3) | 0)) % 4;   // sul drop i ballerini cambiano passo
+      var battere2 = M.colpo > 0.95 || ft > fase.dura + 1.6;
+      if (!suona) passa(t, trasm.nome, null, false);
+      else if ((ft > fase.dura && battere2) || (M.drop && ft > 2.5)) {
+        // si passa a un'altra figura (piu' spesso) o si torna bocca
+        if (M.drop || Math.random() < 0.6) passa(t, trasm.nome, sceltaFig(trasm.nome), M.drop);
+        else passa(t, trasm.nome, null, false);
+      }
     } else if (fase.nome === 'apre') {
       var k = ft / T.apre;
       S.k = lerp(S.k, 1.4, 0.15);
@@ -222,7 +267,7 @@
   var st = document.createElement('style');
   st.textContent =
     'body.rk-buio #content-container,body.rk-buio #song-bg,body.rk-buio #fixed-glitch-video,body.rk-buio #glitch-canvas{opacity:0!important;transition:none!important}' +
-    'body.rk-buio.rk-lampo #content-container,body.rk-buio.rk-lampo #song-bg,body.rk-buio.rk-lampo #fixed-glitch-video{opacity:1!important;clip-path:var(--rk-clip,none);filter:contrast(1.7) saturate(1.5) hue-rotate(var(--rk-hue,0deg))!important;translate:var(--rk-dx,0) 0}' +
+    'body.rk-buio.rk-lampo #content-container,body.rk-buio.rk-lampo #song-bg,body.rk-buio.rk-lampo #fixed-glitch-video{opacity:var(--rk-op,1)!important;clip-path:var(--rk-clip,none);filter:contrast(1.7) saturate(1.5) hue-rotate(var(--rk-hue,0deg))!important;translate:var(--rk-dx,0) 0;z-index:9!important;mix-blend-mode:screen!important}' +
     'body.rk-buio.rk-lampo #glitch-canvas{opacity:.8!important;clip-path:var(--rk-clip2,none)}';
   document.head.appendChild(st);
   document.body.classList.add('rk-buio');
@@ -230,15 +275,19 @@
   function lampi(t, dt) {
     var suona = typeof guiElements !== 'undefined' && guiElements.audioElement && !guiElements.audioElement.paused;
     if (L.on && t > L.fino) { L.on = false; document.body.classList.remove('rk-lampo'); }
-    var colpo = M.colpo > 0.95 && t - L.ultimo > 0.45 && Math.random() < 0.45;
+    var colpo = M.colpo > 0.95 && t - L.ultimo > 0.3 && Math.random() < 0.6;
     if (!L.on && suona && (t > L.prossimo || colpo)) {
-      L.on = true; L.ultimo = t; L.fino = t + 0.06 + Math.random() * (0.12 + 0.18 * M.bassi);
-      L.prossimo = t + 1.5 + Math.random() * 4;
+      // tre misure: il lampo (un attimo), il colpo (mezza battuta), la sovrapposizione (qualche battuta, intera, coi neri tolti)
+      var tipo = Math.random(), lungo = tipo < 0.3;
+      L.on = true; L.ultimo = t;
+      L.fino = t + (lungo ? BEAT.P * (2 + ((Math.random() * 3) | 0)) : tipo < 0.65 ? BEAT.P * 0.5 : 0.08 + Math.random() * 0.15);
+      L.prossimo = t + 0.8 + Math.random() * 2.2;
       var a = Math.random() * 70, b = Math.random() * (90 - a), a2 = Math.random() * 80;
       var B = document.body.style;
-      B.setProperty('--rk-clip', Math.random() < 0.25 ? 'none' : 'inset(' + a.toFixed(0) + '% 0 ' + b.toFixed(0) + '% 0)');
+      B.setProperty('--rk-op', lungo ? (0.55 + Math.random() * 0.35).toFixed(2) : '1');
+      B.setProperty('--rk-clip', lungo || Math.random() < 0.35 ? 'none' : 'inset(' + a.toFixed(0) + '% 0 ' + b.toFixed(0) + '% 0)');
       B.setProperty('--rk-clip2', 'inset(' + a2.toFixed(0) + '% 0 ' + (90 - a2).toFixed(0) + '% 0)');
-      B.setProperty('--rk-dx', ((Math.random() - 0.5) * 60).toFixed(0) + 'px');
+      B.setProperty('--rk-dx', lungo ? '0px' : ((Math.random() - 0.5) * 60).toFixed(0) + 'px');
       B.setProperty('--rk-hue', (Math.random() < 0.5 ? 0 : (Math.random() * 360) | 0) + 'deg');
       document.body.classList.add('rk-lampo');
       // anche il volto si spezza: una banda grossa
@@ -257,19 +306,82 @@
   var OUT = new Float32Array(6);
   // un punto dello schermo -> [r,g,b,forza, fine, pelle], con lo zoom della camera
   var OF = new Float32Array(6);
-  function campiona(sx, sy, hh) {
-    if (trasm.nome && trasm.k > 0) {
-      // trasmutazione: ogni casella cambia quando tocca a lei (hh), non tutte insieme
-      var soglia = trasm.k * 1.15 - 0.075;
-      if (hh < soglia || trasm.k >= 1) {
-        var fx = (sx - cx) / FA, fy = (sy - cy) / FA;
-        FIG[trasm.nome].pinta(fx, fy, hh, OF);
-        OUT[0] = OF[0]; OUT[1] = OF[1]; OUT[2] = OF[2]; OUT[3] = OF[3] * 1.1; OUT[4] = OF[3] > 0.02 ? 1 : 0; OUT[5] = OF[5];   // le figure sempre col dettaglio fine (quattro simboli per casella), come le labbra
-        // il bordo della trasmutazione: le caselle appena cambiate brillano
-        if (trasm.k < 1 && soglia - hh < 0.06 && OUT[3] > 0.02) { OUT[0] = Math.min(1, OUT[0] + 0.5); OUT[1] = Math.min(1, OUT[1] + 0.5); OUT[2] = Math.min(1, OUT[2] + 0.5); }
-        return;
-      }
+  var TT = 0, DX = 0, DY = 0, SEME = 0;
+  /* LA SCOMPOSIZIONE: dove va a prendere il colore questa casella, quando la cosa si rompe di a (0 intera, 1 a pezzi).
+     Restituisce quanto resta forte (0: la casella e' vuota) e mette in DX, DY il punto da cui pescare. */
+  function deforma(eff, sx, sy, a, hh) {
+    DX = sx; DY = sy;
+    if (!eff || a <= 0.001) return 1;
+    var px = sx - cx, py = sy - cy, aa = a * a;
+    switch (eff) {
+      case 'esplode':   // coriandoli di codice: ogni simbolo vola per conto suo, lontano dal centro
+        var sp = aa * (0.5 + hh * 2.2);
+        DX = sx - px * sp - (hh - 0.5) * aa * W * 0.3; DY = sy - py * sp - (hs(hh * 91 + SEME) - 0.5) * aa * H * 0.3; return hh < 0.25 + 0.75 * (1 - a) ? 1 - a * 0.5 : 0;
+      case 'fette':     // fette orizzontali che scorrono in versi opposti
+        var band = Math.floor(sy / (cs * (2 + hs(SEME) * 3))), dir = band % 2 ? 1 : -1;
+        DX = sx - dir * aa * W * (0.3 + hs(band + SEME) * 0.9); return 1 - a * 0.25;
+      case 'pioggia':   // i simboli cadono (e poi risalgono al loro posto)
+        DY = sy - aa * H * (0.15 + hh * 1.2); DX = sx + (hh - 0.5) * a * 24; return 1 - a * 0.35;
+      case 'vortice':   // tutto gira, piu' forte al centro
+        var r = Math.sqrt(px * px + py * py), ang = aa * 7 * (1 - Math.min(1, r / (Math.max(W, H) * 0.6))), c = Math.cos(ang), s2 = Math.sin(ang);
+        DX = cx + px * c - py * s2; DY = cy + px * s2 + py * c; return 1;
+      case 'blocchi':   // si staccano a blocchi, e qualcuno sparisce
+        var bsz = cs * 6, bx = Math.floor(sx / bsz), by = Math.floor(sy / bsz), hb = hs(bx * 13.1 + by * 7.7 + SEME);
+        if (hb < a * 0.65) return 0;
+        DX = sx - (hs(hb * 31) - 0.5) * aa * W * 0.7; DY = sy - (hs(hb * 57) - 0.5) * aa * H * 0.7; return 1;
+      case 'specchio':  // il caleidoscopio: la cosa si ripiega su se stessa
+        if (hh < a * 1.3) {
+          var r3 = Math.sqrt(px * px + py * py), an = Math.atan2(py, px), sg = Math.PI * 2 / trasm.specN, af = Math.abs((((an % sg) + sg) % sg) - sg / 2) + aa * 1.5;
+          DX = cx + r3 * Math.cos(af); DY = cy + r3 * Math.sin(af);
+        }
+        return 1;
+      case 'risucchio': // risucchiata in un punto
+        var f = 1 + aa * 7 * (0.3 + hh); DX = cx + px * f; DY = cy + py * f; return 1 - a * 0.3;
+      case 'zoom':      // ci si entra dentro
+        var f2 = 1 / (1 + aa * 5); DX = cx + px * f2; DY = cy + py * f2; return 1 - a * 0.35;
+      case 'onda':      // un'onda la attraversa
+        DX = sx + Math.sin(sy * 0.025 + TT * 9 + SEME) * a * W * 0.18; DY = sy + Math.sin(sx * 0.02 + TT * 6) * a * H * 0.06; return 1;
     }
+    return 1;
+  }
+  // il colore di una casella, da una sorgente: una figura, o (null) la bocca con l'occhio
+  function sorgente(nome, sx, sy, hh) {
+    if (nome) {
+      FIG[nome].pinta((sx - cx) / FA, (sy - cy) / FA, hh, OF);
+      OUT[0] = OF[0]; OUT[1] = OF[1]; OUT[2] = OF[2]; OUT[3] = OF[3] * 1.1; OUT[4] = OF[3] > 0.02 ? 1 : 0; OUT[5] = OF[5];   // le figure sempre col dettaglio fine, come le labbra
+      return;
+    }
+    bocca(sx, sy, hh);
+  }
+  function campiona(sx, sy, hh) {
+    var a, f, usaB, src;
+    if (fase.nome === 'passa') {
+      // A si scompone (prima meta'), B si ricompone (seconda meta'); al centro le caselle si scambiano una a una
+      var k = Math.min(1, (TT - fase.t0) / fase.dura), eff = trasm.eff; SEME = trasm.seme;
+      if (eff === 'battuta') { usaB = hh < (Math.floor(k * 4) + (k > 0.999 ? 1 : 0)) / 4 * 1.02; a = 0; }   // a scatti, una battuta alla volta
+      else if (eff === 'dissolvi') { usaB = hh < k * 1.15 - 0.075; a = 0; }
+      else { usaB = k > 0.5 + (hh - 0.5) * 0.3; a = usaB ? cl(1 - (k - 0.5) * 2) : cl(k * 2); a = a * a * (3 - 2 * a); }
+      src = usaB ? trasm.B : trasm.A;
+      f = deforma(eff, sx, sy, a, hh);
+      if (f <= 0) { OUT[3] = 0; OUT[4] = 0; OUT[5] = 0; return; }
+      sorgente(src, DX, DY, hh); OUT[3] *= f;
+      // dove la cosa si sta rompendo, i simboli si accendono
+      if (a > 0.15 && a < 0.85 && OUT[3] > 0.02 && hh < 0.3) { OUT[0] = Math.min(1, OUT[0] + 0.4); OUT[1] = Math.min(1, OUT[1] + 0.4); OUT[2] = Math.min(1, OUT[2] + 0.4); }
+      return;
+    }
+    if (trasm.nome) {
+      // la figura in scena: sui colpi si scompone un attimo e si ricompone
+      var sa = 0;
+      if (scossa.eff && TT - scossa.t0 < scossa.dur) { var q = (TT - scossa.t0) / scossa.dur; sa = scossa.picco * (q < 0.25 ? q / 0.25 : Math.pow(1 - (q - 0.25) / 0.75, 2)); }
+      SEME = scossa.seme;
+      f = deforma(scossa.eff, sx, sy, sa, hh);
+      if (f <= 0) { OUT[3] = 0; OUT[4] = 0; OUT[5] = 0; return; }
+      sorgente(trasm.nome, DX, DY, hh); OUT[3] *= f;
+      return;
+    }
+    bocca(sx, sy, hh);
+  }
+  function bocca(sx, sy, hh) {
     var Z = cam.Z;
     var xx = (cam.zx + (sx - cam.zx) / Z - cx) / A, yy = (cam.zy + (sy - cam.zy) / Z - cy) / A;
     var q = PT.bocca(xx, yy, S, hh, sguardo.x, sguardo.y);
@@ -286,19 +398,36 @@
     ultimo = now;
     var tMis = performance.now();
     var t = (now - t0) / 1000, dt = Math.min(3, (now - (tPrima || now)) / 16.7 || 1); tPrima = now;
-    anima(t, dt, ascolta(dt));
-    // il tempo del ballo: il passo corre coi bassi e si riallinea sui colpi; il salto e' una molla
-    var dts = dt * 16.7 / 1000;
-    M.passo = (M.passo || 0) + dts * (0.9 + 1.6 * M.bassi + 0.8 * M.piena);
-    if (M.colpo > 0.95 && t - BALLO.ult > 0.22) { BALLO.ult = t; M.passo += (Math.round(M.passo) - M.passo) * 0.5; BALLO.v += 3.2; }
+    var en = ascolta(dt), dts = dt * 16.7 / 1000;
+    TT = t;
+    if (colpoVero(t)) M.colpo = 1;   // i colpi veri (cassa, rullante, attacchi) valgono come quelli dei bassi
+    /* IL TEMPO DELLA MUSICA. La battuta si stima dagli intervalli fra i colpi dei bassi (riportati fra
+       0,33 e 1 s, la mediana); il passo del ballo avanza di uno a battuta e si riallinea su ogni colpo.
+       Il drop: quando l'energia veloce supera di molto quella lenta (la musica esplode). */
+    M.drop = 0;
+    BEAT.fast += (en - BEAT.fast) * 0.15; BEAT.slow += (en - BEAT.slow) * 0.006;
+    if (M.colpo > 0.95 && t - BALLO.ult > 0.22) {
+      var iv = t - BALLO.ult;
+      if (iv < 2.4) { while (iv < 0.33) iv *= 2; while (iv > 1.0) iv /= 2; BEAT.iv.push(iv); if (BEAT.iv.length > 14) BEAT.iv.shift(); var so = BEAT.iv.slice().sort(function (x, y) { return x - y; }); BEAT.P += (so[so.length >> 1] - BEAT.P) * 0.3; }
+      BALLO.ult = t; M.passo = (M.passo || 0) + (Math.round(M.passo || 0) - (M.passo || 0)) * 0.6; BALLO.v += 3.2;
+      if (BEAT.fast > BEAT.slow * 1.35 + 0.04 && BEAT.fast > 0.28 && t - BEAT.ultDrop > 7) { M.drop = 1; BEAT.ultDrop = t; }
+      // la figura in scena si scompone un attimo, sul colpo (non sempre: piu' spesso quando i bassi pestano)
+      if (trasm.nome && fase.nome === 'figura' && t - scossa.t0 > 0.35 && Math.random() < 0.3 + 0.5 * M.bassi) {
+        scossa.eff = EFF_SCOSSA[(Math.random() * EFF_SCOSSA.length) | 0]; scossa.t0 = t; scossa.dur = Math.min(0.6, BEAT.P * (0.5 + Math.random() * 0.5));
+        scossa.picco = 0.2 + 0.45 * M.bassi + (Math.random() < 0.15 ? 0.3 : 0); scossa.seme = Math.random() * 100;
+      }
+    }
+    M.passo = (M.passo || 0) + dts / BEAT.P; M.battuta = BEAT.P;
     BALLO.v += (-BALLO.y * 70 - BALLO.v * 9) * dts; BALLO.y += BALLO.v * dts;
     M.salto = BALLO.y > 0 ? Math.min(1, BALLO.y) : 0; M.dalColpo = t - BALLO.ult;
-    if (trasm.nome && FIG) {
-      FIG[trasm.nome].prepara(t, M);
+    anima(t, dt, en);
+    if (FIG) {   // le figure in gioco si preparano (quella in scena, e le due del passaggio)
+      var fatte = {};
+      [trasm.nome, trasm.A, trasm.B].forEach(function (n) { if (n && !fatte[n] && (n === trasm.nome || fase.nome === 'passa')) { fatte[n] = 1; FIG[n].prepara(t, M); } });
       FA = Math.min(W * 0.36, H * 0.38) * (1 + 0.05 * M.bassi + (M.colpo > 0.9 ? 0.03 : 0));
     }
     lampi(t, dt);
-    cv.style.opacity = (L.on ? presenza * 0.4 : presenza).toFixed(3);
+    cv.style.opacity = presenza.toFixed(3);   // il volto resta: le immagini gli passano sopra, col nero tolto
 
     // le bande del glitch, piu' fitte sui colpi e mentre la camera si muove
     var muove = fase.nome === 'entra' || fase.nome === 'esce' || fase.nome === 'apre';
@@ -384,6 +513,8 @@
   }
   requestAnimationFrame(disegna);
   // per le prove: lo stato, e salta(fase) per vedere subito il pezzo dell'occhio
-  window.__volto = { S: S, M: M, cam: cam, fase: fase, trasm: trasm, spesa: SPESA, salta: function (n, fig) { if (fig) trasm.nome = trasm.ultimo = fig; vai(n || 'apre', (performance.now() - t0) / 1000, T[n] || (n === 'trasmuta' ? 1.1 : 12)); } };
+  window.__volto = { S: S, M: M, cam: cam, fase: fase, trasm: trasm, BEAT: BEAT, spesa: SPESA,
+    salta: function (n, fig) { var t = (performance.now() - t0) / 1000; if (n === 'figura') { trasm.nome = trasm.ultimo = fig; vai('figura', t, 12); } else vai(n || 'apre', t, T[n] || 12); },
+    passa: function (A, B, eff) { passa((performance.now() - t0) / 1000, A, B, false); if (eff) trasm.eff = eff; } };
 
 })();
