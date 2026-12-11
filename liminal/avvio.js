@@ -439,7 +439,7 @@
   /* 2 · l'accesso: la bocca di codice (liminal/bocca.js). Basta un click, o Invio:
      la bocca sorride, spalanca le fauci, dentro si apre un occhio e nella pupilla c'e' il video */
   function accesso() {
-    precarica();
+    // (il video non si precarica piu': ora e' nel monitor della stanza, e parte se lo premi)
     var d = new Date();
     var ora = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
     var data = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -450,11 +450,11 @@
     function entra() {
       if (fatto) return; fatto = true; removeEventListener('keydown', tasto);
       if (window.Sottofondo) window.Sottofondo.sblocca();   // nel clic: il permesso di suonare dopo
-      sbloccaVideo();                                       // e quello del video, che parte nella pupilla
-      bocca.apri({
-        iride: function () { return presentazione(true) || null; },
-        fine: function (conVideo) { if (!conVideo) perturbante(); }
-      });
+      // il sensore del telefono (per guardarsi intorno nella stanza): sugli iPhone va chiesto adesso, nel tocco
+      try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(function () { }); } catch (e) { /* niente */ }
+      // la bocca si fa nitida, si spalanca, e ci si tuffa nella gola: di la' c'e' la stanza.
+      // Lo spot non parte qui: e' nel monitor a destra, nella stanza, e parte se lo premi
+      bocca.apri({ fine: function () { perturbante(); } });
     }
     bocca.accedi.addEventListener('click', entra);   // solo ACCEDI: il resto dello schermo muove la bocca
     function tasto(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); entra(); } }
@@ -854,7 +854,7 @@
     /* ---- l'inferno dietro lo schermo (liminal/inferno.js): la camera si allontana e il
        monitor e' su un banco, in una cattedrale di server che brucia. Si carica dopo, a parte ---- */
     if (!calmo) {
-      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=7';
+      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=8';
       si.onload = function () {
         if (!window.LiminalInferno || !document.body.contains(L)) return;
         inferno = LiminalInferno.avvia({ L: L, sezione: L.querySelector('section.entra'), base: BASE, daCapo: function () { daCapo(); } });
