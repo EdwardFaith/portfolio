@@ -856,6 +856,19 @@
        pupilla si allarga e dentro parte lo spot (liminal/presentazione.mp4), con l'audio.
        Lo premi di nuovo e si ferma; finito, torna l'occhio ---- */
     schermo(L.querySelector('.lm-schermo'));
+
+    /* ---- l'inferno dietro lo schermo (liminal/inferno.js): la camera si allontana e il
+       monitor e' su un banco, in una cattedrale di server che brucia. Inquadratura ferma:
+       niente 3D, niente giroscopio. Si carica dopo, a parte ---- */
+    if (!calmo) {
+      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=9';
+      si.onload = function () {
+        if (!window.LiminalInferno || !document.body.contains(L)) return;
+        inferno = LiminalInferno.avvia({ L: L, sezione: L.querySelector('section.entra'), base: BASE, daCapo: function () { daCapo(); } });
+        if (inferno) inferno.scorri(L.scrollTop, C);
+      };
+      document.head.appendChild(si);
+    }
   }
 
   function schermo(el) {
