@@ -15,6 +15,7 @@
     "PER USCIRE DEVI RIPERCORRERE IL LABIRINTO A RITROSO FINO AL PUNTO DI PARTENZA (0,0)",
     "NON PUOI PIÙ USCIRE CON ESC: LA PORTA D'USCITA È SOLO LÌ",
     "sopravvivi al ragno: se muori perdi tutte le pagine raccolte",
+    "nasconditi: lì non ti trova, a meno che ti veda entrare o ti senta respirare",
     "premi E, SPAZIO o INVIO per iniziare"
   ];
 

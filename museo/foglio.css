@@ -43,3 +43,11 @@ body.desktop-device #fglTouch { display: none !important; }
 
 /* le levette del telefono (comandi-touch.js) sostituiscono i tasti del foglio */
 html.ct-museo #fglTouch { display: none !important; }
+
+/* nel Foglio la levetta si vede sempre: un cerchio fermo in basso a
+   sinistra dice dove mettere il pollice (si muove dove tocchi) */
+body.foglio-on #ct .fan.s, body.foglio-on #ct.usato .fan.s {
+    opacity: .6; width: 118px; height: 118px; margin-left: -59px; left: 17%;
+    border: 2px solid rgba(232,220,192,.45); background: radial-gradient(circle, rgba(232,220,192,.1) 0 26px, rgba(10,9,8,.35) 27px);
+    color: rgba(232,220,192,.7);
+}

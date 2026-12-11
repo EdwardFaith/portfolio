@@ -285,6 +285,18 @@
       ctx.moveTo(fx * 0.62, ky + (fy - ky) * 0.42);
       ctx.quadraticCurveTo(fx * 0.85, fy - 18, fx, fy);
       ctx.stroke();
+      /* la matita: due ripassate storte, che tremano come un disegno animato */
+      var bo = Math.floor(t * 8) + i * 7;
+      ctx.strokeStyle = "rgba(10,10,10,0.55)";
+      ctx.lineWidth = 1.3;
+      for (var rp = 0; rp < 2; rp++) {
+        var jx = Math.sin(bo * 12.9898 + rp * 78.233) * 7, jy = Math.cos(bo * 4.1414 + rp * 3.7) * 7;
+        ctx.beginPath();
+        ctx.moveTo(ax + jx * 0.3, ay + jy * 0.3);
+        ctx.quadraticCurveTo(kx + jx, ky + jy, fx * 0.62 + jx * 0.5, ky + (fy - ky) * 0.42 + jy * 0.5);
+        ctx.quadraticCurveTo(fx * 0.85 - jx, fy - 18 + jy, fx + jx * 0.6, fy + 4);
+        ctx.stroke();
+      }
       /* il filo chiaro sul dorso della zampa */
       ctx.strokeStyle = "rgba(228,222,208,0.09)";
       ctx.lineWidth = 1.4;
@@ -335,6 +347,16 @@
       ctx.stroke();
     }
 
+    /* il contorno ripassato a matita, che non sta mai fermo */
+    var bo2 = Math.floor(t * 8);
+    ctx.strokeStyle = "rgba(12,12,12,0.6)";
+    ctx.lineWidth = 1.4;
+    for (i = 0; i < 3; i++) {
+      var jr = Math.sin(bo2 * 9.1 + i * 2.3) * 6;
+      ctx.beginPath();
+      ctx.ellipse(cx - 54 + jr * 0.5, cy + 6 - jr * 0.3, 90 + jr, 70 - jr * 0.6, -0.14 + jr * 0.01, 0, 6.3);
+      ctx.stroke();
+    }
     /* il cefalotorace */
     ctx.fillStyle = "#070707";
     ctx.beginPath();
