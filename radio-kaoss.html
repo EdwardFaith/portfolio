@@ -117,7 +117,7 @@
     // ogni stanza ha il suo nome: tornando indietro o avanti (o ricaricando) non compare più «radio kaoss» se non sei nella sala
     (function () {
       var m = /[?&]stanza=([a-z0-9]+)/i.exec(location.search), z = m ? m[1] : '';
-      var NOMI = { corridoio: 'sito 3D', live: 'radio kaoss · live', cinema: 'il cinema', cucina: 'la cucina', cameretta: 'la cameretta', hotel: 'l\'hotel', ascensore: 'l\'ascensore', gioco1: 'il fanciullo', gioco2: 'lucidus', bunker: 'il bunker', fuori: 'fuori', mostra: 'la mostra' };
+      var NOMI = { corridoio: 'sito 3D', live: 'radio kaoss · live', cinema: 'il cinema', cucina: 'la cucina', cameretta: 'la cameretta', hotel: 'l\'hotel', ascensore: 'l\'ascensore', gioco1: 'il fanciullo', gioco2: 'lucidus', bunker: 'il bunker', fuori: 'fuori', mostra: 'la mostra', metro: 'la metropolitana' };
       if (!NOMI[z]) return;
       document.querySelector('#loading h1').textContent = NOMI[z];
       document.querySelector('#entra h1').textContent = NOMI[z];
@@ -138,6 +138,6 @@
   <script src="storia.js"></script>
   <script src="schermo-intero.js?v=4" data-sempre></script>
   <script src="museo/radio-fila.js"></script>
-  <script type="module" src="kaoss3d/main.js?v=21"></script>
+  <script type="module" src="kaoss3d/main.js?v=22"></script>
 </body>
 </html>

@@ -656,12 +656,28 @@ e basta. Adesso una fermata toccata lì ti fa **scendere in stazione**
   dal buio (faro, rombo, freni, scintille), apre le porte e la luce calda
   esce sulla banchina. Si sale camminando dentro la porta o toccandola. Se non
   sali, dopo 26 secondi riparte senza di te.
-- **Il viaggio** (17 s): la stazione scivola via, la galleria (pezzi da 10 m
-  instanced che si ripetono), poi il paesaggio delle terre — cielo ocra e
-  verde, tre file di montagne a velocità diverse, l'occhio al posto del sole
-  che ogni tanto si chiude, il carro armato e la lumaca sull'orizzonte — di
-  nuovo il buio, i freni, il bianco: sei nella stanza scelta. Il treno resta
-  fermo, è il mondo che si muove.
+- **Il viaggio** (26 s): la stazione scivola via, la galleria (pezzi da 10 m
+  instanced che si ripetono; la luce di ogni lampada passa sulla carrozza), poi
+  una decina di secondi all'aperto, nelle terre: il cielo ocra e verde da tubo
+  catodico (uno shader: le nuvole basse che passano, il bagliore intorno
+  all'occhio), quattro file di monti per lato, piu' sbiaditi quanto piu' lontani,
+  la terra secca; vicino i pali del telegrafo coi fili che vanno su e giu' e la
+  recinzione, piu' in la' alberi morti, case sventrate (qualcuna con la luce
+  accesa), tralicci, cartelloni coi quadri del sito e ogni tanto una sagoma nera
+  in piedi nel campo che guarda il treno. A sinistra l'occhio al posto del sole,
+  grande, che sbatte la palpebra e segue il treno; la sua luce entra dai
+  finestrini e cade sui sedili, e ogni palo che passa ci fa la sua ombra. A
+  destra, sull'orizzonte, il carro armato e la lumaca che quasi tengono il passo.
+  La nebbia della scena, all'aperto, diventa la foschia ocra (stessa nebbia,
+  cambia solo colore e densita'). Poi di nuovo il buio, i freni, il bianco: sei
+  nella stanza scelta. Il treno resta fermo, e' il mondo che si muove.
+- **La carrozza, dentro**: i sedili uno per persona, imbottiti, con la moquette
+  verde petrolio a ghirigori; lo zoccolo d'acciaio e i braccioli; il pavimento di
+  gomma a bolli con la striscia gialla davanti alle porte; le ante con il vetro
+  (ci si vede fuori); le cornici di gomma dei finestrini; il soffitto con la
+  griglia dell'aria; sopra ogni porta il display a puntini con la prossima
+  fermata che scorre; le testate con la porta per la carrozza dopo (dal vetro, la
+  luce calda e una sagoma) o della cabina, l'estintore, il freno d'emergenza.
 - Le scale (`↑ USCITA`) tornano al corridoio. Suoni sintetizzati: l'ambiente
   `metro` in `kaoss3d/suoni.js`, il treno, le porte e la stampante in `metro.js`.
 

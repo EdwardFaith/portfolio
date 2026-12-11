@@ -31,6 +31,7 @@
    scenografia che scorre.
    ========================================================= */
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
 import { FONT, spray } from '../stanza/graffiti.js';
 
@@ -40,7 +41,7 @@ const TX = -2.2, XW = -4.4, FONDO = -1.15;   // il binario: il centro, il muro d
 const HM = 3.4, VB = 2.1;               // dove comincia la volta, quanto sale
 const RG = 2.2, YG = 1.5;               // la galleria: il raggio dell'arco, dove comincia
 const SEG = 10, NSEG = 28, REL0 = -140; // i pezzi di galleria: 10 m, quanti, da dove (rispetto al treno)
-const APERTO0 = 120, APERTO1 = 235;     // il tratto all'aperto (metri di viaggio)
+const APERTO0 = 130, APERTO1 = 420;     // il tratto all'aperto (metri di viaggio): una decina di secondi di paesaggio
 const LC = 13, PASSO_C = 13.6;          // una carrozza, e la distanza fra due carrozze
 const PORTE_Z = [-3.4, 3.4];            // le porte di una carrozza (rispetto al suo centro)
 
@@ -176,6 +177,12 @@ function rivestimento(seed, ppm) {   // dentro la carrozza: plastica beige graff
   f.strokeStyle = 'rgba(50,44,34,.35)'; f.lineWidth = 1; for (let z = -LC / 2; z <= LC / 2; z += 1.1) { f.beginPath(); f.moveTo(X(z), 0); f.lineTo(X(z), YY(0.95)); f.stroke(); }
   for (let i = 0; i < 28; i++) { f.strokeStyle = `rgba(40,34,26,${0.05 + r() * 0.1})`; f.lineWidth = 0.6; f.beginPath(); const x = r() * W, y = r() * H * 0.6; f.moveTo(x, y); f.lineTo(x + (r() - 0.5) * ppm * 0.5, y + (r() - 0.5) * ppm * 0.1); f.stroke(); }
   for (let i = 0; i < 10; i++) { f.fillStyle = `rgba(60,48,34,${0.04 + r() * 0.08})`; torn(f, r, r() * W, r() * H * 0.7, ppm * (0.2 + r() * 0.5), ppm * (0.2 + r() * 0.6), 0.7, 18); f.fill(); }
+  // le cornici di gomma dei finestrini e delle porte (meta' cade nel buco: resta un bordo di 3 cm), il davanzale
+  [[-6.1, -4.3], [-2.5, -0.9], [0.9, 2.5], [4.3, 6.1], [-0.7, 0.7]].forEach(([z0, z1]) => {
+    f.strokeStyle = '#1e1c1a'; f.lineWidth = ppm * 0.07; f.beginPath(); f.roundRect(X(z0), YY(1.95), X(z1) - X(z0), YY(0.98) - YY(1.95), ppm * 0.1); f.stroke();
+    f.fillStyle = 'rgba(255,255,255,.12)'; f.fillRect(X(z0), YY(0.98) + ppm * 0.035, X(z1) - X(z0), ppm * 0.02);
+  });
+  PORTE_Z.forEach(z => { f.strokeStyle = '#2a2826'; f.lineWidth = ppm * 0.08; f.strokeRect(X(z - 0.66), YY(2.06), X(z + 0.66) - X(z - 0.66), YY(0) - YY(2.06)); });
   // la striscia delle pubblicita' sopra i finestrini
   const P = ['LUCIDUS · lampade per chi non dorme', 'PURIFY · lava via tutto', 'RADIO KAOSS · 13', 'CLINICA · uccidi il ricordo', 'SPEDIZIONE SU VENERE'];
   for (let z = -6; z < 6; z += 2.4) { const x = X(z); f.fillStyle = '#e8e0c8'; f.fillRect(x, YY(2.5), (2.2 / LC) * W, YY(2.05) - YY(2.5)); f.fillStyle = '#2a1a14'; f.font = `${ppm * 0.09}px ${FONT}`; f.fillText(P[(r() * P.length) | 0], x + 6, YY(2.22)); }
@@ -209,6 +216,126 @@ function puntini(D, righe, glitch) {
   for (let x = 0; x < W; x += 4) f.fillRect(x, 0, 1, H);
   for (let y = 0; y < H; y += 4) f.fillRect(0, y, W, 1);
   D.t.needsUpdate = true;
+}
+
+
+/* ---- dentro la carrozza ---- */
+// la moquette dei sedili: verde petrolio coi ghirigori arancio e viola, consumata dove ci si siede
+function moquette(seed, S) {
+  const r = rng(seed), c = canvas(S, S), f = c.getContext('2d');
+  f.fillStyle = '#1c3434'; f.fillRect(0, 0, S, S);
+  const d = f.getImageData(0, 0, S, S), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { const n = (r() - 0.5) * 22; p[i] += n; p[i + 1] += n; p[i + 2] += n; }
+  f.putImageData(d, 0, 0);
+  const passo = S / 4;
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
+    const x = i * passo + (j % 2 ? passo / 2 : 0), y = j * passo;
+    f.strokeStyle = '#c8641e'; f.lineWidth = S / 90; f.beginPath(); f.moveTo(x, y + passo * 0.3);
+    f.bezierCurveTo(x + passo * 0.3, y, x + passo * 0.4, y + passo * 0.7, x + passo * 0.75, y + passo * 0.35); f.stroke();
+    f.fillStyle = '#6a3a8a'; f.beginPath(); f.arc(x + passo * 0.2, y + passo * 0.75, S / 60, 0, 7); f.fill();
+    f.fillStyle = '#3a8a80'; f.fillRect(x + passo * 0.55, y + passo * 0.65, S / 40, S / 40);
+  }
+  for (let i = 0; i < 20; i++) { f.fillStyle = `rgba(${150 + r() * 40 | 0},${140 + r() * 30 | 0},${110},${0.03 + r() * 0.05})`; torn(f, r, r() * S, r() * S, S * (0.05 + r() * 0.15), S * (0.05 + r() * 0.12), 0.6, 16); f.fill(); }
+  const t = toTex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+// il pavimento della carrozza: gomma grigia a bolli, sporca, coi segni delle suole
+function pavimentoTreno(seed, S) {
+  const r = rng(seed), c = canvas(S, S), f = c.getContext('2d');
+  f.fillStyle = '#2e3234'; f.fillRect(0, 0, S, S);
+  const g = S / 10;
+  for (let y = g / 2; y < S; y += g) for (let x = g / 2; x < S; x += g) {
+    f.fillStyle = 'rgba(0,0,0,.45)'; f.beginPath(); f.arc(x + 1.5, y + 1.5, g * 0.28, 0, 7); f.fill();
+    f.fillStyle = '#3c4144'; f.beginPath(); f.arc(x, y, g * 0.28, 0, 7); f.fill();
+    f.fillStyle = 'rgba(255,255,255,.07)'; f.beginPath(); f.arc(x - g * 0.08, y - g * 0.08, g * 0.12, 0, 7); f.fill();
+  }
+  for (let i = 0; i < 26; i++) { f.fillStyle = `rgba(${20 + r() * 20 | 0},${16 + r() * 14 | 0},${12},${0.08 + r() * 0.18})`; torn(f, r, r() * S, r() * S, S * (0.04 + r() * 0.12), S * (0.03 + r() * 0.08), 0.7, 16); f.fill(); }
+  f.strokeStyle = 'rgba(10,10,10,.35)'; f.lineWidth = 2; for (let i = 0; i < 14; i++) { f.beginPath(); const x = r() * S, y = r() * S; f.moveTo(x, y); f.quadraticCurveTo(x + (r() - 0.5) * S * 0.2, y + (r() - 0.5) * S * 0.1, x + (r() - 0.5) * S * 0.3, y + (r() - 0.5) * S * 0.2); f.stroke(); }
+  const t = toTex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+// la testata di dentro (2,8 m x 2,62 m dal pavimento al soffitto): la porta d'intercomunicazione (o della cabina),
+// l'estintore, il freno d'emergenza, il numero della carrozza
+function testataInterna(seed, ppm, cabina) {
+  const r = rng(seed), W = Math.round(2.8 * ppm), H = Math.round(2.62 * ppm), c = canvas(W, H), f = c.getContext('2d');
+  const X = x => (x + 1.4) / 2.8 * W, YY = y => H - y / 2.62 * H;
+  const gr = f.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#b8b09a'); gr.addColorStop(0.6, '#a89f88'); gr.addColorStop(1, '#5a5446'); f.fillStyle = gr; f.fillRect(0, 0, W, H);
+  f.fillStyle = '#3e5a3a'; f.fillRect(0, YY(0.95), W, YY(0.05) - YY(0.95));
+  f.strokeStyle = 'rgba(50,44,34,.4)'; f.lineWidth = 2; [-0.55, 0.55].forEach(x => { f.beginPath(); f.moveTo(X(x), 0); f.lineTo(X(x), H); f.stroke(); });
+  // la porta
+  const d0 = X(-0.42), d1 = X(0.42), dt = YY(2.0);
+  f.fillStyle = '#2a2826'; f.fillRect(d0 - 6, dt - 6, d1 - d0 + 12, H - dt + 6);
+  const gp = f.createLinearGradient(d0, 0, d1, 0); gp.addColorStop(0, '#7a766c'); gp.addColorStop(0.5, '#8e8a80'); gp.addColorStop(1, '#6e6a60'); f.fillStyle = gp; f.fillRect(d0, dt, d1 - d0, H - dt);
+  const w0 = X(-0.3), w1 = X(0.3), wt = YY(1.85), wb = YY(1.15);
+  if (cabina) {
+    f.fillStyle = '#08090a'; f.fillRect(w0, wt, w1 - w0, (wb - wt) * 0.6);
+    f.fillStyle = '#c4211c'; f.fillRect(X(-0.34), YY(1.05), X(0.34) - X(-0.34), ppm * 0.12);
+    f.fillStyle = '#f0ece0'; f.font = `bold ${ppm * 0.055}px Arial, sans-serif`; f.textAlign = 'center'; f.fillText('CABINA · VIETATO L\'INGRESSO', X(0), YY(1.05) + ppm * 0.08);
+  } else {   // la carrozza dopo, dal vetro: la luce calda, una sagoma lontana
+    const gl = f.createRadialGradient(X(0), YY(1.5), 4, X(0), YY(1.5), (w1 - w0) * 0.7); gl.addColorStop(0, '#ffe0a0'); gl.addColorStop(0.6, '#a07a40'); gl.addColorStop(1, '#3a2a14');
+    f.fillStyle = gl; f.fillRect(w0, wt, w1 - w0, wb - wt);
+    f.fillStyle = 'rgba(10,8,6,.85)'; f.beginPath(); f.ellipse(X(0.12), YY(1.42), ppm * 0.03, ppm * 0.045, 0, 0, 7); f.fill(); f.fillRect(X(0.12) - ppm * 0.04, YY(1.37), ppm * 0.08, wb - YY(1.37));
+  }
+  f.strokeStyle = '#1a1816'; f.lineWidth = 4; f.strokeRect(w0, wt, w1 - w0, cabina ? (wb - wt) * 0.6 : wb - wt);
+  f.fillStyle = 'rgba(255,255,255,.12)'; f.beginPath(); f.moveTo(w0 + 6, wt + 6); f.lineTo(w0 + (w1 - w0) * 0.35, wt + 6); f.lineTo(w0 + 6, wt + (wb - wt) * 0.5); f.fill();
+  f.fillStyle = '#c8c4b8'; f.fillRect(X(0.28), YY(1.05), ppm * 0.03, ppm * 0.16);   // la maniglia
+  // l'estintore
+  f.fillStyle = '#9a1410'; f.beginPath(); f.roundRect(X(-1.05), YY(0.95), ppm * 0.16, ppm * 0.42, ppm * 0.05); f.fill();
+  f.fillStyle = '#1a1a1a'; f.fillRect(X(-1.03), YY(1.0), ppm * 0.12, ppm * 0.06); f.strokeStyle = '#1a1a1a'; f.lineWidth = 3; f.beginPath(); f.moveTo(X(-0.9), YY(0.98)); f.quadraticCurveTo(X(-0.8), YY(0.8), X(-0.88), YY(0.6)); f.stroke();
+  f.fillStyle = '#e8e0c8'; f.font = `bold ${ppm * 0.04}px Arial, sans-serif`; f.textAlign = 'left'; f.fillText('ESTINTORE', X(-1.08), YY(1.1));
+  // il freno d'emergenza
+  f.fillStyle = '#c4211c'; f.fillRect(X(0.75), YY(1.75), ppm * 0.4, ppm * 0.3); f.fillStyle = '#f0ece0'; f.font = `bold ${ppm * 0.045}px Arial, sans-serif`;
+  f.fillText('FRENO', X(0.79), YY(1.61)); f.fillText('D\'EMERGENZA', X(0.79), YY(1.53)); f.fillStyle = '#ffd040'; f.fillRect(X(0.83), YY(1.5), ppm * 0.24, ppm * 0.03);
+  f.fillStyle = '#3a3630'; f.font = `${ppm * 0.035}px Arial, sans-serif`; f.fillText('solo in caso di pericolo', X(0.75), YY(1.37));
+  f.fillStyle = '#1a1a1a'; f.font = `bold ${ppm * 0.09}px Arial, sans-serif`; f.fillText('LMN ' + (400 + (seed % 90)), X(0.7), YY(2.35));
+  // un graffio sulla porta, un adesivo strappato
+  spray(f, r() < 0.5 ? 'ED' : 'KAOSS', X(-0.36), YY(0.6), ppm * 0.16, '#1a1a1a', seed + 3, { rot: -0.1 });
+  f.fillStyle = 'rgba(230,220,190,.7)'; torn(f, r, X(-0.75), YY(1.6), ppm * 0.12, ppm * 0.08, 0.9, 20); f.fill();
+  // lo sporco in basso
+  const gs = f.createLinearGradient(0, H, 0, H * 0.75); gs.addColorStop(0, 'rgba(20,16,12,.6)'); gs.addColorStop(1, 'rgba(20,16,12,0)'); f.fillStyle = gs; f.fillRect(0, H * 0.75, W, H * 0.25);
+  return toTex(c);
+}
+
+/* ---- fuori: le terre ---- */
+// il suolo: terra ocra secca, ciuffi d'erba bruciata, chiazze scure, crepe
+function campagna(seed, S) {
+  const r = rng(seed), c = canvas(S, S), f = c.getContext('2d');
+  f.fillStyle = '#6e5a34'; f.fillRect(0, 0, S, S);
+  for (let i = 0; i < 70; i++) { const v = r(); f.fillStyle = v < 0.4 ? `rgba(40,30,16,${0.1 + r() * 0.2})` : v < 0.7 ? `rgba(80,90,40,${0.1 + r() * 0.2})` : `rgba(160,130,70,${0.08 + r() * 0.15})`; torn(f, r, r() * S, r() * S, S * (0.03 + r() * 0.12), S * (0.03 + r() * 0.1), 0.7, 18); f.fill(); }
+  const d = f.getImageData(0, 0, S, S), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { const n = (r() - 0.5) * 30; p[i] += n; p[i + 1] += n * 0.9; p[i + 2] += n * 0.6; }
+  f.putImageData(d, 0, 0);
+  for (let i = 0; i < S * 3; i++) { const x = r() * S, y = r() * S, h = 2 + r() * S / 60; f.strokeStyle = r() < 0.5 ? 'rgba(150,120,60,.55)' : 'rgba(50,46,22,.5)'; f.lineWidth = 1; f.beginPath(); f.moveTo(x, y); f.lineTo(x + (r() - 0.5) * 3, y - h); f.stroke(); }
+  f.strokeStyle = 'rgba(30,22,12,.4)'; for (let i = 0; i < 10; i++) { f.lineWidth = 1 + r(); f.beginPath(); let x = r() * S, y = r() * S; f.moveTo(x, y); for (let k = 0; k < 10; k++) { x += (r() - 0.5) * S * 0.06; y += (r() - 0.5) * S * 0.06; f.lineTo(x, y); } f.stroke(); }
+  const t = toTex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+// una catena di monti (un nastro che si ripete): il crinale frattale, sotto la foschia che sale dal basso
+function crinale(seed, W, H, alto, basso, cima, ruvido, y0, y1) {
+  const r = rng(seed), c = canvas(W, H), f = c.getContext('2d');
+  const N = 256, pts = new Float32Array(N + 1);
+  pts[0] = pts[N] = (y0 + y1) / 2;
+  for (let step = N / 2, amp = (y1 - y0) * 0.5; step >= 1; step /= 2, amp *= ruvido) for (let i = step; i < N; i += step * 2) pts[i] = (pts[i - step] + pts[i + step]) / 2 + (r() - 0.5) * amp * 2;
+  const Y = i => Math.max(H * 0.04, Math.min(H * 0.98, pts[i] * H));
+  const gr = f.createLinearGradient(0, H * Math.min(y0, y1) * 0.8, 0, H); gr.addColorStop(0, alto); gr.addColorStop(1, basso);
+  f.fillStyle = gr; f.beginPath(); f.moveTo(0, H);
+  for (let i = 0; i <= N; i++) f.lineTo(i / N * W, Y(i));
+  f.lineTo(W, H); f.fill();
+  if (cima) { f.strokeStyle = cima; f.lineWidth = 2; f.beginPath(); for (let i = 0; i <= N; i++) f[i ? 'lineTo' : 'moveTo'](i / N * W, Y(i) + 1); f.stroke(); }
+  return toTex(c);
+}
+// le sagome sull'orizzonte: il carro armato e la lumaca, che si inseguono e non si raggiungono
+function sagomaPiatta(tipo) {
+  const c = canvas(512, 256), f = c.getContext('2d');
+  f.fillStyle = '#0c0906'; f.strokeStyle = 'rgba(200,150,70,.5)'; f.lineWidth = 3;
+  f.beginPath();
+  if (tipo === 'carro') {
+    f.roundRect(40, 160, 400, 60, 28); f.rect(120, 110, 200, 56); f.rect(300, 124, 200, 16); f.rect(180, 84, 40, 30);
+  } else {
+    f.ellipse(250, 210, 210, 28, 0, Math.PI, 0); f.rect(40, 200, 420, 30);
+    f.moveTo(400, 205); f.quadraticCurveTo(440, 150, 470, 120); f.lineTo(480, 126); f.quadraticCurveTo(452, 170, 430, 210);
+    f.moveTo(232 + 92, 150); f.arc(232, 150, 92, 0, Math.PI * 2);
+  }
+  f.fill(); f.stroke();
+  if (tipo !== 'carro') { f.strokeStyle = 'rgba(200,150,70,.35)'; f.lineWidth = 4; f.beginPath(); for (let a = 0; a < 14; a += 0.1) { const rr = 6 + a * 6; f.lineTo(232 + Math.cos(a) * rr, 150 + Math.sin(a) * rr); } f.stroke(); f.fillStyle = '#0c0906'; f.fillRect(472, 104, 4, 20); f.fillRect(482, 108, 4, 18); }
+  return toTex(c);
 }
 
 /* ---------------------------------------------------------------- la geometria ---- */
@@ -522,12 +649,23 @@ export async function buildMetro(scene, ctx) {
   const lucePorte = [];   // la luce che esce dalle porte sulla banchina
   const macchiaT = (() => { const c = canvas(128, 128), f = c.getContext('2d'), gr = f.createRadialGradient(64, 40, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(255,200,120,1)'); gr.addColorStop(0.5, 'rgba(255,170,90,.45)'); gr.addColorStop(1, 'rgba(255,150,80,0)'); f.fillStyle = gr; f.fillRect(0, 0, 128, 128); return toTex(c); })();
   const portaM = new THREE.MeshStandardMaterial({ color: 0x9a978e, metalness: 0.5, roughness: 0.45 });
-  const geoFinA = new THREE.PlaneGeometry(0.4, 0.8), finM = new THREE.MeshStandardMaterial({ color: 0x14181a, roughness: 0.1, metalness: 0.5 });
+  const geoFinA = new THREE.PlaneGeometry(0.4, 0.8), finM = new THREE.MeshStandardMaterial({ color: 0x1a2226, transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0.4, depthWrite: false });   // il vetro delle ante: ci si vede fuori
   const interni = new THREE.MeshStandardMaterial({ color: 0xffefc8, emissive: 0xffe0a0, emissiveIntensity: 1.6 });
-  const pavC = new THREE.MeshStandardMaterial({ color: 0x2a2826, roughness: 0.85 });
-  const pancaM = new THREE.MeshStandardMaterial({ color: 0x2e4a2a, roughness: 0.8 });
+  const pavT = pavimentoTreno(5960, hi ? 512 : 256); pavT.repeat.set(2.72 / 0.9, LC / 0.9);
+  const pavC = new THREE.MeshStandardMaterial({ map: pavT, roughness: 0.85 });
+  const moqT = moquette(5965, hi ? 256 : 128); moqT.repeat.set(1.2, 1.2);
+  const pancaM = new THREE.MeshStandardMaterial({ map: moqT, roughness: 0.95 });
+  const zoccoloM = new THREE.MeshStandardMaterial({ color: 0x3a3a36, metalness: 0.6, roughness: 0.45 });
+  const gialloM = new THREE.MeshStandardMaterial({ color: 0xc99a14, roughness: 0.6 });
+  const geoCusc = new RoundedBoxGeometry(0.44, 0.1, 0.46, 2, 0.035), geoSchien = new RoundedBoxGeometry(0.07, 0.52, 0.44, 2, 0.03);
+  // il display sopra le porte, dentro: la prossima fermata, a puntini (uno solo, per tutte le porte)
+  const ledD = display(512, 64); let ledX = 0;
+  const ledM = new THREE.MeshBasicMaterial({ map: ledD.t, toneMapped: false });
+  const soleT = (() => { const c = canvas(128, 64), f = c.getContext('2d'); f.filter = 'blur(6px)'; f.fillStyle = '#fff'; f.beginPath(); f.roundRect(14, 12, 100, 40, 10); f.fill(); return toTex(c); })();   // la finestra di luce, coi bordi morbidi
+  const macchieSole = [];   // la luce dell'occhio-sole che entra dai finestrini di sinistra e cade sui sedili di destra
   const paloM = new THREE.MeshStandardMaterial({ color: 0xc8c4b8, metalness: 0.9, roughness: 0.25 });
   const tettoM = new THREE.MeshStandardMaterial({ color: 0x8a877e, metalness: 0.4, roughness: 0.6 });
+  const plafTrenoM = new THREE.MeshStandardMaterial({ color: 0x8e887a, metalness: 0.3, roughness: 0.6 });
   const maniglie = [];
   let ante = [];
   const sedute = [];
@@ -559,12 +697,36 @@ export async function buildMetro(scene, ctx) {
     const tetto = new THREE.Mesh(new THREE.CylinderGeometry(2.975, 2.975, LC, 14, 1, true, Math.PI - 0.49, 0.98), tettoM); tetto.rotation.x = Math.PI / 2; tetto.position.y = 0.375; car.add(tetto);
     const sotto = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.32, LC - 0.6), new THREE.MeshStandardMaterial({ color: 0x1a1816, roughness: 0.8 })); sotto.position.y = -0.6; car.add(sotto);
     [-4.6, 4.6].forEach(bz => { const b = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.36, 2.4), ferroM); b.position.set(0, -0.62, bz); car.add(b); [-0.8, 0.8].forEach(wz => [-0.72, 0.72].forEach(wx => { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 18), ferroM); r.rotation.z = Math.PI / 2; r.position.set(wx, -0.46, bz + wz); car.add(r); })); });
-    // dentro: le panche lungo i fianchi, i pali, le maniglie che dondolano
+    // dentro: i sedili lungo i fianchi (uno per persona, imbottiti, la moquette), lo zoccolo d'acciaio, i braccioli
+    const nPosti = [], cusc = [], schi = [];
     [-1, 1].forEach(sd => [[-5.9, -4.2], [-2.6, 2.6], [4.2, 5.9]].forEach(([z0, z1]) => {
-      const p = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.1, z1 - z0), pancaM); p.position.set(sd * 1.05, 0.48, (z0 + z1) / 2); car.add(p);
-      const sch = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, z1 - z0), pancaM); sch.position.set(sd * 1.27, 0.78, (z0 + z1) / 2); car.add(sch);
+      const n = Math.round((z1 - z0) / 0.47), w = (z1 - z0) / n;
+      for (let i = 0; i < n; i++) { const z = z0 + w * (i + 0.5); cusc.push([sd * 1.04, 0.47, z, sd]); schi.push([sd * 1.27, 0.78, z, sd]); }
+      const zo = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.42, z1 - z0), zoccoloM); zo.position.set(sd * 1.08, 0.21, (z0 + z1) / 2); car.add(zo);
+      [z0, z1].forEach(zb => { const br = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.5, 8), paloM); br.rotation.x = Math.PI / 2; br.rotation.z = Math.PI / 2; br.position.set(sd * 1.02, 0.72, zb); car.add(br); const gb = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.26, 8), paloM); gb.position.set(sd * 0.8, 0.6, zb); car.add(gb); });
       if (ci === 0 && sd > 0 && z0 < 0 && z1 > 0) sedute.push({ x: sd * 1.05, z: 0 });
+      nPosti.push(n);
     }));
+    { const O2 = new THREE.Object3D(), ic = new THREE.InstancedMesh(geoCusc, pancaM, cusc.length), is = new THREE.InstancedMesh(geoSchien, pancaM, schi.length);
+      cusc.forEach(([x, y, z, sd], i) => { O2.position.set(x, y, z); O2.rotation.set(0, 0, sd * 0.04); O2.updateMatrix(); ic.setMatrixAt(i, O2.matrix); });
+      schi.forEach(([x, y, z, sd], i) => { O2.position.set(x, y, z); O2.rotation.set(0, 0, -sd * 0.12); O2.updateMatrix(); is.setMatrixAt(i, O2.matrix); });
+      car.add(ic, is); }
+    // il pavimento davanti alle porte: la striscia gialla. Sopra le porte, dentro, il display della prossima fermata
+    PORTE_Z.forEach(pz => [-1, 1].forEach(sd => {
+      const gs = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 1.32), gialloM); gs.rotation.x = -Math.PI / 2; gs.position.set(sd * 1.24, 0.052, pz); car.add(gs);
+      const led = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.12), ledM); led.position.set(sd * 1.315, 2.2, pz); led.rotation.y = sd > 0 ? -Math.PI / 2 : Math.PI / 2; car.add(led);
+      const cas = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.16, 1.0), plafTrenoM); cas.position.set(sd * 1.335, 2.2, pz); car.add(cas);
+    }));
+    // il soffitto: la griglia dell'aria in mezzo, le canalette delle luci
+    { const gr = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.025, LC - 1.2), new THREE.MeshStandardMaterial({ color: 0x5a5850, metalness: 0.6, roughness: 0.5 })); gr.position.set(0, 2.605, 0); car.add(gr); }
+    [-0.6, 0.6].forEach(x => { const cn = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, LC - 0.8), plafTrenoM); cn.position.set(x, 2.615, 0); car.add(cn); });
+    // la luce dell'occhio: dai finestrini di sinistra cade obliqua sui sedili e sul fianco di destra
+    if (ci === 0) [[-6.1, -4.3], [-2.5, -0.9], [-0.7, 0.7], [0.9, 2.5], [4.3, 6.1]].forEach(([z0, z1]) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(z1 - z0, 0.9), new THREE.MeshBasicMaterial({ map: soleT, color: 0xffb860, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+      m.position.set(1.3, 1.0, (z0 + z1) / 2 - 0.5); m.rotation.y = -Math.PI / 2; m.raycast = () => { }; m.scale.set(1.1, 1, 1); car.add(m);
+      const p2 = new THREE.Mesh(new THREE.PlaneGeometry(0.9, (z1 - z0) * 0.9), m.material.clone()); p2.rotation.x = -Math.PI / 2; p2.position.set(0.35, 0.056, (z0 + z1) / 2 - 0.6); p2.raycast = () => { }; car.add(p2);
+      macchieSole.push({ m, p2, z: (z0 + z1) / 2 - 0.5 });
+    });
     [-4.2, -2.6, 2.6, 4.2].forEach(pz => [-1, 1].forEach(sd => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.6, 8), paloM); p.position.set(sd * 0.75, 1.32, pz); car.add(p); }));
     [-0.55, 0.55].forEach(x => {
       const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, LC - 1, 8), paloM); bar.rotation.x = Math.PI / 2; bar.position.set(x, 2.2, 0); car.add(bar);
@@ -580,6 +742,9 @@ export async function buildMetro(scene, ctx) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 3.75), testa ? new THREE.MeshStandardMaterial({ map: muso(ppm), metalness: 0.4, roughness: 0.5 }) : new THREE.MeshStandardMaterial({ color: 0x8a877e, metalness: 0.4, roughness: 0.6, side: THREE.DoubleSide }));
       m.position.set(0, 3.75 / 2 - 0.75, ez); m.rotation.y = ez > 0 ? 0 : Math.PI; car.add(m);
       if (!testa && !coda) { const sf = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.6, 0.6), new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 1 })); sf.position.set(0, 1.1, ez + Math.sign(ez) * 0.3); car.add(sf); }   // il soffietto fra due carrozze
+      // la faccia di dentro: la porta (d'intercomunicazione, o della cabina), l'estintore, il freno d'emergenza
+      const ti = new THREE.Mesh(new THREE.PlaneGeometry(2.66, 2.62), new THREE.MeshStandardMaterial({ map: testataInterna(6000 + ci * 7 + (ez > 0 ? 1 : 0), hi ? 200 : 110, testa || coda), roughness: 0.7 }));
+      ti.position.set(0, 1.31, ez - Math.sign(ez) * 0.03); ti.rotation.y = ez > 0 ? Math.PI : 0; car.add(ti);
     });
     carrozze.push({ car, fianM, strisce });
   }
@@ -604,44 +769,159 @@ export async function buildMetro(scene, ctx) {
   ante.filter(a => a.sd > 0).forEach(a => interact.push({ mesh: a.an, label: 'il treno · sali', view: null, action: () => sali() }));
 
   /* ================================================================ IL PAESAGGIO ==== */
-  // si vede solo dal treno, quando la galleria si apre: il cielo ocra e verde, le montagne, l'occhio al posto del sole
+  // si vede solo dal treno, quando la galleria si apre. Le terre: il cielo ocra e verde da tubo catodico con
+  // le nuvole che passano, i monti a strati (piu' lontani, piu' sbiaditi), la terra secca. Vicino passano i pali
+  // del telegrafo coi fili, la recinzione; piu' in la' alberi morti, case sventrate (una con la luce accesa),
+  // tralicci, cartelloni coi quadri del sito, e ogni tanto una sagoma nera in piedi nel campo che guarda il treno.
+  // A sinistra l'occhio al posto del sole; a destra, sull'orizzonte, il carro armato e la lumaca.
   const paesaggio = new THREE.Group(); paesaggio.visible = false; g.add(paesaggio);
-  paesaggio.add(new THREE.HemisphereLight(0xd8b070, 0x2a2010, 0.9));   // la luce ocra del cielo che entra dai finestrini
-  {
-    const c = canvas(1024, 512), f = c.getContext('2d'), gr = f.createLinearGradient(0, 0, 0, 512);
-    gr.addColorStop(0, '#1a2418'); gr.addColorStop(0.4, '#5a6a30'); gr.addColorStop(0.62, '#b8923a'); gr.addColorStop(0.7, '#6a4a22'); gr.addColorStop(1, '#141008');
-    f.fillStyle = gr; f.fillRect(0, 0, 1024, 512); f.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 0; y < 512; y += 3) f.fillRect(0, y, 1024, 1);
-    const cielo = new THREE.Mesh(new THREE.CylinderGeometry(300, 300, 400, 32, 1, true), new THREE.MeshBasicMaterial({ map: toTex(c), side: THREE.BackSide, fog: false, toneMapped: false })); cielo.position.y = 40; paesaggio.add(cielo);
-  }
-  const monti = [];
-  [[230, '#3a3a22', 0.012, 60, 4], [170, '#262414', 0.022, 40, 5], [110, '#120f08', 0.04, 26, 6]].forEach(([R, col, vel, alt, seed], li) => {
-    const W = 2048, H = 256, c = canvas(W, H), f = c.getContext('2d'), r = rng(5990 + seed);
-    f.fillStyle = col; f.beginPath(); f.moveTo(0, H); let y = H * 0.5;
-    for (let x = 0; x <= W; x += 16) { y += (r() - 0.5) * 34; y = Math.max(H * 0.15, Math.min(H * 0.85, y)); f.lineTo(x, y); }
-    f.lineTo(W, H); f.fill();
-    if (li === 0) {   // sull'orizzonte lontano: il carro armato, e dietro la lumaca. Si inseguono e non si raggiungono
-      const sx = W * 0.3, sy = H * 0.62; f.fillStyle = '#0a0806';
-      f.fillRect(sx, sy, 46, 14); f.fillRect(sx + 12, sy - 9, 20, 10); f.fillRect(sx + 30, sy - 6, 28, 3);
-      f.beginPath(); f.arc(sx - 70, sy + 2, 13, Math.PI, 0); f.fill(); f.fillRect(sx - 92, sy + 2, 46, 6); f.fillRect(sx - 90, sy - 16, 2, 12); f.fillRect(sx - 84, sy - 18, 2, 14);
-    }
-    const t = toTex(c); t.wrapS = THREE.RepeatWrapping; t.repeat.set(3, 1);
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(R, R, alt, 48, 1, true), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, transparent: true, fog: false, depthWrite: false }));
-    m.position.y = FONDO + alt / 2 - 2; m.renderOrder = -1 + li * 0.1; paesaggio.add(m); monti.push({ t, vel });
+  const cieloLuce = new THREE.HemisphereLight(0xe8c080, 0x3a2a14, 1.1); paesaggio.add(cieloLuce);   // la luce ocra del cielo, dai finestrini
+  const OCCHIO_DIR = new THREE.Vector3(-290, 78, 60).normalize();
+  const soleLuce = new THREE.DirectionalLight(0xffc070, 1.6); soleLuce.position.copy(OCCHIO_DIR).multiplyScalar(50); paesaggio.add(soleLuce); paesaggio.add(soleLuce.target);
+  // il cielo: una sfera, il colore lo fa uno shader (gradiente, il bagliore dell'occhio, le nuvole, le righe del tubo)
+  const cieloM = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { t: { value: 0 }, va: { value: 0 }, sole: { value: OCCHIO_DIR.clone() } },
+    vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float t; uniform float va; uniform vec3 sole; varying vec3 vD;
+      float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float nz(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+      float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * nz(p); p *= 2.03; a *= 0.5; } return v; }
+      void main(){
+        vec3 d = normalize(vD); float y = d.y;
+        vec3 zen = vec3(0.07, 0.11, 0.07), mid = vec3(0.32, 0.38, 0.17), oriz = vec3(0.80, 0.60, 0.26), sotto = vec3(0.30, 0.22, 0.11);
+        vec3 c = y > 0.0 ? mix(mix(oriz, mid, smoothstep(0.0, 0.16, y)), zen, smoothstep(0.14, 0.7, y)) : mix(oriz * 0.8, sotto, smoothstep(0.0, 0.05, -y));
+        float s = max(dot(d, normalize(sole)), 0.0);
+        c += vec3(1.0, 0.72, 0.36) * (pow(s, 6.0) * 0.45 + pow(s, 40.0) * 0.6);   // il bagliore intorno all'occhio
+        if (y > 0.005) {   // le nuvole: strisce basse e sporche che passano piano
+          vec2 q = d.xz / (y + 0.12); q.y += va * 0.004 + t * 0.01; q.x += t * 0.004;
+          float n = fbm(q * vec2(0.9, 0.35)); float k = smoothstep(0.5, 0.78, n) * smoothstep(0.0, 0.08, y) * (1.0 - smoothstep(0.35, 0.8, y));
+          vec3 nc = mix(vec3(0.16, 0.13, 0.07), vec3(0.95, 0.66, 0.32), pow(s, 3.0) * 0.8 + 0.12);
+          c = mix(c, nc, k * 0.75);
+        }
+        c *= 0.9 + 0.1 * step(1.0, mod(gl_FragCoord.y, 3.0));   // le righe del tubo catodico
+        gl_FragColor = vec4(c, 1.0);
+      }`
   });
+  const cielo = new THREE.Mesh(new THREE.SphereGeometry(330, 32, 16), cieloM); cielo.position.set(TX, 1.6, 0); cielo.renderOrder = -10; cielo.frustumCulled = false; paesaggio.add(cielo);
+  // l'occhio al posto del sole: grande, col suo alone; ogni tanto sbatte la palpebra, e segue il treno
   const occhioD = display(512, 256);
-  const occhioSole = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.MeshBasicMaterial({ map: occhioD.t, transparent: true, fog: false, toneMapped: false, depthWrite: false }));
-  occhioSole.position.set(-260, 38, 40); occhioSole.rotation.y = Math.PI / 2; paesaggio.add(occhioSole);
-  const disegnaOcchio = (ap) => {
+  const aloneT = (() => { const c = canvas(256, 256), f = c.getContext('2d'), gr = f.createRadialGradient(128, 128, 8, 128, 128, 128); gr.addColorStop(0, 'rgba(255,220,150,.9)'); gr.addColorStop(0.25, 'rgba(255,180,90,.35)'); gr.addColorStop(1, 'rgba(255,160,70,0)'); f.fillStyle = gr; f.fillRect(0, 0, 256, 256); return toTex(c); })();
+  const occhioG = new THREE.Group(); occhioG.position.copy(OCCHIO_DIR).multiplyScalar(300); occhioG.position.x += TX; occhioG.lookAt(TX, 1.6, 0); paesaggio.add(occhioG);
+  { const al = new THREE.Mesh(new THREE.PlaneGeometry(130, 130), new THREE.MeshBasicMaterial({ map: aloneT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false })); al.renderOrder = -9; occhioG.add(al); }
+  const occhioSole = new THREE.Mesh(new THREE.PlaneGeometry(88, 44), new THREE.MeshBasicMaterial({ map: occhioD.t, transparent: true, fog: false, toneMapped: false, depthWrite: false }));
+  occhioSole.renderOrder = -8; occhioSole.position.z = 1; occhioG.add(occhioSole);
+  const disegnaOcchio = (ap, guarda) => {
     const { f } = occhioD, W = 512, H = 256; f.clearRect(0, 0, W, H);
-    const gl = f.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, 240); gl.addColorStop(0, 'rgba(255,220,140,.55)'); gl.addColorStop(1, 'rgba(255,200,120,0)'); f.fillStyle = gl; f.fillRect(0, 0, W, H);
-    f.save(); f.beginPath(); f.ellipse(W / 2, H / 2, 150, 70 * ap + 1, 0, 0, 7); f.clip();
-    f.fillStyle = '#f4ead0'; f.fillRect(0, 0, W, H); f.fillStyle = '#c47a1a'; f.beginPath(); f.arc(W / 2, H / 2, 58, 0, 7); f.fill(); f.fillStyle = '#100804'; f.beginPath(); f.arc(W / 2, H / 2, 24, 0, 7); f.fill();
-    f.restore(); f.strokeStyle = '#2a1a0a'; f.lineWidth = 6; f.beginPath(); f.ellipse(W / 2, H / 2, 150, 70 * ap + 1, 0, 0, 7); f.stroke();
+    const px = W / 2 + (guarda || 0) * 60;
+    f.save(); f.beginPath(); f.ellipse(W / 2, H / 2, 200, 92 * ap + 1, 0, 0, 7); f.clip();
+    const sb = f.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, 200); sb.addColorStop(0, '#fff4dc'); sb.addColorStop(1, '#d8b888'); f.fillStyle = sb; f.fillRect(0, 0, W, H);
+    f.strokeStyle = 'rgba(170,40,30,.45)'; f.lineWidth = 2; for (let i = 0; i < 9; i++) { const a = i * 0.7; f.beginPath(); f.moveTo(W / 2 + Math.cos(a) * 200, H / 2 + Math.sin(a) * 80); f.quadraticCurveTo(W / 2 + Math.cos(a + 0.3) * 120, H / 2 + Math.sin(a) * 40, px + Math.cos(a) * 70, H / 2 + Math.sin(a) * 30); f.stroke(); }
+    const ir = f.createRadialGradient(px, H / 2, 10, px, H / 2, 74); ir.addColorStop(0, '#3a1a06'); ir.addColorStop(0.35, '#c47a1a'); ir.addColorStop(0.8, '#e8a030'); ir.addColorStop(1, '#5a2a08'); f.fillStyle = ir; f.beginPath(); f.arc(px, H / 2, 74, 0, 7); f.fill();
+    f.fillStyle = '#080402'; f.beginPath(); f.arc(px, H / 2, 28, 0, 7); f.fill();
+    f.fillStyle = 'rgba(255,255,255,.8)'; f.beginPath(); f.arc(px - 22, H / 2 - 24, 9, 0, 7); f.fill();
+    f.restore(); f.strokeStyle = '#2a1a0a'; f.lineWidth = 8; f.beginPath(); f.ellipse(W / 2, H / 2, 200, 92 * ap + 1, 0, 0, 7); f.stroke();
+    f.strokeStyle = '#1a0e06'; f.lineWidth = 3; for (let i = -6; i <= 6; i++) { const x = W / 2 + i * 28, y = H / 2 - Math.sqrt(Math.max(0, 1 - (i * 28 / 200) ** 2)) * (92 * ap + 1); f.beginPath(); f.moveTo(x, y); f.lineTo(x + i * 3, y - 18 * ap - 4); f.stroke(); }   // le ciglia
     occhioD.t.needsUpdate = true;
   };
-  disegnaOcchio(1);
-  const cenereT = ghiaia(5995, 256); cenereT.wrapS = cenereT.wrapT = THREE.RepeatWrapping; cenereT.repeat.set(60, 60);
-  const suolo = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshBasicMaterial({ map: cenereT, color: 0x6a5a40, fog: false })); suolo.rotation.x = -Math.PI / 2; suolo.position.y = FONDO - 0.02; paesaggio.add(suolo);
+  disegnaOcchio(1, 0);
+  // i monti: nastri a strati, a destra e a sinistra; ognuno scorre alla sua velocita' (piu' lontano, piu' piano)
+  const monti = [];
+  [[290, '#8a7444', '#b89458', 'rgba(230,190,120,.5)', 0.56, 0.3, 0.62, 0.30],
+   [210, '#5e5230', '#9a7e4a', 'rgba(220,170,100,.45)', 0.58, 0.38, 0.7, 0.22],
+   [140, '#3a3420', '#7a6438', 'rgba(210,150,80,.4)', 0.6, 0.5, 0.82, 0.16],
+   [80, '#1e1a10', '#4a3c22', 'rgba(200,130,60,.35)', 0.62, 0.55, 0.9, 0.11]].forEach(([R, alto, basso, cima, ruvido, y0, y1, hk], li) => {
+    [-1, 1].forEach(lato => {
+      const t = crinale(6010 + li * 11 + (lato > 0 ? 5 : 0), hi ? 2048 : 1024, 256, alto, basso, cima, ruvido, y0, y1); t.wrapS = THREE.RepeatWrapping;
+      const Lp = R * 5, rep = Math.max(2, Math.round(Lp / (R * 1.6))); t.repeat.set(rep, 1);
+      const alt = R * hk, m = new THREE.Mesh(new THREE.PlaneGeometry(Lp, alt), new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: false, depthWrite: false }));
+      m.position.set(TX + lato * R, FONDO - 2 + alt / 2, 0); m.rotation.y = lato < 0 ? Math.PI / 2 : -Math.PI / 2; m.renderOrder = -7 + li * 0.5; m.frustumCulled = false;
+      paesaggio.add(m); monti.push({ t, passo: rep / Lp, lato });
+    });
+  });
+  // il suolo: la terra secca, larga fino ai monti
+  const cenereT = campagna(5995, hi ? 512 : 256); cenereT.repeat.set(900 / 14, 900 / 14);
+  const suolo = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshBasicMaterial({ map: cenereT, color: 0xd8b888 })); suolo.rotation.x = -Math.PI / 2; suolo.position.set(TX, FONDO - 0.04, 0); paesaggio.add(suolo);
+  // le cose che passano: tutte in un gruppo che scorre (cose[i].z e' la loro posizione lungo il binario)
+  const scorre = new THREE.Group(); paesaggio.add(scorre);
+  const legnoP = new THREE.MeshLambertMaterial({ color: 0x3a2c1e }), scuroP = new THREE.MeshLambertMaterial({ color: 0x1c1612 }), muroP = new THREE.MeshLambertMaterial({ color: 0x6a5a44 });
+  const ferroP = new THREE.MeshLambertMaterial({ color: 0x2a2826 }), rocciaP = new THREE.MeshLambertMaterial({ color: 0x4a4030, flatShading: true }), filoP = new THREE.LineBasicMaterial({ color: 0x0e0c0a });
+  const lumeP = new THREE.MeshBasicMaterial({ color: 0xffb050, toneMapped: false });
+  // i pali del telegrafo, a sinistra, ogni 25 m: ognuno porta i suoi fili fino al prossimo (cosi' scorrono insieme)
+  const PALO = 25, NPALI = 16, pali = new THREE.Group(); scorre.add(pali);
+  for (let i = 0; i < NPALI; i++) {
+    const pg = new THREE.Group(); pg.position.set(TX - 8.5, FONDO, -200 + i * PALO); pali.add(pg);
+    const fu = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 5.4, 6), legnoP); fu.position.y = 2.7; fu.rotation.z = (i % 3 - 1) * 0.03; pg.add(fu);
+    [4.9, 4.4].forEach((y, k) => { const tr = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 1.4 - k * 0.3), legnoP); tr.position.y = y; pg.add(tr); });
+    [[4.98, -0.6], [4.98, 0], [4.98, 0.6], [4.48, -0.45], [4.48, 0.45]].forEach(([y, x]) => {
+      const iso = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.1, 5), scuroP); iso.position.set(0, y + 0.08, x); pg.add(iso);
+      const pts = []; for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push(new THREE.Vector3(x * 0.05, y + 0.12 - Math.sin(u * Math.PI) * 0.55, x + u * PALO)); }
+      const fl = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), filoP); fl.frustumCulled = false; pg.add(fl);
+    });
+  }
+  // la recinzione a destra: paletti ogni 3,2 m e due fili spinati (che non cambiano: non serve farli scorrere)
+  const RECP = 3.2, NREC = 125, rec = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 1.25, 0.07), legnoP, NREC); rec.frustumCulled = false;
+  { const o = new THREE.Object3D(); for (let i = 0; i < NREC; i++) { o.position.set(TX + 6.2, FONDO + 0.6, -200 + i * RECP); o.rotation.set((i * 7 % 5 - 2) * 0.03, 0, (i * 3 % 5 - 2) * 0.04); o.updateMatrix(); rec.setMatrixAt(i, o.matrix); } }
+  const recinto = new THREE.Group(); recinto.add(rec); scorre.add(recinto);
+  [0.75, 1.1].forEach(y => { const fl = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(TX + 6.2, FONDO + y, -200), new THREE.Vector3(TX + 6.2, FONDO + y, 200)]), filoP); paesaggio.add(fl); });
+  // le cose sparse: si fanno una volta, poi girano (quando una esce dietro, rientra davanti, un po' altrove)
+  const cose = [], rc = rng(6100), CAMPO = 460;
+  const albero = () => {
+    const a = new THREE.Group(), h = 4 + rc() * 5;
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.28, h, 6), scuroP); tr.position.y = h / 2; tr.rotation.z = (rc() - 0.5) * 0.15; a.add(tr);
+    const ramo = (par, y, len, rot, liv) => { const r = new THREE.Group(); r.position.y = y; r.rotation.set(rot[0], rot[1], rot[2]); par.add(r); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.02 + 0.04 / liv, 0.05 + 0.06 / liv, len, 5), scuroP); m.position.y = len / 2; r.add(m); if (liv < 3) for (let k = 0; k < 2; k++) ramo(r, len * (0.6 + rc() * 0.35), len * 0.6, [(rc() - 0.5) * 1.4, rc() * 6, (rc() - 0.5) * 1.4], liv + 1); };
+    for (let k = 0; k < 4; k++) ramo(tr, h * (0.1 + rc() * 0.35), h * (0.3 + rc() * 0.2), [(rc() - 0.5) * 1.6, rc() * 6, (rc() - 0.5) * 1.6], 1);
+    return { o: a, d0: 9, d1: 110 };
+  };
+  const casa = () => {
+    const c = new THREE.Group(), w = 5 + rc() * 4, d = 4 + rc() * 3, h = 3 + rc() * 3;
+    [[w, h, 0.25, 0, -d / 2], [w, h * (0.5 + rc() * 0.5), 0.25, 0, d / 2], [0.25, h, d, -w / 2, 0], [0.25, h * (0.4 + rc() * 0.4), d, w / 2, 0]].forEach(([a, b, e, x, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a, b, e), muroP); m.position.set(x, b / 2, z); c.add(m); });
+    const tetto = new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, 0.2, d * 1.1), scuroP); tetto.position.set(-w * 0.2, h, 0); tetto.rotation.z = 0.25; c.add(tetto);
+    const acceso = rc() < 0.35;
+    [-1, 1].forEach(k => { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1), acceso && k > 0 ? lumeP : scuroP); f.position.set(k * w * 0.22, h * 0.55, -d / 2 - 0.14); f.rotation.y = Math.PI; c.add(f); const f2 = f.clone(); f2.position.z = d / 2 + 0.14; f2.rotation.y = 0; f2.position.y = Math.min(f.position.y, h * 0.3); c.add(f2); });
+    return { o: c, d0: 22, d1: 150 };
+  };
+  const traliccio = () => {
+    const t = new THREE.Group(), h = 22 + rc() * 8;
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.25, h, 0.25), ferroP); m.position.set(x * 1.2, h / 2, z * 1.2); m.rotation.set(-z * 0.06, 0, x * 0.06); t.add(m); });
+    [0.3, 0.55, 0.8].forEach(k => { const m = new THREE.Mesh(new THREE.BoxGeometry(k > 0.7 ? 9 : 5, 0.25, 0.25), ferroP); m.position.y = h * k; t.add(m); });
+    for (let k = 0; k < 6; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, h / 6 * 1.4, 0.12), ferroP); m.position.set((k % 2 ? 1 : -1) * 0.2, h / 6 * (k + 0.5), 1.2); m.rotation.z = (k % 2 ? 1 : -1) * 0.7; t.add(m); }
+    return { o: t, d0: 60, d1: 190 };
+  };
+  const cartellone = (nome) => {
+    const c = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ color: 0x444444 });
+    [-2.2, 2.2].forEach(x => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.2, 6, 0.2), ferroP); p.position.set(x, 3, 0); c.add(p); });
+    const pan = new THREE.Mesh(new THREE.PlaneGeometry(6, 3.6), mat); pan.position.y = 5; c.add(pan);
+    const dietro = new THREE.Mesh(new THREE.PlaneGeometry(6, 3.6), ferroP); dietro.position.set(0, 5, -0.05); dietro.rotation.y = Math.PI; c.add(dietro);
+    loader.load('kaoss3d/opere/desktop/' + nome + '.webp', t => { t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.color.set(0xb8a890); mat.needsUpdate = true; });
+    return { o: c, d0: 16, d1: 45, guarda: true };
+  };
+  const figura = () => { const f = sagoma(nera, false, 1.1); return { o: f, d0: 12, d1: 40, guarda: true }; };
+  const roccia = () => { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.6 + rc() * 1.6, 0), rocciaP); m.scale.y = 0.5 + rc() * 0.4; m.position.y = 0.2; const r = new THREE.Group(); r.add(m); return { o: r, d0: 7, d1: 70 }; };
+  const piano = hi ? { albero: 16, casa: 6, traliccio: 5, cartellone: 3, figura: 3, roccia: 14 } : { albero: 9, casa: 4, traliccio: 3, cartellone: 2, figura: 2, roccia: 8 };
+  let nCart = 0;
+  Object.entries(piano).forEach(([tipo, n]) => { for (let i = 0; i < n; i++) { const c = tipo === 'albero' ? albero() : tipo === 'casa' ? casa() : tipo === 'traliccio' ? traliccio() : tipo === 'cartellone' ? cartellone(OPERE[(nCart++ * 5 + 3) % OPERE.length]) : tipo === 'figura' ? figura() : roccia(); c.tipo = tipo; scorre.add(c.o); cose.push(c); } });
+  const posa = (c, z) => {
+    const lato = rc() < 0.5 ? -1 : 1, dist = c.d0 + rc() * (c.d1 - c.d0);
+    c.z = z; c.o.position.set(TX + lato * dist, FONDO, z); c.o.rotation.y = c.guarda ? (lato < 0 ? Math.PI / 2 : -Math.PI / 2) + (rc() - 0.5) * 0.5 : rc() * 6.28;
+    if (c.tipo === 'figura') c.o.rotation.y = lato < 0 ? Math.PI / 2 : -Math.PI / 2;   // ti guarda
+  };
+  cose.forEach((c, i) => posa(c, -CAMPO / 2 + (i + rc()) * CAMPO / cose.length));
+  // sull'orizzonte a destra: il carro armato e la lumaca che lo insegue
+  const orizzonte = new THREE.Group(); paesaggio.add(orizzonte);
+  [['carro', 0, 14], ['lumaca', -34, 11]].forEach(([tipo, dz, w]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 2), new THREE.MeshBasicMaterial({ map: sagomaPiatta(tipo), transparent: true, depthWrite: false })); m.position.set(TX + 125, FONDO + w / 4 - 0.4, dz); m.rotation.y = -Math.PI / 2; orizzonte.add(m); });
+  // la nebbia della scena, durante il viaggio all'aperto, diventa la foschia ocra delle terre (stessa nebbia: niente da ricompilare)
+  const FOSCHIA = new THREE.Color(0xa88850); let nebbiaPrima = null;
+  function foschia(k) {
+    const n = scene.fog; if (!n) return;
+    if (!nebbiaPrima) nebbiaPrima = { c: n.color.clone(), d: n.density, nf: n.near, ff: n.far };
+    n.color.copy(nebbiaPrima.c).lerp(FOSCHIA, k);
+    if (n.isFogExp2) n.density = THREE.MathUtils.lerp(nebbiaPrima.d, 0.0042, k); else { n.near = THREE.MathUtils.lerp(nebbiaPrima.nf, 30, k); n.far = THREE.MathUtils.lerp(nebbiaPrima.ff, 380, k); }
+  }
+  function nebbiaVia() { const n = scene.fog; if (n && nebbiaPrima) { n.color.copy(nebbiaPrima.c); if (n.isFogExp2) n.density = nebbiaPrima.d; else { n.near = nebbiaPrima.nf; n.far = nebbiaPrima.ff; } } nebbiaPrima = null; }
+  // la luce delle lampade della galleria che passa sulla carrozza
+  const lampG = new THREE.PointLight(0xffb060, 0, 7, 1.6); lampG.userData.prio = 3; g.add(lampG);
 
   /* ================================================================ I SUONI ==== */
   const AC = ctx.listener.context, OUT = ctx.listener.getInput();
@@ -723,6 +1003,7 @@ export async function buildMetro(scene, ctx) {
     stazione.position.z = 0; stazione.visible = true; paesaggio.visible = false; binario.position.z = 0; ghT.offset.y = 0;
     treno.position.z = st.zTreno; posaGalleria(0); disegnaMappa(); scriviDest();
     carrozze.forEach(c => { c.fianM.emissiveIntensity = 0; }); luceC.intensity = 0; faro.intensity = 0;
+    nebbiaVia(); lampG.intensity = 0; macchieSole.forEach(ms => { ms.m.material.opacity = 0; ms.p2.material.opacity = 0; });
   }
 
   /* ---- il tabellone ---- */
@@ -745,9 +1026,14 @@ export async function buildMetro(scene, ctx) {
 
   /* ---- il movimento ---- */
   const MAXV = 24;
-  let giuntoS = 0, occhioT = 0, occhioChiuso = 0;
+  let giuntoS = 0, occhioT = 0, occhioChiuso = 0, occhioR = 0, ledT = 0;
+  const cl01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
   function aggiorna(t, dt, camera) {
     tabT -= dt; if (tabT <= 0) { tabT = 0.3; scriviTab(t); }
+    ledT -= dt; if (ledT <= 0 && treno.visible) {   // il display dentro: scorre a scatti, una lettera alla volta
+      ledT = 0.16; const testo = (st.stato === 'corsa' ? 'prossima fermata: ' + nomeF(st.dest) + '   ·   non sporgersi dai finestrini   ·   ' : 'LIMINAL   ·   per ' + (st.dest ? nomeF(st.dest) : '∞') + '   ·   ') + '   ';
+      ledX = (ledX + 1) % testo.length; puntini(ledD, [{ t: (testo + testo).slice(ledX, ledX + 30) }], Math.random() < 0.03);
+    }
     // le luci: una sfarfalla
     luci.forEach(o => { if (o.guasto) { const on = Math.sin(t * 17) > 0.6 || Math.random() < 0.02 ? 0.1 : 1; o.l.intensity = o.base * on; neonGuasto.emissiveIntensity = 2.2 * on; } });
     // le sagome respirano; il controllore ti guarda
@@ -785,7 +1071,7 @@ export async function buildMetro(scene, ctx) {
     } else if (st.stato === 'corsa') {
       // le porte si chiudono; poi il mondo scorre: la stazione via, la galleria, il paesaggio, la galleria, il freno
       apri(Math.max(0, 1 - st.t / 1.1));
-      const T0 = 1.4, TOT = 17;
+      const T0 = 1.4, TOT = 26;
       const tt = Math.max(0, st.t - T0);
       const acc = 7;
       let v = Math.min(MAXV, acc * tt);
@@ -796,14 +1082,31 @@ export async function buildMetro(scene, ctx) {
       binario.position.z = -(st.s % 0.6); ghT.offset.y = -(st.s / 3) % 1;
       posaGalleria(st.s);
       paesaggio.visible = st.s > APERTO0 - 30 && st.s < APERTO1 + 30;
-      monti.forEach(m => { m.t.offset.x = (m.t.offset.x + m.vel * v * dt * 0.02) % 1; });
-      cenereT.offset.y = (cenereT.offset.y - v * dt / 10) % 1;
+      const fuori = Math.min(cl01((st.s - APERTO0 + 25) / 35), cl01((APERTO1 + 25 - st.s) / 35));   // 0 in galleria, 1 all'aperto
+      foschia(fuori); cieloLuce.intensity = 1.1 * fuori; soleLuce.intensity = 1.6 * fuori;
+      if (paesaggio.visible) {
+        cieloM.uniforms.t.value = t; cieloM.uniforms.va.value = st.s;
+        monti.forEach(m => { m.t.offset.x = (m.t.offset.x + m.lato * v * dt * m.passo) % 1; });
+        cenereT.offset.y = (cenereT.offset.y - v * dt / 14) % 1;
+        pali.position.z = -(st.s % PALO); recinto.position.z = -(st.s % RECP);
+        cose.forEach(c => { c.z -= v * dt; if (c.z < -CAMPO / 2) posa(c, c.z + CAMPO); c.o.position.z = c.z; });
+        orizzonte.position.z = 60 - (st.s - APERTO0) * 0.82;   // il carro e la lumaca quasi tengono il passo del treno
+      }
+      // la luce dell'occhio che entra dai finestrini di sinistra; quando passa un palo, la sua ombra
+      macchieSole.forEach(ms => {
+        let ombra = 1; const zp = ((ms.z + 2.05 + st.s) % PALO + PALO) % PALO; if (zp < 0.45 || zp > PALO - 0.45) ombra = 0.2;
+        const o = 0.42 * fuori * ombra * (0.92 + 0.08 * Math.sin(t * 13)); ms.m.material.opacity = o; ms.p2.material.opacity = o * 0.7;
+      });
+      // in galleria: la lampada piu' vicina passa sulla carrozza
+      { const n = Math.round((st.s - SEG / 2) / SEG), zc = n * SEG - st.s + SEG / 2; lampG.position.set(XW + 0.6, 1.15, zc); lampG.intensity = galleriaQui(n * SEG) ? 5 * Math.max(0, 1 - Math.abs(zc) / 8) : 0; }
       // i giunti delle rotaie, i neon della carrozza che sfarfallano
       giuntoS += v * dt; if (giuntoS > 18) { giuntoS = 0; suono.giunto(0.06 + 0.1 * v / MAXV); }
       const sf = Math.random() < 0.015 ? 0.15 : 1; carrozze.forEach(c => c.strisce.forEach(s => { s.material.emissiveIntensity = 1.6 * sf; })); luceC.intensity = 6 * sf;
       // l'occhio al posto del sole: ogni tanto si chiude
       occhioT -= dt; if (occhioT <= 0) { occhioT = 3 + Math.random() * 4; occhioChiuso = 0.25; }
-      if (occhioChiuso > 0) { occhioChiuso -= dt; disegnaOcchio(Math.abs(occhioChiuso / 0.25 - 0.5) * 2); }
+      const guarda = Math.sin(t * 0.35) * 0.45;
+      if (occhioChiuso > 0) { occhioChiuso -= dt; disegnaOcchio(Math.abs(occhioChiuso / 0.25 - 0.5) * 2, guarda); }
+      else if (paesaggio.visible && (occhioR -= dt) <= 0) { occhioR = 0.25; disegnaOcchio(1, guarda); }
       // la carrozza trema un po'
       treno.position.x = TX + (Math.random() - 0.5) * 0.004 * v / MAXV; treno.position.y = (Math.random() - 0.5) * 0.004 * v / MAXV;
       if (st.t >= TOT && st.stato === 'corsa') { st.stato = 'arrivo'; arrivato(); }
@@ -824,7 +1127,7 @@ export async function buildMetro(scene, ctx) {
     get suono() { return { pavimento: st.stato === 'corsa' ? 'metallo' : 'piastrelle' }; },
     // dal corridoio (la mappa piccola): si arriva con la fermata gia' scelta
     chiama(id) { if (id) scegli(id); },
-    attiva(si) { if (!si) { if (st.stato === 'corsa') riposa(); suono.treno(0, 0, 0); } else if (ctx.destinazioneMetro) { const d = ctx.destinazioneMetro; ctx.destinazioneMetro = null; scegli(d); } },
+    attiva(si) { if (!si) { if (st.stato === 'corsa') riposa(); nebbiaVia(); suono.treno(0, 0, 0); } else if (ctx.destinazioneMetro) { const d = ctx.destinazioneMetro; ctx.destinazioneMetro = null; scegli(d); } },
     update(t, dt, camera) { if (!g.visible) return; aggiorna(t, dt, camera); }
   };
 }
