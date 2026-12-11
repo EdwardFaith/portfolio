@@ -44,6 +44,9 @@
   var bottles = [];         /* le bottiglie enormi di latte */
   var dj = [];              /* i pinguini dietro la consolle */
   var rabbit = null;        /* il coniglio che balla, stato finto */
+  var occhiMuro = [];       /* gli occhi rossi nel muro di fondo */
+  var braccia = [];         /* le braccia nere che pendono dal soffitto */
+  var GUARDANO = 0;         /* 0..1: tutto si ferma e tutti si girano a guardarti */
 
   var snap = null, snapCtx = null;   /* la copia del fotogramma per il glitch */
   var scan = null, scanPat = null, scanH = 0;  /* le righe del tubo */
@@ -80,10 +83,19 @@
           rate: rr(1.55, 2.15),      /* ognuno balla a modo suo */
           arm: rr(0, 6.3),
           leg: rr(0, 6.3),
-          tilt: rr(-0.16, 0.16)
+          tilt: rr(-0.16, 0.16),
+          collo: Math.random() < 0.3,          /* a qualcuno il collo si allunga sul colpo */
+          rovescio: Math.random() < 0.18       /* qualcuno balla al contrario, col tempo che torna indietro */
         });
       }
     }
+
+    /* ---- gli occhi nel muro: coppie rosse che si aprono nel buio ---- */
+    occhiMuro.length = 0;
+    for (i = 0; i < Math.round(uw / 40); i++) occhiMuro.push({ x: rr(20, uw - 20), y: rr(40, FLOOR - 260), s: rr(0.5, 1.3), ph: rr(0, 40), v: rr(0.08, 0.2) });
+    /* ---- le braccia che pendono dal soffitto ---- */
+    braccia.length = 0;
+    for (i = 0; i < Math.max(6, Math.round(uw / 150)); i++) braccia.push({ x: (i + 0.5) / Math.max(6, Math.round(uw / 150)) * uw + rr(-30, 30), L: rr(150, 330), ph: rr(0, 6.3), w: rr(9, 15) });
 
     /* ---- le bottiglie: tre, enormi, in primo piano ---- */
     bottles.length = 0;
@@ -139,14 +151,26 @@
     var t2 = (o && o.t2) || 0;
     if (o && o.uw && Math.abs(o.uw - fitted) > 1) D.fit(o.uw);
 
+    /* OGNI TANTO IL TEMPO SI FERMA. Per meno di un secondo la musica
+       non muove piu' niente, e tutte le sagome girano la testa verso
+       di te: due punti bianchi dove non c'era la faccia. Poi riparte
+       come se niente fosse. */
+    var ciclo = 6.3, fase = t2 % ciclo, ferma = 0.75;
+    GUARDANO = fase > ciclo - ferma ? Math.min(1, (fase - (ciclo - ferma)) / 0.08) : 0;
+    var t2v = t2;   /* il tempo vero, per il glitch */
+    if (GUARDANO) t2 = t2 - (fase - (ciclo - ferma));
+
     /* il colpo della cassa: 1 sul colpo, 0 subito dopo.
        Tutto quello che pulsa, pulsa su questo. */
     var beat = t2 * 1.9;
     var pulse = Math.pow(1 - (beat % 1), 3);
 
+    if (GUARDANO) pulse = 0.15;
     backdrop(ctx, t2, pulse);
+    occhiNelMuro(ctx, t2v, pulse);
     beams(ctx, t2, pulse);
     ball(ctx, t2, pulse);
+    bracciaSoffitto(ctx, t2, pulse);
     floorBase(ctx, t2, pulse);
     giant(ctx, t2, pulse);
     booth(ctx, t2, pulse);
@@ -155,8 +179,59 @@
     danceRabbit(ctx, t2, pulse);
     milkBottles(ctx, t2, pulse);
     foreground(ctx, t2, pulse);
-    glitch(ctx, t2, pulse);
+    glitch(ctx, t2v, pulse);
+    /* l'attimo in cui si fermano: un lampo in negativo */
+    if (GUARDANO > 0 && GUARDANO < 0.9) {
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = "difference"; ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore();
+    }
   };
+
+  /* gli occhi nel muro: si aprono uno alla volta, guardano, si richiudono */
+  function occhiNelMuro(ctx, t2, pulse) {
+    var i, o, f, ap;
+    for (i = 0; i < occhiMuro.length; i++) {
+      o = occhiMuro[i];
+      f = (t2 * o.v + o.ph) % 4;              /* aperto solo un pezzetto del suo giro */
+      ap = GUARDANO ? 1 : (f < 0.5 ? Math.sin(f / 0.5 * Math.PI) : 0);
+      if (ap <= 0.02) continue;
+      var rx = 7 * o.s, ry = 3.2 * o.s * ap, d = 15 * o.s;
+      for (var k = -1; k <= 1; k += 2) {
+        ctx.fillStyle = "rgba(255,30,40," + (0.55 + 0.4 * pulse) + ")";
+        ctx.beginPath(); ctx.ellipse(o.x + k * d / 2, o.y, rx, ry, 0, 0, 6.3); ctx.fill();
+        ctx.fillStyle = "rgba(10,0,2,0.95)";
+        ctx.beginPath(); ctx.ellipse(o.x + k * d / 2, o.y, rx * 0.22, ry * 0.9, 0, 0, 6.3); ctx.fill();
+      }
+    }
+  }
+
+  /* le braccia dal soffitto: nere, lunghe, con le mani aperte; sul colpo si allungano verso chi balla */
+  function bracciaSoffitto(ctx, t2, pulse) {
+    var i, b, sw, L2, ex, ey;
+    ctx.save();
+    ctx.strokeStyle = "#020103"; ctx.fillStyle = "#020103"; ctx.lineCap = "round";
+    ctx.shadowColor = "rgba(255,40,120," + (0.25 + 0.3 * pulse) + ")"; ctx.shadowBlur = 14;
+    for (i = 0; i < braccia.length; i++) {
+      b = braccia[i];
+      sw = Math.sin(t2 * 0.6 + b.ph) * 0.18;
+      L2 = b.L * (1 + 0.22 * pulse + (GUARDANO ? 0.35 : 0));
+      ex = b.x + Math.sin(sw) * L2; ey = Math.cos(sw) * L2;
+      var gx = b.x + Math.sin(sw) * L2 * 0.55 + Math.sin(t2 * 1.3 + b.ph) * 14, gy = ey * 0.55;   /* il gomito, storto */
+      ctx.lineWidth = b.w;
+      ctx.beginPath(); ctx.moveTo(b.x, -10); ctx.lineTo(gx, gy); ctx.lineTo(ex, ey); ctx.stroke();
+      // la mano: palmo e cinque dita aperte, verso il basso
+      ctx.save(); ctx.translate(ex, ey); ctx.rotate(-sw);
+      ctx.beginPath(); ctx.ellipse(0, 10, b.w * 0.9, b.w * 1.1, 0, 0, 6.3); ctx.fill();
+      ctx.lineWidth = b.w * 0.32;
+      for (var k = 0; k < 5; k++) {
+        var a = -0.9 + k * 0.45 + Math.sin(t2 * 2 + k + b.ph) * 0.12, dl = b.w * (1.9 + (k === 2 ? 0.5 : 0) + (k === 0 ? -0.6 : 0));
+        ctx.beginPath(); ctx.moveTo(Math.sin(a) * b.w * 0.6, 14); ctx.lineTo(Math.sin(a) * (b.w * 0.6 + dl), 14 + Math.cos(a) * dl); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
 
   /* ============================================================
      IL MURO, I RAGGI, LA PALLA
@@ -254,10 +329,21 @@
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(bx, 0); ctx.lineTo(bx, by - r); ctx.stroke();
 
+    /* LA PALLA E' UN OCCHIO: la sclera fatta di specchietti, le vene,
+       l'iride magenta, la pupilla che cerca chi balla (e quando tutto
+       si ferma, guarda te) */
     ctx.save();
     ctx.beginPath(); ctx.arc(bx, by, r, 0, 6.3); ctx.clip();
-    ctx.fillStyle = "#160c16";
+    ctx.fillStyle = "#e9dfe2";
     ctx.fillRect(bx - r, by - r, r * 2, r * 2);
+    ctx.strokeStyle = "rgba(200,20,40,0.55)"; ctx.lineWidth = 1.2;
+    for (i = 0; i < 9; i++) { var va = i * 0.7 + 0.3; ctx.beginPath(); ctx.moveTo(bx + Math.cos(va) * r, by + Math.sin(va) * r); ctx.quadraticCurveTo(bx + Math.cos(va + 0.4) * r * 0.6, by + Math.sin(va + 0.4) * r * 0.6, bx + Math.cos(va) * r * 0.42, by + Math.sin(va) * r * 0.42); ctx.stroke(); }
+    var lx = GUARDANO ? 0 : Math.sin(t2 * 0.9) * r * 0.32, ly = GUARDANO ? r * 0.08 : r * 0.22 + Math.cos(t2 * 0.7) * r * 0.1;
+    var ig = ctx.createRadialGradient(bx + lx, by + ly, 2, bx + lx, by + ly, r * 0.48);
+    ig.addColorStop(0, "#2a0418"); ig.addColorStop(0.35, "#ff2a8a"); ig.addColorStop(0.8, "#7a0a44"); ig.addColorStop(1, "#1a0210");
+    ctx.fillStyle = ig; ctx.beginPath(); ctx.arc(bx + lx, by + ly, r * 0.46, 0, 6.3); ctx.fill();
+    ctx.fillStyle = "#050003"; ctx.beginPath(); ctx.arc(bx + lx, by + ly, r * (0.17 + 0.1 * pulse + (GUARDANO ? 0.12 : 0)), 0, 6.3); ctx.fill();
+    ctx.globalAlpha = 0.6;
     for (i = 0; i < rows; i++) {
       var lat = (i / rows) * Math.PI - Math.PI / 2;
       for (j = 0; j < cols; j++) {
@@ -265,7 +351,7 @@
         var px = bx + Math.cos(lon) * Math.cos(lat) * r;
         var py = by + Math.sin(lat) * r;
         var vis = Math.cos(lon) > 0 ? 1 : 0.3;
-        var a = (0.10 + 0.62 * Math.abs(Math.sin(lon * 3 + lat * 5 + t2 * 1.4))) * vis;
+        var a = (0.05 + 0.3 * Math.abs(Math.sin(lon * 3 + lat * 5 + t2 * 1.4))) * vis;
         ctx.fillStyle = "rgba(255," + Math.round(198 + 56 * Math.abs(Math.sin(i + t2))) +
           ",255," + a.toFixed(3) + ")";
         ctx.fillRect(px - 2.2, py - 2.2, 4.4, 4.4);
@@ -347,7 +433,7 @@
     var x = uw * 0.5;
     var sway = Math.sin(t2 * 0.55) * 0.045;
     var bob = Math.abs(Math.sin(t2 * 0.9)) * 12;
-    var blink = Math.sin(t2 * 1.4) > -0.9 ? 1 : 0.12;
+    var blink = GUARDANO ? 1.9 : (Math.sin(t2 * 1.4) > -0.9 ? 1 : 0.12);
 
     ctx.save();
     ctx.translate(x, FLOOR + 4 - bob);
@@ -480,16 +566,16 @@
       ctx.fillRect(bx - 22 + k * 6, cy0 + 62, 3, 3);
     }
 
-    /* l'insegna: neon sopra la testa dei pinguini */
-    var txt = (M.lang && M.lang.l === "en") ? "PENGUIN DJ" : "PINGUINI DJ";
+    /* l'insegna: niente scritte, un occhio al neon che sbatte */
     ctx.save();
-    ctx.font = "700 17px Consolas, Inconsolata, cursive";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
     ctx.shadowColor = "rgba(40,220,255,0.85)";
     ctx.shadowBlur = 22;
-    ctx.fillStyle = "rgba(190,245,255," + (0.55 + 0.35 * pulse) + ")";
-    ctx.fillText(txt, bx, 552);
+    ctx.strokeStyle = "rgba(190,245,255," + (0.55 + 0.35 * pulse) + ")";
+    ctx.lineWidth = 3;
+    var apN = GUARDANO ? 1 : (Math.sin(t2 * 0.8) > -0.85 ? 1 : 0.1);
+    ctx.beginPath(); ctx.ellipse(bx, 552, 34, 12 * apN, 0, 0, 6.3); ctx.stroke();
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.beginPath(); ctx.arc(bx + (GUARDANO ? 0 : Math.sin(t2 * 1.7) * 14), 552, 6 * apN, 0, 6.3); ctx.fill();
     ctx.restore();
   }
 
@@ -608,7 +694,7 @@
   }
 
   function figure(ctx, p, t2, pulse, mul) {
-    var b = t2 * p.rate + p.phase;
+    var b = (p.rovescio ? -t2 : t2) * p.rate + p.phase;
     var bob = Math.abs(Math.sin(b)) * 9 * p.s;
     var lean = Math.sin(b * 0.5 + p.tilt) * 0.085;
 
@@ -651,10 +737,19 @@
     ctx.quadraticCurveTo(15, -62, 10, -44);
     ctx.closePath();
     ctx.fill();
+    // il collo: a qualcuno si allunga sul colpo, sottile, e la testa va su
+    var su = p.collo ? (18 + 46 * pulse) * (GUARDANO ? 1.6 : 1) : 0;
+    if (su > 1) { ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, -78); ctx.lineTo(Math.sin(b * 0.7) * 6, -88 - su); ctx.stroke(); }
+    var hx = p.collo ? Math.sin(b * 0.7) * 6 : 0;
     ctx.beginPath();
-    ctx.ellipse(0, -88, 12.5, 14, 0, 0, 6.3);
+    ctx.ellipse(hx, -88 - su, 12.5, 14, 0, 0, 6.3);
     ctx.fill();
     ctx.shadowBlur = 0;
+    // quando il tempo si ferma, si girano: due punti bianchi dove non c'era la faccia
+    if (GUARDANO) {
+      ctx.fillStyle = "rgba(255,250,245," + (0.95 * GUARDANO) + ")";
+      ctx.beginPath(); ctx.arc(hx - 4.5, -90 - su, 2.1, 0, 6.3); ctx.arc(hx + 4.5, -90 - su, 2.1, 0, 6.3); ctx.fill();
+    }
 
     ctx.restore();
   }
@@ -674,7 +769,12 @@
     ctx.scale(1, -0.5);
     ctx.globalAlpha = 0.26;
     crowd(ctx, t2, pulse, 0.9);
-    giant(ctx, t2, pulse);
+    if (Math.sin(t2 * 0.37) > -0.4) giant(ctx, t2, pulse);   /* a volte il gigante nel riflesso non c'e' */
+    // e nel riflesso c'e' qualcuno che sopra non c'e': fermo, grande, che guarda in su
+    ctx.globalAlpha = 0.34;
+    figure(ctx, { x: uw * 0.66, y: FLOOR + 30, s: 1.25, a: 1, phase: 0, rate: 0, arm: -1.2, leg: 0, tilt: 0, collo: false, rovescio: false }, 0, 0, 1);
+    ctx.fillStyle = "rgba(255,250,245,0.9)";
+    ctx.beginPath(); ctx.arc(uw * 0.66 - 5.5, FLOOR + 30 - 112, 2.6, 0, 6.3); ctx.arc(uw * 0.66 + 5.5, FLOOR + 30 - 112, 2.6, 0, 6.3); ctx.fill();
     ctx.restore();
   }
 
@@ -769,6 +869,17 @@
     lg.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = lg;
     ctx.fillRect(-hw, bodyTop, w, -bodyTop);
+    /* nel latte galleggia un occhio, che gira piano su se stesso; e le gocce salgono invece di scendere */
+    var oy2 = milkTop + (-milkTop) * (0.45 + 0.12 * Math.sin(t2 * 0.5 + b.phase)), ox2 = Math.sin(t2 * 0.35 + b.phase) * hw * 0.35, orr = w * 0.13;
+    ctx.fillStyle = "rgba(245,236,232,0.95)"; ctx.beginPath(); ctx.arc(ox2, oy2, orr, 0, 6.3); ctx.fill();
+    ctx.strokeStyle = "rgba(200,30,40,0.5)"; ctx.lineWidth = 1;
+    for (var vv = 0; vv < 5; vv++) { var va2 = vv * 1.3 + t2 * 0.2; ctx.beginPath(); ctx.moveTo(ox2 + Math.cos(va2) * orr, oy2 + Math.sin(va2) * orr); ctx.lineTo(ox2 + Math.cos(va2 + 0.3) * orr * 0.5, oy2 + Math.sin(va2 + 0.3) * orr * 0.5); ctx.stroke(); }
+    var pa = t2 * 0.6 + b.phase, pdx = Math.cos(pa) * orr * 0.35, pdy = Math.sin(pa) * orr * 0.2;
+    if (GUARDANO) { pdx = 0; pdy = orr * 0.1; }
+    ctx.fillStyle = "#1c6b8a"; ctx.beginPath(); ctx.arc(ox2 + pdx, oy2 + pdy, orr * 0.45, 0, 6.3); ctx.fill();
+    ctx.fillStyle = "#040202"; ctx.beginPath(); ctx.arc(ox2 + pdx, oy2 + pdy, orr * 0.2, 0, 6.3); ctx.fill();
+    ctx.fillStyle = "rgba(255,253,249,0.9)";
+    for (var gg = 0; gg < 4; gg++) { var gy2 = -((t2 * 40 + gg * 70 + b.phase * 30) % (-milkTop + 80)); ctx.beginPath(); ctx.arc(Math.sin(gg * 2.1 + b.phase) * hw * 0.6, milkTop + gy2 * 0.6, 3, 0, 6.3); ctx.fill(); }
     ctx.restore();
 
     /* ---- la riga di luce sul vetro, a sinistra --------------- */
@@ -788,14 +899,7 @@
       ctx.strokeStyle = "rgba(26,20,24,0.34)";
       ctx.lineWidth = 1;
       ctx.strokeRect(-lw / 2 + 0.5, ly + 0.5, lw - 1, lh - 1);
-      ctx.fillStyle = "rgba(24,18,22,0.78)";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.font = "700 " + Math.round(w * 0.15) + "px Consolas, Inconsolata, cursive";
-      ctx.fillText("LATTE", 0, ly + lh * 0.36);
-      ctx.font = "300 " + Math.round(w * 0.10) + "px Consolas, Inconsolata, cursive";
-      ctx.fillStyle = "rgba(24,18,22,0.52)";
-      ctx.fillText("MATERNO", 0, ly + lh * 0.74);
+      // niente scritte: l'etichetta e' bianca, strappata in un angolo
     }
 
     /* ---- il collo, la ghiera, la tettarella ------------------ */
