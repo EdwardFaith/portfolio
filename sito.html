@@ -1107,9 +1107,8 @@
         };
 
         /* ── L'HERO ─────────────────────────────────────────────────
-           Lo slideshow, il nome nel mezzo (piccolo e rosso), e la lumaca
-           che ogni quaranta secondi fa una passata in fondo alla
-           sezione. Attorno alle figure si vede l'home. */
+           Lo slideshow e il nome nel mezzo (piccolo e rosso). Attorno
+           alle figure si vede l'home. */
         const Hero = ({ onScrollDown }) => {
             return (
                 <section
@@ -1119,7 +1118,7 @@
                 >
                     <HeroSlideshow />
 
-                    <HeroLumaca />
+                    {/* la lumaca che passava in fondo non c'e' piu' (HeroLumaca resta qui sopra, spenta) */}
 
                     <h1 className="hero-nome">Emanuele Baccigalupi</h1>
                 </section>
