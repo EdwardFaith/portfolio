@@ -884,8 +884,7 @@
 
   /* ============================================================
      L'INCHIOSTRO DI CODICE. Una cosa piccola, quasi non si vede:
-     da dietro lo schermo (non dall'occhio: non e' attaccato a
-     niente) scendono pochi fili sottili di codice nero, lenti, fino
+     da sotto l'occhio (non dall'occhio: dal buio appena sotto) scendono pochi fili sottili di codice nero, lenti, fino
      in fondo alla pagina. Ogni filo e' una colonna di simboli neri
      con appena un orlo grigio, come inchiostro: dentro il codice
      scorre piano. In fondo alla pagina il codice si raccoglie in una
@@ -940,20 +939,28 @@
       while (el && el !== sez) { l += el.offsetLeft; t += el.offsetTop; el = el.offsetParent; }
       return el === sez ? { x: l, y: t } : null;
     }
+    /* l'occhio, in misure di pagina: il centro, le due mezze larghezze della mandorla, il bordo di sotto
+       (le stesse misure di liminal/bocca.js, la bocca piccola: A = min(52% della larghezza, 105% dell'altezza)) */
+    function occhioGeo() {
+      var p = dove(scr); if (!p) return null;
+      var w = scr.offsetWidth, h = scr.offsetHeight, A = Math.min(w * 0.52, h * 1.05);
+      return { cx: p.x + w / 2, cy: p.y + h * 0.47, a: 0.9 * A * 0.93, b: 0.42 * A, giu: p.y + h * 0.47 + 0.5 * A, A: A };
+    }
+    var OX = 0, OY = 0;   // quanto ondeggia adesso l'occhio, appeso
     function nasci() {
       if (scr.classList.contains('grande')) return;
-      var p = dove(scr); if (!p) return;
-      var sw = scr.offsetWidth, bordo = p.y + scr.offsetHeight;
-      // da dietro lo schermo, in un punto qualsiasi della sua larghezza (sparsi: un passo d'oro)
+      var G = occhioGeo(); if (!G) return;
+      var bordo = G.giu + 6;
+      // da sotto l'occhio (non dall'occhio): un punto vicino al centro della mandorla, i fili si aprono un poco a ventaglio
       var u = (nati * 0.618034 + 0.21) % 1; nati++;
-      var bx = p.x + sw * (0.06 + 0.88 * u) + (Math.random() - 0.5) * 18;
+      var bx = G.cx + OX + (u - 0.5) * G.a * 0.55 + (Math.random() - 0.5) * 8;
       var fs = Math.round((tel ? 6 + Math.random() * 2 : 7 + Math.random() * 3) * 2) / 2;
       var sc = tel ? 0.38 + Math.random() * 0.12 : 0.45 + Math.random() * 0.2;   // le sagome: piccole (alte 40-75 px)
       fili.push({
-        bx: bx, bordo: bordo, top: bordo - 60, y: bordo - 60,
+        bx: bx, bordo: bordo, top: bordo, y: bordo,
         fine: H - 14 - (18 + 112) * sc - Math.random() * 30,     // fino in fondo alla pagina: sotto, appesa, la sagoma
         sc: sc, img: null, secca: 0, sfalda: 0,
-        slope: (u - 0.5) * 0.06 + (Math.random() - 0.5) * 0.03,  // quasi dritti
+        slope: (u - 0.5) * 0.1 + (Math.random() - 0.5) * 0.03,   // quasi dritti, appena a ventaglio
         amp: 1 + Math.random() * 3, freq: 0.003 + Math.random() * 0.004, ph: Math.random() * 6.28,
         v: 14 + Math.random() * 12,                               // lenti
         fs: fs, passo: fs * 1.1, vel: 1.2 + Math.random() * 1.6, seme: Math.random() * 1000,
@@ -1108,6 +1115,129 @@
       x.globalAlpha = 1;
     }
 
+    /* ---- I FILI CHE TENGONO SU L'OCCHIO: come un virus attaccato al buio. Dal bordo della mandorla
+       partono radici nere con l'orlo grigio (come l'inchiostro), si allungano fino ai bordi e si
+       ramificano; vicino all'occhio, peli corti e storti. Ogni tanto una goccia rossa corre lungo
+       un filo verso l'occhio. L'occhio ci pende in mezzo e ondeggia appena ---- */
+    var RETE = null, reteChiave = '';
+    function semi(s) { return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
+    function aBordo(px, py, dx, dy, R) {   // da (px,py) lungo (dx,dy) fino al rettangolo R
+      var t = 1e9;
+      if (dx > 1e-4) t = Math.min(t, (R.x1 - px) / dx); else if (dx < -1e-4) t = Math.min(t, (R.x0 - px) / dx);
+      if (dy > 1e-4) t = Math.min(t, (R.y1 - py) / dy); else if (dy < -1e-4) t = Math.min(t, (R.y0 - py) / dy);
+      return { x: px + dx * t, y: py + dy * t, L: t };
+    }
+    function bez(f, t, out) {
+      var m = 1 - t, a = m * m * m, b = 3 * m * m * t, c = 3 * m * t * t, d = t * t * t;
+      out.x = a * f.p[0] + b * f.p[2] + c * f.p[4] + d * f.p[6];
+      out.y = a * f.p[1] + b * f.p[3] + c * f.p[5] + d * f.p[7];
+      return out;
+    }
+    function filo(x0, y0, x1, y1, w0, w1, r, piega) {
+      var dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+      var o1 = (r() - 0.5) * L * piega, o2 = (r() - 0.5) * L * piega, sag = L * 0.05;
+      return { p: [x0, y0, x0 + dx * 0.33 + nx * o1, y0 + dy * 0.33 + ny * o1 + sag, x0 + dx * 0.66 + nx * o2, y0 + dy * 0.66 + ny * o2 + sag, x1, y1],
+        nx: nx, ny: ny, w0: w0, w1: w1, L: L, ph: r() * 6.28, n: Math.max(6, Math.min(30, Math.round(L / 26))) };
+    }
+    function costruisciRete(G) {
+      var r = semi(4417), sc = tel ? 0.75 : 1, vh = innerHeight;
+      var R = { x0: -30, x1: W + 30, y0: -30, y1: Math.min(H, G.cy + vh * 0.5) + 30 };
+      var radici = [], rami = [], peli = [], n = tel ? 10 : 16;
+      for (var k = 0; k < n; k++) {
+        var phi = (k + 0.5) / n * Math.PI * 2 - Math.PI / 2 + (r() - 0.5) * 0.3;
+        var sb = Math.sin(phi);
+        if (sb > 0.82 && r() < 0.8) continue;   // sotto, al centro, i fili quasi non ci sono: di li' cola l'inchiostro
+        var ax = G.cx + Math.cos(phi) * G.a, ay = G.cy + sb * G.b * (sb < 0 ? 1.02 : 0.98);
+        var dx = Math.cos(phi) + (r() - 0.5) * 0.5, dy = sb * 0.85 - 0.3 + (r() - 0.5) * 0.4;   // tirano un po' in su: lo tengono appeso
+        var dl = Math.hypot(dx, dy); dx /= dl; dy /= dl;
+        var E = aBordo(ax, ay, dx, dy, R);
+        var f = filo(ax, ay, E.x, E.y, (3.4 + r() * 1.6) * sc, 0.7 * sc, r, 0.32);
+        f.va = 0.09 + r() * 0.08; f.vp = r() * 3;   // la goccia rossa
+        radici.push(f);
+        // i rami: si staccano a meta' strada e vanno a prendersi un altro pezzo di bordo
+        var nr = 1 + Math.floor(r() * 3);
+        for (var j = 0; j < nr; j++) {
+          var t0 = 0.3 + r() * 0.5, P = bez(f, t0, {}), q = (r() < 0.5 ? -1 : 1) * (0.35 + r() * 0.6);
+          var bx = dx * Math.cos(q) - dy * Math.sin(q), by = dx * Math.sin(q) + dy * Math.cos(q);
+          var E2 = aBordo(P.x, P.y, bx, by, R);
+          var w0 = (f.w0 + (f.w1 - f.w0) * t0) * 0.75;
+          var g = filo(P.x, P.y, E2.x, E2.y, w0, 0.5 * sc, r, 0.4); g.da = f; g.t0 = t0;
+          rami.push(g);
+          // e qualche rametto piu' piccolo
+          if (r() < 0.45) {
+            var t1 = 0.35 + r() * 0.4, P2 = bez(g, t1, {}), q2 = (r() < 0.5 ? -1 : 1) * (0.5 + r() * 0.7);
+            var cx2 = bx * Math.cos(q2) - by * Math.sin(q2), cy2 = bx * Math.sin(q2) + by * Math.cos(q2);
+            var lun = Math.min(aBordo(P2.x, P2.y, cx2, cy2, R).L, 40 + r() * 140);
+            var h2 = filo(P2.x, P2.y, P2.x + cx2 * lun, P2.y + cy2 * lun, w0 * 0.6, 0.3 * sc, r, 0.5); h2.da = g; h2.t0 = t1; h2.libero = true;
+            rami.push(h2);
+          }
+        }
+      }
+      // i peli: corti, storti, tutto intorno alla mandorla (anche sotto)
+      var np = tel ? 26 : 44;
+      for (k = 0; k < np; k++) {
+        var ph2 = r() * Math.PI * 2, s2 = Math.sin(ph2);
+        var px = G.cx + Math.cos(ph2) * G.a * 0.97, py = G.cy + s2 * G.b * 0.97;
+        var d2x = Math.cos(ph2) + (r() - 0.5) * 1.2, d2y = s2 + (r() - 0.5) * 1.2, l2 = (8 + r() * 26) * sc, d2 = Math.hypot(d2x, d2y) || 1;
+        var pe = filo(px, py, px + d2x / d2 * l2, py + d2y / d2 * l2, 1.1 * sc, 0.25 * sc, r, 0.9); pe.pelo = true;
+        peli.push(pe);
+      }
+      return { radici: radici, rami: rami, peli: peli };
+    }
+    var Pt = { x: 0, y: 0 }, Pp = { x: 0, y: 0 };
+    // quanto l'attacco di un filo segue l'occhio (1 = attaccato all'occhio), e di quanto il filo da cui nasce si e' spostato li'
+    function pesoAttacco(f) { return f.pelo ? 1 : f.da ? pesoAttacco(f.da) * (1 - f.t0) : 1; }
+    function spinta(f, t, out) {   // lo spostamento di un punto del filo: l'occhio che ondeggia, e il filo che respira
+      var pa = pesoAttacco(f), peso = f.pelo ? 1 : pa * (1 - t);
+      var sw = Math.sin(T * 0.7 + f.ph) * (f.pelo ? 1.5 : 4) * Math.sin(t * Math.PI);
+      out.x = OX * peso + f.nx * sw; out.y = OY * peso + f.ny * sw;
+      if (f.da && !f.pelo) { var q = {}; spinta(f.da, f.t0, q); out.x += q.x * (1 - t) - OX * pa * (1 - t); out.y += q.y * (1 - t) - OY * pa * (1 - t); }
+      return out;
+    }
+    var Sp = { x: 0, y: 0 };
+    // un filo disegnato a tratti: piu' spesso dalla parte dell'occhio
+    function tratti(f, orlo, nucleo) {
+      var n = f.pelo ? 5 : f.n;
+      for (var k = 0; k <= n; k++) {
+        var t = k / n;
+        bez(f, t, Pt); spinta(f, t, Sp); Pt.x += Sp.x; Pt.y += Sp.y;
+        if (k) {
+          var w = f.w0 + (f.w1 - f.w0) * t;
+          x.beginPath(); x.moveTo(Pp.x, Pp.y); x.lineTo(Pt.x, Pt.y);
+          if (orlo) { x.lineWidth = w + 1.6; x.strokeStyle = orlo; } else { x.lineWidth = w; x.strokeStyle = nucleo; }
+          x.stroke();
+        }
+        Pp.x = Pt.x; Pp.y = Pt.y;
+      }
+    }
+    function disegnaRete(G) {
+      var chiave = W + 'x' + H + '|' + Math.round(G.cx) + ',' + Math.round(G.cy) + ',' + Math.round(G.A);
+      if (chiave !== reteChiave) { RETE = costruisciRete(G); reteChiave = chiave; }
+      var tutti = RETE.peli.concat(RETE.rami, RETE.radici), i, f;
+      x.globalAlpha = 1; x.lineCap = 'round';
+      for (i = 0; i < tutti.length; i++) tratti(tutti[i], 'rgba(128,116,108,.62)', null);   // prima l'orlo grigio di tutti...
+      for (i = 0; i < tutti.length; i++) tratti(tutti[i], null, '#040203');             // ...poi il nero
+      // i nodi, dove un ramo si stacca
+      for (i = 0; i < RETE.rami.length; i++) {
+        f = RETE.rami[i]; var rr = f.w0 * 0.9 + 0.8; spinta(f, 0, Sp);
+        x.beginPath(); x.arc(f.p[0] + Sp.x, f.p[1] + Sp.y, rr + 0.8, 0, 6.283); x.fillStyle = 'rgba(128,116,108,.62)'; x.fill();
+        x.beginPath(); x.arc(f.p[0] + Sp.x, f.p[1] + Sp.y, rr, 0, 6.283); x.fillStyle = '#040203'; x.fill();
+      }
+      // le gocce rosse: dal bordo verso l'occhio, lungo le radici
+      for (i = 0; i < RETE.radici.length; i++) {
+        f = RETE.radici[i];
+        var c = (T * f.va + f.vp) % 2.2; if (c > 1) continue;
+        var t = 1 - c; bez(f, t, Pt); spinta(f, t, Sp);
+        var gx = Pt.x + Sp.x, gy = Pt.y + Sp.y;
+        var al = Math.sin(c * Math.PI);
+        x.globalAlpha = al * 0.35; x.fillStyle = '#c4211c';
+        x.beginPath(); x.arc(gx, gy, 5, 0, 6.283); x.fill();
+        x.globalAlpha = al * 0.9; x.fillStyle = '#ff3b2b';
+        x.beginPath(); x.arc(gx, gy, 1.6, 0, 6.283); x.fill();
+      }
+      x.globalAlpha = 1;
+    }
+
     var prima = 0, prossima = 0;
     function giro(ora) {
       if (!document.body.contains(sez)) return;
@@ -1140,6 +1270,13 @@
       // si ridisegna solo la fascia che si vede (fuori non si disegna: quando ci si arriva si pulisce)
       x.globalAlpha = 1;
       x.clearRect(0, Math.max(0, vY0 - 30), W, innerHeight + 60);
+      // l'occhio appeso: ondeggia appena, e i fili lo seguono
+      var G = occhioGeo();
+      if (G && !scr.classList.contains('grande')) {
+        OX = Math.sin(T * 0.53) * 3 + Math.sin(T * 1.31) * 1.2; OY = Math.sin(T * 0.79 + 1) * 4;
+        scr.style.transform = 'translate(' + OX.toFixed(2) + 'px,' + OY.toFixed(2) + 'px) rotate(' + (Math.sin(T * 0.41) * 0.5).toFixed(3) + 'deg)';
+        if (G.cy - G.b < vY1 + 400 && G.cy + 600 > vY0) disegnaRete(G);
+      }
       for (i = 0; i < fili.length; i++) {
         disegnaFilo(fili[i]);
         if (fili[i].fase === 1 && fili[i].y < vY1 + 20 && fili[i].y > vY0 - 120) impiccata(fili[i]);
@@ -1156,21 +1293,22 @@
     if (!document.getElementById('lm-css-schermo')) {
       var st = document.createElement('style'); st.id = 'lm-css-schermo';
       st.textContent =
-        '#liminal .lm-schermo{position:relative;width:min(520px,88vw);aspect-ratio:16/9;margin:6px auto 4px;background:#000;overflow:hidden;cursor:pointer;' +
-          'border:2px solid #24201d;border-radius:6px;box-shadow:0 0 0 1px rgba(255,70,140,.35),0 0 38px rgba(196,33,28,.28),inset 0 0 40px rgba(0,0,0,.9);-webkit-tap-highlight-color:transparent;outline:none;touch-action:manipulation}' +
-        '#liminal .lm-schermo:focus-visible{box-shadow:0 0 0 2px #c4211c}' +
+        /* niente schermo: l'occhio sta sospeso nel buio, tenuto su dai fili (il nero intorno sparisce: si fonde col fondo) */
+        '#liminal .lm-schermo{position:relative;width:min(520px,88vw);aspect-ratio:4/3;margin:6px auto 4px;background:transparent;overflow:hidden;cursor:pointer;' +
+          'border:0;-webkit-tap-highlight-color:transparent;outline:none;touch-action:manipulation;mix-blend-mode:screen;will-change:transform}' +
+        '#liminal .lm-schermo:focus-visible{outline:1px dashed rgba(196,33,28,.6);outline-offset:-1px}' +
         '#liminal .lm-schermo .lm-occhio-box{position:absolute;inset:0}' +
         /* premuto: lo schermo si allarga fino a riempire tutto, e dentro va lo spot */
-        '#liminal .lm-schermo.grande{position:fixed;z-index:2147483000;margin:0;border-radius:0;border-color:#000;transition:left .55s cubic-bezier(.7,0,.2,1),top .55s cubic-bezier(.7,0,.2,1),width .55s cubic-bezier(.7,0,.2,1),height .55s cubic-bezier(.7,0,.2,1)}' +
+        '#liminal .lm-schermo.grande{position:fixed;z-index:2147483000;margin:0;background:#000;mix-blend-mode:normal;transform:none!important;transition:left .55s cubic-bezier(.7,0,.2,1),top .55s cubic-bezier(.7,0,.2,1),width .55s cubic-bezier(.7,0,.2,1),height .55s cubic-bezier(.7,0,.2,1)}' +
         '#liminal .lm-schermo.grande video{object-fit:contain}' +
         '#liminal .lm-schermo .lm-chiudi{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:14px;z-index:3;display:none;font:11px Consolas,monospace;letter-spacing:.2em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.3);padding:8px 12px;pointer-events:none}' +
         '#liminal .lm-schermo.grande.va .lm-chiudi{display:block}' +
-        '#liminal .lm-posto{display:block;width:min(520px,88vw);aspect-ratio:16/9;margin:6px auto 4px}' +
+        '#liminal .lm-posto{display:block;width:min(520px,88vw);aspect-ratio:4/3;margin:6px auto 4px}' +
         '#liminal .lm-schermo video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;opacity:0;pointer-events:none}' +
         '#liminal .lm-schermo video.si{opacity:1}' +
         '#liminal .lm-schermo .lm-spot{position:absolute;left:0;right:0;bottom:7%;text-align:center;font:11px Consolas,monospace;letter-spacing:.26em;text-transform:uppercase;color:#ff3b2b;text-shadow:0 0 6px rgba(255,30,15,.8);animation:lmCursore 1.4s steps(1) infinite;pointer-events:none}' +
         '#liminal .lm-schermo.va .lm-spot{display:none}' +
-        '#liminal .lm-schermo::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}' +
+        '#liminal .lm-schermo.grande::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}' +
         '#liminal section.entra .logo.grande{display:none}' +
         '@media (max-height:700px){#liminal .lm-schermo,#liminal .lm-posto{width:min(420px,80vw)}}' +
         /* in cima l'occhio, sotto le porte. Sul computer la prima schermata e' SOLO l'occhio, grande;
@@ -1182,14 +1320,16 @@
         '@media (min-width:901px){' +
           '#liminal section.entra{padding:0;gap:0;justify-content:flex-start}' +
           '#liminal .lm-cima{height:100vh;height:100svh;justify-content:center;flex:none;gap:0}' +
-          '#liminal .lm-cima .lm-schermo,#liminal .lm-cima .lm-posto{width:min(1080px,84vw,calc((100vh - 170px) * 1.7778));margin:0 auto}' +
+          '#liminal .lm-cima .lm-schermo,#liminal .lm-cima .lm-posto{width:min(1080px,84vw,calc((100vh - 140px) * 1.3333));margin:0 auto}' +
           '#liminal .lm-porte{min-height:100vh;min-height:100svh;justify-content:center;padding:48px 22px;box-sizing:border-box;flex:none}' +
           '#liminal .lm-giu{display:block}' +
         '}' +
         /* l'inchiostro di codice: dietro a tutto, anche allo schermo (che lo copre: esce dal suo bordo di sotto) */
         '#liminal canvas.lm-inchiostro{position:absolute;left:0;top:0;z-index:0;pointer-events:none}' +
         '#liminal .lm-schermo:not(.grande){z-index:1}' +
-        '@media (min-width:901px){#liminal section.entra>.viso{bottom:auto;height:100vh;height:100svh}}';
+        '@media (min-width:901px){#liminal section.entra>.viso{bottom:auto;height:100vh;height:100svh;' +
+          /* la faccia dietro l'occhio: senza lo schermo davanti si vedrebbero i bordi della foto, cosi' sfuma nel buio */
+          '-webkit-mask-image:radial-gradient(circle calc(min(90vh,90vw) * .5) at 50% 48%,#000 45%,transparent 100%);mask-image:radial-gradient(circle calc(min(90vh,90vw) * .5) at 50% 48%,#000 45%,transparent 100%)}}';
       document.head.appendChild(st);
     }
     var box = el.querySelector('.lm-occhio-box'), v = el.querySelector('video'), occhio = null, va = false;

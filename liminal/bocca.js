@@ -152,6 +152,7 @@
      (colori 0..1; forza: quanto si accende il simbolo, 0 = niente)
      ============================================================ */
   var P = [0, 0, 0, 0], PELLE = false;
+  var SOSPESO = false;   // l'occhio piccolo a riposo, appeso ai fili: niente alone intorno (sarebbe tagliato dal suo riquadro)
   var GX = 0, GY = 0;   // dove guarda l'occhio piccolo: l'iride si sposta (la palpebra la taglia da sola)   // PELLE: la casella e' faccia o fondo (sotto non c'e' il lucido)
   function metti(r, g, b, f) { P[0] = r; P[1] = g; P[2] = b; P[3] = f; }
 
@@ -183,7 +184,7 @@
       }
       // intorno, la pelle che sfuma nel buio, e un alone verde di codice
       var e2 = Math.sqrt(x * x / 1.5 + y * y / 0.55);
-      if (e2 < 1.25) {
+      if (e2 < 1.25 && !SOSPESO) {
         var k = cl(1.25 - e2) * 0.9;
         if (hh < 0.12 * (1.3 - e2)) { metti(0.25, 0.75, 0.35, 0.45 * k + 0.1); return true; }
         metti(0.32 * k, 0.15 * k, 0.12 * k, 0.35 * k); return true;
@@ -621,7 +622,7 @@
 
       // 1 · la pittura. Ogni casella chiede il colore; se e' un dettaglio, lo chiede quattro volte
       var Z = S.Z, zx = S.zx, zy = S.zy, AA = A * S.sc, i = 0, ocx = cx + S.dx * AA, ocy = cy + S.dy * AA, W2 = cols * 2;
-      GX = PIC ? S.gx : 0; GY = PIC ? S.gy : 0;
+      GX = PIC ? S.gx : 0; GY = PIC ? S.gy : 0; SOSPESO = PIC && !aperta;
       var q4 = cs / 4;
       for (var r = 0; r < rows; r++) {
         var cb = -1;
@@ -648,7 +649,7 @@
           }
           fin4[i] = 0;
           var Rr = P[0], Gg = P[1], Bc = P[2], f = P[3], corpo = !PELLE && f > 0.02;
-          if (f <= 0.02 && Z < 1.5) {
+          if (f <= 0.02 && Z < 1.5 && !(PIC && !aperta)) {   // l'occhio sospeso: intorno niente pioggia, solo buio
             var pv = pioggia[q * 3], fase = (t * pv + pioggia[q * 3 + 1]) % (rows + 40), dist = fase - r;
             if (dist > 0 && dist < 22) {
               var kk = (1 - dist / 22) * 0.55;
@@ -662,6 +663,7 @@
           alfa[i * 4] = f;
         }
       }
+      SOSPESO = false;
       cctx.putImageData(img, 0, 0); sctx.putImageData(simg, 0, 0);
 
       // 2 · i simboli bianchi (grandi o quattro piccoli), poi colorati col colore della loro casella
