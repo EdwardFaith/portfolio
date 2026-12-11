@@ -10,6 +10,15 @@ Un progetto artistico multimediale interattivo che fonde teatro, narrativa noir/
    - La prima pagina è il computer: accensione, login (un click) e la scelta
      fra sito classico (`sito.html`), sito 2D (`museo.html`), sito desktop
      (`desktop/index.html`) e sito 3D (in lavorazione → `radio-kaoss.html`).
+   - In cima alla scelta c'è lo schermo con l'occhio di codice (`liminal/bocca.js`, in piccolo):
+     l'iride segue il cursore (o il dito; fermo, si guarda intorno da solo). Sul computer la
+     prima schermata è solo l'occhio, grande: un clic in un punto qualsiasi fa scendere alle
+     porte; un clic sull'occhio apre lo spot nella pupilla, e alla fine (anche se lo salti) la
+     pagina si riposiziona sulle porte.
+   - L'occhio piange inchiostro: dal dotto lacrimale cola una goccia nera, lucida, che scende
+     sullo schermo, ne esce dal bordo e scivola giù per il sito, sotto le scritte e le porte
+     (che restano leggibili). Poche gocce, a scatti; la scia si asciuga e sparisce
+     (`inchiostro()` in `liminal/avvio.js`).
    - Pesa ~30 KB: le pagine pesanti si caricano solo quando si sceglie, una alla volta.
      `index.html?riavvio` rifà l'accensione; nella stessa visita si va dritti alla scelta.
    - La scelta è una pagina che scorre: in cima le quattro porte; scendendo il

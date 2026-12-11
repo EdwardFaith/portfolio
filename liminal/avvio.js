@@ -535,6 +535,7 @@
       return ch === ' ' ? ' ' : '<span style="animation-delay:' + (k * 0.37 % 7).toFixed(2) + 's">' + ch + '</span>';
     }).join('');
 
+    var touch0 = matchMedia('(pointer:coarse)').matches;
     L.classList.add('scorre');
     L.setAttribute('tabindex', '-1');
     L.innerHTML = GRANA +
@@ -545,11 +546,16 @@
       /* 0 · le porte */
       '<section class="entra"><div class="viso" style="background-image:url(' + BASE + 'liminal/artista.jpg)"></div>' +
       '<div class="stato" aria-hidden="true"><span>liminal.exe · sessione <b>0333</b></span><span class="orolo">--:--</span><span>utenti: 2</span></div>' +
+      '<div class="lm-cima">' +
       '<div class="lm-schermo" role="button" tabindex="0" aria-label="guarda lo spot"><div class="lm-occhio-box"></div>' +
-      '<video playsinline webkit-playsinline preload="metadata"></video><span class="lm-spot">\u25B6 tocca l\'occhio</span></div>' +
+      '<video playsinline webkit-playsinline preload="metadata"></video><span class="lm-spot">\u25B6 ' + (touch0 ? 'tocca' : 'clicca') + ' l\'occhio</span></div>' +
+      '<div class="giu lm-giu" aria-hidden="true">clicca dove vuoi per scegliere<b>\u2193</b></div>' +
+      '</div>' +
+      '<div class="lm-porte">' +
       '<h1 class="titolo">' + titolo + '</h1><div class="sotto">non tutte le porte riportano qui</div>' +
       '<div class="scelte">' + PORTE.map(porta).join('') + '</div>' +
       '<div class="piccolo">liminal.exe · motore liminal</div>' +
+      '</div>' +
       '</section>' +
       /* 1 · la diagnostica */
       '<section class="diag">' +
@@ -579,7 +585,7 @@
     var pops = L.querySelector('.pops'), mem = L.querySelector('.memoria i'), memT = L.querySelector('.memoria span');
     var cpu = L.querySelector('.cpu'), righeDiag = L.querySelectorAll('.term p');
     var corr = L.querySelector('.corr'), elTelai = L.querySelectorAll('.telaio'), scritta = L.querySelector('.scritta'), metri = L.querySelector('.metri b');
-    var diag = L.querySelector('.diag');
+    var diag = L.querySelector('.diag'), entraSez = L.querySelector('section.entra');
     var pupilla = L.querySelector('.logo.grande .lm-pupilla'), occhio = L.querySelector('.logo.grande .lm-occhio');
     var titoloOrig = document.title;
     var piccolo = matchMedia('(max-width:600px)').matches;
@@ -598,8 +604,26 @@
         vai(b.dataset.v); return;
       }
       var a = e.target.closest('[data-a]');
-      if (a) { a.dataset.a === 'chiudi' ? crollo() : attendi(a); }
+      if (a) { a.dataset.a === 'chiudi' ? crollo() : attendi(a); return; }
+      // un clic in un punto qualsiasi (non sull'occhio, non su un tasto): si scende alle porte
+      if (!e.target.closest('button,a,input,.pop,.lm-schermo,.inf-suono,.crollo')) allePorte();
     });
+    /* LE PORTE: dove scendere per scegliere. Sul computer la prima schermata e' solo l'occhio;
+       un clic altrove, o la fine dello spot (anche saltato), porta qui */
+    function dovePorte() {
+      var lp = L.querySelector('.lm-porte'); if (!lp) return 0;
+      var vh = L.clientHeight, r = lp.getBoundingClientRect(), r0 = L.getBoundingClientRect();
+      var top = L.scrollTop + r.top - r0.top;
+      // il blocco delle porte al centro dello schermo (se ci sta), mai piu' su dell'inizio del blocco
+      return Math.max(0, Math.round(top - Math.max(0, (vh - lp.offsetHeight) / 2)));
+    }
+    function allePorte(subito) {
+      var dove = dovePorte();
+      if (Math.abs(L.scrollTop - dove) < 8 || L.scrollTop > dove + 8) return;   // gia' li', o piu' giu'
+      L.scrollTo({ top: dove, behavior: subito || calmo ? 'auto' : 'smooth' });
+      var p = L.querySelector('.lm-porte .scelta');
+      if (p && !touch) setTimeout(function () { try { p.focus({ preventScroll: true }); } catch (er) { /* niente */ } }, subito ? 0 : 700);
+    }
     function vai(v) {
       if (inferno) inferno.ferma();
       try { sessionStorage.setItem(CHIAVE, '1'); } catch (er) { /* niente */ }
@@ -751,7 +775,8 @@
     function aggiorna() {
       inCoda = false;
       var top = L.scrollTop, vh = L.clientHeight, max = L.scrollHeight - vh;
-      C = lim((top - vh * 0.35) / Math.max(1, max - vh * 0.35));
+      var ini = Math.max(vh * 0.35, entraSez.offsetHeight - vh * 0.65);   // il guasto comincia oltre le porte
+      C = lim((top - ini) / Math.max(1, max - ini));
       if (inferno) inferno.scorri(top, C);
       pagina.style.setProperty('--c', C.toFixed(3));
       mem.style.height = (C * 100) + '%';
@@ -855,7 +880,10 @@
        scelta: dentro c'e' l'occhio di codice (liminal/bocca.js, in piccolo). Lo premi: la
        pupilla si allarga e dentro parte lo spot (liminal/presentazione.mp4), con l'audio.
        Lo premi di nuovo e si ferma; finito, torna l'occhio ---- */
-    schermo(L.querySelector('.lm-schermo'));
+    var monitor = schermo(L.querySelector('.lm-schermo'), function () { allePorte(true); });
+
+    /* ---- L'OCCHIO PIANGE INCHIOSTRO: dal dotto lacrimale, nero, scivola giu' per il sito ---- */
+    inchiostro(entraSez, L.querySelector('.lm-schermo'), function () { return monitor && monitor.occhio(); });
 
     /* ---- l'inferno dietro lo schermo (liminal/inferno.js): la camera si allontana e il
        monitor e' su un banco, in una cattedrale di server che brucia. Inquadratura ferma:
@@ -871,8 +899,161 @@
     }
   }
 
-  function schermo(el) {
-    if (!el) return;
+  /* ============================================================
+     L'INCHIOSTRO. L'occhio piange: dal dotto lacrimale (l'angolo
+     interno, sulla palpebra di sotto) si gonfia una goccia nera, poi
+     scende. Arriva al bordo dello schermo, ci scorre un poco sopra e
+     cola fuori, giu' per il sito: sopra il monitor, ma sotto le
+     scritte e le porte, che restano leggibili. Poche gocce, sottili,
+     a scatti come l'inchiostro vero; finita, la scia si asciuga e
+     sparisce. Ogni goccia e' una linea di punti, ridisegnata a ogni
+     passo (solo nella striscia dove c'e' inchiostro).
+     ============================================================ */
+  function inchiostro(sez, scr, occhioDi) {
+    if (!sez || !scr || calmo) return;
+    var cv = document.createElement('canvas');
+    cv.className = 'lm-inchiostro'; cv.setAttribute('aria-hidden', 'true');
+    sez.appendChild(cv);
+    var x = cv.getContext('2d');
+    var W = 0, H = 0, dpr = 1, gocce = [], sporco = null;
+    var ASCIUGA = 22;   // secondi: quanto ci mette una scia ferma a sparire
+    function misura() {
+      var w = sez.offsetWidth, h = sez.offsetHeight;
+      if (w === W && h === H) return;
+      W = w; H = h;
+      dpr = Math.min(window.devicePixelRatio || 1, W * H > 1500000 ? 1.25 : 1.5);
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gocce = []; sporco = null;
+    }
+    // dove sta un elemento dentro la sezione, in misure di pagina (non cambia con lo zoom dell'inferno)
+    function dove(el) {
+      var l = 0, t = 0;
+      while (el && el !== sez) { l += el.offsetLeft; t += el.offsetTop; el = el.offsetParent; }
+      return el === sez ? { x: l, y: t } : null;
+    }
+    function nasci() {
+      var o = occhioDi(); if (!o || !o.lacrima) return;
+      var p = dove(scr); if (!p) return;
+      var lc = o.lacrima(), A = lc.A || 60;
+      var w = Math.max(3.2, Math.min(9, A * (0.012 + Math.random() * 0.008)));
+      var bordo = p.y + scr.offsetHeight;   // il bordo di sotto del monitor
+      var g = {
+        x: p.x + scr.clientLeft + lc.x + (Math.random() - 0.5) * A * 0.05, y: p.y + scr.clientTop + lc.y,
+        w: w, r: 0, v: 0, fase: 0, t: 0, ph: Math.random() * 6, x0: 0, forma: 1.1 + Math.random() * 0.6,
+        bordo: bordo, lato: (Math.random() - 0.4) * Math.min(140, scr.offsetWidth * 0.14), latoFatto: 0,
+        fine: bordo + (H - bordo) * (0.4 + Math.random() * 0.58), sosta: 0, secca: 0, punti: []
+      };
+      g.x0 = g.x; g.punti.push(g.x, g.y);
+      gocce.push(g);
+    }
+    function linea(pt, dx) {
+      x.beginPath(); x.moveTo(pt[0] + dx, pt[1]);
+      for (var k = 2; k < pt.length; k += 2) x.lineTo(pt[k] + dx, pt[k + 1]);
+      x.stroke();
+    }
+    function disegnaGoccia(g, al) {
+      var pt = g.punti, w = g.w * 0.82;
+      x.lineCap = 'round'; x.lineJoin = 'round';
+      if (pt.length > 2) {
+        x.globalAlpha = al; x.strokeStyle = '#000'; x.lineWidth = w; linea(pt, 0);
+        // il lucido dell'inchiostro bagnato (nero su nero si vedrebbe appena): un filo chiaro a
+        // sinistra, e a destra il riflesso rosso dello schermo. Asciugandosi, il lucido va via prima
+        var lu = al * al;
+        x.globalAlpha = lu * 0.3; x.strokeStyle = '#ebe6e1'; x.lineWidth = Math.max(1, w * 0.2); linea(pt, -w * 0.24);
+        x.globalAlpha = lu * 0.26; x.strokeStyle = '#ff3c50'; x.lineWidth = Math.max(0.8, w * 0.14); linea(pt, w * 0.36);
+      }
+      // la testa: un po' piu' larga della scia, allungata in giu', con un riflesso
+      var r = g.r; if (r < 0.3) { x.globalAlpha = 1; return; }
+      x.globalAlpha = al; x.fillStyle = '#000';
+      x.beginPath(); x.ellipse(g.x, g.y + r * 0.25, r * 0.82, r, 0, 0, 7); x.fill();
+      x.globalAlpha = al * al * 0.6; x.fillStyle = '#fff';
+      x.beginPath(); x.ellipse(g.x - r * 0.32, g.y + r * 0.05, r * 0.17, r * 0.32, -0.3, 0, 7); x.fill();
+      x.globalAlpha = al * al * 0.4; x.strokeStyle = '#ff3c50'; x.lineWidth = Math.max(0.8, r * 0.14);
+      x.beginPath(); x.ellipse(g.x, g.y + r * 0.25, r * 0.74, r * 0.92, 0, -0.3, 1.5); x.stroke();
+      x.globalAlpha = 1;
+    }
+    function muovi(g, dt) {
+      if (g.fase === 0) {              // la lacrima si gonfia nell'angolo dell'occhio
+        g.r = g.w * 0.95 * Math.min(1, g.t / g.forma);
+        if (g.t > g.forma) { g.fase = 1; g.v = 12; }
+        return;
+      }
+      if (g.fase === 1) {              // scende sulla faccia dell'occhio, fino al bordo del monitor
+        g.v += (60 - g.v) * dt * 2;
+        g.y += g.v * dt; g.x = g.x0 + Math.sin(g.y * 0.03 + g.ph) * g.w * 0.5;
+        g.r = g.w * 0.95;
+        if (g.y >= g.bordo) { g.y = g.bordo; g.fase = 2; g.x0 = g.x; }
+        return;
+      }
+      if (g.fase === 2) {              // sul bordo: scorre un poco di lato, poi cola fuori
+        var dl = g.lato - g.latoFatto, pass = (dl < 0 ? -1 : 1) * Math.min(Math.abs(dl), 45 * dt);
+        g.latoFatto += pass; g.x += pass;
+        g.r = g.w * 1.05;
+        if (Math.abs(g.lato - g.latoFatto) < 0.5) { g.fase = 3; g.x0 = g.x; g.v = 0; g.t = 0; }
+        return;
+      }
+      // giu' per il sito, a scatti: si ferma, riparte, rallenta finendo
+      var resto = Math.max(0.15, 1 - (g.y - g.bordo) / Math.max(1, g.fine - g.bordo));
+      if (g.sosta > 0) { g.sosta -= dt; g.v *= 0.82; }
+      else {
+        g.v += ((60 + 110 * resto) * (0.75 + 0.25 * Math.sin(g.t * 1.7 + g.ph)) - g.v) * dt * 3;
+        if (Math.random() < dt * 0.3) g.sosta = 0.2 + Math.random() * 0.8;
+      }
+      g.y += g.v * dt;
+      g.x = g.x0 + Math.sin((g.y - g.bordo) * 0.012 + g.ph) * g.w * 0.6 + (g.y - g.bordo) * 0.01 * Math.sin(g.ph * 3);
+      g.r = g.w * (0.7 + 0.3 * resto) * 0.95;
+      if (g.y >= g.fine) { g.y = g.fine; g.fase = 4; g.r *= 1.15; }   // l'inchiostro e' finito: resta la goccia, ferma
+    }
+    var prima = 0, prossima = 0;
+    function giro(ora) {
+      if (!document.body.contains(sez)) return;
+      requestAnimationFrame(giro);
+      var dt = Math.min(0.05, (ora - (prima || ora)) / 1000); prima = ora;
+      if (document.hidden) return;
+      var vis = sez.getBoundingClientRect(); if (vis.bottom < 0 || vis.top > innerHeight) return;   // fuori vista: si ferma
+      misura();
+      if (!W || !H) return;
+      // nuove lacrime, ogni tanto (non troppe)
+      if (ora > prossima) {
+        prossima = ora + 2400 + Math.random() * 4000;
+        var vive = 0; for (var n = 0; n < gocce.length; n++) if (gocce[n].fase < 4) vive++;
+        if (vive < 5) nasci();
+      }
+      var x0 = 1e9, x1 = -1e9, y1 = 0;
+      for (var i = gocce.length - 1; i >= 0; i--) {
+        var g = gocce[i];
+        g.t += dt;
+        if (g.fase < 4) {
+          muovi(g, dt);
+          var pt = g.punti, lx = pt[pt.length - 2], ly = pt[pt.length - 1];
+          if (g.fase > 0 && Math.abs(g.x - lx) + Math.abs(g.y - ly) > 2.5) pt.push(g.x, g.y);
+        } else {
+          g.secca += dt;
+          if (g.secca > ASCIUGA) { gocce.splice(i, 1); continue; }
+        }
+        for (var k = 0; k < g.punti.length; k += 2) { if (g.punti[k] < x0) x0 = g.punti[k]; if (g.punti[k] > x1) x1 = g.punti[k]; }
+        if (g.y > y1) y1 = g.y;
+      }
+      // si pulisce solo la striscia sporca (quella di prima e quella di adesso)
+      var m = 24;
+      var nuovo = x1 >= x0 ? [x0 - m, 0, x1 - x0 + m * 2, y1 + m * 2] : null;
+      if (sporco) x.clearRect(sporco[0], sporco[1], sporco[2], sporco[3]);
+      if (nuovo) x.clearRect(nuovo[0], nuovo[1], nuovo[2], nuovo[3]);
+      sporco = nuovo;
+      for (i = 0; i < gocce.length; i++) {
+        g = gocce[i];
+        var al = g.fase < 4 ? 1 : Math.max(0, 1 - g.secca / ASCIUGA);
+        disegnaGoccia(g, al * al * (3 - 2 * al));
+      }
+    }
+    misura();
+    prossima = performance.now() + 500;
+    requestAnimationFrame(giro);
+  }
+
+  function schermo(el, dopo) {
+    if (!el) return null;
     if (!document.getElementById('lm-css-schermo')) {
       var st = document.createElement('style'); st.id = 'lm-css-schermo';
       st.textContent =
@@ -892,7 +1073,24 @@
         '#liminal .lm-schermo.va .lm-spot{display:none}' +
         '#liminal .lm-schermo::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}' +
         '#liminal section.entra .logo.grande{display:none}' +
-        '@media (max-height:700px){#liminal .lm-schermo,#liminal .lm-posto{width:min(420px,80vw)}}';
+        '@media (max-height:700px){#liminal .lm-schermo,#liminal .lm-posto{width:min(420px,80vw)}}' +
+        /* in cima l'occhio, sotto le porte. Sul computer la prima schermata e' SOLO l'occhio, grande;
+           un clic altrove fa scendere alle porte (la scritta in basso lo dice) */
+        '#liminal .lm-cima,#liminal .lm-porte{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:22px}' +
+        '#liminal .lm-porte{z-index:2}' +
+        '#liminal section.entra .stato{z-index:2}' +
+        '#liminal .lm-giu{display:none;z-index:2;pointer-events:none}' +
+        '@media (min-width:901px){' +
+          '#liminal section.entra{padding:0;gap:0;justify-content:flex-start}' +
+          '#liminal .lm-cima{height:100vh;height:100svh;justify-content:center;flex:none;gap:0}' +
+          '#liminal .lm-cima .lm-schermo,#liminal .lm-cima .lm-posto{width:min(1080px,84vw,calc((100vh - 170px) * 1.7778));margin:0 auto}' +
+          '#liminal .lm-porte{min-height:100vh;min-height:100svh;justify-content:center;padding:48px 22px;box-sizing:border-box;flex:none}' +
+          '#liminal .lm-giu{display:block}' +
+        '}' +
+        /* l'inchiostro che l'occhio piange: sopra lo schermo, sotto le scritte e le porte (che si leggono) */
+        '#liminal canvas.lm-inchiostro{position:absolute;left:0;top:0;z-index:1;pointer-events:none}' +
+        '#liminal .lm-schermo:not(.grande){z-index:0}' +   /* l'occhio (z 3) resta dentro lo schermo: l'inchiostro gli passa sopra */
+        '@media (min-width:901px){#liminal section.entra>.viso{bottom:auto;height:100vh;height:100svh}}';
       document.head.appendChild(st);
     }
     var box = el.querySelector('.lm-occhio-box'), v = el.querySelector('video'), occhio = null, va = false;
@@ -925,6 +1123,9 @@
     function ferma() {
       va = false; el.classList.remove('va');
       try { v.pause(); } catch (e) { /* niente */ }
+      // finito o saltato: dietro lo spot, che copre ancora tutto, la pagina scende alle porte;
+      // poi lo schermo torna al suo posto (lassu') e sotto ci sono le porte da cliccare
+      if (dopo) dopo();
       rimpicciolisci();
       v.style.clipPath = ''; v.style.webkitClipPath = ''; v.classList.remove('si');
       monta();
@@ -951,6 +1152,7 @@
     el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); premi(); } });
     // se si esce (sito classico o desktop), lo spot si ferma
     document.addEventListener('visibilitychange', function () { if (document.hidden && va) ferma(); });
+    return { occhio: function () { return va ? null : occhio; } };
   }
 
 })();

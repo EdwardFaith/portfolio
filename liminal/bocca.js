@@ -148,7 +148,8 @@
      LA PITTURA. Ogni funzione scrive in P = [r, g, b, forza]
      (colori 0..1; forza: quanto si accende il simbolo, 0 = niente)
      ============================================================ */
-  var P = [0, 0, 0, 0], PELLE = false;   // PELLE: la casella e' faccia o fondo (sotto non c'e' il lucido)
+  var P = [0, 0, 0, 0], PELLE = false;
+  var GX = 0, GY = 0;   // dove guarda l'occhio piccolo: l'iride si sposta (la palpebra la taglia da sola)   // PELLE: la casella e' faccia o fondo (sotto non c'e' il lucido)
   function metti(r, g, b, f) { P[0] = r; P[1] = g; P[2] = b; P[3] = f; }
 
   /* l'occhio, in coordinate sue: x da -1 a 1 da un angolo all'altro.
@@ -187,7 +188,7 @@
       return false;
     }
     var vicinoSu = (y - su) / Math.max(0.01, giu - su);           // 0 sotto la palpebra di sopra, 1 sopra quella di sotto
-    var ox = 0.04, oy = -0.03, Ri = 0.47;
+    var ox = 0.04 + GX, oy = -0.03 + GY, Ri = 0.47;
     var dx = x - ox, dy = y - oy, r = Math.sqrt(dx * dx + dy * dy), rr = r / Ri, ang = Math.atan2(dy, dx);
     var ombra = 1 - 0.65 * Math.exp(-vicinoSu / 0.16);            // l'ombra della palpebra
     if (rr < 1) {
@@ -465,7 +466,7 @@
     }
     if (!PIC) tBug = setTimeout(bug, 1800 + Math.random() * 1500);
 
-    var S = { o: 0.5, k: 1.3, g: 0, e: 0, pr: 1, ey: 0, Z: 1, zx: 0, zy: 0, sc: 1, sc0: 1, dx: 0, dy: 0 };
+    var S = { o: 0.5, k: 1.3, g: 0, e: 0, pr: 1, ey: 0, Z: 1, zx: 0, zy: 0, sc: 1, sc0: 1, dx: 0, dy: 0, gx: 0, gy: 0 };
     var aperta = false;
 
     /* LA BOCCA SEGUE IL CURSORE (o il dito): piu' scendi, piu' si apre; di lato si storce
@@ -479,6 +480,34 @@
       ultimoMovimento = performance.now();
     }
     function moto(e) { if (!aperta) segui(e.clientX, e.clientY); }
+    /* L'OCCHIO PICCOLO SEGUE IL CURSORE (e il dito): l'iride va verso di te, ovunque sia il puntatore
+       nella pagina. Fermo da un po' (o sul telefono, senza cursore), si guarda intorno da solo */
+    var guardo = { x: 0, y: 0, t: -1e9 }, giro = { x: 0, y: 0, t: 0 };
+    function mira2(px, py) {
+      var r = box.getBoundingClientRect(); if (!r.width) return;
+      var sc = r.width / (W || r.width);   // con l'inferno lo schermo e' rimpicciolito
+      var ex = r.left + (cx + 0.04 * 0.9 * A) * sc, ey = r.top + (cy - 0.03 * 0.9 * A) * sc;   // la pupilla, a riposo, nella pagina
+      var dx = px - ex, dy = py - ey, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / Math.max(140, A * 1.4 * sc));
+      guardo.x = dx / d * k * 0.36; guardo.y = dy / d * k * 0.17; guardo.t = performance.now();
+    }
+    function motoOcchio(e) { if (!aperta) mira2(e.clientX, e.clientY); }
+    function ditoOcchio(e) { if (!aperta && e.touches && e.touches[0]) mira2(e.touches[0].clientX, e.touches[0].clientY); }
+    if (PIC) {
+      addEventListener('pointermove', motoOcchio, { passive: true });
+      addEventListener('pointerdown', motoOcchio, { passive: true });
+      addEventListener('touchmove', ditoOcchio, { passive: true });
+    }
+    function sguardo(now) {
+      var tx, ty;
+      if (now - guardo.t < 4000) { tx = guardo.x; ty = guardo.y; }
+      else {   // nessuno lo guida: occhiate qua e la', a scatti
+        if (now > giro.t) { giro.x = (Math.random() - 0.5) * 0.6; giro.y = (Math.random() - 0.5) * 0.24; giro.t = now + 900 + Math.random() * 2600; }
+        tx = giro.x; ty = giro.y;
+      }
+      var v = now - guardo.t < 4000 ? 0.32 : 0.22;
+      S.gx += (tx - S.gx) * v; S.gy += (ty - S.gy) * v;
+    }
+
     if (!PIC) {   // anche quasi invisibile, la bocca segue il cursore e il dito (piu' giu' = piu' aperta)
       box.addEventListener('pointermove', moto);
       box.addEventListener('pointerdown', moto);
@@ -491,7 +520,7 @@
       W = PIC ? box.clientWidth : innerWidth; H = PIC ? box.clientHeight : innerHeight;
       if (!W || !H) { W = W || 1; H = H || 1; }
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      cs = PIC ? 5 : (W < 760 ? 11 : 13);
+      cs = PIC ? Math.max(5, Math.round(W / 104)) : (W < 760 ? 11 : 13);   // lo schermo grande: stessa trama, simboli piu' grandi
       gs = Math.max(12, Math.round(cs * dpr / 2) * 2); gh = gs / 2;
       cols = Math.ceil(W / cs) + 1; rows = Math.ceil(H / cs) + 1; N = cols * rows;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -570,6 +599,7 @@
       if (PIC && !aperta) {   // l'occhio a riposo: guarda, ogni tanto sbatte, la pupilla respira
         var bt = (t * 0.23) % 1; S.e = bt > 0.965 ? Math.abs(bt - 0.982) / 0.017 : 1; S.pr = 1 + 0.12 * Math.sin(t * 0.9);
         S.g = 1; S.Z = 1; S.zx = cx; S.zy = cy;
+        sguardo(now);
       } else if (!aperta) {
         var fermo = now - ultimoMovimento > 2500;
         var vo = fermo ? 0.72 + 0.1 * Math.sin(t * 1.1) : mira.o, vk = fermo ? 1.3 + 0.08 * Math.sin(t * 0.6) : mira.k;
@@ -586,6 +616,7 @@
 
       // 1 · la pittura. Ogni casella chiede il colore; se e' un dettaglio, lo chiede quattro volte
       var Z = S.Z, zx = S.zx, zy = S.zy, AA = A * S.sc, i = 0, ocx = cx + S.dx * AA, ocy = cy + S.dy * AA, W2 = cols * 2;
+      GX = PIC ? S.gx : 0; GY = PIC ? S.gy : 0;
       var q4 = cs / 4;
       for (var r = 0; r < rows; r++) {
         var cb = -1;
@@ -682,7 +713,7 @@
         // nel monitor: la pupilla si allarga, la camera ci entra, dentro c'e' lo spot
         S.e = 1; S.pr = 1 + 1.3 * liscio(0.05, 0.85, t);
         var Ae = 0.9 * A;
-        S.zx = cx + 0.04 * Ae; S.zy = cy - 0.03 * Ae;
+        S.zx = cx + (0.04 + S.gx) * Ae; S.zy = cy + (-0.03 + S.gy) * Ae;   // si entra nella pupilla dov'e' adesso
         var Rp2 = 0.3 * S.pr * 0.47 * Ae, zz2 = liscio(0.3, 1.55, t);
         S.Z = Math.exp(Math.log(Math.hypot(W, H) / Math.max(2, Rp2) * 1.15) * zz2 * zz2);
         if (t > 0.45 && !rivelato && cb && cb.iride) rivelato = cb.iride() || 'niente';
@@ -743,9 +774,13 @@
     }
     function smonta() {
       vivo = false; clearInterval(tOra); clearTimeout(tBug); removeEventListener('resize', ridim);
+      removeEventListener('pointermove', motoOcchio); removeEventListener('pointerdown', motoOcchio); removeEventListener('touchmove', ditoOcchio);
       box.remove();
     }
-    return { apri: apri, smonta: smonta, el: box, accedi: acc, pausa: function (p) { ferma = !!p; } };
+    /* il dotto lacrimale (l'angolo interno, a sinistra, sulla palpebra di sotto), in pixel del contenitore:
+       di li' esce l'inchiostro (liminal/avvio.js) */
+    function lacrima() { return { x: cx - 0.86 * 0.9 * A, y: cy + 0.1 * 0.9 * A, A: A, chiuso: S.e < 0.5 }; }
+    return { apri: apri, smonta: smonta, el: box, accedi: acc, lacrima: lacrima, pausa: function (p) { ferma = !!p; } };
   }
   /* la bocca piccola, in un contenitore qualsiasi (il monitor della stanza) */
   function mini(el) { return monta(el, { piccola: true, base: '', ora: '', data: '' }); }
