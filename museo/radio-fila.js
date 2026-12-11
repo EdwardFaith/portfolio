@@ -34,7 +34,6 @@
     ["E ritorna il giorno", "e ritorna il giorno.mpeg"],
     ["Fine del mondo", "fine del mondo.mp3"],
     ["Icaro", "icaro.mpeg"],
-    ["La paura di finire", "la paura di finire.mpeg"],
     ["Mortem", "mortem.MP3"],
     ["Non voglio", "non voglio.mpeg"],
     ["Oggi non resto", "oggi non resto.mp3"],

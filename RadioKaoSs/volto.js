@@ -15,7 +15,9 @@
    Sta in dissolvenza con quello che c'e' sotto (mix-blend-mode:
    screen, il nero non copre niente): affiora quando la musica sale
    e si scioglie quando cala. Usa l'analyser di app.js (si carica
-   dopo di lui). Si spegne dal menu («VOLTO»), e la scelta resta.
+   dopo di lui). Non si spegne. Sui colpi forti la bocca si trasmuta
+   in una figura (figure.js: ragno, diavolo, lumaca, carro, coniglio,
+   margherita); le foto e i video dietro si vedono solo nei glitch.
    ============================================================ */
 (function () {
   'use strict';
@@ -24,8 +26,8 @@
 
   var calmo = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   var debole = document.body.classList.contains('rk-low-end');
-  var acceso = true;
-  try { acceso = localStorage.getItem('rk-volto') !== 'no'; } catch (e) { }
+  var acceso = true;   // non si spegne: il volto e' la trasmissione
+  var FIG = window.RKFigure || null, NOMI_FIG = FIG ? Object.keys(FIG) : [];
 
   var box = document.getElementById('vhs-container');
   var cv = document.createElement('canvas');
@@ -114,6 +116,8 @@
   var T = { apre: 2.2, entra: 1.5, esce: 1.4, chiude: 1.6 };
   function vai(nome, t, dura) { fase.nome = nome; fase.t0 = t; fase.dura = dura; }
   var presenza = 0;
+  var trasm = { nome: null, ultimo: null, k: 0 };   // la figura, e quanto ci si e' trasmutati (0 bocca, 1 figura)
+  var FA = 1;   // la misura delle figure
 
   function eyCentro(o) { return 0.02 + (-(0.13 + 0.44 * o) + (0.12 + 0.52 * o)) / 2 + 0.05 * o; }   // il centro della gola, dove sale l'occhio
 
@@ -145,8 +149,26 @@
     if (fase.nome === 'canta') {
       S.o += (oCanto - S.o) * (oCanto > S.o ? 0.6 : 0.3); S.k += (kCanto - S.k) * 0.2;
       S.g += (0 - S.g) * 0.2; S.e = 0; cam.Z += (1 - cam.Z) * 0.2;
-      // si spalanca dopo un po'; prima, se la musica esplode
-      if (suona && (ft > fase.dura || (ft > 9 && M.colpo > 0.95 && M.piena > 0.35))) vai('apre', t, T.apre);
+      // dopo un po' si spalanca (e sale l'occhio) o si trasmuta in una figura; sui colpi forti, prima
+      var colpoForte = ft > 7 && M.colpo > 0.95 && M.piena > 0.3;
+      if (suona && (ft > fase.dura || colpoForte)) {
+        if (FIG && (colpoForte || Math.random() < 0.6)) {
+          var scelte = NOMI_FIG.filter(function (n) { return n !== trasm.ultimo; });
+          trasm.nome = scelte[(Math.random() * scelte.length) | 0]; trasm.ultimo = trasm.nome;
+          vai('trasmuta', t, 1.1);
+        } else vai('apre', t, T.apre);
+      }
+    } else if (fase.nome === 'trasmuta') {
+      S.o += (oCanto - S.o) * 0.4; cam.Z = 1;
+      trasm.k = liscio(0, 1, ft / fase.dura);
+      if (ft >= fase.dura) { trasm.k = 1; vai('figura', t, 6 + Math.random() * 5); }
+    } else if (fase.nome === 'figura') {
+      trasm.k = 1; S.o += (oCanto - S.o) * 0.4;
+      if (ft >= fase.dura || !suona) vai('ritorna', t, 1.0);
+    } else if (fase.nome === 'ritorna') {
+      S.o += (oCanto - S.o) * 0.4;
+      trasm.k = 1 - liscio(0, 1, ft / fase.dura);
+      if (ft >= fase.dura) { trasm.k = 0; trasm.nome = null; vai('canta', t, 9 + Math.random() * 8); }
     } else if (fase.nome === 'apre') {
       var k = ft / T.apre;
       S.k = lerp(S.k, 1.4, 0.15);
@@ -177,7 +199,7 @@
       S.g = 1 - liscio(0.25, 0.75, k2);
       S.o = lerp(1, oCanto, liscio(0.45, 1, k2)); S.k = lerp(1.4, kCanto, liscio(0.45, 1, k2));
       cam.Z = 1;
-      if (ft >= T.chiude) vai('canta', t, 14 + Math.random() * 11);
+      if (ft >= T.chiude) vai('canta', t, 9 + Math.random() * 8);
     }
     S.ey = eyCentro(Math.min(1, S.o));
     cam.zx = exS; cam.zy = cy + S.ey * A;
@@ -186,8 +208,40 @@
     // la dissolvenza: respira lento (onde di ~20 s) e sale con la musica; quando inquadra l'occhio viene piu' avanti
     var onda = 0.5 + 0.5 * Math.sin(t * 0.31) * Math.sin(t * 0.13 + 1);
     var dentro = cl((cam.Z - 1) / 2);
-    var tP = suona ? 0.32 + 0.3 * onda + 0.35 * energia + 0.2 * dentro : 0.16;
+    var tP = suona ? 0.62 + 0.18 * onda + 0.25 * energia + 0.1 * dentro : 0.3;
     presenza += (Math.min(0.95, tP) - presenza) * 0.04;
+  }
+
+  /* ---- LE IMMAGINI DIETRO: si vedono solo per un guasto ----
+     Le foto, i video e la webcam di app.js restano al loro posto, ma spenti
+     (body.rk-buio). Ogni tanto, e sui colpi, il segnale si rompe: per un
+     attimo passano, a fette, spostate, coi colori sbagliati (body.rk-lampo). */
+  var st = document.createElement('style');
+  st.textContent =
+    'body.rk-buio #content-container,body.rk-buio #song-bg,body.rk-buio #fixed-glitch-video,body.rk-buio #glitch-canvas{opacity:0!important;transition:none!important}' +
+    'body.rk-buio.rk-lampo #content-container,body.rk-buio.rk-lampo #song-bg,body.rk-buio.rk-lampo #fixed-glitch-video{opacity:1!important;clip-path:var(--rk-clip,none);filter:contrast(1.7) saturate(1.5) hue-rotate(var(--rk-hue,0deg))!important;translate:var(--rk-dx,0) 0}' +
+    'body.rk-buio.rk-lampo #glitch-canvas{opacity:.8!important;clip-path:var(--rk-clip2,none)}';
+  document.head.appendChild(st);
+  document.body.classList.add('rk-buio');
+  var L = { on: false, fino: 0, prossimo: 2, ultimo: 0 };
+  function lampi(t, dt) {
+    var suona = typeof guiElements !== 'undefined' && guiElements.audioElement && !guiElements.audioElement.paused;
+    if (L.on && t > L.fino) { L.on = false; document.body.classList.remove('rk-lampo'); }
+    var colpo = M.colpo > 0.95 && t - L.ultimo > 0.45 && Math.random() < 0.45;
+    if (!L.on && suona && (t > L.prossimo || colpo)) {
+      L.on = true; L.ultimo = t; L.fino = t + 0.06 + Math.random() * (0.12 + 0.18 * M.bassi);
+      L.prossimo = t + 1.5 + Math.random() * 4;
+      var a = Math.random() * 70, b = Math.random() * (90 - a), a2 = Math.random() * 80;
+      var B = document.body.style;
+      B.setProperty('--rk-clip', Math.random() < 0.25 ? 'none' : 'inset(' + a.toFixed(0) + '% 0 ' + b.toFixed(0) + '% 0)');
+      B.setProperty('--rk-clip2', 'inset(' + a2.toFixed(0) + '% 0 ' + (90 - a2).toFixed(0) + '% 0)');
+      B.setProperty('--rk-dx', ((Math.random() - 0.5) * 60).toFixed(0) + 'px');
+      B.setProperty('--rk-hue', (Math.random() < 0.5 ? 0 : (Math.random() * 360) | 0) + 'deg');
+      document.body.classList.add('rk-lampo');
+      // anche il volto si spezza: una banda grossa
+      bande.push({ y0: (Math.random() * rows) | 0, y1: 0, dx: ((Math.random() - 0.5) * 30) | 0, fino: L.fino, c: Math.random() < 0.5 });
+      var bb = bande[bande.length - 1]; bb.y1 = bb.y0 + 3 + ((Math.random() * 10) | 0);
+    }
   }
 
   /* ---- la pittura nella griglia ---- */
@@ -199,7 +253,20 @@
   }
   var OUT = new Float32Array(6);
   // un punto dello schermo -> [r,g,b,forza, fine, pelle], con lo zoom della camera
+  var OF = new Float32Array(6);
   function campiona(sx, sy, hh) {
+    if (trasm.nome && trasm.k > 0) {
+      // trasmutazione: ogni casella cambia quando tocca a lei (hh), non tutte insieme
+      var soglia = trasm.k * 1.15 - 0.075;
+      if (hh < soglia || trasm.k >= 1) {
+        var fx = (sx - cx) / FA, fy = (sy - cy) / FA;
+        FIG[trasm.nome].pinta(fx, fy, hh, OF);
+        OUT[0] = OF[0]; OUT[1] = OF[1]; OUT[2] = OF[2]; OUT[3] = OF[3] * 1.1; OUT[4] = OF[4]; OUT[5] = OF[5];
+        // il bordo della trasmutazione: le caselle appena cambiate brillano
+        if (trasm.k < 1 && soglia - hh < 0.06 && OUT[3] > 0.02) { OUT[0] = Math.min(1, OUT[0] + 0.5); OUT[1] = Math.min(1, OUT[1] + 0.5); OUT[2] = Math.min(1, OUT[2] + 0.5); }
+        return;
+      }
+    }
     var Z = cam.Z;
     var xx = (cam.zx + (sx - cam.zx) / Z - cx) / A, yy = (cam.zy + (sy - cam.zy) / Z - cy) / A;
     var q = PT.bocca(xx, yy, S, hh, sguardo.x, sguardo.y);
@@ -217,7 +284,12 @@
     var tMis = performance.now();
     var t = (now - t0) / 1000, dt = Math.min(3, (now - (tPrima || now)) / 16.7 || 1); tPrima = now;
     anima(t, dt, ascolta(dt));
-    cv.style.opacity = presenza.toFixed(3);
+    if (trasm.nome && FIG) {
+      FIG[trasm.nome].prepara(t, M);
+      FA = Math.min(W * 0.36, H * 0.38) * (1 + 0.05 * M.bassi + (M.colpo > 0.9 ? 0.03 : 0));
+    }
+    lampi(t, dt);
+    cv.style.opacity = (L.on ? presenza * 0.4 : presenza).toFixed(3);
 
     // le bande del glitch, piu' fitte sui colpi e mentre la camera si muove
     var muove = fase.nome === 'entra' || fase.nome === 'esce' || fase.nome === 'apre';
@@ -303,24 +375,6 @@
   }
   requestAnimationFrame(disegna);
   // per le prove: lo stato, e salta(fase) per vedere subito il pezzo dell'occhio
-  window.__volto = { S: S, M: M, cam: cam, fase: fase, spesa: SPESA, salta: function (n) { vai(n || 'apre', (performance.now() - t0) / 1000, T[n] || 12); } };
+  window.__volto = { S: S, M: M, cam: cam, fase: fase, trasm: trasm, spesa: SPESA, salta: function (n, fig) { if (fig) trasm.nome = trasm.ultimo = fig; vai(n || 'apre', (performance.now() - t0) / 1000, T[n] || (n === 'trasmuta' ? 1.1 : 12)); } };
 
-  /* ---- nel menu: VOLTO si / no ---- */
-  function voceMenu() {
-    var menu = document.getElementById('rk-menu');
-    if (!menu) return setTimeout(voceMenu, 600);
-    if (document.getElementById('rk-volto-btn')) return;
-    var b = document.createElement('button');
-    b.id = 'rk-volto-btn'; b.className = 'rk-item';
-    b.style.cssText = 'text-align:center;font-family:Syncopate,sans-serif;font-size:10px;letter-spacing:3px;padding:12px;border-bottom:1px solid #222';
-    function scriviB() { b.textContent = acceso ? 'VOLTO: SI' : 'VOLTO: NO'; }
-    scriviB();
-    b.addEventListener('click', function (e) {
-      e.stopPropagation(); acceso = !acceso; scriviB();
-      try { localStorage.setItem('rk-volto', acceso ? 'si' : 'no'); } catch (er) { }
-    });
-    var back = document.getElementById('rk-back-home');
-    if (back && back.nextSibling) menu.insertBefore(b, back.nextSibling); else menu.appendChild(b);
-  }
-  voceMenu();
 })();

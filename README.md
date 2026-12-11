@@ -31,7 +31,7 @@ Un progetto artistico multimediale interattivo che fonde teatro, narrativa noir/
 
 1. **Portfolio Principale (`sito.html`)**
    - Il sito-portfolio dell'artista (il "sito classico").
-   - **Canzoni & Audio**: le venti canzoni di Radio Kaoss sono una fila sola
+   - **Canzoni & Audio**: le diciannove canzoni di Radio Kaoss sono una fila sola
      (`radioRow`, dentro `sito.html`). Play e pausa fermano il pezzo dov'è — `src`
      non si riassegna e `currentTime` resta quello — e quando una finisce parte la
      successiva; dopo l'ultima si ricomincia dalla prima, senza fermarsi.
@@ -675,7 +675,19 @@ di codice di liminal.exe, grande al centro, che canta sulle sillabe della
 voce (non sul volume). Ogni 15-25 s — prima se la musica esplode — si
 spalanca, dalla gola sale l'occhio e la camera lo inquadra (pupilla coi bassi,
 battiti, sguardo a scatti), poi esce e reinquadra la bocca. Usa la pittura di
-`liminal/bocca.js` (`LiminalBocca.pittura`). Nel menu: VOLTO SI/NO.
+`liminal/bocca.js` (`LiminalBocca.pittura`). Il volto non si spegne.
+
+Oltre all'occhio, sui colpi forti la bocca si **trasmuta** glifo per glifo in una
+figura (`RadioKaoSs/figure.js`, dipinte a formule nello stesso stile): il ragno
+sulla tela, il diavolo, la lumaca, il carro armato, il coniglio, la margherita.
+Ognuna si muove col ritmo (le zampe, le fiamme, le antenne, il cannone che
+rincula, le orecchie che scattano, i petali che si allungano coi bassi); dopo
+qualche secondo torna bocca. Le immagini, i video e la webcam di `app.js` restano
+dietro ma spenti: si vedono **solo nei glitch**, a lampi, a fette, spostati
+(`body.rk-buio` / `body.rk-lampo`). La scritta RADIO KAOSS resta sempre sopra.
+
+«La paura di finire» non c'è più: tolta da tutte le file (sito classico, museo,
+radio del museo, galleria, Radio KaOsS) e dai file.
 
 ### Il sito alleggerito
 

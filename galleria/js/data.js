@@ -212,7 +212,6 @@
     { title: "E ritorna il giorno", url: "RadioKaoSs/canzoni/e ritorna il giorno.mpeg" },
     { title: "Fine del mondo", url: "RadioKaoSs/canzoni/fine del mondo.mp3" },
     { title: "Icaro", url: "RadioKaoSs/canzoni/icaro.mpeg" },
-    { title: "La paura di finire", url: "RadioKaoSs/canzoni/la paura di finire.mpeg" },
     { title: "Mortem", url: "RadioKaoSs/canzoni/mortem.MP3" },
     { title: "Non voglio", url: "RadioKaoSs/canzoni/non voglio.mpeg" },
     { title: "Passami la cartapesta", url: "RadioKaoSs/canzoni/passami la cartapesta.mp3" },
