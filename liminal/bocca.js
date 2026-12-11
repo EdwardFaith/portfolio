@@ -87,6 +87,20 @@
     '#liminal .bocca.aperta .hud{animation:lmViaHud .5s steps(4) forwards}' +
     '@keyframes lmViaHud{0%{opacity:1}30%{opacity:.25;transform:translateX(-10px)}60%{opacity:.7;transform:translateX(6px)}100%{opacity:0}}' +
     '#liminal .bocca .lm-tel{display:none!important}' +
+    /* niente fronzoli: solo la bocca, le due barre, la foto, EB e ACCEDI */
+    '#liminal .bocca .fin,#liminal .bocca .icone,#liminal .bocca .scritte,#liminal .bocca .kaoss,#liminal .bocca .barra,#liminal .bocca .barra2,#liminal .bocca .ver{display:none!important}' +
+    /* il login di un computer, come quello di prima: la foto grande, EB, Accedi; l'ora in basso a sinistra. Dietro, la bocca */
+    '#liminal .bocca .hud .lm-tel.lm-tel{display:none!important}' +
+    '#liminal .bocca .acc-box{gap:16px}' +
+    '#liminal .bocca .chi2{flex-direction:column;gap:12px}' +
+    '#liminal .bocca .chi2 em{width:108px!important;height:108px!important;filter:grayscale(.6) contrast(1.15);box-shadow:0 0 0 2px rgba(255,255,255,.18),0 10px 40px rgba(0,0,0,.85)}' +
+    '#liminal .bocca .chi2 .nome{font:300 28px "Segoe UI",system-ui,sans-serif;letter-spacing:.04em;color:#f1ece4;text-shadow:0 0 14px #000,0 0 4px #000}' +
+    '#liminal .bocca .acc{padding:9px 38px!important;font:14px "Segoe UI",system-ui,sans-serif!important;letter-spacing:.12em!important;background:rgba(10,10,10,.72)!important;border:1px solid rgba(255,255,255,.3)!important;box-shadow:0 0 0 1px #000,0 6px 26px rgba(0,0,0,.8)!important;text-shadow:1.5px 0 rgba(255,40,30,.7),-1.5px 0 rgba(63,216,255,.6)!important}' +
+    '#liminal .bocca .acc::before,#liminal .bocca .acc::after,#liminal .bocca .acc u{display:none}' +
+    '#liminal .bocca .acc:hover,#liminal .bocca .acc:focus-visible{background:rgba(196,33,28,.45)!important;border-color:#c4211c!important}' +
+    '#liminal .bocca .ora3{position:absolute;left:28px;bottom:calc(24px + env(safe-area-inset-bottom,0px));text-align:left;color:#f1ece4;font:13px "Segoe UI",system-ui,sans-serif;text-shadow:0 0 10px #000}' +
+    '#liminal .bocca .ora3 b{display:block;font:200 64px/1 "Segoe UI",system-ui,sans-serif}' +
+    '@media (max-width:760px){#liminal .bocca .ora3 b{font-size:44px}#liminal .bocca .ora3{left:18px}#liminal .bocca .chi2 em{width:88px!important;height:88px!important}}' +
     '@media (max-width:760px){#liminal .bocca .lm-desk{display:none!important}#liminal .bocca .lm-tel{display:block!important}#liminal .bocca .barra.lm-tel,#liminal .bocca .barra2.lm-tel{display:flex!important}' +
     '#liminal .bocca .barra{font-size:12px;padding:0 12px;gap:10px}#liminal .bocca .barra.su{height:52px}' +
     '#liminal .bocca .acc{padding:12px 40px;font-size:38px}#liminal .bocca .kaoss{font-size:13px}#liminal .bocca .chi2 em{width:34px;height:34px}}' +
@@ -363,7 +377,7 @@
     var muto = false; try { muto = localStorage.getItem('liminal/suono') === '0'; } catch (e) { }
     var box = document.createElement('div'); box.className = 'bocca';
     box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'accesso a liminal.exe');
-    var sotto = innerWidth < 760 ? 'calc(70px + env(safe-area-inset-bottom,0px))' : '64px';
+    var sotto = innerWidth < 760 ? 'calc(120px + env(safe-area-inset-bottom,0px))' : '9vh';
     box.innerHTML = '<canvas class="b" aria-hidden="true"></canvas>' +
       '<div class="hud">' +
       // computer
@@ -392,13 +406,14 @@
         '<div style="position:absolute;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom,0px));text-align:center;font-size:11px;letter-spacing:.08em;color:#9aa69c">[ ACCESSO RISERVATO ] // KAOSS ENGAGED</div>' +
       '</div>' +
       // l'accesso
+      '<div class="ora3"><b>' + opt.ora + '</b>' + opt.data + '</div>' +
       '<div class="acc-box" style="bottom:' + sotto + '"><div class="chi2"><em style="background-image:url(' + opt.base + 'liminal/artista.jpg)"></em><span class="nome">EB</span></div>' +
-        '<button type="button" class="acc"><u></u>ACCEDI</button><div class="kaoss lm-tel">KAOSS: 98.4% // ENCRYPTED</div></div>' +
+        '<button type="button" class="acc"><u></u>Accedi</button><div class="kaoss lm-tel">KAOSS: 98.4% // ENCRYPTED</div></div>' +
       '</div>';
     L.appendChild(box);
     var cv = box.querySelector('canvas.b'), c = cv.getContext('2d', { alpha: false });
-    var acc = box.querySelector('.acc'), nomeB = box.querySelector('.nome'), ora2 = box.querySelector('.ora2'), orologio = box.querySelector('.orologio');
-    var mini = Array.prototype.slice.call(box.querySelectorAll('.hud canvas[data-t]'));
+    var acc = box.querySelector('.acc'), nomeB = box.querySelector('.nome'), ora2 = box.querySelector('.ora3 b'), orologio = box.querySelector('.orologio');
+    var mini = [];   // i grafici delle finestre: tolti, solo la bocca
 
     /* [ AUDIO: ON ] spegne e riaccende la musica di sottofondo (come il tasto «suono» dell'inferno) */
     function scriviAudio() {
@@ -421,7 +436,7 @@
       if (!box.isConnected) return;
       var d = new Date(), p2 = function (n) { return ('0' + n).slice(-2); };
       orologio.textContent = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
-      if (Math.random() < 0.12) { ora2.textContent = '03:33:33'; nomeB.textContent = 'EB?'; setTimeout(function () { ora2.textContent = opt.ora; nomeB.textContent = 'EB'; }, 240); }
+      if (Math.random() < 0.12) { ora2.textContent = '03:33'; nomeB.textContent = 'EB?'; setTimeout(function () { ora2.textContent = opt.ora; nomeB.textContent = 'EB'; }, 240); }
     }
     batti(); var tOra = setInterval(batti, 1000);
 
@@ -467,8 +482,8 @@
       for (var k = 0; k < cols; k++) { pioggia[k * 3] = 4 + Math.random() * 14; pioggia[k * 3 + 1] = Math.random() * 80; pioggia[k * 3 + 2] = Math.random(); }
       cx = W / 2;
       var tel = W < 760;
-      A = tel ? Math.min(W * 0.5, H * 0.26) : Math.min(W * 0.31, H * 0.35);
-      cy = tel ? H * 0.37 : H * 0.42;
+      A = tel ? Math.min(W * 0.44, H * 0.26) : Math.min(W * 0.36, H * 0.37);
+      cy = tel ? H * 0.33 : H * 0.38;
       S.sc0 = 1;
       if (!aperta) S.sc = 1;
       segui(W / 2, H * 0.55);
