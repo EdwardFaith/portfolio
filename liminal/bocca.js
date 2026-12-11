@@ -479,7 +479,7 @@
       ultimoMovimento = performance.now();
     }
     function moto(e) { if (!aperta) segui(e.clientX, e.clientY); }
-    if (!PIC) {
+    if (false) {   // la bocca non segue piu' il cursore ne' il dito: immagine ferma dietro il login
       box.addEventListener('pointermove', moto);
       box.addEventListener('pointerdown', moto);
       box.addEventListener('touchmove', function (e) { if (!aperta && e.touches[0]) segui(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
@@ -571,7 +571,7 @@
         var bt = (t * 0.23) % 1; S.e = bt > 0.965 ? Math.abs(bt - 0.982) / 0.017 : 1; S.pr = 1 + 0.12 * Math.sin(t * 0.9);
         S.g = 1; S.Z = 1; S.zx = cx; S.zy = cy;
       } else if (!aperta) {
-        var fermo = now - ultimoMovimento > 2500;
+        var fermo = true;   // ferma: respira appena, non segue niente
         var vo = fermo ? 0.72 + 0.1 * Math.sin(t * 1.1) : mira.o, vk = fermo ? 1.3 + 0.08 * Math.sin(t * 0.6) : mira.k;
         S.o += (vo - S.o) * 0.12; S.k += (vk - S.k) * 0.12;
         S.dx += ((fermo ? 0.04 * Math.sin(t * 0.4) : mira.dx) - S.dx) * 0.08; S.dy += ((fermo ? 0 : mira.dy) - S.dy) * 0.08;

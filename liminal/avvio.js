@@ -867,28 +867,59 @@
           'border:2px solid #24201d;border-radius:6px;box-shadow:0 0 0 1px rgba(255,70,140,.35),0 0 38px rgba(196,33,28,.28),inset 0 0 40px rgba(0,0,0,.9);-webkit-tap-highlight-color:transparent;outline:none;touch-action:manipulation}' +
         '#liminal .lm-schermo:focus-visible{box-shadow:0 0 0 2px #c4211c}' +
         '#liminal .lm-schermo .lm-occhio-box{position:absolute;inset:0}' +
+        /* premuto: lo schermo si allarga fino a riempire tutto, e dentro va lo spot */
+        '#liminal .lm-schermo.grande{position:fixed;z-index:2147483000;margin:0;border-radius:0;border-color:#000;transition:left .55s cubic-bezier(.7,0,.2,1),top .55s cubic-bezier(.7,0,.2,1),width .55s cubic-bezier(.7,0,.2,1),height .55s cubic-bezier(.7,0,.2,1)}' +
+        '#liminal .lm-schermo.grande video{object-fit:contain}' +
+        '#liminal .lm-schermo .lm-chiudi{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:14px;z-index:3;display:none;font:11px Consolas,monospace;letter-spacing:.2em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.3);padding:8px 12px;pointer-events:none}' +
+        '#liminal .lm-schermo.grande.va .lm-chiudi{display:block}' +
+        '#liminal .lm-posto{display:block;width:min(520px,88vw);aspect-ratio:16/9;margin:6px auto 4px}' +
         '#liminal .lm-schermo video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;opacity:0;pointer-events:none}' +
         '#liminal .lm-schermo video.si{opacity:1}' +
         '#liminal .lm-schermo .lm-spot{position:absolute;left:0;right:0;bottom:7%;text-align:center;font:11px Consolas,monospace;letter-spacing:.26em;text-transform:uppercase;color:#ff3b2b;text-shadow:0 0 6px rgba(255,30,15,.8);animation:lmCursore 1.4s steps(1) infinite;pointer-events:none}' +
         '#liminal .lm-schermo.va .lm-spot{display:none}' +
         '#liminal .lm-schermo::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}' +
         '#liminal section.entra .logo.grande{display:none}' +
-        '@media (max-height:700px){#liminal .lm-schermo{width:min(420px,80vw)}}';
+        '@media (max-height:700px){#liminal .lm-schermo,#liminal .lm-posto{width:min(420px,80vw)}}';
       document.head.appendChild(st);
     }
     var box = el.querySelector('.lm-occhio-box'), v = el.querySelector('video'), occhio = null, va = false;
+    var chiudi = document.createElement('span'); chiudi.className = 'lm-chiudi'; chiudi.textContent = 'tocca per chiudere \u2715'; el.appendChild(chiudi);
+    var posto = null;   // il buco che resta nella pagina mentre lo schermo e' grande
+    function allarga() {
+      var r = el.getBoundingClientRect();
+      posto = document.createElement('div'); posto.className = 'lm-posto';
+      el.parentNode.insertBefore(posto, el);
+      el.style.left = r.left + 'px'; el.style.top = r.top + 'px'; el.style.width = r.width + 'px'; el.style.height = r.height + 'px';
+      el.classList.add('grande');
+      L.appendChild(el);   // fuori dalla pagina che scorre: copre tutto
+      void el.offsetWidth;
+      el.style.left = '0px'; el.style.top = '0px'; el.style.width = innerWidth + 'px'; el.style.height = innerHeight + 'px';
+    }
+    function rimpicciolisci() {
+      if (!posto) return;
+      var r = posto.getBoundingClientRect();
+      el.style.left = r.left + 'px'; el.style.top = r.top + 'px'; el.style.width = r.width + 'px'; el.style.height = r.height + 'px';
+      var p = posto; posto = null;
+      setTimeout(function () {
+        el.classList.remove('grande'); el.removeAttribute('style');
+        if (p.parentNode) { p.parentNode.insertBefore(el, p); p.remove(); }
+      }, 560);
+    }
+    addEventListener('resize', function () { if (posto) { el.style.width = innerWidth + 'px'; el.style.height = innerHeight + 'px'; } });
     v.src = BASE + 'liminal/presentazione.mp4?v=1';
     function monta() { if (!window.LiminalBocca || !LiminalBocca.mini) return; box.innerHTML = ''; occhio = LiminalBocca.mini(box); }
     monta();
     function ferma() {
       va = false; el.classList.remove('va');
       try { v.pause(); } catch (e) { /* niente */ }
+      rimpicciolisci();
       v.style.clipPath = ''; v.style.webkitClipPath = ''; v.classList.remove('si');
       monta();
     }
     function premi() {
       if (va) { ferma(); return; }
       va = true; el.classList.add('va');
+      allarga();
       // si parte SUBITO, dentro il tocco: e' l'unico modo perche' il telefono lasci suonare.
       // Il video c'e' gia', nascosto dietro l'occhio: la pupilla lo scopre
       try {
