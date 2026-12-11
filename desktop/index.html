@@ -880,7 +880,7 @@
 
     /* ================= vassoio ================= */
     let muto = false;
-    $('volume').addEventListener('click', e => { e.stopPropagation(); muto = !muto; $('volume').textContent = muto ? '🔇' : '🔊'; document.querySelectorAll('audio').forEach(a => { a.muted = muto; }); try { if (window.Sottofondo) Sottofondo.muto(muto); } catch (er) { } });
+    $('volume').addEventListener('click', e => { e.stopPropagation(); muto = !muto; $('volume').textContent = muto ? '🔇' : '🔊'; document.querySelectorAll('audio').forEach(a => { a.muted = muto; }); /* solo i suoni del desktop: la musica di sottofondo del sito non si tocca */ });
     $('mostra').addEventListener('click', e => { e.stopPropagation(); document.querySelectorAll('.finestra').forEach(w => w._riduci && w._riduci()); });
     const ora = $('ora');
     const tick = () => { const d = new Date(); ora.innerHTML = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + '<br>' + d.toLocaleDateString('it-IT'); };

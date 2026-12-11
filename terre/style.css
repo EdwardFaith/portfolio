@@ -291,7 +291,7 @@ body.in-viaggio #vhs {
    stava fra i due pollici e copriva il gioco. La nuvoletta si aggancia
    da sola al bottone (charles.js, posizionaNuvoletta). */
 body > .ch-btn {
-  top: calc(44px + env(safe-area-inset-top, 0px));
+  top: calc(54px + env(safe-area-inset-top, 0px));
   right: calc(14px + env(safe-area-inset-right, 0px));
   bottom: auto;
   left: auto;
@@ -303,6 +303,14 @@ body > .ch-btn {
   background: rgba(8, 8, 9, 0.55);
   box-shadow: none;
   opacity: 0.8;
+}
+/* il dito è più grosso del bottone: intorno c'è un margine che si
+   tocca anche se non si vede (e non arriva fino a «◀ corridoio») */
+body > .ch-btn::before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
 }
 body > .ch-btn:hover,
 body > .ch-btn:focus-visible {

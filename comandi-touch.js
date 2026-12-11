@@ -281,9 +281,26 @@
         if (cfg.tocco) cfg.tocco(x, y);
       }
 
+      /* sotto il dito c'è un tasto vero della pagina (il «?», «◀ corridoio»,
+         il suono, la radio)? allora non è una levetta né un colpo: è un
+         tocco per quel tasto, da qualunque lato dello schermo */
+      function tastoSotto(x, y) {
+        root.classList.remove('vivo');
+        var t = document.elementFromPoint(x, y);
+        root.classList.add('vivo');
+        if (!t || root.contains(t)) return null;
+        return t.closest('a[href], button, input, select, textarea, label, [role="button"]');
+      }
+
       root.addEventListener('pointerdown', function (e) {
         if (e.target.closest('.ru, .tz button')) return;
         e.preventDefault(); e.stopPropagation();
+        var tb = tastoSotto(e.clientX, e.clientY);
+        if (tb) {
+          dita[e.pointerId] = { tipo: 'h', x0: e.clientX, y0: e.clientY, t0: performance.now(), mosso: false };
+          try { root.setPointerCapture(e.pointerId); } catch (er) { }
+          return;
+        }
         var sx = !cfg.mira || e.clientX < (innerWidth || screen.width) * 0.46;
         var tipo = sx ? 's' : 'd';
         for (var id in dita) if (dita[id].tipo === tipo) return;   // una levetta per lato
@@ -299,6 +316,7 @@
         e.preventDefault(); e.stopPropagation();
         var dx = e.clientX - d.x0, dy = e.clientY - d.y0;
         if (Math.hypot(dx, dy) > 10) d.mosso = true;
+        if (d.tipo === 'h') return;
         if (d.tipo === 's') {
           /* la levetta segue il dito se il dito va oltre: non si perde mai il centro */
           var m = Math.hypot(dx, dy);
@@ -312,6 +330,11 @@
         var d = dita[e.pointerId]; if (!d) return;
         e.stopPropagation();
         delete dita[e.pointerId];
+        if (d.tipo === 'h') {
+          // il tasto si preme dove il dito si è posato (e se non è scivolato via)
+          if (e.type === 'pointerup' && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 24) passaSotto(d.x0, d.y0);
+          return;
+        }
         if (d.tipo === 's') { lvS.classList.remove('on'); muovi({ x: 0, y: 0, m: 0 }); }
         else { lvD.classList.remove('on'); mira({ x: miraV.x, y: miraV.y, m: 0 }, false); }
         /* tocco breve e fermo: non era una levetta, era un tocco */
