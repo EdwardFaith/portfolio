@@ -679,9 +679,14 @@ battiti, sguardo a scatti), poi esce e reinquadra la bocca. Usa la pittura di
 
 Oltre all'occhio, sui colpi forti la bocca si **trasmuta** glifo per glifo in una
 figura (`RadioKaoSs/figure.js`, dipinte a formule nello stesso stile): il ragno
-sulla tela, il diavolo, la lumaca, il carro armato, il coniglio, la margherita.
-Ognuna si muove col ritmo (le zampe, le fiamme, le antenne, il cannone che
-rincula, le orecchie che scattano, i petali che si allungano coi bassi); dopo
+sulla tela, le sagome nere con la testa a lampadina che ballano, le sagome con
+la testa a margherita che ballano, la lumaca, il carro armato, il coniglio, la
+margherita. Hanno il dettaglio fine delle labbra (quattro simboli per casella).
+Il volto e' leggero solo su un telefono debole: la connessione lenta, che `app.js`
+conta come «low-end», non abbassa piu' la risoluzione.
+Ognuna si muove col ritmo (i passi di ballo e il salto sui colpi, le zampe del
+ragno e la tela che vibra, le antenne che si ritirano, il cannone che rincula e
+fuma, il coniglio che salta, il petalo che cade); dopo
 qualche secondo torna bocca. Le immagini, i video e la webcam di `app.js` restano
 dietro ma spenti: si vedono **solo nei glitch**, a lampi, a fette, spostati
 (`body.rk-buio` / `body.rk-lampo`). La scritta RADIO KAOSS resta sempre sopra.

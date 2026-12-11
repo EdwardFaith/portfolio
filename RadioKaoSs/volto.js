@@ -16,7 +16,7 @@
    screen, il nero non copre niente): affiora quando la musica sale
    e si scioglie quando cala. Usa l'analyser di app.js (si carica
    dopo di lui). Non si spegne. Sui colpi forti la bocca si trasmuta
-   in una figura (figure.js: ragno, diavolo, lumaca, carro, coniglio,
+   in una figura (figure.js: ballerini, ragno, lumaca, carro, coniglio,
    margherita); le foto e i video dietro si vedono solo nei glitch.
    ============================================================ */
 (function () {
@@ -25,7 +25,8 @@
   if (!PT) return;
 
   var calmo = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var debole = document.body.classList.contains('rk-low-end');
+  // leggero solo su un telefono davvero debole: la connessione lenta (che app.js conta come «low-end») non c'entra col disegno
+  var debole = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) && (navigator.deviceMemory || 4) < 4;
   var acceso = true;   // non si spegne: il volto e' la trasmissione
   var FIG = window.RKFigure || null, NOMI_FIG = FIG ? Object.keys(FIG) : [];
 
@@ -118,6 +119,7 @@
   var presenza = 0;
   var trasm = { nome: null, ultimo: null, k: 0 };   // la figura, e quanto ci si e' trasmutati (0 bocca, 1 figura)
   var FA = 1;   // la misura delle figure
+  var BALLO = { ult: -9, y: 0, v: 0 };   // il rimbalzo sui colpi
 
   function eyCentro(o) { return 0.02 + (-(0.13 + 0.44 * o) + (0.12 + 0.52 * o)) / 2 + 0.05 * o; }   // il centro della gola, dove sale l'occhio
 
@@ -125,6 +127,7 @@
     var suona = typeof guiElements !== 'undefined' && guiElements.audioElement && !guiElements.audioElement.paused;
     var ft = t - fase.t0;
     // la bocca che canta (quando non e' spalancata)
+    // la bocca che canta (quando non e' spalancata): si apre e si chiude con la voce, ondeggiando (morbida, niente scatti)
     var canto = suona ? M.sillaba : 0;
     var oCanto = 0.1 + 0.62 * canto * canto * (3 - 2 * canto);
     var kCanto = 1.15 + 0.35 * M.bassi + 0.08 * Math.sin(t * 0.37);
@@ -147,7 +150,7 @@
     var exS = cx + 0.04 * Ew * A, eyPx = cy + eyS * A;
 
     if (fase.nome === 'canta') {
-      S.o += (oCanto - S.o) * (oCanto > S.o ? 0.6 : 0.3); S.k += (kCanto - S.k) * 0.2;
+      S.o += (oCanto - S.o) * (oCanto > S.o ? 0.22 : 0.12); S.k += (kCanto - S.k) * 0.15;
       S.g += (0 - S.g) * 0.2; S.e = 0; cam.Z += (1 - cam.Z) * 0.2;
       // dopo un po' si spalanca (e sale l'occhio) o si trasmuta in una figura; sui colpi forti, prima
       var colpoForte = ft > 7 && M.colpo > 0.95 && M.piena > 0.3;
@@ -261,7 +264,7 @@
       if (hh < soglia || trasm.k >= 1) {
         var fx = (sx - cx) / FA, fy = (sy - cy) / FA;
         FIG[trasm.nome].pinta(fx, fy, hh, OF);
-        OUT[0] = OF[0]; OUT[1] = OF[1]; OUT[2] = OF[2]; OUT[3] = OF[3] * 1.1; OUT[4] = OF[4]; OUT[5] = OF[5];
+        OUT[0] = OF[0]; OUT[1] = OF[1]; OUT[2] = OF[2]; OUT[3] = OF[3] * 1.1; OUT[4] = OF[3] > 0.02 ? 1 : 0; OUT[5] = OF[5];   // le figure sempre col dettaglio fine (quattro simboli per casella), come le labbra
         // il bordo della trasmutazione: le caselle appena cambiate brillano
         if (trasm.k < 1 && soglia - hh < 0.06 && OUT[3] > 0.02) { OUT[0] = Math.min(1, OUT[0] + 0.5); OUT[1] = Math.min(1, OUT[1] + 0.5); OUT[2] = Math.min(1, OUT[2] + 0.5); }
         return;
@@ -284,6 +287,12 @@
     var tMis = performance.now();
     var t = (now - t0) / 1000, dt = Math.min(3, (now - (tPrima || now)) / 16.7 || 1); tPrima = now;
     anima(t, dt, ascolta(dt));
+    // il tempo del ballo: il passo corre coi bassi e si riallinea sui colpi; il salto e' una molla
+    var dts = dt * 16.7 / 1000;
+    M.passo = (M.passo || 0) + dts * (0.9 + 1.6 * M.bassi + 0.8 * M.piena);
+    if (M.colpo > 0.95 && t - BALLO.ult > 0.22) { BALLO.ult = t; M.passo += (Math.round(M.passo) - M.passo) * 0.5; BALLO.v += 3.2; }
+    BALLO.v += (-BALLO.y * 70 - BALLO.v * 9) * dts; BALLO.y += BALLO.v * dts;
+    M.salto = BALLO.y > 0 ? Math.min(1, BALLO.y) : 0; M.dalColpo = t - BALLO.ult;
     if (trasm.nome && FIG) {
       FIG[trasm.nome].prepara(t, M);
       FA = Math.min(W * 0.36, H * 0.38) * (1 + 0.05 * M.bassi + (M.colpo > 0.9 ? 0.03 : 0));
