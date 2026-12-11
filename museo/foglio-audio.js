@@ -22,7 +22,14 @@
   }
 
   A.init = function () {
-    if (A.ready) { if (ctx && ctx.state === "suspended") ctx.resume(); return true; }
+    if (A.ready) {
+      if (ctx && ctx.state === "suspended") ctx.resume();
+      if (A.spento) {
+        A.spento = false;
+        try { master.gain.cancelScheduledValues(now()); master.gain.setTargetAtTime(A.on ? 0.85 : 0.0001, now(), 0.1); } catch (e) { }
+      }
+      return true;
+    }
     var AC = root.AudioContext || root.webkitAudioContext;
     if (!AC) return false;
     try { ctx = new AC(); } catch (e) { return false; }
@@ -65,6 +72,20 @@
     return true;
   };
 
+  /* USCITI DAL FOGLIO: il fondo, l'aria di carta e tutto quello che
+     sta ancora suonando (il ragno, il battito) si spengono, e la
+     scheda audio si ferma. Rientrando, A.init la riaccende */
+  A.stato = function () { return ctx ? ctx.state + " " + master.gain.value.toFixed(4) : "nessuno"; };
+  A.spegni = function () {
+    if (!ctx) return;
+    A.spento = true;
+    try {
+      master.gain.cancelScheduledValues(now());
+      master.gain.setTargetAtTime(0.0001, now(), 0.06);
+    } catch (e) { }
+    var c = ctx;
+    setTimeout(function () { if (A.spento && c.state === "running") { try { c.suspend(); } catch (e) { } } }, 400);
+  };
   A.mute = function (on) {
     A.on = !on;
     if (master) master.gain.setTargetAtTime(A.on ? 0.85 : 0.0001, now(), 0.08);
