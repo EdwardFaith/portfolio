@@ -40,6 +40,20 @@
     if (hh < rosso) metti(o, 1.0 * l + 0.05, 0.3 * l, 0.2 * l, f, fine);
     else metti(o, 0.32 * l, 0.95 * l + 0.04, 0.55 * l, f, fine);
   }
+  // il nero lucido: scuro, il contorno preso dalla luce, qualche simbolo che brilla; rosso per le giunture e i segni
+  function nero(o, orlo, hh, rosso, f, fine) {
+    if (rosso) metti(o, 0.75, 0.08, 0.06, f, fine);
+    else if (orlo > 0.55) metti(o, 0.5 * orlo + 0.1, 0.55 * orlo + 0.1, 0.5 * orlo + 0.1, f * 0.95, 1);
+    else if (hh < 0.06) metti(o, 0.25, 0.6, 0.35, 0.55, 0);
+    else metti(o, 0.11, 0.11, 0.1, 0.6, fine);
+  }
+  // il bianco: pelo bianco fatto di codice, ombreggiato; ogni tanto un simbolo rosa o verde
+  function bianco(o, l, hh, f, fine) {
+    l = 0.6 + 0.45 * l; f = Math.min(1, f * 1.12);   // bianco davvero: l'ombra c'e', ma non diventa grigio
+    if (hh < 0.04) metti(o, 0.95 * l + 0.05, 0.7 * l, 0.72 * l, f, fine);
+    else if (hh > 0.97) metti(o, 0.6 * l, 0.95 * l + 0.05, 0.7 * l, f, fine);
+    else metti(o, 0.93 * l + 0.07, 0.94 * l + 0.07, 0.92 * l + 0.07, f, fine);
+  }
   // una cupola: la luce che viene da in alto a sinistra
   function cupola(d, dx, dy) { return cl(0.3 + 0.55 * (1 - d * d) - dx * 0.22 - dy * 0.28); }
   // il bordo: quanto il punto e' vicino al contorno (1 sul bordo, 0 dentro)
@@ -53,15 +67,17 @@
      La testa: una lampadina accesa (che sfarfalla), o una margherita.
      Il corpo e' nero, ma si legge: il contorno lo prende la luce della
      testa, e dentro c'e' un codice scurissimo. */
-  function ballerini(tipo) {
-    var N = 3;
+  /* tipo: 'lampadina', 'margherita' o 'misto' (il corteo delle transizioni: teste alternate, in fila,
+     e la fila la sposta volto.js con M.corteoX). Il corpo e' NERO PIENO: o[5] = 2 vuol dire «qui buca»,
+     e volto.js ci lascia il nero anche sopra la figura che c'e' dietro; si accende solo il contorno. */
+  function ballerini(tipo, quanti) {
+    var N = quanti || 3, misto = tipo === 'misto';
     var D = [];   // per ognuno: le giunture e la testa
-    for (var i = 0; i < N; i++) D.push({ x0: 0, sc: 1, testa: [0, 0], collo: [0, 0], bac: [0, 0], sp: [[0, 0], [0, 0]], go: [[0, 0], [0, 0]], ma: [[0, 0], [0, 0]], gi: [[0, 0], [0, 0]], pi: [[0, 0], [0, 0]], luce: 1, rot: 0 });
+    for (var i = 0; i < N; i++) D.push({ x0: 0, sc: 1, testa: [0, 0], collo: [0, 0], bac: [0, 0], sp: [[0, 0], [0, 0]], go: [[0, 0], [0, 0]], ma: [[0, 0], [0, 0]], gi: [[0, 0], [0, 0]], pi: [[0, 0], [0, 0]], luce: 1, rot: 0, giallo: misto ? i % 2 === 0 : tipo === 'lampadina' });
     var b = 0, v = 0, t0 = 0, al = 0;
-    var giallo = tipo === 'lampadina';
     function capo(x, y, P, hh, o) {
       var hx = P.testa[0], hy = P.testa[1], s = P.sc;
-      if (giallo) {
+      if (P.giallo) {
         // la lampadina: il vetro, il filamento, l'attacco a vite, l'alone
         var dv = ell(x, y, hx, hy, 0.15 * s, 0.19 * s);
         if (dv < 1) {
@@ -93,9 +109,10 @@
         var ph = (M.passo || t * 2) * Math.PI;   // un mezzo giro ogni battuta
         var salto = M.salto || 0;
         for (var i = 0; i < N; i++) {
-          var P = D[i], s = i === 1 ? 1.0 : 0.82;   // quello in mezzo e' piu' vicino
+          var P = D[i], s = misto ? (i % 3 === 1 ? 0.92 : 0.8) : (i === 1 ? 1.0 : 0.82);   // quello in mezzo e' piu' vicino
+          var giallo = P.giallo;
           P.sc = s;
-          P.x0 = -0.88 + i * 0.88;
+          P.x0 = misto ? (M.corteoX || 0) + i * (M.corteoPasso || 0.6) : -0.88 + i * 0.88;
           /* IL PASSO: quattro stili, cambiano sui drop (M.mossa). Tutti agganciati alla battuta (M.passo):
              0 le braccia alternate · 1 il robot, pose secche sul battere · 2 i salti, tutti insieme · 3 l'onda, a canone */
           var mos = M.mossa || 0, pz = M.passo || t * 2;
@@ -137,7 +154,7 @@
         var alone = false; nulla(o);
         for (var i = 0; i < N; i++) {
           var P = D[i], s = P.sc;
-          if (Math.abs(x - P.x0) > 0.62 * s + 0.2) continue;
+          if (Math.abs(x - P.x0) > 0.62 * s + 0.25) continue;
           if (capo(x, y, P, hh, o)) return;
           if (o[3] > 0 && o[5]) alone = true;
           // il collo, il busto, il bacino, le braccia, le gambe: capsule nere
@@ -151,19 +168,20 @@
             dd = seg(x, y, P.gi[k][0], P.gi[k][1], P.pi[k][0], P.pi[k][1]); r = 0.065 * s; if (dd - r < d - rlim) { d = dd; rlim = r; }
           }
           if (d < rlim) {
-            // il nero, che pero' si legge: il contorno preso dalla luce della testa, dentro un codice scurissimo
-            var orlo = bordo(d, rlim, 0.055 * s), alto = y < P.bac[1] ? 1 : 0.65;
-            if (giallo) { var lu = P.luce * alto; if (orlo > 0.45) metti(o, 0.95 * lu, 0.75 * lu, 0.4 * lu, 0.9, 1); else metti(o, 0.28, 0.24, 0.17, 0.65, 0); }
-            else { if (orlo > 0.45) metti(o, 0.45, 0.95, 0.5, 0.85, 1); else metti(o, 0.16, 0.28, 0.2, 0.65, 0); }
-            return;
+            // NERO PIENO: dentro non c'e' niente (buca anche la figura dietro); solo un filo di contorno, acceso dalla testa
+            var orlo = bordo(d, rlim, 0.03 * s), alto = y < P.bac[1] ? 1 : 0.6;
+            if (orlo > 0.6) { if (P.giallo) { var lu = P.luce * alto; metti(o, 0.95 * lu, 0.72 * lu, 0.35 * lu, 0.8, 1); } else metti(o, 0.85 * alto, 0.95 * alto, 0.85 * alto, 0.75, 1); return; }
+            nulla(o); o[5] = 2; return;
           }
+          // la luce alle spalle: un alone stretto intorno alla sagoma, cosi' il nero si legge anche sul nero
+          if (d - rlim < 0.07 * s && !alone) { var ka = 1 - (d - rlim) / (0.07 * s); if (P.giallo) metti(o, 1, 0.75, 0.35, 0.28 * ka * ka * P.luce, 0, 1); else metti(o, 0.7, 0.95, 0.75, 0.2 * ka * ka, 0, 1); alone = true; continue; }
           // l'ombra per terra, e la pozza di luce sotto
           var dp = ell(x, y, P.bac[0], 1.02, 0.4 * s, 0.06);
-          if (dp < 1) { if (giallo) metti(o, 1, 0.8, 0.35, 0.3 * P.luce * (1 - dp), 0, 1); else metti(o, 0.3, 0.8, 0.4, 0.2 * (1 - dp), 0, 1); return; }
+          if (dp < 1 && !misto) { if (P.giallo) metti(o, 1, 0.8, 0.35, 0.3 * P.luce * (1 - dp), 0, 1); else metti(o, 0.3, 0.8, 0.4, 0.2 * (1 - dp), 0, 1); return; }
         }
         if (alone) return;
         // il pavimento: una riga di codice, e qualche lampo dove pestano i piedi
-        if (y > 1.03 && y < 1.08 && Math.abs(x) < 1.35) { codice(o, 0.5, hh, 0.3, 0.3 + 0.3 * b, 0); o[5] = 1; return; }
+        if (!misto && y > 1.03 && y < 1.08 && Math.abs(x) < 1.35) { codice(o, 0.5, hh, 0.3, 0.3 + 0.3 * b, 0); o[5] = 1; return; }
         nulla(o);
       }
     };
@@ -206,33 +224,33 @@
         // i cheliceri e le zanne: si aprono con la voce
         for (var z = -1; z <= 1; z += 2) {
           var dch = ell(x, yb, z * 0.06, 0.38, 0.05, 0.07);
-          if (dch < 1) { codice(o, 0.75 - dch * 0.3, hh, 0.3, 0.9, dch > 0.8); return; }
+          if (dch < 1) { nero(o, bordo(dch, 1, 0.25), hh, false, 0.9, dch > 0.8); return; }
           var dz = seg(x, yb, z * 0.06, 0.43, z * (0.07 + 0.06 * v), 0.56);
           if (dz < 0.022 * (1.2 - CH * 0.7)) { metti(o, 1, 0.3, 0.2, 0.95, 1); return; }
         }
-        // il cefalotorace, coi solchi a raggiera
-        var dc = ell(x, yb, -0.01, 0.12, 0.29, 0.26);
-        if (dc < 1) { var lc = cupola(dc, (x + 0.01) / 0.29, (yb - 0.12) / 0.26); var riga = Math.abs(Math.sin(Math.atan2(yb - 0.12, x + 0.01) * 6)) < 0.18; codice(o, lc * (riga ? 0.65 : 1) + bordo(dc, 1, 0.12) * 0.3, hh, riga ? 0.6 : 0.2, 0.9, dc > 0.85); return; }
-        // l'addome: respira, coi segni e i peli sul bordo
-        var ab = 1 + respiro;
-        var da = ell(x, yb, 0.3, -0.38, 0.46 * ab, 0.55 * ab);
-        if (da < 1) {
-          var la = cupola(da, (x - 0.3) / 0.46, (yb + 0.38) / 0.55);
-          var segno = Math.sin((yb + 0.38) * 12 + Math.sin((x - 0.3) * 6) * 1.5) > 0.55 && Math.abs(x - 0.3) < 0.28;
-          codice(o, la + bordo(da, 1, 0.1) * 0.35, hh, segno ? 0.85 : 0.25, 0.92, da > 0.88);
-          return;
-        }
-        if (da < 1.08 && hh < 0.35) { codice(o, 0.6, hh, 0.2, 0.45, 1); return; }   // i peli
         // le zampe: due segmenti, le giunture rosse, i peli
         for (var i = 0; i < 8; i++) {
           var Z = L[i];
           var d1 = seg(x, yb, Z[0], Z[1], Z[2], Z[3]), h1 = CH;
-          if (d1 < 0.045) { var g1 = h1 > 0.9; codice(o, 0.9 - d1 * 6, hh, g1 ? 0.9 : 0.3, 0.88, g1 || d1 > 0.035); return; }
+          if (d1 < 0.045) { var g1 = h1 > 0.9; nero(o, bordo(d1, 0.045, 0.014), hh, g1, 0.88, g1 || d1 > 0.035); return; }
           var d2 = seg(x, yb, Z[2], Z[3], Z[4], Z[5]), h2 = CH;
           var r2 = 0.04 - 0.028 * h2;
-          if (d2 < r2) { var g2 = h2 > 0.88 || h2 < 0.06; codice(o, 0.9 - d2 * 8, hh, g2 ? 0.9 : 0.3, 0.88, g2); return; }
-          if ((d2 < r2 + 0.028 || d1 < 0.07) && hh < 0.16) { metti(o, 0.3, 0.8, 0.45, 0.4, 0); return; }
+          if (d2 < r2) { var g2 = h2 > 0.88 || h2 < 0.06; nero(o, bordo(d2, r2, 0.012), hh, g2, 0.88, g2); return; }
+          if ((d2 < r2 + 0.028 || d1 < 0.07) && hh < 0.16) { metti(o, 0.35, 0.35, 0.33, 0.4, 0); return; }   // i peli, grigi
         }
+        // il cefalotorace, coi solchi a raggiera
+        var dc = ell(x, yb, -0.01, 0.12, 0.29, 0.26);
+        if (dc < 1) { var riga = Math.abs(Math.sin(Math.atan2(yb - 0.12, x + 0.01) * 6)) < 0.12 && dc > 0.25; var lucido = ell(x, yb, -0.08, 0.04, 0.08, 0.05) < 1; nero(o, Math.max(bordo(dc, 1, 0.12), riga ? 0.6 : 0, lucido ? 0.9 : 0), hh, false, 0.9, dc > 0.85 || lucido); return; }
+        // l'addome: respira, coi segni e i peli sul bordo
+        var ab = 1 + respiro;
+        var da = ell(x, yb, 0.3, -0.38, 0.46 * ab, 0.55 * ab);
+        if (da < 1) {
+          var segno = Math.sin((yb + 0.38) * 12 + Math.sin((x - 0.3) * 6) * 1.5) > 0.55 && Math.abs(x - 0.3) < 0.28;   // i segni rossi sul dorso
+          var lucA = ell(x, yb, 0.18, -0.62, 0.12, 0.08) < 1;   // il lucido dell'addome
+          nero(o, Math.max(bordo(da, 1, 0.1), lucA ? 0.85 : 0), hh, segno && !lucA, 0.92, da > 0.88 || lucA || segno);
+          return;
+        }
+        if (da < 1.08 && hh < 0.35) { metti(o, 0.35, 0.35, 0.33, 0.45, 1); return; }   // i peli
         // la tela: raggi e giri, fatta di cifre; a ogni colpo un'onda parte dal centro
         var r = Math.sqrt(x * x + y * y), a = Math.atan2(y, x);
         if (r > 1.45) { nulla(o); return; }
@@ -378,12 +396,12 @@
         var pelo = 0.75 + 0.25 * Math.sin(x * 34 + y * 9 + Math.sin(y * 13) * 2);   // il verso del pelo
         // l'occhio: grande, scuro, lucido, coi riflessi
         var deo = ell(x, y, 0.6, -0.18, 0.06, 0.065);
-        if (deo < 1) { if (ell(x, y, 0.585, -0.2, 0.018, 0.018) < 1) metti(o, 1, 1, 1, 1, 1); else if (deo < 0.55) metti(o, 0.03, 0.05, 0.03, 0.3, 1); else metti(o, 0.85, 0.45, 0.25, 1, 1); return; }
+        if (deo < 1) { if (ell(x, y, 0.585, -0.2, 0.018, 0.018) < 1) metti(o, 1, 1, 1, 1, 1); else if (deo < 0.55) metti(o, 0.03, 0.05, 0.03, 0.3, 1); else metti(o, 0.85, 0.15, 0.12, 1, 1); return; }
         // il naso che fa su e giu', i baffi
         if (ell(x, y, 0.84, -0.04 + naso, 0.04, 0.03) < 1) { metti(o, 0.95, 0.5, 0.45, 0.95, 1); return; }
         for (var w = 0; w < 6; w++) {
           var wa = -0.35 + w * 0.14 + Math.sin(t0 * 3 + w) * 0.03 * (1 + b);
-          if (seg(x, y, 0.8, naso, 0.8 + Math.cos(wa) * 0.55, naso + Math.sin(wa) * 0.55) < 0.006) { metti(o, 0.75, 1, 0.8, 0.7, 1); return; }
+          if (seg(x, y, 0.8, naso, 0.8 + Math.cos(wa) * 0.55, naso + Math.sin(wa) * 0.55) < 0.006) { metti(o, 0.95, 0.95, 0.95, 0.7, 1); return; }
         }
         // le orecchie: scattano sui colpi, ondeggiano; dentro sono rosse
         var tw = 0.08 * scatto, fl = Math.sin(t0 * 2.1) * 0.04;
@@ -392,7 +410,7 @@
         var r1 = 0.11 * Math.sin(Math.PI * (0.15 + 0.85 * h1)) + 0.02, r2 = 0.095 * Math.sin(Math.PI * (0.15 + 0.85 * h2)) + 0.02;
         if (o1 < r1 || o2 < r2) {
           var dentro = (o1 < r1 && o1 < r1 * 0.55) || (o2 < r2 && o2 < r2 * 0.5);
-          if (dentro) metti(o, 0.95, 0.42, 0.3, 0.85, 0); else codice(o, 0.85 * pelo + 0.2 * ((o1 < r1 ? bordo(o1, r1, 0.02) : bordo(o2, r2, 0.02))), hh, 0.12, 0.9, (o1 > r1 * 0.85 && o1 < r1) || (o2 > r2 * 0.85 && o2 < r2));
+          if (dentro) metti(o, 1, 0.78, 0.8, 0.85, 0); else bianco(o, 0.8 * pelo + 0.2 * ((o1 < r1 ? bordo(o1, r1, 0.02) : bordo(o2, r2, 0.02))), hh, 0.9, (o1 > r1 * 0.85 && o1 < r1) || (o2 > r2 * 0.85 && o2 < r2));
           return;
         }
         // la testa, il corpo (respira), le zampe, la coda
@@ -401,18 +419,18 @@
         var dha = ell(x, y, -0.38, 0.52, 0.36, 0.32);
         var dpa = seg(x, y, 0.36, 0.45, 0.47, 0.85 - salto * 0.4), dpi = ell(x, y, -0.12, 0.84 - salto * 0.3, 0.32, 0.07);
         var dco = ell(x, y, -0.84, 0.24, 0.15, 0.15);
-        if (dco < 1) { metti(o, 0.75, 1, 0.78, 0.8 + 0.2 * (1 - dco), dco > 0.7); return; }
+        if (dco < 1) { bianco(o, 1, hh, 0.8 + 0.2 * (1 - dco), dco > 0.7); return; }
         if (dhd < 1 || dbo < 1 || dha < 1 || dpa < 0.07 || dpi < 1) {
           var d = Math.min(dhd, dbo, dha, dpi);
           var lb = cupola(Math.min(1, d), (x - 0.2) / 0.8, (y - 0.2) / 0.6) * pelo + bordo(d, 1, 0.08) * 0.35;
           var macchia = Math.sin(x * 5 + 1) * Math.sin(y * 6) > 0.35;
-          codice(o, lb + 0.08, hh, macchia ? 0.45 : 0.12, 0.88, d > 0.9);
+          bianco(o, lb * (macchia ? 0.85 : 1) + 0.12, hh, 0.88, d > 0.9);
           return;
         }
         // l'ombra sotto, che si stringe quando salta
-        if (ell(x, y - salto, -0.05, 0.93, 0.7 * (1 - salto), 0.05) < 1 && hh < 0.5) { metti(o, 0.3, 0.7, 0.4, 0.25, 0, 1); return; }
+        if (ell(x, y - salto, -0.05, 0.93, 0.7 * (1 - salto), 0.05) < 1 && hh < 0.5) { metti(o, 0.6, 0.6, 0.6, 0.22, 0, 1); return; }
         // il codice che si sfalda dietro di lui
-        if (x < -0.6 && x > -1.3 && Math.abs(y - 0.1) < 0.6 && hh < 0.05 + 0.05 * b) { codice(o, 0.6, hh, 0.3, 0.35, 0); o[5] = 1; return; }
+        if (x < -0.6 && x > -1.3 && Math.abs(y - 0.1) < 0.6 && hh < 0.05 + 0.05 * b) { bianco(o, 0.6, hh, 0.35, 0); o[5] = 1; return; }
         nulla(o);
       }
     };
@@ -477,7 +495,7 @@
   })();
 
   window.RKFigure = {
-    lampadine: ballerini('lampadina'), margherite: ballerini('margherita'),
+    lampadine: ballerini('lampadina'), margherite: ballerini('margherita'), corteo: ballerini('misto', 7),
     ragno: RAGNO, lumaca: LUMACA, carro: CARRO, coniglio: CONIGLIO, margherita: MARGHERITA
   };
 })();

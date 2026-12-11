@@ -28,7 +28,8 @@
   // leggero solo su un telefono davvero debole: la connessione lenta (che app.js conta come «low-end») non c'entra col disegno
   var debole = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) && (navigator.deviceMemory || 4) < 4;
   var acceso = true;   // non si spegne: il volto e' la trasmissione
-  var FIG = window.RKFigure || null, NOMI_FIG = FIG ? Object.keys(FIG) : [];
+  // le figure in scena; i ballerini (lampadine e margherite) non stanno piu' da soli: ballano nelle transizioni (il corteo)
+  var FIG = window.RKFigure || null, NOMI_FIG = FIG ? Object.keys(FIG).filter(function (n) { return n !== 'corteo' && n !== 'lampadine' && n !== 'margherite'; }) : [];
 
   var box = document.getElementById('vhs-container');
   var cv = document.createElement('canvas');
@@ -163,15 +164,52 @@
     var lista = FOGA < 0.4 && !forte ? MORBIDI : EFF;   // sul lento: niente esplosioni, niente blocchi
     trasm.eff = lista[(Math.random() * lista.length) | 0];
     if (forte && (trasm.eff === 'dissolvi' || trasm.eff === 'battuta')) trasm.eff = 'esplode';   // sul drop: qualcosa che si rompe davvero
+    // spesso passa il corteo: le sagome nere con la testa a lampadina e a margherita attraversano ballando,
+    // e dove sono passate la cosa e' cambiata
+    if (FIG && FIG.corteo && Math.random() < 0.4) trasm.eff = 'ballo';
+    trasm.dir = Math.random() < 0.5 ? 1 : -1;
     trasm.specN = 3 + ((Math.random() * 5) | 0); trasm.seme = Math.random() * 100;
     if (B) trasm.ultimo = B;
     var battute = trasm.eff === 'battuta' ? 4 : forte ? 2 : (Math.random() < 0.5 ? 2 : 4);   // dura un numero intero di battute
     if (FOGA < 0.4) battute *= 2;   // sul lento il doppio
+    if (trasm.eff === 'ballo') { vai('passa', t, Math.max(3.2, Math.min(8, BEAT.P * (FOGA < 0.4 ? 16 : 8)))); M.mossa = (Math.random() * 4) | 0; return; }
     vai('passa', t, Math.max(0.7, Math.min(3 + (1 - FOGA) * 4, BEAT.P * battute)));
   }
   var FA = 1;   // la misura delle figure
+  function FA0() { return Math.min(W * 0.36, H * 0.38); }
   var BALLO = { ult: -9, y: 0, v: 0 };   // il rimbalzo sui colpi
+  /* LE MOSSE DELLA BOCCA: partono su un colpo, durano qualche battuta, e la bocca intanto canta.
+     risata (si apre e chiude a scatti), ghigno storto (un angolo su), broncio (gli angoli giu'), bacio (si stringe),
+     morso (batte i denti a tempo), mastica (la mascella di lato), urlo (sul drop). E sempre un dondolio leggero. */
+  var EYE = { px: 0, py: 0, tx: 0, ty: 0, n: 2, split: 0, target: 1 };   // l'occhio: dove si e' spostato, in quanti si e' sdoppiato
+  var BM = { tipo: null, t0: 0, dur: 1, lato: 1, tilt: 0, asym: 0, strz: 1, pulse: 1 };
+  var MOSSE = ['risata', 'ghigno', 'broncio', 'bacio', 'morso', 'mastica'];
 
+  function mossa(t) {
+    var r = { o: null, k: null }, env = 0, b = 0;
+    if (BM.tipo) {
+      var q = (t - BM.t0) / BM.dur; if (q >= 1) BM.tipo = null;
+      else {
+        env = Math.sin(Math.PI * q); b = (t - BM.t0) / BEAT.P;   // b: le battute passate
+        switch (BM.tipo) {
+          case 'risata': r.o = 0.15 + 0.55 * Math.abs(Math.sin(Math.PI * b * 2)); r.k = 1.5; break;
+          case 'ghigno': r.k = 1.25 + 0.35 * env; break;
+          case 'broncio': r.k = 1.15 - 1.75 * env; r.o = 0.12; break;
+          case 'bacio': r.o = 0.13; r.k = 0.6; break;
+          case 'morso': r.o = 0.02 + 0.5 * Math.pow(Math.max(0, Math.sin(Math.PI * b * 2)), 3); break;
+          case 'mastica': r.o = 0.12 + 0.3 * Math.abs(Math.sin(Math.PI * b)); break;
+          case 'urlo': r.o = 1; r.k = 0.9; break;
+        }
+      }
+    }
+    // il dondolio di sempre, e la mossa sopra
+    var tiltM = BM.tipo === 'ghigno' ? BM.lato * 0.09 * env : BM.tipo === 'mastica' ? Math.sin(Math.PI * b) * 0.07 : BM.tipo === 'urlo' ? (Math.random() - 0.5) * 0.05 : 0;
+    BM.tilt += ((Math.sin(t * 0.6) * 0.035 * (0.4 + FOGA) + tiltM) - BM.tilt) * 0.25;
+    BM.asym += ((BM.tipo === 'ghigno' ? BM.lato * 0.9 * env : 0) - BM.asym) * 0.25;
+    BM.strz += ((BM.tipo === 'bacio' ? 1 - 0.38 * env : 1) - BM.strz) * 0.25;
+    BM.pulse += ((1 + 0.035 * M.bassi + (BM.tipo === 'urlo' ? 0.08 : 0)) - BM.pulse) * 0.3;
+    return r;
+  }
   function eyCentro(o) { return 0.02 + (-(0.13 + 0.44 * o) + (0.12 + 0.52 * o)) / 2 + 0.05 * o; }   // il centro della gola, dove sale l'occhio
 
   function anima(t, dt, energia) {
@@ -201,12 +239,18 @@
     var exS = cx + 0.04 * Ew * A, eyPx = cy + eyS * A;
 
     if (fase.nome === 'canta') {
-      S.o += (oCanto - S.o) * (oCanto > S.o ? 0.22 : 0.12); S.k += (kCanto - S.k) * 0.15;
+      // una mossa nuova, sul colpo
+      if (!BM.tipo && M.colpo > 0.95 && ft > 1.5 && Math.random() < 0.3 + 0.3 * FOGA) { BM.tipo = M.drop ? 'urlo' : MOSSE[(Math.random() * MOSSE.length) | 0]; BM.t0 = t; BM.lato = Math.random() < 0.5 ? -1 : 1; BM.dur = BEAT.P * (BM.tipo === 'mastica' ? 4 : BM.tipo === 'ghigno' || BM.tipo === 'broncio' ? 3 : 2) * (1 + (1 - FOGA)); }
+      if (M.drop && BM.tipo !== 'urlo') { BM.tipo = 'urlo'; BM.t0 = t; BM.dur = BEAT.P * 2; }
+      var mo = mossa(t);
+      if (mo.o != null) oCanto = mo.o;
+      if (mo.k != null) kCanto = mo.k;
+      S.o += (oCanto - S.o) * (BM.tipo ? 0.45 : (oCanto > S.o ? 0.22 : 0.12)); S.k += (kCanto - S.k) * (BM.tipo ? 0.3 : 0.15);
       S.g += (0 - S.g) * 0.2; S.e = 0; cam.Z += (1 - cam.Z) * 0.2;
       // dopo un po' (aspettando il battere) si spalanca e sale l'occhio, o si scompone in una figura; sul drop subito
       var battere = M.colpo > 0.95 || ft > fase.dura + 1.6;
       if (suona && ((ft > fase.dura && battere) || (M.drop && ft > 3))) {
-        if (FIG && (M.drop || Math.random() < 0.65)) passa(t, null, sceltaFig(null), M.drop);
+        if (FIG && (M.drop || Math.random() < 0.5)) passa(t, null, sceltaFig(null), M.drop);
         else vai('apre', t, T.apre);
       }
     } else if (fase.nome === 'passa') {
@@ -238,15 +282,25 @@
       S.o += (1 - S.o) * 0.3; S.g = 1; S.e = chiuso;
       var z = liscio(0, 1, ft / T.entra);
       cam.Z = Math.exp(Math.log(zOcchio) * z);
-      if (ft >= T.entra) vai('occhio', t, 8 + Math.random() * 6);
+      if (ft >= T.entra) vai('occhio', t, (14 + Math.random() * 8) * (1 + (1 - FOGA) * 0.5));
     } else if (fase.nome === 'occhio') {
       S.o = 1; S.g = 1; S.e = (0.92 + 0.12 * M.alti) * chiuso;
       // sui colpi l'inquadratura da' uno strappo in avanti, poi torna
       cam.strappo += ((M.colpo > 0.9 ? 0.07 : 0) - cam.strappo) * (M.colpo > 0.9 ? 0.6 : 0.12);
       cam.Z = zOcchio * (1 + cam.strappo + 0.02 * Math.sin(t * 0.7));
+      // sui colpi l'occhio salta in un altro punto, e ogni tanto si sdoppia (due, quattro) e poi torna uno
+      if (M.colpo > 0.95 && ft > 0.8) {
+        if (Math.random() < 0.35 + 0.3 * FOGA) { EYE.tx = (Math.random() - 0.5) * W * 0.3; EYE.ty = (Math.random() - 0.5) * H * 0.14; }
+        if (Math.random() < 0.3 + 0.35 * FOGA) { var nn = EYE.target > 1 ? 1 : (Math.random() < 0.6 ? 2 : 4); EYE.target = nn; if (nn > 1) EYE.n = nn; }
+      }
+      // sul lento il movimento e' lento anche lui
+      var vEye = 0.06 + 0.14 * FOGA;
+      EYE.px += (EYE.tx - EYE.px) * vEye; EYE.py += (EYE.ty - EYE.py) * vEye;
+      EYE.split += ((EYE.target > 1 ? 1 : 0) - EYE.split) * (0.08 + 0.17 * FOGA);
       if (ft >= fase.dura || !suona) vai('esce', t, T.esce);
     } else if (fase.nome === 'esce') {
       S.e = chiuso;
+      EYE.tx = EYE.ty = 0; EYE.target = 1; EYE.px *= 0.85; EYE.py *= 0.85; EYE.split *= 0.8;
       var z2 = 1 - liscio(0, 1, ft / T.esce);
       cam.Z = Math.exp(Math.log(zOcchio) * z2);
       if (ft >= T.esce) vai('chiude', t, T.chiude);
@@ -315,7 +369,8 @@
   }
   var OUT = new Float32Array(6);
   // un punto dello schermo -> [r,g,b,forza, fine, pelle], con lo zoom della camera
-  var OF = new Float32Array(6);
+  var OF = new Float32Array(6), OF2 = new Float32Array(6);
+  var CORTEO = { x: 0, lungo: 0, passo: 0.62, n: 7 };
   var TT = 0, DX = 0, DY = 0, SEME = 0;
   /* LA SCOMPOSIZIONE: dove va a prendere il colore questa casella, quando la cosa si rompe di a (0 intera, 1 a pezzi).
      Restituisce quanto resta forte (0: la casella e' vuota) e mette in DX, DY il punto da cui pescare. */
@@ -368,6 +423,16 @@
     if (fase.nome === 'passa') {
       // A si scompone (prima meta'), B si ricompone (seconda meta'); al centro le caselle si scambiano una a una
       var k = Math.min(1, (TT - fase.t0) / fase.dura), eff = trasm.eff; SEME = trasm.seme;
+      if (eff === 'ballo') {
+        // il corteo: dove la fila e' gia' passata c'e' B; le sagome nere bucano tutto, solo il contorno e la testa si accendono
+        var fx = (sx - cx) / FA, fy = (sy - cy) / FA, Xc = CORTEO.x + CORTEO.lungo / 2 + (hh - 0.5) * 0.25;
+        usaB = trasm.dir > 0 ? fx < Xc : fx > Xc;
+        sorgente(usaB ? trasm.B : trasm.A, sx, sy, hh);
+        FIG.corteo.pinta(fx, fy, hh, OF2);
+        if (OF2[5] === 2) { OUT[3] = 0; OUT[4] = 0; OUT[5] = 0; return; }
+        if (OF2[3] > 0.02 && !(OF2[5] === 1 && OUT[3] > 0.2)) { OUT[0] = OF2[0]; OUT[1] = OF2[1]; OUT[2] = OF2[2]; OUT[3] = OF2[3] * 1.1; OUT[4] = 1; OUT[5] = OF2[5]; }
+        return;
+      }
       if (eff === 'battuta') { usaB = hh < (Math.floor(k * 4) + (k > 0.999 ? 1 : 0)) / 4 * 1.02; a = 0; }   // a scatti, una battuta alla volta
       else if (eff === 'dissolvi') { usaB = hh < k * 1.15 - 0.075; a = 0; }
       else { usaB = k > 0.5 + (hh - 0.5) * 0.3; a = usaB ? cl(1 - (k - 0.5) * 2) : cl(k * 2); a = a * a * (3 - 2 * a); }
@@ -375,8 +440,9 @@
       f = deforma(eff, sx, sy, a, hh);
       if (f <= 0) { OUT[3] = 0; OUT[4] = 0; OUT[5] = 0; return; }
       sorgente(src, DX, DY, hh); OUT[3] *= f;
-      // dove la cosa si sta rompendo, i simboli si accendono
-      if (a > 0.15 && a < 0.85 && OUT[3] > 0.02 && hh < 0.3) { OUT[0] = Math.min(1, OUT[0] + 0.4); OUT[1] = Math.min(1, OUT[1] + 0.4); OUT[2] = Math.min(1, OUT[2] + 0.4); }
+      // dove la cosa si sta rompendo, i simboli si accendono; a meta' passaggio un lampo (il momento in cui si ricompone)
+      var lampoK = Math.exp(-Math.pow((k - 0.5) / 0.07, 2)) * 0.45;
+      if (OUT[3] > 0.02 && ((a > 0.15 && a < 0.85 && hh < 0.3) || lampoK > 0.05)) { var piu = (a > 0.15 && a < 0.85 && hh < 0.3 ? 0.4 : 0) + lampoK; OUT[0] = Math.min(1, OUT[0] + piu); OUT[1] = Math.min(1, OUT[1] + piu); OUT[2] = Math.min(1, OUT[2] + piu); }
       return;
     }
     if (trasm.nome) {
@@ -393,6 +459,19 @@
   }
   function bocca(sx, sy, hh) {
     var Z = cam.Z;
+    if (Z < 1.05) {
+      // la mossa: la bocca si inclina, si stringe, pulsa coi bassi (si ruota il punto all'indietro)
+      var mx = sx - cx, my = sy - cy, ct = Math.cos(-BM.tilt), st2 = Math.sin(-BM.tilt);
+      var rx = (mx * ct - my * st2) / (BM.strz * BM.pulse), ry = (mx * st2 + my * ct) / BM.pulse;
+      sx = cx + rx; sy = cy + ry - rx * BM.asym * 0.18;   // il ghigno storto: un angolo piu' su dell'altro
+    } else if (EYE.split > 0.01 || EYE.px || EYE.py) {
+      // l'occhio si sposta, e si sdoppia (due o quattro, piu' piccoli)
+      sx -= EYE.px; sy -= EYE.py;
+      var sp = EYE.split, scS = 1 - (EYE.n === 4 ? 0.5 : 0.42) * sp;
+      var dxS = sp * W * (EYE.n === 4 ? 0.22 : 0.25), dyS = EYE.n === 4 ? sp * H * 0.23 : 0;
+      var ccx = cx + (sx < cx ? -dxS : dxS), ccy = cy + (EYE.n === 4 ? (sy < cy ? -dyS : dyS) : 0);
+      sx = cx + (sx - ccx) / scS; sy = cy + (sy - ccy) / scS;
+    }
     var xx = (cam.zx + (sx - cam.zx) / Z - cx) / A, yy = (cam.zy + (sy - cam.zy) / Z - cy) / A;
     var q = PT.bocca(xx, yy, S, hh, sguardo.x, sguardo.y);
     var k = q.pelle ? 0.3 : 1.12;
@@ -520,7 +599,16 @@
     if (FIG) {   // le figure in gioco si preparano (quella in scena, e le due del passaggio)
       var fatte = {};
       [trasm.nome, trasm.A, trasm.B].forEach(function (n) { if (n && !fatte[n] && (n === trasm.nome || fase.nome === 'passa')) { fatte[n] = 1; FIG[n].prepara(t, M); } });
-      FA = Math.min(W * 0.36, H * 0.38) * (1 + 0.05 * M.bassi + (M.colpo > 0.9 ? 0.03 : 0));
+      if (fase.nome === 'passa' && trasm.eff === 'ballo' && FIG.corteo) {
+        // la fila attraversa lo schermo da un lato all'altro, in tutto il passaggio
+        var Wu = W / 2 / Math.max(1, FA0()), kc = Math.min(1, (t - fase.t0) / fase.dura);
+        CORTEO.lungo = (CORTEO.n - 1) * CORTEO.passo;
+        var da = -Wu - CORTEO.lungo - 0.6, aa = Wu + 0.6;
+        CORTEO.x = trasm.dir > 0 ? da + (aa - da) * kc : aa - (aa - da) * kc;
+        M.corteoX = CORTEO.x; M.corteoPasso = CORTEO.passo;
+        FIG.corteo.prepara(t, M);
+      }
+      FA = FA0() * (1 + 0.05 * M.bassi + (M.colpo > 0.9 ? 0.03 : 0));
     }
     lampi(t, dt);
     fili(t);
@@ -610,8 +698,8 @@
   }
   requestAnimationFrame(disegna);
   // per le prove: lo stato, e salta(fase) per vedere subito il pezzo dell'occhio
-  window.__volto = { S: S, M: M, cam: cam, fase: fase, trasm: trasm, BEAT: BEAT, spesa: SPESA, get foga() { return FOGA; },
+  window.__volto = { S: S, M: M, cam: cam, fase: fase, trasm: trasm, BEAT: BEAT, spesa: SPESA, BM: BM, EYE: EYE, get foga() { return FOGA; },
     salta: function (n, fig) { var t = (performance.now() - t0) / 1000; if (n === 'figura') { trasm.nome = trasm.ultimo = fig; vai('figura', t, 12); } else vai(n || 'apre', t, T[n] || 12); },
-    passa: function (A, B, eff) { passa((performance.now() - t0) / 1000, A, B, false); if (eff) trasm.eff = eff; } };
+    passa: function (A, B, eff) { passa((performance.now() - t0) / 1000, A, B, false); if (eff) { trasm.eff = eff; if (eff === 'ballo') fase.dura = Math.max(fase.dura, 4); } } };
 
 })();

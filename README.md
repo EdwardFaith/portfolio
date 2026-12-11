@@ -724,6 +724,17 @@ passi (braccia alternate, robot sul battere, salti insieme, onda a canone).
 La bocca e' grande quasi da bordo a bordo. Le immagini dietro passano spesso, a
 lampi, a colpi o per qualche battuta intera, sopra il volto col nero tolto (screen).
 
+**Il corteo, la bocca che si muove, l'occhio che si sdoppia.** I ballerini non sono
+piu' una figura: sono il corteo delle transizioni — sette sagome nere piene (bucano
+anche la figura dietro, solo il contorno si accende) con la testa a lampadina e a
+margherita alternate, che attraversano lo schermo ballando; dove sono passate la
+cosa e' cambiata. Il coniglio e' bianco, il ragno nero (le zampe stanno sopra
+l'addome: prima una ci finiva sotto). La bocca, sui colpi, fa una mossa per qualche
+battuta: risata, ghigno storto, broncio, bacio, morso, mastica, urlo sul drop; e
+dondola sempre un poco. L'occhio resta di piu', salta da un punto all'altro sui
+colpi e si sdoppia in due o quattro, poi torna uno. A meta' di ogni ricomposizione
+un lampo.
+
 «La paura di finire» non c'è più: tolta da tutte le file (sito classico, museo,
 radio del museo, galleria, Radio KaOsS) e dai file.
 
