@@ -25,7 +25,14 @@
     '#liminal .inf-hint b{color:#c4211c;font-weight:400}' +
     '#liminal .inf-suono{position:fixed;left:12px;bottom:12px;z-index:46;font:10px Consolas,monospace;letter-spacing:.18em;text-transform:uppercase;color:#7d8590;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.12);padding:5px 9px;cursor:pointer}' +
     '@media (max-width:600px){#liminal .inf-hint{bottom:48px}}' +
-    '#liminal .inf-suono:hover,#liminal .inf-suono:focus-visible{color:#fff;border-color:#c4211c;outline:none}';
+    '#liminal .inf-suono:hover,#liminal .inf-suono:focus-visible{color:#fff;border-color:#c4211c;outline:none}' +
+    '#liminal .inf-mon2{position:fixed;left:0;top:0;z-index:3;transform-origin:0 0;display:none;overflow:hidden;background:#000;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}' +
+    '#liminal .inf-mon2 .inf-bocca{position:absolute;inset:0}' +
+    '#liminal .inf-mon2 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;opacity:0;pointer-events:none}' +
+    '#liminal .inf-mon2 video.si{opacity:1}' +
+    '#liminal .inf-mon2 .inf-spot{position:absolute;right:6%;bottom:7%;font:9px Consolas,monospace;letter-spacing:.24em;text-transform:uppercase;color:#ff3b2b;text-shadow:0 0 6px rgba(255,30,15,.8);animation:lmCursore 1.4s steps(1) infinite;pointer-events:none}' +
+    '#liminal .inf-mon2.va .inf-spot{display:none}' +
+    '#liminal .inf-mon2:focus-visible{box-shadow:0 0 0 2px #c4211c}';
 
   function rng(s) { return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
   function tela(w, h) { var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
@@ -36,14 +43,26 @@
 
   /* ---------------- dove sta ogni cosa, a inquadratura larga ---------------- */
   var NERO = '#050103', VINO = '#170309', ORLO = 'rgba(255,70,140,.6)', ORLO2 = 'rgba(255,60,90,.42)';
+  /* LA STANZA E' PIU' LARGA DELLO SCHERMO: il mondo e' disegnato su un foglio grande
+     (W x H, quasi il doppio dello schermo W0 x H0, ancora di piu' sul telefono in piedi);
+     guardandoti intorno (il mouse, o il telefono che giri) lo sguardo scorre e i piani
+     vicini scorrono piu' di quelli lontani: la profondita'. Il monitor della scelta e'
+     al centro del banco; a destra, sullo stesso banco, il monitor con la bocca. */
   function geometria() {
-    var W = innerWidth, H = innerHeight, asp = W / H, G = { W: W, H: H }, r = rng(77), k;
-    if (asp >= 1.25) { G.f = asp > 1.9 ? 0.27 : 0.3; G.cx1 = W * 0.37; G.cy1 = H * 0.6; }
-    else if (asp < 0.85) { G.f = 0.44; G.cx1 = W * 0.5; G.cy1 = H * 0.6; }
-    else { G.f = 0.4; G.cx1 = W * 0.45; G.cy1 = H * 0.6; }
-    G.sw = W * G.f; G.sh = H * G.f;
-    var giu = G.cy1 + G.sh / 2 + G.sw * 0.32; if (giu > H * 0.97) G.cy1 -= giu - H * 0.97;   // il banco deve starci
+    var W0 = innerWidth, H0 = innerHeight, asp = W0 / H0;
+    var EX = asp < 0.85 ? 2.9 : (asp < 1.25 ? 2.2 : 1.8), EY = 1.34;
+    var W = Math.round(W0 * EX), H = Math.round(H0 * EY), ox = (W - W0) / 2, oy = (H - H0) / 2;
+    var G = { W: W, H: H, W0: W0, H0: H0, ox: ox, oy: oy }, r = rng(77), k;
+    if (asp >= 1.25) { G.f = asp > 1.9 ? 0.27 : 0.3; G.cy1 = oy + H0 * 0.58; }
+    else if (asp < 0.85) { G.f = 0.36; G.cy1 = oy + H0 * 0.6; }
+    else { G.f = 0.34; G.cy1 = oy + H0 * 0.58; }
+    // il monitor della scelta: al centro; sul telefono in piedi un po' a sinistra, cosi' si vede anche quello della bocca
+    G.cx1 = ox + W0 * (asp < 0.85 ? 0.35 : (asp < 1.25 ? 0.42 : 0.47));
+    G.sw = W0 * G.f; G.sh = H0 * G.f;
+    var giu = G.cy1 + G.sh / 2 + G.sw * 0.32; if (giu > oy + H0 * 0.97) G.cy1 -= giu - (oy + H0 * 0.97);   // il banco deve starci
     G.x0 = G.cx1 - G.sw / 2; G.y0 = G.cy1 - G.sh / 2;
+    // il secondo monitor, a destra sul banco: la bocca, e dentro lo spot
+    G.m2 = { w: G.sw * 0.66, h: G.sh * 0.66 }; G.m2.x = G.x0 + G.sw + G.sw * 0.42; G.m2.y = G.y0 + G.sh - G.m2.h + G.sh * 0.02;
     G.alto = asp < 0.85;
     G.hs = Math.min(H * 0.075, W * 0.06);   // l'altezza di una sagoma, sulle passerelle
     if (G.alto) {
@@ -260,7 +279,7 @@
     var x0 = G.x0, y0 = G.y0, sw = G.sw, sh = G.sh, r = rng(7), i, H = G.H;
     var p = sw * 0.05, bx = x0 - p, by = y0 - p, bw = sw + p * 2, bh = sh + p * 2.3;
     var top = by + bh + sw * 0.1, front = top + sw * 0.14;
-    var L0 = x0 - sw * 0.38, R0 = x0 + sw * 1.38, L1 = x0 - sw * 0.52, R1 = x0 + sw * 1.52;
+    var L0 = x0 - sw * 0.38, R0 = x0 + sw * 2.25, L1 = x0 - sw * 0.52, R1 = x0 + sw * 2.45;
     // la luce dello schermo, sul banco e intorno
     var gl = c.createRadialGradient(G.cx1, G.cy1, sw * 0.2, G.cx1, G.cy1 + sh * 0.4, sw * 1.3); gl.addColorStop(0, 'rgba(255,225,235,.13)'); gl.addColorStop(1, 'rgba(255,225,235,0)');
     c.fillStyle = gl; c.fillRect(G.cx1 - sw * 1.5, G.cy1 - sw, sw * 3, sw * 2.5);
@@ -282,8 +301,19 @@
     c.strokeStyle = 'rgba(255,215,230,.16)'; c.lineWidth = 0.8; for (i = 1; i < 5; i++) { c.beginPath(); c.moveTo(kx + kw * 0.03, ky + kh * i / 5); c.lineTo(kx + kw * 0.97, ky + kh * i / 5); c.stroke(); } for (i = 1; i < 16; i++) { c.beginPath(); c.moveTo(kx + kw * i / 16, ky); c.lineTo(kx + kw * i / 16, ky + kh); c.stroke(); }
     c.fillStyle = '#0a0507'; c.beginPath(); c.ellipse(x0 + sw * 0.95, ky + kh * 0.5, sw * 0.035, kh * 0.35, 0, 0, 7); c.fill();
     // il biberon di latte sul banco, accanto alla tastiera
-    var gb = c.createRadialGradient(x0 + sw * 1.18, top - sw * 0.05, 1, x0 + sw * 1.18, top - sw * 0.05, sw * 0.18); gb.addColorStop(0, 'rgba(255,245,240,.2)'); gb.addColorStop(1, 'rgba(255,245,240,0)'); c.fillStyle = gb; c.fillRect(x0 + sw, top - sw * 0.25, sw * 0.36, sw * 0.4);
-    biberon(c, x0 + sw * 1.18, top + (front - top) * 0.45, sw * 0.2, 0.62, false);
+    var bbx = x0 - sw * 0.2;
+    var gb = c.createRadialGradient(bbx, top - sw * 0.05, 1, bbx, top - sw * 0.05, sw * 0.18); gb.addColorStop(0, 'rgba(255,245,240,.2)'); gb.addColorStop(1, 'rgba(255,245,240,0)'); c.fillStyle = gb; c.fillRect(bbx - sw * 0.18, top - sw * 0.25, sw * 0.36, sw * 0.4);
+    biberon(c, bbx, top + (front - top) * 0.45, sw * 0.2, 0.62, false);
+    // il secondo monitor: collo, base, cornice (dentro, la bocca: e' un pezzo di pagina vero)
+    var m = G.m2, mp = m.w * 0.05, mcx = m.x + m.w / 2;
+    var gl2 = c.createRadialGradient(mcx, m.y + m.h / 2, m.w * 0.1, mcx, m.y + m.h * 0.7, m.w * 1.1); gl2.addColorStop(0, 'rgba(255,90,80,.12)'); gl2.addColorStop(1, 'rgba(255,90,80,0)');
+    c.fillStyle = gl2; c.fillRect(mcx - m.w * 1.2, m.y - m.w * 0.6, m.w * 2.4, m.w * 1.8);
+    c.fillStyle = NERO; c.fillRect(mcx - m.w * 0.05, m.y + m.h + mp, m.w * 0.1, top - (m.y + m.h + mp) + (front - top) * 0.25);
+    c.beginPath(); c.ellipse(mcx, top + (front - top) * 0.25, m.w * 0.18, (front - top) * 0.12, 0, 0, 7); c.fill();
+    controluce(c, 2, 'rgba(255,90,150,.7)', function (col) { c.fillStyle = col; rr(c, m.x - mp, m.y - mp, m.w + mp * 2, m.h + mp * 2.4, m.w * 0.02); c.fill(); });
+    c.fillStyle = '#020102'; c.fillRect(m.x - 1, m.y - 1, m.w + 2, m.h + 2);
+    c.fillStyle = '#ff2a5a'; c.fillRect(m.x + m.w - mp * 0.4, m.y + m.h + mp * 0.6, 3, 3);
+    c.fillStyle = 'rgba(255,200,220,.3)'; c.font = Math.max(7, Math.round(mp * 0.6)) + 'px Consolas,monospace'; c.fillText('spot', m.x, m.y + m.h + mp * 1.6);
     // il monitor: collo, base, cornice nera presa dal controluce
     c.fillStyle = NERO; c.fillRect(G.cx1 - sw * 0.05, by + bh - 2, sw * 0.1, top - (by + bh) + (front - top) * 0.25);
     c.beginPath(); c.ellipse(G.cx1, top + (front - top) * 0.25, sw * 0.17, (front - top) * 0.13, 0, 0, 7); c.fill();
@@ -458,8 +488,45 @@
     var X = cv.getContext('2d');
     var touch = matchMedia('(pointer:coarse)').matches;
     var hint = document.createElement('div'); hint.className = 'inf-hint'; hint.setAttribute('aria-hidden', 'true');
-    hint.innerHTML = touch ? 'tocca lo schermo <b>·</b> entra' : 'clicca lo schermo <b>·</b> o premi un tasto';
+    hint.innerHTML = touch ? 'muovi il telefono <b>·</b> guardati intorno <b>·</b> tocca lo schermo' : 'muovi il mouse <b>·</b> guardati intorno <b>·</b> clicca lo schermo';
     L.appendChild(hint);
+
+    /* IL SECONDO MONITOR: l'occhio di codice (liminal/bocca.js, in piccolo). Premuto, la pupilla
+       si allarga, ci si entra, e dentro c'e' lo spot (liminal/presentazione.mp4) e va li' dentro.
+       Premuto di nuovo mentre va, si ferma e torna la bocca. */
+    var mon2 = document.createElement('div'); mon2.className = 'inf-mon2'; mon2.setAttribute('role', 'button'); mon2.setAttribute('aria-label', 'guarda lo spot'); mon2.tabIndex = 0;
+    mon2.innerHTML = '<div class="inf-bocca"></div><video playsinline webkit-playsinline preload="metadata"></video><span class="inf-spot">\u25B6 spot</span>';   // la bocca piccola qui mostra solo l'occhio
+    L.appendChild(mon2);
+    var sp2 = mon2.querySelector('video'), bocca2 = mon2.querySelector('.inf-bocca'), spot = null, inSpot = false;
+    sp2.src = BASE + 'liminal/presentazione.mp4?v=1';
+    function montaBocca() {
+      if (!window.LiminalBocca || !LiminalBocca.mini) return;
+      bocca2.innerHTML = '';
+      spot = LiminalBocca.mini(bocca2);
+      if (z <= 0.0005) spot.pausa(true);
+    }
+    montaBocca();
+    function fineSpot() {
+      inSpot = false; mon2.classList.remove('va');
+      try { sp2.pause(); } catch (e) { }
+      sp2.style.clipPath = ''; sp2.style.webkitClipPath = ''; sp2.classList.remove('si');
+      montaBocca();
+    }
+    function premiSpot() {
+      if (inSpot) { fineSpot(); return; }
+      if (!spot) return;
+      inSpot = true; mon2.classList.add('va');
+      // il permesso di suonare si prende adesso, nel tocco: play e subito pausa
+      try { sp2.currentTime = 0; sp2.muted = false; var pr = sp2.play(); if (pr && pr.then) pr.then(function () { if (!sp2.__vero) sp2.pause(); }, function () { }); } catch (e) { }
+      sp2.__vero = false;
+      spot.apri({
+        iride: function () { sp2.__vero = true; sp2.classList.add('si'); try { sp2.currentTime = 0; var p2 = sp2.play(); if (p2 && p2.catch) p2.catch(function () { sp2.muted = true; sp2.play().catch(function () { }); }); } catch (e) { } return sp2; },
+        fine: function () { spot = null; }
+      });
+    }
+    sp2.addEventListener('ended', fineSpot);
+    mon2.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); azione(); premiSpot(); });
+    mon2.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); premiSpot(); } });
     var CHIAVE = 'liminal/suono', suonoSi = true;
     try { suonoSi = localStorage.getItem(CHIAVE) !== '0'; } catch (e) { }
     var bt = document.createElement('button'); bt.type = 'button'; bt.className = 'inf-suono';
@@ -476,9 +543,9 @@
     function prepara() {
       G = geometria();
       DPR = Math.min(window.devicePixelRatio || 1, touch ? 1.25 : 1.5);
-      cv.width = Math.round(G.W * DPR); cv.height = Math.round(G.H * DPR);
+      cv.width = Math.round(G.W0 * DPR); cv.height = Math.round(G.H0 * DPR);
       // gli strati fermi: a piu' di due milioni di pixel l'uno non servono (sono bui e sgranati)
-      var sc = Math.min(1, Math.sqrt(2100000 / (G.W * G.H)));
+      var sc = Math.min(1, Math.sqrt((touch ? 1500000 : 2400000) / (G.W * G.H)));
       ['fondo', 'cresta', 'medi', 'pavimento', 'banco', 'davanti'].forEach(function (k) {
         var c = strati[k] || tela(1, 1); c.width = Math.round(G.W * sc); c.height = Math.round(G.H * sc);
         var x = c.getContext('2d'); x.setTransform(sc, 0, 0, sc, 0, 0); x.clearRect(0, 0, G.W, G.H); strati[k] = c;
@@ -522,25 +589,36 @@
     function camera() {
       S = Math.pow(G.f, z);
       var u = G.f < 1 ? (1 - S) / (1 - G.f) : 0;
-      cx = G.W / 2 + (G.cx1 - G.W / 2) * u; cy = G.H / 2 + (G.cy1 - G.H / 2) * u;
+      cx = G.W0 / 2 + (G.cx1 - G.ox - G.W0 / 2) * u; cy = G.H0 / 2 + (G.cy1 - G.oy - G.H0 / 2) * u;
     }
+    /* lo sguardo: guardaX/guardaY da -1 a 1; i piani lontani (k piccolo) scorrono meno */
+    var guardaX = 0, guardaY = 0, voglioX = 0, voglioY = 0;
+    function scorre(k) { var q = 0.25 + 0.75 * Math.min(1.2, k); return [-guardaX * G.ox * 0.92 * q * z, -guardaY * G.oy * 0.85 * q * z]; }
     function strato(k) {
-      var Lk = Math.pow(S / G.f, k);
-      X.setTransform(Lk * DPR, 0, 0, Lk * DPR, (cx - G.cx1 * Lk) * DPR, (cy - G.cy1 * Lk) * DPR);
+      var Lk = Math.pow(S / G.f, k), sp = scorre(k);
+      X.setTransform(Lk * DPR, 0, 0, Lk * DPR, (cx - G.cx1 * Lk + sp[0]) * DPR, (cy - G.cy1 * Lk + sp[1]) * DPR);
     }
     function applica() {
       camera();
       if (z <= 0.0005) {
         sez.style.transform = ''; sez.style.transformOrigin = ''; sez.style.clipPath = ''; sez.style.backgroundColor = ''; sez.style.willChange = '';
         cv.style.display = 'none'; hint.style.opacity = '0'; if (memoria) memoria.style.opacity = '';
+        mon2.style.display = 'none'; if (spot) spot.pausa(true);
         L.classList.remove('lm-fuori');
       } else {
-        var alto = sez.offsetHeight, extra = Math.max(0, alto - G.H);
+        var alto = sez.offsetHeight, extra = Math.max(0, alto - G.H0), sp = scorre(1);
+        var gira = (guardaX * -9 * z).toFixed(2), alza = (guardaY * 6 * z).toFixed(2);   // girando la testa, lo schermo si mette un po' di sbieco
         sez.style.transformOrigin = '0 0';
-        sez.style.transform = 'translate(' + (cx - S * G.W / 2).toFixed(2) + 'px,' + (cy - S * G.H / 2).toFixed(2) + 'px) scale(' + S.toFixed(5) + ')';
+        sez.style.transform = 'translate(' + (cx - S * G.W0 / 2 + sp[0]).toFixed(2) + 'px,' + (cy - S * G.H0 / 2 + sp[1]).toFixed(2) + 'px) scale(' + S.toFixed(5) + ') translate(' + (G.W0 / 2) + 'px,' + (G.H0 / 2) + 'px) perspective(' + Math.round(G.W0 * 2.2) + 'px) rotateY(' + gira + 'deg) rotateX(' + alza + 'deg) translate(' + (-G.W0 / 2) + 'px,' + (-G.H0 / 2) + 'px)';
         sez.style.clipPath = extra ? 'inset(0 0 ' + extra + 'px 0)' : '';
         sez.style.backgroundColor = '#060505'; sez.style.willChange = anim ? 'transform' : '';
         cv.style.display = 'block'; hint.style.opacity = z > 0.97 ? '1' : '0'; if (memoria) memoria.style.opacity = String(1 - z);
+        // il secondo monitor segue il piano del banco
+        var L1k = S / G.f, sp1 = scorre(1);
+        mon2.style.display = 'block'; if (spot) spot.pausa(false);
+        mon2.style.width = G.m2.w + 'px'; mon2.style.height = G.m2.h + 'px';
+        mon2.style.transform = 'translate(' + (cx - G.cx1 * L1k + sp1[0] + G.m2.x * L1k).toFixed(2) + 'px,' + (cy - G.cy1 * L1k + sp1[1] + G.m2.y * L1k).toFixed(2) + 'px) scale(' + L1k.toFixed(5) + ')';
+        mon2.style.opacity = String(lim((z - 0.15) / 0.35));
         L.classList.add('lm-fuori');   // quello che sta sopra lo schermo (errori, scie, rumore) non sta nell'inquadratura
       }
       if (suono) suono.volume(suonoSi ? 0.09 * (0.3 + 0.7 * z) * (1 - 0.75 * Cora) : 0);   // un fondo appena sentito: l'ambiente non deve coprire niente
@@ -554,6 +632,10 @@
       if (!document.body.contains(L)) { chiudi(); return; }
       if (anim) { var p = lim((ora - zT0) / zDur); z = zDa + (zA - zDa) * (zA > zDa ? easeIO(p) : easeO(p)); if (p >= 1) { z = zA; anim = false; } applica(); }
       if (z > 0) {
+        // lo sguardo raggiunge piano dove vuoi guardare (dentro lo schermo torna dritto)
+        var vx = z > 0.5 && !anim ? voglioX : 0, vy = z > 0.5 && !anim ? voglioY : 0;
+        guardaX += (vx - guardaX) * 0.07; guardaY += (vy - guardaY) * 0.07;
+        if (Math.abs(vx - guardaX) > 0.001 || Math.abs(vy - guardaY) > 0.001) applica();
         // fermo sull'inquadratura larga basta mezza velocita'
         if (anim || ora - ultimoDisegno > 31) { ultimoDisegno = ora; disegna((ora - tAvvio) / 1000, ora); }
         giro();
@@ -620,10 +702,38 @@
     function ascolta(el, tipo, fn, opz) { el.addEventListener(tipo, fn, opz); su.push([el, tipo, fn, opz]); }
     // un clic quando sei lontano: si rientra nello schermo (e non si sceglie per sbaglio una porta piccolissima)
     ascolta(L, 'click', function (e) {
-      if (e.target === bt) return;
+      if (e.target === bt || mon2.contains(e.target)) return;
+      if (trascinato) { trascinato = false; e.preventDefault(); e.stopPropagation(); return; }
       if (z > 0.3 || (anim && zA === 1 && z > 0.05)) { e.preventDefault(); e.stopPropagation(); rientra(); }
     }, true);
-    ascolta(L, 'pointerdown', function (e) { if (e.target === bt) return; azione(); if (anim && zA === 1 && z < 0.3) rientra(); }, true);
+    ascolta(L, 'pointerdown', function (e) { if (e.target === bt || mon2.contains(e.target)) return; azione(); if (anim && zA === 1 && z < 0.3) rientra(); }, true);
+    /* GUARDARSI INTORNO. Col mouse: dove lo porti, guardi. Col telefono: lo giri (il sensore);
+       senza sensore, trascini col dito. Rientrando nello schermo lo sguardo torna dritto. */
+    var giroOk = false, base0 = null, trascinato = false, trascina = null;
+    ascolta(window, 'mousemove', function (e) {
+      if (touch) return;
+      voglioX = Math.max(-1, Math.min(1, (e.clientX / innerWidth - 0.5) * 2.3));
+      voglioY = Math.max(-1, Math.min(1, (e.clientY / innerHeight - 0.5) * 2));
+    }, { passive: true });
+    ascolta(window, 'deviceorientation', function (e) {
+      if (e.beta == null || e.gamma == null) return;
+      var ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+      var gx = e.gamma, gy = e.beta;
+      if (ang === 90) { gx = e.beta; gy = -e.gamma; } else if (ang === -90 || ang === 270) { gx = -e.beta; gy = e.gamma; }
+      if (!base0 || z < 0.05) base0 = { x: gx, y: gy };   // dentro lo schermo si ricalibra: fuori, quella e' la posizione dritta
+      giroOk = true;
+      voglioX = Math.max(-1, Math.min(1, (gx - base0.x) / 28));
+      voglioY = Math.max(-1, Math.min(1, (gy - base0.y) / 22));
+    }, { passive: true });
+    // col dito (senza sensore): eventi touch, che arrivano anche quando il browser vorrebbe scorrere
+    ascolta(L, 'touchstart', function (e) { if (e.touches.length !== 1 || mon2.contains(e.target)) { trascina = null; return; } var t0 = e.touches[0]; trascina = { x: t0.clientX, y: t0.clientY, vx: voglioX, vy: voglioY, mosso: false }; }, { passive: true });
+    ascolta(L, 'touchmove', function (e) {
+      if (!trascina || giroOk || z < 0.5 || e.touches.length !== 1) return;
+      var t1 = e.touches[0], dx = t1.clientX - trascina.x, dy = t1.clientY - trascina.y;
+      if (Math.hypot(dx, dy) > 10) trascina.mosso = true;
+      if (trascina.mosso) { voglioX = Math.max(-1, Math.min(1, trascina.vx - dx / innerWidth * 2.4)); voglioY = Math.max(-1, Math.min(1, trascina.vy - dy / innerHeight * 2)); }
+    }, { passive: true });
+    ascolta(L, 'touchend', function () { if (trascina && trascina.mosso) { trascinato = true; setTimeout(function () { trascinato = false; }, 350); } trascina = null; }, { passive: true });
     /* IL GESTO DELLO ZOOM, preso direttamente: non si aspetta che il browser cambi le misure della pagina.
        Rimpicciolire (Ctrl -, Ctrl + rotella giu', la pizzicata che si stringe): si torna in cima alla pagina e la camera
        si allontana, si vede l'inferno. Ingrandire o rimettere a posto (Ctrl +, Ctrl 0, rotella su, dita che si aprono):
@@ -694,6 +804,7 @@
       clearTimeout(tPrimo); clearInterval(tOzio); clearInterval(tZoom); if (tR) cancelAnimationFrame(tR);
       su.forEach(function (a) { a[0].removeEventListener(a[1], a[2], a[3]); }); su = [];
       if (suono) { suono.ferma(); suono = null; }
+      try { sp2.pause(); } catch (e) { } if (spot) spot.smonta();
     }
     return {
       // lo scorrimento della pagina (avvio.js): scendendo si rientra subito nello schermo, e il suono cala col guasto

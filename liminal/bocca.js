@@ -87,6 +87,9 @@
     '#liminal .bocca.aperta .hud{animation:lmViaHud .5s steps(4) forwards}' +
     '@keyframes lmViaHud{0%{opacity:1}30%{opacity:.25;transform:translateX(-10px)}60%{opacity:.7;transform:translateX(6px)}100%{opacity:0}}' +
     '#liminal .bocca .lm-tel{display:none!important}' +
+    '#liminal .bocca:not(.mini) canvas.b{filter:blur(7px) brightness(.72) saturate(.9);transition:filter .7s ease}' +
+    '#liminal .bocca.aperta canvas.b{filter:none}' +
+    '#liminal .bocca.mini{background:#000;cursor:pointer}' +
     /* niente fronzoli: solo la bocca, le due barre, la foto, EB e ACCEDI */
     '#liminal .bocca .fin,#liminal .bocca .icone,#liminal .bocca .scritte,#liminal .bocca .kaoss,#liminal .bocca .barra,#liminal .bocca .barra2,#liminal .bocca .ver{display:none!important}' +
     /* il login di un computer, come quello di prima: la foto grande, EB, Accedi; l'ora in basso a sinistra. Dietro, la bocca */
@@ -375,8 +378,9 @@
   function monta(L, opt) {
     stile();
     var muto = false; try { muto = localStorage.getItem('liminal/suono') === '0'; } catch (e) { }
-    var box = document.createElement('div'); box.className = 'bocca';
-    box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'accesso a liminal.exe');
+    var PIC = !!opt.piccola;   // la bocca piccola, dentro il monitor della stanza: niente login intorno
+    var box = document.createElement('div'); box.className = 'bocca' + (PIC ? ' mini' : '');
+    box.setAttribute('role', 'group'); box.setAttribute('aria-label', PIC ? 'la bocca' : 'accesso a liminal.exe');
     var sotto = innerWidth < 760 ? 'calc(120px + env(safe-area-inset-bottom,0px))' : '9vh';
     box.innerHTML = '<canvas class="b" aria-hidden="true"></canvas>' +
       '<div class="hud">' +
@@ -410,6 +414,7 @@
       '<div class="acc-box" style="bottom:' + sotto + '"><div class="chi2"><em style="background-image:url(' + opt.base + 'liminal/artista.jpg)"></em><span class="nome">EB</span></div>' +
         '<button type="button" class="acc"><u></u>Accedi</button><div class="kaoss lm-tel">KAOSS: 98.4% // ENCRYPTED</div></div>' +
       '</div>';
+    if (PIC) box.innerHTML = '<canvas class="b" aria-hidden="true"></canvas>';
     L.appendChild(box);
     var cv = box.querySelector('canvas.b'), c = cv.getContext('2d', { alpha: false });
     var acc = box.querySelector('.acc'), nomeB = box.querySelector('.nome'), ora2 = box.querySelector('.ora3 b'), orologio = box.querySelector('.orologio');
@@ -433,7 +438,7 @@
 
     // l'orologio, e ogni tanto un'altra ora
     function batti() {
-      if (!box.isConnected) return;
+      if (!box.isConnected || !orologio || !ora2) return;
       var d = new Date(), p2 = function (n) { return ('0' + n).slice(-2); };
       orologio.textContent = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
       if (Math.random() < 0.12) { ora2.textContent = '03:33'; nomeB.textContent = 'EB?'; setTimeout(function () { ora2.textContent = opt.ora; nomeB.textContent = 'EB'; }, 240); }
@@ -454,16 +459,19 @@
       ultimoMovimento = performance.now();
     }
     function moto(e) { if (!aperta) segui(e.clientX, e.clientY); }
-    box.addEventListener('pointermove', moto);
-    box.addEventListener('pointerdown', moto);
-    box.addEventListener('touchmove', function (e) { if (!aperta && e.touches[0]) segui(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    if (!PIC) {
+      box.addEventListener('pointermove', moto);
+      box.addEventListener('pointerdown', moto);
+      box.addEventListener('touchmove', function (e) { if (!aperta && e.touches[0]) segui(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    }
 
     /* ---- la griglia: caselle grandi per la faccia, e ogni casella di dettaglio divisa in quattro ---- */
     var W, H, dpr, cs, gs, gh, cols, rows, N, atl, atlP, h1, h2, h3, cx, cy, A, col, cctx, img, dat, gl, gctx, alfa, pioggia, sot, sctx, simg, sdat, fin4, alone, actx;
     function misura() {
-      W = innerWidth; H = innerHeight;
+      W = PIC ? box.clientWidth : innerWidth; H = PIC ? box.clientHeight : innerHeight;
+      if (!W || !H) { W = W || 1; H = H || 1; }
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      cs = W < 760 ? 11 : 13;
+      cs = PIC ? 5 : (W < 760 ? 11 : 13);
       gs = Math.max(12, Math.round(cs * dpr / 2) * 2); gh = gs / 2;
       cols = Math.ceil(W / cs) + 1; rows = Math.ceil(H / cs) + 1; N = cols * rows;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -482,7 +490,7 @@
       for (var k = 0; k < cols; k++) { pioggia[k * 3] = 4 + Math.random() * 14; pioggia[k * 3 + 1] = Math.random() * 80; pioggia[k * 3 + 2] = Math.random(); }
       cx = W / 2;
       var tel = W < 760;
-      A = tel ? Math.min(W * 0.44, H * 0.26) : Math.min(W * 0.36, H * 0.37);
+      A = PIC ? Math.min(W * 0.52, H * 1.05) : (tel ? Math.min(W * 0.44, H * 0.26) : Math.min(W * 0.36, H * 0.37));
       cy = tel ? H * 0.33 : H * 0.38;
       S.sc0 = 1;
       if (!aperta) S.sc = 1;
@@ -526,13 +534,23 @@
 
     var bande = [];
     var vivo = true, t0 = performance.now(), ultimo = 0, ultimoMini = 0;
+    var ferma = false;
     function disegna(now) {
       if (!vivo) return;
       requestAnimationFrame(disegna);
+      if (PIC) {   // nel monitor: si disegna solo se si vede, e alla misura che ha
+        if (ferma) return;
+        var cw = box.clientWidth, ch = box.clientHeight;
+        if (!cw || !ch) return;
+        if (Math.abs(cw - W) > 1 || Math.abs(ch - H) > 1) misura();
+      }
       if (now - ultimo < (aperta ? 15 : 30)) return;
       ultimo = now;
       var t = (now - t0) / 1000;
-      if (!aperta) {
+      if (PIC && !aperta) {   // l'occhio a riposo: guarda, ogni tanto sbatte, la pupilla respira
+        var bt = (t * 0.23) % 1; S.e = bt > 0.965 ? Math.abs(bt - 0.982) / 0.017 : 1; S.pr = 1 + 0.12 * Math.sin(t * 0.9);
+        S.g = 1; S.Z = 1; S.zx = cx; S.zy = cy;
+      } else if (!aperta) {
         var fermo = now - ultimoMovimento > 2500;
         var vo = fermo ? 0.72 + 0.1 * Math.sin(t * 1.1) : mira.o, vk = fermo ? 1.3 + 0.08 * Math.sin(t * 0.6) : mira.k;
         S.o += (vo - S.o) * 0.12; S.k += (vk - S.k) * 0.12;
@@ -556,9 +574,10 @@
         for (var q = 0; q < cols; q++, i++) {
           var sx = q * cs + cs / 2, hh = h3[i];
           var yy = (zy + (sy - zy) / Z - ocy) / AA, xx = (zx + (sx - zx) / Z - ocx) / AA;
-          bocca(xx - S.dx * yy * 0.3, yy, S, hh);
+          if (PIC) { PELLE = false; FINE = false; if (!occhio(xx / 0.9, yy / 0.9, S.e, S.pr, hh)) metti(0, 0, 0, 0); }   // nel monitor: solo l'occhio
+          else bocca(xx - S.dx * yy * 0.3, yy, S, hh);
           var j0 = ((r * 2) * W2 + q * 2) * 4;
-          if (FINE) {
+          if (FINE && !PIC) {
             fin4[i] = 1;
             for (var sub = 0; sub < 4; sub++) {
               var ox = (sub & 1) ? q4 : -q4, oy = (sub & 2) ? q4 : -q4;
@@ -638,8 +657,30 @@
       S.k = lerp(k0, 1.4, liscio(0, 0.5, t));
       S.o = lerp(o0, 1, liscio(0.2, 1.2, t)) + (t > 0.2 && t < 1.3 && Math.random() < 0.25 ? (Math.random() - 0.5) * 0.06 : 0);
       if (S.o > 1) S.o = 1;
-      // dalla gola sale l'occhio, e si apre (con un battito storto)
       var oo = Math.min(1, S.o);
+      if (PIC) {
+        // nel monitor: la pupilla si allarga, la camera ci entra, dentro c'e' lo spot
+        S.e = 1; S.pr = 1 + 1.3 * liscio(0.05, 0.85, t);
+        var Ae = 0.9 * A;
+        S.zx = cx + 0.04 * Ae; S.zy = cy - 0.03 * Ae;
+        var Rp2 = 0.3 * S.pr * 0.47 * Ae, zz2 = liscio(0.3, 1.55, t);
+        S.Z = Math.exp(Math.log(Math.hypot(W, H) / Math.max(2, Rp2) * 1.15) * zz2 * zz2);
+        if (t > 0.45 && !rivelato && cb && cb.iride) rivelato = cb.iride() || 'niente';
+        if (rivelato && rivelato !== 'niente') { var cl2 = 'circle(' + Math.max(0, Rp2 * S.Z * 0.97).toFixed(1) + 'px at ' + S.zx.toFixed(1) + 'px ' + S.zy.toFixed(1) + 'px)'; rivelato.style.clipPath = cl2; rivelato.style.webkitClipPath = cl2; }
+        if (t > 1.65 && !finito) { finito = true; if (rivelato && rivelato !== 'niente') { rivelato.style.clipPath = ''; rivelato.style.webkitClipPath = ''; } smonta(); if (cb && cb.fine) cb.fine(true); }
+        return;
+      }
+      if (!cb || !cb.iride) {
+        // IL TUFFO: niente occhio; la camera entra nel buio della gola, e di la' c'e' la stanza
+        S.ey = 0.02 + (-(0.13 + 0.44 * oo) + (0.12 + 0.52 * oo)) / 2 + 0.05 * oo;
+        var ocx0 = cx + S.dx * A * S.sc, ocy0 = cy + S.dy * A * S.sc;
+        S.zx = ocx0; S.zy = ocy0 + S.ey * A * S.sc;
+        var zt = liscio(1.25, 2.55, t);
+        S.Z = Math.exp(Math.log(18) * zt * zt);
+        if (t > 2.6 && !finito) { finito = true; smonta(); if (cb && cb.fine) cb.fine(false); }
+        return;
+      }
+      // dalla gola sale l'occhio, e si apre (con un battito storto)
       S.g = liscio(1.0, 1.9, t);
       S.ey = 0.02 + (-(0.13 + 0.44 * oo) + (0.12 + 0.52 * oo)) / 2 + 0.05 * oo;
       var ee = liscio(1.5, 2.1, t); if (t > 2.15 && t < 2.27) ee = 0.2;
@@ -683,8 +724,10 @@
       vivo = false; clearInterval(tOra); removeEventListener('resize', ridim);
       box.remove();
     }
-    return { apri: apri, smonta: smonta, el: box, accedi: acc };
+    return { apri: apri, smonta: smonta, el: box, accedi: acc, pausa: function (p) { ferma = !!p; } };
   }
+  /* la bocca piccola, in un contenitore qualsiasi (il monitor della stanza) */
+  function mini(el) { return monta(el, { piccola: true, base: '', ora: '', data: '' }); }
 
   /* ============================================================
      DOPO IL VIDEO: un getto corto di codice rosso, poi la scelta
@@ -716,5 +759,5 @@
     return lay;
   }
 
-  window.LiminalBocca = { monta: monta, avvio: avvio };
+  window.LiminalBocca = { monta: monta, avvio: avvio, mini: mini };
 })();
