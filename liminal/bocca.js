@@ -87,8 +87,11 @@
     '#liminal .bocca.aperta .hud{animation:lmViaHud .5s steps(4) forwards}' +
     '@keyframes lmViaHud{0%{opacity:1}30%{opacity:.25;transform:translateX(-10px)}60%{opacity:.7;transform:translateX(6px)}100%{opacity:0}}' +
     '#liminal .bocca .lm-tel{display:none!important}' +
-    '#liminal .bocca:not(.mini) canvas.b{filter:blur(7px) brightness(.72) saturate(.9);transition:filter .7s ease}' +
-    '#liminal .bocca.aperta canvas.b{filter:none}' +
+    /* un login normale: la bocca sta dietro, quasi invisibile; ogni tanto lo schermo bugga e per un attimo la vedi */
+    '#liminal .bocca:not(.mini) canvas.b{opacity:.06;filter:blur(2px)}' +
+    '#liminal .bocca:not(.mini).bug canvas.b{opacity:.9;filter:none;transition:none;transform:translateX(var(--bx,0px))}' +
+    '#liminal .bocca:not(.mini).bug .acc-box{filter:drop-shadow(3px 0 0 rgba(255,40,30,.7)) drop-shadow(-3px 0 0 rgba(60,255,120,.5))}' +
+    '#liminal .bocca.aperta canvas.b{opacity:1;filter:none;transition:opacity .35s ease}' +
     '#liminal .bocca.mini{background:#000;cursor:pointer}' +
     /* niente fronzoli: solo la bocca, le due barre, la foto, EB e ACCEDI */
     '#liminal .bocca .fin,#liminal .bocca .icone,#liminal .bocca .scritte,#liminal .bocca .kaoss,#liminal .bocca .barra,#liminal .bocca .barra2,#liminal .bocca .ver{display:none!important}' +
@@ -445,6 +448,23 @@
     }
     batti(); var tOra = setInterval(batti, 1000);
 
+    // IL BUG: ogni tanto (qualche secondo) la bocca dietro il login si vede per un lampo, a volte due
+    var tBug = 0;
+    function bug() {
+      if (PIC || !box.isConnected || box.classList.contains('aperta') || calmo) return;
+      var lampi = Math.random() < 0.35 ? 2 : 1;
+      (function lampo(n) {
+        box.style.setProperty('--bx', ((Math.random() - 0.5) * 14).toFixed(1) + 'px');
+        box.classList.add('bug');
+        setTimeout(function () {
+          box.classList.remove('bug');
+          if (n > 1) setTimeout(function () { lampo(n - 1); }, 70 + Math.random() * 90);
+        }, 60 + Math.random() * 170);
+      })(lampi);
+      tBug = setTimeout(bug, 2600 + Math.random() * 4200);
+    }
+    if (!PIC) tBug = setTimeout(bug, 1800 + Math.random() * 1500);
+
     var S = { o: 0.5, k: 1.3, g: 0, e: 0, pr: 1, ey: 0, Z: 1, zx: 0, zy: 0, sc: 1, sc0: 1, dx: 0, dy: 0 };
     var aperta = false;
 
@@ -718,10 +738,11 @@
       }
       o0 = S.o; k0 = S.k; dx0 = S.dx; dy0 = S.dy;
       aperta = true; tA = performance.now();
+      clearTimeout(tBug); box.classList.remove('bug');
       box.classList.add('aperta');
     }
     function smonta() {
-      vivo = false; clearInterval(tOra); removeEventListener('resize', ridim);
+      vivo = false; clearInterval(tOra); clearTimeout(tBug); removeEventListener('resize', ridim);
       box.remove();
     }
     return { apri: apri, smonta: smonta, el: box, accedi: acc, pausa: function (p) { ferma = !!p; } };

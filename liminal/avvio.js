@@ -271,6 +271,7 @@
   var DENTRO = { classico: 'sito.html', desktop: 'desktop/index.html?acceso' };
   function apriDentro(chi, storia) {
     if (dentro || !DENTRO[chi]) return;
+    Array.prototype.forEach.call(L.querySelectorAll('.lm-schermo.va'), function (el) { el.click(); });   // lo spot si ferma
     var box = document.createElement('div'); box.id = 'lm-dentro';
     box.style.cssText = 'position:fixed;inset:0;z-index:2147483100;background:#000;opacity:0;transition:opacity .45s';
     var fr = document.createElement('iframe');
@@ -450,11 +451,9 @@
     function entra() {
       if (fatto) return; fatto = true; removeEventListener('keydown', tasto);
       if (window.Sottofondo) window.Sottofondo.sblocca();   // nel clic: il permesso di suonare dopo
-      // il sensore del telefono (per guardarsi intorno nella stanza): sugli iPhone va chiesto adesso, nel tocco
-      try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(function () { }); } catch (e) { /* niente */ }
-      // la bocca si fa nitida, si spalanca, e ci si tuffa nella gola: di la' c'e' la stanza.
-      // Lo spot non parte qui: e' nel monitor a destra, nella stanza, e parte se lo premi
-      bocca.apri({ fine: function () { perturbante(); } });
+      // la bocca si fa nitida e si spalanca; dalla gola sale l'occhio, si apre, ci si entra
+      // nella pupilla, e di la' c'e' il sito. Lo spot non parte qui: e' nello schermo con l'occhio
+      bocca.apri({ iride: function () { return null; }, fine: function () { sottofondo(); scegli(); } });
     }
     bocca.accedi.addEventListener('click', entra);   // solo ACCEDI: il resto dello schermo muove la bocca
     function tasto(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); entra(); } }
@@ -546,7 +545,8 @@
       /* 0 · le porte */
       '<section class="entra"><div class="viso" style="background-image:url(' + BASE + 'liminal/artista.jpg)"></div>' +
       '<div class="stato" aria-hidden="true"><span>liminal.exe · sessione <b>0333</b></span><span class="orolo">--:--</span><span>utenti: 2</span></div>' +
-      '<div class="logo grande">' + LOGO + '</div>' +
+      '<div class="lm-schermo" role="button" tabindex="0" aria-label="guarda lo spot"><div class="lm-occhio-box"></div>' +
+      '<video playsinline webkit-playsinline preload="metadata"></video><span class="lm-spot">\u25B6 tocca l\'occhio</span></div>' +
       '<h1 class="titolo">' + titolo + '</h1><div class="sotto">non tutte le porte riportano qui</div>' +
       '<div class="scelte">' + PORTE.map(porta).join('') + '</div>' +
       '<div class="piccolo">liminal.exe · motore liminal</div>' +
@@ -851,17 +851,62 @@
 
     var primo = L.querySelector('.scelta'); if (primo && matchMedia('(pointer:fine)').matches) primo.focus({ preventScroll: true });
 
-    /* ---- l'inferno dietro lo schermo (liminal/inferno.js): la camera si allontana e il
-       monitor e' su un banco, in una cattedrale di server che brucia. Si carica dopo, a parte ---- */
-    if (!calmo) {
-      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=8';
-      si.onload = function () {
-        if (!window.LiminalInferno || !document.body.contains(L)) return;
-        inferno = LiminalInferno.avvia({ L: L, sezione: L.querySelector('section.entra'), base: BASE, daCapo: function () { daCapo(); } });
-        if (inferno) inferno.scorri(L.scrollTop, C);
-      };
-      document.head.appendChild(si);
+    /* ---- LO SCHERMO CON L'OCCHIO: niente stanza, niente 3D. Un solo schermo, in cima alla
+       scelta: dentro c'e' l'occhio di codice (liminal/bocca.js, in piccolo). Lo premi: la
+       pupilla si allarga e dentro parte lo spot (liminal/presentazione.mp4), con l'audio.
+       Lo premi di nuovo e si ferma; finito, torna l'occhio ---- */
+    schermo(L.querySelector('.lm-schermo'));
+  }
+
+  function schermo(el) {
+    if (!el) return;
+    if (!document.getElementById('lm-css-schermo')) {
+      var st = document.createElement('style'); st.id = 'lm-css-schermo';
+      st.textContent =
+        '#liminal .lm-schermo{position:relative;width:min(520px,88vw);aspect-ratio:16/9;margin:6px auto 4px;background:#000;overflow:hidden;cursor:pointer;' +
+          'border:2px solid #24201d;border-radius:6px;box-shadow:0 0 0 1px rgba(255,70,140,.35),0 0 38px rgba(196,33,28,.28),inset 0 0 40px rgba(0,0,0,.9);-webkit-tap-highlight-color:transparent;outline:none;touch-action:manipulation}' +
+        '#liminal .lm-schermo:focus-visible{box-shadow:0 0 0 2px #c4211c}' +
+        '#liminal .lm-schermo .lm-occhio-box{position:absolute;inset:0}' +
+        '#liminal .lm-schermo video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;opacity:0;pointer-events:none}' +
+        '#liminal .lm-schermo video.si{opacity:1}' +
+        '#liminal .lm-schermo .lm-spot{position:absolute;left:0;right:0;bottom:7%;text-align:center;font:11px Consolas,monospace;letter-spacing:.26em;text-transform:uppercase;color:#ff3b2b;text-shadow:0 0 6px rgba(255,30,15,.8);animation:lmCursore 1.4s steps(1) infinite;pointer-events:none}' +
+        '#liminal .lm-schermo.va .lm-spot{display:none}' +
+        '#liminal .lm-schermo::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}' +
+        '#liminal section.entra .logo.grande{display:none}' +
+        '@media (max-height:700px){#liminal .lm-schermo{width:min(420px,80vw)}}';
+      document.head.appendChild(st);
     }
+    var box = el.querySelector('.lm-occhio-box'), v = el.querySelector('video'), occhio = null, va = false;
+    v.src = BASE + 'liminal/presentazione.mp4?v=1';
+    function monta() { if (!window.LiminalBocca || !LiminalBocca.mini) return; box.innerHTML = ''; occhio = LiminalBocca.mini(box); }
+    monta();
+    function ferma() {
+      va = false; el.classList.remove('va');
+      try { v.pause(); } catch (e) { /* niente */ }
+      v.style.clipPath = ''; v.style.webkitClipPath = ''; v.classList.remove('si');
+      monta();
+    }
+    function premi() {
+      if (va) { ferma(); return; }
+      va = true; el.classList.add('va');
+      // si parte SUBITO, dentro il tocco: e' l'unico modo perche' il telefono lasci suonare.
+      // Il video c'e' gia', nascosto dietro l'occhio: la pupilla lo scopre
+      try {
+        v.currentTime = 0; v.muted = false;
+        var pr = v.play();
+        if (pr && pr.catch) pr.catch(function () { v.muted = true; v.play().catch(function () { }); });
+      } catch (e) { /* niente */ }
+      if (!occhio) { v.classList.add('si'); return; }
+      occhio.apri({
+        iride: function () { v.classList.add('si'); return v; },
+        fine: function () { occhio = null; }
+      });
+    }
+    v.addEventListener('ended', ferma);
+    el.addEventListener('click', function (e) { e.stopPropagation(); premi(); });
+    el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); premi(); } });
+    // se si esce (sito classico o desktop), lo spot si ferma
+    document.addEventListener('visibilitychange', function () { if (document.hidden && va) ferma(); });
   }
 
 })();
