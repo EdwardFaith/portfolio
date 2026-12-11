@@ -302,12 +302,9 @@
     build();
     if (cardEl) { cardEl.style.display = "none"; btnsEl.innerHTML = ""; }
     if (cv) cv.style.display = "block";
-    if (hud2) {
-      hud2.textContent = L("venti secondi di discoteca. poi si torna al banco.",
-        "twenty seconds in the club. then back to the counter.");
-      hud2.style.display = "block";
-    }
-    if (hudEl) hudEl.style.display = "block";
+    /* niente scritte nella discoteca: solo la stanza */
+    if (hud2) hud2.style.display = "none";
+    if (hudEl) hudEl.style.display = "none";
     veil.style.background = "#050506";
     veil.style.display = "block";
     B.q = 4;
