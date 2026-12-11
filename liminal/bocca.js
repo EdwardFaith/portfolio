@@ -822,7 +822,7 @@
      Restituisce [r, g, b, forza] e se la casella e' un dettaglio (fine) o pelle. */
   var PITT = { P: P, fine: false, pelle: false };
   var pittura = {
-    bocca: function (x, y, S, hh) { bocca(x, y, S, hh); PITT.fine = FINE; PITT.pelle = PELLE; return PITT; },
+    bocca: function (x, y, S, hh, gx, gy) { GX = gx || 0; GY = gy || 0; bocca(x, y, S, hh); GX = 0; GY = 0; PITT.fine = FINE; PITT.pelle = PELLE; return PITT; },
     occhio: function (x, y, ap, pr, hh, gx, gy) {
       GX = gx || 0; GY = gy || 0; PELLE = false; FINE = false;
       if (!occhio(x, y, ap, pr, hh)) metti(0, 0, 0, 0);
