@@ -94,7 +94,7 @@
     '#liminal .bocca .fin,#liminal .bocca .icone,#liminal .bocca .scritte,#liminal .bocca .kaoss,#liminal .bocca .barra,#liminal .bocca .barra2,#liminal .bocca .ver{display:none!important}' +
     /* il login di un computer, come quello di prima: la foto grande, EB, Accedi; l'ora in basso a sinistra. Dietro, la bocca */
     '#liminal .bocca .hud .lm-tel.lm-tel{display:none!important}' +
-    '#liminal .bocca .acc-box{gap:16px}' +
+    '#liminal .bocca:not(.mini) .acc-box{gap:16px;top:50%;bottom:auto!important;transform:translate(-50%,-50%)}' +
     '#liminal .bocca .chi2{flex-direction:column;gap:12px}' +
     '#liminal .bocca .chi2 em{width:108px!important;height:108px!important;filter:grayscale(.6) contrast(1.15);box-shadow:0 0 0 2px rgba(255,255,255,.18),0 10px 40px rgba(0,0,0,.85)}' +
     '#liminal .bocca .chi2 .nome{font:300 28px "Segoe UI",system-ui,sans-serif;letter-spacing:.04em;color:#f1ece4;text-shadow:0 0 14px #000,0 0 4px #000}' +
@@ -491,7 +491,7 @@
       cx = W / 2;
       var tel = W < 760;
       A = PIC ? Math.min(W * 0.52, H * 1.05) : (tel ? Math.min(W * 0.44, H * 0.26) : Math.min(W * 0.36, H * 0.37));
-      cy = tel ? H * 0.33 : H * 0.38;
+      cy = H * 0.47;
       S.sc0 = 1;
       if (!aperta) S.sc = 1;
       segui(W / 2, H * 0.55);
