@@ -210,6 +210,7 @@
     document.body.classList.remove("foglio-on");
     if (M.SOUND && M.SOUND.duck) { try { M.SOUND.duck(false); } catch (e) { } }
     if (AD() && AD().setTension) AD().setTension(0);
+    if (AD() && AD().spegni) AD().spegni();   /* fuori dal Foglio il ragno non si sente piu' */
     AC().adopt(museumRab);
 
     var alive = !S.dying && !S.over && (S.deathWhy == null);
