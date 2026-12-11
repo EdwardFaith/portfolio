@@ -295,6 +295,220 @@
     for (k = 0; k < 6; k++) G.nebbia.push({ x: r(), y: 0.74 + r() * 0.16, w: 0.15 + r() * 0.2, v: (r() - 0.5) * 0.02 });
   }
 
+  /* ---------------- l'occhio: mandorla, palpebre, ciglia, iride a raggi, vene rosse ---------------- */
+  // o: L1, ap (apertura 0..1), gx/gy (lo sguardo, -1..1), pup (la pupilla si allarga, 0..1+), ciglia (lunghezza), cK (colore ciglia), lacrime, t
+  function occhio(c, x, y, w, o) {
+    var L1 = o.L1, ap = cl(o.ap), h = w * 0.42 * ap, k, i;
+    c.save(); c.translate(x, y);
+    buio(c, 0, 0, w * 1.7, 0.85);
+    function mandorla() { c.beginPath(); c.moveTo(-w, 0); c.quadraticCurveTo(0, -h * 2, w, 0); c.quadraticCurveTo(0, h * 1.6, -w, 0); c.closePath(); }
+    // la piega della palpebra, il sopracciglio d'ombra
+    c.lineCap = 'round';
+    tinta(c, MB, 0.38); c.lineWidth = Math.max(L1 * 0.5, w * 0.014);
+    c.beginPath(); c.moveTo(-w * 1.02, -w * 0.02); c.quadraticCurveTo(0, -w * 0.42 - h * 1.5, w * 1.02, -w * 0.02); c.stroke();
+    tinta(c, MB, 0.18); c.beginPath(); c.moveTo(-w * 0.8, w * 0.1); c.quadraticCurveTo(0, w * 0.1 + h * 1.6, w * 0.8, w * 0.1); c.stroke();
+    if (ap > 0.03) {
+      c.save(); mandorla(); c.clip();
+      var gs = c.createRadialGradient(0, 0, 0, 0, 0, w);
+      gs.addColorStop(0, 'rgba(255,255,255,.55)'); gs.addColorStop(0.7, 'rgba(255,255,255,.3)'); gs.addColorStop(1, 'rgba(255,255,255,.08)');
+      c.fillStyle = gs; c.fillRect(-w, -h * 2, w * 2, h * 4);
+      // le vene: dagli angoli verso l'iride, rotte
+      tinta(c, MR, 0.65); c.lineWidth = Math.max(L1 * 0.22, w * 0.004);
+      for (k = 0; k < 8; k++) {
+        var sd = k % 2 ? 1 : -1, vx = sd * w * 0.98, vy = (caso(k * 3.7) - 0.5) * h * 0.8;
+        c.beginPath(); c.moveTo(vx, vy);
+        for (i = 1; i <= 4; i++) { vx -= sd * w * (0.08 + caso(k + i * 1.3) * 0.06); vy += (caso(k * 7 + i) - 0.5) * h * 0.4; c.lineTo(vx, vy); }
+        c.stroke();
+      }
+      // l'iride: anello chiaro, raggi scavati, il bordo scuro, poi la pupilla
+      var ix = (o.gx || 0) * w * 0.32, iy = (o.gy || 0) * h * 0.25, ri = w * 0.44, rp = ri * Math.min(1.4, 0.34 + (o.pup || 0));
+      var gi = c.createRadialGradient(ix, iy, ri * 0.2, ix, iy, ri);
+      gi.addColorStop(0, 'rgba(255,255,255,1)'); gi.addColorStop(0.6, 'rgba(255,255,255,.75)'); gi.addColorStop(1, 'rgba(255,255,255,.45)');
+      c.fillStyle = gi; disco(c, ix, iy, ri);
+      buca(c, function () {
+        c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = Math.max(L1 * 0.25, ri * 0.012);
+        for (k = 0; k < 30; k++) { var an = k / 44 * 6.2832 + caso(k) * 0.08, r1 = rp * 1.05, r2 = ri * (0.78 + caso(k * 2.2) * 0.2); linea(c, ix + Math.cos(an) * r1, iy + Math.sin(an) * r1, ix + Math.cos(an) * r2, iy + Math.sin(an) * r2); }
+        c.lineWidth = ri * 0.07; c.strokeStyle = 'rgba(0,0,0,.55)'; c.beginPath(); c.arc(ix, iy, ri * 0.95, 0, 6.2832); c.stroke();
+        c.lineWidth = ri * 0.04; c.strokeStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.arc(ix, iy, rp * 1.5, 0, 6.2832); c.stroke();
+      });
+      tinta(c, MR, 0.9); c.lineWidth = Math.max(L1 * 0.5, ri * 0.03); c.beginPath(); c.arc(ix, iy, rp * 1.22, 0, 6.2832); c.stroke();   // il rosso intorno alla pupilla
+      tinta(c, MN, 1); disco(c, ix, iy, rp);
+      tinta(c, MB, 1); disco(c, ix - ri * 0.3, iy - ri * 0.32, ri * 0.11); tinta(c, MB, 0.6); disco(c, ix + ri * 0.22, iy + ri * 0.2, ri * 0.05);   // il riflesso
+      buca(c, function () { c.fillStyle = sfuma(c, 0, -h, 0, -h * 0.2, '0,0,0', 0.75, 0); c.fillRect(-w, -h * 2, w * 2, h * 1.8); });   // l'ombra della palpebra
+      c.restore();
+    }
+    // il bordo delle palpebre
+    tinta(c, MB, 0.95); c.lineWidth = Math.max(L1 * 0.8, w * 0.024);
+    c.beginPath(); c.moveTo(-w, 0); c.quadraticCurveTo(0, -h * 2, w, 0); c.stroke();
+    tinta(c, MB, 0.55); c.lineWidth = Math.max(L1 * 0.5, w * 0.012);
+    c.beginPath(); c.moveTo(-w, 0); c.quadraticCurveTo(0, h * 1.6, w, 0); c.stroke();
+    // le ciglia: sopra lunghe e curve, sotto corte
+    var cg = o.ciglia || 1, cK = o.cK || MB;
+    tinta(c, cK, 0.85); c.lineWidth = Math.max(L1 * 0.4, w * 0.008);
+    for (k = 1; k < 26; k++) {
+      var q = k / 26, px = lerp(lerp(-w, 0, q), lerp(0, w, q), q), py = lerp(lerp(0, -h * 2, q), lerp(-h * 2, 0, q), q);
+      var an2 = -Math.PI / 2 + (q - 0.5) * 2.2, ln = w * (0.12 + 0.1 * Math.sin(q * Math.PI)) * cg, cu = (q - 0.5) * 0.5;
+      c.beginPath(); c.moveTo(px, py); c.quadraticCurveTo(px + Math.cos(an2) * ln * 0.6, py + Math.sin(an2) * ln * 0.6, px + Math.cos(an2 + cu) * ln, py + Math.sin(an2 + cu) * ln); c.stroke();
+    }
+    tinta(c, cK, 0.5);
+    for (k = 2; k < 16; k++) {
+      var q2 = k / 17, qx = lerp(lerp(-w, 0, q2), lerp(0, w, q2), q2), qy = lerp(lerp(0, h * 1.6, q2), lerp(h * 1.6, 0, q2), q2);
+      var an3 = Math.PI / 2 - (q2 - 0.5) * 1.8, l2 = w * 0.06 * Math.min(cg, 3);
+      linea(c, qx, qy, qx + Math.cos(an3) * l2, qy + Math.sin(an3) * l2);
+    }
+    // le lacrime rosse, dall'angolo di dentro
+    if (o.lacrime) for (k = 0; k < 4; k++) {
+      var fl = ((o.t || 0) * 0.35 + k / 4) % 1;
+      tinta(c, MR, 0.95 * (1 - fl)); ovale(c, -w * 0.82 - fl * w * 0.04, h * 0.3 + fl * w * 1.1, Math.max(L1 * 0.5, w * 0.018), Math.max(L1 * 0.8, w * 0.03));
+    }
+    c.restore();
+  }
+  function battito(t) { var b = (t % 4.7) / 4.7; return b < 0.035 ? 1 - Math.sin(b / 0.035 * Math.PI) : 1; }   // ogni tanto l'occhio sbatte
+
+  /* ---------------- la bocca: labbra con l'arco, i denti, la lingua rossa, il buio dentro ---------------- */
+  function bocca(c, x, y, w, ap, L1, t) {
+    var k, h = w * 0.6 * ap;
+    c.save(); c.translate(x, y);
+    buio(c, 0, 0, w * 1.7, 0.85);
+    function dentro() { c.beginPath(); c.moveTo(-w * 0.9, 0); c.bezierCurveTo(-w * 0.5, -h * 1.05, w * 0.5, -h * 1.05, w * 0.9, 0); c.bezierCurveTo(w * 0.5, h * 1.2, -w * 0.5, h * 1.2, -w * 0.9, 0); c.closePath(); }
+    if (ap > 0.02) {
+      tinta(c, MN, 1); dentro(); c.fill();   // il buio della gola
+      c.save(); dentro(); c.clip();
+      // i denti: sopra e sotto, uno per uno, con l'ombra fra l'uno e l'altro
+      for (k = -5; k <= 5; k++) {
+        var dx = k * w * 0.15, dw = w * (0.056 - Math.abs(k) * 0.003), dh = w * (0.15 - Math.abs(k) * 0.01);
+        var g = c.createLinearGradient(0, -h * 0.9, 0, -h * 0.9 + dh * 1.6);
+        g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,.45)');
+        c.fillStyle = g; c.beginPath(); c.roundRect ? c.roundRect(dx - dw, -h * 1.1, dw * 2, dh * 1.5 + h * 0.2, dw * 0.6) : c.rect(dx - dw, -h * 1.1, dw * 2, dh * 1.5 + h * 0.2); c.fill();
+        c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.roundRect ? c.roundRect(dx - dw * 0.9, h * 1.05 - dh * 1.3, dw * 1.8, dh * 1.4 + h * 0.2, dw * 0.6) : c.rect(dx - dw * 0.9, h * 1.05 - dh * 1.3, dw * 1.8, dh * 1.4 + h * 0.2); c.fill();
+      }
+      buca(c, function () { c.fillStyle = 'rgba(0,0,0,.9)'; for (k = -5; k <= 5; k++) { c.fillRect(k * w * 0.15 + w * 0.06, -h * 1.2, w * 0.03, h * 2.4); } });   // il buio fra un dente e l'altro
+      // la lingua
+      tinta(c, MR, 0.85); ovale(c, Math.sin(t * 1.3) * w * 0.05, h * 0.95, w * 0.42, h * 0.45);
+      buca(c, function () { c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = Math.max(L1 * 0.4, w * 0.01); linea(c, 0, h * 0.6, 0, h * 1.2); });
+      c.restore();
+    }
+    // le labbra: sopra con l'arco di cupido, sotto piena; la luce sopra, le pieghe verticali
+    var gl = c.createLinearGradient(0, -h - w * 0.3, 0, h + w * 0.35);
+    gl.addColorStop(0, 'rgba(255,255,255,.55)'); gl.addColorStop(0.45, 'rgba(255,255,255,.95)'); gl.addColorStop(1, 'rgba(255,255,255,.4)');
+    c.fillStyle = gl;
+    c.beginPath(); c.moveTo(-w, 0);
+    c.bezierCurveTo(-w * 0.7, -h * 0.4 - w * 0.25, -w * 0.25, -h - w * 0.36, 0, -h - w * 0.22);   // l'arco
+    c.bezierCurveTo(w * 0.25, -h - w * 0.36, w * 0.7, -h * 0.4 - w * 0.25, w, 0);
+    c.bezierCurveTo(w * 0.5, -h * 1.05, -w * 0.5, -h * 1.05, -w, 0); c.fill();
+    c.beginPath(); c.moveTo(-w, 0);
+    c.bezierCurveTo(-w * 0.5, h * 1.2, w * 0.5, h * 1.2, w, 0);
+    c.bezierCurveTo(w * 0.7, h * 0.5 + w * 0.35, -w * 0.7, h * 0.5 + w * 0.35, -w, 0); c.fill();
+    buca(c, function () {
+      c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = Math.max(L1 * 0.3, w * 0.008);
+      for (k = -7; k <= 7; k++) { var px = k * w * 0.1; linea(c, px, -h - w * 0.2 + Math.abs(k) * w * 0.02, px * 1.02, -h * 0.9 - w * 0.03); linea(c, px, h + w * 0.28 - Math.abs(k) * w * 0.025, px * 1.02, h * 1.0 + w * 0.04); }
+      c.fillStyle = 'rgba(0,0,0,.5)'; ovale(c, 0, -h - w * 0.06, w * 0.06, w * 0.05);
+    });
+    if (ap > 0.02) buca(c, function () { c.strokeStyle = 'rgba(0,0,0,.9)'; c.lineWidth = Math.max(L1 * 1.2, w * 0.03); dentro(); c.stroke(); });   // il bordo dentro le labbra
+    if (ap <= 0.02) { buca(c, function () { c.strokeStyle = 'rgba(0,0,0,.85)'; c.lineWidth = Math.max(L1, w * 0.025); c.beginPath(); c.moveTo(-w, 0); c.bezierCurveTo(-w * 0.4, w * 0.04, w * 0.4, w * 0.04, w, 0); c.stroke(); }); }
+    c.restore();
+  }
+
+  /* ---------------- la porta: il telaio, la porta che si apre, la luce per terra, la serratura rossa ---------------- */
+  function porta(c, x, y, h, ap, luce, L1) {
+    var w = h * 0.44, k;
+    c.save(); c.translate(x, y);
+    buio(c, 0, 0, h * 1.2, 0.85);
+    // la luce di la': esce dal vano e si allunga per terra verso di noi
+    var gl = c.createLinearGradient(0, -h / 2, 0, h / 2);
+    gl.addColorStop(0, 'rgba(255,255,255,' + (0.6 * luce) + ')'); gl.addColorStop(1, 'rgba(255,255,255,' + (0.95 * luce) + ')');
+    c.fillStyle = gl; c.fillRect(-w / 2, -h / 2, w, h);
+    alone(c, -w / 2 + w * ap * 0.5, 0, h * 0.9, MB, 0.35 * luce * ap);
+    c.fillStyle = sfuma(c, 0, h / 2, 0, h * 1.4, MB, 0.6 * luce * ap, 0);
+    c.beginPath(); c.moveTo(-w / 2, h / 2); c.lineTo(-w / 2 + w * ap, h / 2); c.lineTo(-w / 2 + w * ap * 2.6, h * 1.4); c.lineTo(-w * 0.9, h * 1.4); c.closePath(); c.fill();
+    // il telaio
+    tinta(c, MB, 0.8); c.lineWidth = Math.max(L1, h * 0.03);
+    c.strokeRect(-w / 2 - h * 0.02, -h / 2 - h * 0.02, w + h * 0.04, h + h * 0.02);
+    // la porta: incernierata a destra, si apre verso di noi (si stringe e si allunga)
+    var dx = w / 2, sx = -w / 2 + w * ap, dy = h * 0.06 * ap;
+    var gp = c.createLinearGradient(sx, 0, dx, 0);
+    gp.addColorStop(0, 'rgba(255,255,255,.3)'); gp.addColorStop(1, 'rgba(255,255,255,.1)');
+    buca(c, function () { c.fillStyle = '#000'; c.beginPath(); c.moveTo(sx, -h / 2 - dy); c.lineTo(dx, -h / 2); c.lineTo(dx, h / 2); c.lineTo(sx, h / 2 + dy); c.closePath(); c.fill(); });   // la porta copre la luce
+    c.fillStyle = gp;
+    c.beginPath(); c.moveTo(sx, -h / 2 - dy); c.lineTo(dx, -h / 2); c.lineTo(dx, h / 2); c.lineTo(sx, h / 2 + dy); c.closePath(); c.fill();
+    tinta(c, MB, 0.95); c.lineWidth = Math.max(L1 * 0.7, h * 0.012); linea(c, sx, -h / 2 - dy, sx, h / 2 + dy);   // lo spigolo in luce
+    tinta(c, MB, 0.4); c.lineWidth = Math.max(L1 * 0.4, h * 0.006); linea(c, sx, -h / 2 - dy, dx, -h / 2); linea(c, sx, h / 2 + dy, dx, h / 2);
+    var dw = dx - sx;
+    if (dw > L1 * 2) {
+      (function (fn) { fn(); })(function () {   // i pannelli, segnati in luce sulla porta scura
+        c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = Math.max(L1 * 0.4, h * 0.008);
+        for (k = 0; k < 4; k++) {
+          var y0 = -h / 2 + h * (0.06 + k * 0.23), y1 = y0 + h * 0.19, i0 = 0.14, i1 = 0.86;
+          c.strokeStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.moveTo(lerp(sx, dx, i0), y0 - dy * (1 - i0) * (0.5 - (y0 + h / 2) / h) * 2); c.lineTo(lerp(sx, dx, i1), y0); c.lineTo(lerp(sx, dx, i1), y1); c.lineTo(lerp(sx, dx, i0), y1 + dy * (1 - i0) * ((y1 + h / 2) / h - 0.5) * 2); c.closePath(); c.stroke();
+        }
+      });
+      tinta(c, MR, 1); disco(c, lerp(sx, dx, 0.12), h * 0.03, Math.max(L1 * 0.6, h * 0.016));   // la serratura
+      ovale(c, lerp(sx, dx, 0.12), h * 0.06, Math.max(L1 * 0.3, h * 0.006), Math.max(L1 * 0.6, h * 0.02));
+    }
+    c.restore();
+  }
+
+  /* ---------------- le transizioni fra le scene ---------------- */
+  function stelleLontane(c, G, a) {
+    if (a <= 0.01) return;
+    G.stelle.forEach(function (s) { tinta(c, s.verde ? MV : ML, s.a * a); disco(c, s.x * G.W, s.y * G.H, G.L1 * s.r * 0.8); });
+  }
+  function zoomVerso(c, x, y, z) { c.translate(x, y); c.scale(z, z); c.translate(-x, -y); }
+  var T_OCCHIO = {   // l'occhio si apre, guarda, sbatte, piange; poi ci si cade dentro, nella pupilla
+    disegna: function (c, G, p, t) {
+      var u = G.u, cx = G.W / 2, cy = G.H * 0.5, ap = easeIO(tratto(p, 0.04, 0.3)) * battito(t), z = 1 + Math.pow(tratto(p, 0.6, 1), 3) * 26;
+      stelleLontane(c, G, 1 - tratto(p, 0, 0.35));
+      c.save(); zoomVerso(c, cx, cy, z);
+      occhio(c, cx, cy, u * 0.36, { L1: G.L1 / z, ap: ap, gx: tratto(p, 0.6, 0.75) > 0 ? 0 : G.mx * 0.9 + Math.sin(t * 0.4) * 0.3, gy: tratto(p, 0.6, 0.75) > 0 ? 0 : G.my * 0.6, pup: tratto(p, 0.45, 0.8) * 1.1, ciglia: 1, lacrime: true, t: t });
+      c.restore();
+      if (p > 0.93) { tinta(c, MN, 1); c.fillRect(0, 0, G.W, G.H); }
+    }
+  };
+  var T_BOCCA = {   // la bocca si apre; il coniglio, preso, ci cade dentro; poi il buio della gola
+    disegna: function (c, G, p, t) {
+      var u = G.u, cx = G.W / 2, cy = G.H * 0.56, ap = easeIO(tratto(p, 0.18, 0.5)) * (0.75 + 0.25 * Math.sin(t * 1.1)), z = 1 + Math.pow(tratto(p, 0.62, 1), 3) * 22;
+      c.save(); zoomVerso(c, cx, cy + u * 0.02, z);
+      bocca(c, cx, cy, u * 0.34, ap, G.L1 / z, t);
+      var fc = tratto(p, 0.32, 0.6);
+      if (fc > 0 && fc < 1) coniglio(c, cx + Math.sin(fc * 5) * u * 0.03, lerp(-u * 0.2, cy, easeIO(fc)), u * 0.1 * (1 - fc * 0.5), { L1: G.L1, rot: fc * 4, buio: false });
+      c.restore();
+      if (p > 0.93) { tinta(c, MN, 1); c.fillRect(0, 0, G.W, G.H); }
+    }
+  };
+  var T_TELA = {   // un occhio verde: le ciglia si allungano fino ai bordi e diventano la tela; poi l'occhio si chiude
+    disegna: function (c, G, p, t) {
+      var u = G.u, L1 = G.L1, cx = G.W / 2, cy = G.H * 0.45, k;
+      var ap = easeIO(tratto(p, 0.05, 0.25)) * (1 - easeIO(tratto(p, 0.7, 0.92))) * battito(t + 2);
+      var cg = 1 + Math.pow(tratto(p, 0.2, 0.7), 2) * 14;
+      // i fili fra le ciglia: la spirale della tela si tesse mentre si allungano
+      var giri2 = tratto(p, 0.4, 0.9) * 12;
+      tinta(c, MV, 0.55); c.lineWidth = L1 * 0.4;
+      for (k = 1; k <= giri2; k++) {
+        var r = u * (0.12 + k * 0.08), q = Math.min(1, giri2 - k + 1);
+        c.beginPath();
+        for (var i = 0; i <= 26 * q; i++) { var an = -Math.PI / 2 + (i / 26 - 0.5) * 2.6 * 1.25, rr = r * (1 - 0.04 * Math.sin(i * 1.3)); if (i === 0) c.moveTo(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr * 0.85); else c.lineTo(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr * 0.85); }
+        c.stroke();
+      }
+      occhio(c, cx, cy, u * 0.22, { L1: L1, ap: ap, gx: G.mx * 0.8, gy: G.my * 0.5, pup: 0.1 + tratto(p, 0.5, 0.8) * 0.3, ciglia: cg, cK: MV, t: t });
+      for (k = 0; k < 18; k++) {   // le gocce di rugiada sui fili
+        var dr = u * (0.3 + caso(k * 3.3) * 0.6) * tratto(p, 0.45, 0.8), da = -Math.PI / 2 + (caso(k * 1.7) - 0.5) * 2.4;
+        if (dr > 0) alone(c, cx + Math.cos(da) * dr, cy + Math.sin(da) * dr * 0.85, L1 * (1.2 + Math.sin(t * 2 + k)), MB, 0.9);
+      }
+    }
+  };
+  var T_PORTA = {   // una porta nel buio: si avvicina, si apre, la luce esce; ci si entra
+    disegna: function (c, G, p, t) {
+      var u = G.u, cx = G.W / 2, cy = G.H * 0.5, ap = easeIO(tratto(p, 0.25, 0.55)), z = (0.7 + tratto(p, 0, 0.25) * 0.3) * (1 + Math.pow(tratto(p, 0.58, 1), 3) * 18);
+      c.save(); zoomVerso(c, cx - u * 0.05, cy, z);
+      porta(c, cx, cy, u * 0.62, ap * 0.92, (0.6 + 0.15 * Math.sin(t * 3)) * (1 - tratto(p, 0.85, 1)), G.L1 / z);
+      c.restore();
+      for (var k = 0; k < 24; k++) {   // la polvere nella luce
+        var fx = cx - u * 0.12 + caso(k * 2.1) * u * 0.26 * ap, fy = cy + (((caso(k * 4.4) + t * 0.03 * (1 + caso(k))) % 1) - 0.5) * u * 0.55;
+        alone(c, fx, fy, G.L1 * 1.4, MB, 0.8 * ap * (1 - tratto(p, 0.7, 0.9)));
+      }
+    }
+  };
+
   /* ---------------- le cinque scene ---------------- */
   var SCENE = [
     { // 05 · RISALITA VERSO IL CIELO: il ragno sale mentre si scende
@@ -577,6 +791,9 @@
     }
   ];
 
+  // ogni sezione dice la sua scena: le storie 05-09, e fra l'una e l'altra una transizione
+  var PER = { '05': SCENE[0], '06': SCENE[1], '07': SCENE[2], '08': SCENE[3], '09': SCENE[4], occhio: T_OCCHIO, bocca: T_BOCCA, tela: T_TELA, porta: T_PORTA };
+
   /* ---------------- i segni: dal piu' leggero al piu' pieno ---------------- */
   var RAMPA_B = '.\'`^",:;Il!i><~+_-?][}{1)(|tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$';
   var RAMPA_V = '.,:;-=+*o0O8#%@';
@@ -642,7 +859,7 @@
         var r = sezioni[k].getBoundingClientRect();
         if (r.bottom <= 0 || r.top >= H) continue;
         var oy = r.top > 0 ? r.top : (r.bottom < H ? r.bottom - H : 0);
-        vis.push({ k: k, oy: oy, p: cl(-r.top / Math.max(1, r.height - H)) });
+        vis.push({ s: PER[sezioni[k].dataset.n] || SCENE[0], oy: oy, p: cl(-r.top / Math.max(1, r.height - H)) });
       }
       inVista = vis.length > 0;
       if (!inVista) { if (!pulito) { X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, cv.width, cv.height); Y.clearRect(0, 0, cv2.width, cv2.height); pulito = true; } return; }
@@ -657,7 +874,7 @@
       vis.forEach(function (v) {
         G.oy = v.oy;
         MC.setTransform(1 / cw, 0, 0, 1 / ch, 0, v.oy / ch);
-        MC.save(); SCENE[v.k].disegna(MC, G, v.p, t); MC.restore();
+        MC.save(); MC.beginPath(); MC.rect(0, 0, W, H); MC.clip(); v.s.disegna(MC, G, v.p, t); MC.restore();
       });
       var d = MC.getImageData(0, 0, cols, rows).data;
       var giri = G.giri, cr = cl(guasto() * 0.5 + G.extra + giri * 0.06);
@@ -666,7 +883,7 @@
       X.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (calmo) X.clearRect(0, 0, W, H);
       else { X.globalCompositeOperation = 'destination-out'; X.fillStyle = 'rgba(0,0,0,.5)'; X.fillRect(0, 0, W, H); X.globalCompositeOperation = 'source-over'; }   // il fosforo: quello di prima sfuma, non sparisce
-      vis.forEach(function (v) { if (SCENE[v.k].fondo) { X.save(); X.translate(0, v.oy); SCENE[v.k].fondo(X, G, v.p, t); X.restore(); } });
+      vis.forEach(function (v) { if (v.s.fondo) { X.save(); X.translate(0, v.oy); v.s.fondo(X, G, v.p, t); X.restore(); } });
       X.font = G.fs + 'px ' + FONT; X.textBaseline = 'top';
       var tick = Math.floor(t * 3), tickS = Math.floor(t * 10), brilla = calmo ? 0 : t * 0.7;
       var nRB = aRB.length, nRV = aRV.length, rotti = !calmo && cr > 0.05;
@@ -753,7 +970,11 @@
     else requestAnimationFrame(giro);
 
     return {
-      inVista: function () { return inVista; },
+      inVista: function () {   // calcolato ora (non dall'ultimo disegno): chi scorre deve saperlo subito
+        var h = L.clientHeight || innerHeight;
+        for (var i = 0; i < sezioni.length; i++) { var r = sezioni[i].getBoundingClientRect(); if (r.bottom > 0 && r.top < h) return true; }
+        return false;
+      },
       scossa: function () { scossaFino = performance.now() + 420; },
       ferma: function () {
         vivo = false;

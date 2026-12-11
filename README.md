@@ -36,11 +36,16 @@ Un progetto artistico multimediale interattivo che fonde teatro, narrativa noir/
      ferma e va avanti con lo scorrimento. Le figure sono disegnate in una maschera
      a caselle con luci e ombre e riscritte con segni dal più leggero (.) al più
      pieno (@); il verde del terminale si macchia di rosso col guasto, le righe si
-     strappano. Davanti alla storia le finestre d'errore sono poche (2, sul telefono
-     1) e il rumore è basso. La pagina non finisce: oltre la 09 si torna alla 06
-     (uno scatto copre il salto) e si scende all'infinito. Ogni giro è più guasto
-     (più rosso, più strappi, un'ala fantasma in più, il disegno si mangia); al
-     quinto liminal.exe crolla e si riparte dalla 06, pulito. Sopra, il bagliore
+     strappano. Fra una scena e l'altra c'è una transizione, più spazio e un passaggio:
+     l'occhio (si apre, piange rosso, ci si cade nella pupilla), la bocca (si apre,
+     il coniglio ci cade dentro), l'occhio verde le cui ciglia diventano la tela, la
+     porta (si apre, la luce esce, ci si entra). Le finestre d'errore sono poche
+     (al massimo 4, sul telefono 2; nella storia 1, sul telefono nessuna) e il
+     rumore è basso. La pagina non finisce: dopo la 09 c'è di nuovo l'occhio, e dal
+     nero della sua pupilla si torna al primo occhio e alla 06, senza che si veda il
+     salto: si scende all'infinito. Ogni giro è più guasto (più rosso, più strappi,
+     un'ala fantasma in più, il disegno si mangia); al quinto liminal.exe crolla e
+     si riavvia dall'alto. Sopra, il bagliore
      del fosforo (una copia sfocata), le scie che sfumano, la vignetta, il lontano
      in blu-verde freddo (nebulosa, bosco riflesso, luna grande, vortice) che si
      sposta appena col mouse.

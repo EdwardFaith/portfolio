@@ -206,7 +206,7 @@
     '@keyframes lmMurata{25%{transform:translate(-6px,2px)}50%{transform:translate(5px,-3px)}75%{transform:translate(-3px,1px)}}' +
     '#liminal .nota{font:11px Consolas,monospace;letter-spacing:.2em;color:#7d8590;text-transform:uppercase}' +
     /* la storia fatta di caratteri (05-09, liminal/storia.js): sezioni lunghe e vuote, solo immagine */
-    '#liminal section.st{display:block;height:260vh;min-height:0;padding:0;gap:0}' +
+    '#liminal section.st{display:block;height:340vh;min-height:0;padding:0;gap:0}#liminal section.st.tr{height:230vh}' +
     /* il crollo */
     '#liminal section.coda{min-height:0;height:100vh;height:100svh;padding:0}' +
     '#liminal .bloccato{position:sticky;top:30vh;width:min(480px,92vw);background:#0d0d0f;border:1px solid #3a3a40;box-shadow:0 30px 80px rgba(0,0,0,.8),0 0 0 1px #000;text-align:left;font-size:13px}' +
@@ -246,7 +246,7 @@
     '#liminal .avviso{position:fixed;left:50%;bottom:26px;z-index:42;transform:translateX(-50%);font:11px Consolas,monospace;letter-spacing:.24em;text-transform:uppercase;color:#cfcac2;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.15);padding:9px 16px;animation:lmIn .4s;white-space:nowrap}' +
     '#liminal.lm-fuori .pops,#liminal.lm-fuori canvas.rumore,#liminal.lm-fuori canvas.scie,#liminal.lm-fuori .avviso{opacity:0!important;pointer-events:none!important;transition:opacity .25s}' +
     '@media (max-width:820px){#liminal .otto{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
-    '@media (max-width:600px){#liminal .stato span:last-child{display:none}#liminal .otto{grid-template-columns:1fr;gap:10px}#liminal .memoria{right:4px}#liminal .term{font-size:11.5px;padding:14px}#liminal section{padding:40px 16px}#liminal section.st{height:220vh;padding:0}}';
+    '@media (max-width:600px){#liminal .stato span:last-child{display:none}#liminal .otto{grid-template-columns:1fr;gap:10px}#liminal .memoria{right:4px}#liminal .term{font-size:11.5px;padding:14px}#liminal section{padding:40px 16px}#liminal section.st{height:270vh;padding:0}#liminal section.st.tr{height:190vh}}';
 
   /* le frasi del corridoio: da «Anche i conigli hanno le ali» */
   var LIBRO = [
@@ -579,7 +579,9 @@
       '<div class="otto">' + ordine.join('') + '</div>' +
       '</section>' +
       /* 5-9 · la storia, solo immagine: il ragno, la sagoma, il coniglio, il volo, la tela, il loop (liminal/storia.js) */
-      ['05', '06', '07', '08', '09'].map(function (n) { return '<section class="st" data-n="' + n + '" aria-hidden="true"></section>'; }).join('') +
+      // le scene 05-09 e, fra l'una e l'altra, le transizioni (l'occhio, la bocca, l'occhio che tesse, la porta);
+      // l'ultimo occhio e' uguale al primo: da li' il loop torna indietro senza che si veda
+      ['05', 'occhio', '06', 'bocca', '07', 'tela', '08', 'porta', '09', 'occhio'].map(function (n) { return '<section class="st' + (/\d/.test(n) ? '' : ' tr') + '" data-n="' + n + '" aria-hidden="true"></section>'; }).join('') +
       /* 10 · la coda: chi scende oltre la 09 torna alla 06, all'infinito (il loop eterno) */
       '<section class="coda" aria-hidden="true"></section>' +
       '</div>';
@@ -657,7 +659,7 @@
       'La sveglia uccide i conigli.',
       'Quanti conigli ancora devono morire prima di spiccare il volo?'
     ];
-    var MAXPOP = piccolo ? 5 : 12, nf = 0;
+    var MAXPOP = piccolo ? 2 : 4, nf = 0;   // poche: il guasto e' nei disegni
     function finestra(testo, subito) {
       if (pops.children.length >= MAXPOP + 4) pops.firstChild.remove();
       var w = document.createElement('div'); w.className = 'pop';
@@ -699,7 +701,7 @@
 
     function quante() {   // quante finestre d'errore vuole il guasto
       var vuole = C < 0.18 ? 0 : Math.floor((C - 0.18) / 0.82 * MAXPOP) + 1;
-      return storia && storia.inVista() ? Math.min(vuole, innerWidth > 900 ? 2 : 1) : vuole;   // nella storia poche: il guasto e' dentro i disegni
+      return storia && storia.inVista() ? Math.min(vuole, innerWidth > 900 ? 1 : 0) : vuole;   // nella storia poche: il guasto e' dentro i disegni
     }
     function regolaFinestre() {
       var vuole = quante();
@@ -781,18 +783,17 @@
     function lim(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
     var inCoda = false;
     L.addEventListener('scroll', function () { if (!inCoda) { inCoda = true; requestAnimationFrame(aggiorna); } }, { passive: true });
-    /* IL LOOP ETERNO: oltre la fine della 09 si torna alla 06 (la sagoma), e si scende per sempre.
-       Ogni giro il programma e' piu' corrotto; al quinto crolla, e si ricomincia dalla 06, pulito */
-    var cicli = 0, crollando = false, s09 = L.querySelector('section.st[data-n="09"]');
+    /* IL LOOP ETERNO: dopo la 09 c'e' l'occhio; in fondo all'occhio (tutto nero, nella pupilla) si torna
+       in fondo al primo occhio, uguale, e da li' alla 06: si scende per sempre senza che si veda il salto.
+       Ogni giro il programma e' piu' corrotto; al quinto crolla, e liminal.exe riparte dall'alto */
+    var cicli = 0, crollando = false, tutte = L.querySelectorAll('section.st'), sUlt = tutte[tutte.length - 1];
     function giro09(top, vh) {
-      if (!s09 || crollando) return top;
-      var fine9 = s09.offsetTop + s09.offsetHeight - vh;
-      if (top < fine9) return top;
+      if (!sUlt || crollando) return top;
+      var fineU = sUlt.offsetTop + sUlt.offsetHeight - vh;
+      if (top < fineU) return top;
       cicli++;
-      top = alla06() + (top - fine9);
+      top = alla06() - vh + (top - fineU);
       L.scrollTop = top;
-      var b = bersaglio(); b.classList.remove('scatto'); void b.offsetWidth; b.classList.add('scatto');   // lo scatto copre il salto
-      setTimeout(function () { b.classList.remove('scatto'); }, 220);
       if (storia) storia.scossa();
       if (cicli >= 5) crollo();
       return top;
@@ -880,7 +881,7 @@
         fa.classList.toggle('on', !calmo && Math.random() < 0.22);
         if (++giri > 26) {
           clearInterval(tm); c.remove();
-          daCapo('Apro la porta e respiro.', true);
+          daCapo('Apro la porta e respiro.');   // liminal.exe si riavvia: si torna in alto
         }
       }, 85);
     }
@@ -920,7 +921,7 @@
 
     /* ---- la storia di codice (liminal/storia.js): le bozze 05-09 riscritte coi caratteri,
        guaste quanto il resto della pagina. Si carica dopo, a parte ---- */
-    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=7';
+    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=11';
     ss.onload = function () {
       if (!window.LiminalStoria || !document.body.contains(L)) return;
       storia = LiminalStoria.avvia({ L: L, sezioni: L.querySelectorAll('section.st'), guasto: function () { return C; }, giri: function () { return cicli; }, calmo: calmo });
