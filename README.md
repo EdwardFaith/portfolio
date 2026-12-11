@@ -25,9 +25,9 @@ Un progetto artistico multimediale interattivo che fonde teatro, narrativa noir/
    - Pesa ~30 KB: le pagine pesanti si caricano solo quando si sceglie, una alla volta.
      `index.html?riavvio` rifà l'accensione; nella stessa visita si va dritti alla scelta.
    - La scelta è una pagina che scorre: in cima le quattro porte; scendendo il
-     programma si guasta (diagnostica, corridoio che si allunga, finestre d'errore
-     che si moltiplicano, scie del cursore, «8 porte su 7»), poi la storia, e in fondo
-     il crollo («Chiudi il programma» / «Attendi»). Risalendo torna calmo.
+     programma si guasta (corridoio che si allunga, finestre d'errore
+     che si moltiplicano, scie del cursore, «8 porte su 7»), poi la storia in loop, e in fondo
+     la diagnostica e il crollo. Risalendo torna calmo.
    - La storia (`liminal/storia.js`), sotto le otto porte: le bozze 05-09 di EB
      ridisegnate coi caratteri, solo immagine (nessuna scritta). 05 il ragno risale
      verso il cielo contro lo scorrimento; 06 la sagoma nera prende un coniglio nel
@@ -44,8 +44,10 @@ Un progetto artistico multimediale interattivo che fonde teatro, narrativa noir/
      rumore è basso. La pagina non finisce: dopo la 09 c'è di nuovo l'occhio, e dal
      nero della sua pupilla si torna al primo occhio e alla 06, senza che si veda il
      salto: si scende all'infinito. Ogni giro è più guasto (più rosso, più strappi,
-     un'ala fantasma in più, il disegno si mangia); al quinto liminal.exe crolla e
-     si riavvia dall'alto. Sopra, il bagliore
+     un'ala fantasma in più, il disegno si mangia). Dopo tre giri il loop si apre:
+     sotto tutto c'è la diagnostica (spostata dall'inizio in fondo), che si scrive
+     scendendo fino a «Chiudi gli occhi, ED.»; finita, liminal.exe crolla e si
+     riavvia dall'alto. Sopra, il bagliore
      del fosforo (una copia sfocata), le scie che sfumano, la vignetta, il lontano
      in blu-verde freddo (nebulosa, bosco riflesso, luna grande, vortice) che si
      sposta appena col mouse.
