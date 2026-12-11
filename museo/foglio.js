@@ -441,6 +441,7 @@
     if (S.msg && S.msg.ttl > 0) S.msg.ttl -= dt;
     if (S.dialog) { S.dialog.t += dt; if (S.dialog.t > S.dialog.ttl) S.dialog = null; }
     if (S.title) { S.title.t += dt; if (S.title.t > 4.6) S.title = null; }
+    if (S.toast) { S.toast.t += dt; if (S.toast.t > 2.4) S.toast = null; }
 
     if (S.trans > 0) updateTrans(dt);
     if (S.over) {
@@ -515,10 +516,17 @@
     }
 
     /* il respiro */
-    var gasp = AC().breath(r, input.hold && r.hidden >= 0, S.near > 0.45, dt);
+    /* nascosto, con lui vicino, il fiato si trattiene da solo: se finisce
+       mentre lui e' li', ti sente */
+    var spD = (ragno && ragno.on && ragno.alpha > 0.2) ? Math.abs(ragno.x - r.x) : 1e9;
+    var gasp = AC().breath(r, r.hidden >= 0 && spD < 260, spD < 140, dt);
     if (gasp) {
       if (AD()) AD().gasp();
       S.lastSeen = { x: r.x, t: time, y: r.y };
+      if (r.hidden >= 0 && spD < 500 && !S.scoperto) {
+        S.scoperto = true;
+        S.msg = { t: "ti ha sentito respirare", s: "", ttl: 2.6, max: 2.6, kind: "whisper" };
+      }
     }
 
     /* E: uscire se alla porta di partenza (0,0), nascondersi, aprire la fessura, ascoltare */
@@ -571,11 +579,8 @@
         S.pagCount = S.sessionNotes.length;
         S.batterySeconds = (S.batterySeconds || 0) + 12.0;
         S.charge = Math.min(1, S.batterySeconds / 8.0);
-        S.msg = {
-          t: pt.q || ("FOGLIO RACCOLTO (" + S.pagCount + ")"),
-          s: (pt.s || TX().pageLabel) + " · [+" + S.pagCount + " FOGLI]",
-          ttl: 8.5, max: 8.5, kind: "page"
-        };
+        /* niente foglio grande in mezzo: un biglietto piccolo vicino alla pianta */
+        S.toast = { n: S.pagCount, t: 0 };
         if (AD()) AD().segno();
       }
     }
@@ -622,13 +627,16 @@
   }
   function enterHide(i) {
     var h = S.reg.hides[i];
-    var saw = S.phase === "hunt" && (S.seen || Math.abs(ragno.x - rab.x) < 820);
+    /* ti ha visto entrare solo se ti stava guardando davvero */
+    var saw = !!(ragno && ragno.on && ragno.alpha > 0.5 && S.phase === "hunt" && S.seen &&
+      !(ragno.mood === "agguato" && ragno.upside) && Math.abs(ragno.x - rab.x) < 1000);
     rab.hidden = i;
     rab.x = h.x; rab.y = h.y;
     rab.vx = 0; rab.vy = 0; rab.ground = true; rab.climbing = false;
     if (AD()) AD().step(false);
-    S.msg = { t: h.label || "", s: "", ttl: 2.2, max: 2.2, kind: "small" };
-    if (saw) { S.searchAt = h.x; S.searchMark = h.x; if (ragno) ragno.searching = true; }
+    S.scoperto = saw;
+    if (saw) S.msg = { t: "ti ha visto entrare", s: "", ttl: 2.6, max: 2.6, kind: "whisper" };
+    else S.msg = { t: h.label || "", s: "", ttl: 2.2, max: 2.2, kind: "small" };
 
     /* Se entro prima io: il nascondiglio è mio!
        L'NPC che lo puntava o lo occupava viene cacciato fuori, non può entrare, e rimane esposto! */
@@ -654,17 +662,10 @@
     rab.hidden = -1;
     rab.x += rab.dir * 26;
     if (AD()) AD().step(false);
-    // APPENA ESCI TI RINIZIA SUBITO A SEGUIRE
-    if (ragno && ragno.on) {
-      ragno.searching = false;
-      S.lastSeen = { x: rab.x, t: time, y: rab.y };
-      S.seen = 1;
-      startHunt();
-      if (AD()) AD().screech(ragno.x > rab.x ? 0.45 : -0.45);
-    } else if (S.rag) {
-      // Ricalcola subito la rotta verso la tua stanza sulla pianta
-      S.rag.t = S.rag.every || 2;
-    }
+    /* uscendo non ti vede subito: hai un momento per allontanarti.
+       Se pero' ti passa accanto, ti vede */
+    S.scoperto = false;
+    S.grazia = 1.3;
   }
   /* qualcuno e' entrato prima di te: la bozza non si sposta */
   function hideBusy(i) {
@@ -844,6 +845,7 @@
     S.turnDir = (dir === "left" || dir === "up") ? -1 : 1;
     S.trans = 0.001;
     S.ragFrom = { gx: S.gx, gy: S.gy };
+    S.ragChasing = !!(ragno && ragno.on && (S.phase === "hunt" || S.phase === "arrive") && S.lastSeen && time - S.lastSeen.t < 3);
     if (AD()) AD().pageTurn();
   }
 
@@ -854,7 +856,13 @@
       S.transTo = null;
       loadRoom(to.gx, to.gy, to.from, { secret: !!to.secret });
       /* il ragno resta dov'era: la stanza cambia, lui no */
-      if (S.ragFrom) { S.rag = { gx: S.ragFrom.gx, gy: S.ragFrom.gy, t: 0, every: 2.1 }; S.ragFrom = null; }
+      if (S.ragFrom) {
+        /* se ti stava inseguendo, ti segue dall'altra parte della porta (ma con calma) */
+        var chasing = S.ragChasing;
+        S.rag = { gx: S.ragFrom.gx, gy: S.ragFrom.gy, t: 0, every: chasing ? 1.9 : 2.6, follow: chasing };
+        S.ragFrom = null;
+      }
+      S.scoperto = false; S.grazia = 0; S.fintaBack = 0;
       S.phase = "quiet"; S.tPhase = 0; S.huntT = 0;
       ragno = AC().makeSpider();
       S.here = 0; S.near = 0; S.lastSeen = null; S.searchAt = null; S.seen = 0;
@@ -863,75 +871,133 @@
   }
 
   /* ============================================================
-     IL RAGNO
-     Tre stati, e nessuna fretta: prima il posto si scurisce e le
-     bozze si rompono, poi arriva. Quando arriva, non sa dove sei:
-     sa dove ti ha visto. Se ti ha visto entrare in un nascondiglio,
-     il nascondiglio non serve piu'.
+     IL RAGNO — il cervello nuovo.
+     Non arriva mai dal nulla: prima si sente (zampe sul soffitto,
+     il battito), poi entra dal bordo della pagina e per due secondi
+     guarda soltanto. Ogni volta che arriva ha un umore diverso:
+       · CACCIA   — ti viene addosso, ti anticipa, e prima di
+                    scattare si alza (lo vedi, e puoi scappare)
+       · AGGUATO  — resta appeso al soffitto, immobile, e scende
+                    quando ci passi sotto
+       · ASCOLTA  — cammina piano e vede poco, ma sente: se corri ti
+                    trova, se cammini piano no
+       · FINTA    — compare, ti fissa, se ne va… e torna dall'altra
+                    parte
+     Il nascondiglio funziona sempre, tranne in due casi: se ti ha
+     visto entrare, o se ti manca il fiato quando lui e' vicino.
      ============================================================ */
-  /* quando arriva, la campana del villaggio suona per abitudine:
-     non e' un avviso, e' il tempo che passa */
+  var UMORI = [["caccia", 0.36], ["agguato", 0.24], ["ascolta", 0.24], ["finta", 0.16]];
+  function scegliUmore() {
+    var tot = 0, i, k, r;
+    for (i = 0; i < UMORI.length; i++) if (UMORI[i][0] !== S.lastMood) tot += UMORI[i][1];
+    r = Math.random() * tot;
+    for (i = 0; i < UMORI.length; i++) {
+      if (UMORI[i][0] === S.lastMood) continue;
+      r -= UMORI[i][1];
+      if (r <= 0) { k = UMORI[i][0]; break; }
+    }
+    k = k || "caccia";
+    /* la prima volta che lo incontri: caccia, cosi' si capisce chi e' */
+    if (!S.metSpider) { k = "caccia"; S.metSpider = true; }
+    S.lastMood = k;
+    return k;
+  }
+
   function adRing(side) {
     var A = AD();
     if (A.screech) A.screech(side * 0.5);
     if (A.bell) A.bell();
   }
 
-  function startArrive() {
-    var sp = ragno, reg = S.reg, side = Math.random() < 0.5 ? -1 : 1;
+  function startArrive(forceMood, forceSide) {
+    var sp = ragno, reg = S.reg, side = forceSide || (Math.random() < 0.5 ? -1 : 1);
     if (!sp) return;
-    /* entra dal bordo della pagina, non da fuori schermo: si deve
-       vedere che arriva, altrimenti sembra che non esista */
-    var off = cam.w * 0.36 + 80;
+    sp.mood = forceMood || scegliUmore();
+    var off = cam.w * 0.42 + 60;
     sp.x = clamp(rab.x + side * off, reg.minX + 90, reg.maxX - 90);
-    if (Math.abs(sp.x - rab.x) < 380) sp.x = clamp(rab.x - side * off, reg.minX + 90, reg.maxX - 90);
+    if (Math.abs(sp.x - rab.x) < 420) sp.x = clamp(rab.x - side * off, reg.minX + 90, reg.maxX - 90);
     sp.y = WD().groundAt(reg, sp.x) - 470;
-    sp.vx = 0; sp.speed = 640; sp.alpha = 0; sp.upside = 1; sp.thread = 0;
-    sp.on = true; sp.eye = 1; sp.rear = 0; sp.lunge = 0; sp.searching = false;
+    sp.vx = 0; sp.speed = 520; sp.alpha = 0; sp.upside = 1; sp.thread = 0;
+    sp.on = true; sp.eye = 1; sp.rear = 0; sp.lunge = 0; sp.windup = 0; sp.searching = false;
+    sp.drop = 0;
+    /* l'agguato: si piazza sul soffitto tra te e la porta piu' vicina */
+    if (sp.mood === "agguato") {
+      var dirX = (rab.x < reg.w / 2) ? 1 : -1;
+      sp.x = clamp(rab.x + dirX * rand(380, 620), reg.minX + 120, reg.maxX - 120);
+      sp.y = WD().groundAt(reg, sp.x) - 470;
+      sp.dir = -dirX;
+    }
     S.phase = "arrive"; S.tPhase = 0; S.huntT = 0;
     S.lastSeen = null; S.searchAt = null; S.seen = 0; S.emptyAt = 0;
+    S.scoperto = false;
     if (AD()) adRing(side);
     var t = TX();
-    S.msg = { t: (t.here && t.here[0]) || "lui e' qui", s: "", ttl: 2.8, max: 2.8, kind: "whisper" };
-    S.lungeT = 0; S.lungeNext = 1.6;
+    var frasi = {
+      caccia: (t.here && t.here[0]) || "lui e' qui",
+      agguato: "e' sopra di te",
+      ascolta: "non correre",
+      finta: "ti sta guardando"
+    };
+    S.msg = { t: frasi[sp.mood], s: "", ttl: 2.8, max: 2.8, kind: "whisper" };
   }
 
   function startHunt() {
     var sp = ragno;
-    S.phase = "hunt"; S.huntT = 0;
-    S.huntDur = rand(S.reg.hunt.dur[0], S.reg.hunt.dur[1]);
-    S.lungeT = 0; S.lungeNext = 1.5 + Math.random();
-    sp.upside = 0; sp.speed = 900;
-    S.huntPause = 0.5;
-    if (AD()) AD().screech(sp.x > rab.x ? 0.45 : -0.45);
+    S.phase = "hunt"; S.huntT = 0; S.tPhase = 0;
+    S.huntDur = rand(S.reg.hunt.dur[0], S.reg.hunt.dur[1]) + 4;
+    S.lungeT = 0; S.lungeNext = 1.4 + Math.random() * 1.2;
+    sp.upside = sp.mood === "agguato" ? 1 : 0;
+    S.huntPause = sp.mood === "agguato" ? 0 : 0.7;
+    S.lostT = 0;
+    if (AD() && sp.mood !== "agguato") AD().screech(sp.x > rab.x ? 0.45 : -0.45);
+  }
+  function startSearch(x) {
+    S.phase = "search"; S.tPhase = 0;
+    S.searchAt = x; S.sweep = 0; S.sweepDir = Math.random() < 0.5 ? -1 : 1;
+    S.sniffT = 0; S.sniffed = {};
   }
   function startLeave() {
     var sp = ragno;
     S.phase = "leave"; S.tPhase = 0;
-    sp.upside = 1; sp.speed = 900; sp.lunge = 0; sp.rear = 0; sp.searching = false;
+    sp.upside = 1; sp.speed = 820; sp.lunge = 0; sp.windup = 0; sp.rear = 0; sp.searching = false;
     S.searchAt = null; S.lastSeen = null;
   }
 
   /* ---- il ragno non e' nella stanza: sta sulla pianta ----
-     Una cella per volta, senza fretta, sempre verso di te. La mappa
-     dice dove si trova: per questo la mappa si scarica.            */
+     Viene verso di te quasi sempre, non sempre. Se corri ti sente
+     da piu' lontano; se ti ha appena inseguito, ti segue di porta
+     in porta.                                                    */
   function ragStep(dt) {
     var g = S.rag, dx, dy;
     if (!g || S.phase !== "quiet") return;
     if (ragno && ragno.on) return;
+    /* la finta: torna dall'altra parte */
+    if (S.fintaBack > 0) {
+      S.fintaBack -= dt;
+      if (S.fintaBack <= 0) { S.fintaBack = 0; g.gx = S.gx; g.gy = S.gy; startArrive("caccia", S.fintaSide || 1); }
+      return;
+    }
     g.t += dt;
-    if (g.t < g.every) return;
+    var every = g.every;
+    if (rab.speed > 900) every *= 0.75;      /* correre fa rumore anche tra le stanze */
+    if (g.t < every) return;
     g.t = 0;
-
-    /* Il ragno punta sempre dritto verso la stanza del giocatore (S.gx, S.gy),
-       anche se il giocatore è nascosto! Non si gira dall'altra parte. */
     dx = S.gx - g.gx; dy = S.gy - g.gy;
     if (dx === 0 && dy === 0) { startArrive(); return; }
-    if (Math.abs(dx) >= Math.abs(dy)) g.gx += dx > 0 ? 1 : -1;
+    if (!g.follow && Math.random() < 0.22) {
+      /* un passo a caso: non e' una linea retta, e' un animale */
+      var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]], d = dirs[Math.floor(Math.random() * 4)];
+      g.gx += d[0]; g.gy += d[1];
+    } else if (Math.abs(dx) >= Math.abs(dy)) g.gx += dx > 0 ? 1 : -1;
     else g.gy += dy > 0 ? 1 : -1;
+    g.follow = false;
+    g.every = 2.6;
     if (g.gx === S.gx && g.gy === S.gy) startArrive();
+    else if (Math.abs(g.gx - S.gx) + Math.abs(g.gy - S.gy) === 1 && AD() && Math.random() < 0.6) {
+      /* e' nella stanza accanto: lo senti */
+      AD().click((g.gx - S.gx) || (Math.random() - 0.5), 0.35);
+    }
   }
-  /* dopo un inseguimento si allontana: due o tre stanze, non una */
   function pushRag(n) {
     var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]], i, d;
     if (!S.rag) return;
@@ -939,205 +1005,210 @@
       d = dirs[Math.floor(Math.random() * 4)];
       S.rag.gx += d[0]; S.rag.gy += d[1];
     }
-    S.rag.t = 0;
+    S.rag.t = 0; S.rag.every = 2.6;
   }
 
+  /* ---- cosa vede ---- */
   function canSee(sp, r) {
     var d = Math.abs(sp.x - r.x);
-
-    if (r.hidden >= 0) {
-      // L'UNICO MODO PER NASCONDERTI E' CHE HAI LE PAGINE ATTIVE
-      // Se le pagine/batteria sono finite, lui ti vede e ti uccide comunque!
-      var hasBat = (S.batterySeconds > 0.05);
-      if (!hasBat) return true;
-      return false; // Con le pagine cariche sei protetto
-    }
-    var base = 1250;
+    if (r.hidden >= 0) return !!S.scoperto;
+    if (S.grazia > 0 && d > 260) return false;      /* appena uscito: un respiro per allontanarsi */
+    var base = sp.mood === "ascolta" ? 380 : sp.mood === "agguato" ? 640 : 1150;
     var sh = S.reg.shadows || [], i;
-    for (i = 0; i < sh.length; i++) if (r.x > sh[i][0] && r.x < sh[i][1]) { base = 430; break; }
+    for (i = 0; i < sh.length; i++) if (r.x > sh[i][0] && r.x < sh[i][1]) { base *= 0.38; break; }
     var gy = WD().groundAt(S.reg, r.x);
     if (r.y < gy - 240) base *= 0.55;
+    /* guarda davanti a se': dietro vede la meta' */
+    if ((r.x - sp.x) * (sp.dir || 1) < 0) base *= 0.5;
     return d < base;
+  }
+  /* ---- cosa sente ---- */
+  function hearDist(sp, r) {
+    if (r.hidden >= 0) return 0;
+    var k = sp.mood === "ascolta" ? 1.6 : 1;
+    return (r.speed > 900 ? 1700 : r.speed > 60 ? 620 : 0) * k;
+  }
+
+  function nearestExposedNPC(sp, maxD) {
+    var reg = S.reg, best = null, bd = maxD || 1e9, i, n, dn;
+    for (i = 0; i < reg.npcs.length; i++) {
+      n = reg.npcs[i];
+      if (n.gone || n.state === "hidden") continue;
+      dn = Math.abs(n.x - sp.x);
+      if (dn < bd) { bd = dn; best = n; }
+    }
+    return best ? { n: best, d: bd } : null;
   }
 
   function updateRagno(dt) {
-    var sp = ragno, reg = S.reg, r = rab, i;
+    var sp = ragno, reg = S.reg, r = rab;
     if (!sp) return;
+    if (S.grazia > 0) S.grazia -= dt;
     var d = Math.abs(sp.x - r.x);
     S.near = sp.on && sp.alpha > 0.2 ? clamp(1 - d / 1400, 0, 1) : 0;
 
-    /* la paura si accumula. Piu' lui si avvicina, piu' il foglio si
-       chiude: l'inchiostro arriva prima di lui, e' la sua ombra. */
-    var want = sp.on ? clamp(1 - d / 1500, 0, 1) : 0;
+    var want = sp.on ? clamp(1 - d / 1500, 0, 1) * Math.max(0.35, sp.alpha) : 0;
     if (S.phase === "arrive") want = Math.min(1, want + 0.14);
     if (S.phase === "hunt") want = Math.min(1, want * 1.25);
     var kd = want > (S.dread || 0) ? 2.1 : 0.55;
     S.dread = (S.dread || 0) + (want - (S.dread || 0)) * Math.min(1, dt * kd);
 
-    /* ---- AI RAGNO: priorità e caccia agli NPC ----
-       1. Se il giocatore è fuori dal nascondiglio (o le pagine sono finite):
-          la PRIORITÀ ASSOLUTA è il giocatore! Il ragno lo caccia senza pietà.
-       2. Se il giocatore è nascosto E ha pagine attive:
-          il ragno NON lo vede! Allora va lontano e cerca di uccidere tutti
-          gli NPC rimasti scoperti nella stanza uno per uno.
-       3. Solo quando tutti gli NPC scoperti sono eliminati (o non ce ne sono),
-          attraversa la stanza ed entra nella stanza successiva. */
-    var hasActivePages = (S.batterySeconds > 0.05);
-    var playerExposed = (r.hidden < 0) || !hasActivePages;
-
-    if (r.hidden >= 0 && sp.on && !hasActivePages) {
-      // PAGINE FINITE: sa dove sei, il nascondiglio NON ESISTE! Ti trova e ti uccide!
-      if (S.phase === "arrive") startHunt();
-      sp.searching = false;
-      S.lastSeen = { x: r.x, t: time, y: r.y };
-      S.seen = 1;
-      sp.speed = 1350;
-    } else if (r.hidden >= 0 && sp.on && hasActivePages) {
-      // GIOCATORE AL SICURO: cerca gli NPC esposti da divorare
-      if (S.phase === "arrive") {
-        startHunt();
-        sp.searching = true;
-        S.traverseDir = sp.x < reg.w / 2 ? 1 : -1;
-      }
-    }
-
+    /* quando non c'e': rumori finti, ogni tanto, se e' vicino sulla pianta */
     if (S.phase === "quiet") {
       sp.alpha = Math.max(0, sp.alpha - dt * 1.2);
       sp.on = sp.alpha > 0.02;
+      if ((S.aura || 0) >= 0.5 && Math.random() < dt * 0.08 && AD()) AD().click((Math.random() - 0.5) * 1.6, 0.22);
       ragStep(dt);
       return;
     }
 
+    /* mangia chi resta fuori, quando ci passa accanto */
+    var ex = nearestExposedNPC(sp, 150);
+    if (ex && S.phase !== "arrive" && !(sp.mood === "agguato" && sp.upside)) eatNPC(ex.n);
+
     if (S.phase === "arrive") {
+      /* entra, e guarda: qui non uccide mai */
       S.tPhase += dt;
-      S.here = Math.min(1, S.here + dt * 0.75);
-      sp.alpha = Math.min(1, sp.alpha + dt * 0.9);
+      S.here = Math.min(1, S.here + dt * 0.7);
+      sp.alpha = Math.min(sp.mood === "agguato" ? 0.8 : 1, sp.alpha + dt * 0.75);
       sp.thread = Math.min(1, sp.thread + dt * 0.45);
       sp.upside = 1;
-      sp.speed = 620;
+      if (sp.mood === "agguato") {
+        sp.speed = 90;
+        AC().spiderTo(sp, reg, sp.x, dt);
+        if (S.tPhase > 1.6) startHunt();
+        return;
+      }
+      sp.speed = 380;
       sp.rear = 0.25 + Math.sin(time * 6) * 0.1;
-      AC().spiderTo(sp, reg, r.x, dt);
-      if (S.tPhase > 4.4 || Math.abs(sp.x - r.x) < 240) startHunt();
+      sp.eye = 1.2;
+      AC().spiderTo(sp, reg, sp.x + (r.x - sp.x) * 0.25, dt);
+      if (sp.mood === "finta" && S.tPhase > 2.4) {
+        /* se ne va. Tornera' dall'altra parte */
+        S.fintaBack = rand(2.8, 5.5);
+        S.fintaSide = sp.x > r.x ? -1 : 1;
+        startLeave();
+        return;
+      }
+      if (S.tPhase > 2.1) startHunt();
       return;
     }
 
-    if (S.phase === "hunt") {
+    if (S.phase === "hunt" || S.phase === "search") {
       S.tPhase += dt; S.huntT += dt;
-      sp.upside = 0;
-      sp.thread = Math.max(0, sp.thread - dt * 2.4);
-      sp.alpha = Math.min(1, sp.alpha + dt * 2);
-
       var see = canSee(sp, r);
       S.seen = see ? 1 : 0;
-      if (see) S.lastSeen = { x: r.x, t: time, y: r.y };
+      if (see) { S.lastSeen = { x: r.x, t: time, y: r.y }; S.lostT = 0; if (S.phase === "search") { S.phase = "hunt"; if (AD()) AD().screech(sp.x > r.x ? 0.5 : -0.5); } }
+      var hd = hearDist(sp, r);
+      if (hd > 0 && d < hd) { S.lastSeen = { x: r.x, t: time, y: r.y }; S.lostT = 0; if (S.phase === "search") S.phase = "hunt"; }
+      sp.alpha = Math.min(1, sp.alpha + dt * 2);
+      sp.thread = Math.max(0, sp.thread - dt * (sp.upside ? 0 : 2.4));
 
-      /* prima di partire si alza e ti guarda: un battito, per respirare */
+      /* l'agguato: appeso, immobile, finche' non ci passi sotto */
+      if (sp.mood === "agguato" && sp.upside) {
+        sp.speed = 110;
+        sp.eye = 1 + Math.sin(time * 3) * 0.2;
+        var sotto = r.hidden < 0 && d < 150;
+        var corri = r.hidden < 0 && r.speed > 900 && d < 520;
+        if (sotto || corri || S.huntT > 9) {
+          sp.upside = 0; sp.mood = "caccia"; S.huntPause = 0.35; S.huntT = 0.2;
+          sp.thread = 1;
+          if (AD()) { AD().screech(0); AD().gasp(); }
+          if (root.navigator && root.navigator.vibrate) { try { root.navigator.vibrate(60); } catch (e) { } }
+        } else {
+          /* si sposta pianissimo sopra di te */
+          AC().spiderTo(sp, reg, r.hidden < 0 ? r.x : sp.x, dt);
+          return;
+        }
+      }
+
+      /* prima di partire si alza e ti guarda: un battito per scappare */
       if (S.huntPause > 0) {
         S.huntPause -= dt;
         sp.rear = Math.min(1, sp.rear + dt * 3.2);
-        sp.eye = 1.45;
+        sp.eye = 1.5;
         AC().spiderTo(sp, reg, sp.x, dt);
         return;
       }
 
-      /* sente i passi: correre si sente da lontano, stare fermi no */
-      var hear = r.hidden >= 0 ? 0 : (r.speed > 900 ? 2500 : r.speed > 60 ? 1050 : 330);
-      if (r.hidden >= 0 && r.gasp > 0.15) hear = 1500;
-      if (hear > 0 && d < hear) S.lastSeen = { x: r.x, t: time, y: r.y };
-
-      /* Caccia agli NPC esposti */
-      var exposedNPC = null, minNpcDist = 1e9, ii, nn;
-      for (ii = 0; ii < reg.npcs.length; ii++) {
-        nn = reg.npcs[ii];
-        if (nn.gone || nn.state === "hidden") continue;
-        var dn = Math.abs(nn.x - sp.x);
-        if (dn < minNpcDist) { minNpcDist = dn; exposedNPC = nn; }
-      }
-      if (exposedNPC && minNpcDist < 160) {
-        eatNPC(exposedNPC);
-        exposedNPC = null;
-      }
-
-      /* Calcolo bersaglio: PRIORITÀ AL GIOCATORE se esposto, altrimenti agli NPC, altrimenti traversata */
-      var tx;
-      if (playerExposed) {
-        // Il giocatore è esposto o senza pagine: la priorità assoluta sei TU!
-        if (see) tx = r.x;
-        else if (S.searchAt != null) tx = S.searchAt;
-        else if (S.lastSeen && time - S.lastSeen.t < 5.5) tx = S.lastSeen.x;
-        else tx = r.x;
+      /* dove va */
+      var tx, hunting = S.phase === "hunt";
+      var lostFor = S.lastSeen ? time - S.lastSeen.t : 99;
+      if (hunting && lostFor > 2.2) { startSearch(S.lastSeen ? S.lastSeen.x : (r.hidden >= 0 ? rand(reg.minX + 200, reg.maxX - 200) : sp.x)); hunting = false; }
+      if (hunting) {
+        if (see) tx = r.x + clamp((r.vx || 0) * 0.35, -260, 260);   /* ti anticipa */
+        else tx = S.lastSeen ? S.lastSeen.x : sp.x;
       } else {
-        // Sei nascosto con pagine attive: non ti vede.
-        // Se c'è un NPC esposto nella stanza, va a cacciarlo!
-        if (exposedNPC) {
-          tx = exposedNPC.x;
-        } else {
-          // Nessun NPC esposto rimasto: attraversa la stanza ed esce nell'altra!
-          var targetExitX = S.traverseDir > 0 ? (reg.maxX - 60) : (reg.minX + 60);
-          tx = targetExitX;
-          if (Math.abs(sp.x - targetExitX) < 110 || S.huntT > 6.0) {
-            sp.searching = false;
-            if (S.rag) S.rag.gx += (S.traverseDir || 1);
-            startLeave();
-            S.msg = { t: "è passato nella stanza successiva", s: "", ttl: 2.8, max: 2.8, kind: "small" };
-            return;
+        /* la ricerca: un nascondiglio scoperto vale piu' di tutto; poi le bozze;
+           poi spazza attorno a dove ti ha perso, e annusa i nascondigli */
+        var food = nearestExposedNPC(sp, 900);
+        if (S.scoperto && r.hidden >= 0) tx = reg.hides[r.hidden].x;
+        else if (food) tx = food.n.x;
+        else {
+          S.sweep += dt;
+          var base = S.searchAt != null ? S.searchAt : sp.x;
+          /* se sei nascosto e non lo sa, non gira attorno a te: gira attorno a dove ti ha perso */
+          tx = base + S.sweepDir * Math.sin(S.sweep * 0.9) * 380;
+          /* annusa: si ferma davanti ai nascondigli vicini, ma non li apre */
+          for (var hi = 0; hi < reg.hides.length; hi++) {
+            var hh = reg.hides[hi];
+            if (Math.abs(hh.x - sp.x) < 70 && !S.sniffed[hi]) {
+              S.sniffT += dt; tx = hh.x; sp.rear = Math.min(0.6, sp.rear + dt);
+              if (S.sniffT > 1.1) { S.sniffed[hi] = 1; S.sniffT = 0; if (AD()) AD().whisper(); }
+              break;
+            }
           }
         }
+        if (S.tPhase > 7.5 && !S.scoperto) { startLeave(); S.msg = { t: "se n'e' andato. per adesso.", s: "", ttl: 2.6, max: 2.6, kind: "small" }; return; }
       }
 
-      /* la carica: si alza, poi parte */
+      /* lo scatto: prima si alza (lo vedi), poi parte */
       if (sp.lunge > 0) {
         sp.lunge -= dt;
         sp.rear = Math.max(0, sp.rear - dt * 2.2);
-        sp.speed = 1820;
+        sp.speed = sp.mood === "ascolta" ? 1400 : 1650;
+      } else if (sp.windup > 0) {
+        sp.windup -= dt;
+        sp.rear = Math.min(1, sp.rear + dt * 4);
+        sp.speed = 60;
+        sp.eye = 2.1;
+        if (sp.windup <= 0) { sp.lunge = 0.5; if (AD()) AD().screech(sp.x > r.x ? 0.6 : -0.6); }
       } else {
         S.lungeT += dt;
         sp.rear = Math.max(0, sp.rear - dt * 1.4);
-        sp.speed = 900 + S.huntT * 6;
-        if (S.lungeT > S.lungeNext && d < 760 && d > 150) {
-          sp.lunge = 0.55;
-          sp.rear = 1;
+        sp.speed = hunting ? (sp.mood === "ascolta" ? 430 : Math.min(1080, 720 + S.huntT * 10)) : 360;
+        if (hunting && see && S.lungeT > S.lungeNext && d < 650 && d > 170) {
+          sp.windup = 0.5;
           S.lungeT = 0;
-          S.lungeNext = 1.5 + Math.random() * 2.2;
-          if (AD()) AD().screech(sp.x > r.x ? 0.6 : -0.6);
+          S.lungeNext = 1.6 + Math.random() * 2.4;
+          if (AD()) AD().click(sp.x > r.x ? 0.6 : -0.6, 1);
         }
       }
-      sp.eye = 1 + Math.sin(time * 9) * 0.12 + (sp.lunge > 0 ? 0.7 : 0);
+      if (!(sp.windup > 0)) sp.eye = 1 + Math.sin(time * 9) * 0.12 + (sp.lunge > 0 ? 0.7 : 0);
       AC().spiderTo(sp, reg, tx, dt);
 
-      /* la presa: se le pagine sono finite, il ragno ti uccide anche se sei nascosto!
-         L'unico modo per essere al sicuro è avere le pagine che durano come batteria. */
-      var canCatch = (r.hidden < 0) || !hasActivePages;
-      if (canCatch && d < 120 && Math.abs(sp.y - r.y) < 260) { die("ragno"); return; }
+      /* la presa: mai nei primi istanti, mai dentro un nascondiglio che non ha scoperto */
+      var canCatch = (r.hidden < 0) || S.scoperto;
+      if (canCatch && S.huntT > 0.8 && d < 110 && Math.abs(sp.y - r.y) < 260) { die("ragno"); return; }
 
-      /* arriva dove pensava di trovarti e non trova niente */
-      if (S.searchAt != null && Math.abs(sp.x - S.searchAt) < 40) {
-        S.emptyAt = (S.emptyAt || 0) + dt;
-        if (S.emptyAt > 1.6) {
-          S.searchAt = null; S.searchHit = 0; S.emptyAt = 0;
-          sp.searching = false;
-          S.lastSeen = null;
-        }
-      }
-
-      if (S.huntT > S.huntDur) { startLeave(); return; }
-      if (d > 1900 && (!S.lastSeen || time - S.lastSeen.t > 4)) { startLeave(); return; }
+      if (S.huntT > S.huntDur && !see) { startLeave(); return; }
+      if (d > 2100 && lostFor > 4) { startLeave(); return; }
       return;
     }
 
     if (S.phase === "leave") {
       S.tPhase += dt;
-      sp.alpha = Math.max(0, sp.alpha - dt * 0.42);
+      sp.alpha = Math.max(0, sp.alpha - dt * 0.5);
       sp.thread = Math.min(1, sp.thread + dt * 0.8);
       sp.upside = 1;
-      sp.speed = 820;
+      sp.speed = 760;
       AC().spiderTo(sp, reg, sp.dir > 0 ? reg.maxX : reg.minX, dt);
       S.here = Math.max(0, S.here - dt * 0.5);
       if (sp.alpha <= 0.02) {
         sp.on = false;
         S.phase = "quiet"; S.tPhase = 0;
-        pushRag(3);
-        S.searchAt = null; S.lastSeen = null; S.seen = 0;
+        if (!(S.fintaBack > 0)) pushRag(Math.random() < 0.35 ? 1 : 3);
+        S.searchAt = null; S.lastSeen = null; S.seen = 0; S.scoperto = false;
       }
     }
   }
@@ -1213,9 +1284,9 @@
     var A = AD();
     if (!A) return;
     var near = S.near;
-    var ten = S.phase === "hunt" ? 0.55 + near * 0.45 : S.phase === "arrive" ? 0.34 : 0.1;
+    var ten = S.phase === "hunt" ? 0.55 + near * 0.45 : S.phase === "search" ? 0.4 + near * 0.3 : S.phase === "arrive" ? 0.34 : 0.1;
     A.setTension(ten);
-    if (S.phase === "hunt" || S.phase === "arrive") {
+    if (S.phase === "hunt" || S.phase === "arrive" || S.phase === "search") {
       A.heart(56 + near * 70);
       S.clickT = (S.clickT || 0) + dt;
       if (S.clickT > (0.66 - near * 0.34)) { S.clickT = 0; ping(); }
@@ -1261,6 +1332,7 @@
      sempre, "ragno" (o niente) butta fuori dal foglio: sono due
      morti diverse, e si provano tutte e due. */
   G.kill = function (why) { if (on) { die(why || "ragno"); return true; } return false; };
+  G.nascondi = function (i) { if (on && S.reg && S.reg.hides[i || 0]) { enterHide(i || 0); return true; } return false; };
   G.spawnAt = function (x) { if (ragno) { ragno.x = x; ragno.alpha = 1; } };
   /* la stanza viva, per il banco di prova */
   G.reg = function () { return S.reg; };
@@ -1455,6 +1527,13 @@
     WW.props(c, reg, cam, time, sc, "f");
     WW.lights(c, reg, cam, time, sc);
 
+    /* ---- 6b. la matita: tutto diventa un disegno a grafite su carta ---- */
+    /* se il telefono fatica, la matita si alleggerisce da sola */
+    matLento = matLento * 0.97 + ((dt || 0.016) > 0.036 ? 0.03 : 0);
+    if (matLento > 0.65) matLeggera = true; else if (matLento < 0.25) matLeggera = false;
+    matita(c);
+    occhiFuori(c);
+
     /* ---- 7. il cartello del nascondiglio ---- */
     drawHint(c);
     drawDialog(c);
@@ -1462,6 +1541,183 @@
     /* ---- 8. il velo ---- */
     drawVeil(c);
   };
+  /* ============================================================
+     LA MATITA
+     Sopra il disegno passa la grafite: il colore se ne va quasi
+     tutto (ne resta un velo), la carta si vede sotto, e il
+     tratteggio trema otto volte al secondo, come un disegno
+     animato a mano. Piu' lui e' vicino, piu' il tratteggio si
+     fa fitto. Il rosso dei suoi occhi resta rosso: e' l'unica
+     cosa che la matita non riesce a coprire.
+     ============================================================ */
+  var matLento = 0, matLeggera = false;
+  var matPat = [], matTiles = [], cartaPat = null, cartaCv = null, fittoPat = null;
+  function buildMatita() {
+    var v, i, g, cv2, x, y, L, a, th;
+    for (v = 0; v < 3; v++) {
+      cv2 = document.createElement("canvas"); cv2.width = cv2.height = 220;
+      g = cv2.getContext("2d");
+      g.lineCap = "round";
+      /* il tratteggio: righe oblique, mai uguali */
+      for (i = 0; i < 230; i++) {
+        x = Math.random() * 260 - 20; y = Math.random() * 260 - 20;
+        L = 14 + Math.random() * 46; th = -0.98 + (Math.random() - 0.5) * 0.22;
+        a = 0.05 + Math.random() * 0.2;
+        g.strokeStyle = "rgba(38,34,30," + a.toFixed(3) + ")";
+        g.lineWidth = 0.5 + Math.random() * 1.1;
+        g.beginPath();
+        g.moveTo(x, y);
+        g.quadraticCurveTo(x + Math.cos(th) * L * 0.5 + (Math.random() - 0.5) * 3, y + Math.sin(th) * L * 0.5, x + Math.cos(th) * L, y + Math.sin(th) * L);
+        g.stroke();
+      }
+      /* qualche segno storto, di chi ha ripassato */
+      for (i = 0; i < 26; i++) {
+        x = Math.random() * 220; y = Math.random() * 220; L = 8 + Math.random() * 30;
+        g.strokeStyle = "rgba(30,28,26," + (0.05 + Math.random() * 0.1).toFixed(3) + ")";
+        g.lineWidth = 0.6;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + L, y + (Math.random() - 0.5) * 6); g.stroke();
+      }
+      matTiles.push(cv2);
+    }
+    /* il tratteggio fitto: incrociato, per quando lui e' vicino */
+    cv2 = document.createElement("canvas"); cv2.width = cv2.height = 160;
+    g = cv2.getContext("2d");
+    for (i = 0; i < 160; i++) {
+      x = Math.random() * 190 - 15; y = Math.random() * 190 - 15; L = 12 + Math.random() * 36;
+      th = 0.75 + (Math.random() - 0.5) * 0.2;
+      g.strokeStyle = "rgba(24,22,20," + (0.08 + Math.random() * 0.22).toFixed(3) + ")";
+      g.lineWidth = 0.6 + Math.random();
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(th) * L, y + Math.sin(th) * L); g.stroke();
+    }
+    matTiles.push(cv2);
+    /* la carta: avorio, fibre, puntini */
+    cartaCv = document.createElement("canvas"); cartaCv.width = cartaCv.height = 256;
+    g = cartaCv.getContext("2d");
+    g.fillStyle = "#efe7d6"; g.fillRect(0, 0, 256, 256);
+    for (i = 0; i < 2600; i++) {
+      g.fillStyle = Math.random() < 0.5 ? "rgba(120,104,84,0.10)" : "rgba(255,252,240,0.22)";
+      g.fillRect(Math.random() * 256, Math.random() * 256, 1, 1);
+    }
+    for (i = 0; i < 90; i++) {
+      x = Math.random() * 256; y = Math.random() * 256;
+      g.strokeStyle = "rgba(130,112,90," + (0.04 + Math.random() * 0.08).toFixed(3) + ")";
+      g.lineWidth = 0.6;
+      g.beginPath(); g.moveTo(x, y);
+      g.quadraticCurveTo(x + (Math.random() - 0.5) * 20, y + (Math.random() - 0.5) * 20, x + (Math.random() - 0.5) * 40, y + (Math.random() - 0.5) * 40);
+      g.stroke();
+    }
+  }
+  function matita(c) {
+    if (!matTiles.length) buildMatita();
+    if (!matPat.length) {
+      for (var i = 0; i < 3; i++) matPat.push(c.createPattern(matTiles[i], "repeat"));
+      fittoPat = c.createPattern(matTiles[3], "repeat");
+      cartaPat = c.createPattern(cartaCv, "repeat");
+    }
+    var w = SW(), h = SH(), fr = Math.floor(time * 8), dk = S.dread || 0;
+    c.save();
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    /* 1 · il colore se ne va (ne resta poco) */
+    c.globalCompositeOperation = "saturation";
+    c.globalAlpha = 0.72 + dk * 0.2;
+    c.fillStyle = "#808080";
+    c.fillRect(0, 0, w, h);
+    /* 2 · la carta sotto */
+    c.globalCompositeOperation = "multiply";
+    c.globalAlpha = 1;
+    c.fillStyle = matLeggera ? "#e8dfcc" : cartaPat;
+    c.fillRect(0, 0, w, h);
+    /* 3 · il tratteggio, che trema (si sposta un poco a ogni disegno) */
+    c.save();
+    if (matLeggera) fr = 0;
+    c.translate(-((fr * 37) % 60), -((fr * 53) % 60));
+    c.globalAlpha = 0.62 + dk * 0.3;
+    c.fillStyle = matPat[fr % 3];
+    c.fillRect(0, 0, w + 60, h + 60);
+    if (dk > 0.15) {
+      c.globalAlpha = Math.min(0.9, (dk - 0.15) * 1.2);
+      c.fillStyle = fittoPat;
+      c.fillRect(0, 0, w + 60, h + 60);
+    }
+    c.restore();
+    /* 4 · il nero diventa grafite: non c'e' inchiostro, c'e' matita */
+    c.globalCompositeOperation = "screen";
+    c.globalAlpha = 1;
+    c.fillStyle = "#1c1a17";
+    c.fillRect(0, 0, w, h);
+    /* 5 · le dita sporche sui bordi */
+    c.globalCompositeOperation = "multiply";
+    var vg = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.38, w / 2, h / 2, Math.max(w, h) * 0.75);
+    vg.addColorStop(0, "rgba(255,255,255,0)");
+    vg.addColorStop(1, "rgba(120,110,98,0.75)");
+    c.fillStyle = vg;
+    c.fillRect(0, 0, w, h);
+    c.restore();
+  }
+
+  /* ---- i suoi occhi: rossi anche sopra la matita, e se lui e' fuori
+     dallo schermo si vedono sul bordo, da che parte sta ---- */
+  function occhiFuori(c) {
+    var sp = ragno;
+    if (!sp || !sp.on || sp.alpha < 0.08 || S.dying) return;
+    var s = 0.82, flip = sp.upside ? -1 : 1;
+    var wx = sp.x + (sp.dir < 0 ? -1 : 1) * 74 * s;
+    var wy = sp.y + flip * (-158 - (sp.rear || 0) * 18) * s;
+    var X = (wx - cam.x) * sc, Y = (wy - cam.y) * sc, W2 = cv.width, H2 = cv.height;
+    var glow = 1 + (sp.eye || 1) * 0.6, a = Math.min(1, sp.alpha);
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = "lighter";
+    if (X > -20 && X < W2 + 20) {
+      var r1 = 5.5 * sc * glow * s, g = c.createRadialGradient(X, Y, 1, X, Y, 48 * sc * glow);
+      g.addColorStop(0, "rgba(230,40,28," + (0.55 * a).toFixed(3) + ")");
+      g.addColorStop(1, "rgba(230,40,28,0)");
+      c.fillStyle = g;
+      c.beginPath(); c.arc(X, Y, 48 * sc * glow, 0, 6.3); c.fill();
+      c.globalCompositeOperation = "source-over";
+      c.fillStyle = "rgba(235,48,34," + (0.95 * a).toFixed(3) + ")";
+      c.beginPath(); c.arc(X, Y, r1, 0, 6.3); c.fill();
+      var dx2 = (sp.dir < 0 ? 1 : -1) * 14 * s * sc;
+      c.beginPath(); c.arc(X + dx2, Y + flip * 18 * s * sc, r1 * 0.8, 0, 6.3); c.fill();
+    } else {
+      /* fuori schermo: due punti sul bordo, che pulsano */
+      var left = X < 0, ex = left ? 18 * dpr : W2 - 18 * dpr;
+      var ey = clamp(Y, 60 * dpr, H2 - 60 * dpr);
+      var pul = (0.35 + 0.65 * S.near) * (0.6 + 0.4 * Math.sin(time * 7)) * a;
+      var gg = c.createRadialGradient(ex, ey, 1, ex, ey, 60 * dpr);
+      gg.addColorStop(0, "rgba(220,30,20," + (0.5 * pul).toFixed(3) + ")");
+      gg.addColorStop(1, "rgba(220,30,20,0)");
+      c.fillStyle = gg;
+      c.beginPath(); c.arc(ex, ey, 60 * dpr, 0, 6.3); c.fill();
+      c.globalCompositeOperation = "source-over";
+      c.fillStyle = "rgba(235,48,34," + pul.toFixed(3) + ")";
+      c.beginPath(); c.arc(ex, ey - 6 * dpr, 3.2 * dpr, 0, 6.3); c.fill();
+      c.beginPath(); c.arc(ex + (left ? 5 : -5) * dpr, ey + 6 * dpr, 2.6 * dpr, 0, 6.3); c.fill();
+    }
+    c.restore();
+  }
+
+  /* ---- il foglio raccolto: un biglietto piccolo sotto la pianta, e via ---- */
+  function drawToast(c, k) {
+    var T = S.toast;
+    if (!T) return;
+    var a = Math.min(1, T.t * 5) * Math.min(1, Math.max(0, (2.4 - T.t) * 2));
+    if (a <= 0.01) return;
+    var w = SW(), mw = 16 * k * 7;
+    var x = w - 30 * k, y = 20 * k + mw + 62 * k;
+    c.save();
+    c.globalAlpha = a;
+    c.translate(x, y + (1 - Math.min(1, T.t * 4)) * -8);
+    c.rotate(-0.03);
+    var bw = 118 * k, bh = 30 * k;
+    c.fillStyle = "rgba(236,229,214,0.95)";
+    c.fillRect(-bw, -bh / 2, bw, bh);
+    c.strokeStyle = "rgba(40,36,32,0.5)"; c.lineWidth = 1;
+    c.strokeRect(-bw, -bh / 2, bw, bh);
+    text(c, "+1 FOGLIO · " + T.n, -bw / 2, 4 * k, 11.5 * k, "rgba(28,24,20,0.9)", "center", 700);
+    c.restore();
+  }
+
   /* ---- le bozze che dicono che lui e' qui: nessuno le interroga ---- */
   function drawNPCCries(c) {
     if (!(S.here > 0.18) || S.dialog || S.dying || S.intro || S.trans > 0.5) return;
@@ -1872,6 +2128,8 @@
       c.save();
       c.globalAlpha = a;
       var x = 54 * k, y = h - 78 * k;
+      /* sul telefono in basso a sinistra c'e' la levetta: il nome va in alto */
+      if (document.documentElement.classList.contains("ct-museo")) { x = 24 * k; y = 64 * k; }
       text(c, ROMAN[t.num || S.reg.num] || "", x, y - 26 * k, 30 * k, "rgba(240,232,214,0.26)", "left", 600);
       c.strokeStyle = "rgba(240,232,214,0.20)";
       c.lineWidth = 1;
@@ -1885,10 +2143,17 @@
 
     /* in alto a destra: la pianta, che si scarica */
     drawMap(c, k);
+    drawToast(c, k);
 
     /* il respiro trattenuto e avviso pagine finite */
     if (rab.hidden >= 0) {
-      var noPagesAlert = ((S.batterySeconds || 0) <= 0.05);
+      var noPagesAlert = false;
+      if (S.scoperto) {
+        c.save();
+        c.shadowColor = "rgba(255,0,0,0.9)"; c.shadowBlur = 14;
+        text(c, "TI HA TROVATO \u2014 ESCI E SCAPPA", w / 2, h / 2 - 50 * k, 16 * k, "rgba(255,40,30," + (0.75 + 0.25 * Math.sin(time * 9)).toFixed(3) + ")", "center", 700);
+        c.restore();
+      }
       if (noPagesAlert) {
         c.save();
         var redPulse = 0.78 + 0.22 * Math.sin(time * 9);
