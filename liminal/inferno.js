@@ -25,6 +25,8 @@
     '#liminal .inf-hint b{color:#c4211c;font-weight:400}' +
     '#liminal .inf-suono{position:fixed;left:12px;bottom:12px;z-index:46;font:10px Consolas,monospace;letter-spacing:.18em;text-transform:uppercase;color:#7d8590;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.12);padding:5px 9px;cursor:pointer}' +
     '@media (max-width:600px){#liminal .inf-hint{bottom:48px}}' +
+    '#liminal section.entra .stato,#liminal section.entra>.viso,#liminal .lm-giu,#liminal .lm-spot{transition:opacity .4s}' +
+    '#liminal.lm-fuori section.entra .stato,#liminal.lm-fuori section.entra>.viso,#liminal.lm-fuori .lm-giu,#liminal.lm-fuori .lm-spot{opacity:0!important}' +
     '#liminal .inf-suono:hover,#liminal .inf-suono:focus-visible{color:#fff;border-color:#c4211c;outline:none}';
 
   function rng(s) { return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -261,9 +263,7 @@
     var p = sw * 0.05, bx = x0 - p, by = y0 - p, bw = sw + p * 2, bh = sh + p * 2.3;
     var top = by + bh + sw * 0.1, front = top + sw * 0.14;
     var L0 = x0 - sw * 0.38, R0 = x0 + sw * 1.38, L1 = x0 - sw * 0.52, R1 = x0 + sw * 1.52;
-    // la luce dello schermo, sul banco e intorno
-    var gl = c.createRadialGradient(G.cx1, G.cy1, sw * 0.2, G.cx1, G.cy1 + sh * 0.4, sw * 1.3); gl.addColorStop(0, 'rgba(255,225,235,.13)'); gl.addColorStop(1, 'rgba(255,225,235,0)');
-    c.fillStyle = gl; c.fillRect(G.cx1 - sw * 1.5, G.cy1 - sw, sw * 3, sw * 2.5);
+    // sul banco non c'e' piu' il monitor: sopra, appeso ai fili, c'e' l'occhio (la pagina, liminal/avvio.js)
     controluce(c, 2, ORLO, function (col) {
       c.fillStyle = col;
       c.fillRect(L1 + sw * 0.04, front, sw * 0.12, H - front + 5); c.fillRect(R1 - sw * 0.16, front, sw * 0.12, H - front + 5); c.fillRect(R1 - sw * 0.62, front, sw * 0.42, H - front + 5);
@@ -284,13 +284,6 @@
     // il biberon di latte sul banco, accanto alla tastiera
     var gb = c.createRadialGradient(x0 + sw * 1.18, top - sw * 0.05, 1, x0 + sw * 1.18, top - sw * 0.05, sw * 0.18); gb.addColorStop(0, 'rgba(255,245,240,.2)'); gb.addColorStop(1, 'rgba(255,245,240,0)'); c.fillStyle = gb; c.fillRect(x0 + sw, top - sw * 0.25, sw * 0.36, sw * 0.4);
     biberon(c, x0 + sw * 1.18, top + (front - top) * 0.45, sw * 0.2, 0.62, false);
-    // il monitor: collo, base, cornice nera presa dal controluce
-    c.fillStyle = NERO; c.fillRect(G.cx1 - sw * 0.05, by + bh - 2, sw * 0.1, top - (by + bh) + (front - top) * 0.25);
-    c.beginPath(); c.ellipse(G.cx1, top + (front - top) * 0.25, sw * 0.17, (front - top) * 0.13, 0, 0, 7); c.fill();
-    controluce(c, 2, 'rgba(255,90,150,.7)', function (col) { c.fillStyle = col; rr(c, bx, by, bw, bh, sw * 0.02); c.fill(); });
-    c.fillStyle = '#020102'; c.fillRect(x0 - 1, y0 - 1, sw + 2, sh + 2);
-    c.fillStyle = '#ff2a5a'; c.fillRect(bx + bw - p * 1.2, by + bh - p * 0.75, 3, 3);
-    c.fillStyle = 'rgba(255,200,220,.3)'; c.font = Math.max(7, Math.round(p * 0.45)) + 'px Consolas,monospace'; c.fillText('liminal', bx + p, by + bh - p * 0.45);
     // i cavi aggrovigliati, giu' dal banco
     for (i = 0; i < 16; i++) {
       var sx = r() < 0.5 ? x0 + sw * (0.1 + r() * 0.8) : (r() < 0.5 ? x0 - sw * 0.25 : x0 + sw * 1.15), sy = top + (front - top) * r() * 0.3, ex = L1 + r() * (R1 - L1) * 1.1 - sw * 0.05;
@@ -539,7 +532,7 @@
         sez.style.transformOrigin = '0 0';
         sez.style.transform = 'translate(' + (cx - S * G.W / 2).toFixed(2) + 'px,' + (cy - S * G.H / 2).toFixed(2) + 'px) scale(' + S.toFixed(5) + ')';
         sez.style.clipPath = extra ? 'inset(0 0 ' + extra + 'px 0)' : '';
-        sez.style.backgroundColor = '#060505'; sez.style.willChange = anim ? 'transform' : '';
+        sez.style.backgroundColor = 'transparent'; sez.style.willChange = anim ? 'transform' : '';
         cv.style.display = 'block'; hint.style.opacity = z > 0.97 ? '1' : '0'; if (memoria) memoria.style.opacity = String(1 - z);
         L.classList.add('lm-fuori');   // quello che sta sopra lo schermo (errori, scie, rumore) non sta nell'inquadratura
       }
@@ -565,6 +558,32 @@
       var fase = (t * o.v + o.u * 50) / (o.h * 0.3);
       controluce(X, Math.max(1, o.h * 0.025), ORLO, function (col) { omino(X, x, o.y, o.h, fase, dir, col); });
       if (o.occhi && Math.sin(t * 0.8 + o.u * 9) > -0.9) { X.fillStyle = o.occhi; X.fillRect(x + dir * o.h * 0.06, o.y - o.h * 0.935, Math.max(1, o.h * 0.022), Math.max(1, o.h * 0.014)); }
+    }
+    /* I FILI DELL'OCCHIO, fuori dalla pagina: l'occhio (liminal/avvio.js) e' appeso a fili che arrivano ai bordi
+       del primo schermo; qui, lontani, continuano su fino al soffitto, di lato fra i pilastri, o giu' fino a terra */
+    function filiFuori(capi, t) {
+      var W = G.W, H = G.H, ox = cx - S * W / 2, oy = cy - S * H / 2, k, j;
+      X.setTransform(DPR, 0, 0, DPR, 0, 0); X.lineCap = 'round';
+      for (var pass = 0; pass < 2; pass++) {
+        for (k = 0; k < capi.length; k++) {
+          var f = capi[k], x0 = ox + S * f.x, y0 = oy + S * f.y, dx = f.dx, dy = f.dy, tx, ty;
+          if (dy > 0.35) { ty = Math.max(y0 + 30, G.yF + (H - G.yF) * 0.3); tx = x0 + dx / dy * (ty - y0); }   // giu': a terra
+          else if (dy < -0.15) { ty = -30; tx = x0 + dx / -dy * (y0 + 30); }                                // su: al soffitto
+          else { tx = dx < 0 ? -30 : W + 30; ty = y0 - Math.abs(tx - x0) * 0.45 - 30; }                     // di lato, e un poco su
+          var dist = Math.hypot(tx - x0, ty - y0), nx = -(ty - y0) / (dist || 1), ny = (tx - x0) / (dist || 1);
+          var sw = Math.sin(t * 0.45 + f.ph) * Math.min(14, dist * 0.04);
+          var c1x = x0 + dx * dist * 0.45 + nx * sw, c1y = y0 + dy * dist * 0.45 + ny * sw;
+          var px = x0, py = y0, n = 16;
+          for (j = 1; j <= n; j++) {
+            var u = j / n, m = 1 - u;
+            var qx = m * m * x0 + 2 * m * u * c1x + u * u * tx, qy = m * m * y0 + 2 * m * u * c1y + u * u * ty;
+            var w = Math.max(0.4, f.w * S * 1.3) + (G.alto ? 1.4 : 2.2) * u;   // dalla pagina sottili, verso il fondo piu' grossi
+            X.beginPath(); X.moveTo(px, py); X.lineTo(qx, qy);
+            if (pass === 0) { X.lineWidth = w + 1.4; X.strokeStyle = ORLO2; } else { X.lineWidth = w; X.strokeStyle = NERO; }
+            X.stroke(); px = qx; py = qy;
+          }
+        }
+      }
     }
     function disegna(t, ora) {
       if (ora - ultimaNeve > 85) { ultimaNeve = ora; neve(t); }
@@ -605,6 +624,8 @@
       X.globalAlpha = 1;
       strato(1); X.drawImage(strati.banco, 0, 0, W, H);
       lampada(X, G.lampadaBanco, t, -5);
+      var capi = window.LiminalFili && window.LiminalFili();
+      if (capi && capi.length) filiFuori(capi, t);
       strato(1.3); X.drawImage(strati.davanti, 0, 0, W, H);
       lumaca(X, W * 0.84, H * 0.985, G.hs * 0.9, -1, t + 9);
     }

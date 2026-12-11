@@ -863,7 +863,7 @@
        monitor e' su un banco, in una cattedrale di server che brucia. Inquadratura ferma:
        niente 3D, niente giroscopio. Si carica dopo, a parte ---- */
     if (!calmo) {
-      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=9';
+      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=10';
       si.onload = function () {
         if (!window.LiminalInferno || !document.body.contains(L)) return;
         inferno = LiminalInferno.avvia({ L: L, sezione: L.querySelector('section.entra'), base: BASE, daCapo: function () { daCapo(); } });
@@ -940,11 +940,11 @@
       return el === sez ? { x: l, y: t } : null;
     }
     /* l'occhio, in misure di pagina: il centro, le due mezze larghezze della mandorla, il bordo di sotto
-       (le stesse misure di liminal/bocca.js, la bocca piccola: A = min(52% della larghezza, 105% dell'altezza)) */
+       (le stesse misure di liminal/bocca.js, la bocca piccola: A = min(52% della larghezza, 60% dell'altezza)) */
     function occhioGeo() {
       var p = dove(scr); if (!p) return null;
-      var w = scr.offsetWidth, h = scr.offsetHeight, A = Math.min(w * 0.52, h * 1.05);
-      return { cx: p.x + w / 2, cy: p.y + h * 0.47, a: 0.9 * A * 0.93, b: 0.42 * A, giu: p.y + h * 0.47 + 0.5 * A, A: A };
+      var w = scr.offsetWidth, h = scr.offsetHeight, A = Math.min(w * 0.52, h * 0.6);
+      return { cx: p.x + w / 2, cy: p.y + h * 0.56, a: 0.9 * A * 0.93, b: 0.42 * A, giu: p.y + h * 0.56 + 0.56 * A, A: A };
     }
     var OX = 0, OY = 0;   // quanto ondeggia adesso l'occhio, appeso
     function nasci() {
@@ -1141,7 +1141,7 @@
     }
     function costruisciRete(G) {
       var r = semi(4417), sc = tel ? 0.75 : 1, vh = innerHeight;
-      var R = { x0: -30, x1: W + 30, y0: -30, y1: Math.min(H, G.cy + vh * 0.5) + 30 };
+      var R = { x0: 0, x1: W, y0: 0, y1: Math.min(H, G.cy + vh * 0.5) };   // fino ai bordi del primo schermo: di li' l'inferno li continua
       var radici = [], rami = [], peli = [], n = tel ? 10 : 16;
       for (var k = 0; k < n; k++) {
         var phi = (k + 0.5) / n * Math.PI * 2 - Math.PI / 2 + (r() - 0.5) * 0.3;
@@ -1182,7 +1182,16 @@
         var pe = filo(px, py, px + d2x / d2 * l2, py + d2y / d2 * l2, 1.1 * sc, 0.25 * sc, r, 0.9); pe.pelo = true;
         peli.push(pe);
       }
-      return { radici: radici, rami: rami, peli: peli };
+      // i capi sul bordo, con la direzione: liminal/inferno.js li prolunga nella cattedrale
+      var capi = [];
+      radici.concat(rami).forEach(function (f) {
+        if (f.libero) return;
+        var ex = f.p[6], ey = f.p[7], dx = ex - f.p[4], dy = ey - f.p[5], dl = Math.hypot(dx, dy) || 1;
+        // solo quelli che escono dal primo schermo (sul telefono i fili di sotto finiscono a mezz'aria, dietro le porte)
+        var fuori = ex < 1 || ex > W - 1 || ey < 1 || (Math.abs(ey - R.y1) < 1 && Math.abs(R.y1 - vh) < 40);
+        if (fuori) capi.push({ x: ex, y: ey, dx: dx / dl, dy: dy / dl, w: f.w1, ph: f.ph });
+      });
+      return { radici: radici, rami: rami, peli: peli, capi: capi };
     }
     var Pt = { x: 0, y: 0 }, Pp = { x: 0, y: 0 };
     // quanto l'attacco di un filo segue l'occhio (1 = attaccato all'occhio), e di quanto il filo da cui nasce si e' spostato li'
@@ -1238,6 +1247,7 @@
       x.globalAlpha = 1;
     }
 
+    window.LiminalFili = function () { return RETE && !scr.classList.contains('grande') ? RETE.capi : null; };
     var prima = 0, prossima = 0;
     function giro(ora) {
       if (!document.body.contains(sez)) return;
@@ -1293,13 +1303,13 @@
     if (!document.getElementById('lm-css-schermo')) {
       var st = document.createElement('style'); st.id = 'lm-css-schermo';
       st.textContent =
-        /* niente schermo: l'occhio sta sospeso nel buio, tenuto su dai fili (il nero intorno sparisce: si fonde col fondo) */
+        /* niente schermo: l'occhio sta sospeso nel buio, tenuto su dai fili (intorno all'occhio il fondo e' trasparente) */
         '#liminal .lm-schermo{position:relative;width:min(520px,88vw);aspect-ratio:4/3;margin:6px auto 4px;background:transparent;overflow:hidden;cursor:pointer;' +
-          'border:0;-webkit-tap-highlight-color:transparent;outline:none;touch-action:manipulation;mix-blend-mode:screen;will-change:transform}' +
+          'border:0;-webkit-tap-highlight-color:transparent;outline:none;touch-action:manipulation;will-change:transform}' +
         '#liminal .lm-schermo:focus-visible{outline:1px dashed rgba(196,33,28,.6);outline-offset:-1px}' +
         '#liminal .lm-schermo .lm-occhio-box{position:absolute;inset:0}' +
         /* premuto: lo schermo si allarga fino a riempire tutto, e dentro va lo spot */
-        '#liminal .lm-schermo.grande{position:fixed;z-index:2147483000;margin:0;background:#000;mix-blend-mode:normal;transform:none!important;transition:left .55s cubic-bezier(.7,0,.2,1),top .55s cubic-bezier(.7,0,.2,1),width .55s cubic-bezier(.7,0,.2,1),height .55s cubic-bezier(.7,0,.2,1)}' +
+        '#liminal .lm-schermo.grande{position:fixed;z-index:2147483000;margin:0;background:#000;transform:none!important;transition:left .55s cubic-bezier(.7,0,.2,1),top .55s cubic-bezier(.7,0,.2,1),width .55s cubic-bezier(.7,0,.2,1),height .55s cubic-bezier(.7,0,.2,1)}' +
         '#liminal .lm-schermo.grande video{object-fit:contain}' +
         '#liminal .lm-schermo .lm-chiudi{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:14px;z-index:3;display:none;font:11px Consolas,monospace;letter-spacing:.2em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.3);padding:8px 12px;pointer-events:none}' +
         '#liminal .lm-schermo.grande.va .lm-chiudi{display:block}' +
@@ -1329,7 +1339,9 @@
         '#liminal .lm-schermo:not(.grande){z-index:1}' +
         '@media (min-width:901px){#liminal section.entra>.viso{bottom:auto;height:100vh;height:100svh;' +
           /* la faccia dietro l'occhio: senza lo schermo davanti si vedrebbero i bordi della foto, cosi' sfuma nel buio */
-          '-webkit-mask-image:radial-gradient(circle calc(min(90vh,90vw) * .5) at 50% 48%,#000 45%,transparent 100%);mask-image:radial-gradient(circle calc(min(90vh,90vw) * .5) at 50% 48%,#000 45%,transparent 100%)}}';
+          '-webkit-mask-image:radial-gradient(circle calc(min(90vh,90vw) * .5) at 50% 48%,#000 45%,transparent 100%);mask-image:radial-gradient(circle calc(min(90vh,90vw) * .5) at 50% 48%,#000 45%,transparent 100%)}}}' +
+        /* sul telefono la faccia sta dietro l'occhio e dietro le porte: senza lo schermo si vedrebbero i suoi bordi */
+        '@media (max-width:900px){#liminal section.entra>.viso{display:none}}';
       document.head.appendChild(st);
     }
     var box = el.querySelector('.lm-occhio-box'), v = el.querySelector('video'), occhio = null, va = false;

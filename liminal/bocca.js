@@ -92,7 +92,7 @@
     '#liminal .bocca:not(.mini).bug canvas.b{opacity:.9;filter:none;transition:none;transform:translateX(var(--bx,0px))}' +
     '#liminal .bocca:not(.mini).bug .acc-box{filter:drop-shadow(3px 0 0 rgba(255,40,30,.7)) drop-shadow(-3px 0 0 rgba(60,255,120,.5))}' +
     '#liminal .bocca.aperta canvas.b{opacity:1;filter:none;transition:opacity .35s ease}' +
-    '#liminal .bocca.mini{background:#000;cursor:pointer}' +
+    '#liminal .bocca.mini{background:transparent;cursor:pointer}' +
     /* niente fronzoli: solo la bocca, le due barre, la foto, EB e ACCEDI */
     '#liminal .bocca .fin,#liminal .bocca .icone,#liminal .bocca .scritte,#liminal .bocca .kaoss,#liminal .bocca .barra,#liminal .bocca .barra2,#liminal .bocca .ver{display:none!important}' +
     /* il login di un computer, come quello di prima: la foto grande, EB, Accedi; l'ora in basso a sinistra. Dietro, la bocca */
@@ -174,12 +174,14 @@
         if (fr < 0.2 + d * 0.25) { metti(0.05, 0.03, 0.03, 0.15); return true; }   // il ciglio: un tratto scuro
         var pel = 0.95 - d * 1.6;                                  // la pelle della palpebra, rossastra, con la piega
         var piega = Math.abs(d - 0.2 * Math.pow(qq, 0.4)) < 0.018 ? 0.45 : 1;
+        if (SOSPESO) { metti(0.2 * piega, 0.185 * piega, 0.175 * piega, 0.5 + 0.3 * hh); return true; }   // sospeso: il contorno e' nero, appena un grigio di codice
         metti((0.62 * pel + 0.1) * piega, (0.3 * pel + 0.05) * piega, (0.24 * pel + 0.04) * piega, 0.55 + 0.3 * hh); return true;
       }
       if (q > 0.02 && dl > 0 && dl < 0.16 * Math.pow(qq, 0.5) + 0.02) {
         var xm = x + dl * 0.6 * x, fm = xm * 30 - Math.floor(xm * 30);
         if (fm < 0.2) { metti(0.06, 0.04, 0.03, 0.15); return true; }
         var pl = 0.85 - dl * 2.5;
+        if (SOSPESO) { metti(0.2, 0.185, 0.175, 0.5 + 0.3 * hh); return true; }
         metti(0.6 * pl + 0.1, 0.27 * pl + 0.05, 0.22 * pl + 0.04, 0.5 + 0.3 * hh); return true;
       }
       // intorno, la pelle che sfuma nel buio, e un alone verde di codice
@@ -424,7 +426,7 @@
       '</div>';
     if (PIC) box.innerHTML = '<canvas class="b" aria-hidden="true"></canvas>';
     L.appendChild(box);
-    var cv = box.querySelector('canvas.b'), c = cv.getContext('2d', { alpha: false });
+    var cv = box.querySelector('canvas.b'), c = cv.getContext('2d', { alpha: PIC });   // l'occhio piccolo ha il fondo trasparente: sta sospeso
     var acc = box.querySelector('.acc'), nomeB = box.querySelector('.nome'), ora2 = box.querySelector('.ora3 b'), orologio = box.querySelector('.orologio');
     var mini = [];   // i grafici delle finestre: tolti, solo la bocca
 
@@ -519,7 +521,7 @@
     }
 
     /* ---- la griglia: caselle grandi per la faccia, e ogni casella di dettaglio divisa in quattro ---- */
-    var W, H, dpr, cs, gs, gh, cols, rows, N, atl, atlP, h1, h2, h3, cx, cy, A, col, cctx, img, dat, gl, gctx, alfa, pioggia, sot, sctx, simg, sdat, fin4, alone, actx;
+    var W, H, dpr, cs, gs, gh, cols, rows, N, atl, atlP, h1, h2, h3, cx, cy, A, col, cctx, img, dat, gl, gctx, alfa, pioggia, sot, sctx, simg, sdat, fin4, alone, actx, nero, nctx, nimg, ndat;
     function misura() {
       W = PIC ? box.clientWidth : innerWidth; H = PIC ? box.clientHeight : innerHeight;
       if (!W || !H) { W = W || 1; H = H || 1; }
@@ -533,6 +535,8 @@
       img = cctx.createImageData(cols * 2, rows * 2); dat = img.data;
       sot = document.createElement('canvas'); sot.width = cols * 2; sot.height = rows * 2; sctx = sot.getContext('2d');
       simg = sctx.createImageData(cols * 2, rows * 2); sdat = simg.data;
+      nero = document.createElement('canvas'); nero.width = cols * 2; nero.height = rows * 2; nctx = nero.getContext('2d');   // l'occhio sospeso: il nero pieno sotto di lui
+      nimg = nctx.createImageData(cols * 2, rows * 2); ndat = nimg.data;
       gl = document.createElement('canvas'); gl.width = cols * gs; gl.height = rows * gs; gctx = gl.getContext('2d');
       alone = document.createElement('canvas'); alone.width = Math.ceil(gl.width / 6); alone.height = Math.ceil(gl.height / 6); actx = alone.getContext('2d');
       alfa = new Float32Array(N * 4); fin4 = new Uint8Array(N);
@@ -543,8 +547,9 @@
       for (var k = 0; k < cols; k++) { pioggia[k * 3] = 4 + Math.random() * 14; pioggia[k * 3 + 1] = Math.random() * 80; pioggia[k * 3 + 2] = Math.random(); }
       cx = W / 2;
       var tel = W < 760;
-      A = PIC ? Math.min(W * 0.52, H * 1.05) : (tel ? Math.min(W * 0.44, H * 0.26) : Math.min(W * 0.36, H * 0.37));
-      cy = H * 0.47;
+      // l'occhio piccolo sta tutto nel suo riquadro, ciglia comprese (senza schermo, un taglio dritto si vedrebbe)
+      A = PIC ? Math.min(W * 0.52, H * 0.6) : (tel ? Math.min(W * 0.44, H * 0.26) : Math.min(W * 0.36, H * 0.37));
+      cy = H * (PIC ? 0.56 : 0.47);
       S.sc0 = 1;
       if (!aperta) S.sc = 1;
       segui(W / 2, H * 0.55);
@@ -583,6 +588,7 @@
     function scrivi(j, R, G, B, sotto) {
       dat[j] = R > 1 ? 255 : R * 255; dat[j + 1] = G > 1 ? 255 : G * 255; dat[j + 2] = B > 1 ? 255 : B * 255; dat[j + 3] = 255;
       sdat[j] = dat[j]; sdat[j + 1] = dat[j + 1]; sdat[j + 2] = dat[j + 2]; sdat[j + 3] = sotto;
+      ndat[j + 3] = sotto ? 255 : 0;
     }
 
     var bande = [];
@@ -663,8 +669,9 @@
           alfa[i * 4] = f;
         }
       }
-      SOSPESO = false;
+      var sosp = SOSPESO; SOSPESO = false;
       cctx.putImageData(img, 0, 0); sctx.putImageData(simg, 0, 0);
+      if (sosp) nctx.putImageData(nimg, 0, 0);
 
       // 2 · i simboli bianchi (grandi o quattro piccoli), poi colorati col colore della loro casella
       gctx.globalCompositeOperation = 'source-over'; gctx.globalAlpha = 1;
@@ -693,9 +700,11 @@
       gctx.globalCompositeOperation = 'source-over';
 
       // 3 · sotto il lucido, poi i simboli, poi un alone che li fa brillare
-      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.fillStyle = '#000'; c.fillRect(0, 0, cv.width, cv.height);
+      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
       var sc = cv.width / W, ww = cols * cs * sc, hh2 = rows * cs * sc;
       c.imageSmoothingEnabled = true;
+      if (sosp) { c.clearRect(0, 0, cv.width, cv.height); c.drawImage(nero, 0, 0, ww, hh2); c.drawImage(nero, 0, 0, ww, hh2); }   // intorno niente: solo l'occhio, pieno di nero
+      else { c.fillStyle = '#000'; c.fillRect(0, 0, cv.width, cv.height); }
       c.drawImage(sot, 0, 0, ww, hh2);
       c.drawImage(gl, 0, 0, ww, hh2);
       actx.clearRect(0, 0, alone.width, alone.height); actx.imageSmoothingEnabled = true;
