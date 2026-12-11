@@ -100,6 +100,9 @@
     '#liminal .bocca:not(.mini) .acc-box{gap:16px;top:50%;bottom:auto!important;transform:translate(-50%,-50%)}' +
     '#liminal .bocca .chi2{flex-direction:column;gap:12px}' +
     '#liminal .bocca .chi2 em{width:108px!important;height:108px!important;filter:grayscale(.6) contrast(1.15);box-shadow:0 0 0 2px rgba(255,255,255,.18),0 10px 40px rgba(0,0,0,.85)}' +
+    /* la foto sta dritta sopra EB e Accedi: lo scatto doppio ogni tanto, ma a riposo e' al centro */
+    '#liminal .bocca .chi2 em{animation-name:lmDoppioC}' +
+    '@keyframes lmDoppioC{0%,90%,100%{transform:none}93%{transform:translate(-14px,3px)}}' +
     '#liminal .bocca .chi2 .nome{font:300 28px "Segoe UI",system-ui,sans-serif;letter-spacing:.04em;color:#f1ece4;text-shadow:0 0 14px #000,0 0 4px #000}' +
     '#liminal .bocca .acc{padding:9px 38px!important;font:14px "Segoe UI",system-ui,sans-serif!important;letter-spacing:.12em!important;background:rgba(10,10,10,.72)!important;border:1px solid rgba(255,255,255,.3)!important;box-shadow:0 0 0 1px #000,0 6px 26px rgba(0,0,0,.8)!important;text-shadow:1.5px 0 rgba(255,40,30,.7),-1.5px 0 rgba(63,216,255,.6)!important}' +
     '#liminal .bocca .acc::before,#liminal .bocca .acc::after,#liminal .bocca .acc u{display:none}' +
@@ -453,7 +456,7 @@
     var tBug = 0;
     function bug() {
       if (PIC || !box.isConnected || box.classList.contains('aperta') || calmo) return;
-      var lampi = Math.random() < 0.35 ? 2 : 1;
+      var lampi = Math.random() < 0.45 ? 2 : 1;
       (function lampo(n) {
         box.style.setProperty('--bx', ((Math.random() - 0.5) * 14).toFixed(1) + 'px');
         box.classList.add('bug');
@@ -462,9 +465,9 @@
           if (n > 1) setTimeout(function () { lampo(n - 1); }, 70 + Math.random() * 90);
         }, 60 + Math.random() * 170);
       })(lampi);
-      tBug = setTimeout(bug, 2600 + Math.random() * 4200);
+      tBug = setTimeout(bug, 1800 + Math.random() * 2800);   // un po' piu' spesso: la bocca si vede di piu'
     }
-    if (!PIC) tBug = setTimeout(bug, 1800 + Math.random() * 1500);
+    if (!PIC) tBug = setTimeout(bug, 1200 + Math.random() * 1000);
 
     var S = { o: 0.5, k: 1.3, g: 0, e: 0, pr: 1, ey: 0, Z: 1, zx: 0, zy: 0, sc: 1, sc0: 1, dx: 0, dy: 0, gx: 0, gy: 0 };
     var aperta = false;
