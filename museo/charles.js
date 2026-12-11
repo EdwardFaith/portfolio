@@ -1478,6 +1478,7 @@
     /* se era lì, la nuvoletta ha finito: si apre la finestra, non si
        legge due volte la stessa cosa */
     sgonfiaNuvoletta();
+    brilla(false);
     dipingi();
     finestra.hidden = false;
     aperto = true;
@@ -1693,7 +1694,15 @@
     try { ultimi = root.sessionStorage.getItem("charles-ultimi-tasti") || ""; } catch (e) { }
     if (c === ultimi) return;
     try { root.sessionStorage.setItem("charles-ultimi-tasti", c); } catch (e) { }
-    mostraNuvoletta(c, ATTESA_ARRIVO);
+    /* niente scritte sopra il gioco: il «?» brilla, e resta acceso finché
+       non lo premi. Dentro ci sono i tasti nuovi */
+    brilla(true);
+  }
+
+  function brilla(si) {
+    if (!pulsante) return;
+    pulsante.classList.toggle("ch-brilla", !!si);
+    pulsante.title = si ? (lingua() === "en" ? "Charles — new controls here" : "Charles — qui ci sono tasti nuovi") : "Charles — aiuto";
   }
 
   /* ============================================================
