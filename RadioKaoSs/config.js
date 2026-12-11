@@ -20,7 +20,9 @@ const tueImmaginiCreate = [
     "immagini/1 (4).png", "immagini/1 (5).jpg",
     "immagini/1 (6).jpg", "immagini/1 (6).png", "immagini/1 (7).jpg",
     "immagini/1 (7).png", "immagini/1 (8).jpg", "immagini/1 (8).png",
-    "immagini/1 (9).jpg", "immagini/1 (9).png"
+    "immagini/1 (9).jpg", "immagini/1 (9).png",
+    // le illustrazioni del sito (la cartella illustrazioni/, quella della galleria)
+    "../illustrazioni/10.png", "../illustrazioni/11.jpeg", "../illustrazioni/12.jpeg", "../illustrazioni/13.png", "../illustrazioni/14.jpg", "../illustrazioni/15.jpg", "../illustrazioni/3.jpeg", "../illustrazioni/4.png", "../illustrazioni/5.jpg", "../illustrazioni/6.jpg", "../illustrazioni/7.png", "../illustrazioni/9.png", "../illustrazioni/impegno.jpeg", "../illustrazioni/pasaggio.jpeg", "../illustrazioni/simboli.jpeg", "../illustrazioni/whisky.jpeg"
 ];
 
 // Helper per generare URL di immagini procedurali affidabili basate su seed tematico

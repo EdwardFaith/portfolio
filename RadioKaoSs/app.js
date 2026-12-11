@@ -68,7 +68,7 @@ function prefetchNextFolder(index) {
     const images = next.immagini || (next.isTG ? GLITCH_IMAGES_POOL : []);
     images.forEach(img => {
         let url = img;
-        if (!url.startsWith('http') && !url.startsWith('immagini/')) url = `${next.cartella}/${url}`;
+        if (!url.startsWith('http') && !url.startsWith('immagini/') && !url.startsWith('../')) url = `${next.cartella}/${url}`;
         if (!prefetchCache.has(url)) {
             const i = new Image();
             i.src = url;
@@ -447,7 +447,7 @@ function playFolder(folder) {
             beatCooldown = 0;
         } else {
             currentFolderImages = (folder.immagini || []).map(img => {
-                if (img.startsWith('http') || img.startsWith('immagini/') || img.startsWith('giff/')) return img;
+                if (img.startsWith('http') || img.startsWith('immagini/') || img.startsWith('giff/') || img.startsWith('../')) return img;
                 return `${folder.cartella}/${img}`;
             });
         }
