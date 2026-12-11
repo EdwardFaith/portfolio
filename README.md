@@ -15,10 +15,15 @@ Un progetto artistico multimediale interattivo che fonde teatro, narrativa noir/
      prima schermata è solo l'occhio, grande: un clic in un punto qualsiasi fa scendere alle
      porte; un clic sull'occhio apre lo spot nella pupilla, e alla fine (anche se lo salti) la
      pagina si riposiziona sulle porte.
-   - L'occhio piange inchiostro: dal dotto lacrimale cola una goccia nera, lucida, che scende
-     sullo schermo, ne esce dal bordo e scivola giù per il sito, sotto le scritte e le porte
-     (che restano leggibili). Poche gocce, a scatti; la scia si asciuga e sparisce
-     (`inchiostro()` in `liminal/avvio.js`).
+   - L'occhio piange codice: dal bordo basso dell'iride (dove la palpebra la taglia; segue lo
+     sguardo) partono tanti fili sottilissimi, sparsi su tutta l'iride. Ogni filo è una colonna
+     di simboli, senza gocce, con dentro il codice che scorre: cola sull'occhio, esce dallo
+     schermo e scende per il sito a ventaglio, a scatti, sotto le scritte e le porte (che
+     restano leggibili). Dove finisce, il codice si raccoglie in una sagoma impiccata, fatta
+     anch'essa di simboli (contorno fitto e acceso, dentro più fioco), che cala con uno
+     strattone e dondola; poi il filo si svuota dall'alto e la sagoma si sfalda
+     (`inchiostro()` in `liminal/avvio.js`; il punto di partenza è `iride()` in `liminal/bocca.js`).
+   - La musica di sottofondo («Grubbed Host») parte al clic su «Accedi», non dopo l'animazione.
    - Pesa ~30 KB: le pagine pesanti si caricano solo quando si sceglie, una alla volta.
      `index.html?riavvio` rifà l'accensione; nella stessa visita si va dritti alla scelta.
    - La scelta è una pagina che scorre: in cima le quattro porte; scendendo il

@@ -450,7 +450,10 @@
     var fatto = false;
     function entra() {
       if (fatto) return; fatto = true; removeEventListener('keydown', tasto);
-      if (window.Sottofondo) window.Sottofondo.sblocca();   // nel clic: il permesso di suonare dopo
+      // la musica («Grubbed Host») parte qui, nel clic su ACCEDI: non aspetta la fine dell'animazione.
+      // Dentro il gesto, cosi' anche il telefono la lascia suonare
+      if (window.Sottofondo) window.Sottofondo.sblocca();
+      sottofondo();
       // la bocca si fa nitida e si spalanca; dalla gola sale l'occhio, si apre, ci si entra
       // nella pupilla, e di la' c'e' il sito. Lo spot non parte qui: e' nello schermo con l'occhio
       bocca.apri({ iride: function () { return null; }, fine: function () { sottofondo(); scegli(); } });
@@ -461,7 +464,8 @@
     if (matchMedia('(pointer:fine)').matches) setTimeout(function () { try { bocca.accedi.focus({ preventScroll: true }); } catch (e) { /* niente */ } }, 50);
   }
 
-  /* la musica di sottofondo (sottofondo/sottofondo.js, «Grubbed Host»): parte qui, dopo il video,
+  /* la musica di sottofondo (sottofondo/sottofondo.js, «Grubbed Host»): parte col clic su ACCEDI
+     (o qui, se si arriva alla scelta per un'altra strada; chiamarla due volte non fa niente),
      bassa, come in un videogioco; il tasto «suono» dell'inferno la spegne con il resto */
   function sottofondo() {
     var S = window.Sottofondo; if (!S) return;   // sottofondo/sottofondo.js, caricato da index.html
@@ -882,7 +886,7 @@
        Lo premi di nuovo e si ferma; finito, torna l'occhio ---- */
     var monitor = schermo(L.querySelector('.lm-schermo'), function () { allePorte(true); });
 
-    /* ---- L'OCCHIO PIANGE INCHIOSTRO: dal dotto lacrimale, nero, scivola giu' per il sito ---- */
+    /* ---- L'OCCHIO PIANGE CODICE: fili sottilissimi dal bordo basso dell'iride, giu' per il sito, e in fondo le impiccate ---- */
     inchiostro(entraSez, L.querySelector('.lm-schermo'), function () { return monitor && monitor.occhio(); });
 
     /* ---- l'inferno dietro lo schermo (liminal/inferno.js): la camera si allontana e il
@@ -900,14 +904,16 @@
   }
 
   /* ============================================================
-     L'INCHIOSTRO. L'occhio piange: dal dotto lacrimale (l'angolo
-     interno, sulla palpebra di sotto) si gonfia una goccia nera, poi
-     scende. Arriva al bordo dello schermo, ci scorre un poco sopra e
-     cola fuori, giu' per il sito: sopra il monitor, ma sotto le
-     scritte e le porte, che restano leggibili. Poche gocce, sottili,
-     a scatti come l'inchiostro vero; finita, la scia si asciuga e
-     sparisce. Ogni goccia e' una linea di punti, ridisegnata a ogni
-     passo (solo nella striscia dove c'e' inchiostro).
+     L'INCHIOSTRO DI CODICE. L'occhio piange codice: dal bordo di
+     sotto dell'iride (dove la palpebra la taglia, e segue lo sguardo)
+     partono tanti fili sottilissimi, sparsi su tutta la larghezza
+     dell'iride. Ogni filo e' una colonna di simboli, niente gocce:
+     cola giu' sull'occhio, esce dallo schermo e scende per il sito a
+     ventaglio, a scatti, e dentro il codice scorre. Dove il filo
+     finisce, il codice si raccoglie in una sagoma impiccata, fatta
+     anche lei di simboli, che cala con uno strattone e dondola. Poi
+     il filo si svuota dall'alto e la sagoma si sfalda.
+     Sopra il monitor, sotto le scritte e le porte (che si leggono).
      ============================================================ */
   function inchiostro(sez, scr, occhioDi) {
     if (!sez || !scr || calmo) return;
@@ -915,19 +921,46 @@
     cv.className = 'lm-inchiostro'; cv.setAttribute('aria-hidden', 'true');
     sez.appendChild(cv);
     var x = cv.getContext('2d');
-    var W = 0, H = 0, dpr = 1, gocce = [], sporco = null;
-    var ASCIUGA = 48;   // secondi: quanto ci mette una scia ferma (con la sua impiccata) a sparire
-    // i fili sono d'inchiostro e di codice: lungo la scia scorrono simboli
-    var GLIFI = '0123456789ABCDEF<>/\\|=+*#%01001101';
-    var vY0 = 0, vY1 = 1e9, tOra = 0;   // la parte di pagina che si vede: i simboli si scrivono solo li'
+    var W = 0, H = 0, dpr = 1, fili = [], sporco = null, nati = 0;
+    var DURA = 46;   // secondi: quanto resta un filo finito, con la sua impiccata, prima di sparire del tutto
+    var FONT = 'Consolas,"Lucida Console","Courier New",monospace';
+    var GLIFI = '0100110101101010011101ABCDEF0123456789<>/\\|=+*#%{}[]:;$&';
+    var VERDE = ['#4fd36a', '#6cf084', '#8dff8a', '#b6ffb0'], ROSSO = '#ff3c46', BIANCO = '#f2fff0';
+    var vY0 = 0, vY1 = 1e9, T = 0;
+    var tel = !matchMedia('(pointer:fine)').matches || innerWidth < 700;
+    var MAXV = tel ? 9 : 18, MAXT = tel ? 18 : 34;   // fili che colano insieme; fili in tutto (con le impiccate)
+    function caso(n) { var v = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); }
+    function glifo(n) { return GLIFI.charAt(Math.floor(caso(n) * GLIFI.length)); }
+    function cl(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+    // ogni simbolo, di ogni colore e misura, si scrive una volta in un francobollo e poi si stampa
+    // (stampare un'immagine costa molto meno che scrivere un testo, e i simboli sono migliaia)
+    var SPR = {}, sprDpr = 0, nSPR = 0;
+    function francobollo(ch, col, fs, k) {
+      var key = k + '|' + fs + col + ch, s = SPR[key];
+      if (!s) {
+        if (++nSPR > 6000) { SPR = {}; nSPR = 0; }
+        var w = Math.ceil(fs * 0.8 * k) + 2, h = Math.ceil(fs * 1.25 * k) + 2;
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        var g = c.getContext('2d');
+        g.font = '700 ' + (fs * k).toFixed(2) + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = col; g.fillText(ch, w / 2, h / 2);
+        s = SPR[key] = { c: c, w: w / k, h: h / k };
+      }
+      return s;
+    }
+    function segno(ch, col, fs, px, py) {
+      var s = francobollo(ch, col, fs, dpr);
+      x.drawImage(s.c, px - s.w / 2, py - s.h / 2, s.w, s.h);
+    }
     function misura() {
       var w = sez.offsetWidth, h = sez.offsetHeight;
       if (w === W && h === H) return;
       W = w; H = h;
-      dpr = Math.min(window.devicePixelRatio || 1, W * H > 1500000 ? 1.25 : 1.5);
+      dpr = Math.min(window.devicePixelRatio || 1, W * H > 1500000 ? 1.25 : 1.75);
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
       x.setTransform(dpr, 0, 0, dpr, 0, 0);
-      gocce = []; sporco = null;
+      sporco = null;
+      if (dpr !== sprDpr) { SPR = {}; nSPR = 0; sprDpr = dpr; }
     }
     // dove sta un elemento dentro la sezione, in misure di pagina (non cambia con lo zoom dell'inferno)
     function dove(el) {
@@ -935,182 +968,308 @@
       while (el && el !== sez) { l += el.offsetLeft; t += el.offsetTop; el = el.offsetParent; }
       return el === sez ? { x: l, y: t } : null;
     }
-    function nasci() {
-      var o = occhioDi(); if (!o || !o.lacrima) return;
-      var p = dove(scr); if (!p) return;
-      var lc = o.lacrima(), A = lc.A || 60;
-      var w = Math.max(3.2, Math.min(9, A * (0.012 + Math.random() * 0.008)));
-      var bordo = p.y + scr.offsetHeight;   // il bordo di sotto del monitor
-      var g = {
-        x: p.x + scr.clientLeft + lc.x + (Math.random() - 0.5) * A * 0.05, y: p.y + scr.clientTop + lc.y,
-        w: w, r: 0, v: 0, fase: 0, t: 0, ph: Math.random() * 6, x0: 0, forma: 1.1 + Math.random() * 0.6,
-        bordo: bordo, lato: (Math.random() - 0.5) * scr.offsetWidth * 0.85, latoFatto: 0,
-        fine: bordo + (H - bordo) * (0.8 + Math.random() * 0.17), sosta: 0, secca: 0, punti: [],
-        sc: 0.9 + Math.random() * 0.55, cala: 0, deriva: (Math.random() - 0.5) * 0.05   // l'impiccata in fondo: quanto e' grande, quanto e' calata
-      };
-      g.x0 = g.x; g.punti.push(g.x, g.y);
-      gocce.push(g);
+    // il punto da cui cola il filo u (da -1 a 1 sull'iride), in misure della sezione
+    function radice(o, p, u) {
+      var r = o.iride ? o.iride(u) : o.lacrima();
+      return { x: p.x + scr.clientLeft + r.x, y: p.y + scr.clientTop + r.y, A: r.A || 60, chiuso: r.chiuso };
     }
-    function linea(pt, dx) {
-      x.beginPath(); x.moveTo(pt[0] + dx, pt[1]);
-      for (var k = 2; k < pt.length; k += 2) x.lineTo(pt[k] + dx, pt[k + 1]);
-      x.stroke();
-    }
-    function disegnaGoccia(g, al) {
-      var pt = g.punti, w = g.w * 0.82;
-      x.lineCap = 'round'; x.lineJoin = 'round';
-      if (pt.length > 2) {
-        x.globalAlpha = al; x.strokeStyle = '#000'; x.lineWidth = w; linea(pt, 0);
-        // il lucido dell'inchiostro bagnato (nero su nero si vedrebbe appena): un filo chiaro a
-        // sinistra, e a destra il riflesso rosso dello schermo. Asciugandosi, il lucido va via prima
-        var lu = al * al;
-        x.globalAlpha = lu * 0.3; x.strokeStyle = '#ebe6e1'; x.lineWidth = Math.max(1, w * 0.2); linea(pt, -w * 0.24);
-        x.globalAlpha = lu * 0.26; x.strokeStyle = '#ff3c50'; x.lineWidth = Math.max(0.8, w * 0.14); linea(pt, w * 0.36);
-      }
-      // il codice dentro l'inchiostro: un simbolo ogni dieci passi, chiaro sul nero, che cambia mentre cola
-      if (pt.length > 4) {
-        x.font = '700 ' + Math.max(8, Math.round(w * 1.25)) + 'px Consolas,"Lucida Console",monospace';
-        x.textAlign = 'center'; x.textBaseline = 'middle';
-        var passo = 0, prec = [pt[0], pt[1]], n = 0;
-        for (var k = 2; k < pt.length; k += 2) {
-          var px = pt[k], py = pt[k + 1];
-          passo += Math.abs(px - prec[0]) + Math.abs(py - prec[1]); prec[0] = px; prec[1] = py;
-          if (passo < Math.max(9, w * 1.4)) continue;
-          passo = 0; n++;
-          if (py < vY0 - 20 || py > vY1 + 20) continue;
-          var ch = GLIFI.charAt(((n * 7 + Math.floor(tOra * 2.5 + g.ph * 3 + n * 0.37)) % GLIFI.length + GLIFI.length) % GLIFI.length);
-          var rosso = (n + Math.floor(g.ph * 5)) % 5 === 0;
-          x.globalAlpha = al * (0.55 + 0.45 * Math.sin(tOra * 3 + n));
-          x.fillStyle = rosso ? '#ff3c3c' : '#8dff8a';
-          x.fillText(ch, px, py);
+
+    /* ---- LA SAGOMA: un impiccato disegnato una volta sola in una maschera, poi letto a caselle.
+       Ogni casella piena diventa un simbolo; quelle sul contorno si accendono di piu'.
+       Unita': l'origine e' in cima al cappio, y in giu'; e' alta ~110 ---- */
+    var SAG = null, CEL = 3.2, CEL2 = 1.9;   // la casella di dentro, e quella piu' fitta del contorno
+    function sagoma() {
+      if (SAG) return SAG;
+      var X0 = -22, Y0 = -2, LW = 44, LH = 112, U = 6;
+      var m = document.createElement('canvas'); m.width = LW * U; m.height = LH * U;
+      var c = m.getContext('2d');
+      c.setTransform(U, 0, 0, U, -X0 * U, -Y0 * U);
+      c.fillStyle = '#fff'; c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round';
+      // la corda che scende dal filo fino al nodo, dietro l'orecchio, e il cappio stretto al collo
+      c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(0, -2); c.quadraticCurveTo(-1.6, 6, -5.6, 12.6); c.stroke();
+      c.beginPath(); c.ellipse(-5.4, 13.6, 1.9, 2.5, 0.3, 0, Math.PI * 2); c.fill();   // il nodo
+      // la testa, piegata via dal nodo, il mento sul petto
+      c.save(); c.translate(2.2, 10.4); c.rotate(0.46);
+      c.beginPath(); c.ellipse(0, 0, 6.4, 7.8, 0, 0, Math.PI * 2); c.fill(); c.restore();
+      // il collo, lungo e tirato, col cappio
+      c.beginPath(); c.moveTo(-1.9, 16.5); c.lineTo(3.1, 17.4); c.lineTo(2.9, 24); c.lineTo(-2.3, 24); c.closePath(); c.fill();
+      c.lineWidth = 1.5;
+      c.beginPath(); c.ellipse(0.4, 19.4, 4.6, 1.7, -0.3, 0, Math.PI * 2); c.stroke();
+      // il busto e le gambe, in un pezzo: le spalle cadenti, i fianchi, le gambe a penzoloni, i piedi a punta
+      c.beginPath();
+      c.moveTo(-2.4, 22.6);
+      c.quadraticCurveTo(-9.6, 23.4, -12.6, 27);
+      c.quadraticCurveTo(-13.6, 30, -12.6, 34);
+      c.quadraticCurveTo(-10.6, 45, -9.2, 54);
+      c.quadraticCurveTo(-10.4, 59, -9.8, 63);
+      c.quadraticCurveTo(-8.8, 79, -7.6, 93);
+      c.quadraticCurveTo(-8.2, 99, -6.6, 106.5);
+      c.quadraticCurveTo(-5.4, 108.2, -4.1, 106);
+      c.quadraticCurveTo(-3.4, 99.5, -3.2, 93.5);
+      c.quadraticCurveTo(-1.8, 79, -1.2, 66.5);
+      c.quadraticCurveTo(0, 64.8, 1.2, 66.5);
+      c.quadraticCurveTo(2.2, 78.5, 3.6, 92);
+      c.quadraticCurveTo(3.9, 98, 4.6, 104.5);
+      c.quadraticCurveTo(5.9, 106.2, 7.1, 104);
+      c.quadraticCurveTo(8.4, 98, 7.9, 92);
+      c.quadraticCurveTo(9, 78.5, 9.9, 63);
+      c.quadraticCurveTo(10.6, 59, 9.5, 54);
+      c.quadraticCurveTo(11.2, 45, 12.9, 34);
+      c.quadraticCurveTo(13.8, 30, 12.8, 27);
+      c.quadraticCurveTo(9.8, 23.4, 2.9, 22.6);
+      c.closePath(); c.fill();
+      // le braccia lungo i fianchi, staccate dal busto (si vede il buio in mezzo), e le mani a penzoloni
+      c.beginPath(); c.moveTo(-13.4, 27.5); c.quadraticCurveTo(-18.6, 41, -17.6, 55); c.quadraticCurveTo(-17.5, 61, -17, 64.5);
+      c.lineTo(-14.6, 64.5); c.quadraticCurveTo(-14.9, 57, -15, 51); c.quadraticCurveTo(-15, 41, -12.4, 33); c.closePath(); c.fill();
+      c.beginPath(); c.ellipse(-15.9, 67.4, 2.1, 3.6, 0.08, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.moveTo(13.6, 27.5); c.quadraticCurveTo(18.4, 41, 17.8, 55); c.quadraticCurveTo(18, 61, 17.4, 64);
+      c.lineTo(15, 64); c.quadraticCurveTo(15.2, 57, 15.2, 51); c.quadraticCurveTo(15.1, 41, 12.6, 33); c.closePath(); c.fill();
+      c.beginPath(); c.ellipse(16.3, 67, 2.1, 3.6, -0.1, 0, Math.PI * 2); c.fill();
+      // la lettura a caselle: quanto e' piena ognuna
+      var d = c.getImageData(0, 0, m.width, m.height).data;
+      function griglia(cel) {
+        var nq = Math.floor(LW / cel), nr = Math.floor(LH / cel), cov = new Float32Array(nq * nr), lato = cel * U;
+        for (var r = 0; r < nr; r++) for (var q = 0; q < nq; q++) {
+          var s = 0, n = 0;
+          for (var yy = Math.floor(r * lato); yy < Math.floor((r + 1) * lato); yy++) for (var xx = Math.floor(q * lato); xx < Math.floor((q + 1) * lato); xx++) { s += d[(yy * m.width + xx) * 4 + 3]; n++; }
+          cov[r * nq + q] = s / (n * 255);
         }
-        x.globalAlpha = 1;
+        return { nq: nq, nr: nr, cov: cov, v: function (q, r) { return q < 0 || r < 0 || q >= nq || r >= nr ? 0 : cov[r * nq + q]; } };
       }
-      // la testa: un po' piu' larga della scia, allungata in giu', con un riflesso
-      var r = g.r; if (r < 0.3) { x.globalAlpha = 1; return; }
-      x.globalAlpha = al; x.fillStyle = '#000';
-      x.beginPath(); x.ellipse(g.x, g.y + r * 0.25, r * 0.82, r, 0, 0, 7); x.fill();
-      x.globalAlpha = al * al * 0.6; x.fillStyle = '#fff';
-      x.beginPath(); x.ellipse(g.x - r * 0.32, g.y + r * 0.05, r * 0.17, r * 0.32, -0.3, 0, 7); x.fill();
-      x.globalAlpha = al * al * 0.4; x.strokeStyle = '#ff3c50'; x.lineWidth = Math.max(0.8, r * 0.14);
-      x.beginPath(); x.ellipse(g.x, g.y + r * 0.25, r * 0.74, r * 0.92, 0, -0.3, 1.5); x.stroke();
-      x.globalAlpha = 1;
+      // dentro: le caselle ben piene, un simbolo ciascuna, fioco
+      var g1 = griglia(CEL), celle = [], q, r;
+      for (r = 0; r < g1.nr; r++) for (q = 0; q < g1.nq; q++) {
+        var c1 = g1.v(q, r); if (c1 < 0.55) continue;
+        celle.push({ x: X0 + (q + 0.5) * CEL, y: Y0 + (r + 0.5) * CEL, c: c1, r: r, h: caso(q * 31.7 + r * 7.3), h2: caso(q * 3.1 + r * 17.9 + 5) });
+      }
+      // il contorno: caselle piccole a cavallo del bordo, simboli fitti e accesi: e' lui che disegna la figura
+      var g2 = griglia(CEL2), orlo = [];
+      for (r = 0; r < g2.nr; r++) for (q = 0; q < g2.nq; q++) {
+        var c2 = g2.v(q, r); if (c2 < 0.12) continue;
+        var vuoto = Math.min(g2.v(q - 1, r), g2.v(q + 1, r), g2.v(q, r - 1), g2.v(q, r + 1));
+        if (c2 > 0.88 && vuoto > 0.12) continue;
+        var cx0 = X0 + (q + 0.5) * CEL2;
+        // da che parte guarda il bordo: a destra prende il rosso dello schermo
+        var dx = g2.v(q + 1, r) - g2.v(q - 1, r);
+        orlo.push({ x: cx0, y: Y0 + (r + 0.5) * CEL2, c: Math.min(1, c2 * 1.6), r: r, destra: dx < -0.1 || (dx < 0.1 && cx0 > 2), h: caso(q * 13.1 + r * 3.7 + 2), h2: caso(q * 7.7 + r * 11.3 + 9) });
+      }
+      SAG = { celle: celle, orlo: orlo, X0: X0, Y0: Y0, LW: LW, LH: LH };
+      return SAG;
     }
-    /* IN FONDO AL FILO, UNA SAGOMA NERA IMPICCATA. Cala con uno strattone quando il filo e' finito
-       (la corda si tende, rimbalza), poi dondola piano e ruota un po' su se stessa. Nera, col contorno
-       preso dal rosso dello schermo, come il lucido dell'inchiostro. */
-    function impiccata(g, al) {
-      var s = g.sc, c = g.cala, t = tOra;
-      var tira = c < 1 ? 1 - Math.pow(1 - c, 3) : 1;
-      var rimb = c < 1 ? 0 : Math.sin(g.secca * 9) * Math.exp(-g.secca * 2.5) * 4 * s;   // lo strattone della corda
-      var corda = (16 + 10 * s) * tira + rimb;
-      var ang = Math.sin(t * 1.15 + g.ph) * 0.09 + Math.sin(t * 0.37 + g.ph * 2) * 0.04 + (c < 1 ? (1 - c) * 0.3 : 0);
-      var giro = 0.75 + 0.25 * Math.cos(t * 0.5 + g.ph);   // gira su se stessa: piu' stretta quando e' di profilo
-      x.save();
-      x.globalAlpha = al;
-      x.translate(g.x, g.y); x.rotate(ang);
-      x.strokeStyle = '#000'; x.lineWidth = Math.max(1.2, g.w * 0.35); x.lineCap = 'round';
-      x.beginPath(); x.moveTo(0, 0); x.lineTo(0, corda); x.stroke();        // la corda: il filo d'inchiostro che continua
-      x.translate(0, corda);
-      x.beginPath(); x.ellipse(0, 3 * s, 4.5 * s, 2.6 * s, 0, 0, 7); x.stroke();   // il cappio
-      x.scale(s * giro, s);
-      x.fillStyle = '#000';
-      // la testa, piegata da una parte
-      x.save(); x.translate(0, 11); x.rotate(0.45 + Math.sin(t * 0.8 + g.ph) * 0.05);
-      x.beginPath(); x.ellipse(0, 0, 6.5, 8, 0, 0, 7); x.fill(); x.restore();
-      // il corpo: le spalle cadenti, il busto, le braccia lungo i fianchi, le gambe a penzoloni
-      x.beginPath();
-      x.moveTo(-3, 18); x.lineTo(-11, 22); x.lineTo(-10, 52); x.lineTo(-7, 55); x.lineTo(-7, 92); x.lineTo(-3, 98); x.lineTo(-1, 60);
-      x.lineTo(1, 60); x.lineTo(3, 98); x.lineTo(7, 92); x.lineTo(7, 55); x.lineTo(10, 52); x.lineTo(11, 22); x.lineTo(3, 18);
-      x.closePath(); x.fill();
-      x.beginPath(); x.moveTo(-11, 22); x.quadraticCurveTo(-15, 38, -13, 58); x.lineTo(-10, 58); x.quadraticCurveTo(-11, 40, -8, 26); x.fill();   // braccio
-      x.beginPath(); x.moveTo(11, 22); x.quadraticCurveTo(15, 38, 13, 58); x.lineTo(10, 58); x.quadraticCurveTo(11, 40, 8, 26); x.fill();
-      // il contorno: il riflesso rosso dello schermo, da un lato solo
-      x.globalAlpha = al * 0.45; x.strokeStyle = '#ff3c50'; x.lineWidth = 0.9 / s;
-      x.beginPath(); x.moveTo(11, 22); x.quadraticCurveTo(15, 38, 13, 58); x.moveTo(7, 55); x.lineTo(7, 92); x.stroke();
-      x.restore();
-      x.globalAlpha = 1;
+    /* la sagoma di un filo, scritta in un suo foglio (si riscrive poche volte al secondo: il codice
+       dentro cambia). forma: quanta se n'e' raccolta (0..1, dall'alto in giu'); sfalda: quanta se ne perde */
+    function scriviSagoma(f, forma, sfalda) {
+      var S = sagoma(), pr = Math.min(2, dpr) * f.sc, i, e, quota, soglia, nuova, ch, sp;
+      var tutta = forma >= 1 && sfalda <= 0;
+      if (!f.img) {
+        f.img = document.createElement('canvas');
+        f.img.width = Math.ceil(S.LW * pr); f.img.height = Math.ceil(S.LH * pr);
+        f.ix = f.img.getContext('2d');
+        // il nero della sagoma intera, una volta sola: dietro il codice, la stacca da quello che ha dietro
+        f.fondo = document.createElement('canvas'); f.fondo.width = f.img.width; f.fondo.height = f.img.height;
+        var fc = f.fondo.getContext('2d'); fc.fillStyle = '#000'; fc.globalAlpha = 0.9;
+        for (i = 0; i < S.celle.length; i++) { e = S.celle[i]; fc.fillRect((e.x - S.X0 - CEL * 0.55) * pr, (e.y - S.Y0 - CEL * 0.55) * pr, CEL * 1.1 * pr, CEL * 1.1 * pr); }
+      }
+      var c = f.ix;
+      c.globalAlpha = 1; c.clearRect(0, 0, f.img.width, f.img.height);
+      if (tutta) c.drawImage(f.fondo, 0, 0);
+      var scorre = Math.floor(T * 7);
+      // dentro: il codice, fioco (i simboli si stampano gia' scritti, in pixel veri del foglio)
+      var fs1 = Math.round(CEL * 1.15 * pr * 2) / 2;
+      for (i = 0; i < S.celle.length; i++) {
+        e = S.celle[i];
+        quota = (e.y - S.Y0) / S.LH; soglia = forma * 1.3 - e.h * 0.3;   // il codice si raccoglie dall'alto
+        if (quota > soglia || e.h2 < sfalda) continue;
+        var X = (e.x - S.X0) * pr, Y = (e.y - S.Y0) * pr;
+        if (!tutta) { c.globalAlpha = 0.9; c.fillStyle = '#000'; c.fillRect(X - CEL * 0.55 * pr, Y - CEL * 0.55 * pr, CEL * 1.1 * pr, CEL * 1.1 * pr); }
+        nuova = forma < 1 && soglia - quota < 0.08;
+        ch = glifo(f.seme * 3.7 + i * 1.91 + (e.h < 0.35 ? Math.floor(T * (3 + e.h * 9)) : 0) + (e.r - scorre) * 0.013);
+        c.globalAlpha = nuova ? 1 : 0.26 + 0.22 * (0.5 + 0.5 * Math.sin(T * 2.6 + e.h * 40));
+        sp = francobollo(ch, nuova ? BIANCO : (e.h > 0.93 ? ROSSO : VERDE[(e.h * 2) | 0]), fs1, 1);
+        c.drawImage(sp.c, X - sp.w / 2, Y - sp.h / 2);
+      }
+      // il contorno: fitto, acceso. A sinistra verde chiaro, a destra il riflesso rosso dello schermo
+      var fs2 = Math.round(CEL2 * 1.4 * pr * 2) / 2;
+      for (i = 0; i < S.orlo.length; i++) {
+        e = S.orlo[i];
+        quota = (e.y - S.Y0) / S.LH; soglia = forma * 1.3 - e.h * 0.3;
+        if (quota > soglia || e.h2 < sfalda) continue;
+        nuova = forma < 1 && soglia - quota < 0.08;
+        ch = glifo(f.seme * 5.3 + i * 2.37 + (e.h < 0.3 ? Math.floor(T * (4 + e.h * 10)) : 0));
+        c.globalAlpha = (nuova ? 1 : 0.7 + 0.3 * Math.sin(T * 4 + e.h * 20)) * e.c;
+        sp = francobollo(ch, nuova ? BIANCO : e.destra ? (e.h < 0.8 ? ROSSO : VERDE[3]) : (e.h < 0.12 ? BIANCO : VERDE[2 + (e.h > 0.6 ? 1 : 0)]), fs2, 1);
+        c.drawImage(sp.c, (e.x - S.X0) * pr - sp.w / 2, (e.y - S.Y0) * pr - sp.h / 2);
+      }
+      c.globalAlpha = 1;
+      f.imgT = T;
     }
-    function muovi(g, dt) {
-      if (g.fase === 0) {              // la lacrima si gonfia nell'angolo dell'occhio
-        g.r = g.w * 0.95 * Math.min(1, g.t / g.forma);
-        if (g.t > g.forma) { g.fase = 1; g.v = 12; }
-        return;
+
+    function nasci() {
+      var o = occhioDi(); if (!o || scr.classList.contains('grande')) return;
+      var p = dove(scr); if (!p) return;
+      // sparsi su tutta l'iride, senza ammucchiarsi: un passo d'oro, e un po' di caso
+      var u = ((nati * 0.618034 + 0.13) % 1) * 2 - 1; u = Math.max(-1, Math.min(1, u + (Math.random() - 0.5) * 0.16)); nati++;
+      var rd = radice(o, p, u); if (rd.chiuso) return;
+      var bordo = p.y + scr.offsetHeight;                     // il bordo di sotto del monitor
+      var fs = Math.round((tel ? 6.5 + Math.random() * 2.5 : 7 + Math.random() * 3.2) * 2) / 2;   // a mezzi pixel: meno francobolli
+      var sc = tel ? 1 + Math.floor(Math.random() * 3) * 0.2 : 1.5 + Math.floor(Math.random() * 4) * 0.25;   // a scalini: meno francobolli
+      var bx = rd.x + u * scr.offsetWidth * (0.06 + Math.random() * 0.08) + (Math.random() - 0.5) * 10;
+      var fine = bordo + (H - bordo) * (0.4 + Math.random() * 0.57);
+      fine = Math.min(fine, H - 140 * sc - 30);
+      if (fine < bordo + 40) fine = bordo + 40;
+      // il ventaglio: piu' il filo nasce di lato, piu' va di lato; ma resta nella pagina
+      var slope = u * 0.3 + (Math.random() - 0.5) * 0.2, giu = fine - bordo;
+      var xf = bx + giu * slope, xo = Math.max(30, Math.min(W - 30, xf));
+      if (xo !== xf) slope = (xo - bx) / giu;
+      fili.push({
+        u: u, rx: rd.x, ry: rd.y, bx: bx, bordo: bordo, fine: fine, slope: slope,
+        amp: 2 + Math.random() * 7, freq: 0.004 + Math.random() * 0.008, ph: Math.random() * 6.28,
+        y: rd.y, v: 0, sosta: 0, t: 0, fs: fs, passo: fs * 1.08, vel: 5 + Math.random() * 7,
+        vp: 160 + Math.random() * 220, seme: Math.random() * 1000, fase: 0, secca: 0, sc: sc, img: null, imgT: -1
+      });
+    }
+    // dove sta il filo, in orizzontale, all'altezza y: sull'occhio scivola dalla radice al bordo del
+    // monitor, poi giu' a ventaglio con una piccola onda
+    function xDi(f, y) {
+      if (y <= f.bordo) {
+        var k = cl((y - f.ry) / Math.max(1, f.bordo - f.ry));
+        return f.rx + (f.bx - f.rx) * k * k * (3 - 2 * k);
       }
-      if (g.fase === 1) {              // scende sulla faccia dell'occhio, fino al bordo del monitor
-        g.v += (60 - g.v) * dt * 2;
-        g.y += g.v * dt; g.x = g.x0 + Math.sin(g.y * 0.03 + g.ph) * g.w * 0.5;
-        g.r = g.w * 0.95;
-        if (g.y >= g.bordo) { g.y = g.bordo; g.fase = 2; g.x0 = g.x; }
-        return;
-      }
-      if (g.fase === 2) {              // sul bordo: scorre un poco di lato, poi cola fuori
-        var dl = g.lato - g.latoFatto, pass = (dl < 0 ? -1 : 1) * Math.min(Math.abs(dl), 45 * dt);
-        g.latoFatto += pass; g.x += pass;
-        g.r = g.w * 1.05;
-        if (Math.abs(g.lato - g.latoFatto) < 0.5) { g.fase = 3; g.x0 = g.x; g.v = 0; g.t = 0; }
+      var d = y - f.bordo;
+      return f.bx + d * f.slope + Math.sin(d * f.freq + f.ph) * f.amp * Math.min(1, d / 140);
+    }
+    function muovi(f, dt) {
+      if (f.y < f.bordo) {                                   // sull'occhio: scende piano
+        f.v += (42 - f.v) * dt * 2.5;
+        f.y += f.v * dt;
         return;
       }
       // giu' per il sito, a scatti: si ferma, riparte, rallenta finendo
-      var resto = Math.max(0.15, 1 - (g.y - g.bordo) / Math.max(1, g.fine - g.bordo));
-      if (g.sosta > 0) { g.sosta -= dt; g.v *= 0.82; }
+      var resto = Math.max(0.15, 1 - (f.y - f.bordo) / Math.max(1, f.fine - f.bordo));
+      if (f.sosta > 0) { f.sosta -= dt; f.v *= 0.8; }
       else {
-        g.v += ((60 + 110 * resto) * (0.75 + 0.25 * Math.sin(g.t * 1.7 + g.ph)) - g.v) * dt * 3;
-        if (Math.random() < dt * 0.3) g.sosta = 0.2 + Math.random() * 0.8;
+        f.v += ((55 + 120 * resto) * (0.75 + 0.25 * Math.sin(f.t * 1.7 + f.ph)) - f.v) * dt * 3;
+        if (Math.random() < dt * 0.35) f.sosta = 0.15 + Math.random() * 0.7;
       }
-      g.y += g.v * dt;
-      g.x = g.x0 + Math.sin((g.y - g.bordo) * 0.012 + g.ph) * g.w * 0.6 + (g.y - g.bordo) * (0.01 * Math.sin(g.ph * 3) + g.deriva);
-      g.r = g.w * (0.7 + 0.3 * resto) * 0.95;
-      if (g.y >= g.fine) { g.y = g.fine; g.fase = 4; g.r *= 1.15; }   // l'inchiostro e' finito: resta la goccia, e ci si impicca una sagoma
+      f.y += f.v * dt;
+      if (f.y >= f.fine) { f.y = f.fine; f.fase = 1; f.secca = 0; }   // il filo e' finito: il codice si raccoglie in una sagoma
     }
+
+    // IL FILO: una colonna di simboli lungo la sua strada, e dietro un capello di luce
+    function disegnaFilo(f, al, vuota) {
+      var yTop = f.ry + 1 + (f.y - f.ry) * vuota;           // il filo si svuota dall'alto
+      var a = Math.max(yTop, vY0 - 20), b = Math.min(f.y, vY1 + 20);
+      if (b <= a) return;
+      var passo = f.passo, k, yy;
+      // il capello: sottilissimo, appena visibile, tiene insieme i simboli
+      x.globalAlpha = al * 0.22; x.strokeStyle = '#5fe07a'; x.lineWidth = 0.6;
+      x.beginPath(); x.moveTo(xDi(f, a), a);
+      for (yy = a + passo * 2; yy < b; yy += passo * 2) x.lineTo(xDi(f, yy), yy);
+      x.lineTo(xDi(f, b), b); x.stroke();
+      // i simboli: fissi lungo il filo, ma il codice dentro scorre in giu'
+      var flusso = Math.floor(T * f.vel);
+      var k0 = Math.ceil((a - f.bordo) / passo), k1 = Math.floor((b - f.bordo) / passo);
+      var lung = (f.y - f.ry) / passo, kp = (T * f.vp / passo + f.seme) % (lung + 40) - 20;   // un pacchetto che corre giu'
+      var kt = (f.y - f.bordo) / passo;
+      for (k = k0; k <= k1; k++) {
+        yy = f.bordo + k * passo;
+        var dT = kt - k, n = k - flusso, h = caso(f.seme + n * 1.37);
+        var ch = glifo(f.seme * 1.3 + n * 2.71 + (h < 0.15 ? Math.floor(T * 9) : 0));
+        var kk = k - (f.ry - f.bordo) / passo;                  // quanti simboli dalla radice
+        var col, a1;
+        if (f.fase === 0 && dT < 1) { col = BIANCO; a1 = 1; }                       // la punta che scende
+        else if (f.fase === 0 && dT < 8) { col = VERDE[3]; a1 = 1 - dT / 8 * 0.4; }   // la scia fresca
+        else if (Math.abs(kk - kp) < 2.2) { col = BIANCO; a1 = 0.85; }               // il pacchetto
+        else {
+          col = h < 0.1 ? ROSSO : VERDE[(h * 4) | 0];
+          a1 = 0.42 + 0.3 * (0.5 + 0.5 * Math.sin(T * 3.3 + k * 0.9 + f.ph));
+        }
+        if (kk < 2) a1 *= 0.4 + 0.3 * kk;                       // attaccato all'iride: nasce piano
+        x.globalAlpha = al * a1;
+        segno(ch, col, f.fs, xDi(f, yy), yy);
+      }
+    }
+    // LA SAGOMA IMPICCATA in fondo al filo: il codice ci si raccoglie, cala con uno strattone, dondola
+    function impiccata(f, al, sfalda) {
+      var S = sagoma(), s = f.sc, t = f.secca;
+      var forma = cl(t / 1.5);
+      var tira = 1 - Math.pow(1 - cl(t / 0.9), 3);
+      var rimb = t > 0.9 ? Math.sin((t - 0.9) * 10) * Math.exp(-(t - 0.9) * 2.4) * 4 * s : 0;   // la corda si tende e rimbalza
+      var corda = (10 + 12 * s) * tira + rimb;
+      var ang = Math.sin(T * 1.1 + f.ph) * 0.06 + Math.sin(T * 0.37 + f.ph * 2) * 0.03 + Math.sin(t * 2.4) * Math.exp(-t * 0.5) * 0.16;
+      var giro = 0.8 + 0.2 * Math.cos(T * 0.45 + f.ph);   // gira piano su se stessa: di profilo e' piu' stretta
+      if (forma < 1 || sfalda > 0 || T - f.imgT > 0.35) scriviSagoma(f, forma, sfalda);
+      x.save();
+      x.translate(f.x, f.y); x.rotate(ang);
+      // la corda: il filo che continua, ancora di codice
+      var passo = f.passo, nc = Math.floor(corda / passo), flusso = Math.floor(T * f.vel);
+      for (var k = 1; k <= nc; k++) {
+        if (caso(f.seme + k * 5.1) < sfalda) continue;
+        var n = k - flusso;
+        x.globalAlpha = al * (0.5 + 0.25 * Math.sin(T * 3 + k));
+        segno(glifo(f.seme + n * 2.71), VERDE[(caso(f.seme + n) * 4) | 0], f.fs, 0, k * passo);
+      }
+      x.translate(0, corda);
+      x.scale(giro, 1);
+      x.globalAlpha = al;
+      x.drawImage(f.img, S.X0 * s, S.Y0 * s, S.LW * s, S.LH * s);
+      x.restore();
+      x.globalAlpha = 1;
+    }
+
     var prima = 0, prossima = 0;
     function giro(ora) {
       if (!document.body.contains(sez)) return;
       requestAnimationFrame(giro);
-      var dt = Math.min(0.05, (ora - (prima || ora)) / 1000); prima = ora;
+      if (prima && ora - prima < 30) return;                 // trenta volte al secondo bastano al codice che cola
+      var dt = Math.min(0.07, (ora - (prima || ora)) / 1000); prima = ora;
       if (document.hidden) return;
       var vis = sez.getBoundingClientRect(); if (vis.bottom < 0 || vis.top > innerHeight) return;   // fuori vista: si ferma
       misura();
       if (!W || !H) return;
-      vY0 = -vis.top; vY1 = vY0 + innerHeight; tOra = ora / 1000;
-      // nuove lacrime, ogni tanto (non troppe)
+      vY0 = -vis.top; vY1 = vY0 + innerHeight; T = ora / 1000;
+      // nuovi fili, spesso: all'inizio un fiotto, poi uno ogni poco
       if (ora > prossima) {
-        prossima = ora + 900 + Math.random() * 1600;
-        var vive = 0; for (var n = 0; n < gocce.length; n++) if (gocce[n].fase < 4) vive++;
-        if (vive < 12 && gocce.length < 22) nasci();
+        var vive = 0; for (var n = 0; n < fili.length; n++) if (fili[n].fase === 0) vive++;
+        prossima = ora + (nati < 6 ? 140 + Math.random() * 160 : 380 + Math.random() * 700);
+        if (vive < MAXV && fili.length < MAXT) nasci();
       }
-      var x0 = 1e9, x1 = -1e9, y1 = 0;
-      for (var i = gocce.length - 1; i >= 0; i--) {
-        var g = gocce[i];
-        g.t += dt;
-        if (g.fase < 4) {
-          muovi(g, dt);
-          var pt = g.punti, lx = pt[pt.length - 2], ly = pt[pt.length - 1];
-          if (g.fase > 0 && Math.abs(g.x - lx) + Math.abs(g.y - ly) > 2.5) pt.push(g.x, g.y);
-        } else {
-          g.secca += dt;
-          if (g.secca > ASCIUGA) { gocce.splice(i, 1); continue; }
-        }
-        for (var k = 0; k < g.punti.length; k += 2) { if (g.punti[k] < x0) x0 = g.punti[k]; if (g.punti[k] > x1) x1 = g.punti[k]; }
-        if (g.fase === 4) { g.cala = Math.min(1, g.cala + dt * 1.6); if (g.x - 40 * g.sc < x0) x0 = g.x - 40 * g.sc; if (g.x + 40 * g.sc > x1) x1 = g.x + 40 * g.sc; if (g.y + 115 * g.sc > y1) y1 = g.y + 115 * g.sc; }
-        if (g.y > y1) y1 = g.y;
+      // le radici seguono l'iride: il filo resta attaccato all'occhio mentre guarda in giro
+      var o = occhioDi(), p = o && !scr.classList.contains('grande') ? dove(scr) : null;
+      var x0 = 1e9, x1 = -1e9, y1 = 0, i, f;
+      for (i = fili.length - 1; i >= 0; i--) {
+        f = fili[i];
+        f.t += dt;
+        if (p) { var rd = radice(o, p, f.u); if (!rd.chiuso) { f.rx = rd.x; f.ry = Math.min(rd.y, f.bordo - 4); } }
+        if (f.fase === 0) muovi(f, dt);
+        else { f.secca += dt; if (f.secca > DURA) { fili.splice(i, 1); continue; } }
+        f.x = xDi(f, f.y);
+        var lo = Math.min(f.rx, f.bx, f.x), hi = Math.max(f.rx, f.bx, f.x);
+        if (f.y > f.bordo) { var xm = xDi(f, (f.bordo + f.y) / 2); lo = Math.min(lo, xm); hi = Math.max(hi, xm); }
+        var mg = f.amp + f.fs + 4, fondo = f.y + f.fs;
+        if (f.fase === 1) { mg = Math.max(mg, 40 * f.sc); fondo = f.y + 30 * f.sc + 116 * f.sc; }
+        if (lo - mg < x0) x0 = lo - mg; if (hi + mg > x1) x1 = hi + mg; if (fondo > y1) y1 = fondo;
       }
       // si pulisce solo la striscia sporca (quella di prima e quella di adesso)
-      var m = 24;
-      var nuovo = x1 >= x0 ? [x0 - m, 0, x1 - x0 + m * 2, y1 + m * 2] : null;
+      // e solo nella fascia che si vede (piu' un margine che contiene una sagoma intera): fuori non si disegna
+      var m = 12, b0 = Math.max(0, vY0 - 420), b1 = Math.min(y1 + m, vY1 + 420);
+      var nuovo = x1 >= x0 && b1 > b0 ? [x0 - m, b0, x1 - x0 + m * 2, b1 - b0] : null;
       if (sporco) x.clearRect(sporco[0], sporco[1], sporco[2], sporco[3]);
       if (nuovo) x.clearRect(nuovo[0], nuovo[1], nuovo[2], nuovo[3]);
       sporco = nuovo;
-      for (i = 0; i < gocce.length; i++) {
-        g = gocce[i];
-        var al = g.fase < 4 ? 1 : Math.max(0, 1 - g.secca / ASCIUGA);
-        al = al * al * (3 - 2 * al);
-        disegnaGoccia(g, al);
-        if (g.fase === 4 && g.y > vY0 - 150 && g.y < vY1 + 20) impiccata(g, al);
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      for (i = 0; i < fili.length; i++) {
+        f = fili[i];
+        var vuota = f.fase === 1 ? cl((f.secca - DURA * 0.45) / (DURA * 0.3)) : 0;   // il filo si svuota dall'alto, nella sagoma
+        var sfalda = f.fase === 1 ? cl((f.secca - DURA * 0.76) / (DURA * 0.24)) : 0;  // poi la sagoma si sfalda
+        disegnaFilo(f, 1, vuota);
+        if (f.fase === 1 && f.y < vY1 + 20 && f.y > vY0 - 400) impiccata(f, 1, sfalda);
       }
+      x.globalAlpha = 1;
     }
     misura();
-    prossima = performance.now() + 500;
+    prossima = performance.now() + 400;
     requestAnimationFrame(giro);
   }
 

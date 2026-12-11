@@ -783,7 +783,17 @@
     /* il dotto lacrimale (l'angolo interno, a sinistra, sulla palpebra di sotto), in pixel del contenitore:
        di li' esce l'inchiostro (liminal/avvio.js) */
     function lacrima() { return { x: cx - 0.86 * 0.9 * A, y: cy + 0.1 * 0.9 * A, A: A, chiuso: S.e < 0.5 }; }
-    return { apri: apri, smonta: smonta, el: box, accedi: acc, lacrima: lacrima, pausa: function (p) { ferma = !!p; } };
+    /* il bordo di sotto dell'iride, dove la palpebra la taglia, in pixel del contenitore. u va da -1 a 1
+       da un lato all'altro dell'iride; segue lo sguardo. Di li' cola il codice (liminal/avvio.js) */
+    function iride(u) {
+      var k = 0.9 * A * S.sc, ox = 0.04 + S.gx, oy = -0.03 + S.gy, Ri = 0.47;
+      var xe = ox + u * Ri * 0.9, dx = xe - ox;
+      var yi = oy + Math.sqrt(Math.max(0, Ri * Ri - dx * dx));            // il bordo dell'iride
+      var q = Math.max(0, 1 - xe * xe), giu = 0.44 * Math.pow(q, 1.05) * Math.max(0.05, S.e) + 0.03 * xe;   // la palpebra di sotto
+      var ye = Math.min(yi, giu) - 0.012;
+      return { x: cx + S.dx * A * S.sc + xe * k, y: cy + S.dy * A * S.sc + ye * k, A: A, chiuso: S.e < 0.5 };
+    }
+    return { apri: apri, smonta: smonta, el: box, accedi: acc, lacrima: lacrima, iride: iride, pausa: function (p) { ferma = !!p; } };
   }
   /* la bocca piccola, in un contenitore qualsiasi (il monitor della stanza) */
   function mini(el) { return monta(el, { piccola: true, base: '', ora: '', data: '' }); }
