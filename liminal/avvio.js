@@ -208,7 +208,7 @@
     /* la storia fatta di caratteri (05-09, liminal/storia.js): sezioni lunghe e vuote, solo immagine */
     '#liminal section.st{display:block;height:260vh;min-height:0;padding:0;gap:0}' +
     /* il crollo */
-    '#liminal .fine{min-height:120vh}' +
+    '#liminal section.coda{min-height:0;height:100vh;height:100svh;padding:0}' +
     '#liminal .bloccato{position:sticky;top:30vh;width:min(480px,92vw);background:#0d0d0f;border:1px solid #3a3a40;box-shadow:0 30px 80px rgba(0,0,0,.8),0 0 0 1px #000;text-align:left;font-size:13px}' +
     '#liminal .bloccato .bt{display:flex;justify-content:space-between;align-items:center;background:#1b1b20;padding:7px 10px;font-size:12px;color:#cfcac2}' +
     '#liminal .bloccato .bt span{opacity:.6}' +
@@ -580,12 +580,8 @@
       '</section>' +
       /* 5-9 · la storia, solo immagine: il ragno, la sagoma, il coniglio, il volo, la tela, il loop (liminal/storia.js) */
       ['05', '06', '07', '08', '09'].map(function (n) { return '<section class="st" data-n="' + n + '" aria-hidden="true"></section>'; }).join('') +
-      /* 10 · il crollo */
-      '<section class="fine"><div class="bloccato" role="alertdialog" aria-label="liminal.exe non risponde">' +
-      '<div class="bt">liminal.exe <span>(Non risponde)</span></div>' +
-      '<div class="bc"><b>liminal.exe non risponde</b>Se chiudi il programma, le informazioni non salvate andranno perse.<br><br><i style="color:#e9b2ac;font-style:normal">«Smetti di scappare, ED, spegni la luce.»</i></div>' +
-      '<div class="bb"><button type="button" data-a="attendi">Attendi che risponda</button><button type="button" data-a="chiudi">Chiudi il programma</button></div>' +
-      '</div></section>' +
+      /* 10 · la coda: chi scende oltre la 09 torna alla 06, all'infinito (il loop eterno) */
+      '<section class="coda" aria-hidden="true"></section>' +
       '</div>';
 
     var pagina = L.querySelector('.pagina');
@@ -611,8 +607,6 @@
         }
         vai(b.dataset.v); return;
       }
-      var a = e.target.closest('[data-a]');
-      if (a) { a.dataset.a === 'chiudi' ? crollo() : attendi(a); return; }
       // un clic in un punto qualsiasi (non sull'occhio, non su un tasto): si scende alle porte
       if (!e.target.closest('button,a,input,.pop,.lm-schermo,.inf-suono,.crollo')) allePorte();
     });
@@ -787,11 +781,27 @@
     function lim(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
     var inCoda = false;
     L.addEventListener('scroll', function () { if (!inCoda) { inCoda = true; requestAnimationFrame(aggiorna); } }, { passive: true });
+    /* IL LOOP ETERNO: oltre la fine della 09 si torna alla 06 (la sagoma), e si scende per sempre.
+       Ogni giro il programma e' piu' corrotto; al quinto crolla, e si ricomincia dalla 06, pulito */
+    var cicli = 0, crollando = false, s09 = L.querySelector('section.st[data-n="09"]');
+    function giro09(top, vh) {
+      if (!s09 || crollando) return top;
+      var fine9 = s09.offsetTop + s09.offsetHeight - vh;
+      if (top < fine9) return top;
+      cicli++;
+      top = alla06() + (top - fine9);
+      L.scrollTop = top;
+      var b = bersaglio(); b.classList.remove('scatto'); void b.offsetWidth; b.classList.add('scatto');   // lo scatto copre il salto
+      setTimeout(function () { b.classList.remove('scatto'); }, 220);
+      if (storia) storia.scossa();
+      if (cicli >= 5) crollo();
+      return top;
+    }
     function aggiorna() {
       inCoda = false;
-      var top = L.scrollTop, vh = L.clientHeight, max = L.scrollHeight - vh;
+      var vh = L.clientHeight, top = giro09(L.scrollTop, vh), max = L.scrollHeight - vh;
       var ini = Math.max(vh * 0.35, entraSez.offsetHeight - vh * 0.65);   // il guasto comincia oltre le porte
-      C = lim((top - ini) / Math.max(1, max - ini));
+      C = lim((top - ini) / Math.max(1, max - ini) + cicli * 0.12);
       if (inferno) inferno.scorri(top, C);
       pagina.style.setProperty('--c', C.toFixed(3));
       mem.style.height = (C * 100) + '%';
@@ -829,9 +839,6 @@
       // davanti alle otto porte le finestre si fanno da parte (sul telefono coprirebbero tutto)
       var p8 = L.querySelector('.porte8');
       var davanti = innerWidth <= 900 && p8.offsetTop - top < vh * 0.6 && p8.offsetTop + p8.offsetHeight - top > vh * 0.4;
-      // e davanti alla finestra finale, che si deve poter premere
-      var fin = L.querySelector('.fine');
-      if (fin.offsetTop - top < vh * 0.7) davanti = true;
       pops.classList.toggle('via', davanti);
       if (C > 0.18 && pops.querySelectorAll('.pop[data-auto="1"]').length < quante()) {
         setTimeout(aggiorna, 150);   // ne mancano ancora: arrivano una dopo l'altra
@@ -839,14 +846,15 @@
     }
     aggiorna();
 
-    /* ---- in fondo: attendere, o chiudere ---- */
+    /* ---- in fondo: il loop, e il crollo ---- */
     function avviso(t) {
       var a = document.createElement('div'); a.className = 'avviso'; a.textContent = t; L.appendChild(a);
       setTimeout(function () { a.remove(); }, 3200);
     }
-    // il loop eterno: dalla finestra in fondo si torna alla 06, la sagoma (goto 06), non in cima
+    // il loop eterno: si torna alla 06, la sagoma (goto 06), non in cima
     function alla06() { var s6 = L.querySelector('section.st[data-n="06"]'); return s6 ? s6.offsetTop : 0; }
     function daCapo(t, goto06) {
+      cicli = 0; crollando = false;
       pops.innerHTML = ''; sx.clearRect(0, 0, innerWidth, innerHeight);
       var dove = goto06 ? alla06() : 0;
       try { L.scrollTo({ top: dove, behavior: 'instant' }); } catch (e) { /* niente */ }   // ferma anche uno scorrimento morbido ancora in corso
@@ -856,16 +864,8 @@
       if (goto06) return;
       var p = L.querySelector('.scelta'); if (p && !touch) p.focus({ preventScroll: true });
     }
-    function attendi(b) {
-      b.disabled = true; b.textContent = 'attendo ...';
-      setTimeout(function () { b.textContent = 'attendo ... ancora'; }, 900);
-      setTimeout(function () {
-        b.disabled = false; b.textContent = 'Attendi che risponda';
-        L.scrollTo({ top: alla06(), behavior: calmo ? 'auto' : 'smooth' });   // la storia si riavvolge fino alla sagoma
-        setTimeout(function () { daCapo('Ma continuo a guardare avanti.', true); }, calmo ? 0 : 1400);
-      }, 2000);
-    }
     function crollo() {
+      crollando = true;
       var c = document.createElement('div'); c.className = 'crollo'; c.setAttribute('role', 'alert');
       c.innerHTML = '<div class="faccia" style="background-image:url(' + BASE + 'liminal/artista.jpg)"></div><b>liminal.exe ha smesso di funzionare</b><div class="crollo-frase">La mattina uccide i conigli.</div><pre></pre>';
       L.appendChild(c);
@@ -920,10 +920,10 @@
 
     /* ---- la storia di codice (liminal/storia.js): le bozze 05-09 riscritte coi caratteri,
        guaste quanto il resto della pagina. Si carica dopo, a parte ---- */
-    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=6';
+    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=7';
     ss.onload = function () {
       if (!window.LiminalStoria || !document.body.contains(L)) return;
-      storia = LiminalStoria.avvia({ L: L, sezioni: L.querySelectorAll('section.st'), guasto: function () { return C; }, calmo: calmo });
+      storia = LiminalStoria.avvia({ L: L, sezioni: L.querySelectorAll('section.st'), guasto: function () { return C; }, giri: function () { return cicli; }, calmo: calmo });
     };
     document.head.appendChild(ss);
   }

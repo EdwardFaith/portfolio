@@ -37,7 +37,13 @@ Un progetto artistico multimediale interattivo che fonde teatro, narrativa noir/
      a caselle con luci e ombre e riscritte con segni dal più leggero (.) al più
      pieno (@); il verde del terminale si macchia di rosso col guasto, le righe si
      strappano. Davanti alla storia le finestre d'errore sono poche (2, sul telefono
-     1) e il rumore è basso. Il crollo e «Attendi» riportano alla 06: il loop.
+     1) e il rumore è basso. La pagina non finisce: oltre la 09 si torna alla 06
+     (uno scatto copre il salto) e si scende all'infinito. Ogni giro è più guasto
+     (più rosso, più strappi, un'ala fantasma in più, il disegno si mangia); al
+     quinto liminal.exe crolla e si riparte dalla 06, pulito. Sopra, il bagliore
+     del fosforo (una copia sfocata), le scie che sfumano, la vignetta, il lontano
+     in blu-verde freddo (nebulosa, bosco riflesso, luna grande, vortice) che si
+     sposta appena col mouse.
    - La radio (`museo/radio.js`) riprende da sola solo dopo un cambio di pagina
      appena fatto (meno di 2 minuti); nel sito classico (`data-no-ripresa`) mai:
      la musica parte solo se la accendi tu.

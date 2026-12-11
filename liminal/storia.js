@@ -25,7 +25,9 @@
   if (window.LiminalStoria) return;
 
   var FONT = 'Consolas,"Lucida Console","Courier New",monospace';
-  var CSS = '#liminal canvas.storia{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}';
+  var CSS = '#liminal canvas.storia,#liminal canvas.storia-luce{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}' +
+    // il bagliore del fosforo: la stessa immagine, piccola, sfocata e accesa, sommata sopra
+    '#liminal canvas.storia-luce{filter:blur(7px) brightness(1.8) saturate(1.4);opacity:.6;mix-blend-mode:screen}';
 
   function cl(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function lerp(a, b, p) { return a + (b - a) * p; }
@@ -35,7 +37,7 @@
   function caso(n) { var v = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); }
 
   /* ---------------- la maschera: colori, luci, ombre ---------------- */
-  var MV = '0,255,0', MB = '255,255,255', MR = '255,0,0', MN = '0,0,255';
+  var MV = '0,255,0', MB = '255,255,255', MR = '255,0,0', MN = '0,0,255', ML = '0,255,255';   // ML: il lontano (blu-verde freddo)
   function tinta(c, k, a) { var s = 'rgba(' + k + ',' + a + ')'; c.fillStyle = s; c.strokeStyle = s; }
   function linea(c, x1, y1, x2, y2) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
   function disco(c, x, y, r) { c.beginPath(); c.arc(x, y, Math.max(0.1, r), 0, 6.2832); c.fill(); }
@@ -160,6 +162,7 @@
         c.beginPath(); c.arc(-s * 0.2, s * 0.08, s * 0.25, -0.7, 1.2); c.stroke();
         c.fillStyle = 'rgba(0,0,0,.5)'; ovale(c, s * 0.27, -s * 0.63, s * 0.024, s * 0.17, -0.18); ovale(c, s * 0.41, -s * 0.65, s * 0.022, s * 0.16, 0.2);
       });
+      buca(c, function () { c.fillStyle = 'rgba(0,0,0,.22)'; ovale(c, s * 0.03, s * 0.05, s * 0.33, s * 0.2, -0.25); disco(c, -s * 0.18, s * 0.11, s * 0.19); disco(c, s * 0.38, -s * 0.28, s * 0.12); });   // la luce di contorno: dentro un poco piu' scuro
       ex = s * 0.42; ey = -s * 0.34; mx = s * 0.58; my = -s * 0.25;
       corpo = [0, 0, s * 0.46, s * 0.34, -0.25];
     } else {
@@ -177,6 +180,8 @@
         c.beginPath(); c.arc(-s * 0.32, s * 0.02, s * 0.2, -0.4, 1.4); c.stroke();
         c.fillStyle = 'rgba(0,0,0,.5)'; ovale(c, s * 0.25, -s * 0.45, s * 0.02, s * 0.18, -1.05);
       });
+      c.fillStyle = g; ovale(c, -s * 0.88, s * 0.25, s * 0.13, s * 0.035, 0.25); ovale(c, s * 0.68, s * 0.27, s * 0.06, s * 0.025, -0.4);   // i piedi lunghi, le zampine
+      buca(c, function () { c.fillStyle = 'rgba(0,0,0,.22)'; ovale(c, -s * 0.02, s * 0.03, s * 0.42, s * 0.14, -0.12); disco(c, s * 0.5, -s * 0.19, s * 0.11); });
       ex = s * 0.56; ey = -s * 0.24; mx = s * 0.72; my = -s * 0.15;
       corpo = [0, 0, s * 0.54, s * 0.26, -0.12];
     }
@@ -234,6 +239,13 @@
     tinta(c, MB, 0.22); forma(o.L1 * 2.4);   // l'alone largo
     tinta(c, MB, 0.38); forma(o.L1 * 1.1);   // e quello stretto: il bordo
     tinta(c, MN, 1); forma(0);               // il nero
+    // gli stracci: la sagoma si sfrangia ai lati come inchiostro; i capelli
+    c.lineWidth = Math.max(o.L1 * 0.5, h * 0.012); c.lineCap = 'round';
+    for (var k = 0; k < 16; k++) {
+      var f = k / 16, bx = lerp(anca[0], collo[0], f), by = lerp(anca[1], collo[1], f) + h * 0.03, sd = k % 2 ? 1 : -1, ln = h * (0.03 + caso(k * 4.3) * 0.06);
+      linea(c, bx + sd * h * 0.06, by, bx + sd * (h * 0.06 + ln), by + ln * 0.8);
+    }
+
     tinta(c, MB, 1);
     var e = Math.max(o.L1 * 0.42, h * 0.016);
     disco(c, testa[0] + h * 0.028, testa[1] - h * 0.012, e); disco(c, testa[0] + h * 0.07, testa[1] - h * 0.006, e);
@@ -292,8 +304,11 @@
           var nx = ((n.x + t * 0.006 * (k + 1)) % 1.4 - 0.2) * W;
           c.save(); c.translate(nx, n.y * H); c.scale(1, n.h / n.w); alone(c, 0, 0, n.w * u, MB, 0.2); c.restore();
         });
+        // la nebulosa: una fascia lontana di polvere di stelle, fredda
+        c.save(); c.translate(W * 0.45 - G.mx * u * 0.01, H * 0.3); c.rotate(-0.32); c.scale(1, 0.2); alone(c, 0, 0, W * 0.6, ML, 0.42); c.restore();
+        c.save(); c.translate(W * 0.64 - G.mx * u * 0.01, H * 0.2); c.rotate(-0.42); c.scale(1, 0.09); alone(c, 0, 0, W * 0.34, ML, 0.55); c.restore();
         G.stelle.forEach(function (s) {
-          var a = s.a * (0.5 + 0.5 * Math.sin(t * s.f + s.ph)), x = s.x * W, y = s.y * H;
+          var a = s.a * (0.5 + 0.5 * Math.sin(t * s.f + s.ph)), x = s.x * W - G.mx * u * (s.verde ? 0.008 : 0.016), y = s.y * H - G.my * u * 0.008;
           tinta(c, s.verde ? MV : MB, a);
           if (s.croce) {   // le stelle grandi: quattro punte che sfumano
             disco(c, x, y, L1 * 0.7);
@@ -304,6 +319,12 @@
             c.strokeStyle = sfuma(c, x, y, x, y + L1 * 3, MB, a, 0); linea(c, x, y, x, y + L1 * 3);
           } else disco(c, x, y, L1 * s.r);
         });
+        var sf = (t / 7) % 1;   // ogni tanto una stella cadente
+        if (!G.calmo && sf < 0.1) {
+          var qf = sf / 0.1, x1s = W * 0.15 + u * 0.5 * qf, y1s = H * 0.06 + u * 0.2 * qf, x0s = x1s - u * 0.2, y0s = y1s - u * 0.08;
+          c.strokeStyle = sfuma(c, x0s, y0s, x1s, y1s, MB, 0, 0.95 * (1 - qf * 0.6)); c.lineWidth = L1 * 0.6; linea(c, x0s, y0s, x1s, y1s);
+          alone(c, x1s, y1s, L1 * 2.2, MB, 1);
+        }
         // le costellazioni: si collegano punto per punto mentre scendi
         c.lineCap = 'round';
         G.cost.forEach(function (cs, j) {
@@ -316,7 +337,7 @@
           cs.forEach(function (q) { alone(c, q[0] * W, q[1] * H, L1 * 2.2, MB, 0.9); });
         });
         // la luna: l'alone, la falce, i crateri, il lato in ombra
-        var lx = W * (W > 900 ? 0.84 : 0.8), ly = H * 0.17, lr = u * 0.09;
+        var lx = W * (W > 900 ? 0.84 : 0.8) - G.mx * u * 0.025, ly = H * 0.17 - G.my * u * 0.012, lr = u * 0.09;
         alone(c, lx, ly, lr * 2.8, MB, 0.22);
         var gl = c.createRadialGradient(lx - lr * 0.5, ly + lr * 0.2, 0, lx, ly, lr);
         gl.addColorStop(0, 'rgba(255,255,255,1)'); gl.addColorStop(1, 'rgba(255,255,255,.6)');
@@ -370,6 +391,12 @@
           }
           c.stroke();
         }
+        // il bosco lontano, freddo, piu' piccolo: dietro, come in uno specchio
+        var zl = 0.6 + z * 0.15, ol = -G.mx * u * 0.02;
+        G.alberi.forEach(function (sg) {
+          tinta(c, ML, sg[5] * 0.4); c.lineWidth = Math.max(L1 * 0.4, sg[4] * W * zl * 0.7);
+          linea(c, cx + ((1 - sg[0]) * W - cx) * zl + ol, cy + (sg[1] * H - cy) * zl, cx + ((1 - sg[2]) * W - cx) * zl + ol, cy + (sg[3] * H - cy) * zl);
+        });
         // il bosco: si apre mentre si entra. I tronchi hanno un lato in luce (verso il tunnel)
         G.alberi.forEach(function (sg) {
           var x1 = cx + (sg[0] * W - cx) * z, y1 = cy + (sg[1] * H - cy) * z, x2 = cx + (sg[2] * W - cx) * z, y2 = cy + (sg[3] * H - cy) * z, lw = Math.max(L1 * 0.5, sg[4] * W * z);
@@ -387,6 +414,10 @@
           c.save(); c.translate(nx, n.y * H); c.scale(1, 0.12); alone(c, 0, 0, n.w * W, MB, 0.18); c.restore();
         });
         alone(c, cx, gy, u * 0.3, MB, 0.2);   // la luce per terra
+        for (k = 0; k < 16; k++) {   // le lucciole
+          var lx2 = caso(k * 7.7) * W + Math.sin(t * 0.5 + k) * u * 0.05, ly2 = H * 0.35 + caso(k * 3.1) * H * 0.45 + Math.cos(t * 0.7 + k * 1.3) * u * 0.04, la = 0.5 + 0.5 * Math.sin(t * 2.3 + k * 2.1);
+          alone(c, lx2, ly2, L1 * (1.3 + la), MB, la * 0.95);
+        }
         // la sagoma arriva, si china, prende il coniglio e se lo porta al petto
         var h = u * 0.44 * (1 + p * 0.12);
         var cam = tratto(p, 0, 0.5), fx = lerp(cx - u * 0.52, cx - u * 0.17, easeIO(cam));
@@ -413,8 +444,14 @@
       disegna: function (c, G, p, t) {
         var W = G.W, H = G.H, u = G.u, L1 = G.L1, cx = G.cx, k;
         // le ali fantasma, lontane: quelle dei conigli dei giri prima
-        ala(c, W * (W > 900 ? 0.32 : 0.18), H * 0.3, u * 0.26, Math.sin(t * 1.6) * 0.3, 0.28, L1);
-        c.save(); c.translate(W * 0.88, H * 0.2); c.scale(-1, 1); ala(c, 0, 0, u * 0.22, Math.sin(t * 1.6 + 1) * 0.3, 0.24, L1); c.restore();
+        G.nuv.forEach(function (n, k) {   // le nuvole lontane corrono via: si vola
+          var nx = (((n.x - t * 0.05 * (k + 1)) % 1.4) + 1.4) % 1.4 * W - W * 0.2;
+          c.save(); c.translate(nx, (0.15 + n.y) * H); c.scale(1, 0.18); alone(c, 0, 0, n.w * u * 1.6, ML, 0.4); c.restore();
+        });
+        for (k = 0; k < 2 + Math.min(G.giri || 0, 6); k++) {   // un'ala in piu' per ogni giro del loop
+          var gx = W * (0.12 + caso(k * 5.1) * 0.8), gy2 = H * (0.12 + caso(k * 2.7) * 0.35), gs = u * (0.16 + caso(k * 9.3) * 0.12);
+          c.save(); c.translate(gx - G.mx * u * 0.02, gy2); if (k % 2) c.scale(-1, 1); ala(c, 0, 0, gs, Math.sin(t * 1.6 + k) * 0.3, 0.26, L1); c.restore();
+        }
         G.nebbia.forEach(function (n) {
           var nx = ((n.x + t * n.v * 2) % 1.3 + 1.3) % 1.3 * W - W * 0.15;
           c.save(); c.translate(nx, (n.y - 0.08) * H); c.scale(1, 0.1); alone(c, 0, 0, n.w * W, MV, 0.3); c.restore();
@@ -453,6 +490,10 @@
         var u = G.u, L1 = G.L1, wx = G.cx + u * 0.05, wy = G.H * 0.45, R = u * 0.62, n = G.raggi.length, i, j;
         function ang(i) { return G.raggi[i % n].a + (i >= n ? 6.2832 : 0); }
         alone(c, wx, wy, R * 1.1, MV, 0.08);   // il buio verde dove sta la tela
+        var mlx = wx + u * 0.28 - G.mx * u * 0.03, mly = wy - u * 0.22 - G.my * u * 0.015;   // la luna grande, dietro la tela
+        alone(c, mlx, mly, u * 0.48, ML, 0.18);
+        c.fillStyle = sfuma(c, mlx - u * 0.2, mly - u * 0.2, mlx + u * 0.2, mly + u * 0.2, ML, 0.4, 0.06); disco(c, mlx, mly, u * 0.2);
+        buca(c, function () { c.fillStyle = 'rgba(0,0,0,.3)'; disco(c, mlx - u * 0.06, mly + u * 0.04, u * 0.035); disco(c, mlx + u * 0.07, mly - u * 0.07, u * 0.025); disco(c, mlx + u * 0.03, mly + u * 0.1, u * 0.02); });
         // i raggi della tela, dal centro in fuori
         var pr = tratto(p, 0, 0.22);
         c.lineCap = 'round';
@@ -499,6 +540,10 @@
         var rot = easeIO(p) * Math.PI * 0.5;
         var att = Math.floor(((p * 2.2) % 1) * 4);   // il passo acceso del ciclo
         G.extra = Math.max(G.extra, tratto(p, 0.8, 1) * 0.7);   // alla fine il loop si rompe nel crollo
+        for (k = 0; k < 140; k++) {   // il vortice: tutto gira verso il centro, per sempre
+          var fr = (k * 0.618034 + t * 0.025) % 1, ar = k * 2.39996 + t * 0.25 + fr * 4, rv = R * (0.15 + fr * 1.6);
+          tinta(c, ML, 0.7 * Math.sin(fr * Math.PI)); disco(c, cx + Math.cos(ar) * rv, cy + Math.sin(ar) * rv, L1 * (0.3 + fr * 0.5));
+        }
         // l'anello di fuori, lento, al contrario
         c.lineWidth = L1 * 0.5; tinta(c, MV, 0.22); c.setLineDash([L1 * 0.6, L1 * 1.6]); c.lineDashOffset = t * L1 * 3;
         c.beginPath(); c.arc(cx, cy, R * 1.32, 0, 6.2832); c.stroke(); c.setLineDash([]);
@@ -543,6 +588,7 @@
     for (k = 0; k < LIV; k++) { var b = (0.18 + 0.82 * k / (LIV - 1)).toFixed(2); s.push(k === LIV - 1 ? 'rgba(250,247,240,1)' : 'rgba(233,226,214,' + b + ')'); }   // 6-11 il bianco
     s.push('rgba(255,59,43,1)');                                   // 12 gli occhi
     s.push('rgba(196,33,28,.5)', 'rgba(232,46,36,.95)');          // 13-14 il verde che si guasta
+    for (k = 0; k < 5; k++) s.push('rgba(80,170,205,' + (0.14 + 0.66 * k / 4).toFixed(2) + ')');   // 15-19 il lontano
     return s;
   }
   var SECCHI = secchiColore();
@@ -560,6 +606,12 @@
     var cv = document.createElement('canvas'); cv.className = 'storia'; cv.setAttribute('aria-hidden', 'true');
     L.insertBefore(cv, L.querySelector('.pagina'));
     var X = cv.getContext('2d');
+    var cv2 = document.createElement('canvas'); cv2.className = 'storia-luce'; cv2.setAttribute('aria-hidden', 'true');
+    L.insertBefore(cv2, L.querySelector('.pagina'));
+    var Y = cv2.getContext('2d');
+    var pmx = 0, pmy = 0, scossaFino = 0;
+    function punta(e) { pmx = e.clientX / innerWidth * 2 - 1; pmy = e.clientY / innerHeight * 2 - 1; }
+    addEventListener('pointermove', punta, { passive: true });
     var M = document.createElement('canvas'), MC = M.getContext('2d', { willReadFrequently: true });
     var G = null, W = 0, H = 0, dpr = 1, vivo = true, prima = 0, pulito = true, inVista = false, secchi = [], caselle = null;
 
@@ -569,10 +621,11 @@
       W = w; H = h;
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      cv2.width = Math.round(W / 2); cv2.height = Math.round(H / 2);
       var fs = W < 600 ? 8 : W < 1100 ? 9 : W < 1700 ? 10 : W < 2400 ? 11 : 13;   // caratteri piccoli: piu' dettaglio
       X.setTransform(1, 0, 0, 1, 0, 0); X.font = fs + 'px ' + FONT;
       var cw = X.measureText('0').width || fs * 0.55, ch = Math.round(fs * 1.15);
-      G = { W: W, H: H, fs: fs, cw: cw, ch: ch, L1: (cw + ch) / 2, u: Math.min(W, H), cx: W > 900 ? W * 0.58 : W * 0.5, calmo: calmo };
+      G = { W: W, H: H, fs: fs, cw: cw, ch: ch, L1: (cw + ch) / 2, u: Math.min(W, H), cx: W > 900 ? W * 0.58 : W * 0.5, calmo: calmo, mx: 0, my: 0, giri: 0 };
       G.cols = Math.ceil(W / cw); G.rows = Math.ceil(H / ch);
       M.width = G.cols; M.height = G.rows;
       prepara(G);
@@ -592,7 +645,9 @@
         vis.push({ k: k, oy: oy, p: cl(-r.top / Math.max(1, r.height - H)) });
       }
       inVista = vis.length > 0;
-      if (!inVista) { if (!pulito) { X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, cv.width, cv.height); pulito = true; } return; }
+      if (!inVista) { if (!pulito) { X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, cv.width, cv.height); Y.clearRect(0, 0, cv2.width, cv2.height); pulito = true; } return; }
+      G.giri = o.giri ? o.giri() : 0;
+      if (!calmo) { G.mx += (pmx - G.mx) * 0.06; G.my += (pmy - G.my) * 0.06; }
       pulito = false;
       var cols = G.cols, rows = G.rows, cw = G.cw, ch = G.ch;
       // 1 · la maschera: ogni scena disegna le sue figure, una casella per carattere
@@ -605,9 +660,12 @@
         MC.save(); SCENE[v.k].disegna(MC, G, v.p, t); MC.restore();
       });
       var d = MC.getImageData(0, 0, cols, rows).data;
-      var cr = cl(guasto() * 0.5 + G.extra);
+      var giri = G.giri, cr = cl(guasto() * 0.5 + G.extra + giri * 0.06);
+      if (ora < scossaFino) cr = Math.max(cr, 0.85);   // il salto del loop: un colpo di guasto
       // 2 · lo schermo: i fondi, poi il nero della sagoma, poi i segni
-      X.setTransform(dpr, 0, 0, dpr, 0, 0); X.clearRect(0, 0, W, H);
+      X.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (calmo) X.clearRect(0, 0, W, H);
+      else { X.globalCompositeOperation = 'destination-out'; X.fillStyle = 'rgba(0,0,0,.5)'; X.fillRect(0, 0, W, H); X.globalCompositeOperation = 'source-over'; }   // il fosforo: quello di prima sfuma, non sparisce
       vis.forEach(function (v) { if (SCENE[v.k].fondo) { X.save(); X.translate(0, v.oy); SCENE[v.k].fondo(X, G, v.p, t); X.restore(); } });
       X.font = G.fs + 'px ' + FONT; X.textBaseline = 'top';
       var tick = Math.floor(t * 3), tickS = Math.floor(t * 10), brilla = calmo ? 0 : t * 0.7;
@@ -629,9 +687,10 @@
           var inten = a / 255, s, cod, h1 = caselle[base + q], verde = false;
           if (R > 170 && Gc < 100 && Bc < 100) { s = 12; cod = cAt; }
           else {
-            if (Gc > R + 40) verde = true;
+            var lont = Gc > 150 && Bc > 150 && R < 120;
+            if (lont || Gc > R + 40) verde = true;
             else { inten *= R / 255; if (inten < 0.05) continue; }
-            s = (verde ? 0 : LIV) + Math.min(LIV - 1, Math.floor(inten * LIV));
+            s = lont ? 15 + Math.min(4, Math.floor(inten * 5)) : (verde ? 0 : LIV) + Math.min(LIV - 1, Math.floor(inten * LIV));
             // il bordo: da che parte cresce la figura, e la linea che ci passa
             var aL = q > 0 ? d[i - 1] : 0, aR = q < cols - 1 ? d[i + 7] : 0;
             var aU = r0 > 0 ? d[i - cols * 4 + 3] : 0, aD = r0 < rows - 1 ? d[i + cols * 4 + 3] : 0;
@@ -652,6 +711,7 @@
               if (h2 > 1 - cr * 0.05) cod = aRO[((h1 * 97 + tick) % 1 * aRO.length) | 0];
             }
           }
+          if (giri && ((h1 * 3.7 + tick * 0.13) % 1) < giri * 0.03) continue;   // a ogni giro il disegno si mangia un po'
           secchi[s][q] = cod;
           if (q < mn[s]) mn[s] = q;
           if (q > mx[s]) mx[s] = q;
@@ -667,6 +727,13 @@
           secchi[k].fill(32, mn[k], mx[k] + 1);
         }
       }
+      // la vignetta: i bordi si spengono; poi il bagliore
+      X.globalCompositeOperation = 'destination-out';
+      var vg = X.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.38, W / 2, H / 2, Math.max(W, H) * 0.78);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.7)');
+      X.fillStyle = vg; X.fillRect(0, 0, W, H);
+      X.globalCompositeOperation = 'source-over';
+      Y.clearRect(0, 0, cv2.width, cv2.height); Y.drawImage(cv, 0, 0, cv2.width, cv2.height);
     }
 
     function giro(ora) {
@@ -687,10 +754,13 @@
 
     return {
       inVista: function () { return inVista; },
+      scossa: function () { scossaFino = performance.now() + 420; },
       ferma: function () {
         vivo = false;
         L.removeEventListener('scroll', scorre); removeEventListener('resize', ridim);
+        removeEventListener('pointermove', punta);
         if (cv.parentNode) cv.parentNode.removeChild(cv);
+        if (cv2.parentNode) cv2.parentNode.removeChild(cv2);
       }
     };
   }
