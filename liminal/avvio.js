@@ -145,9 +145,8 @@
 
   /* ============================================================
      3 · la scelta — e sotto, il programma che si guasta.
-     In cima le quattro porte, subito usabili. Chi scende trova il
-     resto del programma: le porte che sono otto su sette, la storia
-     in loop, e in fondo, dopo qualche giro, la diagnostica, il
+     In cima le quattro porte, subito usabili. Chi scende entra
+     subito nella storia in loop, e in fondo, dopo qualche giro, la diagnostica, il
      corridoio che si allunga («Chiudi gli occhi, ED.») e il crollo.
      Più si scende più liminal.exe si rompe (C va da 0 a 1): righe
      strappate, finestre d'errore che si moltiplicano, il cursore che
@@ -199,13 +198,6 @@
     '#liminal .fonte i{font-style:normal;color:#c4211c}' +
     '#liminal .metri{position:absolute;bottom:28px;left:0;right:0;z-index:3;font:11px Consolas,monospace;letter-spacing:.3em;color:#9a948a;text-transform:uppercase}' +
     '#liminal .metri b{color:#c4211c;font-weight:400}' +
-    /* otto porte su sette */
-    '#liminal .otto{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:min(1040px,100%)}' +
-    '#liminal .scelta.finta{border-style:dashed}' +
-    '#liminal .scelta.finta b{color:#c4211c}' +
-    '#liminal .scelta.murata{animation:lmMurata .4s steps(4);background:rgba(196,33,28,.25)}' +
-    '@keyframes lmMurata{25%{transform:translate(-6px,2px)}50%{transform:translate(5px,-3px)}75%{transform:translate(-3px,1px)}}' +
-    '#liminal .nota{font:11px Consolas,monospace;letter-spacing:.2em;color:#7d8590;text-transform:uppercase}' +
     /* la storia fatta di caratteri (05-09, liminal/storia.js): sezioni lunghe e vuote, solo immagine */
     '#liminal section.st{display:block;height:340vh;min-height:0;padding:0;gap:0}#liminal section.st.tr{height:230vh}' +
     /* il crollo */
@@ -231,14 +223,10 @@
     '#liminal .pop .pc{display:flex;gap:12px;padding:14px 14px 4px;color:#e9b2ac;font-size:12.5px;line-height:1.45}' +
     '#liminal .pop .pc svg{width:28px;height:28px;flex:none}' +
     '#liminal .pop .pb{display:flex;justify-content:flex-end;padding:8px 12px 12px}' +
-    '#liminal .pops.via .pop{opacity:.12;pointer-events:none;transition:opacity .3s}' +
     '#liminal .viso{position:absolute;inset:0;z-index:-1;background:center 30%/min(90vh,90vw) no-repeat;filter:grayscale(1) contrast(1.6) brightness(.5) blur(2px);opacity:.07;mix-blend-mode:screen;animation:lmViso 11s ease-in-out infinite;pointer-events:none}' +
     '@keyframes lmViso{0%,100%{opacity:.05;transform:scale(1)}50%{opacity:.11;transform:scale(1.04)}86%{opacity:.06;transform:scale(1.02) translateX(0)}87%{opacity:.22;transform:scale(1.02) translateX(-12px);filter:grayscale(1) invert(1) contrast(2.4) brightness(.6)}88%{opacity:.06;transform:scale(1.02)}}' +
     '#liminal .stato{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;gap:12px;padding:14px 22px;font:10px Consolas,monospace;letter-spacing:.22em;text-transform:uppercase;color:#5b6370}' +
     '#liminal .stato b{font-weight:400;color:#c4211c}' +
-    '#liminal .memoria{position:fixed;right:10px;top:50%;z-index:41;height:46vh;margin-top:-23vh;width:3px;background:rgba(255,255,255,.08);pointer-events:none}' +
-    '#liminal .memoria i{position:absolute;left:0;right:0;bottom:0;height:0;background:#bdb6aa}' +
-    '#liminal .memoria span{position:absolute;right:10px;bottom:0;writing-mode:vertical-rl;transform:rotate(180deg);font:9px Consolas,monospace;letter-spacing:.25em;color:#7d8590;text-transform:uppercase;white-space:nowrap}' +
     '#liminal .crollo{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden;text-align:center;padding:24px}' +
     '#liminal .crollo .faccia{position:absolute;inset:0;background:center/cover no-repeat;filter:grayscale(1) contrast(2.6) brightness(.7);opacity:0;mix-blend-mode:screen}' +
     '#liminal .crollo .faccia.on{opacity:.55;filter:grayscale(1) invert(1) contrast(3)}' +
@@ -247,8 +235,7 @@
     '#liminal .crollo pre{position:relative;margin:0;font:11px/1.4 Consolas,monospace;color:#7d8590;text-align:left;max-width:92vw;overflow:hidden;white-space:pre-wrap;word-break:break-all;max-height:40vh}' +
     '#liminal .avviso{position:fixed;left:50%;bottom:26px;z-index:42;transform:translateX(-50%);font:11px Consolas,monospace;letter-spacing:.24em;text-transform:uppercase;color:#cfcac2;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.15);padding:9px 16px;animation:lmIn .4s;white-space:nowrap}' +
     '#liminal.lm-fuori .pops,#liminal.lm-fuori canvas.rumore,#liminal.lm-fuori canvas.scie,#liminal.lm-fuori .avviso{opacity:0!important;pointer-events:none!important;transition:opacity .25s}' +
-    '@media (max-width:820px){#liminal .otto{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
-    '@media (max-width:600px){#liminal .stato span:last-child{display:none}#liminal .otto{grid-template-columns:1fr;gap:10px}#liminal .memoria{right:4px}#liminal .term{font-size:11.5px;padding:14px}#liminal section{padding:40px 16px}#liminal section.st{height:270vh;padding:0}#liminal section.diag{padding:0}#liminal .diag-in{padding:40px 16px}#liminal section.st.tr{height:190vh}}';
+    '@media (max-width:600px){#liminal .stato span:last-child{display:none}#liminal .term{font-size:11.5px;padding:14px}#liminal section{padding:40px 16px}#liminal section.st{height:270vh;padding:0}#liminal section.diag{padding:0}#liminal .diag-in{padding:40px 16px}#liminal section.st.tr{height:190vh}}';
 
   /* le frasi del corridoio: da «Anche i conigli hanno le ali» */
   var LIBRO = [
@@ -323,7 +310,6 @@
     'monto /EB ...',
     'carico motore liminal ... 13% ... 13% ... 13% ... 13%',
     'cerco il corridoio ... <b>ED, dove sei finito?</b>',
-    'controllo le porte ... 8 su 7',
     'conto i presenti ... 1 ... 2',
     '<b>qualcuno è già connesso</b>',
     'non è un problema',
@@ -499,9 +485,6 @@
       // un cubo aperto, e dentro una porta con qualcuno
       tre: '<svg viewBox="0 0 48 48"><path d="M24 4l18 10v20L24 44 6 34V14z" fill="none" stroke="' + co + '" stroke-width="2"/><path d="M6 14l18 10 18-10M24 24v20" stroke="' + co + '" stroke-width="1.4" stroke-dasharray="3 2"/>' +
         '<path d="M28 27l7-4v12l-7 4z" fill="#000" stroke="' + R + '" stroke-width="1.4"/><circle cx="31.5" cy="30" r="1.1" fill="' + B + '"/><path d="M31.5 31.5v4" stroke="' + B + '" stroke-width="1"/></svg>',
-      // una porta murata: mattoni, e una fessura
-      murata: '<svg viewBox="0 0 48 48"><rect x="12" y="5" width="24" height="38" fill="none" stroke="' + R + '" stroke-width="2" stroke-dasharray="4 2"/><path d="M12 13h24M12 21h24M12 29h24M12 37h24M20 5v8M28 13v8M20 21v8M28 29v8" stroke="' + co + '" stroke-width="1" opacity=".6"/>' +
-        '<ellipse cx="24" cy="25" rx="3" ry="1.3" fill="' + B + '"/><circle cx="24" cy="25" r=".8" fill="#000"/></svg>',
       errore: '<svg viewBox="0 0 48 48"><path d="M24 4L45 42H3z" fill="#2a0505" stroke="#ff2a1a" stroke-width="2.5"/><path d="M24 17v13" stroke="#ff3b2b" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="36" r="2.4" fill="#ff3b2b"/></svg>'
     };
     var PORTE = [
@@ -510,26 +493,12 @@
       { v: 'desktop', n: 'Sito desktop', d: 'Zona Larga: accesso ai file dell\'artista', i: ic.desktop },
       { v: 'tre', n: 'Sito 3D', d: 'il corridoio: ogni porta è una stanza', i: ic.tre }
     ];
-    var FINTE = [
-      { n: 'Sito 0D', d: 'non c\'è niente, ed è pieno' },
-      { n: 'Uscita', d: 'non disponibile in questa versione' },
-      { n: 'Sito di ieri', d: 'chiuso dall\'interno' },
-      { n: '???', d: 'ti stava aspettando' }
-    ];
     function porta(p, k) {
       return '<button type="button" class="scelta" data-v="' + p.v + '"><span class="cod">0' + (k + 1) + '</span>' + p.i + '<div><b>' + p.n + '</b><span>' + p.d + '</span></div></button>';
     }
-    function finta(p, k) {
-      return '<button type="button" class="scelta finta" data-f="' + k + '"><span class="cod">0' + (k + 5) + '</span>' + ic.murata + '<div><b>' + p.n + '</b><span>' + p.d + '</span></div></button>';
-    }
-    // le otto porte, mescolate: quattro vere e quattro no
-    var otto = PORTE.map(porta).concat(FINTE.map(finta));
-    var ordine = [4, 0, 1, 5, 6, 2, 3, 7].map(function (k) { return otto[k]; });
-
     var DIAG = [
       'memoria ......... ok',
       'disco ........... ok',
-      'porte ........... <b>8 su 7</b>',
       'utenti connessi . 2  (tu, e un altro)',
       'artista.exe ..... <b>non risponde</b>',
       'corridoio ....... 14 m ... 31 m ... 77 m ... <b>continua</b>',
@@ -549,7 +518,6 @@
     L.innerHTML = GRANA +
       '<canvas class="rumore" aria-hidden="true"></canvas><canvas class="scie" aria-hidden="true"></canvas>' +
       '<div class="pops" aria-live="polite"></div>' +
-      '<div class="memoria" aria-hidden="true"><i></i><span>memoria 13%</span></div>' +
       '<div class="pagina">' +
       /* 0 · le porte */
       '<section class="entra"><div class="viso" style="background-image:url(' + BASE + 'liminal/artista.jpg)"></div>' +
@@ -564,12 +532,6 @@
       '<div class="scelte">' + PORTE.map(porta).join('') + '</div>' +
       '<div class="piccolo">liminal.exe · motore liminal</div>' +
       '</div>' +
-      '</section>' +
-      /* 3 · otto porte su sette */
-      '<section class="porte8">' +
-      '<div class="titolo" style="font-size:clamp(24px,4vw,40px)">Le porte sono otto. Erano sette.</div>' +
-      '<div class="nota">quattro portano da qualche parte</div>' +
-      '<div class="otto">' + ordine.join('') + '</div>' +
       '</section>' +
       /* 5-9 · la storia, solo immagine: il ragno, la sagoma, il coniglio, il volo, la tela, il loop (liminal/storia.js) */
       // le scene 05-09 e, fra l'una e l'altra, le transizioni (l'occhio, la bocca, l'occhio che tesse, la porta);
@@ -589,7 +551,7 @@
 
     var pagina = L.querySelector('.pagina');
     var rum = L.querySelector('canvas.rumore'), scie = L.querySelector('canvas.scie');
-    var pops = L.querySelector('.pops'), mem = L.querySelector('.memoria i'), memT = L.querySelector('.memoria span');
+    var pops = L.querySelector('.pops');
     var cpu = L.querySelector('.cpu'), righeDiag = L.querySelectorAll('.term p');
     var corr = L.querySelector('.corr'), elTelai = L.querySelectorAll('.telaio'), scritta = L.querySelector('.scritta'), metri = L.querySelector('.metri b');
     var diag = L.querySelector('.diag'), entraSez = L.querySelector('section.entra');
@@ -603,11 +565,6 @@
     L.addEventListener('click', function (e) {
       var b = e.target.closest('.scelta');
       if (b) {
-        if (b.dataset.f != null) {
-          b.classList.remove('murata'); void b.offsetWidth; b.classList.add('murata');
-          finestra(['Il muro sembra più alto e lui rimane sempre sopra.', 'Apri gli occhi e smettila di sussurrare.', 'Non ti lascerò solo con loro.', 'Sei tu il mio coniglio?'][b.dataset.f], true);
-          return;
-        }
         vai(b.dataset.v); return;
       }
       // un clic in un punto qualsiasi (non sull'occhio, non su un tasto): si scende alle porte
@@ -702,7 +659,7 @@
 
     function quante() {   // quante finestre d'errore vuole il guasto
       var vuole = C < 0.18 ? 0 : Math.floor((C - 0.18) / 0.82 * MAXPOP) + 1;
-      return storia && storia.inVista() ? Math.min(vuole, innerWidth > 900 ? 1 : 0) : vuole;   // nella storia poche: il guasto e' dentro i disegni
+      return storia && storia.inVista() ? 0 : vuole;   // nei disegni niente scritte: le finestre solo in fondo
     }
     function regolaFinestre() {
       var vuole = quante();
@@ -806,9 +763,6 @@
       C = lim((top - ini) / Math.max(1, max - ini) + cicli * 0.12);
       if (inferno) inferno.scorri(top, C);
       pagina.style.setProperty('--c', C.toFixed(3));
-      mem.style.height = (C * 100) + '%';
-      mem.style.background = C > 0.6 ? '#c4211c' : '#bdb6aa';
-      memT.textContent = 'memoria ' + Math.round(13 + C * 87) + '%';
       // la diagnostica si scrive scendendo (in fondo, sotto la storia)
       var pdg = lim((top - diag.offsetTop) / Math.max(1, diag.offsetHeight - vh)), pd = lim(pdg / 0.8);
       var on = Math.ceil(pd * righeDiag.length);
@@ -840,10 +794,6 @@
       // il titolo della scheda
       document.title = C > 0.78 ? 'liminal.exe (Non risponde)' : C > 0.5 ? 'liminal.exe — errore' : titoloOrig;
       regolaFinestre();
-      // davanti alle otto porte le finestre si fanno da parte (sul telefono coprirebbero tutto)
-      var p8 = L.querySelector('.porte8');
-      var davanti = innerWidth <= 900 && p8.offsetTop - top < vh * 0.6 && p8.offsetTop + p8.offsetHeight - top > vh * 0.4;
-      pops.classList.toggle('via', davanti);
       if (C > 0.18 && pops.querySelectorAll('.pop[data-auto="1"]').length < quante()) {
         setTimeout(aggiorna, 150);   // ne mancano ancora: arrivano una dopo l'altra
       }
