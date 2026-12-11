@@ -146,9 +146,9 @@
   /* ============================================================
      3 · la scelta — e sotto, il programma che si guasta.
      In cima le quattro porte, subito usabili. Chi scende trova il
-     resto del programma: il corridoio che si allunga, le porte che
-     sono otto su sette, la storia in loop, e in fondo, dopo qualche
-     giro, la diagnostica e il crollo.
+     resto del programma: le porte che sono otto su sette, la storia
+     in loop, e in fondo, dopo qualche giro, la diagnostica, il
+     corridoio che si allunga («Chiudi gli occhi, ED.») e il crollo.
      Più si scende più liminal.exe si rompe (C va da 0 a 1): righe
      strappate, finestre d'errore che si moltiplicano, il cursore che
      lascia la scia, il titolo della scheda che «non risponde».
@@ -209,7 +209,7 @@
     /* la storia fatta di caratteri (05-09, liminal/storia.js): sezioni lunghe e vuote, solo immagine */
     '#liminal section.st{display:block;height:340vh;min-height:0;padding:0;gap:0}#liminal section.st.tr{height:230vh}' +
     /* il crollo */
-    '#liminal section.diag{display:block;height:300vh;min-height:0;padding:0}' +
+    '#liminal section.diag{display:block;height:220vh;min-height:0;padding:0}' +
     '#liminal .diag-in{position:sticky;top:0;height:100vh;height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:48px 22px;box-sizing:border-box}' +
     '#liminal .bloccato{position:sticky;top:30vh;width:min(480px,92vw);background:#0d0d0f;border:1px solid #3a3a40;box-shadow:0 30px 80px rgba(0,0,0,.8),0 0 0 1px #000;text-align:left;font-size:13px}' +
     '#liminal .bloccato .bt{display:flex;justify-content:space-between;align-items:center;background:#1b1b20;padding:7px 10px;font-size:12px;color:#cfcac2}' +
@@ -565,9 +565,6 @@
       '<div class="piccolo">liminal.exe · motore liminal</div>' +
       '</div>' +
       '</section>' +
-      /* 2 · il corridoio */
-      '<section class="corr"><div class="scena">' + telai + '<div class="fondo"><i></i></div>' +
-      '<div class="fonte">da <i>anche i conigli hanno le ali</i></div><div class="scritta">' + LIBRO[0] + '</div><div class="metri">corridoio · <b>14</b> m</div></div></section>' +
       /* 3 · otto porte su sette */
       '<section class="porte8">' +
       '<div class="titolo" style="font-size:clamp(24px,4vw,40px)">Le porte sono otto. Erano sette.</div>' +
@@ -579,12 +576,15 @@
       // l'ultimo occhio e' uguale al primo: da li' il loop torna indietro senza che si veda
       ['05', 'occhio', '06', 'bocca', '07', 'tela', '08', 'porta', '09', 'occhio'].map(function (n) { return '<section class="st' + (/\d/.test(n) ? '' : ' tr') + '" data-n="' + n + '" aria-hidden="true"></section>'; }).join('') +
       /* 10 · in fondo, sotto tutto: la diagnostica. Ci si arriva solo dopo qualche giro del loop;
-         si scrive scendendo, fino a «Chiudi gli occhi, ED.», e poi liminal.exe crolla e riparte dall'alto */
+         si scrive scendendo, fino a «Chiudi gli occhi, ED.» */
       '<section class="diag"><div class="diag-in">' +
       '<div class="cpu">13%<small>artista.exe · processore</small></div>' +
       '<div class="term"><div class="tt"><span>liminal://<b>diagnostica</b></span><span>non interrompere</span></div>' +
       DIAG.map(function (r) { return '<p>&gt; ' + r + '</p>'; }).join('') + '</div>' +
       '</div></section>' +
+      /* 11 · e sotto la diagnostica, l'ultima cosa: il corridoio, «Chiudi gli occhi, ED.»; in fondo al corridoio tutto crolla */
+      '<section class="corr"><div class="scena">' + telai + '<div class="fondo"><i></i></div>' +
+      '<div class="fonte">da <i>anche i conigli hanno le ali</i></div><div class="scritta">' + LIBRO[0] + '</div><div class="metri">corridoio · <b>14</b> m</div></div></section>' +
       '</div>';
 
     var pagina = L.querySelector('.pagina');
@@ -786,8 +786,8 @@
     L.addEventListener('scroll', function () { if (!inCoda) { inCoda = true; requestAnimationFrame(aggiorna); } }, { passive: true });
     /* IL LOOP ETERNO: dopo la 09 c'e' l'occhio; in fondo all'occhio (tutto nero, nella pupilla) si torna
        in fondo al primo occhio, uguale, e da li' alla 06: si scende per sempre senza che si veda il salto.
-       Ogni giro il programma e' piu' corrotto; dopo il terzo il loop si apre e sotto c'e' la diagnostica,
-       finita la quale liminal.exe crolla e riparte dall'alto */
+       Ogni giro il programma e' piu' corrotto; dopo il terzo il loop si apre: sotto c'e' la diagnostica,
+       poi il corridoio («Chiudi gli occhi, ED.»), in fondo al quale liminal.exe crolla e riparte dall'alto */
     var GIRI = 3, cicli = 0, crollando = false, tutte = L.querySelectorAll('section.st'), sUlt = tutte[tutte.length - 1];
     function giro09(top, vh) {
       if (!sUlt || crollando || cicli >= GIRI) return top;   // dopo qualche giro il loop si apre: sotto c'e' la diagnostica
@@ -814,11 +814,12 @@
       var on = Math.ceil(pd * righeDiag.length);
       for (var k = 0; k < righeDiag.length; k++) righeDiag[k].classList.toggle('on', k < on);
       var v = Math.round(13 + Math.pow(pd, 2.2) * 9986);
-      if (pdg > 0.97 && !crollando) crollo();   // finita la diagnostica: liminal.exe si chiude, e riparte dall'alto
+
       cpu.firstChild.nodeValue = v + '%';
       cpu.classList.toggle('rossa', v > 100);
       // il corridoio: i telai vengono incontro, uno dopo l'altro
       var pc = lim((top - corr.offsetTop) / (corr.offsetHeight - vh));
+      if (pc > 0.97 && !crollando) crollo();   // in fondo al corridoio: liminal.exe crolla, e riparte dall'alto
       for (k = 0; k < elTelai.length; k++) {
         var z = ((k / elTelai.length) + pc * 2.5) % 1;
         var s = 0.04 + Math.pow(z, 3.2) * 7;
