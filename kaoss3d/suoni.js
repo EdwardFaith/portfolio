@@ -18,7 +18,7 @@
    · le PORTE quando entri in una stanza, il campanello dell'ascensore
    ========================================================= */
 
-const PAVIMENTO = { sala: 'legno', live: 'legno', corridoio: 'terra', cucina: 'piastrelle', cinema: 'moquette', cameretta: 'legno', ascensore: 'metallo', stanza: 'legno', casa: 'legno', gioco2: 'piastrelle' };
+const PAVIMENTO = { sala: 'legno', live: 'legno', corridoio: 'terra', cucina: 'piastrelle', cinema: 'moquette', cameretta: 'legno', ascensore: 'metallo', stanza: 'legno', casa: 'legno', gioco2: 'piastrelle', metro: 'piastrelle' };
 
 export function creaSuoni(listener) {
   const AC = listener.context, OUT = listener.getInput();
@@ -145,6 +145,19 @@ export function creaSuoni(listener) {
         // le zampette: tic tic tic, quando un ragno corre vicino
         const z = st.zampette || 0;
         if (z > 0.05 && (zampe -= dt) <= 0) { zampe = 0.03 + Math.random() * 0.05; colpo({ tipo: 'highpass', f: 4200, dur: 0.01, vol: 0.05 * z, dove: out }); }
+      } };
+    },
+    // la stazione della metro: il ronzio dei neon, l'aria che passa nelle gallerie, le gocce, ogni tanto un treno lontano
+    metro() {
+      const out = guad(0), nodi = [];
+      const h = osc('sawtooth', 100), hb = filtro('bandpass', 200, 5), hg = guad(0.01); h.connect(hb); hb.connect(hg); hg.connect(out); h.start(); nodi.push(h);
+      const a = noise(), al = filtro('lowpass', 260, 0.7), ag = guad(0.05); a.connect(al); al.connect(ag); ag.connect(out); a.start(); nodi.push(a);
+      const lfo = osc('sine', 0.06), ld = guad(0.03); lfo.connect(ld); ld.connect(ag.gain); lfo.start(); nodi.push(lfo);
+      let goccia = 2 + Math.random() * 3, lontano = 10 + Math.random() * 15;
+      return { out, nodi, tick(dt) {
+        hg.gain.value = Math.random() < 0.015 ? 0 : 0.01;
+        if ((goccia -= dt) <= 0) { goccia = 1.5 + Math.random() * 4; tono({ f0: 1300 + Math.random() * 600, f1: 600, dur: 0.1, vol: 0.035, dove: out }); }
+        if ((lontano -= dt) <= 0) { lontano = 22 + Math.random() * 25; tono({ tipo: 'sawtooth', f0: 48, f1: 40, dur: 5, vol: 0.05, att: 2, dove: out }); colpo({ tipo: 'lowpass', f: 140, dur: 4.5, vol: 0.06, att: 2, dove: out }); }
       } };
     },
     sala() { const out = guad(0), n = noise(), lp = filtro('lowpass', 200), g = guad(0.02); n.connect(lp); lp.connect(g); g.connect(out); n.start(); return { out, nodi: [n], tick() { } }; },

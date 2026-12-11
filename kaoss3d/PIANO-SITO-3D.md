@@ -111,6 +111,11 @@ La stanza buia col cabinato-computer: dentro si apre liminal.exe desktop
 La cucina di una casa gialla in scala ×6: il visitatore è piccolissimo. Frasi del libro ovunque,
 inchiostro che cola, ossa e brandelli, luce rotta. Si esce da una porticina nel battiscopa.
 
+### Blocco 10 — la metropolitana (FATTO: la stazione LIMINAL, `kaoss3d/metro.js`)
+La mappa del corridoio porta in stazione. Biglietto, fermata sulla mappa grande, il treno arriva; si sale e si
+viaggia (galleria, poi il paesaggio delle terre con l'occhio al posto del sole) fino alla stanza scelta.
+`?stanza=metro`. Per le prove: `window.__metro` (lo stato).
+
 ### Blocco 9 — il resto del mondo
 Bio, contatti, la soffitta, il sotterraneo con la metro, il subconscio, il
 Ministero. Ultimi, quando le stanze principali ci sono.

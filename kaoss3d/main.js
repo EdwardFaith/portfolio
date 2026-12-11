@@ -21,7 +21,7 @@ import { buildCorridoio, Y as CORR_Y } from './corridoio.js';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js';
 import { createSentinella } from './sentinella.js';
-import { creaSuoni } from './suoni.js?v=2';
+import { creaSuoni } from './suoni.js?v=3';
 import { creaMix } from './mix.js';
 import { creaMenu } from './menu.js';
 import { creaCorpo } from './corpo.js';
@@ -144,7 +144,8 @@ async function build() {
     gioco2: { zona: 'gioco2', file: './gioco2.js', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
     bunker: { zona: 'bunker', file: './bunker.js', fn: 'buildBunker', nome: 'il bunker' },   // dietro il vault della hall
     illustrazioni: { zona: 'mostra', file: './mostra.js', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
-    fuori: { zona: 'fuori', file: './fuori.js?v=2', fn: 'buildFuori', nome: 'fuori' }   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
+    fuori: { zona: 'fuori', file: './fuori.js?v=2', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
+    metro: { zona: 'metro', file: './metro.js?v=5', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
   };
   const zona = () => {
     const y = camera.position.y - 1.6; let best = 'sala', bd = 1e9;
@@ -283,6 +284,12 @@ async function build() {
     corr.on = null; corr.va = false; chiudiC(); say('fuori. la porta alle spalle si è richiusa');
   };
   ctx.alCorridoio = id => viaggio.go(corridoio.porta[id].view, () => say('il corridoio'));
+  ctx.vaiCorridoio = () => viaggio.go(corridoio.entry, () => say('il corridoio'));
+  /* LA METROPOLITANA (metro.js): la mappa del corridoio porta in stazione, con la fermata gia' scelta */
+  ctx.metro = id => {
+    if (zona() === 'metro' && STANZE.metro) { STANZE.metro.obj.chiama(id); return; }
+    ctx.destinazioneMetro = id || null; ctx.entra('metro');
+  };
   ctx.openWindow = openWindow; ctx.closeWindow = closeWindow;
   ctx.interact = interact;   // le stanze che cambiano (il gioco) aggiungono e tolgono le loro cose
 
@@ -414,6 +421,7 @@ async function build() {
         vec3 sb = (texture2D(tDiffuse, uv + vec2(0.004, 0.0)).rgb + texture2D(tDiffuse, uv - vec2(0.004, 0.0)).rgb + texture2D(tDiffuse, uv + vec2(0.009, 0.0)).rgb) / 3.0;
         c = mix(c, max(c, sb), alone);
         // il colore al neon: la luminosita' diventa una sfumatura viola, magenta, ciano; si tiene un po' del colore vero
+        c = max(c, vec3(0.0));   // mai sotto zero: pow() di un negativo e' NaN, e nei neri pieni diventava un rumore marrone
         float l = dot(c, vec3(0.299, 0.587, 0.114));
         vec3 n = neon(clamp(pow(l, 0.85) * 1.15, 0.0, 1.0)) * (0.35 + l * 1.1);
         c = mix(c, n, grade); c = mix(vec3(dot(c, vec3(0.333))), c, 1.25);   // un filo di saturazione in piu'
@@ -440,7 +448,7 @@ async function build() {
         if (distopia > 0.5) { vec2 ab = d * (0.0015 + r2 * 0.012); c.r = texture2D(tDiffuse, vUv + ab).r; c.b = texture2D(tDiffuse, vUv - ab).b;
           float l = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(vec3(l), c, 0.88); c *= vec3(1.02, 1.0, 0.95); c = mix(c, c * c * (3.0 - 2.0 * c), 0.16);
           c *= 1.0 - smoothstep(0.15, 0.65, r2) * (0.2 + 0.04 * sin(t * 0.7)); c += (rand(floor(gl_FragCoord.xy / 3.0) + mod(floor(t * 12.0), 977.0)) - 0.5) * 0.008 * (0.03 + l); }
-        c *= 1.0 - smoothstep(0.2, 0.8, r2) * 0.5; c += (rand(gl_FragCoord.xy + fract(t * 3.1) * 97.0) - 0.5) * amount * (0.03 + dot(c, vec3(0.33))); gl_FragColor = vec4(c, 1.0); }`
+        c *= 1.0 - smoothstep(0.2, 0.8, r2) * 0.5; c += (rand(gl_FragCoord.xy + fract(t * 3.1) * 97.0) - 0.5) * amount * (0.03 + dot(c, vec3(0.33))); gl_FragColor = vec4(max(c, vec3(0.0)), 1.0); }`   // la grana non porta mai sotto lo zero
   });
   composer.addPass(film); composer.addPass(vhs); composer.addPass(new OutputPass());
   ctx.chiave = si => { film.uniforms.chiave.value = si ? 1 : 0; };
@@ -597,7 +605,7 @@ async function build() {
       if (STANZE[z].obj && STANZE[z].obj.attiva) STANZE[z].obj.attiva(true);
       if (STANZE[z].obj && z !== 'sala') precompila();
       if (z === 'fuori' && mobile && !COTTURA) liberaAltrove(STANZE[z].obj.group);
-      mix.aria({ fuori: 0.22, fogne: 0.34, bunker: 0.3, cinema: 0.26, mostra: 0.24, corridoio: 0.2, hotel: 0.2, cucina: 0.1, ascensore: 0.08, gioco2: 0.12 }[z] ?? 0.15);
+      mix.aria({ metro: 0.32, fuori: 0.22, fogne: 0.34, bunker: 0.3, cinema: 0.26, mostra: 0.24, corridoio: 0.2, hotel: 0.2, cucina: 0.1, ascensore: 0.08, gioco2: 0.12 }[z] ?? 0.15);
       ctx.filtroZona && ctx.filtroZona(z);
     }
     const qui = STANZE[z].obj;
@@ -617,7 +625,7 @@ async function build() {
       if (modoQ === 'auto' && (fps < 30 || (fps < 50 && livello === 0)) && livello < LIVELLI.length - 1) { livello++; applicaLivello(); }
     }
   });
-  window.__kaoss = { scene, camera, viaggio, interact, sala, freeSpot, get armeria() { return ctx.__armeria; }, get ctx() { return ctx; } };
+  window.__kaoss = { scene, camera, viaggio, interact, sala, freeSpot, composer, renderer, get armeria() { return ctx.__armeria; }, get ctx() { return ctx; } };
 
   if (COTTURA) { cuoci(COTTURA).catch(e => { console.error(e); status('cottura fallita: ' + e.message); }); return; }
 
@@ -626,7 +634,8 @@ async function build() {
   const CONSIGLI = {
     sala: 'Al bancone c\'è chi trasmette: vai a sentirlo. La porta in fondo torna al corridoio.',
     live: 'Sulla parete c\'è lo schermo di Radio KaOsS live.',
-    corridoio: 'Ogni porta è una stanza del sito. Sul muro di destra c\'è la mappa della metro: tocca una fermata e ci vai.',
+    corridoio: 'Ogni porta è una stanza del sito. Sul muro di destra c\'è la mappa della metro: tocca una fermata e scendi in stazione.',
+    metro: 'Fai il biglietto alla macchinetta vicino alle scale, poi tocca una fermata sulla mappa grande: il treno arriva. Entra dalla porta aperta.',
     ascensore: 'Il bottone 1 è il fanciullo, il bottone 2 è Lucidus.',
     bunker: 'Le armi sono sulla parete. Il portellone in fondo porta fuori.'
   };

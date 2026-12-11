@@ -633,3 +633,54 @@ rimescola e si continua.
 
 
 
+
+### La metropolitana del sito 3D: la stazione LIMINAL
+
+Prima la mappa della metro nel corridoio (`kaoss3d/corridoio.js`) ti spostava
+e basta. Adesso una fermata toccata lì ti fa **scendere in stazione**
+(`kaoss3d/metro.js`, `?stanza=metro`), con la fermata già scelta.
+
+- **La stazione**: volta di cemento macchiato, piastrelle bianche sporche
+  (fuga, crepe, la fascia rossa, colature, tag), graniglia con le gomme e le
+  pozze che specchiano i neon (uno guasto), linea gialla coi bottoni, il
+  binario nella trincea, le bocche delle gallerie ai due capi. I quadri del
+  sito (`kaoss3d/opere/desktop/`) sono manifesti; il nome LIMINAL sui muri,
+  due orologi che glitchano su 03:33, il tabellone a puntini arancio.
+  Sulle panche le sagome nere che respirano; il controllore col fanale rosso
+  si gira a guardarti.
+- **Il gioco**: biglietto alla macchinetta vicino alle scale (senza, il
+  controllore non ti fa salire), fermata sulla mappa grande, il treno arriva
+  dal buio (faro, rombo, freni, scintille), apre le porte e la luce calda
+  esce sulla banchina. Si sale camminando dentro la porta o toccandola. Se non
+  sali, dopo 26 secondi riparte senza di te.
+- **Il viaggio** (17 s): la stazione scivola via, la galleria (pezzi da 10 m
+  instanced che si ripetono), poi il paesaggio delle terre — cielo ocra e
+  verde, tre file di montagne a velocità diverse, l'occhio al posto del sole
+  che ogni tanto si chiude, il carro armato e la lumaca sull'orizzonte — di
+  nuovo il buio, i freni, il bianco: sei nella stanza scelta. Il treno resta
+  fermo, è il mondo che si muove.
+- Le scale (`↑ USCITA`) tornano al corridoio. Suoni sintetizzati: l'ambiente
+  `metro` in `kaoss3d/suoni.js`, il treno, le porte e la stampante in `metro.js`.
+
+**Il rumore marrone nei neri pieni** (tutto il sito 3D): la grana del filtro
+film portava appena sotto lo zero i pixel neri, e il filtro VHS dopo faceva
+`pow()` di un negativo (NaN). Nei neri assoluti usciva un tappeto di rumore
+marrone (si vedeva anche nel cinema). Ora i due filtri non scendono mai sotto
+lo zero (`kaoss3d/main.js`).
+
+### Radio KaOsS live: la bocca
+
+`RadioKaoSs/volto.js` mette in sovrimpressione (mix-blend-mode screen) la bocca
+di codice di liminal.exe, grande al centro, che canta sulle sillabe della
+voce (non sul volume). Ogni 15-25 s — prima se la musica esplode — si
+spalanca, dalla gola sale l'occhio e la camera lo inquadra (pupilla coi bassi,
+battiti, sguardo a scatti), poi esce e reinquadra la bocca. Usa la pittura di
+`liminal/bocca.js` (`LiminalBocca.pittura`). Nel menu: VOLTO SI/NO.
+
+### Il sito alleggerito
+
+Foto, canzoni, video e gif ricompressi con gli **stessi nomi e formati**
+(nessun riferimento cambiato): canzoni a 128k, tg e spot a 96k, video in H.264
+(alcuni erano HEVC e Firefox non li apriva), gif a 480 px e 12 fps, png a 256
+colori dove non c'è trasparenza morbida, foto al massimo a 1920 px. Circa
+−440 MB. Gli originali restano nella storia di git.

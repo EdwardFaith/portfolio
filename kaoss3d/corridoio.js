@@ -379,7 +379,7 @@ export function buildCorridoio(scene, ctx) {
     const c = canvas(1024, 640), f = c.getContext('2d'), rr = rng(4040);
     f.fillStyle = '#ece6d8'; f.fillRect(0, 0, 1024, 640);
     for (let i = 0; i < 40; i++) { f.fillStyle = `rgba(${110 + rr() * 40 | 0},${90 + rr() * 30 | 0},${60 + rr() * 20 | 0},${0.04 + rr() * 0.1})`; torn(f, rr, rr() * 1024, rr() * 640, 20 + rr() * 90, 20 + rr() * 70, 0.6, 20); f.fill(); }
-    f.fillStyle = '#1a1816'; f.fillRect(0, 0, 1024, 64); f.fillStyle = '#ece6d8'; f.font = 'bold 34px Arial, sans-serif'; f.fillText('LIMINAL · RETE DELLE STANZE', 28, 44); f.font = '18px Arial, sans-serif'; f.fillStyle = '#c4211c'; f.fillText('tocca una fermata', 760, 42);
+    f.fillStyle = '#1a1816'; f.fillRect(0, 0, 1024, 64); f.fillStyle = '#ece6d8'; f.font = 'bold 34px Arial, sans-serif'; f.fillText('LIMINAL · RETE DELLE STANZE', 28, 44); f.font = '18px Arial, sans-serif'; f.fillStyle = '#c4211c'; f.fillText('tocca: scendi in metro', 760, 42);
     // le linee: tratti orizzontali, verticali e a 45 gradi, come nelle mappe vere
     LINEE.forEach(([col, , ferm]) => { f.strokeStyle = col; f.lineWidth = 14; f.lineCap = 'round'; f.lineJoin = 'round'; f.beginPath(); ferm.forEach((id, i) => { const [, , x, y] = pos(id); if (!i) f.moveTo(x, y); else { const [, , px, py] = pos(ferm[i - 1]); const dx = x - px, dy = y - py, k = Math.min(Math.abs(dx), Math.abs(dy)); f.lineTo(px + Math.sign(dx) * k, py + Math.sign(dy) * k); f.lineTo(x, y); } }); f.stroke(); });
     FERMATE.forEach(([id, nome, x, y, dove]) => {
@@ -405,9 +405,10 @@ export function buildCorridoio(scene, ctx) {
     FERMATE.forEach(([id, nome, x, y]) => {
       const hs = new THREE.Mesh(new THREE.CircleGeometry(0.07, 12), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
       hs.position.set((x / 1024 - 0.5) * MW, (0.5 - y / 640) * MH, 0.04); mappa.add(hs);
-      interact.push({ mesh: hs, label: 'metro · ' + nome, view: null, action: () => vai(id) });
+      // la fermata non e' piu' un salto: si scende in stazione (metro.js) e ci si va col treno
+      interact.push({ mesh: hs, label: 'metro · ' + nome + (id !== 'corridoio' ? ' · scendi in stazione' : ''), view: null, action: () => (ctx.metro && id !== 'corridoio' ? ctx.metro(id) : vai(id)) });
     });
-    interact.push({ mesh: carta, label: 'la mappa della metropolitana · tocca una fermata', view: nodoM.view, action: () => { } });
+    interact.push({ mesh: carta, label: 'la mappa della metropolitana · scendi in stazione', view: nodoM.view, action: () => { if (ctx.metro) ctx.metro(null); } });
     metroQui = qui;
   }
 
