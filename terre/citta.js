@@ -156,6 +156,7 @@
     g.addColorStop(1, "#221e18");
     c.fillStyle = g;
     c.fillRect(0, or, W, H - or);
+    if (T.materia) T.materia.pavimento(c, "pietra", or - 20, or, H, cx, { a: 0.85, dens: 0.8 });
 
     /* le lastre: righe che si allargano scendendo */
     c.strokeStyle = "rgba(14,12,10,0.5)";
@@ -214,6 +215,7 @@
     g.addColorStop(1, "#4a4438");
     c.fillStyle = g;
     c.fillRect(x0, py - h, w, h);
+    if (T.materia) { T.materia.stendi(c, "marmo", x0, py - h, w, h, { cx: -(sx + seed * 53), a: 0.85, sc: Math.max(0.4, (k || 1) * 0.8) }); T.materia.stendi(c, "intonaco", x0, py - h * 0.35, w, h * 0.35, { cx: -(sx + seed * 31), a: 0.5, sc: 0.6 }); }
 
     /* le paraste: sei colonne piatte, e i capitelli */
     var passo = w / 6;

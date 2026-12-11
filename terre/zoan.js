@@ -644,6 +644,7 @@
     g.addColorStop(1, "#1b2326");
     c.fillStyle = g;
     c.fillRect(0, 0, w, b + 2);
+    /* la materia (materia.js) */ if (T.materia) T.materia.stendi(c, "mattoni", 0, 0, w, b, { cx: cx, a: 1, sc: 0.8 });
 
     /* la volta a botte */
     var passo = 280;
@@ -740,6 +741,7 @@
     g.addColorStop(1, "#080b0d");
     c.fillStyle = g;
     c.fillRect(0, b, w, h - b);
+    /* la materia (materia.js) */ if (T.materia) T.materia.pavimento(c, "pietra", b - (h - b) * 1.5, b, h, cx, { a: 0.95, dens: 0.8 });
 
     /* le giunture dei pannelli */
     c.strokeStyle = "rgba(6,8,10,0.85)";
@@ -1555,6 +1557,7 @@
     g.addColorStop(1, "#08070b");
     c.fillStyle = g;
     c.fillRect(0, b, w, h - b);
+    /* la materia (materia.js) */ if (T.materia) T.materia.pavimento(c, "cemento", b - (h - b) * 1.5, b, h, cx, { a: 0.95, dens: 0.8 });
 
     /* il marciapiede, e il bordo che prende la luce dei lampioni */
     c.fillStyle = "rgba(54,50,60,0.9)";
@@ -1753,6 +1756,8 @@
       g.addColorStop(1, lontano ? "rgba(7,7,13,0.88)" : "rgba(9,8,14,0.99)");
       c.fillStyle = g;
       c.fillRect(bx, cima, bw, bh);
+      /* la materia: il cemento bagnato dei palazzi; i neon lo schiariscono dopo, nel bagliore */
+      if (T.materia) { T.materia.stendi(c, lontano ? "cemento" : "mattoni", bx, cima, bw, bh, { cx: -(bx + i * 113), a: 1, sc: lontano ? 0.45 : 0.7 }); T.materia.stendi(c, "cemento", bx, cima, bw, bh, { cx: -(bx + i * 113), a: 0.06, op: "screen", sc: 0.7 }); }
 
       c.fillStyle = lontano ? "rgba(26,26,38,0.9)" : "rgba(38,36,50,0.95)";
       c.fillRect(bx - 5, cima - 9, bw + 10, 10);
@@ -3798,6 +3803,7 @@
     g.addColorStop(1, "#333c42");
     c.fillStyle = g;
     c.fillRect(0, 0, w, b + 2);
+    /* la materia (materia.js) */ if (T.materia) T.materia.stendi(c, "piastrelle", 0, 0, w, b, { cx: cx, a: 0.8, sc: 0.6 });
 
     /* le piastrelle: quadrati regolari, e nessuno le ha mai
        lavate davvero */
@@ -4647,6 +4653,7 @@
     g.addColorStop(1, "#0a0e12");
     c.fillStyle = g;
     c.fillRect(0, 0, w, b);
+    /* la materia (materia.js) */ if (T.materia) T.materia.stendi(c, "intonaco", 0, 0, w, b, { cx: cx, a: 0.9 });
 
     /* le piastrelle della parete */
     var passo = 64;
@@ -6073,6 +6080,7 @@
     g.addColorStop(1, "#0c0807");
     c.fillStyle = g;
     c.fillRect(0, 0, w, b);
+    /* la materia (materia.js) */ if (T.materia) T.materia.stendi(c, "intonaco", 0, 0, w, b, { cx: cx, a: 0.9 });
 
     /* I MATTONI: file sfalsate, e ognuna di un rosso suo. La volta è
        di mattoni come tutto il resto — qui non c'è cemento */
@@ -7268,6 +7276,7 @@
     g.addColorStop(1, "#07080c");
     c.fillStyle = g;
     c.fillRect(0, b, w, h - b);
+    /* la materia (materia.js) */ if (T.materia) T.materia.pavimento(c, "cemento", b - (h - b) * 1.5, b, h, cx, { a: 0.9, dens: 0.8 });
 
     /* il bordo vivo, e le crepe */
     c.fillStyle = "rgba(150,160,190,0.30)";
@@ -8319,6 +8328,7 @@
     g.addColorStop(1, "#33090c");
     c.fillStyle = g;
     c.fillRect(0, b, w, h - b);
+    /* la materia (materia.js) */ if (T.materia) T.materia.pavimento(c, "cenere", b - (h - b) * 1.5, b, h, cx, { a: 0.85, dens: 0.8 });
 
     /* il sentiero: terra battuta, più scura dell'erba */
     var pg = c.createLinearGradient(0, b, 0, h);

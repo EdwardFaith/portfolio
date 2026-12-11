@@ -172,6 +172,7 @@
       g.addColorStop(1, "rgba(10,9,12,0.96)");
       c.fillStyle = g;
       c.fillRect(-w * 0.5, -h, w, h);
+      if (T.materia) T.materia.stendi(c, "cemento", -w * 0.5, -h, w, h, { cx: -i * 97, a: 0.9, sc: 0.5 + d });
 
       /* le finestre: quasi tutte buie, una accesa per palazzo */
       var cols = Math.max(3, Math.round(w / 34));
@@ -269,6 +270,8 @@
     g.addColorStop(1, "#26231f");
     c.fillStyle = g;
     c.fillRect(0, rv - 8, W, H - rv + 8);
+    /* la materia: la cenere fatta a onde, in prospettiva vera */
+    if (T.materia) T.materia.pavimento(c, "cenere", orizzonte(), rv - 8, H, cx, { a: 0.85, dens: 0.7 });
 
     /* le dune: tre righe larghe */
     for (var i = 0; i < 3; i++) {

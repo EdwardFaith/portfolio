@@ -383,6 +383,8 @@
     mg.addColorStop(1, "#0b0a09");
     c.fillStyle = mg;
     c.fill();
+    /* la gradinata e' di pietra: la grana sulla massa (dentro il suo profilo) */
+    if (T.materia) { c.save(); c.clip(); T.materia.stendi(c, "pietra", 0, 0, w, h, { cx: cx, a: 0.9, sc: 0.7 }); c.restore(); }
 
     for (i = i0; i <= i1; i++) {
       x = i * PASSO - cx;
@@ -752,6 +754,12 @@
     g.addColorStop(1, "#070808");
     c.fillStyle = g;
     c.fillRect(0, 0, w, h);
+    /* la materia: il cemento dei pannelli, le colature; per terra le piastrelle in prospettiva */
+    if (T.materia) {
+      T.materia.stendi(c, "cemento", 0, h * 0.19, w, base - h * 0.19, { cx: cx, a: 1, sc: 0.9 });
+      T.materia.stendi(c, "cemento", 0, h * 0.19, w, base - h * 0.19, { cx: cx, a: 0.07, op: "screen", sc: 0.9 });
+      T.materia.pavimento(c, "piastrelle", base - (h - base) * 1.6, base, h, cx, { a: 0.9, dens: 0.6 });
+    }
 
     /* il soffitto: una fascia nera, e le travi di ferro */
     c.fillStyle = "rgba(6,7,8,0.98)";

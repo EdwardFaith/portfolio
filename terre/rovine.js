@@ -76,6 +76,7 @@
     g.addColorStop(1, "#1e1c1a");
     c.fillStyle = g;
     c.fillRect(0, or, W, H - or);
+    if (T.materia) T.materia.pavimento(c, "marmo", or - 20, or, H, cx, { a: 0.9, dens: 0.7 });
 
     /* le fughe: si allargano avvicinandosi */
     c.strokeStyle = "rgba(12,10,10,0.55)";

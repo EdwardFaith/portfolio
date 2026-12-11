@@ -241,6 +241,14 @@
     c.moveTo(x, y);
     c.quadraticCurveTo(x + piega, y - h * 0.55, cx, cy);
     c.stroke();
+    /* la corteccia (materia.js): dentro la sagoma del tronco, che e' una curva spessa */
+    if (T.materia) {
+      var lw2 = c.lineWidth * 0.5;
+      var curva = function (q, lato) { for (var k = 0; k <= 8; k++) { var u = k / 8, iu = 1 - u; var px = iu * iu * x + 2 * iu * u * (x + piega) + u * u * cx, py = iu * iu * y + 2 * iu * u * (y - h * 0.55) + u * u * cy; px += lato * lw2 * (1 - u * 0.25); if (k) q.lineTo(px, py); else if (lato < 0) q.moveTo(px, py); else q.lineTo(px, py); } };
+      var forma = function (q) { curva(q, -1); var pts = []; for (var k = 8; k >= 0; k--) { var u = k / 8, iu = 1 - u; pts.push([iu * iu * x + 2 * iu * u * (x + piega) + u * u * cx + lw2 * (1 - u * 0.25), iu * iu * y + 2 * iu * u * (y - h * 0.55) + u * u * cy]); } pts.forEach(function (p) { q.lineTo(p[0], p[1]); }); q.closePath(); };
+      T.materia.stendiForma(c, "corteccia", forma, { cx: -(x + seed * 61), a: 1, sc: Math.max(0.3, s * 0.45) });
+      T.materia.stendiForma(c, "corteccia", forma, { cx: -(x + seed * 61), a: 0.1, op: "screen", sc: Math.max(0.3, s * 0.45) });
+    }
     /* le venature: nervi, non legno */
     c.strokeStyle = "rgba(176,42,38,0.34)";
     c.lineWidth = 1.5 * s;
@@ -1698,6 +1706,12 @@
      LE ROVINE — colonne spezzate, archi, statue senza testa
      Nessuna è caduta per il tempo: sono state rotte.
      ============================================================ */
+  /* la materia (materia.js): la pietra attaccata alla cosa, non allo schermo */
+  function marmo(c, nome, x, y, w, h, ox, s, a) {
+    if (T.materia) T.materia.stendi(c, nome, x, y, w, h, { cx: -ox, a: a == null ? 0.8 : a, sc: Math.max(0.35, s * 0.7) });
+  }
+  O.materia = marmo;
+
   O.rovina = function (c, x, y, s, seed, t, tipo) {
     seed = seed || 0;
     tipo = tipo || "colonna";
@@ -1707,6 +1721,8 @@
       c.fillStyle = "rgba(96,88,74,0.92)";
       c.fillRect(x - argo, y - 150 * s, 22 * s, 150 * s);
       c.fillRect(x + argo - 22 * s, y - 110 * s, 22 * s, 110 * s);
+      marmo(c, "pietra", x - argo, y - 150 * s, 22 * s, 150 * s, x + seed * 41, s);
+      marmo(c, "pietra", x + argo - 22 * s, y - 110 * s, 22 * s, 110 * s, x + seed * 41, s);
       c.strokeStyle = "rgba(96,88,74,0.92)";
       c.lineWidth = 22 * s;
       c.beginPath();
@@ -1726,6 +1742,7 @@
       /* il piedistallo */
       c.fillStyle = "rgba(78,72,62,0.95)";
       c.fillRect(x - 26 * s, y - 44 * s, 52 * s, 44 * s);
+      marmo(c, "pietra", x - 26 * s, y - 44 * s, 52 * s, 44 * s, x + seed * 41, s);
       c.fillStyle = "rgba(150,142,122,0.16)";
       c.fillRect(x - 26 * s, y - 44 * s, 52 * s, 3 * s);
       /* il corpo, senza testa e senza un braccio */
@@ -1737,6 +1754,7 @@
       c.lineTo(x + 13 * s, y - 44 * s);
       c.closePath();
       c.fill();
+      marmo(c, "marmo", x - 14 * s, y - 124 * s, 28 * s, 80 * s, x + seed * 41, s, 0.6);
       /* il collo rotto: si vede il dentro */
       c.fillStyle = "rgba(30,26,22,0.9)";
       c.beginPath();
@@ -1772,6 +1790,7 @@
     g.addColorStop(1, "#453f34");
     c.fillStyle = g;
     c.fillRect(x - lw, y - h, lw * 2, h);
+    marmo(c, "marmo", x - lw, y - h, lw * 2, h, x + seed * 41, s);
     /* le scanalature */
     c.strokeStyle = "rgba(28,24,20,0.28)";
     c.lineWidth = 1.1 * s;
@@ -1796,6 +1815,7 @@
     /* il basamento */
     c.fillStyle = "rgba(78,72,62,0.95)";
     c.fillRect(x - lw * 1.5, y - 16 * s, lw * 3, 16 * s);
+    marmo(c, "pietra", x - lw * 1.5, y - 16 * s, lw * 3, 16 * s, x + seed * 41, s);
     /* il sangue che scende dalla rottura, e la pozza */
     c.strokeStyle = "rgba(110,12,16,0.55)";
     c.lineWidth = 2.4 * s;
@@ -1821,6 +1841,7 @@
       c.fillStyle = "rgba(" + (86 - i * 8) + "," + (80 - i * 8) + "," + (68 - i * 7) + ",0.96)";
       c.fillRect(x - w * 0.56 - i * 8, base - i * 9 - 3, w * 1.12 + i * 16, 9);
     }
+    marmo(c, "pietra", x - w * 0.56 - 16, base - 21, w * 1.12 + 32, 21, x + seed * 37, h / 300);
 
     /* il corpo, dietro le colonne: buio, con qualcosa dentro */
     var bg = c.createLinearGradient(0, cima + h * 0.20, 0, base);
@@ -1855,6 +1876,7 @@
       cg.addColorStop(1, "#3b352c");
       c.fillStyle = cg;
       c.fillRect(cx - cw, cima + h * 0.22, cw * 2, base - cima - h * 0.22);
+      marmo(c, "marmo", cx - cw, cima + h * 0.22, cw * 2, base - cima - h * 0.22, x + i * 53 + seed * 37, h / 300);
       /* il capitello */
       c.fillStyle = "rgba(126,118,100,0.98)";
       c.fillRect(cx - cw * 1.35, cima + h * 0.20, cw * 2.7, h * 0.028);
@@ -1865,6 +1887,7 @@
     /* l'architrave */
     c.fillStyle = "rgba(120,112,96,0.98)";
     c.fillRect(x - w * 0.56, cima + h * 0.135, w * 1.12, h * 0.07);
+    marmo(c, "marmo", x - w * 0.56, cima + h * 0.135, w * 1.12, h * 0.07, x + seed * 37, h / 300);
     c.fillStyle = "rgba(24,22,20,0.35)";
     c.fillRect(x - w * 0.56, cima + h * 0.195, w * 1.12, h * 0.012);
 
@@ -1876,6 +1899,7 @@
     c.lineTo(x + w * 0.60, cima + h * 0.135);
     c.closePath();
     c.fill();
+    if (T.materia) T.materia.stendiForma(c, "marmo", function (q) { q.moveTo(x - w * 0.60, cima + h * 0.135); q.lineTo(x, cima); q.lineTo(x + w * 0.60, cima + h * 0.135); q.closePath(); }, { cx: -(x + seed * 37), a: 0.8, sc: Math.max(0.35, h / 430) });
     c.fillStyle = "rgba(10,9,9,0.90)";
     c.beginPath();
     c.moveTo(x - w * 0.48, cima + h * 0.125);

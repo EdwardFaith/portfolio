@@ -2007,6 +2007,8 @@
           if (colpoT > 0) disegnaColpo(baseC, t);
         }
         if (m.sopra) m.sopra(t, dt);
+        /* la materia e l'aria (materia.js): il colore della zona, la nebbia, il bagliore, il pavimento bagnato */
+        if (T.materia && !(T.query && T.query("materia") === "0")) T.materia.post(ctx, m, t, dt);
         disegnaBolla(t);
         /* il lampo rosso del colpo preso: dura quanto l'invulnerabilità */
         if (invulT > 0) {

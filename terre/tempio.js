@@ -159,6 +159,10 @@
       c.closePath();
       c.fillStyle = dietro ? "rgba(14,3,4,0.94)" : "#070102";
       c.fill();
+      /* la corteccia: sul nero non si vede niente, quindi si schiarisce appena (screen): il rosso la tinge dopo */
+      if (T.materia && !dietro) {
+        T.materia.stendiForma(c, "corteccia", function (q) { q.moveTo(x - w * 0.5, base + 8); q.lineTo(x + w * 0.6, base + 8); q.lineTo(xt + w * 0.32, alto); q.lineTo(xt - w * 0.30, alto); q.closePath(); }, { cx: -(x + i * 71), a: 0.16, op: "screen", sc: Math.max(0.4, k * 0.8) });
+      }
 
       if (dietro) {
         /* occhi nel fitto: due punti rossi, e ogni tanto si chiudono */
@@ -265,6 +269,7 @@
     g.addColorStop(1, "#040101");
     c.fillStyle = g;
     c.fillRect(0, base - 10, W, H - base + 10);
+    if (T.materia) T.materia.pavimento(c, "cenere", base - (H - base) * 2.2, base - 10, H, cx, { a: 0.9, dens: 0.8 });
 
     /* il filo di luce dove il rosso tocca la terra */
     c.fillStyle = "rgba(214,74,42,0.20)";

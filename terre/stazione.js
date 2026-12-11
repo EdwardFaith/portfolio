@@ -257,6 +257,12 @@
       c.fillStyle = "rgba(60,52,38," + (0.20 + hash(i * 3.1) * 0.30).toFixed(3) + ")";
       c.fillRect(x, base - 6, 6 + hash(i) * 26, 4);
     }
+    /* la materia (materia.js): lo smalto sporco e scrostato sulle piastrelle, il cemento del basamento */
+    if (T.materia) {
+      T.materia.stendi(c, "intonaco", 0, H * 0.06, W, base - 26 - H * 0.06, { cx: cx, a: 0.62 });
+      T.materia.stendi(c, "cemento", 0, base - 26, W, 26, { cx: cx, a: 0.7 });
+      T.materia.stendi(c, "metallo", 0, H * 0.10 - 6, W, 12, { cx: cx, a: 0.6, sc: 0.5 });
+    }
   }
 
   /* ============================================================
@@ -494,6 +500,11 @@
     c.fillRect(0, fbordo - 7, W, 7);
     c.fillStyle = "rgba(6,8,7,0.80)";
     c.fillRect(0, fbordo, W, 5);
+    if (T.materia) {
+      T.materia.stendi(c, "ghiaia", 0, y - 46, W, fbordo - y + 46 - 7, { cx: cx, a: 0.75, sc: 0.6 });
+      T.materia.stendi(c, "metallo", 0, y, W, 6, { cx: cx, a: 0.5, sc: 0.4 });
+      T.materia.stendi(c, "cemento", 0, fbordo - 7, W, 7, { cx: cx, a: 0.6 });
+    }
   }
 
   /* ============================================================
@@ -543,6 +554,8 @@
       c.fillStyle = "rgba(18,20,18,0.55)";
       c.fillRect(x, alto + 26 + hash(i * 2.2) * 7, 6 + hash(i) * 22, 2);
     }
+    /* la materia: le lastre di cemento in prospettiva, consumate dove si cammina */
+    if (T.materia) T.materia.pavimento(c, "cemento", alto - (H - alto) * 0.9, alto, H, cx, { a: 0.75, dens: 0.8 });
 
     /* e niente sangue: la banchina è solo sporca, e la sporcizia è
        polvere. Le pozze che non asciugano restano fuori, sulla sabbia */

@@ -500,6 +500,7 @@
     g.addColorStop(1, "#0d0c0a");
     c.fillStyle = g;
     c.fillRect(0, or, w, h - or);
+    if (T.materia) T.materia.pavimento(c, "cemento", or - 30, or, h, cx, { a: 0.9, dens: 0.8 });
 
     /* le fughe del cemento: si allargano verso chi guarda */
     c.strokeStyle = "rgba(8,8,7,0.5)";

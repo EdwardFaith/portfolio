@@ -684,3 +684,28 @@ Foto, canzoni, video e gif ricompressi con gli **stessi nomi e formati**
 (alcuni erano HEVC e Firefox non li apriva), gif a 480 px e 12 fps, png a 256
 colori dove non c'è trasparenza morbida, foto al massimo a 1920 px. Circa
 −440 MB. Gli originali restano nella storia di git.
+
+### Le terre: la materia (`terre/materia.js`)
+
+Le zone delle terre erano disegnate a campiture. Adesso hanno una pelle, e
+un'aria comune:
+
+- **Le texture**, fatte a mano una volta sola (niente file): pietra, marmo,
+  mattoni, cemento, intonaco, piastrelle, corteccia, cenere, ghiaia, legno,
+  metallo, grana, fumo. Sono grigie intorno al grigio medio e si stendono in
+  overlay sopra il colore della zona: il nero resta nero, la luce resta luce.
+- **I pavimenti in prospettiva vera** (`T.materia.pavimento`): la cenere della
+  spiaggia, il cemento della banchina, il marmo delle rovine, il selciato della
+  città, la terra del bosco e del tempio, il legno delle case, il cemento delle
+  fabbriche, le piastrelle del preingresso, le strade e le fogne di Lucidus City.
+- **I muri e le cose attaccati al mondo** (`T.materia.stendi`): l'intonaco della
+  stazione, il cemento dei palazzi affondati, il marmo delle case e dei templi,
+  le colonne e le statue (in `orrori.js`, quindi ovunque compaiano), la corteccia
+  degli alberi e dei tronchi del tempio, la pietra della scalinata, i mattoni
+  delle fogne e dei palazzi di Lucidus City.
+- **L'aria** (`T.materia.post`, alla fine del fotogramma, prima dei fumetti):
+  per ogni zona un profilo — la tinta delle ombre, la nebbia bassa che scorre col
+  vento, il bagliore delle luci (lampade, occhi, insegne), il pavimento bagnato
+  che specchia (stazione, città, rovine, fabbriche, Lucidus City), la grana e la
+  vignetta. `?materia=0` la spegne, per confrontare. Sul telefono niente riflessi
+  e meno righe nei pavimenti.

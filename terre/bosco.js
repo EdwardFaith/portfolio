@@ -360,6 +360,8 @@
       gg.addColorStop(1, "rgba(10,5,6,1)");
       c.fillStyle = gg;
       c.fillRect(0, H * 0.44, W, H * 0.56);
+      /* la materia: la terra del sottobosco, in prospettiva (foglie marce, cenere) */
+      if (T.materia) T.materia.pavimento(c, "cenere", H * 0.44, H * 0.46, H, cx, { a: 0.95, dens: 0.9 });
 
       /* le sagome, in fondo, fra i primi alberi */
       for (i = 0; i < SAGOME.length; i++) {

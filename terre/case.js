@@ -173,6 +173,7 @@
     g.addColorStop(1, st.parete);
     c.fillStyle = g;
     c.fillRect(0, 0, W, fy);
+    if (T.materia) T.materia.stendi(c, "intonaco", 0, 0, W, fy, { cx: cx, par: 0.35, a: 0.7 });
 
     /* la carta da parati: righe, piastrelle, fiori, archi, mattoni */
     var of = (cx * 0.35) % 120;
@@ -260,6 +261,7 @@
     g.addColorStop(1, st.pav2);
     c.fillStyle = g;
     c.fillRect(0, fy, W, H - fy);
+    if (T.materia) T.materia.pavimento(c, "legno", fy - (H - fy) * 1.4, fy, H, cx, { a: 0.85, dens: 0.9, par: 0.9 });
 
     /* le assi: corrono verso l'osservatore, quindi si allargano */
     c.strokeStyle = "rgba(0,0,0,0.42)";
