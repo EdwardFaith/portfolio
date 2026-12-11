@@ -26,8 +26,18 @@ Un progetto artistico multimediale interattivo che fonde teatro, narrativa noir/
      `index.html?riavvio` rifà l'accensione; nella stessa visita si va dritti alla scelta.
    - La scelta è una pagina che scorre: in cima le quattro porte; scendendo il
      programma si guasta (diagnostica, corridoio che si allunga, finestre d'errore
-     che si moltiplicano, scie del cursore, «8 porte su 7»), e in fondo il crollo
-     («Chiudi il programma» / «Attendi») che riporta in cima. Risalendo torna calmo.
+     che si moltiplicano, scie del cursore, «8 porte su 7»), poi la storia, e in fondo
+     il crollo («Chiudi il programma» / «Attendi»). Risalendo torna calmo.
+   - La storia (`liminal/storia.js`), sotto le otto porte: le bozze 05-09 di EB
+     ridisegnate coi caratteri, solo immagine (nessuna scritta). 05 il ragno risale
+     verso il cielo contro lo scorrimento; 06 la sagoma nera prende un coniglio nel
+     tunnel del bosco; 07 il coniglio prende il volo; 08 la tela si tesse e il ragno
+     lo prende; 09 il loop eterno (sagoma, coniglio, volo, ragno). Ogni scena sta
+     ferma e va avanti con lo scorrimento. Le figure sono disegnate in una maschera
+     a caselle con luci e ombre e riscritte con segni dal più leggero (.) al più
+     pieno (@); il verde del terminale si macchia di rosso col guasto, le righe si
+     strappano. Davanti alla storia le finestre d'errore sono poche (2, sul telefono
+     1) e il rumore è basso. Il crollo e «Attendi» riportano alla 06: il loop.
    - La radio (`museo/radio.js`) riprende da sola solo dopo un cambio di pagina
      appena fatto (meno di 2 minuti); nel sito classico (`data-no-ripresa`) mai:
      la musica parte solo se la accendi tu.

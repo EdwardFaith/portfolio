@@ -205,6 +205,8 @@
     '#liminal .scelta.murata{animation:lmMurata .4s steps(4);background:rgba(196,33,28,.25)}' +
     '@keyframes lmMurata{25%{transform:translate(-6px,2px)}50%{transform:translate(5px,-3px)}75%{transform:translate(-3px,1px)}}' +
     '#liminal .nota{font:11px Consolas,monospace;letter-spacing:.2em;color:#7d8590;text-transform:uppercase}' +
+    /* la storia fatta di caratteri (05-09, liminal/storia.js): sezioni lunghe e vuote, solo immagine */
+    '#liminal section.st{display:block;height:260vh;min-height:0;padding:0;gap:0}' +
     /* il crollo */
     '#liminal .fine{min-height:120vh}' +
     '#liminal .bloccato{position:sticky;top:30vh;width:min(480px,92vw);background:#0d0d0f;border:1px solid #3a3a40;box-shadow:0 30px 80px rgba(0,0,0,.8),0 0 0 1px #000;text-align:left;font-size:13px}' +
@@ -244,7 +246,7 @@
     '#liminal .avviso{position:fixed;left:50%;bottom:26px;z-index:42;transform:translateX(-50%);font:11px Consolas,monospace;letter-spacing:.24em;text-transform:uppercase;color:#cfcac2;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.15);padding:9px 16px;animation:lmIn .4s;white-space:nowrap}' +
     '#liminal.lm-fuori .pops,#liminal.lm-fuori canvas.rumore,#liminal.lm-fuori canvas.scie,#liminal.lm-fuori .avviso{opacity:0!important;pointer-events:none!important;transition:opacity .25s}' +
     '@media (max-width:820px){#liminal .otto{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
-    '@media (max-width:600px){#liminal .stato span:last-child{display:none}#liminal .otto{grid-template-columns:1fr;gap:10px}#liminal .memoria{right:4px}#liminal .term{font-size:11.5px;padding:14px}#liminal section{padding:40px 16px}}';
+    '@media (max-width:600px){#liminal .stato span:last-child{display:none}#liminal .otto{grid-template-columns:1fr;gap:10px}#liminal .memoria{right:4px}#liminal .term{font-size:11.5px;padding:14px}#liminal section{padding:40px 16px}#liminal section.st{height:220vh;padding:0}}';
 
   /* le frasi del corridoio: da «Anche i conigli hanno le ali» */
   var LIBRO = [
@@ -576,7 +578,9 @@
       '<div class="nota">quattro portano da qualche parte</div>' +
       '<div class="otto">' + ordine.join('') + '</div>' +
       '</section>' +
-      /* 4 · il crollo */
+      /* 5-9 · la storia, solo immagine: il ragno, la sagoma, il coniglio, il volo, la tela, il loop (liminal/storia.js) */
+      ['05', '06', '07', '08', '09'].map(function (n) { return '<section class="st" data-n="' + n + '" aria-hidden="true"></section>'; }).join('') +
+      /* 10 · il crollo */
       '<section class="fine"><div class="bloccato" role="alertdialog" aria-label="liminal.exe non risponde">' +
       '<div class="bt">liminal.exe <span>(Non risponde)</span></div>' +
       '<div class="bc"><b>liminal.exe non risponde</b>Se chiudi il programma, le informazioni non salvate andranno perse.<br><br><i style="color:#e9b2ac;font-style:normal">«Smetti di scappare, ED, spegni la luce.»</i></div>' +
@@ -594,7 +598,7 @@
     var titoloOrig = document.title;
     var piccolo = matchMedia('(max-width:600px)').matches;
     var touch = matchMedia('(pointer:coarse)').matches;
-    var inferno = null;
+    var inferno = null, storia = null;
 
     /* ---- la scelta: le porte vere aprono, le finte si murano ---- */
     L.addEventListener('click', function (e) {
@@ -630,6 +634,7 @@
     }
     function vai(v) {
       if (inferno) inferno.ferma();
+      if (storia) storia.ferma();
       try { sessionStorage.setItem(CHIAVE, '1'); } catch (er) { /* niente */ }
       document.title = titoloOrig;
       if (v === 'gioco') { location.href = BASE + 'museo.html'; return; }
@@ -665,7 +670,9 @@
       var vw = innerWidth, vh = innerHeight, larg = Math.min(300, vw * 0.84);
       var x = Math.random() * Math.max(8, vw - larg - 16) + 8;
       // sul computer le finestre si ammucchiano ai lati: le porte vere, al centro, restano libere
-      if (!subito && vw > 900) x = Math.random() < 0.5 ? Math.random() * vw * 0.12 : vw - larg - Math.random() * vw * 0.12 - 8;
+      var nellaStoria = storia && storia.inVista();
+      if (!subito && vw > 900 && nellaStoria) x = vw - larg - 8 - Math.random() * vw * 0.03;   // nella storia: sul bordo destro
+      else if (!subito && vw > 900) x = Math.random() < 0.5 ? Math.random() * vw * 0.12 : vw - larg - Math.random() * vw * 0.12 - 8;
       w.style.left = Math.round(x) + 'px';
       w.style.top = Math.round(Math.random() * Math.max(8, vh - 170) + 8) + 'px';
       w.innerHTML = '<div class="pt"><span>liminal.exe</span><button type="button" aria-label="chiudi">×</button></div>' +
@@ -696,8 +703,12 @@
     });
     addEventListener('pointerup', function () { presa = null; });
 
-    function regolaFinestre() {
+    function quante() {   // quante finestre d'errore vuole il guasto
       var vuole = C < 0.18 ? 0 : Math.floor((C - 0.18) / 0.82 * MAXPOP) + 1;
+      return storia && storia.inVista() ? Math.min(vuole, innerWidth > 900 ? 2 : 1) : vuole;   // nella storia poche: il guasto e' dentro i disegni
+    }
+    function regolaFinestre() {
+      var vuole = quante();
       var auto = pops.querySelectorAll('.pop[data-auto="1"]');
       if (auto.length < vuole && (!regolaFinestre.ult || Date.now() - regolaFinestre.ult > 140)) {
         regolaFinestre.ult = Date.now(); finestra();
@@ -726,7 +737,7 @@
       sx.fillRect(0, 0, innerWidth, innerHeight);
       sx.globalCompositeOperation = 'source-over';
       if (C < 0.03) { rum.style.opacity = 0; return; }
-      rum.style.opacity = Math.min(0.9, C * 1.05);
+      rum.style.opacity = Math.min(0.9, C * 1.05) * (storia && storia.inVista() ? 0.22 : 1);
       rx.clearRect(0, 0, RW, RH);
       var n = Math.floor(2 + C * 26), k, y, h;
       for (k = 0; k < n; k++) {
@@ -822,7 +833,7 @@
       var fin = L.querySelector('.fine');
       if (fin.offsetTop - top < vh * 0.7) davanti = true;
       pops.classList.toggle('via', davanti);
-      if (C > 0.18 && pops.querySelectorAll('.pop[data-auto="1"]').length < (C < 0.18 ? 0 : Math.floor((C - 0.18) / 0.82 * MAXPOP) + 1)) {
+      if (C > 0.18 && pops.querySelectorAll('.pop[data-auto="1"]').length < quante()) {
         setTimeout(aggiorna, 150);   // ne mancano ancora: arrivano una dopo l'altra
       }
     }
@@ -833,11 +844,16 @@
       var a = document.createElement('div'); a.className = 'avviso'; a.textContent = t; L.appendChild(a);
       setTimeout(function () { a.remove(); }, 3200);
     }
-    function daCapo(t) {
+    // il loop eterno: dalla finestra in fondo si torna alla 06, la sagoma (goto 06), non in cima
+    function alla06() { var s6 = L.querySelector('section.st[data-n="06"]'); return s6 ? s6.offsetTop : 0; }
+    function daCapo(t, goto06) {
       pops.innerHTML = ''; sx.clearRect(0, 0, innerWidth, innerHeight);
-      L.scrollTop = 0; aggiorna();
+      var dove = goto06 ? alla06() : 0;
+      try { L.scrollTo({ top: dove, behavior: 'instant' }); } catch (e) { /* niente */ }   // ferma anche uno scorrimento morbido ancora in corso
+      L.scrollTop = dove; aggiorna();
       document.title = titoloOrig;
       if (t) avviso(t);
+      if (goto06) return;
       var p = L.querySelector('.scelta'); if (p && !touch) p.focus({ preventScroll: true });
     }
     function attendi(b) {
@@ -845,8 +861,8 @@
       setTimeout(function () { b.textContent = 'attendo ... ancora'; }, 900);
       setTimeout(function () {
         b.disabled = false; b.textContent = 'Attendi che risponda';
-        L.scrollTo({ top: 0, behavior: calmo ? 'auto' : 'smooth' });
-        setTimeout(function () { daCapo('Ma continuo a guardare avanti.'); }, calmo ? 0 : 900);
+        L.scrollTo({ top: alla06(), behavior: calmo ? 'auto' : 'smooth' });   // la storia si riavvolge fino alla sagoma
+        setTimeout(function () { daCapo('Ma continuo a guardare avanti.', true); }, calmo ? 0 : 1400);
       }, 2000);
     }
     function crollo() {
@@ -864,7 +880,7 @@
         fa.classList.toggle('on', !calmo && Math.random() < 0.22);
         if (++giri > 26) {
           clearInterval(tm); c.remove();
-          daCapo('Apro la porta e respiro.');
+          daCapo('Apro la porta e respiro.', true);
         }
       }, 85);
     }
@@ -901,6 +917,15 @@
       };
       document.head.appendChild(si);
     }
+
+    /* ---- la storia di codice (liminal/storia.js): le bozze 05-09 riscritte coi caratteri,
+       guaste quanto il resto della pagina. Si carica dopo, a parte ---- */
+    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=6';
+    ss.onload = function () {
+      if (!window.LiminalStoria || !document.body.contains(L)) return;
+      storia = LiminalStoria.avvia({ L: L, sezioni: L.querySelectorAll('section.st'), guasto: function () { return C; }, calmo: calmo });
+    };
+    document.head.appendChild(ss);
   }
 
   /* ============================================================

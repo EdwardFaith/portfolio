@@ -594,6 +594,8 @@
         if (ferma) return;
         var cw = box.clientWidth, ch = box.clientHeight;
         if (!cw || !ch) return;
+        var rb = box.getBoundingClientRect();
+        if (!aperta && (rb.bottom < 0 || rb.top > innerHeight)) return;   // scrollato via (giu' nella storia): non si disegna
         if (Math.abs(cw - W) > 1 || Math.abs(ch - H) > 1) misura();
       }
       if (now - ultimo < (aperta ? 15 : 30)) return;
