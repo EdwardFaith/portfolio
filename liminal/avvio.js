@@ -456,10 +456,10 @@
         fine: function (conVideo) { if (!conVideo) perturbante(); }
       });
     }
-    bocca.el.addEventListener('click', entra);
+    bocca.accedi.addEventListener('click', entra);   // solo ACCEDI: il resto dello schermo muove la bocca
     function tasto(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); entra(); } }
     addEventListener('keydown', tasto);
-    setTimeout(function () { try { bocca.accedi.focus({ preventScroll: true }); } catch (e) { /* niente */ } }, 50);
+    if (matchMedia('(pointer:fine)').matches) setTimeout(function () { try { bocca.accedi.focus({ preventScroll: true }); } catch (e) { /* niente */ } }, 50);
   }
 
   /* la musica di sottofondo (sottofondo/sottofondo.js, «Grubbed Host»): parte qui, dopo il video,
