@@ -119,7 +119,7 @@
     var c = document.createElement('canvas'); c.width = gs * NG; c.height = gs;
     var x = c.getContext('2d');
     x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
-    x.font = '700 ' + Math.round(gs * 1.18) + 'px Consolas,"DejaVu Sans Mono","Lucida Console",monospace';
+    x.font = '700 ' + Math.round(gs * 1.05) + 'px Consolas,"DejaVu Sans Mono","Lucida Console",monospace';
     for (var g = 0; g < NG; g++) x.fillText(GLIFI[g], g * gs + gs / 2, gs / 2 + gs * 0.05);
     return c;
   }
@@ -204,142 +204,140 @@
     metti(0.95 * w, (0.86 - 0.12 * verso) * w, (0.78 - 0.12 * verso) * w, 0.5 + 0.4 * hh); return true;
   }
 
-  /* la bocca, in coordinate sue: x da -1 a 1 da un angolo all'altro, y in giu'.
-     S: lo stato (o: apertura, k: sorriso, g: quanto e' cresciuto l'occhio nella gola, e: apertura dell'occhio) */
+  /* ============================================================
+     LA BOCCA, in coordinate sue: x da -1 a 1 da un angolo all'altro, y in giu'.
+     S.o: apertura (0 quasi chiusa, 1 spalancata), S.k: sorriso, S.g/S.e: l'occhio nella gola.
+     FINE: la casella e' un dettaglio (labbra, denti, gengive, occhio) e si disegna con
+     quattro simboli piccoli invece di uno grande: e' cosi' che nelle reference i denti
+     e le labbra sembrano fatti di codice piu' fitto della faccia.
+     ============================================================ */
+  var FINE = false;
+  function colonna(x) { var v = Math.sin(Math.floor(x * 34) * 12.9898) * 43758.5453; return v - Math.floor(v); }
+
+  /* un dente: a da -1 a 1 attraverso, b da 0 (gengiva) a 1 (punta); dep: quanto e' davanti (1) o in fondo (0) */
+  function dente(a, b, dep, hh, sotto) {
+    var aa = Math.abs(a);
+    if (aa > 0.94) { metti(0.05, 0.09, 0.05, 0.25); return; }                // lo spazio fra due denti
+    var tondo = Math.pow(Math.cos(a * 1.35), 0.7);
+    var lu = 0.42 + 0.58 * tondo;
+    lu *= 0.8 + 0.2 * Math.sin(Math.min(1, b) * Math.PI * 0.9 + 0.3);
+    if (b < 0.12) lu *= 0.55 + 3.7 * b;                                    // l'ombra alla radice
+    var lampo = Math.exp(-Math.pow((a + 0.32) / 0.11, 2)) * (0.35 + 0.65 * (1 - b)) * (0.7 + 0.3 * hh);
+    var lampo2 = Math.exp(-Math.pow((a - 0.45) / 0.07, 2)) * 0.25 * (1 - b);
+    var punta = b > 0.82 ? 0.75 : 1;                                       // la punta un po' trasparente
+    var d = 0.3 + 0.7 * Math.pow(dep, 1.4);
+    if (sotto) d *= 0.85;
+    var R = (0.72 * lu * punta) * d + (lampo + lampo2) * 1.0, G = (0.9 * lu) * d + (lampo + lampo2) * 1.0, B = (0.66 * lu * punta) * d + (lampo + lampo2) * 0.92;
+    metti(R, G, B, 0.55 + 0.45 * lu * d + lampo * 0.4); FINE = true;
+  }
+
   function bocca(x, y, S, hh) {
-    PELLE = false;
+    PELLE = false; FINE = false;
     var o = S.o, ax = Math.abs(x);
-    var Wo = lerp(1, 0.88, o), Wi = lerp(0.9, 0.76, o);
-    var xs = x / Wo, qo = 1 - Math.pow(Math.abs(xs), 2.3);
-    var yc = -S.k * 0.26 * xs * xs * (1 - 0.75 * o) + 0.02;        // la linea del sorriso: gli angoli in su
-    var hoT = 0.3 + 0.5 * o, hoB = 0.33 + 0.62 * o, hiT = 0.1 + 0.48 * o, hiB = 0.1 + 0.52 * o;
+    var xs = x, qo = 1 - Math.pow(Math.abs(xs), 2.4);
+    var yc = -S.k * 0.17 * xs * xs * (1 - 0.45 * o) + 0.02;                    // gli angoli in su: ghigna
+    var Wi = 0.86 - 0.06 * o;
     if (qo > 0) {
-      var so = Math.pow(qo, 0.55);
-      var xi = x / Wi, qi = 1 - Math.pow(Math.abs(xi), 2.6), si = qi > 0 ? Math.pow(qi, 0.6) : 0;
-      var arco = 0.045 * Math.exp(-x * x / 0.018) * (1 - 0.5 * o);    // l'arco di cupido
-      var yOT = yc - hoT * so + arco, yOB = yc + hoB * so;
-      var yIT = yc - hiT * si, yIB = yc + hiB * si;
+      var so = Math.pow(qo, 0.5);
+      var xi = x / Wi, qi = 1 - Math.pow(Math.abs(xi), 2.5), si = qi > 0 ? Math.pow(qi, 0.55) : 0;
+      var arco = 0.05 * Math.exp(-x * x / 0.02) * (1 - 0.4 * o);                // l'arco di cupido
+      var yOT = yc - (0.33 + 0.5 * o) * so + arco, yOB = yc + (0.38 + 0.62 * o) * so;
+      var yIT = yc - (0.13 + 0.44 * o) * si, yIB = yc + (0.12 + 0.52 * o) * si;
       if (y >= yOT && y <= yOB) {
-        // ---- le labbra ----
+        // ================= le labbra: un tubo bagnato =================
         if (qi <= 0 || y < yIT || y > yIB) {
-          var sopra = y < yc, tt, base, lucido;
-          if (sopra) { tt = (yIT - y) / Math.max(0.01, yIT - yOT); }      // 0 sul bordo interno, 1 su quello esterno
-          else { tt = (y - yIB) / Math.max(0.01, yOB - yIB); }
+          var sopra = y < yc, tt;
           if (qi <= 0) tt = cl(Math.abs(y - yc) / Math.max(0.01, (sopra ? yc - yOT : yOB - yc)));
+          else tt = sopra ? (yIT - y) / Math.max(0.01, yIT - yOT) : (y - yIB) / Math.max(0.01, yOB - yIB);
           tt = cl(tt);
-          // un tubo lucido: scuro dentro, chiaro a meta', di nuovo scuro sul bordo
-          var tubo = Math.sin(tt * Math.PI);
-          base = 0.35 + 0.55 * tubo;
-          var centroLuce = sopra ? 0.62 : 0.42;
-          lucido = Math.exp(-Math.pow((tt - centroLuce) / 0.09, 2)) * (0.55 + 0.45 * Math.sin(x * 23 + hh * 2)) * (1 - 0.4 * ax);
-          var piega = 0.12 * Math.sin(x * 48 + tt * 3);                      // le pieghe verticali delle labbra
-          var R = (0.85 + 0.35 * tubo + piega) * base + lucido * 1.0, G = (0.13 + 0.1 * tubo) * base + lucido * 0.7, B = (0.09 + 0.07 * tubo) * base + lucido * 0.6;
-          if (tt > 0.9) { R *= 0.65; G *= 0.65; B *= 0.65; }
-          metti(R, G, B, 0.85 + 0.25 * base + lucido * 0.4); return;
+          var n = Math.sin(tt * Math.PI), base = 0.3 + 0.7 * Math.pow(n, 0.8);
+          if (tt < 0.1) base *= 0.45 + 5.5 * tt;                                 // l'ombra sul bordo di dentro
+          var piega = 0.86 + 0.14 * Math.sin(x * 74 + tt * 5 + Math.sin(x * 9) * 2);   // le pieghe verticali
+          var striscia = Math.pow(0.5 + 0.5 * Math.sin(x * 29 + Math.sin(x * 6.3) * 3), 3);
+          var luce = sopra
+            ? Math.exp(-Math.pow((tt - 0.5) / 0.08, 2)) * striscia * 1.1
+            : Math.exp(-Math.pow((tt - 0.36) / 0.1, 2)) * (0.5 + 0.7 * striscia) + Math.exp(-Math.pow((tt - 0.66) / 0.05, 2)) * striscia * 0.6;
+          luce *= (1 - 0.55 * ax * ax);
+          var R = (0.86 * base * piega) + luce * 1.0, G = (0.1 * base) + luce * 0.78, B = (0.08 * base) + luce * 0.7;
+          if (tt > 0.93) { R *= 0.55; G *= 0.55; B *= 0.55; }
+          metti(R, G, B, 0.7 + 0.3 * base + luce * 0.3); FINE = true; return;
         }
-        // ---- dentro: denti, gengive, palato, lingua, gola ----
-        var hT = yIB - yIT;
-        var Ht = (0.2 + 0.07 * o) * Math.pow(Math.max(0, 1 - Math.pow(ax / (Wi * 0.95), 2)), 0.35);
-        var gU = 0.035 * (0.4 + o);                                         // la gengiva
-        var u2 = x / (Wi * 0.92);
-        if (Math.abs(u2) < 0.97) {
-          // i denti di sopra: pendono dal bordo di sopra; i davanti piu' larghi
-          var tc = Math.asin(Math.max(-1, Math.min(1, u2))) / (Math.PI / 2) * 5.2 + 0.5;
-          var it = Math.floor(tc), a = (tc - it) * 2 - 1, aa = Math.abs(a);   // a: da -1 a 1 attraverso il dente
-          var canino = Math.abs(Math.abs(it - 0.5) - 2.5) < 0.6;
-          var cima = yIT + gU * (0.6 + 0.4 * aa);                           // la gengiva a festoni
-          if (y >= yIT && y < cima) { var gk = 0.55 + 0.3 * (1 - aa); metti(0.62 * gk + 0.1, 0.22 * gk, 0.22 * gk, 0.75); return; }
-          var lung = Ht * (canino ? 1.12 + 0.5 * o : 1) * (it === 0 || it === 1 ? 1.08 : 1);
-          var fondo = cima + lung * (canino ? 1 - 0.55 * aa * (0.4 + o) : 1 - 0.22 * aa * aa);   // il bordo: tondo, o a punta
-          if (y >= cima && y < fondo && aa < 0.9) {
-            var b = (y - cima) / Math.max(0.01, fondo - cima);
-            var lu = 0.72 + 0.28 * Math.cos(a * 1.4) - 0.25 * b * b;          // tondo: chiaro al centro, scuro ai lati e in punta
-            var spec = Math.exp(-Math.pow((a + 0.35) / 0.13, 2)) * (1 - b) * 0.55;   // il riflesso lungo il dente
-            var rad = 1 - 0.35 * Math.exp(-(y - cima) / 0.02);
-            metti((0.86 * lu + spec) * rad, (0.88 * lu + spec) * rad, (0.72 * lu + spec * 0.9) * rad, 0.8 + 0.2 * lu);
-            return;
-          }
-          if (y >= cima && y < fondo) { metti(0.18, 0.12, 0.08, 0.35); return; }   // lo spazio fra due denti
-          // i denti di sotto: salgono dal bordo di sotto, piu' piccoli
-          var HtL = Ht * 0.82, gL = gU * 0.9;
-          var tcL = Math.asin(Math.max(-1, Math.min(1, u2 * 1.04))) / (Math.PI / 2) * 5.6 + 0.5;
-          var iL = Math.floor(tcL), aL = (tcL - iL) * 2 - 1, aaL = Math.abs(aL);
-          var caninoL = Math.abs(Math.abs(iL - 0.5) - 2.5) < 0.6;
-          var cimaL = yIB - gL * (0.6 + 0.4 * aaL);
-          if (y <= yIB && y > cimaL) { var gk2 = 0.5 + 0.3 * (1 - aaL); metti(0.6 * gk2 + 0.08, 0.2 * gk2, 0.2 * gk2, 0.7); return; }
-          var lungL = HtL * (caninoL ? 1.1 + 0.55 * o : 1);
-          var topL = cimaL - lungL * (caninoL ? 1 - 0.55 * aaL * (0.4 + o) : 1 - 0.25 * aaL * aaL);
-          if (y <= cimaL && y > topL && aaL < 0.88) {
-            var bL = (cimaL - y) / Math.max(0.01, cimaL - topL);
-            var luL = 0.68 + 0.3 * Math.cos(aL * 1.4) - 0.25 * bL * bL;
-            var specL = Math.exp(-Math.pow((aL + 0.3) / 0.13, 2)) * (1 - bL) * 0.45;
-            metti(0.84 * luL + specL, 0.86 * luL + specL, 0.7 * luL + specL * 0.9, 0.8 + 0.2 * luL); return;
-          }
-          if (y <= cimaL && y > topL) { metti(0.16, 0.1, 0.07, 0.35); return; }
-        }
-        // ---- la cavita' ----
-        var cy0 = (yIT + yIB) / 2 + 0.04 * o;
-        var gx = x / Math.max(0.05, Wi * 0.62), gy = (y - cy0) / Math.max(0.03, hT * 0.36);
-        var rg = Math.sqrt(gx * gx + gy * gy);
-        // l'occhio che sale dalla gola
+        // ================= dentro =================
+        var th = Math.asin(Math.max(-1, Math.min(1, x / (Wi * 0.985))));
+        var dep = Math.cos(th);
+        // ---- i denti di sopra ----
+        var sU = th / (Math.PI / 2) * 4.7, iU = Math.floor(sU), aU = (sU - iU) * 2 - 1;
+        var tipoU = iU === -1 || iU === 0 ? 1 : (iU === -2 || iU === 1 ? 0.86 : (iU === -3 || iU === 2 ? 2 : 0.7));
+        var canU = tipoU === 2;
+        var gengU = 0.03 + 0.07 * aU * aU;          // la gengiva scende fra i denti
+        var topU = yIT + gengU * (0.5 + 0.5 * o);
+        var HU = (0.24 + 0.08 * o) * Math.pow(dep, 0.55) * (canU ? 1.02 : tipoU);
+        var bottomU = canU ? topU + HU * (0.72 + (0.28 + 0.5 * o) * (1 - Math.abs(aU))) : topU + HU * (1 - 0.24 * Math.pow(Math.abs(aU), 2.5));
+        if (y >= yIT && y < topU) { var gk = 0.5 + 0.35 * Math.cos(aU * 1.4); metti(0.72 * gk + 0.1, 0.18 * gk, 0.18 * gk, 0.75); FINE = true; return; }
+        if (y >= topU && y < bottomU) { dente(aU, (y - topU) / Math.max(0.01, bottomU - topU), dep, hh, false); return; }
+        // ---- i denti di sotto ----
+        var sL = th / (Math.PI / 2) * 5.3, iL = Math.floor(sL), aL = (sL - iL) * 2 - 1;
+        var canL = iL === -3 || iL === 2;
+        var gengL = 0.025 + 0.06 * aL * aL;
+        var botL = yIB - gengL * (0.5 + 0.5 * o);
+        var HL = (0.17 + 0.06 * o) * Math.pow(dep, 0.6) * (canL ? 1.05 : 1);
+        var topL = canL ? botL - HL * (0.7 + (0.3 + 0.55 * o) * (1 - Math.abs(aL))) : botL - HL * (1 - 0.24 * Math.pow(Math.abs(aL), 2.5));
+        if (y <= yIB && y > botL) { var gk2 = 0.45 + 0.35 * Math.cos(aL * 1.4); metti(0.66 * gk2 + 0.08, 0.16 * gk2, 0.16 * gk2, 0.7); FINE = true; return; }
+        if (y <= botL && y > topL) { dente(aL, (botL - y) / Math.max(0.01, botL - topL), dep, hh, true); return; }
+        // ---- la bocca dentro: buia, la lingua in fondo, le gocce di codice ----
+        var cy0 = (yIT + yIB) / 2 + 0.05 * o, hT = yIB - yIT;
         if (S.g > 0.001) {
           var Ew = 0.62 * S.g;
           if (occhio(x / Ew, (y - S.ey) / Ew, S.e, S.pr, hh)) {
+            FINE = true;
             var fusione = cl((1 - Math.max(Math.abs(x) / (Ew * 1.2), Math.abs(y - S.ey) / (Ew * 0.75))) * 3 + S.g * 2 - 1);
             if (fusione > 0.98) return;
             var r0 = P[0], g0 = P[1], b0 = P[2], f0 = P[3];
-            cavita(x, y, rg, gx, gy, cy0, hT, o, hh);
+            gola(x, y, cy0, hT, Wi, o, hh, yIT, yIB);
             P[0] = lerp(P[0], r0, fusione); P[1] = lerp(P[1], g0, fusione); P[2] = lerp(P[2], b0, fusione); P[3] = lerp(P[3], f0, fusione);
             return;
           }
         }
-        cavita(x, y, rg, gx, gy, cy0, hT, o, hh);
+        gola(x, y, cy0, hT, Wi, o, hh, yIT, yIB);
+        // le gocce: sottili colonne verdi che colano dai denti di sopra
+        var cc = colonna(x);
+        if (cc < 0.06 && y > topU + HU && y < topU + HU + 0.35 * o) { var kd = 1 - (y - topU - HU) / (0.35 * o + 0.01); metti(0.3, 1, 0.45, 0.12 + 0.3 * cl(kd)); }
         return;
       }
     }
-    // ---- fuori: la faccia, fatta di codice rosso e verde, che sfuma nel buio ----
-    var fx = x / 1.55, fy = (y - 0.12) / 1.25, e = Math.sqrt(fx * fx + fy * fy);
-    if (e < 1.08) {
-      var luceF = cl(1.08 - e) ;                                       // piu' chiara vicino alla bocca
-      var naso = Math.exp(-(x * x) / 0.05 - Math.pow((y + 0.95) / 0.22, 2)) * 0.6;   // l'ombra del naso, sopra
-      var mento = Math.exp(-(x * x) / 0.25 - Math.pow((y - 1.25) / 0.2, 2)) * 0.35;
-      var guance = 0.25 * Math.exp(-Math.pow((Math.abs(x) - 1.05) / 0.25, 2) - Math.pow((y + 0.2) / 0.6, 2));
-      var k = luceF * 0.75 + guance + mento - naso * 0.6;
+    // ================= fuori: la faccia, colonne di codice rosse e verdi =================
+    var fx = x / 1.6, fy = (y - 0.15) / 1.35, e = Math.sqrt(fx * fx + fy * fy);
+    if (e < 1.1) {
+      var vicino = Math.exp(-Math.pow((Math.sqrt(x * x / 1.05 + (y - 0.08) * (y - 0.08) / Math.pow(0.42 + 0.66 * o, 2)) - 1) / 0.12, 2));   // il riflesso delle labbra sulla pelle
+      var naso = Math.exp(-(x * x) / 0.04 - Math.pow((y + 1.0) / 0.2, 2));
+      var mento = Math.exp(-(x * x) / 0.3 - Math.pow((y - 1.3) / 0.22, 2)) * 0.4;
+      var guance = 0.3 * Math.exp(-Math.pow((Math.abs(x) - 1.12) / 0.25, 2) - Math.pow((y + 0.1) / 0.6, 2));
+      var k = cl(1.1 - e) * 0.65 + guance + mento + vicino * 0.35 - naso * 0.5;
       PELLE = true;
-      if (hh < 0.85) {
-        if (hh < 0.4) metti(0.85 * k + 0.12, 0.16 * k, 0.1 * k, 0.18 + 0.6 * k);         // rosso
-        else metti(0.3 * k, 0.85 * k + 0.12, 0.38 * k, 0.16 + 0.52 * k);                  // verde
+      if (hh < 0.9) {
+        if (colonna(x) < 0.42) metti(0.95 * k + 0.1, 0.16 * k, 0.1 * k, 0.18 + 0.62 * k);
+        else metti(0.3 * k, 0.95 * k + 0.1, 0.4 * k, 0.16 + 0.58 * k);
         return;
       }
     }
     metti(0, 0, 0, 0);
   }
 
-  function cavita(x, y, rg, gx, gy, cy0, hT, o, hh) {
-    // la gola: nera al centro
-    if (rg < 0.55) { var kg = rg / 0.55; metti(0.12 * kg, 0.02 * kg, 0.02 * kg, kg > 0.7 ? 0.25 : (hh < 0.04 ? 0.15 : 0)); return; }
-    // l'ugola: una goccia che pende dal palato sopra la gola
-    var ux = x / 0.07, uy = (y - (cy0 - hT * 0.2)) / (hT * 0.17);
-    if (o > 0.4 && ux * ux + uy * uy * (uy > 0 ? 0.7 : 1.8) < 1) { var ku = 0.55 + 0.4 * (1 - Math.abs(ux)); metti(0.72 * ku, 0.18 * ku, 0.16 * ku, 0.8); return; }
-    if (gy < 0.15) {
-      // il palato: cerchi concentrici intorno alla gola, rosso scuro
-      var anello = 0.5 + 0.5 * Math.sin(rg * 22);
-      var kp = (0.35 + 0.3 * anello) * cl((rg - 0.5) * 1.4);
-      var cr = Math.abs(x) < 0.012 && gy < -0.5 ? 0.3 : 0;                   // la linea in mezzo al palato
-      metti(0.62 * kp + cr, 0.12 * kp, 0.11 * kp, 0.35 + 0.5 * kp); return;
-    }
-    // la lingua: una cupola rosa con il solco in mezzo, piu' chiara davanti
-    var lx = x / 0.62, ly = (y - (cy0 + hT * 0.42)) / (hT * 0.35);
+  function gola(x, y, cy0, hT, Wi, o, hh, yIT, yIB) {
+    var gx = x / Math.max(0.05, Wi * 0.7), gy = (y - cy0) / Math.max(0.03, hT * 0.5);
+    var rg = Math.sqrt(gx * gx + gy * gy);
+    var bordo = cl((rg - 0.55) / 0.45);                                       // vicino ai bordi un rosso scuro, al centro il nero
+    // la lingua: una cupola rossa in fondo, col solco
+    var lx = x / (Wi * 0.66), ly = (y - (yIB - hT * 0.16)) / (hT * 0.3);
     var dl = lx * lx + ly * ly;
-    if (dl < 1.3) {
-      var kl = cl(1.25 - dl) * 0.8 + 0.25;
-      var solco = Math.exp(-x * x / 0.0016) * 0.45;
-      var pap = 0.85 + 0.15 * hh;                                           // le papille
-      var luceL = Math.exp(-((lx + 0.2) * (lx + 0.2) + (ly + 0.35) * (ly + 0.35)) / 0.12) * 0.35;
-      metti((0.82 * kl * pap - solco * 0.4) + luceL, (0.3 * kl * pap - solco * 0.15) + luceL * 0.7, (0.28 * kl * pap - solco * 0.15) + luceL * 0.6, 0.55 + 0.4 * kl); return;
+    if (dl < 1 && o > 0.25) {
+      var kl = (1 - dl) * 0.7 + 0.2, solco = Math.exp(-x * x / 0.0018) * 0.5;
+      var cima = Math.exp(-Math.pow((ly + 0.55) / 0.25, 2)) * 0.35;
+      var R = 0.55 * kl - solco * 0.3 + cima, G = 0.1 * kl + cima * 0.35, B = 0.08 * kl + cima * 0.3;
+      metti(R, G, B, hh < 0.75 ? 0.3 + 0.45 * kl : 0); return;
     }
-    var kc = cl((rg - 0.5) * 0.9) * 0.5;
-    metti(0.5 * kc, 0.08 * kc, 0.07 * kc, 0.3 + 0.4 * kc);
+    if (rg < 0.5) { metti(0.08, 0.02, 0.02, hh < 0.05 ? 0.2 : 0); return; }    // la gola, nera
+    metti(0.5 * bordo, 0.07 * bordo, 0.06 * bordo, hh < 0.55 ? 0.15 + 0.35 * bordo : 0);
   }
 
   /* ============================================================
@@ -445,33 +443,35 @@
     box.addEventListener('pointerdown', moto);
     box.addEventListener('touchmove', function (e) { if (!aperta && e.touches[0]) segui(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
 
-    /* ---- la griglia ---- */
-    var W, H, dpr, cs, gs, cols, rows, N, atl, h1, h2, h3, cx, cy, A, col, cctx, img, dat, gl, gctx, alfa, pioggia, sot, sctx, simg, sdat;
+    /* ---- la griglia: caselle grandi per la faccia, e ogni casella di dettaglio divisa in quattro ---- */
+    var W, H, dpr, cs, gs, gh, cols, rows, N, atl, atlP, h1, h2, h3, cx, cy, A, col, cctx, img, dat, gl, gctx, alfa, pioggia, sot, sctx, simg, sdat, fin4, alone, actx;
     function misura() {
       W = innerWidth; H = innerHeight;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      cs = W < 760 ? 8 : 9;
-      gs = Math.max(8, Math.round(cs * dpr));
+      cs = W < 760 ? 11 : 13;
+      gs = Math.max(12, Math.round(cs * dpr / 2) * 2); gh = gs / 2;
       cols = Math.ceil(W / cs) + 1; rows = Math.ceil(H / cs) + 1; N = cols * rows;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-      atl = atlante(gs);
-      col = document.createElement('canvas'); col.width = cols; col.height = rows; cctx = col.getContext('2d');
-      img = cctx.createImageData(cols, rows); dat = img.data;
-      sot = document.createElement('canvas'); sot.width = cols; sot.height = rows; sctx = sot.getContext('2d');
-      simg = sctx.createImageData(cols, rows); sdat = simg.data;
+      atl = atlante(gs); atlP = atlante(gh);
+      col = document.createElement('canvas'); col.width = cols * 2; col.height = rows * 2; cctx = col.getContext('2d');
+      img = cctx.createImageData(cols * 2, rows * 2); dat = img.data;
+      sot = document.createElement('canvas'); sot.width = cols * 2; sot.height = rows * 2; sctx = sot.getContext('2d');
+      simg = sctx.createImageData(cols * 2, rows * 2); sdat = simg.data;
       gl = document.createElement('canvas'); gl.width = cols * gs; gl.height = rows * gs; gctx = gl.getContext('2d');
-      alfa = new Float32Array(N);
-      h1 = new Uint8Array(N); h2 = new Float32Array(N); h3 = new Float32Array(N);
-      for (var i = 0; i < N; i++) { h1[i] = (Math.random() * NG) | 0; h2[i] = 0.3 + Math.random() * 2.2; h3[i] = Math.random(); }
-      pioggia = new Float32Array(cols * 3);   // per colonna: velocita', fase, rosso o verde
+      alone = document.createElement('canvas'); alone.width = Math.ceil(gl.width / 6); alone.height = Math.ceil(gl.height / 6); actx = alone.getContext('2d');
+      alfa = new Float32Array(N * 4); fin4 = new Uint8Array(N);
+      h1 = new Uint8Array(N * 4); h2 = new Float32Array(N); h3 = new Float32Array(N);
+      for (var i = 0; i < N; i++) { h2[i] = 0.3 + Math.random() * 2.2; h3[i] = Math.random(); }
+      for (var i2 = 0; i2 < N * 4; i2++) h1[i2] = (Math.random() * NG) | 0;
+      pioggia = new Float32Array(cols * 3);
       for (var k = 0; k < cols; k++) { pioggia[k * 3] = 4 + Math.random() * 14; pioggia[k * 3 + 1] = Math.random() * 80; pioggia[k * 3 + 2] = Math.random(); }
       cx = W / 2;
       var tel = W < 760;
-      A = tel ? W * 0.44 : Math.min(W * 0.3, H * 0.36);
-      cy = tel ? H * 0.4 : H * 0.42;
+      A = tel ? Math.min(W * 0.5, H * 0.26) : Math.min(W * 0.31, H * 0.35);
+      cy = tel ? H * 0.37 : H * 0.42;
       S.sc0 = 1;
       if (!aperta) S.sc = 1;
-      segui(W / 2, H * 0.48);
+      segui(W / 2, H * 0.55);
       mini.forEach(function (m) { m.width = Math.max(10, m.clientWidth * dpr); m.height = Number(m.getAttribute('height')) * dpr; m.style.height = m.getAttribute('height') + 'px'; });
     }
     misura();
@@ -504,6 +504,11 @@
       }
     }
 
+    function scrivi(j, R, G, B, sotto) {
+      dat[j] = R > 1 ? 255 : R * 255; dat[j + 1] = G > 1 ? 255 : G * 255; dat[j + 2] = B > 1 ? 255 : B * 255; dat[j + 3] = 255;
+      sdat[j] = dat[j]; sdat[j + 1] = dat[j + 1]; sdat[j + 2] = dat[j + 2]; sdat[j + 3] = sotto;
+    }
+
     var bande = [];
     var vivo = true, t0 = performance.now(), ultimo = 0, ultimoMini = 0;
     function disegna(now) {
@@ -513,48 +518,63 @@
       ultimo = now;
       var t = (now - t0) / 1000;
       if (!aperta) {
-        // senza cursore (il telefono fermo), respira da sola
         var fermo = now - ultimoMovimento > 2500;
-        var vo = fermo ? 0.45 + 0.12 * Math.sin(t * 1.1) : mira.o, vk = fermo ? 1.3 + 0.08 * Math.sin(t * 0.6) : mira.k;
+        var vo = fermo ? 0.72 + 0.1 * Math.sin(t * 1.1) : mira.o, vk = fermo ? 1.3 + 0.08 * Math.sin(t * 0.6) : mira.k;
         S.o += (vo - S.o) * 0.12; S.k += (vk - S.k) * 0.12;
         S.dx += ((fermo ? 0.04 * Math.sin(t * 0.4) : mira.dx) - S.dx) * 0.08; S.dy += ((fermo ? 0 : mira.dy) - S.dy) * 0.08;
       } else passo(now);
       if (now - ultimoMini > 60 && !aperta) { ultimoMini = now; disegnaMini(t); }
 
-      if (!calmo && Math.random() < (aperta ? 0.1 : 0.05)) {
+      if (!calmo && Math.random() < (aperta ? 0.1 : 0.06)) {
         var y0 = (Math.random() * rows) | 0;
-        bande.push({ y0: y0, y1: y0 + 1 + ((Math.random() * (aperta ? 8 : 4)) | 0), dx: ((Math.random() - 0.5) * (aperta ? 22 : 10)) | 0, fino: t + 0.05 + Math.random() * 0.16, c: Math.random() < 0.5 });
+        bande.push({ y0: y0, y1: y0 + 1 + ((Math.random() * (aperta ? 7 : 3)) | 0), dx: ((Math.random() - 0.5) * (aperta ? 20 : 9)) | 0, fino: t + 0.05 + Math.random() * 0.14, c: Math.random() < 0.5 });
       }
       for (var b = bande.length - 1; b >= 0; b--) if (bande[b].fino < t) bande.splice(b, 1);
 
-      // 1 · la pittura, una casella per pixel; dove non c'e' niente, la pioggia di codice
-      var Z = S.Z, zx = S.zx, zy = S.zy, AA = A * S.sc, i = 0, ocx = cx + S.dx * AA, ocy = cy + S.dy * AA;
+      // 1 · la pittura. Ogni casella chiede il colore; se e' un dettaglio, lo chiede quattro volte
+      var Z = S.Z, zx = S.zx, zy = S.zy, AA = A * S.sc, i = 0, ocx = cx + S.dx * AA, ocy = cy + S.dy * AA, W2 = cols * 2;
+      var q4 = cs / 4;
       for (var r = 0; r < rows; r++) {
-        var sy = r * cs + cs / 2, yy = (zy + (sy - zy) / Z - ocy) / AA, cb = -1;
+        var cb = -1;
         for (var bi = 0; bi < bande.length; bi++) { var B = bande[bi]; if (r >= B.y0 && r < B.y1) cb = B.c ? 1 : 0; }
+        var sy = r * cs + cs / 2;
         for (var q = 0; q < cols; q++, i++) {
-          var sx = q * cs + cs / 2, xx = (zx + (sx - zx) / Z - ocx) / AA, hh = h3[i];
+          var sx = q * cs + cs / 2, hh = h3[i];
+          var yy = (zy + (sy - zy) / Z - ocy) / AA, xx = (zx + (sx - zx) / Z - ocx) / AA;
           bocca(xx - S.dx * yy * 0.3, yy, S, hh);
-          var Rr = P[0], G = P[1], Bb = P[2], f = P[3];
+          var j0 = ((r * 2) * W2 + q * 2) * 4;
+          if (FINE) {
+            fin4[i] = 1;
+            for (var sub = 0; sub < 4; sub++) {
+              var ox = (sub & 1) ? q4 : -q4, oy = (sub & 2) ? q4 : -q4;
+              var y2 = (zy + (sy + oy - zy) / Z - ocy) / AA, x2 = (zx + (sx + ox - zx) / Z - ocx) / AA;
+              bocca(x2 - S.dx * y2 * 0.3, y2, S, (hh + sub * 0.37) % 1);
+              var R = P[0], G = P[1], Bb = P[2];
+              if (cb >= 0) { if (cb) { R *= 0.3; G = G * 0.6 + 0.3; Bb = 0.95; } else { R = 1; G *= 0.4; Bb *= 0.3; } }
+              scrivi(j0 + ((sub & 2) ? W2 * 4 : 0) + ((sub & 1) ? 4 : 0), R, G, Bb, PELLE || P[3] <= 0.02 ? 0 : 85);
+              alfa[i * 4 + sub] = P[3];
+            }
+            continue;
+          }
+          fin4[i] = 0;
+          var Rr = P[0], Gg = P[1], Bc = P[2], f = P[3], corpo = !PELLE && f > 0.02;
           if (f <= 0.02 && Z < 1.5) {
-            // la pioggia: colonne che scendono, verdi e ogni tanto rosse, deboli
             var pv = pioggia[q * 3], fase = (t * pv + pioggia[q * 3 + 1]) % (rows + 40), dist = fase - r;
             if (dist > 0 && dist < 22) {
               var kk = (1 - dist / 22) * 0.55;
-              if (pioggia[q * 3 + 2] < 0.18) { Rr = 1; G = 0.25; Bb = 0.18; } else { Rr = 0.35; G = 1; Bb = 0.45; }
+              if (pioggia[q * 3 + 2] < 0.2) { Rr = 1; Gg = 0.25; Bc = 0.18; } else { Rr = 0.35; Gg = 1; Bc = 0.45; }
               f = dist < 1 ? 0.9 : kk * 0.6;
-            } else if (hh < 0.06) { Rr = 0.3; G = 0.8; Bb = 0.4; f = 0.12; }
+            } else if (hh < 0.05) { Rr = 0.3; Gg = 0.8; Bc = 0.4; f = 0.12; }
           }
-          if (cb >= 0 && f > 0) { if (cb) { Rr = Rr * 0.3; G = G * 0.6 + 0.3; Bb = 0.95; } else { Rr = 1; G *= 0.4; Bb *= 0.3; } }
-          var j = i * 4;
-          dat[j] = Rr > 1 ? 255 : Rr * 255; dat[j + 1] = G > 1 ? 255 : G * 255; dat[j + 2] = Bb > 1 ? 255 : Bb * 255; dat[j + 3] = 255;
-          sdat[j] = dat[j]; sdat[j + 1] = dat[j + 1]; sdat[j + 2] = dat[j + 2]; sdat[j + 3] = P[3] > 0.02 && !PELLE ? 170 : 0;
-          alfa[i] = f;
+          if (cb >= 0 && f > 0) { if (cb) { Rr *= 0.3; Gg = Gg * 0.6 + 0.3; Bc = 0.95; } else { Rr = 1; Gg *= 0.4; Bc *= 0.3; } }
+          var so2 = corpo ? 60 : 0;
+          scrivi(j0, Rr, Gg, Bc, so2); scrivi(j0 + 4, Rr, Gg, Bc, so2); scrivi(j0 + W2 * 4, Rr, Gg, Bc, so2); scrivi(j0 + W2 * 4 + 4, Rr, Gg, Bc, so2);
+          alfa[i * 4] = f;
         }
       }
       cctx.putImageData(img, 0, 0); sctx.putImageData(simg, 0, 0);
 
-      // 2 · i simboli, bianchi, poi colorati col colore della loro casella
+      // 2 · i simboli bianchi (grandi o quattro piccoli), poi colorati col colore della loro casella
       gctx.globalCompositeOperation = 'source-over'; gctx.globalAlpha = 1;
       gctx.clearRect(0, 0, gl.width, gl.height);
       i = 0;
@@ -562,22 +582,35 @@
         var dxr = 0;
         for (var bj = 0; bj < bande.length; bj++) { var B2 = bande[bj]; if (r2 >= B2.y0 && r2 < B2.y1) dxr = B2.dx; }
         for (var q2 = 0; q2 < cols; q2++, i++) {
-          var a = alfa[i]; if (a <= 0.03) continue;
-          var gi = (h1[i] + ((t * h2[i] + h3[i] * 7) | 0)) % NG;
-          a = a * 1.15; gctx.globalAlpha = a > 1 ? 1 : a;
-          gctx.drawImage(atl, gi * gs, 0, gs, gs, (q2 + dxr) * gs, r2 * gs, gs, gs);
+          var px0 = (q2 + dxr) * gs, py0 = r2 * gs, cam = (t * h2[i] + h3[i] * 7) | 0;
+          if (fin4[i]) {
+            for (var s2 = 0; s2 < 4; s2++) {
+              var a4 = alfa[i * 4 + s2]; if (a4 <= 0.03) continue;
+              gctx.globalAlpha = a4 > 1 ? 1 : a4;
+              gctx.drawImage(atlP, ((h1[i * 4 + s2] + cam) % NG) * gh, 0, gh, gh, px0 + ((s2 & 1) ? gh : 0), py0 + ((s2 & 2) ? gh : 0), gh, gh);
+            }
+            continue;
+          }
+          var a = alfa[i * 4]; if (a <= 0.03) continue;
+          a *= 1.1; gctx.globalAlpha = a > 1 ? 1 : a;
+          gctx.drawImage(atl, ((h1[i * 4] + cam) % NG) * gs, 0, gs, gs, px0, py0, gs, gs);
         }
       }
       gctx.globalAlpha = 1; gctx.globalCompositeOperation = 'source-in'; gctx.imageSmoothingEnabled = false;
       gctx.drawImage(col, 0, 0, gl.width, gl.height);
       gctx.globalCompositeOperation = 'source-over';
 
-      // 3 · sotto, appena, l'immagine sfocata (il lucido); sopra, i simboli
-      c.globalAlpha = 1; c.fillStyle = '#000'; c.fillRect(0, 0, cv.width, cv.height);
-      var sc = cv.width / W;
+      // 3 · sotto il lucido, poi i simboli, poi un alone che li fa brillare
+      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.fillStyle = '#000'; c.fillRect(0, 0, cv.width, cv.height);
+      var sc = cv.width / W, ww = cols * cs * sc, hh2 = rows * cs * sc;
       c.imageSmoothingEnabled = true;
-      c.globalAlpha = 1; c.drawImage(sot, 0, 0, cols * cs * sc, rows * cs * sc);
-      c.globalAlpha = 1; c.drawImage(gl, 0, 0, cols * cs * sc, rows * cs * sc);
+      c.drawImage(sot, 0, 0, ww, hh2);
+      c.drawImage(gl, 0, 0, ww, hh2);
+      actx.clearRect(0, 0, alone.width, alone.height); actx.imageSmoothingEnabled = true;
+      actx.drawImage(gl, 0, 0, alone.width, alone.height);
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.4;
+      c.drawImage(alone, 0, 0, ww, hh2);
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     }
     requestAnimationFrame(disegna);
 
@@ -591,9 +624,9 @@
       S.o = lerp(o0, 1, liscio(0.2, 1.2, t)) + (t > 0.2 && t < 1.3 && Math.random() < 0.25 ? (Math.random() - 0.5) * 0.06 : 0);
       if (S.o > 1) S.o = 1;
       // dalla gola sale l'occhio, e si apre (con un battito storto)
-      var oo = Math.min(1, S.o), hiT = 0.1 + 0.48 * oo, hiB = 0.1 + 0.52 * oo, yc = 0.02;
+      var oo = Math.min(1, S.o);
       S.g = liscio(1.0, 1.9, t);
-      S.ey = (yc - hiT + yc + hiB) / 2 + 0.04 * oo - 0.02;
+      S.ey = 0.02 + (-(0.13 + 0.44 * oo) + (0.12 + 0.52 * oo)) / 2 + 0.05 * oo;
       var ee = liscio(1.5, 2.1, t); if (t > 2.15 && t < 2.27) ee = 0.2;
       S.e = ee;
       S.pr = 1 - 0.3 * liscio(1.75, 2.15, t) + 1.1 * liscio(2.35, 3.15, t);
