@@ -916,7 +916,10 @@
     sez.appendChild(cv);
     var x = cv.getContext('2d');
     var W = 0, H = 0, dpr = 1, gocce = [], sporco = null;
-    var ASCIUGA = 22;   // secondi: quanto ci mette una scia ferma a sparire
+    var ASCIUGA = 48;   // secondi: quanto ci mette una scia ferma (con la sua impiccata) a sparire
+    // i fili sono d'inchiostro e di codice: lungo la scia scorrono simboli
+    var GLIFI = '0123456789ABCDEF<>/\\|=+*#%01001101';
+    var vY0 = 0, vY1 = 1e9, tOra = 0;   // la parte di pagina che si vede: i simboli si scrivono solo li'
     function misura() {
       var w = sez.offsetWidth, h = sez.offsetHeight;
       if (w === W && h === H) return;
@@ -941,8 +944,9 @@
       var g = {
         x: p.x + scr.clientLeft + lc.x + (Math.random() - 0.5) * A * 0.05, y: p.y + scr.clientTop + lc.y,
         w: w, r: 0, v: 0, fase: 0, t: 0, ph: Math.random() * 6, x0: 0, forma: 1.1 + Math.random() * 0.6,
-        bordo: bordo, lato: (Math.random() - 0.4) * Math.min(140, scr.offsetWidth * 0.14), latoFatto: 0,
-        fine: bordo + (H - bordo) * (0.4 + Math.random() * 0.58), sosta: 0, secca: 0, punti: []
+        bordo: bordo, lato: (Math.random() - 0.5) * scr.offsetWidth * 0.85, latoFatto: 0,
+        fine: bordo + (H - bordo) * (0.8 + Math.random() * 0.17), sosta: 0, secca: 0, punti: [],
+        sc: 0.9 + Math.random() * 0.55, cala: 0, deriva: (Math.random() - 0.5) * 0.05   // l'impiccata in fondo: quanto e' grande, quanto e' calata
       };
       g.x0 = g.x; g.punti.push(g.x, g.y);
       gocce.push(g);
@@ -963,6 +967,25 @@
         x.globalAlpha = lu * 0.3; x.strokeStyle = '#ebe6e1'; x.lineWidth = Math.max(1, w * 0.2); linea(pt, -w * 0.24);
         x.globalAlpha = lu * 0.26; x.strokeStyle = '#ff3c50'; x.lineWidth = Math.max(0.8, w * 0.14); linea(pt, w * 0.36);
       }
+      // il codice dentro l'inchiostro: un simbolo ogni dieci passi, chiaro sul nero, che cambia mentre cola
+      if (pt.length > 4) {
+        x.font = '700 ' + Math.max(8, Math.round(w * 1.25)) + 'px Consolas,"Lucida Console",monospace';
+        x.textAlign = 'center'; x.textBaseline = 'middle';
+        var passo = 0, prec = [pt[0], pt[1]], n = 0;
+        for (var k = 2; k < pt.length; k += 2) {
+          var px = pt[k], py = pt[k + 1];
+          passo += Math.abs(px - prec[0]) + Math.abs(py - prec[1]); prec[0] = px; prec[1] = py;
+          if (passo < Math.max(9, w * 1.4)) continue;
+          passo = 0; n++;
+          if (py < vY0 - 20 || py > vY1 + 20) continue;
+          var ch = GLIFI.charAt(((n * 7 + Math.floor(tOra * 2.5 + g.ph * 3 + n * 0.37)) % GLIFI.length + GLIFI.length) % GLIFI.length);
+          var rosso = (n + Math.floor(g.ph * 5)) % 5 === 0;
+          x.globalAlpha = al * (0.55 + 0.45 * Math.sin(tOra * 3 + n));
+          x.fillStyle = rosso ? '#ff3c3c' : '#8dff8a';
+          x.fillText(ch, px, py);
+        }
+        x.globalAlpha = 1;
+      }
       // la testa: un po' piu' larga della scia, allungata in giu', con un riflesso
       var r = g.r; if (r < 0.3) { x.globalAlpha = 1; return; }
       x.globalAlpha = al; x.fillStyle = '#000';
@@ -971,6 +994,41 @@
       x.beginPath(); x.ellipse(g.x - r * 0.32, g.y + r * 0.05, r * 0.17, r * 0.32, -0.3, 0, 7); x.fill();
       x.globalAlpha = al * al * 0.4; x.strokeStyle = '#ff3c50'; x.lineWidth = Math.max(0.8, r * 0.14);
       x.beginPath(); x.ellipse(g.x, g.y + r * 0.25, r * 0.74, r * 0.92, 0, -0.3, 1.5); x.stroke();
+      x.globalAlpha = 1;
+    }
+    /* IN FONDO AL FILO, UNA SAGOMA NERA IMPICCATA. Cala con uno strattone quando il filo e' finito
+       (la corda si tende, rimbalza), poi dondola piano e ruota un po' su se stessa. Nera, col contorno
+       preso dal rosso dello schermo, come il lucido dell'inchiostro. */
+    function impiccata(g, al) {
+      var s = g.sc, c = g.cala, t = tOra;
+      var tira = c < 1 ? 1 - Math.pow(1 - c, 3) : 1;
+      var rimb = c < 1 ? 0 : Math.sin(g.secca * 9) * Math.exp(-g.secca * 2.5) * 4 * s;   // lo strattone della corda
+      var corda = (16 + 10 * s) * tira + rimb;
+      var ang = Math.sin(t * 1.15 + g.ph) * 0.09 + Math.sin(t * 0.37 + g.ph * 2) * 0.04 + (c < 1 ? (1 - c) * 0.3 : 0);
+      var giro = 0.75 + 0.25 * Math.cos(t * 0.5 + g.ph);   // gira su se stessa: piu' stretta quando e' di profilo
+      x.save();
+      x.globalAlpha = al;
+      x.translate(g.x, g.y); x.rotate(ang);
+      x.strokeStyle = '#000'; x.lineWidth = Math.max(1.2, g.w * 0.35); x.lineCap = 'round';
+      x.beginPath(); x.moveTo(0, 0); x.lineTo(0, corda); x.stroke();        // la corda: il filo d'inchiostro che continua
+      x.translate(0, corda);
+      x.beginPath(); x.ellipse(0, 3 * s, 4.5 * s, 2.6 * s, 0, 0, 7); x.stroke();   // il cappio
+      x.scale(s * giro, s);
+      x.fillStyle = '#000';
+      // la testa, piegata da una parte
+      x.save(); x.translate(0, 11); x.rotate(0.45 + Math.sin(t * 0.8 + g.ph) * 0.05);
+      x.beginPath(); x.ellipse(0, 0, 6.5, 8, 0, 0, 7); x.fill(); x.restore();
+      // il corpo: le spalle cadenti, il busto, le braccia lungo i fianchi, le gambe a penzoloni
+      x.beginPath();
+      x.moveTo(-3, 18); x.lineTo(-11, 22); x.lineTo(-10, 52); x.lineTo(-7, 55); x.lineTo(-7, 92); x.lineTo(-3, 98); x.lineTo(-1, 60);
+      x.lineTo(1, 60); x.lineTo(3, 98); x.lineTo(7, 92); x.lineTo(7, 55); x.lineTo(10, 52); x.lineTo(11, 22); x.lineTo(3, 18);
+      x.closePath(); x.fill();
+      x.beginPath(); x.moveTo(-11, 22); x.quadraticCurveTo(-15, 38, -13, 58); x.lineTo(-10, 58); x.quadraticCurveTo(-11, 40, -8, 26); x.fill();   // braccio
+      x.beginPath(); x.moveTo(11, 22); x.quadraticCurveTo(15, 38, 13, 58); x.lineTo(10, 58); x.quadraticCurveTo(11, 40, 8, 26); x.fill();
+      // il contorno: il riflesso rosso dello schermo, da un lato solo
+      x.globalAlpha = al * 0.45; x.strokeStyle = '#ff3c50'; x.lineWidth = 0.9 / s;
+      x.beginPath(); x.moveTo(11, 22); x.quadraticCurveTo(15, 38, 13, 58); x.moveTo(7, 55); x.lineTo(7, 92); x.stroke();
+      x.restore();
       x.globalAlpha = 1;
     }
     function muovi(g, dt) {
@@ -1001,9 +1059,9 @@
         if (Math.random() < dt * 0.3) g.sosta = 0.2 + Math.random() * 0.8;
       }
       g.y += g.v * dt;
-      g.x = g.x0 + Math.sin((g.y - g.bordo) * 0.012 + g.ph) * g.w * 0.6 + (g.y - g.bordo) * 0.01 * Math.sin(g.ph * 3);
+      g.x = g.x0 + Math.sin((g.y - g.bordo) * 0.012 + g.ph) * g.w * 0.6 + (g.y - g.bordo) * (0.01 * Math.sin(g.ph * 3) + g.deriva);
       g.r = g.w * (0.7 + 0.3 * resto) * 0.95;
-      if (g.y >= g.fine) { g.y = g.fine; g.fase = 4; g.r *= 1.15; }   // l'inchiostro e' finito: resta la goccia, ferma
+      if (g.y >= g.fine) { g.y = g.fine; g.fase = 4; g.r *= 1.15; }   // l'inchiostro e' finito: resta la goccia, e ci si impicca una sagoma
     }
     var prima = 0, prossima = 0;
     function giro(ora) {
@@ -1014,11 +1072,12 @@
       var vis = sez.getBoundingClientRect(); if (vis.bottom < 0 || vis.top > innerHeight) return;   // fuori vista: si ferma
       misura();
       if (!W || !H) return;
+      vY0 = -vis.top; vY1 = vY0 + innerHeight; tOra = ora / 1000;
       // nuove lacrime, ogni tanto (non troppe)
       if (ora > prossima) {
-        prossima = ora + 2400 + Math.random() * 4000;
+        prossima = ora + 900 + Math.random() * 1600;
         var vive = 0; for (var n = 0; n < gocce.length; n++) if (gocce[n].fase < 4) vive++;
-        if (vive < 5) nasci();
+        if (vive < 12 && gocce.length < 22) nasci();
       }
       var x0 = 1e9, x1 = -1e9, y1 = 0;
       for (var i = gocce.length - 1; i >= 0; i--) {
@@ -1033,6 +1092,7 @@
           if (g.secca > ASCIUGA) { gocce.splice(i, 1); continue; }
         }
         for (var k = 0; k < g.punti.length; k += 2) { if (g.punti[k] < x0) x0 = g.punti[k]; if (g.punti[k] > x1) x1 = g.punti[k]; }
+        if (g.fase === 4) { g.cala = Math.min(1, g.cala + dt * 1.6); if (g.x - 40 * g.sc < x0) x0 = g.x - 40 * g.sc; if (g.x + 40 * g.sc > x1) x1 = g.x + 40 * g.sc; if (g.y + 115 * g.sc > y1) y1 = g.y + 115 * g.sc; }
         if (g.y > y1) y1 = g.y;
       }
       // si pulisce solo la striscia sporca (quella di prima e quella di adesso)
@@ -1044,7 +1104,9 @@
       for (i = 0; i < gocce.length; i++) {
         g = gocce[i];
         var al = g.fase < 4 ? 1 : Math.max(0, 1 - g.secca / ASCIUGA);
-        disegnaGoccia(g, al * al * (3 - 2 * al));
+        al = al * al * (3 - 2 * al);
+        disegnaGoccia(g, al);
+        if (g.fase === 4 && g.y > vY0 - 150 && g.y < vY1 + 20) impiccata(g, al);
       }
     }
     misura();
