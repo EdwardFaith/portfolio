@@ -205,18 +205,21 @@
            sta sopra la barra in basso, non sopra i tasti. */
         .leggi { display: none; }
         /* la sfera del menu: in alto a destra, galleggia piano, resta sempre */
-        .menu-sfera { position: fixed; z-index: 95; top: calc(14px + env(safe-area-inset-top, 0px)); right: calc(14px + env(safe-area-inset-right, 0px));
-            width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #f5f5f5;
-            background: radial-gradient(circle at 32% 28%, rgba(120, 22, 22, .95), rgba(18, 6, 6, .95) 62%, #050505 100%);
-            border: 1px solid rgba(220, 38, 38, .55);
-            box-shadow: 0 10px 24px rgba(0, 0, 0, .75), 0 0 22px rgba(220, 38, 38, .35), inset 0 1px 0 rgba(255, 255, 255, .12);
-            animation: sferaGalleggia 3.4s ease-in-out infinite; transition: opacity .25s, transform .25s; -webkit-tap-highlight-color: transparent; }
+        .menu-sfera { position: fixed; z-index: 95; top: calc(18px + env(safe-area-inset-top, 0px)); right: calc(18px + env(safe-area-inset-right, 0px));
+            width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: rgba(245, 235, 230, .85);
+            background: radial-gradient(circle at 32% 28%, rgba(96, 30, 28, .55), rgba(24, 10, 10, .55) 62%, rgba(5, 5, 5, .6) 100%);
+            border: 1px solid rgba(190, 70, 60, .28);
+            backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, .55), 0 0 18px rgba(160, 40, 30, .16), inset 0 1px 0 rgba(255, 255, 255, .08);
+            animation: sferaGalleggia 4.2s ease-in-out infinite; transition: opacity .25s, transform .25s, background .25s; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .menu-sfera:hover { background: radial-gradient(circle at 32% 28%, rgba(120, 36, 32, .7), rgba(28, 10, 10, .65) 62%, rgba(5, 5, 5, .7) 100%); }
+        @media (min-width: 1024px) { .menu-sfera { width: 60px; height: 60px; top: 26px; right: 30px; } }
         .menu-sfera:active { transform: scale(.9); }
         /* «← liminal.exe» nel menu: pulsa, come un segnale */
         .liminal-pulsa { animation: liminalPulsa 1.6s ease-in-out infinite; }
         @keyframes liminalPulsa { 0%, 100% { opacity: .55; text-shadow: none; } 50% { opacity: 1; color: #ff3b2b; text-shadow: 0 0 10px rgba(255, 59, 43, .85), 0 0 22px rgba(220, 38, 38, .5); } }
         .menu-sfera.via { opacity: 0; pointer-events: none; }
-        @keyframes sferaGalleggia { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+        @keyframes sferaGalleggia { 0% { translate: 0 0; rotate: 0deg; } 25% { translate: 2px -6px; } 50% { translate: 0 -10px; rotate: 4deg; } 75% { translate: -2px -5px; } 100% { translate: 0 0; rotate: 0deg; } }
         @media (prefers-reduced-motion: reduce) { .menu-sfera { animation: none; } }
         @media (max-width: 767px) {
             .scorri { display: flex !important; flex-wrap: nowrap !important; justify-content: flex-start !important; gap: 12px !important; overflow-x: auto; scroll-snap-type: x mandatory; margin-left: -24px; margin-right: -24px; padding: 0 24px 12px; scrollbar-width: none; -webkit-overflow-scrolling: touch; height: auto !important; }
@@ -714,7 +717,7 @@
             return (
                 <>
                     {/* Menu Overlay */}
-                    <div className={`fixed inset-0 z-[100] bg-black/98 backdrop-blur-2xl transition-all duration-300 ease-out flex flex-col justify-between lg:hidden ${isMenuOpen ? 'opacity-100 pointer-events-auto translate-y-0' : 'opacity-0 pointer-events-none translate-y-8'}`}>
+                    <div className={`fixed inset-0 z-[100] bg-black/98 backdrop-blur-2xl transition-all duration-300 ease-out flex flex-col justify-between ${isMenuOpen ? 'opacity-100 pointer-events-auto translate-y-0' : 'opacity-0 pointer-events-none translate-y-8'}`}>
                         {/* Header */}
                         <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-neutral-900">
                             <button onClick={tornaLiminal} className="liminal-pulsa font-bold text-xs uppercase tracking-[0.25em] text-red-600 active:scale-95">&larr; liminal.exe</button>
@@ -728,7 +731,7 @@
                         </div>
 
                         {/* Links list */}
-                        <div className="flex flex-col gap-1.5 w-full max-h-[70vh] overflow-y-auto px-6 py-4">
+                        <div className="flex flex-col gap-1.5 w-full max-w-xl mx-auto max-h-[74vh] overflow-y-auto px-6 py-4">
                             {/* LIVE: in cima, e' la cosa che si cerca */}
                             <a
                                 href="RadioKaoSs/index.html"
@@ -771,7 +774,7 @@
                         type="button"
                         onClick={() => setIsMenuOpen(true)}
                         aria-label="apri il menu"
-                        className={`menu-sfera lg:hidden ${isMenuOpen ? 'via' : ''}`}
+                        className={`menu-sfera ${isMenuOpen ? 'via' : ''}`}
                     >
                         <Icons.Menu className="w-5 h-5" />
                     </button>
@@ -1190,7 +1193,7 @@
                     </div>
 
                     {/* Quick Nav Grid - Ordered by Site Flow */}
-                    <div className="hidden md:grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 w-full max-w-5xl mx-auto">   {/* dal telefono i riquadri non servono: c'e' il menu */}
+                    <div className="hidden">   {/* i riquadri delle zone non servono piu' (ne' dal telefono ne' dal computer): c'e' il menu */}
                         {/* 0. Radio Live Card */}
                         <div
                             onClick={() => window.open('RadioKaoSs/index.html', '_blank')}
@@ -2590,7 +2593,7 @@
             return (
                 <div className="min-h-screen bg-black text-white selection:bg-red-900 selection:text-white">
                     <MobileBottomNav scrollToSection={scrollToSection} activeSection={activeSection} />
-                    <Nav activeSection={activeSection} scrollToSection={scrollToSection} />
+                    {/* la barra in alto del computer non c'e' piu': anche qui il menu e' la sfera che galleggia */}
                     <Hero onScrollDown={() => scrollToSection("intro")} />
                     <IntroSection scrollToContact={() => scrollToSection('contact')} scrollToBio={() => scrollToSection('bio')} scrollToSection={scrollToSection} />
 
