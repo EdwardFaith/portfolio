@@ -1265,8 +1265,9 @@
      cappuccio, occhi ('rossi': truccati di nero, l'iride rossa), clown (il trucco sbavato, la bocca rossa larga),
      naso (il naso rosso da clown), bocca (0 chiusa .. 1 spalancata), spalancati, lacrime (le colate nere), sangue,
      corpo (le spalle: 'nero' o 'chiaro'), rot */
+  var G_t = 0;
   function volto(c, x, y, s, o) {
-    o = o || {}; var L1 = o.L1, k;
+    o = o || {}; var L1 = o.L1, k; G_t = performance.now() / 1000;
     c.save(); c.translate(x, y); c.rotate(o.rot || 0);
     function faccia(piu, solo) {
       c.beginPath(); c.moveTo(0, -s * 0.44 - piu);
@@ -1312,43 +1313,66 @@
       c.fillStyle = 'rgba(0,0,0,.25)'; ovale(c, -s * 0.2, s * 0.1, s * 0.07, s * 0.12, 0.2); ovale(c, s * 0.2, s * 0.1, s * 0.07, s * 0.12, -0.2);   // sotto gli zigomi
       c.restore();
     });
-    var ey = -s * 0.06, ex = s * 0.12, aw = s * 0.085, ah = s * (o.spalancati ? 0.05 : 0.032);
-    function mandorla(cx0, w, h) { c.beginPath(); c.moveTo(cx0 - w, ey); c.quadraticCurveTo(cx0, ey - h * 2, cx0 + w, ey); c.quadraticCurveTo(cx0, ey + h * 1.6, cx0 - w, ey); c.fill(); }
-    // le sopracciglia
-    tinta(c, MN, 1); c.lineWidth = Math.max(L1 * 0.7, s * 0.02); c.lineCap = 'round';
-    [-1, 1].forEach(function (d) { c.beginPath(); c.moveTo(d * s * 0.04, ey - s * 0.075 + (o.clown ? -s * 0.02 : 0)); c.quadraticCurveTo(d * s * 0.13, ey - s * 0.12 - (o.spalancati ? s * 0.03 : 0), d * s * 0.22, ey - s * 0.07); c.stroke(); });
-    [-1, 1].forEach(function (d) {
-      var cx0 = d * ex;
-      if (o.occhi === 'rossi' || o.clown) {   // il trucco nero intorno all'occhio, sbavato
-        tinta(c, MN, 1); ovale(c, cx0 + d * s * 0.01, ey + s * 0.01, aw * 1.12, ah * (o.clown ? 3.4 : 2.5), d * 0.25);
-        if (o.clown) { c.beginPath(); c.moveTo(cx0 - aw * 0.9, ey + ah); c.lineTo(cx0 - aw * 0.2, ey + s * 0.12); c.lineTo(cx0 + aw * 0.5, ey + ah * 1.4); c.fill(); }
-      }
-      tinta(c, MB, o.occhi === 'rossi' ? 0.55 : 0.95); mandorla(cx0, aw, ah);   // il bianco
-      var gx = d * s * 0.004;
-      tinta(c, o.occhi === 'rossi' ? MR : MN, 1); disco(c, cx0 + gx, ey, Math.max(L1 * 0.5, s * (o.spalancati ? 0.024 : 0.028)));   // l'iride
-      if (o.occhi === 'rossi') { tinta(c, MN, 1); disco(c, cx0 + gx, ey, Math.max(L1 * 0.25, s * 0.011)); }
-      tinta(c, MB, 1); disco(c, cx0 + gx - s * 0.008, ey - s * 0.009, Math.max(L1 * 0.22, s * 0.006));   // la luce nell'occhio
-      if (o.lacrime) { tinta(c, MN, 0.95); c.lineWidth = Math.max(L1 * 0.5, s * 0.014); c.beginPath(); c.moveTo(cx0 - aw * 0.2, ey + ah * 1.5); c.quadraticCurveTo(cx0 - aw * 0.1, ey + s * 0.1, cx0 - aw * 0.3, ey + ah + s * 0.2 * o.lacrime); c.stroke(); }
+    /* L'ORRORE: il viso non e' dritto. L'occhio sinistro spalancato, enorme, la pupilla dilatata che si mangia l'iride;
+       il destro piu' piccolo, cadente, mezzo chiuso. Le orbite infossate, la pelle macchiata e crepata,
+       la bocca storta che scende da un lato, i denti rotti */
+    var ey = -s * 0.06, ex = s * 0.12, k2;
+    var rr = rng(((x * 7 + y * 13) | 0) + 5);
+    buca(c, function () {   // le orbite scavate, le macchie sulla pelle
+      c.fillStyle = 'rgba(0,0,0,.55)'; ovale(c, -ex, ey + s * 0.01, s * 0.15, s * 0.11, -0.2); ovale(c, ex, ey + s * 0.03, s * 0.11, s * 0.085, 0.3);
+      c.fillStyle = 'rgba(0,0,0,.4)'; for (k2 = 0; k2 < 9; k2++) ovale(c, (rr() - 0.5) * s * 0.5, (rr() - 0.4) * s * 0.7, s * (0.01 + rr() * 0.035), s * (0.008 + rr() * 0.025), rr() * 3);
     });
-    // il naso: una linea d'ombra, le narici
-    tinta(c, MN, 0.55); c.lineWidth = Math.max(L1 * 0.4, s * 0.01);
-    c.beginPath(); c.moveTo(s * 0.025, -s * 0.02); c.quadraticCurveTo(s * 0.045, s * 0.07, s * 0.02, s * 0.1); c.stroke();
-    ovale(c, -s * 0.025, s * 0.105, s * 0.014, s * 0.007); ovale(c, s * 0.03, s * 0.105, s * 0.014, s * 0.007);
-    if (o.naso) { tinta(c, MV, 1); disco(c, 0, s * 0.08, s * 0.05); }
-    // la bocca
-    var b = o.bocca || 0, my = s * 0.22 + b * s * 0.03;
-    if (o.clown) {   // il rosso sbavato fino alle guance: il sorriso dipinto
-      tinta(c, MV, 0.9); c.lineWidth = s * 0.05; c.beginPath(); c.moveTo(-s * 0.21, s * 0.1); c.quadraticCurveTo(-s * 0.12, my + s * 0.08, 0, my + s * 0.06); c.quadraticCurveTo(s * 0.12, my + s * 0.08, s * 0.21, s * 0.1); c.stroke();
+    tinta(c, MN, 0.85); c.lineWidth = Math.max(L1 * 0.35, s * 0.006);   // le crepe: partono dagli occhi e dalla bocca
+    for (k2 = 0; k2 < 6; k2++) {
+      var px = (k2 % 2 ? 1 : -1) * s * (0.1 + rr() * 0.1), py = k2 < 4 ? ey + s * 0.05 : s * 0.24, an = (k2 < 2 ? -1.6 : 1.4) + (rr() - 0.5) * 1.6;
+      c.beginPath(); c.moveTo(px, py); for (var j = 0; j < 4; j++) { px += Math.cos(an) * s * 0.035; py += Math.sin(an) * s * 0.035; an += (rr() - 0.5) * 1.2; c.lineTo(px, py); } c.stroke();
     }
-    var lw = s * (0.09 + b * 0.03), lh = s * (0.018 + b * 0.1);
-    tinta(c, MV, 1);   // le labbra
-    c.beginPath(); c.moveTo(-lw, my); c.quadraticCurveTo(-lw * 0.5, my - lh - s * 0.025, 0, my - lh - s * 0.01); c.quadraticCurveTo(lw * 0.5, my - lh - s * 0.025, lw, my);
-    c.quadraticCurveTo(lw * 0.5, my + lh + s * 0.035, 0, my + lh + s * 0.035); c.quadraticCurveTo(-lw * 0.5, my + lh + s * 0.035, -lw, my); c.fill();
-    if (b > 0.15) {   // aperta: il buio dentro, i denti di sopra
-      tinta(c, MN, 1); ovale(c, 0, my + s * 0.005, lw * 0.78, lh * 0.95);
-      tinta(c, MB, 0.85); c.fillRect(-lw * 0.5, my - lh * 0.85, lw, lh * 0.22);
-    } else { tinta(c, MN, 0.9); c.lineWidth = Math.max(L1 * 0.4, s * 0.008); c.beginPath(); c.moveTo(-lw * 0.9, my); c.quadraticCurveTo(0, my + s * 0.008, lw * 0.9, my); c.stroke(); }
-    if (o.sangue) { tinta(c, MR, 1); c.lineWidth = Math.max(L1 * 0.6, s * 0.02); c.beginPath(); c.moveTo(lw * 0.6, my + lh); c.quadraticCurveTo(lw * 0.9, my + s * 0.2, lw * 0.5, my + s * 0.15 + o.sangue * s * 0.5); c.stroke(); disco(c, lw * 0.5, my + s * 0.15 + o.sangue * s * 0.5, s * 0.02); }
+    function mandorla(cx0, cy0, w, h, inc) { c.save(); c.translate(cx0, cy0); c.rotate(inc); c.beginPath(); c.moveTo(-w, 0); c.quadraticCurveTo(0, -h * 2, w, 0); c.quadraticCurveTo(0, h * 1.6, -w, 0); c.fill(); c.restore(); }
+    // le sopracciglia: una alzata (sopra l'occhio spalancato), l'altra schiacciata
+    tinta(c, MN, 1); c.lineWidth = Math.max(L1 * 0.7, s * 0.022); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-s * 0.03, ey - s * 0.09); c.quadraticCurveTo(-s * 0.15, ey - s * 0.2, -s * 0.25, ey - s * 0.09); c.stroke();
+    c.beginPath(); c.moveTo(s * 0.04, ey - s * 0.045); c.quadraticCurveTo(s * 0.13, ey - s * 0.08, s * 0.22, ey - s * 0.02); c.stroke();
+    [-1, 1].forEach(function (d) {
+      var gr = d < 0, cx0 = d * ex - (gr ? s * 0.012 : 0), cy0 = ey + (gr ? -s * 0.005 : s * 0.025);
+      var aw = s * (gr ? 0.105 : 0.075), ah = s * (gr ? (o.spalancati ? 0.075 : 0.062) : 0.018), inc = gr ? -0.08 : 0.28;
+      if (o.occhi === 'rossi' || o.clown) {   // il trucco nero sbavato
+        tinta(c, MN, 1); ovale(c, cx0, cy0 + s * 0.01, aw * 1.15, Math.max(ah * 2.6, s * 0.07), d * 0.25);
+        if (o.clown) { c.beginPath(); c.moveTo(cx0 - aw * 0.7, cy0 + ah); c.lineTo(cx0 - aw * 0.15, cy0 + s * 0.16); c.lineTo(cx0 + aw * 0.4, cy0 + ah * 1.2); c.fill(); }
+      }
+      tinta(c, MB, 1); mandorla(cx0, cy0, aw, ah, inc);   // il bianco
+      tinta(c, MV, 0.9); c.lineWidth = Math.max(L1 * 0.3, s * 0.004);   // le vene rosse nel bianco
+      for (var v = 0; v < (gr ? 6 : 3); v++) { var va = v / 6 * 6.283 + 0.3, vr = aw * 0.95; c.beginPath(); c.moveTo(cx0 + Math.cos(va) * vr, cy0 + Math.sin(va) * ah * 1.1); c.quadraticCurveTo(cx0 + Math.cos(va + 0.3) * vr * 0.7, cy0 + Math.sin(va + 0.3) * ah * 0.8, cx0 + Math.cos(va) * vr * 0.45, cy0 + Math.sin(va) * ah * 0.4); c.stroke(); }
+      var ir = gr ? s * 0.046 : s * 0.02, gx2 = gr ? -s * 0.004 + Math.sin(G_t * 0.7) * s * 0.01 : s * 0.006;
+      c.save(); c.beginPath(); c.translate(cx0, cy0); c.rotate(inc); c.moveTo(-aw, 0); c.quadraticCurveTo(0, -ah * 2, aw, 0); c.quadraticCurveTo(0, ah * 1.6, -aw, 0); c.restore(); c.save(); c.clip();
+      tinta(c, MR, 1); disco(c, cx0 + gx2, cy0, ir);   // l'iride
+      tinta(c, MN, 1); disco(c, cx0 + gx2, cy0, ir * (gr ? 0.82 + 0.08 * Math.sin(G_t * 3) : 0.5));   // la pupilla: dilatata, si mangia l'iride
+      c.restore();
+      tinta(c, MB, 1); disco(c, cx0 + gx2 - ir * 0.35, cy0 - ir * 0.35, Math.max(L1 * 0.22, s * 0.006));
+      if (!gr) { tinta(c, MN, 1); c.lineWidth = Math.max(L1 * 0.5, s * 0.014); c.beginPath(); c.moveTo(cx0 - aw * 1.05, cy0 - ah * 0.6); c.quadraticCurveTo(cx0, cy0 - ah * 2.8, cx0 + aw * 1.05, cy0 + ah * 0.2); c.stroke(); }   // la palpebra pesante, cadente
+      if (o.lacrime) { tinta(c, MN, 0.95); c.lineWidth = Math.max(L1 * 0.5, s * 0.014); c.beginPath(); c.moveTo(cx0 - aw * 0.2, cy0 + ah * 1.4); c.quadraticCurveTo(cx0 - aw * 0.05, cy0 + s * 0.1, cx0 - aw * 0.35, cy0 + ah + s * 0.22 * o.lacrime); c.stroke(); }
+    });
+    // il naso: storto, le narici nere
+    tinta(c, MN, 0.6); c.lineWidth = Math.max(L1 * 0.4, s * 0.01);
+    c.beginPath(); c.moveTo(s * 0.02, -s * 0.02); c.quadraticCurveTo(s * 0.06, s * 0.06, s * 0.035, s * 0.1); c.stroke();
+    tinta(c, MN, 1); ovale(c, -s * 0.015, s * 0.108, s * 0.017, s * 0.01, 0.3); ovale(c, s * 0.045, s * 0.105, s * 0.015, s * 0.009, -0.2);
+    if (o.naso) { tinta(c, MV, 1); disco(c, s * 0.01, s * 0.08, s * 0.05); }
+    // la bocca: storta, scende da un lato; aperta mostra i denti rotti
+    var b = Math.max(0.3, o.bocca || 0), my = s * 0.24 + b * s * 0.03;
+    c.save(); c.translate(s * 0.02, my); c.rotate(0.2);
+    if (o.clown) { tinta(c, MV, 0.9); c.lineWidth = s * 0.05; c.beginPath(); c.moveTo(-s * 0.23, -s * 0.16); c.quadraticCurveTo(-s * 0.12, s * 0.06, 0, s * 0.05); c.quadraticCurveTo(s * 0.14, s * 0.06, s * 0.2, -s * 0.06); c.stroke(); }
+    var lw = s * (0.1 + b * 0.03), lh = s * (0.02 + b * 0.11);
+    tinta(c, MV, 1);
+    c.beginPath(); c.moveTo(-lw, -s * 0.02); c.quadraticCurveTo(-lw * 0.4, -lh - s * 0.03, lw * 0.1, -lh - s * 0.005); c.quadraticCurveTo(lw * 0.6, -lh - s * 0.02, lw, s * 0.015);
+    c.quadraticCurveTo(lw * 0.6, lh + s * 0.05, 0, lh + s * 0.04); c.quadraticCurveTo(-lw * 0.6, lh + s * 0.035, -lw, -s * 0.02); c.fill();
+    tinta(c, MN, 1); c.beginPath(); c.moveTo(-lw * 0.85, -s * 0.015); c.quadraticCurveTo(-lw * 0.3, -lh * 0.95, lw * 0.15, -lh * 0.85); c.quadraticCurveTo(lw * 0.6, -lh * 0.8, lw * 0.85, s * 0.012); c.quadraticCurveTo(lw * 0.4, lh * 1.05, -lw * 0.1, lh * 0.95); c.quadraticCurveTo(-lw * 0.6, lh * 0.8, -lw * 0.85, -s * 0.015); c.fill();
+    for (k2 = 0; k2 < 8; k2++) {   // i denti: storti, di altezza diversa, qualcuno manca
+      if (rr() < 0.25) continue;
+      var tx = -lw * 0.7 + k2 * lw * 0.19, th = lh * (0.25 + rr() * 0.45);
+      tinta(c, MB, 0.75 + rr() * 0.25); c.save(); c.translate(tx, -lh * 0.75 + (k2 - 3.5) * (k2 - 3.5) * lh * 0.012); c.rotate((rr() - 0.5) * 0.5); c.fillRect(-lw * 0.07, 0, lw * 0.14, th); c.restore();
+      if (k2 % 3 === 1) { tinta(c, MB, 0.6); c.fillRect(tx - lw * 0.05, lh * 0.75 - th * 0.6, lw * 0.11, th * 0.6); }
+    }
+    c.restore();
+    if (o.sangue) { tinta(c, MR, 1); c.lineWidth = Math.max(L1 * 0.6, s * 0.02); c.beginPath(); c.moveTo(lw * 0.8, my + s * 0.04); c.quadraticCurveTo(lw * 1.0, my + s * 0.2, lw * 0.6, my + s * 0.15 + o.sangue * s * 0.5); c.stroke(); disco(c, lw * 0.6, my + s * 0.15 + o.sangue * s * 0.5, s * 0.02); }
     // davanti: le ciocche che incorniciano il viso, l'orlo del cappuccio
     if (o.capelli) {
       tinta(c, MN, 1);
@@ -1917,7 +1941,7 @@
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       cv2.width = Math.round(W / 2); cv2.height = Math.round(H / 2);
-      var fs = W < 600 ? 6 : W < 1100 ? 7 : W < 1700 ? 8 : W < 2400 ? 9 : 11;   // caratteri piccoli: piu' dettaglio
+      var fs = W < 600 ? 5 : W < 1100 ? 6 : W < 1700 ? 6 : W < 2400 ? 7 : 8;   // caratteri piccolissimi: l'immagine e' fatta di codice   // caratteri piccoli: piu' dettaglio
       X.setTransform(1, 0, 0, 1, 0, 0); X.font = fs + 'px ' + FONT;
       var cw = X.measureText('0').width || fs * 0.55, ch = Math.round(fs * 1.15);
       G = { W: W, H: H, fs: fs, cw: cw, ch: ch, L1: (cw + ch) / 2, u: Math.min(W, H), cx: W > 900 ? W * 0.58 : W * 0.5, calmo: calmo, mx: 0, my: 0, giri: 0 };
@@ -1975,7 +1999,7 @@
         vis.forEach(function (v) { UC.setTransform(0.5, 0, 0, 0.5, 0, v.oy * 0.5); UC.save(); UC.beginPath(); UC.rect(0, 0, W, H); UC.clip(); v.s.disegna(UC, G, v.p, t); UC.restore(); });
       } finally { MV = pal[0]; MB = pal[1]; MR = pal[2]; MN = pal[3]; ML = pal[4]; }
       var aU = 0.88;   // forte: le figure devono vedersi bene
-      vis.forEach(function (v) { if (v.s.codice) aU = Math.min(aU, 0.3); });   // le scene nuove: comanda il codice, il disegno levigato fa solo da ombra
+      vis.forEach(function (v) { if (v.s.codice) aU = Math.min(aU, 0.14); });   // le scene nuove: comanda il codice, il disegno levigato fa solo da ombra
       X.globalAlpha = aU; X.drawImage(U, 0, 0, W, H); X.globalAlpha = 1;
       X.font = G.fs + 'px ' + FONT; X.textBaseline = 'top';
       var tick = Math.floor(t * 3), tickS = Math.floor(t * 10), brilla = calmo ? 0 : t * 0.7;
