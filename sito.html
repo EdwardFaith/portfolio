@@ -1308,7 +1308,10 @@
            avvicina allo schermo (loading="lazy"): chi non arriva fin
            qui non la scarica. Per cambiarla basta il src. */
         const ArchivesRabbit = () => {
-            const entra = () => { window.location.href = "museo.html?intero=1"; };
+            /* un tocco su Charles (o sulla scritta) non porta piu' dritto nel museo: si sceglie dove seguirlo */
+            const [scegli, setScegli] = useState(false);
+            const entra = () => setScegli(true);
+            const vai = (dove) => { window.location.href = dove === '3d' ? "radio-kaoss.html" : "museo.html?intero=1"; };
 
             return (
                 <div className="mb-12 flex flex-col sm:flex-row items-center gap-6 sm:gap-10 border border-neutral-900 bg-neutral-950/60 p-4 md:p-6">
@@ -1340,15 +1343,32 @@
                         />
                         <span className="absolute bottom-2 right-3 text-[9px] font-mono uppercase tracking-[0.25em] text-neutral-600 group-hover:text-red-500 transition-colors">entra ↦</span>
                     </button>
-                    <div className="text-center sm:text-left">
-                        <p className="brand-font text-2xl md:text-3xl leading-tight text-white">
-                            clicca su di me<br />
-                            <span className="text-red-600">e seguimi!</span>
-                        </p>
-                        <p className="mt-3 text-neutral-500 text-[11px] font-mono uppercase tracking-wider max-w-sm leading-relaxed">
-                            il coniglio sa la strada: porta nel museo, davanti al pinguino, a schermo intero — e da lì non si torna più.
-                        </p>
-                    </div>
+                    {!scegli ? (
+                        <button type="button" onClick={entra} className="text-center sm:text-left cursor-pointer">
+                            <p className="brand-font text-2xl md:text-3xl leading-tight text-white">
+                                clicca su di me<br />
+                                <span className="text-red-600">e seguimi!</span>
+                            </p>
+                            <p className="mt-3 text-neutral-500 text-[11px] font-mono uppercase tracking-wider max-w-sm leading-relaxed">
+                                il coniglio sa la strada: tu scegli quale.
+                            </p>
+                        </button>
+                    ) : (
+                        <div className="text-center sm:text-left w-full sm:w-auto">
+                            <p className="brand-font text-xl md:text-2xl leading-tight text-white mb-4">dove mi segui?</p>
+                            <div className="flex gap-3 justify-center sm:justify-start">
+                                <button type="button" onClick={() => vai('2d')} className="group flex-1 sm:flex-none min-w-[120px] px-5 py-4 border border-neutral-700 hover:border-red-600 hover:bg-red-950/30 active:scale-95 transition-all text-left">
+                                    <span className="block text-2xl font-bold text-white group-hover:text-red-500">2D</span>
+                                    <span className="block mt-1 text-[10px] font-mono uppercase tracking-widest text-neutral-500">il museo</span>
+                                </button>
+                                <button type="button" onClick={() => vai('3d')} className="group flex-1 sm:flex-none min-w-[120px] px-5 py-4 border border-neutral-700 hover:border-red-600 hover:bg-red-950/30 active:scale-95 transition-all text-left">
+                                    <span className="block text-2xl font-bold text-white group-hover:text-red-500">3D</span>
+                                    <span className="block mt-1 text-[10px] font-mono uppercase tracking-widest text-neutral-500">il sito 3D</span>
+                                </button>
+                            </div>
+                            <button type="button" onClick={() => setScegli(false)} className="mt-3 text-[10px] font-mono uppercase tracking-widest text-neutral-600 hover:text-white">annulla</button>
+                        </div>
+                    )}
                 </div>
             );
         };
