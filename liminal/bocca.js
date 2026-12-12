@@ -156,7 +156,7 @@
   var NUDO = false, VIS = 1, NERO_A = 0;   // NERO_A: quanto nero pieno sta sotto la casella (la mandorla resta nera anche quando l'occhio sparisce)   // l'occhio di liminal.exe: senza palpebre, esce dal nero e ci torna (VIS: 0 tutto nero, 1 tutto acceso)
   var GX = 0, GY = 0;   // dove guarda l'occhio piccolo: l'iride si sposta (la palpebra la taglia da sola)   // PELLE: la casella e' faccia o fondo (sotto non c'e' il lucido)
   function metti(r, g, b, f) {
-    if (SOSPESO) {
+    if (SOSPESO && false) {   // tolto: l'occhio di liminal ha i colori dell'occhio nella bocca (l'iride verde e arancio)
       /* l'occhio appeso, in cima a liminal.exe: negli stessi colori della storia che c'e' sotto
          (il bianco caldo del disegno, il verde del terminale, il rosso di liminal solo per le vene) */
       var l = Math.max(r, g, b);

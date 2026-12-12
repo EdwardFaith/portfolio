@@ -878,7 +878,7 @@
 
     /* ---- la storia di codice (liminal/storia.js): le bozze 05-09 riscritte coi caratteri,
        guaste quanto il resto della pagina. Si carica dopo, a parte ---- */
-    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=32';
+    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=35';
     ss.onload = function () {
       if (!window.LiminalStoria || !document.body.contains(L)) return;
       storia = LiminalStoria.avvia({ L: L, sezioni: L.querySelectorAll('section.st'), guasto: function () { return C; }, giri: function () { return cicli; }, calmo: calmo });
@@ -1251,7 +1251,7 @@
       x.globalAlpha = 1;
     }
 
-    window.LiminalFili = function () { return RETE && !scr.classList.contains('grande') ? RETE.capi : null; };
+    window.LiminalFili = function () { return null; };   // niente fili da prolungare
     var prima = 0, prossima = 0;
     function giro(ora) {
       if (!document.body.contains(sez)) return;
@@ -1289,7 +1289,7 @@
       if (G && !scr.classList.contains('grande')) {
         OX = Math.sin(T * 0.53) * 3 + Math.sin(T * 1.31) * 1.2; OY = Math.sin(T * 0.79 + 1) * 4;
         scr.style.transform = 'translate(' + OX.toFixed(2) + 'px,' + OY.toFixed(2) + 'px) rotate(' + (Math.sin(T * 0.41) * 0.5).toFixed(3) + 'deg)';
-        if (G.cy - G.b < vY1 + 400 && G.cy + 600 > vY0) disegnaRete(G);
+        // niente fili: l'occhio sta da solo nel buio, scendono solo le lacrime
       }
       for (i = 0; i < fili.length; i++) {
         disegnaFilo(fili[i]);

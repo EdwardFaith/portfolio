@@ -1537,31 +1537,47 @@
     }
   };
 
-  var S14 = {   // LO SPETTRO DI CODICE: una donna fatta di codice, gli occhi rossi, i piedi d'uccello; dietro, la sagoma che arriva
+  function zampaPollo(c, x, y, h, d, L1, t) {   // una zampa di gallina: la coscia, il ginocchio all'indietro, lo stinco a squame, tre dita con gli artigli
+    var kx = x + d * h * 0.13, ky = y - h * 0.6, ax = x + d * h * 0.04, ay = y - h * 0.12, k;
+    tinta(c, MB, 0.85); arto(c, x - d * h * 0.02, y - h, kx, ky, h * 0.06, h * 0.035);   // la coscia secca
+    tinta(c, MB, 0.95); disco(c, kx, ky, h * 0.04);                                      // il ginocchio nodoso
+    arto(c, kx, ky, ax, ay, h * 0.03, h * 0.026);                                        // lo stinco
+    tinta(c, MN, 0.9); c.lineWidth = Math.max(L1 * 0.4, h * 0.006);                       // le squame
+    for (k = 1; k < 9; k++) { var q = k / 9, sx = lerp(kx, ax, q), sy = lerp(ky, ay, q); linea(c, sx - h * 0.028, sy - h * 0.008, sx + h * 0.028, sy + h * 0.008); }
+    tinta(c, MB, 0.95); disco(c, ax, ay, h * 0.032);
+    var mv = Math.sin(t * 3 + d) * 0.08;
+    [-0.15, 0.01, 0.15].forEach(function (dx) {   // le tre dita lunghe, aperte
+      var ex = ax + dx * h + mv * h * 0.1, ey = y;
+      tinta(c, MB, 0.92); arto(c, ax, ay, ex, ey, h * 0.022, h * 0.012);
+      tinta(c, MR, 1); c.lineWidth = Math.max(L1 * 0.6, h * 0.012); c.beginPath(); c.moveTo(ex, ey); c.quadraticCurveTo(ex + dx * h * 0.25, ey, ex + dx * h * 0.3, ey + h * 0.03); c.stroke();   // l'artiglio
+    });
+    tinta(c, MB, 0.9); arto(c, ax, ay, ax - d * h * 0.1, y - h * 0.02, h * 0.015, h * 0.01);   // il dito dietro
+  }
+  var S14 = {   // LA DONNA DEL BOSCO: una sagoma nera, i capelli lunghi, il vestito sfrangiato, gli occhi rossi;
+                // sotto il vestito, al posto delle gambe, due zampe di gallina. Fa un passo verso di te
     disegna: function (c, G, p, t) {
       var W = G.W, H = G.H, u = G.u, L1 = G.L1, cx = G.cx, k;
-      for (k = 0; k < 7; k++) { var tx = W * (k < 4 ? 0.02 + k * 0.08 : 0.72 + (k - 4) * 0.1); tinta(c, MV, 0.45); arto(c, tx, H * 1.02, tx + (caso(k) - 0.5) * u * 0.05, -10, u * (0.02 + caso(k * 3) * 0.03), u * 0.012); }
-      for (k = 0; k < 5; k++) { c.save(); c.translate(((caso(k * 2.2) + t * 0.01 * (k + 1)) % 1.2 - 0.1) * W, H * (0.8 + caso(k) * 0.15)); c.scale(1, 0.15); alone(c, 0, 0, u * 0.5, MB, 0.18); c.restore(); }
-      // la sagoma che arriva da dietro, gli occhi rossi
-      var av = easeIO(tratto(p, 0.1, 0.85)), sh = u * (0.35 + av * 0.25);
-      sagoma(c, cx + u * 0.32 - av * u * 0.05, H * 0.92, sh, { passo: p * 12, L1: L1 });
-      tinta(c, MR, 1); disco(c, cx + u * 0.32 - av * u * 0.05 + sh * 0.03, H * 0.92 - sh * 0.87, Math.max(L1 * 0.7, sh * 0.015)); disco(c, cx + u * 0.32 - av * u * 0.05 + sh * 0.075, H * 0.92 - sh * 0.86, Math.max(L1 * 0.7, sh * 0.015));
-      // lo spettro: bianco trasparente, che sfarfalla; le righe del guasto lo tagliano
-      var gl = G.calmo ? 0 : (Math.sin(t * 13) > 0.85 ? (caso(Math.floor(t * 20)) - 0.5) * u * 0.04 : 0), h = u * 0.82, x = cx - u * 0.12 + gl, y = H * 0.94;
-      c.globalAlpha = 0.75 + 0.2 * Math.sin(t * 3);
-      tinta(c, MB, 0.55);
-      ovale(c, x, y - h * 0.86, h * 0.065, h * 0.085);   // la testa
-      c.beginPath(); c.moveTo(x - h * 0.08, y - h * 0.86); c.lineTo(x - h * 0.11, y - h * 0.55); c.lineTo(x + h * 0.11, y - h * 0.55); c.lineTo(x + h * 0.08, y - h * 0.86); c.fill();   // i capelli
-      arto(c, x, y - h * 0.75, x, y - h * 0.45, h * 0.07, h * 0.06);
-      c.beginPath(); c.moveTo(x - h * 0.07, y - h * 0.48); c.lineTo(x - h * 0.16, y - h * 0.15); for (k = 0; k < 8; k++) c.lineTo(x - h * 0.16 + k * h * 0.045, y - h * (0.15 - (k % 2) * 0.06)); c.lineTo(x + h * 0.07, y - h * 0.48); c.fill();   // il vestito sfrangiato
-      arto(c, x - h * 0.09, y - h * 0.72, x - h * 0.13, y - h * 0.42, h * 0.022, h * 0.016); arto(c, x + h * 0.09, y - h * 0.72, x + h * 0.13, y - h * 0.42, h * 0.022, h * 0.016);
-      arto(c, x - h * 0.04, y - h * 0.15, x - h * 0.05, y - h * 0.04, h * 0.022, h * 0.018); arto(c, x + h * 0.04, y - h * 0.15, x + h * 0.05, y - h * 0.04, h * 0.022, h * 0.018);
-      c.globalAlpha = 1;
-      tinta(c, MV, 0.95); c.lineWidth = Math.max(L1 * 0.5, h * 0.008);   // i piedi d'uccello, rossi
-      [-1, 1].forEach(function (s) { var fx = x + s * h * 0.05, fy = y - h * 0.04; for (var d = -1; d <= 1; d++) linea(c, fx, fy, fx + d * h * 0.05, fy + h * 0.04); linea(c, fx, fy, fx - s * h * 0.01, fy + h * 0.035); });
-      tinta(c, MR, 1); disco(c, x - h * 0.025, y - h * 0.87, Math.max(L1 * 0.7, h * 0.012)); disco(c, x + h * 0.025, y - h * 0.87, Math.max(L1 * 0.7, h * 0.012));
-      alone(c, x, y - h * 0.87, h * 0.06, MB, 0.5);
-      for (k = 0; k < 8; k++) { var gy = y - h * caso(k * 5.5 + Math.floor(t * 3)) * 0.9; tinta(c, MV, 0.6); c.fillRect(x - h * 0.15, gy, h * 0.3 * caso(k + Math.floor(t * 3)), L1 * 0.5); }   // le righe del guasto
+      for (k = 0; k < 9; k++) { var tx = W * (k < 5 ? 0.02 + k * 0.08 : 0.7 + (k - 5) * 0.09); tinta(c, MV, 0.4); arto(c, tx, H * 1.02, tx + (caso(k) - 0.5) * u * 0.05, -10, u * (0.015 + caso(k * 3) * 0.03), u * 0.01); }
+      for (k = 0; k < 6; k++) { c.save(); c.translate(((caso(k * 2.2) + t * 0.01 * (k + 1)) % 1.2 - 0.1) * W, H * (0.82 + caso(k) * 0.14)); c.scale(1, 0.15); alone(c, 0, 0, u * 0.5, MB, 0.2); c.restore(); }   // la nebbia bassa
+      var av = easeIO(p), h = Math.min(H * 0.85, Math.max(u * 0.8, H * 0.6)) * (0.92 + av * 0.12), x = cx, y = H * 0.95, gl = G.calmo ? 0 : (Math.sin(t * 13) > 0.9 ? (caso(Math.floor(t * 20)) - 0.5) * u * 0.03 : 0);
+      x += gl;
+      var passo = Math.sin(p * 9) * 0.5 + 0.5;
+      zampaPollo(c, x - h * 0.05, y - passo * h * 0.02, h * 0.36, -1, L1, t);
+      zampaPollo(c, x + h * 0.05, y - (1 - passo) * h * 0.02, h * 0.36, 1, L1, t);
+      controluce(c, L1, function (piu) {
+        var q = piu / 2;
+        ovale(c, x, y - h * 0.88, h * 0.06 + q, h * 0.075 + q);   // la testa
+        c.beginPath(); c.moveTo(x - h * 0.07 - q, y - h * 0.9); c.quadraticCurveTo(x - h * 0.12 - q, y - h * 0.7, x - h * 0.13 - q, y - h * 0.5); c.lineTo(x + h * 0.13 + q, y - h * 0.5); c.quadraticCurveTo(x + h * 0.12 + q, y - h * 0.7, x + h * 0.07 + q, y - h * 0.9); c.fill();   // i capelli lunghi
+        arto(c, x, y - h * 0.76, x, y - h * 0.5, h * 0.075 + q, h * 0.06 + q);   // il busto
+        c.beginPath(); c.moveTo(x - h * 0.07 - q, y - h * 0.52); c.lineTo(x - h * 0.17 - q, y - h * 0.32);
+        for (k = 0; k <= 10; k++) c.lineTo(x - h * 0.17 - q + k * (h * 0.34 + piu) / 10, y - h * (0.3 - (k % 2) * 0.07) + Math.sin(t * 2 + k) * h * 0.008 + q);   // l'orlo sfrangiato
+        c.lineTo(x + h * 0.07 + q, y - h * 0.52); c.fill();
+        arto(c, x - h * 0.08, y - h * 0.74, x - h * 0.14, y - h * 0.46, h * 0.022 + q, h * 0.015 + q); arto(c, x - h * 0.14, y - h * 0.46, x - h * 0.15, y - h * 0.38, h * 0.015 + q, h * 0.008 + q);   // le braccia lunghe, le dita
+        arto(c, x + h * 0.08, y - h * 0.74, x + h * 0.14, y - h * 0.46, h * 0.022 + q, h * 0.015 + q); arto(c, x + h * 0.14, y - h * 0.46, x + h * 0.16, y - h * 0.38, h * 0.015 + q, h * 0.008 + q);
+      });
+      tinta(c, MR, 1); disco(c, x - h * 0.022, y - h * 0.885, Math.max(L1 * 0.8, h * 0.011)); disco(c, x + h * 0.022, y - h * 0.885, Math.max(L1 * 0.8, h * 0.011));   // gli occhi accesi
+      alone(c, x, y - h * 0.885, h * 0.05, MR, 0.5);
+      for (k = 0; k < 6; k++) { var gy = y - h * caso(k * 5.5 + Math.floor(t * 3)) * 0.9; tinta(c, MV, 0.55); c.fillRect(x - h * 0.15, gy, h * 0.3 * caso(k + Math.floor(t * 3)), L1 * 0.5); }   // le righe del guasto
     }
   };
 
@@ -1867,31 +1883,23 @@
         for (k = 0; k < 3; k++) { var fx = tx + lato * -u * (0.12 + k * 0.05), fy = H * (0.35 + k * 0.07); tinta(c, MN, 1); ovale(c, fx, fy, u * 0.02, u * 0.04); tinta(c, MR, 1); disco(c, fx - u * 0.007, fy - u * 0.01, L1 * 0.6); disco(c, fx + u * 0.007, fy - u * 0.01, L1 * 0.6); }
       }
       // l'angelo
-      var ap = easeIO(tratto(p, 0.1, 0.6)), s = u * 0.6, ax = cx, ay = H * 0.97;
+      var ap = easeIO(tratto(p, 0.1, 0.6)), s = Math.max(u * 0.6, H * 0.42), ax = cx, ay = H * 0.97;   // sul telefono (in verticale) piu' grande
       alaPiume(c, ax - s * 0.12, ay - s * 0.7, s * 0.95, -2.5 - ap * 0.4, Math.sin(t * 1.5) * 0.12, MB, 0.95);
       c.save(); c.translate(ax, 0); c.scale(-1, 1); c.translate(-ax, 0); alaPiume(c, ax - s * 0.12, ay - s * 0.7, s * 0.95, -2.5 - ap * 0.4, Math.sin(t * 1.5 + 0.5) * 0.12, MB, 0.95); c.restore();
-      // le gambe incrociate: i pantaloni chiari, a macchie
-      tinta(c, MB, 0.45); c.beginPath(); c.ellipse(ax, ay - s * 0.14, s * 0.42, s * 0.12, 0, 0, 6.283); c.fill();
-      tinta(c, MB, 0.75); c.lineWidth = L1 * 0.6; c.beginPath(); c.moveTo(ax - s * 0.4, ay - s * 0.12); c.quadraticCurveTo(ax, ay - s * 0.02, ax + s * 0.35, ay - s * 0.2); c.moveTo(ax + s * 0.4, ay - s * 0.12); c.quadraticCurveTo(ax, ay - s * 0.04, ax - s * 0.3, ay - s * 0.22); c.stroke();
-      buca(c, function () { c.fillStyle = 'rgba(0,0,0,.5)'; for (k = 0; k < 20; k++) disco(c, ax + (caso(k * 2.1) - 0.5) * s * 0.75, ay - s * 0.14 + (caso(k * 3.3) - 0.5) * s * 0.18, s * 0.02); });
-      tinta(c, MN, 1); ovale(c, ax - s * 0.38, ay - s * 0.08, s * 0.07, s * 0.03); ovale(c, ax + s * 0.38, ay - s * 0.08, s * 0.07, s * 0.03);   // i piedi
-      // la camicia chiara: le spalle, le maniche corte, il colletto aperto
-      tinta(c, MB, 0.85);
-      c.beginPath(); c.moveTo(ax - s * 0.08, ay - s * 0.7); c.lineTo(ax - s * 0.25, ay - s * 0.66); c.lineTo(ax - s * 0.34, ay - s * 0.5); c.lineTo(ax - s * 0.27, ay - s * 0.44); c.lineTo(ax - s * 0.22, ay - s * 0.48);
-      c.lineTo(ax - s * 0.2, ay - s * 0.22); c.lineTo(ax + s * 0.2, ay - s * 0.22); c.lineTo(ax + s * 0.22, ay - s * 0.48); c.lineTo(ax + s * 0.27, ay - s * 0.44); c.lineTo(ax + s * 0.34, ay - s * 0.5); c.lineTo(ax + s * 0.25, ay - s * 0.66); c.lineTo(ax + s * 0.08, ay - s * 0.7); c.closePath(); c.fill();
-      buca(c, function () { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(ax + s * 0.05, ay - s * 0.66, s * 0.17, s * 0.44); });   // l'ombra da un lato
-      tinta(c, MN, 1); c.beginPath(); c.moveTo(ax - s * 0.08, ay - s * 0.7); c.lineTo(ax, ay - s * 0.55); c.lineTo(ax + s * 0.08, ay - s * 0.7); c.fill();   // lo scollo: la pelle nera
-      tinta(c, MB, 1); c.lineWidth = L1 * 0.8; c.beginPath(); c.moveTo(ax - s * 0.13, ay - s * 0.7); c.lineTo(ax - s * 0.05, ay - s * 0.6); c.lineTo(ax - s * 0.01, ay - s * 0.66); c.moveTo(ax + s * 0.13, ay - s * 0.7); c.lineTo(ax + s * 0.05, ay - s * 0.6); c.lineTo(ax + s * 0.01, ay - s * 0.66); c.stroke();   // il colletto
-      // le braccia nere che scendono dalle maniche e tengono il coniglio
-      tinta(c, MN, 1); arto(c, ax - s * 0.29, ay - s * 0.46, ax - s * 0.17, ay - s * 0.28, s * 0.045, s * 0.04); arto(c, ax + s * 0.29, ay - s * 0.46, ax + s * 0.17, ay - s * 0.28, s * 0.045, s * 0.04);
-      coniglio(c, ax, ay - s * 0.3, s * 0.2, { salto: 0, L1: L1, buio: false, dir: 1 });
-      tinta(c, MN, 1); ovale(c, ax - s * 0.15, ay - s * 0.27, s * 0.05, s * 0.035); ovale(c, ax + s * 0.15, ay - s * 0.27, s * 0.05, s * 0.035);   // le mani
-      // la testa: tutta nera, il collo, le orecchie appena
+      // l'angelo e' una sagoma tutta nera: la testa, le spalle, le braccia, le gambe incrociate; bianco solo il coniglio (e le ali)
       controluce(c, L1, function (piu) {
-        arto(c, ax, ay - s * 0.72, ax, ay - s * 0.82, s * 0.055 + piu / 2, s * 0.06 + piu / 2);
+        var q = piu / 2;
         ovale(c, ax, ay - s * 0.95, s * 0.14 + piu, s * 0.17 + piu);
         ovale(c, ax - s * 0.14, ay - s * 0.94, s * 0.025 + piu, s * 0.04 + piu); ovale(c, ax + s * 0.14, ay - s * 0.94, s * 0.025 + piu, s * 0.04 + piu);
+        arto(c, ax, ay - s * 0.72, ax, ay - s * 0.82, s * 0.055 + q, s * 0.06 + q);
+        c.beginPath(); c.moveTo(ax - s * 0.08, ay - s * 0.72 - q); c.lineTo(ax - s * 0.27 - piu, ay - s * 0.66 - q); c.quadraticCurveTo(ax - s * 0.33 - piu, ay - s * 0.6, ax - s * 0.3 - piu, ay - s * 0.45);
+        c.lineTo(ax - s * 0.22 - piu, ay - s * 0.2); c.lineTo(ax + s * 0.22 + piu, ay - s * 0.2); c.lineTo(ax + s * 0.3 + piu, ay - s * 0.45); c.quadraticCurveTo(ax + s * 0.33 + piu, ay - s * 0.6, ax + s * 0.27 + piu, ay - s * 0.66 - q); c.lineTo(ax + s * 0.08, ay - s * 0.72 - q); c.closePath(); c.fill();
+        c.beginPath(); c.ellipse(ax, ay - s * 0.13, s * 0.44 + piu, s * 0.13 + piu, 0, 0, 6.283); c.fill();   // le gambe incrociate
+        ovale(c, ax - s * 0.4, ay - s * 0.07, s * 0.08 + q, s * 0.035 + q); ovale(c, ax + s * 0.4, ay - s * 0.07, s * 0.08 + q, s * 0.035 + q);   // i piedi
+        arto(c, ax - s * 0.28, ay - s * 0.6, ax - s * 0.2, ay - s * 0.3, s * 0.05 + q, s * 0.045 + q); arto(c, ax + s * 0.28, ay - s * 0.6, ax + s * 0.2, ay - s * 0.3, s * 0.05 + q, s * 0.045 + q);   // le braccia
       });
+      alone(c, ax, ay - s * 0.36, s * 0.2, MB, 0.35); coniglio(c, ax, ay - s * 0.28, s * 0.27, { salto: 0, L1: L1, buio: false, dir: 1 });   // il coniglio bianco in braccio
+      tinta(c, MN, 1); ovale(c, ax - s * 0.16, ay - s * 0.27, s * 0.055, s * 0.04); ovale(c, ax + s * 0.16, ay - s * 0.27, s * 0.055, s * 0.04);   // le mani nere che lo tengono
     }
   };
 
