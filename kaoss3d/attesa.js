@@ -96,6 +96,18 @@
     ' .at-testo{font-size:14px;line-height:1.6}',
     ' .at-riga{margin:12px 0}',
     ' .at-consiglio{margin-top:14px;font-size:12px}',
+    '}',
+    // il telefono in orizzontale: lo schermo e' basso, i testi si stringono e lasciano posto alla riga di sotto (prima ci finivano sopra)
+    '@media (max-height:540px) and (orientation:landscape){',
+    ' .at-testi{padding:0 4vw 58px 1vw;align-self:center}',
+    ' .at-luogo{font-size:10px}',
+    ' .at-titolo{font-size:22px;margin:6px 0 2px}',
+    ' .at-serie{font-size:10px}',
+    ' .at-riga{margin:8px 0}',
+    ' .at-testo{font-size:12.5px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}',
+    ' .at-consiglio{margin-top:8px;font-size:11px;line-height:1.4}',
+    ' .at-basso{bottom:max(10px,env(safe-area-inset-bottom))}',
+    ' .at-basso p,.at-basso .at-stato{font-size:11px}',
     '}'
   ].join('\n');
   document.head.appendChild(css);
