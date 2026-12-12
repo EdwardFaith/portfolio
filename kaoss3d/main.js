@@ -607,6 +607,7 @@ async function build() {
       if (z === 'fuori' && mobile && !COTTURA) liberaAltrove(STANZE[z].obj.group);
       mix.aria({ metro: 0.32, fuori: 0.22, fogne: 0.34, bunker: 0.3, cinema: 0.26, mostra: 0.24, corridoio: 0.2, hotel: 0.2, cucina: 0.1, ascensore: 0.08, gioco2: 0.12 }[z] ?? 0.15);
       ctx.filtroZona && ctx.filtroZona(z);
+      if (!COTTURA && window.Tutorial3D) window.Tutorial3D.zona(z, touch, ctx);   // la prima volta in un posto: due o tre cartelli, poi si gioca (kaoss3d/tutorial.js)
     }
     const qui = STANZE[z].obj;
     if (qui) qui.update(t, dt, camera, renderer); else sala.update(t, dt, camera, renderer);
