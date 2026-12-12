@@ -695,7 +695,7 @@
         for (var k = 0; k < 12; k++) {
           var y = st.y + (caso(k * 3.3) - 0.5) * G.u * 0.22, len = G.u * (0.25 + caso(k * 7.1) * 0.6) * st.f, x1 = st.x - G.u * 0.14 - caso(k * 1.9) * G.u * 0.1;
           var g = X.createLinearGradient(x1 - len, 0, x1, 0);
-          g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, k % 2 ? 'rgba(255,0,40,.3)' : 'rgba(0,220,255,.24)');
+          g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, k % 2 ? 'rgba(255,0,40,.3)' : 'rgba(233,226,214,.2)');
           X.fillStyle = g; X.fillRect(x1 - len, y, len, Math.max(1, G.ch * 0.2));
         }
       },
@@ -1182,11 +1182,11 @@
   var LIV = 6;   // le intensita' per colore
   function secchiColore() {
     var s = [], k;
-    for (k = 0; k < LIV; k++) { var a = (0.16 + 0.84 * k / (LIV - 1)).toFixed(2); s.push(k === LIV - 1 ? 'rgba(170,255,192,1)' : 'rgba(98,224,132,' + a + ')'); }   // 0-5 il verde
+    for (k = 0; k < LIV; k++) { var a = (0.16 + 0.84 * k / (LIV - 1)).toFixed(2); s.push(k === LIV - 1 ? 'rgba(255,96,78,1)' : 'rgba(206,44,36,' + a + ')'); }   // 0-5 il rosso (era il verde del terminale)
     for (k = 0; k < LIV; k++) { var b = (0.18 + 0.82 * k / (LIV - 1)).toFixed(2); s.push(k === LIV - 1 ? 'rgba(250,247,240,1)' : 'rgba(233,226,214,' + b + ')'); }   // 6-11 il bianco
     s.push('rgba(255,59,43,1)');                                   // 12 gli occhi
     s.push('rgba(196,33,28,.5)', 'rgba(232,46,36,.95)');          // 13-14 il verde che si guasta
-    for (k = 0; k < 5; k++) s.push('rgba(80,170,205,' + (0.14 + 0.66 * k / 4).toFixed(2) + ')');   // 15-19 il lontano
+    for (k = 0; k < 5; k++) s.push('rgba(150,136,130,' + (0.14 + 0.66 * k / 4).toFixed(2) + ')');   // 15-19 il lontano: grigio
     return s;
   }
   var SECCHI = secchiColore();
@@ -1274,7 +1274,7 @@
       if (U.width !== Uw || U.height !== Uh) { U.width = Uw; U.height = Uh; }
       UC.setTransform(1, 0, 0, 1, 0, 0); UC.globalAlpha = 1; UC.globalCompositeOperation = 'source-over'; UC.clearRect(0, 0, Uw, Uh);
       var pal = [MV, MB, MR, MN, ML];
-      MV = '78,205,122'; MB = '240,236,226'; MR = '255,59,43'; MN = '0,0,0'; ML = '74,104,96';
+      MV = '205,40,32'; MB = '240,236,226'; MR = '255,59,43'; MN = '0,0,0'; ML = '96,78,74';
       try {
         vis.forEach(function (v) { UC.setTransform(0.5, 0, 0, 0.5, 0, v.oy * 0.5); UC.save(); UC.beginPath(); UC.rect(0, 0, W, H); UC.clip(); v.s.disegna(UC, G, v.p, t); UC.restore(); });
       } finally { MV = pal[0]; MB = pal[1]; MR = pal[2]; MN = pal[3]; ML = pal[4]; }
