@@ -1825,3 +1825,12 @@ body.touch-device #dialog .k { font-size: 8px; }
     body.touch-device #dialogX { width: 32px; height: 32px; line-height: 32px; font-size: 14px; top: 2px; right: 4px; }
     body.touch-device #toast { top: calc(6px + env(safe-area-inset-top, 0px)); }
 }
+
+/* il ritratto di chi parla (Satan) dal telefono: prima finiva sopra le parole.
+   In verticale sta sopra, come una striscia; di traverso sta a sinistra, e le battute gli stanno accanto */
+body.touch-device #dialog.with-face { padding: 88px 16px 12px; }
+body.touch-device #dialog.with-face #dialogFace { left: 12px; right: 12px; top: 10px; bottom: auto; width: auto; height: 68px; }
+@media (max-height: 500px) {
+    body.touch-device #dialog.with-face { padding: 10px 40px 8px 108px; }
+    body.touch-device #dialog.with-face #dialogFace { left: 10px; top: 10px; bottom: 10px; right: auto; width: 86px; height: auto; }
+}

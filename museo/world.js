@@ -5459,7 +5459,7 @@
       case "lucidus_chair": {
         var S2 = scene();
         if (S2.satanChair) {
-          S2.satanChair(ctx, p.x + p.w * 0.5, p.y + p.h, 0.55, t, { seed: p.seed });
+          S2.satanChair(ctx, p.x + p.w * 0.5, p.y + p.h, 0.68, t, { seed: p.seed });
         }
         break;
       }
