@@ -740,11 +740,11 @@
     function lim(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
     var inCoda = false;
     L.addEventListener('scroll', function () { if (!inCoda) { inCoda = true; requestAnimationFrame(aggiorna); } }, { passive: true });
-    /* IL LOOP ETERNO: dopo la 09 c'e' l'occhio; in fondo all'occhio (tutto nero, nella pupilla) si torna
+    /* IL LOOP ETERNO: dopo la 09 c'e' l'occhio, poi la 10 (il bambino col sole, il mare, la spiaggia); in fondo alla 10 si torna
        in fondo al primo occhio, uguale, e da li' alla 06: si scende per sempre senza che si veda il salto.
        Ogni giro il programma e' piu' corrotto; dopo il terzo il loop si apre: sotto c'e' la diagnostica,
        poi il corridoio («Chiudi gli occhi, ED.»), in fondo al quale liminal.exe crolla e riparte dall'alto */
-    var GIRI = 3, cicli = 0, crollando = false, tutte = L.querySelectorAll('section.st'), sUlt = tutte[tutte.length - 2];   // l'ultimo occhio: la 10 (il bambino e il sole) si vede solo quando il loop si apre
+    var GIRI = 3, cicli = 0, crollando = false, tutte = L.querySelectorAll('section.st'), sUlt = tutte[tutte.length - 1];   // la 10 (il bambino, il sole, il mare, la spiaggia) chiude il giro: poi si torna alla 06
     function giro09(top, vh) {
       if (!sUlt || crollando || cicli >= GIRI) return top;   // dopo qualche giro il loop si apre: sotto c'e' la diagnostica
       var fineU = sUlt.offsetTop + sUlt.offsetHeight - vh;
@@ -878,7 +878,7 @@
 
     /* ---- la storia di codice (liminal/storia.js): le bozze 05-09 riscritte coi caratteri,
        guaste quanto il resto della pagina. Si carica dopo, a parte ---- */
-    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=16';
+    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=18';
     ss.onload = function () {
       if (!window.LiminalStoria || !document.body.contains(L)) return;
       storia = LiminalStoria.avvia({ L: L, sezioni: L.querySelectorAll('section.st'), guasto: function () { return C; }, giri: function () { return cicli; }, calmo: calmo });
