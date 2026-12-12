@@ -199,7 +199,7 @@
     '#liminal .metri{position:absolute;bottom:28px;left:0;right:0;z-index:3;font:11px Consolas,monospace;letter-spacing:.3em;color:#9a948a;text-transform:uppercase}' +
     '#liminal .metri b{color:#c4211c;font-weight:400}' +
     /* la storia fatta di caratteri (05-09, liminal/storia.js): sezioni lunghe e vuote, solo immagine */
-    '#liminal section.st{display:block;height:340vh;min-height:0;padding:0;gap:0}#liminal section.st.tr{height:230vh}#liminal section.st[data-n="10"]{height:620vh}' +
+    '#liminal section.st{display:block;height:340vh;min-height:0;padding:0;gap:0}#liminal section.st.tr{height:230vh}#liminal section.st[data-n="10"]{height:620vh}#liminal section.st.nuova{height:240vh}' +
     /* il crollo */
     '#liminal section.diag{display:block;height:220vh;min-height:0;padding:0}' +
     '#liminal .diag-in{position:sticky;top:0;height:100vh;height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:48px 22px;box-sizing:border-box}' +
@@ -535,7 +535,7 @@
       /* 5-9 · la storia, solo immagine: il ragno, la sagoma, il coniglio, il volo, la tela, il loop (liminal/storia.js) */
       // le scene 05-09 e, fra l'una e l'altra, le transizioni (l'occhio, la bocca, l'occhio che tesse, la porta);
       // l'ultimo occhio e' uguale al primo: da li' il loop torna indietro senza che si veda
-      ['05', 'occhio', '06', 'bocca', '07', 'tela', '08', 'porta', '09', 'occhio', '10'].map(function (n) { return '<section class="st' + (/\d/.test(n) ? '' : ' tr') + '" data-n="' + n + '" aria-hidden="true"></section>'; }).join('') +
+      ['05', 'occhio', '06', 'bocca', '07', 'tela', '08', 'porta', '09', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', 'occhio', '10'].map(function (n) { return '<section class="st' + (/\d/.test(n) ? (+n > 10 ? ' nuova' : '') : ' tr') + '" data-n="' + n + '" aria-hidden="true"></section>'; }).join('') +
       /* 10 · in fondo, sotto tutto: la diagnostica. Ci si arriva solo dopo qualche giro del loop;
          si scrive scendendo, fino a «Chiudi gli occhi, ED.» */
       '<section class="diag"><div class="diag-in">' +
@@ -878,7 +878,7 @@
 
     /* ---- la storia di codice (liminal/storia.js): le bozze 05-09 riscritte coi caratteri,
        guaste quanto il resto della pagina. Si carica dopo, a parte ---- */
-    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=24';
+    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=26';
     ss.onload = function () {
       if (!window.LiminalStoria || !document.body.contains(L)) return;
       storia = LiminalStoria.avvia({ L: L, sezioni: L.querySelectorAll('section.st'), guasto: function () { return C; }, giri: function () { return cicli; }, calmo: calmo });
