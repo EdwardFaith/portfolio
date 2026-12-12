@@ -330,6 +330,7 @@ export function mondoVivo(ctx, D) {
     try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { }
     A.grilletto = false; A.stanza = null; ctx.viaggio.enable(false);
     neg.style.display = 'flex'; voce(premessaDetta ? VOCI[(Math.random() * VOCI.length) | 0] : PREMESSA); premessaDetta = true; disegna();
+    if (window.Tutorial3D) window.Tutorial3D.cosa('negozio-fuori', telefono, ctx);
   }
   function chiudi() { if (!aperto) return; aperto = false; neg.style.display = 'none'; ctx.viaggio.enable(true); A.stanza = stanza; A.hud && A.hud(); }
   $n('chiudi').addEventListener('click', e => { e.stopPropagation(); chiudi(); });

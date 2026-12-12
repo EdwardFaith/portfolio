@@ -581,7 +581,7 @@ export async function buildGioco1(scene, ctx) {
   addEventListener('mousedown', e => { if (dlg._scelte && dlg.style.display !== 'none' && !dlg.contains(e.target)) e.stopPropagation(); }, true);
   function domanda(ancora) {
     scrivi(ancora ? 'vuoi giocare ancora?' : 'vuoi giocare?', [
-      ['sì', () => { dopoNo = 1e9; scrivi('attento che il ragno non si ridesti.', [], () => { chiudiDialogo(); inizia(); }); }],
+      ['sì', () => { dopoNo = 1e9; scrivi('attento che il ragno non si ridesti.', [], () => { chiudiDialogo(); inizia(); if (window.Tutorial3D) window.Tutorial3D.cosa('casa-fanciullo', matchMedia('(hover: none)').matches, ctx); }); }],
       ['no', () => { scrivi('allora resta. tanto non si esce.', [], () => chiudiDialogo()); dopoNo = 9; }]
     ]);
   }

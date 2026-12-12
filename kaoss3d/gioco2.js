@@ -1918,6 +1918,7 @@ export async function buildGioco2(scene, ctx) {
     try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { }
     A.grilletto = false; A.stanza = null; ctx.viaggio.enable(false); apriMappa(false);
     neg.style.display = 'flex'; voce(VOCI[(Math.random() * VOCI.length) | 0]); disegnaNegozio();
+    if (window.Tutorial3D) window.Tutorial3D.cosa('negozio-lucidus', telefono, ctx);   // la prima volta: come funziona il negozio
     suono('bzz', 0.9); commesso.saluta = 1.2;
   }
   function chiudiNegozio() {

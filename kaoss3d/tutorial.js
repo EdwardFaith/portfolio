@@ -58,6 +58,21 @@
       ['le teste', 'chi cade lascia una testa di margherita: passaci sopra, è la moneta', 'chi cade lascia una testa di margherita: passaci sopra, è la moneta'],
       ['il negozio', 'il robot gentile della piazza: [F] · [V] metti · [B] cambia', 'tocca il robot gentile della piazza · tocca = metti, tieni = cambia'],
       ['la strada', '[M] la mappa · [T] i tombini · [N] la canzone, quando sei nei guai', 'la mappa e la canzone ♪ hanno il loro tasto']
+    ],
+    /* le cose dentro le zone: la prima volta che si aprono */
+    'negozio-lucidus': [
+      ["l'uomo lanterna", 'scegli una cosa e comprala · in alto quello che hai', 'tocca una cosa per comprarla · in alto quello che hai'],
+      ['le difese', 'sacchi, mattoni, torrette, trappole: le metti con [B] e [V]', 'sacchi, mattoni, torrette, trappole: le metti col tasto difese'],
+      ['chiudi', '[Esc] o la ✕ · si torna a giocare', 'la ✕ · si torna a giocare']
+    ],
+    'negozio-fuori': [
+      ['il robot gentile', 'si paga con le teste di margherita', 'si paga con le teste di margherita'],
+      ['cosa vende', 'torrette, sacchi, droni, robot, armi, cure · e la canzone', 'torrette, sacchi, droni, robot, armi, cure · e la canzone'],
+      ['chiudi', '[Esc] o la ✕ · si torna a giocare', 'la ✕ · si torna a giocare']
+    ],
+    'casa-fanciullo': [
+      ['sei piccolissimo', 'ogni stanza ha una tana nel battiscopa: è la porta per la dopo', 'ogni stanza ha una tana nel battiscopa: è la porta per la dopo'],
+      ['i ragni', 'se ti vedono ti inseguono · se ti prendono, si ricomincia', 'se ti vedono ti inseguono · se ti prendono, si ricomincia']
     ]
   };
 
@@ -125,6 +140,7 @@
       };
       prova();
     },
+    cosa: function (k, touch, ctx) { if (visti[k] || !PASSI[k]) return; if (aperto) { if (coda.indexOf(k) < 0) coda.push(k); return; } setTimeout(function () { if (!visti[k] && !aperto) mostra(k, touch, ctx); }, 350); },   // una cosa dentro una zona (un negozio, un gioco che parte)
     rivedi: function () { visti = {}; salva(); }
   };
 })();
