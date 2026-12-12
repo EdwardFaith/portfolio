@@ -19,6 +19,7 @@
     --bar: rgba(18,22,30,.82);
     --win: #f3f3f3; --win-ink: #1b1b1b; --win-line: #d6d6d6;
     --icon: 46px;
+    --avviso-giu: 56px;   /* «tocca per la musica» sopra la barra, non sopra i tasti */
   }
   body.scuro { --win: #22252b; --win-ink: #eceff4; --win-line: #3a3e46; }
   * { box-sizing: border-box; }
@@ -53,6 +54,8 @@
   #vassoio > * { height: 36px; display: flex; align-items: center; padding: 0 8px; border-radius: 4px; font: 12px var(--ui); color: inherit; background: none; border: 0; cursor: default; }
   #vassoio > button:hover { background: rgba(255,255,255,.1); }
   #ora { flex-direction: column; justify-content: center; text-align: right; line-height: 1.2; }
+  #esci { color: #fff !important; font-weight: 600 !important; border: 1px solid rgba(255,255,255,.22) !important; cursor: pointer !important; margin-right: 4px; }
+  #esci:hover { background: rgba(255,255,255,.12) !important; }
   #mostra { width: 6px; padding: 0 !important; border-left: 1px solid rgba(255,255,255,.25) !important; border-radius: 0 !important; }
 
   /* il menu avvio */
@@ -162,6 +165,7 @@
     </button>
     <div id="schede" aria-label="finestre aperte"></div>
     <div id="vassoio">
+      <button type="button" id="esci" title="torna a liminal.exe">&#8592; liminal.exe</button>
       <button type="button" id="volume" title="volume">🔊</button>
       <span id="ora"></span>
       <button type="button" id="mostra" title="mostra desktop" aria-label="mostra desktop"></button>
@@ -181,6 +185,7 @@
       <button type="button" data-p="spegni">Arresta il sistema</button>
       <button type="button" data-p="riavvia">Riavvia</button>
       <button type="button" data-p="sito">Riavvia il sito</button>
+      <button type="button" data-p="esci">Torna a liminal.exe</button>
     </div>
   </div>
 
@@ -882,6 +887,13 @@
     /* ================= vassoio ================= */
     let muto = false;
     $('volume').addEventListener('click', e => { e.stopPropagation(); muto = !muto; $('volume').textContent = muto ? '🔇' : '🔊'; document.querySelectorAll('audio').forEach(a => { a.muted = muto; }); /* solo i suoni del desktop: la musica di sottofondo del sito non si tocca */ });
+    /* tornare a liminal.exe: se il desktop e' aperto dentro liminal si chiude, altrimenti si va alla pagina iniziale */
+    function esciLiminal() {
+      try { if (window.parent !== window && window.parent.LiminalDentro) { window.parent.LiminalDentro.chiudi(); return; } } catch (e) { /* niente */ }
+      if (dentro) { try { window.parent.postMessage('zl-desktop-exit', '*'); } catch (e) { /* niente */ } return; }
+      location.href = '../index.html';
+    }
+    $('esci').addEventListener('click', e => { e.stopPropagation(); esciLiminal(); });
     $('mostra').addEventListener('click', e => { e.stopPropagation(); document.querySelectorAll('.finestra').forEach(w => w._riduci && w._riduci()); });
     const ora = $('ora');
     const tick = () => { const d = new Date(); ora.innerHTML = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + '<br>' + d.toLocaleDateString('it-IT'); };
@@ -902,6 +914,7 @@
     }
     function energia(cosa) {
       nero.hidden = false; nero.style.opacity = 1;
+      if (cosa === 'esci') { nero.hidden = true; esciLiminal(); return; }
       if (cosa === 'sito') {
         nero.innerHTML = RUOTA + '<div>Riavvio del sito in corso…</div>';
         setTimeout(() => { try { window.top.location.href = '../index.html?riavvio'; } catch (e) { location.href = '../index.html?riavvio'; } }, 1400);
