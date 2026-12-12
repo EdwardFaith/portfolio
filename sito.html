@@ -634,6 +634,12 @@
             );
         };
 
+        /* tornare a liminal.exe: se il sito e' aperto dentro liminal si chiude, altrimenti si va alla pagina iniziale */
+        const tornaLiminal = () => {
+            try { if (window.parent !== window && window.parent.LiminalDentro) { window.parent.LiminalDentro.chiudi(); return; } } catch (e) { }
+            window.location.href = 'index.html';
+        };
+
         const MobileBottomNav = ({ scrollToSection, activeSection }) => {
             const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -663,11 +669,12 @@
                 setIsMenuOpen(false);
             };
 
+            /* nello stesso ordine della pagina: la radio e' la prima sezione, e qui e' il primo tasto dopo Home */
             const navTabs = [
                 { id: 'home', label: 'Home', icon: Icons.Home, action: () => scrollToSection('home') },
+                { id: 'kaoss', label: 'Radio', icon: Icons.Music, action: () => scrollToSection('kaoss') },
                 { id: 'cosmo', label: 'Opere', icon: Icons.Film, action: () => scrollToSection('cosmo') },
                 { id: 'interattivo', label: 'Codice', icon: Icons.Gamepad, action: () => scrollToSection('interattivo') },
-                { id: 'kaoss', label: 'Radio', icon: Icons.Music, action: () => scrollToSection('kaoss') },
                 { id: 'menu', label: 'Menu', icon: Icons.Menu, action: () => setIsMenuOpen(true) },
             ];
 
@@ -677,7 +684,7 @@
                     <div className={`fixed inset-0 z-[100] bg-black/98 backdrop-blur-2xl transition-all duration-300 ease-out flex flex-col justify-between lg:hidden ${isMenuOpen ? 'opacity-100 pointer-events-auto translate-y-0' : 'opacity-0 pointer-events-none translate-y-8'}`}>
                         {/* Header */}
                         <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-neutral-900">
-                            <span className="font-bold text-xs uppercase tracking-[0.25em] text-red-600">Navigazione</span>
+                            <button onClick={tornaLiminal} className="h-11 px-4 rounded-full bg-neutral-900/80 border border-neutral-800 text-white text-xs font-bold uppercase tracking-[0.15em] active:scale-95">&larr; liminal.exe</button>
                             <button
                                 onClick={() => setIsMenuOpen(false)}
                                 aria-label="Chiudi menu"
@@ -689,6 +696,18 @@
 
                         {/* Links list */}
                         <div className="flex flex-col gap-1.5 w-full max-h-[70vh] overflow-y-auto px-6 py-4">
+                            {/* LIVE: in cima, e' la cosa che si cerca */}
+                            <a
+                                href="RadioKaoSs/index.html"
+                                target="_blank"
+                                className="flex items-center justify-between w-full py-3 px-4 mb-2 font-bold text-lg uppercase tracking-wider rounded-md bg-red-950/30 border border-red-900/50 text-red-400 active:scale-[0.98] transition-transform"
+                            >
+                                <span className="flex items-center gap-2">
+                                    <Icons.Radio className="w-5 h-5 text-red-500 animate-pulse" />
+                                    Radio KaOsS Live
+                                </span>
+                                <span className="text-[10px] font-mono uppercase bg-red-600 text-white px-2 py-0.5 rounded">Live</span>
+                            </a>
                             {links.map((link) => {
                                 const isActive = activeSection === link.id;
                                 return (
@@ -705,23 +724,20 @@
                                     </button>
                                 );
                             })}
-                            {/* LIVE - sempre in fondo */}
-                            <a
-                                href="RadioKaoSs/index.html"
-                                target="_blank"
-                                className="flex items-center justify-between w-full py-3 px-4 mt-2 font-bold text-lg uppercase tracking-wider rounded-md bg-red-950/30 border border-red-900/50 text-red-400 active:scale-[0.98] transition-transform"
-                            >
-                                <span className="flex items-center gap-2">
-                                    <Icons.Radio className="w-5 h-5 text-red-500 animate-pulse" />
-                                    Radio KaOsS Live
-                                </span>
-                                <span className="text-[10px] font-mono uppercase bg-red-600 text-white px-2 py-0.5 rounded">Live</span>
-                            </a>
+
                         </div>
 
                         <div className="p-6 text-center border-t border-neutral-900 text-neutral-600 text-[11px] font-mono uppercase tracking-widest">
                             Emanuele Baccigalupi
                         </div>
+                    </div>
+
+                    {/* IN CIMA, sul telefono: come un sito normale. A sinistra si torna a liminal.exe, a destra la radio dal vivo */}
+                    <div className="lg:hidden fixed top-0 left-0 right-0 z-[90] h-12 pt-[env(safe-area-inset-top)] box-content flex items-center justify-between px-3 bg-black/80 backdrop-blur-md border-b border-neutral-900">
+                        <button onClick={tornaLiminal} className="h-9 px-3 rounded-full border border-neutral-700 text-[11px] font-bold uppercase tracking-[0.15em] text-neutral-200 active:scale-95">&larr; liminal.exe</button>
+                        <a href="RadioKaoSs/index.html" target="_blank" className="h-9 px-3 rounded-full flex items-center gap-2 bg-red-950/60 border border-red-800/70 text-[11px] font-bold uppercase tracking-[0.15em] text-red-300 active:scale-95">
+                            <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>Radio live
+                        </a>
                     </div>
 
                     {/* Bottom App-Style Nav Bar */}
@@ -2481,7 +2497,7 @@
                 const element = document.getElementById(id);
                 if (element) {
                     window.scrollTo({
-                        top: element.offsetTop,
+                        top: element.offsetTop - (window.innerWidth < 1024 && id !== 'home' ? 48 : 0),   // sul telefono la barra in cima copre 48 px
                         behavior: 'smooth'
                     });
                     setActiveSection(id);
