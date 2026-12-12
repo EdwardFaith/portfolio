@@ -325,13 +325,23 @@
     cielo(g, W, H, t, '#1a0406');
     var ap = 0.16 + 0.05 * Math.sin(t * 0.5);
     if (Math.sin(t * 0.31) > 0.995) ap = 0.02;
-    g.save(); g.globalAlpha = 0.4;
-    GK.occhio.disegna(g, W / 2, H * 0.15, H * 0.16, { apertura: ap, t: t, raggi: 0.5, gx: Math.sin(t * 0.21) * 0.6, gy: 0.4 });
+    // l'Occhio, grande, a destra: guarda la pagina (il titolo sta a sinistra)
+    var ox = W * 0.72, oy = H * 0.42, oR = H * 0.3;
+    var ag = g.createRadialGradient(ox, oy, oR * 0.2, ox, oy, oR * 2.2);
+    ag.addColorStop(0, 'rgba(196,33,28,' + (0.22 + 0.06 * Math.sin(t * 0.8)) + ')'); ag.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = ag; g.fillRect(0, 0, W, H);
+    g.save(); g.globalAlpha = 0.85;
+    GK.occhio.disegna(g, ox, oy, oR, { apertura: Math.min(1, ap * 2.2 + 0.18), t: t, raggi: 0.8, gx: -0.55 + Math.sin(t * 0.21) * 0.25, gy: 0.15 });
     g.restore();
+    // la cenere che cade
+    for (var c = 0; c < 40; c++) {
+      var cx0 = (c * 97.3 + t * (6 + c % 5)) % W, cy0 = (c * 53.1 + t * (14 + c % 7) * 1.4) % H;
+      g.fillStyle = 'rgba(200,180,160,' + (0.12 + (c % 4) * 0.05) + ')'; g.fillRect(cx0, cy0, 1.5, 1.5);
+    }
     // la terra della guerra, in basso: fumi e ciminiere
     g.fillStyle = '#050303';
     g.fillRect(0, H * 0.84, W, H * 0.16);
-    var cx = [70, 150, 640, 720];
+    var cx = [40, 120];   // le ciminiere solo a sinistra: a destra c'e' l'Occhio
     for (var i = 0; i < cx.length; i++) {
       g.fillStyle = '#050303'; g.fillRect(cx[i], H * 0.55 + i * 9, 22, H);
       for (var k = 0; k < 5; k++) {

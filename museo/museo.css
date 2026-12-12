@@ -1806,3 +1806,22 @@ body.desktop-device #touch { display: none; }
 /* i comandi del telefono (comandi-touch.js): la levetta prende il posto
    delle frecce e di SALTA; il tasto USA vive dentro le levette */
 html.ct-museo #touch { display: none !important; }
+
+/* ── DAL TELEFONO: le scritte piu' piccole ───────────────────
+   La pillola che dice cosa fai (ENTRA, PARLA, ASCOLTA…), la riga sotto
+   il coniglio, il dialogo e gli avvisi erano grandi come cartelloni
+   e coprivano la scena: adesso sono etichette, il gioco si vede. */
+html.ct-museo #ct .tz button { height: 28px !important; min-width: 28px !important; padding: 0 10px !important; gap: 5px !important;
+    font-size: 12px !important; border-width: 1px !important; box-shadow: none !important; background: rgba(8,8,10,.62) !important; }
+html.ct-museo #ct .tz button span { font-size: 8.5px !important; letter-spacing: .14em !important; }
+body.touch-device #prompt { font-size: 9px; padding: 4px 10px; letter-spacing: .12em; }
+body.touch-device #toast { font-size: 9px; padding: 5px 12px; }
+body.touch-device #dialogWho { font-size: 8px; margin-bottom: 6px; }
+body.touch-device #dialogText { font-size: 14px; line-height: 1.5; margin-bottom: 8px; }
+body.touch-device #dialog .k { font-size: 8px; }
+@media (max-height: 500px) {
+    body.touch-device #dialog { width: min(560px, calc(100vw - 200px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); padding: 10px 40px 8px 14px; max-height: 46dvh; overflow-y: auto; }
+    body.touch-device #dialogText { font-size: 12.5px; line-height: 1.45; margin-bottom: 4px; }
+    body.touch-device #dialogX { width: 32px; height: 32px; line-height: 32px; font-size: 14px; top: 2px; right: 4px; }
+    body.touch-device #toast { top: calc(6px + env(safe-area-inset-top, 0px)); }
+}

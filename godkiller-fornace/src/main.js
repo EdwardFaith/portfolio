@@ -199,9 +199,10 @@
     var b = document.getElementById('m-continua');
     b.disabled = !sv;
     var n = sv ? Object.keys(sv.fatti).length : 0;
-    b.textContent = sv ? (sv.finito ? 'CONTINUA · GUERRA FINITA' : 'CONTINUA · FRONTE ' + NV.ROMANI[ST.fronteAttuale(sv.fatti)] + ' · ' + n + ' CONTRATTI') : 'CONTINUA';
+    // il numero della voce (<em>) resta; accanto, piccolo, dove eri arrivato
+    b.innerHTML = '<em>01</em>CONTINUA' + (sv ? '<small class="dove">' + (sv.finito ? 'guerra finita' : 'fronte ' + NV.ROMANI[ST.fronteAttuale(sv.fatti)] + ' · ' + n + ' contratti') + '</small>' : '');
     var nb = document.getElementById('m-nuova');
-    nb.textContent = 'NUOVA GUERRA'; nb.classList.remove('conferma');
+    nb.innerHTML = '<em>02</em>NUOVA GUERRA'; nb.classList.remove('conferma');
   }
 
   function collegaBottoni() {
@@ -213,7 +214,7 @@
       if (NV.click(a, id)) return;
       audio.play('ui', { vol: 0.7 });
       if (a === 'nuova') {
-        if (leggiSave() && !b.classList.contains('conferma')) { b.classList.add('conferma'); b.textContent = 'SICURO? IL SALVATAGGIO SPARISCE'; return; }
+        if (leggiSave() && !b.classList.contains('conferma')) { b.classList.add('conferma'); b.innerHTML = '<em>02</em>SICURO? IL SALVATAGGIO SPARISCE'; return; }
         nuovaGuerra();
       }
       else if (a === 'continua') continua();

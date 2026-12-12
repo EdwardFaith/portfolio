@@ -354,3 +354,56 @@ body.touch .tasti.pc { display: none; }
   #gira small { font-size: 11px; line-height: 1.7; letter-spacing: .1em; color: #8a847a; }
 }
 @keyframes gira { 0%, 20% { transform: rotate(0); } 55%, 100% { transform: rotate(90deg); } }
+
+
+/* ============================================================
+   LA PRIMA PAGINA, rifatta: un fascicolo, non un volantino.
+   A sinistra, allineato: il marchio della ditta, il titolo che
+   trema, la riga rossa della fornace, due righe di storia, il
+   menu in colonna numerato (01 02 03) come le voci di un
+   modulo, le opzioni come interruttori. A destra, nel disegno,
+   l'Occhio grande che guarda (nave.js disegnaTitolo).
+   ============================================================ */
+#scr-titolo { justify-content: flex-start; background: linear-gradient(90deg, rgba(0,0,0,.82) 0%, rgba(0,0,0,.55) 42%, rgba(0,0,0,0) 68%); }
+#scr-titolo .tit { text-align: left; margin-left: calc(var(--u) * 64); max-width: calc(var(--u) * 420); }
+#scr-titolo .marca { display: flex; align-items: center; gap: calc(var(--u) * 8); font-size: calc(var(--u) * 8.5); letter-spacing: .38em; color: #8d8579; }
+#scr-titolo .marca i { width: calc(var(--u) * 7); height: calc(var(--u) * 7); background: var(--rosso); box-shadow: 0 0 10px rgba(196,33,28,.8); }
+#scr-titolo .marca b { color: var(--rosso); font-weight: 400; }
+#scr-titolo .tit h1 { font-size: calc(var(--u) * 64); letter-spacing: .02em; margin-top: calc(var(--u) * 12); line-height: .92;
+  color: #f2ece0; text-shadow: calc(var(--u) * 3) 0 rgba(196, 33, 28, .75), calc(var(--u) * -2) 0 rgba(120, 0, 0, .5), 0 0 calc(var(--u) * 30) rgba(196,33,28,.25); }
+#scr-titolo .tit h2 { display: flex; align-items: center; gap: calc(var(--u) * 10); font-size: calc(var(--u) * 13); letter-spacing: .6em; margin-top: calc(var(--u) * 10); color: var(--rosso); }
+#scr-titolo .tit h2 i { width: calc(var(--u) * 34); height: 1px; background: var(--rosso); }
+#scr-titolo .pitch { margin: calc(var(--u) * 18) 0 0; max-width: calc(var(--u) * 340); font-size: calc(var(--u) * 10.5); line-height: 1.7; color: #9d968a; }
+#scr-titolo .pitch b { color: #efe6d4; font-weight: 700; }
+#scr-titolo .menu { flex-direction: column; align-items: stretch; gap: 0; margin-top: calc(var(--u) * 20); width: calc(var(--u) * 250); border-top: 1px solid rgba(232,226,212,.12); }
+#scr-titolo .btn { position: relative; display: flex; align-items: baseline; gap: calc(var(--u) * 12); text-align: left; background: transparent; border: 0; border-bottom: 1px solid rgba(232,226,212,.12);
+  padding: calc(var(--u) * 9) calc(var(--u) * 6); font-size: calc(var(--u) * 12); letter-spacing: .22em; color: #d9d1c2; box-shadow: none; animation: none; transition: color .15s, padding .15s, background .15s; }
+#scr-titolo .btn em { font-style: normal; font-size: calc(var(--u) * 8); letter-spacing: .1em; color: #5f594f; margin: 0; }
+#scr-titolo .btn::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--rosso); transition: width .15s; }
+#scr-titolo .btn:hover, #scr-titolo .btn:focus-visible { color: #fff; padding-left: calc(var(--u) * 14); background: linear-gradient(90deg, rgba(196,33,28,.28), rgba(196,33,28,0)); box-shadow: none; }
+#scr-titolo .btn:hover::before, #scr-titolo .btn:focus-visible::before { width: calc(var(--u) * 3); }
+#scr-titolo .btn:hover em, #scr-titolo .btn:focus-visible em { color: var(--rosso); }
+#scr-titolo .btn.big:not([disabled]) { color: #fff; }
+#scr-titolo .btn.big:not([disabled]) em { color: var(--rosso); }
+#scr-titolo .btn[disabled] { opacity: .28; }
+#scr-titolo .opzioni { justify-content: flex-start; gap: calc(var(--u) * 6); margin-top: calc(var(--u) * 16); }
+#scr-titolo .opzioni label { cursor: pointer; }
+#scr-titolo .opzioni input { position: absolute; opacity: 0; width: 0; height: 0; }
+#scr-titolo .opzioni span { display: inline-flex; align-items: center; gap: calc(var(--u) * 6); font-size: calc(var(--u) * 8.5); letter-spacing: .22em; text-transform: uppercase;
+  color: #6f685e; border: 1px solid rgba(232,226,212,.14); padding: calc(var(--u) * 4) calc(var(--u) * 9); transition: color .15s, border-color .15s; }
+#scr-titolo .opzioni span::before { content: ''; width: calc(var(--u) * 5); height: calc(var(--u) * 5); border-radius: 50%; background: #3a3631; transition: background .15s, box-shadow .15s; }
+#scr-titolo .opzioni input:checked + span { color: #d9d1c2; border-color: rgba(196,33,28,.5); }
+#scr-titolo .opzioni input:checked + span::before { background: var(--rosso); box-shadow: 0 0 6px rgba(196,33,28,.9); }
+#scr-titolo .opzioni input:focus-visible + span { outline: 1px solid #fff; }
+.tit-firma { position: absolute; right: calc(var(--u) * 22); bottom: calc(var(--u) * 16); font-size: calc(var(--u) * 7.5); letter-spacing: .4em; color: #4d4740; }
+.tit-firma b { color: var(--rosso); font-weight: 400; }
+#scr-titolo .btn .dove { margin-left: auto; font-size: calc(var(--u) * 7.5); letter-spacing: .14em; color: #7d766b; text-transform: uppercase; font-weight: 400; }
+#scr-titolo .btn.conferma { color: #ffd23a; }
+
+/* dal telefono: gli avvisi e le scritte del gioco piu' piccoli, la scena si vede */
+body.touch .h-prompt { font-size: calc(var(--u) * 10); padding: calc(var(--u) * 3) calc(var(--u) * 8); letter-spacing: .1em; }
+body.touch .h-toast { font-size: calc(var(--u) * 11); letter-spacing: .1em; }
+body.touch #ban-t { font-size: calc(var(--u) * 24); }
+body.touch #ban-s { font-size: calc(var(--u) * 10); letter-spacing: .3em; }
+body.touch .h-obj { font-size: calc(var(--u) * 10); }
+body.touch .h-allarme { font-size: calc(var(--u) * 12); }

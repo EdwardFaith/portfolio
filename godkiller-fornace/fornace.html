@@ -10,7 +10,7 @@
   <meta name="description" content="God Killer: La Fornace. Soldato a contratto contro la flotta di Dio. Cinque fronti, un codec, e un Occhio che legge la mente.">
   <meta name="theme-color" content="#050507">
   <link rel="icon" type="image/png" sizes="32x32" href="../immagini/favicon.png">
-  <link rel="stylesheet" href="css/fornace.css?v=4">
+  <link rel="stylesheet" href="css/fornace.css?v=6">
 </head>
 
 <body>
@@ -50,22 +50,24 @@
 
         <!-- ================= TITOLO ================= -->
         <div id="scr-titolo" class="scr on trasp">
+          <!-- la prima pagina: a sinistra il fascicolo del contratto, a destra (nel disegno) l'Occhio che guarda -->
           <div class="tit">
-            <div class="marca">EDWARD INDUSTRIES · DIVISIONE CONTRATTI</div>
+            <div class="marca"><i></i>EDWARD INDUSTRIES <b>·</b> DIVISIONE CONTRATTI</div>
             <h1 data-t="GODKILLER">GODKILLER</h1>
-            <h2>la fornace</h2>
-            <p class="pitch">Sei Nove. Soldato a contratto.<br>Prima che qualcuno uccida Dio, qualcuno deve vincere la guerra.</p>
+            <h2><i></i>la fornace</h2>
+            <p class="pitch">Sei <b>Nove</b>. Soldato a contratto.<br>Prima che qualcuno uccida Dio, qualcuno deve vincere la guerra.</p>
             <div class="menu">
-              <button class="btn big" data-act="continua" id="m-continua">CONTINUA</button>
-              <button class="btn" data-act="nuova" id="m-nuova">NUOVA GUERRA</button>
-              <button class="btn ghost" data-act="comandi">COMANDI</button>
+              <button class="btn big" data-act="continua" id="m-continua"><em>01</em>CONTINUA</button>
+              <button class="btn" data-act="nuova" id="m-nuova"><em>02</em>NUOVA GUERRA</button>
+              <button class="btn ghost" data-act="comandi"><em>03</em>COMANDI</button>
             </div>
             <div class="opzioni">
-              <label><input type="checkbox" data-opt="musica" checked> musica</label>
-              <label><input type="checkbox" data-opt="effetti" checked> effetti</label>
-              <label><input type="checkbox" data-opt="sangue" checked> sangue</label>
+              <label><input type="checkbox" data-opt="musica" checked><span>musica</span></label>
+              <label><input type="checkbox" data-opt="effetti" checked><span>effetti</span></label>
+              <label><input type="checkbox" data-opt="sangue" checked><span>sangue</span></label>
             </div>
           </div>
+          <div class="tit-firma">CONTRATTO N. 09 <b>·</b> CLASSIFICATO</div>
         </div>
 
         <!-- ================= COMANDI ================= -->
@@ -275,8 +277,8 @@
   <script src="src/campagna/missioni.js?v=3"></script>
   <script src="src/campagna/arreda.js?v=1"></script>
   <script src="src/campagna/impiego.js?v=1"></script>
-  <script src="src/campagna/nave.js?v=5"></script>
-  <script src="src/main.js?v=11"></script>
+  <script src="src/campagna/nave.js?v=7"></script>
+  <script src="src/main.js?v=12"></script>
   <script src="../comandi-touch.js?v=5"></script>
 </body>
 
