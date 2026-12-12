@@ -216,7 +216,7 @@
       c.fillStyle = '#060807'; c.fillRect(tv.sx, tv.sy, tv.sw, tv.sh);
       if (k === dentro && !fuori) tv.morto = 0;
       var morto = tv.morto > 0.02, colVolto = k === dentro && !fuori;
-      if (!morto && nc) {
+      if (!morto && nc && !colVolto) {   // dove c'e' il volto, lo schermo e' suo: niente immagine sotto
         var el = CANALI[(tv.src + k * 7) % nc], dm = misure(el);
         if (dm[0] && dm[1]) {
           // copre lo schermo, con una lenta carrellata; le righe che slittano sul colpo
@@ -241,7 +241,7 @@
         c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
       }
       // la neve: quando cambia canale, quando non c'e' segnale, e un filo sempre, piu' forte sulle note
-      var nv = morto ? 0.9 : Math.min(1, tv.neve + 0.05 + 0.1 * nota);
+      var nv = morto ? 0.9 : colVolto ? tv.neve * 0.6 : Math.min(1, tv.neve + 0.05 + 0.1 * nota);
       if (nv > 0.02) { c.globalAlpha = nv; c.drawImage(NEVE[(Math.floor(t * 30) + k) % 4], tv.sx, tv.sy, tv.sw, tv.sh); c.globalAlpha = 1; }
       // la barra che scorre in su, le righe, il bordo scuro del tubo, il riflesso sul vetro
       var by = tv.sy + ((tv.rollo + t * 0.12) % 1.2 - 0.1) * tv.sh;

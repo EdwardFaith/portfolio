@@ -156,12 +156,30 @@
     tinta(c, MN, 1); forma(0);
   }
 
+  /* ---------------- un'ala di piume vere (la stessa dell'arcangelo): l'osso col gomito e il polso, le remiganti
+     separate che pendono indietro, le copritrici a scaglie. a0: dove punta l'ala (-pi/2 in su, pi indietro) ---------------- */
+  function alaPiume(c, rx, ry, h, a0, batt, k, a) {
+    a0 = a0 - batt * 0.45;
+    var ex = rx + Math.cos(a0) * h * 0.3, ey = ry + Math.sin(a0) * h * 0.3, a1 = a0 - 0.35 - batt * 0.2, wx = ex + Math.cos(a1) * h * 0.26, wy = ey + Math.sin(a1) * h * 0.26;
+    tinta(c, k, a);
+    arto(c, rx, ry, ex, ey, h * 0.035, h * 0.025); arto(c, ex, ey, wx, wy, h * 0.025, h * 0.015);
+    for (var n = 0; n < 22; n++) {
+      var f = n / 21, bx, by;
+      if (f < 0.45) { var q = f / 0.45; bx = lerp(wx, ex, q); by = lerp(wy, ey, q); } else { var q2 = (f - 0.45) / 0.55; bx = lerp(ex, rx, q2); by = lerp(ey, ry, q2); }
+      var an = a1 - 0.25 - f * (1.55 + batt * 0.3), ln = h * (f < 0.3 ? 0.62 - f * 0.4 : 0.5 - (f - 0.3) * 0.45), w = h * (0.022 + 0.01 * (1 - f));
+      c.save(); c.translate(bx, by); c.rotate(an);
+      c.beginPath(); c.moveTo(0, -w * 0.6); c.quadraticCurveTo(ln * 0.55, -w * 1.2, ln, 0); c.quadraticCurveTo(ln * 0.55, w * 1.1, 0, w * 0.6); c.closePath(); c.fill();
+      c.restore();
+    }
+    for (n = 0; n < 10; n++) { var f3 = n / 9, px = lerp(wx, rx, f3), py = lerp(wy, ry, f3), an3 = a1 - 0.8 - f3 * 0.6; c.save(); c.translate(px, py); c.rotate(an3); ovale(c, h * 0.08, 0, h * 0.09, h * 0.03); c.restore(); }
+  }
+
   /* ---------------- il coniglio: seduto (salto 0) o lanciato (salto 1); guarda verso +x ---------------- */
   function coniglio(c, x, y, s, o) {
     var L1 = o.L1, ex, ey, mx, my, k, dett = s > 60;
     c.save(); c.translate(x, y); c.rotate(o.rot || 0); c.scale(o.dir || 1, 1);
     if (o.buio !== false) buio(c, 0, -s * 0.1, s * 1.15, 0.75);
-    if (o.ali > 0) ala(c, -s * 0.06, -s * 0.2, s * 1.05 * o.ali, (o.battito || 0) - 0.28, 0.5, L1);
+    if (o.ali > 0) alaPiume(c, -s * 0.02, -s * 0.14, s * 1.15 * o.ali, -2.05, (o.battito || 0) * 0.8, MB, 0.5);   // l'ala lontana
     var g = c.createLinearGradient(0, -s * 0.8, 0, s * 0.4);
     g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.55, 'rgba(255,255,255,.82)'); g.addColorStop(1, 'rgba(255,255,255,.4)');
     c.fillStyle = g;
@@ -218,7 +236,7 @@
       tinta(c, MB, 0.5); c.lineWidth = Math.max(L1 * 0.25, s * 0.006);
       for (k = -1; k <= 1; k++) linea(c, mx, my, mx + s * 0.22, my + k * s * 0.06 - s * 0.02);
     }
-    if (o.ali > 0) ala(c, s * 0.02, -s * 0.18, s * 1.1 * o.ali, o.battito || 0, 1, L1);   // l'ala davanti
+    if (o.ali > 0) alaPiume(c, s * 0.06, -s * 0.12, s * 1.2 * o.ali, -2.35, (o.battito || 0) * 0.8, MB, 0.95);   // l'ala davanti
     tinta(c, MR, 1); disco(c, ex, ey, Math.max(L1 * 0.55, s * 0.04));
     c.restore();
   }
@@ -1256,11 +1274,11 @@
       if (U.width !== Uw || U.height !== Uh) { U.width = Uw; U.height = Uh; }
       UC.setTransform(1, 0, 0, 1, 0, 0); UC.globalAlpha = 1; UC.globalCompositeOperation = 'source-over'; UC.clearRect(0, 0, Uw, Uh);
       var pal = [MV, MB, MR, MN, ML];
-      MV = '62,178,102'; MB = '222,216,204'; MR = '255,59,43'; MN = '0,0,0'; ML = '74,104,96';
+      MV = '78,205,122'; MB = '240,236,226'; MR = '255,59,43'; MN = '0,0,0'; ML = '74,104,96';
       try {
         vis.forEach(function (v) { UC.setTransform(0.5, 0, 0, 0.5, 0, v.oy * 0.5); UC.save(); UC.beginPath(); UC.rect(0, 0, W, H); UC.clip(); v.s.disegna(UC, G, v.p, t); UC.restore(); });
       } finally { MV = pal[0]; MB = pal[1]; MR = pal[2]; MN = pal[3]; ML = pal[4]; }
-      X.globalAlpha = 0.62; X.drawImage(U, 0, 0, W, H); X.globalAlpha = 1;
+      X.globalAlpha = 0.88; X.drawImage(U, 0, 0, W, H); X.globalAlpha = 1;   // forte: le figure devono vedersi bene
       X.font = G.fs + 'px ' + FONT; X.textBaseline = 'top';
       var tick = Math.floor(t * 3), tickS = Math.floor(t * 10), brilla = calmo ? 0 : t * 0.7;
       var nRB = aRB.length, nRV = aRV.length, rotti = !calmo && cr > 0.05;
