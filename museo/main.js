@@ -2272,7 +2272,7 @@
     toast(say("hud.out.going") || "si esce dal museo");
     setTimeout(function () {
       /* si torna all'inizio di tutto: il computer, il login (liminal.exe) */
-      root.location.href = "index.html?riavvio";
+      root.location.href = "index.html";   // a liminal.exe, gia' acceso: si torna alla scelta, senza rifare l'accensione
     }, 150);
   }
   G.exit = leaveToSite;

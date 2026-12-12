@@ -216,14 +216,14 @@ export function creaMenu(ctx, D) {
     V.push(['opzioni', 'opzioni', ''], ['comandi', 'comandi', '']);
     V.push(['sep']);
     if (z !== 'corridoio') V.push(['corridoio', 'torna al corridoio', '']);
-    V.push(['esci', 'esci dal sito 3D', '']);
+    V.push(['esci', 'esci · torna a liminal.exe', '']);
     $v.innerHTML = V.map(([id, n, k]) => id === 'sep' ? '<div class="mk-sep"></div>' : `<button class="mk-voce${pagina === id ? ' on' : ''}" data-v="${id}">${esc(n)}${k ? `<small>${k}</small>` : ''}</button>`).join('');
     $v.querySelectorAll('.mk-voce').forEach(b => {
       b.addEventListener('click', () => {
         const id = b.dataset.v;
         if (id === 'qui') { if (pagina === 'qui') chiudi(true); else mostra('qui'); return; }
         if (id === 'corridoio') { chiudi(false); vaiCorridoio(); return; }
-        if (id === 'esci') { location.href = 'index.html?riavvio'; return; }
+        if (id === 'esci') { location.href = 'index.html'; return; }   // a liminal.exe, alla scelta
         mostra(id);
       });
       b.addEventListener('mouseenter', () => b.focus({ preventScroll: true }));

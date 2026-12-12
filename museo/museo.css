@@ -97,6 +97,8 @@ body.in-viaggio #vhs {
     transition: color 0.2s, border-color 0.2s; font-family: var(--font);
 }
 #tools button:hover { color: var(--ink); border-color: rgba(231,226,214,0.5); }
+/* tornare a liminal.exe: scritto, non un simbolo, e un po' piu' acceso degli altri */
+#tools #back { width: auto; padding: 0 10px; font-size: 11px; letter-spacing: .08em; color: var(--ink); border-color: rgba(231,226,214,0.4); }
 #radioName {
     position: fixed; right: 26px; top: 60px; font-size: 10px;
     letter-spacing: 0.18em; text-transform: uppercase; color: var(--faint);
