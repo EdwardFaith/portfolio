@@ -200,7 +200,7 @@
     avviso = document.createElement('div');
     avviso.setAttribute('aria-hidden', 'true');
     avviso.textContent = '\u266A tocca per la musica';
-    avviso.style.cssText = 'position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483600;' +
+    avviso.style.cssText = 'position:fixed;left:50%;bottom:calc(var(--avviso-giu, 14px) + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483600;' +
       'font:10px/1 Consolas,"Lucida Console",monospace;letter-spacing:.24em;text-transform:uppercase;color:#f1ece4;background:rgba(0,0,0,.6);' +
       'border:1px solid rgba(196,33,28,.7);padding:7px 12px;pointer-events:none;opacity:0;transition:opacity .6s;white-space:nowrap';
     document.body.appendChild(avviso);

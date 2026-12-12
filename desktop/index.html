@@ -4,7 +4,7 @@
   <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
   <script src="../audio-spento.js?v=1"></script>
   <!-- la musica di sottofondo, bassa: si fa da parte quando suona altro -->
-  <script src="../sottofondo/sottofondo.js?v=5"></script>
+  <script src="../sottofondo/sottofondo.js?v=6"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>liminal.exe · accesso ai file dell'artista</title>
@@ -140,25 +140,59 @@
   #nero button { font: 13px var(--ui); color: #fff; background: none; border: 1px solid rgba(255,255,255,.35); border-radius: 50%; width: 64px; height: 64px; cursor: pointer; }
   #nero button:hover { border-color: #fff; }
 
-  @media (max-width: 640px) {
-    #icone { flex-direction: row; height: auto; justify-content: flex-start; }
-    #schermo { overflow-y: auto; }
-    .icona { width: 31%; }
-    .finestra { resize: none; }
-    .cartella .icona { width: 31%; }
-    #avvio span { display: none; }
-    .imp nav { width: 110px; }
+  /* ================= DAL TELEFONO =================
+     Non un computer in miniatura: una pagina normale. In cima la barra con «← liminal.exe» per tornare indietro;
+     poi le cose principali in fila (la radio dal vivo per prima), poi le cartelle in griglia.
+     Le finestre si aprono a tutto schermo, con «←» per tornare indietro e «✕» per chiudere. */
+  #testa, .vetrina, .titolo .torna, #barra .casa { display: none; }
+  .gruppo { display: contents; }
+  @media (max-width: 700px) {
+    :root { --avviso-giu: 72px; }
+    #testa { display: flex; position: fixed; left: 0; right: 0; top: 0; z-index: 5; height: calc(54px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 8px 0; align-items: center; gap: 6px; background: rgba(10,12,16,.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,.08); }
+    #testa button { height: 42px; padding: 0 14px; font: 600 14px var(--ui); color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 21px; }
+    #testa b { flex: 1; text-align: right; padding-right: 8px; font: 600 13px var(--ui); color: #cfd5de; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #schermo, body.barra-su #schermo { inset: calc(54px + env(safe-area-inset-top, 0px)) 0 calc(58px + env(safe-area-inset-bottom, 0px)) 0; padding: 12px 12px 80px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    #icone { display: block; height: auto; }
+    .vetrina { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+    .vetrina button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 14px; text-align: left; font: 600 15px var(--ui); color: #fff; background: rgba(12,14,20,.72); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+    .vetrina button:first-child { background: color-mix(in srgb, var(--accent) 55%, rgba(12,14,20,.8)); border-color: color-mix(in srgb, var(--accent) 80%, white); min-height: 76px; font-size: 17px; }
+    .vetrina button svg, .vetrina button img { width: 40px; height: 40px; flex: none; object-fit: cover; border-radius: 6px; }
+    .vetrina button small { display: block; font: 400 12px var(--ui); opacity: .75; margin-top: 2px; }
+    .gruppo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .gruppo-tit { font: 600 11px var(--ui); letter-spacing: .1em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 3px #000; margin: 4px 4px 8px; }
+    .icona, .cartella .icona { width: auto; min-height: 92px; padding: 8px 2px; }
+    .cartella { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .finestra, .finestra.max, body.barra-su .finestra.max { left: 0 !important; top: 0 !important; width: 100vw !important; height: calc(100% - 58px - env(safe-area-inset-bottom, 0px)) !important; border-radius: 0; resize: none; border: 0; }
+    .titolo { height: calc(54px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 4px 0; gap: 4px; }
+    .titolo > svg, .titolo > img, .titolo .mn, .titolo .mx { display: none; }
+    .titolo b { font: 600 15px var(--ui); text-align: center; }
+    .titolo .torna { display: block; width: 54px; height: 54px; font-size: 22px; }
+    .titolo .x { width: 54px; height: 54px; font-size: 18px; }
+    .percorso { display: none; }
+    .corpo .testo { font-size: 15px; padding: 16px; }
+    .piede { padding: 10px; } .piede a, .piede button { padding: 10px 16px; font-size: 14px; }
+    #barra { height: calc(58px + env(safe-area-inset-bottom, 0px)); padding: 0 6px env(safe-area-inset-bottom, 0px); }
+    #barra .casa { display: flex; align-items: center; justify-content: center; width: 48px; height: 46px; font-size: 22px; color: #fff; background: none; border: 0; border-radius: 8px; }
+    #avvio { height: 46px; padding: 0 12px; } #avvio .nome-avvio, #avvio svg { display: none; } #avvio::after { content: "\2630  Cerca"; font: 600 14px var(--ui); }
+    #schede button { height: 46px; }
+    #ora, #mostra { display: none !important; }
+    #menu { left: 6px; right: 6px; width: auto; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+    #programmi { max-height: 55vh; } #programmi button { padding: 12px 10px; font-size: 15px; }
+    #cerca { font-size: 16px; padding: 12px; }
+    .imp { flex-direction: column; } .imp nav { width: auto; display: flex; border-right: 0; border-bottom: 1px solid var(--win-line); } .imp nav button { text-align: center; }
   }
 </style>
 </head>
 <body>
   <canvas id="sfondo" aria-hidden="true"></canvas>
+  <div id="testa"><button type="button" id="esci">&#8592; liminal.exe</button><b>i file di EB</b></div>
   <div id="schermo"><div id="icone" role="list" aria-label="i file dell'artista"></div></div>
 
   <div id="barra">
+    <button type="button" class="casa" id="casa" aria-label="torna alla schermata iniziale">&#8962;</button>
     <button id="avvio" type="button" aria-haspopup="true" title="Start">
       <svg viewBox="0 0 64 64"><rect x="13" y="5" width="38" height="54" fill="#000" stroke="#ddd" stroke-width="3.5"/><path d="M13 5l17 5v54l-17-5z" fill="var(--accent)"/><ellipse cx="39" cy="30" rx="6" ry="2.8" fill="#e9e2d6"/><circle cx="39" cy="30" r="1.9" fill="#000"/></svg>
-      <span>liminal.exe</span>
+      <span class="nome-avvio">liminal.exe</span>
     </button>
     <div id="schede" aria-label="finestre aperte"></div>
     <div id="vassoio">
@@ -181,6 +215,7 @@
       <button type="button" data-p="spegni">Arresta il sistema</button>
       <button type="button" data-p="riavvia">Riavvia</button>
       <button type="button" data-p="sito">Riavvia il sito</button>
+      <button type="button" data-p="esci">Torna a liminal.exe</button>
     </div>
   </div>
 
@@ -665,12 +700,46 @@
       return b;
     }
     const desk = $('icone');
+    const small = () => innerWidth <= 700;
+    const DESK = ['C:', 'Utenti', 'EB', 'Desktop'];
+    const cartella = nome => TREE.find(t => t.name === nome);
+    /* sul telefono, in cima, le cose che si cercano: per prima la radio dal vivo */
+    const VETRINA = [
+      ['Radio KaOsS · dal vivo', 'ascolta adesso', { type: 'web', name: 'Radio KaOsS dal vivo', href: '../RadioKaoSs/index.html' }, 'audio'],
+      ['Il museo · sito 2D', 'cammina fra le opere', { type: 'web', name: 'il museo', href: '../museo.html' }, 'web'],
+      ['Il sito 3D', 'il corridoio, le stanze', 'Sito 3D', 'tab'],
+      ['Chi sono', 'Emanuele Baccigalupi', 'Chi sono', 'img'],
+      ['Contatti', 'scrivimi', 'Contatti', 'txt']
+    ];
     function disponi() {
       desk.innerHTML = '';
-      TREE.forEach(n => desk.appendChild(iconEl(n, ['C:', 'Utenti', 'EB', 'Desktop'])));
-      desk.appendChild(iconEl({ type: 'imp', name: 'Impostazioni' }, [], () => impostazioni()));
+      if (small()) {
+        const v = document.createElement('div'); v.className = 'vetrina';
+        VETRINA.forEach(([tit, sotto, cosa, ic]) => {
+          const node = typeof cosa === 'string' ? cartella(cosa) : cosa; if (!node) return;
+          const b = document.createElement('button'); b.type = 'button';
+          b.innerHTML = (ICON[ic] || ICON.dir) + `<span>${esc(tit)}<small>${esc(sotto)}</small></span>`;
+          b.addEventListener('click', e => { e.stopPropagation(); open(node, DESK); });
+          v.appendChild(b);
+        });
+        desk.appendChild(v);
+        const t = document.createElement('div'); t.className = 'gruppo-tit'; t.textContent = 'Tutti i file'; desk.appendChild(t);
+      }
+      const g = document.createElement('div'); g.className = 'gruppo';
+      TREE.forEach(n => g.appendChild(iconEl(n, DESK)));
+      g.appendChild(iconEl({ type: 'imp', name: 'Impostazioni' }, [], () => impostazioni()));
+      desk.appendChild(g);
     }
     disponi();
+    let eraSmall = small();
+    addEventListener('resize', () => { if (small() !== eraSmall) { eraSmall = small(); disponi(); } });
+    /* tornare a liminal.exe: se il desktop e' aperto dentro liminal, si chiude; altrimenti si va alla pagina iniziale */
+    function esciLiminal() {
+      try { if (window.parent !== window && window.parent.LiminalDentro) { window.parent.LiminalDentro.chiudi(); return; } } catch (e) { /* niente */ }
+      if (dentro) { try { window.parent.postMessage('zl-desktop-exit', '*'); } catch (e) { /* niente */ } return; }
+      location.href = '../index.html';
+    }
+    $('esci').addEventListener('click', e => { e.stopPropagation(); esciLiminal(); });
     $('schermo').addEventListener('click', e => {
       desk.querySelectorAll('.scelta').forEach(x => x.classList.remove('scelta'));
       if (!e.target.closest('.icona')) tocca(e.clientX, e.clientY);
@@ -679,7 +748,6 @@
     /* ================= le finestre ================= */
     let z = 10, n = 0;
     const tasks = $('schede');
-    const small = () => innerWidth < 700;
     const altoBarra = () => IMP.barra === 'alto' ? 44 : 0;
     function attiva(w) {
       document.querySelectorAll('.finestra').forEach(f => f.classList.toggle('attiva', f === w));
@@ -690,7 +758,7 @@
       const W = Math.min(size?.[0] || 640, innerWidth - 20), H = Math.min(size?.[1] || 440, innerHeight - 70);
       Object.assign(w.style, { left: Math.max(4, 80 + (n % 8) * 30) + 'px', top: Math.max(4, altoBarra() + 30 + (n % 8) * 26) + 'px', width: W + 'px', height: H + 'px', zIndex: ++z });
       n++;
-      w.innerHTML = `<div class="titolo">${icona || ''}<b>${esc(title)}</b><button type="button" class="mn" aria-label="riduci a icona">&#8211;</button><button type="button" class="mx" aria-label="ingrandisci">&#9633;</button><button type="button" class="x" aria-label="chiudi">&#10005;</button></div>` +
+      w.innerHTML = `<div class="titolo"><button type="button" class="torna" aria-label="indietro">&#8592;</button>${icona || ''}<b>${esc(title)}</b><button type="button" class="mn" aria-label="riduci a icona">&#8211;</button><button type="button" class="mx" aria-label="ingrandisci">&#9633;</button><button type="button" class="x" aria-label="chiudi">&#10005;</button></div>` +
         (path ? `<div class="percorso"><button type="button" class="indietro" aria-label="indietro" disabled>&#8592;</button><button type="button" class="su" aria-label="su" disabled>&#8593;</button><span>${esc(path.join(' › '))}</span></div>` : '') + `<div class="corpo"></div>`;
       document.body.appendChild(w);
       if (small()) w.classList.add('max');
@@ -705,6 +773,7 @@
       w.addEventListener('pointerdown', focus);
       tab.addEventListener('click', () => { if (w.classList.contains('attiva') && !w.classList.contains('ridotta')) riduci(); else focus(); });
       w.querySelector('.x').addEventListener('click', e => { e.stopPropagation(); w._close(); });
+      w.querySelector('.torna').addEventListener('click', e => { e.stopPropagation(); if (!(w._indietro && w._indietro())) w._close(); });   // indietro: nella cartella di prima, o chiude
       w.querySelector('.mn').addEventListener('click', e => { e.stopPropagation(); riduci(); });
       w.querySelector('.mx').addEventListener('click', () => w.classList.toggle('max'));
       const bar = w.querySelector('.titolo');
@@ -750,6 +819,7 @@
           st.textContent = x.node.kids.length + (x.node.kids.length === 1 ? ' elemento' : ' elementi');
           ind.disabled = !storia.length; su.disabled = !storia.length;
         }
+        w._indietro = () => { if (!storia.length) return false; ind.click(); return true; };
         ind.addEventListener('click', () => { if (storia.length) { const v = voci.pop(); if (v && window.Storia) Storia.chiuso(v); mostra(storia.pop()); } });
         su.addEventListener('click', () => { if (storia.length) { const p = storia[0]; storia.length = 0; while (voci.length) { const v = voci.pop(); window.Storia && Storia.chiuso(v); } mostra(p); } });
         c.addEventListener('click', () => c.querySelectorAll('.scelta').forEach(x => x.classList.remove('scelta')));
@@ -882,6 +952,7 @@
     /* ================= vassoio ================= */
     let muto = false;
     $('volume').addEventListener('click', e => { e.stopPropagation(); muto = !muto; $('volume').textContent = muto ? '🔇' : '🔊'; document.querySelectorAll('audio').forEach(a => { a.muted = muto; }); /* solo i suoni del desktop: la musica di sottofondo del sito non si tocca */ });
+    $('casa').addEventListener('click', e => { e.stopPropagation(); chiudiMenu(); document.querySelectorAll('.finestra').forEach(w => w._riduci && w._riduci()); $('schermo').scrollTop = 0; });
     $('mostra').addEventListener('click', e => { e.stopPropagation(); document.querySelectorAll('.finestra').forEach(w => w._riduci && w._riduci()); });
     const ora = $('ora');
     const tick = () => { const d = new Date(); ora.innerHTML = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + '<br>' + d.toLocaleDateString('it-IT'); };
@@ -902,6 +973,7 @@
     }
     function energia(cosa) {
       nero.hidden = false; nero.style.opacity = 1;
+      if (cosa === 'esci') { nero.hidden = true; esciLiminal(); return; }
       if (cosa === 'sito') {
         nero.innerHTML = RUOTA + '<div>Riavvio del sito in corso…</div>';
         setTimeout(() => { try { window.top.location.href = '../index.html?riavvio'; } catch (e) { location.href = '../index.html?riavvio'; } }, 1400);
