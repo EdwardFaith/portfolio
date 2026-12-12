@@ -512,7 +512,6 @@
       return ch === ' ' ? ' ' : '<span style="animation-delay:' + (k * 0.37 % 7).toFixed(2) + 's">' + ch + '</span>';
     }).join('');
 
-    var touch0 = matchMedia('(pointer:coarse)').matches;
     L.classList.add('scorre');
     L.setAttribute('tabindex', '-1');
     L.innerHTML = GRANA +
@@ -524,7 +523,7 @@
       '<div class="stato" aria-hidden="true"><span>liminal.exe · sessione <b>0333</b></span><span class="orolo">--:--</span><span>utenti: 2</span></div>' +
       '<div class="lm-cima">' +
       '<div class="lm-schermo" role="button" tabindex="0" aria-label="guarda lo spot"><div class="lm-occhio-box"></div>' +
-      '<video playsinline webkit-playsinline preload="metadata"></video><span class="lm-spot">\u25B6 ' + (touch0 ? 'tocca' : 'clicca') + ' l\'occhio</span></div>' +
+      '<video playsinline webkit-playsinline preload="metadata"></video></div>' +
       '<div class="giu lm-giu" aria-hidden="true">clicca dove vuoi per scegliere<b>\u2193</b></div>' +
       '</div>' +
       '<div class="lm-porte">' +
@@ -1316,8 +1315,6 @@
         '#liminal .lm-posto{display:block;width:min(520px,88vw);aspect-ratio:4/3;margin:6px auto 4px}' +
         '#liminal .lm-schermo video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;opacity:0;pointer-events:none}' +
         '#liminal .lm-schermo video.si{opacity:1}' +
-        '#liminal .lm-schermo .lm-spot{position:absolute;left:0;right:0;bottom:7%;text-align:center;font:11px Consolas,monospace;letter-spacing:.26em;text-transform:uppercase;color:#ff3b2b;text-shadow:0 0 6px rgba(255,30,15,.8);animation:lmCursore 1.4s steps(1) infinite;pointer-events:none}' +
-        '#liminal .lm-schermo.va .lm-spot{display:none}' +
         '#liminal .lm-schermo.grande::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}' +
         '#liminal section.entra .logo.grande{display:none}' +
         '@media (max-height:700px){#liminal .lm-schermo,#liminal .lm-posto{width:min(420px,80vw)}}' +
