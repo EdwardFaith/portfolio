@@ -204,8 +204,18 @@
            Le storie lunghe degli episodi si aprono con «leggi tutto». La scritta «tocca per la musica»
            sta sopra la barra in basso, non sopra i tasti. */
         .leggi { display: none; }
+        /* la sfera del menu: in alto a destra, galleggia piano, resta sempre */
+        .menu-sfera { position: fixed; z-index: 95; top: calc(14px + env(safe-area-inset-top, 0px)); right: calc(14px + env(safe-area-inset-right, 0px));
+            width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #f5f5f5;
+            background: radial-gradient(circle at 32% 28%, rgba(120, 22, 22, .95), rgba(18, 6, 6, .95) 62%, #050505 100%);
+            border: 1px solid rgba(220, 38, 38, .55);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, .75), 0 0 22px rgba(220, 38, 38, .35), inset 0 1px 0 rgba(255, 255, 255, .12);
+            animation: sferaGalleggia 3.4s ease-in-out infinite; transition: opacity .25s, transform .25s; -webkit-tap-highlight-color: transparent; }
+        .menu-sfera:active { transform: scale(.9); }
+        .menu-sfera.via { opacity: 0; pointer-events: none; }
+        @keyframes sferaGalleggia { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+        @media (prefers-reduced-motion: reduce) { .menu-sfera { animation: none; } }
         @media (max-width: 767px) {
-            :root { --avviso-giu: 84px; }
             .scorri { display: flex !important; flex-wrap: nowrap !important; justify-content: flex-start !important; gap: 12px !important; overflow-x: auto; scroll-snap-type: x mandatory; margin-left: -24px; margin-right: -24px; padding: 0 24px 12px; scrollbar-width: none; -webkit-overflow-scrolling: touch; height: auto !important; }
             .scorri::-webkit-scrollbar { display: none; }
             .scorri > * { flex: 0 0 82%; width: auto !important; scroll-snap-align: center; aspect-ratio: auto; }
@@ -716,6 +726,18 @@
 
                         {/* Links list */}
                         <div className="flex flex-col gap-1.5 w-full max-h-[70vh] overflow-y-auto px-6 py-4">
+                            {/* LIVE: in cima, e' la cosa che si cerca */}
+                            <a
+                                href="RadioKaoSs/index.html"
+                                target="_blank"
+                                className="flex items-center justify-between w-full py-3 px-4 mb-2 font-bold text-lg uppercase tracking-wider rounded-md bg-red-950/30 border border-red-900/50 text-red-400 active:scale-[0.98] transition-transform"
+                            >
+                                <span className="flex items-center gap-2">
+                                    <Icons.Radio className="w-5 h-5 text-red-500 animate-pulse" />
+                                    Radio KaOsS Live
+                                </span>
+                                <span className="text-[10px] font-mono uppercase bg-red-600 text-white px-2 py-0.5 rounded">Live</span>
+                            </a>
                             {links.map((link) => {
                                 const isActive = activeSection === link.id;
                                 return (
@@ -732,18 +754,7 @@
                                     </button>
                                 );
                             })}
-                            {/* LIVE - sempre in fondo */}
-                            <a
-                                href="RadioKaoSs/index.html"
-                                target="_blank"
-                                className="flex items-center justify-between w-full py-3 px-4 mt-2 font-bold text-lg uppercase tracking-wider rounded-md bg-red-950/30 border border-red-900/50 text-red-400 active:scale-[0.98] transition-transform"
-                            >
-                                <span className="flex items-center gap-2">
-                                    <Icons.Radio className="w-5 h-5 text-red-500 animate-pulse" />
-                                    Radio KaOsS Live
-                                </span>
-                                <span className="text-[10px] font-mono uppercase bg-red-600 text-white px-2 py-0.5 rounded">Live</span>
-                            </a>
+
                         </div>
 
                         <div className="p-6 text-center border-t border-neutral-900 text-neutral-600 text-[11px] font-mono uppercase tracking-widest">
@@ -751,38 +762,16 @@
                         </div>
                     </div>
 
-                    {/* Bottom App-Style Nav Bar */}
-                    <div className="lg:hidden fixed bottom-0 left-0 right-0 z-[90] bg-black/95 backdrop-blur-lg border-t border-neutral-800/80 px-2 pt-1.5 pb-[max(6px,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.8)]">
-                        <div className="grid grid-cols-5 items-center max-w-md mx-auto">
-                            {navTabs.map((tab) => {
-                                const Icon = tab.icon;
-                                const isCurrent = tab.id !== 'menu' && (
-                                    activeSection === tab.id ||
-                                    (tab.id === 'cosmo' && (activeSection === 'cosmo' || activeSection === 'visual-ai')) ||
-                                    (tab.id === 'kaoss' && (activeSection === 'kaoss' || activeSection === 'materials'))
-                                );
-                                return (
-                                    <button
-                                        key={tab.id}
-                                        onClick={tab.action}
-                                        className={`flex flex-col items-center justify-center min-h-[48px] py-1 px-1 rounded-lg transition-all active:scale-90 ${isCurrent ? 'text-white' : 'text-neutral-500 hover:text-neutral-300'
-                                            }`}
-                                    >
-                                        <div className="relative">
-                                            <Icon className={`w-5 h-5 transition-transform ${isCurrent ? 'text-red-500 scale-110' : ''}`} />
-                                            {isCurrent && (
-                                                <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-red-500 shadow-[0_0_6px_#ef4444]"></span>
-                                            )}
-                                        </div>
-                                        <span className={`text-[10px] font-bold uppercase tracking-wider mt-1 transition-colors ${isCurrent ? 'text-white' : 'text-neutral-500'
-                                            }`}>
-                                            {tab.label}
-                                        </span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
+                    {/* IL MENU, dal telefono: niente barra in basso. Una sfera sola, in alto a destra, che galleggia
+                        e resta sempre li' mentre scorri; un tocco e si apre il menu con tutte le sezioni */}
+                    <button
+                        type="button"
+                        onClick={() => setIsMenuOpen(true)}
+                        aria-label="apri il menu"
+                        className={`menu-sfera lg:hidden ${isMenuOpen ? 'via' : ''}`}
+                    >
+                        <Icons.Menu className="w-5 h-5" />
+                    </button>
                 </>
             );
         };
@@ -1198,7 +1187,7 @@
                     </div>
 
                     {/* Quick Nav Grid - Ordered by Site Flow */}
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 w-full max-w-5xl mx-auto">
+                    <div className="hidden md:grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 w-full max-w-5xl mx-auto">   {/* dal telefono i riquadri non servono: c'e' il menu */}
                         {/* 0. Radio Live Card */}
                         <div
                             onClick={() => window.open('RadioKaoSs/index.html', '_blank')}
@@ -2446,7 +2435,7 @@
         };
 
         const Footer = () => (
-            <footer id="contact" className="bg-neutral-950 py-12 md:py-24 pb-32 md:pb-24 border-t border-neutral-900">
+            <footer id="contact" className="bg-neutral-950 py-12 md:py-24 border-t border-neutral-900">
                 <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center">
                     <div>
                         <p className="text-neutral-500 max-w-md">
@@ -2576,7 +2565,7 @@
             }, []);
 
             return (
-                <div className="min-h-screen bg-black text-white selection:bg-red-900 selection:text-white pb-20 lg:pb-0">
+                <div className="min-h-screen bg-black text-white selection:bg-red-900 selection:text-white">
                     <MobileBottomNav scrollToSection={scrollToSection} activeSection={activeSection} />
                     <Nav activeSection={activeSection} scrollToSection={scrollToSection} />
                     <Hero onScrollDown={() => scrollToSection("intro")} />
