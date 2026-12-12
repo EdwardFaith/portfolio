@@ -2780,213 +2780,238 @@
     guideCrown(ctx, hx, hy, r, w, t, seed);
   }
 
-  /* ---- L'UOMO SULLA SEDIA --------------------------------------
-     Il laboratorio Lucidus come nella foto (immagini/lucidus_red_man.jpg):
-     un uomo dalla pelle rossa, seduto e legato a una sedia elettrica,
-     il casco di metallo con gli elettrodi in testa, gli occhi sbarrati.
-     Dal casco e dal petto i fili salgono al soffitto e scendono ai
-     terminali; ogni tanto passa la scarica: lui si irrigidisce, le
-     scintille corrono sui fili, la luce sfarfalla.
-     (x, y) = il punto a terra sotto la sedia; s = scala. */
+  /* ---- SATAN CROCIFISSO IN ARIA ------------------------------------
+     (x, y): il punto a terra sotto di lui, al centro del pozzo. Tutto in
+     unita' del mondo (s = 1). La croce e' di putrelle d'acciaio e pende
+     da un anello al soffitto con quattro catene; oscilla piano. Lui ha
+     la tuta rossa della foto, il casco di metallo con gli elettrodi, la
+     testa che cade in avanti, gli occhi bianchi accesi. Polsi e caviglie
+     chiusi da staffe imbullonate. Dal suo casco salgono i fili. Ogni
+     tanto la scarica: si irrigidisce, la luce diventa bianca, archi fra
+     le punte; dai piedi gocciola nel pozzo. */
   S.satanChair = function (ctx, x, y, s, t, opt) {
-    s = (s || 1) * 1.05;
-    opt = opt || {};
-    var seed = opt.seed || 13, k;
-    var ciclo = (t * 0.23 + seed * 0.1) % 1, scarica = ciclo > 0.9 ? Math.sin((ciclo - 0.9) / 0.1 * Math.PI) : 0;
-    var trema = scarica > 0.05 ? (Math.random() - 0.5) * 6 * scarica : 0;
-    var respiro = Math.sin(t * 1.1) * 2;
-    var PELLE = "#b3201a", PELLE_S = "#6e0f0c", PELLE_L = "#e2483a", TUTA = "#7a1512", TUTA_S = "#3e0907";
+    s = s || 1; opt = opt || {};
+    var seed = opt.seed || 13, k, j;
+    var ciclo = (t * 0.2 + seed * 0.1) % 1, scarica = ciclo > 0.9 ? Math.sin((ciclo - 0.9) / 0.1 * Math.PI) : 0;
+    var trema = scarica > 0.05 ? (Math.random() - 0.5) * 5 * scarica : 0;
+    var respiro = Math.sin(t * 0.9) * 1.6;
+    var oscilla = Math.sin(t * 0.45 + seed) * 0.018;
+    var PELLE = "#a51c16", PELLE_S = "#5e0c09", PELLE_L = "#d8402f";
+    var TUTA = "#8a1712", TUTA_S = "#420907", TUTA_L = "#b8261c";
+    var ACC = "#2a2b30", ACC_L = "#5a5e66", ACC_S = "#111216";
+    var TOP = -820;   /* l'anello, appena sotto il soffitto */
 
     ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(s, s);
+    ctx.translate(x, y); ctx.scale(s, s);
     ctx.lineCap = "round"; ctx.lineJoin = "round";
 
-    /* l'alone: rosso sempre, bianco quando passa la corrente */
-    var al = ctx.createRadialGradient(0, -470, 40, 0, -420, 560);
-    al.addColorStop(0, "rgba(220,40,30," + (0.22 + scarica * 0.3).toFixed(3) + ")");
-    al.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = al; ctx.fillRect(-600, -1050, 1200, 1060);
-    if (scarica > 0.2) { ctx.fillStyle = "rgba(200,230,255," + (scarica * 0.12).toFixed(3) + ")"; ctx.fillRect(-600, -1050, 1200, 1060); }
+    /* l'alone rosso dietro la croce, bianco alla scarica */
+    var al = ctx.createRadialGradient(0, -520, 20, 0, -500, 460);
+    al.addColorStop(0, "rgba(255,50,30," + (0.3 + scarica * 0.35).toFixed(3) + ")"); al.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = al; ctx.fillRect(-520, -980, 1040, 980);
+    if (scarica > 0.2) { ctx.fillStyle = "rgba(210,235,255," + (scarica * 0.14).toFixed(3) + ")"; ctx.fillRect(-900, -1000, 1800, 1100); }
 
-    /* l'ombra a terra */
-    ctx.fillStyle = "rgba(0,0,0,0.65)";
-    ctx.beginPath(); ctx.ellipse(0, -6, 230, 24, 0, 0, 6.3); ctx.fill();
-
-    /* i fasci di cavi per terra, verso i terminali ai lati */
-    for (k = 0; k < 6; k++) {
-      var lato = k % 2 ? 1 : -1;
-      ctx.strokeStyle = k < 2 ? "rgba(14,16,20,0.95)" : (k < 4 ? "rgba(40,30,26,0.9)" : "rgba(120,24,20,0.8)");
-      ctx.lineWidth = 9 - k;
-      ctx.beginPath(); ctx.moveTo(lato * 60, -40);
-      ctx.bezierCurveTo(lato * 140, -4 - k * 3, lato * 300, -18 + k * 2, lato * (520 + k * 40), -10 - k * 4); ctx.stroke();
-    }
-
-    /* la sedia: la base, le gambe, il sedile */
-    ctx.fillStyle = "#16181c"; ctx.fillRect(-170, -26, 340, 22);
-    ctx.fillStyle = "rgba(200,210,220,0.12)"; ctx.fillRect(-170, -26, 340, 4);
-    ctx.fillStyle = "#23262c";
-    ctx.fillRect(-150, -210, 22, 186); ctx.fillRect(128, -210, 22, 186);
-    ctx.fillRect(-150, -60, 300, 14);
-    /* lo schienale alto, imbottito (color ocra come nella foto), con la cornice di legno scuro */
-    ctx.fillStyle = "#2a1810";
-    ctx.beginPath(); ctx.moveTo(-150, -230); ctx.lineTo(-140, -760); ctx.lineTo(140, -760); ctx.lineTo(150, -230); ctx.closePath(); ctx.fill();
-    var cu = ctx.createLinearGradient(-120, 0, 120, 0);
-    cu.addColorStop(0, "#5a3416"); cu.addColorStop(0.5, "#9a5f2a"); cu.addColorStop(1, "#4a2a12");
-    ctx.fillStyle = cu;
-    ctx.beginPath(); ctx.moveTo(-126, -240); ctx.lineTo(-118, -740); ctx.lineTo(118, -740); ctx.lineTo(126, -240); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 3;   /* le cuciture dell'imbottitura */
-    for (k = 1; k < 5; k++) { ctx.beginPath(); ctx.moveTo(-120, -240 - k * 100); ctx.lineTo(120, -240 - k * 100); ctx.stroke(); }
-    ctx.beginPath(); ctx.moveTo(0, -250); ctx.lineTo(0, -730); ctx.stroke();
-    /* il poggiatesta, coi due cuscinetti ai lati della testa */
-    ctx.fillStyle = "#7d4a20";
-    ctx.beginPath(); ctx.ellipse(-92, -660, 34, 60, -0.1, 0, 6.3); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(92, -660, 34, 60, 0.1, 0, 6.3); ctx.fill();
-    ctx.fillStyle = "rgba(255,220,170,0.12)";
-    ctx.beginPath(); ctx.ellipse(-98, -680, 10, 30, -0.1, 0, 6.3); ctx.fill();
-    /* il sedile */
-    ctx.fillStyle = "#6a3e1a"; ctx.fillRect(-140, -250, 280, 44);
-    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-140, -212, 280, 8);
+    /* l'anello al soffitto, e le catene */
+    ctx.strokeStyle = ACC; ctx.lineWidth = 14; ctx.beginPath(); ctx.ellipse(0, TOP, 150, 26, 0, 0, 6.3); ctx.stroke();
+    ctx.strokeStyle = ACC_L; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, TOP - 4, 150, 26, 0, Math.PI, 0); ctx.stroke();
 
     ctx.save();
-    ctx.translate(trema, respiro * 0.3);
+    ctx.translate(0, TOP); ctx.rotate(oscilla); ctx.translate(0, -TOP);   /* tutto oscilla intorno all'anello */
 
-    /* le gambe: le cosce vengono verso di noi (di scorcio), gli stinchi scendono, i piedi legati */
-    ctx.fillStyle = TUTA;
-    ctx.beginPath(); ctx.moveTo(-96, -262); ctx.lineTo(-20, -262); ctx.lineTo(-26, -196); ctx.lineTo(-104, -196); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(96, -262); ctx.lineTo(20, -262); ctx.lineTo(26, -196); ctx.lineTo(104, -196); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = TUTA_S;
-    ctx.fillRect(-94, -198, 52, 150); ctx.fillRect(42, -198, 52, 150);
-    ctx.fillStyle = "#0e0e10";   /* le scarpe */
-    ctx.beginPath(); ctx.ellipse(-70, -40, 40, 18, 0, 0, 6.3); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(70, -40, 40, 18, 0, 0, 6.3); ctx.fill();
-    ctx.fillStyle = "#8a9098";   /* le cinghie alle caviglie */
-    ctx.fillRect(-100, -84, 60, 12); ctx.fillRect(40, -84, 60, 12);
-
-    /* il busto: la tuta rossa, le spalle, la cerniera */
-    var bu = ctx.createLinearGradient(-110, -560, 110, -260);
-    bu.addColorStop(0, "#a01c16"); bu.addColorStop(0.55, TUTA); bu.addColorStop(1, TUTA_S);
-    ctx.fillStyle = bu;
-    ctx.beginPath();
-    ctx.moveTo(-110, -540); ctx.quadraticCurveTo(-118, -420, -96, -262); ctx.lineTo(96, -262); ctx.quadraticCurveTo(118, -420, 110, -540);
-    ctx.quadraticCurveTo(60, -574, 0, -576); ctx.quadraticCurveTo(-60, -574, -110, -540); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = "rgba(0,0,0,0.4)"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(0, -560); ctx.lineTo(0, -270); ctx.stroke();
-    ctx.strokeStyle = "rgba(255,150,130,0.18)"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(-70, -530); ctx.quadraticCurveTo(-90, -420, -76, -300); ctx.stroke();
-    /* la cinghia sul petto */
-    ctx.fillStyle = "#2a2d33"; ctx.fillRect(-116, -440, 232, 18);
-    ctx.fillStyle = "#9aa2aa"; ctx.fillRect(-12, -444, 24, 26);
-
-    /* le braccia sui braccioli, legate ai polsi */
-    ctx.fillStyle = "#3a2214";   /* i braccioli */
-    ctx.fillRect(-196, -300, 86, 26); ctx.fillRect(110, -300, 86, 26);
-    ctx.strokeStyle = TUTA; ctx.lineWidth = 46;
-    ctx.beginPath(); ctx.moveTo(-104, -520); ctx.quadraticCurveTo(-158, -440, -150, -320); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(104, -520); ctx.quadraticCurveTo(158, -440, 150, -320); ctx.stroke();
-    ctx.fillStyle = PELLE;   /* le mani aggrappate al bracciolo */
-    ctx.beginPath(); ctx.ellipse(-160, -296, 26, 18, 0, 0, 6.3); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(160, -296, 26, 18, 0, 0, 6.3); ctx.fill();
-    ctx.fillStyle = "#9aa2aa";   /* le manette */
-    ctx.fillRect(-176, -326, 36, 12); ctx.fillRect(140, -326, 36, 12);
-
-    /* gli elettrodi sul petto: i dischi bianchi e i fili che ne escono */
-    var elet = [[-52, -500], [52, -500], [-36, -380], [36, -380]];
-    for (k = 0; k < elet.length; k++) {
-      ctx.fillStyle = "#d8d4cc"; ctx.beginPath(); ctx.arc(elet[k][0], elet[k][1], 11, 0, 6.3); ctx.fill();
-      ctx.fillStyle = "#555"; ctx.beginPath(); ctx.arc(elet[k][0], elet[k][1], 4, 0, 6.3); ctx.fill();
-    }
-
-    /* il collo */
-    ctx.fillStyle = PELLE_S; ctx.fillRect(-26, -612, 52, 44);
-
-    /* LA TESTA: calva, rossa, gli occhi sbarrati; trema e si irrigidisce alla scarica */
-    var hx = Math.sin(t * 0.7 + seed) * 2, hy = -686 + respiro - scarica * 8, R = 66;
-    var hg = ctx.createRadialGradient(hx - 20, hy - 26, 8, hx, hy, R * 1.2);
-    hg.addColorStop(0, PELLE_L); hg.addColorStop(0.6, PELLE); hg.addColorStop(1, PELLE_S);
-    ctx.fillStyle = hg;
-    ctx.beginPath(); ctx.ellipse(hx, hy, R * 0.86, R, 0, 0, 6.3); ctx.fill();
-    ctx.fillStyle = PELLE_S;   /* le orecchie */
-    ctx.beginPath(); ctx.ellipse(hx - R * 0.88, hy + 4, 12, 20, 0, 0, 6.3); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(hx + R * 0.88, hy + 4, 12, 20, 0, 0, 6.3); ctx.fill();
-    /* le rughe della fronte, aggrottate */
-    ctx.strokeStyle = "rgba(60,6,4,0.55)"; ctx.lineWidth = 3;
-    for (k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(hx - 30, hy - 30 - k * 9); ctx.quadraticCurveTo(hx, hy - 36 - k * 9, hx + 30, hy - 30 - k * 9); ctx.stroke(); }
-    /* le sopracciglia, alzate per lo spavento */
-    ctx.strokeStyle = "#3a0604"; ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.moveTo(hx - 40, hy - 14); ctx.quadraticCurveTo(hx - 24, hy - 26 - scarica * 4, hx - 8, hy - 16); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(hx + 40, hy - 14); ctx.quadraticCurveTo(hx + 24, hy - 26 - scarica * 4, hx + 8, hy - 16); ctx.stroke();
-    /* gli occhi: grandi, bianchissimi, la pupilla piccola che guarda dritta */
-    var ap = 1 + scarica * 0.3;
-    for (k = -1; k <= 1; k += 2) {
-      var ex = hx + k * 22, ey = hy;
-      ctx.fillStyle = "#f4f1ea"; ctx.beginPath(); ctx.ellipse(ex, ey, 15, 11 * ap, 0, 0, 6.3); ctx.fill();
-      ctx.strokeStyle = "rgba(160,20,16,0.6)"; ctx.lineWidth = 1.2;   /* le vene */
-      ctx.beginPath(); ctx.moveTo(ex - 14, ey); ctx.lineTo(ex - 7, ey + 2); ctx.moveTo(ex + 14, ey - 1); ctx.lineTo(ex + 8, ey + 1); ctx.stroke();
-      ctx.fillStyle = "#3a2a1a"; ctx.beginPath(); ctx.arc(ex + Math.sin(t * 0.4) * 2, ey, 4.5, 0, 6.3); ctx.fill();
-      ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(ex + Math.sin(t * 0.4) * 2, ey, 2.2, 0, 6.3); ctx.fill();
-      ctx.strokeStyle = "#4a0806"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(ex, ey, 15, 11 * ap, 0, 0, 6.3); ctx.stroke();
-    }
-    /* il naso, la bocca serrata che tira verso il basso */
-    ctx.strokeStyle = "rgba(60,6,4,0.7)"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(hx + 2, hy + 4); ctx.quadraticCurveTo(hx + 8, hy + 22, hx - 2, hy + 28); ctx.stroke();
-    ctx.strokeStyle = "#3a0402"; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(hx - 22, hy + 44); ctx.quadraticCurveTo(hx, hy + 38 - scarica * 6, hx + 22, hy + 44); ctx.stroke();
-    ctx.strokeStyle = "rgba(60,6,4,0.45)"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(hx - 30, hy + 30); ctx.lineTo(hx - 24, hy + 46); ctx.moveTo(hx + 30, hy + 30); ctx.lineTo(hx + 24, hy + 46); ctx.stroke();
-
-    /* IL CASCO: la fascia di metallo sulla fronte, l'arco sopra la testa, gli elettrodi a raggiera */
-    ctx.strokeStyle = "#8d949c"; ctx.lineWidth = 12;
-    ctx.beginPath(); ctx.ellipse(hx, hy - 36, R * 0.9, 20, 0, Math.PI, 0); ctx.stroke();
-    ctx.strokeStyle = "#5a6068"; ctx.lineWidth = 8;
-    ctx.beginPath(); ctx.ellipse(hx, hy - 36, R * 0.9, 20, 0, 0, Math.PI); ctx.stroke();
-    ctx.strokeStyle = "#a6adb4"; ctx.lineWidth = 9;
-    ctx.beginPath(); ctx.moveTo(hx - R * 0.8, hy - 40); ctx.quadraticCurveTo(hx, hy - R * 1.6, hx + R * 0.8, hy - 40); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(hx, hy - 56); ctx.lineTo(hx, hy - R * 1.2); ctx.stroke();
-    var punte = [];
-    for (k = 0; k < 9; k++) {
-      var aa = Math.PI + (k + 0.5) / 9 * Math.PI, px = hx + Math.cos(aa) * R * 0.92, py = hy - 36 + Math.sin(aa) * 24;
-      var qx = hx + Math.cos(aa) * R * 1.12, qy = hy - 36 + Math.sin(aa) * 24 - 34;
-      ctx.strokeStyle = "#b8bec4"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(qx, qy); ctx.stroke();
-      ctx.fillStyle = "#d6dbe0"; ctx.beginPath(); ctx.arc(qx, qy, 6, 0, 6.3); ctx.fill();
-      ctx.fillStyle = "#5a6068"; ctx.beginPath(); ctx.arc(px, py, 4, 0, 6.3); ctx.fill();
-      punte.push([qx, qy]);
-    }
-    ctx.restore();   /* fine del tremore */
-
-    /* I FILI: da ogni punta del casco e da ogni elettrodo, su fino al soffitto, morbidi, che si incrociano */
-    var tutti = punte.map(function (q) { return [q[0] + trema, q[1] + respiro * 0.3]; }).concat(elet.map(function (e) { return [e[0] + trema, e[1]]; }));
-    for (k = 0; k < tutti.length; k++) {
-      var sx = tutti[k][0], sy = tutti[k][1], tx = -520 + k * (1040 / (tutti.length - 1)), ty = -1250;
-      var col = k % 4 === 0 ? "rgba(170,30,24,0.9)" : (k % 4 === 1 ? "rgba(150,120,60,0.75)" : "rgba(18,20,24,0.95)");
-      ctx.strokeStyle = col; ctx.lineWidth = k % 3 === 0 ? 4 : 3;
-      ctx.beginPath(); ctx.moveTo(sx, sy);
-      ctx.bezierCurveTo(sx + (sx > 0 ? 60 : -60), sy - 120, tx * 0.6, -1000, tx, ty); ctx.stroke();
-      /* la corrente: un punto che scende lungo il filo; alla scarica, tanti e bianchi */
-      var n = scarica > 0.1 ? 3 : 1;
-      for (var j = 0; j < n; j++) {
-        var f = (t * (0.35 + (k % 3) * 0.1) + k * 0.17 + j / n) % 1, u = 1 - f, f2 = f;
-        var bx = u * u * u * tx + 3 * u * u * f2 * (tx * 0.6) + 3 * u * f2 * f2 * (sx + (sx > 0 ? 60 : -60)) + f2 * f2 * f2 * sx;
-        var by = u * u * u * ty + 3 * u * u * f2 * (-1000) + 3 * u * f2 * f2 * (sy - 120) + f2 * f2 * f2 * sy;
-        ctx.fillStyle = scarica > 0.1 ? "rgba(220,240,255,0.95)" : (k % 2 ? "rgba(255,90,60,0.9)" : "rgba(255,210,140,0.8)");
-        ctx.beginPath(); ctx.arc(bx, by, scarica > 0.1 ? 5 : 3, 0, 6.3); ctx.fill();
+    /* i punti d'aggancio della croce */
+    var BY = -600, BL = 250, VT = -800, VB = -250;
+    function catena(x1, y1, x2, y2) {
+      var dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), n = Math.floor(L / 16), a = Math.atan2(dy, dx);
+      for (var q = 0; q < n; q++) {
+        var cx = x1 + dx * (q + 0.5) / n, cy = y1 + dy * (q + 0.5) / n;
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
+        ctx.strokeStyle = q % 2 ? "#3c3e44" : "#24252a"; ctx.lineWidth = 4;
+        if (q % 2) { ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(8, 0); ctx.stroke(); }
+        else { ctx.beginPath(); ctx.ellipse(0, 0, 10, 5, 0, 0, 6.3); ctx.stroke(); }
+        ctx.restore();
       }
     }
+    catena(-140, TOP + 10, -BL + 14, BY - 10); catena(140, TOP + 10, BL - 14, BY - 10);
+    catena(-60, TOP + 24, -14, VT); catena(60, TOP + 24, 14, VT);
+
+    /* LA CROCE: due putrelle a doppia T, bullonate, con la ruggine */
+    function putrella(x1, y1, w, h, vert) {
+      var g = vert ? ctx.createLinearGradient(x1, 0, x1 + w, 0) : ctx.createLinearGradient(0, y1, 0, y1 + h);
+      g.addColorStop(0, ACC_L); g.addColorStop(0.18, ACC); g.addColorStop(0.5, ACC_S); g.addColorStop(0.82, ACC); g.addColorStop(1, ACC_L);
+      ctx.fillStyle = g; ctx.fillRect(x1, y1, w, h);
+      ctx.fillStyle = "rgba(0,0,0,0.5)";
+      if (vert) ctx.fillRect(x1 + w * 0.42, y1, w * 0.16, h); else ctx.fillRect(x1, y1 + h * 0.42, w, h * 0.16);
+      ctx.fillStyle = "#16171b";   /* i bulloni */
+      var n = Math.floor((vert ? h : w) / 46);
+      for (var q = 1; q < n; q++) {
+        var bx = vert ? x1 + w * 0.2 : x1 + q * 46, by = vert ? y1 + q * 46 : y1 + h * 0.2;
+        ctx.beginPath(); ctx.arc(bx, by, 3.2, 0, 6.3); ctx.arc(vert ? x1 + w * 0.8 : bx, vert ? by : y1 + h * 0.8, 3.2, 0, 6.3); ctx.fill();
+      }
+      ctx.fillStyle = "rgba(120,46,22,0.38)";   /* le colature di ruggine */
+      for (q = 0; q < 5; q++) { var rx = vert ? x1 + 4 + (q * 7) % (w - 8) : x1 + 20 + q * (w - 40) / 5, ry = vert ? y1 + 30 + q * h / 5 : y1 + h - 6; ctx.fillRect(rx, ry, 4, vert ? 30 : 16); }
+    }
+    putrella(-19, VT, 38, VB - VT, true);
+    putrella(-BL, BY - 17, BL * 2, 34, false);
+    /* la punta in basso, tagliata storta */
+    ctx.fillStyle = ACC_S; ctx.beginPath(); ctx.moveTo(-19, VB); ctx.lineTo(19, VB); ctx.lineTo(4, VB + 34); ctx.closePath(); ctx.fill();
+    /* il cartello in cima alla croce, come una targa di matricola */
+    ctx.fillStyle = "#9a9384"; ctx.fillRect(-46, VT + 6, 92, 26);
+    ctx.fillStyle = "#1a1a1a"; ctx.font = "bold 13px Consolas, monospace"; ctx.textAlign = "center"; ctx.fillText("LUCIDUS · 09", 0, VT + 24); ctx.textAlign = "left";
+
+    /* dove staranno le punte del casco e gli elettrodi: servono prima, i fili passano DIETRO al corpo */
+    var SYp = BY + 16, cadeP = 0.32 - scarica * 0.3, hxP = 10 * Math.sin(cadeP) + trema, hyP = SYp - 72 + 30 * cadeP + respiro + respiro * 0.3, RP = 46;
+    var punteP = [], eletP = [[-30 + trema, SYp + 40], [30 + trema, SYp + 40], [-20 + trema, SYp + 96], [20 + trema, SYp + 96]];
+    for (k = 0; k < 9; k++) {
+      var aP = Math.PI + (k + 0.5) / 9 * Math.PI, qxP = Math.cos(aP) * RP * 1.15, qyP = -22 + Math.sin(aP) * 13 - 22;
+      var csP = Math.cos(cadeP * 0.6), snP = Math.sin(cadeP * 0.6);
+      punteP.push([hxP + qxP * csP - qyP * snP, hyP + qxP * snP + qyP * csP]);
+    }
+    /* I FILI: dall'anello giu' nel casco e negli elettrodi, morbidi; la corrente li percorre */
+    var capi = punteP.concat(eletP);
+    for (k = 0; k < capi.length; k++) {
+      var ax0 = -130 + k * (260 / (capi.length - 1)), ay0 = TOP + 14, bx0 = capi[k][0], by0 = capi[k][1];
+      var c1x = ax0 * 1.3, c1y = TOP + 220, c2x = bx0 + (bx0 > 0 ? 40 : -40), c2y = by0 - 120;
+      ctx.strokeStyle = k % 4 === 0 ? "rgba(170,26,20,0.95)" : (k % 4 === 2 ? "rgba(160,130,70,0.85)" : "rgba(14,14,16,0.95)");
+      ctx.lineWidth = k % 3 === 0 ? 3.5 : 2.5;
+      ctx.beginPath(); ctx.moveTo(ax0, ay0); ctx.bezierCurveTo(c1x, c1y, c2x, c2y, bx0, by0); ctx.stroke();
+      var nn = scarica > 0.1 ? 3 : 1;
+      for (j = 0; j < nn; j++) {
+        var ff = (t * (0.3 + (k % 3) * 0.08) + k * 0.19 + j / nn) % 1, u = 1 - ff;
+        var qx2 = u * u * u * ax0 + 3 * u * u * ff * c1x + 3 * u * ff * ff * c2x + ff * ff * ff * bx0;
+        var qy2 = u * u * u * ay0 + 3 * u * u * ff * c1y + 3 * u * ff * ff * c2y + ff * ff * ff * by0;
+        ctx.fillStyle = scarica > 0.1 ? "rgba(225,242,255,0.95)" : (k % 2 ? "rgba(255,90,60,0.95)" : "rgba(255,210,140,0.85)");
+        ctx.beginPath(); ctx.arc(qx2, qy2, scarica > 0.1 ? 4 : 2.6, 0, 6.3); ctx.fill();
+      }
+    }
+    ctx.save(); ctx.translate(trema, respiro * 0.3);
+
+    /* --- IL CORPO --- spalle appena sotto la trave, il peso che lo tira giu' */
+    var SY = BY + 16, HY = SY + 168, KY = HY + 110, AY = KY + 104;
+
+    /* le gambe: unite, le ginocchia piegate in avanti, i piedi a punta, incrociati */
+    function gamba(d) {   /* coscia larga, ginocchio in avanti (verso destra: il corpo pende di lato), stinco che si stringe */
+      var kx = d * 20 + 14, ax2 = d * 9 + 2;
+      ctx.fillStyle = d < 0 ? TUTA : TUTA_S;
+      ctx.beginPath();
+      ctx.moveTo(d * 40, HY - 8); ctx.lineTo(d * 2, HY - 8);
+      ctx.quadraticCurveTo(d * 4 + 6, KY - 40, kx - d * 16, KY);
+      ctx.quadraticCurveTo(ax2 - d * 8, AY - 50, ax2 - d * 9, AY);
+      ctx.lineTo(ax2 + d * 9, AY);
+      ctx.quadraticCurveTo(ax2 + d * 14, AY - 60, kx + d * 18, KY);
+      ctx.quadraticCurveTo(d * 46 + 6, KY - 60, d * 40, HY - 8);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "rgba(255,150,130,0.16)"; ctx.beginPath(); ctx.ellipse(kx, KY, 9, 14, 0.3, 0, 6.3); ctx.fill();   /* la luce sul ginocchio */
+    }
+    gamba(1); gamba(-1);
+    ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.lineWidth = 2;   /* la piega fra le gambe */
+    ctx.beginPath(); ctx.moveTo(0, HY); ctx.quadraticCurveTo(8, KY, 2, AY); ctx.stroke();
+    ctx.fillStyle = PELLE_S;   /* i piedi nudi, a punta, uno sopra l'altro */
+    ctx.beginPath(); ctx.ellipse(6, AY + 22, 11, 26, 0.18, 0, 6.3); ctx.fill();
+    ctx.fillStyle = PELLE; ctx.beginPath(); ctx.ellipse(-4, AY + 26, 11, 27, -0.12, 0, 6.3); ctx.fill();
+    ctx.fillStyle = "#6e737b"; ctx.fillRect(-26, AY - 6, 52, 13);   /* la staffa alle caviglie, imbullonata alla putrella */
+    ctx.fillStyle = "#1a1b1f"; ctx.beginPath(); ctx.arc(-18, AY, 3, 0, 6.3); ctx.arc(18, AY, 3, 0, 6.3); ctx.fill();
+
+    /* il busto: la tuta rossa, il petto in fuori, la vita stretta */
+    var bg = ctx.createLinearGradient(-70, 0, 70, 0);
+    bg.addColorStop(0, TUTA_S); bg.addColorStop(0.3, TUTA_L); bg.addColorStop(0.65, TUTA); bg.addColorStop(1, TUTA_S);
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.moveTo(-62, SY + 4); ctx.quadraticCurveTo(-74, SY + 60, -50, SY + 120); ctx.quadraticCurveTo(-42, HY - 20, -38, HY);
+    ctx.lineTo(38, HY); ctx.quadraticCurveTo(42, HY - 20, 50, SY + 120); ctx.quadraticCurveTo(74, SY + 60, 62, SY + 4);
+    ctx.quadraticCurveTo(0, SY - 14, -62, SY + 4); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.5)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, SY + 4); ctx.lineTo(0, HY - 4); ctx.stroke();   /* la cerniera */
+    ctx.strokeStyle = "rgba(255,160,140,0.25)"; ctx.lineWidth = 2;   /* le pieghe tirate dalle braccia */
+    for (k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(-56 + k * 6, SY + 18 + k * 16); ctx.quadraticCurveTo(-24, SY + 30 + k * 18, -8, SY + 50 + k * 20); ctx.stroke(); ctx.beginPath(); ctx.moveTo(56 - k * 6, SY + 18 + k * 16); ctx.quadraticCurveTo(24, SY + 30 + k * 18, 8, SY + 50 + k * 20); ctx.stroke(); }
+    ctx.fillStyle = "#1c1d21"; ctx.fillRect(-44, HY - 16, 88, 14);   /* la cintura */
+    ctx.fillStyle = "#8a9098"; ctx.fillRect(-8, HY - 18, 16, 18);
+    /* gli elettrodi sul petto */
+    var elet = [[-30, SY + 40], [30, SY + 40], [-20, SY + 96], [20, SY + 96]];
+    for (k = 0; k < elet.length; k++) { ctx.fillStyle = "#d8d2c6"; ctx.beginPath(); ctx.arc(elet[k][0], elet[k][1], 7.5, 0, 6.3); ctx.fill(); ctx.fillStyle = "#3a3a3a"; ctx.beginPath(); ctx.arc(elet[k][0], elet[k][1], 2.6, 0, 6.3); ctx.fill(); }
+
+    /* le braccia: lungo la trave, un po' piu' in alto delle spalle (il corpo pende) */
+    function braccio(d) {
+      var sx = d * 58, sy = SY + 8, ex2 = d * 138, ey2 = SY - 6, wx = d * 214, wy = BY - 4;
+      ctx.strokeStyle = TUTA_S; ctx.lineWidth = 34; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(d * 100, SY - 2, ex2, ey2); ctx.stroke();
+      ctx.strokeStyle = TUTA; ctx.lineWidth = 26; ctx.beginPath(); ctx.moveTo(sx, sy - 2); ctx.quadraticCurveTo(d * 100, SY - 6, ex2, ey2 - 2); ctx.stroke();
+      ctx.strokeStyle = TUTA_S; ctx.lineWidth = 26; ctx.beginPath(); ctx.moveTo(ex2, ey2); ctx.lineTo(wx - d * 10, wy + 2); ctx.stroke();
+      ctx.strokeStyle = TUTA; ctx.lineWidth = 20; ctx.beginPath(); ctx.moveTo(ex2, ey2 - 2); ctx.lineTo(wx - d * 10, wy); ctx.stroke();
+      /* la mano aperta, le dita che pendono */
+      ctx.fillStyle = PELLE; ctx.beginPath(); ctx.ellipse(wx + d * 10, wy + 4, 15, 12, 0, 0, 6.3); ctx.fill();
+      ctx.strokeStyle = PELLE_S; ctx.lineWidth = 5;
+      for (j = 0; j < 4; j++) { ctx.beginPath(); ctx.moveTo(wx + d * (14 + j * 3), wy + 8); ctx.lineTo(wx + d * (16 + j * 4), wy + 28 + (j % 2) * 4); ctx.stroke(); }
+      ctx.fillStyle = "#6e737b"; ctx.fillRect(wx - 12, wy - 14, 24, 30);   /* la staffa al polso */
+      ctx.fillStyle = "#1a1b1f"; ctx.beginPath(); ctx.arc(wx, wy - 6, 3, 0, 6.3); ctx.arc(wx, wy + 8, 3, 0, 6.3); ctx.fill();
+      ctx.fillStyle = "rgba(140,10,8,0.85)";   /* il sangue che cola dal polso */
+      var cola = 10 + ((t * 8 + d * 5) % 30);
+      ctx.fillRect(wx + d * 2 - 1.5, wy + 16, 3, cola);
+    }
+    braccio(-1); braccio(1);
+
+    /* il collo, teso */
+    ctx.fillStyle = PELLE_S; ctx.beginPath(); ctx.moveTo(-16, SY + 2); ctx.lineTo(-13, SY - 34); ctx.lineTo(13, SY - 34); ctx.lineTo(16, SY + 2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#1c1d21"; ctx.fillRect(-20, SY - 18, 40, 10);   /* il collare */
+
+    /* LA TESTA: cade in avanti e di lato; il casco, gli occhi bianchi che brillano */
+    var cade = 0.32 - scarica * 0.3;   /* alla scarica la testa scatta su */
+    var hx = 10 * Math.sin(cade), hy = SY - 72 + 30 * cade + respiro;
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(cade * 0.6);
+    var R2 = 46;
+    var hg = ctx.createRadialGradient(-12, -14, 4, 0, 0, R2 * 1.25);
+    hg.addColorStop(0, PELLE_L); hg.addColorStop(0.6, PELLE); hg.addColorStop(1, PELLE_S);
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.ellipse(0, 0, R2 * 0.84, R2, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = PELLE_S; ctx.beginPath(); ctx.ellipse(-R2 * 0.86, 4, 7, 13, 0, 0, 6.3); ctx.ellipse(R2 * 0.86, 4, 7, 13, 0, 0, 6.3); ctx.fill();
+    /* IL VOLTO: assente. Le orbite appena scure, gli occhi tutti bianchi (niente pupilla) che
+       brillano piano, nessuna espressione: la bocca e' solo un trattino. Alla scarica non cambia niente:
+       e' il resto del corpo che trema, il viso resta fermo. */
+    ctx.fillStyle = "rgba(40,4,2,0.55)"; ctx.beginPath(); ctx.ellipse(-14, 2, 13, 9, 0, 0, 6.3); ctx.ellipse(14, 2, 13, 9, 0, 0, 6.3); ctx.fill();
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    var gl = ctx.createRadialGradient(0, 2, 2, 0, 2, 54); gl.addColorStop(0, "rgba(255,255,255," + (0.28 + scarica * 0.3).toFixed(2) + ")"); gl.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 2, 54, 0, 6.3); ctx.fill(); ctx.restore();
+    ctx.shadowColor = "rgba(255,255,255,0.9)"; ctx.shadowBlur = 10;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.ellipse(-14, 3, 9.5, 6, 0, 0, 6.3); ctx.ellipse(14, 3, 9.5, 6, 0, 0, 6.3); ctx.fill();
+    ctx.shadowBlur = 0;
+    /* il naso appena accennato */
+    ctx.strokeStyle = "rgba(50,4,2,0.35)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(1, 10); ctx.lineTo(0, 22); ctx.stroke();
+    /* la bocca: un trattino, dritto */
+    ctx.strokeStyle = "rgba(40,3,2,0.8)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-9, 33); ctx.lineTo(9, 33); ctx.stroke();
+    /* IL CASCO: la fascia sulla fronte, l'arco, gli elettrodi a raggiera */
+    ctx.strokeStyle = "#6a7078"; ctx.lineWidth = 8; ctx.beginPath(); ctx.ellipse(0, -22, R2 * 0.92, 12, 0, Math.PI, 0); ctx.stroke();
+    ctx.strokeStyle = "#575c64"; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(0, -22, R2 * 0.92, 12, 0, 0, Math.PI); ctx.stroke();
+    ctx.strokeStyle = "#7c838a"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-R2 * 0.8, -26); ctx.quadraticCurveTo(0, -R2 * 1.75, R2 * 0.8, -26); ctx.stroke();
+    var punte = [];
+    for (k = 0; k < 9; k++) {
+      var aa = Math.PI + (k + 0.5) / 9 * Math.PI;
+      var px = Math.cos(aa) * R2 * 0.94, py = -22 + Math.sin(aa) * 13, qx = Math.cos(aa) * R2 * 1.15, qy = py - 22;
+      ctx.strokeStyle = "#6e747b"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(qx, qy); ctx.stroke();
+      ctx.fillStyle = "#9aa0a6"; ctx.beginPath(); ctx.arc(qx, qy, 3.2, 0, 6.3); ctx.fill();
+      var cs = Math.cos(cade * 0.6), sn = Math.sin(cade * 0.6);
+      punte.push([hx + qx * cs - qy * sn + trema, hy + qx * sn + qy * cs + respiro * 0.3]);
+    }
+    ctx.restore();   /* fine testa */
+    ctx.restore();   /* fine tremore */
 
     /* LA SCARICA: archi elettrici fra le punte del casco */
     if (scarica > 0.15) {
-      ctx.strokeStyle = "rgba(210,235,255," + (0.5 + scarica * 0.5).toFixed(2) + ")"; ctx.lineWidth = 3;
-      ctx.shadowColor = "#9fd8ff"; ctx.shadowBlur = 18;
+      ctx.strokeStyle = "rgba(215,238,255," + (0.5 + scarica * 0.5).toFixed(2) + ")"; ctx.lineWidth = 2.5;
+      ctx.shadowColor = "#9fd8ff"; ctx.shadowBlur = 16;
       for (k = 0; k < punte.length - 1; k++) {
         if (Math.random() > 0.6) continue;
-        var a0 = punte[k], a1 = punte[k + 1];
-        ctx.beginPath(); ctx.moveTo(a0[0] + trema, a0[1]);
-        for (var z = 1; z < 4; z++) ctx.lineTo(a0[0] + (a1[0] - a0[0]) * z / 4 + (Math.random() - 0.5) * 18 + trema, a0[1] + (a1[1] - a0[1]) * z / 4 - Math.random() * 20);
-        ctx.lineTo(a1[0] + trema, a1[1]); ctx.stroke();
+        var p0 = punte[k], p1 = punte[k + 1];
+        ctx.beginPath(); ctx.moveTo(p0[0], p0[1]);
+        for (var z = 1; z < 4; z++) ctx.lineTo(p0[0] + (p1[0] - p0[0]) * z / 4 + (Math.random() - 0.5) * 12, p0[1] + (p1[1] - p0[1]) * z / 4 - Math.random() * 14);
+        ctx.lineTo(p1[0], p1[1]); ctx.stroke();
       }
       ctx.shadowBlur = 0;
     }
+    ctx.restore();   /* fine oscillazione */
 
+    /* le gocce che cadono dai piedi nel pozzo */
+    for (k = 0; k < 3; k++) {
+      var gph = (t * 0.6 + k / 3) % 1, gy = -250 + 60 + gph * 270;
+      ctx.fillStyle = "rgba(150,10,8," + (0.9 - gph * 0.4).toFixed(2) + ")";
+      ctx.beginPath(); ctx.ellipse(oscilla * 600 + 2, gy, 2.5, 5, 0, 0, 6.3); ctx.fill();
+    }
     ctx.restore();
   };
   var _satanImg = null;

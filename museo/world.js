@@ -691,9 +691,7 @@
       fog: "#0a0d0d", fogAmt: 0.30,
       grade: "#2e6e54", gradeAmt: 0.24,
       lights: [
-        [420, 200, 520, "#bfffe0", 0.5],
-        [970, 180, 680, "#d8fff0", 0.62],
-        [1420, 200, 520, "#bfffe0", 0.5]
+        [970, 160, 620, "#ffb0a0", 0.34]
       ]
     }
   };
@@ -1962,6 +1960,130 @@
      STANZA LUCIDUS = STUDIO DENTISTICO ABBANDONATO
      Overlay clinico + sangue/budella che cresce con D (0..1).
      ============================================================ */
+  /* =================================================================
+     IL LABORATORIO LUCIDUS — la stanza rifatta da capo.
+     Un bunker della Lucidus Company sotto terra: muri di cemento a
+     pannelli con i bulloni, il soffitto basso di travi e tubi, la
+     passerella dei cavi. Al centro, sopra il pozzo che brucia, Satan
+     e' CROCIFISSO IN ARIA: la croce di putrelle d'acciaio pende da un
+     anello al soffitto con quattro catene e oscilla piano; i fili
+     scendono dall'anello nel suo casco. Ai lati, le pareti di
+     terminali (gli schermi della crisi, disegnati dalle opere).
+     Luce rossa d'emergenza che gira, neon che sfarfallano, polvere.
+     ================================================================= */
+  function lucidusRoom(ctx, room, t, cam) {
+    var S2 = scene(), x0 = cam.x - 200, x1 = cam.x + cam.w + 200, W2 = x1 - x0;
+    var f = room.floorY, cY = 70, cx = 970, i, x, y, k;
+    var R = function (n) { return S2.rand ? S2.rand(n) : ((Math.sin(n * 91.7) * 43758.5) % 1 + 1) % 1; };
+
+    /* il muro di fondo: cemento scuro, a pannelli */
+    var mg = ctx.createLinearGradient(0, cY, 0, f);
+    mg.addColorStop(0, "#14100f"); mg.addColorStop(0.5, "#1d1715"); mg.addColorStop(1, "#0c0908");
+    ctx.fillStyle = mg; ctx.fillRect(x0, cY, W2, f - cY);
+    var pw = 170, ph = 140;
+    for (x = Math.floor(x0 / pw) * pw; x < x1; x += pw) {
+      for (y = cY + 30; y < f; y += ph) {
+        var n = R(x * 0.37 + y * 0.11);
+        ctx.fillStyle = "rgba(" + (40 + n * 14 | 0) + "," + (32 + n * 10 | 0) + "," + (29 + n * 9 | 0) + ",0.55)";
+        ctx.fillRect(x + 3, y + 3, pw - 6, ph - 6);
+        ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(x, y, pw, 3); ctx.fillRect(x, y, 3, ph);
+        ctx.fillStyle = "rgba(255,230,210,0.05)"; ctx.fillRect(x + 3, y + 3, pw - 6, 2);
+        ctx.fillStyle = "rgba(10,8,8,0.9)";   /* i bulloni negli angoli */
+        ctx.beginPath(); ctx.arc(x + 12, y + 12, 3, 0, 6.3); ctx.arc(x + pw - 12, y + 12, 3, 0, 6.3); ctx.arc(x + 12, y + ph - 12, 3, 0, 6.3); ctx.arc(x + pw - 12, y + ph - 12, 3, 0, 6.3); ctx.fill();
+        if (n > 0.72) {   /* le colature di ruggine e d'umido */
+          var cg = ctx.createLinearGradient(0, y, 0, y + ph);
+          cg.addColorStop(0, "rgba(90,30,16,0.35)"); cg.addColorStop(1, "rgba(90,30,16,0)");
+          ctx.fillStyle = cg; ctx.fillRect(x + 30 + n * 80, y, 6 + n * 10, ph);
+        }
+      }
+    }
+    /* i pilastri */
+    var pil = [620, 1320];
+    for (i = 0; i < pil.length; i++) {
+      var px = pil[i];
+      var pg = ctx.createLinearGradient(px - 40, 0, px + 40, 0);
+      pg.addColorStop(0, "#0a0807"); pg.addColorStop(0.35, "#2a2220"); pg.addColorStop(0.7, "#1a1514"); pg.addColorStop(1, "#070505");
+      ctx.fillStyle = pg; ctx.fillRect(px - 40, cY, 80, f - cY);
+      ctx.fillStyle = "rgba(200,40,30,0.5)";   /* le strisce di pericolo */
+      for (k = 0; k < 6; k++) { ctx.save(); ctx.beginPath(); ctx.rect(px - 40, f - 90, 80, 40); ctx.clip(); ctx.fillRect(px - 60 + k * 30, f - 90, 14, 60); ctx.restore(); }
+    }
+
+    /* il soffitto: travi, tubi, la passerella dei cavi */
+    ctx.fillStyle = "#070505"; ctx.fillRect(x0, -100, W2, cY + 100);
+    for (x = Math.floor(x0 / 240) * 240; x < x1; x += 240) {
+      ctx.fillStyle = "#16110f"; ctx.fillRect(x, cY - 10, 40, 50);
+      ctx.fillStyle = "rgba(255,220,200,0.06)"; ctx.fillRect(x, cY - 10, 40, 4);
+    }
+    ctx.fillStyle = "#1a1412"; ctx.fillRect(x0, cY + 30, W2, 16);   /* il tubo grande */
+    ctx.fillStyle = "rgba(255,230,210,0.08)"; ctx.fillRect(x0, cY + 31, W2, 4);
+    ctx.fillStyle = "#120d0c"; ctx.fillRect(x0, cY + 56, W2, 8);
+    ctx.strokeStyle = "rgba(8,6,6,0.95)"; ctx.lineWidth = 4;   /* i cavi che pendono dalla passerella */
+    for (x = Math.floor(x0 / 90) * 90; x < x1; x += 90) {
+      if (Math.abs(x - cx) < 300) continue;
+      var dd = 30 + R(x) * 70;
+      ctx.beginPath(); ctx.moveTo(x, cY + 64); ctx.quadraticCurveTo(x + 45, cY + 64 + dd, x + 90, cY + 64); ctx.stroke();
+    }
+
+    /* la luce d'emergenza: due lampeggianti rossi che girano, ai pilastri */
+    for (i = 0; i < pil.length; i++) {
+      var lx = pil[i], ly = cY + 110, ang = t * 2.4 + i * 3.1;
+      ctx.fillStyle = "#3a0808"; ctx.fillRect(lx - 12, ly - 6, 24, 16);
+      var on = 0.5 + 0.5 * Math.cos(ang);
+      ctx.fillStyle = "rgba(255,40,30," + (0.4 + on * 0.6).toFixed(2) + ")"; ctx.beginPath(); ctx.arc(lx, ly - 8, 10, Math.PI, 0); ctx.fill();
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      var fx = lx + Math.cos(ang) * 700, fyy = ly + 260;
+      var fa = ctx.createRadialGradient(lx, ly, 10, fx, fyy, 520);
+      fa.addColorStop(0, "rgba(255,40,20," + (0.18 * on).toFixed(3) + ")"); fa.addColorStop(1, "rgba(255,0,0,0)");
+      ctx.fillStyle = fa; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(fx - 220, fyy + 300); ctx.lineTo(fx + 220, fyy + 300); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    /* il pavimento: grata di metallo, sporca */
+    var pv = ctx.createLinearGradient(0, f, 0, f + 260);
+    pv.addColorStop(0, "#1a1412"); pv.addColorStop(1, "#060404");
+    ctx.fillStyle = pv; ctx.fillRect(x0, f, W2, 400);
+    ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = 2;
+    for (x = Math.floor(x0 / 40) * 40; x < x1; x += 40) { ctx.beginPath(); ctx.moveTo(x, f); ctx.lineTo(x + (x - cam.x - cam.w / 2) * 0.35, f + 260); ctx.stroke(); }
+    for (k = 0; k < 6; k++) { y = f + k * k * 8 + 6; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); }
+    ctx.fillStyle = "rgba(255,220,200,0.07)"; ctx.fillRect(x0, f, W2, 3);
+
+    /* il pozzo sotto la croce: una botola tonda aperta, dentro il fuoco */
+    var pz = ctx.createRadialGradient(cx, f + 30, 10, cx, f + 30, 260);
+    pz.addColorStop(0, "rgba(255,90,30," + (0.55 + 0.15 * Math.sin(t * 3)).toFixed(3) + ")"); pz.addColorStop(0.5, "rgba(180,20,10,0.3)"); pz.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = pz; ctx.beginPath(); ctx.ellipse(cx, f + 30, 260, 60, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = "#050303"; ctx.beginPath(); ctx.ellipse(cx, f + 34, 170, 34, 0, 0, 6.3); ctx.fill();
+    var fu = ctx.createRadialGradient(cx, f + 40, 4, cx, f + 40, 160);
+    fu.addColorStop(0, "rgba(255,170,60,0.9)"); fu.addColorStop(0.4, "rgba(230,50,20,0.6)"); fu.addColorStop(1, "rgba(60,0,0,0)");
+    ctx.fillStyle = fu; ctx.beginPath(); ctx.ellipse(cx, f + 38, 150, 26, 0, 0, 6.3); ctx.fill();
+    ctx.strokeStyle = "#2a2220"; ctx.lineWidth = 10; ctx.beginPath(); ctx.ellipse(cx, f + 34, 176, 38, 0, 0, 6.3); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,200,150,0.15)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(cx, f + 30, 178, 38, 0, Math.PI, 0); ctx.stroke();
+    /* la luce del fuoco che sale sul muro */
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    var su = ctx.createRadialGradient(cx, f, 20, cx, f - 200, 520);
+    su.addColorStop(0, "rgba(255,80,30," + (0.22 + 0.06 * Math.sin(t * 5.3)).toFixed(3) + ")"); su.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = su; ctx.fillRect(cx - 600, f - 800, 1200, 840);
+    ctx.restore();
+
+    /* la polvere che galleggia nella luce */
+    for (k = 0; k < 60; k++) {
+      var dx = cx - 500 + R(k * 3.3) * 1000, dy = cY + ((R(k * 7.1) * (f - cY) - t * (6 + R(k) * 10)) % (f - cY) + (f - cY)) % (f - cY);
+      ctx.fillStyle = "rgba(255,200,170," + (0.08 + R(k * 1.7) * 0.18).toFixed(2) + ")"; ctx.fillRect(dx + Math.sin(t + k) * 6, dy, 2, 2);
+    }
+  }
+
+  /* le scintille del pozzo: davanti a tutto, salgono e si spengono */
+  function lucidusDavanti(ctx, room, t) {
+    var f = room.floorY, cx = 970;
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    for (var k = 0; k < 26; k++) {
+      var ph = (t * (0.25 + (k % 5) * 0.05) + k * 0.137) % 1;
+      var sx = cx + Math.sin(k * 12.9) * 140 + Math.sin(t * 2 + k) * 12, sy = f + 30 - ph * 340;
+      ctx.fillStyle = "rgba(255," + (140 + (k % 4) * 25) + ",60," + ((1 - ph) * 0.8).toFixed(2) + ")";
+      ctx.fillRect(sx, sy, 2.5, 2.5);
+    }
+    ctx.restore();
+  }
+
   function dentalOverlay(ctx, room, t, cam, D) {
     var x0 = cam.x - 40, x1 = cam.x + cam.w + 40, y = room.floorY;
     var lx = (room.minX + room.maxX) * 0.5;
@@ -2283,9 +2405,11 @@
       if (M.SOFFITTA && M.SOFFITTA.paintLadder) M.SOFFITTA.paintLadder(ctx, room, t, cam);
     } else if (room.arch === "soffitta") {
       if (M.SOFFITTA && M.SOFFITTA.paintRoom) M.SOFFITTA.paintRoom(ctx, room, t, cam);
-    } else if (room.arch === "hub" || room.arch === "corridor" || room.arch === "lucidus") {
+    } else if (room.arch === "lucidus") {
+      lucidusRoom(ctx, room, t, cam);   /* il laboratorio rifatto da capo: niente piu' studio dentistico che marcisce */
+    } else if (room.arch === "hub" || room.arch === "corridor") {
       interior(ctx, room, t, cam);
-      if (room.arch === "lucidus") {
+      if (false) {
         /* STUDIO DENTISTICO ABBANDONATO + corruzione progressiva:
            D va da 0 (pulito) a 1 (marcio di sangue/budella) e poi riparte,
            così la stanza "si consuma" e torna all'inizio. */
@@ -5459,8 +5583,9 @@
       case "lucidus_chair": {
         var S2 = scene();
         if (S2.satanChair) {
-          S2.satanChair(ctx, p.x + p.w * 0.5, p.y + p.h, 0.68, t, { seed: p.seed });
+          S2.satanChair(ctx, p.x + p.w * 0.5, p.y + p.h, 1, t, { seed: p.seed });
         }
+        lucidusDavanti(ctx, room, t);
         break;
       }
 
