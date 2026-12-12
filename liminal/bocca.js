@@ -153,6 +153,7 @@
      ============================================================ */
   var P = [0, 0, 0, 0], PELLE = false;
   var SOSPESO = false;   // l'occhio piccolo a riposo, appeso ai fili: niente alone intorno (sarebbe tagliato dal suo riquadro)
+  var NUDO = false, VIS = 1, NERO_A = 0;   // NERO_A: quanto nero pieno sta sotto la casella (la mandorla resta nera anche quando l'occhio sparisce)   // l'occhio di liminal.exe: senza palpebre, esce dal nero e ci torna (VIS: 0 tutto nero, 1 tutto acceso)
   var GX = 0, GY = 0;   // dove guarda l'occhio piccolo: l'iride si sposta (la palpebra la taglia da sola)   // PELLE: la casella e' faccia o fondo (sotto non c'e' il lucido)
   function metti(r, g, b, f) {
     if (SOSPESO) {
@@ -175,6 +176,19 @@
     var su = -0.56 * Math.pow(qq, 0.85) * ap - 0.04 * x;        // la palpebra di sopra
     var giu = 0.44 * Math.pow(qq, 1.05) * ap + 0.03 * x;        // quella di sotto
     var dentro = q > 0 && y > su && y < giu;
+    if (NUDO) {
+      /* niente palpebre, niente ciglia: l'occhio affiora dal buio. Verso i bordi si spegne nel nero,
+         e quando VIS cala il nero se lo mangia dai bordi verso la pupilla */
+      if (!dentro) { NERO_A = 0; return false; }
+      var vs = (y - su) / Math.max(0.01, giu - su), cc = Math.min(1, Math.min(vs, 1 - vs) / 0.32) * Math.min(1, (1 - ax) / 0.3);
+      cc = cc * cc * (3 - 2 * cc); NERO_A = Math.min(1, cc * 2.2);
+      var vis = cl((VIS * 1.7 - (1 - cc) - 0.2 * hh) / 0.5);
+      var k3 = cc * vis;
+      if (k3 <= 0.01) return false;
+      occhioDentro(x, y, ax, ap, pr, hh, su, giu);
+      P[0] *= k3; P[1] *= k3; P[2] *= k3; P[3] *= Math.min(1, k3 * 1.3);
+      return true;
+    }
     if (!dentro) {
       // le ciglia: tratti curvi che escono dal bordo, in su e in fuori
       var d = su - y, dl = y - giu;
@@ -201,10 +215,13 @@
       }
       return false;
     }
+    return occhioDentro(x, y, ax, ap, pr, hh, su, giu);
+  }
+  function occhioDentro(x, y, ax, ap, pr, hh, su, giu) {
     var vicinoSu = (y - su) / Math.max(0.01, giu - su);           // 0 sotto la palpebra di sopra, 1 sopra quella di sotto
     var ox = 0.04 + GX, oy = -0.03 + GY, Ri = 0.47;
     var dx = x - ox, dy = y - oy, r = Math.sqrt(dx * dx + dy * dy), rr = r / Ri, ang = Math.atan2(dy, dx);
-    var ombra = 1 - 0.65 * Math.exp(-vicinoSu / 0.16);            // l'ombra della palpebra
+    var ombra = NUDO ? 1 : 1 - 0.65 * Math.exp(-vicinoSu / 0.16);   // l'ombra della palpebra (senza palpebre: niente)
     if (rr < 1) {
       var rp = 0.3 * pr;
       // il riflesso sulla cornea: una finestra in alto a sinistra, e un puntino
@@ -480,7 +497,7 @@
     }
     if (!PIC) tBug = setTimeout(bug, 1200 + Math.random() * 1000);
 
-    var S = { o: 0.5, k: 1.3, g: 0, e: 0, pr: 1, ey: 0, Z: 1, zx: 0, zy: 0, sc: 1, sc0: 1, dx: 0, dy: 0, gx: 0, gy: 0 };
+    var S = { v: 1, o: 0.5, k: 1.3, g: 0, e: 0, pr: 1, ey: 0, Z: 1, zx: 0, zy: 0, sc: 1, sc0: 1, dx: 0, dy: 0, gx: 0, gy: 0 };
     var aperta = false;
 
     /* LA BOCCA SEGUE IL CURSORE (o il dito): piu' scendi, piu' si apre; di lato si storce
@@ -617,7 +634,9 @@
       ultimo = now;
       var t = (now - t0) / 1000;
       if (PIC && !aperta) {   // l'occhio a riposo: guarda, ogni tanto sbatte, la pupilla respira
-        var bt = (t * 0.23) % 1; S.e = bt > 0.965 ? Math.abs(bt - 0.982) / 0.017 : 1; S.pr = 1 + 0.12 * Math.sin(t * 0.9);
+        // niente battito: ogni tanto l'occhio sprofonda nel nero e ne riesce (all'inizio, esce dal buio)
+        var bt = (t + 9) % 12; S.e = 1; S.v = t < 1.6 ? liscio(0, 1.6, t) : (bt < 1.3 ? 1 - liscio(0, 1.3, bt) : bt < 2.1 ? 0 : bt < 3.9 ? liscio(2.1, 3.9, bt) : 1);
+        S.pr = 1 + 0.12 * Math.sin(t * 0.9);
         S.g = 1; S.Z = 1; S.zx = cx; S.zy = cy;
         sguardo(now);
       } else if (!aperta) {
@@ -636,7 +655,7 @@
 
       // 1 · la pittura. Ogni casella chiede il colore; se e' un dettaglio, lo chiede quattro volte
       var Z = S.Z, zx = S.zx, zy = S.zy, AA = A * S.sc, i = 0, ocx = cx + S.dx * AA, ocy = cy + S.dy * AA, W2 = cols * 2;
-      GX = PIC ? S.gx : 0; GY = PIC ? S.gy : 0; SOSPESO = PIC && !aperta;
+      GX = PIC ? S.gx : 0; GY = PIC ? S.gy : 0; SOSPESO = PIC; NUDO = PIC; VIS = S.v;
       var q4 = cs / 4;
       for (var r = 0; r < rows; r++) {
         var cb = -1;
@@ -645,7 +664,7 @@
         for (var q = 0; q < cols; q++, i++) {
           var sx = q * cs + cs / 2, hh = h3[i];
           var yy = (zy + (sy - zy) / Z - ocy) / AA, xx = (zx + (sx - zx) / Z - ocx) / AA;
-          if (PIC) { PELLE = false; FINE = false; if (!occhio(xx / 0.9, yy / 0.9, S.e, S.pr, hh)) metti(0, 0, 0, 0); }   // nel monitor: solo l'occhio
+          if (PIC) { PELLE = false; FINE = false; NERO_A = 0; if (!occhio(xx / 0.9, yy / 0.9, S.e, S.pr, hh)) metti(0, 0, 0, 0); }   // nel monitor: solo l'occhio
           else bocca(xx - S.dx * yy * 0.3, yy, S, hh);
           var j0 = ((r * 2) * W2 + q * 2) * 4;
           if (FINE && !PIC) {
@@ -667,17 +686,18 @@
             var pv = pioggia[q * 3], fase = (t * pv + pioggia[q * 3 + 1]) % (rows + 40), dist = fase - r;
             if (dist > 0 && dist < 22) {
               var kk = (1 - dist / 22) * 0.55;
-              if (pioggia[q * 3 + 2] < 0.2) { Rr = 1; Gg = 0.25; Bc = 0.18; } else { Rr = 0.35; Gg = 1; Bc = 0.45; }
+              if (pioggia[q * 3 + 2] < 0.2) { Rr = 1; Gg = 0.25; Bc = 0.18; } else if (PIC) { Rr = 0.82; Gg = 0.8; Bc = 0.76; } else { Rr = 0.35; Gg = 1; Bc = 0.45; }
               f = dist < 1 ? 0.9 : kk * 0.6;
-            } else if (hh < 0.05) { Rr = 0.3; Gg = 0.8; Bc = 0.4; f = 0.12; }
+            } else if (hh < 0.05) { if (PIC) { Rr = 0.6; Gg = 0.58; Bc = 0.55; } else { Rr = 0.3; Gg = 0.8; Bc = 0.4; } f = 0.12; }
           }
           if (cb >= 0 && f > 0) { if (PIC && !aperta) { if (cb) { Rr = Rr * 0.5 + 0.5; Gg *= 0.3; Bc *= 0.3; } else { Rr = Rr * 0.5 + 0.5; Gg = Gg * 0.5 + 0.48; Bc = Bc * 0.5 + 0.45; } } else if (cb) { Rr *= 0.3; Gg = Gg * 0.6 + 0.3; Bc = 0.95; } else { Rr = 1; Gg *= 0.4; Bc *= 0.3; } }
           var so2 = corpo ? 60 : 0;
           scrivi(j0, Rr, Gg, Bc, so2); scrivi(j0 + 4, Rr, Gg, Bc, so2); scrivi(j0 + W2 * 4, Rr, Gg, Bc, so2); scrivi(j0 + W2 * 4 + 4, Rr, Gg, Bc, so2);
+          if (PIC) { var na = NERO_A * 255; ndat[j0 + 3] = ndat[j0 + 7] = ndat[j0 + W2 * 4 + 3] = ndat[j0 + W2 * 4 + 7] = na; }   // la mandorla: nera piena, sfumata ai bordi
           alfa[i * 4] = f;
         }
       }
-      var sosp = SOSPESO; SOSPESO = false;
+      var sosp = SOSPESO && !aperta; SOSPESO = false; NUDO = false;
       cctx.putImageData(img, 0, 0); sctx.putImageData(simg, 0, 0);
       if (sosp) nctx.putImageData(nimg, 0, 0);
 
@@ -724,7 +744,7 @@
     requestAnimationFrame(disegna);
 
     /* ---- l'apertura ---- */
-    var tA = 0, cb = null, rivelato = null, finito = false, o0 = 0.5, k0 = 1.3, dx0 = 0, dy0 = 0;
+    var v0 = 0, tA = 0, cb = null, rivelato = null, finito = false, o0 = 0.5, k0 = 1.3, dx0 = 0, dy0 = 0;
     function passo(now) {
       var t = (now - tA) / 1000;
       // la testa torna al centro; il sorriso si allarga, la bocca si spalanca a scatti
@@ -735,14 +755,14 @@
       var oo = Math.min(1, S.o);
       if (PIC) {
         // nel monitor: la pupilla si allarga, la camera ci entra, dentro c'e' lo spot
-        S.e = 1; S.pr = 1 + 1.3 * liscio(0.05, 0.85, t);
+        S.e = 1; S.v = Math.max(v0, liscio(0.05, 0.85, t)); S.pr = 1 + 1.3 * liscio(0.6, 1.4, t);   // al tocco l'occhio esce dal nero, poi la pupilla si apre
         var Ae = 0.9 * A;
         S.zx = cx + (0.04 + S.gx) * Ae; S.zy = cy + (-0.03 + S.gy) * Ae;   // si entra nella pupilla dov'e' adesso
-        var Rp2 = 0.3 * S.pr * 0.47 * Ae, zz2 = liscio(0.3, 1.55, t);
+        var Rp2 = 0.3 * S.pr * 0.47 * Ae, zz2 = liscio(0.85, 2.1, t);
         S.Z = Math.exp(Math.log(Math.hypot(W, H) / Math.max(2, Rp2) * 1.15) * zz2 * zz2);
-        if (t > 0.45 && !rivelato && cb && cb.iride) rivelato = cb.iride() || 'niente';
+        if (t > 1.0 && !rivelato && cb && cb.iride) rivelato = cb.iride() || 'niente';
         if (rivelato && rivelato !== 'niente') { var cl2 = 'circle(' + Math.max(0, Rp2 * S.Z * 0.97).toFixed(1) + 'px at ' + S.zx.toFixed(1) + 'px ' + S.zy.toFixed(1) + 'px)'; rivelato.style.clipPath = cl2; rivelato.style.webkitClipPath = cl2; }
-        if (t > 1.65 && !finito) { finito = true; if (rivelato && rivelato !== 'niente') { rivelato.style.clipPath = ''; rivelato.style.webkitClipPath = ''; } smonta(); if (cb && cb.fine) cb.fine(true); }
+        if (t > 2.2 && !finito) { finito = true; if (rivelato && rivelato !== 'niente') { rivelato.style.clipPath = ''; rivelato.style.webkitClipPath = ''; } smonta(); if (cb && cb.fine) cb.fine(true); }
         return;
       }
       if (!cb || !cb.iride) {
@@ -791,7 +811,7 @@
         smonta(); if (cb.fine) cb.fine(rivelato !== 'niente');
         return;
       }
-      o0 = S.o; k0 = S.k; dx0 = S.dx; dy0 = S.dy;
+      o0 = S.o; k0 = S.k; dx0 = S.dx; dy0 = S.dy; v0 = 0; S.v = 0;
       aperta = true; tA = performance.now();
       clearTimeout(tBug); box.classList.remove('bug');
       box.classList.add('aperta');

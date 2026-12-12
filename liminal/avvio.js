@@ -1226,7 +1226,7 @@
     function disegnaRete(G) {
       var chiave = W + 'x' + H + '|' + Math.round(G.cx) + ',' + Math.round(G.cy) + ',' + Math.round(G.A);
       if (chiave !== reteChiave) { RETE = costruisciRete(G); reteChiave = chiave; }
-      var tutti = RETE.peli.concat(RETE.rami, RETE.radici), i, f;
+      var tutti = RETE.rami.concat(RETE.radici), i, f;   // niente peli intorno alla mandorla: sembravano ciglia
       x.globalAlpha = 1; x.lineCap = 'round';
       for (i = 0; i < tutti.length; i++) tratti(tutti[i], 'rgba(128,116,108,.62)', null);   // prima l'orlo grigio di tutti...
       for (i = 0; i < tutti.length; i++) tratti(tutti[i], null, '#040203');             // ...poi il nero
