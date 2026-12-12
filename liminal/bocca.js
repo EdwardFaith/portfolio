@@ -174,14 +174,12 @@
         if (fr < 0.2 + d * 0.25) { metti(0.05, 0.03, 0.03, 0.15); return true; }   // il ciglio: un tratto scuro
         var pel = 0.95 - d * 1.6;                                  // la pelle della palpebra, rossastra, con la piega
         var piega = Math.abs(d - 0.2 * Math.pow(qq, 0.4)) < 0.018 ? 0.45 : 1;
-        if (SOSPESO) { metti(0.2 * piega, 0.185 * piega, 0.175 * piega, 0.5 + 0.3 * hh); return true; }   // sospeso: il contorno e' nero, appena un grigio di codice
         metti((0.62 * pel + 0.1) * piega, (0.3 * pel + 0.05) * piega, (0.24 * pel + 0.04) * piega, 0.55 + 0.3 * hh); return true;
       }
       if (q > 0.02 && dl > 0 && dl < 0.16 * Math.pow(qq, 0.5) + 0.02) {
         var xm = x + dl * 0.6 * x, fm = xm * 30 - Math.floor(xm * 30);
         if (fm < 0.2) { metti(0.06, 0.04, 0.03, 0.15); return true; }
         var pl = 0.85 - dl * 2.5;
-        if (SOSPESO) { metti(0.2, 0.185, 0.175, 0.5 + 0.3 * hh); return true; }
         metti(0.6 * pl + 0.1, 0.27 * pl + 0.05, 0.22 * pl + 0.04, 0.5 + 0.3 * hh); return true;
       }
       // intorno, la pelle che sfuma nel buio, e un alone verde di codice
