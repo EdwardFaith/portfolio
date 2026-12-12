@@ -963,8 +963,60 @@
       G.sole10 = { x: G.cx + u * 0.02, y: H * 0.24, r: u * 0.13 };
       prepara10(G);
       var S = G.sole10, Yh = H * 0.74, luce = tratto(p, 0, 0.06);
-      var spiaggia = tratto(p, 0.74, 0.8);   // il passaggio alla spiaggia (un nero in mezzo)
-      if (p < 0.8) {
+      var spiaggia = tratto(p, 0.84, 0.88);   // il passaggio alla spiaggia (un nero in mezzo)
+      if (p >= 0.665 && p < 0.88) {
+        /* L'ABISSO: sotto il mare. In alto la superficie che si allontana, la luce che scende a fasci;
+           le pareti di roccia ai lati che si stringono e corrono in su; la neve marina; lui che affonda
+           girando piano, le ali che galleggiano, le bolle che salgono, sempre piu' piccolo e piu' buio,
+           finche' il nero se lo prende */
+        var d = easeIO(tratto(p, 0.665, 0.85)), vis2 = 1 - spiaggia, prof = d * H * 2.6;
+        c.globalAlpha = vis2;
+        var ys = H * 0.1 - prof * 0.55;   // la superficie, che sale via
+        if (ys > -H * 0.2) {
+          tinta(c, MV, 0.12); c.fillRect(0, 0, W, Math.max(0, ys));
+          tinta(c, MB, 0.85); c.lineWidth = L1 * 0.9; c.beginPath();
+          for (var xs = 0; xs <= W; xs += u * 0.015) { var yy0 = ys + Math.sin(xs * 0.02 + t * 1.6) * L1 * 1.2 + Math.sin(xs * 0.051 - t) * L1 * 0.6; if (xs) c.lineTo(xs, yy0); else c.moveTo(xs, yy0); }
+          c.stroke();
+        }
+        for (k = 0; k < 11; k++) {   // i fasci di luce dall'alto, che oscillano e si spengono scendendo
+          var bxr = W * (0.08 + k * 0.085) + Math.sin(t * 0.3 + k * 1.7) * u * 0.04, lun = H * (0.5 + caso(k * 3.1) * 0.6), inc = (caso(k * 7.7) - 0.5) * 0.35;
+          c.fillStyle = sfuma(c, bxr, ys, bxr + inc * lun, ys + lun, MB, 0.42 * (1 - d * 0.8) * (0.55 + 0.45 * Math.sin(t * 0.8 + k)), 0);
+          var lw2 = u * (0.015 + caso(k * 5.3) * 0.03);
+          c.beginPath(); c.moveTo(bxr - lw2, ys); c.lineTo(bxr + lw2, ys); c.lineTo(bxr + inc * lun + lw2 * 3, ys + lun); c.lineTo(bxr + inc * lun - lw2 * 3, ys + lun); c.fill();
+        }
+        c.fillStyle = sfuma(c, 0, Math.max(0, ys), 0, H, MV, 0.1 * (1 - d), 0); c.fillRect(0, Math.max(0, ys), W, H);   // l'acqua, sempre piu' buia
+        // le pareti dell'abisso: roccia a spigoli, si stringono scendendo
+        for (var lato = -1; lato <= 1; lato += 2) {
+          c.beginPath();
+          var x0w = lato < 0 ? 0 : W; c.moveTo(x0w, -10);
+          for (var yw = -10; yw <= H + 20; yw += u * 0.03) {
+            var mondo = yw + prof, stretta = 0.04 + 0.3 * cl((mondo - H * 0.3) / (H * 2.6));
+            var rx = W * stretta + (caso(Math.floor(mondo / (u * 0.03)) * 1.37 + lato * 9) - 0.5) * u * 0.07 + Math.sin(mondo * 0.006 + lato) * u * 0.05;
+            c.lineTo(lato < 0 ? rx : W - rx, yw);
+          }
+          c.lineTo(x0w, H + 20); c.closePath();
+          tinta(c, MV, 0.07); c.fill();
+          tinta(c, MV, 0.55); c.lineWidth = L1 * 0.7; c.stroke();
+        }
+        for (k = 0; k < 140; k++) {   // la neve marina, che scende piano mentre si affonda
+          var mx = caso(k * 2.3) * W + Math.sin(t * 0.3 + k) * L1 * 2, my = (((caso(k * 5.9) * H * 3 + t * 6 - prof * 0.9) % H) + H) % H;
+          tinta(c, MB, 0.3 + 0.45 * caso(k * 1.1)); disco(c, mx, my, L1 * (0.3 + 0.35 * caso(k * 4.4)));
+        }
+        // lui: affonda girando piano, le ali che galleggiano
+        var ax = W * 0.5 + Math.sin(t * 0.4) * u * 0.05, ay = H * 0.34 + d * H * 0.26, ah = u * 0.3 * (1 - 0.82 * d);
+        for (k = 0; k < 24; k++) {   // le bolle che salgono da lui
+          var bz = (caso(k * 3.7) + t * (0.15 + caso(k) * 0.2)) % 1;
+          tinta(c, MB, 0.7 * (1 - bz) * (1 - d * 0.7)); c.lineWidth = L1 * 0.4;
+          c.beginPath(); c.arc(ax + (caso(k * 1.3) - 0.5) * ah * 0.6 + Math.sin(t * 2 + k) * L1, ay - bz * H * 0.45, L1 * (0.4 + caso(k * 2.2) * 0.9) * (1 + bz), 0, 6.283); c.stroke();
+        }
+        if (ah > L1 * 1.5) {
+          c.globalAlpha = vis2 * (1 - d * 0.35);
+          bimbo10(c, ax, ay, ah, { t: t, brucia: 0, cade: 1, rot: Math.PI * 0.92 + Math.sin(t * 0.25) * 0.3 + d * 2.2, batt: -0.4 + Math.sin(t * 0.7) * 0.25 });
+          c.globalAlpha = vis2;
+        }
+        buio(c, W / 2, H * 1.05, u * (0.4 + d * 1.2), 0.9 * d);   // il fondo: il nero che sale e se lo prende
+        c.globalAlpha = 1;
+      } else if (p < 0.665) {
         var vis = 1 - spiaggia;
         c.globalAlpha = vis;
         // la camera: ferma mentre sale, poi segue la caduta giu' fino al mare, poi entra sott'acqua
@@ -1030,9 +1082,10 @@
         }
         c.globalAlpha = 1;
       } else {
+        if (p < 0.88) return;
         /* LA SPIAGGIA: il mare di notte, la riva; le onde lo portano su e tornano indietro.
            Resta steso sulla sabbia, le ali bagnate; poi si alza (senza ali: e' la sagoma) e va nel bosco */
-        var vb = tratto(p, 0.8, 0.84) * (1 - tratto(p, 0.97, 1)), Yo = H * 0.36;
+        var vb = tratto(p, 0.88, 0.91) * (1 - tratto(p, 0.985, 1)), Yo = H * 0.36;
         c.globalAlpha = vb;
         // la luna bassa, il suo riflesso; le stelle
         var lx = W * 0.78, ly = H * 0.18, lr = u * 0.05;
@@ -1062,7 +1115,7 @@
         // le piume sparse sulla sabbia
         G.piume10.forEach(function (pm, j) { if (j % 2) return; piuma(c, W * (0.25 + pm.x * 0.5), Ys + H * 0.06 + pm.y * H * 0.16, u * 0.02 * pm.s, pm.a, 0.55, L1); });
         // lui: steso sulla riva, la schiuma che gli arriva addosso; poi si alza ed e' la sagoma, e va nel bosco
-        var bx = W * 0.45, by = Ys + H * 0.08, alza = easeIO(tratto(p, 0.88, 0.93)), va = easeIO(tratto(p, 0.93, 0.99));
+        var bx = W * 0.45, by = Ys + H * 0.08, alza = easeIO(tratto(p, 0.935, 0.96)), va = easeIO(tratto(p, 0.96, 0.995));
         if (alza < 0.02) {
           bimbo10(c, bx, by, u * 0.26, { t: 0, brucia: 0, cade: 1, rot: Math.PI / 2 + Math.sin(t * 0.55) * 0.02, batt: -0.6 });   // steso, le ali aperte e bagnate
         } else {

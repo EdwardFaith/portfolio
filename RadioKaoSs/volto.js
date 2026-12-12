@@ -466,6 +466,7 @@
   document.body.classList.add('rk-buio');
   var L = { on: false, fino: 0, prossimo: 2, ultimo: 0 };
   function lampi(t, dt) {
+    if (window.RK_TV) return;   // le immagini ora stanno nei televisori (tv.js): niente lampi a tutto schermo
     var suona = typeof guiElements !== 'undefined' && guiElements.audioElement && !guiElements.audioElement.paused;
     if (L.on && t > L.fino) { L.on = false; document.body.classList.remove('rk-lampo'); }
     var colpo = M.colpo > 0.95 && t - L.ultimo > 0.3 + (1 - FOGA) * 2.5 && Math.random() < 0.6 * (0.3 + 0.7 * FOGA);
