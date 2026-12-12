@@ -13,6 +13,7 @@
      07 · il coniglio prende il volo
      08 · il coniglio viene preso dal ragno, nella tela
      09 · il loop eterno: sagoma, coniglio, volo, ragno, e daccapo
+     10 · quando il loop si apre: il bambino nero vola verso il sole, brucia, cade nell'abisso
    Ogni sezione e' lunga; la scena sta ferma (sticky) e va avanti
    con lo scorrimento. Il colore nella maschera dice cos'e' una
    cosa: verde = bosco, tela, stelle lontane; bianco = luce
@@ -250,6 +251,77 @@
     var e = Math.max(o.L1 * 0.42, h * 0.016);
     disco(c, testa[0] + h * 0.028, testa[1] - h * 0.012, e); disco(c, testa[0] + h * 0.07, testa[1] - h * 0.006, e);
     c.restore();
+  }
+
+  /* ---------------- il bambino: una sagoma nera piccola (la testa grande), con le ali di piume.
+     Vola con le braccia tese verso il sole (la testa verso -y); o.brucia 0..1: l'orlo prende fuoco,
+     le ali perdono le piume; o.cade 0..1: le braccia e le gambe annaspano ---------------- */
+  function bambino(c, x, y, h, o) {
+    var t = o.t || 0, br = o.brucia || 0, cade = o.cade || 0, L1 = o.L1;
+    var kick = Math.sin(t * 5.5) * 0.05 * (1 - cade);
+    var testa = [0, -h * 0.37], spalla = [0, -h * 0.24], anca = [0, h * 0.04];
+    var annaspa = Math.sin(t * 11), annaspa2 = Math.sin(t * 9 + 1.7);
+    var mani = cade > 0.05
+      ? [[-h * (0.3 + 0.06 * annaspa), -h * (0.18 + 0.18 * annaspa)], [h * (0.3 + 0.06 * annaspa2), -h * (0.2 + 0.18 * annaspa2)]]
+      : [[-h * 0.08, -h * 0.66], [h * 0.09, -h * 0.64]];
+    var piedi = cade > 0.05
+      ? [[-h * (0.14 + 0.08 * annaspa2), h * 0.4], [h * (0.12 + 0.08 * annaspa), h * 0.38]]
+      : [[-h * (0.06 + kick), h * 0.44], [h * (0.06 + kick), h * 0.42]];
+    function forma(piu) {
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      c.lineWidth = h * 0.08 + piu;   // le gambe, corte, il ginocchio un po' piegato
+      piedi.forEach(function (f, k) {
+        var gx = (anca[0] + f[0]) / 2 + (k ? 1 : -1) * h * 0.03, gy = (anca[1] + f[1]) / 2;
+        c.beginPath(); c.moveTo(anca[0] + (k ? 1 : -1) * h * 0.03, anca[1]); c.quadraticCurveTo(gx, gy, f[0], f[1]); c.stroke();
+      });
+      c.lineWidth = h * 0.18 + piu; linea(c, spalla[0], spalla[1] + h * 0.02, anca[0], anca[1]);   // il busto, tondo
+      c.lineWidth = h * 0.065 + piu;   // le braccia, verso il sole
+      mani.forEach(function (m, k) {
+        var ex = (spalla[0] + m[0]) / 2 + (k ? 1 : -1) * h * 0.05, ey = (spalla[1] + m[1]) / 2;
+        c.beginPath(); c.moveTo(spalla[0] + (k ? 1 : -1) * h * 0.06, spalla[1]); c.quadraticCurveTo(ex, ey, m[0], m[1]); c.stroke();
+        disco(c, m[0], m[1], h * 0.04 + piu / 2);   // la mano aperta
+      });
+      c.lineWidth = h * 0.08 + piu; linea(c, spalla[0], spalla[1], testa[0], testa[1] + h * 0.08);   // il collo
+      disco(c, testa[0], testa[1], h * 0.135 + piu / 2);   // la testa grande, da bambino
+      // i capelli: tre ciuffi che il vento tira indietro
+      for (var k = -1; k <= 1; k++) disco(c, testa[0] + k * h * 0.07, testa[1] + h * 0.11 + Math.abs(k) * h * 0.02 + Math.sin(t * 7 + k) * h * 0.01, h * 0.045 + piu / 2);
+    }
+    c.save(); c.translate(x, y); c.rotate(o.rot || 0);
+    // le ali: piume bianche attaccate alle spalle; bruciando si sfoltiscono
+    var ali = (o.ali == null ? 1 : o.ali) * (1 - br * 0.85);
+    if (ali > 0.02) {
+      var batt = cade > 0.05 ? 0.5 + Math.sin(t * 13) * 0.4 : Math.sin(t * 6) * 0.35 - 0.1;
+      c.save(); c.translate(-h * 0.06, -h * 0.2); c.rotate(-1.35); ala(c, 0, 0, h * 0.75, batt, ali, L1); c.restore();
+      c.save(); c.translate(h * 0.06, -h * 0.2); c.scale(-1, 1); c.rotate(-1.35); ala(c, 0, 0, h * 0.75, batt, ali, L1); c.restore();
+    }
+    // controluce: l'alone bianco del sole; quando brucia l'orlo diventa rosso
+    if (br < 0.15) { tinta(c, MB, 0.22); forma(L1 * 2.6); tinta(c, MB, 0.4); forma(L1 * 1.1); }
+    else { tinta(c, MB, 0.25 * (1 - br)); forma(L1 * 3.2); tinta(c, MR, 1); forma(L1 * (0.5 + br * 0.6)); }
+    tinta(c, MN, 1); forma(0);
+    // dentro il nero, la brace che si apre a macchie
+    if (br > 0.2) {
+      for (var j = 0; j < 14; j++) {
+        if (caso(j * 3.1) > (br - 0.2) * 1.4) continue;
+        var bx = (caso(j * 5.7) - 0.5) * h * 0.2, by = -h * 0.5 + caso(j * 1.9) * h * 0.9;
+        tinta(c, MR, 1); disco(c, bx, by, L1 * (0.6 + 0.6 * Math.abs(Math.sin(t * 6 + j))));
+      }
+    }
+    // gli occhi: due punti bianchi, guardano il sole (finche' non cade)
+    if (cade < 0.3) { tinta(c, MB, 1); var e = Math.max(L1 * 0.42, h * 0.02); disco(c, testa[0] - h * 0.045, testa[1] - h * 0.03, e); disco(c, testa[0] + h * 0.045, testa[1] - h * 0.03, e); }
+    c.restore();
+  }
+  // le fiamme: lingue rosse con il cuore bianco, che salgono (verso -y del mondo) dal corpo
+  function fiamme(c, x, y, h, br, t, L1) {
+    if (br <= 0) return;
+    for (var k = 0; k < 16; k++) {
+      var f = ((caso(k * 7.3) + t * (1.2 + caso(k) * 1.4)) % 1);   // ogni lingua nasce, sale e si spegne
+      var ox = (caso(k * 2.7) - 0.5) * h * 0.5, oy = (caso(k * 4.1) - 0.5) * h * 0.8;
+      var px = x + ox + Math.sin(t * 8 + k) * h * 0.04 * f, py = y + oy - f * h * (0.35 + 0.5 * br);
+      var r = h * (0.035 + 0.05 * br) * (1 - f);
+      if (r < L1 * 0.4) continue;
+      if (caso(k * 9.9) < br) { tinta(c, MR, 1); ovale(c, px, py, r * 0.7, r * 1.4); }
+      if (f < 0.4) alone(c, px, py + r * 0.4, r * 1.2, MB, 0.7 * br * (1 - f));
+    }
   }
 
   /* ---------------- quello che non cambia: stelle, bosco, tela, piume ---------------- */
@@ -791,8 +863,122 @@
     }
   ];
 
+  /* ---------------- 10 · IL BAMBINO E IL SOLE: alla fine della discesa, dal nero, si accende il sole.
+     Una sagoma nera di bambino, con le ali, gli vola incontro con le braccia tese; il sole si fa enorme.
+     Troppo vicino: l'orlo prende fuoco, le piume si staccano e bruciano, la sagoma si accende di brace.
+     Poi cade: il sole resta su, lontano, e il bambino precipita girando, fra le pareti dell'abisso che
+     gli corrono incontro, fino a essere una scintilla che si spegne nel nero ---------------- */
+  var S10 = {
+    disegna: function (c, G, p, t) {
+      var W = G.W, H = G.H, u = G.u, L1 = G.L1, cx = G.cx, k;
+      G.limpido = Math.max(G.limpido, tratto(p, 0, 0.05));
+      var luce = tratto(p, 0.0, 0.1), va = easeIO(tratto(p, 0.04, 0.5)), fuoco = tratto(p, 0.42, 0.6), cad = tratto(p, 0.58, 1), ec = easeIO(cad);
+      var su = ec * H * 1.35;   // la camera segue la caduta: tutto il cielo sale
+      // il sole: lontano in alto a destra, poi enorme davanti al bambino
+      var sx = lerp(W * 0.74, cx + u * 0.12, va), sy = lerp(H * 0.26, H * 0.22, va) - su, sr = u * lerp(0.07, 0.24, va);
+      // il cielo: stelle che si spengono mentre il sole cresce
+      G.stelle.forEach(function (st, j) {
+        if (j % 2) return;
+        var a = st.a * (1 - va) * luce * (0.6 + 0.4 * Math.sin(t * st.f + st.ph));
+        if (a > 0.03) { tinta(c, st.verde ? MV : ML, a); disco(c, st.x * W, st.y * H - su * 0.5, L1 * st.r); }
+      });
+      if (sy + sr * 4 > 0) {
+        alone(c, sx, sy, sr * 4.2, MB, 0.18 * luce);
+        alone(c, sx, sy, sr * 2.1, MB, 0.45 * luce);
+        // la corona: raggi che girano piano e tremano
+        c.lineCap = 'round';
+        for (k = 0; k < 28; k++) {
+          var an = k / 28 * 6.2832 + t * 0.05, ln = sr * (1.35 + 0.55 * caso(k * 3.7) + 0.15 * Math.sin(t * 3 + k * 1.7));
+          c.strokeStyle = sfuma(c, sx + Math.cos(an) * sr, sy + Math.sin(an) * sr, sx + Math.cos(an) * ln, sy + Math.sin(an) * ln, MB, 0.75 * luce, 0);
+          c.lineWidth = L1 * (k % 2 ? 0.6 : 1.2); linea(c, sx + Math.cos(an) * sr, sy + Math.sin(an) * sr, sx + Math.cos(an) * ln, sy + Math.sin(an) * ln);
+        }
+        tinta(c, MB, luce); disco(c, sx, sy, sr);
+        // la superficie che ribolle: granuli d'ombra, e le macchie
+        buca(c, function () {
+          for (var g = 0; g < 40; g++) {
+            var ga = caso(g * 1.3) * 6.2832 + t * 0.03 * (g % 3 - 1), gr = Math.sqrt(caso(g * 2.9)) * sr * 0.9;
+            c.fillStyle = 'rgba(0,0,0,' + (0.12 + 0.1 * Math.sin(t * 2 + g)).toFixed(3) + ')'; disco(c, sx + Math.cos(ga) * gr, sy + Math.sin(ga) * gr, sr * (0.05 + caso(g * 5.1) * 0.07));
+          }
+          c.fillStyle = 'rgba(0,0,0,.45)'; disco(c, sx - sr * 0.35, sy + sr * 0.2, sr * 0.09); disco(c, sx - sr * 0.25, sy + sr * 0.28, sr * 0.05);
+        });
+        // l'aria che trema intorno al sole
+        tinta(c, ML, 0.3 * luce); c.lineWidth = L1 * 0.45;
+        for (k = 0; k < 7; k++) {
+          var yy = sy + sr * (1.2 + k * 0.28), lx0 = sx - sr * (1.6 - k * 0.1);
+          c.beginPath();
+          for (var i = 0; i <= 30; i++) { var xx = lx0 + i / 30 * sr * (3.2 - k * 0.2), y2 = yy + Math.sin(i * 0.9 + t * 4 + k) * L1 * 0.8; if (i) c.lineTo(xx, y2); else c.moveTo(xx, y2); }
+          c.stroke();
+        }
+      }
+      // le nuvole sotto: scorrono in giu' mentre sale (e in su mentre cade)
+      G.nuv.forEach(function (n, j) {
+        var ny = ((n.y + 0.6 + t * 0.03 * (j + 1) * (1 - cad)) % 1.3) * H - su * 0.8;
+        c.save(); c.translate((n.x % 1) * W, ny); c.scale(1, n.h / n.w * 1.5); alone(c, 0, 0, n.w * u * 1.4, MB, 0.16 * luce); c.restore();
+      });
+      // l'abisso: due pareti che si stringono verso un punto in fondo, i loro gradini corrono in su
+      if (cad > 0) {
+        var fx = cx, fy = H * 0.78, ap = 1 - 0.55 * ec;
+        for (var lato = -1; lato <= 1; lato += 2) {
+          for (k = 0; k < 18; k++) {
+            var f = ((k / 18) + cad * 2.6) % 1, z = Math.pow(f, 2.2);   // 0 in fondo, 1 vicino
+            var yk = lerp(fy, H * 1.25, z) - (1 - z) * 0, xk = fx + lato * lerp(u * 0.04, W * 0.62 * ap, z);
+            var xk2 = fx + lato * lerp(u * 0.04, W * 0.62 * ap, Math.pow(Math.min(1, f + 0.055), 2.2));
+            var yk2 = lerp(fy, H * 1.25, Math.pow(Math.min(1, f + 0.055), 2.2));
+            var a2 = cl(tratto(cad, 0, 0.15) * (0.45 + 0.55 * z));
+            tinta(c, MV, a2); c.lineWidth = L1 * (0.7 + z * 2.2);
+            linea(c, xk, yk, xk2 + lato * (caso(k * 3.3 + lato) - 0.5) * u * 0.05 * z, yk2);   // il bordo della parete, a spigoli
+            linea(c, xk, yk, xk + lato * u * (0.08 + caso(k * 5.1) * 0.2) * z, yk);              // i gradini di roccia
+          }
+          // il nero della parete
+          tinta(c, ML, 0.1 * tratto(cad, 0, 0.2));
+          c.beginPath(); c.moveTo(fx + lato * u * 0.04, fy); c.lineTo(fx + lato * W * 0.62 * ap, H * 1.25); c.lineTo(lato < 0 ? 0 : W, H * 1.25); c.lineTo(lato < 0 ? 0 : W, fy - H * 0.3); c.closePath(); c.fill();
+        }
+        buio(c, fx, fy, u * 0.5, 0.8 * ec);   // il fondo: buio che mangia tutto
+      }
+      // il bambino: sale verso il sole, brucia, cade
+      var bx, by, h, rot, br = fuoco;
+      var x0 = lerp(W * 0.2, sx - sr * 1.05, va), y0 = lerp(H * 0.88, sy + su + sr * 1.15, va);   // sy + su: il sole prima della caduta
+      if (cad <= 0) {
+        bx = x0 + Math.sin(t * 1.3) * u * 0.01; by = y0 + Math.sin(t * 2.1) * u * 0.012;
+        h = u * lerp(0.17, 0.3, va);
+        rot = Math.atan2(sx - bx, -(sy - by)) * 0.9 + (fuoco ? Math.sin(t * 17) * 0.08 * fuoco : 0);   // la testa verso il sole; bruciando si torce
+      } else {
+        var e1 = easeIO(tratto(cad, 0, 0.3));
+        bx = lerp(x0, cx - u * 0.05, e1) + Math.sin(t * 0.9) * u * 0.04 * cad; by = lerp(y0, H * 0.48, e1) + tratto(cad, 0.6, 1) * H * 0.2;
+        h = u * 0.3 * (1 - 0.9 * easeIO(tratto(cad, 0.45, 1)));
+        rot = Math.atan2(sx - x0, -(sy + su - y0)) * 0.9 + Math.pow(cad, 1.3) * 16;   // gira cadendo
+        br = Math.max(0, fuoco - tratto(cad, 0.55, 0.95));   // in fondo resta solo la brace
+      }
+      // il fumo e le scintille dietro di lui, mentre cade
+      if (cad > 0) {
+        for (k = 0; k < 40; k++) {
+          var d = (caso(k * 1.7) + t * 0.5) % 1, px = bx + (caso(k * 3.9) - 0.5) * u * 0.12 * d + Math.sin(t * 2 + k) * L1, py = by - d * u * 0.55 * (1 - tratto(cad, 0.7, 1) * 0.6);
+          if (caso(k * 6.1) < 0.35 * br + 0.05) { tinta(c, MR, 1); disco(c, px, py, L1 * 0.55); }
+          else { tinta(c, ML, 0.35 * (1 - d) * (1 - tratto(cad, 0.8, 1))); disco(c, px, py, L1 * (0.8 + d * 2.4)); }
+        }
+      }
+      // le piume che si staccano bruciando
+      if (fuoco > 0) {
+        for (k = 0; k < 12; k++) {
+          var q = (caso(k * 2.3) + t * 0.12) % 1, pxf = x0 + (caso(k * 4.7) - 0.5) * u * 0.5 + Math.sin(t + k) * u * 0.05, pyf = y0 + q * H * 0.7 - su;
+          if (caso(k * 8.1) > fuoco) continue;
+          piuma(c, pxf, pyf, u * 0.025, Math.sin(t * 1.4 + k) + 0.6, 0.7 * (1 - q), L1);
+          if (q < 0.5) { tinta(c, MR, 1); disco(c, pxf + u * 0.02, pyf, L1 * 0.6); }
+        }
+      }
+      if (h > L1 * 2) {
+        bambino(c, bx, by, h, { t: t, brucia: br, cade: cad, rot: rot, L1: L1 });
+        fiamme(c, bx, by, h, br, t, L1);
+      } else {   // una scintilla che si spegne
+        var sp = 1 - tratto(cad, 0.9, 1);
+        if (sp > 0) { tinta(c, MR, 1); disco(c, bx, by, L1 * 0.7); alone(c, bx, by, L1 * 3, MB, 0.5 * sp); }
+      }
+      if (p > 0.985) { tinta(c, MN, 1); c.fillRect(0, 0, W, H); }
+    }
+  };
+
   // ogni sezione dice la sua scena: le storie 05-09, e fra l'una e l'altra una transizione
-  var PER = { '05': SCENE[0], '06': SCENE[1], '07': SCENE[2], '08': SCENE[3], '09': SCENE[4], occhio: T_OCCHIO, bocca: T_BOCCA, tela: T_TELA, porta: T_PORTA };
+  var PER = { '05': SCENE[0], '06': SCENE[1], '07': SCENE[2], '08': SCENE[3], '09': SCENE[4], '10': S10, occhio: T_OCCHIO, bocca: T_BOCCA, tela: T_TELA, porta: T_PORTA };
 
   /* ---------------- i segni: dal piu' leggero al piu' pieno ---------------- */
   var RAMPA_B = '.\'`^",:;Il!i><~+_-?][}{1)(|tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$';
@@ -839,7 +1025,7 @@
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       cv2.width = Math.round(W / 2); cv2.height = Math.round(H / 2);
-      var fs = W < 600 ? 8 : W < 1100 ? 9 : W < 1700 ? 10 : W < 2400 ? 11 : 13;   // caratteri piccoli: piu' dettaglio
+      var fs = W < 600 ? 7 : W < 1100 ? 8 : W < 1700 ? 9 : W < 2400 ? 10 : 12;   // caratteri piccoli: piu' dettaglio
       X.setTransform(1, 0, 0, 1, 0, 0); X.font = fs + 'px ' + FONT;
       var cw = X.measureText('0').width || fs * 0.55, ch = Math.round(fs * 1.15);
       G = { W: W, H: H, fs: fs, cw: cw, ch: ch, L1: (cw + ch) / 2, u: Math.min(W, H), cx: W > 900 ? W * 0.58 : W * 0.5, calmo: calmo, mx: 0, my: 0, giri: 0 };
@@ -868,7 +1054,7 @@
       pulito = false;
       var cols = G.cols, rows = G.rows, cw = G.cw, ch = G.ch;
       // 1 · la maschera: ogni scena disegna le sue figure, una casella per carattere
-      G.extra = 0; G.volo = null; G.preso = null;
+      G.extra = 0; G.volo = null; G.preso = null; G.limpido = 0;
       MC.setTransform(1, 0, 0, 1, 0, 0); MC.globalAlpha = 1; MC.globalCompositeOperation = 'source-over';
       MC.clearRect(0, 0, cols, rows);
       vis.forEach(function (v) {
@@ -879,6 +1065,7 @@
       var d = MC.getImageData(0, 0, cols, rows).data;
       var giri = G.giri, cr = cl(guasto() * 0.5 + G.extra + giri * 0.06);
       if (ora < scossaFino) cr = Math.max(cr, 0.85);   // il salto del loop: un colpo di guasto
+      if (G.limpido) cr = Math.min(cr, 0.04 + (1 - G.limpido) * cr);   // la 10: il disegno pulito, niente strappi
       // 2 · lo schermo: i fondi, poi il nero della sagoma, poi i segni
       X.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (calmo) X.clearRect(0, 0, W, H);

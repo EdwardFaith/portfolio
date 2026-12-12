@@ -199,7 +199,7 @@
     '#liminal .metri{position:absolute;bottom:28px;left:0;right:0;z-index:3;font:11px Consolas,monospace;letter-spacing:.3em;color:#9a948a;text-transform:uppercase}' +
     '#liminal .metri b{color:#c4211c;font-weight:400}' +
     /* la storia fatta di caratteri (05-09, liminal/storia.js): sezioni lunghe e vuote, solo immagine */
-    '#liminal section.st{display:block;height:340vh;min-height:0;padding:0;gap:0}#liminal section.st.tr{height:230vh}' +
+    '#liminal section.st{display:block;height:340vh;min-height:0;padding:0;gap:0}#liminal section.st.tr{height:230vh}#liminal section.st[data-n="10"]{height:480vh}' +
     /* il crollo */
     '#liminal section.diag{display:block;height:220vh;min-height:0;padding:0}' +
     '#liminal .diag-in{position:sticky;top:0;height:100vh;height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:48px 22px;box-sizing:border-box}' +
@@ -535,7 +535,7 @@
       /* 5-9 · la storia, solo immagine: il ragno, la sagoma, il coniglio, il volo, la tela, il loop (liminal/storia.js) */
       // le scene 05-09 e, fra l'una e l'altra, le transizioni (l'occhio, la bocca, l'occhio che tesse, la porta);
       // l'ultimo occhio e' uguale al primo: da li' il loop torna indietro senza che si veda
-      ['05', 'occhio', '06', 'bocca', '07', 'tela', '08', 'porta', '09', 'occhio'].map(function (n) { return '<section class="st' + (/\d/.test(n) ? '' : ' tr') + '" data-n="' + n + '" aria-hidden="true"></section>'; }).join('') +
+      ['05', 'occhio', '06', 'bocca', '07', 'tela', '08', 'porta', '09', 'occhio', '10'].map(function (n) { return '<section class="st' + (/\d/.test(n) ? '' : ' tr') + '" data-n="' + n + '" aria-hidden="true"></section>'; }).join('') +
       /* 10 · in fondo, sotto tutto: la diagnostica. Ci si arriva solo dopo qualche giro del loop;
          si scrive scendendo, fino a «Chiudi gli occhi, ED.» */
       '<section class="diag"><div class="diag-in">' +
@@ -744,7 +744,7 @@
        in fondo al primo occhio, uguale, e da li' alla 06: si scende per sempre senza che si veda il salto.
        Ogni giro il programma e' piu' corrotto; dopo il terzo il loop si apre: sotto c'e' la diagnostica,
        poi il corridoio («Chiudi gli occhi, ED.»), in fondo al quale liminal.exe crolla e riparte dall'alto */
-    var GIRI = 3, cicli = 0, crollando = false, tutte = L.querySelectorAll('section.st'), sUlt = tutte[tutte.length - 1];
+    var GIRI = 3, cicli = 0, crollando = false, tutte = L.querySelectorAll('section.st'), sUlt = tutte[tutte.length - 2];   // l'ultimo occhio: la 10 (il bambino e il sole) si vede solo quando il loop si apre
     function giro09(top, vh) {
       if (!sUlt || crollando || cicli >= GIRI) return top;   // dopo qualche giro il loop si apre: sotto c'e' la diagnostica
       var fineU = sUlt.offsetTop + sUlt.offsetHeight - vh;
@@ -760,6 +760,9 @@
       var vh = L.clientHeight, top = giro09(L.scrollTop, vh), max = L.scrollHeight - vh;
       var ini = Math.max(vh * 0.35, entraSez.offsetHeight - vh * 0.65);   // il guasto comincia oltre le porte
       C = lim((top - ini) / Math.max(1, max - ini) + cicli * 0.12);
+      // la 10 (il bambino e il sole) si guarda pulita: il guasto si placa, e torna dopo
+      var s10 = L.querySelector('section.st[data-n="10"]');
+      if (s10 && top > s10.offsetTop - vh && top < s10.offsetTop + s10.offsetHeight - vh * 1.1) C = Math.min(C, 0.1);
       if (inferno) inferno.scorri(top, C);
       pagina.style.setProperty('--c', C.toFixed(3));
       // la diagnostica si scrive scendendo (in fondo, sotto la storia)
@@ -873,7 +876,7 @@
 
     /* ---- la storia di codice (liminal/storia.js): le bozze 05-09 riscritte coi caratteri,
        guaste quanto il resto della pagina. Si carica dopo, a parte ---- */
-    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=11';
+    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=12';
     ss.onload = function () {
       if (!window.LiminalStoria || !document.body.contains(L)) return;
       storia = LiminalStoria.avvia({ L: L, sezioni: L.querySelectorAll('section.st'), guasto: function () { return C; }, giri: function () { return cicli; }, calmo: calmo });

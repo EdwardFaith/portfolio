@@ -12,6 +12,7 @@
      · il cuore (batte sui bassi, le vene si accendono sulle note)
      · la falena con gli occhi sulle ali (le ali battono a tempo)
      · il teschio (batte i denti sulle note, le braci negli occhi sui colpi)
+     · gli elefanti sulle zampe lunghe, con l'obelisco (camminano a tempo)
    Sono dipinte a formule, come la bocca di liminal.exe: per ogni casella
    dello schermo rispondono «di che colore sei qui, e quanto forte» — e il
    volto (volto.js) ci mette sopra un simbolo di codice.
@@ -661,9 +662,78 @@
     };
   })();
 
+  /* ======================= GLI ELEFANTI =======================
+     Tre elefanti in fila sulle zampe lunghe e sottili (come quelli di Dali'), con un obelisco
+     rosso sulla schiena: camminano a tempo (un passo a battuta), la proboscide dondola e sul
+     colpo si alza, le orecchie sventolano sulle note. Sotto, il deserto e le ombre lunghe. */
+  var ELEFANTI = (function () {
+    var b = 0, ph = 0, nota = 0, alza = 0, t0 = 0, giro = 0;
+    var E = [{ x: -1.0, s: 0.46, f: 0 }, { x: 0.05, s: 0.54, f: 0.33 }, { x: 1.05, s: 0.46, f: 0.66 }];
+    return {
+      prepara: function (t, M) {
+        b = M.bassi || 0; ph = M.passo || 0; t0 = t;
+        nota += ((M.nota || 0) - nota) * 0.5;
+        var col = M.colpo || 0;
+        alza += ((col > 0.9 ? 1 : 0) - alza) * (col > 0.9 ? 0.8 : 0.1);
+        giro = (ph * 0.04) % 1;   // la fila avanza piano
+      },
+      pinta: function (x, y, hh, o) {
+        var suolo = 1.12;
+        for (var i = 0; i < E.length; i++) {
+          var e = E[i], s = e.s, X = ((e.x + giro * 2.6 + 1.3) % 2.6) - 1.3;
+          if (Math.abs(x - X) > 0.95 * s * 1.6 + 0.1) continue;
+          var yb = suolo - 2.3 * s - Math.abs(Math.sin(Math.PI * (ph + e.f))) * 0.03;   // il corpo, in alto sulle zampe
+          var lx = x - X, ly = y - yb;
+          // l'obelisco sulla schiena: rosso, a righe di codice
+          var ox = lx + 0.05 * s, oyb = -0.32 * s, oyt = -1.25 * s;
+          if (ly < oyb && ly > oyt && Math.abs(ox) < 0.09 * s * (ly - oyt) / (oyb - oyt) + 0.015 * s) { codice(o, 0.9, hh, 0.85, 0.95, Math.abs(ox) > 0.06 * s * (ly - oyt) / (oyb - oyt)); return; }
+          if (Math.abs(ox) < 0.16 * s && ly > oyb - 0.03 * s && ly < oyb + 0.04 * s) { metti(o, 0.9, 0.75, 0.3, 0.9, 1); return; }   // la sella d'oro
+          // la proboscide: quattro pezzi che dondolano, e sul colpo si alza
+          var sw = Math.sin(Math.PI * (ph + e.f) * 0.5) * 0.35, px = 0.7 * s, py = 0.05 * s, an = 1.2 + sw * 0.3 - alza * 1.6, r = 0.075 * s, hit = false;
+          for (var k = 0; k < 5; k++) {
+            var ln = 0.2 * s * (1 - k * 0.08), qx = px + Math.cos(an) * ln, qy = py + Math.sin(an) * ln;
+            if (seg(lx, ly, px, py, qx, qy) < r) { hit = true; break; }
+            px = qx; py = qy; an += 0.18 + sw * 0.25 - alza * 0.35; r *= 0.85;
+          }
+          if (hit) { var anelli = Math.sin((lx + ly) / s * 60) > 0.6; metti(o, anelli ? 0.35 : 0.55, anelli ? 0.35 : 0.55, anelli ? 0.34 : 0.53, 0.9, anelli); return; }
+          // la zanna
+          if (seg(lx, ly, 0.66 * s, 0.12 * s, 0.86 * s, 0.24 * s) < 0.025 * s) { metti(o, 1, 0.97, 0.88, 1, 1); return; }
+          // l'occhio
+          if (ell(lx, ly, 0.6 * s, -0.08 * s, 0.03 * s, 0.025 * s) < 1) { metti(o, 1, 0.25, 0.15, 1, 1); return; }
+          // l'orecchio: sventola sulle note
+          var de = ell(lx, ly, 0.42 * s, 0.0, (0.18 + 0.08 * nota) * s, 0.26 * s);
+          if (de < 1) { var l = 0.4 + 0.3 * (1 - de) + (de > 0.85 ? 0.25 : 0); metti(o, l, l * 0.95, l * 0.92, 0.9, de > 0.85); return; }
+          // la testa e il corpo
+          var dh = ell(lx, ly, 0.55 * s, -0.02 * s, 0.24 * s, 0.24 * s), dc = ell(lx, ly, 0, 0, 0.6 * s, 0.34 * s);
+          if (dh < 1 || dc < 1) {
+            var d = Math.min(dh, dc), lb = cupola(d, lx / (0.6 * s), ly / (0.34 * s)), pieghe = Math.sin(lx / s * 40 + Math.sin(ly / s * 20)) > 0.85;
+            var g = (0.42 + 0.55 * lb) * (pieghe ? 0.72 : 1) + (d > 0.9 ? 0.25 : 0);
+            metti(o, g, g * 0.96, g * 0.92, 0.92, d > 0.9 || pieghe); return;
+          }
+          // la coda
+          if (seg(lx, ly, -0.58 * s, -0.05 * s, -0.68 * s + Math.sin(t0 * 4 + i) * 0.04 * s, 0.35 * s) < 0.018 * s) { metti(o, 0.5, 0.5, 0.48, 0.85, 1); return; }
+          // le zampe lunghe e sottili, col ginocchio; un passo a battuta, alternate
+          var ZX = [-0.38, -0.2, 0.22, 0.4];
+          for (var z = 0; z < 4; z++) {
+            var fase = Math.PI * (ph + e.f) + (z % 2 ? Math.PI : 0) + (z > 1 ? Math.PI / 2 : 0);
+            var ax = ZX[z] * s, ay = 0.25 * s, fx = ax + Math.sin(fase) * 0.16 * s, fy = suolo - yb - Math.max(0, Math.cos(fase)) * 0.05;
+            var kx = (ax + fx) / 2 + 0.05 * s, ky = (ay + fy) / 2;
+            if (seg(lx, ly, ax, ay, kx, ky) < 0.03 * s + 0.006 || seg(lx, ly, kx, ky, fx, fy) < 0.024 * s + 0.006) { metti(o, 0.6, 0.6, 0.57, 0.95, 1); return; }
+            if (ell(lx, ly, fx, fy, 0.045 * s, 0.02 * s) < 1) { metti(o, 0.5, 0.5, 0.48, 0.9, 1); return; }
+          }
+          // l'ombra lunga sulla sabbia
+          if (y > suolo && y < suolo + 0.06 && x > X - 0.2 && x < X + 1.2 * s + 0.6 && hh < 0.6) { metti(o, 0.25, 0.18, 0.1, 0.4, 0, 1); return; }
+        }
+        // il deserto: la sabbia, una riga di codice ocra
+        if (y > suolo && y < suolo + 0.14) { var sab = 0.35 + 0.3 * Math.sin(x * 9 + y * 30); metti(o, 0.85 * sab + 0.1, 0.6 * sab + 0.05, 0.25 * sab, 0.45 + 0.2 * b, 0, 1); return; }
+        nulla(o);
+      }
+    };
+  })();
+
   window.RKFigure = {
     lampadine: ballerini('lampadina'), margherite: ballerini('margherita'), corteo: ballerini('misto', 7),
     ragno: RAGNO, lumaca: LUMACA, carro: CARRO, coniglio: CONIGLIO, margherita: MARGHERITA,
-    occhio: OCCHIO, cuore: CUORE, falena: FALENA, teschio: TESCHIO
+    occhio: OCCHIO, cuore: CUORE, falena: FALENA, teschio: TESCHIO, elefanti: ELEFANTI
   };
 })();

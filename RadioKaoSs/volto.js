@@ -266,6 +266,17 @@
     if (trasm.eff === 'ballo') { vai('passa', t, Math.max(3.2, Math.min(8, BEAT.P * (FOGA < 0.4 ? 16 : 8)))); M.mossa = (Math.random() * 4) | 0; return; }
     vai('passa', t, Math.max(0.7, Math.min(3 + (1 - FOGA) * 4, BEAT.P * battute)));
   }
+  /* LA DISCESA, come la storia di liminal.exe: ogni tanto, invece di trasformarsi, l'immagine scorre in giu'
+     e sotto ci sono altre figure, una dopo l'altra (una schermata ciascuna). Scende a scatti sul battere
+     (un quarto di schermo a colpo) e piano fra un colpo e l'altro; arrivata all'ultima, si ferma li'. */
+  var SC = { lista: [], off: 0, tgt: 0 };
+  function scendi(t, da) {
+    var l = [da || 'bocca'], prec = da;
+    for (var k = 0; k < 3; k++) { var f = sceltaFig(prec); l.push(f); prec = f; }
+    if (Math.random() < 0.3) l.push('bocca');   // a volte in fondo c'e' di nuovo la bocca
+    SC.lista = l; SC.off = 0; SC.tgt = 0;
+    vai('scende', t, 99);
+  }
   var FA = 1;   // la misura delle figure
   function FA0() { return Math.min(W * 0.36, H * 0.38); }
   var BALLO = { ult: -9, y: 0, v: 0 };   // il rimbalzo sui colpi
@@ -354,7 +365,8 @@
       // dopo un po' (aspettando il battere) si spalanca e sale l'occhio, o si scompone in una figura; sul drop subito
       var battere = M.colpo > 0.95 || ft > fase.dura + 1.6;
       if (suona && ((ft > fase.dura && battere) || (M.drop && ft > 3))) {
-        if (FIG && (M.drop || Math.random() < 0.5)) passa(t, null, sceltaFig(null), M.drop);
+        if (FIG && !M.drop && Math.random() < 0.2) scendi(t, null);
+        else if (FIG && (M.drop || Math.random() < 0.5)) passa(t, null, sceltaFig(null), M.drop);
         else vai('apre', t, T.apre);
       }
     } else if (fase.nome === 'passa') {
@@ -371,8 +383,22 @@
       if (!suona) passa(t, trasm.nome, null, false);
       else if ((ft > fase.dura && battere2) || (M.drop && ft > 2.5)) {
         // si passa a un'altra figura (piu' spesso) o si torna bocca
-        if (M.drop || Math.random() < 0.6) passa(t, trasm.nome, sceltaFig(trasm.nome), M.drop);
+        if (!M.drop && Math.random() < 0.22) scendi(t, trasm.nome);
+        else if (M.drop || Math.random() < 0.6) passa(t, trasm.nome, sceltaFig(trasm.nome), M.drop);
         else passa(t, trasm.nome, null, false);
+      }
+    } else if (fase.nome === 'scende') {
+      S.o += (oCanto - S.o) * 0.3; cam.Z = 1;
+      var span = H, fine = (SC.lista.length - 1) * span, dts2 = dt * 16.7 / 1000;
+      if (M.colpo > 0.95) SC.tgt += span * (0.18 + 0.14 * FOGA);   // a scatti sul battere
+      SC.tgt += dts2 * span * (0.05 + 0.08 * FOGA);                  // e piano fra un colpo e l'altro
+      if (SC.tgt > fine) SC.tgt = fine;
+      SC.off += (SC.tgt - SC.off) * 0.14;
+      if (!suona || fine - SC.off < 1.5) {
+        var ult = SC.lista[SC.lista.length - 1];
+        trasm.nome = ult === 'bocca' ? null : ult; if (trasm.nome) trasm.ultimo = trasm.nome;
+        var lento2 = 1 + (1 - FOGA) * 1.4;
+        if (trasm.nome) vai('figura', t, (4 + Math.random() * 5) * lento2); else vai('canta', t, (7 + Math.random() * 7) * lento2);
       }
     } else if (fase.nome === 'apre') {
       var k = ft / T.apre;
@@ -524,6 +550,16 @@
   }
   function campiona(sx, sy, hh) {
     var a, f, usaB, src;
+    if (fase.nome === 'scende') {
+      var yy = sy + SC.off, k = Math.floor(yy / H);
+      if (k < 0 || k >= SC.lista.length) { OUT[3] = 0; OUT[4] = 0; OUT[5] = 0; return; }
+      var nm = SC.lista[k];
+      sorgente(nm === 'bocca' ? null : nm, sx, yy - k * H, hh);
+      // fra una schermata e l'altra, una sottile linea di codice che scorre (il taglio fra i disegni)
+      var d = yy - k * H;
+      if (OUT[3] < 0.05 && (d < cs * 0.6 || d > H - cs * 0.6) && hh < 0.5) { OUT[0] = 0.3; OUT[1] = 0.9; OUT[2] = 0.5; OUT[3] = 0.35; OUT[4] = 0; OUT[5] = 0; }
+      return;
+    }
     if (fase.nome === 'passa') {
       // A si scompone (prima meta'), B si ricompone (seconda meta'); al centro le caselle si scambiano una a una
       var k = Math.min(1, (TT - fase.t0) / fase.dura), eff = trasm.eff; SEME = trasm.seme;
@@ -707,6 +743,7 @@
     if (FIG) {   // le figure in gioco si preparano (quella in scena, e le due del passaggio)
       var fatte = {};
       [trasm.nome, trasm.A, trasm.B].forEach(function (n) { if (n && !fatte[n] && (n === trasm.nome || fase.nome === 'passa')) { fatte[n] = 1; FIG[n].prepara(t, M); } });
+      if (fase.nome === 'scende') SC.lista.forEach(function (n) { if (n !== 'bocca' && !fatte[n] && FIG[n]) { fatte[n] = 1; FIG[n].prepara(t, M); } });
       if (fase.nome === 'passa' && trasm.eff === 'ballo' && FIG.corteo) {
         // la fila attraversa lo schermo da un lato all'altro, in tutto il passaggio
         var Wu = W / 2 / Math.max(1, FA0()), kc = Math.min(1, (t - fase.t0) / fase.dura);
@@ -811,7 +848,7 @@
   }
   requestAnimationFrame(disegna);
   // per le prove: lo stato, e salta(fase) per vedere subito il pezzo dell'occhio
-  window.__volto = { NOTA: NOTA, S: S, M: M, cam: cam, fase: fase, trasm: trasm, BEAT: BEAT, spesa: SPESA, BM: BM, EYE: EYE, get foga() { return FOGA; },
+  window.__volto = { SC: SC, scendi: function (da) { scendi((performance.now() - t0) / 1000, da || null); }, NOTA: NOTA, S: S, M: M, cam: cam, fase: fase, trasm: trasm, BEAT: BEAT, spesa: SPESA, BM: BM, EYE: EYE, get foga() { return FOGA; },
     salta: function (n, fig) { var t = (performance.now() - t0) / 1000; if (n === 'figura') { trasm.nome = trasm.ultimo = fig; vai('figura', t, 12); } else vai(n || 'apre', t, T[n] || 12); },
     passa: function (A, B, eff) { passa((performance.now() - t0) / 1000, A, B, false); if (eff) { trasm.eff = eff; if (eff === 'ballo') fase.dura = Math.max(fase.dura, 4); } } };
 
