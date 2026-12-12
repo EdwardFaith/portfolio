@@ -1355,7 +1355,11 @@
     tinta(c, MN, 0.6); c.lineWidth = Math.max(L1 * 0.4, s * 0.01);
     c.beginPath(); c.moveTo(s * 0.02, -s * 0.02); c.quadraticCurveTo(s * 0.06, s * 0.06, s * 0.035, s * 0.1); c.stroke();
     tinta(c, MN, 1); ovale(c, -s * 0.015, s * 0.108, s * 0.017, s * 0.01, 0.3); ovale(c, s * 0.045, s * 0.105, s * 0.015, s * 0.009, -0.2);
-    if (o.naso) { tinta(c, MV, 1); disco(c, s * 0.01, s * 0.08, s * 0.05); }
+    if (o.naso) {   // il naso da pagliaccio: una palla rossa, lucida
+      tinta(c, MN, 1); disco(c, s * 0.016, s * 0.095, s * 0.064);
+      tinta(c, MR, 1); disco(c, s * 0.01, s * 0.085, s * 0.058);
+      tinta(c, MB, 0.95); ovale(c, -s * 0.008, s * 0.065, s * 0.016, s * 0.011, -0.5);
+    }
     // la bocca: storta, scende da un lato; aperta mostra i denti rotti
     var b = Math.max(0.3, o.bocca || 0), my = s * 0.24 + b * s * 0.03;
     c.save(); c.translate(s * 0.02, my); c.rotate(0.2);
@@ -1529,7 +1533,7 @@
         tinta(c, MB, 0.3 * urlo * (1 - f)); c.lineWidth = L1 * 0.7; c.beginPath(); c.arc(cx, H * 0.45, r, 0, 6.283); c.stroke();
       }
       var s = u * (0.6 + urlo * 0.1);
-      volto(c, cx + (Math.random() - 0.5) * trema, H * 0.42 + (Math.random() - 0.5) * trema, s, { cappuccio: true, corpo: 'nero', clown: true, L1: L1, bocca: 0.2 + urlo * 0.8, spalancati: urlo > 0.4, lacrime: 0.6 + urlo * 0.4, rot: -0.04 });
+      volto(c, cx + (Math.random() - 0.5) * trema, H * 0.42 + (Math.random() - 0.5) * trema, s, { cappuccio: true, corpo: 'nero', clown: true, naso: true, L1: L1, bocca: 0.2 + urlo * 0.8, spalancati: urlo > 0.4, lacrime: 0.6 + urlo * 0.4, rot: -0.04 });
     }
   };
 

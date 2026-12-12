@@ -878,7 +878,7 @@
 
     /* ---- la storia di codice (liminal/storia.js): le bozze 05-09 riscritte coi caratteri,
        guaste quanto il resto della pagina. Si carica dopo, a parte ---- */
-    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=31';
+    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=32';
     ss.onload = function () {
       if (!window.LiminalStoria || !document.body.contains(L)) return;
       storia = LiminalStoria.avvia({ L: L, sezioni: L.querySelectorAll('section.st'), guasto: function () { return C; }, giri: function () { return cicli; }, calmo: calmo });
