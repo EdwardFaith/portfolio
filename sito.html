@@ -212,6 +212,9 @@
             box-shadow: 0 10px 24px rgba(0, 0, 0, .75), 0 0 22px rgba(220, 38, 38, .35), inset 0 1px 0 rgba(255, 255, 255, .12);
             animation: sferaGalleggia 3.4s ease-in-out infinite; transition: opacity .25s, transform .25s; -webkit-tap-highlight-color: transparent; }
         .menu-sfera:active { transform: scale(.9); }
+        /* «← liminal.exe» nel menu: pulsa, come un segnale */
+        .liminal-pulsa { animation: liminalPulsa 1.6s ease-in-out infinite; }
+        @keyframes liminalPulsa { 0%, 100% { opacity: .55; text-shadow: none; } 50% { opacity: 1; color: #ff3b2b; text-shadow: 0 0 10px rgba(255, 59, 43, .85), 0 0 22px rgba(220, 38, 38, .5); } }
         .menu-sfera.via { opacity: 0; pointer-events: none; }
         @keyframes sferaGalleggia { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
         @media (prefers-reduced-motion: reduce) { .menu-sfera { animation: none; } }
@@ -714,7 +717,7 @@
                     <div className={`fixed inset-0 z-[100] bg-black/98 backdrop-blur-2xl transition-all duration-300 ease-out flex flex-col justify-between lg:hidden ${isMenuOpen ? 'opacity-100 pointer-events-auto translate-y-0' : 'opacity-0 pointer-events-none translate-y-8'}`}>
                         {/* Header */}
                         <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-neutral-900">
-                            <button onClick={tornaLiminal} className="font-bold text-xs uppercase tracking-[0.25em] text-red-600 active:scale-95">&larr; liminal.exe</button>
+                            <button onClick={tornaLiminal} className="liminal-pulsa font-bold text-xs uppercase tracking-[0.25em] text-red-600 active:scale-95">&larr; liminal.exe</button>
                             <button
                                 onClick={() => setIsMenuOpen(false)}
                                 aria-label="Chiudi menu"
