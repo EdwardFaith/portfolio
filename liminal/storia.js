@@ -13,7 +13,7 @@
      07 · il coniglio prende il volo
      08 · il coniglio viene preso dal ragno, nella tela
      09 · il loop eterno: sagoma, coniglio, volo, ragno, e daccapo
-     10 · quando il loop si apre: il bambino nero vola verso il sole, brucia, cade nell'abisso
+     10 · quando il loop si apre: l'arcangelo bambino vola verso il sole, brucia, cade nel mare (dipinta)
    Ogni sezione e' lunga; la scena sta ferma (sticky) e va avanti
    con lo scorrimento. Il colore nella maschera dice cos'e' una
    cosa: verde = bosco, tela, stelle lontane; bianco = luce
@@ -251,77 +251,6 @@
     var e = Math.max(o.L1 * 0.42, h * 0.016);
     disco(c, testa[0] + h * 0.028, testa[1] - h * 0.012, e); disco(c, testa[0] + h * 0.07, testa[1] - h * 0.006, e);
     c.restore();
-  }
-
-  /* ---------------- il bambino: una sagoma nera piccola (la testa grande), con le ali di piume.
-     Vola con le braccia tese verso il sole (la testa verso -y); o.brucia 0..1: l'orlo prende fuoco,
-     le ali perdono le piume; o.cade 0..1: le braccia e le gambe annaspano ---------------- */
-  function bambino(c, x, y, h, o) {
-    var t = o.t || 0, br = o.brucia || 0, cade = o.cade || 0, L1 = o.L1;
-    var kick = Math.sin(t * 5.5) * 0.05 * (1 - cade);
-    var testa = [0, -h * 0.37], spalla = [0, -h * 0.24], anca = [0, h * 0.04];
-    var annaspa = Math.sin(t * 11), annaspa2 = Math.sin(t * 9 + 1.7);
-    var mani = cade > 0.05
-      ? [[-h * (0.3 + 0.06 * annaspa), -h * (0.18 + 0.18 * annaspa)], [h * (0.3 + 0.06 * annaspa2), -h * (0.2 + 0.18 * annaspa2)]]
-      : [[-h * 0.08, -h * 0.66], [h * 0.09, -h * 0.64]];
-    var piedi = cade > 0.05
-      ? [[-h * (0.14 + 0.08 * annaspa2), h * 0.4], [h * (0.12 + 0.08 * annaspa), h * 0.38]]
-      : [[-h * (0.06 + kick), h * 0.44], [h * (0.06 + kick), h * 0.42]];
-    function forma(piu) {
-      c.lineCap = 'round'; c.lineJoin = 'round';
-      c.lineWidth = h * 0.08 + piu;   // le gambe, corte, il ginocchio un po' piegato
-      piedi.forEach(function (f, k) {
-        var gx = (anca[0] + f[0]) / 2 + (k ? 1 : -1) * h * 0.03, gy = (anca[1] + f[1]) / 2;
-        c.beginPath(); c.moveTo(anca[0] + (k ? 1 : -1) * h * 0.03, anca[1]); c.quadraticCurveTo(gx, gy, f[0], f[1]); c.stroke();
-      });
-      c.lineWidth = h * 0.18 + piu; linea(c, spalla[0], spalla[1] + h * 0.02, anca[0], anca[1]);   // il busto, tondo
-      c.lineWidth = h * 0.065 + piu;   // le braccia, verso il sole
-      mani.forEach(function (m, k) {
-        var ex = (spalla[0] + m[0]) / 2 + (k ? 1 : -1) * h * 0.05, ey = (spalla[1] + m[1]) / 2;
-        c.beginPath(); c.moveTo(spalla[0] + (k ? 1 : -1) * h * 0.06, spalla[1]); c.quadraticCurveTo(ex, ey, m[0], m[1]); c.stroke();
-        disco(c, m[0], m[1], h * 0.04 + piu / 2);   // la mano aperta
-      });
-      c.lineWidth = h * 0.08 + piu; linea(c, spalla[0], spalla[1], testa[0], testa[1] + h * 0.08);   // il collo
-      disco(c, testa[0], testa[1], h * 0.135 + piu / 2);   // la testa grande, da bambino
-      // i capelli: tre ciuffi che il vento tira indietro
-      for (var k = -1; k <= 1; k++) disco(c, testa[0] + k * h * 0.07, testa[1] + h * 0.11 + Math.abs(k) * h * 0.02 + Math.sin(t * 7 + k) * h * 0.01, h * 0.045 + piu / 2);
-    }
-    c.save(); c.translate(x, y); c.rotate(o.rot || 0);
-    // le ali: piume bianche attaccate alle spalle; bruciando si sfoltiscono
-    var ali = (o.ali == null ? 1 : o.ali) * (1 - br * 0.85);
-    if (ali > 0.02) {
-      var batt = cade > 0.05 ? 0.5 + Math.sin(t * 13) * 0.4 : Math.sin(t * 6) * 0.35 - 0.1;
-      c.save(); c.translate(-h * 0.06, -h * 0.2); c.rotate(-1.35); ala(c, 0, 0, h * 0.75, batt, ali, L1); c.restore();
-      c.save(); c.translate(h * 0.06, -h * 0.2); c.scale(-1, 1); c.rotate(-1.35); ala(c, 0, 0, h * 0.75, batt, ali, L1); c.restore();
-    }
-    // controluce: l'alone bianco del sole; quando brucia l'orlo diventa rosso
-    if (br < 0.15) { tinta(c, MB, 0.22); forma(L1 * 2.6); tinta(c, MB, 0.4); forma(L1 * 1.1); }
-    else { tinta(c, MB, 0.25 * (1 - br)); forma(L1 * 3.2); tinta(c, MR, 1); forma(L1 * (0.5 + br * 0.6)); }
-    tinta(c, MN, 1); forma(0);
-    // dentro il nero, la brace che si apre a macchie
-    if (br > 0.2) {
-      for (var j = 0; j < 14; j++) {
-        if (caso(j * 3.1) > (br - 0.2) * 1.4) continue;
-        var bx = (caso(j * 5.7) - 0.5) * h * 0.2, by = -h * 0.5 + caso(j * 1.9) * h * 0.9;
-        tinta(c, MR, 1); disco(c, bx, by, L1 * (0.6 + 0.6 * Math.abs(Math.sin(t * 6 + j))));
-      }
-    }
-    // gli occhi: due punti bianchi, guardano il sole (finche' non cade)
-    if (cade < 0.3) { tinta(c, MB, 1); var e = Math.max(L1 * 0.42, h * 0.02); disco(c, testa[0] - h * 0.045, testa[1] - h * 0.03, e); disco(c, testa[0] + h * 0.045, testa[1] - h * 0.03, e); }
-    c.restore();
-  }
-  // le fiamme: lingue rosse con il cuore bianco, che salgono (verso -y del mondo) dal corpo
-  function fiamme(c, x, y, h, br, t, L1) {
-    if (br <= 0) return;
-    for (var k = 0; k < 16; k++) {
-      var f = ((caso(k * 7.3) + t * (1.2 + caso(k) * 1.4)) % 1);   // ogni lingua nasce, sale e si spegne
-      var ox = (caso(k * 2.7) - 0.5) * h * 0.5, oy = (caso(k * 4.1) - 0.5) * h * 0.8;
-      var px = x + ox + Math.sin(t * 8 + k) * h * 0.04 * f, py = y + oy - f * h * (0.35 + 0.5 * br);
-      var r = h * (0.035 + 0.05 * br) * (1 - f);
-      if (r < L1 * 0.4) continue;
-      if (caso(k * 9.9) < br) { tinta(c, MR, 1); ovale(c, px, py, r * 0.7, r * 1.4); }
-      if (f < 0.4) alone(c, px, py + r * 0.4, r * 1.2, MB, 0.7 * br * (1 - f));
-    }
   }
 
   /* ---------------- quello che non cambia: stelle, bosco, tela, piume ---------------- */
@@ -863,119 +792,268 @@
     }
   ];
 
-  /* ---------------- 10 · IL BAMBINO E IL SOLE: alla fine della discesa, dal nero, si accende il sole.
-     Una sagoma nera di bambino, con le ali, gli vola incontro con le braccia tese; il sole si fa enorme.
-     Troppo vicino: l'orlo prende fuoco, le piume si staccano e bruciano, la sagoma si accende di brace.
-     Poi cade: il sole resta su, lontano, e il bambino precipita girando, fra le pareti dell'abisso che
-     gli corrono incontro, fino a essere una scintilla che si spegne nel nero ---------------- */
-  var S10 = {
-    disegna: function (c, G, p, t) {
-      var W = G.W, H = G.H, u = G.u, L1 = G.L1, cx = G.cx, k;
-      G.limpido = Math.max(G.limpido, tratto(p, 0, 0.05));
-      var luce = tratto(p, 0.0, 0.1), va = easeIO(tratto(p, 0.04, 0.5)), fuoco = tratto(p, 0.42, 0.6), cad = tratto(p, 0.58, 1), ec = easeIO(cad);
-      var su = ec * H * 1.35;   // la camera segue la caduta: tutto il cielo sale
-      // il sole: lontano in alto a destra, poi enorme davanti al bambino
-      var sx = lerp(W * 0.74, cx + u * 0.12, va), sy = lerp(H * 0.26, H * 0.22, va) - su, sr = u * lerp(0.07, 0.24, va);
-      // il cielo: stelle che si spengono mentre il sole cresce
-      G.stelle.forEach(function (st, j) {
-        if (j % 2) return;
-        var a = st.a * (1 - va) * luce * (0.6 + 0.4 * Math.sin(t * st.f + st.ph));
-        if (a > 0.03) { tinta(c, st.verde ? MV : ML, a); disco(c, st.x * W, st.y * H - su * 0.5, L1 * st.r); }
-      });
-      if (sy + sr * 4 > 0) {
-        alone(c, sx, sy, sr * 4.2, MB, 0.18 * luce);
-        alone(c, sx, sy, sr * 2.1, MB, 0.45 * luce);
-        // la corona: raggi che girano piano e tremano
-        c.lineCap = 'round';
-        for (k = 0; k < 28; k++) {
-          var an = k / 28 * 6.2832 + t * 0.05, ln = sr * (1.35 + 0.55 * caso(k * 3.7) + 0.15 * Math.sin(t * 3 + k * 1.7));
-          c.strokeStyle = sfuma(c, sx + Math.cos(an) * sr, sy + Math.sin(an) * sr, sx + Math.cos(an) * ln, sy + Math.sin(an) * ln, MB, 0.75 * luce, 0);
-          c.lineWidth = L1 * (k % 2 ? 0.6 : 1.2); linea(c, sx + Math.cos(an) * sr, sy + Math.sin(an) * sr, sx + Math.cos(an) * ln, sy + Math.sin(an) * ln);
-        }
-        tinta(c, MB, luce); disco(c, sx, sy, sr);
-        // la superficie che ribolle: granuli d'ombra, e le macchie
-        buca(c, function () {
-          for (var g = 0; g < 40; g++) {
-            var ga = caso(g * 1.3) * 6.2832 + t * 0.03 * (g % 3 - 1), gr = Math.sqrt(caso(g * 2.9)) * sr * 0.9;
-            c.fillStyle = 'rgba(0,0,0,' + (0.12 + 0.1 * Math.sin(t * 2 + g)).toFixed(3) + ')'; disco(c, sx + Math.cos(ga) * gr, sy + Math.sin(ga) * gr, sr * (0.05 + caso(g * 5.1) * 0.07));
-          }
-          c.fillStyle = 'rgba(0,0,0,.45)'; disco(c, sx - sr * 0.35, sy + sr * 0.2, sr * 0.09); disco(c, sx - sr * 0.25, sy + sr * 0.28, sr * 0.05);
-        });
-        // l'aria che trema intorno al sole
-        tinta(c, ML, 0.3 * luce); c.lineWidth = L1 * 0.45;
-        for (k = 0; k < 7; k++) {
-          var yy = sy + sr * (1.2 + k * 0.28), lx0 = sx - sr * (1.6 - k * 0.1);
-          c.beginPath();
-          for (var i = 0; i <= 30; i++) { var xx = lx0 + i / 30 * sr * (3.2 - k * 0.2), y2 = yy + Math.sin(i * 0.9 + t * 4 + k) * L1 * 0.8; if (i) c.lineTo(xx, y2); else c.moveTo(xx, y2); }
-          c.stroke();
-        }
+  /* ---------------- 10 · L'ARCANGELO BAMBINO, IL SOLE, IL MARE ----------------
+     Qui la storia smette di essere verde: e' dipinta. Un cielo d'oro con le nuvole accese dal sole,
+     i raggi, e sotto il mare scuro con le onde e il riflesso. Dentro, l'arcangelo bambino: una sagoma
+     fatta di caratteri neri (0 e 1), con le ali di piume di codice, che sale verso il sole lasciandosi
+     dietro una scia di cifre bianche. Arriva a toccarlo: l'orlo si accende di brace, le piume si
+     staccano a cifre. Poi cade, a testa in giu', girando, con la scia che lo segue, e si spegne nel
+     mare con uno spruzzo di cifre. Restano in cielo le sue tre ombre: quando saliva, al sole, mentre
+     cadeva (il quadro finale, tutto insieme). Tutto e' dipinto in fondo() a piena risoluzione. */
+  var CIFRE = '01001101100101100110101001<>/{}#%&01';
+  // un arto: un tronco di cono (piu' largo all'attacco), con le estremita' tonde
+  function arto(c, x1, y1, x2, y2, w1, w2) {
+    var dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+    c.beginPath(); c.moveTo(x1 + nx * w1, y1 + ny * w1); c.lineTo(x2 + nx * w2, y2 + ny * w2); c.lineTo(x2 - nx * w2, y2 - ny * w2); c.lineTo(x1 - nx * w1, y1 - ny * w1); c.closePath(); c.fill();
+    disco(c, x1, y1, w1); disco(c, x2, y2, w2);
+  }
+  function arcangelo(c, x, y, h, o) {
+    var t = o.t || 0, br = o.brucia || 0, cade = o.cade || 0, batt = o.batt || 0;
+    c.save(); c.translate(x, y); c.rotate(o.rot || 0);
+    var col = o.col || '#fff'; c.fillStyle = col; c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round';
+    // le ali: attaccate dietro le spalle, vanno indietro e in su (mai sopra la testa); dall'osso pendono
+    // le piume, separate, verso dietro e in giu'. Quella lontana un po' piu' chiara
+    function ala(lontana) {
+      var rx = -h * 0.05, ry = -h * 0.27;
+      var a0 = (lontana ? -2.25 : -2.55) - batt * 0.45 - cade * 1.35, L1 = h * 0.3, L2 = h * 0.26;
+      var ex = rx + Math.cos(a0) * L1, ey = ry + Math.sin(a0) * L1;                 // il gomito dell'ala
+      var a1 = a0 - 0.35 - batt * 0.2, wx = ex + Math.cos(a1) * L2, wy = ey + Math.sin(a1) * L2;   // il polso
+      c.globalAlpha = lontana ? 0.55 : 0.95;
+      arto(c, rx, ry, ex, ey, h * 0.035, h * 0.025); arto(c, ex, ey, wx, wy, h * 0.025, h * 0.015);
+      var n = 22;
+      for (var k = 0; k < n; k++) {
+        if (br > 0 && caso(k * 3.7 + (lontana ? 50 : 0)) < br * 0.8) continue;   // bruciando le piume se ne vanno
+        var f = k / (n - 1);   // 0 la punta (dal polso), 1 la radice (vicino al corpo)
+        var bx, by;
+        if (f < 0.45) { var q = f / 0.45; bx = lerp(wx, ex, q); by = lerp(wy, ey, q); } else { var q2 = (f - 0.45) / 0.55; bx = lerp(ex, rx, q2); by = lerp(ey, ry, q2); }
+        var an = a1 - 0.25 - f * (1.55 + batt * 0.3) + cade * 0.4 * Math.sin(t * 7 + k);   // la direzione della piuma
+        var ln = h * (f < 0.3 ? 0.62 - f * 0.4 : 0.5 - (f - 0.3) * 0.45) * (1 - (lontana ? 0.1 : 0)) * (1 - br * 0.35 * caso(k * 9.1));
+        var w = h * (0.022 + 0.01 * (1 - f));
+        c.save(); c.translate(bx, by); c.rotate(an);
+        c.beginPath(); c.moveTo(0, -w * 0.6); c.quadraticCurveTo(ln * 0.55, -w * 1.2, ln, 0); c.quadraticCurveTo(ln * 0.55, w * 1.1, 0, w * 0.6); c.closePath(); c.fill();
+        c.restore();
       }
-      // le nuvole sotto: scorrono in giu' mentre sale (e in su mentre cade)
-      G.nuv.forEach(function (n, j) {
-        var ny = ((n.y + 0.6 + t * 0.03 * (j + 1) * (1 - cad)) % 1.3) * H - su * 0.8;
-        c.save(); c.translate((n.x % 1) * W, ny); c.scale(1, n.h / n.w * 1.5); alone(c, 0, 0, n.w * u * 1.4, MB, 0.16 * luce); c.restore();
-      });
-      // l'abisso: due pareti che si stringono verso un punto in fondo, i loro gradini corrono in su
-      if (cad > 0) {
-        var fx = cx, fy = H * 0.78, ap = 1 - 0.55 * ec;
-        for (var lato = -1; lato <= 1; lato += 2) {
-          for (k = 0; k < 18; k++) {
-            var f = ((k / 18) + cad * 2.6) % 1, z = Math.pow(f, 2.2);   // 0 in fondo, 1 vicino
-            var yk = lerp(fy, H * 1.25, z) - (1 - z) * 0, xk = fx + lato * lerp(u * 0.04, W * 0.62 * ap, z);
-            var xk2 = fx + lato * lerp(u * 0.04, W * 0.62 * ap, Math.pow(Math.min(1, f + 0.055), 2.2));
-            var yk2 = lerp(fy, H * 1.25, Math.pow(Math.min(1, f + 0.055), 2.2));
-            var a2 = cl(tratto(cad, 0, 0.15) * (0.45 + 0.55 * z));
-            tinta(c, MV, a2); c.lineWidth = L1 * (0.7 + z * 2.2);
-            linea(c, xk, yk, xk2 + lato * (caso(k * 3.3 + lato) - 0.5) * u * 0.05 * z, yk2);   // il bordo della parete, a spigoli
-            linea(c, xk, yk, xk + lato * u * (0.08 + caso(k * 5.1) * 0.2) * z, yk);              // i gradini di roccia
-          }
-          // il nero della parete
-          tinta(c, ML, 0.1 * tratto(cad, 0, 0.2));
-          c.beginPath(); c.moveTo(fx + lato * u * 0.04, fy); c.lineTo(fx + lato * W * 0.62 * ap, H * 1.25); c.lineTo(lato < 0 ? 0 : W, H * 1.25); c.lineTo(lato < 0 ? 0 : W, fy - H * 0.3); c.closePath(); c.fill();
-        }
-        buio(c, fx, fy, u * 0.5, 0.8 * ec);   // il fondo: buio che mangia tutto
+      for (k = 0; k < 10; k++) {   // le copritrici: piume corte sull'osso, a scaglie
+        var f3 = k / 9, px = lerp(wx, rx, f3), py = lerp(wy, ry, f3), an3 = a1 - 0.8 - f3 * 0.6;
+        c.save(); c.translate(px, py); c.rotate(an3); ovale(c, h * 0.08, 0, h * 0.09, h * 0.03); c.restore();
       }
-      // il bambino: sale verso il sole, brucia, cade
-      var bx, by, h, rot, br = fuoco;
-      var x0 = lerp(W * 0.2, sx - sr * 1.05, va), y0 = lerp(H * 0.88, sy + su + sr * 1.15, va);   // sy + su: il sole prima della caduta
-      if (cad <= 0) {
-        bx = x0 + Math.sin(t * 1.3) * u * 0.01; by = y0 + Math.sin(t * 2.1) * u * 0.012;
-        h = u * lerp(0.17, 0.3, va);
-        rot = Math.atan2(sx - bx, -(sy - by)) * 0.9 + (fuoco ? Math.sin(t * 17) * 0.08 * fuoco : 0);   // la testa verso il sole; bruciando si torce
-      } else {
-        var e1 = easeIO(tratto(cad, 0, 0.3));
-        bx = lerp(x0, cx - u * 0.05, e1) + Math.sin(t * 0.9) * u * 0.04 * cad; by = lerp(y0, H * 0.48, e1) + tratto(cad, 0.6, 1) * H * 0.2;
-        h = u * 0.3 * (1 - 0.9 * easeIO(tratto(cad, 0.45, 1)));
-        rot = Math.atan2(sx - x0, -(sy + su - y0)) * 0.9 + Math.pow(cad, 1.3) * 16;   // gira cadendo
-        br = Math.max(0, fuoco - tratto(cad, 0.55, 0.95));   // in fondo resta solo la brace
-      }
-      // il fumo e le scintille dietro di lui, mentre cade
-      if (cad > 0) {
-        for (k = 0; k < 40; k++) {
-          var d = (caso(k * 1.7) + t * 0.5) % 1, px = bx + (caso(k * 3.9) - 0.5) * u * 0.12 * d + Math.sin(t * 2 + k) * L1, py = by - d * u * 0.55 * (1 - tratto(cad, 0.7, 1) * 0.6);
-          if (caso(k * 6.1) < 0.35 * br + 0.05) { tinta(c, MR, 1); disco(c, px, py, L1 * 0.55); }
-          else { tinta(c, ML, 0.35 * (1 - d) * (1 - tratto(cad, 0.8, 1))); disco(c, px, py, L1 * (0.8 + d * 2.4)); }
-        }
-      }
-      // le piume che si staccano bruciando
-      if (fuoco > 0) {
-        for (k = 0; k < 12; k++) {
-          var q = (caso(k * 2.3) + t * 0.12) % 1, pxf = x0 + (caso(k * 4.7) - 0.5) * u * 0.5 + Math.sin(t + k) * u * 0.05, pyf = y0 + q * H * 0.7 - su;
-          if (caso(k * 8.1) > fuoco) continue;
-          piuma(c, pxf, pyf, u * 0.025, Math.sin(t * 1.4 + k) + 0.6, 0.7 * (1 - q), L1);
-          if (q < 0.5) { tinta(c, MR, 1); disco(c, pxf + u * 0.02, pyf, L1 * 0.6); }
-        }
-      }
-      if (h > L1 * 2) {
-        bambino(c, bx, by, h, { t: t, brucia: br, cade: cad, rot: rot, L1: L1 });
-        fiamme(c, bx, by, h, br, t, L1);
-      } else {   // una scintilla che si spegne
-        var sp = 1 - tratto(cad, 0.9, 1);
-        if (sp > 0) { tinta(c, MR, 1); disco(c, bx, by, L1 * 0.7); alone(c, bx, by, L1 * 3, MB, 0.5 * sp); }
-      }
-      if (p > 0.985) { tinta(c, MN, 1); c.fillRect(0, 0, W, H); }
+      c.globalAlpha = 1;
     }
+    ala(true);
+    var mov = Math.sin(t * 9), mov2 = Math.sin(t * 7 + 1.3);
+    // il busto: le spalle, il torace, la vita, il bacino
+    c.beginPath();
+    c.moveTo(-h * 0.085, -h * 0.31);
+    c.bezierCurveTo(-h * 0.1, -h * 0.22, -h * 0.06, -h * 0.13, -h * 0.05, -h * 0.07);
+    c.bezierCurveTo(-h * 0.07, -h * 0.02, -h * 0.07, h * 0.03, -h * 0.05, h * 0.06);
+    c.lineTo(h * 0.05, h * 0.06);
+    c.bezierCurveTo(h * 0.07, h * 0.03, h * 0.065, -h * 0.02, h * 0.05, -h * 0.07);
+    c.bezierCurveTo(h * 0.06, -h * 0.13, h * 0.1, -h * 0.22, h * 0.085, -h * 0.31);
+    c.quadraticCurveTo(0, -h * 0.35, -h * 0.085, -h * 0.31); c.fill();
+    arto(c, 0, -h * 0.32, h * 0.012, -h * 0.385, h * 0.03, h * 0.027);   // il collo
+    // la testa (guarda in su, verso il sole), i riccioli
+    ovale(c, h * 0.015, -h * 0.445, h * 0.058, h * 0.068, 0.25);
+    for (var r = 0; r < 7; r++) disco(c, -h * 0.02 + Math.cos(r * 0.9 - 2.9) * h * 0.055, -h * 0.46 + Math.sin(r * 0.9 - 2.9) * h * 0.05, h * 0.026);
+    // le braccia: salendo, una tesa verso il sole e l'altra indietro e in giu'; cadendo, annaspano
+    var B = cade > 0.05
+      ? [[h * 0.07, -h * 0.29, h * 0.24, -h * (0.22 + 0.1 * mov), h * 0.4, -h * (0.12 + 0.18 * mov)], [-h * 0.07, -h * 0.29, -h * 0.22, -h * (0.2 - 0.1 * mov2), -h * 0.38, -h * (0.3 - 0.16 * mov2)]]
+      : [[h * 0.07, -h * 0.3, h * 0.14, -h * 0.5, h * 0.2, -h * 0.7], [-h * 0.07, -h * 0.28, -h * 0.2, -h * 0.16, -h * 0.33, -h * 0.03]];
+    B.forEach(function (b) {
+      arto(c, b[0], b[1], b[2], b[3], h * 0.026, h * 0.02); arto(c, b[2], b[3], b[4], b[5], h * 0.02, h * 0.014);
+      var an = Math.atan2(b[5] - b[3], b[4] - b[2]);   // la mano, le dita aperte
+      c.lineWidth = h * 0.009;
+      for (var d = -2; d <= 2; d++) linea(c, b[4], b[5], b[4] + Math.cos(an + d * 0.3) * h * 0.045, b[5] + Math.sin(an + d * 0.3) * h * 0.045);
+    });
+    // le gambe: coscia, polpaccio, piede; una tesa e una piegata (come chi si spinge in su); cadendo scalciano
+    var Gm = cade > 0.05
+      ? [[-h * 0.03, h * 0.05, -h * 0.12, h * 0.24, -h * (0.08 + 0.06 * mov2), h * 0.44], [h * 0.03, h * 0.05, h * 0.16, h * 0.2, h * (0.12 + 0.07 * mov), h * 0.4]]
+      : [[-h * 0.03, h * 0.05, -h * 0.05, h * 0.27, -h * 0.07, h * 0.5], [h * 0.03, h * 0.05, h * 0.13, h * 0.22, h * 0.06, h * 0.4]];
+    Gm.forEach(function (g) {
+      arto(c, g[0], g[1], g[2], g[3], h * 0.045, h * 0.028); arto(c, g[2], g[3], g[4], g[5], h * 0.028, h * 0.015);
+      var an = Math.atan2(g[5] - g[3], g[4] - g[2]); arto(c, g[4], g[5], g[4] + Math.cos(an + 0.5) * h * 0.06, g[5] + Math.sin(an + 0.5) * h * 0.06, h * 0.014, h * 0.01);
+    });
+    ala(false);
+    // la brace: dove brucia il disegno diventa rosso (solo dove c'e' gia' qualcosa): parte dalle ali e dagli orli
+    if (br > 0 && !o.senzaBrace) {
+      c.globalCompositeOperation = 'source-atop';
+      for (var k2 = 0; k2 < 40; k2++) {
+        if (caso(k2 * 1.9) > br * 1.15) continue;
+        c.fillStyle = 'rgba(255,0,0,' + (0.6 + 0.4 * Math.abs(Math.sin(t * 5 + k2))).toFixed(2) + ')';
+        var bx2 = -h * 0.1 - caso(k2 * 4.3) * h * 0.55 * (k2 % 3 ? 1 : 0.2), by2 = (caso(k2 * 7.7) - 0.7) * h * 0.9;
+        disco(c, bx2, by2, h * (0.03 + 0.07 * caso(k2 * 2.2)) * (0.4 + br));
+      }
+      c.globalCompositeOperation = 'source-over';
+    }
+    c.restore();
+  }
+  // dove si trova l'arcangelo al punto q della storia
+  function volo10(q, G) {
+    var W = G.W, H = G.H, u = G.u, S = G.sole10;
+    var P0 = [W * 0.12, H * 0.88], C0 = [W * 0.16, H * 0.42], P1 = [S.x - S.r * 0.5, S.y + S.r * 0.62];
+    if (q < 0.5) {
+      var e = easeIO(tratto(q, 0.03, 0.5)), m = 1 - e;
+      var x = m * m * P0[0] + 2 * m * e * C0[0] + e * e * P1[0], y = m * m * P0[1] + 2 * m * e * C0[1] + e * e * P1[1];
+      var dx = 2 * m * (C0[0] - P0[0]) + 2 * e * (P1[0] - C0[0]), dy = 2 * m * (C0[1] - P0[1]) + 2 * e * (P1[1] - C0[1]);
+      return { x: x, y: y, h: u * lerp(0.2, 0.32, e), rot: Math.atan2(dx, -dy) * 0.8, br: 0, cade: 0, vis: q > 0.03 };
+    }
+    if (q < 0.6) { var k = tratto(q, 0.5, 0.6); return { x: P1[0], y: P1[1] - k * u * 0.01, h: u * 0.32, rot: 0.55, br: k * 0.55, cade: 0, vis: true }; }
+    var f = tratto(q, 0.6, 0.9), g = Math.pow(f, 1.7), C1 = [S.x + S.r * 1.9, S.y + S.r * 0.1], P2 = [W * 0.8, G.orizz10 + u * 0.01], n = 1 - g;
+    return { x: n * n * P1[0] + 2 * n * g * C1[0] + g * g * P2[0], y: n * n * P1[1] + 2 * n * g * C1[1] + g * g * P2[1],
+      h: u * 0.32 * (1 - 0.3 * f), rot: Math.PI * 0.85 + f * 4.5, br: 0.55 + 0.45 * f, cade: 1, vis: q < 0.9 };
+  }
+  function prepara10(G) {
+    if (G.nubi10 && G.nubi10.W === G.W && G.nubi10.H === G.H) return;
+    var r = rng(1010), W = G.W, H = G.H, u = G.u, L = [];
+    var banchi = [[0.06, 0.48, 0.24, 0.12, 46], [0.94, 0.5, 0.24, 0.13, 46], [0.16, 0.1, 0.26, 0.07, 30], [0.86, 0.08, 0.26, 0.07, 30], [0.5, 0.64, 0.7, 0.04, 44], [0.7, 0.36, 0.1, 0.04, 14], [0.3, 0.33, 0.1, 0.035, 12]];
+    banchi.forEach(function (b) {
+      for (var k = 0; k < b[4]; k++) {
+        var gx = (r() + r() + r() - 1.5) / 1.5, gy = (r() + r() - 1) ;
+        L.push({ x: (b[0] + gx * b[2]) * W, y: (b[1] + gy * b[3]) * H, r: u * (0.04 + r() * r() * 0.13) * (b[1] > 0.6 ? 0.6 : 1), v: 0.5 + r() * 1.5, d: r() });
+      }
+    });
+    L.W = W; L.H = H; G.nubi10 = L;
+  }
+  var S10 = {
+    fondo: function (X, G, p, t) {
+      var W = G.W, H = G.H, u = G.u, k;
+      G.sole10 = { x: W * 0.52, y: H * 0.26, r: u * 0.155 }; G.orizz10 = H * 0.73;
+      prepara10(G);
+      var S = G.sole10, Yh = G.orizz10, cad = tratto(p, 0.6, 0.95), luce = tratto(p, 0, 0.07);
+      // il cielo, dall'oro in alto al grigio azzurro sull'orizzonte; cadendo si fa piu' scuro
+      var g = X.createLinearGradient(0, 0, 0, Yh);
+      g.addColorStop(0, '#9c7646'); g.addColorStop(0.22, '#d8b47a'); g.addColorStop(0.42, '#e9cf98'); g.addColorStop(0.7, '#8d8a85'); g.addColorStop(1, '#3f4b5c');
+      X.fillStyle = g; X.fillRect(0, 0, W, Yh + 1);
+      // i raggi del sole, larghi, che si muovono appena
+      X.globalCompositeOperation = 'lighter';
+      for (k = 0; k < 22; k++) {
+        var an = Math.PI * 0.06 + caso(k * 4.7) * Math.PI * 0.88 + Math.sin(t * 0.07 + k) * 0.02, la = 0.008 + caso(k * 2.3) * 0.04, ln = u * (0.7 + caso(k) * 0.9);
+        var gr = X.createLinearGradient(S.x, S.y, S.x + Math.cos(an) * ln, S.y + Math.sin(an) * ln);
+        gr.addColorStop(0, 'rgba(255,236,190,' + (0.05 + 0.08 * caso(k * 5.5)).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,236,190,0)');
+        X.fillStyle = gr; X.beginPath(); X.moveTo(S.x, S.y);
+        X.lineTo(S.x + Math.cos(an - la) * ln, S.y + Math.sin(an - la) * ln); X.lineTo(S.x + Math.cos(an + la) * ln, S.y + Math.sin(an + la) * ln); X.fill();
+      }
+      X.globalCompositeOperation = 'source-over';
+      // le nuvole: morbide, accese dal lato del sole, in ombra dall'altro
+      G.nubi10.forEach(function (n) {
+        var nx = n.x + Math.sin(t * 0.02 * n.v + n.d * 6) * u * 0.02, dx = S.x - nx, dy = S.y - n.y, dd = Math.hypot(dx, dy) || 1, vic = cl(1 - dd / (u * 1.2));
+        var ox = dx / dd * n.r * 0.3, oy = dy / dd * n.r * 0.3;
+        var g1 = X.createRadialGradient(nx - ox, n.y - oy, 0, nx, n.y, n.r);
+        g1.addColorStop(0, 'rgba(92,80,74,' + (0.32 - vic * 0.12).toFixed(3) + ')'); g1.addColorStop(0.6, 'rgba(92,80,74,' + (0.18 - vic * 0.06).toFixed(3) + ')'); g1.addColorStop(1, 'rgba(92,80,74,0)');
+        X.fillStyle = g1; X.fillRect(nx - n.r, n.y - n.r, n.r * 2, n.r * 2);
+        var g2 = X.createRadialGradient(nx + ox, n.y + oy, 0, nx + ox * 0.5, n.y + oy * 0.5, n.r * 0.85);
+        g2.addColorStop(0, 'rgba(255,' + (222 + vic * 26 | 0) + ',' + (165 + vic * 60 | 0) + ',' + (0.3 + vic * 0.4).toFixed(3) + ')'); g2.addColorStop(0.55, 'rgba(255,225,170,' + (0.1 + vic * 0.15).toFixed(3) + ')'); g2.addColorStop(1, 'rgba(255,230,180,0)');
+        X.fillStyle = g2; X.fillRect(nx - n.r, n.y - n.r, n.r * 2, n.r * 2);
+      });
+      // il sole: l'alone, il disco che quasi acceca
+      var gs = X.createRadialGradient(S.x, S.y, S.r * 0.6, S.x, S.y, S.r * 4.2);
+      gs.addColorStop(0, 'rgba(255,246,220,.75)'); gs.addColorStop(0.3, 'rgba(255,232,180,.28)'); gs.addColorStop(1, 'rgba(255,225,170,0)');
+      X.fillStyle = gs; X.fillRect(S.x - S.r * 4.2, S.y - S.r * 4.2, S.r * 8.4, S.r * 8.4);
+      var gd = X.createRadialGradient(S.x - S.r * 0.15, S.y - S.r * 0.15, 0, S.x, S.y, S.r);
+      gd.addColorStop(0, '#fffef6'); gd.addColorStop(0.75, '#fff6d8'); gd.addColorStop(1, '#ffeab0');
+      X.fillStyle = gd; disco(X, S.x, S.y, S.r);
+      // il mare: scuro, piu' chiaro sull'orizzonte; il riflesso del sole; le onde con la schiuma
+      var gm = X.createLinearGradient(0, Yh, 0, H);
+      gm.addColorStop(0, '#4a5d74'); gm.addColorStop(0.15, '#2b3c52'); gm.addColorStop(1, '#0b1520');
+      X.fillStyle = gm; X.fillRect(0, Yh, W, H - Yh);
+      var gh = X.createLinearGradient(0, Yh - 3, 0, Yh + 6); gh.addColorStop(0, 'rgba(230,220,200,0)'); gh.addColorStop(0.5, 'rgba(230,220,200,.35)'); gh.addColorStop(1, 'rgba(230,220,200,0)');
+      X.fillStyle = gh; X.fillRect(0, Yh - 3, W, 9);
+      for (k = 0; k < 70; k++) {   // il riflesso: tratti d'oro che tremano
+        var z = Math.pow(caso(k * 1.3), 1.4), ry = Yh + 4 + z * (H - Yh) * 0.85, rw = (8 + z * 60) * (0.5 + caso(k * 5.1)), rx = S.x + (caso(k * 3.7) - 0.5) * S.r * (0.6 + z * 2.2) + Math.sin(t * 1.5 + k) * 4;
+        X.fillStyle = 'rgba(255,232,180,' + ((0.25 + 0.35 * Math.abs(Math.sin(t * 2 + k * 1.7))) * (1 - z * 0.6)).toFixed(3) + ')';
+        X.fillRect(rx - rw / 2, ry, rw, 1 + z * 2.5);
+      }
+      for (var j = 0; j < 46; j++) {   // le onde, in prospettiva: a tratti, irregolari; la schiuma sulle creste
+        var zz = j / 45, wy = Yh + 2 + Math.pow(zz, 1.9) * (H - Yh), amp = 0.6 + zz * 8, lam = 26 + zz * 200, ph = t * (0.4 + zz * 0.8) + j * 1.7;
+        X.lineWidth = 0.6 + zz * 2.4;
+        for (var xx = -20; xx <= W; xx += 5 + zz * 8) {
+          var s1 = Math.sin(xx / lam * 6.283 + ph) + 0.45 * Math.sin(xx / lam * 15.1 - ph * 1.3 + j), s2 = Math.sin((xx + 5 + zz * 8) / lam * 6.283 + ph) + 0.45 * Math.sin((xx + 5 + zz * 8) / lam * 15.1 - ph * 1.3 + j);
+          var tr = caso(Math.floor(xx / 40) * 3.1 + j * 7.7);
+          if (tr < 0.35) continue;   // i tratti: l'acqua non e' una griglia
+          var lumi = s1 > 0.9 ? 0.55 + 0.4 * zz : 0.08 + 0.16 * zz;
+          X.strokeStyle = s1 > 0.9 ? 'rgba(232,240,248,' + lumi.toFixed(3) + ')' : 'rgba(140,165,192,' + lumi.toFixed(3) + ')';
+          X.beginPath(); X.moveTo(xx, wy - s1 * amp); X.lineTo(xx + 5 + zz * 8, wy - s2 * amp); X.stroke();
+        }
+      }
+      // l'arcangelo: le sue ombre lasciate in cielo (salita, al sole, caduta), poi lui, adesso
+      var fig = [];
+      if (p > 0.32) fig.push({ q: 0.22, a: 0.9 * tratto(p, 0.32, 0.4), eco: true });
+      if (p > 0.76) fig.push({ q: 0.55, a: 0.9 * tratto(p, 0.76, 0.84), eco: true });
+      if (p > 0.9) fig.push({ q: 0.76, a: 0.9 * tratto(p, 0.9, 0.96), eco: true });
+      fig.push({ q: p, a: 1, eco: false });
+      // la scia di cifre di ognuno: i punti dove e' passato
+      X.font = G.fs + 'px ' + FONT; X.textBaseline = 'middle';
+      fig.forEach(function (fg, fi) {
+        var lungo = 0.26, n = 110;
+        for (var i = 0; i < n; i++) {
+          var age = i / n, q = fg.q - age * lungo; if (q < 0.03) break;
+          var P = volo10(q, G); if (!P.vis && q < 0.9) continue;
+          for (var l = 0; l < 3; l++) {
+            var hh = caso(i * 7.1 + l * 31 + fi * 97), sp = (hh - 0.5) * P.h * (0.2 + age * 0.5);
+            var px = P.x + Math.cos(P.rot) * sp - Math.sin(P.rot) * P.h * 0.45, py = P.y + Math.sin(P.rot) * sp + Math.cos(P.rot) * P.h * 0.45 + age * age * u * 0.06;
+            var al = Math.min(1, (1 - age) * (0.5 + 0.7 * caso(i * 3.3 + l)) * fg.a * (fg.eco ? 0.7 : 1));
+            if (al < 0.04) continue;
+            X.fillStyle = 'rgba(255,250,236,' + al.toFixed(3) + ')';
+            X.fillText(CIFRE[(hh * 26 + Math.floor(t * 4 + i)) % 26 | 0], px, py);
+          }
+        }
+      });
+      // le sagome: prima un'ombra scura piena (si legge la figura), poi sopra i caratteri, su una griglia fine
+      fig.forEach(function (fg) {
+        var P = volo10(fg.q, G); if (!P.vis) return;
+        X.globalAlpha = 0.2 * fg.a;
+        arcangelo(X, P.x, P.y, P.h, { t: fg.eco ? 0 : t, brucia: P.br, cade: P.cade, rot: P.rot, batt: fg.eco ? 0.2 : Math.sin(t * (P.cade ? 11 : 4.5)) * (P.cade ? 0.5 : 0.35), col: '#1a1410', senzaBrace: true });
+        X.globalAlpha = 1;
+      });
+      var cw = 5, ch = 6, cols = Math.ceil(W / cw), rows = Math.ceil(H / ch);
+      if (!G.fm10 || G.fm10.width !== cols || G.fm10.height !== rows) { G.fm10 = document.createElement('canvas'); G.fm10.width = cols; G.fm10.height = rows; G.fc10 = G.fm10.getContext('2d', { willReadFrequently: true }); }
+      var FC = G.fc10;
+      FC.setTransform(1, 0, 0, 1, 0, 0); FC.clearRect(0, 0, cols, rows);
+      FC.setTransform(1 / cw, 0, 0, 1 / ch, 0, 0);
+      fig.forEach(function (fg) {
+        var P = volo10(fg.q, G); if (!P.vis) return;
+        FC.globalAlpha = fg.a;
+        arcangelo(FC, P.x, P.y, P.h, { t: fg.eco ? 0 : t, brucia: P.br, cade: P.cade, rot: P.rot, batt: fg.eco ? 0.2 : Math.sin(t * (P.cade ? 11 : 4.5)) * (P.cade ? 0.5 : 0.35) });
+        FC.globalAlpha = 1;
+      });
+      var d = FC.getImageData(0, 0, cols, rows).data, tick = Math.floor(t * 2.5), q2, r2, i2;
+      var scure = [], braci = [], scintille = [];
+      for (r2 = 0; r2 < rows; r2++) for (q2 = 0; q2 < cols; q2++) {
+        i2 = (r2 * cols + q2) * 4; var a = d[i2 + 3]; if (a < 40) continue;
+        var rosso = (d[i2] - d[i2 + 1]) / 255, hh2 = caso(r2 * 131.7 + q2 * 7.3), gl = CIFRE[(hh2 * 26 + tick * (hh2 < 0.2 ? 1 : 0)) % 26 | 0];
+        var px2 = q2 * cw + cw / 2, py2 = r2 * ch + ch / 2;
+        if (rosso > 0.15) {
+          if (hh2 < rosso * 0.45) {   // la cifra si stacca e vola via, accesa
+            var vola = caso(hh2 * 77 + tick * 0.01) * u * 0.07 * rosso;
+            scintille.push(px2 + (hh2 - 0.2) * u * 0.08, py2 - vola, gl);
+          } else braci.push(px2, py2, gl, rosso);
+        } else scure.push(px2, py2, gl, a / 255);
+      }
+      X.font = 'bold 7px ' + FONT;
+      for (k = 0; k < scure.length; k += 4) { X.fillStyle = 'rgba(10,7,5,' + (0.45 + 0.55 * scure[k + 3]).toFixed(2) + ')'; X.fillText(scure[k + 2], scure[k], scure[k + 1]); }
+      for (k = 0; k < braci.length; k += 4) { X.fillStyle = braci[k + 3] > 0.6 && caso(k + tick) < 0.5 ? '#ffd27a' : '#ff5a14'; X.fillText(braci[k + 2], braci[k], braci[k + 1]); }
+      X.fillStyle = '#fff1c4';
+      for (k = 0; k < scintille.length; k += 3) X.fillText(scintille[k + 2], scintille[k], scintille[k + 1]);
+      X.font = G.fs + 'px ' + FONT;
+      // lo spruzzo: dove cade nel mare, le cifre saltano su e ricadono; i cerchi sull'acqua
+      var sp2 = tratto(p, 0.89, 1);
+      if (sp2 > 0) {
+        var I = volo10(0.8999, G), ix = I.x, iy = Yh + u * 0.015;
+        for (k = 0; k < 90; k++) {
+          var an2 = -Math.PI * (0.18 + caso(k * 1.7) * 0.64), v = u * (0.08 + caso(k * 3.9) * 0.22), tau = sp2 * 1.4;
+          var sx = ix + Math.cos(an2) * v * tau, sy = iy + Math.sin(an2) * v * tau + u * 0.3 * tau * tau;
+          if (sy > iy + 4) continue;
+          X.fillStyle = 'rgba(240,248,255,' + (0.9 * (1 - sp2)).toFixed(3) + ')'; X.fillText(CIFRE[k % 26], sx, sy);
+        }
+        X.strokeStyle = 'rgba(230,240,250,' + (0.5 * (1 - sp2)).toFixed(3) + ')'; X.lineWidth = 1.5;
+        for (k = 0; k < 3; k++) { var rr = u * (0.02 + sp2 * 0.25) * (1 - k * 0.25); X.beginPath(); X.ellipse(ix, iy + 2, rr, rr * 0.12, 0, 0, 6.283); X.stroke(); }
+      }
+      // dal nero si accende; in fondo, dopo il mare, torna il nero
+      var nero = Math.max(1 - luce, tratto(p, 0.96, 1));
+      if (nero > 0) { X.fillStyle = 'rgba(0,0,0,' + nero.toFixed(3) + ')'; X.fillRect(0, 0, W, H); }
+    },
+    disegna: function (c, G, p) { G.limpido = Math.max(G.limpido, 1); }   // niente caratteri sopra: e' tutto nel fondo
   };
+
 
   // ogni sezione dice la sua scena: le storie 05-09, e fra l'una e l'altra una transizione
   var PER = { '05': SCENE[0], '06': SCENE[1], '07': SCENE[2], '08': SCENE[3], '09': SCENE[4], '10': S10, occhio: T_OCCHIO, bocca: T_BOCCA, tela: T_TELA, porta: T_PORTA };
@@ -1134,10 +1212,10 @@
       // la vignetta: i bordi si spengono; poi il bagliore
       X.globalCompositeOperation = 'destination-out';
       var vg = X.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.38, W / 2, H / 2, Math.max(W, H) * 0.78);
-      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.7)');
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,' + (0.7 - 0.35 * (G.limpido || 0)).toFixed(2) + ')');
       X.fillStyle = vg; X.fillRect(0, 0, W, H);
       X.globalCompositeOperation = 'source-over';
-      Y.clearRect(0, 0, cv2.width, cv2.height); Y.drawImage(cv, 0, 0, cv2.width, cv2.height);
+      Y.clearRect(0, 0, cv2.width, cv2.height); Y.globalAlpha = 1 - 0.7 * (G.limpido || 0); Y.drawImage(cv, 0, 0, cv2.width, cv2.height); Y.globalAlpha = 1;
     }
 
     function giro(ora) {

@@ -37,7 +37,7 @@
     '#liminal{position:fixed;inset:0;z-index:2147483000;background:#030303;color:#cfcac2;font:14px/1.4 "Segoe UI",system-ui,-apple-system,Arial,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;-webkit-user-select:none;user-select:none;overflow:hidden;transition:opacity .6s}' +
     '#liminal *{box-sizing:border-box}' +
     /* righe del tubo, grana, vignetta: sopra a tutto */
-    '#liminal::before{content:"";position:absolute;inset:0;z-index:50;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.75) 100%)}' +
+    '#liminal.lm-dipinto::before{opacity:.15}#liminal::before{content:"";position:absolute;inset:0;z-index:50;transition:opacity .8s;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.75) 100%)}' +
     '#liminal .grana{position:absolute;inset:-50%;z-index:49;pointer-events:none;opacity:.09;background-image:url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'160\' height=\'160\'><filter id=\'n\'><feTurbulence type=\'fractalNoise\' baseFrequency=\'.9\' numOctaves=\'2\' stitchTiles=\'stitch\'/></filter><rect width=\'100%\' height=\'100%\' filter=\'url(%23n)\'/></svg>");animation:lmGrana .5s steps(4) infinite}' +
     '@keyframes lmGrana{0%{transform:translate(0,0)}25%{transform:translate(-7%,4%)}50%{transform:translate(5%,-6%)}75%{transform:translate(-3%,7%)}}' +
     '#liminal.scatto{animation:lmScatto .16s steps(2) 1;text-shadow:3px 0 rgba(255,0,40,.7),-3px 0 rgba(0,220,255,.6)}' +
@@ -762,7 +762,9 @@
       C = lim((top - ini) / Math.max(1, max - ini) + cicli * 0.12);
       // la 10 (il bambino e il sole) si guarda pulita: il guasto si placa, e torna dopo
       var s10 = L.querySelector('section.st[data-n="10"]');
-      if (s10 && top > s10.offsetTop - vh && top < s10.offsetTop + s10.offsetHeight - vh * 1.1) C = Math.min(C, 0.1);
+      var in10 = s10 && top > s10.offsetTop - vh * 0.5 && top < s10.offsetTop + s10.offsetHeight - vh * 1.1;
+      if (in10) C = Math.min(C, 0.1);
+      L.classList.toggle('lm-dipinto', !!in10);   // la 10 e' dipinta: niente righe del monitor sopra
       if (inferno) inferno.scorri(top, C);
       pagina.style.setProperty('--c', C.toFixed(3));
       // la diagnostica si scrive scendendo (in fondo, sotto la storia)
@@ -876,7 +878,7 @@
 
     /* ---- la storia di codice (liminal/storia.js): le bozze 05-09 riscritte coi caratteri,
        guaste quanto il resto della pagina. Si carica dopo, a parte ---- */
-    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=12';
+    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=16';
     ss.onload = function () {
       if (!window.LiminalStoria || !document.body.contains(L)) return;
       storia = LiminalStoria.avvia({ L: L, sezioni: L.querySelectorAll('section.st'), guasto: function () { return C; }, giri: function () { return cicli; }, calmo: calmo });
