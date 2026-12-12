@@ -278,6 +278,16 @@ function initAudio() {
             playPrevious();
         });
     }
+    // A SCHERMO SPENTO (come Spotify): la radio continua a suonare. Se il telefono sospende il contesto
+    // audio quando si chiude lo schermo, lo si riaccende subito; al ritorno si ricontrolla tutto.
+    const sveglia = () => {
+        if (audioCtx && audioCtx.state !== 'running' && !guiElements.audioElement.paused) audioCtx.resume().catch(() => {});
+    };
+    if (audioCtx.addEventListener) audioCtx.addEventListener('statechange', sveglia);
+    document.addEventListener('visibilitychange', sveglia);
+    window.addEventListener('pageshow', sveglia);
+    guiElements.audioElement.addEventListener('play', () => { sveglia(); try { navigator.mediaSession.playbackState = 'playing'; } catch (e) { } });
+    guiElements.audioElement.addEventListener('pause', () => { try { navigator.mediaSession.playbackState = 'paused'; } catch (e) { } });
 }
 function restoreGain() {
     if (!gainNode || !audioCtx) return;
@@ -306,14 +316,20 @@ function hideSongBg() {
 
 function updateMediaSession(folder) {
     if ('mediaSession' in navigator) {
-        // Artwork rimosso su richiesta dell'utente per evitare immagini sul display a schermo spento
-        // e migliorare la stabilità del collegamento in background (evita caricamenti extra).
+        // A schermo spento (come Spotify): titolo, Radio Kaoss, e la favicon del sito come copertina
+        // (ingrandita a pixel netti: immagini/favicon-96/192/512.png)
+        const fav = (n) => new URL(`../immagini/favicon-${n}.png`, location.href).href;
         navigator.mediaSession.metadata = new MediaMetadata({
             title: folder.titolo || 'Trasmissione Radio',
             artist: 'Radio Kaoss',
             album: 'Radio Kaoss Live',
-            artwork: [] // Inviato vuoto per assicurarsi che non vengano usate immagini di default o cache
+            artwork: [
+                { src: fav(96), sizes: '96x96', type: 'image/png' },
+                { src: fav(192), sizes: '192x192', type: 'image/png' },
+                { src: fav(512), sizes: '512x512', type: 'image/png' }
+            ]
         });
+        try { navigator.mediaSession.playbackState = guiElements.audioElement.paused ? 'paused' : 'playing'; } catch (e) { }
     }
 }
 

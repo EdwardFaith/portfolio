@@ -134,7 +134,16 @@
     // quello che va in onda e' quello che pesca app.js, con la sua logica (le cartelle, le immagini da internet
     // per parole chiave, le gif, il tg, la webcam): cambia quando cambia il montaggio. Solo se non c'e' niente,
     // le foto della radio (config.js), cosi' nessun televisore resta vuoto
-    if (L.length) { CANALI = L; return; }
+    RETE = 0;
+    if (L.length) {
+      var pesate = [];
+      L.forEach(function (el) {
+        var u = el.currentSrc || el.src || '';
+        var fuoriSito = /^https?:/.test(u) && u.indexOf(location.origin) !== 0;
+        if (fuoriSito) { RETE++; pesate.push(el, el, el); } else pesate.push(el);   // le ricerche da internet: fanno parte della visual, vanno in onda di piu'
+      });
+      CANALI = pesate; return;
+    }
     if (!RISERVA.length && typeof PERSONAL_IMAGES !== 'undefined' && PERSONAL_IMAGES.length) {
       var pool = PERSONAL_IMAGES.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 14);
       pool.forEach(function (u) { var im = new Image(); im.src = u; RISERVA.push(im); });
@@ -142,7 +151,7 @@
     RISERVA.forEach(function (im) { if (pronto(im)) L.push(im); });
     CANALI = L;
   }
-  var RISERVA = [];
+  var RISERVA = [], RETE = 0;
   function misure(el) { return el.tagName === 'VIDEO' ? [el.videoWidth, el.videoHeight] : el.tagName === 'IMG' ? [el.naturalWidth, el.naturalHeight] : [el.width, el.height]; }
 
   /* ---- il volto nel televisore grande, e quando esce ---- */
@@ -152,6 +161,20 @@
      trasparenze; sopra ci passano le righe del tubo, il riflesso, la neve. La tela vera resta nascosta.
      Quando salta da un televisore all'altro, un colpo di glitch */
   var chiaveVolto = '', tSalto = -9;
+  /* SU QUANTI SCHERMI: a volte uno solo, a volte alcuni, a volte tutti (sul drop quasi sempre tutti).
+     Quando vanno in onda le immagini cercate su internet, il volto si fa da parte: uno schermo, al massimo due */
+  var ALTRI = {};
+  function scegliSchermi(M, foga) {
+    var r = Math.random(), modo;
+    if (RETE > 0) modo = r < 0.75 ? 'uno' : 'alcuni';
+    else if (M.drop) modo = 'tutti';
+    else modo = r < 0.45 ? 'uno' : r < 0.82 - 0.15 * foga ? 'alcuni' : 'tutti';
+    var prima = ALTRI; ALTRI = {};
+    if (modo === 'tutti') TV.forEach(function (tv, k) { if (k !== dentro && Math.random() < 0.85) ALTRI[k] = 1; });
+    else if (modo === 'alcuni') { var n = RETE > 0 ? 1 : 2 + (Math.random() * 3 | 0); for (var i = 0; i < n; i++) ALTRI[(Math.random() * TV.length) | 0] = 1; }
+    delete ALTRI[dentro];
+    for (var k in ALTRI) if (!prima[k] && TV[k]) TV[k].neve = 1;   // dove arriva, il lampo di neve
+  }
   function piazzaVolto(t) {
     volto = volto || document.getElementById('rk-volto');
     if (!volto) return;
@@ -199,8 +222,10 @@
       var prima = dentro, prova = 0;
       while (dentro === prima && prova++ < 10) dentro = (Math.random() * TV.length) | 0;
       TV[prima].neve = 1; TV[dentro].neve = 1;
+      scegliSchermi(M, foga);
       transiz = Math.max(0.12, Math.min(0.35, P * 0.5));   // uno scatto, a tempo
     }
+    if (colpo && Math.random() < 0.18) scegliSchermi(M, V && V.foga != null ? V.foga : 0.5);
     piazzaVolto(t);
     onda += ((colpo ? 1 : 0) - onda) * (colpo ? 0.9 : 0.15);
 
@@ -219,7 +244,8 @@
       rr(c, tv.sx, tv.sy, tv.sw, tv.sh, tv.r); c.clip();
       c.fillStyle = '#060807'; c.fillRect(tv.sx, tv.sy, tv.sw, tv.sh);
       if (k === dentro && !fuori) tv.morto = 0;
-      var morto = tv.morto > 0.02, colVolto = k === dentro && !fuori;
+      if (ALTRI[k]) tv.morto = 0;
+      var copia = !!ALTRI[k] && k !== dentro, morto = tv.morto > 0.02, colVolto = (k === dentro || copia) && !fuori;
       if (!morto && nc && !colVolto) {   // dove c'e' il volto, lo schermo e' suo: niente immagine sotto
         var el = CANALI[(tv.src + k * 7) % nc], dm = misure(el);
         if (dm[0] && dm[1]) {
@@ -246,6 +272,9 @@
             c.drawImage(vc, 0, vc.height * fb / 6, vc.width, vc.height / 6, tv.sx + sdx, tv.sy + fy0, tv.sw, tv.sh / 6);
           }
           tv.neve = Math.max(tv.neve, 0.5 * (1 - gq / 0.24));
+        } else if (copia) {   // sugli altri schermi: intero, centrato, sul nero
+          var D = window.RK_VOLTO_DIM || { w: vc.width, h: vc.height }, sk = Math.min(tv.sw / D.w, tv.sh / D.h) * 1.05;
+          c.drawImage(vc, tv.sx + (tv.sw - D.w * sk) / 2, tv.sy + (tv.sh - D.h * sk) / 2, D.w * sk, D.h * sk);
         } else c.drawImage(vc, tv.sx, tv.sy, tv.sw, tv.sh);
       }
       if (false) {
