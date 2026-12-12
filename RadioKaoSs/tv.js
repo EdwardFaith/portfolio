@@ -108,7 +108,7 @@
     });
   }
   misura();
-  var tR = 0; addEventListener('resize', function () { clearTimeout(tR); tR = setTimeout(misura, 150); });
+  var tR = 0; addEventListener('resize', function () { clearTimeout(tR); tR = setTimeout(function () { misura(); chiaveVolto = ''; }, 150); });
 
   /* ---- i canali: tutto quello che app.js ha in onda ---- */
   var CANALI = [], ultimaRaccolta = 0, sfondo = { url: '', img: null };
@@ -144,20 +144,31 @@
 
   /* ---- il volto nel televisore grande, e quando esce ---- */
   var volto = null, fuori = false, ultCambio = 0, dentro = 0, transiz = 0.6, battute = 0;
-  function piazzaVolto(t, P) {
+  /* il volto sta nel suo schermo: la tela di volto.js prende la misura dello schermo (la figura si ricompone
+     per quella forma), si mette esattamente sopra di lui, ruotata col televisore, con gli angoli del tubo.
+     Quando salta, un colpo di glitch */
+  var chiaveVolto = '';
+  if (!document.getElementById('rk-tv-css')) {
+    var st = document.createElement('style'); st.id = 'rk-tv-css';
+    st.textContent = '@keyframes rkSalto{0%{clip-path:inset(0 0 60% 0);translate:-6px 0;filter:contrast(2) brightness(1.6)}20%{clip-path:inset(40% 0 20% 0);translate:8px 0}40%{clip-path:inset(10% 0 50% 0);translate:-4px 0}60%{clip-path:inset(65% 0 0 0);translate:5px 0;filter:none}80%{clip-path:inset(0 0 30% 0);translate:-2px 0}100%{clip-path:inset(0);translate:0 0}}' +
+      '#rk-volto.rk-salto{animation:rkSalto .22s steps(5) 1}';
+    document.head.appendChild(st);
+  }
+  function piazzaVolto() {
     volto = volto || document.getElementById('rk-volto');
     if (!volto) return;
-    var tv = TV[dentro] || TV[0];
-    if (!volto.dataset.tv) { volto.dataset.tv = '1'; volto.style.transformOrigin = '50% 50%'; volto.style.willChange = 'transform,clip-path'; }
-    volto.style.transition = 'opacity .6s linear';   // il salto da un televisore all'altro e' un taglio, a tempo: niente scivolate sopra la parete
-    if (fuori) { volto.style.transform = 'none'; volto.style.clipPath = 'inset(0 round 0px)'; return; }
-    var s = Math.max(tv.sw / W, tv.sh / H), cx = tv.sx + tv.sw / 2, cy = tv.sy + tv.sh / 2;
-    var ix = Math.max(0, (W - tv.sw / s) / 2), iy = Math.max(0, (H - tv.sh / s) / 2);
-    // il centro del rettangolo ruotato del televisore
-    var ox = tv.x + tv.w / 2, oy = tv.y + tv.h / 2, dx = cx - ox, dy = cy - oy, cr = Math.cos(tv.rot), sr = Math.sin(tv.rot);
-    var rx = ox + dx * cr - dy * sr, ry = oy + dx * sr + dy * cr;
-    volto.style.transform = 'translate(' + (rx - W / 2).toFixed(1) + 'px,' + (ry - H / 2).toFixed(1) + 'px) rotate(' + tv.rot.toFixed(4) + 'rad) scale(' + s.toFixed(4) + ')';
-    volto.style.clipPath = 'inset(' + iy.toFixed(1) + 'px ' + ix.toFixed(1) + 'px round ' + (tv.r / s).toFixed(1) + 'px)';
+    var tv = TV[dentro] || TV[0], chiave = dentro + '|' + W + 'x' + H;
+    if (chiave === chiaveVolto) return;
+    var primo = !chiaveVolto; chiaveVolto = chiave;
+    window.RK_VOLTO_DIM = { w: Math.max(40, Math.round(tv.sw)), h: Math.max(30, Math.round(tv.sh)) };
+    if (window.__voltoMisura) window.__voltoMisura();
+    var ox = tv.x + tv.w / 2 - tv.sx, oy = tv.y + tv.h / 2 - tv.sy;   // ruota intorno al centro del televisore
+    var S = volto.style;
+    S.inset = 'auto'; S.left = tv.sx.toFixed(1) + 'px'; S.top = tv.sy.toFixed(1) + 'px';
+    S.width = tv.sw.toFixed(1) + 'px'; S.height = tv.sh.toFixed(1) + 'px';
+    S.transformOrigin = ox.toFixed(1) + 'px ' + oy.toFixed(1) + 'px'; S.transform = 'rotate(' + tv.rot.toFixed(4) + 'rad)';
+    S.borderRadius = tv.r.toFixed(1) + 'px'; S.clipPath = ''; S.transition = 'opacity .6s linear';
+    if (!primo) { volto.classList.remove('rk-salto'); void volto.offsetWidth; volto.classList.add('rk-salto'); }
   }
 
   /* ---- il giro ---- */
@@ -197,7 +208,7 @@
       TV[prima].neve = 1; TV[dentro].neve = 1;
       transiz = Math.max(0.12, Math.min(0.35, P * 0.5));   // uno scatto, a tempo
     }
-    piazzaVolto(t, P);
+    piazzaVolto();
     onda += ((colpo ? 1 : 0) - onda) * (colpo ? 0.9 : 0.15);
 
     // 1 · i mobili
@@ -261,5 +272,5 @@
     });
   }
   requestAnimationFrame(giro);
-  window.__tv = { get TV() { return TV; }, get fuori() { return fuori; }, esci: function () { fuori = !fuori; ultCambio = (performance.now() - t0) / 1000; } };
+  window.__tv = { get TV() { return TV; }, get fuori() { return fuori; } };
 })();

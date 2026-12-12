@@ -48,9 +48,11 @@
   var cx, cy, A;
   var NG = PT.GLIFI.length;
   function misura() {
-    W = box.clientWidth || innerWidth; H = box.clientHeight || innerHeight;
+    // dentro un televisore (tv.js): la misura e' quella del suo schermo, e la figura si compone per quello schermo
+    var D = window.RK_VOLTO_DIM;
+    W = D ? D.w : (box.clientWidth || innerWidth); H = D ? D.h : (box.clientHeight || innerHeight);
     dpr = Math.min(window.devicePixelRatio || 1, debole ? 1 : 1.5);
-    cs = Math.max(8, Math.min(debole ? 16 : 14, Math.round(Math.min(W, H) / (debole ? 46 : 60))));
+    cs = Math.max(D ? 4 : 8, Math.min(debole ? 16 : 14, Math.round(Math.min(W, H) / (debole ? 46 : 60))));
     gs = Math.max(10, Math.round(cs * dpr / 2) * 2); gh = gs / 2;
     cols = Math.ceil(W / cs) + 1; rows = Math.ceil(H / cs) + 1; N = cols * rows;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -71,6 +73,7 @@
     cx = W / 2; cy = H * 0.5;
   }
   misura();
+  window.__voltoMisura = function () { misura(); };
   var tRid = 0;
   addEventListener('resize', function () { clearTimeout(tRid); tRid = setTimeout(misura, 150); });
 
