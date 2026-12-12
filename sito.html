@@ -441,6 +441,21 @@
             display: none;
         }
     </style>
+    <style>
+      /* DAL TELEFONO (col dito non c'e' il «passaggio sopra»): quello che su computer si scopre col mouse qui si vede subito.
+         Le illustrazioni a colori e col titolo, le copertine del Codice accese, le scritte minuscole un po' piu' grandi. */
+      @media (hover: none) and (max-width: 1023px) {
+        #illustrations .group img { opacity: 1 !important; filter: none !important; }
+        #illustrations .group .translate-y-full { transform: none !important; }
+        #illustrations .group .opacity-0 { opacity: 1 !important; }
+        #interattivo .group .opacity-40 { opacity: .62 !important; }
+        #interattivo .group .opacity-60 { opacity: .85 !important; }
+        .text-\[9px\] { font-size: 11px !important; }
+        .text-\[10px\] { font-size: 11px !important; }
+        section[id] { scroll-margin-top: 48px; }
+        button, a { -webkit-tap-highlight-color: rgba(196,33,28,.18); }
+      }
+    </style>
 </head>
 
 <body>
