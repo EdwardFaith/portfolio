@@ -2176,7 +2176,7 @@
       var kk = $("dialogKeys");
       if (kk) {
         if (isTouchDevice()) {
-          kk.textContent = (say("dialog.next") || "avanti") + " · tocca per continuare";
+          kk.textContent = (say("dialog.next") || "avanti") + " · tocca per continuare \u00a0 \u2715 · " + (say("dialog.close") || "chiudi");
         } else {
           kk.textContent = "E · " + (say("dialog.next") || "avanti") +
             " \u00a0 ESC · " + (say("dialog.close") || "basta");
@@ -2548,11 +2548,13 @@
     }
     var dlgEl = $("dialog");
     if (dlgEl) {
+      /* un tocco sul riquadro: la battuta dopo (prima chiamava una funzione che non c'era,
+         e sul telefono il dialogo restava appeso per sempre). La X lo chiude subito */
       dlgEl.addEventListener("pointerdown", function (e) {
-        if (dialog) {
-          e.preventDefault();
-          nextDialog();
-        }
+        if (!dialog) return;
+        e.preventDefault(); e.stopPropagation();
+        if (e.target && e.target.id === "dialogX") closeDialog();
+        else nextLine();
       });
     }
 
@@ -2721,6 +2723,7 @@
 
   /* un clic sul mondo: o è un'opera, o è una porta */
   function onClick(e) {
+    if (dialog) { nextLine(); return; }   // col dialogo aperto, un tocco ovunque va avanti
     if (mode !== "walk") return;
     var dpr = stage.width / Math.max(1, view.w);
     var k = view.k * cam.zoom;
