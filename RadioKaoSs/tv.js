@@ -148,30 +148,20 @@
   /* ---- il volto nel televisore grande, e quando esce ---- */
   var volto = null, fuori = false, ultCambio = 0, dentro = 0, transiz = 0.6, battute = 0;
   /* il volto sta nel suo schermo: la tela di volto.js prende la misura dello schermo (la figura si ricompone
-     per quella forma), si mette esattamente sopra di lui, ruotata col televisore, con gli angoli del tubo.
-     Quando salta, un colpo di glitch */
-  var chiaveVolto = '';
-  if (!document.getElementById('rk-tv-css')) {
-    var st = document.createElement('style'); st.id = 'rk-tv-css';
-    st.textContent = '@keyframes rkSalto{0%{clip-path:inset(0 0 60% 0);translate:-6px 0;filter:contrast(2) brightness(1.6)}20%{clip-path:inset(40% 0 20% 0);translate:8px 0}40%{clip-path:inset(10% 0 50% 0);translate:-4px 0}60%{clip-path:inset(65% 0 0 0);translate:5px 0;filter:none}80%{clip-path:inset(0 0 30% 0);translate:-2px 0}100%{clip-path:inset(0);translate:0 0}}' +
-      '#rk-volto.rk-salto{animation:rkSalto .22s steps(5) 1}';
-    document.head.appendChild(st);
-  }
-  function piazzaVolto() {
+     per quella forma), e il televisore la manda in onda lui, piena, sul nero: niente dietro, niente
+     trasparenze; sopra ci passano le righe del tubo, il riflesso, la neve. La tela vera resta nascosta.
+     Quando salta da un televisore all'altro, un colpo di glitch */
+  var chiaveVolto = '', tSalto = -9;
+  function piazzaVolto(t) {
     volto = volto || document.getElementById('rk-volto');
     if (!volto) return;
+    if (volto.style.visibility !== 'hidden') volto.style.visibility = 'hidden';
     var tv = TV[dentro] || TV[0], chiave = dentro + '|' + W + 'x' + H;
     if (chiave === chiaveVolto) return;
-    var primo = !chiaveVolto; chiaveVolto = chiave;
+    if (chiaveVolto) tSalto = t;
+    chiaveVolto = chiave;
     window.RK_VOLTO_DIM = { w: Math.max(40, Math.round(tv.sw)), h: Math.max(30, Math.round(tv.sh)) };
     if (window.__voltoMisura) window.__voltoMisura();
-    var ox = tv.x + tv.w / 2 - tv.sx, oy = tv.y + tv.h / 2 - tv.sy;   // ruota intorno al centro del televisore
-    var S = volto.style;
-    S.inset = 'auto'; S.left = tv.sx.toFixed(1) + 'px'; S.top = tv.sy.toFixed(1) + 'px';
-    S.width = tv.sw.toFixed(1) + 'px'; S.height = tv.sh.toFixed(1) + 'px';
-    S.transformOrigin = ox.toFixed(1) + 'px ' + oy.toFixed(1) + 'px'; S.transform = 'rotate(' + tv.rot.toFixed(4) + 'rad)';
-    S.borderRadius = tv.r.toFixed(1) + 'px'; S.clipPath = ''; S.transition = 'opacity .6s linear';
-    if (!primo) { volto.classList.remove('rk-salto'); void volto.offsetWidth; volto.classList.add('rk-salto'); }
   }
 
   /* ---- il giro ---- */
@@ -211,7 +201,7 @@
       TV[prima].neve = 1; TV[dentro].neve = 1;
       transiz = Math.max(0.12, Math.min(0.35, P * 0.5));   // uno scatto, a tempo
     }
-    piazzaVolto();
+    piazzaVolto(t);
     onda += ((colpo ? 1 : 0) - onda) * (colpo ? 0.9 : 0.15);
 
     // 1 · i mobili
@@ -248,7 +238,16 @@
           } catch (e) { c.filter = 'none'; }
         }
       }
-      // il volto in onda anche qui (sul grande e' il canvas di volto.js stesso, trasformato: non si ridisegna)
+      if (colVolto && vc && vc.width > 2) {
+        var gq = t - tSalto;
+        if (gq < 0.24) {   // il salto: l'immagine arriva a fette spostate, accesa
+          for (var fb = 0; fb < 6; fb++) {
+            var fy0 = tv.sh * fb / 6, sdx = (hs(fb * 7.3 + Math.floor(t * 30)) - 0.5) * tv.sw * 0.25 * (1 - gq / 0.24);
+            c.drawImage(vc, 0, vc.height * fb / 6, vc.width, vc.height / 6, tv.sx + sdx, tv.sy + fy0, tv.sw, tv.sh / 6);
+          }
+          tv.neve = Math.max(tv.neve, 0.5 * (1 - gq / 0.24));
+        } else c.drawImage(vc, tv.sx, tv.sy, tv.sw, tv.sh);
+      }
       if (false) {
         c.globalCompositeOperation = 'screen'; c.globalAlpha = 0.85;
         var s2 = Math.max(tv.sw / W, tv.sh / H);
