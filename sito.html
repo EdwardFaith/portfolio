@@ -441,21 +441,6 @@
             display: none;
         }
     </style>
-    <style>
-      /* DAL TELEFONO (col dito non c'e' il «passaggio sopra»): quello che su computer si scopre col mouse qui si vede subito.
-         Le illustrazioni a colori e col titolo, le copertine del Codice accese, le scritte minuscole un po' piu' grandi. */
-      @media (hover: none) and (max-width: 1023px) {
-        #illustrations .group img { opacity: 1 !important; filter: none !important; }
-        #illustrations .group .translate-y-full { transform: none !important; }
-        #illustrations .group .opacity-0 { opacity: 1 !important; }
-        #interattivo .group .opacity-40 { opacity: .62 !important; }
-        #interattivo .group .opacity-60 { opacity: .85 !important; }
-        .text-\[9px\] { font-size: 11px !important; }
-        .text-\[10px\] { font-size: 11px !important; }
-        section[id] { scroll-margin-top: 92px; }
-        button, a { -webkit-tap-highlight-color: rgba(196,33,28,.18); }
-      }
-    </style>
 </head>
 
 <body>
@@ -679,26 +664,6 @@
                 { id: 'contact', label: 'Contatti' },
             ];
 
-            /* la mappa in cima: le sezioni nell'ordine della pagina */
-            const mappa = [
-                { id: 'home', label: 'Home' },
-                { id: 'kaoss', label: 'Radio KaOsS' },
-                { id: 'cosmo', label: 'Memorie del Cosmo' },
-                { id: 'visual-ai', label: 'Visual & AI' },
-                { id: 'interattivo', label: 'Codice' },
-                { id: 'illustrations', label: 'Illustrazioni' },
-                { id: 'materials', label: 'Materiali' },
-                { id: 'portfolio', label: 'Zona Larga' },
-                { id: 'bio', label: 'Bio' },
-                { id: 'contact', label: 'Contatti' },
-            ];
-            const filaRef = useRef(null);
-            useEffect(() => {   // la sezione accesa resta in vista nella fila
-                const f = filaRef.current; if (!f) return;
-                const b = f.querySelector('[data-id="' + activeSection + '"]'); if (!b) return;
-                f.scrollTo({ left: b.offsetLeft - (f.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
-            }, [activeSection]);
-
             const handleNav = (id) => {
                 scrollToSection(id);
                 setIsMenuOpen(false);
@@ -719,7 +684,7 @@
                     <div className={`fixed inset-0 z-[100] bg-black/98 backdrop-blur-2xl transition-all duration-300 ease-out flex flex-col justify-between lg:hidden ${isMenuOpen ? 'opacity-100 pointer-events-auto translate-y-0' : 'opacity-0 pointer-events-none translate-y-8'}`}>
                         {/* Header */}
                         <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-neutral-900">
-                            <button onClick={tornaLiminal} className="h-11 px-4 rounded-full bg-neutral-900/80 border border-neutral-800 text-white text-xs font-bold uppercase tracking-[0.15em] active:scale-95">&larr; liminal.exe</button>
+                            <button onClick={tornaLiminal} className="font-bold text-xs uppercase tracking-[0.25em] text-red-600 active:scale-95">&larr; liminal.exe</button>
                             <button
                                 onClick={() => setIsMenuOpen(false)}
                                 aria-label="Chiudi menu"
@@ -731,18 +696,6 @@
 
                         {/* Links list */}
                         <div className="flex flex-col gap-1.5 w-full max-h-[70vh] overflow-y-auto px-6 py-4">
-                            {/* LIVE: in cima, e' la cosa che si cerca */}
-                            <a
-                                href="RadioKaoSs/index.html"
-                                target="_blank"
-                                className="flex items-center justify-between w-full py-3 px-4 mb-2 font-bold text-lg uppercase tracking-wider rounded-md bg-red-950/30 border border-red-900/50 text-red-400 active:scale-[0.98] transition-transform"
-                            >
-                                <span className="flex items-center gap-2">
-                                    <Icons.Radio className="w-5 h-5 text-red-500 animate-pulse" />
-                                    Radio KaOsS Live
-                                </span>
-                                <span className="text-[10px] font-mono uppercase bg-red-600 text-white px-2 py-0.5 rounded">Live</span>
-                            </a>
                             {links.map((link) => {
                                 const isActive = activeSection === link.id;
                                 return (
@@ -759,7 +712,18 @@
                                     </button>
                                 );
                             })}
-
+                            {/* LIVE - sempre in fondo */}
+                            <a
+                                href="RadioKaoSs/index.html"
+                                target="_blank"
+                                className="flex items-center justify-between w-full py-3 px-4 mt-2 font-bold text-lg uppercase tracking-wider rounded-md bg-red-950/30 border border-red-900/50 text-red-400 active:scale-[0.98] transition-transform"
+                            >
+                                <span className="flex items-center gap-2">
+                                    <Icons.Radio className="w-5 h-5 text-red-500 animate-pulse" />
+                                    Radio KaOsS Live
+                                </span>
+                                <span className="text-[10px] font-mono uppercase bg-red-600 text-white px-2 py-0.5 rounded">Live</span>
+                            </a>
                         </div>
 
                         <div className="p-6 text-center border-t border-neutral-900 text-neutral-600 text-[11px] font-mono uppercase tracking-widest">
@@ -767,32 +731,33 @@
                         </div>
                     </div>
 
-                    {/* IN CIMA, sul telefono: come un sito normale. Sopra: si torna a liminal.exe, la radio dal vivo, il menu.
-                        Sotto: la mappa del sito, tutte le sezioni in fila nell'ordine della pagina (si scorre di lato);
-                        quella dove sei e' accesa, e la fila la tiene in vista. Niente piu' barra in basso. */}
-                    <div className="lg:hidden fixed top-0 left-0 right-0 z-[90] bg-black/90 backdrop-blur-md border-b border-neutral-800 pt-[env(safe-area-inset-top)]">
-                        <div className="h-12 flex items-center justify-between gap-2 px-3">
-                            <button onClick={tornaLiminal} className="h-9 px-3 rounded-full border border-neutral-700 text-[11px] font-bold uppercase tracking-[0.15em] text-neutral-200 active:scale-95">&larr; liminal.exe</button>
-                            <div className="flex items-center gap-2">
-                                <a href="RadioKaoSs/index.html" target="_blank" className="h-9 px-3 rounded-full flex items-center gap-2 bg-red-950/60 border border-red-800/70 text-[11px] font-bold uppercase tracking-[0.15em] text-red-300 active:scale-95">
-                                    <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>Radio live
-                                </a>
-                                <button onClick={() => setIsMenuOpen(true)} aria-label="menu" className="w-9 h-9 flex items-center justify-center rounded-full border border-neutral-700 text-neutral-300 active:scale-95">
-                                    <Icons.Menu className="w-4 h-4" />
-                                </button>
-                            </div>
-                        </div>
-                        <div ref={filaRef} className="flex gap-1 overflow-x-auto px-2 pb-2" style={{ scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' }}>
-                            {mappa.map((link) => {
-                                const acceso = activeSection === link.id;
+                    {/* Bottom App-Style Nav Bar */}
+                    <div className="lg:hidden fixed bottom-0 left-0 right-0 z-[90] bg-black/95 backdrop-blur-lg border-t border-neutral-800/80 px-2 pt-1.5 pb-[max(6px,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.8)]">
+                        <div className="grid grid-cols-5 items-center max-w-md mx-auto">
+                            {navTabs.map((tab) => {
+                                const Icon = tab.icon;
+                                const isCurrent = tab.id !== 'menu' && (
+                                    activeSection === tab.id ||
+                                    (tab.id === 'cosmo' && (activeSection === 'cosmo' || activeSection === 'visual-ai')) ||
+                                    (tab.id === 'kaoss' && (activeSection === 'kaoss' || activeSection === 'materials'))
+                                );
                                 return (
                                     <button
-                                        key={link.id}
-                                        data-id={link.id}
-                                        onClick={() => scrollToSection(link.id)}
-                                        className={`shrink-0 h-8 px-3 rounded-full text-[11px] font-bold uppercase tracking-[0.12em] whitespace-nowrap transition-colors active:scale-95 ${acceso ? 'bg-red-700 text-white' : 'bg-neutral-900 text-neutral-400 border border-neutral-800'}`}
+                                        key={tab.id}
+                                        onClick={tab.action}
+                                        className={`flex flex-col items-center justify-center min-h-[48px] py-1 px-1 rounded-lg transition-all active:scale-90 ${isCurrent ? 'text-white' : 'text-neutral-500 hover:text-neutral-300'
+                                            }`}
                                     >
-                                        {link.label}
+                                        <div className="relative">
+                                            <Icon className={`w-5 h-5 transition-transform ${isCurrent ? 'text-red-500 scale-110' : ''}`} />
+                                            {isCurrent && (
+                                                <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-red-500 shadow-[0_0_6px_#ef4444]"></span>
+                                            )}
+                                        </div>
+                                        <span className={`text-[10px] font-bold uppercase tracking-wider mt-1 transition-colors ${isCurrent ? 'text-white' : 'text-neutral-500'
+                                            }`}>
+                                            {tab.label}
+                                        </span>
                                     </button>
                                 );
                             })}
@@ -2523,7 +2488,7 @@
                 const element = document.getElementById(id);
                 if (element) {
                     window.scrollTo({
-                        top: element.offsetTop - (window.innerWidth < 1024 && id !== 'home' ? 92 : 0),   // sul telefono la barra in cima (con la mappa) copre 92 px
+                        top: element.offsetTop,
                         behavior: 'smooth'
                     });
                     setActiveSection(id);
@@ -2589,7 +2554,7 @@
             }, []);
 
             return (
-                <div className="min-h-screen bg-black text-white selection:bg-red-900 selection:text-white">
+                <div className="min-h-screen bg-black text-white selection:bg-red-900 selection:text-white pb-20 lg:pb-0">
                     <MobileBottomNav scrollToSection={scrollToSection} activeSection={activeSection} />
                     <Nav activeSection={activeSection} scrollToSection={scrollToSection} />
                     <Hero onScrollDown={() => scrollToSection("intro")} />

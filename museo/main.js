@@ -239,7 +239,7 @@
     if (M.SOUND && M.SOUND.ready) {
       M.SOUND.profile((M.SOT && M.SOT.on()) ? M.SOT.profileId() : (id === "hub" ? "hub" : id));
     }
-    if (!instant) toast(txt(room.title, "room." + room.id));
+    /* niente piu' il nome del posto a ogni cambio di stanza: dove sei lo dice gia' la scritta in alto a sinistra */
   };
   G.goRoomById = G.goRoom;
   root.addEventListener("popstate", function (e) {
