@@ -31,10 +31,12 @@
 
     <!-- Open Graph / Social Media -->
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Emanuele Baccigalupi - Digital Artist & Creative Developer">
+    <meta property="og:title" content="Emanuele Baccigalupi — regia, suono, immagine, codice">
     <meta property="og:description"
         content="Nato a Carrara nel 2001, Baccigalupi è un artista poliedrico la cui ricerca spazia tra teatro, musica e arti visive. Dopo una formazione come attore teatrale e liricista, ha abbracciato le arti multimediali studiando presso la Scuola di Nuove Tecnologie per l'Arte dell'Accademia di Belle Arti di Carrara. La sua opera esplora la memoria, il cosmo e la percezione umana, fondendo suono e immagine in esperienze immersive che sfidano la gravità emotiva e la narrazione tradizionale.">
-    <meta property="og:image" content="immagini/favicon.png">
+    <meta property="og:image" content="https://www.ebmaker.it/immagini/2.jpeg">
+    <meta property="og:url" content="https://www.ebmaker.it/sito.html">
+    <meta name="twitter:card" content="summary_large_image">
 
     <!-- Structured Data (JSON-LD) for Google Search -->
     <script type="application/ld+json">
@@ -204,6 +206,26 @@
            Le storie lunghe degli episodi si aprono con «leggi tutto». La scritta «tocca per la musica»
            sta sopra la barra in basso, non sopra i tasti. */
         .leggi { display: none; }
+        /* ─── LAVORI ─── */
+        .hero-cosa { position: absolute; left: 50%; top: calc(50% + 2.2rem); transform: translateX(-50%); z-index: 6; margin: 0; white-space: nowrap;
+            font: 400 clamp(.62rem, 1.2vw, .72rem)/1 var(--pc); letter-spacing: .32em; text-transform: uppercase; color: rgba(214, 205, 196, .62); text-shadow: 0 0 14px rgba(0,0,0,.9); pointer-events: none; }
+        .hero-giu { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 6; font: 400 10px var(--pc); letter-spacing: .35em; text-transform: uppercase; color: rgba(214,205,196,.45); animation: heroGiu 2.4s ease-in-out infinite; pointer-events: none; }
+        @keyframes heroGiu { 50% { transform: translate(-50%, 6px); opacity: .9; } }
+        .lavoro { display: block; width: 100%; align-self: start; }
+        .lavoro-img { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: #0a0a0a; border: 1px solid #1c1c1c; }
+        .lavoro-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(.85) contrast(1.15) brightness(.72); transform: scale(1.03); transition: filter .6s, transform 1.2s; }
+        .lavoro:hover .lavoro-img img, .lavoro:focus-visible .lavoro-img img { filter: grayscale(.1) contrast(1.1) brightness(.9); transform: scale(1.07); }
+        .lavoro-righe { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply;
+            background: repeating-linear-gradient(to bottom, rgba(0,0,0,.28) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 50%, transparent 50%, rgba(0,0,0,.6) 100%); }
+        .lavoro-n { position: absolute; left: 12px; top: 10px; font: 400 11px var(--pc); letter-spacing: .2em; color: #dc2626; text-shadow: 0 0 10px #000; }
+        .lavoro-titolo, .voce-titolo { font-family: Georgia, "Times New Roman", serif !important; font-style: italic; font-weight: 400; letter-spacing: -.01em !important; text-transform: none !important; color: #efe9e1; }
+        .lavoro-titolo { font-size: clamp(1.5rem, 2.4vw, 1.9rem); line-height: 1.05; transition: color .3s; }
+        .lavoro:hover .lavoro-titolo { color: #fff; }
+        .voce-titolo { font-size: clamp(1.15rem, 2vw, 1.45rem); transition: color .25s, padding-left .25s; }
+        .voce:hover .voce-titolo, .voce:focus-visible .voce-titolo { color: #fff; padding-left: .4rem; }
+        .voce:hover .voce-freccia { color: #dc2626; }
+        .scrivimi { font: 700 11px var(--pc); letter-spacing: .25em; text-transform: uppercase; color: #e5e5e5; padding: .7rem 1.2rem; border: 1px solid rgba(220,38,38,.5); background: rgba(127,29,29,.15); transition: background .2s; }
+        .scrivimi:hover { background: rgba(127,29,29,.4); }
         /* la sfera del menu: in alto a destra, galleggia piano, resta sempre */
         .menu-sfera { position: fixed; z-index: 95; top: calc(18px + env(safe-area-inset-top, 0px)); right: calc(18px + env(safe-area-inset-right, 0px));
             width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: rgba(245, 235, 230, .85);
@@ -689,6 +711,7 @@
 
             const links = [
                 { id: 'home', label: 'Home' },
+                { id: 'lavori', label: 'Lavori' },
                 { id: 'kaoss', label: 'Radio Kaoss' },
                 { id: 'cosmo', label: 'Memorie del Cosmo' },
                 { id: 'visual-ai', label: 'Visual & AI' },
@@ -1143,9 +1166,71 @@
                     {/* la lumaca che passava in fondo non c'e' piu' (HeroLumaca resta qui sopra, spenta) */}
 
                     <h1 className="hero-nome">Emanuele Baccigalupi</h1>
+                    <p className="hero-cosa">regia · suono · immagine · codice</p>
+                    <span className="hero-giu" aria-hidden="true">lavori &darr;</span>
                 </section>
             );
         };
+
+        /* ── I LAVORI ─────────────────────────────────────────────────
+           Subito dopo il nome: tre lavori grandi e poi l'indice di tutto,
+           come le voci di un registro. Niente schede lucide: fotogrammi
+           veri, sbiaditi e rigati come un nastro, che si accendono quando
+           li guardi; i titoli in tondo serif (l'unico carattere diverso
+           dal Consolas del resto), i numeri in rosso. Un tocco porta alla
+           sezione del lavoro. */
+        const LAVORI_SCELTI = [
+            { n: '01', id: 'kaoss', titolo: 'Radio KaOsS', tipo: 'serie di corti', riga: 'una radio per una generazione che non stringe un cazzo', img: 'https://img.youtube.com/vi/2Jwhzy_S8os/hqdefault.jpg' },
+            { n: '02', id: 'cosmo', titolo: 'Memorie del Cosmo', tipo: 'cortometraggio', riga: "l'utopia di un astronauta che ha ucciso Dio", img: 'https://img.youtube.com/vi/kdEGkCbDpNo/hqdefault.jpg' },
+            { n: '03', id: 'bio', titolo: 'Mostre', tipo: 'installazioni e proiezioni', riga: 'Over The Real · Musa Pietrasanta · The Project Space', img: 'immagini/2.jpeg' },
+        ];
+        const LAVORI_INDICE = [
+            { n: '04', id: 'visual-ai', titolo: 'Visual & AI', tipo: 'video generativi' },
+            { n: '05', id: 'interattivo', titolo: 'Codice', tipo: 'giochi e mondi da attraversare' },
+            { n: '06', id: 'illustrations', titolo: 'Illustrazioni', tipo: 'archivio di disegni' },
+            { n: '07', id: 'materials', titolo: 'Canzoni & audio', tipo: 'venti pezzi in fila' },
+            { n: '08', id: 'portfolio', titolo: 'Zona Larga', tipo: 'il mio computer' },
+        ];
+        const LavoriSection = ({ scrollToSection }) => (
+            <section id="lavori" className="lavori bg-black border-b border-neutral-900">
+                <div className="max-w-6xl mx-auto px-6 pt-16 pb-14 md:pt-24 md:pb-20">
+                    <div className="flex items-baseline justify-between border-b border-neutral-800 pb-3 mb-8 md:mb-12">
+                        <span className="text-[11px] tracking-[0.4em] uppercase text-red-600">lavori</span>
+                        <span className="text-[10px] tracking-[0.3em] uppercase text-neutral-600">08 voci</span>
+                    </div>
+
+                    <div className="grid md:grid-cols-3 gap-10 md:gap-6">
+                        {LAVORI_SCELTI.map((l) => (
+                            <button key={l.id} type="button" onClick={() => scrollToSection(l.id)} className="lavoro text-left group">
+                                <div className="lavoro-img">
+                                    <img src={l.img} alt="" loading="lazy" decoding="async" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                                    <span className="lavoro-righe" aria-hidden="true"></span>
+                                    <span className="lavoro-n">{l.n}</span>
+                                </div>
+                                <div className="mt-4 flex items-baseline justify-between gap-4">
+                                    <h3 className="lavoro-titolo">{l.titolo}</h3>
+                                    <span className="text-[10px] tracking-[0.25em] uppercase text-neutral-500 whitespace-nowrap">{l.tipo}</span>
+                                </div>
+                                <p className="mt-2 text-xs text-neutral-500 leading-relaxed">{l.riga}</p>
+                            </button>
+                        ))}
+                    </div>
+
+                    <ol className="mt-14 md:mt-20 border-t border-neutral-800">
+                        {LAVORI_INDICE.map((l) => (
+                            <li key={l.id}>
+                                <button type="button" onClick={() => scrollToSection(l.id)} className="voce w-full grid grid-cols-[3rem_1fr_auto] md:grid-cols-[4rem_1fr_1fr_auto] items-baseline gap-3 py-4 md:py-5 border-b border-neutral-900 text-left">
+                                    <span className="text-[11px] text-red-700">{l.n}</span>
+                                    <span className="voce-titolo">{l.titolo}</span>
+                                    <span className="hidden md:block text-[11px] tracking-[0.2em] uppercase text-neutral-600">{l.tipo}</span>
+                                    <span className="voce-freccia text-neutral-700">&rarr;</span>
+                                </button>
+                            </li>
+                        ))}
+                    </ol>
+                </div>
+            </section>
+        );
 
         const IntroSection = ({ scrollToContact, scrollToBio, scrollToSection }) => (
             <section id="intro" className="pt-24 pb-16 md:pt-36 md:pb-24 bg-black border-b border-neutral-900">
@@ -2473,6 +2558,7 @@
                         <a href="mailto:emanuelebaccigalupi@gmail.com" className="flex items-center gap-4 text-white hover:text-red-500 transition-colors text-xl font-light">
                             emanuelebaccigalupi@gmail.com <Icons.Mail />
                         </a>
+                        <button type="button" className="scrivimi" onClick={(e) => { const b = e.currentTarget; try { navigator.clipboard.writeText('emanuelebaccigalupi@gmail.com'); b.textContent = 'copiata ✓'; } catch (err) { window.location.href = 'mailto:emanuelebaccigalupi@gmail.com'; } setTimeout(() => { b.textContent = 'copia la mail'; }, 1800); }}>copia la mail</button>
 
                         <a href="https://www.instagram.com/emanuele_baccigalupi/" target="_blank" className="flex items-center gap-4 text-neutral-400 hover:text-white transition-colors text-lg">
                             @emanuele_baccigalupi <Icons.Instagram />
@@ -2594,7 +2680,8 @@
                 <div className="min-h-screen bg-black text-white selection:bg-red-900 selection:text-white">
                     <MobileBottomNav scrollToSection={scrollToSection} activeSection={activeSection} />
                     {/* la barra in alto del computer non c'e' piu': anche qui il menu e' la sfera che galleggia */}
-                    <Hero onScrollDown={() => scrollToSection("intro")} />
+                    <Hero onScrollDown={() => scrollToSection("lavori")} />
+                    <LavoriSection scrollToSection={scrollToSection} />
                     <IntroSection scrollToContact={() => scrollToSection('contact')} scrollToBio={() => scrollToSection('bio')} scrollToSection={scrollToSection} />
 
                     <KaossSection />
