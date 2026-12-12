@@ -198,6 +198,26 @@
         @media (min-width: 768px) { .corti-fila > * { width: calc(50% - 0.75rem); } }
         @media (min-width: 1024px) { .corti-fila > * { width: calc((100% - 6rem) / 5); } }
 
+        /* ─── DAL TELEFONO ───────────────────────────────────────────────
+           Le file di video non si impilano piu' una sotto l'altra (venti schermate di scorrimento):
+           diventano strisce che si scorrono di lato col dito, e la scheda dopo si vede spuntare.
+           Le storie lunghe degli episodi si aprono con «leggi tutto». La scritta «tocca per la musica»
+           sta sopra la barra in basso, non sopra i tasti. */
+        .leggi { display: none; }
+        @media (max-width: 767px) {
+            :root { --avviso-giu: 84px; }
+            .scorri { display: flex !important; flex-wrap: nowrap !important; justify-content: flex-start !important; gap: 12px !important; overflow-x: auto; scroll-snap-type: x mandatory; margin-left: -24px; margin-right: -24px; padding: 0 24px 12px; scrollbar-width: none; -webkit-overflow-scrolling: touch; height: auto !important; }
+            .scorri::-webkit-scrollbar { display: none; }
+            .scorri > * { flex: 0 0 82%; width: auto !important; scroll-snap-align: center; aspect-ratio: auto; }
+            .scorri > .aspect-video, .scorri > [class*="aspect-["] { aspect-ratio: 16 / 9; }
+            .scorri > .col-span-2 { grid-column: auto; }
+            .riassunto { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: .5rem !important; }
+            .riassunto.aperto { display: block; }
+            .canzoni:not(.tutte) > :nth-child(n+7) { display: none; }   /* dal telefono le prime sei, le altre con un tocco */
+            .canzoni { gap: 8px !important; }
+            .leggi { display: inline-block; align-self: flex-start; margin-bottom: 1.25rem; padding: 6px 0; font: 700 11px var(--pc); letter-spacing: .15em; text-transform: uppercase; color: #ef4444; background: none; border: 0; }
+        }
+
         /* ─── CHARLES IN VHS (riquadro «clicca su di me») ─── */
         .vhs { animation: vhsJitter 3.2s steps(1) infinite; }
         .vhs-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 8px; filter: contrast(1.2) saturate(0.7) brightness(0.95); }
@@ -1243,7 +1263,7 @@
                         </p>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+                    <div className="scorri grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
                         <div className="aspect-video bg-neutral-900 border border-neutral-800 relative shadow-lg shadow-red-900/10">
                             <VideoPlaceholder label="Tele KaOsS !!!!" extraClass="w-full h-full" videoId="ydTiEnOoZOw" />
                         </div>
@@ -1615,7 +1635,7 @@
                                         Estratti & Approfondimenti
                                     </span>
                                 </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div className="scorri grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div className="aspect-video">
                                         <VideoPlaceholder label="La Danza" extraClass="w-full h-full" videoId="ljEb-Hk1RXM" />
                                     </div>
@@ -1837,7 +1857,8 @@
                                             )}
                                         </div>
                                         {ep.theme && <p className="text-red-500 font-mono text-xs uppercase mb-4 tracking-wider">{ep.theme}</p>}
-                                        <p className="text-neutral-400 mb-6 leading-relaxed">{ep.desc}</p>
+                                        <p className="riassunto text-neutral-400 mb-6 leading-relaxed">{ep.desc}</p>
+                                        <button type="button" className="leggi md:hidden" onClick={(e) => { const p = e.currentTarget.previousElementSibling; p.classList.toggle('aperto'); e.currentTarget.textContent = p.classList.contains('aperto') ? 'chiudi' : 'leggi tutto'; }}>leggi tutto</button>
                                         {ep.inLavorazione || !ep.fullVidUrl ? (
                                             <div className="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-wider text-neutral-300 bg-neutral-900 border border-red-900/40 px-3.5 py-2 w-fit">
                                                 <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
@@ -1852,7 +1873,7 @@
 
                                     {/* Video Interface */}
                                     <div className="md:col-span-7">
-                                        <div className="grid grid-cols-2 gap-4 h-full">
+                                        <div className="scorri grid grid-cols-2 gap-4 h-full">
                                             {/* We expect ep.videos to have up to 3 IDs. If not, fallback to placeholders */}
                                             <div className="col-span-2 aspect-[21/9]">
                                                 <VideoPlaceholder
@@ -2275,7 +2296,7 @@
                             <Icons.Film className="text-red-600 w-6 h-6" />
                             <span className="uppercase tracking-widest">Cortometraggi</span>
                         </h3>
-                        <div className="corti-fila">
+                        <div className="corti-fila scorri">
                             <div className="bg-black border border-neutral-800 p-4 hover:border-red-600/50 transition-colors group">
                                 <div className="aspect-video mb-4 relative overflow-hidden">
                                     <VideoPlaceholder label="Radio KaOsS !!!!" extraClass="w-full h-full" videoId={null} inLavorazione={true} />
@@ -2332,11 +2353,12 @@
                             venti canzoni in una fila sola: play e pausa fermano il pezzo dov'è, e quando finisce parte il successivo — dopo l'ultima si ricomincia dalla prima, senza fermarsi
                         </p>
                         {/* 22 canzoni: due colonne = undici righe piene, nessuna rimane sola */}
-                        <div className="grid md:grid-cols-2 gap-4">
+                        <div className="canzoni grid md:grid-cols-2 gap-4">
                             {radioSlots.map((track, idx) => (
                                 <AudioTrack key={idx} title={track.title} url={track.url} index={idx} />
                             ))}
                         </div>
+                        <button type="button" className="leggi" onClick={(e) => { const g = e.currentTarget.previousElementSibling; g.classList.toggle('tutte'); e.currentTarget.textContent = g.classList.contains('tutte') ? 'meno canzoni' : 'tutte le ' + radioSlots.length + ' canzoni'; }}>tutte le {radioSlots.length} canzoni</button>
                     </div>
                 </div>
             </section>
