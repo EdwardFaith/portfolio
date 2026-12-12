@@ -7,11 +7,12 @@
    · Ogni televisore ha il suo canale; sul battere qualcuno cambia
      canale (un lampo di neve), sui bassi gli schermi pulsano, le righe
      scorrono, ogni tanto un televisore perde il segnale.
-   · La bocca, l'occhio e le figure (volto.js) vanno in onda dentro il
-     televisore grande, e si vedono anche su altri due o tre schermi.
-   · A volte escono dal televisore: si allargano fino a tutto lo schermo
-     e stanno in sovrimpressione sopra la parete; poi, sul battere,
-     rientrano (anche in un altro televisore).
+   · La bocca, l'occhio e tutte le figure (volto.js) vanno in onda dentro
+     un televisore, e a tempo saltano in un altro (ogni due o quattro
+     battute, con un lampo di neve).
+   · Raramente escono dal televisore: si allargano fino a tutto lo schermo
+     e stanno in sovrimpressione per qualche battuta; poi, sul battere,
+     rientrano in un televisore.
    Tutto a tempo: usa il battito di volto.js (window.__volto).
    ============================================================ */
 (function () {
@@ -71,7 +72,7 @@
       var sx = x + s * 0.07, sy = y + s * 0.08, sw = w - pan - s * 0.14, sh = h - base - s * 0.15;
       var vecchio = TV[k] || {};
       return { x: x, y: y, w: w, h: h, tipo: q.tipo, rot: (hs(k * 3.3) - 0.5) * 0.04, sx: sx, sy: sy, sw: sw, sh: sh, r: Math.min(sw, sh) * 0.12,
-        src: vecchio.src || 0, neve: 0, morto: 0, volto: k === 0 ? 1 : 0, rollo: hs(k * 9.1), seme: hs(k * 1.7) };
+        src: vecchio.src || 0, neve: 0, morto: 0, rollo: hs(k * 9.1), seme: hs(k * 1.7) };
     });
     disegnaMobili();
   }
@@ -143,7 +144,7 @@
   function misure(el) { return el.tagName === 'VIDEO' ? [el.videoWidth, el.videoHeight] : el.tagName === 'IMG' ? [el.naturalWidth, el.naturalHeight] : [el.width, el.height]; }
 
   /* ---- il volto nel televisore grande, e quando esce ---- */
-  var volto = null, fuori = false, ultCambio = 0, dentro = 0, transiz = 0.6;
+  var volto = null, fuori = false, ultCambio = 0, dentro = 0, transiz = 0.6, battute = 0;
   function piazzaVolto(t, P) {
     volto = volto || document.getElementById('rk-volto');
     if (!volto) return;
@@ -179,13 +180,23 @@
       if (Math.random() < 0.08) { var km = 1 + (Math.random() * (TV.length - 1) | 0); TV[km].morto = 1; }
       if (Math.random() < 0.3) TV[0].src = (Math.random() * 999) | 0;
     }
-    // i televisori dove va in onda anche il volto: due o tre, cambiano sui battere forti
-    if (colpo && Math.random() < 0.25) TV.forEach(function (tv, k) { if (k) tv.volto = Math.random() < 0.28 ? 1 : 0; });
-    // il volto esce dal televisore, sta sopra tutto per qualche battuta, poi rientra (sul battere)
+    /* il volto (la bocca, l'occhio, le figure) sta dentro un televisore e, a tempo, salta in un altro:
+       ogni due o quattro battute (piu' spesso quando il pezzo tira); dove arriva e da dove parte, un lampo di neve.
+       Raramente esce dal televisore e sta in sovrimpressione per qualche battuta, poi rientra */
     var dur = t - ultCambio;
-    if (colpo && ((!fuori && dur > 14 + hs(Math.floor(t)) * 14) || (fuori && dur > P * 16 + hs(Math.floor(t) + 3) * 8) || (M.drop && !fuori && dur > 4))) {
-      fuori = !fuori; ultCambio = t; transiz = Math.max(0.35, Math.min(1.4, P * (fuori ? 2 : 1)));
-      if (!fuori && Math.random() < 0.4) dentro = (Math.random() * Math.min(TV.length, 5)) | 0;   // a volte rientra in un altro
+    if (colpo) battute++;
+    var foga = V && V.foga != null ? V.foga : 0.5, ogni = foga > 0.6 ? 2 : 4;
+    if (colpo && !fuori && t > 30 && ((M.drop && dur > 20) || (dur > 40 + hs(Math.floor(t)) * 30 && battute % ogni === 0))) {
+      fuori = true; ultCambio = t; transiz = Math.max(0.35, Math.min(1.2, P * 2)); battute = 0;
+    } else if (colpo && fuori && dur > P * 8 + hs(Math.floor(t) + 3) * 4) {
+      fuori = false; ultCambio = t; transiz = Math.max(0.3, Math.min(0.9, P)); battute = 0;
+      dentro = (Math.random() * TV.length) | 0; TV[dentro].neve = 1;
+    } else if (colpo && !fuori && battute >= ogni) {
+      battute = 0;
+      var prima = dentro, prova = 0;
+      while (dentro === prima && prova++ < 10) dentro = (Math.random() * TV.length) | 0;
+      TV[prima].neve = 1; TV[dentro].neve = 1;
+      transiz = Math.max(0.12, Math.min(0.35, P * 0.5));   // uno scatto, a tempo
     }
     piazzaVolto(t, P);
     onda += ((colpo ? 1 : 0) - onda) * (colpo ? 0.9 : 0.15);
@@ -204,7 +215,8 @@
       c.translate(tv.sx + tv.sw / 2, tv.sy + tv.sh / 2); c.scale(sc, sc); c.translate(-tv.sx - tv.sw / 2, -tv.sy - tv.sh / 2);
       rr(c, tv.sx, tv.sy, tv.sw, tv.sh, tv.r); c.clip();
       c.fillStyle = '#060807'; c.fillRect(tv.sx, tv.sy, tv.sw, tv.sh);
-      var morto = tv.morto > 0.02;
+      if (k === dentro && !fuori) tv.morto = 0;
+      var morto = tv.morto > 0.02, colVolto = k === dentro && !fuori;
       if (!morto && nc) {
         var el = CANALI[(tv.src + k * 7) % nc], dm = misure(el);
         if (dm[0] && dm[1]) {
@@ -212,7 +224,7 @@
           var sca = Math.max(tv.sw / dm[0], tv.sh / dm[1]) * (1.08 + 0.05 * Math.sin(t * 0.2 + k)), dw = dm[0] * sca, dh = dm[1] * sca;
           var dx0 = tv.sx + (tv.sw - dw) / 2 + Math.sin(t * 0.13 + k * 2) * (dw - tv.sw) * 0.4, dy0 = tv.sy + (tv.sh - dh) / 2 + Math.cos(t * 0.11 + k) * (dh - tv.sh) * 0.4;
           try {
-            c.filter = 'grayscale(1) contrast(1.35) brightness(' + (0.85 + 0.35 * bassi + 0.25 * onda).toFixed(2) + ')';
+            c.filter = 'grayscale(1) contrast(1.35) brightness(' + ((colVolto ? 0.45 : 0.85) + 0.35 * bassi + 0.25 * onda).toFixed(2) + ')';
             c.drawImage(el, dx0, dy0, dw, dh);
             if (onda > 0.3) {   // lo strappo: una fascia che scivola di lato
               var fy = tv.sy + hs(k * 5 + Math.floor(t * 12)) * tv.sh, fh = tv.sh * 0.12;
@@ -223,7 +235,7 @@
         }
       }
       // il volto in onda anche qui (sul grande e' il canvas di volto.js stesso, trasformato: non si ridisegna)
-      if (vc && tv.volto && k && !morto) {
+      if (false) {
         c.globalCompositeOperation = 'screen'; c.globalAlpha = 0.85;
         var s2 = Math.max(tv.sw / W, tv.sh / H);
         c.drawImage(vc, tv.sx + tv.sw / 2 - W * s2 / 2, tv.sy + tv.sh / 2 - H * s2 / 2, W * s2, H * s2);
