@@ -8,6 +8,10 @@
      · il carro armato (brandeggia, spara sui colpi, fuma)
      · il coniglio (respira, muove il naso, salta sui colpi)
      · la margherita (i petali fanno l'onda; sui colpi ne cade uno)
+     · l'occhio da solo (guarda le note, sbatte sui colpi)
+     · il cuore (batte sui bassi, le vene si accendono sulle note)
+     · la falena con gli occhi sulle ali (le ali battono a tempo)
+     · il teschio (batte i denti sulle note, le braci negli occhi sui colpi)
    Sono dipinte a formule, come la bocca di liminal.exe: per ogni casella
    dello schermo rispondono «di che colore sei qui, e quanto forte» — e il
    volto (volto.js) ci mette sopra un simbolo di codice.
@@ -494,8 +498,172 @@
     };
   })();
 
+  /* ======================= L'OCCHIO, da solo =======================
+     L'occhio di liminal.exe (la pittura di liminal/bocca.js), grande, senza la bocca intorno.
+     Guarda a scatti verso l'altezza di ogni nota, la pupilla si allarga sulle note gravi,
+     sbatte le palpebre sui colpi (non tutti), e sul battere si stringe un attimo come a mettere a fuoco. */
+  var OCCHIO = (function () {
+    var ap = 1, pr = 1, gx = 0, gy = 0, tgx = 0, tgy = 0, chiude = 0, ult = -9, sb = -9, fuoco = 0, nUlt = 0;
+    return {
+      prepara: function (t, M) {
+        var col = M.colpo || 0, nota = M.nota || 0;
+        if (nota > 0.5 && t - ult > 0.14) { ult = t; tgx = (Math.random() - 0.5) * 0.36; tgy = (0.5 - (M.altezza == null ? 0.5 : M.altezza)) * 0.16; }
+        gx += (tgx - gx) * 0.5; gy += (tgy - gy) * 0.5;
+        pr += ((0.8 + 0.55 * (M.bassi || 0) + 0.3 * nota) - pr) * 0.4;
+        if (col > 0.95 && t - sb > 1.2 && Math.random() < 0.3) sb = t;
+        var q = (t - sb) / 0.2; chiude = q < 1 ? Math.sin(Math.PI * q) : 0;
+        fuoco += ((col > 0.9 ? 1 : 0) - fuoco) * (col > 0.9 ? 0.8 : 0.15);
+        ap = (0.95 - 0.12 * fuoco) * (1 - chiude);
+      },
+      pinta: function (x, y, hh, o) {
+        var PT = window.LiminalBocca && window.LiminalBocca.pittura; if (!PT || !PT.occhio) { nulla(o); return; }
+        var q = PT.occhio(x / 1.25, y / 1.25, ap, pr, hh, gx, gy);
+        o[0] = q.P[0]; o[1] = q.P[1]; o[2] = q.P[2]; o[3] = q.P[3] * (q.pelle ? 0.35 : 1.1); o[4] = q.fine ? 1 : 0; o[5] = q.pelle ? 1 : 0;
+      }
+    };
+  })();
+
+  /* ======================= IL CUORE =======================
+     Un cuore vero, di carne e codice: batte sui bassi (si stringe e si riempie), le vene pulsano
+     sulle note, dall'alto escono i vasi. */
+  var CUORE = (function () {
+    var batte = 0, b = 0, nota = 0, t0 = 0;
+    return {
+      prepara: function (t, M) {
+        b = M.bassi || 0; t0 = t; nota = M.nota || 0;
+        var col = M.colpo || 0;
+        batte += ((col > 0.9 ? 1 : 0) - batte) * (col > 0.9 ? 0.85 : 0.18);
+      },
+      pinta: function (x, y, hh, o) {
+        var s = 1 + 0.12 * batte + 0.04 * b;   // si gonfia sul colpo, poi si sgonfia
+        var X = x / (0.95 * s), Y = -(y - 0.05) / (0.95 * s) + 0.05;   // y in su, per la formula
+        // i vasi: due tubi che salgono, e uno che si piega
+        var dv1 = seg(x, y, -0.18, -0.55, -0.28, -1.15), dv2 = seg(x, y, 0.12, -0.6, 0.3, -1.1), dv3 = seg(x, y, 0.3, -1.1, 0.62, -1.0);
+        if (dv1 < 0.1 || dv2 < 0.085 || dv3 < 0.07) {
+          var dvm = Math.min(dv1 / 0.1, dv2 / 0.085, dv3 / 0.07), l = 0.5 + 0.5 * (1 - dvm);
+          if (dv3 < 0.07 && dv3 / 0.07 === dvm) metti(o, 0.35 * l, 0.4 * l, 0.95 * l, 0.9, dvm > 0.75); else metti(o, 0.95 * l, 0.25 * l, 0.25 * l, 0.9, dvm > 0.75);
+          return;
+        }
+        var X2 = X * 1.15, Y2 = Y * 1.15, a = X2 * X2 + Y2 * Y2 - 1, F = a * a * a - X2 * X2 * Y2 * Y2 * Y2;
+        if (F < 0) {
+          var dentro = Math.min(1, -F * 6);
+          // le vene: righe scure che serpeggiano, e si accendono sulle note
+          var ven = Math.abs(Math.sin(x * 9 + Math.sin(y * 7) * 1.6) * Math.sin(y * 5 - x * 3)) < 0.06;
+          var luce = cupola(Math.min(1, 1 - dentro), (x + 0.3) / 0.9, (y + 0.3) / 0.9);
+          if (ven) { var vl = 0.35 + 0.65 * nota; metti(o, 0.45 + 0.55 * vl, 0.08 + 0.3 * vl * vl, 0.12 + 0.3 * vl * vl, 0.95, 1); return; }
+          if (ell(x, y, -0.32, -0.25, 0.14, 0.09) < 1) { metti(o, 1, 0.85, 0.85, 0.9, 1); return; }   // il lucido
+          codice(o, 0.45 + 0.55 * luce + 0.25 * batte, hh, 0.88, 0.95, dentro < 0.25);
+          return;
+        }
+        // il sangue che pulsa intorno, sui colpi
+        if (F < 0.35 * batte && hh < 0.25) { metti(o, 1, 0.2, 0.15, 0.5 * batte, 0, 1); return; }
+        nulla(o);
+      }
+    };
+  })();
+
+  /* ======================= LA FALENA =======================
+     Una falena notturna con gli occhi sulle ali: le ali battono a tempo (si chiudono sul battere),
+     gli occhi delle ali si accendono sulle note, le antenne vibrano. */
+  var FALENA = (function () {
+    var ali = 1, b = 0, nota = 0, t0 = 0, antenne = 0;
+    return {
+      prepara: function (t, M) {
+        b = M.bassi || 0; t0 = t; nota = M.nota || 0;
+        var ph = (M.passo || 0) % 1;
+        ali = 0.55 + 0.45 * Math.abs(Math.cos(Math.PI * ph));   // aperte fra un battere e l'altro, chiuse sul battere
+        antenne += (nota - antenne) * 0.5;
+      },
+      pinta: function (x, y, hh, o) {
+        var ax = Math.abs(x), lato = x < 0 ? -1 : 1;
+        // il corpo, peloso, a righe
+        var dc = ell(x, y, 0, 0.1, 0.09, 0.55);
+        if (dc < 1) { var riga = Math.sin(y * 40) > 0.3; bianco(o, (riga ? 0.45 : 0.75) * cupola(dc, x / 0.1, y), hh, 0.95, dc > 0.8); return; }
+        if (ell(x, y, 0, -0.5, 0.1, 0.09) < 1) { bianco(o, 0.7, hh, 0.95, 1); return; }
+        // le antenne, piumate
+        for (var k = -1; k <= 1; k += 2) {
+          var tx = k * 0.42, ty = -1.0 + Math.sin(t0 * 25) * 0.02 * antenne;
+          if (seg(x, y, k * 0.04, -0.56, tx, ty) < 0.012 + 0.02 * CH * (Math.sin(CH * 60) > 0 ? 1 : 0.3)) { metti(o, 0.8, 0.75, 0.65, 0.8, 1); return; }
+        }
+        // le ali: si chiudono stringendosi verso il corpo (ax / ali)
+        if (ax < 0.07) { nulla(o); return; }
+        var u = ax / ali, v = y;
+        var dsup = ell(u, v, 0.62, -0.22, 0.62, 0.44), dinf = ell(u, v, 0.42, 0.38, 0.4, 0.36);
+        if (dsup < 1 || dinf < 1) {
+          var sup = dsup < 1, d = sup ? dsup : dinf;
+          // l'occhio sull'ala: anelli, la pupilla che si accende sulle note
+          var eo = sup ? ell(u, v, 0.66, -0.2, 0.2, 0.2) : ell(u, v, 0.42, 0.42, 0.12, 0.12);
+          if (eo < 1) {
+            if (eo < 0.35) { var p = 0.35 + 0.65 * nota; metti(o, 0.1 + 0.9 * p, 0.05 + 0.25 * p, 0.05, 1, 1); return; }
+            if (eo < 0.6) { metti(o, 0.15, 0.15, 0.12, 0.9, 0); return; }
+            if (eo < 0.8) { metti(o, 0.35, 0.95, 0.55, 0.9, 1); return; }
+            bianco(o, 0.9, hh, 0.95, 1); return;
+          }
+          var ven = Math.abs(Math.sin(Math.atan2(v - (sup ? -0.1 : 0.2), u) * 7)) < 0.08;
+          var l = (0.35 + 0.35 * (1 - d)) * (ali < 0.7 ? 0.8 : 1) * (ven ? 0.55 : 1);
+          if (d > 0.88) metti(o, 0.85 * l + 0.2, 0.8 * l + 0.2, 0.7 * l + 0.15, 0.95, 1);
+          else metti(o, 0.72 * l + 0.08, 0.66 * l + 0.07, 0.6 * l + 0.05, 0.85, ven);
+          return;
+        }
+        // la polvere delle ali, che cade quando battono
+        if (y > 0 && y < 1.3 && ax < 1.1 * ali && hh < 0.03 * (1 - ali + 0.3)) { metti(o, 0.85, 0.8, 0.7, 0.45, 0, 1); return; }
+        nulla(o);
+      }
+    };
+  })();
+
+  /* ======================= IL TESCHIO =======================
+     Bianco di codice: la mascella batte i denti sulle note, nelle orbite due braci rosse che
+     si accendono sui colpi; sul battere la testa scatta di lato. */
+  var TESCHIO = (function () {
+    var mas = 0, brace = 0, b = 0, lato = 0, t0 = 0;
+    return {
+      prepara: function (t, M) {
+        b = M.bassi || 0; t0 = t;
+        var col = M.colpo || 0, nota = M.nota || 0;
+        mas += ((0.05 + 0.3 * nota) - mas) * (nota > mas ? 0.8 : 0.25);   // batte i denti sulle note
+        brace += ((col > 0.9 ? 1 : 0.25 + 0.4 * b) - brace) * (col > 0.9 ? 0.9 : 0.12);
+        var ph = (M.passo || 0); lato = Math.sin(Math.PI * ph) * 0.07;
+      },
+      pinta: function (x, y, hh, o) {
+        ruota(x, y, 0, 0.3, -lato, RR); x = RR[0]; y = RR[1];
+        // le orbite: nere, con la brace in fondo
+        for (var k = -1; k <= 1; k += 2) {
+          var dor = ell(x, y, k * 0.3, -0.12, 0.2, 0.18);
+          if (dor < 1) {
+            var db = ell(x, y, k * 0.3, -0.1, 0.06, 0.06);
+            if (db < 1) { var l = brace * (1 - db * 0.6); metti(o, l, 0.25 * l * l, 0.1 * l * l, 0.9 * brace + 0.1, 1); return; }
+            metti(o, 0.05, 0.05, 0.05, 0.2, 0); if (dor > 0.85) { bianco(o, 0.5, hh, 0.9, 1); } return;
+          }
+        }
+        // il naso
+        if (y > 0.08 && y < 0.3 && Math.abs(x) < 0.09 * (y - 0.06) / 0.24 + 0.01) { metti(o, 0.05, 0.05, 0.05, 0.2, 1); return; }
+        // i denti di sopra
+        var dy = 0.42, dj = 0.42 + mas;
+        if (y > dy - 0.02 && y < dy + 0.1 && Math.abs(x) < 0.34) { var gap = Math.abs(((x + 0.34) / 0.085) % 1 - 0.5) > 0.42; if (gap) { metti(o, 0.1, 0.1, 0.1, 0.4, 1); return; } bianco(o, 0.9, hh, 1, 1); return; }
+        // la mascella: si apre sulle note
+        var dm = ell(x, y, 0, dj + 0.16, 0.42, 0.2);
+        if (dm < 1 && y > dj) {
+          if (y < dj + 0.1 && Math.abs(x) < 0.32) { var gap2 = Math.abs(((x + 0.32) / 0.08) % 1 - 0.5) > 0.42; if (gap2) { metti(o, 0.1, 0.1, 0.1, 0.4, 1); return; } bianco(o, 0.85, hh, 1, 1); return; }
+          bianco(o, 0.4 + 0.5 * cupola(dm, x / 0.4, (y - dj) / 0.3), hh, 0.95, dm > 0.85); return;
+        }
+        if (y > dy + 0.1 && y < dj && Math.abs(x) < 0.34) { metti(o, 0.6, 0.05, 0.05, 0.35 * mas / 0.35, 0); return; }   // la bocca aperta, rossa dentro
+        // il cranio
+        var dcr = ell(x, y, 0, -0.18, 0.62, 0.62), dzi = ell(x, y, 0, 0.22, 0.48, 0.3);
+        if (dcr < 1 || dzi < 1) {
+          var d = Math.min(dcr, dzi), crepa = Math.abs(x - 0.18 - Math.sin(y * 12) * 0.05) < 0.012 && y < -0.3;
+          if (crepa) { metti(o, 0.8, 0.1, 0.08, 0.9, 1); return; }
+          bianco(o, cupola(d, x / 0.6, (y + 0.2) / 0.6), hh, 0.95, d > 0.9);
+          return;
+        }
+        nulla(o);
+      }
+    };
+  })();
+
   window.RKFigure = {
     lampadine: ballerini('lampadina'), margherite: ballerini('margherita'), corteo: ballerini('misto', 7),
-    ragno: RAGNO, lumaca: LUMACA, carro: CARRO, coniglio: CONIGLIO, margherita: MARGHERITA
+    ragno: RAGNO, lumaca: LUMACA, carro: CARRO, coniglio: CONIGLIO, margherita: MARGHERITA,
+    occhio: OCCHIO, cuore: CUORE, falena: FALENA, teschio: TESCHIO
   };
 })();

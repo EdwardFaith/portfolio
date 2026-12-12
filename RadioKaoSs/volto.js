@@ -274,7 +274,7 @@
      morso (batte i denti a tempo), mastica (la mascella di lato), urlo (sul drop). E sempre un dondolio leggero. */
   var EYE = { px: 0, py: 0, tx: 0, ty: 0, n: 2, split: 0, target: 1 };   // l'occhio: dove si e' spostato, in quanti si e' sdoppiato
   var BM = { tipo: null, t0: 0, dur: 1, lato: 1, tilt: 0, asym: 0, strz: 1, pulse: 1 };
-  var MOSSE = ['risata', 'ghigno', 'broncio', 'bacio', 'morso', 'mastica'];
+  var MOSSE = ['risata', 'ghigno', 'broncio', 'bacio', 'morso', 'mastica', 'sorriso', 'stupore', 'smorfia', 'denti', 'sghignazza'];
 
   function mossa(t) {
     var r = { o: null, k: null }, env = 0, b = 0;
@@ -290,13 +290,21 @@
           case 'morso': r.o = 0.02 + 0.5 * Math.pow(Math.max(0, Math.sin(Math.PI * b * 2)), 3); break;
           case 'mastica': r.o = 0.12 + 0.3 * Math.abs(Math.sin(Math.PI * b)); break;
           case 'urlo': r.o = 1; r.k = 0.9; break;
+          case 'sorriso': r.k = 1.45 + 0.35 * env + 0.12 * Math.pow(Math.abs(Math.cos(Math.PI * b)), 6); r.o = 0.1; break;   // si allarga, e scatta sul battere
+          case 'stupore': r.o = 0.12 + 0.4 * env; r.k = 0.55; break;
+          case 'smorfia': r.k = 1.2; r.o = 0.08; break;   // la bocca storta, che cambia lato a ogni battuta (sotto)
+          case 'denti': r.o = 0.18 + 0.06 * Math.abs(Math.sin(Math.PI * b * 2)); r.k = 1.75; break;   // il ghigno largo coi denti, che pulsa
+          case 'sghignazza': r.o = 0.1 + 0.3 * Math.pow(Math.abs(Math.sin(Math.PI * b * 2)), 2); r.k = 1.55 + 0.2 * env; break;
         }
       }
     }
     // il dondolio di sempre, e la mossa sopra
-    var tiltM = BM.tipo === 'ghigno' ? BM.lato * 0.09 * env : BM.tipo === 'mastica' ? Math.sin(Math.PI * b) * 0.07 : BM.tipo === 'urlo' ? (Math.random() - 0.5) * 0.05 : 0;
-    BM.tilt += ((Math.sin(t * 0.6) * 0.035 * (0.4 + FOGA) + tiltM) - BM.tilt) * 0.25;
-    BM.asym += ((BM.tipo === 'ghigno' ? BM.lato * 0.9 * env : 0) - BM.asym) * 0.25;
+    var latoB = Math.floor(b) % 2 ? -1 : 1;
+    var tiltM = BM.tipo === 'ghigno' ? BM.lato * 0.09 * env : BM.tipo === 'mastica' ? Math.sin(Math.PI * b) * 0.07 : BM.tipo === 'urlo' ? (Math.random() - 0.5) * 0.05 : BM.tipo === 'smorfia' ? latoB * BM.lato * 0.07 * env : 0;
+    // la testa dondola a tempo: un lato per battuta
+    var dondolo = Math.sin(Math.PI * (M.passo || 0)) * 0.04 * (0.4 + FOGA);
+    BM.tilt += ((dondolo + tiltM) - BM.tilt) * 0.25;
+    BM.asym += ((BM.tipo === 'ghigno' ? BM.lato * 0.9 * env : BM.tipo === 'smorfia' ? latoB * BM.lato * 0.9 * env : 0) - BM.asym) * 0.3;
     BM.strz += ((BM.tipo === 'bacio' ? 1 - 0.38 * env : 1) - BM.strz) * 0.25;
     BM.pulse += ((1 + 0.035 * M.bassi + (BM.tipo === 'urlo' ? 0.08 : 0)) - BM.pulse) * 0.3;
     return r;
@@ -308,11 +316,9 @@
     var ft = t - fase.t0;
     // la bocca che canta (quando non e' spalancata)
     // la bocca che canta (quando non e' spalancata): si apre e si chiude con la voce, ondeggiando (morbida, niente scatti)
-    // la bocca canta le note: si apre sull'attacco di ogni nota (quanto e' forte), si richiude subito dopo;
-    // le note alte la stirano in un sorriso, le basse la tengono stretta
-    var canto = suona ? NOTA.bocca : 0;
-    var oCanto = 0.08 + 0.72 * canto;
-    var kCanto = 1.0 + 0.45 * NOTA.p + 0.25 * NOTA.gravi;
+    // la bocca non canta: sta chiusa e fa le sue espressioni a tempo (le mosse, qui sotto); a riposo appena un respiro
+    var oCanto = 0.1 + (suona ? 0.05 * NOTA.gravi : 0);
+    var kCanto = 1.15 + 0.12 * M.bassi + 0.06 * Math.sin(t * 0.37);
     // l'occhio, quando c'e': pupilla coi bassi, battito, sguardo a scatti
     // la pupilla si allarga su ogni nota grave e torna; lo sguardo salta verso l'altezza di ogni nota
     var tPr = 0.85 + 0.55 * NOTA.gravi + 0.15 * NOTA.tutte;
@@ -337,12 +343,13 @@
 
     if (fase.nome === 'canta') {
       // una mossa nuova, sul colpo
-      if (!BM.tipo && M.colpo > 0.95 && ft > 1.5 && Math.random() < 0.3 + 0.3 * FOGA) { BM.tipo = M.drop ? 'urlo' : MOSSE[(Math.random() * MOSSE.length) | 0]; BM.t0 = t; BM.lato = Math.random() < 0.5 ? -1 : 1; BM.dur = BEAT.P * (BM.tipo === 'mastica' ? 4 : BM.tipo === 'ghigno' || BM.tipo === 'broncio' ? 3 : 2) * (1 + (1 - FOGA)); }
+      // un'espressione dopo l'altra, sempre sul battere
+      if (!BM.tipo && M.colpo > 0.95 && ft > 0.6 && Math.random() < 0.75 + 0.25 * FOGA) { BM.tipo = M.drop ? 'urlo' : MOSSE[(Math.random() * MOSSE.length) | 0]; BM.t0 = t; BM.lato = Math.random() < 0.5 ? -1 : 1; BM.dur = BEAT.P * (BM.tipo === 'mastica' || BM.tipo === 'smorfia' || BM.tipo === 'sghignazza' || BM.tipo === 'denti' ? 4 : BM.tipo === 'ghigno' || BM.tipo === 'broncio' ? 3 : 2) * (1 + (1 - FOGA)); }
       if (M.drop && BM.tipo !== 'urlo') { BM.tipo = 'urlo'; BM.t0 = t; BM.dur = BEAT.P * 2; }
       var mo = mossa(t);
       if (mo.o != null) oCanto = mo.o;
       if (mo.k != null) kCanto = mo.k;
-      S.o += (oCanto - S.o) * (BM.tipo ? 0.45 : (oCanto > S.o ? 0.8 : 0.4)); S.k += (kCanto - S.k) * (BM.tipo ? 0.3 : 0.35);   // l'attacco subito, nell'attimo della nota
+      S.o += (oCanto - S.o) * (BM.tipo ? 0.45 : 0.15); S.k += (kCanto - S.k) * (BM.tipo ? 0.35 : 0.15);
       S.g += (0 - S.g) * 0.2; S.e = 0; cam.Z += (1 - cam.Z) * 0.2;
       // dopo un po' (aspettando il battere) si spalanca e sale l'occhio, o si scompone in una figura; sul drop subito
       var battere = M.colpo > 0.95 || ft > fase.dura + 1.6;
