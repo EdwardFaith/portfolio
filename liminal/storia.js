@@ -1726,6 +1726,7 @@
     }
   };
 
+  [S11, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23, S24, S25, S26].forEach(function (S) { S.codice = true; });
   // ogni sezione dice la sua scena: le storie 05-09, e fra l'una e l'altra una transizione
   var PER = { '05': SCENE[0], '06': SCENE[1], '07': SCENE[2], '08': SCENE[3], '09': SCENE[4], '10': S10, '11': S11, '12': S12, '13': S13, '14': S14, '15': S15, '16': S16, '17': S17, '18': S18, '19': S19, '20': S20, '21': S21, '22': S22, '23': S23, '24': S24, '25': S25, '26': S26, occhio: T_OCCHIO, bocca: T_BOCCA, tela: T_TELA, porta: T_PORTA };
 
@@ -1832,7 +1833,9 @@
       try {
         vis.forEach(function (v) { UC.setTransform(0.5, 0, 0, 0.5, 0, v.oy * 0.5); UC.save(); UC.beginPath(); UC.rect(0, 0, W, H); UC.clip(); v.s.disegna(UC, G, v.p, t); UC.restore(); });
       } finally { MV = pal[0]; MB = pal[1]; MR = pal[2]; MN = pal[3]; ML = pal[4]; }
-      X.globalAlpha = 0.88; X.drawImage(U, 0, 0, W, H); X.globalAlpha = 1;   // forte: le figure devono vedersi bene
+      var aU = 0.88;   // forte: le figure devono vedersi bene
+      vis.forEach(function (v) { if (v.s.codice) aU = Math.min(aU, 0.3); });   // le scene nuove: comanda il codice, il disegno levigato fa solo da ombra
+      X.globalAlpha = aU; X.drawImage(U, 0, 0, W, H); X.globalAlpha = 1;
       X.font = G.fs + 'px ' + FONT; X.textBaseline = 'top';
       var tick = Math.floor(t * 3), tickS = Math.floor(t * 10), brilla = calmo ? 0 : t * 0.7;
       var nRB = aRB.length, nRV = aRV.length, rotti = !calmo && cr > 0.05;
@@ -1887,7 +1890,7 @@
           var riga = String.fromCharCode.apply(null, secchi[k].subarray(mn[k], mx[k] + 1)), x0 = mn[k] * cw + off;
           if (off && (k === LIV - 1 || k === LIV * 2 - 1 || k === 14)) {   // lo strappo lascia le frange di colore
             X.fillStyle = 'rgba(255,0,40,.4)'; X.fillText(riga, x0 + 2.5, y);
-            X.fillStyle = 'rgba(0,220,255,.35)'; X.fillText(riga, x0 - 2.5, y);
+            X.fillStyle = 'rgba(200,190,184,.35)'; X.fillText(riga, x0 - 2.5, y);
           }
           X.fillStyle = SECCHI[k]; X.fillText(riga, x0, y);
           secchi[k].fill(32, mn[k], mx[k] + 1);
