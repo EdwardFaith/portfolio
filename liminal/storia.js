@@ -137,6 +137,25 @@
     c.restore();
   }
 
+  /* ---------------- un uccello nero (una rondine, un corvo): il corpo, le ali che battono, la coda a forbice ---------------- */
+  function uccello(c, x, y, s, batt, L1) {
+    function forma(piu) {
+      ovale(c, x, y, s * 0.42 + piu, s * 0.11 + piu, 0);                      // il corpo
+      disco(c, x + s * 0.4, y - s * 0.04, s * 0.1 + piu);                      // la testa
+      c.beginPath(); c.moveTo(x + s * 0.5, y - s * 0.06); c.lineTo(x + s * 0.66 + piu, y - s * 0.02); c.lineTo(x + s * 0.5, y + s * 0.01); c.fill();   // il becco
+      [1, -1].forEach(function (lato) {   // le due ali: la vicina si alza e si abbassa, la lontana fa lo stesso un po' dietro
+        var a = batt * lato * 0.9, tip = [x - s * 0.15 + Math.cos(-1.9 + a) * s * 1.05, y + Math.sin(-1.9 + a * 1.4) * s * 0.95 * lato];
+        c.beginPath(); c.moveTo(x + s * 0.18, y - s * 0.05);
+        c.quadraticCurveTo(x - s * 0.05, tip[1] * 0.6 + y * 0.4 - s * 0.05, tip[0], tip[1]);
+        c.quadraticCurveTo(x - s * 0.25, y - s * 0.02, x - s * 0.2, y + s * 0.03); c.closePath(); c.fill();
+      });
+      c.beginPath(); c.moveTo(x - s * 0.36, y); c.lineTo(x - s * 0.78, y - s * 0.16); c.lineTo(x - s * 0.55, y + s * 0.01); c.lineTo(x - s * 0.78, y + s * 0.15); c.closePath(); c.fill();   // la coda
+    }
+    tinta(c, MB, 0.22); forma(L1 * 2.2);
+    tinta(c, MB, 0.55); forma(L1 * 0.9);
+    tinta(c, MN, 1); forma(0);
+  }
+
   /* ---------------- il coniglio: seduto (salto 0) o lanciato (salto 1); guarda verso +x ---------------- */
   function coniglio(c, x, y, s, o) {
     var L1 = o.L1, ex, ey, mx, my, k, dett = s > 60;
@@ -696,6 +715,12 @@
           piuma(c, px, py, u * q.s * 1.6, Math.sin(t * 1.2 + q.g) * 0.8 + 0.4, 0.75, L1);
         });
         G.volo = { x: x, y: y, f: f };
+        // lo stormo: uccelli neri che volano con lui, a onde, e lo superano
+        for (k = 0; k < 9; k++) {
+          var ux = ((caso(k * 3.7) + t * (0.05 + caso(k) * 0.05) + p * 0.6) % 1.3 - 0.15) * W, uy = H * (0.18 + caso(k * 9.1) * 0.6) + Math.sin(t * 1.3 + k * 2) * u * 0.03, us = u * (0.05 + caso(k * 5.3) * 0.06);
+          if (Math.abs(ux - x) < s * 0.8 && Math.abs(uy - y) < s * 0.6) continue;
+          uccello(c, ux, uy, us, G.calmo ? 0.3 : Math.sin(t * (7 + caso(k) * 4) + k), L1);
+        }
         coniglio(c, x, y, s, { salto: 1, ali: ali, battito: batt, rot: -0.12, L1: L1 });
       }
     },
@@ -922,7 +947,7 @@
     for (j = 0; j < 30; j++) {
       var zz = j / 29, wy = y0 + 3 + Math.pow(zz, 1.8) * Math.max(10, H - y0) * 1.1, amp = L1 * (0.3 + zz * 2.5), lam = u * (0.04 + zz * 0.25), ph = t * (0.4 + zz * 0.8) + j * 1.7;
       if (wy > H + 10) break;
-      c.lineWidth = L1 * (0.35 + zz * 0.9);
+      c.lineWidth = L1 * (0.22 + zz * 0.55);
       for (xx = -20; xx < W; xx += u * 0.02 * (1 + zz * 2)) {
         var st = u * 0.02 * (1 + zz * 2), s1 = Math.sin(xx / lam * 6.283 + ph) + 0.4 * Math.sin(xx / lam * 14.3 - ph * 1.2 + j), s2 = Math.sin((xx + st) / lam * 6.283 + ph) + 0.4 * Math.sin((xx + st) / lam * 14.3 - ph * 1.2 + j);
         if (caso(Math.floor(xx / 37) * 3.1 + j * 7.7) < 0.3) continue;
@@ -941,7 +966,7 @@
     c.save(); c.translate(x, y); c.scale(1.07, 1.07); c.translate(-x, -y);
     arcangelo(c, x, y, h, { t: o.t, brucia: o.brucia, cade: o.cade, rot: o.rot, batt: bat, col: 'rgba(255,255,255,.3)', senzaBrace: true });
     c.restore();
-    base.col = 'rgb(0,0,255)';
+    base.col = 'rgb(' + MN + ')';
     arcangelo(c, x, y, h, base);
   }
   function prepara10(G) {
@@ -1168,6 +1193,7 @@
     function punta(e) { pmx = e.clientX / innerWidth * 2 - 1; pmy = e.clientY / innerHeight * 2 - 1; }
     addEventListener('pointermove', punta, { passive: true });
     var M = document.createElement('canvas'), MC = M.getContext('2d', { willReadFrequently: true });
+    var U = document.createElement('canvas'), UC = U.getContext('2d');   // il disegno levigato
     var G = null, W = 0, H = 0, dpr = 1, vivo = true, prima = 0, pulito = true, inVista = false, secchi = [], caselle = null;
 
     function misura() {
@@ -1223,6 +1249,18 @@
       if (calmo) X.clearRect(0, 0, W, H);
       else { X.globalCompositeOperation = 'destination-out'; X.fillStyle = 'rgba(0,0,0,.5)'; X.fillRect(0, 0, W, H); X.globalCompositeOperation = 'source-over'; }   // il fosforo: quello di prima sfuma, non sparisce
       vis.forEach(function (v) { if (v.s.fondo) { X.save(); X.translate(0, v.oy); v.s.fondo(X, G, v.p, t); X.restore(); } });
+      /* 1b · IL DISEGNO LEVIGATO: la stessa scena, disegnata anche a piena risoluzione (a meta', per il peso)
+         nei colori dello schermo (il verde del terminale, il bianco, il nero pieno), sotto i segni: le figure
+         si leggono intere e morbide, e i caratteri ci stanno sopra come una trama */
+      var Uw = Math.ceil(W / 2), Uh = Math.ceil(H / 2);
+      if (U.width !== Uw || U.height !== Uh) { U.width = Uw; U.height = Uh; }
+      UC.setTransform(1, 0, 0, 1, 0, 0); UC.globalAlpha = 1; UC.globalCompositeOperation = 'source-over'; UC.clearRect(0, 0, Uw, Uh);
+      var pal = [MV, MB, MR, MN, ML];
+      MV = '62,178,102'; MB = '222,216,204'; MR = '255,59,43'; MN = '0,0,0'; ML = '74,104,96';
+      try {
+        vis.forEach(function (v) { UC.setTransform(0.5, 0, 0, 0.5, 0, v.oy * 0.5); UC.save(); UC.beginPath(); UC.rect(0, 0, W, H); UC.clip(); v.s.disegna(UC, G, v.p, t); UC.restore(); });
+      } finally { MV = pal[0]; MB = pal[1]; MR = pal[2]; MN = pal[3]; ML = pal[4]; }
+      X.globalAlpha = 0.62; X.drawImage(U, 0, 0, W, H); X.globalAlpha = 1;
       X.font = G.fs + 'px ' + FONT; X.textBaseline = 'top';
       var tick = Math.floor(t * 3), tickS = Math.floor(t * 10), brilla = calmo ? 0 : t * 0.7;
       var nRB = aRB.length, nRV = aRV.length, rotti = !calmo && cr > 0.05;
@@ -1238,7 +1276,7 @@
           var i = (base + q) * 4, a = q < cols ? d[i + 3] : 0;
           var R = d[i], Gc = d[i + 1], Bc = d[i + 2];
           if (a > 110 && Bc > 150 && R < 110 && Gc < 110) { if (nero0 < 0) nero0 = q; continue; }
-          if (nero0 >= 0) { X.fillRect(nero0 * cw + off, y, (q - nero0) * cw + 0.8, ch + 0.8); nero0 = -1; }
+          if (nero0 >= 0) nero0 = -1;   // il nero pieno: lo da' il disegno levigato, morbido (niente rettangoli a scalini)
           if (a < 14 || q >= cols) continue;
           var inten = a / 255, s, cod, h1 = caselle[base + q], verde = false;
           if (R > 170 && Gc < 100 && Bc < 100) { s = 12; cod = cAt; }

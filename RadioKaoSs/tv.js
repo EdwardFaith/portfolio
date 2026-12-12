@@ -10,9 +10,8 @@
    · La bocca, l'occhio e tutte le figure (volto.js) vanno in onda dentro
      un televisore, e a tempo saltano in un altro (ogni due o quattro
      battute, con un lampo di neve).
-   · Raramente escono dal televisore: si allargano fino a tutto lo schermo
-     e stanno in sovrimpressione per qualche battuta; poi, sul battere,
-     rientrano in un televisore.
+   · Non escono mai dal televisore: si vedono solo dentro lo schermo, e il
+     salto da un televisore all'altro e' un taglio netto sul battere.
    Tutto a tempo: usa il battito di volto.js (window.__volto).
    ============================================================ */
 (function () {
@@ -150,7 +149,7 @@
     if (!volto) return;
     var tv = TV[dentro] || TV[0];
     if (!volto.dataset.tv) { volto.dataset.tv = '1'; volto.style.transformOrigin = '50% 50%'; volto.style.willChange = 'transform,clip-path'; }
-    volto.style.transition = 'opacity .6s linear,transform ' + transiz.toFixed(2) + 's cubic-bezier(.7,0,.3,1),clip-path ' + transiz.toFixed(2) + 's cubic-bezier(.7,0,.3,1),border-radius .3s';
+    volto.style.transition = 'opacity .6s linear';   // il salto da un televisore all'altro e' un taglio, a tempo: niente scivolate sopra la parete
     if (fuori) { volto.style.transform = 'none'; volto.style.clipPath = 'inset(0 round 0px)'; return; }
     var s = Math.max(tv.sw / W, tv.sh / H), cx = tv.sx + tv.sw / 2, cy = tv.sy + tv.sh / 2;
     var ix = Math.max(0, (W - tv.sw / s) / 2), iy = Math.max(0, (H - tv.sh / s) / 2);
@@ -186,7 +185,7 @@
     var dur = t - ultCambio;
     if (colpo) battute++;
     var foga = V && V.foga != null ? V.foga : 0.5, ogni = foga > 0.6 ? 2 : 4;
-    if (colpo && !fuori && t > 30 && ((M.drop && dur > 20) || (dur > 40 + hs(Math.floor(t)) * 30 && battute % ogni === 0))) {
+    if (false) {   // non esce mai dal televisore: si vede solo dentro lo schermo
       fuori = true; ultCambio = t; transiz = Math.max(0.35, Math.min(1.2, P * 2)); battute = 0;
     } else if (colpo && fuori && dur > P * 8 + hs(Math.floor(t) + 3) * 4) {
       fuori = false; ultCambio = t; transiz = Math.max(0.3, Math.min(0.9, P)); battute = 0;
