@@ -154,7 +154,17 @@
   var P = [0, 0, 0, 0], PELLE = false;
   var SOSPESO = false;   // l'occhio piccolo a riposo, appeso ai fili: niente alone intorno (sarebbe tagliato dal suo riquadro)
   var GX = 0, GY = 0;   // dove guarda l'occhio piccolo: l'iride si sposta (la palpebra la taglia da sola)   // PELLE: la casella e' faccia o fondo (sotto non c'e' il lucido)
-  function metti(r, g, b, f) { P[0] = r; P[1] = g; P[2] = b; P[3] = f; }
+  function metti(r, g, b, f) {
+    if (SOSPESO) {
+      /* l'occhio appeso, in cima a liminal.exe: negli stessi colori della storia che c'e' sotto
+         (il bianco caldo del disegno, il verde del terminale, il rosso di liminal solo per le vene) */
+      var l = Math.max(r, g, b);
+      if (r > 0.8 && g < 0.2 && b < 0.2) { r = 0.77; g = 0.13; b = 0.11; }            // le vene: il rosso di liminal
+      else if (g > r + 0.12 && g >= b) { r = 0.38 * l; g = 0.88 * l; b = 0.52 * l; }               // l'iride: il verde del terminale
+      else { var y = 0.3 * r + 0.59 * g + 0.11 * b; y = Math.min(1, y * 1.15); r = 0.91 * y; g = 0.885 * y; b = 0.84 * y; }   // tutto il resto: bianco e grigi, come il disegno
+    }
+    P[0] = r; P[1] = g; P[2] = b; P[3] = f;
+  }
 
   /* l'occhio, in coordinate sue: x da -1 a 1 da un angolo all'altro.
      ap: quanto e' aperto (0..1), pr: la pupilla (1 normale), hh: un numero a caso della casella */
@@ -645,7 +655,7 @@
               var y2 = (zy + (sy + oy - zy) / Z - ocy) / AA, x2 = (zx + (sx + ox - zx) / Z - ocx) / AA;
               bocca(x2 - S.dx * y2 * 0.3, y2, S, (hh + sub * 0.37) % 1);
               var R = P[0], G = P[1], Bb = P[2];
-              if (cb >= 0) { if (cb) { R *= 0.3; G = G * 0.6 + 0.3; Bb = 0.95; } else { R = 1; G *= 0.4; Bb *= 0.3; } }
+              if (cb >= 0) { if (PIC && !aperta) { if (cb) { R *= 0.4; G = G * 0.5 + 0.5; Bb *= 0.55; } else { R = R * 0.5 + 0.5; G = G * 0.5 + 0.48; Bb = Bb * 0.5 + 0.45; } } else if (cb) { R *= 0.3; G = G * 0.6 + 0.3; Bb = 0.95; } else { R = 1; G *= 0.4; Bb *= 0.3; } }   // appeso: le bande del guasto verdi o bianche, come la storia
               scrivi(j0 + ((sub & 2) ? W2 * 4 : 0) + ((sub & 1) ? 4 : 0), R, G, Bb, PELLE || P[3] <= 0.02 ? 0 : 85);
               alfa[i * 4 + sub] = P[3];
             }
@@ -661,7 +671,7 @@
               f = dist < 1 ? 0.9 : kk * 0.6;
             } else if (hh < 0.05) { Rr = 0.3; Gg = 0.8; Bc = 0.4; f = 0.12; }
           }
-          if (cb >= 0 && f > 0) { if (cb) { Rr *= 0.3; Gg = Gg * 0.6 + 0.3; Bc = 0.95; } else { Rr = 1; Gg *= 0.4; Bc *= 0.3; } }
+          if (cb >= 0 && f > 0) { if (PIC && !aperta) { if (cb) { Rr *= 0.4; Gg = Gg * 0.5 + 0.5; Bc *= 0.55; } else { Rr = Rr * 0.5 + 0.5; Gg = Gg * 0.5 + 0.48; Bc = Bc * 0.5 + 0.45; } } else if (cb) { Rr *= 0.3; Gg = Gg * 0.6 + 0.3; Bc = 0.95; } else { Rr = 1; Gg *= 0.4; Bc *= 0.3; } }
           var so2 = corpo ? 60 : 0;
           scrivi(j0, Rr, Gg, Bc, so2); scrivi(j0 + 4, Rr, Gg, Bc, so2); scrivi(j0 + W2 * 4, Rr, Gg, Bc, so2); scrivi(j0 + W2 * 4 + 4, Rr, Gg, Bc, so2);
           alfa[i * 4] = f;

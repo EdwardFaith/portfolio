@@ -1341,7 +1341,7 @@
         '#liminal .lm-schermo:not(.grande){z-index:1}' +
         '@media (min-width:901px){#liminal section.entra>.viso{bottom:auto;height:100vh;height:100svh;' +
           /* la faccia dietro l'occhio: senza lo schermo davanti si vedrebbero i bordi della foto, cosi' sfuma nel buio */
-          '-webkit-mask-image:radial-gradient(circle calc(min(90vh,90vw) * .5) at 50% 48%,#000 45%,transparent 100%);mask-image:radial-gradient(circle calc(min(90vh,90vw) * .5) at 50% 48%,#000 45%,transparent 100%)}}}' +
+          '-webkit-mask-image:radial-gradient(circle calc(min(90vh,90vw) * .5) at 50% 48%,#000 45%,transparent 100%);mask-image:radial-gradient(circle calc(min(90vh,90vw) * .5) at 50% 48%,#000 45%,transparent 100%)}}' +
         /* sul telefono la faccia sta dietro l'occhio e dietro le porte: senza lo schermo si vedrebbero i suoi bordi */
         '@media (max-width:900px){#liminal section.entra>.viso{display:none}}';
       document.head.appendChild(st);
