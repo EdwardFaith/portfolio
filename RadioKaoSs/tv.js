@@ -131,7 +131,10 @@
       if (m && m[1] !== sfondo.url) { sfondo.url = m[1]; sfondo.img = new Image(); sfondo.img.src = m[1]; }
       if (sfondo.img && pronto(sfondo.img)) L.push(sfondo.img);
     }
-    // e sempre le foto della radio (config.js): cosi' nessun televisore resta senza immagini
+    // quello che va in onda e' quello che pesca app.js, con la sua logica (le cartelle, le immagini da internet
+    // per parole chiave, le gif, il tg, la webcam): cambia quando cambia il montaggio. Solo se non c'e' niente,
+    // le foto della radio (config.js), cosi' nessun televisore resta vuoto
+    if (L.length) { CANALI = L; return; }
     if (!RISERVA.length && typeof PERSONAL_IMAGES !== 'undefined' && PERSONAL_IMAGES.length) {
       var pool = PERSONAL_IMAGES.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 14);
       pool.forEach(function (u) { var im = new Image(); im.src = u; RISERVA.push(im); });
@@ -234,7 +237,8 @@
           var sca = Math.max(tv.sw / dm[0], tv.sh / dm[1]) * (1.08 + 0.05 * Math.sin(t * 0.2 + k)), dw = dm[0] * sca, dh = dm[1] * sca;
           var dx0 = tv.sx + (tv.sw - dw) / 2 + Math.sin(t * 0.13 + k * 2) * (dw - tv.sw) * 0.4, dy0 = tv.sy + (tv.sh - dh) / 2 + Math.cos(t * 0.11 + k) * (dh - tv.sh) * 0.4;
           try {
-            c.filter = 'grayscale(1) contrast(1.35) brightness(' + ((colVolto ? 0.45 : 0.85) + 0.35 * bassi + 0.25 * onda).toFixed(2) + ')';
+            // il filtro che app.js ha dato a quell'immagine (bianco e nero, contrasto, il rosso della fase pazza), e sopra la pulsazione
+            c.filter = ((el.style && el.style.filter) ? el.style.filter : 'grayscale(1) contrast(1.35)') + ' brightness(' + (0.85 + 0.35 * bassi + 0.25 * onda).toFixed(2) + ')';
             c.drawImage(el, dx0, dy0, dw, dh);
             if (onda > 0.3) {   // lo strappo: una fascia che scivola di lato
               var fy = tv.sy + hs(k * 5 + Math.floor(t * 12)) * tv.sh, fh = tv.sh * 0.12;
