@@ -137,6 +137,97 @@
     return 0;
   }
 
+  /* ---- LE NOTE, una per una. Un terzo ascolto, senza nessuna media (smoothing 0): lo spettro diviso in
+     24 bande, un quarto d'ottava l'una, da 80 Hz a 5 kHz. Una nota e' una banda che sale di colpo sopra
+     il suo solito (la media e lo scarto degli ultimi istanti di quella banda); dopo, quella banda sta
+     zitta per un attimo (non si conta due volte la stessa nota). In un fotogramma possono partire piu'
+     note insieme (un accordo): se ne tengono le quattro piu' forti.
+     Ogni nota: { b: la banda (0 grave, 23 acuta), p: l'altezza 0..1, f: la forza 0..1 } ---- */
+  var NB = 24, A3 = null, D3 = null, NE = new Float32Array(NB), NP = new Float32Array(NB), NM = new Float32Array(NB), NS = new Float32Array(NB), NU = new Float32Array(NB), BANDE = null;
+  var NOTA = { bocca: 0, gravi: 0, tutte: 0, p: 0.5, ult: -9, conta: 0, appena: [] };
+  function orecchio() {
+    if (A3) return A3;
+    if (typeof gainNode === 'undefined' || !gainNode || typeof audioCtx === 'undefined' || !audioCtx) return null;
+    try { A3 = audioCtx.createAnalyser(); A3.fftSize = 2048; A3.smoothingTimeConstant = 0; A3.minDecibels = -90; A3.maxDecibels = -15; gainNode.connect(A3); } catch (e) { A3 = null; return null; }
+    D3 = new Uint8Array(A3.frequencyBinCount);
+    var hz = audioCtx.sampleRate / A3.fftSize; BANDE = [];
+    for (var b = 0; b <= NB; b++) BANDE.push(Math.max(1, Math.round(80 * Math.pow(2, b / 4) / hz)));
+    for (b = 0; b < NB; b++) if (BANDE[b + 1] <= BANDE[b]) BANDE[b + 1] = BANDE[b] + 1;
+    return A3;
+  }
+  function note(t, dts) {
+    NOTA.appena.length = 0;
+    var an = orecchio(); if (!an) return NOTA.appena;
+    var suona = typeof guiElements !== 'undefined' && guiElements.audioElement && !guiElements.audioElement.paused;
+    an.getByteFrequencyData(D3);
+    var cand = [], b, i;
+    for (b = 0; b < NB; b++) {
+      var e = 0, n = 0;
+      for (i = BANDE[b]; i < BANDE[b + 1] && i < D3.length; i++) { e += D3[i]; n++; }
+      e = n ? e / n : 0;
+      var d = e - NP[b]; NP[b] = e; NE[b] = e;
+      var su = d > 0 ? d : 0;
+      // il solito di questa banda: quanto sale di norma da un fotogramma all'altro
+      var soglia = NM[b] + 2.2 * NS[b] + 7;
+      if (suona && su > soglia && e > 40 && t - NU[b] > 0.09) cand.push({ b: b, p: b / (NB - 1), f: cl((su - soglia) / 40 + 0.35) * cl(e / 160 + 0.2) });
+      NM[b] += (su - NM[b]) * 0.08; NS[b] += (Math.abs(su - NM[b]) - NS[b]) * 0.08;
+    }
+    // le bande vicine che salgono insieme sono la stessa nota (i suoi armonici): si tiene la piu' forte del gruppo
+    cand.sort(function (x, y) { return y.f - x.f; });
+    var prese = [];
+    for (i = 0; i < cand.length && prese.length < 4; i++) {
+      var vicina = false;
+      for (var j = 0; j < prese.length; j++) if (Math.abs(prese[j].b - cand[i].b) <= 1) vicina = true;
+      if (!vicina) { prese.push(cand[i]); NU[cand[i].b] = t; }
+    }
+    // le buste: si accendono sulla nota, si spengono subito (la bocca sta aperta quanto la nota)
+    NOTA.bocca *= Math.exp(-dts / 0.13); NOTA.gravi *= Math.exp(-dts / 0.16); NOTA.tutte *= Math.exp(-dts / 0.1);
+    for (i = 0; i < prese.length; i++) {
+      var q = prese[i];
+      if (q.b >= 5 && q.b <= 19) NOTA.bocca = Math.max(NOTA.bocca, 0.35 + 0.65 * q.f);   // la voce, le melodie (190 Hz - 2,5 kHz)
+      if (q.b < 6) NOTA.gravi = Math.max(NOTA.gravi, 0.4 + 0.6 * q.f);
+      NOTA.tutte = Math.max(NOTA.tutte, q.f);
+      NOTA.p = q.p; NOTA.ult = t; NOTA.conta++;
+      NOTA.appena.push(q);
+    }
+    return NOTA.appena;
+  }
+
+  /* ---- IL PENNELLO: l'immagine si fa nota per nota. Ogni casella ha una luce; senza note si spegne
+     piano (resta appena un fantasma), e ogni nota la riaccende a macchia: le note gravi in basso e
+     larghe, le acute in alto e strette, dove c'e' qualcosa da dipingere. Sulla macchia, nell'attimo
+     della nota, i simboli si riscrivono e si accendono bianchi; poi prendono il colore dell'immagine. ---- */
+  var LUCE = null, ATT = null, PIENO = null, FANTASMA = 0.1;
+  function pennello(notes, dts) {
+    if (!LUCE || LUCE.length !== N) { LUCE = new Float32Array(N); ATT = new Float32Array(N); PIENO = new Uint8Array(N); }
+    var spegni = Math.exp(-dts / (0.9 + 2.6 * (1 - FOGA))), lampo = Math.exp(-dts / 0.09), i;
+    for (i = 0; i < N; i++) { LUCE[i] *= spegni; ATT[i] *= lampo; }
+    for (var n = 0; n < notes.length; n++) {
+      var q = notes[n];
+      // la riga dall'altezza della nota, la colonna dove l'immagine c'e'
+      var r0 = Math.round((0.93 - 0.86 * q.p) * (rows - 1) + (Math.random() - 0.5) * rows * 0.08), c0 = -1;
+      for (var prova = 0; prova < 24 && c0 < 0; prova++) {
+        var cc = (Math.random() * cols) | 0, rr = Math.max(0, Math.min(rows - 1, r0 + (((Math.random() - 0.5) * 6) | 0)));
+        if (PIENO[rr * cols + cc]) { c0 = cc; r0 = rr; }
+      }
+      if (c0 < 0) c0 = (Math.random() * cols) | 0;
+      var R = (2.2 + 5.5 * q.f + 5 * (1 - q.p)) * (60 / Math.max(30, Math.min(cols, rows) * 1.0)) * 0.9, ang = Math.random() * Math.PI, ca = Math.cos(ang), sa = Math.sin(ang);
+      var Rx = R * 1.5, Ry = R * 0.75, Rm = Math.ceil(Rx) + 1;
+      for (var dy = -Rm; dy <= Rm; dy++) {
+        var y = r0 + dy; if (y < 0 || y >= rows) continue;
+        for (var dx = -Rm; dx <= Rm; dx++) {
+          var x = c0 + dx; if (x < 0 || x >= cols) continue;
+          var u = (dx * ca + dy * sa) / Rx, v = (-dx * sa + dy * ca) / Ry, k = y * cols + x;
+          var dd = Math.sqrt(u * u + v * v) + (h3[k] - 0.5) * 0.5;   // il bordo sfrangiato, come una pennellata
+          if (dd >= 1) continue;
+          var val = (1 - dd * dd) * (0.55 + 0.45 * q.f);
+          if (val > LUCE[k]) LUCE[k] = Math.min(1, LUCE[k] + val);
+          if (val > ATT[k]) { ATT[k] = val; h1[k * 4] = (Math.random() * NG) | 0; h1[k * 4 + 1] = (Math.random() * NG) | 0; h1[k * 4 + 2] = (Math.random() * NG) | 0; h1[k * 4 + 3] = (Math.random() * NG) | 0; }
+        }
+      }
+    }
+  }
+
   /* ---- il giro: canta -> si spalanca -> l'occhio -> torna ---- */
   // S come in liminal/bocca.js: o apertura, k sorriso, g l'occhio in gola, e quanto e' aperto, pr la pupilla, ey dove sta
   var S = { o: 0.15, k: 1.2, g: 0, e: 0, pr: 1, ey: 0 };
@@ -217,21 +308,27 @@
     var ft = t - fase.t0;
     // la bocca che canta (quando non e' spalancata)
     // la bocca che canta (quando non e' spalancata): si apre e si chiude con la voce, ondeggiando (morbida, niente scatti)
-    var canto = suona ? M.sillaba : 0;
-    var oCanto = 0.1 + 0.62 * canto * canto * (3 - 2 * canto);
-    var kCanto = 1.15 + 0.35 * M.bassi + 0.08 * Math.sin(t * 0.37);
+    // la bocca canta le note: si apre sull'attacco di ogni nota (quanto e' forte), si richiude subito dopo;
+    // le note alte la stirano in un sorriso, le basse la tengono stretta
+    var canto = suona ? NOTA.bocca : 0;
+    var oCanto = 0.08 + 0.72 * canto;
+    var kCanto = 1.0 + 0.45 * NOTA.p + 0.25 * NOTA.gravi;
     // l'occhio, quando c'e': pupilla coi bassi, battito, sguardo a scatti
-    var tPr = 0.85 + 0.5 * M.bassi + (M.colpo > 0.9 ? 0.15 : 0);
-    S.pr += (tPr - S.pr) * 0.3;
+    // la pupilla si allarga su ogni nota grave e torna; lo sguardo salta verso l'altezza di ogni nota
+    var tPr = 0.85 + 0.55 * NOTA.gravi + 0.15 * NOTA.tutte;
+    S.pr += (tPr - S.pr) * 0.45;
     if (t > battito.prossimo || (M.colpo > 0.95 && Math.random() < 0.2 && t > battito.fino + 0.8)) {
       battito.fino = t + 0.18; battito.prossimo = t + 2.2 + Math.random() * 4.5;
     }
     var chiuso = t < battito.fino ? Math.abs((battito.fino - t) / 0.18 - 0.5) * 2 : 1;
-    if (t > sguardo.prossimo || (M.colpo > 0.95 && Math.random() < 0.3)) {
+    if (NOTA.ult === t && t > sguardo.prossimo - 2.0 && t - (sguardo.ultN || 0) > 0.12) {
+      sguardo.ultN = t;
+      sguardo.tx = (Math.random() - 0.5) * 0.3; sguardo.ty = (0.5 - NOTA.p) * 0.14;
+    } else if (t > sguardo.prossimo || (M.colpo > 0.95 && Math.random() < 0.3)) {
       sguardo.tx = (Math.random() - 0.5) * 0.3; sguardo.ty = (Math.random() - 0.5) * 0.12;
       sguardo.prossimo = t + 0.6 + Math.random() * (2.4 - 1.4 * M.bassi);
     }
-    sguardo.x += (sguardo.tx - sguardo.x) * 0.35; sguardo.y += (sguardo.ty - sguardo.y) * 0.35;
+    sguardo.x += (sguardo.tx - sguardo.x) * 0.55; sguardo.y += (sguardo.ty - sguardo.y) * 0.55;
 
     // l'inquadratura dell'occhio: grande, che riempie lo schermo senza uscirne
     var Ew = 0.62, eyS = eyCentro(1);
@@ -245,7 +342,7 @@
       var mo = mossa(t);
       if (mo.o != null) oCanto = mo.o;
       if (mo.k != null) kCanto = mo.k;
-      S.o += (oCanto - S.o) * (BM.tipo ? 0.45 : (oCanto > S.o ? 0.22 : 0.12)); S.k += (kCanto - S.k) * (BM.tipo ? 0.3 : 0.15);
+      S.o += (oCanto - S.o) * (BM.tipo ? 0.45 : (oCanto > S.o ? 0.8 : 0.4)); S.k += (kCanto - S.k) * (BM.tipo ? 0.3 : 0.35);   // l'attacco subito, nell'attimo della nota
       S.g += (0 - S.g) * 0.2; S.e = 0; cam.Z += (1 - cam.Z) * 0.2;
       // dopo un po' (aspettando il battere) si spalanca e sale l'occhio, o si scompone in una figura; sul drop subito
       var battere = M.colpo > 0.95 || ft > fase.dura + 1.6;
@@ -570,6 +667,10 @@
     var en = ascolta(dt), dts = dt * 16.7 / 1000;
     TT = t;
     if (colpoVero(t)) M.colpo = 1;   // i colpi veri (cassa, rullante, attacchi) valgono come quelli dei bassi
+    var adesso = note(t, dts);
+    pennello(adesso, dts);
+    for (var nn = 0; nn < adesso.length; nn++) BALLO.v += 0.35 + 0.6 * adesso[nn].f;   // le figure fanno un passo su ogni nota, non solo sui colpi
+    M.nota = NOTA.tutte; M.altezza = NOTA.p;
     /* IL TEMPO DELLA MUSICA. La battuta si stima dagli intervalli fra i colpi dei bassi (riportati fra
        0,33 e 1 s, la mediana); il passo del ballo avanza di uno a battuta e si riallinea su ogni colpo.
        Il drop: quando l'energia veloce supera di molto quella lenta (la musica esplode). */
@@ -608,7 +709,7 @@
         M.corteoX = CORTEO.x; M.corteoPasso = CORTEO.passo;
         FIG.corteo.prepara(t, M);
       }
-      FA = FA0() * (1 + 0.05 * M.bassi + (M.colpo > 0.9 ? 0.03 : 0));
+      FA = FA0() * (1 + 0.03 * M.bassi + 0.05 * NOTA.tutte + (M.colpo > 0.9 ? 0.03 : 0));   // respira su ogni nota
     }
     lampi(t, dt);
     fili(t);
@@ -634,19 +735,24 @@
         var j0 = ((r * 2) * W2 + q * 2) * 4;
         campiona(sx, sy, hh);
         fin4[i] = 0; alfa[i * 4] = 0;
+        PIENO[i] = OUT[3] > 0.05 ? 1 : 0;
         if (OUT[3] <= 0.02) continue;
+        // quanto di questa casella hanno gia' dipinto le note; e il lampo bianco dell'attacco
+        var lu = FANTASMA + (1 - FANTASMA) * LUCE[i], at = ATT[i];
         if (OUT[4] && !debole) {
           fin4[i] = 1;
           for (var sub = 0; sub < 4; sub++) {
             campiona(sx + ((sub & 1) ? q4 : -q4), sy + ((sub & 2) ? q4 : -q4), (hh + sub * 0.37) % 1);
-            var R = OUT[0], G = OUT[1], Bb = OUT[2];
+            var R = OUT[0] + (1 - OUT[0]) * at * 0.85, G = OUT[1] + (1 - OUT[1]) * at * 0.85, Bb = OUT[2] + (1 - OUT[2]) * at * 0.85;
+            OUT[3] = OUT[3] * lu + at * 0.5;
             if (cb >= 0) { if (cb) { R *= 0.3; G = G * 0.6 + 0.3; Bb = 0.95; } else { R = 1; G *= 0.4; Bb *= 0.3; } }
             scrivi(j0 + ((sub & 2) ? W2 * 4 : 0) + ((sub & 1) ? 4 : 0), R, G, Bb, OUT[5] ? 0 : 100 * cl(OUT[3]));
             alfa[i * 4 + sub] = OUT[3];
           }
           continue;
         }
-        var Rr = OUT[0], Gg = OUT[1], Bc = OUT[2];
+        var Rr = OUT[0] + (1 - OUT[0]) * at * 0.85, Gg = OUT[1] + (1 - OUT[1]) * at * 0.85, Bc = OUT[2] + (1 - OUT[2]) * at * 0.85;
+        OUT[3] = OUT[3] * lu + at * 0.5;
         if (cb >= 0) { if (cb) { Rr *= 0.3; Gg = Gg * 0.6 + 0.3; Bc = 0.95; } else { Rr = 1; Gg *= 0.4; Bc *= 0.3; } }
         var so = OUT[5] ? 0 : 70 * cl(OUT[3]);
         scrivi(j0, Rr, Gg, Bc, so); scrivi(j0 + 4, Rr, Gg, Bc, so); scrivi(j0 + W2 * 4, Rr, Gg, Bc, so); scrivi(j0 + W2 * 4 + 4, Rr, Gg, Bc, so);
@@ -658,7 +764,7 @@
     // 2 · i simboli, bianchi, poi colorati col colore della loro casella
     gctx.globalCompositeOperation = 'source-over'; gctx.globalAlpha = 1;
     gctx.clearRect(0, 0, gl.width, gl.height);
-    var vel = 1 + 2.5 * M.alti;   // i simboli cambiano piu' in fretta quando la musica e' piena
+    var vel = 0.25;   // i simboli quasi fermi: li riscrivono le note (il pennello)
     for (var r2 = 0; r2 < rows; r2++) {
       var dxr = 0;
       for (var bj = 0; bj < bande.length; bj++) { var B2 = bande[bj]; if (r2 >= B2.y0 && r2 < B2.y1) dxr = B2.dx; }
@@ -698,7 +804,7 @@
   }
   requestAnimationFrame(disegna);
   // per le prove: lo stato, e salta(fase) per vedere subito il pezzo dell'occhio
-  window.__volto = { S: S, M: M, cam: cam, fase: fase, trasm: trasm, BEAT: BEAT, spesa: SPESA, BM: BM, EYE: EYE, get foga() { return FOGA; },
+  window.__volto = { NOTA: NOTA, S: S, M: M, cam: cam, fase: fase, trasm: trasm, BEAT: BEAT, spesa: SPESA, BM: BM, EYE: EYE, get foga() { return FOGA; },
     salta: function (n, fig) { var t = (performance.now() - t0) / 1000; if (n === 'figura') { trasm.nome = trasm.ultimo = fig; vai('figura', t, 12); } else vai(n || 'apre', t, T[n] || 12); },
     passa: function (A, B, eff) { passa((performance.now() - t0) / 1000, A, B, false); if (eff) { trasm.eff = eff; if (eff === 'ballo') fase.dura = Math.max(fase.dura, 4); } } };
 
