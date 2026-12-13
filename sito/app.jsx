@@ -555,7 +555,7 @@
         /* LA CODA: dopo l'ultima parte (i contatti), se scendi ancora arrivano tutte le altre scene di
            liminal.exe, dalla 11 alla 26, una dopo l'altra. Quando finiscono il nastro si riavvolge e si
            torna in cima al sito (sito/teatro.js): si scende per sempre */
-        const CODA = ['12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26'];
+        const CODA = ['16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26'];
         const Coda = () => (
             <div className="coda" aria-hidden="true">
                 {CODA.map((n) => <Intermezzo key={n} n={n} />)}
@@ -3138,26 +3138,29 @@
                     <MobileBottomNav scrollToSection={scrollToSection} activeSection={activeSection} />
                     {/* la barra in alto del computer non c'e' piu': anche qui il menu e' la sfera che galleggia */}
                     <Hero onScrollDown={() => scrollToSection("bio")} />
+                    {/* fra ogni sezione e l'altra, una scena di liminal.exe che fa da passaggio (05-15, in fila) */}
+                    <Intermezzo n="05" />
                     {/* chi sono: subito, all'inizio */}
                     <BioSection />
+                    <Intermezzo n="06" />
                     <LavoriSection scrollToSection={scrollToSection} />
+                    <Intermezzo n="07" />
                     <IntroSection scrollToContact={() => scrollToSection('contact')} scrollToBio={() => scrollToSection('bio')} scrollToSection={scrollToSection} />
-                    <Intermezzo n="05" sopra="#000" sotto="#0a0a0a" />
-
+                    <Intermezzo n="08" />
                     <KaossSection />
-                    <Intermezzo n="06" sopra="#0a0a0a" sotto="#000" />
+                    <Intermezzo n="09" />
                     <CosmoSection />
-                    <Intermezzo n="07" sopra="#000" sotto="#0a0a0a" />
+                    <Intermezzo n="10" />
                     <VisualAISection />
-                    <Intermezzo n="08" sopra="#0a0a0a" sotto="#000" />
-
+                    <Intermezzo n="11" />
                     <InterattivoSection />
-                    <Intermezzo n="09" sopra="#000" sotto="#0a0a0a" />
+                    <Intermezzo n="12" />
                     <IllustrationsSection />
-                    <Intermezzo n="10" sopra="#000" sotto="#0a0a0a" />
+                    <Intermezzo n="13" />
                     <MaterialsSection />
+                    <Intermezzo n="14" />
                     <PortfolioSection />
-                    <Intermezzo n="11" sopra="#0a0a0a" sotto="#000" />
+                    <Intermezzo n="15" />
                     <Footer />
                     <Coda />
                 </div>

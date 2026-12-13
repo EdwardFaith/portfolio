@@ -151,10 +151,16 @@
         if (!attesaStoria && 'IntersectionObserver' in window) {
             attesaStoria = new IntersectionObserver(function (es) {
                 if (!es.some(function (e) { return e.isIntersecting; })) return;
-                attesaStoria.disconnect(); caricaStoria();
+                attesaStoria.disconnect(); quandoLibero(caricaStoria);
             }, { rootMargin: '120% 0px' });
             [].forEach.call(tutti, function (el) { attesaStoria.observe(el); });
         } else if (!attesaStoria) caricaStoria();
+    }
+    /* la prima scena sta subito sotto la home: il motore si scarica solo a pagina caricata e col
+       browser libero, cosi' l'apertura resta leggera */
+    function quandoLibero(f) {
+        function poi() { if ('requestIdleCallback' in window) requestIdleCallback(f, { timeout: 1500 }); else setTimeout(f, 300); }
+        if (document.readyState === 'complete') poi(); else addEventListener('load', poi, { once: true });
     }
     function caricaStoria() {
         if (storiaInArrivo) return; storiaInArrivo = true;
