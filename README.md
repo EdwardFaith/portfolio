@@ -975,4 +975,4 @@ rossi attraversa la riga. Icone solo in osso e rosso. Lo stile sta in `CSS_PORTE
 - Le porte di ritorno delle stanze (hotel, cinema, cucina, cameretta, mostra, scale della metro) dicono «ATRIO» / «torna nell'atrio».
 - Schermi col video (schermi.js): un video non disponibile si salta al prossimo; finché il video non parte lo schermo mostra la neve, non il nero.
 - Lumache: corpo in un pezzo solo (coda, mantello, collo e testa) e guscio a chiocciola con la spira che sporge.
-- liminal.exe: tornando dal sito classico non salta più in fondo; niente più schermata REW, in fondo al nero si torna all'occhio.
+- liminal.exe: tornando dal sito classico non salta più in fondo. Niente nero né REW in fondo: dopo il crollo si torna in alto. Fra le porte e la storia c'è una fascia di nero pieno, sfumata sopra e sotto, così la storia arriva dal buio senza stacco.
