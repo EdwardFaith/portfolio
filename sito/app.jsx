@@ -3042,31 +3042,32 @@
             const [activeSection, setActiveSection] = useState('home');
 
             useEffect(() => {
+                /* dove sei: le cime delle sezioni si misurano di rado (ogni misura costringe il browser a
+                   rifare i conti di tutta la pagina), e il conto si fa al massimo una volta per fotogramma */
+                const sections = ['home', 'kaoss', 'cosmo', 'visual-ai', 'interattivo', 'illustrations', 'materials', 'portfolio', 'bio', 'contact'];
+                let cime = null, inCoda = false;
+                const rimisura = () => { cime = null; };
+                const misura = () => {
+                    const y = window.scrollY;
+                    cime = sections.map(id => { const el = document.getElementById(id); return el ? el.getBoundingClientRect().top + y : Infinity; });
+                    const c = document.getElementById('contact');
+                    cime.fineContatti = c ? c.getBoundingClientRect().bottom + y : Infinity;
+                };
                 const handleScroll = () => {
-                    const sections = ['home', 'kaoss', 'cosmo', 'visual-ai', 'interattivo', 'illustrations', 'materials', 'portfolio', 'bio', 'contact'];
-
-                    // Controllo immediato fondo pagina (Contatti)
-                    const isBottom = (window.innerHeight + window.scrollY) >= document.body.offsetHeight - 100;
-                    if (isBottom) {
-                        setActiveSection('contact');
-                        return;
-                    }
-
+                    inCoda = false;
+                    if (!cime) misura();
+                    const y = window.scrollY;
+                    // in fondo ai contatti (dopo c'e' la coda delle scene): resta Contatti
+                    if (y + window.innerHeight >= cime.fineContatti - 100) { setActiveSection('contact'); return; }
                     let current = 'home';
-                    sections.forEach(id => {
-                        const el = document.getElementById(id);
-                        if (el) {
-                            const rect = el.getBoundingClientRect();
-                            // Se la cima della sezione ha superato la parte alta del viewport (con margine)
-                            if (rect.top <= 150) {
-                                current = id;
-                            }
-                        }
-                    });
+                    sections.forEach((id, k) => { if (cime[k] - y <= 150) current = id; });
                     setActiveSection(current);
                 };
-                window.addEventListener('scroll', handleScroll);
-                return () => window.removeEventListener('scroll', handleScroll);
+                const onScroll = () => { if (!inCoda) { inCoda = true; requestAnimationFrame(handleScroll); } };
+                const tic = setInterval(rimisura, 3000);
+                window.addEventListener('scroll', onScroll, { passive: true });
+                window.addEventListener('resize', rimisura);
+                return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', rimisura); clearInterval(tic); };
             }, []);
 
             const scrollToSection = (id) => {

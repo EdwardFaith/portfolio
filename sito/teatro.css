@@ -21,6 +21,8 @@ body::after {
     content: ""; position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: .07; mix-blend-mode: screen;
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 .85 0 0 0 0 .85 0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
+/* sul telefono la grana non si fonde: un velo fisso in modalita' 'screen' costringe a ricomporre tutto lo schermo a ogni scorrimento */
+@media (pointer: coarse), (max-width: 767px) { body::after { mix-blend-mode: normal; opacity: .035; } #teatro-traccia, #teatro-rullo { mix-blend-mode: normal; } }
 /* la vignetta: i bordi che si chiudono */
 #teatro-vignetta { position: fixed; inset: 0; z-index: 39; pointer-events: none; background: radial-gradient(ellipse 85% 75% at 50% 50%, transparent 55%, rgba(0, 0, 0, .55) 100%); }
 
@@ -337,7 +339,7 @@ html.guardano .braccio-nero { animation: none; transform: translateY(0); transit
 html.guardano .astrolabio .occhio-cosmo { animation: none; transform: scaleY(1); }
 .cosmo-cyber > .max-w-7xl { position: relative; z-index: 1; }
 .terminale { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #ff3b2b; text-shadow: 0 0 6px rgba(255, 40, 40, .55), 1px 0 rgba(60, 90, 255, .35);
-    border-left: 2px solid rgba(220, 38, 38, .6); background: linear-gradient(90deg, rgba(127, 29, 29, .14), transparent); padding: 8px 14px; min-height: 74px; margin: 0 0 28px; white-space: pre-wrap; max-width: 30rem; }
+    border-left: 2px solid rgba(220, 38, 38, .6); background: linear-gradient(90deg, rgba(127, 29, 29, .14), transparent); padding: 8px 14px; line-height: 1.5; height: calc(6 * 1.5em + 16px); overflow: hidden; contain: strict; margin: 0 0 28px; white-space: pre-wrap; max-width: 30rem; }
 .terminale::after { content: "▮"; animation: tLampo 1s steps(1) infinite; margin-left: 2px; }
 /* il titolo che si sdoppia: rosso e blu, come il nastro di Charles */
 .glitch { position: relative; }
@@ -805,8 +807,8 @@ html.guardano .discesa-occhi circle { opacity: 1; }
 .intermezzo.lungo { height: 300vh; }
 @media (max-width: 767px) { .intermezzo { height: 150vh; } .intermezzo.lungo { height: 260vh; } }
 /* la coda: le scene dopo i contatti, una dopo l'altra; poi il nero da cui si riavvolge */
-.coda .intermezzo { height: 210vh; }
-@media (max-width: 767px) { .coda .intermezzo { height: 180vh; } }
+.coda .intermezzo { height: 130vh; }
+@media (max-width: 767px) { .coda .intermezzo { height: 115vh; } }
 .fine-nastro { height: 100vh; }
 #riavvolgi { position: fixed; inset: 0; z-index: 2147482000; pointer-events: none; opacity: 0; visibility: hidden; background: #000; overflow: hidden;
     transition: opacity .45s ease, visibility 0s .45s; }
@@ -868,3 +870,8 @@ html.discese .scende { animation: tTitoloScende 1.2s cubic-bezier(.2, .7, .2, 1)
 
 /* il fondo della pagina: lo stesso nero della home, cosi' non si vede dove finisce */
 html body { background-color: #000; }
+
+/* le sezioni lontane dallo schermo: animazioni ferme (vedi teatro.js, dormono) */
+.fuori-vista, .fuori-vista *, .fuori-vista *::before, .fuori-vista *::after { animation-play-state: paused !important; }
+/* il sipario chiuso non si vede: le sue animazioni dormono finche' non cala */
+.sipario:not(.aperto), .sipario:not(.aperto) *, .sipario:not(.aperto) *::before, .sipario:not(.aperto) *::after, .sipario:not(.aperto)::after { animation-play-state: paused !important; }

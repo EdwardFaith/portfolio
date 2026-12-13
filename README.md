@@ -193,6 +193,11 @@ va rifatto quando in `sito/app.jsx` si usano classi Tailwind nuove.
 - React parte in `defer`: la pagina non lo aspetta per cominciare;
 - la musica di sottofondo si scarica solo quando parte davvero;
 - le scene degli intermezzi (`liminal/storia.js`) e il QR si caricano solo quando ti avvicini.
+- le scene non ridisegnano mentre leggi: fra un intermezzo e l'altro il quadro resta fermo sotto il velo;
+  quando sei fermo dentro un intermezzo respirano più lente; sul telefono niente bagliore sfocato,
+  caratteri un po' più grandi e risoluzione 1. Le misure della pagina si prendono di rado, non a ogni fotogramma.
+- le animazioni delle sezioni lontane dallo schermo e del menu chiuso sono ferme; il menu calcola dove sei
+  al massimo una volta per fotogramma.
 Mentre si prepara, come nel Subconscio, c'è la schermata di caricamento: il buio, un occhio
 rosso che si apre, «il sipario si alza» (al massimo 4 secondi, poi sfuma).
 

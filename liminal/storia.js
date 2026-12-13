@@ -1937,6 +1937,29 @@
        Fra un intermezzo e l'altro resta quella piu' vicina, a pezzi e lenta (o.passoFermo); quando si
        passa alla scena dopo, si scompone e si ricompone */
     var continuo = !!o.continuo, PASSO_FERMO = o.passoFermo || PASSO * 3, passoOra = PASSO, ultima = null;
+    /* o.luce === false: niente bagliore sfocato (sul telefono pesa); o.dprMax: la risoluzione massima;
+       o.fs: i caratteri (piu' grandi = meno caratteri = piu' leggero) */
+    var frangia = o.luce !== false, conLuce = o.luce !== false, DPR_MAX = o.dprMax || 1.5, FS = o.fs || 0, quieto = false;
+    /* con o.fisso le misure delle sezioni si prendono una volta (e quando la pagina cambia), non a ogni
+       fotogramma: chiedere al browser dove sta una sezione lo costringe a rifare i conti di tutta la pagina */
+    var geo = null, sy = window.scrollY, mossoAlle = 0;
+    /* o.passoQuieto: quando non si scorre, la scena respira piu' lenta (meno fotogrammi, stesso movimento) */
+    var PASSO_QUIETO = o.passoQuieto || PASSO;
+    /* o.levigato: la risoluzione del disegno morbido sotto i caratteri (0.5 = meta') */
+    var LEV = o.levigato || 0.5;
+    /* la posizione si legge quando si scorre (allora il browser ha i conti fatti), non dentro il disegno */
+    if (fisso) addEventListener('scroll', function () { sy = window.scrollY; mossoAlle = performance.now(); }, { passive: true });
+    function rimisura() { geo = sezioni.map(function (el) { var r = el.getBoundingClientRect(); return { t: r.top + sy, h: r.height }; }); quieto = false; }
+    function rett(k) {
+      if (!fisso) return sezioni[k].getBoundingClientRect();
+      if (!geo) rimisura();
+      var t = geo[k].t - sy; return { top: t, bottom: t + geo[k].h, height: geo[k].h };
+    }
+    if (fisso) {
+      if ('ResizeObserver' in window) new ResizeObserver(function () { geo = null; }).observe(document.body);
+      addEventListener('resize', function () { geo = null; });
+      setInterval(function () { geo = null; }, 4000);
+    }
     var guasto = typeof o.guasto === 'function' ? o.guasto : function () { return 0; };
     if (!L || !sezioni.length) return null;
     if (!document.getElementById('lm-storia-css')) {
@@ -1948,6 +1971,7 @@
     var cv2 = document.createElement('canvas'); cv2.className = 'storia-luce'; cv2.setAttribute('aria-hidden', 'true');
     L.insertBefore(cv2, L.querySelector('.pagina'));
     var Y = cv2.getContext('2d');
+    if (!conLuce) cv2.style.display = 'none';
     var pmx = 0, pmy = 0, scossaFino = 0;
     function punta(e) { pmx = e.clientX / innerWidth * 2 - 1; pmy = e.clientY / innerHeight * 2 - 1; }
     addEventListener('pointermove', punta, { passive: true });
@@ -1961,7 +1985,7 @@
     function preparaTessere() {
       /* le tessere sono strisce di codice: larghe, basse due righe di caratteri. Arrivano di lato, come un
          nastro che riprende il segnale, e si rimettono in fila */
-      var alto = Math.max(4, Math.round(G.ch * 2 * dpr)), pezzi = W < 700 ? 4 : 7;
+      var alto = Math.max(4, Math.round(G.ch * (W < 700 ? 3 : 2) * dpr)), pezzi = W < 700 ? 4 : 7;
       var nx = pezzi, ny = Math.ceil(cv.height / alto), n = nx * ny, largo = Math.ceil(cv.width / nx);
       TS = { alto: alto, largo: largo, nx: nx, ny: ny, s: new Float32Array(n), dx: new Float32Array(n), dy: new Float32Array(n), w: cv.width, h: cv.height };
       for (var i = 0; i < n; i++) {
@@ -1984,7 +2008,7 @@
         var sx = (i % nx) * lw, sy = Math.floor(i / nx) * lh, ox = TS.dx[i] * e * spanX, oy = TS.dy[i] * e * spanY;
         X.globalAlpha = Math.min(1, q * 1.3);
         X.drawImage(B, sx, sy, lw, lh, sx + ox, sy + oy, lw, lh);
-        if (e > 0.12) {   // in viaggio lasciano la frangia rossa, come il nastro di liminal
+        if (frangia && e > 0.12) {   // in viaggio lasciano la frangia rossa, come il nastro di liminal
           X.globalAlpha = 0.22 * e * q; X.globalCompositeOperation = 'lighter';
           X.drawImage(B, sx, sy, lw, lh, sx + ox - ox * 0.08 - 3, sy + oy, lw, lh);
           X.globalCompositeOperation = 'source-over';
@@ -1995,13 +2019,15 @@
     }
 
     function misura() {
-      var w = L.clientWidth || innerWidth, h = L.clientHeight || innerHeight;
+      var w = fisso ? innerWidth : (L.clientWidth || innerWidth), h = fisso ? innerHeight : (L.clientHeight || innerHeight);
       if (G && w === W && h === H) return;
+      /* sul telefono la barra del browser va e viene: l'altezza cambia di poco, la tela si stira e basta */
+      if (G && fisso && w === W && Math.abs(h - H) < 160) return;
       W = w; H = h;
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      dpr = Math.min(window.devicePixelRatio || 1, DPR_MAX);
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       cv2.width = Math.round(W / 2); cv2.height = Math.round(H / 2);
-      var fs = W < 600 ? 5 : W < 1100 ? 6 : W < 1700 ? 6 : W < 2400 ? 7 : 8;   // caratteri piccolissimi: l'immagine e' fatta di codice   // caratteri piccoli: piu' dettaglio
+      var fs = FS ? FS : W < 600 ? 5 : W < 1100 ? 6 : W < 1700 ? 6 : W < 2400 ? 7 : 8;   // caratteri piccolissimi: l'immagine e' fatta di codice   // caratteri piccoli: piu' dettaglio
       X.setTransform(1, 0, 0, 1, 0, 0); X.font = fs + 'px ' + FONT;
       var cw = X.measureText('0').width || fs * 0.55, ch = Math.round(fs * 1.15);
       G = { W: W, H: H, fs: fs, cw: cw, ch: ch, L1: (cw + ch) / 2, u: Math.min(W, H), cx: W > 900 ? W * 0.58 : W * 0.5, calmo: calmo, mx: 0, my: 0, giri: 0 };
@@ -2019,7 +2045,7 @@
       var t = calmo ? 0 : ora / 1000, vis = [], k;
       var dt = oraPrima ? Math.min(0.1, (ora - oraPrima) / 1000) : 0; oraPrima = ora;
       for (k = 0; k < sezioni.length; k++) {
-        var r = sezioni[k].getBoundingClientRect();
+        var r = rett(k);
         if (r.bottom <= 0 || r.top >= H) { liscio[k] = null; continue; }
         var oy = r.top > 0 ? r.top : (r.bottom < H ? r.bottom - H : 0), pp = cl(-r.top / Math.max(1, r.height - H));
         if (fisso) {
@@ -2033,11 +2059,11 @@
       if (continuo && !vis.length) {   // nessun intermezzo in vista: resta quello piu' vicino, fermo al suo capo
         var vicino = -1, dist = H * 2.4;
         for (k = 0; k < sezioni.length; k++) {
-          var r2 = sezioni[k].getBoundingClientRect(), d2 = r2.top >= H ? r2.top - H : -r2.bottom;
+          var r2 = rett(k), d2 = r2.top >= H ? r2.top - H : -r2.bottom;
           if (d2 < dist) { dist = d2; vicino = k; }
         }
         if (vicino >= 0) {
-          var r3 = sezioni[vicino].getBoundingClientRect(), p3 = r3.top >= H ? 0 : 1;
+          var r3 = rett(vicino), p3 = r3.top >= H ? 0 : 1;
           if (liscio[vicino] == null || calmo) liscio[vicino] = p3; else liscio[vicino] += (p3 - liscio[vicino]) * Math.min(1, dt * 7);
           vis.push({ s: PER[sezioni[vicino].dataset.n] || SCENE[0], oy: 0, p: liscio[vicino], quanto: 0, el: sezioni[vicino] });
         }
@@ -2051,9 +2077,14 @@
           var fv = cl(vis[0].quanto / H), mira = calmo ? 1 : cl((fv - 0.1) / 0.72);
           mira = mira * mira * (3 - 2 * mira);
           if (continuo) mira = calmo ? 1 : 0.34 + 0.66 * mira;   // dietro le sezioni resta un poco a pezzi
-          passoOra = continuo && fv <= 0 ? PASSO_FERMO : PASSO;
+          passoOra = continuo && fv <= 0 ? PASSO_FERMO : (ora - mossoAlle < 400 || scompo < 0.99 ? PASSO : PASSO_QUIETO);
           scompo += (mira - scompo) * Math.min(1, dt * 2.6);
           if (Math.abs(mira - scompo) < 0.002) scompo = mira;
+          /* fra un intermezzo e l'altro, quando la scena si e' posata, il quadro resta fermo: niente
+             ridisegno mentre leggi (il telefono respira, e la scena sotto il velo non si nota ferma) */
+          var posata = continuo && fv <= 0 && scompo === mira && Math.abs(vis[0].p - Math.round(vis[0].p)) < 0.002;
+          if (posata && quieto) return;
+          quieto = posata;
         }
       }
       var aPezzi = fisso && scompo < 0.995;
@@ -2083,13 +2114,13 @@
       /* 1b · IL DISEGNO LEVIGATO: la stessa scena, disegnata anche a piena risoluzione (a meta', per il peso)
          nei colori dello schermo (il verde del terminale, il bianco, il nero pieno), sotto i segni: le figure
          si leggono intere e morbide, e i caratteri ci stanno sopra come una trama */
-      var Uw = Math.ceil(W / 2), Uh = Math.ceil(H / 2);
+      var Uw = Math.ceil(W * LEV), Uh = Math.ceil(H * LEV);
       if (U.width !== Uw || U.height !== Uh) { U.width = Uw; U.height = Uh; }
       UC.setTransform(1, 0, 0, 1, 0, 0); UC.globalAlpha = 1; UC.globalCompositeOperation = 'source-over'; UC.clearRect(0, 0, Uw, Uh);
       var pal = [MV, MB, MR, MN, ML];
       MV = '205,40,32'; MB = '240,236,226'; MR = '255,59,43'; MN = '0,0,0'; ML = '96,78,74';
       try {
-        vis.forEach(function (v) { UC.setTransform(0.5, 0, 0, 0.5, 0, v.oy * 0.5); UC.save(); UC.beginPath(); UC.rect(0, 0, W, H); UC.clip(); v.s.disegna(UC, G, v.p, t); UC.restore(); });
+        vis.forEach(function (v) { UC.setTransform(LEV, 0, 0, LEV, 0, v.oy * LEV); UC.save(); UC.beginPath(); UC.rect(0, 0, W, H); UC.clip(); v.s.disegna(UC, G, v.p, t); UC.restore(); });
       } finally { MV = pal[0]; MB = pal[1]; MR = pal[2]; MN = pal[3]; ML = pal[4]; }
       var aU = 0.88;   // forte: le figure devono vedersi bene
       vis.forEach(function (v) { if (v.s.codice) aU = Math.min(aU, 0.14); });   // le scene nuove: comanda il codice, il disegno levigato fa solo da ombra
@@ -2161,7 +2192,7 @@
       X.fillStyle = vg; X.fillRect(0, 0, W, H);
       X.globalCompositeOperation = 'source-over';
       if (aPezzi) tessere(scompo);
-      Y.clearRect(0, 0, cv2.width, cv2.height); Y.drawImage(cv, 0, 0, cv2.width, cv2.height);
+      if (conLuce) { Y.clearRect(0, 0, cv2.width, cv2.height); Y.drawImage(cv, 0, 0, cv2.width, cv2.height); }
     }
 
     function giro(ora) {

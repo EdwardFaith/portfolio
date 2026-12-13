@@ -158,7 +158,7 @@
     }
     function caricaStoria() {
         if (storiaInArrivo) return; storiaInArrivo = true;
-        var sc = document.createElement('script'); sc.src = 'liminal/storia.js?v=38';
+        var sc = document.createElement('script'); sc.src = 'liminal/storia.js?v=39';
         sc.onload = function () {
             if (!window.LiminalStoria) return;
             var sala = document.getElementById('storia-sala');
@@ -172,22 +172,25 @@
             /* sul computer buono, sessanta volte al secondo; sul telefono trenta, ma morbide. Fuori dagli intermezzi, lenta */
             var forte = matchMedia('(pointer:fine)').matches && innerWidth >= 900 && (navigator.hardwareConcurrency || 4) >= 6;
             var lista = document.querySelectorAll('#root .intermezzo');
+            /* sul telefono: niente bagliore sfocato, risoluzione 1, caratteri un poco piu' grandi: meno lavoro, stessa scena */
+            var tel = matchMedia('(pointer:coarse)').matches || innerWidth < 768;
             storia = LiminalStoria.avvia({ L: sala, sezioni: lista, guasto: function () { return .14; },
-                calmo: riduci, fisso: true, continuo: true, passo: forte ? 15 : 33, passoFermo: forte ? 50 : 90,
+                calmo: riduci, fisso: true, continuo: true, passo: forte ? 16 : tel ? 40 : 33, passoQuieto: forte ? 33 : tel ? 80 : 50, passoFermo: forte ? 60 : 120, levigato: tel ? 0.34 : 0.5,
+                luce: !tel, dprMax: tel ? 1 : 1.5, fs: tel ? 7 : 0,
                 giri: function () { return Math.min(giri, 4); } });
             sala.classList.add('accesa');
             /* il velo segue lo scorrimento: piu' un intermezzo copre lo schermo, piu' la scena si vede */
-            var inCoda = false;
+            var inCoda = false, ultimoVelo = '';
             function velatura() {
                 inCoda = false;
-                var H = innerHeight, c = 0;
-                for (var i = 0; i < lista.length; i++) {
-                    var r = lista[i].getBoundingClientRect();
-                    var dentro = Math.min(H, r.bottom) - Math.max(0, r.top);
+                var H = innerHeight, c = 0, g = misure(), y = scrollY;
+                for (var i = 0; i < g.length; i++) {
+                    var top = g[i].t - y, dentro = Math.min(H, top + g[i].h) - Math.max(0, top);
                     if (dentro > 0) c = Math.max(c, dentro / H);
                 }
                 c = c * c * (3 - 2 * c);
-                sala.style.setProperty('--velo', (0.62 * (1 - c)).toFixed(3));
+                var v = (0.62 * (1 - c)).toFixed(2);
+                if (v !== ultimoVelo) { ultimoVelo = v; sala.style.setProperty('--velo', v); }
             }
             addEventListener('scroll', function () { if (!inCoda) { inCoda = true; requestAnimationFrame(velatura); } }, { passive: true });
             addEventListener('resize', velatura);
@@ -199,6 +202,22 @@
        Un attimo di nero col segnale del videoregistratore, ◀◀, e si ricomincia dalla home.
        A ogni giro le scene si mangiano un po' di piu', come in liminal.exe ── */
     var giri = 0, riavvolgendo = false, nastro = null;
+    /* le misure degli intermezzi (e della fine del nastro), prese di rado: a ogni scorrimento costerebbero
+       un ricalcolo di tutta la pagina */
+    var geoInt = null, geoFine = null;
+    function misure() {
+        if (!geoInt) {
+            var y = scrollY;
+            geoInt = [].map.call(document.querySelectorAll('#root .intermezzo'), function (el) { var r = el.getBoundingClientRect(); return { t: r.top + y, h: r.height }; });
+            var f = document.querySelector('#root .fine-nastro');
+            geoFine = f ? f.getBoundingClientRect().top + y : null;
+        }
+        return geoInt;
+    }
+    function scordaMisure() { geoInt = null; }
+    if ('ResizeObserver' in window) new ResizeObserver(scordaMisure).observe(document.body);
+    addEventListener('resize', scordaMisure);
+    setInterval(scordaMisure, 4000);
     function riavvolgi() {
         if (riavvolgendo) return;
         riavvolgendo = true; giri++;
@@ -210,20 +229,36 @@
         nastro.querySelector('.giro').textContent = 'giro ' + (giri < 10 ? '0' : '') + giri;
         void nastro.offsetWidth; nastro.classList.add('va');
         setTimeout(function () {
-            var h = document.documentElement, sb = h.style.scrollBehavior;
-            h.style.scrollBehavior = 'auto'; window.scrollTo(0, 0); h.style.scrollBehavior = sb;
+            /* si ferma la spinta del dito (sul telefono lo scorrimento continua per inerzia e si mangerebbe il salto) */
+            var h = document.documentElement, sb = h.style.scrollBehavior, ov = h.style.overflow;
+            h.style.overflow = 'hidden'; h.style.scrollBehavior = 'auto'; window.scrollTo(0, 0);
+            requestAnimationFrame(function () { h.style.overflow = ov; window.scrollTo(0, 0); h.style.scrollBehavior = sb; });
         }, riduci ? 200 : 900);
         setTimeout(function () { nastro.classList.remove('va'); }, riduci ? 400 : 1350);
         setTimeout(function () { riavvolgendo = false; }, 2400);
     }
+    var fondoInCoda = false;
     function fondo() {
-        var f = document.querySelector('#root .fine-nastro');
-        if (!f || riavvolgendo) return;
-        if (f.getBoundingClientRect().top < innerHeight * 0.12) riavvolgi();
+        fondoInCoda = false;
+        if (riavvolgendo) return;
+        misure();
+        if (geoFine != null && geoFine - scrollY < innerHeight * 0.12) riavvolgi();
     }
-    addEventListener('scroll', fondo, { passive: true });
+    addEventListener('scroll', function () { if (!fondoInCoda) { fondoInCoda = true; requestAnimationFrame(fondo); } }, { passive: true });
 
+    /* le sezioni lontane dallo schermo si fermano: le loro animazioni (sagome, occhi, pendoli, neve) non
+       girano a vuoto, e il telefono non rifa' i conti di cose che non vedi */
+    var sonno = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+        es.forEach(function (e) { e.target.classList.toggle('fuori-vista', !e.isIntersecting); });
+    }, { rootMargin: '60% 0px' }) : null, addormentate = new WeakSet();
+    function dormono() {
+        if (!sonno) return;
+        [].forEach.call(document.querySelectorAll('#root section, #root footer, #root header'), function (el) {
+            if (addormentate.has(el)) return; addormentate.add(el); sonno.observe(el);
+        });
+    }
     function aggiorna() {
+        dormono();
         discese();
         intermezzi();
         giranti = [].slice.call(document.querySelectorAll('#root [data-spin]'));
