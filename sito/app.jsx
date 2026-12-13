@@ -524,6 +524,29 @@
             );
         };
 
+        /* LA DISCESA (da liminal.exe): quando arrivi a una sezione, dall'alto scende un filo
+           sottile di codice nero e in fondo al filo cala una marionetta nera, con uno strattone;
+           dondola, ti guarda, poi il filo si svuota dall'alto e lei si sfalda. Solo CSS:
+           sito/teatro.js le da' il via quando la sezione entra in vista */
+        const GLIFI_D = '0100110101101010011101ABCDEF0123456789<>/|=+*#%{}[]:;$&';
+        const DOVE_D = [14, 76, 32, 62, 20, 82, 44, 70, 26, 58];
+        const Discesa = ({ n = 0 }) => {
+            let codice = '';
+            for (let i = 0; i < 18; i++) codice += GLIFI_D[(n * 7 + i * 13 + (i * i) % 5) % GLIFI_D.length];
+            return (
+                <div className="discesa" style={{ left: `${DOVE_D[n % DOVE_D.length]}%`, '--h': `${64 + (n % 3) * 14}px` }} aria-hidden="true">
+                    <span className="discesa-filo"><span>{codice}{codice}</span></span>
+                    <span className="discesa-sagoma"><svg viewBox="0 0 20 40"><g className="sagoma">
+                        <ellipse cx="10" cy="4.4" rx="2.9" ry="3.6" />
+                        <g className="discesa-occhi"><circle cx="8.9" cy="4.3" r=".55" /><circle cx="11.1" cy="4.3" r=".55" /></g>
+                        <path className="busto" d="M10 8V22" />
+                        <path className="braccio" d="M10 10L6.6 15.6L6 20.4M10 10L13.4 15.6L14 20.4" fill="none" />
+                        <path className="gamba" d="M10 22L8.2 29.6L8.6 36.4M10 22L11.8 29.6L11.4 36.4" fill="none" />
+                    </g></svg></span>
+                </div>
+            );
+        };
+
         /* il filetto in cima alla sezione: un viandante, gli occhi nel muro, a volte un braccio */
         const Soglia = ({ n = 0, vuota = false }) => (
             <div className="soglia" aria-hidden="true">
@@ -1049,8 +1072,8 @@
            Quello grande in mezzo trasmette il video; gli altri ripetono lo stesso
            canale (la sua copertina, che respira e scorre) e quando si passa al
            video dopo cambiano canale tutti insieme, uno dopo l'altro, con un
-           lampo di neve. Uno ha perso il segnale; in uno c'e' un occhio. Sopra
-           il televisore grande c'e' seduto qualcuno che guarda giu' */
+           lampo di neve. Trasmettono tutti la stessa cosa: finche' il video non
+           e' in onda, il fumo del televisore grande (la stessa gif, scaricata una volta) */
         const Televisore = ({ n, tipo = 0, children, schermo = '' }) => (
             <div className={`tv tv-${n} tv-t${tipo}`} style={{ '--d': `${n * 90}ms` }}>
                 {tipo === 1 && <span className="tv-antenna"><i></i><i></i></span>}
@@ -1068,8 +1091,8 @@
         );
         const copertina = (id) => `https://img.youtube.com/vi/${id}/mqdefault.jpg`;
         const PARETE = [
-            { n: 1, tipo: 1 }, { n: 2, tipo: 2 }, { n: 3, tipo: 2, cosa: 'neve' }, { n: 4, tipo: 0 },
-            { n: 5, tipo: 0 }, { n: 6, tipo: 2, cosa: 'occhio' }, { n: 7, tipo: 1 }, { n: 8, tipo: 2 },
+            { n: 1, tipo: 1 }, { n: 2, tipo: 2 }, { n: 3, tipo: 2 }, { n: 4, tipo: 0 },
+            { n: 5, tipo: 0 }, { n: 6, tipo: 2 }, { n: 7, tipo: 1 }, { n: 8, tipo: 2 },
         ];
 
         /* gli spettatori davanti ai televisori: teste e spalle nere, viste da dietro,
@@ -1233,6 +1256,8 @@
             const [cambio, setCambio] = useState(0);
             useEffect(() => { if (fading) setCambio(c => c + 1); }, [fading]);
 
+            /* il video e' in onda (anche durante il cambio): allora i televisori piccoli ripetono il suo canale */
+            const inOnda = started && netOk && !isOffline && (readyA || readyB);
             const videoVisible = started && netOk && !fading && (
                 (activeSlot === 'A' && readyA) ||
                 (activeSlot === 'B' && readyB)
@@ -1256,14 +1281,10 @@
                 <div className={`parete-tv absolute inset-0 z-0 overflow-hidden pointer-events-none${cambio % 2 ? ' cambio-a' : cambio ? ' cambio-b' : ''}`}>
                     {/* i televisori intorno: lo stesso canale, la copertina che respira */}
                     {PARETE.map(t => (
-                        <Televisore key={t.n} n={t.n} tipo={t.tipo} schermo={t.cosa || ''}>
-                            {t.cosa === 'occhio' ? (
-                                <span className="tv-occhio"><svg viewBox="-12 -4 24 8"><g className="palpebre">
-                                    <ellipse cx="0" rx="9" ry="3.2" /><ellipse className="pupilla" cx="0" rx="1.4" ry="2.9" />
-                                </g></svg></span>
-                            ) : (
-                                <img key={ora} className="tv-copertina" src={copertina(HERO_VIDEOS[ora])} alt="" loading="lazy" decoding="async" />
-                            )}
+                        <Televisore key={t.n} n={t.n} tipo={t.tipo}>
+                            {inOnda
+                                ? <img key={ora} className="tv-copertina" src={copertina(HERO_VIDEOS[ora])} alt="" decoding="async" />
+                                : <img className="tv-copertina tv-fumo" src="giff-presentazione/bg.gif" alt="" decoding="async" />}
                         </Televisore>
                     ))}
                     <RagnoFilo giu={150} ciclo={21} rit={7} />
@@ -1640,6 +1661,7 @@
         );
         const VisualAISection = () => (
             <section id="visual-ai" className="relative py-12 md:py-24 bg-neutral-950 border-t border-neutral-900">
+                <Discesa n={0} />
                 <span className="pellicola" aria-hidden="true"><i></i></span>
                 <div className="con-cinepresa relative max-w-7xl mx-auto px-6">
                     <Cinepresa />
@@ -1845,6 +1867,7 @@
 
             return (
                 <section id="illustrations" className="py-12 md:py-24 bg-black border-t border-neutral-900 relative">
+                    <Discesa n={1} />
                     <Soglia n={2} />
                     <RagnoFilo giu={170} ciclo={17} rit={3} />
                     <div className="max-w-7xl mx-auto px-6">
@@ -1929,6 +1952,7 @@
             const cartelle = ['Radio KaOsS', 'Memorie del Cosmo', 'Visual & AI', 'Codice', 'Illustrazioni', 'Materiali', 'Collaborazioni', 'Sito 3D'];
             return (
                 <section id="portfolio" className="relative py-12 md:py-24 bg-neutral-950 border-t border-neutral-900">
+                    <Discesa n={2} />
                     <Soglia n={3} />
                     <div className="max-w-7xl mx-auto px-6">
                         <div className="mb-12">
@@ -1978,6 +2002,7 @@
 
             return (
                 <section id="cosmo" className="cosmo-cyber relative py-12 md:py-24 bg-black border-t border-neutral-900">
+                    <Discesa n={3} />
                     <Pendoli />
                     <Astrolabio />
                     <RagnoFilo lato="sinistra" giu={190} ciclo={23} rit={6} />
@@ -2216,6 +2241,7 @@
 
             return (
                 <section id="kaoss" className="py-12 md:py-24 bg-neutral-950 border-t border-neutral-900 relative">
+                    <Discesa n={4} />
                     <Soglia n={4} />
                     <RagnoFilo lato="sinistra" giu={210} ciclo={25} rit={14} />
                     <div className="absolute top-0 right-0 w-1/3 h-full bg-neutral-900/20 skew-x-12 pointer-events-none"></div>
@@ -2353,6 +2379,7 @@
 
             return (
                 <section id="interattivo" className="relative py-12 md:py-24 bg-black border-t border-neutral-900">
+                    <Discesa n={5} />
                     <Soglia n={5} />
                     <div className="max-w-7xl mx-auto px-6">
                         <h2 className="brand-font text-3xl md:text-5xl text-white mb-2 text-center">
@@ -2713,6 +2740,7 @@
 
         const MaterialsSection = () => (
             <section id="materials" className="relative py-12 md:py-24 bg-neutral-950 border-t border-neutral-900">
+                <Discesa n={6} />
                 <Soglia n={6} />
                 <RagnoFilo giu={230} ciclo={21} rit={11} />
                 <RagnoFilo lato="sinistra" giu={120} ciclo={27} rit={2} top={900} />
@@ -2870,6 +2898,7 @@
 
             return (
                 <section id="bio" className="relative py-12 md:py-24 bg-black border-t border-neutral-900">
+                    <Discesa n={7} />
                     <Soglia n={7} />
                     <RagnoFilo giu={140} ciclo={15} rit={8} />
                     <div className="max-w-6xl mx-auto px-6">
@@ -2956,6 +2985,7 @@
 
         const Footer = () => (
             <footer id="contact" className="relative bg-neutral-950 py-12 md:py-24 border-t border-neutral-900">
+                <Discesa n={8} />
                 <Soglia n={8} />
                 <RagnoFilo giu={90} ciclo={13} rit={4} />
                 <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center">

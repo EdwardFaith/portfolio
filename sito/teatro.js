@@ -111,7 +111,37 @@
     var vista = new IntersectionObserver(function (es) {
         es.forEach(function (e) { var s = stato.get(e.target); if (s) s.vista = e.isIntersecting; });
     }, { rootMargin: '80px' });
+    /* ── LA DISCESA (da liminal.exe): quando una sezione arriva, il filo di codice scende e la
+       marionetta cala; i titoli che arrivano da sotto scendono al loro posto ── */
+    var visti = new WeakSet();
+    var arrivo = 'IntersectionObserver' in window && !riduci ? new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+            var el = e.target;
+            if (el.classList.contains('discesa')) {
+                if (!e.isIntersecting || el.classList.contains('scendi') || document.hidden) return;
+                el.classList.add('scendi');
+                setTimeout(function () { el.classList.remove('scendi'); }, 17400);
+                return;
+            }
+            if (e.isIntersecting || e.boundingClientRect.bottom < 0) {
+                arrivo.unobserve(el); el.classList.remove('da-scendere');
+                if (e.isIntersecting) el.classList.add('scende');
+            }
+        });
+    }, { rootMargin: '0px 0px -12% 0px' }) : null;
+    function discese() {
+        if (!arrivo) return;
+        document.documentElement.classList.add('discese');
+        [].forEach.call(document.querySelectorAll('#root .discesa'), function (el) { if (!visti.has(el)) { visti.add(el); arrivo.observe(el); } });
+        /* solo i titoli ancora sotto lo schermo: quelli che vedi gia' restano dove sono */
+        [].forEach.call(document.querySelectorAll('#root section:not(#home) h2'), function (el) {
+            if (visti.has(el)) return; visti.add(el);
+            if (el.getBoundingClientRect().top < innerHeight) return;
+            el.classList.add('da-scendere'); arrivo.observe(el);
+        });
+    }
     function aggiorna() {
+        discese();
         giranti = [].slice.call(document.querySelectorAll('#root [data-spin]'));
         piombi = [].slice.call(document.querySelectorAll('.piombo'));
         omini = [].slice.call(document.querySelectorAll('.omino')).map(function (el) {
