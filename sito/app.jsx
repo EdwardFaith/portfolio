@@ -645,6 +645,8 @@
 
                     {/* la lumaca che passava in fondo non c'e' piu' (HeroLumaca resta qui sopra, spenta) */}
 
+                    {/* il sigillo, disegnato a mano, sopra il nome (sito/sigillo.js) */}
+                    <span className="hero-sigillo" dangerouslySetInnerHTML={{ __html: window.Sigillo ? window.Sigillo.svg() : '' }} />
                     <h1 className="hero-nome">Emanuele Baccigalupi</h1>
                     <p className="hero-cosa">regia · suono · immagine · codice</p>
                     <span className="hero-giu" aria-hidden="true">lavori &darr;</span>
