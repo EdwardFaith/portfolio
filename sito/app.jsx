@@ -178,6 +178,334 @@
             window.location.href = 'index.html';
         };
 
+        /* ── IL TEATRO D'OMBRE MECCANICO ────────────────────────────────
+           I pezzi di scena: ingranaggi, omini in silhouette, la manovella che
+           allarga le sezioni. Non toccano i testi: si appoggiano sui bordi.
+           Lo stile e' in sito/teatro.css; quello che si muove con lo scroll
+           (gli ingranaggi con data-spin, gli omini che camminano, il filo a
+           piombo) lo muove sito/teatro.js. Tutto aria-hidden e senza clic,
+           tranne la manovella e il tasto «risali», che sono tasti veri. */
+        const pathIngranaggio = (r, denti, dente) => {
+            const s = Math.PI * 2 / denti;
+            let d = '';
+            for (let i = 0; i < denti; i++) {
+                const a = i * s;
+                [[r, a], [r + dente, a + s * .12], [r + dente, a + s * .4], [r, a + s * .52]].forEach(([rr, aa], j) => {
+                    d += (i || j ? 'L' : 'M') + (Math.cos(aa) * rr).toFixed(2) + ' ' + (Math.sin(aa) * rr).toFixed(2);
+                });
+            }
+            return d + 'Z';
+        };
+        const Ingranaggio = ({ r = 10, denti = 8, dente = 2.4, spin = 0.25, className = '', style }) => {
+            const v = r + dente + 2;
+            return (
+                <span className={`ingr ${className}`} style={style} aria-hidden="true">
+                    <svg viewBox={`${-v} ${-v} ${v * 2} ${v * 2}`}>
+                        <g data-spin={spin}>
+                            <path className="ingr-corpo" d={pathIngranaggio(r, denti, dente)} />
+                            <circle className="ingr-anello" r={r * .62} />
+                            {[0, 1, 2, 3, 4, 5].map((k) => {
+                                const b = k / 6 * Math.PI * 2;
+                                return <path key={k} className="ingr-raggio" d={`M0 0L${(Math.cos(b) * r * .85).toFixed(1)} ${(Math.sin(b) * r * .85).toFixed(1)}`} />;
+                            })}
+                            <circle className="ingr-mozzo" r={r * .28} />
+                        </g>
+                    </svg>
+                </span>
+            );
+        };
+
+        /* l'omino che cammina: gambe e braccia oscillano (CSS), lo sposta teatro.js */
+        const Sagoma = () => (
+            <svg className="sagoma" viewBox="0 0 30 42">
+                <g className="br b2"><path className="braccio" d="M15 13V24" /></g>
+                <g className="gb g2"><path className="gamba" d="M15 24V40" /></g>
+                <path className="busto" d="M15 11V25" />
+                <circle cx="15" cy="6" r="4.3" />
+                <g className="gb g1"><path className="gamba" d="M15 24V40" /></g>
+                <g className="br b1"><path className="braccio" d="M15 13V24" /></g>
+            </svg>
+        );
+        const Omino = ({ lento = false, salta = false }) => (
+            <span className={`omino${lento ? ' lento' : ''}${salta ? ' salta' : ''}`}>
+                <span className="omino-giro"><Sagoma /></span>
+            </span>
+        );
+        const Corsia = ({ lento, salta }) => (
+            <span className="corsia" aria-hidden="true"><Omino lento={lento} salta={salta} /></span>
+        );
+        /* il filetto in cima alla sezione: un ingranaggio a ogni nodo e un viandante */
+        const Soglia = ({ lento = false }) => (
+            <div className="soglia" aria-hidden="true">
+                <Ingranaggio className="nodo a" />
+                <Ingranaggio className="nodo b" spin={-0.25} />
+                <Corsia lento={lento} />
+            </div>
+        );
+
+        /* la manovella: un giro e la sezione si allarga, le funi si tendono
+           e le carrucole girano; un altro giro e si richiude */
+        const Manovella = () => (
+            <svg viewBox="0 0 30 30" aria-hidden="true">
+                <circle cx="15" cy="15" r="13" fill="none" stroke="currentColor" strokeWidth="1.2" />
+                <circle cx="15" cy="15" r="3" fill="currentColor" />
+                <path d="M15 15V4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                <circle cx="15" cy="4" r="2.6" fill="currentColor" />
+                <path d="M15 15L24 20" stroke="currentColor" strokeWidth="1.2" opacity=".5" />
+            </svg>
+        );
+        const Espandi = ({ id, chiuso, aperto, children }) => {
+            const [open, setOpen] = useState(false);
+            const [moto, setMoto] = useState(false);
+            const tempo = useRef(0);
+            const tasto = useRef(null);
+            useEffect(() => () => clearTimeout(tempo.current), []);
+            const gira = () => {
+                const ora = !open;
+                setOpen(ora);
+                setMoto(true);
+                clearTimeout(tempo.current);
+                tempo.current = setTimeout(() => {
+                    setMoto(false);
+                    /* richiusa una sezione lunga, si torna alla manovella invece di restare nel vuoto */
+                    const t = tasto.current;
+                    if (!ora && t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ block: 'center' });
+                }, 1050);
+            };
+            return (
+                <div className={`macchina${open ? ' aperta' : ' chiude'}${moto ? ' in-moto' : ''}`}>
+                    <div className="manovella-fila">
+                        <button ref={tasto} type="button" className="manovella" aria-expanded={open} aria-controls={id} onClick={gira}>
+                            <Manovella /><span>{open ? aperto : chiuso}</span>
+                        </button>
+                    </div>
+                    <div className="espandi" id={id} inert={open ? undefined : ''}>
+                        <span className="fune s" aria-hidden="true"><Ingranaggio spin={0} /><i className="gancio"></i></span>
+                        <span className="fune d" aria-hidden="true"><Ingranaggio spin={0} /><i className="gancio"></i></span>
+                        <div className="espandi-dentro"><div className="espandi-trave">{children}</div></div>
+                    </div>
+                </div>
+            );
+        };
+
+        const Antenna = () => (
+            <span className="antenna" aria-hidden="true">
+                <svg viewBox="0 0 96 108">
+                    <g className="stelo" fill="#020203" stroke="#020203" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 .8px rgba(226,232,240,.8))' }}>
+                        <path d="M48 104V30" strokeWidth="3" />
+                        <path d="M30 104L48 40L66 104" fill="none" strokeWidth="2.4" />
+                        <path d="M36 80H60M40 66H56M44 52H52" fill="none" strokeWidth="1.8" />
+                        <path d="M34 36H62" strokeWidth="2.4" />
+                        <circle cx="48" cy="26" r="4.5" />
+                    </g>
+                    <g>
+                        <path className="onda" d="M30 14Q48 0 66 14" />
+                        <path className="onda" d="M22 8Q48 -14 74 8" />
+                        <path className="onda" d="M14 2Q48 -28 82 2" />
+                    </g>
+                </svg>
+            </span>
+        );
+
+        /* Memorie del Cosmo: l'astrolabio con la costellazione, che gira con lo scroll */
+        const STELLE = [[-46, -52], [-20, -30], [10, -58], [40, -34], [58, -4], [30, 22], [-6, 40], [-52, 18], [-60, -14]];
+        const Astrolabio = () => (
+            <svg className="astrolabio" viewBox="-100 -100 200 200" aria-hidden="true">
+                <g data-spin=".08">
+                    <circle r="96" fill="none" stroke="currentColor" strokeWidth=".6" />
+                    <circle r="70" fill="none" stroke="currentColor" strokeWidth=".5" strokeDasharray="1 4" />
+                    <circle r="44" fill="none" stroke="currentColor" strokeWidth=".5" />
+                    {Array.from({ length: 72 }, (_, i) => {
+                        const a = i / 72 * Math.PI * 2, l = i % 6 ? 3 : 7;
+                        return <path key={i} d={`M${Math.cos(a) * 92} ${Math.sin(a) * 92}L${Math.cos(a) * (92 - l)} ${Math.sin(a) * (92 - l)}`} stroke="currentColor" strokeWidth=".5" />;
+                    })}
+                    <path d="M-96 0H96M0-96V96" stroke="currentColor" strokeWidth=".4" />
+                    <path d={STELLE.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join('')} fill="none" stroke="#00E5FF" strokeWidth=".7" opacity=".8" />
+                    {STELLE.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="1.6" fill="#00E5FF" />)}
+                </g>
+            </svg>
+        );
+        /* il terminale di B-E-P-E: righe prese dal concept, battute a macchina */
+        const RIGHE_TERMINALE = ['> ANNO 3013 "DOPO TIX"', '> PIANETA TX · EDWARD INDUSTRIES', '> B-E-P-E: RECUPERO FILE VIDEO CORROTTI...', '> MEMORIE DEL COSMO ▮ IN RICOSTRUZIONE'];
+        const Terminale = () => {
+            const ref = useRef(null);
+            useEffect(() => {
+                const el = ref.current;
+                if (!el) return;
+                const riduci = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (riduci) { el.textContent = RIGHE_TERMINALE.join('\n'); return; }
+                let visto = false, riga = 0, car = 0, pausa = 0, fatte = [];
+                const io = new IntersectionObserver(([e]) => { visto = e.isIntersecting; });
+                io.observe(el);
+                const t = setInterval(() => {
+                    if (!visto) return;
+                    if (pausa > 0) { pausa--; return; }
+                    if (car < RIGHE_TERMINALE[riga].length) car++;
+                    else { car = 0; fatte.push(RIGHE_TERMINALE[riga]); riga = (riga + 1) % RIGHE_TERMINALE.length; if (!riga) { fatte = []; pausa = 26; } else pausa = 6; }
+                    el.textContent = fatte.join('\n') + (fatte.length ? '\n' : '') + RIGHE_TERMINALE[riga].slice(0, car);
+                }, 45);
+                return () => { clearInterval(t); io.disconnect(); };
+            }, []);
+            return <div ref={ref} className="terminale" aria-hidden="true"></div>;
+        };
+        const Pendoli = () => (
+            <div className="pendoli" aria-hidden="true">
+                <span className="pendolo" style={{ left: '12%', height: 46, animationDelay: '-.4s' }}></span>
+                <span className="pendolo grande" style={{ left: '22%', height: 70, animationDelay: '-1.8s' }}></span>
+                <span className="sfera" style={{ left: '40%' }}>
+                    <svg viewBox="-23 -23 46 46"><g data-spin=".25">
+                        <ellipse rx="22" ry="7" fill="none" stroke="currentColor" strokeWidth="1" transform="rotate(-24)" />
+                        <circle r="9" fill="#020203" stroke="currentColor" strokeWidth="1" />
+                        <circle cx="20" cy="-8" r="2.4" fill="#00E5FF" />
+                    </g></svg>
+                </span>
+                <span className="sfera" style={{ left: '53%', top: -40, width: 32, height: 32 }}>
+                    <svg viewBox="-23 -23 46 46"><g data-spin="-.35">
+                        <circle r="20" fill="none" stroke="currentColor" strokeWidth=".8" strokeDasharray="2 3" />
+                        <circle r="7" fill="#020203" stroke="currentColor" strokeWidth="1" />
+                        <circle cx="20" r="2.2" fill="#dc2626" />
+                    </g></svg>
+                </span>
+                <span className="pendolo" style={{ left: '66%', height: 38, animationDelay: '-2.6s' }}></span>
+                <span className="pendolo grande" style={{ left: '78%', height: 58, animationDelay: '-.9s' }}></span>
+                <span className="pendolo" style={{ left: '90%', height: 44, animationDelay: '-3.2s' }}></span>
+            </div>
+        );
+        /* la scala appoggiata al titolo, con l'omino che sale e scende */
+        const Scala = () => (
+            <svg className="scala" viewBox="0 0 46 160" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+                <g stroke="#020203" strokeWidth="3" strokeLinecap="round" fill="none"><path d="M40 158L6 8M24 158L-6 18" /></g>
+                <g stroke="#020203" strokeWidth="2" strokeLinecap="round"><path d="M18 134H35M13 110H29M8 86H24M3 62H18M-2 38H13" /></g>
+                <g className="scalatore">
+                    <g className="sagoma" transform="translate(10 100) scale(.78)">
+                        <circle cx="15" cy="6" r="4.3" />
+                        <path className="busto" d="M15 11V25" />
+                        <g className="br b1"><path className="braccio" d="M15 13L8 6" /></g>
+                        <g className="gb g1"><path className="gamba" d="M15 24V40" /></g>
+                        <g className="gb g2"><path className="gamba" d="M15 24V40" /></g>
+                    </g>
+                </g>
+            </svg>
+        );
+
+        /* Visual & AI: la cinepresa d'epoca, due operatori, il fascio di luce verso il titolo */
+        const Cinepresa = () => (
+            <>
+                <span className="fascio" aria-hidden="true"></span>
+                <span className="cinepresa" aria-hidden="true">
+                    <svg viewBox="0 0 230 120">
+                        <g fill="#020203" stroke="#020203" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M96 120L118 80M140 120L128 80M120 120V82" fill="none" strokeWidth="3" />
+                            <rect x="100" y="48" width="56" height="32" rx="3" />
+                            <circle className="bobina" cx="114" cy="40" r="12" />
+                            <circle className="bobina" cx="140" cy="38" r="10" />
+                            <path d="M100 58L72 48V86L100 76Z" />
+                            <path d="M66 54H72V82H66Z" />
+                            <circle cx="178" cy="50" r="6.5" />
+                            <path d="M178 58L180 92" strokeWidth="10" fill="none" />
+                            <path d="M179 70L156 64" strokeWidth="4" fill="none" />
+                            <path d="M180 92L172 120M180 92L190 120" strokeWidth="5" fill="none" />
+                            <circle cx="30" cy="50" r="6.5" />
+                            <path d="M30 58L31 92" strokeWidth="10" fill="none" />
+                            <path d="M30 70L50 60" strokeWidth="4" fill="none" />
+                            <path d="M31 92L23 120M31 92L40 120" strokeWidth="5" fill="none" />
+                            <path d="M52 50L62 74L44 74Z" />
+                        </g>
+                    </svg>
+                </span>
+            </>
+        );
+
+        /* Codice: la leva che un omino tira, ogni tanto, e la spia ambra che si accende */
+        const Leva = ({ left }) => (
+            <span className="leva" style={{ left }} aria-hidden="true">
+                <svg viewBox="0 0 70 48">
+                    <path d="M8 46H36" stroke="#020203" strokeWidth="3" strokeLinecap="round" />
+                    <rect x="14" y="38" width="16" height="8" fill="#020203" />
+                    <circle className="spia" cx="22" cy="34" r="2.2" fill="#2b2b33" />
+                    <g className="manico">
+                        <path d="M22 40V10" stroke="#020203" strokeWidth="3" strokeLinecap="round" />
+                        <circle cx="22" cy="8" r="5" fill="#020203" />
+                    </g>
+                    <g className="tira">
+                        <g className="sagoma" transform="translate(38 4) scale(1)">
+                            <circle cx="15" cy="6" r="4.3" />
+                            <path className="busto" d="M14 11L17 25" />
+                            <path className="braccio" d="M14 14L2 12" />
+                            <path className="gamba" d="M17 25L11 41" />
+                            <path className="gamba" d="M17 25L23 41" />
+                        </g>
+                    </g>
+                </svg>
+            </span>
+        );
+
+        /* Bio: l'omino seduto sulla barretta rossa, gambe a penzoloni; l'altro spinge la carrucola */
+        const Seduto = () => (
+            <svg className="ombra" style={{ left: 22, top: -28, width: 30, height: 36 }} viewBox="0 0 34 42" aria-hidden="true">
+                <g className="sagoma">
+                    <circle cx="15" cy="6" r="4.3" />
+                    <path className="busto" d="M15 11V24" />
+                    <path className="braccio" d="M15 14L22 21" />
+                    <path className="gamba" d="M15 24H27" />
+                    <g className="gambe-penzoloni"><path className="gamba" d="M27 24V38" /></g>
+                </g>
+            </svg>
+        );
+        const CarrucolaBio = () => (
+            <span className="carrucola-bio" aria-hidden="true">
+                <Ingranaggio r={14} spin={0.5} />
+                <span className="corda"></span><span className="peso"></span>
+                <svg className="ombra spinge" style={{ right: 40, top: 2, width: 34, height: 48 }} viewBox="0 0 30 42">
+                    <g className="sagoma">
+                        <circle cx="11" cy="7" r="4.3" />
+                        <path className="busto" d="M12 12L16 25" />
+                        <path className="braccio" d="M13 15L28 17" />
+                        <path className="gamba" d="M16 25L8 40" />
+                        <path className="gamba" d="M16 25L24 39" />
+                    </g>
+                </svg>
+            </span>
+        );
+
+        /* il fondo: il contrappeso tocca terra, la lanterna resta accesa, la risalita riavvolge il filo */
+        const PalcoFine = () => {
+            const [avvolge, setAvvolge] = useState(false);
+            const risali = () => {
+                const riduci = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+                setAvvolge(true);
+                setTimeout(() => window.scrollTo({ top: 0, behavior: riduci ? 'auto' : 'smooth' }), riduci ? 0 : 450);
+                setTimeout(() => setAvvolge(false), 2600);
+            };
+            return (
+                <div className="palco-fine">
+                    <span className="lanterna" aria-hidden="true">
+                        <span className="alone"></span>
+                        <svg viewBox="0 0 70 96">
+                            <g className="sagoma" transform="translate(6 0) scale(1.9)">
+                                <circle cx="15" cy="6" r="4.3" />
+                                <path className="busto" d="M15 11V24" />
+                                <path className="braccio" d="M15 14L24 8" />
+                                <path className="braccio" d="M15 14L10 22" />
+                                <path className="gamba" d="M15 24L10 41" />
+                                <path className="gamba" d="M15 24L21 41" />
+                            </g>
+                            <g transform="translate(58 4)">
+                                <path d="M0 0V6" stroke="#020203" strokeWidth="1.2" />
+                                <rect x="-5" y="6" width="10" height="14" rx="2" fill="#2a1d05" stroke="#FFB300" strokeWidth="1.2" />
+                                <rect x="-2" y="10" width="4" height="7" rx="1.5" fill="#FFB300" />
+                            </g>
+                        </svg>
+                    </span>
+                    <div className={`risalita${avvolge ? ' avvolge' : ''}`}>
+                        <Ingranaggio r={14} spin={0.3} />
+                        <button type="button" onClick={risali}>&uarr; risali</button>
+                    </div>
+                    <span className="terra" aria-hidden="true"></span>
+                </div>
+            );
+        };
+
         const MobileBottomNav = ({ scrollToSection, activeSection }) => {
             const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -673,7 +1001,8 @@
             { n: '07', id: 'portfolio', titolo: 'Zona Larga', tipo: 'il mio computer' },
         ];
         const LavoriSection = ({ scrollToSection }) => (
-            <section id="lavori" className="lavori bg-black border-b border-neutral-900">
+            <section id="lavori" className="lavori relative bg-black border-b border-neutral-900">
+                <Soglia lento />
                 <div className="max-w-6xl mx-auto px-6 pt-16 pb-14 md:pt-24 md:pb-20">
                     <div className="flex items-baseline justify-between border-b border-neutral-800 pb-3 mb-8 md:mb-12">
                         <span className="text-[11px] tracking-[0.4em] uppercase text-red-600">lavori</span>
@@ -718,34 +1047,38 @@
                 <div className="max-w-5xl mx-auto px-6 text-center">
 
                     {/* Navigation Control Bar - Intermediate position */}
-                    <div className="flex flex-row flex-wrap items-center justify-center gap-2 sm:gap-4 mb-12 max-w-3xl mx-auto px-2 sm:px-4">
+                    <div className="tasti-soglia flex flex-row flex-wrap items-center justify-center gap-2 sm:gap-4 mb-12 max-w-3xl mx-auto px-2 sm:px-4">
                         <button
                             onClick={scrollToBio}
-                            className="px-3 py-2 sm:px-5 sm:py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-neutral-400 hover:text-white border border-neutral-800 hover:border-red-600 hover:bg-red-950/10 active:scale-95 transition-all duration-300 flex items-center gap-1.5 sm:gap-2 backdrop-blur-sm whitespace-nowrap"
+                            className="soglia-tasto px-3 py-2 sm:px-5 sm:py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-neutral-400 hover:text-white border border-neutral-800 hover:border-red-600 hover:bg-red-950/10 active:scale-95 transition-all duration-300 flex items-center gap-1.5 sm:gap-2 backdrop-blur-sm whitespace-nowrap"
                         >
+                            <Corsia />
                             <Icons.User className="w-3.5 h-3.5 text-neutral-500" />
                             <span>Chi Sono</span>
                         </button>
                         <button
                             onClick={() => scrollToSection('portfolio')}
-                            className="px-3 py-2 sm:px-5 sm:py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-neutral-400 hover:text-white border border-neutral-800 hover:border-red-600 hover:bg-red-950/10 active:scale-95 transition-all duration-300 flex items-center gap-1.5 sm:gap-2 backdrop-blur-sm whitespace-nowrap"
+                            className="soglia-tasto px-3 py-2 sm:px-5 sm:py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-neutral-400 hover:text-white border border-neutral-800 hover:border-red-600 hover:bg-red-950/10 active:scale-95 transition-all duration-300 flex items-center gap-1.5 sm:gap-2 backdrop-blur-sm whitespace-nowrap"
                         >
+                            <Corsia />
                             <Icons.Users className="w-3.5 h-3.5 text-neutral-500" />
                             <span>Collaborazioni</span>
                         </button>
                         <button
                             onClick={scrollToContact}
-                            className="px-3 py-2 sm:px-5 sm:py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-neutral-400 hover:text-white border border-neutral-800 hover:border-red-600 hover:bg-red-950/10 active:scale-95 transition-all duration-300 flex items-center gap-1.5 sm:gap-2 backdrop-blur-sm whitespace-nowrap"
+                            className="soglia-tasto px-3 py-2 sm:px-5 sm:py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-neutral-400 hover:text-white border border-neutral-800 hover:border-red-600 hover:bg-red-950/10 active:scale-95 transition-all duration-300 flex items-center gap-1.5 sm:gap-2 backdrop-blur-sm whitespace-nowrap"
                         >
+                            <Corsia />
                             <Icons.Mail className="w-3.5 h-3.5 text-neutral-500" />
                             <span>Contatti</span>
                         </button>
                         {/* SUBCONSCIO button */}
                         <button
                             onClick={() => triggerSubconsciousEffect(() => window.location.href = 'subconscio/subconscio.html')}
-                            className="px-3 py-2 sm:px-5 sm:py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-neutral-400 hover:text-white border border-neutral-800 hover:border-red-600 hover:bg-red-950/20 active:scale-95 transition-all duration-300 flex items-center gap-1.5 sm:gap-2 backdrop-blur-sm whitespace-nowrap group"
+                            className="soglia-tasto px-3 py-2 sm:px-5 sm:py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-neutral-400 hover:text-white border border-neutral-800 hover:border-red-600 hover:bg-red-950/20 active:scale-95 transition-all duration-300 flex items-center gap-1.5 sm:gap-2 backdrop-blur-sm whitespace-nowrap group"
                             title="Entra nel Subconscio"
                         >
+                            <Corsia />
                             <span className="text-sm font-bold text-red-600 select-none group-hover:scale-125 transition-transform inline-block" aria-hidden="true">?</span>
                             <span>Subconscio</span>
                         </button>
@@ -812,9 +1145,31 @@
                 </div>
             </section>
         );
+        /* i dodici visual: i primi tre si vedono subito, gli altri si allargano con la manovella */
+        const VISUAL_AI = [
+            { label: "Tele KaOsS !!!!", videoId: "ydTiEnOoZOw" },
+            { label: "Nadia", videoId: "d15N1SJYna8" },
+            { label: "Il Pagliaccio", videoId: "JVGrP0rJb6I" },
+            { label: "Destino Formicaio", videoId: "dKZavelqOng" },
+            { label: "Satan", videoId: "TzRSjsjwbbY" },
+            { label: "Generazione Madama Morte", videoId: "1UVq6lwP8RY" },
+            { label: "Madama Morte", videoId: "wfAFZMxOLRE" },
+            { label: "L'arcangelo fa il punto", videoId: "d4vJcflAObA" },
+            { label: "Lettera di Dio", videoId: "aSD5oB4C2k0" },
+            { label: "Mastica e Sputa", videoId: "OLdtHKF-bF0" },
+            { label: "Portare del Cibo", videoId: "Xd2jEPdJ4EM" },
+            { label: "Appunti di Dio", videoId: "mBuTbn52NwU" },
+        ];
+        const riquadroVisual = (v) => (
+            <div key={v.videoId} className="aspect-video bg-neutral-900 border border-neutral-800 relative shadow-lg shadow-red-900/10">
+                <VideoPlaceholder label={v.label} extraClass="w-full h-full" videoId={v.videoId} />
+            </div>
+        );
         const VisualAISection = () => (
-            <section id="visual-ai" className="py-12 md:py-24 bg-neutral-950 border-t border-neutral-900">
-                <div className="max-w-7xl mx-auto px-6">
+            <section id="visual-ai" className="relative py-12 md:py-24 bg-neutral-950 border-t border-neutral-900">
+                <span className="pellicola" aria-hidden="true"><i></i></span>
+                <div className="con-cinepresa relative max-w-7xl mx-auto px-6">
+                    <Cinepresa />
                     <h2 className="brand-font text-3xl text-white mb-8">Visual <span className="text-neutral-600">&amp; AI art</span></h2>
 
                     <div className="prose prose-invert text-neutral-400 mb-12 max-w-3xl">
@@ -825,43 +1180,13 @@
                     </div>
 
                     <div className="scorri grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-                        <div className="aspect-video bg-neutral-900 border border-neutral-800 relative shadow-lg shadow-red-900/10">
-                            <VideoPlaceholder label="Tele KaOsS !!!!" extraClass="w-full h-full" videoId="ydTiEnOoZOw" />
-                        </div>
-                        <div className="aspect-video bg-neutral-900 border border-neutral-800 relative shadow-lg shadow-red-900/10">
-                            <VideoPlaceholder label="Nadia" extraClass="w-full h-full" videoId="d15N1SJYna8" />
-                        </div>
-                        <div className="aspect-video bg-neutral-900 border border-neutral-800 relative shadow-lg shadow-red-900/10">
-                            <VideoPlaceholder label="Il Pagliaccio" extraClass="w-full h-full" videoId="JVGrP0rJb6I" />
-                        </div>
-                        <div className="aspect-video bg-neutral-900 border border-neutral-800 relative shadow-lg shadow-red-900/10">
-                            <VideoPlaceholder label="Destino Formicaio" extraClass="w-full h-full" videoId="dKZavelqOng" />
-                        </div>
-                        <div className="aspect-video bg-neutral-900 border border-neutral-800 relative shadow-lg shadow-red-900/10">
-                            <VideoPlaceholder label="Satan" extraClass="w-full h-full" videoId="TzRSjsjwbbY" />
-                        </div>
-                        <div className="aspect-video bg-neutral-900 border border-neutral-800 relative shadow-lg shadow-red-900/10">
-                            <VideoPlaceholder label="Generazione Madama Morte" extraClass="w-full h-full" videoId="1UVq6lwP8RY" />
-                        </div>
-                        <div className="aspect-video bg-neutral-900 border border-neutral-800 relative shadow-lg shadow-red-900/10">
-                            <VideoPlaceholder label="Madama Morte" extraClass="w-full h-full" videoId="wfAFZMxOLRE" />
-                        </div>
-                        <div className="aspect-video bg-neutral-900 border border-neutral-800 relative shadow-lg shadow-red-900/10">
-                            <VideoPlaceholder label="L'arcangelo fa il punto" extraClass="w-full h-full" videoId="d4vJcflAObA" />
-                        </div>
-                        <div className="aspect-video bg-neutral-900 border border-neutral-800 relative shadow-lg shadow-red-900/10">
-                            <VideoPlaceholder label="Lettera di Dio" extraClass="w-full h-full" videoId="aSD5oB4C2k0" />
-                        </div>
-                        <div className="aspect-video bg-neutral-900 border border-neutral-800 relative shadow-lg shadow-red-900/10">
-                            <VideoPlaceholder label="Mastica e Sputa" extraClass="w-full h-full" videoId="OLdtHKF-bF0" />
-                        </div>
-                        <div className="aspect-video bg-neutral-900 border border-neutral-800 relative shadow-lg shadow-red-900/10">
-                            <VideoPlaceholder label="Portare del Cibo" extraClass="w-full h-full" videoId="Xd2jEPdJ4EM" />
-                        </div>
-                        <div className="aspect-video bg-neutral-900 border border-neutral-800 relative shadow-lg shadow-red-900/10">
-                            <VideoPlaceholder label="Appunti di Dio" extraClass="w-full h-full" videoId="mBuTbn52NwU" />
-                        </div>
+                        {VISUAL_AI.slice(0, 3).map(riquadroVisual)}
                     </div>
+                    <Espandi id="visual-tutti" chiuso="esplora tutti i visual" aperto="richiudi">
+                        <div className="scorri grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+                            {VISUAL_AI.slice(3).map(riquadroVisual)}
+                        </div>
+                    </Espandi>
                 </div>
             </section>
         );
@@ -1029,6 +1354,7 @@
 
             return (
                 <section id="illustrations" className="py-12 md:py-24 bg-black border-t border-neutral-900 relative">
+                    <Soglia lento />
                     <div className="max-w-7xl mx-auto px-6">
                         <div className="flex flex-col md:flex-row justify-between items-end mb-12">
                             <div>
@@ -1117,7 +1443,8 @@
             const [acceso, setAcceso] = useState(false);
             const cartelle = ['Radio KaOsS', 'Memorie del Cosmo', 'Visual & AI', 'Codice', 'Illustrazioni', 'Materiali', 'Collaborazioni', 'Sito 3D'];
             return (
-                <section id="portfolio" className="py-12 md:py-24 bg-neutral-950 border-t border-neutral-900">
+                <section id="portfolio" className="relative py-12 md:py-24 bg-neutral-950 border-t border-neutral-900">
+                    <Soglia lento />
                     <div className="max-w-7xl mx-auto px-6">
                         <div className="mb-12">
                             <span className="text-red-600 font-mono text-xs uppercase tracking-[0.3em] mb-4 block">Il computer</span>
@@ -1162,13 +1489,16 @@
             const [showConcept, setShowConcept] = useState(false);
 
             return (
-                <section id="cosmo" className="py-12 md:py-24 bg-black border-t border-neutral-900">
+                <section id="cosmo" className="cosmo-cyber py-12 md:py-24 bg-black border-t border-neutral-900">
+                    <Pendoli />
+                    <Astrolabio />
                     <div className="max-w-7xl mx-auto px-6">
                         <div className="grid lg:grid-cols-12 gap-16">
                             {/* Left Column: Narrative */}
                             <div className="lg:col-span-5">
                                 <span className="inline-block px-3 py-1 border border-neutral-700 text-neutral-400 text-xs font-mono mb-6">CORTOMETRAGGIO</span>
-                                <h2 className="section-title text-white mb-8">Memorie<br /><span className="text-neutral-600">del Cosmo</span></h2>
+                                <Terminale />
+                                <h2 className="section-title text-white mb-8"><span className="titolo-scala glitch" data-t={"Memorie\ndel Cosmo"}>Memorie<br /><span className="text-neutral-600">del Cosmo</span><Scala /></span></h2>
 
                                 <div className="prose prose-invert text-neutral-400 leading-relaxed text-justify-custom space-y-6">
                                     <div className="border-l-2 border-red-600 pl-6 py-2 italic text-neutral-500">
@@ -1204,7 +1534,7 @@
                                         Presentazione
                                     </span>
                                 </div>
-                                <div className="mb-6 aspect-video w-full">
+                                <div className="hud mb-6 aspect-video w-full">
                                     <VideoPlaceholder label="Presentazione Memorie del Cosmo" extraClass="w-full h-full" videoId="J3xjF9M7McU" />
                                 </div>
 
@@ -1328,12 +1658,77 @@
                 }
             ];
 
+            const puntata = (ep) => (
+                                <div key={ep.id} className="grid md:grid-cols-12 gap-8 border-b border-neutral-800 pb-16 last:border-0">
+                                    {/* Text Info */}
+                                    <div className="md:col-span-5 flex flex-col justify-center">
+                                        <div className="flex items-center gap-4 mb-4 flex-wrap">
+                                            <span className="text-4xl font-bold text-neutral-800">0{ep.id}</span>
+                                            <h3 className="text-2xl font-bold text-white uppercase">
+                                                {ep.title}
+                                            </h3>
+                                            {ep.inLavorazione && (
+                                                <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest bg-red-950/80 text-red-400 border border-red-800/60 rounded">
+                                                    In Lavorazione
+                                                </span>
+                                            )}
+                                        </div>
+                                        {ep.theme && <p className="text-red-500 font-mono text-xs uppercase mb-4 tracking-wider">{ep.theme}</p>}
+                                        <p className="riassunto text-neutral-400 mb-6 leading-relaxed">{ep.desc}</p>
+                                        <button type="button" className="leggi md:hidden" onClick={(e) => { const p = e.currentTarget.previousElementSibling; p.classList.toggle('aperto'); e.currentTarget.textContent = p.classList.contains('aperto') ? 'chiudi' : 'leggi tutto'; }}>leggi tutto</button>
+                                        {ep.inLavorazione || !ep.fullVidUrl ? (
+                                            <div className="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-wider text-neutral-300 bg-neutral-900 border border-red-900/40 px-3.5 py-2 w-fit">
+                                                <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
+                                                <span>Guarda il corto completo: <span className="text-red-500 font-mono">In lavorazione</span></span>
+                                            </div>
+                                        ) : (
+                                            <a href={ep.fullVidUrl} target="_blank" className="text-white text-xs font-bold uppercase hover:text-red-500 transition-colors flex items-center gap-2">
+                                                Guarda il corto completo <Icons.ArrowRight className="w-3 h-3" />
+                                            </a>
+                                        )}
+                                    </div>
+
+                                    {/* Video Interface */}
+                                    <div className="md:col-span-7">
+                                        <div className="scorri grid grid-cols-2 gap-4 h-full">
+                                            {/* We expect ep.videos to have up to 3 IDs. If not, fallback to placeholders */}
+                                            <div className="col-span-2 aspect-[21/9]">
+                                                <VideoPlaceholder
+                                                    label={`${ep.clipLabel} - Parte 1`}
+                                                    extraClass="w-full h-full"
+                                                    videoId={ep.videos && ep.videos[0]}
+                                                    inLavorazione={ep.inLavorazione}
+                                                />
+                                            </div>
+                                            <div className="aspect-video">
+                                                <VideoPlaceholder
+                                                    label="Clip: Extra / Estratto"
+                                                    extraClass="w-full h-full"
+                                                    videoId={ep.videos && ep.videos[2]}
+                                                    inLavorazione={ep.inLavorazione}
+                                                />
+                                            </div>
+                                            <div className="aspect-video">
+                                                <VideoPlaceholder
+                                                    label="Clip: Spot"
+                                                    extraClass="w-full h-full"
+                                                    videoId={ep.videos && ep.videos[1]}
+                                                    inLavorazione={ep.inLavorazione}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+            );
+
             return (
                 <section id="kaoss" className="py-12 md:py-24 bg-neutral-950 border-t border-neutral-900 relative">
+                    <Soglia />
                     <div className="absolute top-0 right-0 w-1/3 h-full bg-neutral-900/20 skew-x-12 pointer-events-none"></div>
 
                     <div className="max-w-7xl mx-auto px-6 relative z-10">
-                        <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-16 gap-8 md:gap-0">
+                        <div className="relative flex flex-col md:flex-row justify-between items-start md:items-end mb-16 gap-8 md:gap-0">
+                            <Antenna />
                             <div className="w-full md:w-auto flex flex-col items-start text-left">
                                 <span className="inline-block px-3 py-1 bg-red-600 text-black font-bold text-xs mb-4">SERIE DI CORTI</span>
                                 <h2 className="section-title text-white mb-0">Radio<br />KaOsS</h2>
@@ -1421,70 +1816,15 @@
                             </div>
                         )}
 
+                        {/* l'ultima puntata in primo piano; l'archivio si allarga con la manovella */}
                         <div className="space-y-16">
-                            {episodes.map((ep) => (
-                                <div key={ep.id} className="grid md:grid-cols-12 gap-8 border-b border-neutral-800 pb-16 last:border-0">
-                                    {/* Text Info */}
-                                    <div className="md:col-span-5 flex flex-col justify-center">
-                                        <div className="flex items-center gap-4 mb-4 flex-wrap">
-                                            <span className="text-4xl font-bold text-neutral-800">0{ep.id}</span>
-                                            <h3 className="text-2xl font-bold text-white uppercase">
-                                                {ep.title}
-                                            </h3>
-                                            {ep.inLavorazione && (
-                                                <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest bg-red-950/80 text-red-400 border border-red-800/60 rounded">
-                                                    In Lavorazione
-                                                </span>
-                                            )}
-                                        </div>
-                                        {ep.theme && <p className="text-red-500 font-mono text-xs uppercase mb-4 tracking-wider">{ep.theme}</p>}
-                                        <p className="riassunto text-neutral-400 mb-6 leading-relaxed">{ep.desc}</p>
-                                        <button type="button" className="leggi md:hidden" onClick={(e) => { const p = e.currentTarget.previousElementSibling; p.classList.toggle('aperto'); e.currentTarget.textContent = p.classList.contains('aperto') ? 'chiudi' : 'leggi tutto'; }}>leggi tutto</button>
-                                        {ep.inLavorazione || !ep.fullVidUrl ? (
-                                            <div className="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-wider text-neutral-300 bg-neutral-900 border border-red-900/40 px-3.5 py-2 w-fit">
-                                                <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
-                                                <span>Guarda il corto completo: <span className="text-red-500 font-mono">In lavorazione</span></span>
-                                            </div>
-                                        ) : (
-                                            <a href={ep.fullVidUrl} target="_blank" className="text-white text-xs font-bold uppercase hover:text-red-500 transition-colors flex items-center gap-2">
-                                                Guarda il corto completo <Icons.ArrowRight className="w-3 h-3" />
-                                            </a>
-                                        )}
-                                    </div>
-
-                                    {/* Video Interface */}
-                                    <div className="md:col-span-7">
-                                        <div className="scorri grid grid-cols-2 gap-4 h-full">
-                                            {/* We expect ep.videos to have up to 3 IDs. If not, fallback to placeholders */}
-                                            <div className="col-span-2 aspect-[21/9]">
-                                                <VideoPlaceholder
-                                                    label={`${ep.clipLabel} - Parte 1`}
-                                                    extraClass="w-full h-full"
-                                                    videoId={ep.videos && ep.videos[0]}
-                                                    inLavorazione={ep.inLavorazione}
-                                                />
-                                            </div>
-                                            <div className="aspect-video">
-                                                <VideoPlaceholder
-                                                    label="Clip: Extra / Estratto"
-                                                    extraClass="w-full h-full"
-                                                    videoId={ep.videos && ep.videos[2]}
-                                                    inLavorazione={ep.inLavorazione}
-                                                />
-                                            </div>
-                                            <div className="aspect-video">
-                                                <VideoPlaceholder
-                                                    label="Clip: Spot"
-                                                    extraClass="w-full h-full"
-                                                    videoId={ep.videos && ep.videos[1]}
-                                                    inLavorazione={ep.inLavorazione}
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
+                            {episodes.slice(0, 1).map(puntata)}
                         </div>
+                        <Espandi id="kaoss-archivio" chiuso="archivio completo · espandi" aperto="richiudi l'archivio">
+                            <div className="space-y-16 pt-2">
+                                {episodes.slice(1).map(puntata)}
+                            </div>
+                        </Espandi>
                     </div>
                 </section>
             );
@@ -1518,7 +1858,8 @@
             const r5 = lazyGifRef('eyes-in-the-sky/bg.gif', null);
 
             return (
-                <section id="interattivo" className="py-12 md:py-24 bg-black border-t border-neutral-900">
+                <section id="interattivo" className="relative py-12 md:py-24 bg-black border-t border-neutral-900">
+                    <Soglia />
                     <div className="max-w-7xl mx-auto px-6">
                         <h2 className="brand-font text-3xl md:text-5xl text-white mb-2 text-center">
                             Interattivo
@@ -1541,106 +1882,116 @@
 
                         {/* tutti i giochi su una linea (computer) o due (tablet: 4 + 3);
                             le righe incomplete restano centrate */}
-                        <div className="giochi-fila">
+                        {/* i giochi su due livelli, come le piattaforme di un gioco 2D: il primo si vede,
+                            il secondo si allarga con la manovella. Sull'asse cammina un omino, un altro tira la leva */}
+                        <div className="livello">
+                            <div className="giochi-fila">
 
-                            {/* Anche i conigli hanno le ali — Subconscio (primo) */}
-                            <div
-                                onClick={() => triggerSubconsciousEffect(() => window.location.href = 'subconscio/subconscio.html')}
-                                className="group block bg-neutral-900 border border-neutral-800 p-1 hover:border-white/25 hover:bg-neutral-800 transition-all duration-300 cursor-pointer relative overflow-hidden"
-                            >
-                                <div className="aspect-[4/3] bg-gradient-to-b from-neutral-950 via-neutral-900 to-black border border-neutral-800/80 relative overflow-hidden mb-2.5 flex items-center justify-center group-hover:border-red-900/50 transition-colors">
-                                    <div className="absolute inset-0 bg-red-950/20 opacity-60 group-hover:opacity-100 transition-opacity"></div>
-                                    <span className="brand-font text-5xl sm:text-6xl font-bold leading-none text-red-600 select-none group-hover:scale-125 transition-transform duration-300 drop-shadow-[0_0_18px_rgba(220,38,38,0.6)] relative z-10" role="img" aria-label="Subconscio">🧠</span>
+                                {/* Anche i conigli hanno le ali — Subconscio (primo) */}
+                                <div
+                                    onClick={() => triggerSubconsciousEffect(() => window.location.href = 'subconscio/subconscio.html')}
+                                    className="group block bg-neutral-900 border border-neutral-800 p-1 hover:border-white/25 hover:bg-neutral-800 transition-all duration-300 cursor-pointer relative overflow-hidden"
+                                >
+                                    <div className="aspect-[4/3] bg-gradient-to-b from-neutral-950 via-neutral-900 to-black border border-neutral-800/80 relative overflow-hidden mb-2.5 flex items-center justify-center group-hover:border-red-900/50 transition-colors">
+                                        <div className="absolute inset-0 bg-red-950/20 opacity-60 group-hover:opacity-100 transition-opacity"></div>
+                                        <span className="brand-font text-5xl sm:text-6xl font-bold leading-none text-red-600 select-none group-hover:scale-125 transition-transform duration-300 drop-shadow-[0_0_18px_rgba(220,38,38,0.6)] relative z-10" role="img" aria-label="Subconscio">🧠</span>
+                                    </div>
+                                    <div className="px-3 pb-3">
+                                        <h3 className="text-sm font-bold text-white mb-0.5 tracking-wide">Subconscio</h3>
+                                        <p className="text-neutral-500 text-[10px] leading-tight font-mono uppercase">Anche i conilgi hanno le ali</p>
+                                    </div>
                                 </div>
-                                <div className="px-3 pb-3">
-                                    <h3 className="text-sm font-bold text-white mb-0.5 tracking-wide">Subconscio</h3>
-                                    <p className="text-neutral-500 text-[10px] leading-tight font-mono uppercase">Anche i conilgi hanno le ali</p>
-                                </div>
+
+                                {/* RaDiO KaOsS Live */}
+                                <a href="RadioKaoSs/index.html" target="_blank" className="group block bg-neutral-900 border border-red-900/40 p-1 hover:bg-red-950/20 transition-all duration-300">
+                                    <div className="aspect-[4/3] bg-black relative overflow-hidden mb-2.5">
+                                        <div className="absolute inset-0 bg-red-900/20 flex items-center justify-center text-red-500 group-hover:text-red-400 transition-colors">
+                                            <Icons.Radio />
+                                        </div>
+                                        <div ref={r1.ref} className="absolute inset-0 bg-cover bg-center opacity-40 group-hover:opacity-60 transition-opacity" style={r1.style}></div>
+                                        <div className="absolute top-2 right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 uppercase tracking-wider animate-pulse">● LIVE</div>
+                                    </div>
+                                    <div className="px-3 pb-3">
+                                        <h3 className="text-sm font-bold text-red-500 mb-0.5 tracking-wide">RaDiO KaOsS</h3>
+                                        <p className="text-neutral-500 text-[10px] leading-tight font-mono uppercase">RaDiO KaOsS live.</p>
+                                    </div>
+                                </a>
+
+                                {/* Lucidus */}
+                                <a href="lucidus/index.html" target="_blank" className="group block bg-neutral-900 border border-neutral-800 p-1 hover:bg-neutral-800 transition-all duration-300">
+                                    <div className="aspect-[4/3] bg-black relative overflow-hidden mb-2.5">
+                                        <div className="absolute inset-0 bg-neutral-800 flex items-center justify-center text-neutral-600 group-hover:text-white transition-colors">
+                                            <Icons.Code />
+                                        </div>
+                                        <div ref={r3.ref} className="absolute inset-0 bg-cover bg-center opacity-40 group-hover:opacity-60 transition-opacity" style={r3.style}></div>
+                                    </div>
+                                    <div className="px-3 pb-3">
+                                        <h3 className="text-sm font-bold text-white mb-0.5 tracking-wide">Lucidus</h3>
+                                        <p className="text-neutral-500 text-[10px] leading-tight font-mono uppercase">un sito di lampade promosso da lucidus, converti i tuoi soldi in denti da latte.</p>
+                                    </div>
+                                </a>
+
+                                {/* Sandpay - Guerre Passate */}
+                                <a href="sandpay/index.html" target="_blank" className="group block bg-neutral-900 border border-neutral-800 p-1 hover:border-emerald-800/40 hover:bg-neutral-800 transition-all duration-300">
+                                    <div className="aspect-[4/3] bg-black relative overflow-hidden mb-2.5">
+                                        <div className="absolute inset-0 bg-neutral-800 flex items-center justify-center text-neutral-600 group-hover:text-emerald-800 transition-colors">
+                                            <Icons.Gamepad />
+                                        </div>
+                                        <div ref={r2.ref} className="absolute inset-0 bg-cover bg-center opacity-40 group-hover:opacity-60 transition-opacity" style={r2.style}></div>
+                                    </div>
+                                    <div className="px-3 pb-3">
+                                        <h3 className="text-sm font-bold text-white mb-0.5 tracking-wide">Sandpay</h3>
+                                        <p className="text-emerald-800 text-[10px] leading-tight font-mono uppercase font-semibold">Guerre passate</p>
+                                    </div>
+                                </a>
                             </div>
-
-                            {/* RaDiO KaOsS Live */}
-                            <a href="RadioKaoSs/index.html" target="_blank" className="group block bg-neutral-900 border border-red-900/40 p-1 hover:bg-red-950/20 transition-all duration-300">
-                                <div className="aspect-[4/3] bg-black relative overflow-hidden mb-2.5">
-                                    <div className="absolute inset-0 bg-red-900/20 flex items-center justify-center text-red-500 group-hover:text-red-400 transition-colors">
-                                        <Icons.Radio />
-                                    </div>
-                                    <div ref={r1.ref} className="absolute inset-0 bg-cover bg-center opacity-40 group-hover:opacity-60 transition-opacity" style={r1.style}></div>
-                                    <div className="absolute top-2 right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 uppercase tracking-wider animate-pulse">● LIVE</div>
-                                </div>
-                                <div className="px-3 pb-3">
-                                    <h3 className="text-sm font-bold text-red-500 mb-0.5 tracking-wide">RaDiO KaOsS</h3>
-                                    <p className="text-neutral-500 text-[10px] leading-tight font-mono uppercase">RaDiO KaOsS live.</p>
-                                </div>
-                            </a>
-
-                            {/* Lucidus */}
-                            <a href="lucidus/index.html" target="_blank" className="group block bg-neutral-900 border border-neutral-800 p-1 hover:bg-neutral-800 transition-all duration-300">
-                                <div className="aspect-[4/3] bg-black relative overflow-hidden mb-2.5">
-                                    <div className="absolute inset-0 bg-neutral-800 flex items-center justify-center text-neutral-600 group-hover:text-white transition-colors">
-                                        <Icons.Code />
-                                    </div>
-                                    <div ref={r3.ref} className="absolute inset-0 bg-cover bg-center opacity-40 group-hover:opacity-60 transition-opacity" style={r3.style}></div>
-                                </div>
-                                <div className="px-3 pb-3">
-                                    <h3 className="text-sm font-bold text-white mb-0.5 tracking-wide">Lucidus</h3>
-                                    <p className="text-neutral-500 text-[10px] leading-tight font-mono uppercase">un sito di lampade promosso da lucidus, converti i tuoi soldi in denti da latte.</p>
-                                </div>
-                            </a>
-
-                            {/* Sandpay - Guerre Passate */}
-                            <a href="sandpay/index.html" target="_blank" className="group block bg-neutral-900 border border-neutral-800 p-1 hover:border-emerald-800/40 hover:bg-neutral-800 transition-all duration-300">
-                                <div className="aspect-[4/3] bg-black relative overflow-hidden mb-2.5">
-                                    <div className="absolute inset-0 bg-neutral-800 flex items-center justify-center text-neutral-600 group-hover:text-emerald-800 transition-colors">
-                                        <Icons.Gamepad />
-                                    </div>
-                                    <div ref={r2.ref} className="absolute inset-0 bg-cover bg-center opacity-40 group-hover:opacity-60 transition-opacity" style={r2.style}></div>
-                                </div>
-                                <div className="px-3 pb-3">
-                                    <h3 className="text-sm font-bold text-white mb-0.5 tracking-wide">Sandpay</h3>
-                                    <p className="text-emerald-800 text-[10px] leading-tight font-mono uppercase font-semibold">Guerre passate</p>
-                                </div>
-                            </a>
-
-                            {/* Simbolo */}
-                            <a href="simbolo/index.html" target="_blank" className="group block bg-neutral-900 border border-neutral-800 p-1 hover:bg-neutral-800 transition-all duration-300">
-                                <div className="aspect-[4/3] bg-black relative overflow-hidden mb-2.5">
-                                    <div className="absolute inset-0 bg-neutral-800 flex items-center justify-center text-neutral-600 group-hover:text-white transition-colors">
-                                        <Icons.Gamepad />
-                                    </div>
-                                    <div ref={r4.ref} className="absolute inset-0 bg-cover bg-center opacity-40 group-hover:opacity-60 transition-opacity" style={r4.style}></div>
-                                </div>
-                                <div className="px-3 pb-3">
-                                    <h3 className="text-sm font-bold text-white mb-0.5 tracking-wide">Simbolo</h3>
-                                    <p className="text-neutral-500 text-[10px] leading-tight font-mono uppercase">muovi la testa e scappa dai simboli. muoviti e non inciampare nel mondo</p>
-                                </div>
-                            </a>
-
-                            {/* Eyes in the Sky (ultimo) */}
-                            <a href="eyes-in-the-sky/index.html" target="_blank" className="group block bg-neutral-900 border border-neutral-800 p-1 hover:bg-neutral-800 transition-all duration-300">
-                                <div className="aspect-[4/3] bg-black relative overflow-hidden mb-2.5">
-                                    <div className="absolute inset-0 bg-neutral-800 flex items-center justify-center text-neutral-600 group-hover:text-white transition-colors">
-                                        <Icons.Gamepad />
-                                    </div>
-                                    <div ref={r5.ref} className="absolute inset-0 bg-cover bg-center opacity-40 group-hover:opacity-60 transition-opacity" style={r5.style}></div>
-                                </div>
-                                <div className="px-3 pb-3">
-                                    <h3 className="text-sm font-bold text-white mb-0.5 tracking-wide">Eyes in the Sky</h3>
-                                    <p className="text-neutral-500 text-[10px] leading-tight font-mono uppercase">scappa dai bulbi oculari astroanuta! altriemnti ti prenderanno.</p>
-                                </div>
-                            </a>
-
-                            {/* ? — installazione: proiezione + tablet */}
-                            <a href="punto-interrogativo/index.html?mode=display&layout=split" target="_blank" className="group block bg-neutral-900 border border-neutral-800 p-1 hover:border-white/25 hover:bg-neutral-800 transition-all duration-300">
-                                <div className="aspect-[4/3] bg-black relative overflow-hidden mb-2.5 flex items-center justify-center">
-                                    <span className="text-6xl sm:text-7xl leading-none text-white select-none group-hover:scale-110 transition-transform duration-300" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }} role="img" aria-label="Punto interrogativo">?</span>
-                                </div>
-                                <div className="px-3 pb-3">
-                                    <h3 className="text-sm font-bold text-white mb-0.5 tracking-wide">?</h3>
-                                    <p className="text-neutral-500 text-[10px] leading-tight font-mono uppercase">tocca il punto di domanda dal telefono: ogni parola disegna la solitudine.</p>
-                                </div>
-                            </a>
-
+                            <div className="asse" aria-hidden="true"><Corsia /><Leva left="64%" /></div>
                         </div>
+                        <Espandi id="codice-livelli" chiuso="esplora gli altri livelli" aperto="richiudi">
+                            <div className="livello pt-2">
+                                <div className="giochi-fila">
+                                    {/* Simbolo */}
+                                    <a href="simbolo/index.html" target="_blank" className="group block bg-neutral-900 border border-neutral-800 p-1 hover:bg-neutral-800 transition-all duration-300">
+                                        <div className="aspect-[4/3] bg-black relative overflow-hidden mb-2.5">
+                                            <div className="absolute inset-0 bg-neutral-800 flex items-center justify-center text-neutral-600 group-hover:text-white transition-colors">
+                                                <Icons.Gamepad />
+                                            </div>
+                                            <div ref={r4.ref} className="absolute inset-0 bg-cover bg-center opacity-40 group-hover:opacity-60 transition-opacity" style={r4.style}></div>
+                                        </div>
+                                        <div className="px-3 pb-3">
+                                            <h3 className="text-sm font-bold text-white mb-0.5 tracking-wide">Simbolo</h3>
+                                            <p className="text-neutral-500 text-[10px] leading-tight font-mono uppercase">muovi la testa e scappa dai simboli. muoviti e non inciampare nel mondo</p>
+                                        </div>
+                                    </a>
+
+                                    {/* Eyes in the Sky (ultimo) */}
+                                    <a href="eyes-in-the-sky/index.html" target="_blank" className="group block bg-neutral-900 border border-neutral-800 p-1 hover:bg-neutral-800 transition-all duration-300">
+                                        <div className="aspect-[4/3] bg-black relative overflow-hidden mb-2.5">
+                                            <div className="absolute inset-0 bg-neutral-800 flex items-center justify-center text-neutral-600 group-hover:text-white transition-colors">
+                                                <Icons.Gamepad />
+                                            </div>
+                                            <div ref={r5.ref} className="absolute inset-0 bg-cover bg-center opacity-40 group-hover:opacity-60 transition-opacity" style={r5.style}></div>
+                                        </div>
+                                        <div className="px-3 pb-3">
+                                            <h3 className="text-sm font-bold text-white mb-0.5 tracking-wide">Eyes in the Sky</h3>
+                                            <p className="text-neutral-500 text-[10px] leading-tight font-mono uppercase">scappa dai bulbi oculari astroanuta! altriemnti ti prenderanno.</p>
+                                        </div>
+                                    </a>
+
+                                    {/* ? — installazione: proiezione + tablet */}
+                                    <a href="punto-interrogativo/index.html?mode=display&layout=split" target="_blank" className="group block bg-neutral-900 border border-neutral-800 p-1 hover:border-white/25 hover:bg-neutral-800 transition-all duration-300">
+                                        <div className="aspect-[4/3] bg-black relative overflow-hidden mb-2.5 flex items-center justify-center">
+                                            <span className="text-6xl sm:text-7xl leading-none text-white select-none group-hover:scale-110 transition-transform duration-300" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }} role="img" aria-label="Punto interrogativo">?</span>
+                                        </div>
+                                        <div className="px-3 pb-3">
+                                            <h3 className="text-sm font-bold text-white mb-0.5 tracking-wide">?</h3>
+                                            <p className="text-neutral-500 text-[10px] leading-tight font-mono uppercase">tocca il punto di domanda dal telefono: ogni parola disegna la solitudine.</p>
+                                        </div>
+                                    </a>
+                                </div>
+                                <div className="asse" aria-hidden="true"><Corsia salta /><Leva left="16%" /></div>
+                            </div>
+                        </Espandi>
                     </div>
                 </section>
             );
@@ -1867,7 +2218,8 @@
         };
 
         const MaterialsSection = () => (
-            <section id="materials" className="py-12 md:py-24 bg-neutral-950 border-t border-neutral-900">
+            <section id="materials" className="relative py-12 md:py-24 bg-neutral-950 border-t border-neutral-900">
+                <Soglia />
                 <div className="max-w-7xl mx-auto px-6">
                     <h2 className="brand-font text-3xl text-white mb-12">Archivio <span className="text-neutral-600">materiali</span></h2>
 
@@ -2016,11 +2368,14 @@
 
 
             return (
-                <section id="bio" className="py-12 md:py-24 bg-black border-t border-neutral-900">
+                <section id="bio" className="relative py-12 md:py-24 bg-black border-t border-neutral-900">
+                    <Soglia />
                     <div className="max-w-6xl mx-auto px-6">
                         <div className="flex flex-col md:flex-row gap-12 items-start mb-24">
                             {/* Image Column - Smaller and Square */}
                             <div className="w-full md:w-auto flex justify-center md:justify-start shrink-0">
+                                <div className="relative">
+                                <CarrucolaBio />
                                 <div className="w-64 h-64 aspect-square overflow-hidden bg-neutral-900 border border-neutral-800 relative group">
                                     <img
                                         src="immagini/io.png"
@@ -2030,12 +2385,14 @@
                                     />
                                     <div className="absolute inset-0 border border-white/10 pointer-events-none"></div>
                                 </div>
+                                </div>
                             </div>
 
                             {/* Text Column */}
-                            <div className="w-full text-left">
+                            <div className="piombo-col w-full text-left">
+                                <span className="piombo" aria-hidden="true"></span>
                                 <h2 className="brand-font text-4xl md:text-5xl text-white mb-6">Chi <span className="text-neutral-600">sono</span></h2>
-                                <div className="w-12 h-1 bg-red-600 mb-8"></div>
+                                <div className="barra-seduta w-12 h-1 bg-red-600 mb-8"><Seduto /></div>
 
                                 <div className="prose prose-invert text-neutral-400 leading-relaxed space-y-6 mb-8">
                                     <p>
@@ -2094,7 +2451,8 @@
         };
 
         const Footer = () => (
-            <footer id="contact" className="bg-neutral-950 py-12 md:py-24 border-t border-neutral-900">
+            <footer id="contact" className="relative bg-neutral-950 py-12 md:py-24 border-t border-neutral-900">
+                <Soglia lento />
                 <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center">
                     <div>
                         <p className="text-neutral-500 max-w-md">
@@ -2117,6 +2475,7 @@
                         </a>
                     </div>
                 </div>
+                <div className="max-w-7xl mx-auto px-6"><PalcoFine /></div>
                 <div className="max-w-7xl mx-auto px-6 mt-16 pt-8 border-t border-neutral-900 flex justify-between text-neutral-600 text-sm">
                     <p>&copy; {new Date().getFullYear()} Emanuele Baccigalupi.</p>
                     <p>Carrara, Italy.</p>

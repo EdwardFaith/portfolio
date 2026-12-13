@@ -1,0 +1,235 @@
+/* sito/teatro.css — IL TEATRO D'OMBRE MECCANICO del sito classico.
+   Solo estetica: cavi, carrucole, contrappesi, omini in silhouette, ingranaggi,
+   le sezioni che si allargano con la manovella e l'aria cyber di Memorie del Cosmo.
+   I testi e le sezioni restano quelli di sito/app.jsx. Gli elementi artistici
+   non prendono mai i clic (pointer-events: none), tranne i tasti veri.
+   La parte che si muove (scroll, omini che camminano) e' in sito/teatro.js. */
+
+:root {
+    --t-gesso: #E2E8F0;
+    --t-gesso-d: rgba(226, 232, 240, .55);
+    --t-filo: rgba(226, 232, 240, .22);
+    --t-metallo: #6b7482;
+    --t-ciano: #00E5FF;
+    --t-ambra: #FFB300;
+    --t-inchiostro: #020203;
+}
+
+/* la grana analogica sopra a tutto */
+body::after {
+    content: ""; position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: .06; mix-blend-mode: screen;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* ── IL PALCO FISSO: cavi, carrucole, contrappesi (sito/teatro.js) ── */
+#teatro-palco { position: fixed; inset: 0; z-index: 38; pointer-events: none; }
+#teatro-palco .lato { position: absolute; top: 0; bottom: 0; width: 22px; }
+#teatro-palco .lato.s { left: 1px; } #teatro-palco .lato.d { right: 1px; }
+@media (min-width: 1024px) { #teatro-palco .lato { width: 40px; } #teatro-palco .lato.s { left: 10px; } #teatro-palco .lato.d { right: 10px; } }
+#teatro-palco .cavo { position: absolute; left: 50%; top: -8px; bottom: -8px; border-left: 1px dashed rgba(226, 232, 240, .3); }
+#teatro-palco .tirante { position: absolute; left: 50%; top: 0; width: 1px; height: 100px; background: rgba(226, 232, 240, .55); transform-origin: 0 0; }
+#teatro-palco .puleggia { position: absolute; left: 50%; width: 20px; height: 20px; margin-left: -10px; color: var(--t-metallo); }
+#teatro-palco .puleggia.calda { color: var(--t-ambra); }
+@media (min-width: 1024px) { #teatro-palco .puleggia { width: 28px; height: 28px; margin-left: -14px; } }
+#teatro-palco .contrappeso { position: absolute; left: 50%; top: 0; width: 12px; height: 26px; margin-left: -6px; will-change: transform; }
+@media (min-width: 1024px) { #teatro-palco .contrappeso { width: 16px; height: 34px; margin-left: -8px; } }
+#teatro-palco .contrappeso::before { content: ""; position: absolute; left: 50%; top: -7px; width: 6px; height: 6px; margin-left: -3px; border: 1px solid var(--t-gesso-d); border-radius: 50%; }
+#teatro-palco .contrappeso i { position: absolute; inset: 0; border: 1px solid rgba(226, 232, 240, .4); border-radius: 2px; background: linear-gradient(90deg, #121216, #2a2a33 50%, #111115); transition: box-shadow .5s, border-color .5s; }
+#teatro-palco .contrappeso i::after { content: ""; position: absolute; left: 3px; right: 3px; top: 7px; height: 1px; background: var(--t-filo); box-shadow: 0 5px 0 var(--t-filo), 0 10px 0 var(--t-filo); }
+#teatro-palco .contrappeso.a-terra i { border-color: var(--t-ambra); box-shadow: 0 0 18px rgba(255, 179, 0, .55); }
+.teatro-ruota { position: fixed; z-index: 37; pointer-events: none; color: #fff; opacity: .03; }
+.teatro-ruota svg { width: 100%; height: 100%; display: block; }
+
+/* ── INGRANAGGI ── */
+.ingr { display: block; color: var(--t-metallo); pointer-events: none; }
+.ingr svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.ingr-corpo { fill: currentColor; fill-opacity: .14; stroke: currentColor; stroke-width: 1; stroke-linejoin: round; }
+.ingr-anello { fill: none; stroke: currentColor; stroke-width: .6; opacity: .6; }
+.ingr-raggio { stroke: currentColor; stroke-width: .7; opacity: .7; }
+.ingr-mozzo { fill: #000; stroke: currentColor; stroke-width: .8; }
+[data-spin] { transform-box: view-box; transform-origin: 0 0; }
+
+/* ── GLI OMINI ── */
+.sagoma { width: 100%; height: 100%; overflow: visible; fill: var(--t-inchiostro); stroke: var(--t-inchiostro); stroke-linecap: round; stroke-linejoin: round; }
+.sagoma .busto { stroke-width: 6; } .sagoma .gamba { stroke-width: 3.6; fill: none; } .sagoma .braccio { stroke-width: 3; fill: none; }
+.sagoma .gb { transform-box: view-box; transform-origin: 15px 24px; }
+.sagoma .br { transform-box: view-box; transform-origin: 15px 13px; }
+.omino, .ombra { filter: drop-shadow(0 0 .8px rgba(226, 232, 240, .8)); pointer-events: none; }
+.corsia { position: absolute; left: 0; right: 0; bottom: 100%; height: 38px; pointer-events: none; overflow: visible; z-index: 3; }
+.omino { position: absolute; left: 0; bottom: -1px; width: 26px; height: 37px; will-change: transform; }
+.omino-giro { display: block; width: 100%; height: 100%; }
+.omino[data-verso="-1"] .omino-giro { transform: scaleX(-1); }
+.omino .g1, .omino .b2 { animation: tPasso .9s ease-in-out infinite; }
+.omino .g2, .omino .b1 { animation: tPasso .9s ease-in-out -.45s infinite; }
+.omino.lento .gb, .omino.lento .br { animation-duration: 1.5s; }
+.omino.china .gb, .omino.china .br { animation: none; }
+.omino.china .g1 { transform: rotate(-42deg); } .omino.china .g2 { transform: rotate(42deg); }
+.omino.china .sagoma { transform: translateY(6px) scaleY(.8); transform-origin: 50% 100%; }
+.omino.salta .omino-giro { animation: tSalto 1.9s cubic-bezier(.3, .7, .4, 1) infinite; }
+.omino.salta[data-verso="-1"] .omino-giro { animation-name: tSaltoV; }
+@keyframes tPasso { 0%, 100% { transform: rotate(-30deg); } 50% { transform: rotate(30deg); } }
+@keyframes tSalto { 0%, 55%, 100% { transform: translateY(0); } 72% { transform: translateY(-18px); } }
+@keyframes tSaltoV { 0%, 55%, 100% { transform: scaleX(-1) translateY(0); } 72% { transform: scaleX(-1) translateY(-18px); } }
+.ombra { position: absolute; }
+.gambe-penzoloni { transform-box: view-box; transform-origin: 27px 24px; animation: tPenzola 2.6s ease-in-out infinite alternate; }
+@keyframes tPenzola { from { transform: rotate(-14deg); } to { transform: rotate(12deg); } }
+
+/* la soglia: il filetto in cima a ogni sezione, con gli ingranaggi ai nodi e un viandante */
+.soglia { position: absolute; left: 0; right: 0; top: -1px; height: 1px; pointer-events: none; z-index: 5; }
+.soglia .nodo { position: absolute; top: -10px; width: 21px; height: 21px; }
+.soglia .nodo.a { left: 6%; } .soglia .nodo.b { right: 6%; }
+.soglia .corsia { left: 8%; right: 8%; }
+
+/* i tasti con la soglia: l'omino cammina sul bordo alto, al passaggio si china */
+.soglia-tasto { position: relative; }
+.tasti-soglia { row-gap: 46px !important; margin-top: 46px; }
+
+/* ── LA MACCHINA CHE SI ALLARGA (manovella, funi, carrucole) ── */
+.manovella-fila { display: flex; justify-content: flex-start; margin-top: 28px; }
+.manovella {
+    display: inline-flex; align-items: center; gap: 14px; padding: 9px 18px 9px 10px; border: 1px solid var(--t-ambra); color: var(--t-ambra);
+    background: rgba(255, 179, 0, .05); font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; transition: background .3s, box-shadow .3s;
+}
+.manovella:hover, .manovella:focus-visible { background: rgba(255, 179, 0, .14); box-shadow: 0 0 22px rgba(255, 179, 0, .2); }
+.manovella:focus-visible { outline: 2px solid var(--t-ciano); outline-offset: 3px; }
+.manovella svg { width: 30px; height: 30px; flex: none; transition: transform 1s cubic-bezier(.7, 0, .2, 1); }
+.macchina.aperta > .manovella-fila .manovella svg { transform: rotate(360deg); }
+.espandi { display: grid; grid-template-rows: 0fr; position: relative; transition: grid-template-rows 1s cubic-bezier(.7, 0, .2, 1), margin-top 1s cubic-bezier(.7, 0, .2, 1); }
+.macchina.aperta > .espandi { grid-template-rows: 1fr; margin-top: 28px; }
+.espandi-dentro { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0s 1s; }
+.macchina.aperta > .espandi > .espandi-dentro { visibility: visible; transition-delay: 0s; }
+.espandi-trave { padding-bottom: 18px; border-bottom: 3px double var(--t-filo); }
+.fune { position: absolute; top: -24px; bottom: -8px; width: 3px; opacity: 0; transition: opacity .4s; pointer-events: none;
+    background: repeating-linear-gradient(180deg, rgba(226, 232, 240, .7) 0 4px, rgba(226, 232, 240, .14) 4px 8px); }
+.fune.s { left: -12px; } .fune.d { right: -12px; }
+@media (max-width: 767px) { .fune.s { left: -10px; } .fune.d { right: -10px; } }
+.macchina.aperta > .espandi > .fune { opacity: 1; }
+.macchina.in-moto > .espandi > .fune { animation: tFune .35s linear infinite; }
+.macchina.chiude.in-moto > .espandi > .fune { animation-direction: reverse; }
+@keyframes tFune { to { background-position: 0 8px; } }
+.fune .ingr { position: absolute; left: 50%; top: -12px; width: 20px; height: 20px; margin-left: -10px; color: var(--t-ambra); }
+.macchina.in-moto .fune .ingr svg { animation: tGira .7s linear infinite; }
+.macchina.chiude.in-moto .fune .ingr svg { animation-direction: reverse; }
+@keyframes tGira { to { transform: rotate(360deg); } }
+.fune .gancio { position: absolute; left: 50%; bottom: -5px; width: 12px; height: 8px; margin-left: -6px; border: 1px solid var(--t-ambra); border-top: 0; border-radius: 0 0 8px 8px; }
+
+/* ── RADIO KaOsS: l'antenna che vibra ── */
+.antenna { position: absolute; right: 0; top: -6px; width: 92px; height: 104px; pointer-events: none; }
+@media (min-width: 768px) { .antenna { right: 34%; top: -20px; } }
+.antenna svg { width: 100%; height: 100%; overflow: visible; }
+.antenna .stelo { transform-box: view-box; transform-origin: 48px 104px; animation: tVibra .16s linear infinite alternate; }
+@keyframes tVibra { from { transform: rotate(-.9deg); } to { transform: rotate(.9deg); } }
+.antenna .onda { fill: none; stroke: var(--t-ciano); stroke-width: 1.6; stroke-linecap: round; opacity: 0; transform-box: view-box; transform-origin: 48px 26px; animation: tOnda 2.4s ease-out infinite; }
+.antenna .onda:nth-child(2) { animation-delay: .5s; } .antenna .onda:nth-child(3) { animation-delay: 1s; }
+@keyframes tOnda { 0% { opacity: 0; } 25% { opacity: .95; } 100% { opacity: 0; transform: scale(1.18); } }
+
+/* ── MEMORIE DEL COSMO: l'aria cyber ── */
+.cosmo-cyber { position: relative; isolation: isolate; overflow: hidden; }
+.cosmo-cyber::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(rgba(0, 229, 255, .05) 1px, transparent 1px) 0 0 / 100% 38px, linear-gradient(90deg, rgba(0, 229, 255, .045) 1px, transparent 1px) 0 0 / 38px 100%;
+    -webkit-mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent); }
+.cosmo-cyber::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .2) 0 1px, transparent 1px 3px); }
+.astrolabio { position: absolute; right: -80px; top: 40px; width: 300px; height: 300px; z-index: 0; color: rgba(226, 232, 240, .18); pointer-events: none; }
+@media (max-width: 767px) { .astrolabio { width: 210px; height: 210px; right: -90px; top: 20px; } }
+.cosmo-cyber > .max-w-7xl { position: relative; z-index: 1; }
+.terminale { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--t-ciano); border: 1px solid rgba(0, 229, 255, .28); background: rgba(0, 229, 255, .04);
+    padding: 10px 14px; min-height: 76px; margin: 0 0 28px; white-space: pre-wrap; max-width: 30rem; }
+.terminale::after { content: "█"; animation: tLampo 1s steps(1) infinite; margin-left: 2px; }
+@keyframes tLampo { 50% { opacity: 0; } }
+.glitch { position: relative; }
+.glitch:hover::before, .glitch:hover::after, .glitch.scossa::before, .glitch.scossa::after { content: attr(data-t); position: absolute; inset: 0; pointer-events: none; white-space: pre-line; }
+.glitch:hover::before, .glitch.scossa::before { color: var(--t-ciano); clip-path: inset(0 0 55% 0); animation: tGlitch 1s steps(2) infinite; }
+.glitch:hover::after, .glitch.scossa::after { color: #ef4444; clip-path: inset(50% 0 0 0); animation: tGlitch 1.2s steps(2) infinite reverse; }
+@keyframes tGlitch { 0% { transform: translate(-2px, 1px); } 50% { transform: translate(2px, -1px); } 100% { transform: translate(-1px, 0); } }
+.titolo-scala { position: relative; display: inline-block; }
+.scala { position: absolute; right: -46px; bottom: -6px; width: 46px; height: 120%; pointer-events: none; overflow: visible; filter: drop-shadow(0 0 .8px rgba(226, 232, 240, .8)); }
+.scalatore { animation: tSale 9s ease-in-out infinite alternate; }
+@keyframes tSale { from { transform: translateY(0); } to { transform: translateY(-58%); } }
+.scalatore .gb { animation: tPasso .7s ease-in-out infinite; } .scalatore .g2 { animation-delay: -.35s; }
+.scalatore .br { animation: tPasso .7s ease-in-out -.2s infinite; }
+.pendoli { position: absolute; left: 0; right: 0; top: -1px; height: 1px; pointer-events: none; z-index: 5; }
+.pendolo { position: absolute; top: 0; width: 1px; background: var(--t-gesso-d); transform-origin: 50% 0; animation: tPendolo 4.4s ease-in-out infinite alternate; }
+.pendolo::after { content: ""; position: absolute; left: -6px; bottom: -12px; width: 13px; height: 13px; border-radius: 50%; background: #000; border: 1px solid var(--t-gesso-d); }
+.pendolo.grande::after { left: -9px; width: 19px; height: 19px; bottom: -18px; }
+@keyframes tPendolo { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+.sfera { position: absolute; top: -26px; width: 44px; height: 44px; color: var(--t-gesso-d); }
+.sfera svg { width: 100%; height: 100%; overflow: visible; }
+.hud { position: relative; }
+.hud::before, .hud::after { content: ""; position: absolute; width: 14px; height: 14px; border: 2px solid var(--t-ciano); pointer-events: none; z-index: 3; }
+.hud::before { left: -6px; top: -6px; border-right: 0; border-bottom: 0; }
+.hud::after { right: -6px; bottom: -6px; border-left: 0; border-top: 0; }
+
+/* ── VISUAL & AI: la cinepresa con i due operatori e il fascio di luce ── */
+@media (max-width: 767px) { .con-cinepresa { padding-top: 70px; } }
+.cinepresa { position: absolute; right: 0; top: -36px; width: 230px; height: 120px; pointer-events: none; }
+@media (max-width: 767px) { .cinepresa { width: 150px; height: 78px; top: -8px; right: 14px; } }
+.cinepresa svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 .8px rgba(226, 232, 240, .75)); }
+.cinepresa .bobina { transform-box: fill-box; transform-origin: center; animation: tGira 2.8s linear infinite; }
+.fascio { position: absolute; right: 150px; top: -40px; width: min(70vw, 760px); height: 200px; pointer-events: none; mix-blend-mode: screen;
+    background: radial-gradient(ellipse 60% 45% at 100% 50%, rgba(255, 200, 90, .2), rgba(255, 200, 90, .05) 55%, transparent 75%);
+    clip-path: polygon(100% 42%, 0 0, 0 100%, 100% 58%); animation: tTremola 3.2s steps(1) infinite; }
+@media (max-width: 767px) { .fascio { right: 96px; top: -40px; height: 150px; } }
+@keyframes tTremola { 0% { opacity: .9; } 10% { opacity: .6; } 12% { opacity: 1; } 40% { opacity: .8; } 43% { opacity: .5; } 46% { opacity: .95; } 80% { opacity: .7; } }
+.pellicola { position: absolute; left: 0; right: 0; top: 0; height: 16px; overflow: hidden; opacity: .45; pointer-events: none;
+    background: linear-gradient(#202027, #16161b); border-block: 2px solid #101014; }
+.pellicola i { position: absolute; inset: 0; animation: tPellicola 6s linear infinite;
+    background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(226, 232, 240, .45) 9px 15px) 0 2px / 100% 3px no-repeat,
+                repeating-linear-gradient(90deg, transparent 0 9px, rgba(226, 232, 240, .45) 9px 15px) 0 9px / 100% 3px no-repeat; width: calc(100% + 15px); }
+@keyframes tPellicola { to { transform: translateX(-15px); } }
+
+/* ── CODICE / INTERATTIVO: i livelli, come un gioco 2D ── */
+.livello { position: relative; }
+@media (min-width: 1024px) { .livello .giochi-fila > * { width: calc((100% - 3rem) / 4); } }
+.asse { position: relative; height: 0; margin: 46px 0 18px; border-top: 3px solid #24242c; box-shadow: 0 1px 0 rgba(226, 232, 240, .22) inset; }
+.asse::before, .asse::after { content: ""; position: absolute; top: 0; width: 3px; height: 20px; background: #24242c; }
+.asse::before { left: 12%; } .asse::after { right: 12%; }
+.asse .corsia { bottom: 0; }
+.leva { position: absolute; bottom: 0; width: 70px; height: 48px; pointer-events: none; }
+.leva svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 .8px rgba(226, 232, 240, .75)); }
+.leva .manico { transform-box: view-box; transform-origin: 22px 40px; animation: tLeva 5s ease-in-out infinite; }
+.leva .tira { transform-box: view-box; transform-origin: 50px 30px; animation: tTira 5s ease-in-out infinite; }
+.leva .spia { animation: tSpia 5s steps(1) infinite; }
+@keyframes tLeva { 0%, 40% { transform: rotate(-36deg); } 55%, 90% { transform: rotate(36deg); } 100% { transform: rotate(-36deg); } }
+@keyframes tTira { 0%, 40% { transform: translateX(0); } 55%, 90% { transform: translateX(-8px); } 100% { transform: translateX(0); } }
+@keyframes tSpia { 0%, 50% { fill: #2b2b33; } 55%, 92% { fill: #FFB300; } }
+
+/* ── BIO: il filo a piombo e l'omino seduto ── */
+.piombo-col { position: relative; padding-left: 22px; }
+.piombo { position: absolute; left: 2px; top: 6px; width: 1px; height: 40%; background: var(--t-gesso-d); transform-origin: 50% 0; animation: tOscilla 5s ease-in-out infinite alternate; pointer-events: none; }
+.piombo::before { content: ""; position: absolute; left: -3px; top: -3px; width: 7px; height: 7px; background: #000; border: 1px solid var(--t-gesso-d); border-radius: 50%; }
+.piombo::after { content: ""; position: absolute; left: -5px; bottom: -14px; width: 11px; height: 16px; background: #000; border: 1px solid var(--t-gesso-d); clip-path: polygon(50% 100%, 0 25%, 0 0, 100% 0, 100% 25%); }
+@keyframes tOscilla { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg); } }
+.barra-seduta { position: relative; }
+.carrucola-bio { position: absolute; right: -6px; top: -50px; width: 120px; height: 50px; pointer-events: none; }
+.carrucola-bio .ingr { position: absolute; right: 0; top: 0; width: 28px; height: 28px; }
+.carrucola-bio .corda { position: absolute; right: 13px; top: 14px; width: 1px; height: 70px; background: var(--t-gesso-d); animation: tCorda 4s ease-in-out infinite alternate; }
+.carrucola-bio .peso { position: absolute; right: 8px; top: 74px; width: 11px; height: 11px; background: #000; border: 1px solid var(--t-gesso-d); animation: tPeso 4s ease-in-out infinite alternate; }
+@keyframes tCorda { from { height: 56px; } to { height: 86px; } }
+@keyframes tPeso { from { transform: translateY(-14px); } to { transform: translateY(16px); } }
+.spinge { animation: tSpinge 4s ease-in-out infinite alternate; }
+@keyframes tSpinge { from { transform: translateX(-2px) rotate(-3deg); } to { transform: translateX(3px) rotate(3deg); } }
+
+/* ── FOOTER: il contrappeso a terra, la lanterna, la risalita ── */
+.palco-fine { position: relative; height: 170px; margin-top: 56px; }
+.palco-fine .terra { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--t-gesso-d); }
+.palco-fine .terra::after { content: ""; position: absolute; left: 0; right: 0; top: 1px; height: 14px; background: repeating-linear-gradient(115deg, rgba(226, 232, 240, .18) 0 1px, transparent 1px 7px); }
+.lanterna { position: absolute; left: 0; bottom: 0; width: 70px; height: 96px; pointer-events: none; }
+.lanterna .alone { position: absolute; left: -60px; top: -40px; width: 220px; height: 220px; background: radial-gradient(circle, rgba(255, 179, 0, .3), rgba(255, 179, 0, .07) 40%, transparent 66%); animation: tFiamma 2.4s ease-in-out infinite alternate; }
+.lanterna svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 .8px rgba(226, 232, 240, .75)); }
+@keyframes tFiamma { from { opacity: .6; transform: scale(.95); } to { opacity: 1; transform: scale(1.04); } }
+.risalita { position: absolute; right: 0; bottom: 18px; width: 170px; height: 150px; }
+.risalita .ingr { position: absolute; right: 52px; top: 0; width: 34px; height: 34px; color: var(--t-ambra); }
+.risalita .ingr svg { transition: transform 1.1s cubic-bezier(.7, 0, .2, 1); }
+.risalita.avvolge .ingr svg { transform: rotate(-1080deg); }
+.risalita button { position: absolute; right: 0; bottom: 0; padding: 10px 16px; border: 1px solid var(--t-ambra); color: var(--t-ambra); background: #0a0a0a;
+    font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; white-space: nowrap; transition: transform 1.1s cubic-bezier(.7, 0, .2, 1), box-shadow .3s; }
+.risalita button::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 1px; height: 98px; background: var(--t-gesso-d); transform-origin: 50% 100%; }
+.risalita button:hover, .risalita button:focus-visible { box-shadow: 0 0 22px rgba(255, 179, 0, .25); }
+.risalita button:focus-visible { outline: 2px solid var(--t-ciano); outline-offset: 3px; }
+.risalita.avvolge button { transform: translateY(-64px); }
+
+@media (prefers-reduced-motion: reduce) {
+    .omino *, .scalatore, .scalatore *, .pendolo, .antenna *, .terminale::after, .glitch::before, .glitch::after, .cinepresa *, .fascio, .pellicola i,
+    .leva *, .piombo, .carrucola-bio *, .spinge, .gambe-penzoloni, .lanterna .alone, .fune, .fune * { animation: none !important; }
+    .espandi, .espandi-dentro, .manovella svg, .risalita *, .risalita button { transition-duration: .01s !important; }
+}
