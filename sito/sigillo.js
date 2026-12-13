@@ -73,5 +73,5 @@
     if (!piano) requestAnimationFrame(frame);
   }
   function parti() { document.body.appendChild(cv); misura(); addEventListener('resize', misura); requestAnimationFrame(frame); }
-  if (document.body) parti(); else document.addEventListener('DOMContentLoaded', parti);
+  /* lo sfondo con i simboli che cadono e' spento: resta solo il sigillo sopra il nome */
 })();
