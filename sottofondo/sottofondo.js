@@ -196,6 +196,7 @@
      senza averci cliccato): parte al primo gesto, e intanto un bigliettino discreto lo dice */
   var avviso = null;
   function mostraAvviso() {
+    return;   /* niente bigliettino «tocca per la musica»: la musica parte da sola al primo tocco */
     if (avviso || !document.body) return;
     avviso = document.createElement('div');
     avviso.setAttribute('aria-hidden', 'true');
