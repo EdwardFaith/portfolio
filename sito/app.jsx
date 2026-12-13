@@ -525,11 +525,11 @@
         };
 
         /* il filetto in cima alla sezione: un viandante, gli occhi nel muro, a volte un braccio */
-        const Soglia = ({ n = 0 }) => (
+        const Soglia = ({ n = 0, vuota = false }) => (
             <div className="soglia" aria-hidden="true">
                 <Ingranaggio className="nodo a" />
                 <Ingranaggio className="nodo b" spin={-0.25} />
-                <Corsia cast={CAST_SOGLIE[(n + 7) % 8]} />
+                {!vuota && <Corsia cast={CAST_SOGLIE[(n + 7) % 8]} />}
                 <OcchiMuro n={n} />
                 {n % 2 === 0 && <Braccio n={n} />}
             </div>
@@ -1479,7 +1479,8 @@
         ];
         const LavoriSection = ({ scrollToSection }) => (
             <section id="lavori" className="lavori relative bg-black border-b border-neutral-900">
-                <Soglia n={1} />
+                {/* qui niente passanti: sopra c'e' la platea davanti ai televisori */}
+                <Soglia n={1} vuota />
                 <div className="max-w-6xl mx-auto px-6 pt-16 pb-14 md:pt-24 md:pb-20">
                     <div className="flex items-baseline justify-between border-b border-neutral-800 pb-3 mb-8 md:mb-12">
                         <span className="text-[11px] tracking-[0.4em] uppercase text-red-600">lavori</span>
