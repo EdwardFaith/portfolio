@@ -218,9 +218,9 @@
             font: 400 11px var(--pc); font-style: normal; letter-spacing: .4em; color: #dc2626; }
         :is(#kaoss, #cosmo, #visual-ai, #interattivo, #illustrations, #materials, #portfolio, #bio) h2 span { color: #6b6460 !important; }
         /* ─── LAVORI ─── */
-        .hero-sigillo { position: absolute; left: 50%; top: calc(50% - 7.6rem); transform: translateX(-50%); z-index: 6; width: clamp(64px, 7vw, 92px); color: rgba(200, 28, 22, .82);
+        .hero-sigillo { position: absolute; left: 50%; top: calc(50% - 8.8rem); transform: translateX(-50%); z-index: 6; width: clamp(64px, 7vw, 92px); color: rgba(200, 28, 22, .82);
             filter: drop-shadow(0 0 10px rgba(200, 20, 15, .45)); animation: sigilloBatte 5s ease-in-out infinite; pointer-events: none; }
-        @media (min-width: 768px) { .hero-sigillo { top: calc(50% - 9.4rem); } }
+        @media (min-width: 768px) { .hero-sigillo { top: calc(50% - 10.6rem); } }
         .hero-sigillo svg, .hero-sigillo img { display: block; width: 100%; height: auto; }
         @keyframes sigilloBatte { 0%, 100% { opacity: .78; } 46% { opacity: .95; } 48% { opacity: .35; } 50% { opacity: .9; } }
         .hero-cosa { position: absolute; left: 50%; top: calc(50% + 2.2rem); transform: translateX(-50%); z-index: 6; margin: 0; white-space: nowrap;
@@ -539,7 +539,7 @@
 
     <!-- il codice del sito, gia' tradotto (sorgente: sito/app.jsx, si prepara con node tools/build-sito.mjs).
          defer: parte quando la pagina e' letta, come faceva prima Babel -->
-    <script src="sito/sigillo.js?v=4"></script>
+    <script src="sito/sigillo.js?v=5"></script>
     <script src="sito/app.js?v=6" defer></script>
 </body>
 
