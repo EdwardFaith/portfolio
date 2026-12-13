@@ -1950,6 +1950,45 @@
     var M = document.createElement('canvas'), MC = M.getContext('2d', { willReadFrequently: true });
     var U = document.createElement('canvas'), UC = U.getContext('2d');   // il disegno levigato
     var G = null, W = 0, H = 0, dpr = 1, vivo = true, prima = 0, pulito = true, inVista = false, secchi = [], caselle = null;
+    /* LA SCOMPOSIZIONE (solo con o.fisso): quando la scena arriva e' a pezzi, tessere di codice sparse
+       che volano al loro posto e la ricompongono, dall'alto in basso; quando se ne va si scompone di nuovo.
+       scompo: 0 tutta a pezzi, 1 intera */
+    var scompo = 0, B = document.createElement('canvas'), BC = B.getContext('2d'), TS = null;
+    function preparaTessere() {
+      /* le tessere sono strisce di codice: larghe, basse due righe di caratteri. Arrivano di lato, come un
+         nastro che riprende il segnale, e si rimettono in fila */
+      var alto = Math.max(4, Math.round(G.ch * 2 * dpr)), pezzi = W < 700 ? 4 : 7;
+      var nx = pezzi, ny = Math.ceil(cv.height / alto), n = nx * ny, largo = Math.ceil(cv.width / nx);
+      TS = { alto: alto, largo: largo, nx: nx, ny: ny, s: new Float32Array(n), dx: new Float32Array(n), dy: new Float32Array(n), w: cv.width, h: cv.height };
+      for (var i = 0; i < n; i++) {
+        var riga = Math.floor(i / nx), lato = caso(riga * 3.1 + (i % nx) * 0.7) < 0.5 ? -1 : 1;
+        TS.s[i] = 0.55 * caso(i * 0.913 + 7.7) + 0.45 * riga / ny;   // chi si ricompone prima: un po' a caso, un po' dall'alto
+        TS.dx[i] = lato * (0.35 + 0.65 * caso(i * 2.71 + 1.3)) * 1.25;
+        TS.dy[i] = (caso(i * 5.3 + 0.2) - 0.35) * 0.22;
+      }
+    }
+    function tessere(k) {
+      if (!TS || TS.w !== cv.width || TS.h !== cv.height) preparaTessere();
+      if (B.width !== cv.width || B.height !== cv.height) { B.width = cv.width; B.height = cv.height; }
+      BC.setTransform(1, 0, 0, 1, 0, 0); BC.clearRect(0, 0, B.width, B.height); BC.drawImage(cv, 0, 0);
+      X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, cv.width, cv.height);
+      var lw = TS.largo, lh = TS.alto, nx = TS.nx, n = TS.s.length, spanX = cv.width, spanY = cv.height;
+      for (var i = 0; i < n; i++) {
+        var q = cl((k - TS.s[i] * 0.6) / 0.4);
+        if (q <= 0.01) continue;
+        var e = 1 - q; e = e * e * (3 - 2 * e);   // arrivano veloci e si posano piano
+        var sx = (i % nx) * lw, sy = Math.floor(i / nx) * lh, ox = TS.dx[i] * e * spanX, oy = TS.dy[i] * e * spanY;
+        X.globalAlpha = Math.min(1, q * 1.3);
+        X.drawImage(B, sx, sy, lw, lh, sx + ox, sy + oy, lw, lh);
+        if (e > 0.12) {   // in viaggio lasciano la frangia rossa, come il nastro di liminal
+          X.globalAlpha = 0.22 * e * q; X.globalCompositeOperation = 'lighter';
+          X.drawImage(B, sx, sy, lw, lh, sx + ox - ox * 0.08 - 3, sy + oy, lw, lh);
+          X.globalCompositeOperation = 'source-over';
+        }
+      }
+      X.globalAlpha = 1;
+      X.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
 
     function misura() {
       var w = L.clientWidth || innerWidth, h = L.clientHeight || innerHeight;
@@ -1989,6 +2028,16 @@
       }
       if (fisso && vis.length > 1) { vis.sort(function (a, b) { return b.quanto - a.quanto; }); vis.length = 1; }
       inVista = vis.length > 0;
+      if (fisso) {
+        if (!inVista) scompo = 0;
+        else {
+          var fv = cl(vis[0].quanto / H), mira = calmo ? 1 : cl((fv - 0.1) / 0.72);
+          mira = mira * mira * (3 - 2 * mira);
+          scompo += (mira - scompo) * Math.min(1, dt * 2.6);
+          if (Math.abs(mira - scompo) < 0.002) scompo = mira;
+        }
+      }
+      var aPezzi = fisso && scompo < 0.995;
       if (!inVista) { if (!pulito) { X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, cv.width, cv.height); Y.clearRect(0, 0, cv2.width, cv2.height); pulito = true; } return; }
       G.giri = o.giri ? o.giri() : 0;
       if (!calmo) { G.mx += (pmx - G.mx) * 0.06; G.my += (pmy - G.my) * 0.06; }
@@ -2009,7 +2058,7 @@
       if (G.limpido) cr = Math.min(cr, 0.04 + (1 - G.limpido) * cr);   // la 10: il disegno pulito, niente strappi
       // 2 · lo schermo: i fondi, poi il nero della sagoma, poi i segni
       X.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (calmo) X.clearRect(0, 0, W, H);
+      if (calmo || aPezzi) X.clearRect(0, 0, W, H);
       else { X.globalCompositeOperation = 'destination-out'; X.fillStyle = 'rgba(0,0,0,.5)'; X.fillRect(0, 0, W, H); X.globalCompositeOperation = 'source-over'; }   // il fosforo: quello di prima sfuma, non sparisce
       vis.forEach(function (v) { if (v.s.fondo) { X.save(); X.translate(0, v.oy); v.s.fondo(X, G, v.p, t); X.restore(); } });
       /* 1b · IL DISEGNO LEVIGATO: la stessa scena, disegnata anche a piena risoluzione (a meta', per il peso)
@@ -2092,6 +2141,7 @@
       vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,' + (0.7 - 0.35 * (G.limpido || 0)).toFixed(2) + ')');
       X.fillStyle = vg; X.fillRect(0, 0, W, H);
       X.globalCompositeOperation = 'source-over';
+      if (aPezzi) tessere(scompo);
       Y.clearRect(0, 0, cv2.width, cv2.height); Y.drawImage(cv, 0, 0, cv2.width, cv2.height);
     }
 

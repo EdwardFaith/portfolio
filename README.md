@@ -133,6 +133,9 @@ di sempre, cambia la scena intorno. Nero, grigi, il rosso del sito.
   scopre sfumando dal buio, quella sotto arriva e la ricopre. Il bordo lo muove il browser
   (niente scatti); la storia segue lo scorrimento con un poco di inerzia, e sul computer
   si ridisegna sessanta volte al secondo.
+  Quando la scena arriva è scomposta: strisce di codice sparse che scivolano di lato, con la
+  frangia rossa del nastro, e si rimettono in fila dall'alto in basso finché l'immagine è intera;
+  quando la sezione dopo la ricopre, si scompone di nuovo.
 - **La discesa** (presa da liminal.exe): quando arrivi a una sezione, dall'alto scende un
   filo sottile di codice nero e in fondo cala una marionetta nera con uno strattone,
   dondola, apre gli occhi rossi, poi il filo si svuota e lei si sfalda. I titoli che
