@@ -127,7 +127,7 @@ di sempre, cambia la scena intorno. Nero, grigi, il rosso del sito.
 - **Gli intermezzi**: fra una sezione e l'altra c'è uno spazio lungo e buio dove, scorrendo,
   va avanti una scena di liminal.exe fatta di caratteri (lo stesso motore, `liminal/storia.js`,
   scaricato solo quando ti avvicini). Ce n'è una fra ogni sezione e l'altra, dalla home ai contatti:
-  in fila, dalla 05 alla 15, raccontano la storia (la 10 è la lunga). Il motore si scarica
+  in fila, dalla 05 alla 14, raccontano la storia (la 10 è la lunga). Il motore si scarica
   solo a pagina caricata, così l'apertura resta leggera.
   La scena sta dietro la pagina, ferma come un fondale: la sezione sopra scorre via e la
   scopre sfumando dal buio, quella sotto arriva e la ricopre. Il bordo lo muove il browser
@@ -136,15 +136,17 @@ di sempre, cambia la scena intorno. Nero, grigi, il rosso del sito.
   Quando la scena arriva è scomposta: strisce di codice sparse che scivolano di lato, con la
   frangia rossa del nastro, e si rimettono in fila dall'alto in basso finché l'immagine è intera;
   quando la sezione dopo la ricopre, si scompone di nuovo.
-- **L'ordine**: Home, Chi sono (subito, all'inizio), Lavori, Radio Kaoss, Memorie del Cosmo,
-  Visual & AI, Codice, Illustrazioni, Materiali, Zona Larga, Contatti. Il menu ha lo stesso ordine,
+- **L'ordine**: Home, Chi sono (subito, all'inizio), la frase con la porta del Subconscio, Radio Kaoss, Memorie del Cosmo,
+  Visual & AI, Codice, Illustrazioni, Materiali, Zona Larga, Contatti. Niente doppioni del menu: l'elenco dei lavori e i tasti
+  Chi sono / Collaborazioni / Contatti non ci sono più; resta solo Subconscio, l'unica porta che il menu non ha.
+  Il menu ha lo stesso ordine,
   e il numero rosso sopra ogni titolo è lo stesso della voce nel menu.
 - **Tutto fuso**: le sezioni non hanno più fondo né linee che le separano. Dietro a tutto il sito
   c'è la scena di liminal.exe, come un affresco vivo sotto un velo nero: dietro ai testi il velo è
   fitto e la scena resta a pezzi e lenta; negli intermezzi il velo si apre e la scena si ricompone.
   Le sezioni hanno solo un'ombra morbida dietro ai testi, che sfuma in alto e in basso nella scena.
 - **La coda e il nastro che si riavvolge**: dopo i contatti, se continui a scendere, scorrono
-  tutte le altre scene di liminal.exe (dalla 16 alla 26), una dopo l'altra. Finita l'ultima,
+  tutte le altre scene di liminal.exe (dalla 15 alla 26), una dopo l'altra. Finita l'ultima,
   compare la schermata VHS «◀◀ REW» con il numero del giro, il nastro si riavvolge e il sito
   ricomincia dalla cima. A ogni giro le scene sono un po' più guaste.
 - **La discesa** (presa da liminal.exe): quando arrivi a una sezione, dall'alto scende un

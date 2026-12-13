@@ -555,7 +555,7 @@
         /* LA CODA: dopo l'ultima parte (i contatti), se scendi ancora arrivano tutte le altre scene di
            liminal.exe, dalla 11 alla 26, una dopo l'altra. Quando finiscono il nastro si riavvolge e si
            torna in cima al sito (sito/teatro.js): si scende per sempre */
-        const CODA = ['16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26'];
+        const CODA = ['15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26'];
         const Coda = () => (
             <div className="coda" aria-hidden="true">
                 {CODA.map((n) => <Intermezzo key={n} n={n} />)}
@@ -930,7 +930,6 @@
             const links = [
                 { id: 'home', label: 'Home' },
                 { id: 'bio', label: 'Bio' },
-                { id: 'lavori', label: 'Lavori' },
                 { id: 'kaoss', label: 'Radio Kaoss' },
                 { id: 'cosmo', label: 'Memorie del Cosmo' },
                 { id: 'visual-ai', label: 'Visual & AI' },
@@ -1488,97 +1487,19 @@
             );
         };
 
-        /* ── I LAVORI ─────────────────────────────────────────────────
-           Subito dopo il nome: tre lavori grandi e poi l'indice di tutto,
-           come le voci di un registro. Niente schede lucide: fotogrammi
-           veri, sbiaditi e rigati come un nastro, che si accendono quando
-           li guardi; i titoli in tondo serif (l'unico carattere diverso
-           dal Consolas del resto), i numeri in rosso. Un tocco porta alla
-           sezione del lavoro. */
-        const LAVORI_SCELTI = [
-            { n: '01', id: 'kaoss', titolo: 'Radio KaOsS', tipo: 'serie di corti', riga: 'una radio per una generazione che non stringe un cazzo', img: 'https://img.youtube.com/vi/2Jwhzy_S8os/hqdefault.jpg' },
-            { n: '02', id: 'cosmo', titolo: 'Memorie del Cosmo', tipo: 'cortometraggio', riga: "l'utopia di un astronauta che ha ucciso Dio", img: 'https://img.youtube.com/vi/kdEGkCbDpNo/hqdefault.jpg' },
-            { n: '03', id: 'visual-ai', titolo: 'Visual & AI', tipo: 'video generativi', riga: 'creatività umana e potenza di calcolo, ibridate', img: 'https://img.youtube.com/vi/ydTiEnOoZOw/hqdefault.jpg' },
-        ];
-        const LAVORI_INDICE = [
-            { n: '04', id: 'interattivo', titolo: 'Codice', tipo: 'giochi e mondi da attraversare' },
-            { n: '05', id: 'illustrations', titolo: 'Illustrazioni', tipo: 'archivio di disegni' },
-            { n: '06', id: 'materials', titolo: 'Canzoni & audio', tipo: 'venti pezzi in fila' },
-            { n: '07', id: 'portfolio', titolo: 'Zona Larga', tipo: 'il mio computer' },
-        ];
-        const LavoriSection = ({ scrollToSection }) => (
-            <section id="lavori" className="lavori relative bg-black border-b border-neutral-900">
-                {/* qui niente passanti: sopra c'e' la platea davanti ai televisori */}
-                <Soglia n={1} vuota />
-                <div className="max-w-6xl mx-auto px-6 pt-16 pb-14 md:pt-24 md:pb-20">
-                    <div className="flex items-baseline justify-between border-b border-neutral-800 pb-3 mb-8 md:mb-12">
-                        <span className="text-[11px] tracking-[0.4em] uppercase text-red-600">lavori</span>
-                        <span className="text-[10px] tracking-[0.3em] uppercase text-neutral-600">07 voci</span>
-                    </div>
-
-                    <div className="grid md:grid-cols-3 gap-10 md:gap-6">
-                        {LAVORI_SCELTI.map((l) => (
-                            <button key={l.id} type="button" onClick={() => scrollToSection(l.id)} className="lavoro text-left group">
-                                <div className="lavoro-img">
-                                    <img src={l.img} alt="" loading="lazy" decoding="async" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
-                                    <span className="lavoro-righe" aria-hidden="true"></span>
-                                    <span className="lavoro-n">{l.n}</span>
-                                </div>
-                                <div className="mt-4 flex items-baseline justify-between gap-4">
-                                    <h3 className="lavoro-titolo">{l.titolo}</h3>
-                                    <span className="text-[10px] tracking-[0.25em] uppercase text-neutral-500 whitespace-nowrap">{l.tipo}</span>
-                                </div>
-                                <p className="mt-2 text-xs text-neutral-500 leading-relaxed">{l.riga}</p>
-                            </button>
-                        ))}
-                    </div>
-
-                    <ol className="mt-14 md:mt-20 border-t border-neutral-800">
-                        {LAVORI_INDICE.map((l) => (
-                            <li key={l.id}>
-                                <button type="button" onClick={() => scrollToSection(l.id)} className="voce w-full grid grid-cols-[3rem_1fr_auto] md:grid-cols-[4rem_1fr_1fr_auto] items-baseline gap-3 py-4 md:py-5 border-b border-neutral-900 text-left">
-                                    <span className="text-[11px] text-red-700">{l.n}</span>
-                                    <span className="voce-titolo">{l.titolo}</span>
-                                    <span className="hidden md:block text-[11px] tracking-[0.2em] uppercase text-neutral-600">{l.tipo}</span>
-                                    <span className="voce-freccia text-neutral-700">&rarr;</span>
-                                </button>
-                            </li>
-                        ))}
-                    </ol>
-                </div>
-            </section>
-        );
-
         const IntroSection = ({ scrollToContact, scrollToBio, scrollToSection }) => (
             <section id="intro" className="pt-24 pb-16 md:pt-36 md:pb-24 bg-black border-b border-neutral-900">
                 <div className="max-w-5xl mx-auto px-6 text-center">
 
-                    {/* Navigation Control Bar - Intermediate position */}
+                    {/* Poetic Dedication Section */}
+                    <div className="mb-12 max-w-xl mx-auto text-center px-4">
+                        <p className="italic text-xs md:text-sm text-neutral-400 leading-relaxed font-light">
+                            "La fantasia è la fiaba della perduta gente, che si confonde nella freschezza ritrovata, spesso smarrita da vivi. Passeggio nel mondo, cittadino del cosmo: un passo, un solco, cammino dell'umanità."
+                        </p>
+                    </div>
+
+                    {/* la porta nascosta: Subconscio (gli altri tasti stanno nel menu) */}
                     <div className="tasti-soglia flex flex-row flex-wrap items-center justify-center gap-2 sm:gap-4 mb-12 max-w-3xl mx-auto px-2 sm:px-4">
-                        <button
-                            onClick={scrollToBio}
-                            className="soglia-tasto px-3 py-2 sm:px-5 sm:py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-neutral-400 hover:text-white border border-neutral-800 hover:border-red-600 hover:bg-red-950/10 active:scale-95 transition-all duration-300 flex items-center gap-1.5 sm:gap-2 backdrop-blur-sm whitespace-nowrap"
-                        >
-                            <Corsia cast={['valigia']} />
-                            <Icons.User className="w-3.5 h-3.5 text-neutral-500" />
-                            <span>Chi Sono</span>
-                        </button>
-                        <button
-                            onClick={() => scrollToSection('portfolio')}
-                            className="soglia-tasto px-3 py-2 sm:px-5 sm:py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-neutral-400 hover:text-white border border-neutral-800 hover:border-red-600 hover:bg-red-950/10 active:scale-95 transition-all duration-300 flex items-center gap-1.5 sm:gap-2 backdrop-blur-sm whitespace-nowrap"
-                        >
-                            <Corsia cast={['saluta']} />
-                            <Icons.Users className="w-3.5 h-3.5 text-neutral-500" />
-                            <span>Collaborazioni</span>
-                        </button>
-                        <button
-                            onClick={scrollToContact}
-                            className="soglia-tasto px-3 py-2 sm:px-5 sm:py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-neutral-400 hover:text-white border border-neutral-800 hover:border-red-600 hover:bg-red-950/10 active:scale-95 transition-all duration-300 flex items-center gap-1.5 sm:gap-2 backdrop-blur-sm whitespace-nowrap"
-                        >
-                            <Corsia cast={['senzatesta']} />
-                            <Icons.Mail className="w-3.5 h-3.5 text-neutral-500" />
-                            <span>Contatti</span>
-                        </button>
                         {/* SUBCONSCIO button */}
                         <button
                             onClick={() => triggerSubconsciousEffect(() => window.location.href = 'subconscio/subconscio.html')}
@@ -1591,64 +1512,6 @@
                         </button>
                     </div>
 
-                    {/* Poetic Dedication Section */}
-                    <div className="mb-12 max-w-xl mx-auto text-center px-4">
-                        <p className="italic text-xs md:text-sm text-neutral-400 leading-relaxed font-light">
-                            "La fantasia è la fiaba della perduta gente, che si confonde nella freschezza ritrovata, spesso smarrita da vivi. Passeggio nel mondo, cittadino del cosmo: un passo, un solco, cammino dell'umanità."
-                        </p>
-                    </div>
-
-                    {/* Quick Nav Grid - Ordered by Site Flow */}
-                    <div className="hidden">   {/* i riquadri delle zone non servono piu' (ne' dal telefono ne' dal computer): c'e' il menu */}
-                        {/* 0. Radio Live Card */}
-                        <div
-                            onClick={() => window.open('RadioKaoSs/index.html', '_blank')}
-                            className="border p-6 hover:bg-red-950/20 hover:border-red-600 transition-all duration-300 cursor-pointer group backdrop-blur-sm relative overflow-hidden flex flex-col justify-between min-h-[140px] text-left"
-                            style={{ backgroundColor: '#3b0a0a', color: '#cc8888', borderColor: '#5a1a1a' }}
-                        >
-                            <span className="absolute top-4 right-4 flex h-2 w-2">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
-                            </span>
-                            <Icons.Radio className="w-6 h-6 text-red-400 transition-colors animate-pulse" />
-                            <h3 className="text-[11px] font-bold text-red-300 group-hover:text-white uppercase tracking-widest mt-6">Radio Live</h3>
-                        </div>
-
-                        {/* 1. Sound Design -> Kaoss */}
-                        <div onClick={() => scrollToSection('kaoss')} className="bg-neutral-950/40 border border-neutral-900/80 p-6 hover:border-red-900/80 hover:bg-neutral-900/20 transition-all duration-300 cursor-pointer group backdrop-blur-sm relative overflow-hidden flex flex-col justify-between min-h-[140px] text-left">
-                            <span className="absolute top-4 right-4 text-[10px] font-mono text-neutral-700 group-hover:text-red-600/40 transition-colors">01 / I</span>
-                            <Icons.Mic2 className="w-6 h-6 text-neutral-600 group-hover:text-red-500 transition-colors" />
-                            <h3 className="text-[11px] font-bold text-neutral-400 group-hover:text-white uppercase tracking-widest mt-6">Sound Design</h3>
-                        </div>
-
-                        {/* 2. Videomaking -> Cosmo */}
-                        <div onClick={() => scrollToSection('cosmo')} className="bg-neutral-950/40 border border-neutral-900/80 p-6 hover:border-red-900/80 hover:bg-neutral-900/20 transition-all duration-300 cursor-pointer group backdrop-blur-sm relative overflow-hidden flex flex-col justify-between min-h-[140px] text-left">
-                            <span className="absolute top-4 right-4 text-[10px] font-mono text-neutral-700 group-hover:text-red-600/40 transition-colors">02 / II</span>
-                            <Icons.Film className="w-6 h-6 text-neutral-600 group-hover:text-red-500 transition-colors" />
-                            <h3 className="text-[11px] font-bold text-neutral-400 group-hover:text-white uppercase tracking-widest mt-6">Videomaking</h3>
-                        </div>
-
-                        {/* 3. Visual & AI -> Visual AI */}
-                        <div onClick={() => scrollToSection('visual-ai')} className="bg-neutral-950/40 border border-neutral-900/80 p-6 hover:border-red-900/80 hover:bg-neutral-900/20 transition-all duration-300 cursor-pointer group backdrop-blur-sm relative overflow-hidden flex flex-col justify-between min-h-[140px] text-left">
-                            <span className="absolute top-4 right-4 text-[10px] font-mono text-neutral-700 group-hover:text-red-600/40 transition-colors">03 / III</span>
-                            <Icons.Eye className="w-6 h-6 text-neutral-600 group-hover:text-red-500 transition-colors" />
-                            <h3 className="text-[11px] font-bold text-neutral-400 group-hover:text-white uppercase tracking-widest mt-6">Visual & AI</h3>
-                        </div>
-
-                        {/* 4. Programmatore -> Interattivo */}
-                        <div onClick={() => scrollToSection('interattivo')} className="bg-neutral-950/40 border border-neutral-900/80 p-6 hover:border-red-900/80 hover:bg-neutral-900/20 transition-all duration-300 cursor-pointer group backdrop-blur-sm relative overflow-hidden flex flex-col justify-between min-h-[140px] text-left">
-                            <span className="absolute top-4 right-4 text-[10px] font-mono text-neutral-700 group-hover:text-red-600/40 transition-colors">04 / IV</span>
-                            <Icons.Code className="w-6 h-6 text-neutral-600 group-hover:text-red-500 transition-colors" />
-                            <h3 className="text-[11px] font-bold text-neutral-400 group-hover:text-white uppercase tracking-widest mt-6">Codice</h3>
-                        </div>
-
-                        {/* 5. Illustratore -> Illustrations */}
-                        <div onClick={() => scrollToSection('illustrations')} className="bg-neutral-950/40 border border-neutral-900/80 p-6 hover:border-red-900/80 hover:bg-neutral-900/20 transition-all duration-300 cursor-pointer group backdrop-blur-sm relative overflow-hidden flex flex-col justify-between min-h-[140px] text-left">
-                            <span className="absolute top-4 right-4 text-[10px] font-mono text-neutral-700 group-hover:text-red-600/40 transition-colors">05 / V</span>
-                            <Icons.PenTool className="w-6 h-6 text-neutral-600 group-hover:text-red-500 transition-colors" />
-                            <h3 className="text-[11px] font-bold text-neutral-400 group-hover:text-white uppercase tracking-widest mt-6">Illustrazione</h3>
-                        </div>
-                    </div>
                 </div>
             </section>
         );
@@ -3038,7 +2901,7 @@
             useEffect(() => {
                 /* dove sei: le cime delle sezioni si misurano di rado (ogni misura costringe il browser a
                    rifare i conti di tutta la pagina), e il conto si fa al massimo una volta per fotogramma */
-                const sections = ['home', 'bio', 'lavori', 'kaoss', 'cosmo', 'visual-ai', 'interattivo', 'illustrations', 'materials', 'portfolio', 'contact'];
+                const sections = ['home', 'bio', 'kaoss', 'cosmo', 'visual-ai', 'interattivo', 'illustrations', 'materials', 'portfolio', 'contact'];
                 let cime = null, inCoda = false;
                 const rimisura = () => { cime = null; };
                 const misura = () => {
@@ -3138,29 +3001,28 @@
                     <MobileBottomNav scrollToSection={scrollToSection} activeSection={activeSection} />
                     {/* la barra in alto del computer non c'e' piu': anche qui il menu e' la sfera che galleggia */}
                     <Hero onScrollDown={() => scrollToSection("bio")} />
-                    {/* fra ogni sezione e l'altra, una scena di liminal.exe che fa da passaggio (05-15, in fila) */}
+                    {/* fra ogni sezione e l'altra, una scena di liminal.exe che fa da passaggio (05-14, in fila) */}
                     <Intermezzo n="05" />
                     {/* chi sono: subito, all'inizio */}
                     <BioSection />
                     <Intermezzo n="06" />
-                    <LavoriSection scrollToSection={scrollToSection} />
-                    <Intermezzo n="07" />
+                    {/* la frase, e la porta del Subconscio */}
                     <IntroSection scrollToContact={() => scrollToSection('contact')} scrollToBio={() => scrollToSection('bio')} scrollToSection={scrollToSection} />
-                    <Intermezzo n="08" />
+                    <Intermezzo n="07" />
                     <KaossSection />
-                    <Intermezzo n="09" />
+                    <Intermezzo n="08" />
                     <CosmoSection />
-                    <Intermezzo n="10" />
+                    <Intermezzo n="09" />
                     <VisualAISection />
-                    <Intermezzo n="11" />
+                    <Intermezzo n="10" />
                     <InterattivoSection />
-                    <Intermezzo n="12" />
+                    <Intermezzo n="11" />
                     <IllustrationsSection />
-                    <Intermezzo n="13" />
+                    <Intermezzo n="12" />
                     <MaterialsSection />
-                    <Intermezzo n="14" />
+                    <Intermezzo n="13" />
                     <PortfolioSection />
-                    <Intermezzo n="15" />
+                    <Intermezzo n="14" />
                     <Footer />
                     <Coda />
                 </div>
