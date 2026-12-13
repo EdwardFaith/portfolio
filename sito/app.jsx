@@ -547,6 +547,15 @@
             );
         };
 
+        /* GLI INTERMEZZI: fra una sezione e l'altra, uno spazio lungo e buio dove scorrendo va avanti
+           una scena di liminal.exe, fatta di caratteri (liminal/storia.js, caricato solo quando ti avvicini).
+           In fila, dall'alto in basso, raccontano la storia intera: il ragno che risale, la sagoma che prende
+           il coniglio, il volo, la tela, il giro che ricomincia, il bambino con le ali. Sono il tessuto che
+           tiene insieme i pezzi del sito (sito/teatro.js le accende) */
+        const Intermezzo = ({ n }) => (
+            <div className={`intermezzo${n === '10' ? ' lungo' : ''}`} data-n={n} aria-hidden="true"></div>
+        );
+
         /* il filetto in cima alla sezione: un viandante, gli occhi nel muro, a volte un braccio */
         const Soglia = ({ n = 0, vuota = false }) => (
             <div className="soglia" aria-hidden="true">
@@ -3125,15 +3134,21 @@
                     <Hero onScrollDown={() => scrollToSection("lavori")} />
                     <LavoriSection scrollToSection={scrollToSection} />
                     <IntroSection scrollToContact={() => scrollToSection('contact')} scrollToBio={() => scrollToSection('bio')} scrollToSection={scrollToSection} />
+                    <Intermezzo n="05" />
 
                     <KaossSection />
+                    <Intermezzo n="06" />
                     <CosmoSection />
+                    <Intermezzo n="07" />
                     <VisualAISection />
+                    <Intermezzo n="08" />
 
                     <InterattivoSection />
                     <IllustrationsSection />
+                    <Intermezzo n="09" />
                     <MaterialsSection />
                     <PortfolioSection />
+                    <Intermezzo n="10" />
                     <BioSection />
                     <Footer />
                 </div>

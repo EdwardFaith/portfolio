@@ -140,8 +140,36 @@
             el.classList.add('da-scendere'); arrivo.observe(el);
         });
     }
+    /* ── GLI INTERMEZZI: le scene di liminal.exe fra le sezioni (liminal/storia.js, lo stesso motore).
+       Il motore disegna su una tela fissa, grande come lo schermo, solo dove passa un intermezzo:
+       lo script si scarica quando il primo intermezzo e' vicino, non prima ── */
+    var storia = null, storiaInArrivo = false, attesaStoria = null;
+    function intermezzi() {
+        if (storia || storiaInArrivo) return;
+        var tutti = document.querySelectorAll('#root .intermezzo');
+        if (!tutti.length) return;
+        if (!attesaStoria && 'IntersectionObserver' in window) {
+            attesaStoria = new IntersectionObserver(function (es) {
+                if (!es.some(function (e) { return e.isIntersecting; })) return;
+                attesaStoria.disconnect(); caricaStoria();
+            }, { rootMargin: '120% 0px' });
+            [].forEach.call(tutti, function (el) { attesaStoria.observe(el); });
+        } else if (!attesaStoria) caricaStoria();
+    }
+    function caricaStoria() {
+        if (storiaInArrivo) return; storiaInArrivo = true;
+        var sc = document.createElement('script'); sc.src = 'liminal/storia.js?v=35';
+        sc.onload = function () {
+            if (!window.LiminalStoria) return;
+            var sala = document.getElementById('storia-sala');
+            if (!sala) { sala = document.createElement('div'); sala.id = 'storia-sala'; sala.setAttribute('aria-hidden', 'true'); document.body.appendChild(sala); }
+            storia = LiminalStoria.avvia({ L: sala, sezioni: document.querySelectorAll('#root .intermezzo'), guasto: function () { return .14; }, calmo: riduci });
+        };
+        document.head.appendChild(sc);
+    }
     function aggiorna() {
         discese();
+        intermezzi();
         giranti = [].slice.call(document.querySelectorAll('#root [data-spin]'));
         piombi = [].slice.call(document.querySelectorAll('.piombo'));
         omini = [].slice.call(document.querySelectorAll('.omino')).map(function (el) {

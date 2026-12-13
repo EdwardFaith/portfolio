@@ -124,6 +124,11 @@ di sempre, cambia la scena intorno. Nero, grigi, il rosso del sito.
   col suo fosforo stanco (uno più freddo, uno che tira al rosso, uno che perde il quadro),
   e cambiano canale insieme, a cascata, con un lampo di neve. Davanti, poche sagome nere
   controluce, con la testa storta; una non guarda gli schermi: guarda te.
+- **Gli intermezzi**: fra una sezione e l'altra c'è uno spazio lungo e buio dove, scorrendo,
+  va avanti una scena di liminal.exe fatta di caratteri (lo stesso motore, `liminal/storia.js`,
+  scaricato solo quando ti avvicini). In fila raccontano la storia intera: il ragno che
+  risale (05), la sagoma che prende il coniglio (06), il volo (07), la tela (08), il giro
+  che ricomincia (09), il bambino con le ali (10, prima di «Chi sono»).
 - **La discesa** (presa da liminal.exe): quando arrivi a una sezione, dall'alto scende un
   filo sottile di codice nero e in fondo cala una marionetta nera con uno strattone,
   dondola, apre gli occhi rossi, poi il filo si svuota e lei si sfalda. I titoli che

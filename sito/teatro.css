@@ -790,6 +790,14 @@ html .menu-sfera::before { border-color: rgba(255, 60, 50, .6); }
 html.guardano .discesa-occhi circle { opacity: 1; }
 @media (min-width: 768px) { .discesa { --h: 84px !important; } .discesa-filo { font-size: 9px; } }
 
+/* ── GLI INTERMEZZI: le scene di liminal.exe fra le sezioni ── */
+.intermezzo { position: relative; height: 260vh; background: #000; border-top: 1px solid #0d0d0d; }
+.intermezzo.lungo { height: 420vh; }
+@media (max-width: 767px) { .intermezzo { height: 220vh; } .intermezzo.lungo { height: 360vh; } }
+#storia-sala { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+#storia-sala canvas.storia, #storia-sala canvas.storia-luce { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#storia-sala canvas.storia-luce { filter: blur(7px) brightness(1.8) saturate(1.4); opacity: .6; mix-blend-mode: screen; }
+
 /* i titoli arrivano scendendo, come le scritte di liminal.exe */
 html.discese .da-scendere { opacity: 0; }
 html.discese .scende { animation: tTitoloScende 1.2s cubic-bezier(.2, .7, .2, 1) both; }
