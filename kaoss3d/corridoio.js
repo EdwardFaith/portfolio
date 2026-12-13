@@ -1208,7 +1208,7 @@ export function buildCorridoio(scene, ctx) {
     colliders.push({ x: -4.35, z: -21.8, w: 1.0, d: 1.0 });
   }
 
-  /* ================= L'INGRESSO: i tornelli, le teche coi reperti, l'insegna del museo ================= */
+  /* ================= L'INGRESSO: i tornelli, le teche coi reperti ================= */
   {
     const tor = [], r = rng(21);
     [-4.2, -3.1, -2.0, 2.0, 3.1, 4.2].forEach((x, i) => {
@@ -1219,8 +1219,6 @@ export function buildCorridoio(scene, ctx) {
     tor.push(new THREE.BoxGeometry(0.26, 0.95, 0.9).translate(4.85 - 0.0, 0.475, 0.3));
     g.add(new THREE.Mesh(mergeGeometries(tor.map(q => q.toNonIndexed())), new THREE.MeshStandardMaterial({ color: 0x6a6660, roughness: 0.35, metalness: 0.75 })));
     colliders.push({ x: -3.2, z: 0.3, w: 3.6, d: 0.9 }, { x: 3.2, z: 0.3, w: 3.6, d: 0.9 });
-    const insegna = cartello(3.4, 0.55, (f, w, h) => { f.fillStyle = '#0c0606'; f.fillRect(0, 0, w, h); f.fillStyle = '#c4211c'; f.fillRect(0, h - 10, w, 10); f.fillStyle = '#efe6d2'; f.font = `900 ${h * 0.5}px Georgia, serif`; f.textAlign = 'center'; f.textBaseline = 'middle'; f.fillText('LIMINAL.EXE 3D', w / 2, h * 0.47); }, { luce: true });
-    insegna.position.set(0, 2.7, 0.45); g.add(insegna);
     // le due teche coi reperti: un cuore che galleggia, un coniglio con le ali appena nato
     [[-4.3, -1.4, 0], [4.3, -1.4, 1]].forEach(([x, z, k]) => {
       const p = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 1.05, 14), new THREE.MeshStandardMaterial({ color: 0x1a1410, roughness: 0.5 })); p.position.set(x, 0.525, z); g.add(p);
