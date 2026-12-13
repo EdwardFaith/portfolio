@@ -118,6 +118,10 @@ di sempre, cambia la scena intorno. Nero, grigi, il rosso del sito.
 - **Il tocco**: tocchi una cosa e il nastro s'inceppa, rosso e blu per un attimo; una
   riga di tracking passa dove hai toccato. Ogni tanto una banda lenta scorre su tutto
   lo schermo, come una cassetta vecchia.
+- **La home è una parete di televisori a tubo catodico**, come Radio KaOsS live: il
+  video in loop va in onda nel televisore grande in mezzo (sopra c'è seduto qualcuno);
+  gli altri ripetono lo stesso canale e, quando si passa al video dopo, cambiano
+  canale tutti insieme con un lampo di neve. Uno ha perso il segnale, in uno c'è un occhio.
 - **Il menu è un sipario**: tocchi la sfera (che ha un ragnetto appeso sotto) e cala
   un sipario nero con l'orlo rosso. Dentro c'è la scaletta dello spettacolo: le
   sezioni come numeri di scena, in corsivo come i titoli. Passi su una voce e una

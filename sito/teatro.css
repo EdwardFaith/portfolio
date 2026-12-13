@@ -671,6 +671,100 @@ html.guardano .battaglia * { animation-play-state: paused !important; }
 @keyframes tDondolaRagno { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
 .menu-sfera.via .sfera-ragno { opacity: 0; }
 
+
+/* ── LA HOME: LA PARETE DEI TELEVISORI A TUBO CATODICO ── */
+.parete-tv { background: radial-gradient(ellipse 70% 60% at 50% 52%, #140607 0, #070304 55%, #000 100%); }
+.parete-buio { background: linear-gradient(#000 0, rgba(0, 0, 0, .25) 18%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0) 64%, rgba(0, 0, 0, .55) 88%, #000 100%),
+    radial-gradient(ellipse 60% 46% at 50% 50%, rgba(0, 0, 0, .28), transparent 70%); }
+.tv { position: absolute; left: var(--x); top: var(--y); width: var(--w); z-index: 2; }
+.tv-mobile { position: relative; display: flex; align-items: stretch; gap: 5%; padding: 6.5% 7% 7.5%; border-radius: 9% / 12%;
+    background: linear-gradient(165deg, #201b1c 0, #0f0c0d 45%, #060505 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), inset 0 -10px 22px rgba(0, 0, 0, .75), inset 0 0 0 1px rgba(255, 255, 255, .02),
+        0 22px 44px rgba(0, 0, 0, .85), 0 0 0 1px rgba(255, 40, 60, .1), 0 0 34px rgba(255, 20, 50, .07); }
+.tv-t2 .tv-mobile { padding: 5% 5.5% 7%; border-radius: 6% / 8%; background: linear-gradient(170deg, #17171a, #09090b 60%, #040405); }
+.tv-t1 .tv-mobile { border-radius: 12% / 16%; background: linear-gradient(160deg, #241416, #0d0708 55%, #050303); }
+.tv-schermo { position: relative; flex: 1; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 16% / 20%; background: #060606; isolation: isolate;
+    box-shadow: 0 0 0 2px #030303, 0 0 0 4px rgba(255, 255, 255, .03), 0 0 26px rgba(255, 60, 70, .14); }
+.tv-schermo > img, .tv-schermo > iframe { border-radius: inherit; }
+.tv-copertina { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; filter: grayscale(1) contrast(1.3) brightness(.78);
+    animation: tRespiraTv 14s ease-in-out infinite alternate; }
+.tv-2 .tv-copertina { animation-duration: 11s; animation-direction: alternate-reverse; } .tv-5 .tv-copertina { filter: grayscale(1) contrast(1.6) brightness(.62); }
+.tv-7 .tv-copertina { transform-origin: 30% 40%; animation-duration: 17s; } .tv-8 .tv-copertina { filter: grayscale(1) contrast(1.2) brightness(.7) blur(.4px); }
+@keyframes tRespiraTv { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.12) translate(-3%, 2%); } }
+/* le righe del tubo, la banda che scorre, il riflesso del vetro curvo */
+.tv-righe { position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit; mix-blend-mode: multiply;
+    background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .5) 0 1px, transparent 1px 3px); }
+.tv-righe::after { content: ""; position: absolute; left: 0; right: 0; height: 22%; top: -25%; mix-blend-mode: screen;
+    background: linear-gradient(transparent, rgba(255, 255, 255, .09), rgba(255, 60, 80, .05), transparent); animation: tBandaTv 6.5s linear infinite; }
+.tv-3 .tv-righe::after { animation-duration: 3.1s; } .tv-1 .tv-righe::after { animation-delay: -2s; } .tv-0 .tv-righe::after { animation-duration: 9s; }
+@keyframes tBandaTv { to { top: 105%; } }
+.tv-vetro { position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit;
+    background: radial-gradient(ellipse 70% 55% at 30% 22%, rgba(255, 255, 255, .1), transparent 60%),
+        radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, .7) 100%);
+    box-shadow: inset 0 0 22px 6px rgba(0, 0, 0, .8); animation: tSfarfallaTv 4.3s steps(1) infinite; }
+@keyframes tSfarfallaTv { 0%, 100% { opacity: 1; } 31% { opacity: .82; } 32% { opacity: 1; } 77% { opacity: .9; } 78% { opacity: 1; } }
+/* la neve: sempre un velo; forte quando cambia canale; fissa su quello senza segnale */
+.tv-neve { position: absolute; inset: -20%; z-index: 2; pointer-events: none; opacity: .07; mix-blend-mode: screen;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    background-size: 140px 140px; animation: tNeveTv .24s steps(4) infinite; }
+@keyframes tNeveTv { 0% { background-position: 0 0; } 25% { background-position: -37px 51px; } 50% { background-position: 63px -22px; } 75% { background-position: -18px -77px; } 100% { background-position: 0 0; } }
+.cambio-a .tv-neve { animation: tNeveTv .24s steps(4) infinite, tLampoA 1.15s var(--d, 0s) both; }
+.cambio-b .tv-neve { animation: tNeveTv .24s steps(4) infinite, tLampoB 1.15s var(--d, 0s) both; }
+@keyframes tLampoA { 0% { opacity: .07; } 8%, 70% { opacity: .95; } 100% { opacity: .07; } }
+@keyframes tLampoB { 0% { opacity: .07; } 8%, 70% { opacity: .95; } 100% { opacity: .07; } }
+.tv-schermo.neve .tv-neve { opacity: .75; }
+.tv-schermo.neve .tv-copertina { animation: tRespiraTv 14s ease-in-out infinite alternate, tSegnale 7s steps(1) infinite; }
+@keyframes tSegnale { 0%, 100% { opacity: 0; } 41% { opacity: .9; } 43% { opacity: 0; } 44% { opacity: .7; } 46% { opacity: 0; } }
+/* l'occhio nel televisore */
+.tv-schermo.occhio { background: radial-gradient(ellipse at 50% 50%, #230508, #060203 70%); }
+.tv-occhio { position: absolute; left: 50%; top: 50%; z-index: 1; width: 64%; height: 30%; transform: translate(-50%, -50%); }
+.tv-occhio svg { width: 100%; height: 100%; overflow: visible; }
+.tv-occhio .palpebre { transform-box: fill-box; transform-origin: center; transform: scaleY(0); animation: tMuro 8s -3s infinite; }
+.tv-occhio ellipse { fill: rgba(255, 30, 40, .9); filter: drop-shadow(0 0 5px rgba(255, 30, 40, .9)); }
+.tv-occhio .pupilla { fill: #0a0002; filter: none; animation: tPupillaTv 8s -3s infinite; }
+@keyframes tPupillaTv { 0%, 86% { transform: translateX(0); } 90% { transform: translateX(-3px); } 94% { transform: translateX(2px); } }
+html.guardano .tv-occhio .palpebre { animation: none; transform: scaleY(1); }
+/* il mobile: le manopole, la griglia, le antenne, i piedi */
+.tv-pannello { flex: none; width: 15%; display: flex; flex-direction: column; align-items: center; gap: 9%; padding-top: 4%; }
+.tv-pannello i { width: 70%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #3a3233, #100c0d 70%); box-shadow: 0 2px 3px rgba(0, 0, 0, .8), inset 0 0 0 1px rgba(255, 255, 255, .05); position: relative; }
+.tv-pannello i::after { content: ""; position: absolute; left: 47%; top: 8%; width: 6%; height: 34%; background: rgba(255, 60, 70, .5); }
+.tv-pannello i + i::after { transform: rotate(70deg); transform-origin: 50% 130%; }
+.tv-pannello b { flex: 1; width: 70%; margin-bottom: 8%; background: repeating-linear-gradient(0deg, #050404 0 2px, #1b1617 2px 4px); border-radius: 2px; }
+.tv-antenna { position: absolute; left: 50%; bottom: 100%; width: 0; height: 0; }
+.tv-antenna i { position: absolute; bottom: -2px; left: 0; width: 1.5px; height: calc(var(--w) * .32); background: linear-gradient(#5a4c4e, #1a1416); transform-origin: bottom; transform: rotate(-28deg); }
+.tv-antenna i + i { transform: rotate(22deg); height: calc(var(--w) * .27); }
+.tv-antenna i::after { content: ""; position: absolute; top: -2px; left: -1.5px; width: 4.5px; height: 4.5px; border-radius: 50%; background: #3a2e30; }
+.tv-piedi { position: absolute; left: 14%; right: 14%; top: 100%; height: 6px; border-left: 5px solid #0b0909; border-right: 5px solid #0b0909; }
+/* chi e' seduto sopra il televisore grande */
+.tv-grande-box { position: absolute; z-index: 3; }
+.tv-grande-box .tv { position: relative; left: auto; top: auto; width: 100%; }
+.tv-seduto { position: absolute; bottom: calc(100% - 4px); right: 20%; width: 30px; height: 41px; z-index: 5; filter: drop-shadow(0 0 1px var(--t-alone)) drop-shadow(0 0 6px rgba(255, 20, 70, .3)); }
+.tv-seduto svg { width: 100%; height: 100%; overflow: visible; }
+.tv-grande-box .ragno-filo { top: 0; }
+
+/* dove stanno: in orizzontale (computer) e in verticale (telefono) */
+.tv-grande-box { left: 50%; top: 52%; width: min(46vw, 96vh); transform: translate(-50%, -50%); }
+.tv-1 { --x: 2%; --y: 30%; --w: 19vw; } .tv-2 { --x: 78%; --y: 25%; --w: 20vw; }
+.tv-3 { --x: 9%; --y: -5%; --w: 15vw; } .tv-4 { --x: 78%; --y: -7%; --w: 15vw; }
+.tv-5 { --x: -3%; --y: 66%; --w: 22vw; } .tv-6 { --x: 19%; --y: 74%; --w: 13vw; }
+.tv-7 { --x: 67%; --y: 76%; --w: 15vw; } .tv-8 { --x: 84%; --y: 60%; --w: 18vw; }
+@media (max-aspect-ratio: 1/1) {
+    .tv-grande-box { width: 92vw; top: 50%; }
+    .tv-0 .tv-pannello { display: none; }
+    .tv-0 .tv-mobile { padding: 4.5% 4.5% 6%; }
+    .tv-1 { --x: -12%; --y: 24%; --w: 30vw; } .tv-2 { --x: 80%; --y: 26%; --w: 30vw; }
+    .tv-3 { --x: 3%; --y: 3%; --w: 45vw; } .tv-4 { --x: 52%; --y: 6%; --w: 44vw; }
+    .tv-5 { --x: 1%; --y: 69%; --w: 46vw; } .tv-7 { --x: 50%; --y: 72%; --w: 46vw; }
+    .tv-6, .tv-8 { display: none; }
+}
+
+/* la sfera del menu, piu' rossa */
+html .menu-sfera { color: #ffe9e6; border-color: rgba(255, 60, 50, .6);
+    background: radial-gradient(circle at 32% 28%, rgba(235, 50, 40, .85), rgba(150, 14, 18, .82) 55%, rgba(60, 4, 8, .88) 100%);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .55), 0 0 22px rgba(255, 30, 40, .45), 0 0 46px rgba(220, 20, 30, .22), inset 0 1px 0 rgba(255, 200, 190, .25), inset 0 -6px 12px rgba(40, 0, 0, .5); }
+html .menu-sfera:hover { background: radial-gradient(circle at 32% 28%, rgba(255, 70, 55, .95), rgba(180, 18, 22, .9) 55%, rgba(80, 6, 10, .92) 100%); }
+html .menu-sfera::before { border-color: rgba(255, 60, 50, .6); }
+
 @media (prefers-reduced-motion: reduce) {
     .omino *, .omino::before, .scalatore, .scalatore *, .pendolo, .antenna *, .terminale::after, .glitch::before, .glitch::after, .cinepresa *, .fascio, .pellicola i,
     .leva *, .piombo, .carrucola-bio *, .spinge, .gambe-penzoloni, .lanterna *, .fune, .fune *, .occhi, .occhio-muro *, .braccio-nero, .banda,
@@ -678,7 +772,7 @@ html.guardano .battaglia * { animation-play-state: paused !important; }
     .filo-seta { transform: scaleY(.5); } .ragno-appeso { transform: translateY(calc(var(--giu) / 2)) rotate(180deg); }
     .tocco, #teatro-traccia, #teatro-rullo { animation: none !important; }
     .sipario, .sipario.aperto { transition: --cala .01s, visibility 0s !important; }
-    .sipario *, .menu-sfera::before, .sfera-ragno { animation: none !important; }
+    .sipario *, .menu-sfera::before, .sfera-ragno, .parete-tv * { animation: none !important; }
     .coda-pellicola .conta em:first-child { opacity: 1; }
     .espandi, .espandi-dentro, .manovella svg, .risalita *, .risalita button { transition-duration: .01s !important; }
 }

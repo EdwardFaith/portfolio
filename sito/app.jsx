@@ -1043,6 +1043,35 @@
             "1UVq6lwP8RY", "d4vJcflAObA"
         ];
 
+        /* ── LA PARETE DEI TELEVISORI (home) ──────────────────────────
+           Come in Radio KaOsS live: i video della home non sono piu' lo sfondo,
+           vanno in onda dentro vecchi televisori a tubo catodico ammucchiati.
+           Quello grande in mezzo trasmette il video; gli altri ripetono lo stesso
+           canale (la sua copertina, che respira e scorre) e quando si passa al
+           video dopo cambiano canale tutti insieme, uno dopo l'altro, con un
+           lampo di neve. Uno ha perso il segnale; in uno c'e' un occhio. Sopra
+           il televisore grande c'e' seduto qualcuno che guarda giu' */
+        const Televisore = ({ n, tipo = 0, children, schermo = '' }) => (
+            <div className={`tv tv-${n} tv-t${tipo}`} style={{ '--d': `${n * 90}ms` }}>
+                {tipo === 1 && <span className="tv-antenna"><i></i><i></i></span>}
+                <div className="tv-mobile">
+                    <div className={`tv-schermo ${schermo}`}>
+                        {children}
+                        <span className="tv-neve"></span>
+                        <span className="tv-righe"></span>
+                        <span className="tv-vetro"></span>
+                    </div>
+                    {tipo === 0 && <span className="tv-pannello"><i></i><i></i><b></b></span>}
+                </div>
+                <span className="tv-piedi"></span>
+            </div>
+        );
+        const copertina = (id) => `https://img.youtube.com/vi/${id}/mqdefault.jpg`;
+        const PARETE = [
+            { n: 1, tipo: 1 }, { n: 2, tipo: 2 }, { n: 3, tipo: 2, cosa: 'neve' }, { n: 4, tipo: 0 },
+            { n: 5, tipo: 0 }, { n: 6, tipo: 2, cosa: 'occhio' }, { n: 7, tipo: 1 }, { n: 8, tipo: 2 },
+        ];
+
         const HeroSlideshow = () => {
             const [fading, setFading] = useState(false);
             const [slotA, setSlotA] = useState(0);
@@ -1157,8 +1186,13 @@
 
             const iframeOpacity = (isActive, isReady) => {
                 if (isOffline || !netOk || !isReady || !isActive || !started) return 0;
-                return fading ? 0 : 0.55;
+                return fading ? 0 : 0.92;
             };
+            /* il canale di adesso: lo ripetono tutti i televisori */
+            const ora = activeSlot === 'A' ? slotA : slotB;
+            /* il cambio di canale: un lampo di neve su tutti, uno dopo l'altro */
+            const [cambio, setCambio] = useState(0);
+            useEffect(() => { if (fading) setCambio(c => c + 1); }, [fading]);
 
             const videoVisible = started && netOk && !fading && (
                 (activeSlot === 'A' && readyA) ||
@@ -1171,16 +1205,37 @@
                 width: '100%',
                 height: '100%',
                 border: 'none',
-                transform: 'scale(1.18)',
+                transform: 'scale(1.36)',
                 opacity: iframeOpacity(isActive, isReady),
                 transition: 'opacity 1.2s ease-in-out',
-                filter: 'grayscale(1) contrast(1.15) brightness(0.8)',
+                filter: 'grayscale(1) contrast(1.25) brightness(0.9)',
                 pointerEvents: 'none',
-                zIndex: 2,
+                zIndex: 1,
             });
 
             return (
-                <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+                <div className={`parete-tv absolute inset-0 z-0 overflow-hidden pointer-events-none${cambio % 2 ? ' cambio-a' : cambio ? ' cambio-b' : ''}`}>
+                    {/* i televisori intorno: lo stesso canale, la copertina che respira */}
+                    {PARETE.map(t => (
+                        <Televisore key={t.n} n={t.n} tipo={t.tipo} schermo={t.cosa || ''}>
+                            {t.cosa === 'occhio' ? (
+                                <span className="tv-occhio"><svg viewBox="-12 -4 24 8"><g className="palpebre">
+                                    <ellipse cx="0" rx="9" ry="3.2" /><ellipse className="pupilla" cx="0" rx="1.4" ry="2.9" />
+                                </g></svg></span>
+                            ) : (
+                                <img key={ora} className="tv-copertina" src={copertina(HERO_VIDEOS[ora])} alt="" loading="lazy" decoding="async" />
+                            )}
+                        </Televisore>
+                    ))}
+                    <RagnoFilo giu={150} ciclo={21} rit={7} />
+                    {/* il televisore grande: qui va in onda il video */}
+                    <div className="tv-grande-box">
+                    <span className="tv-seduto" aria-hidden="true"><svg viewBox="0 0 34 46"><g className="sagoma">
+                        <g className="testa"><ellipse cx="15" cy="5.6" rx="3.5" ry="4.6" /><Occhi className="ogni-tanto" style={{ '--ciclo': '9s', '--rit': '-2s' }} /></g>
+                        <path className="busto" d="M15 10V27" /><path className="braccio" d="M15 13L21 26" />
+                        <path className="gamba" d="M15 27H26" /><g className="gambe-penzoloni"><path className="gamba" d="M26 27V44" /></g>
+                    </g></svg></span>
+                    <Televisore n={0} tipo={0}>
                     {/* Layer 1: GIF */}
                     <img
                         src="giff-presentazione/bg.gif"
@@ -1189,7 +1244,7 @@
                         className="absolute inset-0 w-full h-full object-cover object-center filter grayscale contrast-125"
                         style={{
                             zIndex: 1,
-                            opacity: videoVisible ? 0 : 0.5,
+                            opacity: videoVisible ? 0 : 0.8,
                             transition: 'opacity 1.2s ease-in-out',
                         }}
                     />
@@ -1219,10 +1274,12 @@
                             title="bg-b"
                         />
                     )}
+                    </Televisore>
+                    </div>
 
                     {/* Layer 3: top-bottom gradient */}
                     <div
-                        className="absolute inset-0 bg-gradient-to-b from-black via-transparent to-black"
+                        className="parete-buio absolute inset-0"
                         style={{ zIndex: 4, pointerEvents: 'none' }}
                     />
                 </div>
