@@ -221,7 +221,6 @@
     '#liminal.nel-nero canvas.rumore,#liminal.nel-nero canvas.scie,#liminal.nel-nero .pops{opacity:0!important;transition:opacity 1.2s}' +
     '#lm-rew{position:fixed;inset:0;z-index:2147483050;pointer-events:none;opacity:0;visibility:hidden;background:#000;overflow:hidden;transition:opacity .45s ease,visibility 0s .45s}' +
     '#lm-rew.va{opacity:1;visibility:visible;transition:opacity .3s ease,visibility 0s}' +
-    '#lm-rew::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px)}' +
     '#lm-rew i{position:absolute;left:-5%;right:-5%;height:9%;background:linear-gradient(transparent,rgba(235,228,216,.22),rgba(255,30,40,.18),transparent);filter:blur(1px);animation:lmRew .5s linear infinite}' +
     '#lm-rew i:nth-of-type(2){animation-duration:.37s;animation-delay:-.2s;height:4%}' +
     '#lm-rew i:nth-of-type(3){animation-duration:.61s;animation-delay:-.45s;height:14%;opacity:.6}' +
@@ -799,7 +798,7 @@
     /* ---- lo scorrimento comanda tutto ---- */
     function lim(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
     var inCoda = false;
-    L.addEventListener('scroll', function () { if (!inCoda) { inCoda = true; requestAnimationFrame(aggiorna); } }, { passive: true });
+    L.addEventListener('scroll', function () { if (!L.contains(corr)) return; if (!inCoda) { inCoda = true; requestAnimationFrame(aggiorna); } }, { passive: true });
     /* IL LOOP ETERNO: dopo la 09 c'e' l'occhio, poi la 10 (il bambino col sole, il mare, la spiaggia); in fondo alla 10 si torna
        in fondo al primo occhio, uguale, e da li' alla 06: si scende per sempre senza che si veda il salto.
        Ogni giro il programma e' piu' corrotto; dopo il terzo il loop si apre: sotto c'e' la diagnostica,
@@ -816,6 +815,7 @@
       return top;
     }
     function aggiorna() {
+      if (!L.contains(corr)) return;   // gestore di un liminal vecchio (prima del sito classico): non tocca niente
       inCoda = false;
       var vh = L.clientHeight, top = giro09(L.scrollTop, vh), max = L.scrollHeight - vh;
       var ini = Math.max(vh * 0.35, entraSez.offsetHeight - vh * 0.65);   // il guasto comincia oltre le porte
@@ -842,7 +842,7 @@
       var pn = lim((top - nero.offsetTop) / Math.max(1, nero.offsetHeight - vh));
       L.classList.toggle('nel-nero', top > nero.offsetTop - vh * 0.6);   // nel nero: spariscono i popup e il guasto
       resti.style.setProperty('--nr', (pn > 0 && pn < 0.85 ? Math.sin(pn / 0.85 * Math.PI) * 0.9 : 0).toFixed(2));
-      if (pn > 0.9 && !riavvolgendo) riavvolgi();
+      if (pn > 0.9 && !riavvolgendo && crollando) riavvolgi();
       for (k = 0; k < elTelai.length; k++) {
         var z = ((k / elTelai.length) + pc * 2.5) % 1;
         var s = 0.04 + Math.pow(z, 3.2) * 7;
@@ -894,11 +894,10 @@
       riavvolgendo = true; clearTimeout(attesaNero);
       if (!rew) {
         rew = document.createElement('div'); rew.id = 'lm-rew'; rew.setAttribute('aria-hidden', 'true');
-        rew.innerHTML = '<span class="osd">&#9664;&#9664; rew</span><i></i><i></i><i></i>';
         document.body.appendChild(rew);
       }
       void rew.offsetWidth; rew.classList.add('va');
-      setTimeout(function () { daCapo('Apro la porta e respiro.'); }, calmo ? 200 : 900);
+      setTimeout(function () { if (L.contains(nero)) daCapo('Apro la porta e respiro.'); }, calmo ? 200 : 900);
       setTimeout(function () { rew.classList.remove('va'); }, calmo ? 400 : 1350);
       setTimeout(function () { riavvolgendo = false; }, 2400);
     }
@@ -921,7 +920,7 @@
           // liminal.exe si spegne: sotto c'e' il nero. Si scivola dentro; in fondo il nastro si riavvolge
           try { L.scrollTo({ top: nero.offsetTop, behavior: calmo ? 'auto' : 'smooth' }); } catch (e) { L.scrollTop = nero.offsetTop; }
           clearTimeout(attesaNero);
-          attesaNero = setTimeout(function () { if (crollando && !riavvolgendo) riavvolgi(); }, 9000);   // se resti fermo nel nero, si riavvolge da solo
+          attesaNero = setTimeout(function () { if (crollando && !riavvolgendo && L.contains(nero)) riavvolgi(); }, 9000);   // se resti fermo nel nero, si riavvolge da solo
         }
       }, 85);
     }
