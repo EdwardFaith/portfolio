@@ -17,11 +17,8 @@
   var PESI = [0.5, 0.17, 0.18, 0.15];
   window.Sigillo = {
     svg: function (cls) {
-      return '<svg class="' + (cls || '') + '" viewBox="0 0 100 110" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' +
-        '<path d="M 36.3 68.2 A 30 30 0 1 1 63.5 68.8" stroke-width="5.2"/>' +
-        '<path d="M 43 46 L 44.5 92" stroke-width="4.2"/>' +
-        '<path d="M 57 50 L 58.2 100" stroke-width="4.2"/>' +
-        '<path d="M 32 62 Q 48 92 64 62" stroke-width="3.6"/></svg>';
+      /* il disegno vero, a mano, di Emanuele (immagini/sigillo.png) */
+      return '<img class="' + (cls || '') + '" src="immagini/sigillo.png?v=1" alt="" draggable="false">';
     }
   };
 
