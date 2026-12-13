@@ -158,12 +158,24 @@
     }
     function caricaStoria() {
         if (storiaInArrivo) return; storiaInArrivo = true;
-        var sc = document.createElement('script'); sc.src = 'liminal/storia.js?v=35';
+        var sc = document.createElement('script'); sc.src = 'liminal/storia.js?v=36';
         sc.onload = function () {
             if (!window.LiminalStoria) return;
             var sala = document.getElementById('storia-sala');
             if (!sala) { sala = document.createElement('div'); sala.id = 'storia-sala'; sala.setAttribute('aria-hidden', 'true'); document.body.appendChild(sala); }
-            storia = LiminalStoria.avvia({ L: sala, sezioni: document.querySelectorAll('#root .intermezzo'), guasto: function () { return .14; }, calmo: riduci });
+            /* sul computer buono, sessanta volte al secondo; sul telefono trenta, ma morbide */
+            var forte = matchMedia('(pointer:fine)').matches && innerWidth >= 900 && (navigator.hardwareConcurrency || 4) >= 6;
+            storia = LiminalStoria.avvia({ L: sala, sezioni: document.querySelectorAll('#root .intermezzo'), guasto: function () { return .14; },
+                calmo: riduci, fisso: true, passo: forte ? 15 : 33 });
+            /* la sala si accende quando un intermezzo entra in vista, e si spegne quando esce: in dissolvenza */
+            if ('IntersectionObserver' in window) {
+                var accese = new Set();
+                var luce = new IntersectionObserver(function (es) {
+                    es.forEach(function (e) { if (e.isIntersecting) accese.add(e.target); else accese.delete(e.target); });
+                    sala.classList.toggle('accesa', accese.size > 0);
+                });
+                [].forEach.call(document.querySelectorAll('#root .intermezzo'), function (el) { luce.observe(el); });
+            } else sala.classList.add('accesa');
         };
         document.head.appendChild(sc);
     }

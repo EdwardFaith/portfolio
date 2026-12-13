@@ -1928,6 +1928,11 @@
 
   function avvia(o) {
     var L = o.L, sezioni = Array.prototype.slice.call(o.sezioni || []), calmo = !!o.calmo;
+    /* o.fisso (il sito classico): la scena sta ferma dietro la pagina, come un fondale; le sezioni
+       ci scorrono sopra e la scoprono. Si disegna solo quella piu' in vista, e la storia va avanti
+       morbida: segue lo scorrimento con un poco di inerzia, invece che a scatti.
+       o.passo: ogni quanti millisecondi si ridisegna (33 = trenta volte al secondo) */
+    var fisso = !!o.fisso, PASSO = o.passo || 33, liscio = [], oraPrima = 0;
     var guasto = typeof o.guasto === 'function' ? o.guasto : function () { return 0; };
     if (!L || !sezioni.length) return null;
     if (!document.getElementById('lm-storia-css')) {
@@ -1969,12 +1974,20 @@
       if (L.classList.contains('lm-fuori')) return;
       misura();
       var t = calmo ? 0 : ora / 1000, vis = [], k;
+      var dt = oraPrima ? Math.min(0.1, (ora - oraPrima) / 1000) : 0; oraPrima = ora;
       for (k = 0; k < sezioni.length; k++) {
         var r = sezioni[k].getBoundingClientRect();
-        if (r.bottom <= 0 || r.top >= H) continue;
-        var oy = r.top > 0 ? r.top : (r.bottom < H ? r.bottom - H : 0);
-        vis.push({ s: PER[sezioni[k].dataset.n] || SCENE[0], oy: oy, p: cl(-r.top / Math.max(1, r.height - H)) });
+        if (r.bottom <= 0 || r.top >= H) { liscio[k] = null; continue; }
+        var oy = r.top > 0 ? r.top : (r.bottom < H ? r.bottom - H : 0), pp = cl(-r.top / Math.max(1, r.height - H));
+        if (fisso) {
+          oy = 0;
+          if (liscio[k] == null || calmo) liscio[k] = pp;
+          else liscio[k] += (pp - liscio[k]) * Math.min(1, dt * 7);
+          pp = liscio[k];
+        }
+        vis.push({ s: PER[sezioni[k].dataset.n] || SCENE[0], oy: oy, p: pp, quanto: Math.min(H, r.bottom) - Math.max(0, r.top) });
       }
+      if (fisso && vis.length > 1) { vis.sort(function (a, b) { return b.quanto - a.quanto; }); vis.length = 1; }
       inVista = vis.length > 0;
       if (!inVista) { if (!pulito) { X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, cv.width, cv.height); Y.clearRect(0, 0, cv2.width, cv2.height); pulito = true; } return; }
       G.giri = o.giri ? o.giri() : 0;
@@ -2086,7 +2099,7 @@
       if (!vivo) return;
       if (!document.body.contains(L)) { vivo = false; return; }
       requestAnimationFrame(giro);
-      if (prima && ora - prima < 33) return;   // trenta volte al secondo bastano
+      if (prima && ora - prima < PASSO) return;   // trenta volte al secondo bastano (o quanto dice o.passo)
       prima = ora;
       if (document.hidden) return;
       disegna(ora);

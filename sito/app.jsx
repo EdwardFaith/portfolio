@@ -552,8 +552,8 @@
            In fila, dall'alto in basso, raccontano la storia intera: il ragno che risale, la sagoma che prende
            il coniglio, il volo, la tela, il giro che ricomincia, il bambino con le ali. Sono il tessuto che
            tiene insieme i pezzi del sito (sito/teatro.js le accende) */
-        const Intermezzo = ({ n }) => (
-            <div className={`intermezzo${n === '10' ? ' lungo' : ''}`} data-n={n} aria-hidden="true"></div>
+        const Intermezzo = ({ n, sopra = '#000', sotto = '#000' }) => (
+            <div className={`intermezzo${n === '10' ? ' lungo' : ''}`} data-n={n} aria-hidden="true" style={{ '--sopra': sopra, '--sotto': sotto }}><i></i><i></i></div>
         );
 
         /* il filetto in cima alla sezione: un viandante, gli occhi nel muro, a volte un braccio */
@@ -3135,21 +3135,21 @@
                     <Hero onScrollDown={() => scrollToSection("lavori")} />
                     <LavoriSection scrollToSection={scrollToSection} />
                     <IntroSection scrollToContact={() => scrollToSection('contact')} scrollToBio={() => scrollToSection('bio')} scrollToSection={scrollToSection} />
-                    <Intermezzo n="05" />
+                    <Intermezzo n="05" sopra="#000" sotto="#0a0a0a" />
 
                     <KaossSection />
-                    <Intermezzo n="06" />
+                    <Intermezzo n="06" sopra="#0a0a0a" sotto="#000" />
                     <CosmoSection />
-                    <Intermezzo n="07" />
+                    <Intermezzo n="07" sopra="#000" sotto="#0a0a0a" />
                     <VisualAISection />
-                    <Intermezzo n="08" />
+                    <Intermezzo n="08" sopra="#0a0a0a" sotto="#000" />
 
                     <InterattivoSection />
                     <IllustrationsSection />
-                    <Intermezzo n="09" />
+                    <Intermezzo n="09" sopra="#000" sotto="#0a0a0a" />
                     <MaterialsSection />
                     <PortfolioSection />
-                    <Intermezzo n="10" />
+                    <Intermezzo n="10" sopra="#0a0a0a" sotto="#000" />
                     <BioSection />
                     <Footer />
                 </div>

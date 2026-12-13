@@ -791,10 +791,22 @@ html.guardano .discesa-occhi circle { opacity: 1; }
 @media (min-width: 768px) { .discesa { --h: 84px !important; } .discesa-filo { font-size: 9px; } }
 
 /* ── GLI INTERMEZZI: le scene di liminal.exe fra le sezioni ── */
-.intermezzo { position: relative; height: 260vh; background: #000; border-top: 1px solid #0d0d0d; }
+/* la scena sta DIETRO la pagina, ferma come un fondale: le sezioni (opache) ci scorrono sopra e la
+   scoprono. Il bordo lo fa il browser mentre scorre, non la tela: niente scatti, niente cuciture.
+   In cima e in fondo all'intermezzo il buio della sezione sfuma lento nella scena */
+#root > div.min-h-screen { background: transparent !important; }
+.intermezzo { position: relative; height: 260vh; background: transparent; pointer-events: none; }
 .intermezzo.lungo { height: 420vh; }
 @media (max-width: 767px) { .intermezzo { height: 220vh; } .intermezzo.lungo { height: 360vh; } }
-#storia-sala { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+.intermezzo::before, .intermezzo::after { content: ""; position: absolute; left: 0; right: 0; height: min(62vh, 560px); pointer-events: none; }
+.intermezzo::before { top: 0; background: linear-gradient(var(--sopra, #000) 0, rgba(0, 0, 0, 0.88) 18%, rgba(0, 0, 0, 0.55) 46%, rgba(0, 0, 0, 0.18) 74%, transparent 100%); }
+.intermezzo::after { bottom: 0; background: linear-gradient(0deg, var(--sotto, #000) 0, rgba(0, 0, 0, 0.88) 18%, rgba(0, 0, 0, 0.55) 46%, rgba(0, 0, 0, 0.18) 74%, transparent 100%); }
+/* una riga di nastro, sottile, dove la pagina finisce e comincia la scena */
+.intermezzo > i { position: absolute; left: 0; right: 0; height: 1px; pointer-events: none; opacity: .5;
+    background: linear-gradient(90deg, transparent, rgba(255, 30, 40, .55) 30%, rgba(235, 228, 216, .35) 50%, rgba(255, 30, 40, .55) 70%, transparent); }
+.intermezzo > i:first-child { top: 0; } .intermezzo > i:last-child { bottom: 0; }
+#storia-sala { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 1.1s cubic-bezier(.4, 0, .2, 1); }
+#storia-sala.accesa { opacity: 1; }
 #storia-sala canvas.storia, #storia-sala canvas.storia-luce { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #storia-sala canvas.storia-luce { filter: blur(7px) brightness(1.8) saturate(1.4); opacity: .6; mix-blend-mode: screen; }
 
