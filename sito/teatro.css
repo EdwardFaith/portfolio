@@ -877,3 +877,6 @@ html body { background-color: #000; }
 .fuori-vista, .fuori-vista *, .fuori-vista *::before, .fuori-vista *::after { animation-play-state: paused !important; }
 /* il sipario chiuso non si vede: le sue animazioni dormono finche' non cala */
 .sipario:not(.aperto), .sipario:not(.aperto) *, .sipario:not(.aperto) *::before, .sipario:not(.aperto) *::after, .sipario:not(.aperto)::after { animation-play-state: paused !important; }
+/* chi sono: accanto al QR la frase e il Subconscio; la sagoma con la lumaca cammina sopra il tasto */
+#root .bio-subconscio { margin-top: 44px; }
+@media (max-width: 767px) { #root section.relative .bio-soglia p { line-height: 1.7; } }

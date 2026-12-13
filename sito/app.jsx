@@ -555,7 +555,7 @@
         /* LA CODA: dopo l'ultima parte (i contatti), se scendi ancora arrivano tutte le altre scene di
            liminal.exe, dalla 11 alla 26, una dopo l'altra. Quando finiscono il nastro si riavvolge e si
            torna in cima al sito (sito/teatro.js): si scende per sempre */
-        const CODA = ['15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26'];
+        const CODA = ['14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26'];
         const Coda = () => (
             <div className="coda" aria-hidden="true">
                 {CODA.map((n) => <Intermezzo key={n} n={n} />)}
@@ -1487,34 +1487,6 @@
             );
         };
 
-        const IntroSection = ({ scrollToContact, scrollToBio, scrollToSection }) => (
-            <section id="intro" className="pt-24 pb-16 md:pt-36 md:pb-24 bg-black border-b border-neutral-900">
-                <div className="max-w-5xl mx-auto px-6 text-center">
-
-                    {/* Poetic Dedication Section */}
-                    <div className="mb-12 max-w-xl mx-auto text-center px-4">
-                        <p className="italic text-xs md:text-sm text-neutral-400 leading-relaxed font-light">
-                            "La fantasia è la fiaba della perduta gente, che si confonde nella freschezza ritrovata, spesso smarrita da vivi. Passeggio nel mondo, cittadino del cosmo: un passo, un solco, cammino dell'umanità."
-                        </p>
-                    </div>
-
-                    {/* la porta nascosta: Subconscio (gli altri tasti stanno nel menu) */}
-                    <div className="tasti-soglia flex flex-row flex-wrap items-center justify-center gap-2 sm:gap-4 mb-12 max-w-3xl mx-auto px-2 sm:px-4">
-                        {/* SUBCONSCIO button */}
-                        <button
-                            onClick={() => triggerSubconsciousEffect(() => window.location.href = 'subconscio/subconscio.html')}
-                            className="soglia-tasto px-3 py-2 sm:px-5 sm:py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-neutral-400 hover:text-white border border-neutral-800 hover:border-red-600 hover:bg-red-950/20 active:scale-95 transition-all duration-300 flex items-center gap-1.5 sm:gap-2 backdrop-blur-sm whitespace-nowrap group"
-                            title="Entra nel Subconscio"
-                        >
-                            <Corsia cast={['lumaca']} />
-                            <span className="text-sm font-bold text-red-600 select-none group-hover:scale-125 transition-transform inline-block" aria-hidden="true">?</span>
-                            <span>Subconscio</span>
-                        </button>
-                    </div>
-
-                </div>
-            </section>
-        );
         /* i dodici visual: i primi tre si vedono subito, gli altri si allargano con la manovella */
         const VISUAL_AI = [
             { label: "Tele KaOsS !!!!", videoId: "ydTiEnOoZOw" },
@@ -2813,10 +2785,9 @@
                                     </p>
                                 </div>
 
-                                {/* QR Code Section */}
-                                <div className="mb-8 flex flex-col items-start gap-3">
-                                    <span className="text-xs text-neutral-500 uppercase tracking-widest font-bold"></span>
-                                    <a href="https://www.ebmaker.it" target="_blank" rel="noopener noreferrer" className="p-2 bg-white rounded-md w-24 h-24 hover:scale-105 transition-transform duration-300 shadow-lg shadow-red-900/20">
+                                {/* il QR, e accanto la frase e la porta del Subconscio */}
+                                <div className="bio-soglia mb-10 flex flex-row items-start sm:items-center gap-5 sm:gap-8">
+                                    <a href="https://www.ebmaker.it" target="_blank" rel="noopener noreferrer" className="shrink-0 p-1.5 sm:p-2 bg-white rounded-md w-20 h-20 sm:w-24 sm:h-24 hover:scale-105 transition-transform duration-300 shadow-lg shadow-red-900/20">
                                         <img
                                             src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https://www.ebmaker.it"
                                             loading="lazy" decoding="async"
@@ -2824,6 +2795,22 @@
                                             className="w-full h-full object-contain"
                                         />
                                     </a>
+                                    <div className="flex flex-col items-start gap-5">
+                                        <p className="italic text-[11px] sm:text-xs md:text-sm text-neutral-400 leading-relaxed font-light max-w-md">
+                                            "La fantasia è la fiaba della perduta gente, che si confonde nella freschezza ritrovata, spesso smarrita da vivi. Passeggio nel mondo, cittadino del cosmo: un passo, un solco, cammino dell'umanità."
+                                        </p>
+                                        <div className="tasti-soglia bio-subconscio">
+                                            <button
+                                                onClick={() => triggerSubconsciousEffect(() => window.location.href = 'subconscio/subconscio.html')}
+                                                className="soglia-tasto px-4 py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-neutral-400 hover:text-white border border-neutral-800 hover:border-red-600 hover:bg-red-950/20 active:scale-95 transition-all duration-300 flex items-center gap-2 backdrop-blur-sm whitespace-nowrap group"
+                                                title="Entra nel Subconscio"
+                                            >
+                                                <Corsia cast={['lumaca']} />
+                                                <span className="text-sm font-bold text-red-600 select-none group-hover:scale-125 transition-transform inline-block" aria-hidden="true">?</span>
+                                                <span>Subconscio</span>
+                                            </button>
+                                        </div>
+                                    </div>
                                 </div>
 
                                 {/* Exhibitions List */}
@@ -3001,28 +2988,25 @@
                     <MobileBottomNav scrollToSection={scrollToSection} activeSection={activeSection} />
                     {/* la barra in alto del computer non c'e' piu': anche qui il menu e' la sfera che galleggia */}
                     <Hero onScrollDown={() => scrollToSection("bio")} />
-                    {/* fra ogni sezione e l'altra, una scena di liminal.exe che fa da passaggio (05-14, in fila) */}
+                    {/* fra ogni sezione e l'altra, una scena di liminal.exe che fa da passaggio (05-13, in fila) */}
                     <Intermezzo n="05" />
-                    {/* chi sono: subito, all'inizio */}
+                    {/* chi sono: subito, all'inizio (con il QR, la frase e la porta del Subconscio) */}
                     <BioSection />
                     <Intermezzo n="06" />
-                    {/* la frase, e la porta del Subconscio */}
-                    <IntroSection scrollToContact={() => scrollToSection('contact')} scrollToBio={() => scrollToSection('bio')} scrollToSection={scrollToSection} />
-                    <Intermezzo n="07" />
                     <KaossSection />
-                    <Intermezzo n="08" />
+                    <Intermezzo n="07" />
                     <CosmoSection />
-                    <Intermezzo n="09" />
+                    <Intermezzo n="08" />
                     <VisualAISection />
-                    <Intermezzo n="10" />
+                    <Intermezzo n="09" />
                     <InterattivoSection />
-                    <Intermezzo n="11" />
+                    <Intermezzo n="10" />
                     <IllustrationsSection />
-                    <Intermezzo n="12" />
+                    <Intermezzo n="11" />
                     <MaterialsSection />
-                    <Intermezzo n="13" />
+                    <Intermezzo n="12" />
                     <PortfolioSection />
-                    <Intermezzo n="14" />
+                    <Intermezzo n="13" />
                     <Footer />
                     <Coda />
                 </div>
