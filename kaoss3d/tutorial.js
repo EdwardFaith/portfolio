@@ -20,16 +20,15 @@
      «dove» (facoltativo) e' la cosa vera sullo schermo da indicare: un selettore CSS, o 'testo:ARMA'
      (l'elemento visibile con quella scritta). Il cartello la illumina e la cerchia: si vede dove sta. */
   var PASSI = {
-    sala: [
-      ['muoviti', '[W][A][S][D] cammini · il mouse guarda · [Shift] corri · [spazio] salti', 'la levetta qui in basso a sinistra: cammini · trascina il dito sul resto: guardi', '#levetta'],
-      ['usa le cose', 'guarda una cosa da vicino: compare il suo nome · premi [F] (o clic)', 'guarda una cosa da vicino: compare il suo nome · toccala'],
-      ['il menu', '[Esc] ferma tutto: comandi, opzioni, torna al corridoio', 'questo tasto ferma tutto: comandi, opzioni, torna al corridoio', '#menuBtn'],
-      ['per uscire', 'qui torni a liminal.exe', 'qui torni a liminal.exe', '#torna']
-    ],
+    sala: [['radio kaoss', 'al bancone c\'è chi trasmette: vai a sentirlo · la porta in fondo torna nell\'atrio', 'al bancone c\'è chi trasmette: vai a sentirlo · la porta in fondo torna nell\'atrio']],
     live: [['la stanza del live', 'qui suona la radio · la porta alle spalle torna in sala', 'qui suona la radio · la porta alle spalle torna in sala']],
     corridoio: [
-      ['il corridoio', 'ogni porta è una stanza del sito: avvicinati e [F]', 'ogni porta è una stanza del sito: avvicinati e toccala'],
-      ['la metro', 'la mappa sul muro di destra: scegli una fermata e ci vai', 'la mappa sul muro di destra: tocca una fermata e ci vai']
+      ['muoviti', '[W][A][S][D] cammini · il mouse guarda · [Shift] corri · [spazio] salti', 'la levetta qui in basso a sinistra: cammini · trascina il dito sul resto: guardi', '#levetta'],
+      ['usa le cose', 'guarda una cosa da vicino: compare il suo nome · premi [F] (o clic)', 'guarda una cosa da vicino: compare il suo nome · toccala'],
+      ['il museo', 'ogni porta è una stanza del sito (la II è Radio KaOsS): avvicinati e [F]', 'ogni porta è una stanza del sito (la II è Radio KaOsS): avvicinati e toccala'],
+      ['la metro', 'in fondo le scale scendono alla metro · la mappa sul muro di destra porta dritto a una fermata', 'in fondo le scale scendono alla metro · la mappa sul muro di destra porta dritto a una fermata'],
+      ['il menu', '[Esc] ferma tutto: comandi, opzioni, torna all\'atrio', 'questo tasto ferma tutto: comandi, opzioni, torna all\'atrio', '#menuBtn'],
+      ['per uscire', 'qui torni a liminal.exe', 'qui torni a liminal.exe', '#torna']
     ],
     metro: [
       ['il biglietto', 'la macchinetta vicino alle scale: [F] · senza biglietto il controllore non ti fa salire', 'la macchinetta vicino alle scale: toccala · senza biglietto il controllore non ti fa salire'],

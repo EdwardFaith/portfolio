@@ -782,6 +782,30 @@ rimescola e si continua.
 
 
 
+### L'atrio del museo: da qui parte il sito 3D
+
+Il sito 3D (`radio-kaoss.html`) ora comincia nell'**atrio** (`kaoss3d/corridoio.js`),
+non più nella sala di Radio KaOsS. È l'ingresso di una stazione della metro
+abbandonata diventata museo dell'orrore: tornelli e il cartello MUSEO DELLE STANZE,
+piastrelle, volta a botte con le costole di ferro, colonne, cavi.
+
+- **Gli schermi** stile Lucidus passano i video del muro di TV del sito, uno alla volta.
+- **La scritta** «anche i conigli hanno le ali» sui muri e nella lunetta in fondo.
+- **Il banchetto**: tavola lunga di organi, sedie rovesciate, candelabri, e sopra
+  il lampadario di marionette impiccate che dondolano. A capotavola l'ospite con la
+  maschera da coniglio, che gira la testa verso di te.
+- **I trofei**: teste di coniglio alate sugli scudi, una teca con un coniglio alato intero.
+- **I cadaveri** che emergono dal pavimento con radici e filamenti; ragni, ragnatele,
+  lumache, inchiostro colato.
+- **Le porte** delle stanze restano, con cornici di pietra e neon: chi sono, radio kaoss,
+  visual, cosmo, illustrazioni, e la porta d'albergo del codice in fondo.
+- **In fondo le scale** scendono alla stazione LIMINAL (`kaoss3d/metro.js`): ci cammini
+  sopra o le tocchi. Risalendo torni in cima alle scale.
+- **Radio KaOsS** è una stanza come le altre: si entra con la schermata di caricamento
+  (`?stanza=sala`). Il tutorial generale si fa nell'atrio.
+- **La stanza Visual** (`kaoss3d/cinema.js`) è più leggera: meno luci e ombre, candele
+  unite in una mesh sola, fiamme instanziate.
+
 ### La metropolitana del sito 3D: la stazione LIMINAL
 
 Prima la mappa della metro nel corridoio (`kaoss3d/corridoio.js`) ti spostava

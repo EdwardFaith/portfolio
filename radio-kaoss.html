@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Radio KaOsS — la sala, in 3D</title>
+<title>liminal.exe · sito 3D</title>
 <meta name="description" content="La sala di Radio KaOsS del museo di Emanuele Baccigalupi, in uno spazio 3D da esplorare a 360 gradi.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -116,8 +116,8 @@
     // dal Sito 3D di liminal.exe: il caricamento si chiama come il posto dove si arriva
     // ogni stanza ha il suo nome: tornando indietro o avanti (o ricaricando) non compare più «radio kaoss» se non sei nella sala
     (function () {
-      var m = /[?&]stanza=([a-z0-9]+)/i.exec(location.search), z = m ? m[1] : '';
-      var NOMI = { corridoio: 'sito 3D', live: 'radio kaoss · live', cinema: 'il cinema', cucina: 'la cucina', cameretta: 'la cameretta', hotel: 'l\'hotel', ascensore: 'l\'ascensore', gioco1: 'il fanciullo', gioco2: 'lucidus', bunker: 'il bunker', fuori: 'fuori', mostra: 'la mostra', metro: 'la metropolitana' };
+      var m = /[?&]stanza=([a-z0-9]+)/i.exec(location.search), z = m ? m[1] : 'corridoio';
+      var NOMI = { corridoio: 'sito 3D', sala: 'radio kaoss', live: 'radio kaoss · live', cinema: 'il cinema', cucina: 'la cucina', cameretta: 'la cameretta', hotel: 'l\'hotel', ascensore: 'l\'ascensore', gioco1: 'il fanciullo', gioco2: 'lucidus', bunker: 'il bunker', fuori: 'fuori', mostra: 'la mostra', metro: 'la metropolitana' };
       if (!NOMI[z]) return;
       document.querySelector('#loading h1').textContent = NOMI[z];
       document.querySelector('#entra h1').textContent = NOMI[z];
@@ -126,8 +126,8 @@
     })();
   </script>
   <script src="kaoss3d/caricamento.js"></script>
-  <script src="kaoss3d/attesa.js?v=4"></script>
-  <script src="kaoss3d/tutorial.js?v=3"></script>
+  <script src="kaoss3d/attesa.js?v=5"></script>
+  <script src="kaoss3d/tutorial.js?v=4"></script>
   <section id="testo-muri" class="sr" aria-label="I testi scritti sui muri"></section>
 
   <script>
@@ -140,6 +140,6 @@
   <script src="schermo-intero.js?v=4" data-sempre></script>
   <script src="orizzontale.js?v=1"></script>
   <script src="museo/radio-fila.js"></script>
-  <script type="module" src="kaoss3d/main.js?v=23"></script>
+  <script type="module" src="kaoss3d/main.js?v=24"></script>
 </body>
 </html>

@@ -14,7 +14,8 @@
    tocca, e il video si apre; ai lati le frecce cambiano video.
    ========================================================= */
 import * as THREE from 'three';
-import { canvas, toTex, rng, torn, wallTextures, ceilingTextures } from '../stanza/tex.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { canvas, toTex, rng, torn, wallTextures, ceilingTextures, libera } from '../stanza/tex.js';
 import { panel, scrawl, FONT } from '../stanza/graffiti.js';
 import { piazzaScritte, larghezza } from './scritte.js';
 import { portaLive } from './cantina.js';
@@ -208,7 +209,7 @@ export async function buildCinema(scene, ctx) {
   }
   const suolo = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshBasicMaterial({ color: 0x060101 })); suolo.rotation.x = -Math.PI / 2; suolo.position.y = -22; fuori.add(suolo);
   // il rosso di fuori entra dai buchi
-  [[X0 - 2.5, 3, Z1 - 4.2], [X0 - 2.5, 3.4, Z1 - 12.6], [X1 + 2.5, 3, Z0 + 7.5]].forEach(([x, y, z]) => { const l = new THREE.PointLight(0xff2a12, 9, 13, 1.3); l.position.set(x, y, z); g.add(l); });
+  [[X0 - 2.5, 3.2, Z1 - 8.4], [X1 + 2.5, 3, Z0 + 7.5]].forEach(([x, y, z]) => { const l = new THREE.PointLight(0xff2a12, 11, 15, 1.3); l.position.set(x, y, z); g.add(l); });
   await tick();
 
   /* ---------------- il palco, il sipario, lo schermo ---------------- */
@@ -337,26 +338,30 @@ export async function buildCinema(scene, ctx) {
   const cera = new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.6, emissive: 0x3a2008, emissiveIntensity: 0.25 });
   const fiammaM = new THREE.MeshBasicMaterial({ color: 0xffb04a, toneMapped: false });
   const cuoreM = new THREE.MeshBasicMaterial({ color: 0xfff2c0, toneMapped: false });
-  const fiamme = [], luci = [];
+  /* tutta la cera e' un pezzo solo, e le fiamme un solo disegno ripetuto (instanced):
+     prima ogni candela erano quattro pezzi, e le candele sono una sessantina */
+  const fiamme = [], luci = [], ceraG = [];
   const rc = rng(580);
   const gruppoCandele = (x, y, z, n, conLuce) => {
     for (let i = 0; i < n; i++) {
       const h = 0.06 + rc() * 0.32, rr = 0.018 + rc() * 0.022;
       const cx = x + (rc() - 0.5) * 0.35, cz = z + (rc() - 0.5) * 0.35;
-      const cnd = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr * 1.08, h, 10), cera); cnd.position.set(cx, y + h / 2, cz); cnd.castShadow = true; g.add(cnd);
-      // la cera colata alla base
-      const pozza = new THREE.Mesh(new THREE.CylinderGeometry(rr * 2.2, rr * 2.6, 0.01, 12), cera); pozza.position.set(cx, y + 0.005, cz); g.add(pozza);
-      const fi = new THREE.Mesh(new THREE.SphereGeometry(rr * 0.55, 8, 6), fiammaM); fi.scale.set(1, 2.4, 1); fi.position.set(cx, y + h + rr * 1.3, cz); g.add(fi);
-      const cu = new THREE.Mesh(new THREE.SphereGeometry(rr * 0.25, 6, 4), cuoreM); cu.position.copy(fi.position); cu.position.y -= rr * 0.3; g.add(cu);
-      fiamme.push({ fi, f: rc() * 10, base: fi.position.y });
+      ceraG.push(new THREE.CylinderGeometry(rr, rr * 1.08, h, 8).translate(cx, y + h / 2, cz));
+      ceraG.push(new THREE.CylinderGeometry(rr * 2.2, rr * 2.6, 0.01, 10).translate(cx, y + 0.005, cz));   // la cera colata alla base
+      fiamme.push({ x: cx, y: y + h + rr * 1.3, z: cz, s: rr * 0.55, f: rc() * 10 });
     }
-    if (conLuce) { const l = new THREE.PointLight(0xff9a40, 7, 10, 1.5); l.position.set(x, y + 0.5, z); if (hi && luci.length < 2) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.004; } g.add(l); luci.push({ l, f: rc() * 10, base: 7 }); }
+    if (conLuce) { const l = new THREE.PointLight(0xff9a40, 8, 10, 1.5); l.position.set(x, y + 0.5, z); g.add(l); luci.push({ l, f: rc() * 10, base: 8 }); }
   };
   // sul bordo del palco, sul pavimento lungo il corridoio, sulle poltrone, sotto i buchi
-  [-5, -2.6, 2.6, 5].forEach(x => gruppoCandele(x, 0.7, Z0 + 2.15, 6, true));
+  [-5, -2.6, 2.6, 5].forEach(x => gruppoCandele(x, 0.7, Z0 + 2.15, 6, Math.abs(x) < 3));
   gruppoCandele(0, 0, Z0 + 3.4, 9, true);
-  [Z0 + 6.9, Z0 + 10.3, Z0 + 13.7].forEach((z, i) => gruppoCandele(i % 2 ? 0.55 : -0.55, 0, z, 5, hi || i === 1));
+  [Z0 + 6.9, Z0 + 10.3, Z0 + 13.7].forEach((z, i) => gruppoCandele(i % 2 ? 0.55 : -0.55, 0, z, 5, i === 1));
   gruppoCandele(-2.9, 0.54, Z0 + 8.5, 3, false); gruppoCandele(4.22, 0.54, Z0 + 11.95, 3, false); gruppoCandele(X0 + 0.7, 0, Z1 - 4.0, 4, false);
+  g.add(new THREE.Mesh(mergeGeometries(ceraG), cera));
+  const fiammeI = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), fiammaM, fiamme.length), oF = new THREE.Object3D();
+  fiammeI.frustumCulled = false; g.add(fiammeI); void cuoreM;
+  const posaFiamme = t => { fiamme.forEach((q, i) => { const k = t === null ? 0.9 : 0.85 + Math.sin(t * 11 + q.f) * 0.08 + Math.sin(t * 23 + q.f * 2) * 0.05; oF.position.set(q.x + (t === null ? 0 : Math.sin(t * 7 + q.f) * 0.002), q.y, q.z); oF.scale.set(q.s * (1 + (k - 0.9)), q.s * 2.4 * k, q.s); oF.updateMatrix(); fiammeI.setMatrixAt(i, oF.matrix); }); fiammeI.instanceMatrix.needsUpdate = true; };
+  posaFiamme(null);
   const fioca = new THREE.HemisphereLight(0x5a2a3a, 0x140606, 0.8); g.add(fioca);
   /* le lampade del cinema: appliques di ottone sui muri e lampadine nude appese al
      soffitto. Ronzano, sfarfallano, una è quasi morta: la luce non sta mai ferma */
@@ -369,8 +374,9 @@ export async function buildCinema(scene, ctx) {
     const bm = new THREE.MeshStandardMaterial({ color: 0xffe8c0, emissive: 0xffb060, emissiveIntensity: 2 });
     const paralume = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.16, 0.22, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x5a1a14, emissive: 0x3a0a04, side: THREE.DoubleSide, roughness: 0.8 })); paralume.position.set(0, 0.05, 0.3); a.add(paralume);
     const bulbo = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), bm); bulbo.position.set(0, 0.02, 0.3); a.add(bulbo);
-    const l = new THREE.PointLight(0xffa858, 6, 8, 1.5); l.position.set(0, -0.05, 0.42); a.add(l);
-    lampade.push({ l, bm, base: 6, f: i * 1.7, morta: i === 3, nervosa: i % 2 === 0 });
+    // solo due appliques fanno luce vera (una per lato): le altre brillano soltanto
+    const l = i === 0 || i === 2 ? new THREE.PointLight(0xffa858, 8, 10, 1.5) : null; if (l) { l.position.set(0, -0.05, 0.42); a.add(l); }
+    lampade.push({ l, bm, base: l ? 8 : 0, f: i * 1.7, morta: i === 3, nervosa: i % 2 === 0 });
   };
   [[X0 + 0.02, 3.4, -5.5, Math.PI / 2], [X0 + 0.02, 3.4, 0.5, Math.PI / 2], [X1 - 0.02, 3.4, -5.5, -Math.PI / 2], [X1 - 0.02, 3.4, 4.5, -Math.PI / 2], [X0 + 0.02, 3.4, 7.0, Math.PI / 2]].forEach(([x, y, z, ry], i) => applique(x, y, z, ry, i));
   [[-2.5, -1], [2.5, 3.5], [0, 6.5]].forEach(([x, z], i) => {
@@ -379,8 +385,8 @@ export async function buildCinema(scene, ctx) {
     const filo = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, lung, 5), new THREE.MeshBasicMaterial({ color: 0x0a0a0a })); filo.position.y = -lung / 2; perno.add(filo);
     const bm = new THREE.MeshStandardMaterial({ color: 0xffe8c0, emissive: 0xffb45a, emissiveIntensity: 2.4 });
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), bm); b.position.y = -lung - 0.05; perno.add(b);
-    const l = new THREE.PointLight(0xffb060, 10, 11, 1.4); l.position.y = -lung - 0.15; perno.add(l);
-    if (hi && i === 0) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.004; }
+    const l = i < 2 ? new THREE.PointLight(0xffb060, 11, 12, 1.4) : null; if (l) { l.position.y = -lung - 0.15; perno.add(l); }
+    if (hi && l && i === 0) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.004; }
     lampade.push({ l, bm, base: 10, f: 9 + i, perno, nervosa: i === 1 });
   });
   await tick();
@@ -424,11 +430,14 @@ export async function buildCinema(scene, ctx) {
   const areaCin = { x0: X0 + 0.5, x1: X1 - 0.5, z0: Z0 + 2.8, z1: Z1 - 0.6 };
   const conigliC = [];
   const rq = rng(760);
-  ['nero', 'agouti', 'grigio', 'nero', 'bianco', 'agouti', 'nero'].slice(0, hi ? 7 : 4).forEach((manto, i) => {
+  ['nero', 'agouti', 'grigio', 'nero', 'bianco', 'agouti', 'nero'].slice(0, hi ? 4 : 2).forEach((manto, i) => {
     const k = coniglio(760 + i, manto, 1.3 + rq() * 0.3);
     let x, z, n = 0; do { x = areaCin.x0 + rq() * (areaCin.x1 - areaCin.x0); z = areaCin.z0 + rq() * (areaCin.z1 - areaCin.z0); n++; } while (n < 40 && !liberoCin(x, z));
     k.g.position.set(x, 0, z); k.g.rotation.y = rq() * 6.28; g.add(k.g); conigliC.push(k);
   });
+  // meno conigli di prima (erano 7, e 4 sul telefono): i loro posti tra i canvas restano occupati, cosi' le
+  // texture gia' cotte delle cose che vengono dopo (le scritte...) tornano al loro numero
+  for (let i = hi ? 4 : 2; i < (hi ? 7 : 4); i++) libera(canvas(512, 512), canvas(256, 256), canvas(128, 256));
   const camC = new THREE.Vector3();
 
   /* ---------------- le scritte, a gesso, sui muri: il libro ---------------- */
@@ -491,10 +500,10 @@ export async function buildCinema(scene, ctx) {
         let k = 0.9 + Math.sin(t * 50 + q.f) * 0.04;
         if (q.morta) k = (Math.sin(t * 7 + q.f) > 0.4 || Math.random() < 0.06) ? 0.05 : 0.6;
         else if (q.nervosa && (Math.sin(t * 2.3 + q.f) > 0.82 || Math.random() < 0.015)) k = 0.08 + Math.random() * 0.2;
-        q.l.intensity = q.base * k; q.bm.emissiveIntensity = 0.2 + 2.2 * k;
+        if (q.l) q.l.intensity = q.base * k; q.bm.emissiveIntensity = 0.2 + 2.2 * k;
         if (q.perno) { q.perno.rotation.x = Math.sin(t * 0.7 + q.f) * 0.06; q.perno.rotation.z = Math.sin(t * 0.5 + q.f) * 0.05; }
       });
-      fiamme.forEach(q => { const k = 0.85 + Math.sin(t * 11 + q.f) * 0.08 + Math.sin(t * 23 + q.f * 2) * 0.05; q.fi.scale.set(1 + (k - 0.9), 2.4 * k, 1); q.fi.position.x += Math.sin(t * 7 + q.f) * 0.00008; });
+      posaFiamme(t);
       luci.forEach(q => { q.l.intensity = q.base * (0.82 + Math.sin(t * 9 + q.f) * 0.08 + Math.sin(t * 17.3 + q.f) * 0.06 + (Math.random() < 0.02 ? -0.25 : 0)); });
       luceSchermo.intensity = 2.6 + Math.random() * 0.9;
       sipari.forEach((s, i) => { s.rotation.y = Math.sin(t * 0.4 + i) * 0.03; });

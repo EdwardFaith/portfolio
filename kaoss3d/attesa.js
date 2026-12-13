@@ -47,7 +47,8 @@
     corrotta: ['le cose della stanza non si toccano: si esce solo dalla porta rossa alle spalle.', 'è la stessa stanza, ma non c\'è nessuno. Le luci tremano: non è un guasto.'],
     gioco2: ['le casse si aprono con E, o toccandole: romperle resta possibile.', 'le ondate della Lucidus Company crescono: tieni d\'occhio le munizioni.'],
     bunker: ['le armi sono sulla parete. Il portellone in fondo porta fuori.'],
-    corridoio: ['ogni porta è una stanza del sito. Sul muro di destra c\'è la mappa della metro: tocca una fermata e ci vai.'],
+    corridoio: ['ogni porta è una stanza del sito: la II è Radio KaOsS. In fondo le scale scendono alla metro.', 'la tavola al centro è apparecchiata da tanto. Non toccare niente che respiri.'],
+    sala: ['al bancone c\'è chi trasmette: vai a sentirlo. La porta in fondo torna nell\'atrio.'],
     ascensore: ['il bottone 1 è il fanciullo, il bottone 2 è Lucidus.'],
     mostra: ['le illustrazioni sono appese anche qui, in un museo dopo il disastro.'],
     tutti: ['Esc apre il menu: lì ci sono i comandi e la qualità.', '1 2 3 cambiano arma, R ricarica, il tasto destro (o C) mira.', 'da vicino le cose si usano: F sul computer, un tocco sul telefono.', 'spazio salta. Shift corre.']
@@ -173,10 +174,10 @@
   /* 1) il caricamento della pagina: la schermata si monta dentro #loading, sopra il codice che scorre */
   var L = document.getElementById('loading');
   if (L) {
-    var m = /[?&]stanza=([a-z0-9]+)/i.exec(location.search), z0 = m ? m[1] : '';
+    var m = /[?&]stanza=([a-z0-9]+)/i.exec(location.search), z0 = m ? m[1] : 'corridoio';
     var h1 = L.querySelector('h1'), p = document.getElementById('loading-step');
     var d0 = scheletro(); L.appendChild(d0); L.classList.add('con-attesa');
-    var o0 = { luogo: z0, nome: h1 ? h1.textContent : 'radio kaoss' };
+    var o0 = { luogo: z0, nome: h1 ? h1.textContent : 'sito 3D' };
     riempi(d0, o0);
     if (p) q(d0, '.at-basso').insertBefore(p, q(d0, '.at-basso').firstChild);
     giraTavole(d0, o0, function () { return document.body.contains(L) && !L.hidden; });
