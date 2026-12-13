@@ -1269,11 +1269,6 @@
                     <RagnoFilo giu={150} ciclo={21} rit={7} />
                     {/* il televisore grande: qui va in onda il video */}
                     <div className="tv-grande-box">
-                    <span className="tv-seduto" aria-hidden="true"><svg viewBox="0 0 34 46"><g className="sagoma">
-                        <g className="testa"><ellipse cx="15" cy="5.6" rx="3.5" ry="4.6" /><Occhi className="ogni-tanto" style={{ '--ciclo': '9s', '--rit': '-2s' }} /></g>
-                        <path className="busto" d="M15 10V27" /><path className="braccio" d="M15 13L21 26" />
-                        <path className="gamba" d="M15 27H26" /><g className="gambe-penzoloni"><path className="gamba" d="M26 27V44" /></g>
-                    </g></svg></span>
                     <Televisore n={0} tipo={0}>
                     {/* Layer 1: GIF */}
                     <img

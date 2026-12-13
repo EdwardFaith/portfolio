@@ -738,8 +738,6 @@ html.guardano .tv-occhio .palpebre { animation: none; transform: scaleY(1); }
 /* chi e' seduto sopra il televisore grande */
 .tv-grande-box { position: absolute; z-index: 3; }
 .tv-grande-box .tv { position: relative; left: auto; top: auto; width: 100%; }
-.tv-seduto { position: absolute; bottom: calc(100% - 4px); right: 20%; width: 30px; height: 41px; z-index: 5; filter: drop-shadow(0 0 1px var(--t-alone)) drop-shadow(0 0 6px rgba(255, 20, 70, .3)); }
-.tv-seduto svg { width: 100%; height: 100%; overflow: visible; }
 .tv-grande-box .ragno-filo { top: 0; }
 
 /* dove stanno: in orizzontale (computer) e in verticale (telefono) */

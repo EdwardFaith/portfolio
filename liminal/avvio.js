@@ -567,7 +567,7 @@
         vai(b.dataset.v); return;
       }
       // un clic in un punto qualsiasi (non sull'occhio, non su un tasto): si scende alle porte
-      if (!e.target.closest('button,a,input,.pop,.lm-schermo,.inf-suono,.crollo')) allePorte();
+      if (e.fuoriOcchio || !e.target.closest('button,a,input,.pop,.lm-schermo,.inf-suono,.crollo')) allePorte();
     });
     /* LE PORTE: dove scendere per scegliere. Sul computer la prima schermata e' solo l'occhio;
        un clic altrove, o la fine dello spot (anche saltato), porta qui */
@@ -1312,6 +1312,7 @@
           'border:0;-webkit-tap-highlight-color:transparent;outline:none;touch-action:manipulation;will-change:transform}' +
         '#liminal .lm-schermo:focus-visible{outline:1px dashed rgba(196,33,28,.6);outline-offset:-1px}' +
         '#liminal .lm-schermo .lm-occhio-box{position:absolute;inset:0}' +
+        '#liminal .lm-schermo:not(.va):not(.su-occhio),#liminal .lm-schermo:not(.va):not(.su-occhio) .bocca.mini{cursor:default}' +
         /* premuto: lo schermo si allarga fino a riempire tutto, e dentro va lo spot */
         '#liminal .lm-schermo.grande{position:fixed;z-index:2147483000;margin:0;background:#000;transform:none!important;transition:left .55s cubic-bezier(.7,0,.2,1),top .55s cubic-bezier(.7,0,.2,1),width .55s cubic-bezier(.7,0,.2,1),height .55s cubic-bezier(.7,0,.2,1)}' +
         '#liminal .lm-schermo.grande video{object-fit:contain}' +
@@ -1401,7 +1402,20 @@
       });
     }
     v.addEventListener('ended', ferma);
-    el.addEventListener('click', function (e) { e.stopPropagation(); premi(); });
+    // a riposo parte solo se tocchi l'occhio (l'iride o il bianco): il buio intorno porta alle porte, come il resto della pagina
+    function sullOcchio(e) {
+      if (va || !occhio || !occhio.tocca) return true;
+      var r = box.getBoundingClientRect();
+      if (!r.width || !r.height) return true;
+      // lo schermo puo' essere scalato (la camera dell'inferno): si torna ai pixel del contenitore
+      return occhio.tocca((e.clientX - r.left) * box.clientWidth / r.width, (e.clientY - r.top) * box.clientHeight / r.height);
+    }
+    el.addEventListener('click', function (e) {
+      if (!sullOcchio(e)) { e.fuoriOcchio = true; return; }
+      e.stopPropagation(); premi();
+    });
+    el.addEventListener('pointermove', function (e) { el.classList.toggle('su-occhio', sullOcchio(e)); }, { passive: true });
+    el.addEventListener('pointerleave', function () { el.classList.remove('su-occhio'); });
     el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); premi(); } });
     // se si esce (sito classico o desktop), lo spot si ferma
     document.addEventListener('visibilitychange', function () { if (document.hidden && va) ferma(); });

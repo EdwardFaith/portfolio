@@ -834,7 +834,17 @@
       var ye = Math.min(yi, giu) - 0.012;
       return { x: cx + S.dx * A * S.sc + xe * k, y: cy + S.dy * A * S.sc + ye * k, A: A, chiuso: S.e < 0.5 };
     }
-    return { apri: apri, smonta: smonta, el: box, accedi: acc, lacrima: lacrima, iride: iride, pausa: function (p) { ferma = !!p; } };
+    /* il tocco e' sull'occhio? (x, y in pixel del contenitore). Solo la mandorla, con un poco di margine
+       per il dito: il buio intorno non fa partire niente */
+    function tocca(px, py) {
+      var k = 0.9 * A * S.sc, x = (px - cx - S.dx * A * S.sc) / k, y = (py - cy - S.dy * A * S.sc) / k;
+      var m = 0.1, ax = Math.abs(x);
+      if (ax > 1 + m) return false;
+      var q = Math.max(0, 1 - Math.min(1, ax) * Math.min(1, ax)), ap = Math.max(0.7, S.e);
+      var su = -0.56 * Math.pow(q, 0.85) * ap - 0.04 * x, giu = 0.44 * Math.pow(q, 1.05) * ap + 0.03 * x;
+      return y > su - m && y < giu + m;
+    }
+    return { apri: apri, smonta: smonta, el: box, accedi: acc, lacrima: lacrima, iride: iride, tocca: tocca, pausa: function (p) { ferma = !!p; } };
   }
   /* la bocca piccola, in un contenitore qualsiasi (il monitor della stanza) */
   function mini(el) { return monta(el, { piccola: true, base: '', ora: '', data: '' }); }
