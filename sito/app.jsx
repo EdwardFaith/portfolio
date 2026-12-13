@@ -1679,26 +1679,11 @@
                 { title: "Sei sicura", url: "RadioKaoSs/canzoni/sei sicura.MP3" }
             ];
 
-        /* ---- gli spot, gli sponsor della radio ----------------------
-           Stanno nelle cartelle `pub-*` di RadioKaoSs: audio e immagine.
-           Ogni quattro canzoni ne va in onda uno, come alla radio. Chi ha
-           un sito suo (Lucidus) porta anche il link. */
-        const adFiles = [
-            { title: "Latte Materno", url: "RadioKaoSs/pub-latte-materno/audio.MP3", img: "RadioKaoSs/pub-latte-materno/immagine.png" },
-            { title: "Purify", url: "RadioKaoSs/pub-purify/audio.MP3", img: "RadioKaoSs/pub-purify/immagine.png" },
-            { title: "Lucidus", url: "RadioKaoSs/pub-lucidus/audio.MP3", img: "RadioKaoSs/pub-lucidus/immagine.png", link: "lucidus/index.html" },
-            { title: "Spedizione su Venere", url: "RadioKaoSs/pub-spedizione-su-venere/audio.MP3", img: "RadioKaoSs/pub-spedizione-su-venere/immagine.jpg" },
-            { title: "Ciclette Interattiva", url: "RadioKaoSs/pub-ciclette-interattiva/audio.MP3", img: "RadioKaoSs/pub-ciclette-interattiva/0410 (3).png" }
-        ];
-        const OGNI_QUANTE = 4;
-        const radioSlots = [];
-        audioFiles.forEach((t, i) => {
-            radioSlots.push({ title: t.title, url: t.url, ad: false });
-            if ((i + 1) % OGNI_QUANTE === 0) {
-                const spot = adFiles[Math.floor(i / OGNI_QUANTE) % adFiles.length];
-                radioSlots.push({ title: spot.title, url: spot.url, img: spot.img, link: spot.link, ad: true });
-            }
-        });
+        /* ---- la fila: solo canzoni ----------------------------------
+           Gli spot non stanno più qui. La fila è quella che è: le
+           canzoni, nell'ordine in cui sono state scritte, senza
+           pubblicità in mezzo. */
+        const radioSlots = audioFiles;
 
         /* ---- una radio sola, in fila --------------------------------
            Le canzoni non sono venti lettori indipendenti: sono una
@@ -1708,7 +1693,7 @@
            pezzo resta fermo dov'è e riparte da quel secondo. */
         const radioRow = { cards: [], playing: -1 };
 
-        const AudioTrack = ({ title, url, index, ad = false, img, link }) => {
+        const AudioTrack = ({ title, url, index }) => {
             const [isPlaying, setIsPlaying] = useState(false);
             const [showPlayer, setShowPlayer] = useState(false);
             const [currentTime, setCurrentTime] = useState(0);
@@ -1828,16 +1813,10 @@
 
             return (
                 <div
-                    className={`flex flex-col bg-black border transition-colors cursor-pointer group p-4 ${ad ? "border-red-900/50 hover:border-red-500" : "border-neutral-800 hover:border-white"}`}
+                    className="flex flex-col bg-black border border-neutral-800 hover:border-white transition-colors cursor-pointer group p-4"
                     onClick={!showPlayer ? togglePlay : undefined}
                 >
                     <div className="flex items-center gap-4">
-                        {ad && img && (
-                            <a href={link || img} target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()} title={link ? "Vai al sito di " + title : "Guarda lo spot"}
-                               className="w-10 h-10 shrink-0 bg-neutral-900 border border-red-900/40 overflow-hidden block">
-                                <img src={img} alt={title} loading="lazy" decoding="async" className="w-full h-full object-cover opacity-70 group-hover:opacity-100 transition-opacity" />
-                            </a>
-                        )}
                         <button
                             onClick={(e) => { e.stopPropagation(); togglePlay(); }}
                             className="w-10 h-10 shrink-0 bg-neutral-900 flex items-center justify-center text-red-600 group-hover:bg-red-600 group-hover:text-white transition-colors rounded-full"
@@ -1846,8 +1825,8 @@
                         </button>
                         <div className="flex-1 min-w-0">
                             <h4 className="text-white font-bold text-sm truncate" title={title}>{title}</h4>
-                            <p className={`text-xs truncate ${ad ? "text-red-600 font-mono uppercase tracking-wider" : "text-neutral-500"}`}>
-                                {ad ? "Pubblicità · sponsor" : "Audio Track"}
+                            <p className="text-xs truncate text-neutral-500">
+                                Audio Track
                             </p>
                         </div>
                         {showPlayer && (
@@ -1957,10 +1936,10 @@
                         {/* 22 canzoni: due colonne = undici righe piene, nessuna rimane sola */}
                         <div className="canzoni grid md:grid-cols-2 gap-4">
                             {radioSlots.map((track, idx) => (
-                                <AudioTrack key={idx} title={track.title} url={track.url} index={idx} ad={track.ad} img={track.img} link={track.link} />
+                                <AudioTrack key={idx} title={track.title} url={track.url} index={idx} />
                             ))}
                         </div>
-                        <button type="button" className="leggi" onClick={(e) => { const g = e.currentTarget.previousElementSibling; g.classList.toggle('tutte'); e.currentTarget.textContent = g.classList.contains('tutte') ? 'meno canzoni' : 'tutte le ' + audioFiles.length + ' canzoni e gli spot'; }}>tutte le {audioFiles.length} canzoni e gli spot</button>
+                        <button type="button" className="leggi" onClick={(e) => { const g = e.currentTarget.previousElementSibling; g.classList.toggle('tutte'); e.currentTarget.textContent = g.classList.contains('tutte') ? 'meno canzoni' : 'tutte le ' + radioSlots.length + ' canzoni'; }}>tutte le {radioSlots.length} canzoni</button>
                     </div>
                 </div>
             </section>
