@@ -806,6 +806,21 @@ piastrelle, volta a botte con le costole di ferro, colonne, cavi.
   sopra o le tocchi. Risalendo torni in cima alle scale.
 - **Radio KaOsS** è una stanza come le altre: si entra con la schermata di caricamento
   (`?stanza=sala`). Il tutorial generale si fa nell'atrio.
+- **I modelli rifiniti**: i trofei hanno lo scudo sagomato col bordo d'ottone, il collare di
+  pelo, la testa con guance, occhi di vetro, palpebre, orecchie col dentro rosa (a volte una
+  piegata), baffi e denti; le ali in tre file di piume. Le marionette hanno la testa di porcellana
+  crepata coi capelli, il cappio, la gorgiera, il corsetto coi lacci, la gonna a pieghe strappata,
+  gli snodi a sfera, le mani con le dita, le scarpe. L'ospite è seduto su un trono gotico, in frac
+  col tovagliolo macchiato, guanti bianchi, forchetta e coltello in mano, la maschera da coniglio
+  col cilindro e le ali grandi dietro le spalle. La tavola ha i lembi della tovaglia a pieghe che
+  colano sangue, sedie gotiche, piatti col sottopiatto d'ottone, posate, vino nei calici, organi
+  più veri (il cuore con l'aorta, il cervello in due emisferi, i reni a fagiolo, gli occhi col
+  nervo), il coniglio alato arrosto con la mela in bocca e i teschi-candeliere con la cera colata.
+  I morti hanno il busto scavato con le costole, il teschio con la mascella aperta e i denti, le
+  braccia magre e le mani a cinque dita ad artiglio, stracci e capelli. Sul telefono le curve
+  hanno meno lati (`DETT`), per restare leggeri.
+- **Il teletrasporto rapido** (menu → «vai a…», `kaoss3d/menu.js`): l'atrio, le porte I–VI
+  (Radio KaOsS è la II) e la metro. Un tocco e sei lì.
 - **La stanza Visual** (`kaoss3d/cinema.js`) è più leggera: meno luci e ombre, candele
   unite in una mesh sola, fiamme instanziate.
 

@@ -17,13 +17,13 @@ import { KAOSS } from '../stanza/dati.js';
 import { buildNotte, SUN_FROM } from './notte.js';
 import { buildSala } from './sala.js';
 import { buildCantina, Y0 as CANTINA_Y, portaLive } from './cantina.js';
-import { buildCorridoio, Y as CORR_Y } from './corridoio.js?v=2';
+import { buildCorridoio, Y as CORR_Y } from './corridoio.js?v=3';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js';
 import { createSentinella } from './sentinella.js';
 import { creaSuoni } from './suoni.js?v=3';
 import { creaMix } from './mix.js';
-import { creaMenu } from './menu.js';
+import { creaMenu } from './menu.js?v=2';
 import { creaCorpo } from './corpo.js';
 
 const $ = id => document.getElementById(id);
@@ -65,7 +65,7 @@ async function build() {
   /* la versione delle texture di una stanza: quando una stanza cambia i suoi canvas (ne aggiunge, li
      riordina), le immagini cotte prima non valgono piu'. Si alza il numero: il vecchio manifest per
      quella stanza non si usa (si disegna dal vivo, giusto) finche' non la si cuoce di nuovo. */
-  const VERSIONE_TEX = { fuori: 3, gioco2: 2, corridoio: 2 }, chiaveTex = z => VERSIONE_TEX[z] ? z + 'v' + VERSIONE_TEX[z] : z;
+  const VERSIONE_TEX = { fuori: 3, gioco2: 2, corridoio: 3 }, chiaveTex = z => VERSIONE_TEX[z] ? z + 'v' + VERSIONE_TEX[z] : z;
   if (COTTURA) registraCottura((ZONE_PARTE[PARTE] || []).map(chiaveTex));
   if ((!COTTURA || PARTE !== 'base') && !/[?&]senzacache\b/.test(location.search)) {
     status('le immagini…');
@@ -642,7 +642,7 @@ async function build() {
   /* IL MENU (kaoss3d/menu.js): Esc, come nei giochi, in tutto il sito 3D */
   const NOMI_Z = { sala: 'la sala di Radio KaOsS', live: 'la stanza del live', corridoio: 'l\'atrio del museo' };
   const CONSIGLI = {
-    sala: 'Al bancone c\'è chi trasmette: vai a sentirlo. La porta in fondo torna al corridoio.',
+    sala: 'Al bancone c\'è chi trasmette: vai a sentirlo. La porta in fondo torna nell\'atrio.',
     live: 'Sulla parete c\'è lo schermo di Radio KaOsS live.',
     corridoio: 'L\'atrio del museo: ogni porta è una stanza del sito (la II è Radio KaOsS). In fondo le scale scendono alla metro; la mappa è sul muro di destra.',
     metro: 'Fai il biglietto alla macchinetta vicino alle scale, poi tocca una fermata sulla mappa grande: il treno arriva. Entra dalla porta aperta.',
@@ -655,6 +655,22 @@ async function build() {
     consiglio: z => CONSIGLI[z] || 'Guardati intorno: le cose si usano da vicino.',
     qualita: m => ctx.qualita(m),
     vaiCorridoio: () => viaggio.go(corridoio.entry, () => say('l\'atrio del museo')),
+    /* il teletrasporto rapido: l'atrio, Radio KaOsS, le porte del museo, la metro */
+    mete: () => [
+      { id: 'corridoio', nome: 'l\'atrio del museo', dove: 'la partenza', zone: ['corridoio'] },
+      { id: 'chi', n: 'I', nome: 'chi sono', dove: 'la cucina', zone: ['cucina'] },
+      { id: 'kaoss', n: 'II', nome: 'radio kaoss', dove: 'la sala', zone: ['sala'] },
+      { id: 'visual', n: 'III', nome: 'visual', dove: 'il cinema', zone: ['cinema'] },
+      { id: 'cosmo', n: 'IV', nome: 'memorie del cosmo', dove: 'la cameretta', zone: ['cameretta'] },
+      { id: 'codice', n: 'V', nome: 'codice', dove: 'la hall dell\'hotel', zone: ['hotel'] },
+      { id: 'illustrazioni', n: 'VI', nome: 'illustrazioni', dove: 'la mostra', zone: ['mostra'] },
+      { id: 'metro', n: 'M', nome: 'la metro', dove: 'stazione LIMINAL', zone: ['metro'] }
+    ],
+    vai: id => {
+      if (id === 'corridoio') { if (zona() === 'corridoio') return; viaggio.go(corridoio.entry, () => say('l\'atrio del museo')); return; }
+      if (id === 'metro') { ctx.metro(null); return; }
+      ctx.entra(id);
+    },
     schermataSu: () => !$('entra').hidden || !$('loading').hidden || !!(window.Attesa && window.Attesa.aperta)
   });
 

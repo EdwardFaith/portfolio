@@ -9,14 +9,15 @@
      invertito, campo visivo, ondeggiamento, qualita', giroscopio)
      · comandi (quelli della stanza dove sei) · le pagine della
      stanza (il diario del mondo fuori, gli sblocchi di Lucidus)
-     · torna al corridoio · esci dal sito 3D.
+     · vai a… (il teletrasporto rapido: l'atrio, Radio KaOsS, ogni stanza
+     del museo, la metro) · esci dal sito 3D.
    Le opzioni restano (localStorage 'kaoss/opzioni') e le leggono
    tutti: ctx.opz.
    ========================================================= */
 const SALVA = 'kaoss/opzioni';
 
 export function creaMenu(ctx, D) {
-  const { viaggio, camera, mix, dom, touch, zona, nomeZona, qualita, vaiCorridoio, schermataSu } = D;
+  const { viaggio, camera, mix, dom, touch, zona, nomeZona, qualita, vaiCorridoio, schermataSu, mete, vai } = D;
   const BASE = { volume: 100, muto: false, sens: 1, invY: false, fov: Math.round(camera.fov), ondeggia: true, qualita: 'auto', giro: true };
   const O = Object.assign({}, BASE);
   try { Object.assign(O, JSON.parse(localStorage.getItem(SALVA) || '{}')); } catch (e) { }
@@ -91,6 +92,12 @@ export function creaMenu(ctx, D) {
   .mk-voce { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; font-size: 23px; line-height: 1.15; padding: 8px 14px 8px 18px; border-left: 2px solid transparent; color: rgba(235,228,209,.86); transition: padding .14s, color .14s, background .14s, border-color .14s; }
   .mk-voce small { font-size: 13px; opacity: .5; letter-spacing: .08em; margin-left: auto; }
   .mk-voce:hover, .mk-voce:focus-visible, .mk-voce.on { border-left-color: #c4211c; padding-left: 28px; color: #fff; background: linear-gradient(90deg, rgba(196,33,28,.22), rgba(196,33,28,0) 85%); outline: none; }
+  .mk-mete { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
+  .mk-meta { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: baseline; gap: 12px; padding: 9px 14px; border-left: 2px solid rgba(235,228,209,.12); color: rgba(235,228,209,.86); font-size: 18px; transition: padding .14s, color .14s, background .14s, border-color .14s; }
+  .mk-meta small { margin-left: auto; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; opacity: .5; }
+  .mk-meta b { font-weight: 400; color: #c4211c; min-width: 2.2em; font-size: 14px; letter-spacing: .08em; }
+  .mk-meta:hover, .mk-meta:focus-visible { border-left-color: #c4211c; padding-left: 22px; color: #fff; background: linear-gradient(90deg, rgba(196,33,28,.22), rgba(196,33,28,0) 85%); outline: none; }
+  .mk-meta.qui { opacity: .45; cursor: default; pointer-events: none; }
   .mk-sep { height: 1px; margin: 14px 18px; background: linear-gradient(90deg, rgba(235,228,209,.22), transparent); }
   .mk-piede { margin-top: auto; padding: 22px 18px 0; font-size: 13px; opacity: .45; letter-spacing: .06em; line-height: 1.5; }
   .mk-pann { position: relative; z-index: 1; flex: 1; min-width: 0; padding: max(9vh, env(safe-area-inset-top)) max(6vw, env(safe-area-inset-right)) 6vh 3vw; overflow-y: auto; opacity: 0; transform: translateY(8px); transition: opacity .2s .05s, transform .25s .05s; }
@@ -215,7 +222,8 @@ export function creaMenu(ctx, D) {
     (ctx.menuZona[z] || []).forEach(p => V.push(['z:' + p.id, p.nome, '']));
     V.push(['opzioni', 'opzioni', ''], ['comandi', 'comandi', '']);
     V.push(['sep']);
-    if (z !== 'corridoio') V.push(['corridoio', 'torna al corridoio', '']);
+    if (mete && vai) V.push(['vai', 'vai a…', '']);
+    else if (z !== 'corridoio') V.push(['corridoio', 'torna nell\'atrio', '']);
     V.push(['esci', 'esci · torna a liminal.exe', '']);
     $v.innerHTML = V.map(([id, n, k]) => id === 'sep' ? '<div class="mk-sep"></div>' : `<button class="mk-voce${pagina === id ? ' on' : ''}" data-v="${id}">${esc(n)}${k ? `<small>${k}</small>` : ''}</button>`).join('');
     $v.querySelectorAll('.mk-voce').forEach(b => {
@@ -234,6 +242,12 @@ export function creaMenu(ctx, D) {
     $p.classList.remove('vuoto');
     if (id === 'opzioni') { $p.innerHTML = opzioni(); legaOpzioni(); }
     else if (id === 'comandi') $p.innerHTML = comandi();
+    else if (id === 'vai') {   // IL TELETRASPORTO RAPIDO: l'atrio, Radio KaOsS, le stanze del museo, la metro
+      const z = zona();
+      $p.innerHTML = '<h2>vai a…</h2><p>il teletrasporto rapido: un battito di ciglia e sei lì.</p><div class="mk-mete">' +
+        mete().map(m => `<button class="mk-meta${m.zone.includes(z) ? ' qui' : ''}" data-m="${esc(m.id)}"><b>${esc(m.n || '')}</b>${esc(m.nome)}<small>${m.zone.includes(z) ? 'sei qui' : esc(m.dove || '')}</small></button>`).join('') + '</div>';
+      $p.querySelectorAll('.mk-meta').forEach(b => b.addEventListener('click', () => { chiudi(false); vai(b.dataset.m); }));
+    }
     else if (id.startsWith('z:')) { const pg = (ctx.menuZona[zona()] || []).find(p => 'z:' + p.id === id); $p.innerHTML = ''; if (pg) pg.disegna($p); }
     else { $p.innerHTML = qui(); if (touch && innerWidth < 760) $p.classList.add('vuoto'); }
     // riprendi: il primo bottone ha la riga "riprendi" in evidenza
