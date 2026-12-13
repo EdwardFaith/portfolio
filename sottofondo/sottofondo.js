@@ -92,7 +92,7 @@
   function prepara() {
     if (el) return;
     el = document.createElement('audio');
-    el.src = src; el.loop = true; el.preload = 'auto';
+    el.loop = true; el.preload = 'none'; el.src = src;   // si scarica quando parte davvero, non all'apertura della pagina
     el.setAttribute('data-sottofondo', '');
     el.style.display = 'none';
     (document.body || document.documentElement).appendChild(el);   // nella pagina: il 🔊/🔇 del desktop vale anche per lei

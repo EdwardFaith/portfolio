@@ -6,7 +6,9 @@
 
    Quando si cambia il sito: si modifica sito/app.jsx, poi
        node tools/build-sito.mjs
-   (serve esbuild: npm i -g esbuild, oppure NODE_PATH che lo contenga). */
+   (serve esbuild: npm i -g esbuild, oppure NODE_PATH che lo contenga).
+   Se c'e' anche Tailwind 3 (npm i -g tailwindcss@3, o TAILWIND=percorso/del/cli) riscrive pure
+   sito/stile.css, le classi Tailwind gia' pronte: il sito non scarica piu' Tailwind dal CDN. */
 import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'module';
@@ -22,3 +24,17 @@ const src = fs.readFileSync(path.join(radice, 'sito/app.jsx'), 'utf8');
 const out = await esbuild.transform(src, { loader: 'jsx', jsx: 'transform', minify: true, target: 'es2017', legalComments: 'none' });
 fs.writeFileSync(path.join(radice, 'sito/app.js'), '/* generato da tools/build-sito.mjs: non modificare qui, modifica sito/app.jsx */\n' + out.code);
 console.log('sito/app.js', (out.code.length / 1024).toFixed(1) + ' KB');
+
+/* le classi Tailwind, gia' pronte */
+import { execFileSync } from 'child_process';
+const cli = [process.env.TAILWIND, 'tailwindcss'].filter(Boolean);
+let fatto = false;
+for (const c of cli) {
+  try {
+    execFileSync(c, ['-c', path.join(radice, 'tools/tailwind-sito.config.cjs'), '-i', path.join(radice, 'tools/tailwind-sito.css'),
+      '-o', path.join(radice, 'sito/stile.css'), '--minify'], { stdio: 'ignore' });
+    fatto = true; break;
+  } catch (e) { /* prova il prossimo */ }
+}
+if (fatto) console.log('sito/stile.css', (fs.statSync(path.join(radice, 'sito/stile.css')).size / 1024).toFixed(1) + ' KB');
+else console.log('Tailwind non trovato: sito/stile.css resta com\'era (se hai aggiunto classi nuove, va rifatto)');

@@ -5,7 +5,7 @@
   <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
   <script src="audio-spento.js?v=1"></script>
   <!-- la musica di sottofondo, bassa: si fa da parte quando suona altro -->
-  <script src="sottofondo/sottofondo.js?v=7"></script>
+  <script src="sottofondo/sottofondo.js?v=8"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -62,35 +62,48 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://unpkg.com" crossorigin>
-    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
     <link rel="dns-prefetch" href="https://img.youtube.com">
     <link rel="dns-prefetch" href="https://www.youtube.com">
 
     <!-- React & ReactDOM (Production Minified for Speed) -->
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- defer: la pagina non aspetta React per cominciare a disegnarsi (parte prima di sito/app.js, che e' defer anche lui) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js" defer></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" defer></script>
 
     <!-- Babel for JSX -->
 
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        /* i testi sono in carattere da computer (quello dei popup ERRORE), i titoli in Consolas (quello della scritta EXIT) */
-        tailwind.config = { theme: { extend: { fontFamily: {
-            sans: ['Consolas', '"Lucida Console"', 'Inconsolata', 'ui-monospace', 'Menlo', 'monospace'],
-            serif: ['Consolas', '"Lucida Console"', 'Inconsolata', 'ui-monospace', 'Menlo', 'monospace'],
-            mono: ['Consolas', '"Lucida Console"', 'Inconsolata', 'ui-monospace', 'Menlo', 'monospace'],
-            display: ['Consolas', '"Lucida Console"', 'Inconsolata', 'monospace']
-        } } } };
-    </script>
+    <!-- Tailwind: le classi gia' pronte (sito/stile.css, la scrive node tools/build-sito.mjs).
+         Prima il browser scaricava Tailwind dal CDN e le componeva a ogni visita -->
+    <link rel="stylesheet" href="sito/stile.css?v=1">
 
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-
-    <!-- la pagina resta nera finché i caratteri non sono pronti (al massimo 2,5 s):
-         prima si vedeva per un attimo il carattere vecchio -->
-    <style>html.font-attesa body{visibility:hidden}</style>
-    <script>(function(){var d=document.documentElement;d.classList.add("font-attesa");function via(){d.classList.remove("font-attesa")}setTimeout(via,2500);if(!(document.fonts&&document.fonts.load))return via();document.addEventListener("DOMContentLoaded",function(){Promise.all([document.fonts.load("1em Consolas, Inconsolata"),document.fonts.load("1em Inconsolata")]).then(via,via)})})();</script>
+    <!-- IL CARICAMENTO, come nel Subconscio: finche' i caratteri e il sito non sono pronti (al massimo 4 s)
+         si vede il buio del teatro con un occhio rosso che si apre; poi il sipario sfuma -->
+    <style>
+        html.carica #root { visibility: hidden; }
+        #carico { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+            background: radial-gradient(ellipse 50% 40% at 50% 46%, #120405, #000 70%); transition: opacity .8s ease, visibility 0s .8s; }
+        html:not(.carica) #carico { opacity: 0; visibility: hidden; pointer-events: none; }
+        #carico svg { width: 74px; height: 30px; overflow: visible; filter: drop-shadow(0 0 6px rgba(255, 30, 40, .7)); }
+        #carico .palpebra { transform-origin: 37px 15px; animation: caricoApre 2.6s cubic-bezier(.6, 0, .3, 1) infinite; }
+        #carico .pupilla { transform-origin: 37px 15px; animation: caricoGuarda 2.6s ease-in-out infinite; }
+        #carico p { margin: 0; font: 400 10px Consolas, "Lucida Console", monospace; letter-spacing: .42em; text-transform: uppercase; color: #6f6560; padding-left: .42em;
+            animation: caricoTrema 3.1s steps(1) infinite; }
+        #carico i { position: relative; display: block; width: 120px; height: 1px; background: #1c1414; overflow: hidden; }
+        #carico i::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; background: linear-gradient(90deg, transparent, #ff1e28, transparent); animation: caricoBarra 1.3s linear infinite; }
+        @keyframes caricoApre { 0%, 100% { transform: scaleY(.06); } 30%, 72% { transform: scaleY(1); } 76% { transform: scaleY(.1); } 80% { transform: scaleY(1); } }
+        @keyframes caricoGuarda { 0%, 35% { transform: translateX(0); } 50% { transform: translateX(-6px); } 64% { transform: translateX(5px); } 78%, 100% { transform: translateX(0); } }
+        @keyframes caricoTrema { 0%, 100% { transform: none; opacity: 1; } 47% { transform: translateX(2px) skewX(-6deg); opacity: .6; } 48% { transform: none; opacity: 1; } }
+        @keyframes caricoBarra { to { left: 100%; } }
+        @media (prefers-reduced-motion: reduce) { #carico *, #carico i::after { animation: none !important; } }
+    </style>
+    <script>(function(){var d=document.documentElement;d.classList.add("carica");var caratteri=false,sito=false,fatto=false;
+        function via(){if(fatto)return;fatto=true;d.classList.remove("carica");setTimeout(function(){var c=document.getElementById("carico");if(c&&c.parentNode)c.parentNode.removeChild(c)},900)}
+        function prova(){if(caratteri&&sito)via()}
+        setTimeout(via,4000);
+        function guarda(){var r=document.getElementById("root");if(r&&r.firstElementChild){sito=true;prova()}else setTimeout(guarda,50)}
+        document.addEventListener("DOMContentLoaded",function(){guarda();
+            if(!(document.fonts&&document.fonts.load)){caratteri=true;return prova()}
+            Promise.all([document.fonts.load("1em Consolas, Inconsolata"),document.fonts.load("1em Inconsolata")]).then(function(){caratteri=true;prova()},function(){caratteri=true;prova()})})})();</script>
 
     <!-- Google Fonts -->
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;700&display=block">
@@ -101,7 +114,7 @@
          schermata (la stessa scaletta, lo stesso motore) -->
     <link rel="stylesheet" href="museo/radio-schermo.css?v=1">
     <!-- il teatro d'ombre meccanico: cavi, carrucole, omini, la manovella che allarga le sezioni -->
-    <link rel="stylesheet" href="sito/teatro.css?v=13">
+    <link rel="stylesheet" href="sito/teatro.css?v=14">
 
     <style>
         :root {
@@ -520,6 +533,11 @@
 </head>
 
 <body>
+    <div id="carico" aria-hidden="true">
+        <svg viewBox="0 0 74 30"><g class="palpebra"><path d="M2 15Q37 -9 72 15Q37 39 2 15Z" fill="#ff1e28" /><ellipse class="pupilla" cx="37" cy="15" rx="4.2" ry="10" fill="#0a0002" /></g></svg>
+        <p>il sipario si alza</p>
+        <i></i>
+    </div>
     <div class="noise-bg"></div>
     <div id="root"></div>
 
@@ -542,8 +560,8 @@
     <!-- il codice del sito, gia' tradotto (sorgente: sito/app.jsx, si prepara con node tools/build-sito.mjs).
          defer: parte quando la pagina e' letta, come faceva prima Babel -->
     <script src="sito/sigillo.js?v=5"></script>
-    <script src="sito/app.js?v=22" defer></script>
-    <script src="sito/teatro.js?v=7" defer></script>
+    <script src="sito/app.js?v=23" defer></script>
+    <script src="sito/teatro.js?v=8" defer></script>
 </body>
 
 </html>

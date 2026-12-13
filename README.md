@@ -166,7 +166,20 @@ Dove sta: i pezzi di scena sono componenti React in `sito/app.jsx` (cerca
 `sito/teatro.js` (`Teatro.guardano()` dalla console fa partire lo sguardo subito).
 Tutto è `aria-hidden` e `pointer-events: none`, tranne la manovella e «risali».
 Con «riduci movimento» attivo niente cammina e niente si strappa.
-Dopo una modifica a `sito/app.jsx`: `node tools/build-sito.mjs`.
+Dopo una modifica a `sito/app.jsx`: `node tools/build-sito.mjs`. Se c'è Tailwind 3
+(`npm i -g tailwindcss@3`) riscrive anche `sito/stile.css`, le classi Tailwind già pronte:
+va rifatto quando in `sito/app.jsx` si usano classi Tailwind nuove.
+
+**Il sito classico è leggero** (al primo caricamento da ~5 MB a meno di 1 MB):
+- niente Tailwind dal CDN che componeva lo stile nel telefono a ogni visita: `sito/stile.css`, 30 KB;
+- niente lucide (520 KB di icone che il sito non usava);
+- il fumo della home è `giff-presentazione/bg.webp` (350 KB, in grigio) invece della gif da 2,8 MB
+  (la gif resta per il museo e le altre pagine);
+- React parte in `defer`: la pagina non lo aspetta per cominciare;
+- la musica di sottofondo si scarica solo quando parte davvero;
+- le scene degli intermezzi (`liminal/storia.js`) e il QR si caricano solo quando ti avvicini.
+Mentre si prepara, come nel Subconscio, c'è la schermata di caricamento: il buio, un occhio
+rosso che si apre, «il sipario si alza» (al massimo 4 secondi, poi sfuma).
 
 ## 🎨 Personalizzazione Immagini Personaggi (`immagini/personaggi/`)
 

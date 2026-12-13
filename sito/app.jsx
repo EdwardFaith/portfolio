@@ -1186,7 +1186,7 @@
                 if (!entry || !entry.duration) { setNetOk(true); return; }
                 if (entry.transferSize > 0) {
                     const mbps = entry.transferSize * 8 / entry.duration / 1000;   // megabit al secondo
-                    setNetOk(mbps >= 2.5);
+                    setNetOk(mbps >= 1.5);   // il file e' piccolo (la webp, 350 KB): conta di piu' l'attesa, quindi la soglia e' piu' bassa
                 } else {
                     setNetOk(entry.duration < 2500);   // dalla cache o senza misura: basta il tempo
                 }
@@ -1294,7 +1294,7 @@
                     <Tubo grande>
                     {/* Layer 1: GIF */}
                     <img
-                        src="giff-presentazione/bg.gif"
+                        src="giff-presentazione/bg.webp"
                         alt=""
                         onLoad={misuraDallaGif}
                         className="absolute inset-0 w-full h-full object-cover object-center filter grayscale contrast-125"
@@ -1335,7 +1335,7 @@
                         <Tubo key={i} n={i + 1}>
                             {inOnda
                                 ? <img key={ora} className="tv-copertina" src={copertina(HERO_VIDEOS[ora])} alt="" decoding="async" />
-                                : <img className="tv-copertina" src="giff-presentazione/bg.gif" alt="" decoding="async" />}
+                                : <img className="tv-copertina" src="giff-presentazione/bg.webp" alt="" decoding="async" />}
                         </Tubo>
                     ))}
                     </div>
@@ -2381,7 +2381,7 @@
             };
 
             const r1 = lazyGifRef('RadioKaoSs/giff/1.gif', null);
-            const r2 = lazyGifRef('giff-presentazione/bg.gif', 'sepia(0.8) saturate(2) hue-rotate(100deg) brightness(0.6) contrast(1.2)');
+            const r2 = lazyGifRef('giff-presentazione/bg.webp', 'sepia(0.8) saturate(2) hue-rotate(100deg) brightness(0.6) contrast(1.2)');
             const r3 = lazyGifRef('lucidus/copertina-2.gif', null);
             const r4 = lazyGifRef('simbolo/player.gif/lv_0_20250613181641.gif', null);
             const r5 = lazyGifRef('eyes-in-the-sky/bg.gif', null);
@@ -2952,6 +2952,7 @@
                                     <a href="https://www.ebmaker.it" target="_blank" rel="noopener noreferrer" className="p-2 bg-white rounded-md w-24 h-24 hover:scale-105 transition-transform duration-300 shadow-lg shadow-red-900/20">
                                         <img
                                             src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https://www.ebmaker.it"
+                                            loading="lazy" decoding="async"
                                             alt="QR Code www.ebmaker.it"
                                             className="w-full h-full object-contain"
                                         />
