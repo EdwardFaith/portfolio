@@ -118,12 +118,12 @@ di sempre, cambia la scena intorno. Nero, grigi, il rosso del sito.
 - **Il tocco**: tocchi una cosa e il nastro s'inceppa, rosso e blu per un attimo; una
   riga di tracking passa dove hai toccato. Ogni tanto una banda lenta scorre su tutto
   lo schermo, come una cassetta vecchia.
-- **La home è una parete di televisori a tubo catodico**, come Radio KaOsS live: il
-  video in loop va in onda nel televisore grande in mezzo; tutti gli altri trasmettono
-  la stessa cosa (il fumo finché il video non parte, poi lo stesso canale) e, quando si
-  passa al video dopo, cambiano canale tutti insieme con un lampo di neve.
-  Davanti agli schermi, gli spettatori: teste nere viste da dietro, col bordo acceso
-  dalla luce dei televisori; ogni tanto qualcuno si gira e ti guarda.
+- **La home è una sala di schermi**: un muro di tubi catodici nudi, incassati nel
+  buio come in una sala di regia abbandonata (niente mobili, niente manopole). Il tubo
+  grande in mezzo trasmette il video; tutti gli altri trasmettono la stessa cosa, ognuno
+  col suo fosforo stanco (uno più freddo, uno che tira al rosso, uno che perde il quadro),
+  e cambiano canale insieme, a cascata, con un lampo di neve. Davanti, poche sagome nere
+  controluce, con la testa storta; una non guarda gli schermi: guarda te.
 - **La discesa** (presa da liminal.exe): quando arrivi a una sezione, dall'alto scende un
   filo sottile di codice nero e in fondo cala una marionetta nera con uno strattone,
   dondola, apre gli occhi rossi, poi il filo si svuota e lei si sfalda. I titoli che

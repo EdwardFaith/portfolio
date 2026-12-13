@@ -1066,71 +1066,72 @@
             "1UVq6lwP8RY", "d4vJcflAObA"
         ];
 
-        /* ── LA PARETE DEI TELEVISORI (home) ──────────────────────────
-           Come in Radio KaOsS live: i video della home non sono piu' lo sfondo,
-           vanno in onda dentro vecchi televisori a tubo catodico ammucchiati.
-           Quello grande in mezzo trasmette il video; gli altri ripetono lo stesso
-           canale (la sua copertina, che respira e scorre) e quando si passa al
-           video dopo cambiano canale tutti insieme, uno dopo l'altro, con un
-           lampo di neve. Trasmettono tutti la stessa cosa: finche' il video non
-           e' in onda, il fumo del televisore grande (la stessa gif, scaricata una volta) */
-        const Televisore = ({ n, tipo = 0, children, schermo = '' }) => (
-            <div className={`tv tv-${n} tv-t${tipo}`} style={{ '--d': `${n * 90}ms` }}>
-                {tipo === 1 && <span className="tv-antenna"><i></i><i></i></span>}
-                <div className="tv-mobile">
-                    <div className={`tv-schermo ${schermo}`}>
-                        {children}
-                        <span className="tv-neve"></span>
-                        <span className="tv-righe"></span>
-                        <span className="tv-vetro"></span>
-                    </div>
-                    {tipo === 0 && <span className="tv-pannello"><i></i><i></i><b></b></span>}
+        /* ── LA SALA DEGLI SCHERMI (home) ─────────────────────────────
+           Un muro di tubi catodici nudi, incassati nel buio come in una sala
+           di regia abbandonata: niente mobili, niente manopole. Il tubo grande
+           in mezzo trasmette il video; tutti gli altri trasmettono la stessa
+           cosa, ognuno col suo fosforo stanco (uno piu' freddo, uno che tira
+           al rosso, uno che perde il quadro). Quando si passa al video dopo
+           cambiano canale insieme, a cascata, con un lampo di neve.
+           Davanti, poche sagome nere viste da dietro, controluce: il bordo
+           acceso dagli schermi. Una non guarda gli schermi: guarda te. */
+        const Tubo = ({ n = 0, grande = false, children }) => (
+            <div className={`tubo f${n % 6}${grande ? ' tubo-grande' : ''}`} style={{ '--d': `${(n * 53) % 900}ms` }}>
+                <div className="tv-schermo">
+                    {children}
+                    <span className="tv-neve"></span>
+                    <span className="tv-righe"></span>
+                    <span className="tv-vetro"></span>
                 </div>
-                <span className="tv-piedi"></span>
             </div>
         );
         const copertina = (id) => `https://img.youtube.com/vi/${id}/mqdefault.jpg`;
-        const PARETE = [
-            { n: 1, tipo: 1 }, { n: 2, tipo: 2 }, { n: 3, tipo: 2 }, { n: 4, tipo: 0 },
-            { n: 5, tipo: 0 }, { n: 6, tipo: 2 }, { n: 7, tipo: 1 }, { n: 8, tipo: 2 },
-        ];
+        const N_TUBI = 26;   // 26 intorno sul computer, 12 sul telefono (gli altri li nasconde il CSS)
 
-        /* gli spettatori davanti ai televisori: teste e spalle nere, viste da dietro,
-           col bordo acceso dalla luce degli schermi. Due file; uno col cappello, uno coi
-           capelli lunghi, un bambino sulle spalle, uno che indica lo schermo. Ogni tanto
-           qualcuno si gira e ti guarda */
-        const Spettatore = ({ x, y, k, i }) => {
-            const tipo = i % 9;
-            return (
-                <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(2)})`} className={`spettatore s${i % 4}`}>
-                    <path d="M-15 40Q-14.5 19 0 16.5Q14.5 19 15 40Z" />
-                    <path d="M-3.2 17.4L-2.8 11H2.8L3.2 17.4Z" />
-                    {tipo === 4 && <path d="M-6.4 4Q-8.6 16 -11 20L-3 18Q0 10 6.4 4Z" />}
-                    <g className={tipo === 2 || tipo === 6 ? 'gira' : ''}>
-                        <ellipse cx="0" cy="3.4" rx="6.6" ry="8.2" />
-                        {(tipo === 2 || tipo === 6) && <Occhi cx={0} cy={2.6} d={2.4} r={1.25} className="ogni-tanto" style={{ '--ciclo': `${11 + i % 5 * 3}s`, '--rit': `${-i * 1.7}s` }} />}
-                    </g>
-                    {tipo === 1 && <><path d="M-10 -2.6H10" strokeWidth="1.6" /><rect x="-6" y="-11" width="12" height="9" rx="1" /></>}
-                    {tipo === 7 && <g className="sulle-spalle"><path d="M-9 -4Q-8 -14 0 -15.5Q8 -14 9 -4Z" /><ellipse cx="0" cy="-21" rx="4.6" ry="5.6" /><path d="M-8 -5L-13 4M8 -5L13 4" strokeWidth="2.2" fill="none" /></g>}
-                    {tipo === 3 && <g className="indica"><path d="M11 24Q16 8 22 -9" strokeWidth="2.6" fill="none" /><circle cx="22.4" cy="-10" r="1.8" /></g>}
+        /* il pubblico: testa e spalle, viste da dietro (in un riquadro 200 x 200, la base in basso).
+           La testa e' un pezzo a parte: ognuno la tiene un po' storta, e le spalle non sono mai pari */
+        const TESTA = 'M100 30C122 30 134 48 134 70C134 80 133 86 131 90C136 86 139.5 90 137.5 97C135.5 104 131 106 128 104C125 112 120.5 116 117.5 120L119 138H81L82.5 120C79.5 116 75 112 72 104C69 106 64.5 104 62.5 97C60.5 90 64 86 69 90C67 86 66 80 66 70C66 48 78 30 100 30Z';
+        const BUSTO = 'M83 124C61 133 34 139 19 155C8 167 4 185 2 200H198C196 185 192 167 181 155C166 139 139 133 117 124C110 127 90 127 83 124Z';
+        const CAPPUCCIO = 'M100 20C132 20 149 44 149 76C149 99 142 114 133 124L131 138H69L67 124C58 114 51 99 51 76C51 44 68 20 100 20Z';
+        const BUSTO_LARGO = 'M70 122C46 131 25 140 14 156C6 168 3 186 2 200H198C197 186 194 168 186 156C175 140 154 131 130 122C116 128 84 128 70 122Z';
+        const Persona = ({ x, k, dy = 0, tipo, lontano, r = 0, sk = 0, sx = 1 }) => (
+            <g transform={`translate(${(x - 100 * k).toFixed(1)} ${dy.toFixed(1)}) scale(${k})`} className={`persona${lontano ? ' lontano' : ''}${tipo === 'faccia' ? ' faccia' : ''}`}>
+                <g transform={`translate(100 200) skewY(${sk}) scale(${sx} 1) translate(-100 -200)`}>
+                    <path d={tipo === 'cappuccio' ? BUSTO_LARGO : BUSTO} />
+                    {tipo === 'lunghi' && <path d="M62 96C60 118 54 134 46 146C62 150 76 146 84 136L86 122ZM138 96C140 118 146 134 154 146C138 150 124 146 116 136L114 122Z" />}
                 </g>
-            );
-        };
-        const FilaSpettatori = ({ W, className }) => {
-            const nd = Math.round(W / 24.4), nf = Math.round(W / 34.5);
-            const dietro = Array.from({ length: nd }, (_, i) => ({ x: 6 + i * (W - 6) / nd + aCaso(i, 31) * 8, y: 34 + aCaso(i, 32) * 6, k: .62 + aCaso(i, 33) * .12, i: i + 3 }));
-            const davanti = Array.from({ length: nf }, (_, i) => ({ x: 14 + i * (W - 10) / nf + aCaso(i, 34) * 9, y: 50 + aCaso(i, 35) * 6, k: .95 + aCaso(i, 36) * .2, i }));
-            return (
-                <svg className={className} viewBox={`0 0 ${W} 96`} preserveAspectRatio="xMidYMax meet">
-                    <g className="fila dietro">{dietro.map((p) => <Spettatore key={p.i} {...p} />)}</g>
-                    <g className="fila davanti">{davanti.map((p) => <Spettatore key={p.i} {...p} />)}</g>
-                </svg>
-            );
-        };
+                <g transform={`rotate(${r} 100 132)`}>
+                    <path d={tipo === 'cappuccio' ? CAPPUCCIO : TESTA} />
+                    {tipo === 'corti' && <path d="M67 60C67 39 82 27 100 27C118 26 132 37 134 58C130 51 125 49 120 52C115 44 107 43 101 47C95 42 86 44 82 51C77 48 71 52 67 60Z" />}
+                    {tipo === 'cappello' && <><path d="M75 47C74 28 85 19 100 19C115 19 126 28 125 47Z" /><path d="M52 51C70 42 130 42 148 51C130 57 70 57 52 51Z" /></>}
+                    {tipo === 'lunghi' && <path d="M64 72C62 45 79 27 100 27C121 27 138 45 136 72C137 88 139 100 141 110L118 118H82L59 110C61 100 63 88 64 72Z" />}
+                    {tipo === 'faccia' && <g className="occhi-sala"><path d="M83 71Q89 67.6 95 71Q89 73.4 83 71Z" /><path d="M105 71Q111 67.6 117 71Q111 73.4 105 71Z" /></g>}
+                </g>
+            </g>
+        );
+        /* in orizzontale: sei persone, quella che ti guarda a destra del centro; in verticale: cinque */
+        const PUBBLICO_LARGO = [
+            { x: 430, k: .5, tipo: 'corti', lontano: true, r: -5 }, { x: 1235, k: .46, tipo: 'cappello', lontano: true, r: 4, sk: 2 },
+            { x: 830, k: .7, tipo: 'cappello', r: -7, sk: 3 }, { x: 600, k: 1.05, tipo: 'cappuccio', r: 6, sk: -3, sx: .94 },
+            { x: 1075, k: .95, tipo: 'faccia', r: -4, sk: 2 }, { x: 210, k: 1.55, tipo: 'corti', r: 8, sk: 4, sx: 1.04 }, { x: 1420, k: 1.62, tipo: 'lunghi', r: -3, sk: -2 },
+        ];
+        const PUBBLICO_STRETTO = [
+            { x: 330, k: .42, tipo: 'cappello', lontano: true, r: 5 }, { x: 420, k: .6, tipo: 'corti', r: -6, sk: 3 },
+            { x: 235, k: .78, tipo: 'faccia', r: -5, sk: 2 }, { x: 55, k: 1.3, tipo: 'corti', r: 9, sk: 4 }, { x: 560, k: 1.4, tipo: 'lunghi', r: -4, sk: -3 },
+        ];
+        const Pubblico = ({ W, H, gente, className }) => (
+            <svg className={className} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax meet">
+                {gente.map((p, i) => {
+                    /* la base delle spalle sta sotto il bordo: piu' sei vicino, piu' sei tagliato */
+                    const dy = H - 200 * p.k + 34 * p.k + (p.lontano ? -H * .09 : 0);
+                    return <Persona key={i} {...p} dy={dy} />;
+                })}
+            </svg>
+        );
         const Spettatori = () => (
             <div className="spettatori" aria-hidden="true">
-                <FilaSpettatori W={300} className="stretta" />
-                <FilaSpettatori W={900} className="larga" />
+                <Pubblico W={600} H={400} gente={PUBBLICO_STRETTO} className="stretta" />
+                <Pubblico W={1600} H={330} gente={PUBBLICO_LARGO} className="larga" />
             </div>
         );
 
@@ -1279,18 +1280,9 @@
 
             return (
                 <div className={`parete-tv absolute inset-0 z-0 overflow-hidden pointer-events-none${cambio % 2 ? ' cambio-a' : cambio ? ' cambio-b' : ''}`}>
-                    {/* i televisori intorno: lo stesso canale, la copertina che respira */}
-                    {PARETE.map(t => (
-                        <Televisore key={t.n} n={t.n} tipo={t.tipo}>
-                            {inOnda
-                                ? <img key={ora} className="tv-copertina" src={copertina(HERO_VIDEOS[ora])} alt="" decoding="async" />
-                                : <img className="tv-copertina tv-fumo" src="giff-presentazione/bg.gif" alt="" decoding="async" />}
-                        </Televisore>
-                    ))}
-                    <RagnoFilo giu={150} ciclo={21} rit={7} />
-                    {/* il televisore grande: qui va in onda il video */}
-                    <div className="tv-grande-box">
-                    <Televisore n={0} tipo={0}>
+                    {/* il muro dei tubi: in mezzo quello grande, dove va in onda il video */}
+                    <div className="muro-tubi">
+                    <Tubo grande>
                     {/* Layer 1: GIF */}
                     <img
                         src="giff-presentazione/bg.gif"
@@ -1329,8 +1321,16 @@
                             title="bg-b"
                         />
                     )}
-                    </Televisore>
+                    </Tubo>
+                    {Array.from({ length: N_TUBI }, (_, i) => (
+                        <Tubo key={i} n={i + 1}>
+                            {inOnda
+                                ? <img key={ora} className="tv-copertina" src={copertina(HERO_VIDEOS[ora])} alt="" decoding="async" />
+                                : <img className="tv-copertina" src="giff-presentazione/bg.gif" alt="" decoding="async" />}
+                        </Tubo>
+                    ))}
                     </div>
+                    <RagnoFilo giu={150} ciclo={21} rit={7} />
 
                     {/* Layer 3: top-bottom gradient */}
                     <div
