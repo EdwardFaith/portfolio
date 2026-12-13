@@ -878,7 +878,7 @@ html body { background-color: #000; }
 /* il sipario chiuso non si vede: le sue animazioni dormono finche' non cala */
 .sipario:not(.aperto), .sipario:not(.aperto) *, .sipario:not(.aperto) *::before, .sipario:not(.aperto) *::after, .sipario:not(.aperto)::after { animation-play-state: paused !important; }
 /* chi sono: accanto al QR la frase e il Subconscio; la sagoma con la lumaca cammina sopra il tasto */
-#root .bio-subconscio { margin-top: 44px; }
+#root .bio-subconscio { margin-top: 0; }
 @media (max-width: 767px) { #root section.relative .bio-soglia p { line-height: 1.7; } }
 /* la musica nel menu: un altoparlante piccolo; spento ha la croce rossa */
 .tasto-suono { margin-left: auto; width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid rgba(255, 255, 255, .1); border-radius: 50%; color: #d8d0c6; background: rgba(0, 0, 0, .35); transition: border-color .25s, color .25s, transform .15s; }

@@ -215,6 +215,20 @@
     '#liminal .cpu.rossa{color:#ff3b2b}' +
     /* il corridoio */
     '#liminal .corr{height:320vh;padding:0;display:block}' +
+    /* sotto il corridoio, dopo il crollo: ancora nero, e in fondo il nastro si riavvolge (come la coda del sito classico) */
+    '#liminal .nero{height:170vh;padding:0;display:block;background:#000}' +
+    '#liminal .nero .resti{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:center;justify-content:center;font:11px Consolas,monospace;letter-spacing:.45em;text-transform:uppercase;color:#3a3330;opacity:var(--nr,0)}' +
+    '#liminal.nel-nero canvas.rumore,#liminal.nel-nero canvas.scie,#liminal.nel-nero .pops{opacity:0!important;transition:opacity 1.2s}' +
+    '#lm-rew{position:fixed;inset:0;z-index:2147483050;pointer-events:none;opacity:0;visibility:hidden;background:#000;overflow:hidden;transition:opacity .45s ease,visibility 0s .45s}' +
+    '#lm-rew.va{opacity:1;visibility:visible;transition:opacity .3s ease,visibility 0s}' +
+    '#lm-rew::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px)}' +
+    '#lm-rew i{position:absolute;left:-5%;right:-5%;height:9%;background:linear-gradient(transparent,rgba(235,228,216,.22),rgba(255,30,40,.18),transparent);filter:blur(1px);animation:lmRew .5s linear infinite}' +
+    '#lm-rew i:nth-of-type(2){animation-duration:.37s;animation-delay:-.2s;height:4%}' +
+    '#lm-rew i:nth-of-type(3){animation-duration:.61s;animation-delay:-.45s;height:14%;opacity:.6}' +
+    '@keyframes lmRew{from{top:105%;transform:skewX(-8deg)}to{top:-15%;transform:skewX(6deg)}}' +
+    '#lm-rew .osd{position:absolute;left:calc(22px + env(safe-area-inset-left,0px));top:calc(22px + env(safe-area-inset-top,0px));font:700 18px/1 Consolas,"Lucida Console",monospace;letter-spacing:.12em;text-transform:uppercase;color:#f1ece4;text-shadow:2px 0 rgba(255,30,40,.8),-2px 0 rgba(60,200,255,.45);animation:lmOsd .9s steps(1) infinite}' +
+    '@keyframes lmOsd{50%{opacity:.35}}' +
+    '@media (prefers-reduced-motion:reduce){#lm-rew i,#lm-rew .osd{animation:none}}' +
     '#liminal .scena{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;display:flex;align-items:center;justify-content:center}' +
     '#liminal .telaio{position:absolute;left:50%;top:50%;width:46vmin;height:70vmin;margin:-35vmin 0 0 -23vmin;border:1px solid #bdb6aa;will-change:transform,opacity}' +
     '#liminal .telaio:nth-child(3n){border-color:#c4211c}' +
@@ -287,7 +301,7 @@
      ricaricando, si riapre li'.
      ============================================================ */
   var TITOLO = document.title, dentro = null;
-  /* «torna all'hub» (dal menu del sito classico): si riapre liminal gia' sulle porte, non sull'occhio */
+  /* #porte nell'indirizzo: si riapre liminal gia' sulle porte. «torna all'hub» invece torna all'occhio, in cima */
   var versoPorte = /[#&]porte\b/.test(location.hash);
   var DENTRO = { classico: 'sito.html', desktop: 'desktop/index.html?acceso' };
   function apriDentro(chi, storia) {
@@ -320,8 +334,9 @@
     var d = dentro; dentro = null;
     if (!L.parentNode) document.body.insertBefore(L, document.body.firstChild);
     L.style.opacity = '1'; document.title = TITOLO;
-    versoPorte = true;
+    versoPorte = false;   // si torna all'occhio, in cima alla pagina
     scegli(); scatto();
+    try { L.scrollTop = 0; } catch (e) { /* niente */ }
     d.box.style.opacity = '0';
     setTimeout(function () { try { d.fr.src = 'about:blank'; } catch (e) { /* niente */ } d.box.remove(); }, 470);
   }
@@ -583,6 +598,8 @@
       /* 11 · e sotto la diagnostica, l'ultima cosa: il corridoio, «Chiudi gli occhi, ED.»; in fondo al corridoio tutto crolla */
       '<section class="corr"><div class="scena">' + telai + '<div class="fondo"><i></i></div>' +
       '<div class="fonte">da <i>anche i conigli hanno le ali</i></div><div class="scritta">' + LIBRO[0] + '</div><div class="metri">corridoio · <b>14</b> m</div></div></section>' +
+      /* 12 · e sotto ancora: solo nero. In fondo il nastro si riavvolge e liminal.exe riparte dall'alto */
+      '<section class="nero" aria-hidden="true"><div class="resti">segnale perso</div></section>' +
       '</div>';
 
     var pagina = L.querySelector('.pagina');
@@ -590,6 +607,7 @@
     var pops = L.querySelector('.pops');
     var cpu = L.querySelector('.cpu'), righeDiag = L.querySelectorAll('.term p');
     var corr = L.querySelector('.corr'), elTelai = L.querySelectorAll('.telaio'), scritta = L.querySelector('.scritta'), metri = L.querySelector('.metri b');
+    var nero = L.querySelector('.nero'), resti = L.querySelector('.nero .resti');
     var diag = L.querySelector('.diag'), entraSez = L.querySelector('section.entra');
     var pupilla = L.querySelector('.logo.grande .lm-pupilla'), occhio = L.querySelector('.logo.grande .lm-occhio');
     var titoloOrig = document.title;
@@ -819,7 +837,12 @@
       cpu.classList.toggle('rossa', v > 100);
       // il corridoio: i telai vengono incontro, uno dopo l'altro
       var pc = lim((top - corr.offsetTop) / (corr.offsetHeight - vh));
-      if (pc > 0.97 && !crollando) crollo();   // in fondo al corridoio: liminal.exe crolla, e riparte dall'alto
+      if (pc > 0.97 && !crollando) crollo();   // in fondo al corridoio: liminal.exe crolla
+      // dopo il crollo, il nero: si scende ancora un po', poi il nastro si riavvolge e si riparte dall'alto
+      var pn = lim((top - nero.offsetTop) / Math.max(1, nero.offsetHeight - vh));
+      L.classList.toggle('nel-nero', top > nero.offsetTop - vh * 0.6);   // nel nero: spariscono i popup e il guasto
+      resti.style.setProperty('--nr', (pn > 0 && pn < 0.85 ? Math.sin(pn / 0.85 * Math.PI) * 0.9 : 0).toFixed(2));
+      if (pn > 0.9 && !riavvolgendo) riavvolgi();
       for (k = 0; k < elTelai.length; k++) {
         var z = ((k / elTelai.length) + pc * 2.5) % 1;
         var s = 0.04 + Math.pow(z, 3.2) * 7;
@@ -864,6 +887,21 @@
       if (goto06) return;
       var p = L.querySelector('.scelta'); if (p && !touch) p.focus({ preventScroll: true });
     }
+    /* il nastro si riavvolge: come la coda del sito classico (sito/teatro.js), un attimo di nero
+       col segnale del videoregistratore, e liminal.exe riparte dall'alto */
+    var riavvolgendo = false, rew = null, attesaNero = 0;
+    function riavvolgi() {
+      riavvolgendo = true; clearTimeout(attesaNero);
+      if (!rew) {
+        rew = document.createElement('div'); rew.id = 'lm-rew'; rew.setAttribute('aria-hidden', 'true');
+        rew.innerHTML = '<span class="osd">&#9664;&#9664; rew</span><i></i><i></i><i></i>';
+        document.body.appendChild(rew);
+      }
+      void rew.offsetWidth; rew.classList.add('va');
+      setTimeout(function () { daCapo('Apro la porta e respiro.'); }, calmo ? 200 : 900);
+      setTimeout(function () { rew.classList.remove('va'); }, calmo ? 400 : 1350);
+      setTimeout(function () { riavvolgendo = false; }, 2400);
+    }
     function crollo() {
       crollando = true;
       var c = document.createElement('div'); c.className = 'crollo'; c.setAttribute('role', 'alert');
@@ -880,7 +918,10 @@
         fa.classList.toggle('on', !calmo && Math.random() < 0.22);
         if (++giri > 26) {
           clearInterval(tm); c.remove();
-          daCapo('Apro la porta e respiro.');   // liminal.exe si riavvia: si torna in alto
+          // liminal.exe si spegne: sotto c'e' il nero. Si scivola dentro; in fondo il nastro si riavvolge
+          try { L.scrollTo({ top: nero.offsetTop, behavior: calmo ? 'auto' : 'smooth' }); } catch (e) { L.scrollTop = nero.offsetTop; }
+          clearTimeout(attesaNero);
+          attesaNero = setTimeout(function () { if (crollando && !riavvolgendo) riavvolgi(); }, 9000);   // se resti fermo nel nero, si riavvolge da solo
         }
       }, 85);
     }

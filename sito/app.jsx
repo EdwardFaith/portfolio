@@ -175,7 +175,7 @@
         /* tornare a liminal.exe: se il sito e' aperto dentro liminal si chiude, altrimenti si va alla pagina iniziale */
         const tornaLiminal = () => {
             try { if (window.parent !== window && window.parent.LiminalDentro) { window.parent.LiminalDentro.chiudi(); return; } } catch (e) { }
-            window.location.href = 'index.html#porte';
+            window.location.href = 'index.html';   // all'occhio, in cima a liminal
         };
 
         /* ── IL TEATRO D'OMBRE MECCANICO ────────────────────────────────
@@ -2800,8 +2800,8 @@
                                     </p>
                                 </div>
 
-                                {/* il QR, e accanto la frase e la porta del Subconscio */}
-                                <div className="bio-soglia mb-10 flex flex-row items-start sm:items-center gap-5 sm:gap-8">
+                                {/* il QR, e a destra la porta del Subconscio */}
+                                <div className="bio-soglia mb-10 flex flex-row items-center gap-6 sm:gap-10">
                                     <a href="https://www.ebmaker.it" target="_blank" rel="noopener noreferrer" className="shrink-0 p-1.5 sm:p-2 bg-white rounded-md w-20 h-20 sm:w-24 sm:h-24 hover:scale-105 transition-transform duration-300 shadow-lg shadow-red-900/20">
                                         <img
                                             src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https://www.ebmaker.it"
@@ -2810,11 +2810,7 @@
                                             className="w-full h-full object-contain"
                                         />
                                     </a>
-                                    <div className="flex flex-col items-start gap-5">
-                                        <p className="italic text-[11px] sm:text-xs md:text-sm text-neutral-400 leading-relaxed font-light max-w-md">
-                                            "La fantasia è la fiaba della perduta gente, che si confonde nella freschezza ritrovata, spesso smarrita da vivi. Passeggio nel mondo, cittadino del cosmo: un passo, un solco, cammino dell'umanità."
-                                        </p>
-                                        <div className="tasti-soglia bio-subconscio">
+                                    <div className="tasti-soglia bio-subconscio">
                                             <button
                                                 onClick={() => triggerSubconsciousEffect(() => window.location.href = 'subconscio/subconscio.html')}
                                                 className="soglia-tasto px-4 py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-neutral-400 hover:text-white border border-neutral-800 hover:border-red-600 hover:bg-red-950/20 active:scale-95 transition-all duration-300 flex items-center gap-2 backdrop-blur-sm whitespace-nowrap group"
@@ -2825,7 +2821,6 @@
                                                 <span>Subconscio</span>
                                             </button>
                                         </div>
-                                    </div>
                                 </div>
 
                                 {/* Exhibitions List */}

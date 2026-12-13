@@ -48,7 +48,10 @@ Un progetto artistico multimediale interattivo che fonde teatro, narrativa noir/
      sotto tutto c'è la diagnostica, che si scrive scendendo fino a «Chiudi gli
      occhi, ED.», e poi il corridoio con le frasi del libro (che comincia proprio
      con «Chiudi gli occhi, ED.»); entrambi spostati dall'inizio in fondo. In fondo
-     al corridoio liminal.exe crolla e si riavvia dall'alto. Sopra, il bagliore
+     al corridoio liminal.exe crolla; sotto c'è ancora nero («segnale perso», niente
+     popup né guasto), e in fondo il nastro si riavvolge (◀◀ REW, come la coda del
+     sito classico) e si torna all'occhio, in cima. «Torna all'hub» dal sito classico
+     riporta anche lui all'occhio, non alle porte. Sopra, il bagliore
      del fosforo (una copia sfocata), le scie che sfumano, la vignetta, il lontano
      in blu-verde freddo (nebulosa, bosco riflesso, luna grande, vortice) che si
      sposta appena col mouse.
@@ -136,7 +139,7 @@ di sempre, cambia la scena intorno. Nero, grigi, il rosso del sito.
   Quando la scena arriva è scomposta: strisce di codice sparse che scivolano di lato, con la
   frangia rossa del nastro, e si rimettono in fila dall'alto in basso finché l'immagine è intera;
   quando la sezione dopo la ricopre, si scompone di nuovo.
-- **L'ordine**: Home, Chi sono (subito, all'inizio: accanto al QR la frase «La fantasia…» e la porta del Subconscio), Radio Kaoss, Memorie del Cosmo,
+- **L'ordine**: Home, Chi sono (subito, all'inizio: a destra del QR la porta del Subconscio), Radio Kaoss, Memorie del Cosmo,
   Visual & AI, Codice, Illustrazioni, Materiali, Zona Larga, Contatti. Niente doppioni del menu: l'elenco dei lavori e i tasti
   Chi sono / Collaborazioni / Contatti non ci sono più; resta solo Subconscio, l'unica porta che il menu non ha.
 - **Il Subconscio** (`subconscio/subconscio.html`) va sempre a schermo intero (al primo tocco) ed è leggero:
