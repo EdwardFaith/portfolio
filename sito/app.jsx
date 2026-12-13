@@ -111,7 +111,7 @@
 
             if (videoId && isPlaying) {
                 return (
-                    <div ref={containerRef} className={`relative bg-neutral-900 border border-neutral-800 w-full h-full ${extraClass}`}>
+                    <div ref={containerRef} className={`tv relative bg-neutral-900 border border-neutral-800 w-full h-full ${extraClass}`}>
                         <iframe
                             width="100%"
                             height="100%"
@@ -138,7 +138,7 @@
                     {...props}
                     ref={containerRef}
                     onClick={handleClick}
-                    className={`relative bg-neutral-900 border border-neutral-800 flex items-center justify-center group ${videoId ? 'cursor-pointer hover:border-red-600/50' : 'cursor-default'} overflow-hidden ${extraClass}`}
+                    className={`tv relative bg-neutral-900 border border-neutral-800 flex items-center justify-center group ${videoId ? 'cursor-pointer hover:border-red-600/50' : 'cursor-default'} overflow-hidden ${extraClass}`}
                 >
                     <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-all z-10"></div>
                     {/* Dark atmospheric textured background */}
@@ -1425,7 +1425,7 @@
                             {episodes.map((ep) => (
                                 <div key={ep.id} className="grid md:grid-cols-12 gap-8 border-b border-neutral-800 pb-16 last:border-0">
                                     {/* Text Info */}
-                                    <div className="md:col-span-5 flex flex-col justify-center">
+                                    <div className="foglio md:col-span-5 flex flex-col justify-center">
                                         <div className="flex items-center gap-4 mb-4 flex-wrap">
                                             <span className="text-4xl font-bold text-neutral-800">0{ep.id}</span>
                                             <h3 className="text-2xl font-bold text-white uppercase">
