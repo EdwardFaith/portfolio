@@ -915,6 +915,14 @@
 
         const MobileBottomNav = ({ scrollToSection, activeSection }) => {
             const [isMenuOpen, setIsMenuOpen] = useState(false);
+            /* la musica di sottofondo: si ferma e si riaccende dal menu. La scelta resta (anche in liminal.exe
+               e nel desktop: e' lo stesso «suono» di liminal) */
+            const [suono, setSuono] = useState(() => { try { return localStorage.getItem('liminal/suono') !== '0'; } catch (e) { return true; } });
+            const cambiaSuono = () => {
+                const si = !suono; setSuono(si);
+                try { localStorage.setItem('liminal/suono', si ? '1' : '0'); } catch (e) { }
+                try { if (window.Sottofondo) { window.Sottofondo.muto(!si); if (si) window.Sottofondo.avvia(); } } catch (e) { }
+            };
 
             useEffect(() => {
                 if (isMenuOpen) {
@@ -977,6 +985,13 @@
                         {/* in alto: si torna all'hub (le porte di liminal), si chiude */}
                         <div className="sipario-testa">
                             <button onClick={tornaLiminal} className="torna-hub font-bold text-xs uppercase tracking-[0.25em] text-red-600 active:scale-95">&larr; torna all'hub</button>
+                            <button onClick={cambiaSuono} className={`tasto-suono${suono ? '' : ' spento'}`} aria-pressed={suono} aria-label={suono ? 'ferma la musica' : 'riaccendi la musica'} title={suono ? 'ferma la musica' : 'riaccendi la musica'}>
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path className="cassa" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+                                    <g className="onde"><path d="M15 9.2c1 .8 1.5 1.7 1.5 2.8s-.5 2-1.5 2.8" /><path d="M17.6 6.8c1.7 1.4 2.6 3.2 2.6 5.2s-.9 3.8-2.6 5.2" /></g>
+                                    <g className="croce"><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" /></g>
+                                </svg>
+                            </button>
                             <button onClick={() => setIsMenuOpen(false)} aria-label="Chiudi menu" className="sipario-chiudi">
                                 <Icons.X className="w-5 h-5" />
                             </button>

@@ -31,7 +31,9 @@
   var src = (cs && cs.src || '').replace(/sottofondo\.js.*$/, '') + 'grubbed-host.mp3?v=2';
 
   var el = null, ctx = null, guad = null;
-  var vuole = false, muto = false, bloccato = false, direzione = 0, livello = 0, timer = 0, ultimoRumore = 0;
+  /* la scelta «suono: no» (liminal.exe, il menu del sito) vale ovunque: si parte gia' muti */
+  var mutoSalvato = false; try { mutoSalvato = localStorage.getItem('liminal/suono') === '0'; } catch (e) { }
+  var vuole = false, muto = mutoSalvato, bloccato = false, direzione = 0, livello = 0, timer = 0, ultimoRumore = 0;
   var altri = [];                 // gli audio fuori dalla pagina (new Audio(), come la radio)
 
   /* I VIDEO DI YOUTUBE: dall'iframe non si sente niente, ma con enablejsapi=1 il lettore dice
