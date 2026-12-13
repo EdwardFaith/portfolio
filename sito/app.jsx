@@ -884,9 +884,17 @@
         const MobileBottomNav = ({ scrollToSection, activeSection }) => {
             const [isMenuOpen, setIsMenuOpen] = useState(false);
 
+            const [nastro, setNastro] = useState('0:00:00');
             useEffect(() => {
                 if (isMenuOpen) {
                     document.body.style.overflow = 'hidden';
+                    /* il contatore del nastro: la pagina intera e' una cassetta da 47 minuti */
+                    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+                    const t = Math.round(Math.min(1, window.scrollY / max) * 47 * 60);
+                    setNastro(`0:${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`);
+                    const esc = (e) => { if (e.key === 'Escape') setIsMenuOpen(false); };
+                    window.addEventListener('keydown', esc);
+                    return () => window.removeEventListener('keydown', esc);
                 } else {
                     document.body.style.overflow = '';
                 }
@@ -922,54 +930,60 @@
 
             return (
                 <>
-                    {/* Menu Overlay */}
-                    <div className={`fixed inset-0 z-[100] bg-black/98 backdrop-blur-2xl transition-all duration-300 ease-out flex flex-col justify-between ${isMenuOpen ? 'opacity-100 pointer-events-auto translate-y-0' : 'opacity-0 pointer-events-none translate-y-8'}`}>
-                        {/* Header */}
-                        <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-neutral-900">
+                    {/* IL MENU: il sipario. Scende tirato dalle funi, con l'orlo rosso che brilla;
+                        dentro c'e' la scaletta dello spettacolo: le sezioni come numeri di scena,
+                        scritte come i titoli del sito. Passi su una voce e una sagoma l'attraversa;
+                        dove sei adesso, una sagoma ferma ti guarda. In alto il contatore del nastro
+                        dice a che punto della pagina eri. Dietro, una ruota grande con un occhio */}
+                    <div className={`sipario${isMenuOpen ? ' aperto' : ''}`} role="dialog" aria-modal="true" aria-label="menu" inert={isMenuOpen ? undefined : ''}>
+                        <div className="sipario-scena" aria-hidden="true">
+                            <span className="sipario-luce"></span>
+                            <span className="sipario-ruota"><Ingranaggio r={60} denti={16} dente={8} spin={0} />
+                                <span className="sipario-occhio"><svg viewBox="-12 -4 24 8"><g className="palpebre">
+                                    <ellipse cx="0" rx="9" ry="3.2" /><ellipse className="pupilla" cx="0" rx="1.4" ry="2.9" />
+                                </g></svg></span>
+                            </span>
+                            <span className="sipario-fune s"><i></i></span><span className="sipario-fune d"><i></i></span>
+                            <RagnoFilo giu={220} ciclo={16} rit={2} />
+                        </div>
+                        <span className="sipario-orlo" aria-hidden="true"></span>
+
+                        {/* in alto: si torna a liminal, il nastro che scorre, si chiude */}
+                        <div className="sipario-testa">
                             <button onClick={tornaLiminal} className="liminal-pulsa font-bold text-xs uppercase tracking-[0.25em] text-red-600 active:scale-95">&larr; liminal.exe</button>
-                            <button
-                                onClick={() => setIsMenuOpen(false)}
-                                aria-label="Chiudi menu"
-                                className="w-11 h-11 flex items-center justify-center text-neutral-400 hover:text-white active:scale-90 transition-transform bg-neutral-900/80 border border-neutral-800 rounded-full"
-                            >
+                            <span className="osd" aria-hidden="true"><b>▶</b> PLAY <span>{nastro}</span></span>
+                            <button onClick={() => setIsMenuOpen(false)} aria-label="Chiudi menu" className="sipario-chiudi">
                                 <Icons.X className="w-5 h-5" />
                             </button>
                         </div>
 
-                        {/* Links list */}
-                        <div className="flex flex-col gap-1.5 w-full max-w-xl mx-auto max-h-[74vh] overflow-y-auto px-6 py-4">
+                        <nav className="scaletta">
                             {/* LIVE: in cima, e' la cosa che si cerca */}
-                            <a
-                                href="RadioKaoSs/index.html"
-                                target="_blank"
-                                className="flex items-center justify-between w-full py-3 px-4 mb-2 font-bold text-lg uppercase tracking-wider rounded-md bg-red-950/30 border border-red-900/50 text-red-400 active:scale-[0.98] transition-transform"
-                            >
-                                <span className="flex items-center gap-2">
-                                    <Icons.Radio className="w-5 h-5 text-red-500 animate-pulse" />
-                                    Radio KaOsS Live
-                                </span>
-                                <span className="text-[10px] font-mono uppercase bg-red-600 text-white px-2 py-0.5 rounded">Live</span>
+                            <a href="RadioKaoSs/index.html" target="_blank" className="in-onda" style={{ '--i': 0 }}>
+                                <span className="spia-onda" aria-hidden="true"><i></i><i></i><i></i></span>
+                                <span className="in-onda-nome">Radio KaOsS Live</span>
+                                <span className="in-onda-tag">Live</span>
                             </a>
-                            {links.map((link) => {
+                            {links.map((link, i) => {
                                 const isActive = activeSection === link.id;
                                 return (
-                                    <button
-                                        key={link.id}
-                                        onClick={() => handleNav(link.id)}
-                                        className={`w-full py-3 px-4 text-left font-bold text-lg uppercase tracking-wider rounded-md transition-all flex items-center justify-between ${isActive
-                                                ? 'text-white bg-red-950/40 border border-red-800/60 shadow-[0_0_15px_rgba(220,38,38,0.2)]'
-                                                : 'text-neutral-400 hover:text-white hover:bg-neutral-900/60'
-                                            } active:scale-[0.98]`}
-                                    >
-                                        <span>{link.label}</span>
-                                        {isActive && <span className="w-2 h-2 rounded-full bg-red-600"></span>}
+                                    <button key={link.id} onClick={() => handleNav(link.id)} aria-current={isActive ? 'true' : undefined}
+                                        className={`voce-scena${isActive ? ' qui' : ''}`} style={{ '--i': i + 1 }}>
+                                        <span className="num">{String(i).padStart(2, '0')}</span>
+                                        <span className="nome">{link.label}</span>
+                                        <span className="passante" aria-hidden="true"><svg className="sagoma" viewBox="0 0 30 52"><Cammina /></svg></span>
+                                        {isActive && <span className="testimone" aria-hidden="true"><svg className="sagoma" viewBox="0 0 30 52">
+                                            <path className="gamba" d="M15 31L13.4 50" /><path className="gamba" d="M15 31L16.6 50" /><Busto />
+                                            <path className="braccio" d="M15 13L13.2 33" /><path className="braccio" d="M15 13L16.8 33" />
+                                            <g className="testa"><ellipse cx="15" cy="5.6" rx="3.5" ry="4.6" /><Occhi className="sempre" /></g>
+                                        </svg></span>}
                                     </button>
                                 );
                             })}
+                        </nav>
 
-                        </div>
-
-                        <div className="p-6 text-center border-t border-neutral-900 text-neutral-600 text-[11px] font-mono uppercase tracking-widest">
+                        <div className="sipario-piede">
+                            <Corsia cast={['valigia', 'lumaca', 'senzatesta', 'ragno']} />
                             Emanuele Baccigalupi
                         </div>
                     </div>
@@ -983,6 +997,7 @@
                         className={`menu-sfera ${isMenuOpen ? 'via' : ''}`}
                     >
                         <Icons.Menu className="w-5 h-5" />
+                        <span className="sfera-ragno" aria-hidden="true"><i></i><RagnoSu /></span>
                     </button>
                 </>
             );

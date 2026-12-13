@@ -115,6 +115,12 @@ di sempre, cambia la scena intorno. Nero, grigi, il rosso del sito.
 - **Il tocco**: tocchi una cosa e il nastro s'inceppa, rosso e blu per un attimo; una
   riga di tracking passa dove hai toccato. Ogni tanto una banda lenta scorre su tutto
   lo schermo, come una cassetta vecchia.
+- **Il menu è un sipario**: tocchi la sfera (che ha un ragnetto appeso sotto) e cala
+  un sipario nero con l'orlo rosso. Dentro c'è la scaletta dello spettacolo: le
+  sezioni come numeri di scena, in corsivo come i titoli. Passi su una voce e una
+  sagoma l'attraversa; dove sei adesso, una sagoma ferma ti guarda. In alto il
+  contatore del nastro (▶ PLAY e il minuto della pagina dove eri), dietro una ruota
+  grande con un occhio nel mozzo, in fondo le sagome che passano. Si chiude con ✕ o Esc.
 - **La manovella in ogni sezione**: archivio Radio KaOsS, il **corto sperimentale** di
   Memorie del Cosmo (proiettato: la coda di pellicola che conta alla rovescia, e sotto
   la platea di teste nere), tutti i visual, gli altri livelli del Codice, il resto
