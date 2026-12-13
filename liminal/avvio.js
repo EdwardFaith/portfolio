@@ -259,6 +259,8 @@
      ricaricando, si riapre li'.
      ============================================================ */
   var TITOLO = document.title, dentro = null;
+  /* «torna all'hub» (dal menu del sito classico): si riapre liminal gia' sulle porte, non sull'occhio */
+  var versoPorte = /[#&]porte\b/.test(location.hash);
   var DENTRO = { classico: 'sito.html', desktop: 'desktop/index.html?acceso' };
   function apriDentro(chi, storia) {
     if (dentro || !DENTRO[chi]) return;
@@ -290,6 +292,7 @@
     var d = dentro; dentro = null;
     if (!L.parentNode) document.body.insertBefore(L, document.body.firstChild);
     L.style.opacity = '1'; document.title = TITOLO;
+    versoPorte = true;
     scegli(); scatto();
     d.box.style.opacity = '0';
     setTimeout(function () { try { d.fr.src = 'about:blank'; } catch (e) { /* niente */ } d.box.remove(); }, 470);
@@ -584,6 +587,11 @@
       L.scrollTo({ top: dove, behavior: subito || calmo ? 'auto' : 'smooth' });
       var p = L.querySelector('.lm-porte .scelta');
       if (p && !touch) setTimeout(function () { try { p.focus({ preventScroll: true }); } catch (er) { /* niente */ } }, subito ? 0 : 700);
+    }
+    if (versoPorte) {
+      versoPorte = false;
+      try { if (location.hash) history.replaceState(history.state, '', location.pathname + location.search); } catch (er) { /* niente */ }
+      setTimeout(function () { allePorte(true); }, 60);
     }
     function vai(v) {
       if (inferno) inferno.ferma();

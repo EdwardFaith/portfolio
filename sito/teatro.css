@@ -606,7 +606,9 @@ html.guardano .battaglia * { animation-play-state: paused !important; }
 .sipario.aperto .sipario-fune i { top: 18px; }
 .sipario-fune.d i { transition-delay: .22s; }
 
-/* la testa: liminal, il nastro, la chiusura */
+/* la testa: si torna all'hub, si chiude */
+.torna-hub { padding: 10px 0; text-shadow: 0 0 8px rgba(255, 30, 40, .45); transition: color .2s, letter-spacing .3s; }
+.torna-hub:hover, .torna-hub:focus-visible { color: #ff3b2b; letter-spacing: .3em; }
 .sipario-testa { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 12px;
     padding: calc(20px + env(safe-area-inset-top, 0px)) 24px 14px; border-bottom: 1px solid rgba(255, 255, 255, .06); }
 @media (min-width: 1024px) { .sipario-testa { padding: 26px 64px 18px; } }

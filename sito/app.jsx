@@ -175,7 +175,7 @@
         /* tornare a liminal.exe: se il sito e' aperto dentro liminal si chiude, altrimenti si va alla pagina iniziale */
         const tornaLiminal = () => {
             try { if (window.parent !== window && window.parent.LiminalDentro) { window.parent.LiminalDentro.chiudi(); return; } } catch (e) { }
-            window.location.href = 'index.html';
+            window.location.href = 'index.html#porte';
         };
 
         /* ── IL TEATRO D'OMBRE MECCANICO ────────────────────────────────
@@ -916,14 +916,9 @@
         const MobileBottomNav = ({ scrollToSection, activeSection }) => {
             const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-            const [nastro, setNastro] = useState('0:00:00');
             useEffect(() => {
                 if (isMenuOpen) {
                     document.body.style.overflow = 'hidden';
-                    /* il contatore del nastro: la pagina intera e' una cassetta da 47 minuti */
-                    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-                    const t = Math.round(Math.min(1, window.scrollY / max) * 47 * 60);
-                    setNastro(`0:${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`);
                     const esc = (e) => { if (e.key === 'Escape') setIsMenuOpen(false); };
                     window.addEventListener('keydown', esc);
                     return () => window.removeEventListener('keydown', esc);
@@ -965,8 +960,8 @@
                     {/* IL MENU: il sipario. Scende tirato dalle funi, con l'orlo rosso che brilla;
                         dentro c'e' la scaletta dello spettacolo: le sezioni come numeri di scena,
                         scritte come i titoli del sito. Passi su una voce e una sagoma l'attraversa;
-                        dove sei adesso, una sagoma ferma ti guarda. In alto il contatore del nastro
-                        dice a che punto della pagina eri. Dietro, una ruota grande con un occhio */}
+                        dove sei adesso, una sagoma ferma ti guarda. In alto si torna all'hub
+                        (le porte di liminal.exe). Dietro, una ruota grande con un occhio */}
                     <div className={`sipario${isMenuOpen ? ' aperto' : ''}`} role="dialog" aria-modal="true" aria-label="menu" inert={isMenuOpen ? undefined : ''}>
                         <div className="sipario-scena" aria-hidden="true">
                             <span className="sipario-luce"></span>
@@ -980,10 +975,9 @@
                         </div>
                         <span className="sipario-orlo" aria-hidden="true"></span>
 
-                        {/* in alto: si torna a liminal, il nastro che scorre, si chiude */}
+                        {/* in alto: si torna all'hub (le porte di liminal), si chiude */}
                         <div className="sipario-testa">
-                            <button onClick={tornaLiminal} className="liminal-pulsa font-bold text-xs uppercase tracking-[0.25em] text-red-600 active:scale-95">&larr; liminal.exe</button>
-                            <span className="osd" aria-hidden="true"><b>▶</b> PLAY <span>{nastro}</span></span>
+                            <button onClick={tornaLiminal} className="torna-hub font-bold text-xs uppercase tracking-[0.25em] text-red-600 active:scale-95">&larr; torna all'hub</button>
                             <button onClick={() => setIsMenuOpen(false)} aria-label="Chiudi menu" className="sipario-chiudi">
                                 <Icons.X className="w-5 h-5" />
                             </button>

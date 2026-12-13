@@ -153,8 +153,8 @@ di sempre, cambia la scena intorno. Nero, grigi, il rosso del sito.
 - **Il menu è un sipario**: tocchi la sfera (che ha un ragnetto appeso sotto) e cala
   un sipario nero con l'orlo rosso. Dentro c'è la scaletta dello spettacolo: le
   sezioni come numeri di scena, in corsivo come i titoli. Passi su una voce e una
-  sagoma l'attraversa; dove sei adesso, una sagoma ferma ti guarda. In alto il
-  contatore del nastro (▶ PLAY e il minuto della pagina dove eri), dietro una ruota
+  sagoma l'attraversa; dove sei adesso, una sagoma ferma ti guarda. In alto
+  «← torna all'hub», che riporta dritto alle porte di liminal.exe; dietro una ruota
   grande con un occhio nel mozzo, in fondo le sagome che passano. Si chiude con ✕ o Esc.
 - **La manovella in ogni sezione**: archivio Radio KaOsS, il **corto sperimentale** di
   Memorie del Cosmo (proiettato: la coda di pellicola che conta alla rovescia, e sotto
