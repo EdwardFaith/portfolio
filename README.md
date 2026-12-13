@@ -102,8 +102,11 @@ di sempre, cambia la scena intorno. Nero, grigi, il rosso del sito.
   mano nella mano, chi legge il giornale, chi dorme sul bordo, l'uomo senza testa che
   se la porta sotto il braccio, chi trascina un sacco (che ogni tanto si muove), la
   carrozzina con dentro qualcosa che apre gli occhi, l'ombrello, i ragni, il coniglio,
-  il pinguino. E le scene: **quello grande che mangia quello piccolo**, e **il verme**
-  che esce dal bordo e si prende chi passa. Vivono sui bordi (in cima alle sezioni,
+  il pinguino. **Si mangiano tra loro**: a volte, quando due si incrociano sullo stesso
+  bordo, uno si ferma, la testa gli si gonfia e si apre una bocca rossa coi denti;
+  l'altro si dimena, viene tirato su e sparisce dentro. Chi ha mangiato riparte lento,
+  con la pancia piena; chi è stato mangiato ricompare più tardi da un'altra parte.
+  E c'è la scena di quello grande che mangia quello piccolo. Vivono sui bordi (in cima alle sezioni,
   sopra i tasti dell'intro, sulle assi del Codice, sopra l'archivio delle illustrazioni,
   sul monitor di Zona Larga), mai sopra il testo. Se ti avvicini col mouse o col dito
   si fermano a guardarti; se resti lì troppo, spariscono e ricompaiono altrove.

@@ -235,13 +235,21 @@
            spasso la lumaca, il signore col cilindro, la coppia mano nella mano,
            chi legge il giornale, chi dorme sul bordo, l'uomo senza testa, chi
            trascina un sacco, la carrozzina, i ragni, il coniglio, il pinguino.
-           E le scene: quello grande che mangia quello piccolo, il bordo che si
-           apre sotto i piedi. (I carri armati li manda sito/teatro.js, ogni tanto.) Tutte, se ti avvicini, si fermano e ti guardano.
+           A volte, quando due si incontrano, uno si mangia l'altro (lo decide
+           sito/teatro.js: ogni testa ha una bocca nascosta). E la scena di
+           quello grande che mangia quello piccolo. (I carri armati li manda sito/teatro.js, ogni tanto.) Tutte, se ti avvicini, si fermano e ti guardano.
            Disegnate in un riquadro alto 52 (i piedi a y=50), larghe quanto serve */
+        /* ogni testa ha una bocca che non si vede: si apre solo quando mangia qualcuno */
         const Testa = ({ cx = 15, cy = 5.6, china }) => (
-            <g className={`testa${china ? ' china' : ''}`}><ellipse cx={cx} cy={cy} rx="3.5" ry="4.6" /><Occhi cx={cx} cy={cy - .2} /></g>
+            <g className={`testa${china ? ' china' : ''}`}><ellipse cx={cx} cy={cy} rx="3.5" ry="4.6" /><Occhi cx={cx} cy={cy - .2} />
+                <g className="fauce"><g className="fauce-dentro">
+                    <ellipse className="gola-f" cx={cx + .4} cy={cy + 2} rx="2.5" ry="2.1" />
+                    <path className="denti-f" d={`M${cx - 1.8} ${cy + 1}l.6 1l.6 -1l.6 1l.6 -1l.6 1l.6 -1M${cx - 1.6} ${cy + 3.2}l.6 -.9l.6 .9l.6 -.9l.6 .9l.6 -.9`} />
+                </g></g>
+            </g>
         );
-        const Busto = () => (<><path className="busto" d="M15 10V31" /><path className="spalle" d="M11.5 13.2H18.5" /></>);
+        /* e ogni busto una pancia che si gonfia, dopo */
+        const Busto = () => (<><path className="busto" d="M15 10V31" /><path className="spalle" d="M11.5 13.2H18.5" /><ellipse className="pancia-g" cx="16.6" cy="22.4" rx="4.2" ry="5" /></>);
         const Gamba = ({ k }) => <g className={`gb g${k}`}><path className="gamba" d="M15 31V50" /></g>;
         const BraccioOscilla = ({ k }) => <g className={`br b${k}`}><path className="braccio" d="M15 13V33" /></g>;
         /* il viandante qualunque */
@@ -446,24 +454,6 @@
                     </g>
                 </>)
             },
-            /* SCENA: dal bordo esce un verme nero con la bocca rossa, si prende chi passa, e rientra */
-            voragine: {
-                w: 58, fermo: true, disegno: () => (<>
-                    <g className="preda">
-                        <g transform="translate(0 20.8) scale(.6)"><BraccioOscilla k={2} /><Gamba k={2} /><Busto /><Testa /><Gamba k={1} /><BraccioOscilla k={1} /></g>
-                    </g>
-                    <svg x="8" y="0" width="42" height="50.6" viewBox="8 0 42 50.6" overflow="hidden">
-                        <g className="fauci">
-                            <path d="M18.6 51V28.4Q18.6 26 21 26H37Q39.4 26 39.4 28.4V51Z" />
-                            <path className="anelli" d="M19.2 34.6Q29 36.4 38.8 34.6M19.2 41.6Q29 43.4 38.8 41.6M19.2 48.4Q29 50.2 38.8 48.4" />
-                            <ellipse className="gola" cx="29" cy="27" rx="9.6" ry="3.2" />
-                            <path className="denti" d="M20.4 27.6L21.6 25.6L22.8 28.2L24.2 25.4L25.4 28.6L26.9 25.5L28.2 28.8L29.6 25.5L31 28.8L32.4 25.5L33.6 28.6L35 25.4L36.2 28.2L37.6 25.6" />
-                            <ellipse className="coperchio" cx="29" cy="27" rx="9.9" ry="3.5" />
-                            <Occhi cx={29} cy={38.4} d={2.6} r={1.25} className="in-gola" />
-                        </g>
-                    </svg>
-                </>)
-            },
             cammina: { w: 30, v: 12, disegno: Cammina },
         };
 
@@ -486,9 +476,9 @@
         );
         /* chi passa su quale soglia (in ordine, dall'alto della pagina) */
         const CAST_SOGLIE = [
-            ['valigia', 'mangia', 'ragno', 'saluta'], ['cilindro', 'senzatesta', 'coniglio', 'lettore'], ['coppia', 'voragine', 'pinguino', 'ragno'],
+            ['valigia', 'mangia', 'ragno', 'saluta'], ['cilindro', 'senzatesta', 'coniglio', 'lettore'], ['coppia', 'cammina', 'pinguino', 'ragno'],
             ['trascina', 'valigia', 'dorme', 'ombrello'], ['lettore', 'lumaca', 'mangia', 'ragno'], ['saluta', 'carrozzina', 'cilindro', 'senzatesta'],
-            ['pinguino', 'voragine', 'coppia', 'ombrello'], ['dorme', 'lumaca', 'trascina', 'ragno'],
+            ['pinguino', 'cammina', 'coppia', 'ombrello'], ['dorme', 'lumaca', 'trascina', 'ragno'],
         ];
 
         /* una posizione "a caso" ma sempre la stessa, per ogni sezione */
@@ -2400,7 +2390,7 @@
                                         </div>
                                     </a>
                                 </div>
-                                <div className="asse" aria-hidden="true"><Corsia cast={['pinguino', 'voragine', 'lumaca']} salta /><Leva left="16%" /></div>
+                                <div className="asse" aria-hidden="true"><Corsia cast={['pinguino', 'cammina', 'lumaca']} salta /><Leva left="16%" /></div>
                             </div>
                         </Espandi>
                     </div>

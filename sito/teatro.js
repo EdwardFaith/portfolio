@@ -16,6 +16,7 @@
    - il filo a piombo della Bio (.piombo) si allunga mentre la si legge.
    - sui cavi del palco salgono e scendono i ragni; ogni tanto, su una soglia, arrivano
      due carri armati e si sparano (le sagome li' vicino si fermano a guardare);
+   - a volte, quando due sagome si incrociano, una si mangia l'altra (vedi CHI MANGIA CHI);
    - tocchi una cosa e il nastro s'inceppa: la cosa si sdoppia rossa e blu per un attimo,
      e una riga di tracking passa dove hai toccato. Ogni tanto una banda lenta scorre
      su tutto lo schermo, come una cassetta vecchia.
@@ -127,7 +128,8 @@
             if (s.x > max) s.x = max;
             if (s.x >= 0) el.style.transform = 'translate3d(' + s.x.toFixed(1) + 'px,0,0)';
             var v = +el.getAttribute('data-v') || 0;
-            return { el: el, s: s, tasto: el.closest('.soglia-tasto'), fermo: fermo, v: v * (.85 + Math.random() * .3), inquieto: el.classList.contains('inquieto') };
+            return { el: el, s: s, tasto: el.closest('.soglia-tasto'), fermo: fermo, v: v * (.85 + Math.random() * .3), inquieto: el.classList.contains('inquieto'),
+                corsia: corsia, bocca: !!el.querySelector('.fauce'), boccone: !el.classList.contains('t-mangia') };
         });
         scroll();
     }
@@ -187,7 +189,8 @@
         var tutti = html.classList.contains('guardano');
         for (var i = 0; i < omini.length; i++) {
             var o = omini[i], s = o.s;
-            if (!s.vista) continue;
+            if (!s.vista || s.preda) continue;
+            if (s.pasto) { if (!tutti) pasto(o, dt); continue; }
             if (s.via > 0) {   /* sparita: ricompare altrove, dopo un po' */
                 s.via -= dt;
                 if (s.via <= 0) { s.x = Math.random() * Math.max(0, s.largo - s.w); o.el.style.transform = 'translate3d(' + s.x.toFixed(1) + 'px,0,0)'; o.el.classList.remove('via'); s.guardato = 0; }
@@ -206,11 +209,13 @@
             if (s.guardato > 2.6 || (o.inquieto && s.sosta > 0 && s.sosta < .05 && Math.random() < .5)) { o.el.classList.add('via'); s.via = 1.5 + Math.random() * 2.5; s.sosta = 0; continue; }
             if (guarda || o.fermo) continue;
             var max = Math.max(0, s.largo - s.w);
-            s.x += s.verso * o.v * dt;
+            if (s.pieno > 0) { s.pieno -= dt; if (s.pieno <= 0) o.el.classList.remove('pieno'); }
+            s.x += s.verso * o.v * (s.pieno > 0 ? .45 : 1) * dt;
             if (s.x >= max) { s.x = max; s.verso = -1; o.el.setAttribute('data-verso', -1); }
             else if (s.x <= 0) { s.x = 0; s.verso = 1; o.el.setAttribute('data-verso', 1); }
             o.el.style.transform = 'translate3d(' + s.x.toFixed(1) + 'px,0,0)';
         }
+        if (!tutti) incontri(dt, ora);
         /* i ragni sui cavi: un tratto, una sosta; a volte uno scatto */
         if (!tutti) for (var q = 0; q < ragni.length; q++) {
             var g = ragni[q];
@@ -229,6 +234,61 @@
             g.el.style.transform = 'translate3d(0,' + g.y.toFixed(1) + 'px,0)';
         }
         requestAnimationFrame(passo);
+    }
+
+    /* ── CHI MANGIA CHI: quando due si incrociano sullo stesso bordo, a volte uno si
+       mangia l'altro. Si ferma, si gira, la testa si allarga e la bocca nascosta si
+       apre; l'altro si dimena, viene tirato su, rimpicciolisce e sparisce dentro.
+       Poi chi ha mangiato riparte lento, con la pancia piena. Chi e' stato mangiato
+       dopo un po' ricompare da un'altra parte, come se niente fosse ── */
+    var ultimoPasto = 0;
+    function libero(o) { var s = o.s; return s.vista && !s.via && !s.preda && !s.pasto && !o.el.classList.contains('via'); }
+    function incontri(dt, ora) {
+        if (ora - ultimoPasto < 3500) return;
+        for (var i = 0; i < omini.length; i++) {
+            var a = omini[i];
+            if (!a.bocca || !libero(a) || a.el.classList.contains('guarda') && a.s.guardato > 0) continue;
+            for (var j = 0; j < omini.length; j++) {
+                var b = omini[j];
+                if (b === a || b.corsia !== a.corsia || !b.boccone || !libero(b) || (a.fermo && b.fermo)) continue;
+                var ca = a.s.x + a.s.w / 2, cb = b.s.x + b.s.w / 2;
+                if (Math.abs(ca - cb) > (a.s.w + b.s.w) * .32) continue;
+                /* si sono incrociati: a volte, non sempre */
+                if (Math.random() < dt * .6) { comincia(a, b); ultimoPasto = ora; return; }
+            }
+        }
+    }
+    function comincia(a, b) {
+        var verso = (b.s.x + b.s.w / 2) >= (a.s.x + a.s.w / 2) ? 1 : -1;
+        a.s.verso = verso; a.el.setAttribute('data-verso', verso);
+        a.el.classList.remove('guarda'); b.el.classList.remove('guarda');
+        a.s.pasto = { t: 0, b: b, x0: b.s.x, hx: 0, hy: 0, giu: false };
+        b.s.preda = true; b.s.sosta = 0;
+    }
+    function pasto(a, dt) {
+        var p = a.s.pasto, b = p.b, t = (p.t += dt);
+        if (t > .15) b.el.classList.add('preso');
+        if (t > .35 && !a.el.classList.contains('divora')) {
+            a.el.classList.add('divora');
+            /* dov'e' la bocca, rispetto al bordo */
+            var c = a.corsia.getBoundingClientRect(), te = a.el.querySelector('.testa').getBoundingClientRect();
+            p.hx = te.left + te.width / 2 - c.left; p.hy = c.bottom - (te.top + te.height * .62);
+        }
+        if (t > .5 && !p.giu) {
+            var k = Math.min(1, (t - .5) / 1.35); k = k * k * (3 - 2 * k);
+            var x = p.x0 + (p.hx - b.s.w / 2 - p.x0) * k;
+            var su = k * Math.max(0, p.hy - 22), sc = 1 - .9 * k, gira = -a.s.verso * 70 * k;
+            b.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + (-su).toFixed(1) + 'px,0) rotate(' + gira.toFixed(1) + 'deg) scale(' + sc.toFixed(3) + ')';
+            if (k >= 1) {   /* dentro */
+                p.giu = true;
+                b.el.classList.remove('preso'); b.el.classList.add('via');
+                b.s.preda = false; b.s.via = 8 + Math.random() * 10; b.s.guardato = 0;
+            }
+        }
+        if (t > 2.35) {
+            a.el.classList.remove('divora'); a.el.classList.add('pieno');
+            a.s.pieno = 9; a.s.pasto = null; a.s.sosta = .9;
+        }
     }
 
     /* ── GUARDANO: ogni tanto, per un attimo, tutto si ferma e ti guarda ── */
@@ -298,5 +358,16 @@
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', monta); else monta();
-    window.Teatro = { aggiorna: aggiorna, guardano: guardano, battaglia: function () { battaglia(true); } };
+    window.Teatro = { aggiorna: aggiorna, guardano: guardano, battaglia: function () { battaglia(true); },
+        /* per provarlo: fa mangiare la prima coppia che trova sullo stesso bordo */
+        mangia: function (ta, tb) {
+            for (var i = 0; i < omini.length; i++) for (var j = 0; j < omini.length; j++) {
+                var a = omini[i], b = omini[j];
+                if (a === b || !a.bocca || !b.boccone || a.corsia !== b.corsia || !libero(a) || !libero(b)) continue;
+                if ((ta && !a.el.classList.contains('t-' + ta)) || (tb && !b.el.classList.contains('t-' + tb))) continue;
+                b.s.x = Math.min(a.s.x + a.s.w * .7, Math.max(0, b.s.largo - b.s.w));
+                comincia(a, b); return true;
+            }
+            return false;
+        } };
 })();
