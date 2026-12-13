@@ -19,7 +19,7 @@ import { canvas, toTex, rng, torn, wallTextures, ceilingTextures } from '../stan
 import { panel, scrawl, spray, FONT } from '../stanza/graffiti.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { schermiVideo } from './schermi.js';
-import { buildLumache } from './lumache.js';
+import { buildLumache } from './lumache.js?v=2';
 import { ragno } from './ragno.js';
 
 export const Y = -80;
@@ -696,18 +696,19 @@ export function buildCorridoio(scene, ctx) {
   const pavM = new THREE.MeshStandardMaterial({ map: tp.map, bumpMap: tp.bump, bumpScale: 1.2, roughness: 0.75 });
   const voltaM = new THREE.MeshStandardMaterial({ map: cemento(43, hi), roughness: 0.95, side: THREE.DoubleSide });
   const ferroM = new THREE.MeshStandardMaterial({ color: 0x241e1a, roughness: 0.55, metalness: 0.6 });
-  const SC0 = -1.6, SC1 = 1.6, SZ = -21;   // la bocca delle scale della metro, in fondo
+  const SC0 = -1.6, SC1 = 1.6, SZ = Z1;   // la bocca delle scale della metro: all'ingresso, alle spalle di chi arriva
   const piano = (x0, x1, z0, z1) => { const geo = uvScala(new THREE.PlaneGeometry(x1 - x0, z1 - z0), (x1 - x0) / 3, (z1 - z0) / 3); const m = new THREE.Mesh(geo, pavM); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); m.receiveShadow = true; g.add(m); return m; };
-  piano(X0, X1, SZ, Z1); piano(X0, SC0, Z0, SZ); piano(SC1, X1, Z0, SZ);
+  piano(X0, X1, Z0, Z1);
   // i muri lunghi
   [[X0, Math.PI / 2], [X1, -Math.PI / 2]].forEach(([x, ry]) => { const m = new THREE.Mesh(uvScala(new THREE.PlaneGeometry(L, H), L / 4, 1), muroM); m.position.set(x, H / 2, ZM); m.rotation.y = ry; m.receiveShadow = true; g.add(m); coperture.push(m); });
-  // le testate: quella dell'ingresso piena, quella in fondo con l'arco delle scale
+  // le testate: quella in fondo piena (la porta dell'hotel), quella dell'ingresso con l'arco delle scale della metro
   {
     const sv = new THREE.Shape(); sv.moveTo(X0, 0); sv.lineTo(X1, 0); sv.lineTo(X1, H); sv.lineTo(X0, H); sv.lineTo(X0, 0);
-    const ingresso = new THREE.Mesh(uvScala(new THREE.ShapeGeometry(sv), 1 / 4, 1 / H), muroM); ingresso.position.z = Z1; ingresso.rotation.y = Math.PI; g.add(ingresso);
+    const geoV = new THREE.ShapeGeometry(sv); { const uv = geoV.attributes.uv, pp = geoV.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (pp.getX(i) - X0) / 4, pp.getY(i) / H); }
+    const fondoP = new THREE.Mesh(geoV, muroM); fondoP.position.z = Z0; fondoP.receiveShadow = true; g.add(fondoP); coperture.push(fondoP);
     const sf = new THREE.Shape(); sf.moveTo(X0, 0); sf.lineTo(SC0, 0); sf.lineTo(SC0, 2.2); sf.absellipse(0, 2.2, -SC0, 0.55, Math.PI, 0, true); sf.lineTo(SC1, 0); sf.lineTo(X1, 0); sf.lineTo(X1, H); sf.lineTo(X0, H); sf.lineTo(X0, 0);
     const geoF = new THREE.ShapeGeometry(sf); const uv = geoF.attributes.uv, pp = geoF.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (pp.getX(i) - X0) / 4, pp.getY(i) / H);
-    const fondo = new THREE.Mesh(geoF, muroM); fondo.position.z = Z0; fondo.receiveShadow = true; g.add(fondo); coperture.push(fondo);
+    const ingresso = new THREE.Mesh(geoF, muroM); ingresso.position.z = Z1; ingresso.rotation.y = Math.PI; ingresso.receiveShadow = true; g.add(ingresso); coperture.push(ingresso);
     // le lunette sotto la volta
     const sl = new THREE.Shape(); sl.moveTo(X1, H); sl.absellipse(0, H, X1, VOLTA, 0, Math.PI, false); sl.lineTo(X1, H);
     const gl = uvScala(new THREE.ShapeGeometry(sl), 1 / 4, 1 / 4);
@@ -752,32 +753,33 @@ export function buildCorridoio(scene, ctx) {
     g.add(new THREE.Mesh(mergeGeometries(cavi), new THREE.MeshStandardMaterial({ color: 0x0c0a09, roughness: 0.6 })));
   }
 
-  /* ================= LE SCALE DELLA METRO, in fondo: si scende e si arriva in stazione ================= */
+  /* ================= LE SCALE DELLA METRO, all'ingresso: si arriva da qui, e da qui si scende in stazione ================= */
   const scale = new THREE.Group(); g.add(scale);
   {
-    const gradini = [], nasi = [], N = 34, alzata = 0.19, pedata = 0.3;
-    for (let i = 0; i < N; i++) { const z = SZ - (i + 0.5) * pedata, y = -(i + 0.5) * alzata; gradini.push(new THREE.BoxGeometry(SC1 - SC0, alzata, pedata).translate(0, y, z)); nasi.push(new THREE.BoxGeometry(SC1 - SC0, 0.02, 0.05).translate(0, y + alzata / 2 + 0.005, z + pedata / 2 - 0.03)); }
+    const gradini = [], nasi = [], N = 34, alzata = 0.19, pedata = 0.3, P0 = SZ + 0.9;   // un pianerottolo, poi i gradini
+    for (let i = 0; i < N; i++) { const z = P0 + (i + 0.5) * pedata, y = -(i + 0.5) * alzata; gradini.push(new THREE.BoxGeometry(SC1 - SC0, alzata, pedata).translate(0, y, z)); nasi.push(new THREE.BoxGeometry(SC1 - SC0, 0.02, 0.05).translate(0, y + alzata / 2 + 0.005, z - pedata / 2 + 0.03)); }
+    gradini.push(new THREE.BoxGeometry(SC1 - SC0, 0.05, P0 - SZ).translate(0, -0.025, (SZ + P0) / 2));
     const gm = new THREE.Mesh(mergeGeometries(gradini), new THREE.MeshStandardMaterial({ color: 0x3a342e, roughness: 0.85 })); gm.receiveShadow = true; scale.add(gm);
     scale.add(new THREE.Mesh(mergeGeometries(nasi), new THREE.MeshStandardMaterial({ color: 0x6a5a22, roughness: 0.6, metalness: 0.3 })));
-    const fine = SZ - N * pedata, fondoY = -N * alzata;
-    // le pareti della tromba: sotto il pavimento dentro l'atrio, poi un tunnel oltre il muro
-    const parete = (x, z0, z1, y0, y1) => { const m = new THREE.Mesh(uvScala(new THREE.PlaneGeometry(z0 - z1, y1 - y0), (z0 - z1) / 4, (y1 - y0) / H), muroM); m.position.set(x, (y0 + y1) / 2, (z0 + z1) / 2); m.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2; scale.add(m); };
-    [SC0, SC1].forEach(x => { parete(x, SZ, Z0, fondoY - 0.5, 0); parete(x, Z0, fine - 1, fondoY - 0.5, 2.75); });
-    const testa = new THREE.Mesh(new THREE.PlaneGeometry(SC1 - SC0, 6.6), muroM); testa.position.set(0, -3.3, SZ); testa.rotation.y = Math.PI; scale.add(testa);
-    const soff = new THREE.Mesh(new THREE.PlaneGeometry(SC1 - SC0, Math.hypot(Z0 - fine, 2.75 - (fondoY + 2.6))), voltaM); soff.position.set(0, (2.75 + fondoY + 2.6) / 2, (Z0 + fine) / 2); soff.rotation.x = Math.PI / 2 - Math.atan2(2.75 - (fondoY + 2.6), Z0 - fine); scale.add(soff);
-    const buio = new THREE.Mesh(new THREE.PlaneGeometry(SC1 - SC0, 4), new THREE.MeshBasicMaterial({ color: 0x050101 })); buio.position.set(0, fondoY + 1.6, fine - 0.9); scale.add(buio);
-    // i parapetti di ferro ai lati della bocca
-    const pz = []; for (const x of [SC0 - 0.05, SC1 + 0.05]) { for (let z = SZ; z >= Z0; z -= 1.0) pz.push(new THREE.CylinderGeometry(0.025, 0.025, 1.0, 6).translate(x, 0.5, z)); pz.push(new THREE.CylinderGeometry(0.03, 0.03, SZ - Z0, 6).rotateX(Math.PI / 2).translate(x, 1.0, (SZ + Z0) / 2)); pz.push(new THREE.BoxGeometry(0.14, 0.12, SZ - Z0).translate(x, 0.06, (SZ + Z0) / 2)); }
+    const fine = P0 + N * pedata, fondoY = -N * alzata;
+    // il tunnel oltre il muro: le pareti piastrellate, il soffitto che scende con le scale, il buio in fondo
+    const parete = (x, z0, z1, y0, y1) => { const m = new THREE.Mesh(uvScala(new THREE.PlaneGeometry(z1 - z0, y1 - y0), (z1 - z0) / 4, (y1 - y0) / H), muroM); m.position.set(x, (y0 + y1) / 2, (z0 + z1) / 2); m.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2; scale.add(m); };
+    [SC0, SC1].forEach(x => parete(x, SZ, fine + 1, fondoY - 0.5, 2.75));
+    const soff = new THREE.Mesh(new THREE.PlaneGeometry(SC1 - SC0, Math.hypot(fine - P0, 2.75 - (fondoY + 2.6))), voltaM); soff.position.set(0, (2.75 + fondoY + 2.6) / 2, (P0 + fine) / 2); soff.rotation.x = Math.PI / 2 + Math.atan2(2.75 - (fondoY + 2.6), fine - P0); scale.add(soff);
+    const tetto = new THREE.Mesh(new THREE.PlaneGeometry(SC1 - SC0, P0 - SZ), voltaM); tetto.rotation.x = Math.PI / 2; tetto.position.set(0, 2.75, (SZ + P0) / 2); scale.add(tetto);
+    const buio = new THREE.Mesh(new THREE.PlaneGeometry(SC1 - SC0, 4), new THREE.MeshBasicMaterial({ color: 0x050101 })); buio.position.set(0, fondoY + 1.6, fine + 0.9); buio.rotation.y = Math.PI; scale.add(buio);
+    // i corrimano lungo le pareti, che scendono con le scale
+    const pz = []; for (const x of [SC0 + 0.06, SC1 - 0.06]) { const a = new THREE.Vector3(x, 0.92, SZ), b = new THREE.Vector3(x, 0.92, P0), c = new THREE.Vector3(x, fondoY + 0.92, fine); [[a, b], [b, c]].forEach(([u, v]) => { const d = v.clone().sub(u); pz.push(new THREE.CylinderGeometry(0.025, 0.025, d.length(), 6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate((u.x + v.x) / 2, (u.y + v.y) / 2, (u.z + v.z) / 2)); }); for (let k = 0; k < 8; k++) { const t = k / 7, y = 0.92 + (fondoY) * t, z = P0 + (fine - P0) * t; pz.push(new THREE.BoxGeometry(0.03, 0.06, 0.03).translate(x + (x < 0 ? -0.04 : 0.04), y, z)); } }
     scale.add(new THREE.Mesh(mergeGeometries(pz.map(q => q.toNonIndexed())), ferroM));
-    // l'insegna: M rossa, METRO · LIMINAL, la freccia in giù
+    // l'insegna sopra l'arco, verso l'atrio: M rossa, METRO · LIMINAL, la freccia
     const ins = cartello(2.2, 0.5, (f, w, h) => { f.fillStyle = '#140504'; f.fillRect(0, 0, w, h); f.strokeStyle = '#c4211c'; f.lineWidth = 6; f.strokeRect(6, 6, w - 12, h - 12); f.fillStyle = '#c4211c'; f.fillRect(18, 16, h - 32, h - 32); f.fillStyle = '#fff'; f.font = `900 ${h * 0.6}px Arial Black, Arial, sans-serif`; f.textAlign = 'center'; f.textBaseline = 'middle'; f.fillText('M', 18 + (h - 32) / 2, h / 2 + 4); f.textAlign = 'left'; f.font = `900 ${h * 0.36}px Arial Black, Arial, sans-serif`; f.fillText('METRO · LIMINAL', h + 10, h * 0.42); f.font = `${h * 0.18}px Arial, sans-serif`; f.fillStyle = '#e8c8c0'; f.fillText('↓ scendi · tutte le stanze del museo', h + 12, h * 0.78); }, { luce: true });
-    ins.position.set(0, 2.85, SZ + 0.05); g.add(ins);
-    const appesi = [-0.9, 0.9].map(x => new THREE.CylinderGeometry(0.008, 0.008, 2.5, 4).translate(x, 4.35, SZ + 0.05)); g.add(new THREE.Mesh(mergeGeometries(appesi), ferroM));
+    ins.position.set(0, 3.05, SZ - 0.05); ins.rotation.y = Math.PI; g.add(ins);
+    const appesi = [-0.9, 0.9].map(x => new THREE.CylinderGeometry(0.008, 0.008, 2.3, 4).translate(x, 4.45, SZ - 0.05)); g.add(new THREE.Mesh(mergeGeometries(appesi), ferroM));
     const vai = () => { say('scendi le scale… la metro'); ctx.metro && ctx.metro(null); };
     interact.push({ mesh: ins, label: 'METRO · scendi in stazione', view: null, action: vai });
     interact.push({ mesh: gm, label: 'le scale · scendi alla metro', view: null, action: vai });
   }
-  const daMetro = view(at(0, 1.6, SZ + 1.6), at(0, 1.45, -8));
+  const daMetro = view(at(0, 1.6, SZ - 1.3), at(0, 1.45, -8));
 
   /* ================= LE LUCI ================= */
   const fondoL = new THREE.HemisphereLight(0xa07868, 0x1a0808, 0.95); g.add(fondoL);
@@ -797,7 +799,7 @@ export function buildCorridoio(scene, ctx) {
   lampada(-1.6, -2.6, 0xffc890, 14, 11, false);
   lampada(1.8, -19.6, 0xffb070, 10, 10, true);
   lampada(-3.7, -10.4, 0xffb888, 7, 9, false);   // sopra la navata di sinistra, dove escono i morti
-  const rossaScale = new THREE.PointLight(0xff1a0c, 26, 12, 1.4); rossaScale.position.set(0, -3.2, -27.6); g.add(rossaScale);
+  const rossaScale = new THREE.PointLight(0xff1a0c, 26, 12, 1.4); rossaScale.position.set(0, -3.2, SZ + 6.8); g.add(rossaScale);
   const sottoTavola = new THREE.PointLight(0xff5a24, 1.7, 4, 1.8); sottoTavola.position.set(0, 1.0, -16.1); g.add(sottoTavola);   // le candele davanti a chi aspetta a capotavola: la maschera illuminata da sotto
   const rossaIngresso = new THREE.PointLight(0xff1e14, 4, 5, 1.6); rossaIngresso.position.set(0, 2.6, Z1 - 0.6); g.add(rossaIngresso);
 
@@ -1066,7 +1068,6 @@ export function buildCorridoio(scene, ctx) {
 
   /* chi aspetta a capotavola: un uomo con la maschera da coniglio. Ti segue con la testa */
   const ospite = new THREE.Group(); ospite.position.set(0, 0, TZ1 - 0.75); g.add(ospite);
-  let testaOspite;
   {
     const r = rng(61), V = (x, y, z) => new THREE.Vector3(x, y, z), messo = (m, x, y, z) => { m.position.set(x, y, z); return m; };
     const nero = new THREE.MeshStandardMaterial({ color: 0x131011, roughness: 0.78 }), raso = new THREE.MeshStandardMaterial({ color: 0x1c1616, roughness: 0.28, metalness: 0.15 });
@@ -1092,94 +1093,19 @@ export function buildCorridoio(scene, ctx) {
       const gp = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), TM.ottone); gp.position.set(k * 0.39, 1.84, -0.34); tr.add(gp);
     });
     const cima = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), TM.ottone); cima.position.set(0, 2.33, -0.34); tr.add(cima);
-    // il corpo: seduto, in frac, il tovagliolo al collo; i guanti bianchi tengono forchetta e coltello dritti
-    const bacino = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.16, 4, 12).rotateZ(Math.PI / 2), nero); bacino.position.set(0, 0.64, -0.1); ospite.add(bacino);
-    const busto = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.34, 6, 16), nero); busto.scale.set(1.12, 1, 0.7); busto.position.set(0, 0.96, -0.13); busto.rotation.x = 0.06; ospite.add(busto);
-    const petto = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.34), camicia); petto.position.set(0, 1.01, -0.006); petto.rotation.x = 0.06; ospite.add(petto);
-    [-1, 1].forEach(k => {
-      const ba = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.34, 0.016), raso); ba.position.set(k * 0.075, 1.0, 0.0); ba.rotation.set(0.06, k * 0.25, k * 0.22); ospite.add(ba);
-      const fi = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.08, 4).rotateZ(-k * Math.PI / 2), rosso); fi.position.set(k * 0.04, 1.16, 0.016); ospite.add(fi);   // il farfallino
-      const sp = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), nero); sp.position.set(k * 0.2, 1.15, -0.13); sp.scale.set(1, 0.85, 1); ospite.add(sp);
-      const coda = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.4, 0.02), nero); coda.position.set(k * 0.09, 0.58, -0.26); coda.rotation.x = -0.1; ospite.add(coda);   // le code del frac, giù dal sedile
-      // le gambe
-      const anca = V(k * 0.11, 0.62, -0.05), gin = V(k * 0.13, 0.6, 0.3), cav = V(k * 0.14, 0.1, 0.36);
-      tubo(anca, gin, 0.075, nero); tubo(gin, cav, 0.058, nero);
-      const sc = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.14, 4, 10).rotateX(Math.PI / 2), raso); sc.position.set(k * 0.14, 0.05, 0.42); sc.scale.set(1, 0.7, 1); ospite.add(sc);
-      // le braccia: i gomiti sui braccioli, le mani alzate davanti
-      const spalla = V(k * 0.22, 1.12, -0.12), gom = V(k * 0.3, 0.86, 0.06), pol = V(k * 0.2, 1.0, 0.38);
-      tubo(spalla, gom, 0.058, nero); tubo(gom, pol, 0.05, nero);
-      const pols = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.014, 6, 14), camicia); pols.position.copy(pol); pols.quaternion.setFromUnitVectors(V(0, 0, 1), pol.clone().sub(gom).normalize()); ospite.add(pols);
-      const mano = new THREE.Group(); mano.position.copy(pol).add(V(0, 0.02, 0.05)); ospite.add(mano);
-      mano.add(new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.07, 0.05), guanto));
-      for (let d = 0; d < 4; d++) { const dt = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.035, 2, 6).rotateX(Math.PI / 2), guanto); dt.position.set(-k * 0.035 + k * 0.012, 0.025 - d * 0.017, 0.035); dt.rotation.y = -k * 0.9; mano.add(dt); }
-      const pu = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.035, 2, 6), guanto); pu.position.set(-k * 0.03, 0.045, 0.02); pu.rotation.z = k * 0.6; mano.add(pu);
-      const posata = new THREE.Group(); posata.position.set(k * 0.005, 0, 0.035); mano.add(posata);
-      posata.add(messo(new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, 0.14, 8), argento), 0, -0.02, 0));
-      if (k > 0) { const lama = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.2, 0.004), argento); lama.position.y = 0.15; posata.add(lama); const punta = new THREE.Mesh(new THREE.ConeGeometry(0.0155, 0.04, 3), argento); punta.scale.z = 0.2; punta.position.y = 0.27; posata.add(punta); const sangue = new THREE.Mesh(new THREE.BoxGeometry(0.023, 0.07, 0.005), rosso); sangue.position.y = 0.21; posata.add(sangue); }
-      else { posata.add(messo(new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.05, 0.005), argento), 0, 0.07, 0)); for (let q = 0; q < 4; q++) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.0045, 0.08, 0.004), argento); d.position.set(-0.011 + q * 0.0073, 0.13, 0); posata.add(d); } }
-    });
-    const colletto = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.07, 14, 1, true), camicia); colletto.position.set(0, 1.21, -0.08); ospite.add(colletto);
-    const collo = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.066, 0.14, 12), nero); collo.position.set(0, 1.25, -0.08); ospite.add(collo);
-    const tov = new THREE.Shape(); tov.moveTo(-0.11, 0); tov.lineTo(0.11, 0); tov.lineTo(0.02, -0.3); tov.lineTo(-0.03, -0.28); tov.lineTo(-0.11, 0);   // il tovagliolo, macchiato
-    const tovM = new THREE.Mesh(new THREE.ShapeGeometry(tov), camicia); tovM.position.set(0, 1.17, 0.02); tovM.rotation.x = 0.1; ospite.add(tovM);
-    [[0.01, 1.06, 0.035, 0.03], [-0.03, 1.1, 0.034, 0.018], [0.0, 0.97, 0.038, 0.014]].forEach(([x, y, z, rr]) => { const m = new THREE.Mesh(new THREE.CircleGeometry(rr, 10), rosso); m.position.set(x, y, z); m.rotation.x = 0.1; ospite.add(m); });
-    // le ali, grandi, aperte dietro le spalle davanti allo schienale
-    [-1, 1].forEach(k => { const a = ala(TM, r, k, 11); a.scale.setScalar(1.75); a.position.set(k * 0.16, 1.14, -0.24); a.rotation.set(0, -k * 0.25, k * -0.15); ospite.add(a); });
     fondi(ospite, hi);
-    // la testa: la maschera da coniglio col cilindro; le orecchie escono dal cappello
-    testaOspite = new THREE.Group(); testaOspite.position.set(0, 1.4, -0.08); ospite.add(testaOspite);
-    const maschera = testaConiglio(TM, r, true, false); maschera.scale.setScalar(1.5); maschera.position.set(0, 0, -0.02); testaOspite.add(maschera);
-    const cil = new THREE.Group(); cil.position.set(0.02, 0.2, -0.04); cil.rotation.set(-0.12, 0, -0.16); testaOspite.add(cil);
-    cil.add(messo(new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.105, 0.24, 20), raso), 0, 0.12, 0));
-    cil.add(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.012, 24), raso));
-    cil.add(messo(new THREE.Mesh(new THREE.CylinderGeometry(0.108, 0.108, 0.045, 20), rosso), 0, 0.035, 0));
-    const carta = cartello(0.07, 0.05, (f, w, h) => { f.fillStyle = '#e8dcc0'; f.fillRect(0, 0, w, h); f.fillStyle = '#1a0a08'; f.font = `bold ${h * 0.34}px Georgia, serif`; f.textAlign = 'center'; f.fillText('10/6', w / 2, h * 0.62); }); carta.position.set(0.0, 0.06, 0.112); carta.rotation.set(0, 0, 0.2); cil.add(carta);
-    fondi(testaOspite);
-    ospite.traverse(q => { if (q.isMesh) { q.castShadow = hi; interact.push({ mesh: q, label: 'chi aspetta a capotavola', view: null, action: () => say(['siediti. la cena è pronta da anni.', 'anche i conigli hanno le ali. lo sapevi?', 'non toccare il piatto degli altri.', 'le porte sono stanze. le stanze sono lavori. tu cosa sei?'][(Math.random() * 4) | 0]) }); } });
+    ospite.traverse(q => { if (q.isMesh) { q.castShadow = hi; interact.push({ mesh: q, label: 'il trono a capotavola · vuoto', view: null, action: () => say(['il posto del padrone di casa. è vuoto da anni.', 'la cena è pronta. manca solo chi la offre.', 'non sederti. qualcuno potrebbe tornare.'][(Math.random() * 3) | 0]) }); } });
     colliders.push({ x: 0, z: TZ1 - 0.75, w: 1.0, d: 0.9 });
   }
 
-  /* ================= I CONIGLI CON LE ALI: i trofei sui muri, e uno intero nella teca ================= */
+  /* ================= I CONIGLI CON LE ALI: i trofei sui muri ================= */
   [[X0, -8, 0], [X0, -13, 1], [X0, -18, 2], [X1, -8, 3], [X1, -13, 0], [X1, -23, 1]].forEach(([x, z, k], i) => {
-    const t = trofeo(TM, 70 + i, { corna: i === 2 || i === 4, rossi: i === 5 });
+    const t = trofeo(TM, 70 + i, { corna: i === 2 || i === 4, rossi: i === 5, ali: false });
     fondi(t); t.position.set(x < 0 ? x + 0.16 : x - 0.16, 3.25, z); t.scale.setScalar(1.35); t.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2; g.add(t);
     t.traverse(q => { if (q.isMesh) interact.push({ mesh: q, label: 'il trofeo · coniglio con le ali', view: null, action: () => say(['anche i conigli hanno le ali.', 'Lepus alatus. impagliato prima che imparasse a volare.', 'le ali sono vere. il coniglio no, non più.'][i % 3]) }); });
     void k;
   });
   const MC0 = { sasso: new THREE.MeshStandardMaterial({ color: 0x4a4440, roughness: 0.9 }) };
-  {   // la teca in fondo a destra: il coniglio intero, in piedi, le ali aperte
-    const tx = 3.5, tz = -24.6;
-    const base = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 0.9), new THREE.MeshStandardMaterial({ color: 0x1e1410, roughness: 0.5 })); base.position.set(tx, 0.4, tz); g.add(base);
-    const vetro = new THREE.Mesh(new THREE.BoxGeometry(1.04, 1.5, 0.84), new THREE.MeshStandardMaterial({ color: 0xd8e0e0, transparent: true, opacity: 0.12, roughness: 0.04, metalness: 0.4, depthWrite: false })); vetro.position.set(tx, 1.55, tz); g.add(vetro);
-    const cor = new THREE.Group(); cor.position.set(tx, 0.8, tz); g.add(cor);
-    const rt = rng(97);
-    const muschio = new THREE.MeshStandardMaterial({ map: terriccio(64), color: 0x5a7040, roughness: 1 });
-    const zolla = new THREE.Mesh(new THREE.SphereGeometry(0.44, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.1, 0.14, 0.85), muschio); cor.add(zolla);
-    for (let i = 0; i < 6; i++) { const sx = new THREE.Mesh(new THREE.DodecahedronGeometry(0.04 + rt() * 0.05, 0), MC0.sasso); sx.position.set((rt() - 0.5) * 0.7, 0.02, (rt() - 0.5) * 0.5); sx.rotation.set(rt() * 3, rt() * 3, 0); sx.scale.y = 0.6; cor.add(sx); }
-    // in piedi sulle zampe di dietro, come negli stemmi: le cosce, i piedi lunghi, la pancia, le zampe davanti alzate, la coda
-    const pancia = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 16).scale(0.82, 1.3, 0.78), TM.pelo); pancia.position.set(0, 0.36, 0); pancia.rotation.x = -0.12; cor.add(pancia);
-    const petto = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12).scale(1, 1.1, 0.8), TM.pelo); petto.position.set(0, 0.48, 0.07); cor.add(petto);
-    [-1, 1].forEach(k => {
-      const co = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 12).scale(0.75, 1, 1.15), TM.pelo); co.position.set(k * 0.12, 0.15, -0.01); cor.add(co);
-      const pi = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.2, 4, 10).rotateX(Math.PI / 2), TM.pelo); pi.position.set(k * 0.12, 0.04, 0.1); pi.scale.set(1, 0.7, 1); cor.add(pi);
-      const zd = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.15, 4, 8), TM.pelo); zd.position.set(k * 0.12, 0.55, 0.12); zd.rotation.set(-1.0, 0, k * 0.5); cor.add(zd);
-      for (let d = 0; d < 3; d++) { const u = new THREE.Mesh(TM.denteG, TM.osso); u.scale.set(0.5, 0.6, 1); u.position.set(k * (0.15 + d * 0.012), 0.64 - d * 0.004, 0.2); u.rotation.x = -1.2; cor.add(u); }   // le unghie
-    });
-    const cod = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), TM.pelo); cod.position.set(0, 0.14, -0.17); cor.add(cod);
-    const tt = testaConiglio(TM, rt, true, false); tt.position.set(0, 0.74, 0.04); tt.rotation.x = 0.12; tt.scale.setScalar(1.12); cor.add(tt);
-    [-1, 1].forEach(k => { const a = ala(TM, rt, k, 11); a.scale.setScalar(1.7); a.position.set(k * 0.08, 0.5, -0.14); a.rotation.set(-0.15, -k * 0.35, k * -0.25); cor.add(a); });
-    fondi(cor);
-    // la cornice d'ottone della teca
-    const tel = [], W2 = 0.52, D2 = 0.42, Y0 = 0.8, Y1 = 2.3;
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => tel.push(new THREE.BoxGeometry(0.025, Y1 - Y0, 0.025).translate(tx + a * W2, (Y0 + Y1) / 2, tz + b * D2)));
-    [Y0, Y1].forEach(y => { tel.push(new THREE.BoxGeometry(W2 * 2 + 0.03, 0.03, 0.03).translate(tx, y, tz - D2), new THREE.BoxGeometry(W2 * 2 + 0.03, 0.03, 0.03).translate(tx, y, tz + D2), new THREE.BoxGeometry(0.03, 0.03, D2 * 2).translate(tx - W2, y, tz), new THREE.BoxGeometry(0.03, 0.03, D2 * 2).translate(tx + W2, y, tz)); });
-    tel.push(new THREE.SphereGeometry(0.05, 12, 8).translate(tx, Y1 + 0.05, tz));
-    g.add(new THREE.Mesh(mergeGeometries(tel.map(q => q.toNonIndexed())), TM.ottone));
-    const tg = cartello(0.6, 0.12, (f, w, h) => { f.fillStyle = '#a88a40'; f.fillRect(0, 0, w, h); f.fillStyle = '#2a1e08'; f.font = `italic ${h * 0.42}px Georgia, serif`; f.textAlign = 'center'; f.fillText('LEPUS ALATUS · l\'ultimo', w / 2, h * 0.64); }); tg.position.set(tx, 0.62, tz + 0.455); g.add(tg);
-    colliders.push({ x: tx, z: tz, w: 1.2, d: 1.0 });
-    interact.push({ mesh: vetro, label: 'la teca · Lepus alatus, l\'ultimo', view: null, action: () => say('l\'ultimo coniglio con le ali. dicono che dentro la teca, di notte, si senta battere.') });
-  }
-
   /* ================= I MORTI CHE ESCONO DALLA TERRA, con le radici ================= */
   const MC = {
     pelle: new THREE.MeshStandardMaterial({ map: pelleMorta(61), color: 0xfff4e8, roughness: 0.62, emissive: 0x2c2018 }), buio: new THREE.MeshBasicMaterial({ color: 0x050202 }),
@@ -1203,7 +1129,7 @@ export function buildCorridoio(scene, ctx) {
     cad.g.position.copy(pos); cad.g.rotation.y = rot; cad.g.scale.setScalar(1.35); cad.g.updateMatrix();
     radici(cad, rng(500 + i), hi ? 18 : 11, spesse, fini); fondi(cad.g, true);
     g.add(cad.g); colliders.push({ x, z, w: 1.3, d: 1.3 });
-    cad.g.traverse(q => { if (q.isMesh && q.material === MC.pelle) interact.push({ mesh: q, label: 'qualcuno che esce dalla terra', view: null, action: () => say(['respira? no. sono le radici che si muovono.', 'ha provato a uscire. il museo non lascia andare nessuno.', 'i filamenti lo tengono giù. o lo tengono vivo.', 'ha ancora gli occhi aperti, sotto la terra.'][i % 4]) }); });
+    cad.g.traverse(q => { if (q.isMesh && q.material === MC.pelle) interact.push({ mesh: q, label: '?', view: null, action: () => say('!') }); });
   });
   // i filamenti lunghi: dai morti verso la tavola e le colonne, sul pavimento
   {
@@ -1226,17 +1152,24 @@ export function buildCorridoio(scene, ctx) {
   const video = schermiVideo(ctx, { coperture, volume: 0.5, giro: VIDEO_MURO });
   (ctx.alMenu = ctx.alMenu || new Set()).add(si => { if (attivo && video.acceso) video.pausa(si); });
   const cassaM = new THREE.MeshStandardMaterial({ color: 0x141210, roughness: 0.4, metalness: 0.3 });
+  const bordoM = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.2, metalness: 0.1 });
+  const aloniTv = [];
+  const aloneTv = (() => { const c = canvas(128, 128), f = c.getContext('2d'), gr = f.createRadialGradient(64, 64, 10, 64, 64, 64); gr.addColorStop(0, 'rgba(150,190,255,.5)'); gr.addColorStop(0.55, 'rgba(110,150,255,.16)'); gr.addColorStop(1, 'rgba(110,150,255,0)'); f.fillStyle = gr; f.fillRect(0, 0, 128, 128); return new THREE.MeshBasicMaterial({ map: toTex(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }); })();
   const schermo = (w, h, pos, ry, appeso) => {
     const gr = new THREE.Group(); gr.position.set(...pos); gr.rotation.y = ry; g.add(gr);
-    const cassa = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, h + 0.12, 0.16), cassaM); cassa.position.z = -0.085; gr.add(cassa);
+    const cassa = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, h + 0.2, 0.2), cassaM); cassa.position.z = -0.105; gr.add(cassa);
+    const bordo = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, h + 0.06, 0.03), bordoM); bordo.position.z = -0.012; gr.add(bordo);
     const sc = new THREE.Mesh(new THREE.PlaneGeometry(w, h), neveM); gr.add(sc);
+    const al = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.9, h * 2.1), aloneTv.clone()); al.position.z = -0.21; gr.add(al); aloniTv.push(al.material);
+    if (!appeso) al.position.z = -0.025;   // sul muro: l'alone si vede solo intorno alla cassa
     if (appeso) { const top = 6.1 - pos[1]; [-w / 2 + 0.1, w / 2 - 0.1].forEach(x => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, top, 4), ferroM); c.position.set(x, h / 2 + top / 2, -0.08); gr.add(c); }); }
     video.aggiungi(sc, w, h, VIDEO_MURO[0], neveM, 'il muro dei tubi');
     interact.push({ mesh: cassa, label: 'lo schermo · il muro dei tubi', view: null, action: () => say('passano i video del sito, uno alla volta, su tutti gli schermi.') });
     return gr;
   };
-  schermo(1.6, 0.9, [0, 3.55, -4.3], 0, true);
-  schermo(1.7, 0.95, [0, 3.45, Z0 + 0.03], 0, false);
+  schermo(2.2, 1.24, [0, 3.45, -4.3], 0, true);
+  schermo(1.6, 0.9, [2.75, 3.05, Z0 + 0.03], 0, false);
+  if (hi) schermo(1.6, 0.9, [-2.75, 3.05, Z0 + 0.03], 0, false);
   schermo(0.72, 0.54, [-3, 2.1, -18 + 0.3], 0, false);
   if (hi) schermo(0.72, 0.54, [3, 2.1, -8 + 0.3], 0, false);
   // la pila di televisori senza segnale, nell'angolo
@@ -1274,11 +1207,11 @@ export function buildCorridoio(scene, ctx) {
       const liquido = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.42, 16), new THREE.MeshStandardMaterial({ color: 0x8a6a20, transparent: true, opacity: 0.35, roughness: 0.1, depthWrite: false })); liquido.position.set(x, 1.27, z); g.add(liquido);
       let dentro;
       if (k === 0) { dentro = new THREE.Mesh(organo(0.075, [1, 1.2, 0.9], 13, 0.12, 0.01), new THREE.MeshStandardMaterial({ color: 0x9a2020, roughness: 0.3 })); dentro.scale.setScalar(1.3); }
-      else { dentro = trofeo(TM, 120, { scudo: false }); fondi(dentro); dentro.scale.setScalar(0.65); }
+      else { dentro = new THREE.Mesh(organo(0.08, [0.85, 0.66, 1.1], 5, 0.04, 0.07, 32), new THREE.MeshStandardMaterial({ color: 0xc89a90, roughness: 0.35 })); dentro.scale.setScalar(1.2); }
       dentro.position.set(x, 1.28, z); dentro.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2; g.add(dentro);
       colliders.push({ x, z, w: 0.7, d: 0.7 });
-      const testo = k === 0 ? 'reperto 1 · il cuore di chi è entrato per primo. non ha smesso.' : 'reperto 2 · coniglio con le ali, nato qui, sotto la tavola.';
-      [p, cam].forEach(m => interact.push({ mesh: m, label: k === 0 ? 'reperto 1 · un cuore' : 'reperto 2 · un coniglio con le ali', view: null, action: () => say(testo) }));
+      const testo = k === 0 ? 'reperto 1 · il cuore di chi è entrato per primo. non ha smesso.' : 'reperto 2 · il cervello di chi ha disegnato le porte. sogna ancora.';
+      [p, cam].forEach(m => interact.push({ mesh: m, label: k === 0 ? 'reperto 1 · un cuore' : 'reperto 2 · un cervello', view: null, action: () => say(testo) }));
     });
   }
 
@@ -1316,12 +1249,27 @@ export function buildCorridoio(scene, ctx) {
   // il riverbero rosso dell'insegna sul muro: una macchia di luce finta (niente luci vere: sul telefono costano)
   const alone = (() => { const c = canvas(128, 128), f = c.getContext('2d'), gr = f.createRadialGradient(64, 64, 2, 64, 64, 64); gr.addColorStop(0, 'rgba(255,40,20,.55)'); gr.addColorStop(1, 'rgba(255,40,20,0)'); f.fillStyle = gr; f.fillRect(0, 0, 128, 128); return new THREE.MeshBasicMaterial({ map: toTex(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }); })();
   const porte = [], neons = [];
+  /* il simbolo sopra ogni porta, oltre l'EXIT: un'icona al neon che dice cosa c'è dietro */
+  const simbolo = (id) => {
+    const c = canvas(256, 256), f = c.getContext('2d'), col = { chi: '#ffd27a', kaoss: '#ff6a4a', visual: '#9ad8ff', cosmo: '#b8a8ff', codice: '#7aff9a', illustrazioni: '#ffb0d8' }[id];
+    f.strokeStyle = col; f.fillStyle = col; f.lineWidth = 12; f.lineCap = 'round'; f.lineJoin = 'round'; f.shadowColor = col; f.shadowBlur = 18;
+    f.beginPath(); f.arc(128, 128, 116, 0, Math.PI * 2); f.globalAlpha = 0.35; f.lineWidth = 6; f.stroke(); f.globalAlpha = 1; f.lineWidth = 12;
+    const B = () => f.beginPath();
+    if (id === 'chi') { B(); f.arc(128, 96, 36, 0, Math.PI * 2); f.stroke(); B(); f.arc(128, 214, 70, Math.PI * 1.15, Math.PI * 1.85); f.stroke(); f.font = '900 64px Georgia, serif'; f.textAlign = 'center'; f.textBaseline = 'middle'; f.fillText('?', 190, 70); }
+    else if (id === 'kaoss') { f.strokeRect(58, 112, 140, 84); B(); f.arc(100, 154, 22, 0, Math.PI * 2); f.stroke(); B(); f.moveTo(140, 140); f.lineTo(176, 140); f.moveTo(140, 168); f.lineTo(176, 168); f.moveTo(80, 112); f.lineTo(150, 62); f.stroke(); [26, 48].forEach(r => { B(); f.arc(150, 62, r, -0.9, 0.2); f.stroke(); }); }
+    else if (id === 'visual') { f.strokeRect(48, 96, 112, 80); B(); f.moveTo(160, 120); f.lineTo(210, 96); f.lineTo(210, 176); f.lineTo(160, 152); f.closePath(); f.stroke(); B(); f.arc(80, 72, 22, 0, Math.PI * 2); f.stroke(); B(); f.arc(132, 72, 22, 0, Math.PI * 2); f.stroke(); }
+    else if (id === 'cosmo') { B(); f.arc(110, 132, 62, Math.PI * 0.35, Math.PI * 1.65); f.arc(140, 120, 50, Math.PI * 1.5, Math.PI * 0.5, true); f.closePath(); f.fill(); const st = (x, y, r) => { B(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * 0.42 : r; f.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } f.closePath(); f.fill(); }; st(184, 76, 26); st(196, 160, 16); st(150, 200, 12); }
+    else if (id === 'codice') { f.font = '900 96px Consolas, Menlo, monospace'; f.textAlign = 'center'; f.textBaseline = 'middle'; f.fillText('</>', 128, 132); }
+    else if (id === 'illustrazioni') { f.save(); f.translate(128, 128); f.rotate(-Math.PI / 4); f.strokeRect(-26, -96, 52, 130); B(); f.moveTo(-26, 34); f.lineTo(0, 92); f.lineTo(26, 34); f.stroke(); B(); f.moveTo(-26, -62); f.lineTo(26, -62); f.stroke(); f.restore(); B(); f.moveTo(52, 214); f.bezierCurveTo(90, 190, 120, 232, 160, 206); f.stroke(); }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.56), new THREE.MeshBasicMaterial({ map: toTex(c), transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
+    return m;
+  };
   const PORTE = [
     { id: 'chi', num: 'I', nome: 'Chi sono', lato: -1, z: -5.5, colore: 0x6a5a1a, viva: true },
     { id: 'kaoss', num: 'II', nome: 'Radio KaOsS', lato: 1, z: -5.5, colore: 0x5a1a14, viva: true },
     { id: 'visual', num: 'III', nome: 'Visual & AI', lato: -1, z: -10.5, colore: 0x2c3440, viva: true },
     { id: 'cosmo', num: 'IV', nome: 'Memorie del Cosmo', lato: 1, z: -10.5, colore: 0x1e2a3a, viva: true },
-    { id: 'codice', num: 'V', nome: 'Codice', lato: 0, x: -3.3, z: Z0, colore: 0x2a3a26, viva: true },
+    { id: 'codice', num: 'V', nome: 'Codice', lato: 0, x: 0, z: Z0, colore: 0x2a3a26, viva: true },
     { id: 'illustrazioni', num: 'VI', nome: 'Illustrazioni', lato: -1, z: -15.5, colore: 0x4a4038, viva: true }
   ];
   const nodoPorta = {};
@@ -1345,12 +1293,17 @@ export function buildCorridoio(scene, ctx) {
       const cf = new THREE.Group(); cf.position.copy(d.position); cf.rotation.y = ry;
       cornici.push(...[[-0.78, 1.3, 0.22, 2.6], [0.78, 1.3, 0.22, 2.6], [0, 2.62, 1.78, 0.24]].map(([cx, cy, w, h]) => { const q = new THREE.BoxGeometry(w, h, 0.12).translate(cx, cy, 0.02); cf.updateMatrix(); q.applyMatrix4(cf.matrix); return q; }));
     }
-    g.add(d); g.add(ne); g.add(al);
+    const sim = simbolo(p.id);
+    if (p.lato === 0) sim.position.set(p.x, 3.62, Z0 + 0.07);
+    else { sim.position.set(p.lato < 0 ? X0 + 0.07 : X1 - 0.07, 3.45, p.z); sim.rotation.y = ne.rotation.y; }
+    g.add(d); g.add(ne); g.add(al); g.add(sim);
     neons.push({ m: ne.material, al, fase: Math.random() * 10, guasto: p.id === 'chi' });
+    neons.push({ m: sim.material, fase: Math.random() * 10, guasto: p.id === 'cosmo' });
     const n = { id: p.id, label: p.nome, view: view(at(...pos), at(...look)) }; nodes.push(n); nodoPorta[p.id] = n;
     const action = p.viva ? () => ctx.entra && ctx.entra(p.id) : () => { blocca(p.nome); d.userData.trema = 0.5; };
     d.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: p.num + ' · ' + p.nome + (p.viva ? ' · entra' : ' · in lavorazione'), view: n.view, action }); });
     interact.push({ mesh: ne, label: p.num + ' · ' + p.nome, view: n.view, action });
+    interact.push({ mesh: sim, label: p.num + ' · ' + p.nome, view: n.view, action });
     porte.push(d);
   });
   g.add(new THREE.Mesh(mergeGeometries(cornici), new THREE.MeshStandardMaterial({ color: 0x1e1814, roughness: 0.6 })));
@@ -1401,15 +1354,6 @@ export function buildCorridoio(scene, ctx) {
     metroQui = qui;
   }
 
-  /* la porta da dove si arriva: torna a liminal.exe */
-  const uscita = porta({ colore: 0x1a1a1a }); uscita.scale.setScalar(1.15);
-  uscita.position.set(0, 0, Z1 - 0.07); uscita.rotation.y = Math.PI; g.add(uscita);
-  const nu = neon('◁ liminal.exe'); nu.position.set(0, 2.85, Z1 - 0.06); nu.rotation.y = Math.PI; g.add(nu);
-  neons.push({ m: nu.material, fase: 3, guasto: true });
-  const nUscita = { id: 'uscita', label: 'liminal.exe', view: view(at(0, 1.6, Z1 - 2), at(0, 1.3, Z1)) }; nodes.push(nUscita);
-  const esci = () => { location.href = 'index.html?riavvio'; };
-  uscita.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'torna a liminal.exe', view: nUscita.view, action: esci }); });
-
   /* l'inchiostro che cola dai muri */
   const goccia = new THREE.MeshStandardMaterial({ color: 0x040405, roughness: 0.03, metalness: 0.4 });
   const sciaM = new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.95, depthWrite: false });
@@ -1448,9 +1392,9 @@ export function buildCorridoio(scene, ctx) {
     const tele = [[X0 + 0.9, H + 0.5, Z1 - 0.05, 0, 1.1], [X1 - 0.9, H + 0.5, Z1 - 0.05, 0, 1.2], [X0 + 0.9, H + 0.4, Z0 + 0.05, 0, 1.0], [-2.75, 3.2, -13 + 0.29, 0, 0.6], [2.75, 2.6, -3 + 0.29, 0, 0.5], [X1 - 0.05, 3.6, -24.5, -Math.PI / 2, 0.9]];
     tele.forEach(([x, y, z, ry, s], i) => { const t = ragnatela(s, 600 + i); t.position.set(x, y, z); t.rotation.y = ry; t.rotation.z = i * 0.7; g.add(t); });
   }
-  const ragnone = ragno(777, 0.34); ragnone.g.rotation.x = -Math.PI / 2; ragnone.g.position.set(0.6, 3.5, -23.2); g.add(ragnone.g);
+  const ragnone = ragno(777, 0.34); ragnone.g.rotation.x = -Math.PI / 2; ragnone.g.position.set(2.1, 4.7, -22.6); ragnone.x0 = 2.1; ragnone.z0 = -22.6; g.add(ragnone.g);
   const filoR = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 1, 3), new THREE.MeshBasicMaterial({ color: 0xc8c0b0, transparent: true, opacity: 0.5 })); g.add(filoR);
-  ragnone.g.traverse(q => { if (q.isMesh) interact.push({ mesh: q, label: 'il ragno che scende', view: null, action: () => say('scende quando non guardi. sale quando guardi.') }); });
+  ragnone.g.traverse(q => { if (q.isMesh) interact.push({ mesh: q, label: 'il ragno che scende', view: null, action: () => say('scende quando ti avvicini. ti vuole vedere da vicino.') }); });
 
   /* la polvere nella luce: punti che galleggiano */
   const NP = hi ? 360 : 160, pp = new Float32Array(NP * 3), rpo = rng(17);
@@ -1465,14 +1409,14 @@ export function buildCorridoio(scene, ctx) {
   const nebbia = new THREE.FogExp2(0x070303, 0.034);
   /* dove si può stare: dentro l'atrio, fuori dalle colonne, dalla tavola e dai morti; sulle scale si scende */
   const libero = (x, z) => {
-    if (x < X0 + 0.35 || x > X1 - 0.35 || z > Z1 - 0.45) return false;
-    if (z < SZ + 0.1 && Math.abs(x) < SC1 + 0.35) return Math.abs(x) < SC1 - 0.3 && z > SZ - 1.6;
+    if (z > SZ - 0.45) return Math.abs(x) < SC1 - 0.3 && z < SZ + 1.6;   // nell'arco delle scale: un passo e si scende
+    if (x < X0 + 0.35 || x > X1 - 0.35) return false;
     if (z < Z0 + 0.45) return false;
     return !colliders.some(c => Math.abs(x - c.x) < c.w / 2 + 0.3 && Math.abs(z - c.z) < c.d / 2 + 0.3);
   };
   return {
     group: g, interact, nodes, entry, porta: nodoPorta, daMetro, libero,
-    bounds: { x0: X0 + 0.35, x1: X1 - 0.35, z0: Z0 + 0.45, z1: Z1 - 0.45 },
+    bounds: { x0: X0 + 0.35, x1: X1 - 0.35, z0: Z0 + 0.45, z1: Z1 + 1.6 },
     colliders,
     attiva(si) {
       attivo = si; video.accendi(si);
@@ -1482,8 +1426,8 @@ export function buildCorridoio(scene, ctx) {
       if (!g.visible) return;
       if (cam) { camL.copy(cam.position); g.worldToLocal(camL); }
       // le scale: chi ci mette piede scende alla metro
-      if (camL.z < SZ - 0.5 && Math.abs(camL.x) < SC1 && !scesa) { scesa = true; say('scendi le scale… la metro'); ctx.metro && ctx.metro(null); }
-      if (camL.z > SZ + 1) scesa = false;
+      if (camL.z > SZ + 0.55 && Math.abs(camL.x) < SC1 && !scesa) { scesa = true; say('scendi le scale… la metro'); ctx.metro && ctx.metro(null); }
+      if (camL.z < SZ - 1) scesa = false;
       if (cam && renderer) video.aggiorna(cam, renderer, dt);
       nevT -= dt; if (nevT <= 0) { nevT = 0.09; neve.disegna(t); }
       prossimoBlackout -= dt;
@@ -1493,12 +1437,19 @@ export function buildCorridoio(scene, ctx) {
         if (lp.perno) { lp.perno.rotation.x = Math.sin(t * 1.1 + lp.fase) * lp.amp; lp.perno.rotation.z = Math.sin(t * 0.8 + lp.fase * 1.3) * lp.amp * 0.6; }
         let k = 1;
         if (lp.candela) k = 0.85 + Math.sin(t * 9) * 0.05 + Math.sin(t * 23 + 1) * 0.04 + (Math.random() - 0.5) * 0.06;
-        else if (lp.rotta) k = (Math.sin(t * 17) > 0.6 || Math.random() < 0.05) ? 0.06 : 1;
-        else if (Math.random() < 0.005) k = 0.2;
+        else {
+          // ogni lampada ha le sue raffiche: per un attimo sfarfalla forte, poi torna
+          if (lp.raffica === undefined) { lp.raffica = 0; lp.prossima = 2 + Math.random() * 6; }
+          if (lp.raffica > 0) { lp.raffica -= dt; k = Math.random() < 0.45 ? 0.05 + Math.random() * 0.25 : 0.8 + Math.random() * 0.3; }
+          else { lp.prossima -= dt; if (lp.prossima <= 0) { lp.raffica = 0.3 + Math.random() * 0.8; lp.prossima = (lp.rotta ? 1.5 : 3) + Math.random() * 7; } k = 0.9 + Math.random() * 0.12; }
+          if (lp.rotta && Math.sin(t * 17) > 0.75) k = 0.06;
+        }
         if (blackout > 0) k *= lp.candela ? 0.35 : 0.03;
         lp.l.intensity = lp.int * k; if (lp.bm) lp.bm.emissiveIntensity = 0.2 + 2.4 * k;
       });
-      sottoTavola.intensity = 5 * (0.8 + Math.sin(t * 11) * 0.1 + Math.random() * 0.1);
+      sottoTavola.intensity = 1.7 * (0.8 + Math.sin(t * 11) * 0.1 + Math.random() * 0.1) * (blackout > 0 ? 0.5 : 1);
+      fondoL.intensity = 0.95 * (blackout > 0 ? 0.25 : 1);
+      aloniTv.forEach((m, i) => { m.opacity = (0.55 + Math.sin(t * 2.3 + i) * 0.12 + Math.random() * 0.12) * (blackout > 0 ? 0.4 : 1); });
       rossaScale.intensity = 26 * (0.75 + 0.25 * Math.sin(t * 0.9));
       // il lampadario dondola piano, le marionette ognuna per conto suo
       lampadario.rotation.y = Math.sin(t * 0.13) * 0.25; lampadario.rotation.z = Math.sin(t * 0.37) * 0.015;
@@ -1507,11 +1458,9 @@ export function buildCorridoio(scene, ctx) {
         m.corpo.rotation.y += Math.sin(t * 0.3 + m.f) * dt * m.giro;
         m.arti.forEach(a => { a.sp.rotation.x = Math.sin(t * 1.3 + a.f) * a.k; a.gom.rotation.x = 0.15 + Math.sin(t * 1.3 + a.f - 0.6) * a.k * 0.8; });
       });
-      // chi aspetta a capotavola gira la testa verso di te, lento
-      { const dx = camL.x - ospite.position.x, dz = camL.z - ospite.position.z, voglio = Math.max(-0.9, Math.min(0.9, Math.atan2(dx, dz))); testaOspite.rotation.y += (voglio - testaOspite.rotation.y) * Math.min(1, dt * 0.8); testaOspite.rotation.z = Math.sin(t * 0.5) * 0.08; }
       neons.forEach(n => {
         let o = 0.88 + Math.sin(t * 50 + n.fase) * 0.04;
-        if (n.guasto && (Math.sin(t * 3.1 + n.fase) > 0.93 || Math.random() < 0.02)) o = 0.12;
+        if ((n.guasto && (Math.sin(t * 3.1 + n.fase) > 0.93 || Math.random() < 0.02)) || Math.random() < 0.004 || Math.sin(t * 0.7 + n.fase * 3) > 0.995) o = 0.12;
         if (blackout > 0) o *= 0.5;
         n.m.opacity = o; if (n.al) n.al.material.opacity = o;
       });
@@ -1542,9 +1491,15 @@ export function buildCorridoio(scene, ctx) {
       });
       // il ragno grande: scende quando gli volti le spalle, sale quando lo guardi
       {
-        const rp = ragnone.g.position, guarda = cam ? (() => { const d = new THREE.Vector3(); cam.getWorldDirection(d); const v = new THREE.Vector3(rp.x - camL.x, rp.y - camL.y, rp.z - camL.z).normalize(); return d.dot(v) > 0.8; })() : false;
-        rp.y = Math.max(2.0, Math.min(5.4, rp.y + (guarda ? 0.5 : -0.12) * dt));
-        ragnone.update(dt, 0.3, t);
+        const rp = ragnone.g.position, dist = Math.hypot(camL.x - ragnone.x0, camL.z - ragnone.z0), vicino = dist < 4.5;
+        const meta = vicino ? 1.7 + Math.max(0, dist - 1.5) * 0.25 : 4.7;
+        const v = vicino ? 1.0 : 0.45, dy = meta - rp.y;
+        rp.y += Math.sign(dy) * Math.min(Math.abs(dy), v * dt);
+        const giu = Math.max(0, Math.min(1, (4.7 - rp.y) / 3));
+        rp.x = ragnone.x0 + Math.sin(t * 0.9) * 0.08 * giu; rp.z = ragnone.z0 + Math.cos(t * 0.7) * 0.06 * giu;
+        // quando è giù ti guarda: si gira verso di te
+        const ang = Math.atan2(camL.x - rp.x, camL.z - rp.z); ragnone.g.rotation.z += ((vicino ? ang : 0) - ragnone.g.rotation.z) * Math.min(1, dt * 2);
+        ragnone.update(dt, Math.abs(dy) > 0.05 ? 1 : 0.3, t);
         const top = H + VOLTA - 0.15; filoR.scale.y = top - rp.y; filoR.position.set(rp.x, (top + rp.y) / 2, rp.z);
       }
       const pa = polvereG.attributes.position; for (let i = 0; i < NP; i++) { let y = pa.getY(i) + dt * 0.03; if (y > 5) y = 0; pa.setY(i, y); pa.setX(i, pa.getX(i) + Math.sin(t * 0.3 + i) * dt * 0.02); } pa.needsUpdate = true;

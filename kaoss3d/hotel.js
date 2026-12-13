@@ -25,7 +25,7 @@ import { chair, bottle, labelTex } from '../stanza/props.js';
 import { portaLive } from './cantina.js';
 import { piazzaScritte, larghezza } from './scritte.js';
 import { coniglio } from './coniglio.js';
-import { buildLumache } from './lumache.js';
+import { buildLumache } from './lumache.js?v=2';
 import { entraNelCabinato } from './cabinato.js';
 
 export const Y = -320;

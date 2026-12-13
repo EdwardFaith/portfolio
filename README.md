@@ -962,3 +962,11 @@ un'aria comune:
 Come il menu del sito classico: niente riquadri, quattro righe con il numero rosso, il nome nel font di liminal.exe
 e una riga sottile. Passandoci sopra il nome scivola con la frangia rossa e una sagoma nera dagli occhi
 rossi attraversa la riga. Icone solo in osso e rosso. Lo stile sta in `CSS_PORTE` (`liminal/avvio.js`).
+
+### Atrio 3D · scale all'ingresso, hotel in fondo
+- Le scale della metro ora sono all'ingresso, alle spalle di chi arriva; in fondo, al centro, la porta V dell'hotel (Codice).
+- Tolte la porta «torna a liminal.exe», il link in alto a sinistra (si esce dal menu), il padrone di casa (resta il trono vuoto), il coniglio in teca e il coniglio alato del reperto 2 (ora un cervello); i trofei sui muri non hanno più le ali.
+- Sui corpi che emergono: «?» al passaggio, «!» al clic.
+- Sopra ogni porta, oltre all'EXIT, un simbolo al neon che dice cosa c'è dietro.
+- Schermi più grandi, con cornice e alone; il ragno grande scende quando ti avvicini; le lampade sfarfallano a raffiche.
+- Lumache rifatte: guscio a spirale logaritmica (anche nell'hotel).

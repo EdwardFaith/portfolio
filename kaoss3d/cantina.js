@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { canvas, toTex, rng } from '../stanza/tex.js';
 import { panel, spray, FONT } from '../stanza/graffiti.js';
-import { buildLumache } from './lumache.js';
+import { buildLumache } from './lumache.js?v=2';
 import { coniglio } from './coniglio.js';
 import { entraNelCabinato } from './cabinato.js';
 

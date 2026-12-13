@@ -26,10 +26,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn, ceilingTextures, floorTextures, wallTextures } from '../stanza/tex.js';
 import { panel, scrawl, FONT } from '../stanza/graffiti.js';
-import { muroCurato } from './corridoio.js?v=3';
+import { muroCurato } from './corridoio.js?v=4';
 import { ragno } from './ragno.js';
 import { coniglio } from './coniglio.js';
-import { buildLumache } from './lumache.js';
+import { buildLumache } from './lumache.js?v=2';
 
 export const Y = -280;
 const CX = 600;          // dove sta la casa, lontano dalla landa

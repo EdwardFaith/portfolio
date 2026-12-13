@@ -26,9 +26,8 @@
       ['muoviti', '[W][A][S][D] cammini · il mouse guarda · [Shift] corri · [spazio] salti', 'la levetta qui in basso a sinistra: cammini · trascina il dito sul resto: guardi', '#levetta'],
       ['usa le cose', 'guarda una cosa da vicino: compare il suo nome · premi [F] (o clic)', 'guarda una cosa da vicino: compare il suo nome · toccala'],
       ['il museo', 'ogni porta è una stanza del sito (la II è Radio KaOsS): avvicinati e [F]', 'ogni porta è una stanza del sito (la II è Radio KaOsS): avvicinati e toccala'],
-      ['la metro', 'in fondo le scale scendono alla metro · la mappa sul muro di destra porta dritto a una fermata', 'in fondo le scale scendono alla metro · la mappa sul muro di destra porta dritto a una fermata'],
-      ['il menu', '[Esc] ferma tutto: comandi, opzioni, torna all\'atrio', 'questo tasto ferma tutto: comandi, opzioni, torna all\'atrio', '#menuBtn'],
-      ['per uscire', 'qui torni a liminal.exe', 'qui torni a liminal.exe', '#torna']
+      ['la metro', 'alle tue spalle, all\'ingresso, le scale scendono alla metro · la mappa sul muro di destra porta dritto a una fermata', 'alle tue spalle, all\'ingresso, le scale scendono alla metro · la mappa sul muro di destra porta dritto a una fermata'],
+      ['il menu', '[Esc] ferma tutto: comandi, «vai a…» per saltare in una stanza, esci per tornare a liminal.exe', 'questo tasto ferma tutto: comandi, «vai a…» per saltare in una stanza, esci per tornare a liminal.exe', '#menuBtn']
     ],
     metro: [
       ['il biglietto', 'la macchinetta vicino alle scale: [F] · senza biglietto il controllore non ti fa salire', 'la macchinetta vicino alle scale: toccala · senza biglietto il controllore non ti fa salire'],

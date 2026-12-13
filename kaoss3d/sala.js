@@ -24,7 +24,7 @@ import { table, chair, bottle, labelTex } from '../stanza/props.js';
 import { makeTV, drawIdle } from '../stanza/crt.js';
 import { openOn, stop as stopScreen, follow, preview, previewOff, previewing, followPreview, openWindow, closeWindow, windowOpen } from '../stanza/video.js';
 import { person } from './notte.js';
-import { buildLumache } from './lumache.js';
+import { buildLumache } from './lumache.js?v=2';
 import { buildMusica } from '../stanza/musica.js';
 import { KAOSS, KAOSS_VIDEO, KAOSS_EPISODI } from '../stanza/dati.js';
 import { entraNelCabinato } from './cabinato.js';
