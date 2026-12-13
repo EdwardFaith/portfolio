@@ -4,6 +4,8 @@
 <head>
   <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
   <script src="../audio-spento.js?v=1"></script>
+  <!-- sempre a schermo intero: al primo tocco (il browser lo concede solo dopo un gesto) -->
+  <script src="../schermo-intero.js?v=4" data-sempre></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Anche i conigli hanno le ali</title>
@@ -79,9 +81,17 @@
         }
         .synapse-line.active {
             stroke: var(--red); stroke-width: 1.5;
+        }
+        /* le linee accese stanno tutte in un gruppo: pulsano insieme (come prima, erano gia' in sincrono),
+           ma il browser accende e spegne un livello solo invece di ridisegnare mille linee */
+        #synapses-accese {
+            position: absolute; top: 0; left: 0;
+            overflow: visible; pointer-events: none; z-index: 0;
             filter: drop-shadow(0 0 3px var(--red));
             animation: pulse 4s infinite;
         }
+        /* i frammenti lontani dallo schermo non si dipingono (e non si muovono): non si vedono comunque */
+        .node.lontano { visibility: hidden; }
 
         /* ─── Nodes ─── */
         .node {
@@ -301,6 +311,7 @@
 
     <div id="mind-container">
         <svg id="synapses" xmlns="http://www.w3.org/2000/svg"></svg>
+        <svg id="synapses-accese" xmlns="http://www.w3.org/2000/svg"></svg>
         <div id="canvas"></div>
     </div>
 
@@ -334,6 +345,7 @@
     const canvas        = document.getElementById('canvas');
     const mindContainer = document.getElementById('mind-container');
     const synapsesSvg   = document.getElementById('synapses');
+    const synapsesAccese = document.getElementById('synapses-accese');
 
     let autoPan     = true;
     let autoPanVelX = 0.35;
@@ -538,15 +550,37 @@
     function drawSynapses() {
         const sz = SVG_HALF * 2;
         synapsesSvg.style.width = synapsesSvg.style.height = `${sz}px`;
+        synapsesAccese.style.width = synapsesAccese.style.height = `${sz}px`;
         const K = 3, ox = SVG_HALF + NODE_W / 2, oy = SVG_HALF + 40;
         const drawn = new Set();
-
+        /* i vicini si cercano in una griglia: stessi tre piu' vicini di prima, senza confrontare
+           ogni frammento con tutti gli altri (era un milione di conti, e il telefono si bloccava) */
+        const CELLA = 400, griglia = new Map();
+        const chiave = (cx, cy) => cx * 100003 + cy;
+        nodes.forEach((n, i) => {
+            const k = chiave(Math.floor(n.x / CELLA), Math.floor(n.y / CELLA));
+            let a = griglia.get(k); if (!a) griglia.set(k, a = []); a.push(i);
+        });
+        const piu = document.createDocumentFragment(), accese = document.createDocumentFragment();
         for (let i = 0; i < nodes.length; i++) {
-            const dists = [];
-            for (let j = 0; j < nodes.length; j++) {
-                if (i === j) continue;
-                const dx = nodes[j].x - nodes[i].x, dy = nodes[j].y - nodes[i].y;
-                dists.push({ j, d: dx*dx + dy*dy });
+            const ni = nodes[i], gx = Math.floor(ni.x / CELLA), gy = Math.floor(ni.y / CELLA);
+            let dists = [];
+            for (let r = 0; r < 200; r++) {
+                for (let cx = gx - r; cx <= gx + r; cx++) for (let cy = gy - r; cy <= gy + r; cy++) {
+                    if (Math.max(Math.abs(cx - gx), Math.abs(cy - gy)) !== r) continue;
+                    const a = griglia.get(chiave(cx, cy)); if (!a) continue;
+                    for (const j of a) {
+                        if (j === i) continue;
+                        const dx = nodes[j].x - ni.x, dy = nodes[j].y - ni.y;
+                        dists.push({ j, d: dx*dx + dy*dy });
+                    }
+                }
+                // basta quando i K piu' vicini trovati sono piu' vicini di qualsiasi cella non ancora vista
+                if (dists.length >= K) {
+                    dists.sort((a,b) => a.d - b.d);
+                    if (dists[K - 1].d <= (r * CELLA) * (r * CELLA)) break;
+                }
+                if (dists.length >= nodes.length - 1) break;
             }
             dists.sort((a,b) => a.d - b.d);
             for (const { j } of dists.slice(0, K)) {
@@ -559,10 +593,12 @@
                 const cy = (y1+y2)/2 + (Math.random()-0.5)*250;
                 const path = document.createElementNS('http://www.w3.org/2000/svg','path');
                 path.setAttribute('d', `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`);
-                path.setAttribute('class', 'synapse-line' + (Math.random()>0.8?' active':''));
-                synapsesSvg.appendChild(path);
+                const acc = Math.random() > 0.8;
+                path.setAttribute('class', 'synapse-line' + (acc ? ' active' : ''));
+                (acc ? accese : piu).appendChild(path);
             }
         }
+        synapsesSvg.appendChild(piu); synapsesAccese.appendChild(accese);
     }
 
     // ── Transform ───────────────────────────────────────────────
@@ -570,6 +606,7 @@
         const t = `translate(${translateX}px,${translateY}px) scale(${scale})`;
         canvas.style.transform = t;
         synapsesSvg.style.transform = t + ` translate(-${SVG_HALF}px,-${SVG_HALF}px)`;
+        synapsesAccese.style.transform = synapsesSvg.style.transform;
     }
 
     // ── Interactions ─────────────────────────────────────────────
@@ -659,9 +696,18 @@
             updateTransform();
         }
         const t = Date.now();
+        /* si muovono (e si dipingono) solo i frammenti sullo schermo o li' vicino; da lontanissimo
+           (lo zoom piccolo) l'ondeggiare e' meno di un pixel e si lascia stare */
+        const W = window.innerWidth, H = window.innerHeight, m = 260 / scale;
+        const x0 = -translateX / scale - m - NODE_W, x1 = (W - translateX) / scale + m;
+        const y0 = -translateY / scale - m - 200, y1 = (H - translateY) / scale + m;
+        const ondeggia = scale > 0.15;
         for (let i = 0; i < nodes.length; i++) {
             const n = nodes[i], el = nodeElements[i];
             if (!el) continue;
+            const via = n.x < x0 || n.x > x1 || n.y < y0 || n.y > y1;
+            if (via !== n.via) { n.via = via; el.classList.toggle('lontano', via); }
+            if (via || !ondeggia) continue;
             el.style.setProperty('--fx', Math.sin(t * n.fsX + n.fPhX) * n.fAX + 'px');
             el.style.setProperty('--fy', Math.cos(t * n.fsX + n.fPhY) * n.fAY + 'px');
         }

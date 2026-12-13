@@ -139,6 +139,10 @@ di sempre, cambia la scena intorno. Nero, grigi, il rosso del sito.
 - **L'ordine**: Home, Chi sono (subito, all'inizio), la frase con la porta del Subconscio, Radio Kaoss, Memorie del Cosmo,
   Visual & AI, Codice, Illustrazioni, Materiali, Zona Larga, Contatti. Niente doppioni del menu: l'elenco dei lavori e i tasti
   Chi sono / Collaborazioni / Contatti non ci sono più; resta solo Subconscio, l'unica porta che il menu non ha.
+- **Il Subconscio** (`subconscio/subconscio.html`) va sempre a schermo intero (al primo tocco) ed è leggero:
+  ondeggiano e si dipingono solo i frammenti vicini allo schermo, le linee accese pulsano come un livello
+  solo, e i fili fra i frammenti si calcolano con una griglia invece che confrontando tutto con tutto
+  (all'apertura il telefono si bloccava per secondi). L'aspetto è lo stesso.
   Il menu ha lo stesso ordine,
   e il numero rosso sopra ogni titolo è lo stesso della voce nel menu.
 - **Tutto fuso**: le sezioni non hanno più fondo né linee che le separano. Dietro a tutto il sito
