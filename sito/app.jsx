@@ -555,7 +555,7 @@
         /* LA CODA: dopo l'ultima parte (i contatti), se scendi ancora arrivano tutte le altre scene di
            liminal.exe, dalla 11 alla 26, una dopo l'altra. Quando finiscono il nastro si riavvolge e si
            torna in cima al sito (sito/teatro.js): si scende per sempre */
-        const CODA = ['11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26'];
+        const CODA = ['12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26'];
         const Coda = () => (
             <div className="coda" aria-hidden="true">
                 {CODA.map((n) => <Intermezzo key={n} n={n} />)}
@@ -929,6 +929,7 @@
 
             const links = [
                 { id: 'home', label: 'Home' },
+                { id: 'bio', label: 'Bio' },
                 { id: 'lavori', label: 'Lavori' },
                 { id: 'kaoss', label: 'Radio Kaoss' },
                 { id: 'cosmo', label: 'Memorie del Cosmo' },
@@ -937,7 +938,6 @@
                 { id: 'illustrations', label: 'Illustrazioni' },
                 { id: 'materials', label: 'Materiali' },
                 { id: 'portfolio', label: 'Zona Larga' },
-                { id: 'bio', label: 'Bio' },
                 { id: 'contact', label: 'Contatti' },
             ];
 
@@ -1032,6 +1032,7 @@
         const Nav = ({ activeSection, scrollToSection }) => {
             const links = [
                 { id: 'home', label: 'Home' },
+                { id: 'bio', label: 'Bio' },
                 { id: 'kaoss', label: 'Radio Kaoss' },
                 { id: 'cosmo', label: 'Memorie del Cosmo' },
                 { id: 'visual-ai', label: 'Visual & AI' },
@@ -1039,7 +1040,6 @@
                 { id: 'illustrations', label: 'Illustrazioni' },
                 { id: 'materials', label: 'Materiali' },
                 { id: 'portfolio', label: 'Zona Larga' },
-                { id: 'bio', label: 'Bio' },
                 { id: 'contact', label: 'Contatti' },
             ];
 
@@ -3038,7 +3038,7 @@
             useEffect(() => {
                 /* dove sei: le cime delle sezioni si misurano di rado (ogni misura costringe il browser a
                    rifare i conti di tutta la pagina), e il conto si fa al massimo una volta per fotogramma */
-                const sections = ['home', 'kaoss', 'cosmo', 'visual-ai', 'interattivo', 'illustrations', 'materials', 'portfolio', 'bio', 'contact'];
+                const sections = ['home', 'bio', 'lavori', 'kaoss', 'cosmo', 'visual-ai', 'interattivo', 'illustrations', 'materials', 'portfolio', 'contact'];
                 let cime = null, inCoda = false;
                 const rimisura = () => { cime = null; };
                 const misura = () => {
@@ -3137,7 +3137,9 @@
                 <div className="min-h-screen bg-black text-white selection:bg-red-900 selection:text-white">
                     <MobileBottomNav scrollToSection={scrollToSection} activeSection={activeSection} />
                     {/* la barra in alto del computer non c'e' piu': anche qui il menu e' la sfera che galleggia */}
-                    <Hero onScrollDown={() => scrollToSection("lavori")} />
+                    <Hero onScrollDown={() => scrollToSection("bio")} />
+                    {/* chi sono: subito, all'inizio */}
+                    <BioSection />
                     <LavoriSection scrollToSection={scrollToSection} />
                     <IntroSection scrollToContact={() => scrollToSection('contact')} scrollToBio={() => scrollToSection('bio')} scrollToSection={scrollToSection} />
                     <Intermezzo n="05" sopra="#000" sotto="#0a0a0a" />
@@ -3150,12 +3152,12 @@
                     <Intermezzo n="08" sopra="#0a0a0a" sotto="#000" />
 
                     <InterattivoSection />
-                    <IllustrationsSection />
                     <Intermezzo n="09" sopra="#000" sotto="#0a0a0a" />
+                    <IllustrationsSection />
+                    <Intermezzo n="10" sopra="#000" sotto="#0a0a0a" />
                     <MaterialsSection />
                     <PortfolioSection />
-                    <Intermezzo n="10" sopra="#0a0a0a" sotto="#000" />
-                    <BioSection />
+                    <Intermezzo n="11" sopra="#0a0a0a" sotto="#000" />
                     <Footer />
                     <Coda />
                 </div>
