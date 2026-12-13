@@ -2803,13 +2803,13 @@
 
                                 <div className="prose prose-invert text-neutral-400 leading-relaxed space-y-6 mb-8">
                                     <p>
-                                        Nato a Carrara nel 2001, <strong>Baccigalupi</strong> è un artista poliedrico la cui ricerca spazia tra teatro, musica e arti visive.
+                                        Mi chiamo <strong>Emanuele Baccigalupi</strong>, sono nato a Carrara nel 2001 e sono un artista poliedrico: la mia ricerca spazia tra teatro, musica e arti visive.
                                     </p>
                                     <p>
-                                        Dopo una formazione come attore teatrale e liricista, ha abbracciato le arti multimediali studiando presso la <em>Scuola di Nuove Tecnologie per l'Arte</em> dell'Accademia di Belle Arti di Carrara.
+                                        Dopo una formazione come attore teatrale e liricista, ho abbracciato le arti multimediali studiando presso la <em>Scuola di Nuove Tecnologie per l'Arte</em> dell'Accademia di Belle Arti di Carrara.
                                     </p>
                                     <p>
-                                        La sua opera esplora la memoria, il cosmo e la percezione umana, fondendo suono e immagine in esperienze immersive che sfidano la gravità emotiva e la narrazione tradizionale.
+                                        La mia opera esplora la memoria, il cosmo e la percezione umana: fondo suono e immagine in esperienze immersive che sfidano la gravità emotiva e la narrazione tradizionale.
                                     </p>
                                 </div>
 
