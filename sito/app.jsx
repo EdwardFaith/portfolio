@@ -1941,6 +1941,73 @@
                         </div>
                         <button type="button" className="leggi" onClick={(e) => { const g = e.currentTarget.previousElementSibling; g.classList.toggle('tutte'); e.currentTarget.textContent = g.classList.contains('tutte') ? 'meno canzoni' : 'tutte le ' + radioSlots.length + ' canzoni'; }}>tutte le {radioSlots.length} canzoni</button>
                     </div>
+
+                    {/* Pubblicità e Sponsor */}
+                    <div className="mt-20">
+                        <h3 className="text-xl text-white font-bold mb-4 flex items-center gap-3 border-b border-white/10 pb-4">
+                            <Icons.Monitor className="text-red-600 w-6 h-6" />
+                            <span className="uppercase tracking-widest">Pubblicità & Sponsor</span>
+                        </h3>
+                        <p className="text-neutral-400 mb-8 italic">dal pozzo dove emerge Radio kaosS: gli sponsor e pubblicità intrusive</p>
+
+                        <div className="corti-fila scorri">
+                            <div className="bg-black border border-neutral-800 p-4 hover:border-red-600/50 transition-colors group">
+                                <div className="aspect-video mb-4 relative overflow-hidden">
+                                    <VideoPlaceholder label="Latte Materno" extraClass="w-full h-full" videoId="pSX-55V5WDs" />
+                                </div>
+                                <h4 className="text-white font-bold text-lg">Latte Materno</h4>
+                                <p className="text-neutral-500 text-sm">Sponsor Ufficiale</p>
+                            </div>
+
+                            <div className="bg-black border border-neutral-800 p-4 hover:border-red-600/50 transition-colors group">
+                                <div className="aspect-video mb-4 relative overflow-hidden">
+                                    <VideoPlaceholder label="Purify" extraClass="w-full h-full" videoId="gooO59AD_rs" />
+                                </div>
+                                <h4 className="text-white font-bold text-lg">Purify</h4>
+                                <p className="text-neutral-500 text-sm">Sponsor Ufficiale</p>
+                            </div>
+
+                            <div className="bg-black border border-neutral-800 p-4 hover:border-red-600/50 transition-colors group">
+                                <div className="aspect-video mb-4 relative overflow-hidden">
+                                    <VideoPlaceholder label="Clinica Uccidi il Ricordo" extraClass="w-full h-full" videoId="JssRfsHdp7E" />
+                                </div>
+                                <h4 className="text-white font-bold text-lg">Clinica Uccidi il Ricordo</h4>
+                                <p className="text-neutral-500 text-sm">Servizio Sanitario</p>
+                            </div>
+
+                            <div className="bg-black border border-neutral-800 p-4 hover:border-red-600/50 transition-colors group">
+                                <div className="aspect-video mb-4 relative overflow-hidden">
+                                    <VideoPlaceholder label="Spedizione su Venere" extraClass="w-full h-full" videoId="sTxUuiy72gg" />
+                                </div>
+                                <h4 className="text-white font-bold text-lg">Spedizione su Venere</h4>
+                                <p className="text-neutral-500 text-sm">Viaggi Interplanetari</p>
+                            </div>
+
+                            <div className="bg-black border border-neutral-800 p-4 hover:border-red-600/50 transition-colors group">
+                                <div className="aspect-video mb-4 relative overflow-hidden">
+                                    <VideoPlaceholder label="Bici Interattiva" extraClass="w-full h-full" videoId="3wkQ1VnV9MQ" />
+                                </div>
+                                <h4 className="text-white font-bold text-lg">Bici Interattiva</h4>
+                                <p className="text-neutral-500 text-sm">Per Roditori</p>
+                            </div>
+
+                            <div className="bg-black border border-neutral-800 p-4 hover:border-red-600/50 transition-colors group">
+                                <div className="aspect-video mb-4 relative overflow-hidden">
+                                    <VideoPlaceholder label="lucidus" extraClass="w-full h-full" videoId="idShNGihgTo" />
+                                </div>
+                                <h4 className="text-white font-bold text-lg">lucidus</h4>
+                                <p className="text-neutral-500 text-sm">una luce che se ne fotte della realtà</p>
+                            </div>
+
+                            <div className="bg-black border border-neutral-800 p-4 hover:border-red-600/50 transition-colors group">
+                                <div className="aspect-video mb-4 relative overflow-hidden">
+                                    <VideoPlaceholder label="lucidus news" extraClass="w-full h-full" videoId="HazCE6VEUZg" />
+                                </div>
+                                <h4 className="text-white font-bold text-lg">lucidus news</h4>
+                                <p className="text-neutral-500 text-sm">una luce che ti è amica!</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </section>
         );
