@@ -834,6 +834,7 @@ export function armeria(ctx) {
   };
   A.danneggia = (d) => {
     if (A.morto) return;
+    d *= 0.6;   // piu' vita: ogni colpo toglie il 40% in meno (la barra resta in %)
     A.vita -= d; A.ultimoDanno = performance.now() / 1000; A.suono('colpito');
     $('rosso').style.opacity = Math.min(1, 0.5 + d / 30);
     ctx.viaggio.st.yaw += (Math.random() - 0.5) * 0.14; ctx.viaggio.st.pitch += (Math.random() - 0.5) * 0.1;
@@ -959,7 +960,7 @@ export function armeria(ctx) {
       const S = A.stanza;
       if (S && A.rinculo > 0.4 && !MISCHIA[a]) { lampo.getWorldPosition(tmp); S.g.worldToLocal(tmp); S.effetti.emetti(tmp, new THREE.Vector3(0, 0.6, 0), 1, 0.5, COLORI.FUMO, 0.3); }
     }
-    if (!A.morto && A.vita < 100 && performance.now() / 1000 - A.ultimoDanno > 5) { A.vita = Math.min(100, A.vita + dt * 12); A.hud(); }
+    if (!A.morto && A.vita < 100 && performance.now() / 1000 - A.ultimoDanno > 4) { A.vita = Math.min(100, A.vita + dt * 22); A.hud(); }   // 4 secondi senza colpi: si ricarica
     const ro = $('rosso'); ro.style.opacity = Math.max(+ro.style.opacity - dt * 1.2, (100 - A.vita) / 220);
     if (A.morto) { A.morto += dt; if (A.morto > 3.1) { A.morto = 0; A.vita = 100; ctx.viaggio.enable(true); A.hud(); if (A.stanza && A.stanza.morte) A.stanza.morte(); else if (ctx.entra) ctx.entra('codice'); else if (A.stanza && A.stanza.rinasci) A.stanza.rinasci(); } }   // si riavvia: si ricompare nella hall dell'hotel
   };
