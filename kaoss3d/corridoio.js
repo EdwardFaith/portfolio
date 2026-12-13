@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import { canvas, toTex, rng, torn, wallTextures, ceilingTextures } from '../stanza/tex.js';
 import { panel, scrawl, spray, FONT } from '../stanza/graffiti.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { schermiVideo } from './schermi.js';
+import { schermiVideo } from './schermi.js?v=2';
 import { buildLumache } from './lumache.js?v=2';
 import { ragno } from './ragno.js';
 
@@ -755,6 +755,7 @@ export function buildCorridoio(scene, ctx) {
 
   /* ================= LE SCALE DELLA METRO, all'ingresso: si arriva da qui, e da qui si scende in stazione ================= */
   const scale = new THREE.Group(); g.add(scale);
+  const neonScale = [];
   {
     const gradini = [], nasi = [], N = 34, alzata = 0.19, pedata = 0.3, P0 = SZ + 0.9;   // un pianerottolo, poi i gradini
     for (let i = 0; i < N; i++) { const z = P0 + (i + 0.5) * pedata, y = -(i + 0.5) * alzata; gradini.push(new THREE.BoxGeometry(SC1 - SC0, alzata, pedata).translate(0, y, z)); nasi.push(new THREE.BoxGeometry(SC1 - SC0, 0.02, 0.05).translate(0, y + alzata / 2 + 0.005, z - pedata / 2 + 0.03)); }
@@ -764,9 +765,30 @@ export function buildCorridoio(scene, ctx) {
     const fine = P0 + N * pedata, fondoY = -N * alzata;
     // il tunnel oltre il muro: le pareti piastrellate, il soffitto che scende con le scale, il buio in fondo
     const parete = (x, z0, z1, y0, y1) => { const m = new THREE.Mesh(uvScala(new THREE.PlaneGeometry(z1 - z0, y1 - y0), (z1 - z0) / 4, (y1 - y0) / H), muroM); m.position.set(x, (y0 + y1) / 2, (z0 + z1) / 2); m.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2; scale.add(m); };
-    [SC0, SC1].forEach(x => parete(x, SZ, fine + 1, fondoY - 0.5, 2.75));
-    const soff = new THREE.Mesh(new THREE.PlaneGeometry(SC1 - SC0, Math.hypot(fine - P0, 2.75 - (fondoY + 2.6))), voltaM); soff.position.set(0, (2.75 + fondoY + 2.6) / 2, (P0 + fine) / 2); soff.rotation.x = Math.PI / 2 + Math.atan2(2.75 - (fondoY + 2.6), fine - P0); scale.add(soff);
-    const tetto = new THREE.Mesh(new THREE.PlaneGeometry(SC1 - SC0, P0 - SZ), voltaM); tetto.rotation.x = Math.PI / 2; tetto.position.set(0, 2.75, (SZ + P0) / 2); scale.add(tetto);
+    [SC0, SC1].forEach(x => parete(x, SZ, fine + 1, fondoY - 0.5, 2.55));
+    // la volta a botte delle scale: piastrellata, scende coi gradini; costole di ferro e tubi al neon (qualcuno sfarfalla)
+    const imposta = z => z < P0 ? 2.5 : 2.5 + fondoY * Math.min(1, (z - P0) / (fine - P0)), RV = (SC1 - SC0) / 2, AV = 0.6;
+    {
+      const NA = 14, NZ = 48, pos = [], uv = [], idx = [], z0 = SZ - 0.02, z1 = fine + 1;
+      for (let i = 0; i <= NZ; i++) { const z = z0 + (z1 - z0) * i / NZ, y0 = imposta(z); for (let k = 0; k <= NA; k++) { const a = k / NA * Math.PI; pos.push(Math.cos(a) * RV, y0 + Math.sin(a) * AV, z); uv.push(k / NA * 2.2, (z - z0) / 1.4); } }
+      for (let i = 0; i < NZ; i++) for (let k = 0; k < NA; k++) { const a = i * (NA + 1) + k, b = a + NA + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+      const vg = new THREE.BufferGeometry(); vg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); vg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); vg.setIndex(idx); vg.computeVertexNormals();
+      const vm = new THREE.Mesh(vg, muroM); vm.receiveShadow = true; scale.add(vm);
+      const cst = [], tubi = [];
+      for (let z = SZ + 0.9; z < fine; z += 1.5) {
+        const y0 = imposta(z), pts = []; for (let k = 0; k <= 12; k++) { const a = k / 12 * Math.PI; pts.push(new THREE.Vector3(Math.cos(a) * (RV - 0.03), y0 + Math.sin(a) * (AV - 0.03), z)); }
+        cst.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.045, 5, false));
+        [-0.5, 0.5].forEach(x => cst.push(new THREE.BoxGeometry(0.12, 0.3, 0.12).translate(x * 2 * (RV - 0.06), y0 - 0.15, z)));
+      }
+      scale.add(new THREE.Mesh(mergeGeometries(cst.map(q => q.index ? q.toNonIndexed() : q)), ferroM));
+      for (let z = SZ + 1.6, n = 0; z < fine - 0.5; z += 3, n++) {
+        const y0 = imposta(z) + AV - 0.08, tm = new THREE.MeshBasicMaterial({ color: 0xd8f0ff, toneMapped: false });
+        const tb = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.1, 6).rotateX(Math.PI / 2), tm); tb.position.set(0, y0, z); scale.add(tb);
+        const sup = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 1.2), ferroM); sup.position.set(0, y0 + 0.04, z); scale.add(sup);
+        neonScale.push({ m: tm, rotto: n % 3 === 1, f: n * 1.7 });
+      }
+      const lt = new THREE.PointLight(0xbfe0ff, 5, 10, 1.4); lt.position.set(0, imposta(P0 + 2.5) + 0.2, P0 + 2.5); scale.add(lt); neonScale.luce = lt;
+    }
     const buio = new THREE.Mesh(new THREE.PlaneGeometry(SC1 - SC0, 4), new THREE.MeshBasicMaterial({ color: 0x050101 })); buio.position.set(0, fondoY + 1.6, fine + 0.9); buio.rotation.y = Math.PI; scale.add(buio);
     // i corrimano lungo le pareti, che scendono con le scale
     const pz = []; for (const x of [SC0 + 0.06, SC1 - 0.06]) { const a = new THREE.Vector3(x, 0.92, SZ), b = new THREE.Vector3(x, 0.92, P0), c = new THREE.Vector3(x, fondoY + 0.92, fine); [[a, b], [b, c]].forEach(([u, v]) => { const d = v.clone().sub(u); pz.push(new THREE.CylinderGeometry(0.025, 0.025, d.length(), 6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate((u.x + v.x) / 2, (u.y + v.y) / 2, (u.z + v.z) / 2)); }); for (let k = 0; k < 8; k++) { const t = k / 7, y = 0.92 + (fondoY) * t, z = P0 + (fine - P0) * t; pz.push(new THREE.BoxGeometry(0.03, 0.06, 0.03).translate(x + (x < 0 ? -0.04 : 0.04), y, z)); } }
@@ -1197,7 +1219,7 @@ export function buildCorridoio(scene, ctx) {
     tor.push(new THREE.BoxGeometry(0.26, 0.95, 0.9).translate(4.85 - 0.0, 0.475, 0.3));
     g.add(new THREE.Mesh(mergeGeometries(tor.map(q => q.toNonIndexed())), new THREE.MeshStandardMaterial({ color: 0x6a6660, roughness: 0.35, metalness: 0.75 })));
     colliders.push({ x: -3.2, z: 0.3, w: 3.6, d: 0.9 }, { x: 3.2, z: 0.3, w: 3.6, d: 0.9 });
-    const insegna = cartello(3.4, 0.55, (f, w, h) => { f.fillStyle = '#0c0606'; f.fillRect(0, 0, w, h); f.fillStyle = '#c4211c'; f.fillRect(0, h - 10, w, 10); f.fillStyle = '#efe6d2'; f.font = `900 ${h * 0.46}px Georgia, serif`; f.textAlign = 'center'; f.fillText('MUSEO DELLE STANZE', w / 2, h * 0.5); f.font = `italic ${h * 0.2}px Georgia, serif`; f.fillStyle = '#d8a898'; f.fillText('ingresso · non si esce uguali', w / 2, h * 0.8); }, { luce: true });
+    const insegna = cartello(3.4, 0.55, (f, w, h) => { f.fillStyle = '#0c0606'; f.fillRect(0, 0, w, h); f.fillStyle = '#c4211c'; f.fillRect(0, h - 10, w, 10); f.fillStyle = '#efe6d2'; f.font = `900 ${h * 0.5}px Georgia, serif`; f.textAlign = 'center'; f.textBaseline = 'middle'; f.fillText('LIMINAL.EXE 3D', w / 2, h * 0.47); }, { luce: true });
     insegna.position.set(0, 2.7, 0.45); g.add(insegna);
     // le due teche coi reperti: un cuore che galleggia, un coniglio con le ali appena nato
     [[-4.3, -1.4, 0], [4.3, -1.4, 1]].forEach(([x, z, k]) => {
@@ -1392,10 +1414,6 @@ export function buildCorridoio(scene, ctx) {
     const tele = [[X0 + 0.9, H + 0.5, Z1 - 0.05, 0, 1.1], [X1 - 0.9, H + 0.5, Z1 - 0.05, 0, 1.2], [X0 + 0.9, H + 0.4, Z0 + 0.05, 0, 1.0], [-2.75, 3.2, -13 + 0.29, 0, 0.6], [2.75, 2.6, -3 + 0.29, 0, 0.5], [X1 - 0.05, 3.6, -24.5, -Math.PI / 2, 0.9]];
     tele.forEach(([x, y, z, ry, s], i) => { const t = ragnatela(s, 600 + i); t.position.set(x, y, z); t.rotation.y = ry; t.rotation.z = i * 0.7; g.add(t); });
   }
-  const ragnone = ragno(777, 0.34); ragnone.g.rotation.x = -Math.PI / 2; ragnone.g.position.set(2.1, 4.7, -22.6); ragnone.x0 = 2.1; ragnone.z0 = -22.6; g.add(ragnone.g);
-  const filoR = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 1, 3), new THREE.MeshBasicMaterial({ color: 0xc8c0b0, transparent: true, opacity: 0.5 })); g.add(filoR);
-  ragnone.g.traverse(q => { if (q.isMesh) interact.push({ mesh: q, label: 'il ragno che scende', view: null, action: () => say('scende quando ti avvicini. ti vuole vedere da vicino.') }); });
-
   /* la polvere nella luce: punti che galleggiano */
   const NP = hi ? 360 : 160, pp = new Float32Array(NP * 3), rpo = rng(17);
   for (let i = 0; i < NP; i++) { pp[i * 3] = (rpo() - 0.5) * 9; pp[i * 3 + 1] = rpo() * 5; pp[i * 3 + 2] = Z1 - rpo() * L; }
@@ -1447,6 +1465,8 @@ export function buildCorridoio(scene, ctx) {
         if (blackout > 0) k *= lp.candela ? 0.35 : 0.03;
         lp.l.intensity = lp.int * k; if (lp.bm) lp.bm.emissiveIntensity = 0.2 + 2.4 * k;
       });
+      neonScale.forEach(n => { const on = n.rotto ? (Math.sin(t * 13 + n.f) > -0.2 && Math.random() > 0.15) : Math.random() > 0.01; n.m.color.setHex(on && !(blackout > 0) ? 0xd8f0ff : 0x1a2226); });
+      if (neonScale.luce) neonScale.luce.intensity = blackout > 0 ? 0.5 : 4.4 + Math.random() * 1.0;
       sottoTavola.intensity = 1.7 * (0.8 + Math.sin(t * 11) * 0.1 + Math.random() * 0.1) * (blackout > 0 ? 0.5 : 1);
       fondoL.intensity = 0.95 * (blackout > 0 ? 0.25 : 1);
       aloniTv.forEach((m, i) => { m.opacity = (0.55 + Math.sin(t * 2.3 + i) * 0.12 + Math.random() * 0.12) * (blackout > 0 ? 0.4 : 1); });
@@ -1489,19 +1509,6 @@ export function buildCorridoio(scene, ctx) {
         s.update(dt, 1, t);
         if (s.corsa <= 0) s.pausa = 0.8 + Math.random() * 3.5;
       });
-      // il ragno grande: scende quando gli volti le spalle, sale quando lo guardi
-      {
-        const rp = ragnone.g.position, dist = Math.hypot(camL.x - ragnone.x0, camL.z - ragnone.z0), vicino = dist < 4.5;
-        const meta = vicino ? 1.7 + Math.max(0, dist - 1.5) * 0.25 : 4.7;
-        const v = vicino ? 1.0 : 0.45, dy = meta - rp.y;
-        rp.y += Math.sign(dy) * Math.min(Math.abs(dy), v * dt);
-        const giu = Math.max(0, Math.min(1, (4.7 - rp.y) / 3));
-        rp.x = ragnone.x0 + Math.sin(t * 0.9) * 0.08 * giu; rp.z = ragnone.z0 + Math.cos(t * 0.7) * 0.06 * giu;
-        // quando è giù ti guarda: si gira verso di te
-        const ang = Math.atan2(camL.x - rp.x, camL.z - rp.z); ragnone.g.rotation.z += ((vicino ? ang : 0) - ragnone.g.rotation.z) * Math.min(1, dt * 2);
-        ragnone.update(dt, Math.abs(dy) > 0.05 ? 1 : 0.3, t);
-        const top = H + VOLTA - 0.15; filoR.scale.y = top - rp.y; filoR.position.set(rp.x, (top + rp.y) / 2, rp.z);
-      }
       const pa = polvereG.attributes.position; for (let i = 0; i < NP; i++) { let y = pa.getY(i) + dt * 0.03; if (y > 5) y = 0; pa.setY(i, y); pa.setX(i, pa.getX(i) + Math.sin(t * 0.3 + i) * dt * 0.02); } pa.needsUpdate = true;
       lumache(t, dt);
     }

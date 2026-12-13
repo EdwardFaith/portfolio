@@ -45,6 +45,9 @@ export function schermiVideo(ctx, opt = {}) {
     try {
       const d = JSON.parse(e.data);
       if (d.event === 'onReady' || d.event === 'initialDelivery' || d.event === 'infoDelivery') { if (!S.pronto) { S.pronto = true; S.vol = -1; } }
+      // un video che non si puo' vedere (tolto, privato, non incorporabile): si salta al prossimo, lo schermo non resta nero
+      if (d.event === 'onError') { S.errori = (S.errori || 0) + 1; S.gira = false; if (S.errori < 30) { comanda(S, 'nextVideo'); comanda(S, 'playVideo'); } }
+      if (d.info && d.info.playerState === 1) S.gira = true;
       if (d.info) { if (typeof d.info.playlistIndex === 'number' && d.info.playlistIndex >= 0) S.idx = d.info.playlistIndex; if (typeof d.info.currentTime === 'number') { S.tempo = d.info.currentTime; S.tempoA = performance.now(); } }
     } catch (er) { }
   });
@@ -63,7 +66,7 @@ export function schermiVideo(ctx, opt = {}) {
     // il video riempie lo schermo ritagliato (non stirato), un po' piu' grande: i bordi di YouTube restano fuori
     let w0 = S.H * 16 / 9, h0 = S.H; if (w0 < S.W) { w0 = S.W; h0 = S.W * 9 / 16; } w0 *= 1.12; h0 *= 1.12;
     S.div.innerHTML = `<iframe src="${src}" allow="autoplay; encrypted-media" tabindex="-1" title="${S.titolo}" style="position:absolute;border:0;width:${w0}px;height:${h0}px;left:${(S.W - w0) / 2}px;top:${(S.H - h0) / 2}px"></iframe><div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 2px,transparent 2px 4px)"></div>`;
-    S.ifr = S.div.querySelector('iframe'); S.pronto = false;
+    S.ifr = S.div.querySelector('iframe'); S.pronto = false; S.gira = false;
     S.ifr.addEventListener('load', () => { const asc = () => S.ifr && S.ifr.contentWindow && S.ifr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 's' + lista.indexOf(S), channel: 'widget' }), '*'); asc(); setTimeout(asc, 700); setTimeout(asc, 2000); });
   }
   function spegni(S) { S.div.innerHTML = ''; S.div.style.display = 'none'; S.ifr = null; S.pronto = false; S.vis = false; if (S.mesh.material === CHIAVE) S.mesh.material = S.mat; }
@@ -95,6 +98,7 @@ export function schermiVideo(ctx, opt = {}) {
       if (ok) { va.copy(centro).project(camera); ok = va.z < 1 && Math.abs(va.x) < 1.6 && Math.abs(va.y) < 1.6; }
       if (ok && coperture.length) { ray.set(cp, vc.normalize()); ray.near = 0; ray.far = Math.max(0.05, S.d - 0.12); ok = !ray.intersectObjects(coperture, false).length; }
       if (ok) ok = posa(S, camera, rect);
+      if (ok && !(S.pronto && S.gira)) { S.div.style.display = 'none'; S.mesh.material = S.mat; S.vis = false; continue; }   // finche' il video non parte: la neve
       S.vis = ok; S.div.style.display = ok ? 'block' : 'none'; S.mesh.material = ok ? CHIAVE : S.mat;
       if (ok) visti.push(S);
     }

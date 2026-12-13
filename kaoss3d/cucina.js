@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import { canvas, toTex, rng, torn, ceilingTextures } from '../stanza/tex.js';
 import { panel, scrawl, spray, FONT } from '../stanza/graffiti.js';
 import { portaLive } from './cantina.js';
-import { muroCurato } from './corridoio.js?v=4';
+import { muroCurato } from './corridoio.js?v=5';
 import { piazzaScritte, larghezza } from './scritte.js';
 import { ragno } from './ragno.js';
 import { topo } from './topo.js';
@@ -378,10 +378,10 @@ export async function buildCucina(scene, ctx) {
   }
 
   /* ---------------- l'uscita: una porticina a misura tua, nel battiscopa ---------------- */
-  const porta = portaLive('CORRIDOIO');
+  const porta = portaLive('ATRIO');
   porta.position.set(-8, 0, Z1 - 0.02); porta.rotation.y = Math.PI; g.add(porta);
   const nPorta = { id: 'porta', label: 'la porticina', view: view(at(-8, 1.6, Z1 - 2), at(-8, 1.2, Z1)) }; nodes.push(nPorta);
-  porta.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porticina · torna nel corridoio', view: nPorta.view, action: () => ctx.alCorridoio && ctx.alCorridoio('chi') }); });
+  porta.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porticina · torna nell\'atrio', view: nPorta.view, action: () => ctx.alCorridoio && ctx.alCorridoio('chi') }); });
   const nTavolo = { id: 'tavolo', label: 'sotto il tavolo', view: view(at(tx, 1.6, tz + 3.5), at(tx, 2.5, tz - 4)) }; nodes.push(nTavolo);
 
   const entry = view(at(-8, 1.6, Z1 - 2.2), at(0, 6, Z0));

@@ -788,12 +788,12 @@ export async function buildHotel(scene, ctx) {
   colliders.push({ x: 3.4, z: Z1 - 0.6, w: 3.8, d: 1.6 });
 
   /* ---------------- la porta del corridoio ---------------- */
-  const porta = portaLive('CORRIDOIO');
+  const porta = portaLive('ATRIO');
   porta.position.set(-2.4, 0, Z1 - 0.09); porta.rotation.y = Math.PI; g.add(porta);   // staccata dal muro: l'anta e il telaio stanno davanti alla carta da parati
   // la porta per uscire e' CHIUSA: l'anta dritta nel telaio, niente luce di la'
   { const cer = porta.userData.cerniera; cer.rotation.y = 0; const [, buio, fondo] = porta.userData.pezzi; buio.visible = false; fondo.visible = false; }
   const nPorta = { id: 'porta', label: 'la porta', view: view(at(-2.4, 1.6, Z1 - 1.8), at(-2.4, 1.2, Z1)) }; nodes.push(nPorta);
-  porta.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · torna nel corridoio', view: nPorta.view, action: () => ctx.alCorridoio && ctx.alCorridoio('codice') }); });
+  porta.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · torna nell\'atrio', view: nPorta.view, action: () => ctx.alCorridoio && ctx.alCorridoio('codice') }); });
   await tick();
 
   /* ---------------- i dettagli: la hall e' abitata da troppo tempo ---------------- */

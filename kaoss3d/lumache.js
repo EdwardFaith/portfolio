@@ -30,9 +30,9 @@ function shellTexture(seed) {
 function shellGeometry(Rb, giri, nU, nV) {
   const b = Math.log(2.15) / (Math.PI * 2), th1 = -Math.PI / 2, th0 = th1 - giri * Math.PI * 2;
   const pos = [], uv = [], idx = [], P = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3(), T = new THREE.Vector3(), Q = new THREE.Vector3();
-  const centro = (th, out) => { const R = Rb * Math.exp(b * (th - th1)); return out.set(R * Math.cos(th), R * Math.sin(th), (Rb - R) * 0.55); };
+  const centro = (th, out) => { const R = Rb * Math.exp(b * (th - th1)); return out.set(R * Math.cos(th), R * Math.sin(th), (Rb - R) * 0.95); };
   for (let i = 0; i <= nU; i++) {
-    const u = i / nU, th = th0 + u * (th1 - th0), R = Rb * Math.exp(b * (th - th1)), rt = R * 0.47;
+    const u = i / nU, th = th0 + u * (th1 - th0), R = Rb * Math.exp(b * (th - th1)), rt = R * 0.5;
     centro(th, P); centro(th + 0.01, Q); T.subVectors(Q, P).normalize();
     N.set(-Math.cos(th), -Math.sin(th), 0); B.crossVectors(T, N).normalize(); N.crossVectors(B, T).normalize();
     for (let j = 0; j <= nV; j++) {
@@ -46,28 +46,44 @@ function shellGeometry(Rb, giri, nU, nV) {
   return geo;
 }
 
+/* il corpo: un pezzo solo. Una sfera stirata lungo x e piegata: la coda che si assottiglia, la suola piatta,
+   la gobba del mantello sotto il guscio, il collo che si alza e la testa tonda. La pelle ha le rughe */
+function bodyGeometry(s) {
+  const geo = new THREE.SphereGeometry(1, 40, 20); geo.rotateZ(-Math.PI / 2);   // i poli lungo x: -x la coda, +x la testa
+  const p = geo.attributes.position, sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < p.count; i++) {
+    const t = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const coda = t < 0 ? Math.pow(1 + t, 0.75) : 1, punta = t > 0.75 ? Math.sqrt(Math.max(0, 1 - ((t - 0.75) / 0.25) ** 2)) * 0.5 + 0.5 : 1;
+    const w = s * 0.2 * (0.25 + 0.75 * coda) * (t > 0.6 ? 1 - (t - 0.6) * 0.75 : 1);
+    const gobba = Math.exp(-(((t + 0.05) / 0.38) ** 2)), h = s * (0.07 + 0.17 * gobba * coda + 0.09 * sm(0.35, 0.9, t)) * Math.max(0.35, coda);
+    const collo = s * 0.2 * sm(0.4, 1, t);
+    const ang = Math.atan2(z, y), ruga = 1 + 0.06 * Math.sin(t * 46) * Math.sin(ang * 7) * (y > 0 ? 1 : 0);
+    const X = t * s * 0.78 + (t > 0.8 ? (punta - 1) * s * 0.05 : 0);
+    const Y = (y > 0 ? y * h * ruga : y * s * 0.035) + collo + s * 0.035;
+    const Z = z * w * (y < 0 ? 1.08 : ruga);
+    p.setXYZ(i, X, Y, Z);
+  }
+  geo.computeVertexNormals(); return geo;
+}
+
 function snail(seed) {
   const g = new THREE.Group(), r = rng(seed);
   const s = 0.09 + r() * 0.05;
-  const skin = new THREE.MeshStandardMaterial({ color: 0x7a7062, roughness: 0.2, metalness: 0.05 });
-  // il piede: lungo, schiacciato, la coda che si assottiglia; la testa davanti un po' alzata
-  const piede = new THREE.LatheGeometry([[0, -0.5], [0.12, -0.46], [0.2, -0.3], [0.26, 0.0], [0.28, 0.25], [0.25, 0.42], [0.16, 0.5], [0, 0.52]].map(([x, y]) => new THREE.Vector2(x * s, y * s * 1.7)), 14);
-  const body = new THREE.Mesh(piede, skin);
-  body.rotation.z = -Math.PI / 2; body.scale.set(0.55, 1, 0.95); body.position.y = s * 0.1; g.add(body);
-  const testa = new THREE.Mesh(new THREE.SphereGeometry(s * 0.2, 12, 10), skin); testa.position.set(s * 0.82, s * 0.2, 0); testa.scale.set(1.3, 0.9, 0.95); g.add(testa);
-  const collo = new THREE.Mesh(new THREE.SphereGeometry(s * 0.22, 12, 10), skin); collo.position.set(s * 0.5, s * 0.22, 0); collo.scale.set(1.6, 0.9, 0.85); g.add(collo);
-  // il guscio
-  const sm = new THREE.MeshStandardMaterial({ map: shellTexture(seed), roughness: 0.38, metalness: 0.02, side: THREE.DoubleSide });
-  const Rb = s * 0.36, shell = new THREE.Mesh(shellGeometry(Rb, 3.4, 110, 14), sm);
-  shell.position.set(-s * 0.12, s * 0.22 + Rb * 1.05, -s * 0.04); shell.rotation.set(0, 0, 0.12 + (r() - 0.5) * 0.2); g.add(shell);
-  // le antenne lunghe con gli occhi, e le due piccole in basso
+  const tinta = new THREE.Color().setHSL(0.07 + r() * 0.03, 0.18 + r() * 0.1, 0.24 + r() * 0.07);
+  const skin = new THREE.MeshStandardMaterial({ color: tinta, roughness: 0.18, metalness: 0.05 });
+  const body = new THREE.Mesh(bodyGeometry(s), skin); g.add(body);
+  // il guscio: grande, con la spira che sporge di lato, la bocca affondata nel mantello
+  const sm = new THREE.MeshStandardMaterial({ map: shellTexture(seed), roughness: 0.32, metalness: 0.02, side: THREE.DoubleSide });
+  const Rb = s * 0.33, shell = new THREE.Mesh(shellGeometry(Rb, 3.6, 140, 18), sm);
+  shell.position.set(-s * 0.1, s * 0.2 + Rb * 1.0, -s * 0.03); shell.rotation.set(0.12, -0.25, 0.2 + (r() - 0.5) * 0.15); g.add(shell);
+  // le antenne lunghe con gli occhi, e le due piccole davanti, in basso
   const stalks = [], occhioM = new THREE.MeshStandardMaterial({ color: 0x14100c, roughness: 0.15 });
   [-1, 1].forEach(k => {
-    const sp = new THREE.Group(); sp.position.set(s * 0.9, s * 0.3, k * s * 0.07);
-    const st = new THREE.Mesh(new THREE.CylinderGeometry(s * 0.022, s * 0.04, s * 0.55, 6), skin); st.position.y = s * 0.27; sp.add(st);
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(s * 0.048, 8, 6), occhioM); eye.position.y = s * 0.56; sp.add(eye);
-    sp.rotation.z = -0.4; sp.rotation.x = k * 0.3; g.add(sp); stalks.push(sp);
-    const pic = new THREE.Mesh(new THREE.CylinderGeometry(s * 0.015, s * 0.03, s * 0.16, 5), skin); pic.position.set(s * 1.05, s * 0.14, k * s * 0.06); pic.rotation.z = -1.1; g.add(pic);
+    const sp = new THREE.Group(); sp.position.set(s * 0.68, s * 0.33, k * s * 0.05);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(s * 0.018, s * 0.034, s * 0.46, 7), skin); st.position.y = s * 0.23; sp.add(st);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(s * 0.036, 10, 8), occhioM); eye.position.y = s * 0.47; sp.add(eye);
+    sp.rotation.z = -0.45; sp.rotation.x = k * 0.32; g.add(sp); stalks.push(sp);
+    const pic = new THREE.Mesh(new THREE.CylinderGeometry(s * 0.012, s * 0.024, s * 0.12, 6), skin); pic.position.set(s * 0.82, s * 0.2, k * s * 0.05); pic.rotation.z = -1.25; pic.rotation.x = k * 0.3; g.add(pic);
   });
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return { g, body, stalks, s };
@@ -105,7 +121,7 @@ export function buildLumache(scene, areas, count = 10, evita = []) {
       const v = sn.speed * (0.4 + pulse);
       p.x += Math.cos(sn.heading) * v * dt; p.z -= Math.sin(sn.heading) * v * dt;
       sn.g.rotation.y = sn.heading;
-      sn.body.scale.y = 0.92 + pulse * 0.14;
+      sn.body.scale.set(0.95 + pulse * 0.08, 1, 1);
       sn.stalks.forEach((st, k) => { st.rotation.z = -0.35 + Math.sin(t * 1.7 + k + sn.phase) * 0.12; });
       // la bava
       if (t - sn.lastDrop > 0.6) {

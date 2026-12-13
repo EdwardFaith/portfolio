@@ -593,7 +593,7 @@ export async function buildMetro(scene, ctx) {
     const cart = canvas(512, 128), cf = cart.getContext('2d'); cf.fillStyle = '#0e5a2a'; cf.fillRect(0, 0, 512, 128); cf.fillStyle = '#f0f0e8'; cf.font = 'bold 44px Arial, sans-serif'; cf.textBaseline = 'middle'; cf.fillText('↑ USCITA', 24, 46); cf.font = '28px Arial, sans-serif'; cf.fillText('il corridoio · le porte', 24, 98);
     const ins = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.4), new THREE.MeshBasicMaterial({ map: toTex(cart), toneMapped: false })); ins.position.set(-0.04, VANOH + 0.3, 0); ins.rotation.y = -Math.PI / 2; sc.add(ins);
     const su = () => { say('sali le scale…'); ctx.vaiCorridoio ? ctx.vaiCorridoio() : ctx.entra && ctx.entra('kaoss'); };
-    sc.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'le scale · torna al corridoio', view: null, action: su }); });
+    sc.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'le scale · torna nell\'atrio', view: null, action: su }); });
   }
 
   /* ================================================================ IL BINARIO ==== */

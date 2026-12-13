@@ -259,7 +259,7 @@ export async function buildMostra(scene, ctx) {
 
   /* ---------------- la porta per tornare nel corridoio ---------------- */
   { const p = new THREE.Group(); p.position.set(0, 0, -0.16); g.add(p); const ant = new THREE.Mesh(new THREE.BoxGeometry(1.36, 2.38, 0.06), M.legno); ant.position.y = 1.19; p.add(ant); const man = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 8), M.ottone); man.rotation.z = Math.PI / 2; man.position.set(0, 1.05, -0.06); p.add(man);
-    p.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · torna nel corridoio', view: null, action: () => ctx.alCorridoio && ctx.alCorridoio('illustrazioni') }); }); }
+    p.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · torna nell\'atrio', view: null, action: () => ctx.alCorridoio && ctx.alCorridoio('illustrazioni') }); }); }
 
   /* ======================= LA LUCE ======================= */
   const emi = new THREE.HemisphereLight(0xb8c0c8, 0x3a3430, 0.75); g.add(emi);

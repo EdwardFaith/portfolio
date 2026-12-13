@@ -481,10 +481,10 @@ export async function buildCinema(scene, ctx) {
   }
 
   /* ---------------- la porta per tornare nel corridoio ---------------- */
-  const porta = portaLive('CORRIDOIO');
+  const porta = portaLive('ATRIO');
   porta.position.set(-5, 0, Z1 - 0.02); porta.rotation.y = Math.PI; g.add(porta);
   const nPorta = { id: 'porta', label: 'la porta', view: view(at(-5, 1.6, Z1 - 1.6), at(-5, 1.3, Z1)) }; nodes.push(nPorta);
-  porta.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · torna nel corridoio', view: nPorta.view, action: () => ctx.alCorridoio && ctx.alCorridoio('visual') }); });
+  porta.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · torna nell\'atrio', view: nPorta.view, action: () => ctx.alCorridoio && ctx.alCorridoio('visual') }); });
 
   const entry = view(at(-4.6, 1.6, Z1 - 1.4), at(0, 2.6, Z0));
   let fr = 0;

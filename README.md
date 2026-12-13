@@ -970,3 +970,9 @@ rossi attraversa la riga. Icone solo in osso e rosso. Lo stile sta in `CSS_PORTE
 - Sopra ogni porta, oltre all'EXIT, un simbolo al neon che dice cosa c'è dietro.
 - Schermi più grandi, con cornice e alone; il ragno grande scende quando ti avvicini; le lampade sfarfallano a raffiche.
 - Lumache rifatte: guscio a spirale logaritmica (anche nell'hotel).
+- L'insegna dell'ingresso dice solo «LIMINAL.EXE 3D»; il ragno grande che scendeva è stato tolto.
+- Le scale della metro hanno una volta a botte piastrellata che scende coi gradini, con costole di ferro e tubi al neon che sfarfallano.
+- Le porte di ritorno delle stanze (hotel, cinema, cucina, cameretta, mostra, scale della metro) dicono «ATRIO» / «torna nell'atrio».
+- Schermi col video (schermi.js): un video non disponibile si salta al prossimo; finché il video non parte lo schermo mostra la neve, non il nero.
+- Lumache: corpo in un pezzo solo (coda, mantello, collo e testa) e guscio a chiocciola con la spira che sporge.
+- liminal.exe: tornando dal sito classico non salta più in fondo; niente più schermata REW, in fondo al nero si torna all'occhio.
