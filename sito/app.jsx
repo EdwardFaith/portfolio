@@ -229,26 +229,186 @@
             </g>
         );
 
-        /* la sagoma: alta, magra, senza faccia; braccia troppo lunghe */
-        const Sagoma = () => (
-            <svg className="sagoma" viewBox="0 0 30 52">
-                <g className="br b2"><path className="braccio" d="M15 13V34" /></g>
-                <g className="gb g2"><path className="gamba" d="M15 31V50" /></g>
-                <path className="busto" d="M15 10V31" />
-                <path className="spalle" d="M11.5 13.2H18.5" />
-                <g className="testa"><ellipse cx="15" cy="5.6" rx="3.5" ry="4.6" /><Occhi /></g>
-                <g className="gb g1"><path className="gamba" d="M15 31V50" /></g>
-                <g className="br b1"><path className="braccio" d="M15 13V34" /></g>
-            </svg>
+        /* ── IL POPOLO DELLE OMBRE ──
+           non un omino: un piccolo mondo. Sagome nere, alte, senza faccia, ognuna
+           con la sua faccenda: chi passa con la valigia, chi saluta, chi porta a
+           spasso la lumaca, il bambino col palloncino rosso, il signore col cilindro,
+           la coppia mano nella mano, chi legge il giornale, chi dorme sul bordo,
+           il coniglio, il pinguino. Tutte, se ti avvicini, si fermano e ti guardano.
+           Disegnate in un riquadro alto 52 (i piedi a y=50), larghe quanto serve */
+        const Testa = ({ cx = 15, cy = 5.6, china }) => (
+            <g className={`testa${china ? ' china' : ''}`}><ellipse cx={cx} cy={cy} rx="3.5" ry="4.6" /><Occhi cx={cx} cy={cy - .2} /></g>
         );
-        const Omino = ({ lento = false, inquieto = false }) => (
-            <span className={`omino${lento ? ' lento' : ''}${inquieto ? ' inquieto' : ''}`}>
-                <span className="omino-giro"><Sagoma /></span>
+        const Busto = () => (<><path className="busto" d="M15 10V31" /><path className="spalle" d="M11.5 13.2H18.5" /></>);
+        const Gamba = ({ k }) => <g className={`gb g${k}`}><path className="gamba" d="M15 31V50" /></g>;
+        const BraccioOscilla = ({ k }) => <g className={`br b${k}`}><path className="braccio" d="M15 13V33" /></g>;
+        /* il viandante qualunque */
+        const Cammina = () => (<><BraccioOscilla k={2} /><Gamba k={2} /><Busto /><Testa /><Gamba k={1} /><BraccioOscilla k={1} /></>);
+        /* il bambino: lo stesso corpo, piu' piccolo; la mano alzata tiene il filo */
+        const Bambino = ({ braccio = 'M15 13L20 4' }) => (
+            <g transform="translate(3.3 11) scale(.78)">
+                <BraccioOscilla k={2} /><Gamba k={2} /><Busto /><Testa /><Gamba k={1} />
+                <path className="braccio" d={braccio} />
+            </g>
+        );
+
+        const POPOLO = {
+            /* passa col cappello e la valigia, di fretta, come chi perde un treno */
+            valigia: {
+                w: 30, v: 16, disegno: () => (<>
+                    <BraccioOscilla k={2} /><Gamba k={2} /><Busto /><Testa />
+                    <path className="cappello" d="M10.6 2.3H19.4" /><rect className="cappello" x="12.3" y="-1.9" width="5.4" height="4" rx="1" />
+                    <Gamba k={1} />
+                    <path className="braccio" d="M15 13L17.4 31.5" />
+                    <g className="valigia">
+                        <path className="manico" d="M15.6 34V32.2H19.2V34" />
+                        <rect x="12.4" y="33.8" width="10" height="8" rx="1.2" />
+                        <path className="cinghia" d="M12.4 37.6H22.4" />
+                    </g>
+                </>)
+            },
+            /* ferma, di fronte, saluta. Saluta te */
+            saluta: {
+                w: 30, fermo: true, disegno: () => (<>
+                    <path className="gamba" d="M15 31L13 50" /><path className="gamba" d="M15 31L17 50" />
+                    <Busto /><Testa />
+                    <path className="braccio" d="M15 13L12.6 33" />
+                    <g className="saluto"><path className="braccio" d="M15 13L21 3.6" /><circle cx="21.3" cy="2.9" r="1.4" /></g>
+                </>)
+            },
+            /* il bambino col palloncino: l'unica cosa colorata, ed e' rossa */
+            palloncino: {
+                w: 30, v: 10, disegno: () => (<>
+                    <Bambino />
+                    <g className="galleggia">
+                        <path className="filo" d="M18.9 14.2Q16.8 8.6 21.6 2.2" />
+                        <path className="nodo-p" d="M21.6 2.6L20.6 3.8H22.6Z" />
+                        <ellipse className="palloncino-rosso" cx="21.8" cy="-3.4" rx="4.6" ry="5.7" />
+                        <path className="riflesso" d="M19.6 -6Q20.2 -7.6 21.6 -8" />
+                    </g>
+                </>)
+            },
+            /* il signore col cilindro e il bastone, che non ha nessuna fretta */
+            cilindro: {
+                w: 30, v: 11, disegno: () => (<>
+                    <BraccioOscilla k={2} /><Gamba k={2} /><Busto /><Testa />
+                    <path className="cappello" d="M10.4 1.7H19.6" strokeWidth="1.3" /><rect className="cappello" x="12" y="-5.6" width="6" height="7" rx=".4" />
+                    <Gamba k={1} />
+                    <path className="braccio" d="M15 13L19 29.5" />
+                    <g className="bastone"><path d="M19 29.5L21.6 50" strokeWidth="1.1" /><path d="M19 29.5Q18.6 27.6 16.8 28.6" strokeWidth="1.1" /></g>
+                </>)
+            },
+            /* la coppia, mano nella mano: lei col vestito, un po' piu' bassa */
+            coppia: {
+                w: 46, v: 9, disegno: () => (<>
+                    <BraccioOscilla k={2} /><Gamba k={2} /><Busto /><Testa /><Gamba k={1} />
+                    <path className="braccio" d="M15 13L23 31.4" />
+                    <g transform="translate(16 2.5) scale(.95)">
+                        <Gamba k={2} /><Gamba k={1} />
+                        <path className="vestito" d="M15 10.5L20.2 33H9.8Z" />
+                        <path className="spalle" d="M12 13.2H18" />
+                        <path className="capelli" d="M11.6 5Q11 13 9.6 15.4L12.8 13.8Q15 9 18.4 5Z" />
+                        <Testa />
+                        <path className="braccio" d="M15 13L7.4 30.5" />
+                        <BraccioOscilla k={1} />
+                    </g>
+                </>)
+            },
+            /* porta a spasso la lumaca. Al passo della lumaca */
+            lumaca: {
+                w: 62, v: 4, lento: true, disegno: () => (<>
+                    <BraccioOscilla k={2} /><Gamba k={2} /><Busto /><Testa /><Gamba k={1} />
+                    <path className="braccio" d="M15 13L20.2 30.6" />
+                    <path className="guinzaglio" d="M20.4 30.8Q33 47.5 56.4 43.6" />
+                    <g className="lumaca">
+                        <path className="lumaca-corpo" d="M35.5 50Q35.6 47 40 46.8H53Q55.2 46.6 55.8 44.2L56.9 41.6Q58.6 40.4 59.2 42.2L58.4 47.4Q57.8 50 54.6 50Z" />
+                        <circle cx="46" cy="41.8" r="6.2" />
+                        <path className="spirale" d="M46 41.8m0 -1.2a1.2 1.2 0 1 1 -1.2 1.4a2.6 2.6 0 1 1 3.2 2.4a4.2 4.2 0 1 1 1.6 -6.6" />
+                        <g className="antenne">
+                            <path d="M57.4 41.8L58.4 36.4M58.6 42.2L61.4 37.6" strokeWidth=".8" fill="none" />
+                            <circle className="occhio-lumaca" cx="58.5" cy="36" r=".85" /><circle className="occhio-lumaca" cx="61.7" cy="37.2" r=".85" />
+                        </g>
+                    </g>
+                </>)
+            },
+            /* legge il giornale in piedi e non alza mai la testa. Quasi mai */
+            lettore: {
+                w: 30, fermo: true, disegno: () => (<>
+                    <path className="gamba" d="M15 31L13.8 50" /><path className="gamba" d="M15 31L16.6 50" />
+                    <Busto /><Testa china />
+                    <path className="braccio" d="M15 13L17.4 22.4L20 19" /><path className="braccio" d="M15 13L19 22L22.6 18.6" />
+                    <g className="giornale">
+                        <path d="M18.4 12.4L24.4 11.6L25 21.6L19 22.6Z" />
+                        <path className="pagina" d="M24.4 11.6L28.6 13.2L28.8 22.4L25 21.6Z" />
+                        <path className="righe" d="M19.8 14.6L23.4 14.2M20 16.6L23.6 16.2M20.2 18.6L22.6 18.4" />
+                    </g>
+                </>)
+            },
+            /* dorme sdraiato sul bordo. Gli occhi si aprono lo stesso */
+            dorme: {
+                w: 52, fermo: true, disegno: () => (<>
+                    <g className="respiro">
+                        <path className="busto" d="M10.4 47.4H31" />
+                        <path className="braccio" d="M13 46.4L21.6 43.6L26 46.6" />
+                        <path className="gamba" d="M30.6 47.6L39 43.2L46.4 47.8" /><path className="gamba" d="M30.6 48L48.6 48.6" />
+                    </g>
+                    <g className="testa"><ellipse cx="6.4" cy="46" rx="4.6" ry="3.5" /><Occhi cx={5.8} cy={45.4} d={1.4} r={1} /></g>
+                    <g className="zeta"><path d="M9 38H11.6L9 40.6H11.6" /><path d="M13 32.5H15L13 34.5H15" /></g>
+                </>)
+            },
+            /* il coniglio nero, a balzi */
+            coniglio: {
+                w: 30, v: 20, disegno: () => (
+                    <g className="salto">
+                        <ellipse cx="13" cy="44.6" rx="6.6" ry="4.8" />
+                        <circle cx="20.6" cy="39.6" r="3.3" />
+                        <g className="orecchie"><path d="M19.4 37.4Q18.2 29.6 20.4 27.4Q22.2 30.4 21.4 37.2Z" /><path d="M21.6 37.4Q23 30 25.6 29.2Q26.2 32.4 23.2 37.8Z" /></g>
+                        <circle cx="6.2" cy="43" r="1.9" />
+                        <ellipse cx="14.6" cy="49.2" rx="4.2" ry="1.4" />
+                        <path className="gamba" d="M18.6 46.4L19.4 49.8" strokeWidth="1.5" />
+                        <Occhi cx={21.4} cy={39} d={.9} r={.75} />
+                    </g>
+                )
+            },
+            /* il pinguino, che non dovrebbe essere qui */
+            pinguino: {
+                w: 30, v: 7, disegno: () => (
+                    <g className="ondeggia">
+                        <ellipse cx="15" cy="38.6" rx="6.4" ry="10.6" />
+                        <circle cx="15.6" cy="24.6" r="4.8" />
+                        <path d="M19.8 24.4L23.4 25.6L19.8 26.8Z" />
+                        <path className="pinna" d="M10 32Q6.4 39 8.6 43.4" strokeWidth="2.2" fill="none" />
+                        <ellipse cx="13" cy="49.6" rx="2.6" ry="1" /><ellipse cx="18" cy="49.6" rx="2.6" ry="1" />
+                        <Occhi cx={16.6} cy={23.6} d={1.3} r={.8} />
+                    </g>
+                )
+            },
+            cammina: { w: 30, v: 12, disegno: Cammina },
+        };
+
+        const Omino = ({ tipo = 'cammina', pos = .5, inquieto }) => {
+            const t = POPOLO[tipo] || POPOLO.cammina;
+            return (
+                <span className={`omino t-${tipo}${t.lento ? ' lento' : ''}${inquieto ? ' inquieto' : ''}`}
+                    data-v={t.v || 0} data-fermo={t.fermo ? 1 : undefined} data-pos={pos} style={{ width: Math.round(t.w * 45 / 52) }}>
+                    <span className="omino-giro">
+                        <svg className="sagoma" viewBox={`0 0 ${t.w} 52`}>{t.disegno()}</svg>
+                    </span>
+                </span>
+            );
+        };
+        /* la corsia: il bordo dove passano. Chi sta fermo prende il suo posto */
+        const Corsia = ({ cast = ['cammina'], salta }) => (
+            <span className="corsia" aria-hidden="true">
+                {cast.map((tipo, i) => <Omino key={i} tipo={tipo} pos={(i + .5) / cast.length} inquieto={salta} />)}
             </span>
         );
-        const Corsia = ({ lento, salta }) => (
-            <span className="corsia" aria-hidden="true"><Omino lento={lento} inquieto={salta} /></span>
-        );
+        /* chi passa su quale soglia (in ordine, dall'alto della pagina) */
+        const CAST_SOGLIE = [
+            ['valigia', 'lumaca', 'saluta'], ['cilindro', 'coniglio', 'lettore'], ['coppia', 'pinguino', 'valigia'],
+            ['palloncino', 'valigia', 'dorme'], ['lettore', 'lumaca', 'coniglio'], ['saluta', 'cilindro', 'valigia'],
+            ['pinguino', 'palloncino', 'coppia'], ['dorme', 'lumaca', 'saluta'],
+        ];
 
         /* una posizione "a caso" ma sempre la stessa, per ogni sezione */
         const aCaso = (n, k) => { const x = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
@@ -294,11 +454,11 @@
         };
 
         /* il filetto in cima alla sezione: un viandante, gli occhi nel muro, a volte un braccio */
-        const Soglia = ({ lento = false, n = 0 }) => (
+        const Soglia = ({ n = 0 }) => (
             <div className="soglia" aria-hidden="true">
                 <Ingranaggio className="nodo a" />
                 <Ingranaggio className="nodo b" spin={-0.25} />
-                <Corsia lento={lento} />
+                <Corsia cast={CAST_SOGLIE[(n + 7) % 8]} />
                 <OcchiMuro n={n} />
                 {n % 2 === 0 && <Braccio n={n} />}
             </div>
@@ -1070,7 +1230,7 @@
         ];
         const LavoriSection = ({ scrollToSection }) => (
             <section id="lavori" className="lavori relative bg-black border-b border-neutral-900">
-                <Soglia lento n={1} />
+                <Soglia n={1} />
                 <div className="max-w-6xl mx-auto px-6 pt-16 pb-14 md:pt-24 md:pb-20">
                     <div className="flex items-baseline justify-between border-b border-neutral-800 pb-3 mb-8 md:mb-12">
                         <span className="text-[11px] tracking-[0.4em] uppercase text-red-600">lavori</span>
@@ -1120,7 +1280,7 @@
                             onClick={scrollToBio}
                             className="soglia-tasto px-3 py-2 sm:px-5 sm:py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-neutral-400 hover:text-white border border-neutral-800 hover:border-red-600 hover:bg-red-950/10 active:scale-95 transition-all duration-300 flex items-center gap-1.5 sm:gap-2 backdrop-blur-sm whitespace-nowrap"
                         >
-                            <Corsia />
+                            <Corsia cast={['valigia']} />
                             <Icons.User className="w-3.5 h-3.5 text-neutral-500" />
                             <span>Chi Sono</span>
                         </button>
@@ -1128,7 +1288,7 @@
                             onClick={() => scrollToSection('portfolio')}
                             className="soglia-tasto px-3 py-2 sm:px-5 sm:py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-neutral-400 hover:text-white border border-neutral-800 hover:border-red-600 hover:bg-red-950/10 active:scale-95 transition-all duration-300 flex items-center gap-1.5 sm:gap-2 backdrop-blur-sm whitespace-nowrap"
                         >
-                            <Corsia />
+                            <Corsia cast={['saluta']} />
                             <Icons.Users className="w-3.5 h-3.5 text-neutral-500" />
                             <span>Collaborazioni</span>
                         </button>
@@ -1136,7 +1296,7 @@
                             onClick={scrollToContact}
                             className="soglia-tasto px-3 py-2 sm:px-5 sm:py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-neutral-400 hover:text-white border border-neutral-800 hover:border-red-600 hover:bg-red-950/10 active:scale-95 transition-all duration-300 flex items-center gap-1.5 sm:gap-2 backdrop-blur-sm whitespace-nowrap"
                         >
-                            <Corsia />
+                            <Corsia cast={['palloncino']} />
                             <Icons.Mail className="w-3.5 h-3.5 text-neutral-500" />
                             <span>Contatti</span>
                         </button>
@@ -1146,7 +1306,7 @@
                             className="soglia-tasto px-3 py-2 sm:px-5 sm:py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-neutral-400 hover:text-white border border-neutral-800 hover:border-red-600 hover:bg-red-950/20 active:scale-95 transition-all duration-300 flex items-center gap-1.5 sm:gap-2 backdrop-blur-sm whitespace-nowrap group"
                             title="Entra nel Subconscio"
                         >
-                            <Corsia />
+                            <Corsia cast={['lumaca']} />
                             <span className="text-sm font-bold text-red-600 select-none group-hover:scale-125 transition-transform inline-block" aria-hidden="true">?</span>
                             <span>Subconscio</span>
                         </button>
@@ -1422,7 +1582,7 @@
 
             return (
                 <section id="illustrations" className="py-12 md:py-24 bg-black border-t border-neutral-900 relative">
-                    <Soglia lento n={2} />
+                    <Soglia n={2} />
                     <div className="max-w-7xl mx-auto px-6">
                         <div className="flex flex-col md:flex-row justify-between items-end mb-12">
                             <div>
@@ -1512,7 +1672,7 @@
             const cartelle = ['Radio KaOsS', 'Memorie del Cosmo', 'Visual & AI', 'Codice', 'Illustrazioni', 'Materiali', 'Collaborazioni', 'Sito 3D'];
             return (
                 <section id="portfolio" className="relative py-12 md:py-24 bg-neutral-950 border-t border-neutral-900">
-                    <Soglia lento n={3} />
+                    <Soglia n={3} />
                     <div className="max-w-7xl mx-auto px-6">
                         <div className="mb-12">
                             <span className="text-red-600 font-mono text-xs uppercase tracking-[0.3em] mb-4 block">Il computer</span>
@@ -2014,7 +2174,7 @@
                                     </div>
                                 </a>
                             </div>
-                            <div className="asse" aria-hidden="true"><Corsia /><Leva left="64%" /></div>
+                            <div className="asse" aria-hidden="true"><Corsia cast={['coniglio', 'valigia', 'saluta']} /><Leva left="64%" /></div>
                         </div>
                         <Espandi id="codice-livelli" chiuso="esplora gli altri livelli" aperto="richiudi">
                             <div className="livello pt-2">
@@ -2058,7 +2218,7 @@
                                         </div>
                                     </a>
                                 </div>
-                                <div className="asse" aria-hidden="true"><Corsia salta /><Leva left="16%" /></div>
+                                <div className="asse" aria-hidden="true"><Corsia cast={['pinguino', 'lumaca']} salta /><Leva left="16%" /></div>
                             </div>
                         </Espandi>
                     </div>
@@ -2521,7 +2681,7 @@
 
         const Footer = () => (
             <footer id="contact" className="relative bg-neutral-950 py-12 md:py-24 border-t border-neutral-900">
-                <Soglia lento n={8} />
+                <Soglia n={8} />
                 <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center">
                     <div>
                         <p className="text-neutral-500 max-w-md">

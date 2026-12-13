@@ -96,11 +96,16 @@ Il sito classico (`sito.html`) ha intorno un teatro d'ombre fatto con le stesse 
 della disco del museo (`museo/disco.js`): i testi, i link e le sezioni sono quelli
 di sempre, cambia la scena intorno. Nero, grigi, il rosso del sito.
 
-- **Le sagome**: nere, alte, senza faccia, nel loro bagliore rosso. Camminano piano
-  sui bordi (in cima alle sezioni, sopra i tasti dell'intro, sulle assi del Codice),
-  mai sopra il testo. Ogni tanto si fermano, si girano e aprono gli occhi. Se ti
-  avvicini col mouse o col dito si fermano a guardarti; se resti lì troppo,
-  spariscono e ricompaiono altrove.
+- **Il popolo delle ombre**: sagome nere, alte, senza faccia, nel loro bagliore rosso,
+  ognuna con la sua faccenda. Chi passa di fretta col cappello e la valigia, chi sta
+  fermo e saluta, chi porta a spasso la lumaca (al passo della lumaca), il bambino
+  col palloncino rosso, il signore col cilindro e il bastone, la coppia mano nella
+  mano, chi legge il giornale, chi dorme sdraiato sul bordo, un coniglio a balzi, un
+  pinguino che non dovrebbe essere lì. Vivono sui bordi (in cima alle sezioni, sopra
+  i tasti dell'intro, sulle assi del Codice), mai sopra il testo. Ogni tanto si
+  fermano e aprono gli occhi; se ti avvicini col mouse o col dito si fermano a
+  guardarti (anche chi dorme); se resti lì troppo, spariscono e ricompaiono altrove.
+  Chi va dove si decide in `sito/app.jsx` (`POPOLO`, `CAST_SOGLIE`, `<Corsia cast={...}>`).
 - **Gli occhi nel muro** si aprono e si richiudono nel vuoto in cima alle sezioni;
   **le braccia nere** scendono piano dal bordo e risalgono.
 - **Guardano**: ogni mezzo minuto circa, per un attimo, tutto si ferma, tutte le

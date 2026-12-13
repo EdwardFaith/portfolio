@@ -4,7 +4,8 @@
      fino a toccare terra in fondo alla pagina (quella di destra sale: stesso filo).
      L'occhio guarda dove vai: in su se risali, in giu' se scendi;
    - tutto quello che ha data-spin (gli ingranaggi di sito/app.jsx) gira con lo scroll;
-   - le sagome (.omino dentro una .corsia) camminano piano sui bordi. Ogni tanto si
+   - le sagome (.omino dentro una .corsia) vivono sui bordi, ognuna col suo passo
+     (data-v, in px al secondo; data-fermo chi resta al suo posto). Ogni tanto si
      fermano, si girano e aprono gli occhi. Se ti avvicini col mouse (o il dito)
      si fermano e ti guardano; se resti li' troppo, spariscono e ricompaiono altrove;
    - ogni tanto GUARDANO: per un attimo tutto si ferma, tutte le sagome si girano,
@@ -75,15 +76,20 @@
         giranti = [].slice.call(document.querySelectorAll('#root [data-spin]'));
         piombi = [].slice.call(document.querySelectorAll('.piombo'));
         omini = [].slice.call(document.querySelectorAll('.omino')).map(function (el) {
-            var corsia = el.parentElement, s = stato.get(corsia);
+            var corsia = el.parentElement, s = stato.get(el);
             if (!s) {
-                s = { x: Math.random() * 60, verso: Math.random() < .5 ? 1 : -1, vista: false, largo: 0, sosta: 0, guardato: 0, via: 0 };
-                stato.set(corsia, s); vista.observe(corsia);
+                s = { x: -1, verso: Math.random() < .5 ? 1 : -1, vista: false, largo: 0, w: 26, sosta: 0, guardato: 0, via: 0 };
+                stato.set(el, s); vista.observe(el);
                 el.setAttribute('data-verso', s.verso);
-                el.style.transform = 'translate3d(' + s.x.toFixed(1) + 'px,0,0)';
             }
-            s.largo = corsia.clientWidth;
-            return { el: el, s: s, tasto: el.closest('.soglia-tasto'), v: el.classList.contains('lento') ? 9 : (11 + (s.x % 8)), inquieto: el.classList.contains('inquieto') };
+            s.largo = corsia.clientWidth; s.w = el.offsetWidth || 26;
+            var fermo = el.hasAttribute('data-fermo'), max = Math.max(0, s.largo - s.w);
+            /* il primo posto: chi sta fermo al suo, gli altri dove capita */
+            if (s.x < 0 && s.largo > 0) { s.x = fermo ? (+el.getAttribute('data-pos') || .5) * max : Math.random() * max; }
+            if (s.x > max) s.x = max;
+            if (s.x >= 0) el.style.transform = 'translate3d(' + s.x.toFixed(1) + 'px,0,0)';
+            var v = +el.getAttribute('data-v') || 0;
+            return { el: el, s: s, tasto: el.closest('.soglia-tasto'), fermo: fermo, v: v * (.85 + Math.random() * .3), inquieto: el.classList.contains('inquieto') };
         });
         scroll();
     }
@@ -146,7 +152,7 @@
             if (!s.vista) continue;
             if (s.via > 0) {   /* sparita: ricompare altrove, dopo un po' */
                 s.via -= dt;
-                if (s.via <= 0) { s.x = Math.random() * Math.max(0, s.largo - 26); o.el.style.transform = 'translate3d(' + s.x.toFixed(1) + 'px,0,0)'; o.el.classList.remove('via'); s.guardato = 0; }
+                if (s.via <= 0) { s.x = Math.random() * Math.max(0, s.largo - s.w); o.el.style.transform = 'translate3d(' + s.x.toFixed(1) + 'px,0,0)'; o.el.classList.remove('via'); s.guardato = 0; }
                 continue;
             }
             var r = o.el.getBoundingClientRect();
@@ -160,8 +166,8 @@
             o.el.classList.toggle('guarda', guarda);
             /* guardata troppo a lungo, se ne va */
             if (s.guardato > 2.6 || (o.inquieto && s.sosta > 0 && s.sosta < .05 && Math.random() < .5)) { o.el.classList.add('via'); s.via = 1.5 + Math.random() * 2.5; s.sosta = 0; continue; }
-            if (guarda) continue;
-            var max = Math.max(0, s.largo - 26);
+            if (guarda || o.fermo) continue;
+            var max = Math.max(0, s.largo - s.w);
             s.x += s.verso * o.v * dt;
             if (s.x >= max) { s.x = max; s.verso = -1; o.el.setAttribute('data-verso', -1); }
             else if (s.x <= 0) { s.x = 0; s.verso = 1; o.el.setAttribute('data-verso', 1); }

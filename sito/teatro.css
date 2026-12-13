@@ -83,9 +83,12 @@ html.al-fondo .occhi.al-fondo { opacity: 1; filter: drop-shadow(0 0 2px rgba(255
 .corsia { position: absolute; left: 0; right: 0; bottom: 100%; height: 48px; pointer-events: none; overflow: visible; z-index: 3; }
 .omino { position: absolute; left: 0; bottom: -1px; width: 26px; height: 45px; will-change: transform; transition: opacity .25s; }
 /* la luce di scena dietro la sagoma: senza, nero su nero, non si vedrebbe. Come il bagliore dietro la sagoma gigante della disco */
-.omino::before { content: ""; position: absolute; left: 50%; top: 42%; width: 70px; height: 70px; margin: -35px 0 0 -35px; pointer-events: none;
-    background: radial-gradient(circle, rgba(255, 40, 70, .2), rgba(255, 40, 70, .06) 42%, transparent 68%); transition: opacity .3s; }
-.omino.guarda::before, html.guardano .omino::before { background: radial-gradient(circle, rgba(255, 40, 70, .32), rgba(255, 40, 70, .09) 45%, transparent 70%); }
+.omino::before { content: ""; position: absolute; left: -22px; right: -22px; top: 42%; height: 70px; margin-top: -35px; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(255, 40, 70, .2), rgba(255, 40, 70, .06) 60%, transparent); transition: opacity .3s; }
+.omino.guarda::before, html.guardano .omino::before { background: radial-gradient(closest-side, rgba(255, 40, 70, .34), rgba(255, 40, 70, .1) 62%, transparent); }
+/* e la luce che cade sul bordo, sotto i piedi */
+.omino::after { content: ""; position: absolute; left: -10px; right: -10px; bottom: -2px; height: 3px; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(255, 50, 80, .45), transparent); }
 .barra-seduta::before { content: ""; position: absolute; left: 4px; top: -52px; width: 80px; height: 80px; pointer-events: none;
     background: radial-gradient(circle, rgba(255, 40, 70, .18), rgba(255, 40, 70, .05) 45%, transparent 70%); }
 .carrucola-bio::before { content: ""; position: absolute; right: 26px; top: -18px; width: 90px; height: 90px; pointer-events: none;
@@ -98,8 +101,77 @@ html.al-fondo .occhi.al-fondo { opacity: 1; filter: drop-shadow(0 0 2px rgba(255
 @keyframes tPasso { 0%, 100% { transform: rotate(-17deg); } 50% { transform: rotate(17deg); } }
 /* quando guarda: si ferma, di fronte, le braccia giu', la testa appena storta */
 .omino.guarda .gb, .omino.guarda .br, html.guardano .omino .gb, html.guardano .omino .br { animation: none; transform: none; }
-.omino.guarda .omino-giro, html.guardano .omino .omino-giro { transform: none; }
 .omino.guarda .testa, html.guardano .omino .testa { transform: rotate(-9deg); transition: transform .5s; }
+
+/* ── IL POPOLO: i gesti di ognuno ── */
+.sagoma .cappello { fill: var(--t-nero); stroke-width: 1; }
+.sagoma .vestito, .sagoma .capelli { stroke-width: .6; }
+.sagoma .filo, .sagoma .guinzaglio { fill: none; stroke: #2b2b33; stroke-width: .45; }
+.sagoma .guinzaglio { stroke: #3a3a44; }
+/* la valigia: dondola appesa alla mano */
+.t-valigia .valigia { transform-box: view-box; transform-origin: 17.4px 31.5px; animation: tDondola 1.1s ease-in-out infinite; }
+.t-valigia .valigia .manico { fill: none; stroke-width: 1.1; } .t-valigia .valigia .cinghia { fill: none; stroke: #1a1016; stroke-width: .5; }
+.t-valigia .gb, .t-valigia .br { animation-duration: 1.1s !important; }
+.t-valigia .g2, .t-valigia .b1 { animation-delay: -.55s !important; }
+@keyframes tDondola { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(7deg); } }
+/* il saluto: tre colpi di mano, poi aspetta, poi di nuovo */
+.t-saluta .saluto { transform-box: view-box; transform-origin: 15px 13px; animation: tSaluto 3.4s ease-in-out infinite; }
+.t-saluta .saluto circle { stroke: none; }
+@keyframes tSaluto { 0%, 52%, 100% { transform: rotate(4deg); } 8%, 24%, 40% { transform: rotate(-16deg); } 16%, 32% { transform: rotate(14deg); } }
+.t-saluta .testa { transform: rotate(-6deg); }
+/* il palloncino: galleggia, tira il filo */
+.t-palloncino .galleggia { transform-box: view-box; transform-origin: 18.9px 14.2px; animation: tGalleggia 3.1s ease-in-out infinite alternate; }
+.sagoma .palloncino-rosso { fill: #a10d17; stroke: none; filter: drop-shadow(0 0 3px rgba(255, 30, 40, .65)); }
+.sagoma .nodo-p { fill: #a10d17; stroke: none; } .sagoma .riflesso { fill: none; stroke: rgba(255, 140, 150, .55); stroke-width: .6; }
+.t-palloncino .gb, .t-palloncino .br { animation-duration: 1.15s !important; }
+.t-palloncino .g2, .t-palloncino .b2 { animation-delay: -.58s !important; }
+@keyframes tGalleggia { from { transform: rotate(-7deg) translateY(.6px); } to { transform: rotate(6deg) translateY(-1.2px); } }
+html.guardano .sagoma .palloncino-rosso { fill: #ff1e28; }
+/* il bastone del signore col cilindro: avanti a ogni passo */
+.t-cilindro .bastone { transform-box: view-box; transform-origin: 19px 29.5px; animation: tPasso 1.7s ease-in-out -.85s infinite; fill: none; }
+.t-cilindro .gb, .t-cilindro .br { animation-duration: 1.9s !important; }
+/* la coppia: i passi insieme */
+.t-coppia .gb, .t-coppia .br { animation-duration: 1.9s !important; }
+/* la lumaca: si allunga e si accorcia, le antenne cercano */
+.t-lumaca .lumaca-corpo { transform-box: view-box; transform-origin: 36px 50px; animation: tStriscia 2.6s ease-in-out infinite; }
+.t-lumaca .lumaca circle { stroke: none; }
+.t-lumaca .spirale { fill: none; stroke: rgba(255, 40, 70, .4); stroke-width: .45; }
+.t-lumaca .antenne { transform-box: view-box; transform-origin: 57.5px 42px; animation: tAntenne 3.7s ease-in-out infinite alternate; }
+.sagoma .occhio-lumaca { fill: #5a0a10; stroke: none; transition: fill .3s; }
+.omino.guarda .occhio-lumaca, html.guardano .occhio-lumaca { fill: #ff1e28; filter: drop-shadow(0 0 2px #ff1e28); }
+.t-lumaca .gb, .t-lumaca .br { animation-duration: 3.4s !important; }
+.t-lumaca .g2, .t-lumaca .b2 { animation-delay: -1.7s !important; }
+@keyframes tStriscia { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(1.05); } }
+@keyframes tAntenne { from { transform: rotate(-8deg); } to { transform: rotate(9deg); } }
+.omino.guarda .antenne, html.guardano .antenne { animation: none; transform: rotate(-20deg); transition: transform .6s; }
+/* chi legge: la testa china, ogni tanto volta pagina */
+.sagoma .testa.china { transform: rotate(16deg); transition: transform .6s; }
+.t-lettore .giornale path { stroke: none; } .t-lettore .giornale .righe { fill: none; stroke: #241018; stroke-width: .5; }
+.t-lettore .pagina { transform-box: view-box; transform-origin: 24.6px 16px; animation: tPagina 9s ease-in-out infinite; }
+@keyframes tPagina { 0%, 88%, 100% { transform: scaleX(1); } 92% { transform: scaleX(-1); } 96% { transform: scaleX(.2); } }
+/* chi dorme: respira; le zeta salgono, rosse e fioche */
+.t-dorme .respiro { transform-box: view-box; transform-origin: 10px 48px; animation: tRespiro 4.2s ease-in-out infinite; }
+.t-dorme .testa { transform-origin: 6px 48px !important; }
+.t-dorme .zeta path { fill: none; stroke: rgba(255, 40, 70, .55); stroke-width: .7; }
+.t-dorme .zeta { animation: tZeta 4.2s ease-out infinite; }
+@keyframes tRespiro { 0%, 100% { transform: scaleY(1); } 45% { transform: scaleY(1.09); } }
+@keyframes tZeta { 0% { opacity: 0; transform: translate(0, 4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(4px, -6px); } }
+.omino.guarda .zeta, html.guardano .zeta { animation: none; opacity: 0; }
+/* il coniglio: a balzi, le orecchie che seguono */
+.t-coniglio .salto { transform-box: view-box; transform-origin: 13px 50px; animation: tSaltello .62s cubic-bezier(.3, 0, .5, 1) infinite; }
+.t-coniglio .orecchie { transform-box: view-box; transform-origin: 21px 37.6px; animation: tOrecchie .62s ease-in-out infinite; }
+@keyframes tSaltello { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-5.5px) rotate(-4deg); } 80% { transform: translateY(0) rotate(2deg); } }
+@keyframes tOrecchie { 0%, 100% { transform: rotate(0); } 45% { transform: rotate(-12deg); } }
+.omino.guarda .orecchie, html.guardano .orecchie { animation: none; transform: rotate(8deg); transition: transform .3s; }
+/* il pinguino: ondeggia da un piede all'altro */
+.t-pinguino .ondeggia { transform-box: view-box; transform-origin: 15px 50px; animation: tOndeggia .8s ease-in-out infinite alternate; }
+@keyframes tOndeggia { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+/* quando guardano: tutto si ferma. Tranne chi saluta, e il palloncino */
+.omino.guarda .valigia, .omino.guarda .bastone, .omino.guarda .salto, .omino.guarda .ondeggia, .omino.guarda .lumaca-corpo,
+html.guardano .omino .valigia, html.guardano .omino .bastone, html.guardano .omino .salto, html.guardano .omino .ondeggia, html.guardano .omino .lumaca-corpo,
+html.guardano .omino .respiro, html.guardano .omino .pagina { animation: none; transform: none; }
+.omino.guarda .testa.china, html.guardano .testa.china { transform: rotate(-4deg); }
+html.guardano .t-saluta .saluto { animation-duration: 1.2s; }
 /* chi resta guardato troppo a lungo, sparisce (e ricompare altrove) */
 .omino.via { opacity: 0; }
 .ombra { position: absolute; }
@@ -294,7 +366,7 @@ html.guardano .spinge, html.guardano .carrucola-bio * { animation-play-state: pa
 .risalita.avvolge button { transform: translateY(-64px); }
 
 @media (prefers-reduced-motion: reduce) {
-    .omino *, .scalatore, .scalatore *, .pendolo, .antenna *, .terminale::after, .glitch::before, .glitch::after, .cinepresa *, .fascio, .pellicola i,
+    .omino *, .omino::before, .scalatore, .scalatore *, .pendolo, .antenna *, .terminale::after, .glitch::before, .glitch::after, .cinepresa *, .fascio, .pellicola i,
     .leva *, .piombo, .carrucola-bio *, .spinge, .gambe-penzoloni, .lanterna *, .fune, .fune *, .occhi, .occhio-muro *, .braccio-nero, .banda,
     .astrolabio *, #teatro-palco *, .espandi-trave { animation: none !important; }
     .espandi, .espandi-dentro, .manovella svg, .risalita *, .risalita button { transition-duration: .01s !important; }
