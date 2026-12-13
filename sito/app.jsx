@@ -1072,6 +1072,45 @@
             { n: 5, tipo: 0 }, { n: 6, tipo: 2, cosa: 'occhio' }, { n: 7, tipo: 1 }, { n: 8, tipo: 2 },
         ];
 
+        /* gli spettatori davanti ai televisori: teste e spalle nere, viste da dietro,
+           col bordo acceso dalla luce degli schermi. Due file; uno col cappello, uno coi
+           capelli lunghi, un bambino sulle spalle, uno che indica lo schermo. Ogni tanto
+           qualcuno si gira e ti guarda */
+        const Spettatore = ({ x, y, k, i }) => {
+            const tipo = i % 9;
+            return (
+                <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(2)})`} className={`spettatore s${i % 4}`}>
+                    <path d="M-15 40Q-14.5 19 0 16.5Q14.5 19 15 40Z" />
+                    <path d="M-3.2 17.4L-2.8 11H2.8L3.2 17.4Z" />
+                    {tipo === 4 && <path d="M-6.4 4Q-8.6 16 -11 20L-3 18Q0 10 6.4 4Z" />}
+                    <g className={tipo === 2 || tipo === 6 ? 'gira' : ''}>
+                        <ellipse cx="0" cy="3.4" rx="6.6" ry="8.2" />
+                        {(tipo === 2 || tipo === 6) && <Occhi cx={0} cy={2.6} d={2.4} r={1.25} className="ogni-tanto" style={{ '--ciclo': `${11 + i % 5 * 3}s`, '--rit': `${-i * 1.7}s` }} />}
+                    </g>
+                    {tipo === 1 && <><path d="M-10 -2.6H10" strokeWidth="1.6" /><rect x="-6" y="-11" width="12" height="9" rx="1" /></>}
+                    {tipo === 7 && <g className="sulle-spalle"><path d="M-9 -4Q-8 -14 0 -15.5Q8 -14 9 -4Z" /><ellipse cx="0" cy="-21" rx="4.6" ry="5.6" /><path d="M-8 -5L-13 4M8 -5L13 4" strokeWidth="2.2" fill="none" /></g>}
+                    {tipo === 3 && <g className="indica"><path d="M11 24Q16 8 22 -9" strokeWidth="2.6" fill="none" /><circle cx="22.4" cy="-10" r="1.8" /></g>}
+                </g>
+            );
+        };
+        const FilaSpettatori = ({ W, className }) => {
+            const nd = Math.round(W / 24.4), nf = Math.round(W / 34.5);
+            const dietro = Array.from({ length: nd }, (_, i) => ({ x: 6 + i * (W - 6) / nd + aCaso(i, 31) * 8, y: 34 + aCaso(i, 32) * 6, k: .62 + aCaso(i, 33) * .12, i: i + 3 }));
+            const davanti = Array.from({ length: nf }, (_, i) => ({ x: 14 + i * (W - 10) / nf + aCaso(i, 34) * 9, y: 50 + aCaso(i, 35) * 6, k: .95 + aCaso(i, 36) * .2, i }));
+            return (
+                <svg className={className} viewBox={`0 0 ${W} 96`} preserveAspectRatio="xMidYMax meet">
+                    <g className="fila dietro">{dietro.map((p) => <Spettatore key={p.i} {...p} />)}</g>
+                    <g className="fila davanti">{davanti.map((p) => <Spettatore key={p.i} {...p} />)}</g>
+                </svg>
+            );
+        };
+        const Spettatori = () => (
+            <div className="spettatori" aria-hidden="true">
+                <FilaSpettatori W={300} className="stretta" />
+                <FilaSpettatori W={900} className="larga" />
+            </div>
+        );
+
         const HeroSlideshow = () => {
             const [fading, setFading] = useState(false);
             const [slotA, setSlotA] = useState(0);
@@ -1282,6 +1321,7 @@
                         className="parete-buio absolute inset-0"
                         style={{ zIndex: 4, pointerEvents: 'none' }}
                     />
+                    <Spettatori />
                 </div>
             );
         };
