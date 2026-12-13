@@ -154,10 +154,9 @@
      Risalendo torna tutto a posto. Le porte vere funzionano sempre.
      ============================================================ */
   /* LE PORTE COME IL MENU DEL SITO: niente riquadri, quattro righe come le voci di una scaletta.
-     Il numero in rosso, il nome in corsivo, una riga sottile sotto; passandoci sopra il nome scivola,
+     Il numero in rosso, il nome nel font di liminal (sottile, da computer), una riga sottile sotto; passandoci sopra il nome scivola,
      prende la frangia rossa del nastro e una sagoma nera attraversa la riga. Icone in osso e rosso. */
   var CSS_PORTE = '' +
-    '#liminal .lm-porte .titolo{font:italic 400 clamp(34px,7.4vw,64px)/1.05 Georgia,"Times New Roman",serif;letter-spacing:-.015em;color:#efe9e1}' +
     '#liminal .lm-porte .sotto{font:11px Consolas,"Lucida Console",monospace;letter-spacing:.3em}' +
     '#liminal .lm-porte .scelte{display:block;width:min(760px,100%);border-top:1px solid rgba(255,255,255,.08)}' +
     '#liminal .lm-porte .scelta{display:grid;grid-template-columns:52px 44px 1fr 28px;align-items:center;gap:0 16px;width:100%;padding:20px 6px;text-align:left;' +
@@ -167,11 +166,11 @@
     '#liminal .lm-porte .scelta svg{width:40px;height:40px;opacity:.8;transition:opacity .3s,transform .3s}' +
     '#liminal .lm-porte .scelta:hover svg,#liminal .lm-porte .scelta:focus-visible svg{opacity:1}' +
     '#liminal .lm-porte .scelta div{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:6px;transition:transform .45s cubic-bezier(.2,.8,.2,1)}' +
-    '#liminal .lm-porte .scelta b{font:italic 400 clamp(24px,5.4vw,34px)/1.02 Georgia,"Times New Roman",serif;letter-spacing:-.015em;color:#efe9e1;transition:text-shadow .3s}' +
+    '#liminal .lm-porte .scelta b{font:300 clamp(21px,4.9vw,30px)/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:.01em;color:#efe9e1;transition:text-shadow .3s}' +
     '#liminal .lm-porte .scelta div span{font:11px/1.5 Consolas,"Lucida Console",monospace;letter-spacing:.06em;color:#8a827a}' +
     '#liminal .lm-porte .scelta:hover div,#liminal .lm-porte .scelta:focus-visible div{transform:translateX(12px)}' +
     '#liminal .lm-porte .scelta:hover b,#liminal .lm-porte .scelta:focus-visible b{text-shadow:2px 0 rgba(255,20,50,.55),-2px 0 rgba(200,190,184,.35)}' +
-    '#liminal .lm-porte .scelta .freccia{font:300 22px Georgia,serif;font-style:normal;color:#6b6460;transition:color .3s,transform .3s}' +
+    '#liminal .lm-porte .scelta .freccia{font:200 22px "Segoe UI",system-ui,sans-serif;font-style:normal;color:#6b6460;transition:color .3s,transform .3s}' +
     '#liminal .lm-porte .scelta:hover .freccia,#liminal .lm-porte .scelta:focus-visible .freccia{color:#ff3b2b;transform:translateX(4px)}' +
     /* la sagoma che attraversa la riga */
     '#liminal .lm-porte .scelta .passante{position:absolute;z-index:0;bottom:0;left:0;width:22px;height:38px;opacity:0;pointer-events:none;' +
