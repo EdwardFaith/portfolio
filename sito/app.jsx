@@ -553,7 +553,7 @@
            il coniglio, il volo, la tela, il giro che ricomincia, il bambino con le ali. Sono il tessuto che
            tiene insieme i pezzi del sito (sito/teatro.js le accende) */
         const Intermezzo = ({ n, sopra = '#000', sotto = '#000' }) => (
-            <div className={`intermezzo${n === '10' ? ' lungo' : ''}`} data-n={n} aria-hidden="true" style={{ '--sopra': sopra, '--sotto': sotto }}><i></i><i></i></div>
+            <div className={`intermezzo${n === '10' ? ' lungo' : ''}`} data-n={n} aria-hidden="true"></div>
         );
 
         /* il filetto in cima alla sezione: un viandante, gli occhi nel muro, a volte un braccio */

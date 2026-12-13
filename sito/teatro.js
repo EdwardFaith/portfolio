@@ -158,24 +158,39 @@
     }
     function caricaStoria() {
         if (storiaInArrivo) return; storiaInArrivo = true;
-        var sc = document.createElement('script'); sc.src = 'liminal/storia.js?v=37';
+        var sc = document.createElement('script'); sc.src = 'liminal/storia.js?v=38';
         sc.onload = function () {
             if (!window.LiminalStoria) return;
             var sala = document.getElementById('storia-sala');
-            if (!sala) { sala = document.createElement('div'); sala.id = 'storia-sala'; sala.setAttribute('aria-hidden', 'true'); document.body.appendChild(sala); }
-            /* sul computer buono, sessanta volte al secondo; sul telefono trenta, ma morbide */
+            if (!sala) {
+                sala = document.createElement('div'); sala.id = 'storia-sala'; sala.setAttribute('aria-hidden', 'true');
+                /* il velo: nero, sopra la scena e sotto la pagina. Negli intermezzi si apre, nelle sezioni si richiude
+                   (la classe .pagina dice al motore di mettere le sue tele sotto di lui) */
+                var velo = document.createElement('div'); velo.className = 'pagina velo'; sala.appendChild(velo);
+                document.body.appendChild(sala);
+            }
+            /* sul computer buono, sessanta volte al secondo; sul telefono trenta, ma morbide. Fuori dagli intermezzi, lenta */
             var forte = matchMedia('(pointer:fine)').matches && innerWidth >= 900 && (navigator.hardwareConcurrency || 4) >= 6;
-            storia = LiminalStoria.avvia({ L: sala, sezioni: document.querySelectorAll('#root .intermezzo'), guasto: function () { return .14; },
-                calmo: riduci, fisso: true, passo: forte ? 15 : 33 });
-            /* la sala si accende quando un intermezzo entra in vista, e si spegne quando esce: in dissolvenza */
-            if ('IntersectionObserver' in window) {
-                var accese = new Set();
-                var luce = new IntersectionObserver(function (es) {
-                    es.forEach(function (e) { if (e.isIntersecting) accese.add(e.target); else accese.delete(e.target); });
-                    sala.classList.toggle('accesa', accese.size > 0);
-                });
-                [].forEach.call(document.querySelectorAll('#root .intermezzo'), function (el) { luce.observe(el); });
-            } else sala.classList.add('accesa');
+            var lista = document.querySelectorAll('#root .intermezzo');
+            storia = LiminalStoria.avvia({ L: sala, sezioni: lista, guasto: function () { return .14; },
+                calmo: riduci, fisso: true, continuo: true, passo: forte ? 15 : 33, passoFermo: forte ? 50 : 90 });
+            sala.classList.add('accesa');
+            /* il velo segue lo scorrimento: piu' un intermezzo copre lo schermo, piu' la scena si vede */
+            var inCoda = false;
+            function velatura() {
+                inCoda = false;
+                var H = innerHeight, c = 0;
+                for (var i = 0; i < lista.length; i++) {
+                    var r = lista[i].getBoundingClientRect();
+                    var dentro = Math.min(H, r.bottom) - Math.max(0, r.top);
+                    if (dentro > 0) c = Math.max(c, dentro / H);
+                }
+                c = c * c * (3 - 2 * c);
+                sala.style.setProperty('--velo', (0.62 * (1 - c)).toFixed(3));
+            }
+            addEventListener('scroll', function () { if (!inCoda) { inCoda = true; requestAnimationFrame(velatura); } }, { passive: true });
+            addEventListener('resize', velatura);
+            velatura();
         };
         document.head.appendChild(sc);
     }

@@ -136,6 +136,10 @@ di sempre, cambia la scena intorno. Nero, grigi, il rosso del sito.
   Quando la scena arriva è scomposta: strisce di codice sparse che scivolano di lato, con la
   frangia rossa del nastro, e si rimettono in fila dall'alto in basso finché l'immagine è intera;
   quando la sezione dopo la ricopre, si scompone di nuovo.
+- **Tutto fuso**: le sezioni non hanno più fondo né linee che le separano. Dietro a tutto il sito
+  c'è la scena di liminal.exe, come un affresco vivo sotto un velo nero: dietro ai testi il velo è
+  fitto e la scena resta a pezzi e lenta; negli intermezzi il velo si apre e la scena si ricompone.
+  Le sezioni hanno solo un'ombra morbida dietro ai testi, che sfuma in alto e in basso nella scena.
 - **La discesa** (presa da liminal.exe): quando arrivi a una sezione, dall'alto scende un
   filo sottile di codice nero e in fondo cala una marionetta nera con uno strattone,
   dondola, apre gli occhi rossi, poi il filo si svuota e lei si sfalda. I titoli che

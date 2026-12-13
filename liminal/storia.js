@@ -1933,6 +1933,10 @@
        morbida: segue lo scorrimento con un poco di inerzia, invece che a scatti.
        o.passo: ogni quanti millisecondi si ridisegna (33 = trenta volte al secondo) */
     var fisso = !!o.fisso, PASSO = o.passo || 33, liscio = [], oraPrima = 0;
+    /* o.continuo (con o.fisso): la scena non c'e' solo negli intermezzi, sta dietro a tutta la pagina.
+       Fra un intermezzo e l'altro resta quella piu' vicina, a pezzi e lenta (o.passoFermo); quando si
+       passa alla scena dopo, si scompone e si ricompone */
+    var continuo = !!o.continuo, PASSO_FERMO = o.passoFermo || PASSO * 3, passoOra = PASSO, ultima = null;
     var guasto = typeof o.guasto === 'function' ? o.guasto : function () { return 0; };
     if (!L || !sezioni.length) return null;
     if (!document.getElementById('lm-storia-css')) {
@@ -2024,15 +2028,30 @@
           else liscio[k] += (pp - liscio[k]) * Math.min(1, dt * 7);
           pp = liscio[k];
         }
-        vis.push({ s: PER[sezioni[k].dataset.n] || SCENE[0], oy: oy, p: pp, quanto: Math.min(H, r.bottom) - Math.max(0, r.top) });
+        vis.push({ s: PER[sezioni[k].dataset.n] || SCENE[0], oy: oy, p: pp, quanto: Math.min(H, r.bottom) - Math.max(0, r.top), el: sezioni[k] });
+      }
+      if (continuo && !vis.length) {   // nessun intermezzo in vista: resta quello piu' vicino, fermo al suo capo
+        var vicino = -1, dist = H * 2.4;
+        for (k = 0; k < sezioni.length; k++) {
+          var r2 = sezioni[k].getBoundingClientRect(), d2 = r2.top >= H ? r2.top - H : -r2.bottom;
+          if (d2 < dist) { dist = d2; vicino = k; }
+        }
+        if (vicino >= 0) {
+          var r3 = sezioni[vicino].getBoundingClientRect(), p3 = r3.top >= H ? 0 : 1;
+          if (liscio[vicino] == null || calmo) liscio[vicino] = p3; else liscio[vicino] += (p3 - liscio[vicino]) * Math.min(1, dt * 7);
+          vis.push({ s: PER[sezioni[vicino].dataset.n] || SCENE[0], oy: 0, p: liscio[vicino], quanto: 0, el: sezioni[vicino] });
+        }
       }
       if (fisso && vis.length > 1) { vis.sort(function (a, b) { return b.quanto - a.quanto; }); vis.length = 1; }
       inVista = vis.length > 0;
       if (fisso) {
-        if (!inVista) scompo = 0;
+        if (!inVista) { scompo = 0; ultima = null; }
         else {
+          if (vis[0].el !== ultima) { if (ultima) scompo = 0; ultima = vis[0].el; }   // un'altra scena: si scompone e si ricompone
           var fv = cl(vis[0].quanto / H), mira = calmo ? 1 : cl((fv - 0.1) / 0.72);
           mira = mira * mira * (3 - 2 * mira);
+          if (continuo) mira = calmo ? 1 : 0.34 + 0.66 * mira;   // dietro le sezioni resta un poco a pezzi
+          passoOra = continuo && fv <= 0 ? PASSO_FERMO : PASSO;
           scompo += (mira - scompo) * Math.min(1, dt * 2.6);
           if (Math.abs(mira - scompo) < 0.002) scompo = mira;
         }
@@ -2149,7 +2168,7 @@
       if (!vivo) return;
       if (!document.body.contains(L)) { vivo = false; return; }
       requestAnimationFrame(giro);
-      if (prima && ora - prima < PASSO) return;   // trenta volte al secondo bastano (o quanto dice o.passo)
+      if (prima && ora - prima < passoOra) return;   // trenta volte al secondo bastano (o quanto dice o.passo)
       prima = ora;
       if (document.hidden) return;
       disegna(ora);
