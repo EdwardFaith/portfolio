@@ -153,6 +153,35 @@
      lascia la scia, il titolo della scheda che «non risponde».
      Risalendo torna tutto a posto. Le porte vere funzionano sempre.
      ============================================================ */
+  /* LE PORTE COME IL MENU DEL SITO: niente riquadri, quattro righe come le voci di una scaletta.
+     Il numero in rosso, il nome in corsivo, una riga sottile sotto; passandoci sopra il nome scivola,
+     prende la frangia rossa del nastro e una sagoma nera attraversa la riga. Icone in osso e rosso. */
+  var CSS_PORTE = '' +
+    '#liminal .lm-porte .titolo{font:italic 400 clamp(34px,7.4vw,64px)/1.05 Georgia,"Times New Roman",serif;letter-spacing:-.015em;color:#efe9e1}' +
+    '#liminal .lm-porte .sotto{font:11px Consolas,"Lucida Console",monospace;letter-spacing:.3em}' +
+    '#liminal .lm-porte .scelte{display:block;width:min(760px,100%);border-top:1px solid rgba(255,255,255,.08)}' +
+    '#liminal .lm-porte .scelta{display:grid;grid-template-columns:52px 44px 1fr 28px;align-items:center;gap:0 16px;width:100%;padding:20px 6px;text-align:left;' +
+      'background:none;border:0;border-bottom:1px solid rgba(255,255,255,.08);border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none;color:#efe9e1}' +
+    '#liminal .lm-porte .scelta:hover,#liminal .lm-porte .scelta:focus-visible{background:linear-gradient(90deg,rgba(196,33,28,.1),transparent 70%);border-color:rgba(196,33,28,.55);animation:none}' +
+    '#liminal .lm-porte .scelta .cod{position:static;font:11px Consolas,"Lucida Console",monospace;letter-spacing:.3em;color:#c4211c}' +
+    '#liminal .lm-porte .scelta svg{width:40px;height:40px;opacity:.8;transition:opacity .3s,transform .3s}' +
+    '#liminal .lm-porte .scelta:hover svg,#liminal .lm-porte .scelta:focus-visible svg{opacity:1}' +
+    '#liminal .lm-porte .scelta div{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:6px;transition:transform .45s cubic-bezier(.2,.8,.2,1)}' +
+    '#liminal .lm-porte .scelta b{font:italic 400 clamp(24px,5.4vw,34px)/1.02 Georgia,"Times New Roman",serif;letter-spacing:-.015em;color:#efe9e1;transition:text-shadow .3s}' +
+    '#liminal .lm-porte .scelta div span{font:11px/1.5 Consolas,"Lucida Console",monospace;letter-spacing:.06em;color:#8a827a}' +
+    '#liminal .lm-porte .scelta:hover div,#liminal .lm-porte .scelta:focus-visible div{transform:translateX(12px)}' +
+    '#liminal .lm-porte .scelta:hover b,#liminal .lm-porte .scelta:focus-visible b{text-shadow:2px 0 rgba(255,20,50,.55),-2px 0 rgba(200,190,184,.35)}' +
+    '#liminal .lm-porte .scelta .freccia{font:300 22px Georgia,serif;font-style:normal;color:#6b6460;transition:color .3s,transform .3s}' +
+    '#liminal .lm-porte .scelta:hover .freccia,#liminal .lm-porte .scelta:focus-visible .freccia{color:#ff3b2b;transform:translateX(4px)}' +
+    /* la sagoma che attraversa la riga */
+    '#liminal .lm-porte .scelta .passante{position:absolute;z-index:0;bottom:0;left:0;width:22px;height:38px;opacity:0;pointer-events:none;' +
+      'filter:drop-shadow(0 -1px 0 rgba(255,40,70,.45)) drop-shadow(0 0 6px rgba(255,20,60,.3));transform:translateX(-30px)}' +
+    '#liminal .lm-porte .scelta:hover .passante,#liminal .lm-porte .scelta:focus-visible .passante{animation:lmPassante 3.2s linear infinite}' +
+    '@keyframes lmPassante{0%{opacity:0;transform:translateX(-30px)}8%{opacity:1}92%{opacity:1}100%{opacity:0;transform:translateX(calc(min(760px,100vw) - 20px))}}' +
+    '#liminal .lm-porte .piccolo{display:none}' +
+    '@media (max-width:600px){#liminal .lm-porte .scelta{grid-template-columns:34px 32px 1fr 20px;gap:0 12px;padding:17px 2px}' +
+      '#liminal .lm-porte .scelta svg{width:30px;height:30px}#liminal .lm-porte .scelta .cod{letter-spacing:.2em}}' +
+    '@media (prefers-reduced-motion:reduce){#liminal .lm-porte .scelta .passante{animation:none!important}}';
   var CSS2 = '' +
     '#liminal.scorre{display:block;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;text-align:center}' +
     '#liminal.scorre::-webkit-scrollbar{display:none}' +
@@ -470,6 +499,7 @@
     sottofondo();
     if (!document.getElementById('lm-css2')) {
       var st2 = document.createElement('style'); st2.id = 'lm-css2'; st2.textContent = CSS2; document.head.appendChild(st2);
+      var st3 = document.createElement('style'); st3.id = 'lm-css3'; st3.textContent = CSS_PORTE; document.head.appendChild(st3);
     }
     var co = '#bdb6aa', R = '#c4211c', B = '#e9e2d6';
     var ic = {
@@ -482,7 +512,7 @@
         '<path d="M14 21v8M10 25h8" stroke="' + co + '" stroke-width="2"/><ellipse cx="31" cy="22" rx="2.6" ry="1.5" fill="' + B + '"/><circle cx="31" cy="22" r=".9" fill="#000"/>' +
         '<ellipse cx="36" cy="27" rx="2.6" ry="1.5" fill="' + B + '"/><circle cx="36.6" cy="27" r=".9" fill="#000"/><path d="M22 33l1 2 1-2 1 2 1-2" stroke="' + R + '" stroke-width="1" fill="none"/></svg>',
       // lo schermo con la collina, e la collina guarda
-      desktop: '<svg viewBox="0 0 48 48"><rect x="4" y="6" width="40" height="28" fill="#0e2240" stroke="' + co + '" stroke-width="2"/><path d="M5 25c8-6 18-7 38-2v10H5z" fill="#1f4a17"/>' +
+      desktop: '<svg viewBox="0 0 48 48"><rect x="4" y="6" width="40" height="28" fill="#0d0a0a" stroke="' + co + '" stroke-width="2"/><path d="M5 25c8-6 18-7 38-2v10H5z" fill="#3a0c0b"/>' +
         '<ellipse cx="18" cy="29" rx="5" ry="2.1" fill="' + B + '"/><circle cx="18.6" cy="29" r="1.3" fill="#000"/><path d="M30 18v4" stroke="#000" stroke-width="1.6"/><circle cx="30" cy="17" r="1" fill="#000"/>' +
         '<path d="M17 42h14M24 34v8" stroke="' + co + '" stroke-width="2"/></svg>',
       // un cubo aperto, e dentro una porta con qualcuno
@@ -490,14 +520,19 @@
         '<path d="M28 27l7-4v12l-7 4z" fill="#000" stroke="' + R + '" stroke-width="1.4"/><circle cx="31.5" cy="30" r="1.1" fill="' + B + '"/><path d="M31.5 31.5v4" stroke="' + B + '" stroke-width="1"/></svg>',
       errore: '<svg viewBox="0 0 48 48"><path d="M24 4L45 42H3z" fill="#2a0505" stroke="#ff2a1a" stroke-width="2.5"/><path d="M24 17v13" stroke="#ff3b2b" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="36" r="2.4" fill="#ff3b2b"/></svg>'
     };
+    /* la sagoma nera che passa (testa, spalle, gambe che camminano) */
+    var PASSANTE = '<svg class="passante" viewBox="0 0 22 38" aria-hidden="true"><circle cx="11" cy="5.5" r="4.2" fill="#000"/>' +
+      '<path d="M5 12.5c1.5-1.6 10.5-1.6 12 0l1 12H4z" fill="#000"/><path d="M8 24l-2 13M14 24l2 13" stroke="#000" stroke-width="3" stroke-linecap="round"/>' +
+      '<circle cx="9.4" cy="5.2" r=".9" fill="#ff1e28"/><circle cx="12.6" cy="5.2" r=".9" fill="#ff1e28"/></svg>';
     var PORTE = [
-      { v: 'classico', n: 'Sito classico', d: 'l\'interfaccia del sito: le sezioni, i lavori, la radio', i: ic.classico },
+      { v: 'classico', n: 'Sito classico', d: 'chi sono, i lavori, la radio', i: ic.classico },
       { v: 'gioco', n: 'Sito 2D', d: 'il gioco: il museo da attraversare a piedi', i: ic.gioco },
       { v: 'desktop', n: 'Sito desktop', d: 'Zona Larga: accesso ai file dell\'artista', i: ic.desktop },
       { v: 'tre', n: 'Sito 3D', d: 'il corridoio: ogni porta è una stanza', i: ic.tre }
     ];
     function porta(p, k) {
-      return '<button type="button" class="scelta" data-v="' + p.v + '"><span class="cod">0' + (k + 1) + '</span>' + p.i + '<div><b>' + p.n + '</b><span>' + p.d + '</span></div></button>';
+      return '<button type="button" class="scelta" data-v="' + p.v + '"><span class="cod">0' + (k + 1) + '</span>' + p.i + '<div><b>' + p.n + '</b><span>' + p.d + '</span></div>' +
+        '<i class="freccia" aria-hidden="true">\u2192</i>' + PASSANTE + '</button>';
     }
     var DIAG = [
       'memoria ......... ok',

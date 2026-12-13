@@ -914,3 +914,8 @@ un'aria comune:
   che specchia (stazione, città, rovine, fabbriche, Lucidus City), la grana e la
   vignetta. `?materia=0` la spegne, per confrontare. Sul telefono niente riflessi
   e meno righe nei pavimenti.
+
+### Le porte di liminal.exe («Come vuoi entrare?»)
+Come il menu del sito classico: niente riquadri, quattro righe con il numero rosso, il nome in corsivo
+e una riga sottile. Passandoci sopra il nome scivola con la frangia rossa e una sagoma nera dagli occhi
+rossi attraversa la riga. Icone solo in osso e rosso. Lo stile sta in `CSS_PORTE` (`liminal/avvio.js`).
