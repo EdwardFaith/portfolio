@@ -173,7 +173,8 @@
             var forte = matchMedia('(pointer:fine)').matches && innerWidth >= 900 && (navigator.hardwareConcurrency || 4) >= 6;
             var lista = document.querySelectorAll('#root .intermezzo');
             storia = LiminalStoria.avvia({ L: sala, sezioni: lista, guasto: function () { return .14; },
-                calmo: riduci, fisso: true, continuo: true, passo: forte ? 15 : 33, passoFermo: forte ? 50 : 90 });
+                calmo: riduci, fisso: true, continuo: true, passo: forte ? 15 : 33, passoFermo: forte ? 50 : 90,
+                giri: function () { return Math.min(giri, 4); } });
             sala.classList.add('accesa');
             /* il velo segue lo scorrimento: piu' un intermezzo copre lo schermo, piu' la scena si vede */
             var inCoda = false;
@@ -194,6 +195,34 @@
         };
         document.head.appendChild(sc);
     }
+    /* ── IL NASTRO SI RIAVVOLGE: finita la coda (l'ultima scena), si torna in cima al sito.
+       Un attimo di nero col segnale del videoregistratore, ◀◀, e si ricomincia dalla home.
+       A ogni giro le scene si mangiano un po' di piu', come in liminal.exe ── */
+    var giri = 0, riavvolgendo = false, nastro = null;
+    function riavvolgi() {
+        if (riavvolgendo) return;
+        riavvolgendo = true; giri++;
+        if (!nastro) {
+            nastro = document.createElement('div'); nastro.id = 'riavvolgi'; nastro.setAttribute('aria-hidden', 'true');
+            nastro.innerHTML = '<span class="osd">&#9664;&#9664; rew</span><span class="giro"></span><i></i><i></i><i></i>';
+            document.body.appendChild(nastro);
+        }
+        nastro.querySelector('.giro').textContent = 'giro ' + (giri < 10 ? '0' : '') + giri;
+        void nastro.offsetWidth; nastro.classList.add('va');
+        setTimeout(function () {
+            var h = document.documentElement, sb = h.style.scrollBehavior;
+            h.style.scrollBehavior = 'auto'; window.scrollTo(0, 0); h.style.scrollBehavior = sb;
+        }, riduci ? 200 : 900);
+        setTimeout(function () { nastro.classList.remove('va'); }, riduci ? 400 : 1350);
+        setTimeout(function () { riavvolgendo = false; }, 2400);
+    }
+    function fondo() {
+        var f = document.querySelector('#root .fine-nastro');
+        if (!f || riavvolgendo) return;
+        if (f.getBoundingClientRect().top < innerHeight * 0.12) riavvolgi();
+    }
+    addEventListener('scroll', fondo, { passive: true });
+
     function aggiorna() {
         discese();
         intermezzi();

@@ -804,6 +804,26 @@ html.guardano .discesa-occhi circle { opacity: 1; }
 .intermezzo { position: relative; height: 170vh; background: transparent; pointer-events: none; }
 .intermezzo.lungo { height: 300vh; }
 @media (max-width: 767px) { .intermezzo { height: 150vh; } .intermezzo.lungo { height: 260vh; } }
+/* la coda: le scene dopo i contatti, una dopo l'altra; poi il nero da cui si riavvolge */
+.coda .intermezzo { height: 210vh; }
+@media (max-width: 767px) { .coda .intermezzo { height: 180vh; } }
+.fine-nastro { height: 100vh; }
+#riavvolgi { position: fixed; inset: 0; z-index: 2147482000; pointer-events: none; opacity: 0; visibility: hidden; background: #000; overflow: hidden;
+    transition: opacity .45s ease, visibility 0s .45s; }
+#riavvolgi.va { opacity: 1; visibility: visible; transition: opacity .3s ease, visibility 0s; }
+#riavvolgi::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 3px); }
+#riavvolgi i { position: absolute; left: -5%; right: -5%; height: 9%; background: linear-gradient(transparent, rgba(235, 228, 216, .22), rgba(255, 30, 40, .18), transparent);
+    filter: blur(1px); animation: tRiavvolgi .5s linear infinite; }
+#riavvolgi i:nth-of-type(2) { animation-duration: .37s; animation-delay: -.2s; height: 4%; }
+#riavvolgi i:nth-of-type(3) { animation-duration: .61s; animation-delay: -.45s; height: 14%; opacity: .6; }
+@keyframes tRiavvolgi { from { top: 105%; transform: skewX(-8deg); } to { top: -15%; transform: skewX(6deg); } }
+#riavvolgi .osd, #riavvolgi .giro { position: absolute; left: calc(22px + env(safe-area-inset-left, 0px)); top: calc(22px + env(safe-area-inset-top, 0px));
+    font: 700 18px/1 Consolas, "Lucida Console", monospace; letter-spacing: .12em; text-transform: uppercase; color: #f1ece4;
+    text-shadow: 2px 0 rgba(255, 30, 40, .8), -2px 0 rgba(60, 200, 255, .45); animation: tOsd .9s steps(1) infinite; }
+#riavvolgi .giro { top: auto; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); right: 22px; left: auto; font-size: 11px; letter-spacing: .4em; color: #8a7f78; animation: none; text-shadow: none; }
+@keyframes tOsd { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { #riavvolgi i, #riavvolgi .osd { animation: none; } }
+
 /* il filo dove camminano le sagome: non una riga che taglia, un filo che sfuma ai lati */
 .soglia { background: linear-gradient(90deg, transparent, rgba(235, 228, 216, .08) 18%, rgba(255, 30, 40, .16) 50%, rgba(235, 228, 216, .08) 82%, transparent); }
 .pellicola { -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }

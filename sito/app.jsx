@@ -552,6 +552,16 @@
            In fila, dall'alto in basso, raccontano la storia intera: il ragno che risale, la sagoma che prende
            il coniglio, il volo, la tela, il giro che ricomincia, il bambino con le ali. Sono il tessuto che
            tiene insieme i pezzi del sito (sito/teatro.js le accende) */
+        /* LA CODA: dopo l'ultima parte (i contatti), se scendi ancora arrivano tutte le altre scene di
+           liminal.exe, dalla 11 alla 26, una dopo l'altra. Quando finiscono il nastro si riavvolge e si
+           torna in cima al sito (sito/teatro.js): si scende per sempre */
+        const CODA = ['11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26'];
+        const Coda = () => (
+            <div className="coda" aria-hidden="true">
+                {CODA.map((n) => <Intermezzo key={n} n={n} />)}
+                <div className="fine-nastro"></div>
+            </div>
+        );
         const Intermezzo = ({ n, sopra = '#000', sotto = '#000' }) => (
             <div className={`intermezzo${n === '10' ? ' lungo' : ''}`} data-n={n} aria-hidden="true"></div>
         );
@@ -3152,6 +3162,7 @@
                     <Intermezzo n="10" sopra="#0a0a0a" sotto="#000" />
                     <BioSection />
                     <Footer />
+                    <Coda />
                 </div>
             );
         };
