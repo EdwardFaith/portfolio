@@ -1502,6 +1502,42 @@
             );
         };
 
+        /* ── I LAVORI PRINCIPALI: subito sotto la home ─────────────────
+           Cinque schede, una per lavoro: l'immagine in bianco e nero che si colora
+           al passaggio, il numero, il titolo, una riga. Si tocca e si va alla sezione. */
+        const LAVORI_PRINCIPALI = [
+            { id: 'kaoss', n: '01', tipo: 'serie di corti', titolo: 'Radio KaOsS', riga: 'Una radio per una generazione che non stringe niente. Edward Faith e Charles in onda.', img: 'https://img.youtube.com/vi/DSSlnXeicsQ/hqdefault.jpg', grande: true },
+            { id: 'cosmo', n: '02', tipo: 'corto sperimentale', titolo: 'Memorie del Cosmo', riga: "L'utopia di un astronauta che ha ucciso Dio, dai frammenti di un universo in rovina.", img: 'https://img.youtube.com/vi/J3xjF9M7McU/hqdefault.jpg' },
+            { id: 'visual-ai', n: '03', tipo: 'video', titolo: 'Visual & AI', riga: 'Dodici visioni: Nadia, il Pagliaccio, Madama Morte, la Lettera di Dio.', img: 'https://img.youtube.com/vi/ydTiEnOoZOw/hqdefault.jpg' },
+            { id: 'interattivo', n: '04', tipo: 'giochi e codice', titolo: 'Codice', riga: 'Giochi da attraversare: il Subconscio, Lucidus, i livelli con la webcam e il suono.', img: 'immagini/lucidus_red_man.jpg' },
+            { id: 'illustrations', n: '05', tipo: 'archivio', titolo: 'Illustrazioni', riga: 'Disegni e tavole: Protezione, Ricorda chi sei, Nascondi le mani.', img: 'illustrazioni/3.jpeg' },
+        ];
+        const LavoriPrincipali = ({ vai }) => (
+            <section id="lavori" className="principali" aria-labelledby="principali-titolo">
+                <div className="principali-in">
+                    <header className="principali-testa">
+                        <span className="principali-occhiello">lavori principali</span>
+                        <h2 id="principali-titolo" className="principali-titolo">Cosa <span>ho fatto</span></h2>
+                    </header>
+                    <div className="principali-griglia">
+                        {LAVORI_PRINCIPALI.map(l => (
+                            <a key={l.id} href={'#' + l.id} className={'principale' + (l.grande ? ' grande' : '')}
+                                onClick={e => { e.preventDefault(); vai(l.id); }}>
+                                <span className="principale-img" style={{ backgroundImage: `url(${l.img})` }} aria-hidden="true"></span>
+                                <span className="principale-velo" aria-hidden="true"></span>
+                                <span className="principale-testo">
+                                    <span className="principale-n">{l.n} / {l.tipo}</span>
+                                    <span className="principale-titolo">{l.titolo}</span>
+                                    <span className="principale-riga">{l.riga}</span>
+                                    <span className="principale-vai">guarda &rarr;</span>
+                                </span>
+                            </a>
+                        ))}
+                    </div>
+                </div>
+            </section>
+        );
+
         /* i dodici visual: i primi tre si vedono subito, gli altri si allargano con la manovella */
         const VISUAL_AI = [
             { label: "Tele KaOsS !!!!", videoId: "ydTiEnOoZOw" },
@@ -2997,7 +3033,9 @@
                 <div className="min-h-screen bg-black text-white selection:bg-red-900 selection:text-white">
                     <MobileBottomNav scrollToSection={scrollToSection} activeSection={activeSection} />
                     {/* la barra in alto del computer non c'e' piu': anche qui il menu e' la sfera che galleggia */}
-                    <Hero onScrollDown={() => scrollToSection("bio")} />
+                    <Hero onScrollDown={() => scrollToSection("lavori")} />
+                    {/* subito sotto la home: i lavori principali, una scheda per lavoro */}
+                    <LavoriPrincipali vai={scrollToSection} />
                     {/* fra ogni sezione e l'altra, una scena di liminal.exe che fa da passaggio (05-13, in fila) */}
                     <Intermezzo n="05" />
                     {/* chi sono: subito, all'inizio (con il QR, la frase e la porta del Subconscio) */}

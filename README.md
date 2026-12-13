@@ -977,3 +977,4 @@ rossi attraversa la riga. Icone solo in osso e rosso. Lo stile sta in `CSS_PORTE
 - Lumache: corpo in un pezzo solo (coda, mantello, collo e testa) e guscio a chiocciola con la spira che sporge.
 - liminal.exe: tornando dal sito classico non salta più in fondo. Niente nero né REW in fondo: dopo il crollo si torna in alto. Fra le porte e la storia c'è una fascia di nero pieno, sfumata sopra e sotto, così la storia arriva dal buio senza stacco.
 - Sito classico: React 18.3.1 è dentro il sito (`sito/vendor/`), non più scaricato da unpkg.com. Se unpkg non risponde, il sito si vede lo stesso.
+- Sito classico: sotto la home, «Lavori principali» (Cosa ho fatto). Cinque schede, una per lavoro (Radio KaOsS grande, poi Memorie del Cosmo, Visual & AI, Codice e Illustrazioni). Ogni scheda ha l'immagine in bianco e nero che si colora al passaggio, il numero, il titolo e una riga; toccandola si va alla sezione. Il «lavori ↓» della home porta qui.
