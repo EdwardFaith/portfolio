@@ -232,9 +232,11 @@
         /* ── IL POPOLO DELLE OMBRE ──
            non un omino: un piccolo mondo. Sagome nere, alte, senza faccia, ognuna
            con la sua faccenda: chi passa con la valigia, chi saluta, chi porta a
-           spasso la lumaca, il bambino col palloncino rosso, il signore col cilindro,
-           la coppia mano nella mano, chi legge il giornale, chi dorme sul bordo,
-           il coniglio, il pinguino. Tutte, se ti avvicini, si fermano e ti guardano.
+           spasso la lumaca, il signore col cilindro, la coppia mano nella mano,
+           chi legge il giornale, chi dorme sul bordo, l'uomo senza testa, chi
+           trascina un sacco, la carrozzina, i ragni, il coniglio, il pinguino.
+           E le scene: quello grande che mangia quello piccolo, il bordo che si
+           apre sotto i piedi. (I carri armati li manda sito/teatro.js, ogni tanto.) Tutte, se ti avvicini, si fermano e ti guardano.
            Disegnate in un riquadro alto 52 (i piedi a y=50), larghe quanto serve */
         const Testa = ({ cx = 15, cy = 5.6, china }) => (
             <g className={`testa${china ? ' china' : ''}`}><ellipse cx={cx} cy={cy} rx="3.5" ry="4.6" /><Occhi cx={cx} cy={cy - .2} /></g>
@@ -244,14 +246,6 @@
         const BraccioOscilla = ({ k }) => <g className={`br b${k}`}><path className="braccio" d="M15 13V33" /></g>;
         /* il viandante qualunque */
         const Cammina = () => (<><BraccioOscilla k={2} /><Gamba k={2} /><Busto /><Testa /><Gamba k={1} /><BraccioOscilla k={1} /></>);
-        /* il bambino: lo stesso corpo, piu' piccolo; la mano alzata tiene il filo */
-        const Bambino = ({ braccio = 'M15 13L20 4' }) => (
-            <g transform="translate(3.3 11) scale(.78)">
-                <BraccioOscilla k={2} /><Gamba k={2} /><Busto /><Testa /><Gamba k={1} />
-                <path className="braccio" d={braccio} />
-            </g>
-        );
-
         const POPOLO = {
             /* passa col cappello e la valigia, di fretta, come chi perde un treno */
             valigia: {
@@ -274,18 +268,6 @@
                     <Busto /><Testa />
                     <path className="braccio" d="M15 13L12.6 33" />
                     <g className="saluto"><path className="braccio" d="M15 13L21 3.6" /><circle cx="21.3" cy="2.9" r="1.4" /></g>
-                </>)
-            },
-            /* il bambino col palloncino: l'unica cosa colorata, ed e' rossa */
-            palloncino: {
-                w: 30, v: 10, disegno: () => (<>
-                    <Bambino />
-                    <g className="galleggia">
-                        <path className="filo" d="M18.9 14.2Q16.8 8.6 21.6 2.2" />
-                        <path className="nodo-p" d="M21.6 2.6L20.6 3.8H22.6Z" />
-                        <ellipse className="palloncino-rosso" cx="21.8" cy="-3.4" rx="4.6" ry="5.7" />
-                        <path className="riflesso" d="M19.6 -6Q20.2 -7.6 21.6 -8" />
-                    </g>
                 </>)
             },
             /* il signore col cilindro e il bastone, che non ha nessuna fretta */
@@ -383,6 +365,105 @@
                     </g>
                 )
             },
+            /* l'uomo senza testa: la porta sotto il braccio, e la testa ogni tanto apre gli occhi */
+            senzatesta: {
+                w: 30, v: 10, disegno: () => (<>
+                    <BraccioOscilla k={2} /><Gamba k={2} /><Busto /><path className="collo" d="M15 10V7.6" /><ellipse className="ferita" cx="15" cy="7.4" rx="1.5" ry=".55" />
+                    <Gamba k={1} />
+                    <path className="braccio" d="M15 13L18.6 26.4" />
+                    <g className="testa-in-mano"><ellipse cx="20.8" cy="27.4" rx="3.5" ry="4.6" transform="rotate(-24 20.8 27.4)" />
+                        <Occhi cx={21.4} cy={26.8} className="ogni-tanto" style={{ '--ciclo': '6.5s' }} /></g>
+                </>)
+            },
+            /* trascina un sacco. Il sacco, ogni tanto, si muove */
+            trascina: {
+                w: 50, v: 6, lento: true, disegno: () => (<>
+                    <g transform="translate(20 0) rotate(9 15 50)">
+                        <BraccioOscilla k={2} /><Gamba k={2} /><Busto /><Testa /><Gamba k={1} />
+                        <path className="braccio" d="M15 13L9 29" />
+                    </g>
+                    <path className="corda-sacco" d="M31.6 28.6Q24 41 16.4 44.6" />
+                    <g className="sacco"><path d="M1 50Q-.4 45.6 4.6 44.4L15.6 43.2Q19 43.8 18.4 50Z" /><path className="legaccio" d="M15.4 43.4L16.6 50" /></g>
+                </>)
+            },
+            /* spinge la carrozzina. Dentro, qualcosa apre gli occhi */
+            carrozzina: {
+                w: 48, v: 8, disegno: () => (<>
+                    <BraccioOscilla k={2} /><Gamba k={2} /><Busto /><Testa /><Gamba k={1} />
+                    <path className="braccio" d="M15 13L24 24.6" />
+                    <g className="carrozza">
+                        <path className="maniglia" d="M23.4 24L28.6 30.6" />
+                        <path d="M27.4 30.4H45.4Q46 40.6 38.6 41.4H32.4Q27 40.4 27.4 30.4Z" />
+                        <path d="M34.4 30.6Q34 22.4 45.6 23.4L45.4 30.6Z" />
+                        <path className="maniglia" d="M31.6 41L30.6 45M41.4 41L42.4 45" />
+                        <g className="ruota r1"><circle cx="30.6" cy="46.4" r="3.4" /><path d="M27.2 46.4H34M30.6 43V49.8" /></g>
+                        <g className="ruota r2"><circle cx="42.4" cy="46.4" r="3.4" /><path d="M39 46.4H45.8M42.4 43V49.8" /></g>
+                        <Occhi cx={38.6} cy={29} d={1.2} r={.85} className="ogni-tanto" style={{ '--ciclo': '9s', '--rit': '-3s' }} />
+                    </g>
+                </>)
+            },
+            /* sotto l'ombrello, anche se non piove */
+            ombrello: {
+                w: 30, v: 12, disegno: () => (<>
+                    <BraccioOscilla k={2} /><Gamba k={2} /><Busto /><Testa /><Gamba k={1} />
+                    <path className="braccio" d="M15 13L19.4 10.4" />
+                    <g className="parasole">
+                        <path className="asta" d="M19.6 13Q19.8 14.8 18.4 14.6M19.6 13V-7" />
+                        <path d="M6.6 -4Q19.6 -15 32.6 -4Q29.4 -5.8 26.2 -4Q22.9 -5.8 19.6 -4Q16.3 -5.8 13 -4Q9.8 -5.8 6.6 -4Z" />
+                    </g>
+                </>)
+            },
+            /* il ragno, che corre sul bordo e si ferma di colpo */
+            ragno: {
+                w: 24, v: 26, disegno: () => (<>
+                    <g className="zampe za">
+                        <path d="M11.6 45Q7 37.6 2.4 50" /><path d="M13 45Q15.6 37 18.4 50" />
+                    </g>
+                    <g className="zampe zb">
+                        <path d="M12 45Q9.4 37 5.8 50" /><path d="M13.4 45Q18.6 38 22.4 50" />
+                    </g>
+                    <ellipse cx="8.4" cy="43.6" rx="5.4" ry="4.4" />
+                    <circle cx="14.6" cy="45" r="2.5" />
+                    <Occhi cx={15.6} cy={44.2} d={.7} r={.5} />
+                </>)
+            },
+            /* SCENA: quello grande mangia quello piccolo. Poi aspetta il prossimo */
+            mangia: {
+                w: 64, fermo: true, disegno: () => (<>
+                    <g className="preda">
+                        <g transform="translate(0 20.8) scale(.6)"><BraccioOscilla k={2} /><Gamba k={2} /><Busto /><Testa /><Gamba k={1} /><BraccioOscilla k={1} /></g>
+                    </g>
+                    <g className="divoratore">
+                        <path className="gamba grossa" d="M47 29L44 50" /><path className="gamba grossa" d="M47 29L50.4 50" />
+                        <path className="busto grosso" d="M47 3V30" />
+                        <ellipse className="pancia" cx="44.2" cy="21" rx="4.6" ry="5" />
+                        <path className="spalle" d="M42.6 6.6H51.4" />
+                        <g className="artiglio"><path className="braccio" d="M46 6.4L37.4 22.4" /><path className="dita" d="M37.4 22.4L34.4 25.4M37.4 22.4L35.6 26.6M37.4 22.4L37.8 26.8" /></g>
+                        <ellipse cx="47.4" cy="-3.6" rx="4.4" ry="5.4" />
+                        <g className="mascella"><path d="M50 -1.4L41.6 -.6Q42.4 5 47.6 3.6Z" /></g>
+                        <Occhi cx={45.6} cy={-4.6} d={1.5} r={1} className="sazio" />
+                        <path className="braccio" d="M48 6.6L52.4 24" />
+                    </g>
+                </>)
+            },
+            /* SCENA: dal bordo esce un verme nero con la bocca rossa, si prende chi passa, e rientra */
+            voragine: {
+                w: 58, fermo: true, disegno: () => (<>
+                    <g className="preda">
+                        <g transform="translate(0 20.8) scale(.6)"><BraccioOscilla k={2} /><Gamba k={2} /><Busto /><Testa /><Gamba k={1} /><BraccioOscilla k={1} /></g>
+                    </g>
+                    <svg x="8" y="0" width="42" height="50.6" viewBox="8 0 42 50.6" overflow="hidden">
+                        <g className="fauci">
+                            <path d="M18.6 51V28.4Q18.6 26 21 26H37Q39.4 26 39.4 28.4V51Z" />
+                            <path className="anelli" d="M19.2 34.6Q29 36.4 38.8 34.6M19.2 41.6Q29 43.4 38.8 41.6M19.2 48.4Q29 50.2 38.8 48.4" />
+                            <ellipse className="gola" cx="29" cy="27" rx="9.6" ry="3.2" />
+                            <path className="denti" d="M20.4 27.6L21.6 25.6L22.8 28.2L24.2 25.4L25.4 28.6L26.9 25.5L28.2 28.8L29.6 25.5L31 28.8L32.4 25.5L33.6 28.6L35 25.4L36.2 28.2L37.6 25.6" />
+                            <ellipse className="coperchio" cx="29" cy="27" rx="9.9" ry="3.5" />
+                            <Occhi cx={29} cy={38.4} d={2.6} r={1.25} className="in-gola" />
+                        </g>
+                    </svg>
+                </>)
+            },
             cammina: { w: 30, v: 12, disegno: Cammina },
         };
 
@@ -398,16 +479,16 @@
             );
         };
         /* la corsia: il bordo dove passano. Chi sta fermo prende il suo posto */
-        const Corsia = ({ cast = ['cammina'], salta }) => (
-            <span className="corsia" aria-hidden="true">
+        const Corsia = ({ cast = ['cammina'], salta, zona = '' }) => (
+            <span className={`corsia ${zona}`} aria-hidden="true">
                 {cast.map((tipo, i) => <Omino key={i} tipo={tipo} pos={(i + .5) / cast.length} inquieto={salta} />)}
             </span>
         );
         /* chi passa su quale soglia (in ordine, dall'alto della pagina) */
         const CAST_SOGLIE = [
-            ['valigia', 'lumaca', 'saluta'], ['cilindro', 'coniglio', 'lettore'], ['coppia', 'pinguino', 'valigia'],
-            ['palloncino', 'valigia', 'dorme'], ['lettore', 'lumaca', 'coniglio'], ['saluta', 'cilindro', 'valigia'],
-            ['pinguino', 'palloncino', 'coppia'], ['dorme', 'lumaca', 'saluta'],
+            ['valigia', 'mangia', 'ragno', 'saluta'], ['cilindro', 'senzatesta', 'coniglio', 'lettore'], ['coppia', 'voragine', 'pinguino', 'ragno'],
+            ['trascina', 'valigia', 'dorme', 'ombrello'], ['lettore', 'lumaca', 'mangia', 'ragno'], ['saluta', 'carrozzina', 'cilindro', 'senzatesta'],
+            ['pinguino', 'voragine', 'coppia', 'ombrello'], ['dorme', 'lumaca', 'trascina', 'ragno'],
         ];
 
         /* una posizione "a caso" ma sempre la stessa, per ogni sezione */
@@ -504,6 +585,72 @@
                         <span className="fune d" aria-hidden="true"><Ingranaggio spin={0} /><i className="gancio"></i></span>
                         <div className="espandi-dentro"><div className="espandi-trave">{children}</div></div>
                     </div>
+                </div>
+            );
+        };
+
+        /* ── i ragni: neri, visti dall'alto; scendono sul filo nel margine e risalgono ── */
+        const RagnoSu = () => (
+            <svg className="ragno-su" viewBox="-12 -12 24 24">
+                <g className="zampe za"><path d="M-1.6 -2.2L-6 -6.4L-7.6 -10.4M-2 .8L-7.4 2.6L-10 6.4M2 -.8L7.4 -3L10.6 -4.6M1.6 2.2L5.6 6.4L7 10.8" /></g>
+                <g className="zampe zb"><path d="M1.6 -2.2L6 -6.4L7.6 -10.4M2 .8L7.4 2.6L10 6.4M-2 -.8L-7.4 -3L-10.6 -4.6M-1.6 2.2L-5.6 6.4L-7 10.8" /></g>
+                <ellipse cx="0" cy="-1.6" rx="2.4" ry="2.7" />
+                <ellipse cx="0" cy="4.6" rx="3.7" ry="4.8" />
+                <path className="clessidra" d="M-1 3.4H1L0 4.8L1 6.2H-1L0 4.8Z" />
+                <Occhi cx={0} cy={-3.2} d={.9} r={.55} className="sempre" />
+            </svg>
+        );
+        const RagnoFilo = ({ lato = 'destra', giu = 150, ciclo = 19, rit = 0, top = 0 }) => (
+            <span className={`ragno-filo ${lato}`} style={{ '--giu': `${giu}px`, '--ciclo': `${ciclo}s`, '--rit': `${-rit}s`, top }} aria-hidden="true">
+                <span className="filo-seta"></span>
+                <span className="ragno-appeso"><RagnoSu /></span>
+            </span>
+        );
+
+        /* ── Memorie del Cosmo: il corto sperimentale, proiettato. Prima la coda di pellicola
+           che conta alla rovescia; un tocco e parte. Sotto, la platea: teste nere che guardano
+           lo schermo. Una, ogni tanto, si gira ── */
+        const LISTA_CORTO = 'PL2-jals9QfMgZeUaqvS8HNBBGHZIFJe6R';
+        const Fila = ({ n, className }) => (
+            <svg className={`platea ${className}`} viewBox={`0 0 ${n * 23 + 10} 44`} preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+                {Array.from({ length: n }, (_, i) => {
+                    const x = 12 + i * 23 + aCaso(i, 3) * 6, y = 15 + aCaso(i, 4) * 5, k = .85 + aCaso(i, 5) * .3;
+                    return (
+                        <g key={i} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(2)})`}>
+                            <path d="M-12 32Q-11 14 0 12Q11 14 12 32Z" />
+                            <ellipse cx="0" cy="3" rx="6" ry="7.6" />
+                            {(i === 4 || i === n - 3) && <Occhi cx={0} cy={2.4} d={2.2} r={1.2} className="ogni-tanto" style={{ '--ciclo': i === 4 ? '12s' : '19s', '--rit': i === 4 ? '-5s' : '-13s' }} />}
+                        </g>
+                    );
+                })}
+            </svg>
+        );
+        const Platea = () => (<><Fila n={13} className="stretta" /><Fila n={26} className="larga" /></>);
+        const CortoSperimentale = () => {
+            const [acceso, setAcceso] = useState(false);
+            return (
+                <div className="proiezione">
+                    <div className="mb-2">
+                        <span className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white bg-red-600 px-2 py-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-white inline-block"></span>
+                            Corto sperimentale
+                        </span>
+                    </div>
+                    <div className="schermo-corto hud relative aspect-video w-full">
+                        {acceso ? (
+                            <iframe className="absolute inset-0 w-full h-full" src={`https://www.youtube.com/embed/videoseries?list=${LISTA_CORTO}&autoplay=1`}
+                                title="Memorie del Cosmo · corto sperimentale" frameBorder="0"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen></iframe>
+                        ) : (
+                            <button type="button" className="coda-pellicola absolute inset-0 w-full h-full" onClick={() => setAcceso(true)} aria-label="proietta il corto sperimentale di Memorie del Cosmo">
+                                <span className="cerchi" aria-hidden="true"><i></i><i></i><b className="lancetta"></b>
+                                    <span className="conta"><em>3</em><em>2</em><em>1</em></span></span>
+                                <span className="croce" aria-hidden="true"></span>
+                                <span className="proietta">▶ proietta</span>
+                            </button>
+                        )}
+                    </div>
+                    <Platea />
                 </div>
             );
         };
@@ -1296,7 +1443,7 @@
                             onClick={scrollToContact}
                             className="soglia-tasto px-3 py-2 sm:px-5 sm:py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-neutral-400 hover:text-white border border-neutral-800 hover:border-red-600 hover:bg-red-950/10 active:scale-95 transition-all duration-300 flex items-center gap-1.5 sm:gap-2 backdrop-blur-sm whitespace-nowrap"
                         >
-                            <Corsia cast={['palloncino']} />
+                            <Corsia cast={['senzatesta']} />
                             <Icons.Mail className="w-3.5 h-3.5 text-neutral-500" />
                             <span>Contatti</span>
                         </button>
@@ -1580,18 +1727,8 @@
                 setSelectedImage(galleryItems[nextIndex]);
             };
 
-            return (
-                <section id="illustrations" className="py-12 md:py-24 bg-black border-t border-neutral-900 relative">
-                    <Soglia n={2} />
-                    <div className="max-w-7xl mx-auto px-6">
-                        <div className="flex flex-col md:flex-row justify-between items-end mb-12">
-                            <div>
-                                <h2 className="brand-font text-3xl text-white mb-4">Archivio <span className="text-neutral-600">illustrazioni</span></h2>
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                            {galleryItems.map((item, index) => (
+            /* un quadro dell'archivio (diviso in due: i primi dieci, gli altri dietro la manovella) */
+            const quadro = (item, index) => (
                                 <div key={index} onClick={() => openLightbox(item)} className="group relative aspect-square bg-black border border-neutral-800 cursor-pointer overflow-hidden">
                                     <img src={item.src} alt={item.title} loading="lazy" decoding="async" className="w-full h-full object-contain opacity-60 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500 grayscale group-hover:grayscale-0" />
 
@@ -1606,8 +1743,30 @@
                                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
                                     </div>
                                 </div>
-                            ))}
+            );
+
+            return (
+                <section id="illustrations" className="py-12 md:py-24 bg-black border-t border-neutral-900 relative">
+                    <Soglia n={2} />
+                    <RagnoFilo giu={170} ciclo={17} rit={3} />
+                    <div className="max-w-7xl mx-auto px-6">
+                        <div className="flex flex-col md:flex-row justify-between items-end mb-12">
+                            <div>
+                                <h2 className="brand-font text-3xl text-white mb-4">Archivio <span className="text-neutral-600">illustrazioni</span></h2>
+                            </div>
                         </div>
+
+                        <div className="relative">
+                        <Corsia cast={['ragno', 'senzatesta', 'lettore']} />
+                        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                            {galleryItems.slice(0, 10).map((item, index) => quadro(item, index))}
+                        </div>
+                        </div>
+                        <Espandi id="illustrazioni-tutte" chiuso="apri tutto l'archivio" aperto="richiudi l'archivio">
+                            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                                {galleryItems.slice(10).map((item, i) => quadro(item, i + 10))}
+                            </div>
+                        </Espandi>
                     </div>
 
                     {/* Lightbox Modal */}
@@ -1687,8 +1846,10 @@
                         </div>
 
                         {/* il computer */}
-                        <div className="max-w-5xl mx-auto">
-                            <div className="bg-neutral-800 p-3 md:p-5 rounded-md border border-neutral-700 shadow-2xl shadow-black">
+                        <Espandi id="zona-computer" chiuso="tira fuori il computer" aperto="rimetti via il computer">
+                        <div className="max-w-5xl mx-auto pt-14">
+                            <div className="relative bg-neutral-800 p-3 md:p-5 rounded-md border border-neutral-700 shadow-2xl shadow-black">
+                                <Corsia cast={['carrozzina', 'ragno', 'ombrello']} />
                                 <div className="relative w-full bg-black overflow-hidden" style={{ aspectRatio: '16 / 10' }}>
                                     {acceso ? (
                                         <iframe src="desktop/index.html" title="Zona Larga · accesso ai file dell'artista" className="absolute inset-0 w-full h-full border-0" allow="autoplay; fullscreen; gyroscope; accelerometer" allowFullScreen></iframe>
@@ -1708,6 +1869,7 @@
                                 <a href="radio-kaoss.html" target="_blank" rel="noopener" className="text-neutral-400 hover:text-red-500">museo 3D · radio kaoss</a>
                             </div>
                         </div>
+                        </Espandi>
                     </div>
                 </section>
             );
@@ -1717,9 +1879,10 @@
             const [showConcept, setShowConcept] = useState(false);
 
             return (
-                <section id="cosmo" className="cosmo-cyber py-12 md:py-24 bg-black border-t border-neutral-900">
+                <section id="cosmo" className="cosmo-cyber relative py-12 md:py-24 bg-black border-t border-neutral-900">
                     <Pendoli />
                     <Astrolabio />
+                    <RagnoFilo lato="sinistra" giu={190} ciclo={23} rit={6} />
                     <span className="banda" aria-hidden="true"></span>
                     <div className="max-w-7xl mx-auto px-6">
                         <div className="grid lg:grid-cols-12 gap-16">
@@ -1785,6 +1948,9 @@
                                 </div>
                             </div>
                         </div>
+                        <Espandi id="cosmo-corto" chiuso="il corto sperimentale · espandi" aperto="richiudi il corto">
+                            <CortoSperimentale />
+                        </Espandi>
                     </div>
 
                     {/* Concept Modal */}
@@ -1953,6 +2119,7 @@
             return (
                 <section id="kaoss" className="py-12 md:py-24 bg-neutral-950 border-t border-neutral-900 relative">
                     <Soglia n={4} />
+                    <RagnoFilo lato="sinistra" giu={210} ciclo={25} rit={14} />
                     <div className="absolute top-0 right-0 w-1/3 h-full bg-neutral-900/20 skew-x-12 pointer-events-none"></div>
 
                     <div className="max-w-7xl mx-auto px-6 relative z-10">
@@ -2174,7 +2341,7 @@
                                     </div>
                                 </a>
                             </div>
-                            <div className="asse" aria-hidden="true"><Corsia cast={['coniglio', 'valigia', 'saluta']} /><Leva left="64%" /></div>
+                            <div className="asse" aria-hidden="true"><Corsia cast={['coniglio', 'mangia', 'valigia', 'ragno']} /><Leva left="64%" /></div>
                         </div>
                         <Espandi id="codice-livelli" chiuso="esplora gli altri livelli" aperto="richiudi">
                             <div className="livello pt-2">
@@ -2218,7 +2385,7 @@
                                         </div>
                                     </a>
                                 </div>
-                                <div className="asse" aria-hidden="true"><Corsia cast={['pinguino', 'lumaca']} salta /><Leva left="16%" /></div>
+                                <div className="asse" aria-hidden="true"><Corsia cast={['pinguino', 'voragine', 'lumaca']} salta /><Leva left="16%" /></div>
                             </div>
                         </Espandi>
                     </div>
@@ -2449,6 +2616,8 @@
         const MaterialsSection = () => (
             <section id="materials" className="relative py-12 md:py-24 bg-neutral-950 border-t border-neutral-900">
                 <Soglia n={6} />
+                <RagnoFilo giu={230} ciclo={21} rit={11} />
+                <RagnoFilo lato="sinistra" giu={120} ciclo={27} rit={2} top={900} />
                 <div className="max-w-7xl mx-auto px-6">
                     <h2 className="brand-font text-3xl text-white mb-12">Archivio <span className="text-neutral-600">materiali</span></h2>
 
@@ -2458,6 +2627,8 @@
                             <Icons.Film className="text-red-600 w-6 h-6" />
                             <span className="uppercase tracking-widest">Cortometraggi</span>
                         </h3>
+                        <div className="relative">
+                        <Corsia cast={['trascina', 'ragno']} zona="destra" />
                         <div className="corti-fila scorri">
                             <div className="bg-black border border-neutral-800 p-4 hover:border-red-600/50 transition-colors group">
                                 <div className="aspect-video mb-4 relative overflow-hidden">
@@ -2498,6 +2669,7 @@
                                 <p className="text-neutral-500 text-sm">Cortometraggio Completo</p>
                             </div>
                         </div>
+                        </div>
                     </div>
 
                     {/* Canzoni */}
@@ -2531,6 +2703,7 @@
                         </h3>
                         <p className="text-neutral-400 mb-8 italic">dal pozzo dove emerge Radio kaosS: gli sponsor e pubblicità intrusive</p>
 
+                        <Espandi id="sponsor-tutti" chiuso="dal pozzo · espandi" aperto="richiudi il pozzo">
                         <div className="corti-fila scorri">
                             <div className="bg-black border border-neutral-800 p-4 hover:border-red-600/50 transition-colors group">
                                 <div className="aspect-video mb-4 relative overflow-hidden">
@@ -2588,6 +2761,7 @@
                                 <p className="text-neutral-500 text-sm">Sponsor Ufficiale</p>
                             </div>
                         </div>
+                        </Espandi>
                     </div>
                 </div>
             </section>
@@ -2599,6 +2773,7 @@
             return (
                 <section id="bio" className="relative py-12 md:py-24 bg-black border-t border-neutral-900">
                     <Soglia n={7} />
+                    <RagnoFilo giu={140} ciclo={15} rit={8} />
                     <div className="max-w-6xl mx-auto px-6">
                         <div className="flex flex-col md:flex-row gap-12 items-start mb-24">
                             {/* Image Column - Smaller and Square */}
@@ -2650,6 +2825,7 @@
                                 {/* Exhibitions List */}
                                 <div className="space-y-4 border-t border-neutral-800 pt-8">
                                     <h3 className="text-white font-bold uppercase tracking-widest text-sm mb-4">Mostre & Partecipazioni</h3>
+                                    <Espandi id="bio-mostre" chiuso="apri le mostre" aperto="richiudi">
                                     <ul className="space-y-3 text-sm text-neutral-400">
                                         <li>
                                             <a href="https://overthereal.com/memorie-dal-cosmo/" target="_blank" className="hover:text-red-500 transition-colors flex items-center gap-2 group">
@@ -2667,6 +2843,7 @@
                                             </a>
                                         </li>
                                     </ul>
+                                    </Espandi>
                                 </div>
                             </div>
                         </div>
@@ -2682,6 +2859,7 @@
         const Footer = () => (
             <footer id="contact" className="relative bg-neutral-950 py-12 md:py-24 border-t border-neutral-900">
                 <Soglia n={8} />
+                <RagnoFilo giu={90} ciclo={13} rit={4} />
                 <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center">
                     <div>
                         <p className="text-neutral-500 max-w-md">

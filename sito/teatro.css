@@ -119,14 +119,6 @@ html.al-fondo .occhi.al-fondo { opacity: 1; filter: drop-shadow(0 0 2px rgba(255
 .t-saluta .saluto circle { stroke: none; }
 @keyframes tSaluto { 0%, 52%, 100% { transform: rotate(4deg); } 8%, 24%, 40% { transform: rotate(-16deg); } 16%, 32% { transform: rotate(14deg); } }
 .t-saluta .testa { transform: rotate(-6deg); }
-/* il palloncino: galleggia, tira il filo */
-.t-palloncino .galleggia { transform-box: view-box; transform-origin: 18.9px 14.2px; animation: tGalleggia 3.1s ease-in-out infinite alternate; }
-.sagoma .palloncino-rosso { fill: #a10d17; stroke: none; filter: drop-shadow(0 0 3px rgba(255, 30, 40, .65)); }
-.sagoma .nodo-p { fill: #a10d17; stroke: none; } .sagoma .riflesso { fill: none; stroke: rgba(255, 140, 150, .55); stroke-width: .6; }
-.t-palloncino .gb, .t-palloncino .br { animation-duration: 1.15s !important; }
-.t-palloncino .g2, .t-palloncino .b2 { animation-delay: -.58s !important; }
-@keyframes tGalleggia { from { transform: rotate(-7deg) translateY(.6px); } to { transform: rotate(6deg) translateY(-1.2px); } }
-html.guardano .sagoma .palloncino-rosso { fill: #ff1e28; }
 /* il bastone del signore col cilindro: avanti a ogni passo */
 .t-cilindro .bastone { transform-box: view-box; transform-origin: 19px 29.5px; animation: tPasso 1.7s ease-in-out -.85s infinite; fill: none; }
 .t-cilindro .gb, .t-cilindro .br { animation-duration: 1.9s !important; }
@@ -166,12 +158,79 @@ html.guardano .sagoma .palloncino-rosso { fill: #ff1e28; }
 /* il pinguino: ondeggia da un piede all'altro */
 .t-pinguino .ondeggia { transform-box: view-box; transform-origin: 15px 50px; animation: tOndeggia .8s ease-in-out infinite alternate; }
 @keyframes tOndeggia { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
-/* quando guardano: tutto si ferma. Tranne chi saluta, e il palloncino */
-.omino.guarda .valigia, .omino.guarda .bastone, .omino.guarda .salto, .omino.guarda .ondeggia, .omino.guarda .lumaca-corpo,
+/* quando guardano: tutto si ferma. Tranne chi saluta */
+.omino.guarda .valigia, .omino.guarda .bastone, .omino.guarda .ruota, .omino.guarda .zampe, .omino.guarda .parasole, .omino.guarda .testa-in-mano,
+html.guardano .omino .ruota, html.guardano .omino .zampe, html.guardano .omino .sacco, .omino.guarda .salto, .omino.guarda .ondeggia, .omino.guarda .lumaca-corpo,
 html.guardano .omino .valigia, html.guardano .omino .bastone, html.guardano .omino .salto, html.guardano .omino .ondeggia, html.guardano .omino .lumaca-corpo,
 html.guardano .omino .respiro, html.guardano .omino .pagina { animation: none; transform: none; }
 .omino.guarda .testa.china, html.guardano .testa.china { transform: rotate(-4deg); }
 html.guardano .t-saluta .saluto { animation-duration: 1.2s; }
+
+/* l'uomo senza testa */
+.t-senzatesta .collo { stroke-width: 3; fill: none; }
+.t-senzatesta .ferita { fill: #7a0c16; stroke: none; filter: drop-shadow(0 0 1.5px rgba(255, 20, 40, .9)); }
+.t-senzatesta .testa-in-mano { animation: tSobbalza .85s ease-in-out infinite; }
+@keyframes tSobbalza { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-.7px); } }
+/* chi trascina il sacco: curvo, lento. Il sacco ogni tanto si muove da solo */
+.sagoma .corda-sacco { fill: none; stroke: #3a3a44; stroke-width: .55; }
+.t-trascina .sacco { transform-box: view-box; transform-origin: 10px 50px; animation: tSacco 7.3s ease-in-out infinite; }
+.t-trascina .legaccio { fill: none; stroke: #2a1418; stroke-width: .6; }
+@keyframes tSacco { 0%, 78%, 92%, 100% { transform: none; } 81% { transform: rotate(-5deg) translateY(-1.2px); } 84% { transform: rotate(4deg); } 87% { transform: rotate(-3deg) translateY(-.6px); } 89% { transform: rotate(1deg); } }
+/* la carrozzina: le ruote girano, dentro qualcosa guarda fuori */
+.t-carrozzina .maniglia { fill: none; stroke-width: 1.1; }
+.t-carrozzina .ruota circle { fill: #030105; stroke: rgba(255, 50, 80, .35); stroke-width: .5; }
+.t-carrozzina .ruota path { fill: none; stroke: rgba(255, 50, 80, .3); stroke-width: .45; }
+.t-carrozzina .ruota { transform-box: fill-box; transform-origin: center; animation: tRuota 1.6s linear infinite; }
+.omino[data-verso="-1"] .ruota { animation-direction: reverse; }
+@keyframes tRuota { to { transform: rotate(360deg); } }
+/* l'ombrello */
+.t-ombrello .parasole { transform-box: view-box; transform-origin: 19.6px 12px; animation: tParasole 1.7s ease-in-out infinite alternate; }
+.t-ombrello .asta { fill: none; stroke-width: .9; }
+@keyframes tParasole { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+/* il ragno sul bordo: le zampe a scatti */
+.t-ragno .zampe path { fill: none; stroke-width: 1.05; }
+.t-ragno .za { animation: tZampeL .26s steps(2) infinite; }
+.t-ragno .zb { animation: tZampeL .26s steps(2) -.13s infinite; }
+@keyframes tZampeL { 0% { transform: translateX(-.8px); } 100% { transform: translateX(.8px); } }
+.t-ragno::before { left: -14px; right: -14px; height: 44px; top: auto; bottom: -14px; margin: 0; }
+
+/* SCENA: quello grande mangia quello piccolo */
+.t-mangia .busto.grosso { stroke-width: 6.2; } .t-mangia .gamba.grossa { stroke-width: 3.4; }
+.t-mangia .dita { fill: none; stroke-width: .8; }
+.t-mangia .preda { transform-box: view-box; transform-origin: 9px 36px; animation: tPreda 11s linear infinite; }
+.t-mangia .artiglio { transform-box: view-box; transform-origin: 46px 6.4px; animation: tArtiglio 11s ease-in-out infinite; }
+.t-mangia .mascella { transform-box: view-box; transform-origin: 50px -1.4px; animation: tMascella 11s ease-in-out infinite; }
+.t-mangia .pancia { transform-box: fill-box; transform-origin: center; animation: tPancia 11s ease-in-out infinite; }
+.t-mangia .occhi.sazio { animation: tSazio 11s linear infinite; }
+.t-mangia .divoratore { transform-box: view-box; transform-origin: 47px 50px; animation: tChino 11s ease-in-out infinite; }
+@keyframes tPreda { 0% { transform: translate(-4px, 0); opacity: 0; } 5% { transform: translate(-1px, 0); opacity: 1; } 40%, 47% { transform: translate(26px, 0); opacity: 1; }
+    55% { transform: translate(24px, -20px) rotate(-12deg); } 61% { transform: translate(27px, -31px) rotate(-30deg) scale(.8); opacity: 1; }
+    64% { transform: translate(32px, -35px) rotate(-60deg) scale(.3); opacity: 1; } 66% { transform: translate(33px, -35px) rotate(-70deg) scale(.1); opacity: 0; } 100% { transform: translate(-4px, 0); opacity: 0; } }
+@keyframes tArtiglio { 0%, 40% { transform: rotate(0); } 46%, 48% { transform: rotate(8deg); } 56% { transform: rotate(96deg); } 62% { transform: rotate(124deg); } 72%, 100% { transform: rotate(0); } }
+@keyframes tMascella { 0%, 51% { transform: rotate(0); } 57%, 62% { transform: rotate(-42deg); } 65% { transform: rotate(0); } 68% { transform: rotate(-18deg); } 71% { transform: rotate(0); } 74% { transform: rotate(-12deg); } 77%, 100% { transform: rotate(0); } }
+@keyframes tPancia { 0%, 64% { transform: scale(0); } 70% { transform: scale(1.18); } 76% { transform: scale(1); } 92% { transform: scale(.6); } 100% { transform: scale(0); } }
+@keyframes tSazio { 0%, 52% { opacity: 0; } 54%, 86% { opacity: 1; } 88%, 100% { opacity: 0; } }
+@keyframes tChino { 0%, 44% { transform: none; } 50%, 64% { transform: rotate(-6deg); } 72%, 100% { transform: none; } }
+
+/* SCENA: il verme che esce dal bordo */
+.t-voragine .preda { transform-box: view-box; transform-origin: 9px 36px; animation: tCade 10s linear infinite; }
+.t-voragine .fauci { animation: tFauci 10s cubic-bezier(.5, 0, .3, 1) infinite; }
+.t-voragine .anelli { fill: none; stroke: rgba(255, 40, 70, .22); stroke-width: .5; }
+.t-voragine .gola { fill: #5c0610; stroke: none; filter: drop-shadow(0 0 3px rgba(255, 20, 40, .8)); }
+.t-voragine .denti { fill: none; stroke: #030105; stroke-width: .9; }
+.t-voragine .coperchio { transform-box: fill-box; transform-origin: center; animation: tCoperchio 10s ease-in-out infinite; }
+.t-voragine .occhi.in-gola { animation: tInGola 10s linear infinite; }
+@keyframes tCade { 0% { transform: translate(-4px, 0); opacity: 0; } 5% { transform: translate(-1px, 0); opacity: 1; } 42%, 44% { transform: translate(20px, 0); opacity: 1; }
+    49%, 53% { transform: translate(20px, -23px); opacity: 1; } 55% { transform: translate(20px, -26px) rotate(-6deg); } 59% { transform: translate(20px, 8px) rotate(4deg); opacity: 1; } 60%, 100% { transform: translate(-4px, 0); opacity: 0; } }
+@keyframes tFauci { 0%, 43% { transform: translateY(27px); } 49%, 70% { transform: translateY(0); } 72% { transform: translateY(-2px); } 82%, 100% { transform: translateY(27px); } }
+@keyframes tCoperchio { 0%, 58% { transform: scaleY(0); } 61%, 79% { transform: scaleY(1); } 82%, 100% { transform: scaleY(0); } }
+@keyframes tInGola { 0%, 61% { opacity: 0; } 63%, 76% { opacity: 1; } 77% { opacity: .1; } 78%, 79% { opacity: 1; } 81%, 100% { opacity: 0; } }
+
+/* le scene, quando ti guardano o quando guardano: si fermano a meta' e aprono gli occhi */
+.omino.guarda.t-mangia *, html.guardano .t-mangia *, .omino.guarda.t-voragine *, html.guardano .t-voragine * { animation-play-state: paused !important; }
+.omino.guarda .occhi.sazio, html.guardano .occhi.sazio { animation: none; opacity: 1; }
+.omino.guarda .t-mangia .divoratore, .t-mangia.guarda .divoratore { transform: none; }
+.t-mangia::before, .t-voragine::before { top: auto; bottom: -10px; height: 76px; margin: 0; }
 /* chi resta guardato troppo a lungo, sparisce (e ricompare altrove) */
 .omino.via { opacity: 0; }
 .ombra { position: absolute; }
@@ -184,6 +243,7 @@ html.guardano .gambe-penzoloni { animation-play-state: paused; }
 .soglia .nodo { position: absolute; top: -9px; width: 19px; height: 19px; }
 .soglia .nodo.a { left: 6%; } .soglia .nodo.b { right: 6%; }
 .soglia .corsia { left: 8%; right: 8%; }
+.corsia.destra { left: 50%; }
 
 /* gli occhi nel muro: si aprono uno alla volta, guardano, si richiudono */
 .occhi-muro { position: absolute; left: 0; right: 0; top: 0; height: 60px; pointer-events: none; }
@@ -365,9 +425,138 @@ html.guardano .spinge, html.guardano .carrucola-bio * { animation-play-state: pa
 .risalita button:focus-visible { outline: 1px solid #dc2626; outline-offset: 3px; }
 .risalita.avvolge button { transform: translateY(-64px); }
 
+
+/* ── I RAGNI ── */
+.ragno-su { display: block; width: 100%; height: 100%; overflow: visible; fill: var(--t-nero); stroke: var(--t-nero); stroke-linecap: round; stroke-linejoin: round;
+    filter: drop-shadow(0 0 1px var(--t-alone)) drop-shadow(0 0 4px rgba(255, 20, 70, .25)); }
+.ragno-su .zampe path { fill: none; stroke-width: 1.05; }
+.ragno-su .clessidra { fill: #8e0c16; stroke: none; }
+.occhi.sempre { opacity: .85; }
+.ragno-su .za { transform-box: view-box; transform-origin: 0 0; }
+.ragno-su .zb { transform-box: view-box; transform-origin: 0 0; }
+/* quello sul filo: scende nel margine, si dondola, risale */
+.ragno-filo { position: absolute; top: 0; width: 15px; height: 0; z-index: 4; pointer-events: none; }
+.ragno-filo.destra { right: max(5px, calc((100% - 80rem) / 2 + 10px)); }
+.ragno-filo.sinistra { left: max(5px, calc((100% - 80rem) / 2 + 10px)); }
+.filo-seta { position: absolute; left: 7px; top: 0; width: 1px; height: var(--giu); background: linear-gradient(rgba(225, 225, 235, .32), rgba(225, 225, 235, .1));
+    transform-origin: 0 0; transform: scaleY(0); animation: tFilo var(--ciclo, 19s) var(--rit, 0s) ease-in-out infinite; }
+.ragno-appeso { position: absolute; left: 0; top: -12px; width: 15px; height: 15px; transform: rotate(180deg); animation: tScende var(--ciclo, 19s) var(--rit, 0s) ease-in-out infinite; }
+.ragno-appeso .za { animation: tZampeSu .5s ease-in-out infinite alternate; }
+.ragno-appeso .zb { animation: tZampeSu .5s ease-in-out -.25s infinite alternate; }
+@keyframes tFilo { 0%, 8% { transform: scaleY(0); } 38%, 62% { transform: scaleY(1); } 86%, 100% { transform: scaleY(0); } }
+@keyframes tScende { 0%, 8% { transform: translateY(0) rotate(180deg); } 38% { transform: translateY(var(--giu)) rotate(180deg); }
+    42% { transform: translateY(calc(var(--giu) - 7px)) rotate(186deg); } 46% { transform: translateY(var(--giu)) rotate(176deg); } 52%, 62% { transform: translateY(var(--giu)) rotate(180deg); }
+    86%, 100% { transform: translateY(0) rotate(180deg); } }
+@keyframes tZampeSu { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+html.guardano .ragno-filo * { animation-play-state: paused; }
+/* quelli sui cavi del palco (sito/teatro.js): salgono, scendono, si fermano */
+#teatro-palco .ragno-cavo { position: absolute; left: 50%; top: 0; width: 13px; height: 13px; margin-left: -6.5px; will-change: transform; }
+@media (min-width: 1024px) { #teatro-palco .ragno-cavo { width: 17px; height: 17px; margin-left: -8.5px; } }
+#teatro-palco .ragno-cavo.va .za { animation: tZampeSu .16s linear infinite alternate; }
+#teatro-palco .ragno-cavo.va .zb { animation: tZampeSu .16s linear -.08s infinite alternate; }
+
+/* ── I CARRI ARMATI (sito/teatro.js, ogni tanto, su una soglia) ── */
+.battaglia { position: absolute; left: 0; right: 0; bottom: 0; height: 60px; pointer-events: none; z-index: 2; }
+.carro { position: absolute; bottom: -2px; width: 76px; height: 38px; }
+@media (min-width: 768px) { .carro { width: 96px; height: 48px; } }
+.carro svg { width: 100%; height: 100%; overflow: visible; fill: var(--t-nero); stroke: var(--t-nero); stroke-linecap: round; stroke-linejoin: round;
+    filter: drop-shadow(0 0 1px var(--t-alone)) drop-shadow(0 0 6px rgba(255, 20, 70, .22)); }
+.carro .canna { fill: none; }
+.carro .ruote circle { stroke: rgba(255, 50, 80, .35); stroke-width: .5; transform-box: fill-box; transform-origin: center; }
+.carro .occhi-carro circle { fill: #ff1e28; stroke: none; }
+.carro .vampa { fill: #ffd2c8; stroke: none; opacity: 0; filter: drop-shadow(0 0 3px #ff1e28) drop-shadow(0 0 8px #ff1e28); }
+.carro.s { left: 3%; animation: tCarroS 12s cubic-bezier(.4, 0, .3, 1) both; }
+.carro.d { right: 3%; animation: tCarroD 12s cubic-bezier(.4, 0, .3, 1) both; }
+.carro.d svg { transform: scaleX(-1); }
+.carro.s .vampa { animation: tVampaS 12s linear both; } .carro.d .vampa { animation: tVampaD 12s linear both; }
+@keyframes tCarroS { 0% { transform: translateX(-180px); opacity: 0; } 4% { opacity: 1; } 20%, 33% { transform: translateX(0); } 34% { transform: translateX(-5px); } 38%, 70% { transform: translateX(0); }
+    71% { transform: translateX(-5px); } 75%, 84% { transform: translateX(0); } 97% { transform: translateX(-200px); opacity: 1; } 100% { transform: translateX(-200px); opacity: 0; } }
+@keyframes tCarroD { 0% { transform: translateX(180px); opacity: 0; } 4% { opacity: 1; } 22%, 37% { transform: translateX(0); } 37.6% { transform: translateX(6px) rotate(-5deg); } 40% { transform: translateX(2px) rotate(-1deg); }
+    43%, 52% { transform: translateX(0); } 53% { transform: translateX(5px); } 57%, 74% { transform: translateX(0); } 74.6% { transform: translateX(8px) rotate(-8deg); } 78% { transform: translateX(4px) rotate(-6deg) translateY(1px); }
+    88% { transform: translateX(4px) rotate(-6deg) translateY(1px); opacity: 1; } 100% { transform: translateX(4px) rotate(-6deg) translateY(1px); opacity: 0; } }
+@keyframes tVampaS { 0%, 33.4% { opacity: 0; } 33.6%, 34.6% { opacity: 1; } 35%, 70.4% { opacity: 0; } 70.6%, 71.6% { opacity: 1; } 72%, 100% { opacity: 0; } }
+@keyframes tVampaD { 0%, 52.4% { opacity: 0; } 52.6%, 53.6% { opacity: 1; } 54%, 100% { opacity: 0; } }
+/* i colpi: una linea rossa che attraversa; il primo e il terzo vanno a segno, il secondo passa alto */
+.rotta { position: absolute; left: calc(3% + 70px); right: calc(3% + 70px); bottom: 22px; height: 2px; }
+@media (min-width: 768px) { .rotta { left: calc(3% + 90px); right: calc(3% + 90px); bottom: 28px; } }
+.rotta i { position: absolute; top: 0; width: 18px; height: 2px; background: linear-gradient(90deg, transparent, #ff5a50); box-shadow: 0 0 6px #ff1e28; opacity: 0; }
+.rotta .c1 { animation: tColpo1 12s linear both; } .rotta .c2 { animation: tColpo2 12s linear both; } .rotta .c3 { animation: tColpo3 12s linear both; }
+@keyframes tColpo1 { 0%, 33.5% { left: 0; opacity: 0; } 33.6% { left: 0; opacity: 1; } 37.4% { left: calc(100% - 18px); opacity: 1; } 37.6%, 100% { left: calc(100% - 18px); opacity: 0; } }
+@keyframes tColpo2 { 0%, 52.5% { left: calc(100% - 18px); opacity: 0; transform: scaleX(-1); } 52.6% { opacity: 1; } 57% { left: -30%; opacity: 1; transform: scaleX(-1) translateY(-26px); } 57.2%, 100% { left: -30%; opacity: 0; transform: scaleX(-1) translateY(-26px); } }
+@keyframes tColpo3 { 0%, 70.5% { left: 0; opacity: 0; } 70.6% { left: 0; opacity: 1; } 74.4% { left: calc(100% - 18px); opacity: 1; } 74.6%, 100% { left: calc(100% - 18px); opacity: 0; } }
+/* lo scoppio e il fumo sul carro colpito */
+.scoppio { position: absolute; right: calc(3% + 26px); bottom: 10px; width: 40px; height: 40px; margin: 0 -20px -20px 0; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, #ffe2d6 0, #ff3a2e 28%, rgba(255, 20, 40, .35) 55%, transparent 70%); opacity: 0; transform: scale(0); }
+.scoppio.e1 { animation: tScoppio1 12s ease-out both; } .scoppio.e2 { animation: tScoppio2 12s ease-out both; width: 64px; height: 64px; margin: 0 -32px -32px 0; }
+@keyframes tScoppio1 { 0%, 37.4% { opacity: 0; transform: scale(0); } 37.6% { opacity: 1; transform: scale(.4); } 40% { opacity: .9; transform: scale(1.1); } 44%, 100% { opacity: 0; transform: scale(1.4); } }
+@keyframes tScoppio2 { 0%, 74.4% { opacity: 0; transform: scale(0); } 74.6% { opacity: 1; transform: scale(.4); } 78% { opacity: .95; transform: scale(1.2); } 84%, 100% { opacity: 0; transform: scale(1.6); } }
+.fumo { position: absolute; right: calc(3% + 30px); bottom: 26px; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #1c0a0e, #050203 70%); box-shadow: 0 0 0 1px rgba(255, 50, 80, .4), 0 0 12px rgba(255, 20, 60, .35); opacity: 0; }
+.fumo.f1 { animation: tFumo 12s ease-out both; } .fumo.f2 { animation: tFumo2 12s ease-out both; } .fumo.f3 { animation: tFumo3 12s ease-out both; }
+@keyframes tFumo { 0%, 39% { opacity: 0; transform: translate(0, 0) scale(.4); } 41% { opacity: .95; } 70%, 100% { opacity: 0; transform: translate(-14px, -46px) scale(2.2); } }
+@keyframes tFumo2 { 0%, 76% { opacity: 0; transform: translate(0, 0) scale(.4); } 78% { opacity: .95; } 99%, 100% { opacity: 0; transform: translate(-8px, -60px) scale(2.6); } }
+@keyframes tFumo3 { 0%, 80% { opacity: 0; transform: translate(4px, 0) scale(.3); } 82% { opacity: .9; } 100% { opacity: 0; transform: translate(-20px, -52px) scale(2.2); } }
+html.guardano .battaglia * { animation-play-state: paused !important; }
+
+/* ── IL TOCCO: tocchi una cosa, e il nastro si inceppa (VHS, ma piano) ── */
+.tocco { animation: tTocco .46s steps(1, end) 1 !important; }
+@keyframes tTocco {
+    0% { transform: translateX(-3px); filter: drop-shadow(2px 0 0 rgba(255, 20, 50, .75)) drop-shadow(-2px 0 0 rgba(0, 190, 255, .55)); }
+    12% { transform: translateX(5px) skewX(-4deg); clip-path: inset(36% 0 30% 0); filter: drop-shadow(3px 0 0 rgba(255, 20, 50, .8)) drop-shadow(-3px 0 0 rgba(0, 190, 255, .6)); }
+    22% { transform: translateX(-2px); clip-path: none; filter: drop-shadow(-2px 0 0 rgba(255, 20, 50, .7)) drop-shadow(2px 0 0 rgba(0, 190, 255, .5)) brightness(1.25); }
+    36% { transform: translateX(2px); clip-path: inset(0 0 58% 0); }
+    46% { transform: none; clip-path: none; filter: drop-shadow(1px 0 0 rgba(255, 20, 50, .6)) drop-shadow(-1px 0 0 rgba(0, 190, 255, .4)); }
+    70% { transform: translateX(1px); filter: drop-shadow(1px 0 0 rgba(255, 20, 50, .4)); }
+    100% { transform: none; clip-path: none; filter: none; }
+}
+/* la riga di tracking che passa dove hai toccato */
+#teatro-traccia { position: fixed; left: 0; right: 0; top: 0; height: 54px; z-index: 41; pointer-events: none; opacity: 0; mix-blend-mode: screen;
+    background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .07) 0 1px, transparent 1px 3px),
+        linear-gradient(90deg, transparent, rgba(255, 30, 60, .16) 18%, rgba(120, 200, 255, .1) 46%, rgba(255, 30, 60, .14) 74%, transparent); }
+#teatro-traccia.via { animation: tTraccia .5s steps(6, end) 1; }
+@keyframes tTraccia { 0% { opacity: 1; transform: translate(-10px, -8px) scaleY(.6); } 30% { opacity: .8; transform: translate(14px, 4px) scaleY(1.2); }
+    60% { opacity: .55; transform: translate(-6px, 10px) scaleY(.8); } 100% { opacity: 0; transform: translate(0, 20px) scaleY(.4); } }
+/* il rullo: ogni tanto una banda di tracking scorre lenta sullo schermo, come una cassetta vecchia */
+#teatro-rullo { position: fixed; left: 0; right: 0; top: 0; height: 70px; z-index: 41; pointer-events: none; opacity: 0; mix-blend-mode: screen;
+    background: linear-gradient(rgba(255, 255, 255, 0), rgba(255, 255, 255, .045) 40%, rgba(255, 40, 70, .06) 55%, rgba(255, 255, 255, 0)),
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, .03) 0 2px, transparent 2px 7px); }
+#teatro-rullo.passa { animation: tRullo 2.6s cubic-bezier(.4, 0, .6, 1) 1; }
+@keyframes tRullo { 0% { opacity: 0; transform: translateY(-80px); } 10% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; transform: translateY(100vh); } }
+
+/* ── IL CORTO SPERIMENTALE: la coda di pellicola e la platea ── */
+.proiezione { padding-top: 22px; }
+.schermo-corto { background: #050505; border: 1px solid #262626; box-shadow: 0 0 60px rgba(255, 255, 255, .03), 0 30px 80px rgba(255, 20, 60, .06); }
+.coda-pellicola { display: block; overflow: hidden; cursor: pointer; color: #d4d4d4; background:
+    radial-gradient(ellipse at 50% 50%, #1b1b1b 0, #0b0b0b 60%, #050505 100%); }
+.coda-pellicola .cerchi { position: absolute; left: 50%; top: 50%; width: min(46%, 300px); aspect-ratio: 1; transform: translate(-50%, -50%); }
+.coda-pellicola .cerchi i { position: absolute; inset: 0; border: 2px solid rgba(220, 220, 220, .55); border-radius: 50%; }
+.coda-pellicola .cerchi i + i { inset: 9%; border-width: 1px; border-color: rgba(220, 220, 220, .35); }
+.coda-pellicola .lancetta { position: absolute; inset: 9%; border-radius: 50%; background: conic-gradient(from 0deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 70deg, transparent 360deg); animation: tLancetta 1s linear infinite; }
+.coda-pellicola .conta em { position: absolute; inset: 0; display: grid; place-items: center; font: italic 400 clamp(54px, 11vw, 120px)/1 Georgia, serif; color: rgba(235, 235, 235, .8); opacity: 0;
+    text-shadow: 2px 0 rgba(255, 20, 50, .5), -2px 0 rgba(0, 190, 255, .35); animation: tConta 3s steps(1, end) infinite; }
+.coda-pellicola .conta em:nth-child(2) { animation-delay: 1s; } .coda-pellicola .conta em:nth-child(3) { animation-delay: 2s; }
+.coda-pellicola .croce { position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(rgba(220, 220, 220, .22), rgba(220, 220, 220, .22)) center / 1px 100% no-repeat, linear-gradient(90deg, rgba(220, 220, 220, .22), rgba(220, 220, 220, .22)) center / 100% 1px no-repeat,
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .025) 0 1px, transparent 1px 3px); }
+.coda-pellicola::after { content: ""; position: absolute; inset: 0; pointer-events: none; animation: tSfarfalla .14s steps(2) infinite;
+    background: radial-gradient(ellipse at 50% 50%, transparent 50%, rgba(0, 0, 0, .6)); }
+.coda-pellicola .proietta { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); padding: 7px 14px; border: 1px solid #3f3f46; background: rgba(0, 0, 0, .7);
+    font: 700 11px var(--pc, monospace); letter-spacing: .3em; text-transform: uppercase; transition: border-color .3s, color .3s; }
+.coda-pellicola:hover .proietta, .coda-pellicola:focus-visible .proietta { border-color: #dc2626; color: #fff; }
+.coda-pellicola:focus-visible { outline: 1px solid #dc2626; outline-offset: 3px; }
+@keyframes tLancetta { to { transform: rotate(360deg); } }
+@keyframes tConta { 0% { opacity: 1; } 33.33%, 100% { opacity: 0; } }
+@keyframes tSfarfalla { 0% { opacity: .85; } 50% { opacity: 1; } }
+.platea { display: block; width: 100%; height: auto; aspect-ratio: 309 / 44; margin-top: 6px; fill: var(--t-nero);
+    filter: drop-shadow(0 -1px 0 rgba(255, 40, 70, .35)) drop-shadow(0 -6px 10px rgba(255, 20, 60, .12)); }
+.platea.larga { display: none; aspect-ratio: 608 / 44; }
+@media (min-width: 768px) { .platea.stretta { display: none; } .platea.larga { display: block; } }
+
 @media (prefers-reduced-motion: reduce) {
     .omino *, .omino::before, .scalatore, .scalatore *, .pendolo, .antenna *, .terminale::after, .glitch::before, .glitch::after, .cinepresa *, .fascio, .pellicola i,
     .leva *, .piombo, .carrucola-bio *, .spinge, .gambe-penzoloni, .lanterna *, .fune, .fune *, .occhi, .occhio-muro *, .braccio-nero, .banda,
-    .astrolabio *, #teatro-palco *, .espandi-trave { animation: none !important; }
+    .astrolabio *, #teatro-palco *, .espandi-trave, .ragno-filo *, .battaglia, .coda-pellicola *, .coda-pellicola::after { animation: none !important; }
+    .filo-seta { transform: scaleY(.5); } .ragno-appeso { transform: translateY(calc(var(--giu) / 2)) rotate(180deg); }
+    .tocco, #teatro-traccia, #teatro-rullo { animation: none !important; }
+    .coda-pellicola .conta em:first-child { opacity: 1; }
     .espandi, .espandi-dentro, .manovella svg, .risalita *, .risalita button { transition-duration: .01s !important; }
 }

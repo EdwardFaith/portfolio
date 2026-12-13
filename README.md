@@ -98,23 +98,36 @@ di sempre, cambia la scena intorno. Nero, grigi, il rosso del sito.
 
 - **Il popolo delle ombre**: sagome nere, alte, senza faccia, nel loro bagliore rosso,
   ognuna con la sua faccenda. Chi passa di fretta col cappello e la valigia, chi sta
-  fermo e saluta, chi porta a spasso la lumaca (al passo della lumaca), il bambino
-  col palloncino rosso, il signore col cilindro e il bastone, la coppia mano nella
-  mano, chi legge il giornale, chi dorme sdraiato sul bordo, un coniglio a balzi, un
-  pinguino che non dovrebbe essere lì. Vivono sui bordi (in cima alle sezioni, sopra
-  i tasti dell'intro, sulle assi del Codice), mai sopra il testo. Ogni tanto si
-  fermano e aprono gli occhi; se ti avvicini col mouse o col dito si fermano a
-  guardarti (anche chi dorme); se resti lì troppo, spariscono e ricompaiono altrove.
+  fermo e saluta, chi porta a spasso la lumaca, il signore col cilindro, la coppia
+  mano nella mano, chi legge il giornale, chi dorme sul bordo, l'uomo senza testa che
+  se la porta sotto il braccio, chi trascina un sacco (che ogni tanto si muove), la
+  carrozzina con dentro qualcosa che apre gli occhi, l'ombrello, i ragni, il coniglio,
+  il pinguino. E le scene: **quello grande che mangia quello piccolo**, e **il verme**
+  che esce dal bordo e si prende chi passa. Vivono sui bordi (in cima alle sezioni,
+  sopra i tasti dell'intro, sulle assi del Codice, sopra l'archivio delle illustrazioni,
+  sul monitor di Zona Larga), mai sopra il testo. Se ti avvicini col mouse o col dito
+  si fermano a guardarti; se resti lì troppo, spariscono e ricompaiono altrove.
   Chi va dove si decide in `sito/app.jsx` (`POPOLO`, `CAST_SOGLIE`, `<Corsia cast={...}>`).
+- **I carri armati**: ogni tanto, su una soglia che si vede, arrivano due carri neri e
+  si sparano; uno viene colpito e brucia. Chi è lì vicino si ferma a guardare.
+- **I ragni** salgono e scendono sui cavi ai lati, e scendono sul filo nei margini
+  delle sezioni.
+- **Il tocco**: tocchi una cosa e il nastro s'inceppa, rosso e blu per un attimo; una
+  riga di tracking passa dove hai toccato. Ogni tanto una banda lenta scorre su tutto
+  lo schermo, come una cassetta vecchia.
+- **La manovella in ogni sezione**: archivio Radio KaOsS, il **corto sperimentale** di
+  Memorie del Cosmo (proiettato: la coda di pellicola che conta alla rovescia, e sotto
+  la platea di teste nere), tutti i visual, gli altri livelli del Codice, il resto
+  dell'archivio illustrazioni, il computer di Zona Larga, gli sponsor dal pozzo, le
+  mostre nella Bio.
 - **Gli occhi nel muro** si aprono e si richiudono nel vuoto in cima alle sezioni;
   **le braccia nere** scendono piano dal bordo e risalgono.
 - **Guardano**: ogni mezzo minuto circa, per un attimo, tutto si ferma, tutte le
   sagome si girano, gli occhi si aprono, le braccia scendono e il nastro si strappa.
 - **Ai lati**, due cavi con carrucole; per contrappeso una gabbia con dentro un
   occhio, che guarda dove scorri. In fondo alla pagina la gabbia tocca terra.
-- **La manovella** allarga le sezioni senza cambiare pagina: Radio KaOsS mostra
-  l'ultima puntata e apre l'archivio; Visual & AI mostra tre visual e apre gli altri;
-  il Codice ha due livelli. Il contenuto arriva sporco, come un nastro che parte.
+- **La manovella** allarga le sezioni senza cambiare pagina (l'elenco è sopra). Il
+  contenuto arriva sporco, come un nastro che parte.
 - **Memorie del Cosmo**: il nastro rovinato (griglia, banda che scorre), il terminale
   rosso di B-E-P-E che ogni tanto si guasta, l'astrolabio con un occhio in mezzo,
   il titolo che si sdoppia rosso e blu, la scala con la sagoma che sale.

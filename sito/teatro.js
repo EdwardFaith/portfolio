@@ -14,6 +14,11 @@
    - il titolo di Memorie del Cosmo ogni tanto si sdoppia (.glitch.scossa);
    - in fondo alla pagina (html.al-fondo) la sagoma con la lanterna si gira;
    - il filo a piombo della Bio (.piombo) si allunga mentre la si legge.
+   - sui cavi del palco salgono e scendono i ragni; ogni tanto, su una soglia, arrivano
+     due carri armati e si sparano (le sagome li' vicino si fermano a guardare);
+   - tocchi una cosa e il nastro s'inceppa: la cosa si sdoppia rossa e blu per un attimo,
+     e una riga di tracking passa dove hai toccato. Ogni tanto una banda lenta scorre
+     su tutto lo schermo, come una cassetta vecchia.
    Niente di questo prende clic (pointer-events: none, in sito/teatro.css).
    Con "riduci movimento" attivo niente cammina, niente gira, niente si strappa. */
 (function () {
@@ -52,18 +57,51 @@
     palco.innerHTML = lato('s', 1) + lato('d', -1);
     var vignetta = document.createElement('div'); vignetta.id = 'teatro-vignetta'; vignetta.setAttribute('aria-hidden', 'true');
     var strappo = document.createElement('div'); strappo.id = 'teatro-strappo'; strappo.setAttribute('aria-hidden', 'true');
+    var traccia = document.createElement('div'); traccia.id = 'teatro-traccia'; traccia.setAttribute('aria-hidden', 'true');
+    var rullo = document.createElement('div'); rullo.id = 'teatro-rullo'; rullo.setAttribute('aria-hidden', 'true');
 
-    var gabbie, tiranti, pulegge, pupille;
+    /* il ragno visto dall'alto (lo stesso di sito/app.jsx) */
+    var RAGNO = '<svg class="ragno-su" viewBox="-12 -12 24 24" aria-hidden="true">' +
+        '<g class="zampe za"><path d="M-1.6 -2.2L-6 -6.4L-7.6 -10.4M-2 .8L-7.4 2.6L-10 6.4M2 -.8L7.4 -3L10.6 -4.6M1.6 2.2L5.6 6.4L7 10.8"/></g>' +
+        '<g class="zampe zb"><path d="M1.6 -2.2L6 -6.4L7.6 -10.4M2 .8L7.4 2.6L10 6.4M-2 -.8L-7.4 -3L-10.6 -4.6M-1.6 2.2L-5.6 6.4L-7 10.8"/></g>' +
+        '<ellipse cx="0" cy="-1.6" rx="2.4" ry="2.7"/><ellipse cx="0" cy="4.6" rx="3.7" ry="4.8"/>' +
+        '<path class="clessidra" d="M-1 3.4H1L0 4.8L1 6.2H-1L0 4.8Z"/>' +
+        '<g class="occhi sempre"><ellipse cx="-.9" cy="-3.2" rx=".55" ry=".34"/><ellipse cx=".9" cy="-3.2" rx=".55" ry=".34"/></g></svg>';
+    /* il carro armato: nero, i cingoli, la torretta, e nella botola una testa con gli occhi rossi */
+    var CARRO = '<svg viewBox="0 0 60 30" aria-hidden="true">' +
+        '<path d="M5 21.6Q2.4 25.6 6.4 28.4H43.6Q47.6 25.6 45 21.6Z"/>' +
+        '<g class="ruote"><circle cx="10" cy="25" r="2.3"/><circle cx="17.5" cy="25.6" r="2.3"/><circle cx="25" cy="25.6" r="2.3"/><circle cx="32.5" cy="25.6" r="2.3"/><circle cx="40" cy="25" r="2.3"/></g>' +
+        '<path d="M6.4 21.6L9.6 15.2H40.4L46 21.6Z"/><path d="M16 15.2L19 9.2H32.4L35.4 15.2Z"/>' +
+        '<path class="canna" d="M32 11.6H56.4" stroke-width="2.2"/><path d="M20.6 9.2L17.2 .6" stroke-width=".5" fill="none"/>' +
+        '<ellipse cx="26" cy="7.4" rx="1.7" ry="2.2"/><g class="occhi-carro"><circle cx="25.4" cy="7" r=".42"/><circle cx="26.7" cy="7" r=".42"/></g>' +
+        '<path class="vampa" d="M57 11.6L62 8.2L60.6 11.1L66 11.6L60.6 12.2L62 15.2Z"/></svg>';
+
+    var gabbie, tiranti, pulegge, pupille, ragni = [];
     function monta() {
         document.body.appendChild(vignetta);
         document.body.appendChild(palco);
         document.body.appendChild(strappo);
+        document.body.appendChild(traccia);
+        document.body.appendChild(rullo);
+        /* un ragno per cavo (due a destra, sul computer grande) */
+        [].forEach.call(palco.querySelectorAll('.lato'), function (l, i) {
+            var n = innerWidth >= 1024 && i === 1 ? 2 : 1;
+            for (var k = 0; k < n; k++) {
+                var el = document.createElement('div'); el.className = 'ragno-cavo'; el.innerHTML = RAGNO; l.appendChild(el);
+                ragni.push({ el: el, y: 120 + Math.random() * (innerHeight - 240), meta: 0, v: 40, pausa: 1 + Math.random() * 4 });
+            }
+        });
         gabbie = palco.querySelectorAll('.gabbia');
         tiranti = palco.querySelectorAll('.tirante');
         pupille = palco.querySelectorAll('.pupilla-gabbia');
         pulegge = [].map.call(palco.querySelectorAll('.puleggia'), function (p) { return { g: p.querySelector('g'), v: +p.dataset.v }; });
         aggiorna(); scroll();
-        if (!riduci) { requestAnimationFrame(passo); prossimoSguardo(); setInterval(scossa, 7000); }
+        ragni.forEach(function (r) { r.el.style.transform = 'translate3d(0,' + r.y.toFixed(1) + 'px,0)'; });
+        if (!riduci) {
+            requestAnimationFrame(passo); prossimoSguardo(); setInterval(scossa, 7000);
+            setTimeout(battaglia, 14000 + Math.random() * 9000);
+            prossimoRullo();
+        }
     }
 
     /* ── il registro di quello che si muove: React ridisegna, quindi si rilegge ogni tanto ── */
@@ -173,6 +211,23 @@
             else if (s.x <= 0) { s.x = 0; s.verso = 1; o.el.setAttribute('data-verso', 1); }
             o.el.style.transform = 'translate3d(' + s.x.toFixed(1) + 'px,0,0)';
         }
+        /* i ragni sui cavi: un tratto, una sosta; a volte uno scatto */
+        if (!tutti) for (var q = 0; q < ragni.length; q++) {
+            var g = ragni[q];
+            if (g.pausa > 0) { g.pausa -= dt; continue; }
+            if (!g.meta) {
+                g.meta = 70 + Math.random() * Math.max(60, innerHeight - 170);
+                g.v = Math.random() < .25 ? 150 + Math.random() * 90 : 26 + Math.random() * 40;
+                g.el.classList.add('va');
+                g.el.querySelector('svg').style.transform = g.meta < g.y ? '' : 'rotate(180deg)';
+            }
+            var d = g.meta - g.y, step = g.v * dt;
+            if (Math.abs(d) <= step) {
+                g.y = g.meta; g.meta = 0; g.el.classList.remove('va');
+                g.pausa = Math.random() < .3 ? .3 + Math.random() : 2 + Math.random() * 7;
+            } else g.y += d > 0 ? step : -step;
+            g.el.style.transform = 'translate3d(0,' + g.y.toFixed(1) + 'px,0)';
+        }
         requestAnimationFrame(passo);
     }
 
@@ -188,6 +243,50 @@
             prossimoSguardo();
         }, 1900);
     }
+    /* ── I CARRI ARMATI: ogni tanto, su una soglia che si vede, due carri si sparano ── */
+    function battaglia(subito) {
+        var dopo = function () { if (subito !== true) setTimeout(battaglia, 38000 + Math.random() * 34000); };
+        if (document.hidden || html.classList.contains('guardano')) return dopo();
+        var corsie = [].filter.call(document.querySelectorAll('.soglia .corsia'), function (c) {
+            var r = c.getBoundingClientRect();
+            return r.width > 280 && r.bottom > 110 && r.bottom < innerHeight - 30 && !c.querySelector('.battaglia');
+        });
+        if (!corsie.length) { if (subito !== true) setTimeout(battaglia, 5000); return; }
+        var c = corsie[Math.floor(Math.random() * corsie.length)];
+        var b = document.createElement('span'); b.className = 'battaglia'; b.setAttribute('aria-hidden', 'true');
+        b.innerHTML = '<span class="carro s">' + CARRO + '</span><span class="carro d">' + CARRO + '</span>' +
+            '<span class="rotta"><i class="c1"></i><i class="c2"></i><i class="c3"></i></span>' +
+            '<span class="scoppio e1"></span><span class="scoppio e2"></span><span class="fumo f1"></span><span class="fumo f2"></span><span class="fumo f3"></span>';
+        c.appendChild(b);
+        /* chi e' su quella soglia si ferma a guardare la guerra */
+        omini.forEach(function (o) { if (o.el.parentElement === c) o.s.sosta = 11; });
+        setTimeout(function () { b.remove(); }, 12300);
+        dopo();
+    }
+
+    /* ── IL TOCCO: la cosa toccata s'inceppa, e la riga di tracking passa li' ── */
+    var TOCCABILI = 'a, button, img, video, h1, h2, h3, h4, p, li, label, blockquote, .aspect-video, .aspect-square';
+    document.addEventListener('pointerdown', function (e) {
+        if (riduci) return;
+        var t = e.target && e.target.closest ? e.target.closest(TOCCABILI) : null;
+        if (t && !t.closest('#teatro-palco')) {
+            var r = t.getBoundingClientRect();
+            if (r.width * r.height < innerWidth * innerHeight * .6) {
+                t.classList.remove('tocco'); void t.offsetWidth; t.classList.add('tocco');
+                clearTimeout(t._tocco); t._tocco = setTimeout(function () { t.classList.remove('tocco'); }, 480);
+            }
+        }
+        traccia.style.top = (e.clientY - 27) + 'px';
+        traccia.classList.remove('via'); void traccia.offsetWidth; traccia.classList.add('via');
+    }, { capture: true, passive: true });
+    /* la banda lenta, ogni tanto */
+    function prossimoRullo() {
+        setTimeout(function () {
+            if (!document.hidden) { rullo.classList.remove('passa'); void rullo.offsetWidth; rullo.classList.add('passa'); }
+            prossimoRullo();
+        }, 17000 + Math.random() * 22000);
+    }
+
     /* il titolo che si sdoppia per un attimo */
     function scossa() {
         document.querySelectorAll('.glitch').forEach(function (g) {
@@ -199,5 +298,5 @@
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', monta); else monta();
-    window.Teatro = { aggiorna: aggiorna, guardano: guardano };
+    window.Teatro = { aggiorna: aggiorna, guardano: guardano, battaglia: function () { battaglia(true); } };
 })();
