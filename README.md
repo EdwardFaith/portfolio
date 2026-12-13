@@ -92,28 +92,36 @@ Un progetto artistico multimediale interattivo che fonde teatro, narrativa noir/
 
 ## 🎭 Il teatro d'ombre meccanico (sito classico)
 
-Il sito classico (`sito.html`) ha sopra un teatro d'ombre: i testi, i link e le
-sezioni sono quelli di sempre, cambia solo la scena intorno.
+Il sito classico (`sito.html`) ha intorno un teatro d'ombre fatto con le stesse cose
+della disco del museo (`museo/disco.js`): i testi, i link e le sezioni sono quelli
+di sempre, cambia la scena intorno. Nero, grigi, il rosso del sito.
 
-- **Ai lati**, due cavi con carrucole e contrappesi: scendendo le ruote girano e il
-  contrappeso di sinistra scende fino a toccare terra in fondo alla pagina.
-- **Gli omini** camminano sui bordi: in cima a ogni sezione, sui tasti dell'intro
-  (al passaggio del mouse si fermano e si chinano), sulle assi del Codice. Mai sopra
-  il testo.
+- **Le sagome**: nere, alte, senza faccia, nel loro bagliore rosso. Camminano piano
+  sui bordi (in cima alle sezioni, sopra i tasti dell'intro, sulle assi del Codice),
+  mai sopra il testo. Ogni tanto si fermano, si girano e aprono gli occhi. Se ti
+  avvicini col mouse o col dito si fermano a guardarti; se resti lì troppo,
+  spariscono e ricompaiono altrove.
+- **Gli occhi nel muro** si aprono e si richiudono nel vuoto in cima alle sezioni;
+  **le braccia nere** scendono piano dal bordo e risalgono.
+- **Guardano**: ogni mezzo minuto circa, per un attimo, tutto si ferma, tutte le
+  sagome si girano, gli occhi si aprono, le braccia scendono e il nastro si strappa.
+- **Ai lati**, due cavi con carrucole; per contrappeso una gabbia con dentro un
+  occhio, che guarda dove scorri. In fondo alla pagina la gabbia tocca terra.
 - **La manovella** allarga le sezioni senza cambiare pagina: Radio KaOsS mostra
   l'ultima puntata e apre l'archivio; Visual & AI mostra tre visual e apre gli altri;
-  il Codice ha due livelli, il secondo si apre con la manovella.
-- **Memorie del Cosmo** ha l'aria cyber: griglia, scanline, astrolabio con la
-  costellazione, il terminale di B-E-P-E, pendoli e sfere celesti, la scala
-  appoggiata al titolo.
-- **Visual & AI** ha la cinepresa d'epoca con due operatori e il fascio di luce;
-  **la Bio** il filo a piombo e l'omino seduto sulla barretta rossa; **il fondo**
-  la lanterna e il tasto «risali» legato a una carrucola.
+  il Codice ha due livelli. Il contenuto arriva sporco, come un nastro che parte.
+- **Memorie del Cosmo**: il nastro rovinato (griglia, banda che scorre), il terminale
+  rosso di B-E-P-E che ogni tanto si guasta, l'astrolabio con un occhio in mezzo,
+  il titolo che si sdoppia rosso e blu, la scala con la sagoma che sale.
+- **Visual & AI**: la cinepresa con due operatori senza faccia e il fascio freddo;
+  **la Bio**: il filo a piombo e la sagoma seduta sulla barretta rossa; **il fondo**:
+  la sagoma con la lanterna rossa che ti dà le spalle e si gira quando arrivi.
 
 Dove sta: i pezzi di scena sono componenti React in `sito/app.jsx` (cerca
-«IL TEATRO D'OMBRE MECCANICO»), lo stile in `sito/teatro.css`, il movimento legato
-allo scroll in `sito/teatro.js`. Tutto è `aria-hidden` e `pointer-events: none`,
-tranne la manovella e «risali». Con «riduci movimento» attivo, gli omini stanno fermi.
+«IL TEATRO D'OMBRE MECCANICO»), lo stile in `sito/teatro.css`, il movimento in
+`sito/teatro.js` (`Teatro.guardano()` dalla console fa partire lo sguardo subito).
+Tutto è `aria-hidden` e `pointer-events: none`, tranne la manovella e «risali».
+Con «riduci movimento» attivo niente cammina e niente si strappa.
 Dopo una modifica a `sito/app.jsx`: `node tools/build-sito.mjs`.
 
 ## 🎨 Personalizzazione Immagini Personaggi (`immagini/personaggi/`)

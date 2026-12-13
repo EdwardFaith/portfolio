@@ -179,12 +179,17 @@
         };
 
         /* ── IL TEATRO D'OMBRE MECCANICO ────────────────────────────────
-           I pezzi di scena: ingranaggi, omini in silhouette, la manovella che
-           allarga le sezioni. Non toccano i testi: si appoggiano sui bordi.
-           Lo stile e' in sito/teatro.css; quello che si muove con lo scroll
-           (gli ingranaggi con data-spin, gli omini che camminano, il filo a
-           piombo) lo muove sito/teatro.js. Tutto aria-hidden e senza clic,
-           tranne la manovella e il tasto «risali», che sono tasti veri. */
+           Le stesse cose della disco del museo (museo/disco.js), portate sul
+           sito classico: le sagome nere senza faccia, con l'alone rosso, che
+           camminano sui bordi e ogni tanto si fermano e aprono gli occhi; gli
+           occhi rossi nel muro che si aprono e si richiudono; le braccia nere
+           che scendono dal bordo delle sezioni; e ogni tanto il momento in cui
+           tutto si ferma e GUARDANO (sito/teatro.js mette .guardano su <html>).
+           Intorno, la macchina di scena: cavi, carrucole, una gabbia con un
+           occhio dentro per contrappeso, la manovella che allarga le sezioni.
+           Non toccano i testi: stanno sui bordi e nei vuoti. Lo stile e' in
+           sito/teatro.css, quello che si muove con lo scroll in sito/teatro.js.
+           Tutto aria-hidden e senza clic, tranne la manovella e «risali». */
         const pathIngranaggio = (r, denti, dente) => {
             const s = Math.PI * 2 / denti;
             let d = '';
@@ -203,43 +208,99 @@
                     <svg viewBox={`${-v} ${-v} ${v * 2} ${v * 2}`}>
                         <g data-spin={spin}>
                             <path className="ingr-corpo" d={pathIngranaggio(r, denti, dente)} />
-                            <circle className="ingr-anello" r={r * .62} />
-                            {[0, 1, 2, 3, 4, 5].map((k) => {
-                                const b = k / 6 * Math.PI * 2;
-                                return <path key={k} className="ingr-raggio" d={`M0 0L${(Math.cos(b) * r * .85).toFixed(1)} ${(Math.sin(b) * r * .85).toFixed(1)}`} />;
+                            {[0, 1, 2].map((k) => {
+                                const b = k / 3 * Math.PI * 2;
+                                return <path key={k} className="ingr-raggio" d={`M0 0L${(Math.cos(b) * r * .8).toFixed(1)} ${(Math.sin(b) * r * .8).toFixed(1)}`} />;
                             })}
-                            <circle className="ingr-mozzo" r={r * .28} />
+                            <circle className="ingr-mozzo" r={r * .3} />
                         </g>
                     </svg>
                 </span>
             );
         };
 
-        /* l'omino che cammina: gambe e braccia oscillano (CSS), lo sposta teatro.js */
+        /* gli occhi: due fessure rosse, chiuse. Si aprono quando la sagoma
+           ti guarda, ogni tanto da sole (.ogni-tanto), e tutte insieme
+           quando guardano */
+        const Occhi = ({ cx = 15, cy = 5.4, d = 1.6, r = 1.25, className = '', style }) => (
+            <g className={`occhi ${className}`} style={style}>
+                <ellipse cx={cx - d} cy={cy} rx={r} ry={r * .62} />
+                <ellipse cx={cx + d} cy={cy} rx={r} ry={r * .62} />
+            </g>
+        );
+
+        /* la sagoma: alta, magra, senza faccia; braccia troppo lunghe */
         const Sagoma = () => (
-            <svg className="sagoma" viewBox="0 0 30 42">
-                <g className="br b2"><path className="braccio" d="M15 13V24" /></g>
-                <g className="gb g2"><path className="gamba" d="M15 24V40" /></g>
-                <path className="busto" d="M15 11V25" />
-                <circle cx="15" cy="6" r="4.3" />
-                <g className="gb g1"><path className="gamba" d="M15 24V40" /></g>
-                <g className="br b1"><path className="braccio" d="M15 13V24" /></g>
+            <svg className="sagoma" viewBox="0 0 30 52">
+                <g className="br b2"><path className="braccio" d="M15 13V34" /></g>
+                <g className="gb g2"><path className="gamba" d="M15 31V50" /></g>
+                <path className="busto" d="M15 10V31" />
+                <path className="spalle" d="M11.5 13.2H18.5" />
+                <g className="testa"><ellipse cx="15" cy="5.6" rx="3.5" ry="4.6" /><Occhi /></g>
+                <g className="gb g1"><path className="gamba" d="M15 31V50" /></g>
+                <g className="br b1"><path className="braccio" d="M15 13V34" /></g>
             </svg>
         );
-        const Omino = ({ lento = false, salta = false }) => (
-            <span className={`omino${lento ? ' lento' : ''}${salta ? ' salta' : ''}`}>
+        const Omino = ({ lento = false, inquieto = false }) => (
+            <span className={`omino${lento ? ' lento' : ''}${inquieto ? ' inquieto' : ''}`}>
                 <span className="omino-giro"><Sagoma /></span>
             </span>
         );
         const Corsia = ({ lento, salta }) => (
-            <span className="corsia" aria-hidden="true"><Omino lento={lento} salta={salta} /></span>
+            <span className="corsia" aria-hidden="true"><Omino lento={lento} inquieto={salta} /></span>
         );
-        /* il filetto in cima alla sezione: un ingranaggio a ogni nodo e un viandante */
-        const Soglia = ({ lento = false }) => (
+
+        /* una posizione "a caso" ma sempre la stessa, per ogni sezione */
+        const aCaso = (n, k) => { const x = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+
+        /* gli occhi nel muro: coppie rosse nel vuoto in cima alla sezione */
+        const OcchiMuro = ({ n = 0 }) => (
+            <span className="occhi-muro" aria-hidden="true">
+                {[0, 1, 2].map((k) => {
+                    const lato = k % 2 ? 'right' : 'left';
+                    const st = {
+                        [lato]: `${2 + aCaso(n, k) * 9}%`,
+                        top: `${10 + aCaso(n, k + 5) * 30}px`,
+                        '--ciclo': `${9 + aCaso(n, k + 9) * 14}s`,
+                        '--rit': `${-aCaso(n, k + 13) * 20}s`,
+                        transform: `scale(${.7 + aCaso(n, k + 2) * .7})`,
+                    };
+                    return (
+                        <span key={k} className="occhio-muro" style={st}>
+                            <svg viewBox="-12 -4 24 8"><g className="palpebre">
+                                <ellipse cx="-5" rx="3.6" ry="1.7" /><ellipse cx="5" rx="3.6" ry="1.7" />
+                                <ellipse className="pupilla" cx="-5" rx=".8" ry="1.5" /><ellipse className="pupilla" cx="5" rx=".8" ry="1.5" />
+                            </g></svg>
+                        </span>
+                    );
+                })}
+            </span>
+        );
+
+        /* il braccio che scende dal bordo: nero, lungo, il gomito storto, la mano aperta */
+        const Braccio = ({ n = 0 }) => {
+            const st = { left: `${12 + aCaso(n, 21) * 70}%`, '--ciclo': `${19 + aCaso(n, 22) * 17}s`, '--rit': `${-aCaso(n, 23) * 30}s` };
+            return (
+                <span className="braccio-scatola" style={st} aria-hidden="true">
+                    <svg className="braccio-nero" viewBox="0 0 40 100" preserveAspectRatio="xMidYMin meet">
+                        <path d="M20 -4L24 46L17 78" fill="none" strokeWidth="5" />
+                        <g transform="translate(17 80) rotate(8)">
+                            <ellipse cx="0" cy="4" rx="4.6" ry="5.6" />
+                            <path d="M-3 6L-6 15M-1 8L-2.5 18M1 8L1.5 19M3 7L5 16M4 3L8 7" fill="none" strokeWidth="1.5" />
+                        </g>
+                    </svg>
+                </span>
+            );
+        };
+
+        /* il filetto in cima alla sezione: un viandante, gli occhi nel muro, a volte un braccio */
+        const Soglia = ({ lento = false, n = 0 }) => (
             <div className="soglia" aria-hidden="true">
                 <Ingranaggio className="nodo a" />
                 <Ingranaggio className="nodo b" spin={-0.25} />
                 <Corsia lento={lento} />
+                <OcchiMuro n={n} />
+                {n % 2 === 0 && <Braccio n={n} />}
             </div>
         );
 
@@ -247,11 +308,10 @@
            e le carrucole girano; un altro giro e si richiude */
         const Manovella = () => (
             <svg viewBox="0 0 30 30" aria-hidden="true">
-                <circle cx="15" cy="15" r="13" fill="none" stroke="currentColor" strokeWidth="1.2" />
-                <circle cx="15" cy="15" r="3" fill="currentColor" />
-                <path d="M15 15V4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                <circle cx="15" cy="4" r="2.6" fill="currentColor" />
-                <path d="M15 15L24 20" stroke="currentColor" strokeWidth="1.2" opacity=".5" />
+                <circle cx="15" cy="15" r="12.5" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="2 2.2" />
+                <circle cx="15" cy="15" r="2.6" fill="currentColor" />
+                <path d="M15 15V4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                <circle cx="15" cy="4.5" r="2.4" fill="currentColor" />
             </svg>
         );
         const Espandi = ({ id, chiuso, aperto, children }) => {
@@ -270,7 +330,7 @@
                     /* richiusa una sezione lunga, si torna alla manovella invece di restare nel vuoto */
                     const t = tasto.current;
                     if (!ora && t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ block: 'center' });
-                }, 1050);
+                }, 1250);
             };
             return (
                 <div className={`macchina${open ? ' aperta' : ' chiude'}${moto ? ' in-moto' : ''}`}>
@@ -288,16 +348,18 @@
             );
         };
 
+        /* Radio KaOsS: l'antenna nera che trema, le onde rosse che escono */
         const Antenna = () => (
             <span className="antenna" aria-hidden="true">
                 <svg viewBox="0 0 96 108">
-                    <g className="stelo" fill="#020203" stroke="#020203" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 .8px rgba(226,232,240,.8))' }}>
+                    <g className="stelo" fill="#030105" stroke="#030105" strokeLinecap="round">
                         <path d="M48 104V30" strokeWidth="3" />
                         <path d="M30 104L48 40L66 104" fill="none" strokeWidth="2.4" />
                         <path d="M36 80H60M40 66H56M44 52H52" fill="none" strokeWidth="1.8" />
                         <path d="M34 36H62" strokeWidth="2.4" />
                         <circle cx="48" cy="26" r="4.5" />
                     </g>
+                    <circle className="lampeggio" cx="48" cy="26" r="1.6" />
                     <g>
                         <path className="onda" d="M30 14Q48 0 66 14" />
                         <path className="onda" d="M22 8Q48 -14 74 8" />
@@ -307,26 +369,28 @@
             </span>
         );
 
-        /* Memorie del Cosmo: l'astrolabio con la costellazione, che gira con lo scroll */
+        /* Memorie del Cosmo: l'astrolabio rotto, la costellazione rossa, e in mezzo un occhio che si apre */
         const STELLE = [[-46, -52], [-20, -30], [10, -58], [40, -34], [58, -4], [30, 22], [-6, 40], [-52, 18], [-60, -14]];
         const Astrolabio = () => (
             <svg className="astrolabio" viewBox="-100 -100 200 200" aria-hidden="true">
-                <g data-spin=".08">
-                    <circle r="96" fill="none" stroke="currentColor" strokeWidth=".6" />
+                <g data-spin=".06">
+                    <circle r="96" fill="none" stroke="currentColor" strokeWidth=".5" strokeDasharray="60 4 12 4" />
                     <circle r="70" fill="none" stroke="currentColor" strokeWidth=".5" strokeDasharray="1 4" />
-                    <circle r="44" fill="none" stroke="currentColor" strokeWidth=".5" />
+                    <circle r="44" fill="none" stroke="currentColor" strokeWidth=".4" />
                     {Array.from({ length: 72 }, (_, i) => {
                         const a = i / 72 * Math.PI * 2, l = i % 6 ? 3 : 7;
                         return <path key={i} d={`M${Math.cos(a) * 92} ${Math.sin(a) * 92}L${Math.cos(a) * (92 - l)} ${Math.sin(a) * (92 - l)}`} stroke="currentColor" strokeWidth=".5" />;
                     })}
-                    <path d="M-96 0H96M0-96V96" stroke="currentColor" strokeWidth=".4" />
-                    <path d={STELLE.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join('')} fill="none" stroke="#00E5FF" strokeWidth=".7" opacity=".8" />
-                    {STELLE.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="1.6" fill="#00E5FF" />)}
+                    <path d="M-96 0H96M0-96V96" stroke="currentColor" strokeWidth=".3" />
+                    <path d={STELLE.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join('')} fill="none" className="costellazione" />
+                    {STELLE.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="1.5" className="stella" />)}
                 </g>
+                <g className="occhio-cosmo"><ellipse rx="13" ry="5" /><ellipse className="pupilla" rx="2.2" ry="4.4" /></g>
             </svg>
         );
-        /* il terminale di B-E-P-E: righe prese dal concept, battute a macchina */
-        const RIGHE_TERMINALE = ['> ANNO 3013 "DOPO TIX"', '> PIANETA TX · EDWARD INDUSTRIES', '> B-E-P-E: RECUPERO FILE VIDEO CORROTTI...', '> MEMORIE DEL COSMO ▮ IN RICOSTRUZIONE'];
+        /* il terminale di B-E-P-E: righe prese dal concept, battute a macchina, ogni tanto si guastano */
+        const RIGHE_TERMINALE = ['> ANNO 3013 "DOPO TIX"', '> PIANETA TX · EDWARD INDUSTRIES', '> B-E-P-E: RECUPERO FILE VIDEO CORROTTI...', '> MEMORIE DEL COSMO: DANNEGGIATE'];
+        const GUASTI = '█▓▒░#@%&§¤';
         const Terminale = () => {
             const ref = useRef(null);
             useEffect(() => {
@@ -334,16 +398,22 @@
                 if (!el) return;
                 const riduci = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
                 if (riduci) { el.textContent = RIGHE_TERMINALE.join('\n'); return; }
-                let visto = false, riga = 0, car = 0, pausa = 0, fatte = [];
+                let visto = false, riga = 0, car = 0, pausa = 0, fatte = [], daCapo = false;
                 const io = new IntersectionObserver(([e]) => { visto = e.isIntersecting; });
                 io.observe(el);
+                const guasta = (t) => t.split('').map((c) => (c !== ' ' && c !== '\n' && Math.random() < .08 ? GUASTI[Math.floor(Math.random() * GUASTI.length)] : c)).join('');
+                const testo = () => fatte.join('\n') + (fatte.length ? '\n' : '') + RIGHE_TERMINALE[riga].slice(0, car);
                 const t = setInterval(() => {
                     if (!visto) return;
-                    if (pausa > 0) { pausa--; return; }
+                    if (pausa > 0) { pausa--; el.textContent = Math.random() < .07 ? guasta(testo()) : testo(); return; }
+                    if (daCapo) { fatte = []; daCapo = false; }
                     if (car < RIGHE_TERMINALE[riga].length) car++;
-                    else { car = 0; fatte.push(RIGHE_TERMINALE[riga]); riga = (riga + 1) % RIGHE_TERMINALE.length; if (!riga) { fatte = []; pausa = 26; } else pausa = 6; }
-                    el.textContent = fatte.join('\n') + (fatte.length ? '\n' : '') + RIGHE_TERMINALE[riga].slice(0, car);
-                }, 45);
+                    else {
+                        fatte.push(RIGHE_TERMINALE[riga]); car = 0; riga++;
+                        if (riga >= RIGHE_TERMINALE.length) { riga = 0; pausa = 60; daCapo = true; } else pausa = 8;
+                    }
+                    el.textContent = testo();
+                }, 55);
                 return () => { clearInterval(t); io.disconnect(); };
             }, []);
             return <div ref={ref} className="terminale" aria-hidden="true"></div>;
@@ -353,17 +423,10 @@
                 <span className="pendolo" style={{ left: '12%', height: 46, animationDelay: '-.4s' }}></span>
                 <span className="pendolo grande" style={{ left: '22%', height: 70, animationDelay: '-1.8s' }}></span>
                 <span className="sfera" style={{ left: '40%' }}>
-                    <svg viewBox="-23 -23 46 46"><g data-spin=".25">
-                        <ellipse rx="22" ry="7" fill="none" stroke="currentColor" strokeWidth="1" transform="rotate(-24)" />
-                        <circle r="9" fill="#020203" stroke="currentColor" strokeWidth="1" />
-                        <circle cx="20" cy="-8" r="2.4" fill="#00E5FF" />
-                    </g></svg>
-                </span>
-                <span className="sfera" style={{ left: '53%', top: -40, width: 32, height: 32 }}>
-                    <svg viewBox="-23 -23 46 46"><g data-spin="-.35">
-                        <circle r="20" fill="none" stroke="currentColor" strokeWidth=".8" strokeDasharray="2 3" />
-                        <circle r="7" fill="#020203" stroke="currentColor" strokeWidth="1" />
-                        <circle cx="20" r="2.2" fill="#dc2626" />
+                    <svg viewBox="-23 -23 46 46"><g data-spin=".2">
+                        <ellipse rx="22" ry="7" fill="none" stroke="currentColor" strokeWidth=".8" transform="rotate(-24)" />
+                        <circle r="9" fill="#030105" stroke="currentColor" strokeWidth=".8" />
+                        <circle cx="20" cy="-8" r="2" className="stella" />
                     </g></svg>
                 </span>
                 <span className="pendolo" style={{ left: '66%', height: 38, animationDelay: '-2.6s' }}></span>
@@ -371,84 +434,87 @@
                 <span className="pendolo" style={{ left: '90%', height: 44, animationDelay: '-3.2s' }}></span>
             </div>
         );
-        /* la scala appoggiata al titolo, con l'omino che sale e scende */
+        /* la scala appoggiata al titolo: la sagoma sale, si ferma, si gira a guardarti */
         const Scala = () => (
             <svg className="scala" viewBox="0 0 46 160" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-                <g stroke="#020203" strokeWidth="3" strokeLinecap="round" fill="none"><path d="M40 158L6 8M24 158L-6 18" /></g>
-                <g stroke="#020203" strokeWidth="2" strokeLinecap="round"><path d="M18 134H35M13 110H29M8 86H24M3 62H18M-2 38H13" /></g>
+                <g stroke="#030105" strokeWidth="3" strokeLinecap="round" fill="none"><path d="M40 158L6 8M24 158L-6 18" /></g>
+                <g stroke="#030105" strokeWidth="2" strokeLinecap="round"><path d="M18 134H35M13 110H29M8 86H24M3 62H18M-2 38H13" /></g>
                 <g className="scalatore">
-                    <g className="sagoma" transform="translate(10 100) scale(.78)">
-                        <circle cx="15" cy="6" r="4.3" />
-                        <path className="busto" d="M15 11V25" />
-                        <g className="br b1"><path className="braccio" d="M15 13L8 6" /></g>
-                        <g className="gb g1"><path className="gamba" d="M15 24V40" /></g>
-                        <g className="gb g2"><path className="gamba" d="M15 24V40" /></g>
+                    <g className="sagoma" transform="translate(9 92) scale(.74)">
+                        <g className="testa"><ellipse cx="15" cy="5.6" rx="3.5" ry="4.6" /><Occhi className="ogni-tanto" style={{ '--ciclo': '13s' }} /></g>
+                        <path className="busto" d="M15 10V31" />
+                        <g className="br b1"><path className="braccio" d="M15 13L7 3" /></g>
+                        <g className="gb g1"><path className="gamba" d="M15 31V50" /></g>
+                        <g className="gb g2"><path className="gamba" d="M15 31V50" /></g>
                     </g>
                 </g>
             </svg>
         );
 
-        /* Visual & AI: la cinepresa d'epoca, due operatori, il fascio di luce verso il titolo */
+        /* Visual & AI: la cinepresa d'epoca, due operatori senza faccia, il fascio freddo del proiettore */
         const Cinepresa = () => (
             <>
                 <span className="fascio" aria-hidden="true"></span>
                 <span className="cinepresa" aria-hidden="true">
                     <svg viewBox="0 0 230 120">
-                        <g fill="#020203" stroke="#020203" strokeLinecap="round" strokeLinejoin="round">
+                        <g fill="#030105" stroke="#030105" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M96 120L118 80M140 120L128 80M120 120V82" fill="none" strokeWidth="3" />
                             <rect x="100" y="48" width="56" height="32" rx="3" />
                             <circle className="bobina" cx="114" cy="40" r="12" />
                             <circle className="bobina" cx="140" cy="38" r="10" />
                             <path d="M100 58L72 48V86L100 76Z" />
                             <path d="M66 54H72V82H66Z" />
-                            <circle cx="178" cy="50" r="6.5" />
-                            <path d="M178 58L180 92" strokeWidth="10" fill="none" />
-                            <path d="M179 70L156 64" strokeWidth="4" fill="none" />
-                            <path d="M180 92L172 120M180 92L190 120" strokeWidth="5" fill="none" />
-                            <circle cx="30" cy="50" r="6.5" />
-                            <path d="M30 58L31 92" strokeWidth="10" fill="none" />
-                            <path d="M30 70L50 60" strokeWidth="4" fill="none" />
-                            <path d="M31 92L23 120M31 92L40 120" strokeWidth="5" fill="none" />
-                            <path d="M52 50L62 74L44 74Z" />
+                            <ellipse cx="180" cy="40" rx="5.5" ry="7.5" />
+                            <path d="M180 48L181 90" strokeWidth="7" fill="none" />
+                            <path d="M180 56L157 62" strokeWidth="3" fill="none" />
+                            <path d="M181 90L175 120M181 90L188 120" strokeWidth="3.6" fill="none" />
+                            <ellipse cx="30" cy="40" rx="5.5" ry="7.5" />
+                            <path d="M30 48L31 90" strokeWidth="7" fill="none" />
+                            <path d="M30 56L50 52" strokeWidth="3" fill="none" />
+                            <path d="M31 90L25 120M31 90L38 120" strokeWidth="3.6" fill="none" />
+                            <path d="M52 44L62 70L44 70Z" />
                         </g>
+                        <Occhi cx={180} cy={39.5} d={2.2} r={1.3} className="ogni-tanto" style={{ '--ciclo': '17s', '--rit': '-6s' }} />
+                        <Occhi cx={30} cy={39.5} d={2.2} r={1.3} className="ogni-tanto" style={{ '--ciclo': '23s', '--rit': '-15s' }} />
                     </svg>
                 </span>
             </>
         );
 
-        /* Codice: la leva che un omino tira, ogni tanto, e la spia ambra che si accende */
+        /* Codice: la leva che una sagoma tira, ogni tanto, e la spia rossa che si accende */
         const Leva = ({ left }) => (
             <span className="leva" style={{ left }} aria-hidden="true">
-                <svg viewBox="0 0 70 48">
-                    <path d="M8 46H36" stroke="#020203" strokeWidth="3" strokeLinecap="round" />
-                    <rect x="14" y="38" width="16" height="8" fill="#020203" />
-                    <circle className="spia" cx="22" cy="34" r="2.2" fill="#2b2b33" />
+                <svg viewBox="0 0 70 56">
+                    <path d="M8 54H36" stroke="#030105" strokeWidth="3" strokeLinecap="round" />
+                    <rect x="14" y="46" width="16" height="8" fill="#030105" />
+                    <circle className="spia" cx="22" cy="42" r="2.2" />
                     <g className="manico">
-                        <path d="M22 40V10" stroke="#020203" strokeWidth="3" strokeLinecap="round" />
-                        <circle cx="22" cy="8" r="5" fill="#020203" />
+                        <path d="M22 48V18" stroke="#030105" strokeWidth="3" strokeLinecap="round" />
+                        <circle cx="22" cy="16" r="4.5" fill="#030105" />
                     </g>
                     <g className="tira">
-                        <g className="sagoma" transform="translate(38 4) scale(1)">
-                            <circle cx="15" cy="6" r="4.3" />
-                            <path className="busto" d="M14 11L17 25" />
-                            <path className="braccio" d="M14 14L2 12" />
-                            <path className="gamba" d="M17 25L11 41" />
-                            <path className="gamba" d="M17 25L23 41" />
+                        <g className="sagoma" transform="translate(36 3)">
+                            <g className="testa"><ellipse cx="15" cy="5.6" rx="3.5" ry="4.6" /><Occhi className="ogni-tanto" style={{ '--ciclo': '10s' }} /></g>
+                            <path className="busto" d="M15 10L16 31" />
+                            <path className="braccio" d="M15 14L1 20" />
+                            <path className="gamba" d="M16 31L11 51" />
+                            <path className="gamba" d="M16 31L21 51" />
                         </g>
                     </g>
                 </svg>
             </span>
         );
 
-        /* Bio: l'omino seduto sulla barretta rossa, gambe a penzoloni; l'altro spinge la carrucola */
+        /* Bio: la sagoma seduta sulla barretta rossa, gambe a penzoloni, che ti guarda;
+           l'altra spinge la carrucola sopra la foto */
         const Seduto = () => (
-            <svg className="ombra" style={{ left: 22, top: -28, width: 30, height: 36 }} viewBox="0 0 34 42" aria-hidden="true">
+            <svg className="ombra seduto" style={{ left: 18, top: -40, width: 34, height: 48 }} viewBox="0 0 34 46" aria-hidden="true">
                 <g className="sagoma">
-                    <circle cx="15" cy="6" r="4.3" />
-                    <path className="busto" d="M15 11V24" />
-                    <path className="braccio" d="M15 14L22 21" />
-                    <path className="gamba" d="M15 24H27" />
-                    <g className="gambe-penzoloni"><path className="gamba" d="M27 24V38" /></g>
+                    <g className="testa"><ellipse cx="15" cy="5.6" rx="3.5" ry="4.6" /><Occhi className="ogni-tanto" style={{ '--ciclo': '8s' }} /></g>
+                    <path className="busto" d="M15 10V27" />
+                    <path className="braccio" d="M15 13L22 26" />
+                    <path className="gamba" d="M15 27H27" />
+                    <g className="gambe-penzoloni"><path className="gamba" d="M27 27V44" /></g>
                 </g>
             </svg>
         );
@@ -456,44 +522,46 @@
             <span className="carrucola-bio" aria-hidden="true">
                 <Ingranaggio r={14} spin={0.5} />
                 <span className="corda"></span><span className="peso"></span>
-                <svg className="ombra spinge" style={{ right: 40, top: 2, width: 34, height: 48 }} viewBox="0 0 30 42">
+                <svg className="ombra spinge" style={{ right: 40, top: -4, width: 30, height: 54 }} viewBox="0 0 30 52">
                     <g className="sagoma">
-                        <circle cx="11" cy="7" r="4.3" />
-                        <path className="busto" d="M12 12L16 25" />
-                        <path className="braccio" d="M13 15L28 17" />
-                        <path className="gamba" d="M16 25L8 40" />
-                        <path className="gamba" d="M16 25L24 39" />
+                        <ellipse cx="10" cy="7" rx="3.5" ry="4.6" />
+                        <path className="busto" d="M11 11L16 31" />
+                        <path className="braccio" d="M12 15L29 19" />
+                        <path className="gamba" d="M16 31L8 50" />
+                        <path className="gamba" d="M16 31L24 49" />
                     </g>
                 </svg>
             </span>
         );
 
-        /* il fondo: il contrappeso tocca terra, la lanterna resta accesa, la risalita riavvolge il filo */
+        /* il fondo: il contrappeso tocca terra, la sagoma con la lanterna rossa
+           ti da' le spalle; quando arrivi in fondo, si gira. La risalita riavvolge il filo */
         const PalcoFine = () => {
             const [avvolge, setAvvolge] = useState(false);
             const risali = () => {
                 const riduci = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
                 setAvvolge(true);
-                setTimeout(() => window.scrollTo({ top: 0, behavior: riduci ? 'auto' : 'smooth' }), riduci ? 0 : 450);
+                setTimeout(() => window.scrollTo({ top: 0, behavior: riduci ? 'auto' : 'smooth' }), riduci ? 0 : 500);
                 setTimeout(() => setAvvolge(false), 2600);
             };
             return (
                 <div className="palco-fine">
                     <span className="lanterna" aria-hidden="true">
                         <span className="alone"></span>
-                        <svg viewBox="0 0 70 96">
-                            <g className="sagoma" transform="translate(6 0) scale(1.9)">
-                                <circle cx="15" cy="6" r="4.3" />
-                                <path className="busto" d="M15 11V24" />
-                                <path className="braccio" d="M15 14L24 8" />
-                                <path className="braccio" d="M15 14L10 22" />
-                                <path className="gamba" d="M15 24L10 41" />
-                                <path className="gamba" d="M15 24L21 41" />
+                        <svg viewBox="0 0 70 110">
+                            <g className="sagoma" transform="translate(8 0) scale(2)">
+                                <g className="testa"><ellipse cx="15" cy="5.6" rx="3.5" ry="4.6" /><Occhi className="al-fondo" /></g>
+                                <path className="busto" d="M15 10V31" />
+                                <path className="spalle" d="M11.5 13.2H18.5" />
+                                <path className="braccio" d="M15 13L24 6" />
+                                <path className="braccio" d="M15 13L13 34" />
+                                <path className="gamba" d="M15 31L13 52" />
+                                <path className="gamba" d="M15 31L17 52" />
                             </g>
-                            <g transform="translate(58 4)">
-                                <path d="M0 0V6" stroke="#020203" strokeWidth="1.2" />
-                                <rect x="-5" y="6" width="10" height="14" rx="2" fill="#2a1d05" stroke="#FFB300" strokeWidth="1.2" />
-                                <rect x="-2" y="10" width="4" height="7" rx="1.5" fill="#FFB300" />
+                            <g transform="translate(57 0)">
+                                <path d="M0 0V8" stroke="#030105" strokeWidth="1.2" />
+                                <rect x="-5" y="8" width="10" height="14" rx="2" className="vetro" />
+                                <rect x="-2" y="12" width="4" height="7" rx="1.5" className="fiamma" />
                             </g>
                         </svg>
                     </span>
@@ -1002,7 +1070,7 @@
         ];
         const LavoriSection = ({ scrollToSection }) => (
             <section id="lavori" className="lavori relative bg-black border-b border-neutral-900">
-                <Soglia lento />
+                <Soglia lento n={1} />
                 <div className="max-w-6xl mx-auto px-6 pt-16 pb-14 md:pt-24 md:pb-20">
                     <div className="flex items-baseline justify-between border-b border-neutral-800 pb-3 mb-8 md:mb-12">
                         <span className="text-[11px] tracking-[0.4em] uppercase text-red-600">lavori</span>
@@ -1354,7 +1422,7 @@
 
             return (
                 <section id="illustrations" className="py-12 md:py-24 bg-black border-t border-neutral-900 relative">
-                    <Soglia lento />
+                    <Soglia lento n={2} />
                     <div className="max-w-7xl mx-auto px-6">
                         <div className="flex flex-col md:flex-row justify-between items-end mb-12">
                             <div>
@@ -1444,7 +1512,7 @@
             const cartelle = ['Radio KaOsS', 'Memorie del Cosmo', 'Visual & AI', 'Codice', 'Illustrazioni', 'Materiali', 'Collaborazioni', 'Sito 3D'];
             return (
                 <section id="portfolio" className="relative py-12 md:py-24 bg-neutral-950 border-t border-neutral-900">
-                    <Soglia lento />
+                    <Soglia lento n={3} />
                     <div className="max-w-7xl mx-auto px-6">
                         <div className="mb-12">
                             <span className="text-red-600 font-mono text-xs uppercase tracking-[0.3em] mb-4 block">Il computer</span>
@@ -1492,6 +1560,7 @@
                 <section id="cosmo" className="cosmo-cyber py-12 md:py-24 bg-black border-t border-neutral-900">
                     <Pendoli />
                     <Astrolabio />
+                    <span className="banda" aria-hidden="true"></span>
                     <div className="max-w-7xl mx-auto px-6">
                         <div className="grid lg:grid-cols-12 gap-16">
                             {/* Left Column: Narrative */}
@@ -1723,7 +1792,7 @@
 
             return (
                 <section id="kaoss" className="py-12 md:py-24 bg-neutral-950 border-t border-neutral-900 relative">
-                    <Soglia />
+                    <Soglia n={4} />
                     <div className="absolute top-0 right-0 w-1/3 h-full bg-neutral-900/20 skew-x-12 pointer-events-none"></div>
 
                     <div className="max-w-7xl mx-auto px-6 relative z-10">
@@ -1859,7 +1928,7 @@
 
             return (
                 <section id="interattivo" className="relative py-12 md:py-24 bg-black border-t border-neutral-900">
-                    <Soglia />
+                    <Soglia n={5} />
                     <div className="max-w-7xl mx-auto px-6">
                         <h2 className="brand-font text-3xl md:text-5xl text-white mb-2 text-center">
                             Interattivo
@@ -2219,7 +2288,7 @@
 
         const MaterialsSection = () => (
             <section id="materials" className="relative py-12 md:py-24 bg-neutral-950 border-t border-neutral-900">
-                <Soglia />
+                <Soglia n={6} />
                 <div className="max-w-7xl mx-auto px-6">
                     <h2 className="brand-font text-3xl text-white mb-12">Archivio <span className="text-neutral-600">materiali</span></h2>
 
@@ -2369,7 +2438,7 @@
 
             return (
                 <section id="bio" className="relative py-12 md:py-24 bg-black border-t border-neutral-900">
-                    <Soglia />
+                    <Soglia n={7} />
                     <div className="max-w-6xl mx-auto px-6">
                         <div className="flex flex-col md:flex-row gap-12 items-start mb-24">
                             {/* Image Column - Smaller and Square */}
@@ -2452,7 +2521,7 @@
 
         const Footer = () => (
             <footer id="contact" className="relative bg-neutral-950 py-12 md:py-24 border-t border-neutral-900">
-                <Soglia lento />
+                <Soglia lento n={8} />
                 <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center">
                     <div>
                         <p className="text-neutral-500 max-w-md">
