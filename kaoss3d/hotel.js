@@ -295,7 +295,7 @@ function lumacona(seed) {
 
   // IL CORPO: dalla coda alla testa, un pezzo solo
   const percorso = new THREE.CatmullRomCurve3([
-    [-1.55, 0.07, 0], [-1.1, 0.12, 0], [-0.6, 0.22, 0], [0.0, 0.3, 0], [0.55, 0.36, 0], [0.92, 0.56, 0],
+    [-0.72, 0.06, 0], [-0.45, 0.14, 0], [-0.12, 0.24, 0], [0.25, 0.32, 0], [0.62, 0.4, 0], [0.92, 0.56, 0],
     [1.14, 0.98, 0.0], [1.2, 1.42, 0.03], [1.15, 1.8, 0.06], [1.08, 2.02, 0.07]
   ].map(p => new THREE.Vector3(...p)), false, 'centripetal');
   const raggio = t => {
@@ -326,7 +326,7 @@ function lumacona(seed) {
   // l'altro, una riga sottile marrone che gira con la spirale; la punta piu' chiara, il labbro color crema.
   const guscio = new THREE.Group(); g.add(guscio);
   {
-    const E = 2.9, b = Math.log(E) / (Math.PI * 2), giri = 4.3, Dend = 0.6, Hs = Dend * 0.32;
+    const E = 2.9, b = Math.log(E) / (Math.PI * 2), giri = 4.3, Dend = 0.68, Hs = Dend * 0.32;
     const kr = (1 - 1 / E) * Math.hypot(Dend, Hs) / (Dend * (1 + 1 / E)) * 1.03;
     const th1 = -Math.PI / 2, th0 = th1 - giri * Math.PI * 2, nU = 600, nV = 56;
     const pos = [], col = [], idx = [], P = new THREE.Vector3(), Q = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3();
@@ -362,7 +362,7 @@ function lumacona(seed) {
   // appoggiato sul mantello: l'apertura giu' e avanti, dentro il collare; la spira verso il muro
   guscio.rotation.set(-0.08, -0.12, 0.05);   // la punta verso di te e indietro
   // il guscio si mette dove nasce il collo: l'apertura e' li', e il collo e la testa escono DAL guscio
-  { guscio.position.set(0, 0, 0); guscio.updateMatrix(); const bl = guscio.userData.bocca[0].clone().applyMatrix4(guscio.matrix), dove = percorso.getPointAt(0.6); guscio.position.set(dove.x - bl.x - 0.06, dove.y - bl.y + 0.02, dove.z - bl.z); }
+  { guscio.position.set(0, 0, 0); guscio.updateMatrix(); const bl = guscio.userData.bocca[0].clone().applyMatrix4(guscio.matrix), dove = new THREE.Vector3(0.7, 0.36, 0); guscio.position.set(dove.x - bl.x - 0.06, dove.y - bl.y - 0.04, dove.z - bl.z); }   // l'apertura alla base del collo: il resto del corpo sta DENTRO il guscio
   // il mantello chiude l'apertura: il corpo entra nel guscio (un collare di pelle grinzosa, non un tubo vuoto)
   guscio.updateMatrix(); { const [bc, br] = guscio.userData.bocca, w = bc.clone().applyMatrix4(guscio.matrix); mantello.position.copy(w); mantello.scale.set(br * 2.6, br * 2.3, br * 2.4); mantello.userData.base = mantello.scale.clone(); }
 
