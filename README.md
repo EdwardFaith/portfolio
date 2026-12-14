@@ -10,12 +10,15 @@ Un progetto artistico multimediale interattivo che fonde teatro, narrativa noir/
    - La prima pagina è il computer: accensione, login (un click) e la scelta
      fra sito classico (`sito.html`), sito 2D (`museo.html`), sito desktop
      (`desktop/index.html`) e sito 3D (in lavorazione → `radio-kaoss.html`).
-   - Dietro al computer c'è l'inferno (`liminal/inferno.js`): la cattedrale dei server con i raggi
-     della fornace, la pellicola (vignetta e grana). Il Cerbero meccanico con tre teste
-     televisori (con le antenne), nutrito dalla flebo di biberon di latte materno, a un certo punto
-     esce camminando a sinistra; dietro di lui passa un carro armato con una tanica-biberon,
-     collegato con una catena a una lumaca gigante (il latte cola a gocce dalla tanica e lascia la scia); poi il Cerbero torna
-     camminando e si rigira (`copione()`, `cerberoVivo()`, `carro()`, `lumacone()`).
+   - Dietro al computer c'è l'inferno (`liminal/inferno.js`): una cattedrale gotica di server in
+     prospettiva (pilastri e pareti di armadi coi led, archi a sesto acuto, costoloni), in fondo il
+     rosone di fuoco a forma di occhio coi raggi nella polvere; pavimento a scacchi bagnato che
+     riflette il rosone, il canale di latte in mezzo alla navata, le macerie con le margherite;
+     pellicola (vignetta e grana). La processione è un ciclo infinito e lento: il Cerbero
+     meccanico a tre teste televisori (antenne, flebo di biberon di latte materno) cammina
+     dolente verso sinistra (teste che pendono, una zampa trascinata), esce e rientra da destra;
+     dietro di lui, sempre alla stessa distanza, il carro armato con la tanica-biberon che gocciola,
+     legato con la catena a una lumaca col guscio a spirale vera (`guscioVero()`).
    - In cima alla scelta c'è lo schermo con l'occhio di codice (`liminal/bocca.js`, in piccolo):
      l'iride segue il cursore (o il dito; fermo, si guarda intorno da solo). Sul computer la
      prima schermata è solo l'occhio, grande: un clic in un punto qualsiasi fa scendere alle
