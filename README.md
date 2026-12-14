@@ -978,7 +978,8 @@ rossi attraversa la riga. Icone solo in osso e rosso. Lo stile sta in `CSS_PORTE
 - Sui corpi che emergono: «?» al passaggio, «!» al clic.
 - Sopra ogni porta, oltre all'EXIT, un simbolo al neon che dice cosa c'è dietro.
 - Schermi più grandi, con cornice e alone; il ragno grande scende quando ti avvicini; le lampade sfarfallano a raffiche.
-- Lumache rifatte: guscio a spirale logaritmica (anche nell'hotel).
+- Lumache rifatte: guscio a spirale logaritmica. La lumaca della reception dell'hotel ha un guscio da chiocciola vera (Helix: conico, l'ultimo giro grande, bande scure a macchie, labbro bianco) e il collo esce dall'apertura del guscio, chiusa dal mantello.
+- Atrio: la cornice degli schermi sta dietro al vetro (prima copriva il video).
 - Niente insegna sopra l'ingresso; il ragno grande che scendeva è stato tolto.
 - Le scale della metro hanno una volta a botte piastrellata che scende coi gradini, con costole di ferro e tubi al neon che sfarfallano.
 - Le porte di ritorno delle stanze (hotel, cinema, cucina, cameretta, mostra, scale della metro) dicono «ATRIO» / «torna nell'atrio».
