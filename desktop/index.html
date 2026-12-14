@@ -586,7 +586,6 @@
         c.yt ? yt(c.yt, c.title || c.name) : null,
         c.text ? { type: 'txt', name: c.name.toLowerCase() + '.txt', text: it(c.text) } : null
       ] })) },
-      { type: 'dir', name: 'Laboratorio Lucidus', kids: links('lucidus') },
       { type: 'dir', name: 'Chi sono', kids: [
         { type: 'img', name: 'Emanuele Baccigalupi.jpg', src: '../immagini/io.png' },
         { type: 'txt', name: 'chi sono.txt', text: it(room('bio').line) }
