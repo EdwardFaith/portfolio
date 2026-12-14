@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import { canvas, toTex, rng, torn, wallTextures, ceilingTextures } from '../stanza/tex.js';
 import { panel, scrawl, spray, FONT } from '../stanza/graffiti.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { schermiVideo } from './schermi.js?v=3';
+import { schermiVideo } from './schermi.js?v=4';
 import { buildLumache } from './lumache.js?v=2';
 import { ragno } from './ragno.js';
 
@@ -1171,7 +1171,7 @@ export function buildCorridoio(scene, ctx) {
   /* ================= GLI SCHERMI: come a Lucidus, un video alla volta del muro dei tubi ================= */
   const neve = neveTv();
   const neveM = new THREE.MeshBasicMaterial({ map: neve.t, toneMapped: false });
-  const video = schermiVideo(ctx, { coperture, volume: 0.5, giro: VIDEO_MURO });
+  const video = schermiVideo(ctx, { coperture, audio: true, volume: 0.3, giro: VIDEO_MURO });   // l'audio leggero: sale avvicinandosi allo schermo
   (ctx.alMenu = ctx.alMenu || new Set()).add(si => { if (attivo && video.acceso) video.pausa(si); });
   const cassaM = new THREE.MeshStandardMaterial({ color: 0x141210, roughness: 0.4, metalness: 0.3 });
   const bordoM = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.2, metalness: 0.1 });
@@ -1186,7 +1186,7 @@ export function buildCorridoio(scene, ctx) {
     if (!appeso) al.position.z = -0.025;   // sul muro: l'alone si vede solo intorno alla cassa
     if (appeso) { const top = 6.1 - pos[1]; [-w / 2 + 0.1, w / 2 - 0.1].forEach(x => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, top, 4), ferroM); c.position.set(x, h / 2 + top / 2, -0.08); gr.add(c); }); }
     video.aggiungi(sc, w, h, VIDEO_MURO[0], neveM, 'il muro dei tubi');
-    interact.push({ mesh: cassa, label: 'lo schermo · il muro dei tubi', view: null, action: () => say('passano i video del sito, uno alla volta, su tutti gli schermi.') });
+    interact.push({ mesh: cassa, label: 'lo schermo · il muro dei tubi', view: null, action: () => say('passano i video del sito, uno alla volta, su tutti gli schermi. avvicinati per sentirli.') });
     return gr;
   };
   schermo(2.2, 1.24, [0, 3.45, -4.3], 0, true);

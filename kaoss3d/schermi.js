@@ -10,7 +10,9 @@
      alla camera, girato verso di te, non coperto da un muro
    · i riquadri sono ordinati per distanza: il piu' vicino sta sopra
    · il riquadro e' tagliato al bordo dello schermo (overflow hidden)
-   Gli schermi sono sempre muti (niente audio dai video).
+   Gli schermi sono muti, tranne con opt.audio (l'atrio): li' il suono
+   esce SOLO dallo schermo piu' vicino (due insieme farebbero l'eco),
+   leggero, e sale man mano che ti avvicini (opt.volume = il massimo).
 
    IL GIRO (opt.giro = [id, id, ...]): tutti gli schermi mostrano la
    STESSA pubblicita' nello stesso momento; quando finisce passano
@@ -103,8 +105,28 @@ export function schermiVideo(ctx, opt = {}) {
     }
     visti.sort((a, b) => b.d - a.d).forEach((S, i) => { S.div.style.zIndex = String(i + 1); });
     if (opt.giro) sincronizza(dt);
-    // gli schermi sono SEMPRE muti: ogni tanto si ripete «mute» (se il player si fosse riacceso col suono)
+    if (opt.audio) { audio(dt); return; }
+    // gli schermi sono muti: ogni tanto si ripete «mute» (se il player si fosse riacceso col suono)
     volT -= dt; if (volT <= 0) { volT = 2; for (const S of lista) if (S.pronto && !S.rotto) comanda(S, 'mute'); }
+  }
+  /* il suono che viene dallo schermo: solo il piu' vicino suona, il volume segue la distanza
+     (pieno entro VICINO metri, zero oltre LONTANO), a scalini per non mandare troppi comandi */
+  const VICINO = 2.5, LONTANO = 15;
+  let audT = 0;
+  function audio(dt) {
+    audT -= dt; if (audT > 0) return; audT = 0.15;
+    volT -= 0.15; const ripeti = volT <= 0; if (ripeti) volT = 2;   // ogni due secondi si ripete tutto: un video nuovo del giro puo' ripartire muto
+    let vic = null;
+    for (const S of lista) if (S.pronto && !S.rotto && S.ifr && (!vic || S.d < vic.d)) vic = S;
+    const max = Math.round(100 * (opt.volume != null ? opt.volume : 0.3));
+    for (const S of lista) {
+      if (!S.pronto || S.rotto || !S.ifr) continue;
+      let v = 0;
+      if (S === vic && gesto && !document.hidden) { const k = Math.min(1, Math.max(0, 1 - (S.d - VICINO) / (LONTANO - VICINO))); v = Math.round(max * k * k / 2) * 2; }
+      if (v === S.vol && !ripeti) continue;
+      if (v <= 0) comanda(S, 'mute'); else { comanda(S, 'unMute'); comanda(S, 'setVolume', [v]); }
+      S.vol = v;
+    }
   }
   // il giro: il primo schermo acceso e' l'orologio; chi e' su un'altra pubblicita' (o indietro di piu' di due secondi) lo raggiunge
   let sincT = 0;
