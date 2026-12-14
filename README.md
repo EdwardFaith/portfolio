@@ -14,7 +14,7 @@ Un progetto artistico multimediale interattivo che fonde teatro, narrativa noir/
      della fornace, la pellicola (vignetta e grana). Il Cerbero meccanico con tre teste
      televisori (con le antenne), nutrito dalla flebo di biberon di latte materno, a un certo punto
      esce camminando a sinistra; dietro di lui passa un carro armato con una tanica-biberon,
-     collegato con un tubo di latte e una catena a una lumaca gigante; poi il Cerbero torna
+     collegato con una catena a una lumaca gigante (il latte cola a gocce dalla tanica e lascia la scia); poi il Cerbero torna
      camminando e si rigira (`copione()`, `cerberoVivo()`, `carro()`, `lumacone()`).
    - In cima alla scelta c'è lo schermo con l'occhio di codice (`liminal/bocca.js`, in piccolo):
      l'iride segue il cursore (o il dito; fermo, si guarda intorno da solo). Sul computer la

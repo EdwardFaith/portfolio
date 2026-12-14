@@ -1180,7 +1180,7 @@ export function buildCorridoio(scene, ctx) {
   const schermo = (w, h, pos, ry, appeso) => {
     const gr = new THREE.Group(); gr.position.set(...pos); gr.rotation.y = ry; g.add(gr);
     const cassa = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, h + 0.2, 0.2), cassaM); cassa.position.z = -0.105; gr.add(cassa);
-    const bordo = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, h + 0.06, 0.03), bordoM); bordo.position.z = -0.012; gr.add(bordo);
+    const bordo = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, h + 0.06, 0.03), bordoM); bordo.position.z = -0.02; gr.add(bordo);   // la cornice resta DIETRO il vetro: se sporge copre il magenta e il video non si vede
     const sc = new THREE.Mesh(new THREE.PlaneGeometry(w, h), neveM); gr.add(sc);
     const al = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.9, h * 2.1), aloneTv.clone()); al.position.z = -0.21; gr.add(al); aloniTv.push(al.material);
     if (!appeso) al.position.z = -0.025;   // sul muro: l'alone si vede solo intorno alla cassa

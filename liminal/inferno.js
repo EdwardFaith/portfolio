@@ -604,25 +604,28 @@
     var e = Math.sin(t * 1.9) * 0.05;
     [[0.7 + ond + e, -0.66], [0.54 + ond - e, -0.66]].forEach(function (p) { c.fillStyle = '#0a0206'; c.beginPath(); c.arc(p[0], p[1], 0.03, 0, 7); c.fill(); c.fillStyle = '#ff5a8a'; c.beginPath(); c.arc(p[0] + 0.008, p[1] - 0.005, 0.011, 0, 7); c.fill(); });
     c.strokeStyle = 'rgba(255,170,210,.35)'; c.lineWidth = 0.01; c.beginPath(); c.moveTo(-0.55, -0.02); c.quadraticCurveTo(-0.1, -0.08, 0.4 + ond, -0.08); c.stroke();
-    // il guscio: la spirale, le bande, un riflesso
-    var sx0 = -0.05, sy0 = -0.42, R = 0.34;
-    var gs = c.createRadialGradient(sx0 + 0.1, sy0 - 0.12, 0.02, sx0, sy0, R); gs.addColorStop(0, '#6a2238'); gs.addColorStop(0.5, '#2a0a16'); gs.addColorStop(1, '#0a0206');
-    rim(function (col) { c.fillStyle = col; c.beginPath(); c.arc(sx0, sy0, R, 0, 7); c.fill(); }, gs);
-    c.strokeStyle = 'rgba(255,120,170,.55)'; c.lineWidth = 0.02; c.beginPath();
-    for (var a = 0; a < 17; a += 0.15) { var r = R * 0.92 * Math.exp(-a * 0.14), px = sx0 + Math.cos(a + t * 0.05) * r, py = sy0 + Math.sin(a + t * 0.05) * r; if (a) c.lineTo(px, py); else c.moveTo(px, py); } c.stroke();
-    c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 0.035; c.beginPath();
-    for (a = 0.3; a < 17; a += 0.15) { r = R * 0.8 * Math.exp(-a * 0.14); px = sx0 + Math.cos(a + t * 0.05) * r; py = sy0 + Math.sin(a + t * 0.05) * r; if (a > 0.3) c.lineTo(px, py); else c.moveTo(px, py); } c.stroke();
-    c.fillStyle = 'rgba(255,230,240,.22)'; c.beginPath(); c.ellipse(sx0 + 0.1, sy0 - 0.16, 0.1, 0.04, -0.5, 0, 7); c.fill();
+    // il guscio: i giri uno dentro l'altro (cerchi che si stringono lungo una spirale), ognuno col suo bordo e la sua luce
+    var sx0 = -0.05, sy0 = -0.42, R = 0.34, ESP = 0.42;
+    rim(function (col) { c.fillStyle = col; c.beginPath(); c.arc(sx0, sy0, R, 0, 7); c.fill(); }, '#0a0206');
+    for (var g = 0; g < 7; g++) {
+      var k1 = Math.pow(1 - ESP, g * 0.5), rg = R * k1, an = -2.2 + g * Math.PI * 0.5 + t * 0.03, off = R - rg;
+      var cxg = sx0 + Math.cos(an) * off, cyg = sy0 + Math.sin(an) * off;
+      var gg = c.createRadialGradient(cxg - rg * 0.3, cyg - rg * 0.45, rg * 0.05, cxg, cyg, rg);
+      gg.addColorStop(0, g % 2 ? '#8a3050' : '#9a3a5c'); gg.addColorStop(0.55, '#4a1428'); gg.addColorStop(1, '#14040c');
+      c.fillStyle = gg; c.beginPath(); c.arc(cxg, cyg, rg, 0, 7); c.fill();
+      c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 0.014 * k1 + 0.004; c.stroke();
+      c.strokeStyle = 'rgba(255,150,190,.45)'; c.lineWidth = 0.008; c.beginPath(); c.arc(cxg, cyg, rg * 0.96, an + 1.6, an + 3.6); c.stroke();   // il filo di luce sul giro
+      c.strokeStyle = 'rgba(20,4,10,.35)'; c.lineWidth = 0.004;   // le linee di crescita
+      for (var li = 0; li < 9; li++) { var al = an + 0.4 + li * 0.42; c.beginPath(); c.moveTo(cxg + Math.cos(al) * rg * 0.55, cyg + Math.sin(al) * rg * 0.55); c.lineTo(cxg + Math.cos(al) * rg * 0.97, cyg + Math.sin(al) * rg * 0.97); c.stroke(); }
+    }
+    c.fillStyle = 'rgba(255,230,240,.25)'; c.beginPath(); c.ellipse(sx0 - 0.06, sy0 - 0.2, 0.09, 0.03, -0.6, 0, 7); c.fill();
     c.restore();
-    // il tubo del latte (dalla tanica al guscio) e la catena (dal gancio al corpo)
-    var tx = X + q * 0.05, ty = Y - q * 0.7, hx = aggancio[0], hy = aggancio[1];
-    var tb = [hx, hy, hx + (tx - hx) * 0.3, hy - q * 0.35, tx - (tx - hx) * 0.25, ty - q * 0.25, tx, ty];
-    c.strokeStyle = 'rgba(230,220,210,.85)'; c.lineWidth = Math.max(2, q * 0.035); c.beginPath(); c.moveTo(tb[0], tb[1]); c.bezierCurveTo(tb[2], tb[3], tb[4], tb[5], tb[6], tb[7]); c.stroke();
-    c.strokeStyle = 'rgba(150,120,130,.6)'; c.lineWidth = Math.max(1, q * 0.01); c.setLineDash([Math.max(1, q * 0.006), Math.max(2, q * 0.02)]); c.stroke(); c.setLineDash([]);
-    c.fillStyle = 'rgba(255,252,245,.95)'; for (var k = 0; k < 4; k++) { var u = frac(t * 0.35 + k / 4), m = 1 - u; c.beginPath(); c.arc(m * m * m * tb[0] + 3 * m * m * u * tb[2] + 3 * m * u * u * tb[4] + u * u * u * tb[6], m * m * m * tb[1] + 3 * m * m * u * tb[3] + 3 * m * u * u * tb[5] + u * u * u * tb[7], Math.max(1.2, q * 0.01), 0, 7); c.fill(); }
+    // la catena (dal gancio del carro al corpo); il latte che cola dalla tanica lascia la scia bianca che la lumaca lecca
+    c.fillStyle = 'rgba(255,250,240,.75)'; c.fillRect(X - q * 0.9, Y - q * 0.008, q * 0.5 + q * 0.4, Math.max(1, q * 0.014));
+    for (var gk = 0; gk < 3; gk++) { var gu = frac(t * 0.9 + gk / 3); c.beginPath(); c.ellipse(aggancio[0], aggancio[1] + (Y - aggancio[1]) * gu * gu, Math.max(1, q * 0.008), Math.max(1.5, q * 0.014), 0, 0, 7); c.fill(); }   // le gocce dalla tanica
     var cx0 = aggancio[2], cy0 = aggancio[3], cx1 = X - q * 0.5, cy1 = Y - q * 0.08, n = 12;
     c.strokeStyle = NERO; c.lineWidth = Math.max(1.2, q * 0.012);
-    for (k = 0; k < n; k++) { var s = k / n, x = cx0 + (cx1 - cx0) * s, y = cy0 + (cy1 - cy0) * s + Math.sin(Math.PI * s) * q * 0.06; c.beginPath(); c.ellipse(x, y, q * 0.022, q * (k % 2 ? 0.008 : 0.014), 0, 0, 7); c.stroke(); }
+    for (var k = 0; k < n; k++) { var s = k / n, x = cx0 + (cx1 - cx0) * s, y = cy0 + (cy1 - cy0) * s + Math.sin(Math.PI * s) * q * 0.06; c.beginPath(); c.ellipse(x, y, q * 0.022, q * (k % 2 ? 0.008 : 0.014), 0, 0, 7); c.stroke(); }
   }
 
   function tv(c, h, t, i, sch, rabbia, ant) {

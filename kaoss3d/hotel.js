@@ -314,48 +314,51 @@ function lumacona(seed) {
   const coda = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), pelle); coda.position.copy(percorso.getPointAt(0)); coda.scale.set(1.2, 0.5, 1.3); g.add(coda);
 
   // IL MANTELLO: il collare spesso e grinzoso dove il guscio entra nel corpo
-  const mantello = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.13, 18, 48), pelleScura);
-  mantello.position.set(0.32, 0.5, -0.06); mantello.rotation.set(Math.PI / 2 - 0.15, 0.35, 0); mantello.scale.set(1.15, 1, 0.6); g.add(mantello);
+  // (una gobba di pelle sotto l'apertura del guscio, non un anello: il guscio ci affonda dentro)
+  const mantello = new THREE.Mesh(new THREE.SphereGeometry(0.4, 32, 18), pelle);
+  mantello.position.set(0.12, 0.42, 0.0); mantello.scale.set(1.25, 0.5, 0.95); g.add(mantello);
   const pneumostoma = new THREE.Mesh(new THREE.CircleGeometry(0.035, 16), new THREE.MeshStandardMaterial({ color: 0x0a0605, roughness: 0.3 }));
   pneumostoma.position.set(0.5, 0.62, 0.36); pneumostoma.rotation.y = 0.3; g.add(pneumostoma);   // il buchino del respiro: si apre e si chiude
 
-  // IL GUSCIO: spirale logaritmica conica, giri che si toccano
+  // IL GUSCIO: una chiocciola vera (come Helix), fatta come una superficie sola.
+  // Una spirale logaritmica quasi piatta: il tubo cresce di 2.6 volte a ogni giro e il suo raggio e' calcolato
+  // perche' ogni giro tocchi (e copra appena) quello di dentro. Le bande seguono il giro, le linee di crescita
+  // lo attraversano (in colore e in rilievo); l'apertura si allarga nel labbro chiaro e sta dentro il mantello.
   const guscio = new THREE.Group(); g.add(guscio);
-  const K = 1.85, Qr = 0.45, giri = 4.3, R0 = 0.4, b = Math.log(Qr) / (Math.PI * 2);
-  const raggioT = t => R0 * Math.exp(b * t * giri * Math.PI * 2);
-  class Spirale extends THREE.Curve {
-    getPoint(t, out = new THREE.Vector3()) {
-      const a = t * giri * Math.PI * 2, D = K * raggioT(t);
-      return out.set(Math.cos(a) * D, -Math.sin(a) * D, -Math.pow(t, 0.75) * 0.72);
+  {
+    const ESP = 2.6, b = Math.log(ESP) / (Math.PI * 2), giri = 4.2, Dend = 0.66, kr = (1 - 1 / ESP) / (1 + 1 / ESP) * 1.06, spira = 0.3;
+    const th1 = -Math.PI / 2, th0 = th1 - giri * Math.PI * 2, nU = 520, nV = 44;
+    const pos = [], col = [], idx = [], P = new THREE.Vector3(), Q = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3();
+    const centro = (th, out) => { const e = Math.exp(b * (th - th1)), D = Dend * e; return out.set(D * Math.cos(th), D * Math.sin(th), -spira * (1 - e)); };
+    const C = new THREE.Color(), chiaro = new THREE.Color(0xe9d3a4), medio = new THREE.Color(0xa8733a), scuro = new THREE.Color(0x3c1e0c), labbroC = new THREE.Color(0xf2e6cc), apiceC = new THREE.Color(0xcdb894);
+    const rr = rng(seed + 7), crescita = []; for (let k = 0; k < 60; k++) crescita.push(rr());
+    for (let i = 0; i <= nU; i++) {
+      const u = i / nU, th = th0 + u * (th1 - th0), e = Math.exp(b * (th - th1));
+      const fine = Math.max(0, (u - 0.975) / 0.025), labbro = 1 + fine * fine * 0.22;               // il labbro che si apre
+      const costa = 1 + 0.014 * Math.sin(th * 34) + 0.02 * Math.pow(Math.max(0, Math.sin(th * 3.1 + crescita[(i >> 4) % 60] * 6)), 12);   // le linee di crescita in rilievo, e le pause piu' marcate
+      const rt = Dend * e * kr * labbro * costa;
+      centro(th, P); centro(th + 0.004, Q); T.subVectors(Q, P).normalize();
+      N.set(Math.cos(th), Math.sin(th), 0); B.crossVectors(T, N).normalize(); N.crossVectors(B, T).normalize();
+      for (let j = 0; j <= nV; j++) {
+        const v = j / nV, ph = v * Math.PI * 2, cy = Math.cos(ph), sy = Math.sin(ph) * 1.08;     // la sezione un po' piu' larga che alta
+        pos.push(P.x + rt * (cy * N.x + sy * B.x), P.y + rt * (cy * N.y + sy * B.y), P.z + rt * (cy * N.z + sy * B.z));
+        // il colore: le bande scure che girano col guscio, le fiamme e le linee di crescita che le tagliano
+        const banda = Math.pow(Math.max(0, Math.cos((ph - 0.5) * 3.0)), 6) * 0.75 + Math.pow(Math.max(0, Math.cos((ph + 1.3) * 5.0)), 10) * 0.5;
+        const fiamma = Math.pow(Math.max(0, Math.sin(th * 9 + Math.sin(ph * 2) * 1.4)), 8) * 0.35;
+        const riga = 0.85 + 0.15 * Math.sin(th * 34) - Math.pow(Math.max(0, Math.sin(th * 3.1 + crescita[(i >> 4) % 60] * 6)), 12) * 0.35;
+        C.copy(chiaro).lerp(medio, 0.35 + 0.3 * Math.sin(ph * 1.5 + 0.4)).lerp(scuro, Math.min(1, banda + fiamma)).multiplyScalar(riga);
+        if (u < 0.25) C.lerp(apiceC, (0.25 - u) / 0.25 * 0.8);                                     // l'apice consumato, chiaro
+        if (fine > 0) C.lerp(labbroC, Math.min(1, fine * 1.6));
+        col.push(C.r, C.g, C.b);
+      }
     }
+    for (let i = 0; i < nU; i++) for (let j = 0; j < nV; j++) { const a = i * (nV + 1) + j, c = a + nV + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); sg.setIndex(idx); sg.computeVertexNormals();
+    const guscioM = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.25, sheen: 0.2, sheenColor: new THREE.Color(0xffe8c0) });
+    guscio.add(new THREE.Mesh(sg, guscioM));
   }
-  const sp = new Spirale();
-  const tg = tuboVivo(sp, 320, 30, (u, t) => raggioT(t) * (1 + 0.018 * Math.sin(t * 520)), (u, P) => { P.z *= 0.88; });
-  const gW = 2048, gc = cv(gW, 128), gf = gc.getContext('2d'), bc = cv(gW, 128), bf = bc.getContext('2d');
-  const grd = gf.createLinearGradient(0, 0, 0, 128);
-  grd.addColorStop(0, '#4a2a12'); grd.addColorStop(0.22, '#a8783e'); grd.addColorStop(0.42, '#e6cc96'); grd.addColorStop(0.5, '#5a2e10'); grd.addColorStop(0.56, '#e2c48c'); grd.addColorStop(0.78, '#9a6a34'); grd.addColorStop(1, '#3a200c');
-  gf.fillStyle = grd; gf.fillRect(0, 0, gW, 128);
-  bf.fillStyle = '#808080'; bf.fillRect(0, 0, gW, 128);
-  for (let i = 0; i < gW; i += 2 + r() * 7) {   // le linee di crescita: in colore e in rilievo
-    const w = 1 + r() * 2.5;
-    gf.fillStyle = `rgba(40,20,6,${0.12 + r() * 0.3})`; gf.fillRect(i, 0, w, 128);
-    bf.fillStyle = r() > 0.5 ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.45)'; bf.fillRect(i, 0, w, 128);
-  }
-  for (let i = 0; i < gW; i += 50 + r() * 110) { gf.fillStyle = `rgba(50,22,6,${0.35 + r() * 0.3})`; gf.fillRect(i, 0, 6 + r() * 18, 128); }   // le pause di crescita, scure
-  for (let x0 = 0; x0 < gW; x0 += 26 + r() * 40) {   // le fiamme: zig-zag scuri che attraversano le bande, come nelle chiocciole vere
-    gf.strokeStyle = `rgba(48,22,6,${0.25 + r() * 0.3})`; gf.lineWidth = 3 + r() * 7; gf.beginPath(); let x = x0, y = 0; gf.moveTo(x, y);
-    while (y < 128) { y += 8 + r() * 10; x += (r() - 0.5) * 18; gf.lineTo(x, y); } gf.stroke();
-  }
-  for (let i = 0; i < 260; i++) { gf.fillStyle = `rgba(230,210,170,${0.15 + r() * 0.25})`; gf.beginPath(); gf.ellipse(r() * gW, r() * 128, 2 + r() * 6, 1 + r() * 3, 0, 0, 7); gf.fill(); }   // le screziature
-  for (let i = 0; i < 16; i++) { gf.fillStyle = 'rgba(200,190,170,.55)'; torn(gf, r, r() * gW, r() * 128, 6 + r() * 16, 4 + r() * 10, 0.7, 12); gf.fill(); }   // le scheggiature, dove il guscio e' consumato
-  const guscioM = new THREE.MeshPhysicalMaterial({ map: toTex(gc), bumpMap: toTex(bc, false), bumpScale: 1.6, roughness: 0.38, clearcoat: 0.7, clearcoatRoughness: 0.3, side: THREE.DoubleSide });
-  guscio.add(new THREE.Mesh(tg, guscioM));
-  const apice = new THREE.Mesh(new THREE.SphereGeometry(raggioT(1) * 1.05, 12, 10), guscioM); apice.position.copy(sp.getPoint(1)); guscio.add(apice);
-  // il labbro dell'apertura: piu' chiaro e ispessito, girato come la bocca del tubo
-  const T0 = sp.getTangent(0), labbro = new THREE.Mesh(new THREE.TorusGeometry(R0 * 0.98, 0.028, 10, 40), new THREE.MeshPhysicalMaterial({ color: 0xd8c49a, roughness: 0.3, clearcoat: 1 }));
-  labbro.position.copy(sp.getPoint(0)); labbro.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), T0); labbro.scale.set(1, 1, 0.88); guscio.add(labbro);
-  // appoggiato sul mantello: l'apertura giu', dentro il collare
-  guscio.position.set(-0.05, 1.24, 0.12); guscio.rotation.set(0.12, 0, -0.95);
+  // appoggiato sul mantello: l'apertura giu' e avanti, dentro il collare; la spira verso il muro
+  guscio.position.set(0.02, 1.24, 0.0); guscio.rotation.set(0.05, 0.0, -0.08);
 
   // LA TESTA, in cima al collo
   const fine = percorso.getPointAt(0.93);
@@ -1005,11 +1008,11 @@ export async function buildHotel(scene, ctx) {
       gocce.forEach(q => { q.t += dt; const k = q.t % q.ciclo, cad = k - q.ciclo * 0.55; if (cad < 0) { q.m.position.set(q.x, q.y0 - 0.01, q.z); q.m.scale.setScalar(0.4 + k / (q.ciclo * 0.55) * 0.6); q.m.scale.y *= 1.8; } else { const y = q.y0 - 4.9 * cad * cad; q.m.position.set(q.x, Math.max(0.01, y), q.z); q.m.scale.set(1, y > 0.02 ? 2.2 : 0.2, 1); } });
       // la lumaca: respira dal buchino, la testa ondeggia, gli occhi ti seguono e ogni tanto si ritirano
       const lp = 0.5 + 0.5 * Math.sin(t * 0.9 + lu.fase);
-      lu.mantello.scale.set(1.15 + lp * 0.025, 1 + lp * 0.025, 0.6);
+      lu.mantello.scale.set(1.25 + lp * 0.025, 0.5 + lp * 0.02, 0.95);
       lu.pneumostoma.scale.setScalar(0.15 + 0.85 * Math.max(0, Math.sin(t * 0.6 + lu.fase)));
       lu.testa.rotation.z = Math.sin(t * 0.4) * 0.05; lu.testa.rotation.y = Math.sin(t * 0.27) * 0.1;
       if (lu.parla > 0) { lu.parla -= dt; lu.testa.rotation.x = Math.sin(t * 7) * 0.05; } else lu.testa.rotation.x *= 0.92;
-      lu.guscio.rotation.z = -0.95 + Math.sin(t * 0.9 + lu.fase) * 0.01;
+      lu.guscio.rotation.z = -0.08 + Math.sin(t * 0.9 + lu.fase) * 0.01;
       const V = new THREE.Vector3(), D = new THREE.Vector3();
       lu.antenne.forEach(a => {
         a.base.getWorldPosition(V);
