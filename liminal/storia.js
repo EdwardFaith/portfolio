@@ -1905,7 +1905,335 @@
 
   [S11, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23, S24, S25, S26].forEach(function (S) { S.codice = true; });
   // ogni sezione dice la sua scena: le storie 05-09, e fra l'una e l'altra una transizione
-  var PER = { '05': SCENE[0], '06': SCENE[1], '07': SCENE[2], '08': SCENE[3], '09': SCENE[4], '10': S10, '11': S11, '12': S12, '13': S13, '14': S14, '15': S15, '16': S16, '17': S17, '18': S18, '19': S19, '20': S20, '21': S21, '22': S22, '23': S23, '24': S24, '25': S25, '26': S26, occhio: T_OCCHIO, bocca: T_BOCCA, tela: T_TELA, porta: T_PORTA };
+  /* ================================================================
+     LE SCENE DI GRUBBED HOST (27-37): le foto nuove di EB reinterpretate nello stile della storia,
+     a codice, animate. AU: l'ascolto (voce, colpo, bassi, lampo), lo passa la regia del video.
+       27 il ragno nella tempesta          32 la bambina col coniglio, il castello, l'albero
+       29 l'uomo che prega fra le ossa     33 la processione che entra nella bocca
+       30 il castello sospeso, il viandante 34 la donna dei fili, l'occhio rosso
+       31 le tre facce che sanguinano      35 la donna che balla fra le tartarughe
+       36 la maschera da maiale in autostrada  37 i due conigli
+     ================================================================ */
+  function AU() { return window.STORIA_AUDIO || { voce: 0, colpo: 0, bassi: 0, lampo: 0 }; }
+  // il ragno nero, alto sulle zampe: il corpo in (x, y), i piedi sulla linea yb
+  function ragnoAlto(c, x, y, yb, rs, pas, L1) {
+    controluce(c, L1, function (piu) {
+      ovale(c, x - rs * 0.22, y - rs * 0.05, rs * 0.42 + piu, rs * 0.34 + piu, -0.15);
+      ovale(c, x + rs * 0.26, y + rs * 0.08, rs * 0.2 + piu, rs * 0.17 + piu);
+      for (var z = 0; z < 8; z++) {
+        var lato = z < 4 ? -1 : 1, i = z % 4, sw = Math.sin(pas + z * 1.7) * rs * 0.12, lift = Math.max(0, Math.sin(pas + z * 1.7)) * rs * 0.1;
+        var bx = x + (i - 1.5) * rs * 0.12, kx = bx + lato * rs * (0.35 + i * 0.12) + sw * 0.5, ky = y - rs * (0.45 + (i % 2) * 0.15);
+        var fx = x + lato * rs * (0.55 + i * 0.32) + sw, fy = yb - lift;
+        arto(c, bx, y, kx, ky, rs * 0.045 + piu / 2, rs * 0.035 + piu / 2);
+        arto(c, kx, ky, fx, fy, rs * 0.035 + piu / 2, rs * 0.012 + piu / 2);
+      }
+    });
+    tinta(c, MR, 1); for (var e = 0; e < 4; e++) disco(c, x + rs * 0.34 + (e % 2) * rs * 0.05, y + rs * 0.02 + (e > 1 ? rs * 0.05 : 0), Math.max(L1 * 0.6, rs * 0.018));   // gli occhi
+  }
+  // uno scheletro disteso: il teschio (la mascella si apre), la colonna, le costole, le ossa lunghe
+  function scheletro(c, x, y, s, rot, mascella, L1) {
+    c.save(); c.translate(x, y); c.rotate(rot);
+    tinta(c, MB, 0.85); c.lineWidth = Math.max(L1 * 0.6, s * 0.025);
+    linea(c, s * 0.12, 0, s * 0.95, 0);                                   // la colonna
+    for (var k = 0; k < 7; k++) { var rx = s * (0.25 + k * 0.08); c.beginPath(); c.ellipse(rx, 0, s * 0.03, s * (0.2 - k * 0.015), 0, -1.4, 1.4); c.stroke(); c.beginPath(); c.ellipse(rx, 0, s * 0.03, s * (0.2 - k * 0.015), 0, 1.75, 4.5); c.stroke(); }
+    arto(c, s * 0.95, 0, s * 1.4, s * 0.12, s * 0.025, s * 0.02); arto(c, s * 0.95, 0, s * 1.38, -s * 0.15, s * 0.025, s * 0.02);   // le gambe
+    arto(c, s * 0.3, s * 0.18, s * 0.6, s * 0.35, s * 0.02, s * 0.015);   // un braccio
+    disco(c, 0, 0, s * 0.16);                                             // il cranio
+    tinta(c, MN, 1); disco(c, -s * 0.05, -s * 0.05, s * 0.045); disco(c, s * 0.05, -s * 0.05, s * 0.045); disco(c, 0, s * 0.03, s * 0.02);
+    tinta(c, MB, 0.85); c.save(); c.translate(0, s * 0.1); c.rotate(mascella * 0.5); c.fillRect(-s * 0.09, 0, s * 0.18, s * 0.06);
+    tinta(c, MN, 1); for (k = 0; k < 5; k++) c.fillRect(-s * 0.08 + k * s * 0.035, 0, s * 0.008, s * 0.03); c.restore();
+    tinta(c, MN, 1); c.fillRect(-s * 0.09, s * 0.1, s * 0.18, s * 0.015);
+    c.restore();
+  }
+  function piog(c, G, t, k0, a) {   // la pioggia di codice dietro (colonne che cadono)
+    var W = G.W, H = G.H, L1 = G.L1;
+    for (var k = 0; k < 40; k++) { var x = caso(k * 3.7 + k0) * W, v = 0.1 + caso(k * 1.9) * 0.3, y = ((t * v + caso(k * 5.1)) % 1.4 - 0.2) * H; tinta(c, MV, a * (0.4 + 0.6 * caso(k))); c.lineWidth = L1 * 0.6; linea(c, x, y - H * 0.15, x, y); tinta(c, MB, a); disco(c, x, y, L1 * 0.5); }
+  }
+
+  var S27 = {   // IL RAGNO NELLA TEMPESTA: il cielo grigio, le nuvole che corrono, i lampi; il ragno esce dalla nebbia e viene avanti
+    disegna: function (c, G, p, t) {
+      var W = G.W, H = G.H, u = G.u, L1 = G.L1, cx = G.cx, k, A = AU(), yo = H * 0.62;
+      c.fillStyle = sfuma(c, 0, 0, 0, yo, ML, 0.55, 0.3); c.fillRect(0, 0, W, yo);
+      for (k = 0; k < 16; k++) { var nx = ((caso(k * 1.3) + t * 0.012 * (1 + caso(k))) % 1.4 - 0.2) * W; c.save(); c.translate(nx, H * (0.03 + caso(k * 7) * 0.4)); c.scale(1, 0.22); alone(c, 0, 0, u * (0.3 + caso(k * 3) * 0.45), ML, 0.55); c.restore(); }
+      var lam = Math.max(A.lampo, A.colpo > 0.9 ? 0.7 : 0);
+      if (lam > 0.05) {
+        c.fillStyle = 'rgba(' + MB + ',' + (0.22 * lam).toFixed(2) + ')'; c.fillRect(0, 0, W, yo);
+        var sd = Math.floor(t * 3), lx = W * (0.1 + caso(sd) * 0.8), ly = 0; tinta(c, MB, lam); c.lineWidth = L1; c.beginPath(); c.moveTo(lx, 0);
+        for (k = 0; k < 9; k++) { lx += (caso(k * 1.7 + sd * 3) - 0.5) * u * 0.1; ly += yo / 9; c.lineTo(lx, ly); } c.stroke();
+      }
+      var a = easeIO(tratto(p, 0, 0.9)), rs = u * (0.3 + 0.25 * a), rx = cx - u * 0.05 + Math.sin(t * 0.4) * u * 0.06, ry = yo - rs * 0.8 + Math.abs(Math.sin(t * 3)) * rs * 0.03;
+      ragnoAlto(c, rx, ry, yo + rs * 0.15, rs, t * 3.2 + A.bassi, L1);
+      for (k = 0; k < 10; k++) { c.save(); c.translate(rx + (caso(k) - 0.5) * rs * 3 + Math.sin(t * 0.5 + k) * u * 0.05, yo + (caso(k * 2) - 0.6) * u * 0.06); c.scale(1, 0.3); alone(c, 0, 0, u * (0.15 + caso(k * 3) * 0.2), ML, 0.6); c.restore(); }   // la nebbia intorno alle zampe
+      mare10(c, G, t * 1.8, yo, 1, 0);
+    }
+  };
+
+  var S29 = {   // L'UOMO CHE PREGA: sulla roccia, in ginocchio, sotto la colonna di luce che scende; intorno le ossa, i teschi battono i denti
+    disegna: function (c, G, p, t) {
+      var W = G.W, H = G.H, u = G.u, L1 = G.L1, k, A = AU(), bx = W * 0.5;
+      piog(c, G, t, 29, 0.35);
+      montagne(c, W, H * 0.68, H * 0.22, 291, ML, 0.5, L1);
+      var lu = 0.5 + 0.5 * easeIO(tratto(p, 0, 0.5)) + 0.3 * A.bassi;
+      for (k = 0; k < 5; k++) { var w = u * (0.004 + k * 0.012); tinta(c, MB, Math.min(1, lu * (0.9 - k * 0.17))); c.fillRect(bx - w + Math.sin(t * 9 + k) * L1 * 0.5, 0, w * 2, H * 0.62); }
+      alone(c, bx, H * 0.6, u * 0.35 * lu, MB, 0.5);
+      for (k = 0; k < 7; k++) {   // gli anelli di codice che girano intorno al raggio
+        var ry = H * (0.06 + k * 0.08), rr = u * (0.08 + 0.05 * Math.sin(k * 1.3) + 0.03 * k * (k < 3 ? 1 : -0.3)), a0 = t * (1.2 + k * 0.3) * (k % 2 ? 1 : -1);
+        tinta(c, MB, 0.75); c.lineWidth = L1 * 0.7; c.beginPath(); c.ellipse(bx, ry, Math.abs(rr) + u * 0.03, u * 0.018, 0, a0, a0 + 4.2); c.stroke();
+      }
+      // la roccia, la punta a sinistra
+      tinta(c, MB, 0.3); c.beginPath(); c.moveTo(W * 0.02, H); c.lineTo(W * 0.12, H * 0.42); c.lineTo(W * 0.2, H * 0.3); c.lineTo(W * 0.26, H * 0.55); c.lineTo(W * 0.4, H * 0.7); c.lineTo(W * 0.6, H * 0.72); c.lineTo(W * 0.62, H); c.closePath(); c.fill();
+      tinta(c, MB, 0.7); c.lineWidth = L1 * 0.6; for (k = 0; k < 9; k++) linea(c, W * (0.12 + k * 0.012), H * (0.45 + k * 0.01), W * (0.1 + k * 0.03), H * (0.95));
+      // lui: in ginocchio, chino, dondola
+      c.save(); c.translate(bx - u * 0.04, H * 0.72); c.rotate(-0.25 + Math.sin(t * 1.7) * 0.06); omino(c, 0, 0, u * 0.32, { L1: L1, ginocchio: true, dir: 1 }); c.restore();
+      alone(c, bx - u * 0.02, H * 0.55, u * 0.08, MB, 0.6);
+      // le ossa
+      var m = A.voce;
+      scheletro(c, W * 0.1, H * 0.88, u * 0.2, -0.1, m, L1); scheletro(c, W * 0.25, H * 0.8, u * 0.18, 0.2, m * 0.7 + 0.2 * Math.sin(t * 7), L1);
+      scheletro(c, W * 0.85, H * 0.86, u * 0.14, 3.3, m, L1); scheletro(c, W * 0.18, H * 0.97, u * 0.22, 0.05, m * 0.9, L1);
+    }
+  };
+
+  var S30 = {   // IL CASTELLO SOSPESO: le torri appese nel buio, gocciolano codice; le guglie di roccia; il viandante cammina verso la luce
+    disegna: function (c, G, p, t) {
+      var W = G.W, H = G.H, u = G.u, L1 = G.L1, cx = G.cx, k, A = AU();
+      var cy = H * (0.3 + 0.03 * Math.sin(t * 0.6)) + easeIO(p) * H * 0.06, sc = 1 + easeIO(p) * 0.25;
+      c.save(); c.translate(cx, cy); c.scale(sc, sc);
+      for (k = 0; k < 15; k++) {   // le torri
+        var tx = (caso(k * 2.1) - 0.5) * u * 1.3, th = u * (0.12 + caso(k * 4.3) * 0.32), tw = u * (0.03 + caso(k * 1.1) * 0.04), tb = u * (0.05 + caso(k * 3.3) * 0.08);
+        tinta(c, MB, 0.25 + caso(k) * 0.25); c.fillRect(tx - tw, tb - th, tw * 2, th);
+        tinta(c, MB, 0.7); c.lineWidth = L1 * 0.5; c.strokeRect(tx - tw, tb - th, tw * 2, th);
+        c.beginPath(); c.moveTo(tx - tw * 1.2, tb - th); c.lineTo(tx, tb - th - tw * 3); c.lineTo(tx + tw * 1.2, tb - th); c.fill();
+        tinta(c, MN, 1); for (var f = 0; f < 3; f++) c.fillRect(tx - tw * 0.3, tb - th * (0.3 + f * 0.25), tw * 0.6, th * 0.08);
+      }
+      tinta(c, MB, 0.35); c.fillRect(-u * 0.6, u * 0.04, u * 1.2, u * 0.06);
+      for (k = 0; k < 30; k++) {   // sotto: le punte che pendono, e il codice che cola
+        var sx = (k / 29 - 0.5) * u * 1.25, sl = u * (0.05 + caso(k * 5.7) * 0.25);
+        tinta(c, MB, 0.45); c.beginPath(); c.moveTo(sx - u * 0.02, u * 0.1); c.lineTo(sx, u * 0.1 + sl); c.lineTo(sx + u * 0.02, u * 0.1); c.fill();
+        var gd = ((t * (0.3 + caso(k)) + caso(k * 9)) % 1) * u * 0.5; tinta(c, MV, 0.9 * (1 - gd / (u * 0.5))); disco(c, sx, u * 0.1 + sl + gd, L1 * 0.6);
+      }
+      c.restore();
+      // il deserto: la luce sulla sabbia, le guglie
+      c.fillStyle = sfuma(c, 0, H * 0.62, 0, H, MB, 0.08, 0.35); c.fillRect(0, H * 0.62, W, H * 0.38);
+      for (k = 0; k < 14; k++) { var ly = H * (0.64 + Math.pow(k / 14, 1.6) * 0.36); tinta(c, MB, 0.25 + 0.3 * Math.abs(Math.sin(t * 0.8 + k))); c.lineWidth = L1 * 0.5; linea(c, 0, ly + Math.sin(t + k) * L1, W, ly); }
+      [[0.08, 0.55, 0.16], [0.22, 0.5, 0.2], [0.3, 0.62, 0.1], [0.82, 0.48, 0.2], [0.93, 0.56, 0.14], [0.7, 0.62, 0.08]].forEach(function (g, i) {
+        var gx = g[0] * W, gy = H * 0.7, gh = (0.7 - g[1]) * H + g[2] * H;
+        tinta(c, MB, 0.35); c.beginPath(); c.moveTo(gx - g[2] * u * 0.6, gy); c.lineTo(gx - g[2] * u * 0.1, gy - gh); c.lineTo(gx + g[2] * u * 0.15, gy - gh * 0.8); c.lineTo(gx + g[2] * u * 0.6, gy); c.fill();
+        tinta(c, MB, 0.8); c.lineWidth = L1 * 0.6; linea(c, gx - g[2] * u * 0.1, gy - gh, gx + g[2] * u * 0.6, gy);
+      });
+      // il viandante: piccolo, cammina verso il fondo
+      var wp = easeIO(p), wh = u * (0.12 - wp * 0.05), wx = W * (0.34 + wp * 0.12), wy = H * (0.86 - wp * 0.14);
+      tinta(c, MN, 1); c.save(); c.translate(wx, wy); c.scale(1, 0.18); disco(c, -wh * 0.5, 0, wh * 0.5); c.restore();   // l'ombra lunga
+      omino(c, wx, wy, wh, { L1: L1, passo: t * 5, dir: 1 });
+    }
+  };
+
+  var S31 = {   // LE TRE FACCE: il rosso che cola, gli occhi rossi spalancati; le bocche si aprono sulla voce, ridono, sanguinano
+    disegna: function (c, G, p, t) {
+      var W = G.W, H = G.H, u = G.u, L1 = G.L1, k, A = AU();
+      c.fillStyle = sfuma(c, 0, 0, W, H, MV, 0.6, 0.2); c.fillRect(0, 0, W, H);
+      for (k = 0; k < 18; k++) { tinta(c, MV, 0.9); c.lineWidth = L1 * (0.6 + caso(k) * 2); var x0 = caso(k * 3.3) * W; linea(c, x0, 0, x0 + (caso(k * 7) - 0.3) * u * 0.6, H * (0.3 + caso(k * 2) * 0.7) * (0.6 + 0.4 * p)); }
+      var b = 0.35 + A.voce * 0.65, tr = u * 0.006 * A.colpo, zz = 1 + 0.15 * easeIO(p);
+      function f(x, y, s, r, ph) { volto(c, x + (Math.random() - 0.5) * tr, y + (Math.random() - 0.5) * tr, s * zz, { L1: L1, occhi: 'rossi', bocca: Math.min(1, b + 0.15 * Math.sin(t * 5 + ph)), spalancati: true, lacrime: 1, sangue: 0.3 + p, capelli: true, rot: r + Math.sin(t * 1.3 + ph) * 0.06 }); }
+      f(W * 0.9, H * 0.62, u * 0.62, 0.15, 2);
+      f(W * 0.22, H * 0.58, u * 0.78, 0.4, 0);
+      f(W * 0.52, H * 0.38, u * 0.72, -0.18, 1);
+      // la mano con le unghie, sulla guancia di quella a sinistra
+      for (k = 0; k < 4; k++) { var hx = W * (0.15 + k * 0.035), hy = H * 0.78; tinta(c, MB, 0.9); arto(c, hx, H, hx + u * 0.02, hy - k * u * 0.02, u * 0.022, u * 0.016); tinta(c, MR, 1); disco(c, hx + u * 0.02, hy - k * u * 0.02, u * 0.014); }
+    }
+  };
+
+  var S32 = {   // LA BAMBINA COL CONIGLIO: la luna rossa, le montagne a punta, il demone alato nella grotta;
+                // dietro di lei il castello sotto l'albero di Natale, che comincia a bruciare
+    disegna: function (c, G, p, t) {
+      var W = G.W, H = G.H, u = G.u, L1 = G.L1, k, A = AU();
+      c.fillStyle = sfuma(c, 0, 0, 0, H, MV, 0.45, 0.05); c.fillRect(0, 0, W, H);
+      alone(c, W * 0.12, H * 0.12, u * 0.3, MB, 0.5); tinta(c, MB, 0.9); disco(c, W * 0.12, H * 0.12, u * 0.09); tinta(c, MN, 1); c.lineWidth = L1; c.beginPath(); c.arc(W * 0.12, H * 0.12, u * 0.075, 0, 6.283); c.stroke();
+      for (k = 0; k < 3; k++) { tinta(c, MN, 1); c.beginPath(); var px = W * (0.18 + k * 0.12); c.moveTo(px - u * 0.08, H * 0.55); c.lineTo(px, H * (0.08 + k * 0.05)); c.lineTo(px + u * 0.08, H * 0.55); c.fill(); }
+      for (k = 0; k < 8; k++) { c.save(); c.translate(((caso(k) + t * 0.01) % 1.2 - 0.1) * W, H * (0.2 + caso(k * 3) * 0.4)); c.scale(1, 0.25); alone(c, 0, 0, u * 0.3, ML, 0.55); c.restore(); }
+      // il demone nella grotta: le ali battono, gli occhi rossi
+      var dx = W * 0.12, dy = H * 0.62, ds = u * 0.16, ba = Math.sin(t * 6) * 0.4;
+      tinta(c, MN, 1); disco(c, dx, dy, ds * 0.6);
+      for (var l = -1; l <= 1; l += 2) { c.save(); c.translate(dx, dy - ds * 0.1); c.scale(l, 1); c.rotate(ba); c.beginPath(); c.moveTo(0, 0); c.lineTo(ds * 1.4, -ds * 0.8); c.lineTo(ds * 1.1, -ds * 0.2); c.lineTo(ds * 1.3, ds * 0.1); c.lineTo(ds * 0.8, 0); c.lineTo(ds * 0.9, ds * 0.4); c.closePath(); tinta(c, MB, 0.35); c.lineWidth = L1 * 0.6; c.stroke(); tinta(c, MN, 1); c.fill(); c.restore(); }
+      tinta(c, MR, 1); disco(c, dx - ds * 0.12, dy - ds * 0.25, L1 * 0.8); disco(c, dx + ds * 0.12, dy - ds * 0.25, L1 * 0.8);
+      // l'albero di Natale e il castello
+      var ax = W * 0.84, ay = H * 0.05, ah = H * 0.6, br = easeIO(tratto(p, 0.3, 1));
+      tinta(c, MB, 0.55); c.beginPath(); c.moveTo(ax, ay); c.lineTo(ax - u * 0.32, ay + ah); c.lineTo(ax + u * 0.32, ay + ah); c.fill();
+      for (k = 0; k < 40; k++) { var q = caso(k * 3.1), yy = ay + ah * (0.15 + q * 0.8), xx = ax + (caso(k * 5.3) - 0.5) * u * 0.6 * (0.15 + q * 0.8); tinta(c, (k + Math.floor(t * 3)) % 5 === 0 ? MR : MN, 1); c.lineWidth = L1 * 0.5; c.beginPath(); c.arc(xx, yy, u * 0.012, 0, 6.283); c.stroke(); }
+      tinta(c, MB, 1); disco(c, ax, ay, u * 0.02);
+      for (k = 0; k < 14 * br; k++) fuoco(c, ax + (caso(k * 7.7) - 0.5) * u * 0.4, ay + ah * (0.4 + caso(k * 2.2) * 0.55), u * 0.03, t, L1);
+      var kx = W * 0.72, ky = H * 0.5, kw = u * 0.5, kh = u * 0.28;
+      tinta(c, MB, 0.75); c.fillRect(kx, ky, kw, kh);
+      for (k = 0; k < 4; k++) { var tx = kx + k * kw / 3 - u * 0.03; c.fillRect(tx, ky - u * 0.08, u * 0.07, kh + u * 0.08); for (var m = 0; m < 3; m++) c.fillRect(tx + m * u * 0.025, ky - u * 0.11, u * 0.016, u * 0.03); }
+      tinta(c, MN, 1); c.beginPath(); c.moveTo(kx + kw * 0.42, ky + kh); c.lineTo(kx + kw * 0.42, ky + kh * 0.5); c.arc(kx + kw * 0.5, ky + kh * 0.5, kw * 0.08, 3.14, 0); c.lineTo(kx + kw * 0.58, ky + kh); c.fill();
+      for (k = 0; k < 6; k++) { tinta(c, MN, 1); c.fillRect(kx + u * 0.03 + k * kw / 6, ky + kh * 0.3, u * 0.015, u * 0.03); }
+      // lei: lo sguardo triste, il livido; il coniglio bianco in braccio
+      var gx = W * 0.5, gy = H * 0.4, gs = u * 0.5 * (1 + 0.08 * easeIO(p));
+      volto(c, gx, gy + Math.sin(t * 1.5) * u * 0.004, gs, { L1: L1, corpo: 'chiaro', capelli: false, bocca: 0.05, rot: Math.sin(t * 0.7) * 0.04 });
+      alone(c, gx + gs * 0.12, gy - gs * 0.03, gs * 0.07, MV, 0.9);   // il livido
+      coniglio(c, gx, gy + gs * 1.15, gs * 0.42, { salto: 0, L1: L1, buio: false, dir: 1 });
+      tinta(c, MB, 0.9); ovale(c, gx - gs * 0.05, gy + gs * 0.8, gs * 0.12, gs * 0.05, 0.3);   // la mano sopra la testa del coniglio
+    }
+  };
+
+  var S33 = {   // LA PROCESSIONE: tutti in fila sul nastro, tirati da una corda legata al guscio della lumaca,
+                // camminano verso la testa enorme che apre la bocca e se li mangia
+    disegna: function (c, G, p, t) {
+      var W = G.W, H = G.H, u = G.u, L1 = G.L1, k, A = AU();
+      c.fillStyle = sfuma(c, 0, 0, 0, H, MV, 0.2, 0.45); c.fillRect(0, 0, W, H);
+      piog(c, G, t, 33, 0.25);
+      var y0 = H * 0.66, sl = -0.04;
+      function yA(x) { return y0 + (x - W * 0.5) * sl; }
+      tinta(c, MB, 0.8); c.beginPath(); c.moveTo(0, yA(0)); c.lineTo(W, yA(W)); c.lineTo(W, yA(W) + u * 0.03); c.lineTo(0, yA(0) + u * 0.03); c.fill();   // il nastro
+      // la testa a destra, di profilo: la mascella scende, mastica sui colpi
+      var hx = W * 0.86, hy = H * 0.5, hs = u * 0.75, ap = 0.25 + 0.35 * easeIO(p) + 0.35 * A.colpo + 0.2 * A.voce;
+      controluce(c, L1, function (piu) {
+        c.beginPath(); c.moveTo(W + 10, -10); c.lineTo(hx - hs * 0.02 - piu, -10); c.quadraticCurveTo(hx - hs * 0.25 - piu, hy - hs * 0.45, hx - hs * 0.18 - piu, hy - hs * 0.28);   // la fronte
+        c.lineTo(hx - hs * 0.3 - piu, hy - hs * 0.12); c.lineTo(hx - hs * 0.2 - piu, hy - hs * 0.08);   // il naso
+        c.lineTo(hx - hs * 0.22 - piu, hy - ap * hs * 0.05); c.lineTo(hx + hs * 0.05, hy); c.lineTo(W + 10, hy); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(W + 10, hy + ap * hs * 0.22); c.lineTo(hx + hs * 0.05, hy + ap * hs * 0.22); c.lineTo(hx - hs * 0.2 - piu, hy + ap * hs * 0.26); c.quadraticCurveTo(hx - hs * 0.24 - piu, hy + hs * 0.45 + ap * hs * 0.2, hx - hs * 0.05, hy + hs * 0.55); c.lineTo(hx, H + 10); c.lineTo(W + 10, H + 10); c.fill();   // la mascella
+      });
+      tinta(c, MB, 0.95); for (k = 0; k < 6; k++) { var zx = hx - hs * 0.2 + k * hs * 0.04; c.beginPath(); c.moveTo(zx, hy - ap * hs * 0.02); c.lineTo(zx + hs * 0.015, hy + hs * 0.05); c.lineTo(zx + hs * 0.03, hy - ap * hs * 0.02); c.fill(); c.beginPath(); c.moveTo(zx, hy + ap * hs * 0.24); c.lineTo(zx + hs * 0.015, hy + ap * hs * 0.18); c.lineTo(zx + hs * 0.03, hy + ap * hs * 0.24); c.fill(); }
+      tinta(c, MR, 1); disco(c, hx - hs * 0.08, hy - hs * 0.3, u * 0.012);
+      var bocx = hx - hs * 0.2;
+      // la lumaca a sinistra, la corda
+      var lx = W * 0.07, ly = yA(lx), ls = u * 0.32;
+      controluce(c, L1, function (piu) { ovale(c, lx + ls * 0.25, ly - ls * 0.5, ls * 0.42 + piu, ls * 0.45 + piu); c.beginPath(); c.moveTo(lx - ls * 0.6, ly + piu); c.lineTo(lx - ls * 0.35, ly - ls * 0.35 - piu); c.lineTo(lx + ls * 0.7, ly - piu); c.fill(); c.lineWidth = ls * 0.03 + piu; var an = Math.sin(t * 2.2) * 0.1; linea(c, lx - ls * 0.45, ly - ls * 0.3, lx - ls * 0.7 + an * ls, ly - ls * 0.75); linea(c, lx - ls * 0.42, ly - ls * 0.3, lx - ls * 0.55 - an * ls, ly - ls * 0.8); });
+      tinta(c, MB, 0.5); c.lineWidth = L1 * 0.5; c.beginPath(); for (k = 0; k < 50; k++) { var a = k * 0.3, r = ls * 0.38 * (1 - k / 50); c.lineTo(lx + ls * 0.25 + Math.cos(a) * r, ly - ls * 0.5 + Math.sin(a) * r); } c.stroke();
+      tinta(c, MB, 0.9); c.lineWidth = L1 * 0.8; linea(c, lx + ls * 0.5, ly - ls * 0.4, bocx, hy + ap * hs * 0.1);
+      // la fila: camminano verso la bocca e ci spariscono dentro
+      var vel = u * 0.05, giro = bocx - lx - ls * 0.6;
+      for (k = 0; k < 13; k++) {
+        var fx = lx + ls * 0.7 + ((k / 13) * giro + t * vel) % giro, fy = yA(fx), fh = u * (0.17 + caso(k * 3.3) * 0.13) * (caso(k) < 0.2 ? 0.55 : 1);
+        if (fx > bocx - u * 0.02) continue;
+        if (k % 5 === 3) { controluce(c, L1, function (piu) { ovale(c, fx, fy - fh * 0.3, fh * 0.32 + piu, fh * 0.13 + piu); disco(c, fx + fh * 0.32, fy - fh * 0.45, fh * 0.1 + piu); for (var z = 0; z < 4; z++) arto(c, fx - fh * 0.2 + z * fh * 0.13, fy - fh * 0.25, fx - fh * 0.2 + z * fh * 0.13 + Math.sin(t * 9 + z) * fh * 0.05, fy, fh * 0.03 + piu / 2, fh * 0.02 + piu / 2); }); continue; }   // il cane
+        omino(c, fx, fy, fh, { L1: L1, passo: t * 6 + k, dir: 1 });
+        if (k % 4 === 1) { tinta(c, MB, 0.9); c.lineWidth = L1 * 0.7; c.beginPath(); c.arc(fx - fh * 0.2, fy - fh * 0.12, fh * 0.12, 0, 6.283); c.stroke(); c.beginPath(); c.arc(fx + fh * 0.25, fy - fh * 0.12, fh * 0.12, 0, 6.283); c.stroke(); }   // la bicicletta
+      }
+    }
+  };
+
+  var S34 = {   // LA DONNA DEI FILI: il viso nel buio, i capelli sono cavi che si agitano; dall'occhio rosso escono i fili rossi
+    disegna: function (c, G, p, t) {
+      var W = G.W, H = G.H, u = G.u, L1 = G.L1, cx = G.cx, k, A = AU();
+      var fx = cx - u * 0.05, fy = H * 0.5, fs = u * 0.85, cresce = 0.5 + 0.5 * easeIO(p);
+      for (k = 0; k < 70; k++) {   // i cavi dietro la testa: verso destra e in basso
+        var a0 = -1.2 + caso(k * 2.3) * 2.6, l = u * (0.5 + caso(k * 4.1) * 0.9) * cresce, ox = fx + Math.cos(a0) * fs * 0.25, oy = fy + Math.sin(a0) * fs * 0.3 - fs * 0.1;
+        var w1 = Math.sin(t * (1.5 + caso(k)) + k) * u * 0.08 * (1 + A.bassi), w2 = Math.cos(t * 1.1 + k * 0.7) * u * 0.1;
+        tinta(c, caso(k * 9) < 0.25 ? MV : caso(k * 9) < 0.6 ? MB : ML, 0.55 + 0.35 * caso(k)); c.lineWidth = L1 * (0.6 + caso(k * 5) * 1.4);
+        c.beginPath(); c.moveTo(ox, oy); c.bezierCurveTo(ox + l * 0.3 + w1, oy + Math.sin(a0) * l * 0.2, ox + l * 0.6 + w2, oy + l * (0.1 + caso(k * 3) * 0.4) + w1, ox + l * 0.9, oy + l * (0.2 + caso(k * 7) * 0.6)); c.stroke();
+      }
+      volto(c, fx, fy, fs, { L1: L1, occhi: 'rossi', bocca: 0.15 + A.voce * 0.3, rot: -0.22 + Math.sin(t * 0.6) * 0.04, lacrime: 0.5 });
+      var ex = fx + fs * 0.1, ey = fy - fs * 0.08, gl = 0.6 + 0.4 * A.bassi + 0.3 * A.colpo;
+      alone(c, ex, ey, u * 0.12 * gl, MR, 0.8); tinta(c, MR, 1); disco(c, ex, ey, u * 0.02);
+      for (k = 0; k < 9; k++) {   // i fili rossi dall'occhio: uno fa il ricciolo a sinistra
+        var ll = u * (0.2 + caso(k * 1.7) * 0.5) * cresce, an = 3.3 + (caso(k * 3.9) - 0.5) * 1.2, ww = Math.sin(t * 2 + k) * u * 0.06;
+        tinta(c, MV, 0.95); c.lineWidth = L1 * (1 + caso(k) * 1.5); c.beginPath(); c.moveTo(ex, ey);
+        if (k === 0) { for (var s2 = 0; s2 < 40; s2++) { var q = s2 / 39, rr = u * 0.12 * (1 - q * 0.6); c.lineTo(ex - u * 0.25 - q * u * 0.15 + Math.cos(q * 9 + t) * rr, ey + Math.sin(q * 9 + t) * rr); } }
+        else c.bezierCurveTo(ex + Math.cos(an) * ll * 0.3, ey + Math.sin(an) * ll * 0.3 + ww, ex + Math.cos(an) * ll * 0.7 - ww, ey + Math.sin(an) * ll * 0.7, ex + Math.cos(an) * ll, ey + Math.sin(an) * ll + ww);
+        c.stroke();
+      }
+      for (k = 0; k < 3; k++) { tinta(c, MR, 1); c.lineWidth = L1 * 0.8; var dl = ((t * 0.3 + k * 0.33) % 1) * u * 0.25; linea(c, ex - u * 0.01 + k * u * 0.01, ey, ex - u * 0.01 + k * u * 0.01, ey + dl); }   // le lacrime rosse
+    }
+  };
+
+  var S35 = {   // LA DONNA CHE BALLA: il viale, i lampioni accesi, il palazzo; lei col vestito bianco sporco dondola sulla strada,
+                // e per terra le tartarughe strisciano fra i rifiuti
+    disegna: function (c, G, p, t) {
+      var W = G.W, H = G.H, u = G.u, L1 = G.L1, k, A = AU(), vx = W * 0.2, vy = H * 0.58;
+      c.fillStyle = sfuma(c, 0, 0, 0, H, ML, 0.3, 0.1); c.fillRect(0, 0, W, H);
+      for (k = 0; k < 8; k++) { var bxp = W * (0.62 + k * 0.05); tinta(c, MB, 0.25); c.lineWidth = L1 * 0.5; linea(c, bxp, H * 0.05, bxp, H * 0.68); for (var j = 0; j < 5; j++) { tinta(c, MN, 1); c.fillRect(bxp + u * 0.01, H * (0.1 + j * 0.11), u * 0.025, u * 0.05); tinta(c, MB, 0.4); c.fillRect(bxp + u * 0.005, H * (0.1 + j * 0.11) + u * 0.05, u * 0.035, L1 * 0.5); } }   // il palazzo
+      for (k = 0; k < 18; k++) { tinta(c, MB, 0.3); c.lineWidth = L1 * 0.5; linea(c, vx, vy, (k / 17) * W * 1.4 - W * 0.2, H); }   // il selciato
+      for (k = 0; k < 6; k++) { var ly = vy + Math.pow((k + 1) / 6, 2) * (H - vy); tinta(c, MB, 0.2); linea(c, 0, ly, W, ly); }
+      for (k = 0; k < 7; k++) {   // gli alberi e i lampioni del viale, verso il fondo
+        var q = Math.pow(k / 6, 1.5), lxp = lerp(W * 0.02, vx + u * 0.02, q), lh = lerp(H * 0.7, H * 0.08, q), lb = lerp(H * 0.82, vy, q);
+        alberoNero(c, lxp + u * 0.05 * (1 - q), lb, lh * 1.2, 350 + k, L1, ML, 0.8);
+        tinta(c, MB, 0.7); c.lineWidth = L1 * 0.6; linea(c, lxp, lb, lxp, lb - lh * 0.6);
+        var fl = 0.6 + 0.4 * Math.sin(t * 7 + k * 3) * (caso(k) < 0.3 ? 1 : 0.1);
+        alone(c, lxp, lb - lh * 0.62, u * 0.08 * (1 - q * 0.6), MB, 0.6 * fl); tinta(c, MB, fl); disco(c, lxp, lb - lh * 0.62, u * 0.012 * (1 - q * 0.6));
+      }
+      // la panchina, la bicicletta
+      tinta(c, MB, 0.6); c.lineWidth = L1 * 0.8; c.strokeRect(W * 0.7, H * 0.64, u * 0.4, u * 0.05); linea(c, W * 0.72, H * 0.7, W * 0.72, H * 0.82); linea(c, W * 0.7 + u * 0.38, H * 0.7, W * 0.7 + u * 0.38, H * 0.82); linea(c, W * 0.7, H * 0.72, W * 0.7 + u * 0.42, H * 0.72);
+      c.beginPath(); c.arc(W * 0.38, H * 0.7, u * 0.06, 0, 6.283); c.stroke(); c.beginPath(); c.arc(W * 0.48, H * 0.7, u * 0.06, 0, 6.283); c.stroke(); linea(c, W * 0.38, H * 0.7, W * 0.43, H * 0.62); linea(c, W * 0.43, H * 0.62, W * 0.48, H * 0.7);
+      // lei: dondola come un pendolo rotto, la testa piegata, un braccio teso
+      var dx = W * 0.56, dy = H * 0.95, dh = u * 0.85, sw = Math.sin(t * 1.1) * 0.1 + A.colpo * 0.05;
+      c.save(); c.translate(dx, dy); c.rotate(sw);
+      c.fillStyle = sfuma(c, 0, -dh * 0.55, 0, 0, MB, 0.85, 0.6); c.beginPath(); c.moveTo(-dh * 0.09, -dh * 0.6); c.lineTo(dh * 0.09, -dh * 0.6); c.lineTo(dh * 0.22 + Math.sin(t * 2) * dh * 0.02, 0); c.lineTo(-dh * 0.22, 0); c.fill();   // il vestito
+      for (k = 0; k < 14; k++) { tinta(c, MN, 0.8); disco(c, (caso(k * 2.7) - 0.5) * dh * 0.3, -dh * caso(k * 4.4) * 0.55, dh * 0.008 * (1 + caso(k) * 2)); }   // le macchie
+      tinta(c, MB, 0.75); arto(c, 0, -dh * 0.6, 0, -dh * 0.8, dh * 0.08, dh * 0.07);                     // il busto
+      arto(c, -dh * 0.06, -dh * 0.78, -dh * 0.4, -dh * 0.7 + Math.sin(t * 2.3) * dh * 0.08, dh * 0.022, dh * 0.016);   // il braccio teso
+      arto(c, dh * 0.07, -dh * 0.78, dh * 0.12, -dh * 0.5, dh * 0.02, dh * 0.016);
+      c.save(); c.translate(0, -dh * 0.88); c.rotate(-0.5 + Math.sin(t * 1.4) * 0.15); tinta(c, MB, 0.85); ovale(c, 0, 0, dh * 0.055, dh * 0.07);
+      tinta(c, MB, 0.55); c.beginPath(); c.moveTo(-dh * 0.06, -dh * 0.05); c.quadraticCurveTo(-dh * 0.15, dh * 0.1, -dh * 0.08, dh * 0.2); c.lineTo(dh * 0.08, dh * 0.08); c.quadraticCurveTo(dh * 0.05, -dh * 0.08, -dh * 0.06, -dh * 0.05); c.fill(); c.restore();
+      c.restore();
+      // le tartarughe che strisciano, e i rifiuti
+      var n = 6 + Math.floor(easeIO(p) * 10);
+      for (k = 0; k < n; k++) {
+        var tz = 0.3 + caso(k * 3.3) * 0.7, tx = ((caso(k * 1.9) - t * 0.008 * (0.5 + caso(k))) % 1 + 1) % 1 * W * 0.7, ty = lerp(vy + u * 0.05, H * 0.98, tz), ts = u * 0.05 * tz;
+        tinta(c, MB, 0.55); ovale(c, tx, ty, ts, ts * 0.55); tinta(c, MN, 1); c.lineWidth = L1 * 0.4; c.beginPath(); c.ellipse(tx, ty, ts * 0.5, ts * 0.3, 0, 0, 6.283); c.stroke();
+        tinta(c, MB, 0.7); var zm = Math.sin(t * 4 + k) * ts * 0.1; disco(c, tx - ts * 1.05 + zm, ty, ts * 0.22);
+        tinta(c, caso(k * 8) < 0.3 ? MV : MB, 0.6); c.fillRect(tx + u * 0.1 * caso(k), ty + ts * 0.5, u * 0.012, u * 0.008);
+      }
+    }
+  };
+
+  // la testa di maiale col trucco da clown: le orecchie, il grugno, le lacrime nere, il ghigno rosso
+  function maiale(c, x, y, s, o) {
+    var L1 = o.L1, t = o.t, sg = o.ghigno || 0.5, k;
+    c.save(); c.translate(x, y); c.rotate(o.rot || 0);
+    var eb = Math.sin(t * 5) * 0.15 + (o.scatto || 0) * 0.3;
+    for (var l = -1; l <= 1; l += 2) {   // le orecchie
+      c.save(); c.translate(l * s * 0.28, -s * 0.33); c.rotate(l * (0.6 + eb)); tinta(c, MB, 0.8); c.beginPath(); c.moveTo(-s * 0.1, 0); c.quadraticCurveTo(l * s * 0.05, -s * 0.35, s * 0.18 * l, -s * 0.05); c.closePath(); c.fill(); tinta(c, MV, 0.7); c.beginPath(); c.moveTo(-s * 0.05, -s * 0.02); c.quadraticCurveTo(l * s * 0.03, -s * 0.25, s * 0.1 * l, -s * 0.05); c.closePath(); c.fill(); c.restore();
+    }
+    tinta(c, MB, 0.85); ovale(c, 0, 0, s * 0.36, s * 0.42);                           // la testa
+    tinta(c, ML, 0.9); c.lineWidth = Math.max(L1 * 0.5, s * 0.006); for (k = 0; k < 6; k++) { c.beginPath(); c.arc(0, -s * 0.15, s * (0.2 + k * 0.03), 3.6, 5.8); c.stroke(); }   // le rughe
+    for (l = -1; l <= 1; l += 2) {   // gli occhi: il nero a goccia, le lacrime nere, la pupilla
+      tinta(c, MN, 1); c.beginPath(); c.moveTo(l * s * 0.2, -s * 0.2); c.quadraticCurveTo(l * s * 0.05, -s * 0.12, l * s * 0.12, s * 0.05); c.quadraticCurveTo(l * s * 0.22, -s * 0.05, l * s * 0.2, -s * 0.2); c.fill();
+      c.lineWidth = Math.max(L1 * 0.6, s * 0.012); linea(c, l * s * 0.13, -s * 0.02, l * s * 0.15, s * 0.14);
+      tinta(c, MB, 0.9); ovale(c, l * s * 0.15, -s * 0.1, s * 0.035, s * 0.02); tinta(c, MR, 1); disco(c, l * s * 0.15 + (o.gx || 0) * s * 0.01, -s * 0.1, s * 0.012);
+      tinta(c, MV, 0.9); c.lineWidth = Math.max(L1 * 0.7, s * 0.015); c.beginPath(); c.arc(l * s * 0.15, -s * 0.22, s * 0.07, 3.5, 5.9); c.stroke();   // le sopracciglia rosse
+    }
+    tinta(c, MV, 0.75); ovale(c, 0, s * 0.12, s * 0.13, s * 0.09); tinta(c, MN, 1); ovale(c, -s * 0.045, s * 0.13, s * 0.025, s * 0.035); ovale(c, s * 0.045, s * 0.13, s * 0.025, s * 0.035);   // il grugno
+    tinta(c, MR, 1); c.lineWidth = Math.max(L1 * 1.2, s * 0.03); c.beginPath(); c.moveTo(-s * 0.3, s * 0.12); c.quadraticCurveTo(0, s * (0.32 + sg * 0.15), s * 0.3, s * 0.12); c.stroke();   // il ghigno dipinto
+    tinta(c, MN, 1); c.beginPath(); c.moveTo(-s * 0.15, s * 0.25); c.quadraticCurveTo(0, s * (0.3 + sg * 0.12), s * 0.15, s * 0.25); c.quadraticCurveTo(0, s * 0.28, -s * 0.15, s * 0.25); c.fill();
+    c.restore();
+  }
+  var S36 = {   // LA MASCHERA DA MAIALE: in mezzo all'autostrada, le corsie che scappano verso il fondo, i cartelli;
+                // lui stringe la borsa, la testa annuisce sul battere; i fari arrivano da dietro
+    disegna: function (c, G, p, t) {
+      var W = G.W, H = G.H, u = G.u, L1 = G.L1, cx = G.cx, k, A = AU(), vx = W * 0.55, vy = H * 0.45;
+      c.fillStyle = sfuma(c, 0, 0, 0, vy, ML, 0.5, 0.25); c.fillRect(0, 0, W, vy);
+      tinta(c, ML, 0.5); c.beginPath(); c.moveTo(0, H * 0.2); c.lineTo(vx, vy); c.lineTo(0, H * 0.7); c.fill(); c.beginPath(); c.moveTo(W, H * 0.25); c.lineTo(vx, vy); c.lineTo(W, H * 0.62); c.fill();   // i muri
+      for (k = -3; k <= 3; k++) { tinta(c, MB, k === 0 ? 0.3 : 0.55); c.lineWidth = L1 * 0.7; linea(c, vx, vy, vx + k * W * 0.35, H); }
+      for (k = 0; k < 8; k++) { var f = ((k / 8 + t * 0.5) % 1), z = f * f, yy = lerp(vy, H, z); tinta(c, MB, 0.9 * z); c.lineWidth = L1 * (0.5 + z * 3); for (var j = -1; j <= 1; j += 2) linea(c, vx + j * (yy - vy) * 0.33, yy, vx + j * (yy - vy + H * 0.04 * z) * 0.33, yy + H * 0.04 * z); }   // le strisce che vengono avanti
+      tinta(c, MB, 0.6); c.lineWidth = L1 * 0.8; linea(c, W * 0.08, H * 0.06, W * 0.98, H * 0.06); linea(c, W * 0.1, H * 0.06, W * 0.1, H * 0.4); linea(c, W * 0.96, H * 0.06, W * 0.96, H * 0.4);   // il portale
+      [0.12, 0.25, 0.75, 0.88].forEach(function (sx, i) { tinta(c, MB, 0.35); c.fillRect(W * sx, H * 0.07, u * 0.14, u * 0.07); tinta(c, MB, 0.8); c.fillRect(W * sx + u * 0.01, H * 0.07 + u * 0.02, u * (0.06 + caso(i) * 0.06), L1 * 0.6); c.fillRect(W * sx + u * 0.01, H * 0.07 + u * 0.04, u * 0.05, L1 * 0.6); });
+      for (k = 0; k < 3; k++) { var cf = (t * 0.15 + k / 3) % 1, cz = cf * cf * cf, cxp = vx + (k - 1) * u * 0.25 * cz, cyp = lerp(vy, H * 0.95, cz); alone(c, cxp - u * 0.04 * cz, cyp, u * 0.12 * cz + L1, MB, 0.7); alone(c, cxp + u * 0.04 * cz, cyp, u * 0.12 * cz + L1, MB, 0.7); }   // i fari
+      // lui: le spalle nere, la borsa, la testa
+      var nod = A.colpo * 0.08 + Math.sin(t * 2.2) * 0.03, hx = cx, hy = H * 0.36 + nod * u * 0.3, s = u * (0.75 + 0.1 * easeIO(p));
+      controluce(c, L1, function (piu) { c.beginPath(); c.moveTo(hx - s * 0.75 - piu, H + 10); c.quadraticCurveTo(hx - s * 0.7 - piu, hy + s * 0.35 - piu, hx - s * 0.15, hy + s * 0.35 - piu); c.lineTo(hx + s * 0.15, hy + s * 0.35 - piu); c.quadraticCurveTo(hx + s * 0.7 + piu, hy + s * 0.35 - piu, hx + s * 0.75 + piu, H + 10); c.fill(); });
+      maiale(c, hx, hy, s * 0.55, { L1: L1, t: t, rot: Math.sin(t * 1.7) * 0.06 + nod, ghigno: 0.3 + 0.7 * A.voce, scatto: A.colpo, gx: Math.sin(t * 0.9) });
+      tinta(c, MB, 0.5); c.fillRect(hx - s * 0.3, H * 0.8, s * 0.6, s * 0.3); tinta(c, MB, 0.8); c.lineWidth = L1; c.beginPath(); c.arc(hx, H * 0.8, s * 0.15, 3.14, 0); c.stroke();   // la borsa
+      tinta(c, MB, 0.8); ovale(c, hx - s * 0.05, H * 0.76, s * 0.12, s * 0.07); for (k = 0; k < 4; k++) { tinta(c, MN, 1); c.fillRect(hx - s * 0.12 + k * s * 0.045, H * 0.75, s * 0.008, s * 0.05); }   // la mano sporca
+    }
+  };
+
+  var S37 = {   // I DUE CONIGLI: bianchi nel buio; uno sta fermo, l'altro gli si appoggia e lo mordicchia; poi gli occhi si accendono rossi
+    disegna: function (c, G, p, t) {
+      var W = G.W, H = G.H, u = G.u, L1 = G.L1, cx = G.cx, k, A = AU();
+      piog(c, G, t, 37, 0.2);
+      var rosso = easeIO(tratto(p, 0.45, 0.8));
+      alone(c, cx - u * 0.25, H * 0.75, u * 0.5, MB, 0.2); alone(c, cx + u * 0.2, H * 0.75, u * 0.5, MB, 0.2);
+      coniglio(c, cx - u * 0.35, H * 0.95, u * 0.55, { salto: 0, L1: L1, buio: false, dir: 1, rot: Math.sin(t * 6) * 0.02 * (1 + A.colpo * 3) });
+      coniglio(c, cx + u * 0.3, H * 0.97, u * 0.62, { salto: 0, L1: L1, buio: false, dir: -1, rot: -0.15 + Math.sin(t * 9) * 0.03 + A.colpo * 0.05 });
+      if (rosso > 0.02) {
+        tinta(c, MR, rosso); disco(c, cx - u * 0.12, H * 0.7, u * 0.015); disco(c, cx + u * 0.08, H * 0.68, u * 0.015);
+        for (k = 0; k < 5; k++) { tinta(c, MR, rosso); c.lineWidth = L1; var dl = ((t * 0.25 + k * 0.2) % 1) * u * 0.3 * rosso; linea(c, cx - u * 0.05 + k * u * 0.02, H * 0.74, cx - u * 0.05 + k * u * 0.02, H * 0.74 + dl); }
+      }
+    }
+  };
+  [S27, S29, S30, S31, S32, S33, S34, S35, S36, S37].forEach(function (S) { S.codice = true; });
+
+  var PER = { '05': SCENE[0], '06': SCENE[1], '07': SCENE[2], '08': SCENE[3], '09': SCENE[4], '10': S10, '11': S11, '12': S12, '13': S13, '14': S14, '15': S15, '16': S16, '17': S17, '18': S18, '19': S19, '20': S20, '21': S21, '22': S22, '23': S23, '24': S24, '25': S25, '26': S26, '27': S27, '29': S29, '30': S30, '31': S31, '32': S32, '33': S33, '34': S34, '35': S35, '36': S36, '37': S37, occhio: T_OCCHIO, bocca: T_BOCCA, tela: T_TELA, porta: T_PORTA };
 
   /* ---------------- i segni: dal piu' leggero al piu' pieno ---------------- */
   var RAMPA_B = '.\'`^",:;Il!i><~+_-?][}{1)(|tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$';

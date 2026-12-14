@@ -628,6 +628,21 @@
           'Ogni collegamento qui apre una stanza direttamente.'
         ].join(String.fromCharCode(10)) }
       ] },
+      // AUDIO: il montatore. Metti le tue tracce e i disegni di liminal.exe si montano da soli a tempo di musica
+      { type: 'dir', name: 'audio', kids: [
+        { type: 'web', name: 'montatore.exe', href: '../audio/index.html' },
+        { type: 'txt', name: 'leggimi.txt', text: [
+          'MONTATORE.EXE', '',
+          'Carica una o più tracce audio (o trascinale nella finestra).',
+          'Il programma ascolta il pezzo, trova il battere, le frasi e i ritornelli,',
+          'e monta i disegni a tempo: nelle strofe si scende dentro liminal.exe,',
+          'un disegno dopo l\'altro; nei ritornelli entra Radio KaOsS live,',
+          'la bocca di codice che canta e diventa occhio.', '',
+          'DISEGNI: scegli quali entrano nel montaggio.',
+          '● REC: riparte dall\'inizio e registra il video; a fine pezzo si scarica.',
+          'Barra spaziatrice: play / pausa.'
+        ].join(String.fromCharCode(10)) }
+      ] },
       { type: 'web', name: 'il museo.exe', href: '../museo.html' },
       { type: 'tab', name: 'il sito.lnk', href: '../sito.html' }
     ];
