@@ -15,6 +15,12 @@
         }
         window.addEventListener('pageshow', restoreFromSubconscious);
 
+        /* nel Subconscio: prima l'indirizzo si segna la sezione da cui si parte (#bio, #interattivo),
+           cosi' tornando indietro il sito si riapre li', non in cima */
+        function verso(sezione) {
+            try { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + '#' + sezione); } catch (e) { }
+            window.location.href = 'subconscio/subconscio.html';
+        }
         function triggerSubconsciousEffect(callback) {
             // Phase 1: fragment the page
             const body = document.body;
@@ -2308,7 +2314,7 @@
 
                                 {/* Anche i conigli hanno le ali — Subconscio (primo) */}
                                 <div
-                                    onClick={() => triggerSubconsciousEffect(() => window.location.href = 'subconscio/subconscio.html')}
+                                    onClick={() => triggerSubconsciousEffect(() => verso('interattivo'))}
                                     className="group block bg-neutral-900 border border-neutral-800 p-1 hover:border-white/25 hover:bg-neutral-800 transition-all duration-300 cursor-pointer relative overflow-hidden"
                                 >
                                     <div className="aspect-[4/3] bg-gradient-to-b from-neutral-950 via-neutral-900 to-black border border-neutral-800/80 relative overflow-hidden mb-2.5 flex items-center justify-center group-hover:border-red-900/50 transition-colors">
@@ -2847,7 +2853,7 @@
                                     </a>
                                     <div className="tasti-soglia bio-subconscio">
                                             <button
-                                                onClick={() => triggerSubconsciousEffect(() => window.location.href = 'subconscio/subconscio.html')}
+                                                onClick={() => triggerSubconsciousEffect(() => verso('bio'))}
                                                 className="soglia-tasto px-4 py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-neutral-400 hover:text-white border border-neutral-800 hover:border-red-600 hover:bg-red-950/20 active:scale-95 transition-all duration-300 flex items-center gap-2 backdrop-blur-sm whitespace-nowrap group"
                                                 title="Entra nel Subconscio"
                                             >
