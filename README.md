@@ -10,6 +10,12 @@ Un progetto artistico multimediale interattivo che fonde teatro, narrativa noir/
    - La prima pagina è il computer: accensione, login (un click) e la scelta
      fra sito classico (`sito.html`), sito 2D (`museo.html`), sito desktop
      (`desktop/index.html`) e sito 3D (in lavorazione → `radio-kaoss.html`).
+   - Dietro al computer c'è l'inferno (`liminal/inferno.js`): la cattedrale dei server con i raggi
+     della fornace, la pellicola (vignetta e grana). Il Cerbero meccanico con tre teste
+     televisori (con le antenne), nutrito dalla flebo di biberon di latte materno, a un certo punto
+     esce camminando a sinistra; dietro di lui passa un carro armato con una tanica-biberon,
+     collegato con un tubo di latte e una catena a una lumaca gigante; poi il Cerbero torna
+     camminando e si rigira (`copione()`, `cerberoVivo()`, `carro()`, `lumacone()`).
    - In cima alla scelta c'è lo schermo con l'occhio di codice (`liminal/bocca.js`, in piccolo):
      l'iride segue il cursore (o il dito; fermo, si guarda intorno da solo). Sul computer la
      prima schermata è solo l'occhio, grande: un clic in un punto qualsiasi fa scendere alle

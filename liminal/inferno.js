@@ -76,8 +76,6 @@
     var nl = G.alto ? 7 : 12;
     for (k = 0; k < nl; k++) G.lampade.push({ x: W * (0.04 + 0.92 * (k + r() * 0.7) / nl), L: H * (0.08 + r() * (G.alto ? 0.16 : 0.3)), r: Math.max(3, G.hs * (0.07 + r() * 0.05)), ph: r() * 6, sf: r() < 0.3, piano: r() < 0.5 ? 'lontano' : 'medio' });
     G.lampadaBanco = { x: G.x0 + G.sw * 0.82, L: G.y0 - G.sw * 0.22, r: Math.max(4, G.sw * 0.028), ph: 1.3, sf: false };
-    // le flebo di latte materno che nutrono il Cerbero
-    G.flebo = [-0.05, 0.18, 0.4].map(function (dx, j) { return { x: G.ax + G.q * dx, y: G.ay - G.q * (1.62 + j * 0.06), s: G.q * 0.19, tx: G.ax + G.q * (0.0 + dx * 0.7), ty: G.ay - G.q * 0.93 }; });
     G.lumache = [{ x: W * 0.08, y: G.yF + (H - G.yF) * 0.38, s: G.hs * 0.75, v: 0.006, dir: 1 }, { x: W * 0.58, y: G.yF + (H - G.yF) * 0.16, s: G.hs * 0.55, v: 0.004, dir: -1 }];
     return G;
   }
@@ -95,6 +93,14 @@
     c.fillStyle = g; c.fillRect(0, 0, W, H);
     var g2 = c.createRadialGradient(G.ax, G.yF, 2, G.ax, G.yF, W * 0.5); g2.addColorStop(0, 'rgba(255,60,40,.45)'); g2.addColorStop(1, 'rgba(255,40,30,0)');
     c.fillStyle = g2; c.fillRect(0, 0, W, H);
+    // i raggi della fornace: lame di luce che salgono e si aprono
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (i = 0; i < 9; i++) {
+      var an = -Math.PI / 2 + (i - 4) * 0.27 + (r() - 0.5) * 0.12, lu = G.gr * (0.9 + r() * 0.5), la = 0.035 + r() * 0.05;
+      var gl = c.createLinearGradient(G.gx, G.gy, G.gx + Math.cos(an) * lu, G.gy + Math.sin(an) * lu); gl.addColorStop(0, 'rgba(255,120,170,' + (0.1 + r() * 0.08) + ')'); gl.addColorStop(1, 'rgba(255,60,120,0)');
+      c.fillStyle = gl; c.beginPath(); c.moveTo(G.gx, G.gy); c.lineTo(G.gx + Math.cos(an - la) * lu, G.gy + Math.sin(an - la) * lu); c.lineTo(G.gx + Math.cos(an + la) * lu, G.gy + Math.sin(an + la) * lu); c.closePath(); c.fill();
+    }
+    c.restore();
     // la cattedrale dei server: torri con le guglie, archi, finestrelle accese
     function cattedrale(col) {
       c.fillStyle = col; c.strokeStyle = col;
@@ -217,12 +223,6 @@
   function medi(c, G) {
     G.pass.forEach(function (p) { passerella(c, G, p[0], p[1], p[2]); });
     var r = rng(9);
-    controluce(c, 1.5, ORLO2, function (col) {   // il mucchio di rottami sotto il Cerbero
-      c.fillStyle = col; var rr2 = rng(9);
-      for (var i = 0; i < 16; i++) { var x = G.ax + (rr2() - 0.5) * G.q * 1.9, y = G.ay + rr2() * G.q * 0.04, w = G.q * (0.08 + rr2() * 0.22); c.beginPath(); c.moveTo(x - w, y); c.lineTo(x - w * 0.3, y - w * (0.3 + rr2() * 0.45)); c.lineTo(x + w * 0.5, y - w * 0.22 * rr2()); c.lineTo(x + w, y); c.fill(); }
-    });
-    cerbero(c, G);
-    flebo(c, G);
     c.strokeStyle = NERO;
     for (var i = 0; i < 12; i++) { c.lineWidth = 1.5 + r() * 3.5; var a = r() * G.W, b = a + (r() - 0.5) * G.W * 0.3, y = G.H * (0.08 + r() * 0.3); c.beginPath(); c.moveTo(a, -5); c.bezierCurveTo(a, y, b, y, b, -5); c.stroke(); }
   }
@@ -385,10 +385,257 @@
     c.restore();
   }
 
-  function tv(c, h, t, i, sch, rabbia) {
+  /* ================================================================
+     LE BESTIE CHE CAMMINANO (disegnate a ogni fotogramma, a strato 0.8,
+     sul pavimento). Il Cerbero di ferro: tre televisori per teste, i colli
+     di cavi, il cuore di latte nel petto, l'asta della flebo sulla schiena
+     coi biberon rovesciati (il latte materno lo porta sempre con se').
+     Il copione: sta fermo a casa, poi esce a sinistra passando dietro il
+     banco; lo segue un carro armato che si tira dietro una lumaca, legata
+     col tubo del latte e con la catena; poi il Cerbero torna, e si rigira.
+     Coordinate locali in unita' di q (l'altezza della bestia): x avanti,
+     y in su negativo, y = 0 per terra.
+     ================================================================ */
+  function frac(x) { return ((x % 1) + 1) % 1; }
+  function copione(G, t) {
+    var q = G.q, W = G.W, casa = G.ax, fuori = -q * 2.1, vC = q * 0.5, vT = q * 0.95;
+    var tA = 10, d1 = (casa - fuori) / vC, treno = q * 3.6, dT = (W + q * 0.6 + treno + q * 0.6) / vT;
+    var tB = tA + d1, tT0 = tA + d1 * 0.4, tT1 = tT0 + dT, tC = Math.max(tB, tT1) + 0.6, tD = tC + d1, tE = tD + 1.1, P = tE + 6;
+    var u = frac(t / P) * P, r = { x: casa, sx: -1, m: 0, dist: 0, carro: null };
+    if (u >= tA && u < tB) { var k = u - tA; r.x = casa - vC * k; r.m = Math.min(1, k / 0.7); r.dist = vC * k; }
+    else if (u >= tB && u < tC) { r.x = fuori - q; r.m = 0; }
+    else if (u >= tC && u < tD) { k = u - tC; r.x = fuori + vC * k; r.sx = 1; r.m = Math.min(1, (tD - u) / 0.7); r.dist = vC * k; }
+    else if (u >= tD && u < tE) { r.sx = Math.cos(Math.PI * (u - tD) / (tE - tD)); }   // si gira: di profilo la sagoma si stringe e si riapre
+    if (u >= tT0 && u < tT1) { k = u - tT0; r.carro = { x: W + q * 0.6 - vT * k, dist: vT * k }; }
+    return r;
+  }
+  // due ossa e un ginocchio: dove sta il ginocchio perche' il piede arrivi li'
+  function ik(ax, ay, fx, fy, l1, l2, s) {
+    var dx = fx - ax, dy = fy - ay, d = Math.min(Math.hypot(dx, dy), l1 + l2 - 1e-4), a = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))), b = Math.atan2(dy, dx) + s * a;
+    return [ax + Math.cos(b) * l1, ay + Math.sin(b) * l1];
+  }
+  // un tratto che si assottiglia, con le giunture tonde
+  function osso(c, a, b, w1, w2) {
+    var dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+    c.beginPath(); c.moveTo(a[0] + nx * w1 / 2, a[1] + ny * w1 / 2); c.lineTo(b[0] + nx * w2 / 2, b[1] + ny * w2 / 2); c.lineTo(b[0] - nx * w2 / 2, b[1] - ny * w2 / 2); c.lineTo(a[0] - nx * w1 / 2, a[1] - ny * w1 / 2); c.closePath(); c.fill();
+    c.beginPath(); c.arc(a[0], a[1], w1 / 2, 0, 7); c.fill(); c.beginPath(); c.arc(b[0], b[1], w2 / 2, 0, 7); c.fill();
+  }
+  function curva(c, p) { c.beginPath(); c.moveTo(p[0][0], p[0][1]); for (var i = 1; i <= p.length; i++) { var a = p[i % p.length], b = p[(i + 1) % p.length]; c.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); } c.closePath(); }
+
+  function cerberoVivo(c, G, t, P, sch, rabbia, Y) {
+    var q = G.q, X = P.x, sx = P.sx, m = P.m, as = Math.abs(sx) < 0.04 ? 0.04 : sx;
+    if (X < -q * 2.6 || X > G.W + q * 2.6) return null;
+    var stride = 0.4, ph = P.dist / q / (stride / 0.6);
+    var by = -m * 0.022 * Math.abs(Math.sin(ph * Math.PI * 2)) + (1 - m) * 0.01 * Math.sin(t * 1.7);   // il passo lo alza, fermo respira
+    var RX = -1.1 / (as * q), RY = -2.4 / q;   // la luce della fornace da dietro: un filo rosa in alto
+    // l'ombra, e il riflesso del cuore sul pavimento bagnato
+    c.save(); c.translate(X, Y);
+    var go = c.createRadialGradient(0, 0, 1, 0, 0, q * 0.85); go.addColorStop(0, 'rgba(0,0,0,.62)'); go.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = go; c.save(); c.scale(1, 0.1); c.beginPath(); c.arc(0, 0, q * 0.85, 0, 7); c.fill(); c.restore();
+    c.globalCompositeOperation = 'lighter'; var gr = c.createRadialGradient(as * q * 0.3, q * 0.05, 1, as * q * 0.3, q * 0.05, q * 0.3); gr.addColorStop(0, 'rgba(255,170,200,.2)'); gr.addColorStop(1, 'rgba(255,120,170,0)');
+    c.fillStyle = gr; c.save(); c.scale(1, 0.3); c.fillRect(-q, -q, q * 2, q * 2); c.restore(); c.globalCompositeOperation = 'source-over';
+    c.restore();
+
+    c.save(); c.translate(X, Y); c.scale(as * q, q); c.lineCap = 'round'; c.lineJoin = 'round';
+    var S = [0.34, -0.84 + by], A = [-0.47, -0.86 + by];   // spalla, anca
+    function piede(o, base) {
+      var p = frac(ph + o), fx, fy;
+      if (p < 0.6) { fx = stride * (0.5 - p / 0.6); fy = 0; } else { var s = (p - 0.6) / 0.4; fx = stride * (-0.5 + s); fy = -0.1 * Math.sin(Math.PI * s); }
+      return [base + fx * m, fy * m];
+    }
+    function zampaDavanti(o, scuro) {
+      var f = piede(o, 0.38), sp = [S[0] + (scuro ? 0.05 : 0), S[1] + 0.06], w = [f[0], f[1] - 0.09], k = ik(sp[0], sp[1], w[0], w[1], 0.42, 0.36, 1);
+      return function (col) { c.fillStyle = col; osso(c, sp, k, 0.15, 0.085); osso(c, k, w, 0.085, 0.06); osso(c, w, [f[0] + 0.03, f[1] - 0.025], 0.06, 0.05); artiglio(f); };
+    }
+    function zampaDietro(o, scuro) {
+      var f = piede(o, -0.5), hp = [A[0] + (scuro ? 0.05 : 0), A[1] + 0.06], hk = [f[0] - 0.06, f[1] - 0.2], k = ik(hp[0], hp[1], hk[0], hk[1], 0.36, 0.34, -1);
+      return function (col) { c.fillStyle = col; osso(c, hp, k, 0.19, 0.09); osso(c, k, hk, 0.09, 0.06); osso(c, hk, [f[0], f[1] - 0.03], 0.06, 0.05); artiglio(f); };
+    }
+    function artiglio(f) {   // la zampa: un cuscinetto e tre unghie avanti
+      c.beginPath(); c.ellipse(f[0] + 0.02, f[1] - 0.025, 0.055, 0.03, 0, 0, 7); c.fill();
+      for (var a = 0; a < 3; a++) { c.beginPath(); c.moveTo(f[0] + 0.04, f[1] - 0.035 + a * 0.012); c.quadraticCurveTo(f[0] + 0.1, f[1] - 0.03 + a * 0.012, f[0] + 0.11, f[1] + 0.002); c.lineTo(f[0] + 0.06, f[1] - 0.012 + a * 0.008); c.fill(); }
+    }
+    function rim(disegno, fill) { c.save(); c.translate(RX, RY); disegno('rgba(255,96,150,.75)'); c.restore(); disegno(fill); }
+    // le zampe dall'altra parte: piu' scure, dietro al corpo
+    var lontano = '#0b0208';
+    zampaDietro(0, true)(lontano); zampaDavanti(0.25, true)(lontano);
+    // la coda: un fascio di cavi che finisce in una spina
+    var cw = Math.sin(t * 1.3) * 0.08 + Math.sin(ph * Math.PI * 2) * 0.04 * m;
+    rim(function (col) {
+      c.strokeStyle = col; for (var i = 0; i < 3; i++) { c.lineWidth = 0.034 - i * 0.008; c.beginPath(); c.moveTo(A[0] - 0.12, A[1] - 0.02 + i * 0.015); c.bezierCurveTo(A[0] - 0.42, A[1] - 0.05, A[0] - 0.5, A[1] - 0.35 + cw, A[0] - 0.36 + cw, A[1] - 0.52 + i * 0.01); c.stroke(); }
+      c.fillStyle = col; c.save(); c.translate(A[0] - 0.36 + cw, A[1] - 0.53); c.rotate(-0.6 + cw); c.fillRect(-0.035, -0.06, 0.07, 0.07); c.fillRect(-0.025, -0.1, 0.012, 0.04); c.fillRect(0.013, -0.1, 0.012, 0.04); c.restore();
+    }, NERO);
+    // il corpo: petto alto, vita stretta, groppa
+    var corpo = [[-0.66, -0.84], [-0.5, -0.97], [-0.15, -0.95], [0.2, -1.0], [0.46, -1.06], [0.64, -0.92], [0.6, -0.66], [0.4, -0.52], [0.1, -0.58], [-0.2, -0.66], [-0.5, -0.68], [-0.68, -0.74]].map(function (p) { return [p[0], p[1] + by]; });
+    var gc = c.createLinearGradient(0, -1.06 + by, 0, -0.52 + by); gc.addColorStop(0, '#3a0d1e'); gc.addColorStop(0.35, '#1a050d'); gc.addColorStop(1, '#060104');
+    rim(function (col) { c.fillStyle = col; curva(c, corpo); c.fill(); }, gc);
+    // il ferro: le piastre delle costole, i rivetti, il pistone della spalla, l'ingranaggio dell'anca
+    c.strokeStyle = 'rgba(255,110,160,.2)'; c.lineWidth = 0.012;
+    for (var i = 0; i < 7; i++) { var x = -0.3 + i * 0.085; c.beginPath(); c.moveTo(x, -0.93 + by); c.quadraticCurveTo(x + 0.06, -0.78 + by, x + 0.015, -0.6 + by + (i > 4 ? 0.04 : 0)); c.stroke(); }
+    c.fillStyle = 'rgba(255,150,190,.45)'; for (i = 0; i < 9; i++) { c.beginPath(); c.arc(-0.48 + i * 0.12, -0.9 + by + Math.sin(i) * 0.01, 0.009, 0, 7); c.fill(); }
+    c.strokeStyle = '#2a0a16'; c.lineWidth = 0.035; c.beginPath(); c.moveTo(0.26, -0.98 + by); c.lineTo(0.4, -0.72 + by); c.stroke();
+    c.strokeStyle = 'rgba(255,150,190,.4)'; c.lineWidth = 0.01; c.beginPath(); c.moveTo(0.27, -0.97 + by); c.lineTo(0.33, -0.86 + by); c.stroke();
+    c.save(); c.translate(-0.46, -0.8 + by); c.rotate(ph * 1.5 + t * 0.2); c.fillStyle = '#14040b'; c.beginPath(); c.arc(0, 0, 0.085, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,90,150,.35)'; for (i = 0; i < 10; i++) { c.rotate(Math.PI / 5); c.fillRect(-0.012, -0.105, 0.024, 0.03); } c.fillStyle = '#060104'; c.beginPath(); c.arc(0, 0, 0.03, 0, 7); c.fill(); c.restore();
+    // le vertebre: piastre sulla schiena, prese dalla luce
+    for (i = 0; i < 11; i++) { var vx = -0.52 + i * 0.095, vy = -0.97 + by - Math.sin((i / 10) * Math.PI) * 0.04 - (i > 7 ? (i - 7) * 0.02 : 0); c.fillStyle = '#0a0206'; c.beginPath(); c.moveTo(vx - 0.03, vy + 0.02); c.lineTo(vx - 0.012, vy - 0.06); c.lineTo(vx + 0.02, vy - 0.065); c.lineTo(vx + 0.035, vy + 0.02); c.fill(); c.fillStyle = 'rgba(255,100,160,.55)'; c.fillRect(vx - 0.012, vy - 0.066, 0.03, 0.008); }
+    // il cuore di latte, dietro l'oblo' del petto: batte, piu' forte quando cammina
+    var batte = 0.75 + 0.25 * Math.pow(Math.abs(Math.sin(t * (2.2 + m * 1.6))), 6) + rabbia * 0.3, hx = 0.38, hy = -0.78 + by;
+    c.fillStyle = '#050103'; c.beginPath(); c.arc(hx, hy, 0.12, 0, 7); c.fill();
+    var gh = c.createRadialGradient(hx, hy, 0.005, hx, hy, 0.105); gh.addColorStop(0, 'rgba(255,250,245,' + batte + ')'); gh.addColorStop(0.35, 'rgba(255,190,215,' + 0.85 * batte + ')'); gh.addColorStop(0.75, 'rgba(230,40,100,' + 0.7 * batte + ')'); gh.addColorStop(1, 'rgba(120,10,40,.9)');
+    c.fillStyle = gh; c.beginPath(); c.arc(hx, hy, 0.1, 0, 7); c.fill();
+    c.strokeStyle = '#120309'; c.lineWidth = 0.014; for (i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(hx + i * 0.04, hy - 0.1); c.lineTo(hx + i * 0.04, hy + 0.1); c.stroke(); }
+    c.strokeStyle = 'rgba(255,160,200,.6)'; c.lineWidth = 0.012; c.beginPath(); c.arc(hx, hy, 0.112, 0, 7); c.stroke();
+    c.globalCompositeOperation = 'lighter'; var gg = c.createRadialGradient(hx, hy, 0.02, hx, hy, 0.4); gg.addColorStop(0, 'rgba(255,140,180,' + 0.35 * batte + ')'); gg.addColorStop(1, 'rgba(255,60,120,0)'); c.fillStyle = gg; c.fillRect(hx - 0.4, hy - 0.4, 0.8, 0.8); c.globalCompositeOperation = 'source-over';
+    // le zampe di qua, sopra al corpo
+    var gl = c.createLinearGradient(0, -0.9, 0, 0); gl.addColorStop(0, '#22070f'); gl.addColorStop(1, '#050103');
+    rim(zampaDietro(0.5, false), gl); rim(zampaDavanti(0.75, false), gl);
+    // le ginocchiere: un punto di luce sul ferro
+    // i colli: tre fasci di cavi che salgono ai televisori
+    var teste = [[0.98, -1.24, -0.24, 0.62, -0.98], [0.6, -1.58, 0.02, 0.5, -1.04], [0.2, -1.42, 0.22, 0.36, -1.06]].map(function (h, j) {
+      var sw = Math.sin(t * 0.8 + j * 2.1) * 0.03 + Math.sin(ph * Math.PI * 4 + j) * 0.02 * m + (rabbia ? Math.sin(t * 30 + j) * 0.02 * rabbia : 0);
+      return { lx: h[0] + sw, ly: h[1] + by + Math.cos(t * 0.9 + j) * 0.02, rot: h[2], bx: h[3], bly: h[4] + by };
+    });
+    teste.forEach(function (h, j) {
+      rim(function (col) {
+        c.strokeStyle = col;
+        for (var k = 0; k < 4; k++) { c.lineWidth = 0.045 - k * 0.008; var o = (k - 1.5) * 0.016; c.beginPath(); c.moveTo(h.bx + o, h.bly); c.bezierCurveTo(h.bx + 0.1 + o, h.bly - 0.3, h.lx - 0.16 + o, h.ly + 0.42, h.lx + o * 0.6, h.ly + 0.13); c.stroke(); }
+      }, NERO);
+      c.strokeStyle = 'rgba(255,120,170,.28)'; c.lineWidth = 0.008; c.beginPath(); c.moveTo(h.bx - 0.01, h.bly); c.bezierCurveTo(h.bx + 0.09, h.bly - 0.3, h.lx - 0.17, h.ly + 0.42, h.lx - 0.01, h.ly + 0.13); c.stroke();
+    });
+    c.restore();
+    // fuori dalla trasformazione (i disegni nei televisori non si specchiano): l'asta della flebo, i biberon, i tubi del latte, le teste
+    function W2(lx, ly) { return [X + as * q * lx, Y + q * ly]; }
+    var ast = Math.sin(t * 1.1) * 0.012 + Math.sin(ph * Math.PI * 2) * 0.01 * m, pb = W2(-0.08, -0.97 + by), pt = W2(-0.08 + ast, -1.86 + by);
+    c.strokeStyle = NERO; c.lineCap = 'round'; c.lineWidth = Math.max(1.5, q * 0.018); c.beginPath(); c.moveTo(pb[0], pb[1]); c.lineTo(pt[0], pt[1]); c.stroke();
+    var b0 = W2(-0.36 + ast, -1.84 + by), b1 = W2(0.2 + ast, -1.84 + by); c.lineWidth = Math.max(1.2, q * 0.012); c.beginPath(); c.moveTo(b0[0], b0[1]); c.lineTo(b1[0], b1[1]); c.stroke();
+    c.strokeStyle = 'rgba(255,110,160,.55)'; c.lineWidth = Math.max(0.8, q * 0.004); c.beginPath(); c.moveTo(pb[0] - 1, pb[1]); c.lineTo(pt[0] - 1, pt[1]); c.stroke();
+    var tubi = [];
+    [-0.3, -0.08, 0.14].forEach(function (lx, j) {
+      var bx = W2(lx + ast + Math.sin(t * 1.3 + j) * 0.01, -1.82 + by), s = q * 0.17, h = teste[2 - j], mid = W2((h.bx + h.lx) / 2 - 0.05, (h.bly + h.ly) / 2 + 0.1);
+      var tb = [bx[0], bx[1] + s * 1.08, bx[0] + (mid[0] - bx[0]) * 0.2, bx[1] + s * 1.9, mid[0], mid[1] - q * 0.25, mid[0], mid[1]];
+      c.strokeStyle = 'rgba(245,235,225,.6)'; c.lineWidth = Math.max(1.2, s * 0.035); c.beginPath(); c.moveTo(tb[0], tb[1]); c.bezierCurveTo(tb[2], tb[3], tb[4], tb[5], tb[6], tb[7]); c.stroke();
+      biberon(c, bx[0], bx[1], s, 1, true); tubi.push(tb);
+    });
+    c.fillStyle = 'rgba(255,252,245,.95)';
+    tubi.forEach(function (tb, j) { for (var k = 0; k < 3; k++) { var u = frac(t * 0.25 + j * 0.31 + k / 3), mm = 1 - u, x = mm * mm * mm * tb[0] + 3 * mm * mm * u * tb[2] + 3 * mm * u * u * tb[4] + u * u * u * tb[6], y = mm * mm * mm * tb[1] + 3 * mm * mm * u * tb[3] + 3 * mm * u * u * tb[5] + u * u * u * tb[7]; c.beginPath(); c.arc(x, y, Math.max(1.2, q * 0.007), 0, 7); c.fill(); } });
+    // le teste: i televisori, con le antenne a orecchie di coniglio
+    teste.slice().sort(function (a, b) { return a.ly - b.ly; }).forEach(function (h) {
+      var j = teste.indexOf(h), w = W2(h.lx, h.ly);
+      tv(c, { x: w[0], y: w[1], rot: h.rot * (sx < 0 ? -1 : 1), s: q * 0.34 * Math.max(0.15, Math.abs(sx)) }, t, j, sch[j], rabbia, true);
+    });
+    return true;
+  }
+
+  /* il carro armato: cingoli che girano, la torretta col cannone lungo, il faro, il fumo;
+     dietro, sul ponte, la tanica del latte. Si tira dietro la lumaca */
+  function carro(c, G, t, C, Y) {
+    var q = G.q * 0.92, X = C.x, d = C.dist / q, RX = 1.1 / q, RY = -2.4 / q;   // va a sinistra: guarda a sinistra (scala -1)
+    function rim(disegno, fill) { c.save(); c.translate(RX, RY); disegno('rgba(255,96,150,.7)'); c.restore(); disegno(fill); }
+    var lungo = 0.62, sob = Math.sin(d * 9) * 0.006;
+    // il fascio del faro, per terra davanti
+    c.save(); c.globalCompositeOperation = 'lighter'; c.translate(X - q * 0.66, Y - q * 0.3);
+    var gf = c.createLinearGradient(0, 0, -q * 1.6, 0); gf.addColorStop(0, 'rgba(255,215,200,.3)'); gf.addColorStop(1, 'rgba(255,150,170,0)');
+    c.fillStyle = gf; c.beginPath(); c.moveTo(0, -q * 0.02); c.lineTo(-q * 1.6, q * 0.18); c.lineTo(-q * 1.6, q * 0.42); c.lineTo(0, q * 0.04); c.closePath(); c.fill(); c.restore();
+    // l'ombra
+    c.save(); c.translate(X, Y); c.scale(1, 0.09); var go = c.createRadialGradient(0, 0, 1, 0, 0, q * 0.9); go.addColorStop(0, 'rgba(0,0,0,.65)'); go.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = go; c.beginPath(); c.arc(0, 0, q * 0.9, 0, 7); c.fill(); c.restore();
+    c.save(); c.translate(X, Y + sob * q); c.scale(-q, q); c.lineCap = 'round'; c.lineJoin = 'round';
+    // i cingoli
+    var gcg = c.createLinearGradient(0, -0.3, 0, 0); gcg.addColorStop(0, '#1c060f'); gcg.addColorStop(1, '#050103');
+    rim(function (col) { c.fillStyle = col; rr(c, -lungo, -0.3, lungo * 2, 0.3, 0.15); c.fill(); }, gcg);
+    // i denti del cingolo che corrono
+    c.fillStyle = 'rgba(255,110,160,.32)'; var passo = 0.055, off = frac(d / passo) * passo;
+    for (var x = -lungo + 0.12 + off; x < lungo - 0.12; x += passo) { c.fillRect(x, -0.3, 0.022, 0.018); c.fillRect(-x, -0.012, 0.022, 0.012); }
+    // le ruote: girano con la strada
+    [-0.46, -0.28, -0.1, 0.08, 0.26, 0.44].forEach(function (wx, j) {
+      var rad = (j === 0 || j === 5) ? 0.085 : 0.07; c.save(); c.translate(wx, -0.12); c.rotate(-d / rad);
+      c.fillStyle = '#0d0308'; c.beginPath(); c.arc(0, 0, rad, 0, 7); c.fill();
+      c.strokeStyle = 'rgba(255,120,170,.35)'; c.lineWidth = 0.008; c.beginPath(); c.arc(0, 0, rad * 0.8, 0, 7); c.stroke();
+      for (var k = 0; k < 5; k++) { c.rotate(Math.PI * 2 / 5); c.beginPath(); c.moveTo(0, 0); c.lineTo(rad * 0.75, 0); c.stroke(); }
+      c.fillStyle = 'rgba(255,170,200,.5)'; c.beginPath(); c.arc(0, 0, 0.012, 0, 7); c.fill(); c.restore();
+    });
+    // lo scafo, la corazza inclinata
+    var gs = c.createLinearGradient(0, -0.5, 0, -0.28); gs.addColorStop(0, '#3a0d1e'); gs.addColorStop(1, '#0a0206');
+    rim(function (col) { c.fillStyle = col; c.beginPath(); c.moveTo(-0.66, -0.29); c.lineTo(-0.58, -0.45); c.lineTo(0.4, -0.47); c.lineTo(0.7, -0.33); c.lineTo(0.66, -0.29); c.closePath(); c.fill(); }, gs);
+    c.strokeStyle = 'rgba(255,120,170,.3)'; c.lineWidth = 0.008; c.beginPath(); c.moveTo(-0.57, -0.44); c.lineTo(0.39, -0.46); c.stroke();
+    c.fillStyle = 'rgba(255,160,190,.4)'; for (x = -0.5; x < 0.4; x += 0.09) { c.beginPath(); c.arc(x, -0.36, 0.008, 0, 7); c.fill(); }
+    // la tanica del latte sul ponte di dietro: un grande biberon coricato
+    c.save(); c.translate(-0.44, -0.555);
+    var gt = c.createLinearGradient(0, -0.09, 0, 0.09); gt.addColorStop(0, '#fffaf2'); gt.addColorStop(0.5, '#efe3d4'); gt.addColorStop(1, '#a89488');
+    c.fillStyle = gt; rr(c, -0.17, -0.085, 0.34, 0.17, 0.07); c.fill();
+    c.fillStyle = '#e48aa8'; c.fillRect(0.15, -0.07, 0.045, 0.14); c.fillStyle = '#e8cdb2'; c.beginPath(); c.moveTo(0.195, -0.05); c.quadraticCurveTo(0.27, -0.045, 0.28, 0); c.quadraticCurveTo(0.27, 0.045, 0.195, 0.05); c.fill();
+    c.strokeStyle = 'rgba(120,70,90,.5)'; c.lineWidth = 0.006; for (var k = 1; k < 5; k++) { c.beginPath(); c.moveTo(-0.15 + k * 0.06, -0.085); c.lineTo(-0.15 + k * 0.06, -0.04); c.stroke(); }
+    c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(-0.14, -0.065, 0.26, 0.014);
+    c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(-0.17, 0.085, 0.34, 0.02); c.restore();
+    // la torretta e il cannone
+    var gtu = c.createLinearGradient(0, -0.7, 0, -0.46); gtu.addColorStop(0, '#45102a'); gtu.addColorStop(1, '#0a0206');
+    rim(function (col) {
+      c.fillStyle = col; c.beginPath(); c.moveTo(-0.18, -0.47); c.lineTo(-0.14, -0.63); c.quadraticCurveTo(0.04, -0.7, 0.24, -0.62); c.lineTo(0.32, -0.5); c.lineTo(0.3, -0.47); c.closePath(); c.fill();
+      c.fillRect(0.28, -0.585, 0.72, 0.04); c.fillRect(0.95, -0.6, 0.08, 0.07); c.fillRect(0.28, -0.6, 0.1, 0.07);
+      c.fillRect(-0.06, -0.71, 0.12, 0.04);   // il portello
+    }, gtu);
+    // l'antenna con la luce rossa che lampeggia
+    var aw = Math.sin(t * 2.3) * 0.04 + Math.sin(d * 9) * 0.03;
+    c.strokeStyle = NERO; c.lineWidth = 0.01; c.beginPath(); c.moveTo(-0.1, -0.66); c.quadraticCurveTo(-0.14, -0.9, -0.2 + aw, -1.05); c.stroke();
+    if (Math.sin(t * 5) > 0) { c.fillStyle = '#ff2a4a'; c.beginPath(); c.arc(-0.2 + aw, -1.05, 0.016, 0, 7); c.fill(); c.globalCompositeOperation = 'lighter'; var ga = c.createRadialGradient(-0.2 + aw, -1.05, 0.005, -0.2 + aw, -1.05, 0.12); ga.addColorStop(0, 'rgba(255,60,90,.6)'); ga.addColorStop(1, 'rgba(255,40,80,0)'); c.fillStyle = ga; c.fillRect(-0.35 + aw, -1.2, 0.3, 0.3); c.globalCompositeOperation = 'source-over'; }
+    // il faro
+    c.fillStyle = '#fff1e6'; c.beginPath(); c.arc(0.66, -0.36, 0.022, 0, 7); c.fill();
+    c.restore();
+    // il fumo dallo scarico, dietro
+    for (var i = 0; i < 6; i++) { var a = frac(t * 0.55 + i / 6), px = X + q * (0.58 + a * 0.35), py = Y - q * (0.52 + a * 0.55), rad = q * (0.03 + a * 0.12); c.fillStyle = 'rgba(28,6,14,' + (0.55 * (1 - a)) + ')'; c.beginPath(); c.arc(px + Math.sin(t + i) * q * 0.03, py, rad, 0, 7); c.fill(); }
+    return [X + q * 0.62, Y - q * 0.56, X + q * 0.66, Y - q * 0.08];   // dove si attaccano il tubo del latte (la tanica) e la catena (il gancio)
+  }
+
+  /* la lumaca grande, tirata dal carro armato: il guscio a spirale preso dalla luce, il corpo che si allunga e si accorcia, la bava */
+  function lumacone(c, G, t, X, Y, aggancio) {
+    var q = G.q * 0.8, ond = Math.sin(t * 2.6) * 0.04, RX = 1.1 / q, RY = -2.4 / q;
+    function rim(disegno, fill) { c.save(); c.translate(RX, RY); disegno('rgba(255,96,150,.7)'); c.restore(); disegno(fill); }
+    // la bava: una scia lucida dietro
+    var gb = c.createLinearGradient(X, 0, X + q * 2.2, 0); gb.addColorStop(0, 'rgba(220,200,255,.35)'); gb.addColorStop(1, 'rgba(220,200,255,0)');
+    c.fillStyle = gb; c.fillRect(X, Y - q * 0.012, q * 2.2, q * 0.03);
+    c.save(); c.translate(X, Y); c.scale(1, 0.08); var go = c.createRadialGradient(0, 0, 1, 0, 0, q * 0.7); go.addColorStop(0, 'rgba(0,0,0,.6)'); go.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = go; c.beginPath(); c.arc(0, 0, q * 0.7, 0, 7); c.fill(); c.restore();
+    c.save(); c.translate(X, Y); c.scale(-q, q); c.lineCap = 'round'; c.lineJoin = 'round';
+    var gbd = c.createLinearGradient(0, -0.35, 0, 0); gbd.addColorStop(0, '#3e1024'); gbd.addColorStop(1, '#0a0206');
+    rim(function (col) {   // il corpo: la coda lunga, la testa alzata, le due antenne
+      c.fillStyle = col; c.strokeStyle = col;
+      c.beginPath(); c.moveTo(-0.62 - ond, 0); c.quadraticCurveTo(-0.1, -0.05, 0.42 + ond, -0.06); c.quadraticCurveTo(0.62 + ond, -0.12, 0.6 + ond, -0.3); c.quadraticCurveTo(0.54 + ond, -0.42, 0.44 + ond, -0.36); c.quadraticCurveTo(0.3, -0.22, -0.1, -0.14); c.quadraticCurveTo(-0.45, -0.08, -0.62 - ond, 0); c.fill();
+      c.lineWidth = 0.035; var e = Math.sin(t * 1.9) * 0.05; c.beginPath(); c.moveTo(0.56 + ond, -0.34); c.quadraticCurveTo(0.62 + ond, -0.52, 0.7 + ond + e, -0.66); c.moveTo(0.5 + ond, -0.36); c.quadraticCurveTo(0.5 + ond, -0.54, 0.54 + ond - e, -0.66); c.stroke();
+    }, gbd);
+    var e = Math.sin(t * 1.9) * 0.05;
+    [[0.7 + ond + e, -0.66], [0.54 + ond - e, -0.66]].forEach(function (p) { c.fillStyle = '#0a0206'; c.beginPath(); c.arc(p[0], p[1], 0.03, 0, 7); c.fill(); c.fillStyle = '#ff5a8a'; c.beginPath(); c.arc(p[0] + 0.008, p[1] - 0.005, 0.011, 0, 7); c.fill(); });
+    c.strokeStyle = 'rgba(255,170,210,.35)'; c.lineWidth = 0.01; c.beginPath(); c.moveTo(-0.55, -0.02); c.quadraticCurveTo(-0.1, -0.08, 0.4 + ond, -0.08); c.stroke();
+    // il guscio: la spirale, le bande, un riflesso
+    var sx0 = -0.05, sy0 = -0.42, R = 0.34;
+    var gs = c.createRadialGradient(sx0 + 0.1, sy0 - 0.12, 0.02, sx0, sy0, R); gs.addColorStop(0, '#6a2238'); gs.addColorStop(0.5, '#2a0a16'); gs.addColorStop(1, '#0a0206');
+    rim(function (col) { c.fillStyle = col; c.beginPath(); c.arc(sx0, sy0, R, 0, 7); c.fill(); }, gs);
+    c.strokeStyle = 'rgba(255,120,170,.55)'; c.lineWidth = 0.02; c.beginPath();
+    for (var a = 0; a < 17; a += 0.15) { var r = R * 0.92 * Math.exp(-a * 0.14), px = sx0 + Math.cos(a + t * 0.05) * r, py = sy0 + Math.sin(a + t * 0.05) * r; if (a) c.lineTo(px, py); else c.moveTo(px, py); } c.stroke();
+    c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 0.035; c.beginPath();
+    for (a = 0.3; a < 17; a += 0.15) { r = R * 0.8 * Math.exp(-a * 0.14); px = sx0 + Math.cos(a + t * 0.05) * r; py = sy0 + Math.sin(a + t * 0.05) * r; if (a > 0.3) c.lineTo(px, py); else c.moveTo(px, py); } c.stroke();
+    c.fillStyle = 'rgba(255,230,240,.22)'; c.beginPath(); c.ellipse(sx0 + 0.1, sy0 - 0.16, 0.1, 0.04, -0.5, 0, 7); c.fill();
+    c.restore();
+    // il tubo del latte (dalla tanica al guscio) e la catena (dal gancio al corpo)
+    var tx = X + q * 0.05, ty = Y - q * 0.7, hx = aggancio[0], hy = aggancio[1];
+    var tb = [hx, hy, hx + (tx - hx) * 0.3, hy - q * 0.35, tx - (tx - hx) * 0.25, ty - q * 0.25, tx, ty];
+    c.strokeStyle = 'rgba(230,220,210,.85)'; c.lineWidth = Math.max(2, q * 0.035); c.beginPath(); c.moveTo(tb[0], tb[1]); c.bezierCurveTo(tb[2], tb[3], tb[4], tb[5], tb[6], tb[7]); c.stroke();
+    c.strokeStyle = 'rgba(150,120,130,.6)'; c.lineWidth = Math.max(1, q * 0.01); c.setLineDash([Math.max(1, q * 0.006), Math.max(2, q * 0.02)]); c.stroke(); c.setLineDash([]);
+    c.fillStyle = 'rgba(255,252,245,.95)'; for (var k = 0; k < 4; k++) { var u = frac(t * 0.35 + k / 4), m = 1 - u; c.beginPath(); c.arc(m * m * m * tb[0] + 3 * m * m * u * tb[2] + 3 * m * u * u * tb[4] + u * u * u * tb[6], m * m * m * tb[1] + 3 * m * m * u * tb[3] + 3 * m * u * u * tb[5] + u * u * u * tb[7], Math.max(1.2, q * 0.01), 0, 7); c.fill(); }
+    var cx0 = aggancio[2], cy0 = aggancio[3], cx1 = X - q * 0.5, cy1 = Y - q * 0.08, n = 12;
+    c.strokeStyle = NERO; c.lineWidth = Math.max(1.2, q * 0.012);
+    for (k = 0; k < n; k++) { var s = k / n, x = cx0 + (cx1 - cx0) * s, y = cy0 + (cy1 - cy0) * s + Math.sin(Math.PI * s) * q * 0.06; c.beginPath(); c.ellipse(x, y, q * 0.022, q * (k % 2 ? 0.008 : 0.014), 0, 0, 7); c.stroke(); }
+  }
+
+  function tv(c, h, t, i, sch, rabbia, ant) {
     var s = h.s, a = h.rot + Math.sin(t * 0.7 + i * 2) * 0.05 + (rabbia ? Math.sin(t * 40 + i) * 0.04 * rabbia : 0);
     c.save(); c.translate(h.x + Math.sin(t * 0.5 + i) * s * 0.04, h.y + Math.cos(t * 0.6 + i * 1.3) * s * 0.03); c.rotate(a);
     controluce(c, Math.max(1.5, s * 0.03), ORLO, function (col) { c.fillStyle = col; c.beginPath(); c.moveTo(-s * 0.4, -s * 0.36); c.lineTo(s * 0.4, -s * 0.36); c.lineTo(s * 0.3, s * 0.5); c.lineTo(-s * 0.3, s * 0.5); c.closePath(); c.fill(); rr(c, -s * 0.62, -s * 0.46, s * 1.24, s * 0.92, s * 0.08); c.fill(); });
+    if (ant) controluce(c, Math.max(1, s * 0.02), ORLO, function (col) {   // le antenne a orecchie di coniglio
+      c.strokeStyle = col; c.fillStyle = col; c.lineCap = 'round'; c.lineWidth = Math.max(1, s * 0.025);
+      var e = Math.sin(t * 1.7 + i) * s * 0.04;
+      c.beginPath(); c.moveTo(-s * 0.12, -s * 0.46); c.lineTo(-s * 0.42 + e, -s * 0.98); c.moveTo(s * 0.12, -s * 0.46); c.lineTo(s * 0.44 - e, -s * 0.94); c.stroke();
+      c.beginPath(); c.arc(-s * 0.42 + e, -s * 0.98, s * 0.035, 0, 7); c.arc(s * 0.44 - e, -s * 0.94, s * 0.035, 0, 7); c.fill();
+      c.beginPath(); c.ellipse(0, -s * 0.47, s * 0.14, s * 0.05, 0, Math.PI, 0); c.fill();
+    });
     var w = s * 0.94, hh = s * 0.68;
     c.save(); rr(c, -w / 2, -hh / 2 - s * 0.04, w, hh, s * 0.1); c.clip(); c.drawImage(sch, -w / 2, -hh / 2 - s * 0.04, w, hh); c.restore();
     c.globalCompositeOperation = 'lighter';
@@ -473,6 +720,8 @@
     for (var n = 1; n <= 9; n++) { var im = new Image(); im.src = BASE + 'liminal/opere/' + n + '.jpg'; opere.push(im); }
     var schermi = [0, 1, 2, 3, 4, 5].map(function (i) { var c = tela(160, 120); return { c: c, x: c.getContext('2d'), im: null, quale: i * 2 % 9, cambio: -10 }; });
     var braci = [], nebbie = [];
+    // la grana della pellicola: un quadretto di rumore, ripetuto
+    var grana = (function () { var g = tela(160, 160), gc = g.getContext('2d'), im = gc.createImageData(160, 160), d = im.data; for (var k = 0; k < d.length; k += 4) { var v = Math.random() * 255 | 0; d[k] = v; d[k + 1] = v * 0.9; d[k + 2] = v * 0.95; d[k + 3] = 255; } gc.putImageData(im, 0, 0); return X.createPattern(g, 'repeat'); })();
     function prepara() {
       G = geometria();
       DPR = Math.min(window.devicePixelRatio || 1, touch ? 1.25 : 1.5);
@@ -491,6 +740,11 @@
       pavimento(strati.pavimento.getContext('2d'), strati.lava, G);
       banco(strati.banco.getContext('2d'), G);
       davanti(strati.davanti.getContext('2d'), G);
+      // la vignetta: gli angoli che affondano nel nero
+      strati.vigna = strati.vigna || tela(1, 1); strati.vigna.width = Math.round(G.W * sc * 0.5); strati.vigna.height = Math.round(G.H * sc * 0.5);
+      var vx = strati.vigna.getContext('2d'), vs = strati.vigna.width / G.W; vx.setTransform(vs, 0, 0, vs, 0, 0); vx.clearRect(0, 0, G.W, G.H);
+      var gv = vx.createRadialGradient(G.W * 0.5, G.H * 0.48, Math.min(G.W, G.H) * 0.3, G.W * 0.5, G.H * 0.5, Math.hypot(G.W, G.H) * 0.62); gv.addColorStop(0, 'rgba(0,0,0,0)'); gv.addColorStop(0.7, 'rgba(4,0,2,.35)'); gv.addColorStop(1, 'rgba(2,0,1,.85)');
+      vx.fillStyle = gv; vx.fillRect(0, 0, G.W, G.H);
       var r = rng(3); braci = []; for (var i = 0; i < (touch ? 45 : 80); i++) braci.push({ x: r() * G.W, y: G.yF + r() * (G.H - G.yF), v: 8 + r() * 30, w: r() * 6, f: r() * 6 });
       nebbie = []; for (i = 0; i < 7; i++) nebbie.push({ x: r() * G.W, y: G.H * (0.35 + r() * 0.55), r: Math.max(G.W, G.H) * (0.15 + r() * 0.2), v: (r() - 0.5) * 12 });
     }
@@ -586,15 +840,16 @@
       nebbie.forEach(function (n) { var x = ((n.x + n.v * t) % (W * 1.4) + W * 1.4) % (W * 1.4) - W * 0.2; var g = X.createRadialGradient(x, n.y, 1, x, n.y, n.r); g.addColorStop(0, 'rgba(150,22,65,.14)'); g.addColorStop(1, 'rgba(150,22,65,0)'); X.fillStyle = g; X.fillRect(x - n.r, n.y - n.r, n.r * 2, n.r * 2); });
       strato(0.6); X.drawImage(strati.medi, 0, 0, W, H);
       for (i = 0; i < G.omini.length; i++) if (G.omini[i].piano === 'medio') cammina(G.omini[i], t);
-      for (i = 0; i < 3; i++) tv(X, G.teste[i], t, i, schermi[i].c, rabbia);
-      // il latte che scende nei tubi, goccia a goccia
-      X.fillStyle = 'rgba(255,250,240,.95)';
-      G.flebo.forEach(function (f, j) { if (!f.tubo) return; for (var k = 0; k < 3; k++) { var q = bz(f.tubo, ((t * 0.22 + j * 0.31 + k / 3) % 1)); X.beginPath(); X.arc(q[0], q[1], Math.max(1.2, f.s * 0.04), 0, 7); X.fill(); } });
       for (i = 0; i < G.lampade.length; i++) if (G.lampade[i].piano === 'medio') lampada(X, G.lampade[i], t, -5);
       strato(0.8); X.drawImage(strati.pavimento, 0, 0, W, H);
       X.globalCompositeOperation = 'lighter'; X.globalAlpha = 0.3 + 0.25 * Math.sin(t * 1.3) + 0.15 * Math.sin(t * 3.7 + 1) + rabbia * 0.2; X.drawImage(strati.lava, 0, 0, W, H); X.globalAlpha = 1; X.globalCompositeOperation = 'source-over';
       for (i = 0; i < G.omini.length; i++) if (G.omini[i].piano === 'terra') cammina(G.omini[i], t);
       G.lumache.forEach(function (l, k) { var x = ((l.x / W + l.dir * l.v * t) % 1.2 + 1.2) % 1.2 * W - W * 0.1; lumaca(X, x, l.y, l.s, l.dir, t + k); });
+      // il Cerbero che cammina, e dietro di lui il carro armato con la lumaca (sul pavimento, prima del banco: ci passano dietro)
+      strato(0.8);
+      var cop = copione(G, t);
+      cerberoVivo(X, G, t, cop, [schermi[0].c, schermi[1].c, schermi[2].c], rabbia, G.ay);
+      if (cop.carro) { var yc = G.ay + G.q * 0.1, ag = carro(X, G, t, cop.carro, yc); lumacone(X, G, t, cop.carro.x + G.q * 0.92 * 0.66 + G.q * 0.42 + G.q * 0.8 * 0.62, yc, ag); }
       // la bruma bassa, per terra: non sale sulle sagome
       strato(0.8);
       var gbr = X.createLinearGradient(0, G.yF - H * 0.04, 0, G.yF + H * 0.12); gbr.addColorStop(0, 'rgba(150,25,70,0)'); gbr.addColorStop(0.45, 'rgba(150,25,70,' + (0.16 + 0.05 * Math.sin(t * 0.7)) + ')'); gbr.addColorStop(1, 'rgba(150,25,70,0)');
@@ -607,6 +862,10 @@
       lampada(X, G.lampadaBanco, t, -5);
       strato(1.3); X.drawImage(strati.davanti, 0, 0, W, H);
       lumaca(X, W * 0.84, H * 0.985, G.hs * 0.9, -1, t + 9);
+      // la pellicola: gli angoli scuri, la grana che trema
+      X.setTransform(DPR, 0, 0, DPR, 0, 0);
+      X.drawImage(strati.vigna, 0, 0, W, H);
+      X.globalAlpha = 0.07; var gx = Math.random() * 160 | 0, gy = Math.random() * 160 | 0; X.fillStyle = grana; X.save(); X.translate(-gx, -gy); X.fillRect(gx, gy, W, H); X.restore(); X.globalAlpha = 1;
     }
 
     /* ---------------- chi guarda, chi tocca ---------------- */
