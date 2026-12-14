@@ -26,6 +26,15 @@
        gli alti   la grana, le righe che sfarfallano
        le note    una banda di luce all'altezza della nota
        il drop    il lampo bianco e l'esplosione
+   4 · LA SCOMPOSIZIONE E LA RICOMPOSIZIONE, come i visual dal vivo:
+       il disegno si rompe in tessere che volano via e tornano al loro
+       posto, a tempo. Sette modi: esplodi, vortice, fette, onda, pioggia,
+       mosaico, pixel. Nel drop un modo diverso a ogni battuta e piccole
+       scomposizioni sui colpi di cassa; nel ritornello piu' piano; nella
+       strofa ogni tanto un'onda; il break si apre sgranato e si risolve;
+       nel build le tessere si allontanano sempre di piu' e sul drop si
+       rimettono insieme dal caos. Nei cambi di disegno il vecchio si
+       smonta e il nuovo arriva a pezzi e si rimonta.
    ● REC: riparte dall'inizio e registra il video (si scarica a fine pezzo).
    ============================================================ */
 (function () {
@@ -119,7 +128,84 @@
     });
     segs.sort(function (a, b) { return a.t0 - b.t0; });
     segs[segs.length - 1].t1 = A.dur + 5;
+    // i cambi di disegno: alcuni si fanno scendendo nella pagina, gli altri smontando un disegno e rimontando il nuovo
+    segs.forEach(function (g, i) {
+      var pv = segs[i - 1]; if (!pv) return;
+      var forte = g.tipo === 'drop' || g.tipo === 'rit' || g.tipo === 'build';
+      g.tessere = (pv.k !== g.k) || forte || (g.k === 'S' && i % 2 === 0);
+      g.modoT = MODI_T[Math.floor(caso(i * 3.3) * MODI_T.length)];
+    });
+    segs.ev = eventi(A);
     return segs;
+  }
+
+  /* ---------------- la scomposizione e la ricomposizione, a tempo ----------------
+     Come i visual dal vivo: il disegno si rompe in tessere che volano via e tornano al loro posto.
+     Gli eventi sono scritti prima, sul battere: ognuno dura uno o due colpi, una battuta; dentro c'e'
+     l'andata (si scompone) e il ritorno (si ricompone). Le tessere partono un poco dopo l'una l'altra:
+     dal centro verso fuori, per colonne, a caso. */
+  var MODI = ['esplodi', 'vortice', 'fette', 'onda', 'pioggia', 'mosaico', 'pixel'];
+  var MODI_T = ['esplodi', 'vortice', 'fette', 'pioggia', 'onda'];
+  function eventi(A) {
+    var EV = [], beat = A.beat, bar = beat * 4, n = 0;
+    function forza(t) { var a = Math.max(0, Math.floor((t - 0.05) * A.fps)), b = Math.min(A.F, Math.ceil((t + 0.08) * A.fps)), m = 0; for (var f = a; f < b; f++) m = Math.max(m, A.cassa[f]); return m; }
+    A.sezioni.forEach(function (s, si) {
+      if (s.tipo === 'drop' && (si === 0 || A.sezioni[si - 1].tipo !== 'drop')) EV.push({ t: s.t0, d: beat * 2, m: 'esplodi', a: 1, implodi: true });   // sul drop: tutto si rimette insieme dal caos
+      var k0 = Math.ceil((s.t0 - A.t0) / beat - 1e-6);
+      for (var k = k0; A.t0 + k * beat < s.t1 - 0.05; k++) {
+        var tb = A.t0 + k * beat, giu = k % 4 === 0, en = s.energia || 0.5, c = forza(tb);
+        if (s.tipo === 'drop') {
+          if (k === k0) continue;
+          if (giu) EV.push({ t: tb, d: beat * (k % 8 === 0 ? 2 : 1), m: MODI[n++ % MODI.length], a: 0.55 + 0.45 * Math.min(1, en * 1.2) });
+          else if (c > 0.55) EV.push({ t: tb, d: beat * 0.5, m: k % 2 ? 'mosaico' : 'fette', a: 0.18 + 0.25 * c });
+        } else if (s.tipo === 'rit') {
+          if (k % 8 === 0) EV.push({ t: tb, d: beat * 2, m: MODI[n++ % MODI.length], a: 0.5 });
+          else if (giu) EV.push({ t: tb, d: beat, m: 'onda', a: 0.3 });
+          else if (c > 0.75) EV.push({ t: tb, d: beat * 0.5, m: 'mosaico', a: 0.15 });
+        } else if (s.tipo === 'strofa') {
+          if (k % 16 === 8) EV.push({ t: tb, d: bar, m: k % 32 === 8 ? 'onda' : 'mosaico', a: 0.35 });
+          else if (giu && c > 0.8) EV.push({ t: tb, d: beat * 0.5, m: 'mosaico', a: 0.12 });
+        } else if (s.tipo === 'break') {
+          if (k === k0) EV.push({ t: tb, d: bar * 2, m: 'pixel', a: 0.8, risolve: true });   // il break si apre sgranato e si risolve piano
+        } else if (s.tipo === 'build') {
+          var q = (tb - s.t0) / Math.max(0.1, s.t1 - s.t0);
+          if (q > 0.5 && c > 0.4) EV.push({ t: tb, d: beat * 0.5, m: 'mosaico', a: 0.2 + 0.3 * q });
+        }
+      }
+    });
+    EV.sort(function (a, b) { return a.t - b.t; });
+    return EV;
+  }
+  function liscio(x) { return x * x * (3 - 2 * x); }
+  // disegna src a tessere; e = 0 composto, 1 tutto scomposto
+  function tessere(ctx, src, modo, e, seme) {
+    var cols = modo === 'fette' ? 1 : 24, rows = modo === 'fette' ? 18 : 14, tw = W / cols, th = H / rows, cx = W / 2, cy = H / 2, r, c;
+    for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
+      var i = r * cols + c, r1 = caso(i * 1.31 + seme), r2 = caso(i * 2.77 + seme), r3 = caso(i * 3.93 + seme);
+      var px = c * tw + tw / 2, py = r * th + th / 2, dx = px - cx, dy = py - cy, dist = Math.sqrt(dx * dx + dy * dy) / (W * 0.58);
+      var del = modo === 'pioggia' ? c / cols : modo === 'onda' ? dist : modo === 'vortice' ? 1 - dist : r1;
+      var k = liscio(cl(e * 1.6 - del * 0.6));
+      if (k < 0.002) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.drawImage(src, c * tw, r * th, tw, th, c * tw, r * th, tw, th); continue; }
+      var ox = 0, oy = 0, rot = 0, sx = 1, sy = 1, al = 1;
+      if (modo === 'esplodi') { ox = dx * (0.8 + r2 * 1.6) * k + (r3 - 0.5) * W * 0.15 * k; oy = dy * (0.8 + r3 * 1.6) * k + (r1 - 0.5) * H * 0.15 * k; rot = (r2 - 0.5) * 4 * k; sx = sy = 1 - 0.45 * k * r3; al = 1 - 0.5 * k * k; }
+      else if (modo === 'vortice') { var an = k * (1.4 + r1 * 1.6), ca = Math.cos(an), sa = Math.sin(an), rr = 1 + 0.45 * k; ox = (dx * ca - dy * sa) * rr - dx; oy = (dx * sa + dy * ca) * rr - dy; rot = an; sx = sy = 1 - 0.3 * k; }
+      else if (modo === 'fette') { ox = (r % 2 ? 1 : -1) * W * (0.5 + r1 * 0.7) * k; sx = 1 + 0.3 * k; }
+      else if (modo === 'pioggia') { oy = H * (0.35 + r2 * 1.1) * k; ox = (r1 - 0.5) * tw * 3 * k; rot = (r3 - 0.5) * 2 * k; al = 1 - 0.7 * k; }
+      else if (modo === 'onda') { sx = Math.cos(k * Math.PI) * (1 - 0.35 * k); sy = 1 - 0.35 * k; oy = -Math.sin(k * Math.PI) * th * 0.6; }
+      else { ox = (r1 - 0.5) * tw * 1.4 * k; oy = (r2 - 0.5) * th * 1.4 * k; sx = sy = 1 - 0.55 * k; }   // mosaico: le tessere si stringono e tremano, si vede la griglia
+      var co = Math.cos(rot), si = Math.sin(rot);
+      ctx.globalAlpha = al; ctx.setTransform(co * sx, si * sx, -si * sy, co * sy, px + ox, py + oy);
+      ctx.drawImage(src, c * tw, r * th, tw, th, -tw / 2 - 0.5, -th / 2 - 0.5, tw + 1, th + 1);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+  }
+  var picc = null, pc = null;
+  function pixel(ctx, src, e) {   // si sgrana a quadrati grossi e si risolve
+    var f = 1 + Math.floor(e * 48); if (f < 2) { ctx.drawImage(src, 0, 0); return; }
+    if (!picc) { picc = document.createElement('canvas'); pc = picc.getContext('2d'); }
+    var w = Math.max(2, Math.round(W / f)), h = Math.max(2, Math.round(H / f)); picc.width = w; picc.height = h;
+    pc.imageSmoothingEnabled = true; pc.drawImage(src, 0, 0, w, h);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(picc, 0, 0, W, H); ctx.imageSmoothingEnabled = true;
   }
 
   /* ---------------- la pagina di liminal.exe che si scende ---------------- */
@@ -233,6 +319,8 @@
   var fr = tela(W, H), fx = fr.getContext('2d');           // il fotogramma pulito (zoom e scossa)
   var tin = tela(W, H), tx = tin.getContext('2d');         // per separare i colori
   var mezzo = tela(W / 2, H / 2), mz = mezzo.getContext('2d');
+  var tl = tela(W, H), tlx = tl.getContext('2d'), vec = tela(W, H), vx = vec.getContext('2d');   // le tessere; il fotogramma di prima (per i cambi)
+  var trans = null, evI = 0;
   var righe = tela(W, H);
   (function () {
     var x = righe.getContext('2d'); x.fillStyle = 'rgba(0,0,0,0.22)'; for (var y = 0; y < H; y += 3) x.fillRect(0, y, W, 1);
@@ -290,6 +378,8 @@
       if (s.tipo === 'drop' && (!prev || prev.tipo !== 'drop')) lampo = t;
       if (s.k === 'V' && !s.continua) resetVolto();
       if (s.k === 'V') s.fatte = 0;
+      if (segPrima >= 0 && s.tessere && segI === segPrima + 1) { vx.drawImage(fr, 0, 0); trans = { t0: t, d: Math.max(0.25, Math.min(A.beat * (s.tipo === 'strofa' || s.tipo === 'break' ? 2 : 1), (s.t1 - s.t0) * 0.45)), m: s.modoT, seme: segI * 7.7 }; }
+      else trans = null;
       segPrima = segI;
     }
     gast = 0.08 + 0.5 * Fx.cassa + 0.6 * rotto + 0.4 * Fx.tens + (s.tipo === 'break' ? -0.05 : 0);
@@ -298,7 +388,7 @@
     if (s.k === 'V') { while (s.fatte < s.cue.length && s.cue[s.fatte].t <= t) cueVolto(s.cue[s.fatte++]); var fn = V.fase.nome; if (fn === 'canta' || fn === 'figura' || fn === 'occhio') V.fase.dura = 999; }
     if (s.k === 'S' && ST) {
       // la pagina: la scena avanza; se prima c'era un altro disegno si scende di uno schermo (piu' svelti nel build e nel drop)
-      var svelto = s.tipo === 'build' || s.tipo === 'drop', disc = prev && prev.k === 'S' ? Math.min(svelto ? A.beat * 0.5 : Math.max(0.35, A.beat), (s.t1 - s.t0) * 0.3) : 0, giroY = HSEZ - H, Y;
+      var svelto = s.tipo === 'build' || s.tipo === 'drop', disc = prev && prev.k === 'S' && !s.tessere ? Math.min(svelto ? A.beat * 0.5 : Math.max(0.35, A.beat), (s.t1 - s.t0) * 0.3) : 0, giroY = HSEZ - H, Y;
       var lento = s.tipo === 'break' ? 0.5 : 1;
       if (t < s.t0 + disc) { var q = (t - s.t0) / disc; q = q * q * (3 - 2 * q); Y = s.top - H * (1 - q); }
       else Y = s.top + cl((t - s.t0 - disc) / Math.max(0.1, s.t1 - s.t0 - disc)) * giroY * lento;
@@ -315,6 +405,7 @@
     if (src && src.width) {
       var dw = W * z, dh = H * z, dx = (W - dw) / 2 + sx, dy = (H - dh) / 2 + sy;
       fx.drawImage(src, dx, dy, dw, dh);
+      if (s.k === 'V') { fx.globalCompositeOperation = 'screen'; fx.globalAlpha = 0.45; fx.drawImage(src, dx, dy, dw, dh); fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over'; }   // la radio un poco piu' accesa
       if (s.k === 'S' && FILTRO) {   // il bagliore del fosforo, come nel sito
         mz.clearRect(0, 0, W / 2, H / 2); mz.drawImage(src, 0, 0, W / 2, H / 2);
         fx.globalCompositeOperation = 'screen'; fx.globalAlpha = 0.5 + 0.3 * Fx.bassi; fx.filter = 'blur(3px) brightness(1.8) saturate(1.4)';
@@ -326,6 +417,36 @@
       fx.fillStyle = '#c4211c'; fx.font = '14px ' + FONT; for (var r = 0; r < 3; r++) fx.fillText('0x' + (Math.floor(caso(fi + r) * 1e8)).toString(16) + ' > ' + '█'.repeat(1 + Math.floor(caso(fi * 3 + r) * 30)), 40 + caso(r * 9) * W * 0.5, H * (0.3 + r * 0.18));
     }
 
+    /* la scomposizione e la ricomposizione */
+    var base = fr, EV = P.ev || [];
+    if (evI >= EV.length || (EV[evI] && EV[evI].t > t)) evI = 0;
+    while (evI + 1 < EV.length && EV[evI + 1].t <= t) evI++;
+    var ev = EV[evI] && t >= EV[evI].t && t < EV[evI].t + EV[evI].d ? EV[evI] : null;
+    if (trans && t - trans.t0 < trans.d) {
+      // il cambio: il disegno di prima si smonta, il nuovo arriva a pezzi e si rimonta
+      var qt = (t - trans.t0) / trans.d;
+      tlx.fillStyle = '#000'; tlx.fillRect(0, 0, W, H);
+      tessere(tlx, vec, trans.m, liscio(cl(qt * 1.6)), trans.seme);
+      tessere(tlx, fr, trans.m, 1 - liscio(cl(qt * 1.4 - 0.25)), trans.seme + 3.1);
+      base = tl;
+    } else {
+      var eE = 0, mE = null, seE = 0;
+      if (ev) {
+        var qe = (t - ev.t) / ev.d;
+        eE = ev.implodi ? ev.a * Math.pow(1 - qe, 2) : ev.risolve ? ev.a * Math.pow(1 - qe, 1.5) : ev.a * Math.pow(Math.sin(Math.PI * qe), 0.8);   // andata e ritorno
+        mE = ev.m; seE = evI * 5.3;
+      }
+      if (s.tipo === 'build' && Fx.tens > 0.05) {   // il build: le tessere si allontanano piano, sempre di piu', e tremano sul battere
+        var eb = Fx.tens * 0.5 * (0.85 + 0.15 * Fx.cassa);
+        if (eb > eE) { eE = eb; mE = 'esplodi'; seE = 17.7; }
+      }
+      if (eE > 0.01) {
+        tlx.fillStyle = '#000'; tlx.fillRect(0, 0, W, H);
+        if (mE === 'pixel') pixel(tlx, fr, eE); else tessere(tlx, fr, mE, eE, seE);
+        base = tl;
+      }
+    }
+
     /* 3 · gli effetti */
     o.globalAlpha = 1; o.globalCompositeOperation = 'source-over'; if (FILTRO) o.filter = 'none';
     var seme = Math.floor(t * (8 + 16 * rotto));
@@ -335,12 +456,12 @@
       var nf = 6 + Math.floor(rotto * 22), hf = H / nf;
       for (var i = 0; i < nf; i++) {
         var c1 = caso(i * 3.1 + seme * 0.7), sh = c1 < 0.25 + rotto * 0.6 ? (caso(i * 7.3 + seme) - 0.5) * W * 0.35 * rotto * (0.5 + Fx.cassa) : 0;
-        o.drawImage(fr, 0, i * hf, W, hf + 1, sh, i * hf, W, hf + 1);
+        o.drawImage(base, 0, i * hf, W, hf + 1, sh, i * hf, W, hf + 1);
       }
       var nb = Math.floor(rotto * 16 * (0.4 + Fx.rullante + Fx.cassa));
       for (i = 0; i < nb; i++) {
         var bw = W * (0.04 + caso(i * 5.5 + seme) * 0.22), bh = H * (0.02 + caso(i * 2.3 + seme) * 0.12), bx = caso(i * 1.7 + seme * 1.3) * (W - bw), by = caso(i * 9.1 + seme * 0.9) * (H - bh);
-        o.drawImage(fr, bx, by, bw, bh, bx + (caso(i * 4.4 + seme) - 0.5) * W * 0.3 * rotto, by + (caso(i * 6.6 + seme) - 0.5) * H * 0.15 * rotto, bw, bh);
+        o.drawImage(base, bx, by, bw, bh, bx + (caso(i * 4.4 + seme) - 0.5) * W * 0.3 * rotto, by + (caso(i * 6.6 + seme) - 0.5) * H * 0.15 * rotto, bw, bh);
       }
       // i colori che si separano: il rosso da una parte, il ciano dall'altra
       if (rotto > 0.25) {
@@ -352,13 +473,13 @@
         o.globalAlpha = 0.35 * rotto; o.drawImage(tin, -sep, 0);
         o.globalAlpha = 1; o.globalCompositeOperation = 'source-over';
       }
-    } else o.drawImage(fr, 0, 0);
+    } else o.drawImage(base, 0, 0);
     // il rullante: una banda strappata
-    if (Fx.rullante > 0.4) { var yb = caso(seme * 3.3 + 1) * H, hb = 20 + 90 * Fx.rullante; o.drawImage(fr, 0, yb, W, hb, (caso(seme * 5.1) - 0.5) * 120 * Fx.rullante, yb, W, hb); }
+    if (Fx.rullante > 0.4) { var yb = caso(seme * 3.3 + 1) * H, hb = 20 + 90 * Fx.rullante; o.drawImage(base, 0, yb, W, hb, (caso(seme * 5.1) - 0.5) * 120 * Fx.rullante, yb, W, hb); }
     // le note: una banda di luce all'altezza della nota (gravi in basso, acute in alto)
     if (Fx.nota > 0.15) {
       var yn = (0.9 - 0.8 * Fx.altezza) * H, hn = H * (0.03 + 0.05 * Fx.nota);
-      o.globalCompositeOperation = 'lighter'; o.globalAlpha = 0.5 * Fx.nota; o.drawImage(fr, 0, yn - hn / 2, W, hn, 0, yn - hn / 2, W, hn);
+      o.globalCompositeOperation = 'lighter'; o.globalAlpha = 0.5 * Fx.nota; o.drawImage(base, 0, yn - hn / 2, W, hn, 0, yn - hn / 2, W, hn);
       o.globalAlpha = 0.18 * Fx.nota; o.fillStyle = '#c4211c'; o.fillRect(0, yn - 1, W, 2);
       o.globalAlpha = 1; o.globalCompositeOperation = 'source-over';
     }
