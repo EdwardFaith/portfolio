@@ -984,7 +984,7 @@
 
                         {/* in alto: si torna all'hub (le porte di liminal), si chiude */}
                         <div className="sipario-testa">
-                            <button onClick={tornaLiminal} className="torna-hub font-bold text-xs uppercase tracking-[0.25em] text-red-600 active:scale-95">&larr; torna all'hub</button>
+                            <button onClick={tornaLiminal} className="torna-hub font-bold text-xs uppercase tracking-[0.25em] text-red-600 active:scale-95">&larr; torna a liminal.exe</button>
                             <button onClick={cambiaSuono} className={`tasto-suono${suono ? '' : ' spento'}`} aria-pressed={suono} aria-label={suono ? 'ferma la musica' : 'riaccendi la musica'} title={suono ? 'ferma la musica' : 'riaccendi la musica'}>
                                 <svg viewBox="0 0 24 24" aria-hidden="true">
                                     <path className="cassa" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
@@ -1516,8 +1516,7 @@
             <section id="lavori" className="principali" aria-labelledby="principali-titolo">
                 <div className="principali-in">
                     <header className="principali-testa">
-                        <span className="principali-occhiello">lavori principali</span>
-                        <h2 id="principali-titolo" className="principali-titolo">Cosa <span>ho fatto</span></h2>
+                        <h2 id="principali-titolo" className="principali-titolo">Lavori</h2>
                     </header>
                     <div className="principali-griglia">
                         {LAVORI_PRINCIPALI.map(l => (
