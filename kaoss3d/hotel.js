@@ -320,50 +320,43 @@ function lumacona(seed) {
   const pneumostoma = new THREE.Mesh(new THREE.CircleGeometry(0.035, 16), new THREE.MeshStandardMaterial({ color: 0x0a0605, roughness: 0.3 }));
   pneumostoma.visible = false; g.add(pneumostoma);   // il buchino del respiro: si apre e si chiude
 
-  // IL GUSCIO: una chiocciola da giardino (Helix), non un disco. La spirale sale verso la punta (un cono basso),
-  // ogni giro e' 3.4 volte il precedente, cosi' l'ultimo giro e' grande e gonfio e copre quasi tutti gli altri;
-  // il raggio del tubo e' calcolato perche' i giri si appoggino l'uno sull'altro. Il colore e' quello vero:
-  // miele e nocciola, con le bande scure che seguono la spirale, spezzate a macchie, le fiamme chiare, le linee
-  // di crescita appena accennate; la punta consumata e chiara, il labbro bianco e ispessito all'apertura. Lucido, bagnato.
+  // IL GUSCIO: il guscio classico da lumaca, pulito. Una spirale quasi piatta (la punta sporge appena verso
+  // di te), ogni giro tre volte il precedente e appoggiato su quello di dentro, cosi' di lato si legge la
+  // spirale intera. Liscio e lucido, color caramello: chiaro sul dorso del giro, scuro dove un giro tocca
+  // l'altro, una riga sottile marrone che gira con la spirale; la punta piu' chiara, il labbro color crema.
   const guscio = new THREE.Group(); g.add(guscio);
   {
-    const E = 3.4, b = Math.log(E) / (Math.PI * 2), giri = 4.4, Dend = 0.6, Hs = Dend * 0.85;
-    const kr = (1 - 1 / E) * Math.hypot(Dend, Hs) / (Dend * (1 + 1 / E)) * 1.04;
-    const th1 = -Math.PI / 2, th0 = th1 - giri * Math.PI * 2, nU = 560, nV = 48;
+    const E = 2.9, b = Math.log(E) / (Math.PI * 2), giri = 4.3, Dend = 0.6, Hs = Dend * 0.32;
+    const kr = (1 - 1 / E) * Math.hypot(Dend, Hs) / (Dend * (1 + 1 / E)) * 1.03;
+    const th1 = -Math.PI / 2, th0 = th1 - giri * Math.PI * 2, nU = 600, nV = 56;
     const pos = [], col = [], idx = [], P = new THREE.Vector3(), Q = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3();
     const centro = (th, out) => { const e = Math.exp(b * (th - th1)); return out.set(Dend * e * Math.cos(th), Dend * e * Math.sin(th), Hs * (1 - e)); };
-    const C = new THREE.Color(), miele = new THREE.Color(0xc89a58), nocciola = new THREE.Color(0x8a5a2a), banda = new THREE.Color(0x3a200e), fiamma = new THREE.Color(0xe8cfa0), labbroC = new THREE.Color(0xf4ece0), punta = new THREE.Color(0xb8a88e);
-    const rr = rng(seed + 11), mac = []; for (let k = 0; k < 256; k++) mac.push(rr());
-    const rumore = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, h = (a, c) => mac[((a * 37 + c * 101) % 256 + 256) % 256]; const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy); return (h(xi, yi) * (1 - sx) + h(xi + 1, yi) * sx) * (1 - sy) + (h(xi, yi + 1) * (1 - sx) + h(xi + 1, yi + 1) * sx) * sy; };
+    const C = new THREE.Color(), chiaro = new THREE.Color(0xe8b874), caramello = new THREE.Color(0xb87834), scuro = new THREE.Color(0x4a2410), riga = new THREE.Color(0x5a2c12), crema = new THREE.Color(0xf3e6cf), punta = new THREE.Color(0xd8c0a0);
     for (let i = 0; i <= nU; i++) {
       const u = i / nU, th = th0 + u * (th1 - th0), e = Math.exp(b * (th - th1));
-      const fine = Math.max(0, (u - 0.985) / 0.015), labbro = 1 + fine * fine * 0.12;
-      const rt = Dend * e * kr * labbro * (1 + 0.006 * Math.sin(th * 70));   // le linee di crescita, appena in rilievo
+      const fine = Math.max(0, (u - 0.985) / 0.015);
+      const rt = Dend * e * kr * (1 + fine * fine * 0.1) * (1 + 0.004 * Math.sin(th * 60));
       centro(th, P); centro(th + 0.003, Q); T.subVectors(Q, P).normalize();
       N.set(Math.cos(th), Math.sin(th), 0); B.crossVectors(T, N).normalize(); N.crossVectors(B, T).normalize();
-      const L = th * 2.2;   // dove sono, lungo la spirale (per le macchie)
       for (let j = 0; j <= nV; j++) {
-        const v = j / nV, ph = v * Math.PI * 2;
-        pos.push(P.x + rt * (Math.cos(ph) * N.x + Math.sin(ph) * B.x), P.y + rt * (Math.cos(ph) * N.y + Math.sin(ph) * B.y), P.z + rt * (Math.cos(ph) * N.z + Math.sin(ph) * B.z));
-        // il fondo: miele sopra, nocciola verso la sutura e sotto
-        C.copy(miele).lerp(nocciola, 0.35 + 0.35 * Math.cos(ph - 0.6));
-        // le bande scure che girano con la spirale (cinque, come in Helix), spezzate a macchie
-        const bande = [0.9, 1.6, 2.3, 3.3, 4.2].reduce((m, c0, k) => Math.max(m, Math.pow(Math.max(0, Math.cos((ph - c0) * (k === 2 ? 4 : 6))), 3)), 0);
-        const rn = rumore(L * 1.3, ph * 3), rotta = 0.25 + 0.75 * Math.min(1, Math.max(0, (rn - 0.3) / 0.25));
-        C.lerp(banda, bande * rotta * 0.85);
-        // le fiamme chiare, di traverso
-        const fl = Math.pow(Math.max(0, Math.sin(th * 7 + rumore(L, ph * 2) * 3)), 10) * 0.45;
-        C.lerp(fiamma, fl * 0.35);
-        C.multiplyScalar(0.94 + 0.06 * Math.sin(th * 70));   // le linee di crescita, nel colore
-        if (u < 0.3) C.lerp(punta, (0.3 - u) / 0.3 * 0.7);   // la punta consumata
-        if (fine > 0) C.lerp(labbroC, Math.min(1, fine * 1.5));
+        const v = j / nV, ph = v * Math.PI * 2, cp = Math.cos(ph);
+        pos.push(P.x + rt * (cp * N.x + Math.sin(ph) * B.x), P.y + rt * (cp * N.y + Math.sin(ph) * B.y), P.z + rt * (cp * N.z + Math.sin(ph) * B.z));
+        // fuori (cp = 1) il dorso chiaro, dentro (cp = -1) la sutura scura
+        const k = 0.5 + 0.5 * cp;
+        C.copy(scuro).lerp(caramello, Math.min(1, k * 1.6)).lerp(chiaro, Math.max(0, (k - 0.55) / 0.45));
+        // la riga sottile che gira con la spirale, e una piu' larga e leggera
+        const d1 = Math.abs(Math.atan2(Math.sin(ph - 0.75), Math.cos(ph - 0.75))), d2 = Math.abs(Math.atan2(Math.sin(ph + 0.9), Math.cos(ph + 0.9)));
+        C.lerp(riga, Math.max(0, 1 - d1 / 0.09) * 0.8 + Math.max(0, 1 - d2 / 0.3) * 0.25);
+        C.multiplyScalar(0.97 + 0.03 * Math.sin(th * 60));   // le linee di crescita, appena
+        if (u < 0.22) C.lerp(punta, (0.22 - u) / 0.22 * 0.6);
+        if (fine > 0) C.lerp(crema, Math.min(1, fine * 1.5));
         col.push(C.r, C.g, C.b);
       }
     }
     for (let i = 0; i < nU; i++) for (let j = 0; j < nV; j++) { const a = i * (nV + 1) + j, c = a + nV + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); sg.setIndex(idx); sg.computeVertexNormals();
-    const guscioM = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08, side: THREE.DoubleSide });
-    const gm = new THREE.Mesh(sg, guscioM); guscio.add(gm);
+    const guscioM = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.06, side: THREE.DoubleSide });
+    guscio.add(new THREE.Mesh(sg, guscioM));
     guscio.userData.bocca = [new THREE.Vector3(0.03, -Dend, 0), Dend * kr];   // dove sta l'apertura, e quanto e' larga
   }
   // appoggiato sul mantello: l'apertura giu' e avanti, dentro il collare; la spira verso il muro
