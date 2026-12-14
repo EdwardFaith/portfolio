@@ -26,7 +26,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn, ceilingTextures, floorTextures, wallTextures } from '../stanza/tex.js';
 import { panel, scrawl, FONT } from '../stanza/graffiti.js';
-import { muroCurato } from './corridoio.js?v=6';
+import { muroCurato } from './corridoio.js?v=7';
 import { ragno } from './ragno.js';
 import { coniglio } from './coniglio.js';
 import { buildLumache } from './lumache.js?v=2';

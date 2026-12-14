@@ -17,7 +17,7 @@ import { KAOSS } from '../stanza/dati.js';
 import { buildNotte, SUN_FROM } from './notte.js';
 import { buildSala } from './sala.js';
 import { buildCantina, Y0 as CANTINA_Y, portaLive } from './cantina.js';
-import { buildCorridoio, Y as CORR_Y } from './corridoio.js?v=6';
+import { buildCorridoio, Y as CORR_Y } from './corridoio.js?v=7';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js';
 import { createSentinella } from './sentinella.js';
@@ -136,12 +136,12 @@ async function build() {
   const STANZE = { sala: { Y: 0, obj: null }, live: { Y: CANTINA_Y, obj: cantina }, corridoio: { Y: CORR_Y, obj: corridoio } };
   const MODULI = {
     visual: { zona: 'cinema', file: './cinema.js?v=3', fn: 'buildCinema', nome: 'il cinema' },
-    chi: { zona: 'cucina', file: './cucina.js?v=2', fn: 'buildCucina', nome: 'la cucina' },
+    chi: { zona: 'cucina', file: './cucina.js?v=3', fn: 'buildCucina', nome: 'la cucina' },
     cosmo: { zona: 'cameretta', file: './cameretta.js?v=2', fn: 'buildCameretta', nome: 'la cameretta' },
     codice: { zona: 'hotel', file: './hotel.js?v=3', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js', fn: 'buildAscensore', nome: 'l\'ascensore' },
-    gioco1: { zona: 'gioco1', file: './gioco1.js', fn: 'buildGioco1', nome: 'il fanciullo' },
-    gioco2: { zona: 'gioco2', file: './gioco2.js?v=2', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
+    gioco1: { zona: 'gioco1', file: './gioco1.js?v=2', fn: 'buildGioco1', nome: 'il fanciullo' },
+    gioco2: { zona: 'gioco2', file: './gioco2.js?v=3', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
     bunker: { zona: 'bunker', file: './bunker.js', fn: 'buildBunker', nome: 'il bunker' },   // dietro il vault della hall
     illustrazioni: { zona: 'mostra', file: './mostra.js?v=2', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
     fuori: { zona: 'fuori', file: './fuori.js?v=2', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi

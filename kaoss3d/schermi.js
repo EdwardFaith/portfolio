@@ -10,13 +10,12 @@
      alla camera, girato verso di te, non coperto da un muro
    · i riquadri sono ordinati per distanza: il piu' vicino sta sopra
    · il riquadro e' tagliato al bordo dello schermo (overflow hidden)
-   Il volume segue la distanza; uno schermo rotto tace per sempre.
+   Gli schermi sono sempre muti (niente audio dai video).
 
    IL GIRO (opt.giro = [id, id, ...]): tutti gli schermi mostrano la
    STESSA pubblicita' nello stesso momento; quando finisce passano
    tutti insieme alla prossima, e dopo l'ultima si ricomincia. Il primo
-   schermo acceso fa da orologio, gli altri lo seguono; si sente solo
-   quello piu' vicino (niente eco).
+   schermo acceso fa da orologio, gli altri lo seguono.
    ========================================================= */
 import * as THREE from 'three';
 
@@ -66,8 +65,8 @@ export function schermiVideo(ctx, opt = {}) {
     // il video riempie lo schermo ritagliato (non stirato), un po' piu' grande: i bordi di YouTube restano fuori
     let w0 = S.H * 16 / 9, h0 = S.H; if (w0 < S.W) { w0 = S.W; h0 = S.W * 9 / 16; } w0 *= 1.12; h0 *= 1.12;
     S.div.innerHTML = `<iframe src="${src}" allow="autoplay; encrypted-media" tabindex="-1" title="${S.titolo}" style="position:absolute;border:0;width:${w0}px;height:${h0}px;left:${(S.W - w0) / 2}px;top:${(S.H - h0) / 2}px"></iframe><div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 2px,transparent 2px 4px)"></div>`;
-    S.ifr = S.div.querySelector('iframe'); S.pronto = false; S.gira = false;
-    S.ifr.addEventListener('load', () => { const asc = () => S.ifr && S.ifr.contentWindow && S.ifr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 's' + lista.indexOf(S), channel: 'widget' }), '*'); asc(); setTimeout(asc, 700); setTimeout(asc, 2000); });
+    S.ifr = S.div.querySelector('iframe'); S.pronto = false; S.gira = false; S.tCarica = 0;
+    S.ifr.addEventListener('load', () => { S.tCarica = performance.now(); const asc = () => S.ifr && S.ifr.contentWindow && S.ifr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 's' + lista.indexOf(S), channel: 'widget' }), '*'); asc(); setTimeout(asc, 700); setTimeout(asc, 2000); });
   }
   function spegni(S) { S.div.innerHTML = ''; S.div.style.display = 'none'; S.ifr = null; S.pronto = false; S.vis = false; if (S.mesh.material === CHIAVE) S.mesh.material = S.mat; }
   function accendi(si) {
@@ -98,16 +97,14 @@ export function schermiVideo(ctx, opt = {}) {
       if (ok) { va.copy(centro).project(camera); ok = va.z < 1 && Math.abs(va.x) < 1.6 && Math.abs(va.y) < 1.6; }
       if (ok && coperture.length) { ray.set(cp, vc.normalize()); ray.near = 0; ray.far = Math.max(0.05, S.d - 0.12); ok = !ray.intersectObjects(coperture, false).length; }
       if (ok) ok = posa(S, camera, rect);
-      if (ok && !(S.pronto && S.gira)) { S.div.style.display = 'none'; S.mesh.material = S.mat; S.vis = false; continue; }   // finche' il video non parte: la neve
+      if (ok && !(S.pronto && S.gira) && !(S.tCarica && performance.now() - S.tCarica > 5000)) { S.div.style.display = 'none'; S.mesh.material = S.mat; S.vis = false; continue; }   // finche' il video non parte: la neve
       S.vis = ok; S.div.style.display = ok ? 'block' : 'none'; S.mesh.material = ok ? CHIAVE : S.mat;
       if (ok) visti.push(S);
     }
     visti.sort((a, b) => b.d - a.d).forEach((S, i) => { S.div.style.zIndex = String(i + 1); });
-    // il volume: forte da vicino, piano da lontano; senza un gesto dell'utente si resta muti (il browser non lascia)
     if (opt.giro) sincronizza(dt);
-    // nel giro si sente solo lo schermo piu' vicino: gli altri muti
-    const piuVicino = opt.giro ? lista.filter(S => S.pronto && !S.rotto).sort((a, b) => a.d - b.d)[0] : null;
-    volT -= dt; if (volT <= 0 && gesto) { volT = 0.3; for (const S of lista) { if (!S.pronto || S.rotto) continue; const v = piuVicino && S !== piuVicino ? 0 : Math.round(Math.max(0, Math.min(100, 100 * (opt.volume || 0.7) * (1.6 / Math.max(1.6, S.d)) ** 1.2))); if (Math.abs(v - S.vol) >= 3) { if (S.vol < 0) comanda(S, 'unMute'); comanda(S, 'setVolume', [v]); S.vol = v; } } }
+    // gli schermi sono SEMPRE muti: ogni tanto si ripete «mute» (se il player si fosse riacceso col suono)
+    volT -= dt; if (volT <= 0) { volT = 2; for (const S of lista) if (S.pronto && !S.rotto) comanda(S, 'mute'); }
   }
   // il giro: il primo schermo acceso e' l'orologio; chi e' su un'altra pubblicita' (o indietro di piu' di due secondi) lo raggiunge
   let sincT = 0;
