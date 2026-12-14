@@ -17,7 +17,7 @@ import { KAOSS } from '../stanza/dati.js';
 import { buildNotte, SUN_FROM } from './notte.js';
 import { buildSala } from './sala.js';
 import { buildCantina, Y0 as CANTINA_Y, portaLive } from './cantina.js';
-import { buildCorridoio, Y as CORR_Y } from './corridoio.js?v=8';
+import { buildCorridoio, Y as CORR_Y } from './corridoio.js?v=9';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js';
 import { createSentinella } from './sentinella.js';

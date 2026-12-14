@@ -980,6 +980,7 @@ rossi attraversa la riga. Icone solo in osso e rosso. Lo stile sta in `CSS_PORTE
 - Schermi più grandi, con cornice e alone; il ragno grande scende quando ti avvicini; le lampade sfarfallano a raffiche.
 - Lumache rifatte: guscio a spirale logaritmica. La lumaca barista della reception dell'hotel resta dritta dietro al bancone; il guscio è quello classico, pulito: spirale quasi piatta coi giri che si appoggiano, liscio e lucido color caramello, scuro alla sutura, una riga sottile che gira con la spirale, labbro crema; il guscio contiene il corpo (la coda spunta appena dietro) e il collo esce dall'apertura, chiusa dal mantello.
 - Atrio: la cornice degli schermi sta dietro al vetro (prima copriva il video).
+- Atrio: gli schermi hanno l'alone rosso (prima era blu, stonava col resto). I due schermi del muro di fondo sono grandi (3,5 × 2 m), occupano la parete ai lati della porta dell'hotel.
 - Niente insegna sopra l'ingresso; il ragno grande che scendeva è stato tolto.
 - Le scale della metro hanno una volta a botte piastrellata che scende coi gradini, con costole di ferro e tubi al neon che sfarfallano.
 - Le porte di ritorno delle stanze (hotel, cinema, cucina, cameretta, mostra, scale della metro) dicono «ATRIO» / «torna nell'atrio».

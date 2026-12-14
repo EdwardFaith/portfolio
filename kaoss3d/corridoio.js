@@ -1176,13 +1176,13 @@ export function buildCorridoio(scene, ctx) {
   const cassaM = new THREE.MeshStandardMaterial({ color: 0x141210, roughness: 0.4, metalness: 0.3 });
   const bordoM = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.2, metalness: 0.1 });
   const aloniTv = [];
-  const aloneTv = (() => { const c = canvas(128, 128), f = c.getContext('2d'), gr = f.createRadialGradient(64, 64, 10, 64, 64, 64); gr.addColorStop(0, 'rgba(150,190,255,.5)'); gr.addColorStop(0.55, 'rgba(110,150,255,.16)'); gr.addColorStop(1, 'rgba(110,150,255,0)'); f.fillStyle = gr; f.fillRect(0, 0, 128, 128); return new THREE.MeshBasicMaterial({ map: toTex(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }); })();
+  const aloneTv = (() => { const c = canvas(128, 128), f = c.getContext('2d'), gr = f.createRadialGradient(64, 64, 10, 64, 64, 64); gr.addColorStop(0, 'rgba(255,50,30,.5)'); gr.addColorStop(0.55, 'rgba(200,20,10,.16)'); gr.addColorStop(1, 'rgba(200,20,10,0)'); f.fillStyle = gr; f.fillRect(0, 0, 128, 128); return new THREE.MeshBasicMaterial({ map: toTex(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }); })();
   const schermo = (w, h, pos, ry, appeso) => {
     const gr = new THREE.Group(); gr.position.set(...pos); gr.rotation.y = ry; g.add(gr);
     const cassa = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, h + 0.2, 0.2), cassaM); cassa.position.z = -0.105; gr.add(cassa);
     const bordo = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, h + 0.06, 0.03), bordoM); bordo.position.z = -0.02; gr.add(bordo);   // la cornice resta DIETRO il vetro: se sporge copre il magenta e il video non si vede
     const sc = new THREE.Mesh(new THREE.PlaneGeometry(w, h), neveM); gr.add(sc);
-    const al = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.9, h * 2.1), aloneTv.clone()); al.position.z = -0.21; gr.add(al); aloniTv.push(al.material);
+    const al = new THREE.Mesh(appeso ? new THREE.PlaneGeometry(w * 1.9, h * 2.1) : new THREE.PlaneGeometry(w * 1.3, h * 1.5), aloneTv.clone());   // sul muro l'alone e' piu' stretto: gli schermi grandi non devono arrossare la porta al.position.z = -0.21; gr.add(al); aloniTv.push(al.material);
     if (!appeso) al.position.z = -0.025;   // sul muro: l'alone si vede solo intorno alla cassa
     if (appeso) { const top = 6.1 - pos[1]; [-w / 2 + 0.1, w / 2 - 0.1].forEach(x => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, top, 4), ferroM); c.position.set(x, h / 2 + top / 2, -0.08); gr.add(c); }); }
     video.aggiungi(sc, w, h, VIDEO_MURO[0], neveM, 'il muro dei tubi');
@@ -1190,8 +1190,9 @@ export function buildCorridoio(scene, ctx) {
     return gr;
   };
   schermo(2.2, 1.24, [0, 3.45, -4.3], 0, true);
-  schermo(1.6, 0.9, [2.75, 3.05, Z0 + 0.03], 0, false);
-  if (hi) schermo(1.6, 0.9, [-2.75, 3.05, Z0 + 0.03], 0, false);
+  // i due schermi del muro di fondo: grandi, occupano la parete fra la porta dell'hotel e i muri
+  schermo(3.5, 1.97, [3.1, 2.55, Z0 + 0.03], 0, false);
+  if (hi) schermo(3.5, 1.97, [-3.1, 2.55, Z0 + 0.03], 0, false);
   schermo(0.72, 0.54, [-3, 2.1, -18 + 0.3], 0, false);
   if (hi) schermo(0.72, 0.54, [3, 2.1, -8 + 0.3], 0, false);
   // la pila di televisori senza segnale, nell'angolo
