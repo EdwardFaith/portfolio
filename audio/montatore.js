@@ -1,38 +1,57 @@
 /* ============================================================
    MONTATORE.EXE — metti una traccia, e i disegni si montano da soli
-   a tempo di musica, come il video di «Grubbed Host».
+   seguendo la drammaturgia del pezzo.
 
-   1 · L'ASCOLTO. Quando carichi una traccia, il programma la ascolta
-       tutta prima di partire: trova il battere (i bpm e dove cade il
-       primo colpo), le battute, le frasi (quattro battute), i colpi
-       (cassa, attacchi), la voce, e dove il pezzo e' piu' forte.
-   2 · IL PIANO. Le frasi piu' forti (i ritornelli) vanno a Radio
-       KaOsS live: la bocca di codice che canta, si spalanca, e
-       dall'occhio... (RadioKaoSs/volto.js). Le altre sono la discesa
-       di liminal.exe: un disegno dopo l'altro (liminal/storia.js), si
-       cambia sul battere, e fra uno e l'altro si scende di uno schermo.
-       All'inizio la porta, alla fine la bocca.
-   3 · IL MONTAGGIO. Mentre suona, ogni fotogramma si compone qui:
-       il disegno, il bagliore del fosforo, le righe del monitor, la
-       grana, la barra in alto. Sui colpi lo schermo trema e i disegni
-       si guastano; fra la discesa e la radio il segnale si strappa.
+   1 · L'ASCOLTO (ascolto.js): lo spettro a bande, gli attacchi (cassa,
+       rullante, hi-hat, note e la loro altezza), i bassi, lo sporco
+       (la distorsione), il tempo; e le sezioni: intro, strofa, break,
+       build, drop, ritornello, fine.
+   2 · IL PIANO: ogni sezione ha il suo modo di montare.
+       intro    la porta, lenta
+       strofa   la discesa di liminal.exe, un disegno ogni due battute
+       break    il vuoto: un disegno solo, lento, quasi spento
+       build    la salita: i tagli accelerano (una battuta, mezza, un
+                colpo), lo zoom stringe, il guasto sale; l'ultimo colpo
+                prima del drop e' nero
+       drop     il lampo, tutto esplode: Radio KaOsS live (la bocca, le
+                figure, l'occhio) e i disegni che passano a colpi
+       rit.     Radio KaOsS live: la bocca canta, si spalanca, l'occhio
+       fine     la bocca di liminal.exe che si chiude
+   3 · IL MONTAGGIO, fotogramma per fotogramma, sopra qualunque disegno:
+       la cassa   pompa lo zoom e scuote lo schermo
+       il basso   respira, allarga
+       lo sporco  (la distorsione) SCOMPONE: fette che scorrono, blocchi
+                  che saltano, i colori che si separano
+       il rullante strappa una banda
+       gli alti   la grana, le righe che sfarfallano
+       le note    una banda di luce all'altezza della nota
+       il drop    il lampo bianco e l'esplosione
    ● REC: riparte dall'inizio e registra il video (si scarica a fine pezzo).
-   I disegni stanno in disegni.js.
    ============================================================ */
 (function () {
   'use strict';
-  var W = 1280, H = 720, HSEZ = H * 3;
-  var V = window.__volto, LS = window.LiminalStoria;
   var $ = function (id) { return document.getElementById(id); };
-  var out = $('out'), o = out.getContext('2d'), vbox = $('vhs-container'), L = $('liminal'), pag = L.querySelector('.pagina');
+  var out = $('out'), vbox = $('vhs-container'), L = $('liminal'), pag = L.querySelector('.pagina');
+  // ?hd: il fotogramma a 1920x1080 (per registrare); altrimenti 1280x720, che il computer regge dal vivo
+  var W = /[?&]hd\b/.test(location.search) ? 1920 : 1280, H = W * 9 / 16, HSEZ = H * 3;
+  if (W !== out.width) {
+    out.width = W; out.height = H;
+    [vbox, L, pag].forEach(function (e) { e.style.width = W + 'px'; if (e !== pag) e.style.height = H + 'px'; });
+    if (window.__voltoMisura) window.__voltoMisura();
+  }
+  var o = out.getContext('2d'), V = window.__volto, LS = window.LiminalStoria;
   var FILTRO = typeof o.filter === 'string';
   function cl(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function caso(n) { var v = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); }
+  var FIGURE = ['ragno', 'teschio', 'coniglio', 'lumaca', 'occhio', 'falena', 'cuore'].filter(function (f) { return window.RKFigure && RKFigure[f]; });
 
   /* ---------------- l'audio ---------------- */
   var au = new Audio(); au.preload = 'auto';
   guiElements.audioElement = au;
   var mediaDest = null;
+  var M = window.MONTATORE = { tempo: null };   // il tempo lo puo' dare chi registra fuori dal browser (M.tempo = function)
+  function adesso() { return M.tempo ? M.tempo() : au.currentTime; }
+  function fermo() { return M.tempo ? false : au.paused; }
   function avviaAudio() {
     if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -46,91 +65,59 @@
     mediaDest = audioCtx.createMediaStreamDestination(); gainNode.connect(mediaDest);
   }
 
-  /* ---------------- 1 · l'ascolto ---------------- */
-  function percentile(a, q) { var s = Array.prototype.slice.call(a).sort(function (x, y) { return x - y; }); return s[Math.min(s.length - 1, Math.floor(q * s.length))] || 1e-6; }
-  function analizza(buf) {
-    var sr = buf.sampleRate, n = buf.length, d0 = buf.getChannelData(0), d1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : d0;
-    var FPS = 100, hop = Math.round(sr / FPS), F = Math.floor(n / hop), i, f;
-    var loud = new Float32Array(F), low = new Float32Array(F), mid = new Float32Array(F);
-    var aL = 1 - Math.exp(-2 * Math.PI * 150 / sr), a1 = 1 - Math.exp(-2 * Math.PI * 300 / sr), a2 = 1 - Math.exp(-2 * Math.PI * 3000 / sr);
-    var yl = 0, y1 = 0, y2 = 0;
-    for (f = 0; f < F; f++) {
-      var sL = 0, sA = 0, sM = 0;
-      for (i = f * hop; i < (f + 1) * hop; i++) {
-        var x = (d0[i] + d1[i]) * 0.5;
-        yl += aL * (x - yl); y1 += a1 * (x - y1); y2 += a2 * (x - y2);
-        var m = y2 - y1; sA += x * x; sL += yl * yl; sM += m * m;
-      }
-      loud[f] = Math.sqrt(sA / hop); low[f] = Math.sqrt(sL / hop); mid[f] = Math.sqrt(sM / hop);
-    }
-    // l'attacco: quanto sale (in log) la cassa e il tutto da un istante all'altro
-    var on = new Float32Array(F);
-    for (f = 1; f < F; f++) on[f] = Math.max(0, Math.log(low[f] + 1e-4) - Math.log(low[f - 1] + 1e-4)) + 0.6 * Math.max(0, Math.log(loud[f] + 1e-4) - Math.log(loud[f - 1] + 1e-4));
-    var mm = new Float32Array(F), acc = 0, w = 50;
-    for (f = 0; f < F; f++) { acc += on[f]; if (f >= w) acc -= on[f - w]; mm[f] = acc / Math.min(f + 1, w); }
-    var od = new Float32Array(F); for (f = 0; f < F; f++) od[f] = Math.max(0, on[f] - mm[f]);
-    // il tempo: l'autocorrelazione degli attacchi (fra 70 e 180 bpm)
-    var best = 0, lagB = 50, lag;
-    for (lag = 33; lag <= 86; lag++) { var s = 0; for (f = lag; f < F; f++) s += od[f] * od[f - lag]; s /= (F - lag); if (s > best) { best = s; lagB = lag; } }
-    var bpm = 60 * FPS / lagB; while (bpm < 85) bpm *= 2; while (bpm > 170) bpm /= 2;
-    var bf = 60 * FPS / bpm, ph = 0, bp = -1;
-    for (var p0 = 0; p0 < bf; p0++) { var sp = 0; for (var g = p0; g < F; g += bf) sp += od[Math.round(g)] || 0; if (sp > bp) { bp = sp; ph = p0; } }
-    // i colpi: i picchi sopra la media del momento
-    var colpo = new Float32Array(F), sd = percentile(od, 0.9), ult = -99;
-    for (f = 1; f < F - 1; f++) if (od[f] > sd && od[f] >= od[f - 1] && od[f] >= od[f + 1] && f - ult > 12) { ult = f; for (var k = 0; k < 30 && f + k < F; k++) colpo[f + k] = Math.max(colpo[f + k], Math.exp(-k / 8)); }
-    var pB = percentile(low, 0.97), pM = percentile(mid, 0.95), pE = percentile(loud, 0.97);
-    var bassi = new Float32Array(F), voce = new Float32Array(F), en = new Float32Array(F), lento = 0;
-    for (f = 0; f < F; f++) { bassi[f] = cl(low[f] / pB); en[f] = cl(loud[f] / pE); lento += (mid[f] - lento) * 0.01; voce[f] = cl((mid[f] - lento * 0.7) / (pM * 0.6)); }
-    return { fps: FPS, F: F, dur: n / sr, bpm: bpm, beat: 60 / bpm, t0: ph / FPS, bassi: bassi, voce: voce, colpo: colpo, en: en };
-  }
-
   /* ---------------- 2 · il piano ---------------- */
   var SCELTI = {};
   try { SCELTI = JSON.parse(localStorage.getItem('montatore-disegni') || '{}'); } catch (e) { SCELTI = {}; }
   function acceso(k) { return SCELTI[k] !== false; }
   function pianifica(A) {
-    var bar = A.beat * 4, frase = bar * 4, segs = [], k;
+    var beat = A.beat, bar = beat * 4, segs = [];
     var lista = DISEGNI.filter(function (d) { return !d.ruolo && acceso(d.n); }).map(function (d) { return d.n; });
     var inizio = DISEGNI.filter(function (d) { return d.ruolo === 'inizio' && acceso(d.n); })[0];
     var fine = DISEGNI.filter(function (d) { return d.ruolo === 'fine' && acceso(d.n); })[0];
     var radio = acceso('radio');
     if (!lista.length) lista = DISEGNI.filter(function (d) { return acceso(d.n); }).map(function (d) { return d.n; });
-    if (!lista.length && !radio) lista = ['27'];
-    // il sacchetto: un disegno alla volta, a caso, senza ripetere finche' non li hai visti tutti
+    if (!lista.length) lista = ['27'];
     var sacco = [], prima = null;
     function pesca() {
-      if (!lista.length) return null;
-      if (!sacco.length) { sacco = lista.slice(); for (var i = sacco.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = sacco[i]; sacco[i] = sacco[j]; sacco[j] = x; } if (sacco.length > 1 && sacco[sacco.length - 1] === prima) sacco.unshift(sacco.pop()); }
+      if (!sacco.length) { sacco = lista.slice(); for (var i = sacco.length - 1; i > 0; i--) { var j = Math.floor(caso(i * 7.1 + segs.length) * (i + 1)), x = sacco[i]; sacco[i] = sacco[j]; sacco[j] = x; } if (sacco.length > 1 && sacco[sacco.length - 1] === prima) sacco.unshift(sacco.pop()); }
       return (prima = sacco.pop());
     }
-    // le frasi e quanto sono forti
-    var fr = [];
-    for (var t = A.t0; t < A.dur; t += frase) {
-      var a = Math.floor(t * A.fps), b = Math.min(A.F, Math.floor((t + frase) * A.fps)), s = 0;
-      for (var f = a; f < b; f++) s += A.en[f];
-      fr.push({ t0: t, t1: Math.min(A.dur, t + frase), e: b > a ? s / (b - a) : 0 });
-    }
-    if (!fr.length) fr.push({ t0: 0, t1: A.dur, e: 0 });
-    fr[0].t0 = 0;
-    var soglia = percentile(fr.map(function (x) { return x.e; }), 0.62), corsa = 0;
-    fr.forEach(function (x, i) {
-      var ultimo = i === fr.length - 1;
-      x.v = radio && lista.length ? (i > 0 && !ultimo && x.e >= soglia && corsa < 3) : radio;
-      corsa = x.v ? corsa + 1 : 0;
-    });
-    fr.forEach(function (x, i) {
-      if (i === 0 && inizio && !x.v) { segs.push({ t0: x.t0, t1: x.t1, k: 'S', n: inizio.n }); return; }
-      if (i === fr.length - 1 && fine && fr.length > 2) { segs.push({ t0: x.t0, t1: x.t1, k: 'S', n: fine.n }); return; }
-      if (x.v) {
-        var u = segs[segs.length - 1];
-        if (u && u.k === 'V') { u.t1 = x.t1; u.cue.push({ t: x.t0, c: 'apre' }); }
-        else segs.push({ t0: x.t0, t1: x.t1, k: 'V', cue: [] });
+    function S(t0, t1, n, tipo) { segs.push({ t0: t0, t1: t1, k: 'S', n: n, tipo: tipo }); }
+    function tagli(s, passo, tipo) { for (var t = s.t0; t < s.t1 - 0.05; t += passo) S(t, Math.min(s.t1, t + passo), pesca(), tipo); }
+    var nFig = 0;
+    A.sezioni.forEach(function (s, i) {
+      var dur = s.t1 - s.t0;
+      if (s.tipo === 'intro') { S(s.t0, s.t1, inizio ? inizio.n : pesca(), 'intro'); return; }
+      if (s.tipo === 'fine') { S(s.t0, s.t1, fine ? fine.n : pesca(), 'fine'); return; }
+      if (s.tipo === 'break') { tagli(s, dur > bar * 6 ? bar * 4 : dur, 'break'); return; }
+      if (s.tipo === 'strofa') { tagli(s, beat > 0.55 ? bar * 4 : bar * 2, 'strofa'); return; }
+      if (s.tipo === 'build') {
+        // i tagli accelerano verso il drop; l'ultimo colpo e' nero (il silenzio prima della caduta)
+        var t = s.t0, fineB = s.t1 - beat;
+        while (t < fineB - 0.05) { var resta = (fineB - t) / Math.max(0.1, fineB - s.t0), passo = resta > 0.5 ? bar : resta > 0.25 ? bar / 2 : beat; S(t, Math.min(fineB, t + passo), pesca(), 'build'); t += passo; }
+        segs.push({ t0: fineB, t1: s.t1, k: 'N', tipo: 'build' });
         return;
       }
-      // la discesa: due disegni per frase (uno solo quando il pezzo e' lento e piano)
-      var pezzi = A.beat > 0.55 && x.e < soglia * 0.7 ? 1 : 2, d = (x.t1 - x.t0) / pezzi;
-      for (k = 0; k < pezzi; k++) segs.push({ t0: x.t0 + k * d, t1: x.t0 + (k + 1) * d, k: 'S', n: pesca() });
+      if (s.tipo === 'drop') {
+        if (!radio) { tagli(s, beat * 2, 'drop'); return; }
+        // la caduta: Radio KaOsS esplode in una figura; ogni quattro battute un disegno passa per un colpo
+        var cue = [{ t: s.t0, c: 'fig', f: FIGURE[nFig++ % FIGURE.length] }];
+        if (dur > bar * 2.5) cue.push({ t: s.t0 + bar * 2, c: 'bocca' });
+        if (dur > bar * 4.5) cue.push({ t: s.t0 + bar * 4, c: 'apre' });
+        var v = { t0: s.t0, t1: s.t1, k: 'V', tipo: 'drop', cue: cue };
+        segs.push(v);
+        for (var b = 3; b * bar < dur - bar; b += 4) {   // gli inserti: un disegno per due colpi, poi si torna alla radio
+          var ti = s.t0 + b * bar + bar / 2;
+          v.t1 = ti; S(ti, ti + beat * 2, pesca(), 'drop');
+          v = { t0: ti + beat * 2, t1: s.t1, k: 'V', tipo: 'drop', cue: [], continua: true }; segs.push(v);
+        }
+        return;
+      }
+      // il ritornello (forte, senza caduta)
+      if (!radio) { tagli(s, bar, 'rit'); return; }
+      segs.push({ t0: s.t0, t1: s.t1, k: 'V', tipo: 'rit', cue: dur > bar * 3.5 ? [{ t: s.t0 + bar * 2, c: 'apre' }] : [] });
     });
+    segs.sort(function (a, b) { return a.t0 - b.t0; });
     segs[segs.length - 1].t1 = A.dur + 5;
     return segs;
   }
@@ -159,6 +146,7 @@
       e.onclick = function () { scegli(i, true); }; c.appendChild(e);
     });
   }
+  function preparaTraccia(tr, buf) { tr.an = Ascolto.ascolta(buf); tr.piano = pianifica(tr.an); }
   function aggiungi(files) {
     avviaAudio();
     Array.prototype.forEach.call(files, function (fl) {
@@ -167,21 +155,26 @@
       tracce.push(tr);
       stato.textContent = 'ascolto ' + tr.nome + '…';
       fl.arrayBuffer().then(function (ab) { return new Promise(function (ok, ko) { audioCtx.decodeAudioData(ab, ok, ko); }); }).then(function (buf) {
-        tr.an = analizza(buf); tr.piano = pianifica(tr.an);
-        lista(); if (ora < 0) scegli(tracce.indexOf(tr), false); else info();
+        setTimeout(function () { preparaTraccia(tr, buf); lista(); if (ora < 0) scegli(tracce.indexOf(tr), false); else info(); }, 20);
       }).catch(function () { stato.textContent = tr.nome + ': non riesco a leggerla'; tracce.splice(tracce.indexOf(tr), 1); lista(); });
     });
     lista();
   }
-  function info() { var tr = tracce[ora]; if (tr && tr.an) stato.textContent = Math.round(tr.an.bpm) + ' bpm · ' + tr.piano.filter(function (s) { return s.k === 'S'; }).length + ' disegni · ' + tr.piano.filter(function (s) { return s.k === 'V'; }).length + ' ritornelli'; }
-  var segI = 0, segPrima = -1, cambio = -9;
+  function info() {
+    var tr = tracce[ora]; if (!tr || !tr.an) return;
+    var c = {}; tr.an.sezioni.forEach(function (s) { c[s.tipo] = (c[s.tipo] || 0) + 1; });
+    stato.textContent = Math.round(tr.an.bpm) + ' bpm · ' + (c.drop || 0) + ' drop · ' + (c.build || 0) + ' build · ' + (c['break'] || 0) + ' break · ' + tr.piano.filter(function (s) { return s.k === 'S'; }).length + ' disegni';
+  }
+  var segI = 0, segPrima = -1, cambio = -9, lampo = -9;
   function scegli(i, suona) {
     var tr = tracce[i]; if (!tr || !tr.an) return;
-    ora = i; au.src = tr.url; au.currentTime = 0; segI = 0; segPrima = -1;
+    ora = i; if (tr.url) au.src = tr.url; au.currentTime = 0; segI = 0; segPrima = -1;
     costruisci(tr.piano); lista(); info();
     bPlay.disabled = false; bRec.disabled = false; $('vuoto').style.display = 'none';
     if (suona) { avviaAudio(); au.play(); }
   }
+  // per chi registra fuori dal browser: una traccia gia' decodificata
+  M.carica = function (nome, buf) { var tr = { nome: nome, url: null, an: null, piano: null }; preparaTraccia(tr, buf); tracce.push(tr); scegli(tracce.length - 1, false); return tr; };
   au.addEventListener('play', function () { bPlay.textContent = 'pausa'; });
   au.addEventListener('pause', function () { bPlay.textContent = 'play'; });
   au.addEventListener('ended', function () {
@@ -199,12 +192,10 @@
   document.addEventListener('fullscreenchange', function () { document.body.classList.toggle('pieno', !!document.fullscreenElement); });
   addEventListener('keydown', function (e) { if (e.code === 'Space' && !bPlay.disabled) { e.preventDefault(); bPlay.onclick(); } });
 
-  // i disegni: quali entrano nel montaggio
-  (function () {
+  (function () {   // i disegni: quali entrano nel montaggio
     var box = $('lista');
     box.innerHTML = '<h4>I DISEGNI</h4>';
-    var voci = [{ n: 'radio', nome: RADIO.nome }].concat(DISEGNI);
-    voci.forEach(function (d) {
+    [{ n: 'radio', nome: RADIO.nome }].concat(DISEGNI).forEach(function (d) {
       var l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = acceso(d.n);
       c.onchange = function () {
         SCELTI[d.n] = c.checked; try { localStorage.setItem('montatore-disegni', JSON.stringify(SCELTI)); } catch (e) { }
@@ -237,82 +228,163 @@
     bRec.classList.add('on'); bRec.textContent = '■ stop';
   };
 
-  /* ---------------- 3 · il montaggio, fotogramma per fotogramma ---------------- */
-  var righe = document.createElement('canvas'); righe.width = W; righe.height = H;
+  /* ---------------- 3 · il montaggio ---------------- */
+  function tela(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  var fr = tela(W, H), fx = fr.getContext('2d');           // il fotogramma pulito (zoom e scossa)
+  var tin = tela(W, H), tx = tin.getContext('2d');         // per separare i colori
+  var mezzo = tela(W / 2, H / 2), mz = mezzo.getContext('2d');
+  var righe = tela(W, H);
   (function () {
     var x = righe.getContext('2d'); x.fillStyle = 'rgba(0,0,0,0.22)'; for (var y = 0; y < H; y += 3) x.fillRect(0, y, W, 1);
     var g = x.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.85)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   })();
   var grane = [];
   for (var gk = 0; gk < 4; gk++) {
-    var gc = document.createElement('canvas'); gc.width = 320; gc.height = 180; var gx = gc.getContext('2d'), id = gx.createImageData(320, 180);
-    for (var p = 0; p < id.data.length; p += 4) { var v = Math.random() * 255; id.data[p] = id.data[p + 1] = id.data[p + 2] = v; id.data[p + 3] = 12; }
+    var gc = tela(320, 180), gx = gc.getContext('2d'), id = gx.createImageData(320, 180);
+    for (var p = 0; p < id.data.length; p += 4) { var v = caso(p * 0.37 + gk * 911) * 255; id.data[p] = id.data[p + 1] = id.data[p + 2] = v; id.data[p + 3] = 255; }
     gx.putImageData(id, 0, 0); grane.push(gc);
   }
-  var mezzo = document.createElement('canvas'); mezzo.width = W / 2; mezzo.height = H / 2; var mz = mezzo.getContext('2d');
   var FONT = 'Consolas,"Lucida Console","DejaVu Sans Mono",monospace';
   function tc(t) { var s = Math.floor(t), f = Math.floor((t - s) * 30); function p2(n) { return ('0' + n).slice(-2); } return p2(Math.floor(s / 60)) + ':' + p2(s % 60) + ':' + p2(f); }
-  function barra(t, nome) {
+  var NOMI = { intro: 'INTRO', strofa: 'STROFA', 'break': 'BREAK', build: 'BUILD', drop: 'DROP', rit: 'RIT.', fine: 'FINE' };
+  function barra(t, nome, tipo, Fx) {
+    o.save(); o.scale(W / 1280, W / 1280); var W0 = W; W = 1280;
+    try { barra0(t, nome, tipo, Fx); } finally { W = W0; o.restore(); }
+  }
+  function barra0(t, nome, tipo, Fx) {
     o.font = '400 13px ' + FONT; o.textBaseline = 'alphabetic';
     o.fillStyle = 'rgba(8,8,9,0.7)'; o.fillRect(0, 0, W, 36); o.fillStyle = 'rgba(196,33,28,.45)'; o.fillRect(0, 36, W, 1);
     var a = 'EDWARD_INDUSTRIES://'; o.fillStyle = '#9a948a'; o.fillText(a, 26, 23);
-    o.fillStyle = '#c4211c'; o.fillText(nome.toUpperCase().replace(/\s+/g, '_').slice(0, 48), 26 + o.measureText(a).width, 23);
-    var d = 'LIMINAL.EXE  ·  RADIO KAOSS LIVE  ·  ' + tc(t); o.fillStyle = '#9a948a'; o.fillText(d, W - 50 - o.measureText(d).width, 23);
-    if (REC || Math.floor(t * 1.5) % 2 === 0) { o.fillStyle = '#c4211c'; o.beginPath(); o.arc(W - 30, 19, 5, 0, 7); o.fill(); }
+    o.fillStyle = '#c4211c'; o.fillText(nome.toUpperCase().replace(/\s+/g, '_').slice(0, 40), 26 + o.measureText(a).width, 23);
+    var d = '[' + (NOMI[tipo] || '') + ']  LIMINAL.EXE  ·  RADIO KAOSS LIVE  ·  ' + tc(t); o.fillStyle = '#9a948a'; o.fillText(d, W - 50 - o.measureText(d).width, 23);
+    // il misuratore: bassi, medi (note), alti, sporco: quattro barrette rosse
+    var mv = [Fx.bassi, Fx.nota, Fx.alti, Fx.sporco];
+    for (var i = 0; i < 4; i++) { o.fillStyle = 'rgba(196,33,28,' + (0.25 + 0.75 * mv[i]).toFixed(2) + ')'; o.fillRect(W - 44 - (3 - i) * 0 + i * 5, 26 - 16 * mv[i], 3, 16 * mv[i] + 1); }
+    if (REC || Math.floor(t * 1.5) % 2 === 0) { o.fillStyle = '#c4211c'; o.beginPath(); o.arc(W - 14, 19, 4, 0, 7); o.fill(); }
   }
-  function resetVolto() {
-    V.trasm.nome = null; V.cam.Z = 1; V.EYE.split = 0; V.EYE.target = 1; V.EYE.tx = V.EYE.ty = V.EYE.px = V.EYE.py = 0;
-    V.salta('canta');
+  function resetVolto() { V.trasm.nome = null; V.cam.Z = 1; V.EYE.split = 0; V.EYE.target = 1; V.EYE.tx = V.EYE.ty = V.EYE.px = V.EYE.py = 0; V.salta('canta'); }
+  function cueVolto(c) {
+    if (c.c === 'fig') { V.passa(V.trasm.nome, c.f, 'esplode'); V.fase.dura = 0.5; }
+    else if (c.c === 'bocca') { V.passa(V.trasm.nome, null, 'risucchio'); V.fase.dura = 0.8; }
+    else if (c.c === 'apre') { if (V.fase.nome === 'canta' || V.fase.nome === 'figura') { V.trasm.nome = null; V.salta('apre'); } }
   }
+  function val(arr, fi) { return arr[fi] || 0; }
+
   function giro() {
     requestAnimationFrame(giro);
     var tr = tracce[ora];
     if (!tr || !tr.piano) { o.fillStyle = '#000'; o.fillRect(0, 0, W, H); o.drawImage(righe, 0, 0); return; }
-    var A = tr.an, P = tr.piano, t = au.currentTime, fi = Math.max(0, Math.min(A.F - 1, Math.floor(t * A.fps)));
-    var AU = { voce: A.voce[fi], colpo: au.paused ? 0 : A.colpo[fi], bassi: A.bassi[fi], lampo: 0 };
-    window.STORIA_AUDIO = AU;
-    gast = 0.12 + 0.55 * AU.colpo + 0.1 * AU.bassi;
+    var A = tr.an, P = tr.piano, t = adesso(), fi = Math.max(0, Math.min(A.F - 1, Math.floor(t * A.fps))), zitto = fermo();
+    var Fx = {
+      cassa: zitto ? 0 : val(A.cassa, fi), rullante: zitto ? 0 : val(A.rullante, fi), alti: zitto ? 0 : val(A.alti, fi), nota: zitto ? 0 : val(A.nota, fi),
+      altezza: val(A.altezza, fi), bassi: val(A.bassi, fi), energia: val(A.energia, fi), sporco: val(A.sporco, fi), tens: val(A.tensione, fi)
+    };
+    window.STORIA_AUDIO = { voce: Fx.nota * 0.6 + Fx.energia * 0.4, colpo: Math.max(Fx.cassa, Fx.rullante), bassi: Fx.bassi, lampo: Fx.rullante > 0.8 ? 1 : 0 };
+    var rotto = cl((Fx.sporco - 0.3) / 0.55);   // quanto si scompone
+    // i segmenti del piano
     if (segI >= P.length || P[segI].t0 > t) segI = 0;
     while (segI + 1 < P.length && P[segI + 1].t0 <= t) segI++;
-    var s = P[segI];
+    var s = P[segI], prev = P[segI - 1];
     if (segI !== segPrima) {
       if (segPrima >= 0 && P[segPrima].k !== s.k) cambio = t;
-      if (s.k === 'V') { resetVolto(); s.fatte = 0; }
+      if (s.tipo === 'drop' && (!prev || prev.tipo !== 'drop')) lampo = t;
+      if (s.k === 'V' && !s.continua) resetVolto();
+      if (s.k === 'V') s.fatte = 0;
       segPrima = segI;
     }
+    gast = 0.08 + 0.5 * Fx.cassa + 0.6 * rotto + 0.4 * Fx.tens + (s.tipo === 'break' ? -0.05 : 0);
     vbox.style.display = s.k === 'V' ? 'block' : 'none';
     L.classList.toggle('lm-fuori', s.k !== 'S');
-    if (s.k === 'V') { while (s.fatte < s.cue.length && s.cue[s.fatte].t <= t) { var c = s.cue[s.fatte++]; if (c.c === 'apre' && (V.fase.nome === 'canta' || V.fase.nome === 'figura')) { V.trasm.nome = null; V.salta('apre'); } } }
+    if (s.k === 'V') { while (s.fatte < s.cue.length && s.cue[s.fatte].t <= t) cueVolto(s.cue[s.fatte++]); var fn = V.fase.nome; if (fn === 'canta' || fn === 'figura' || fn === 'occhio') V.fase.dura = 999; }
     if (s.k === 'S' && ST) {
-      // la pagina: la scena avanza; all'inizio, se prima c'era un altro disegno, si scende di uno schermo
-      var prev = P[segI - 1], disc = prev && prev.k === 'S' ? Math.min(Math.max(0.35, A.beat), (s.t1 - s.t0) * 0.25) : 0, giroY = HSEZ - H, Y;
+      // la pagina: la scena avanza; se prima c'era un altro disegno si scende di uno schermo (piu' svelti nel build e nel drop)
+      var svelto = s.tipo === 'build' || s.tipo === 'drop', disc = prev && prev.k === 'S' ? Math.min(svelto ? A.beat * 0.5 : Math.max(0.35, A.beat), (s.t1 - s.t0) * 0.3) : 0, giroY = HSEZ - H, Y;
+      var lento = s.tipo === 'break' ? 0.5 : 1;
       if (t < s.t0 + disc) { var q = (t - s.t0) / disc; q = q * q * (3 - 2 * q); Y = s.top - H * (1 - q); }
-      else Y = s.top + cl((t - s.t0 - disc) / Math.max(0.1, s.t1 - s.t0 - disc)) * giroY;
-      Y += AU.colpo * 4;
+      else Y = s.top + cl((t - s.t0 - disc) / Math.max(0.1, s.t1 - s.t0 - disc)) * giroY * lento;
+      Y += Fx.cassa * 5;
       pag.style.transform = 'translateY(' + (-Y).toFixed(2) + 'px)';
     }
-    // il fotogramma
+
+    /* il fotogramma pulito: lo zoom (la cassa pompa, il basso allarga, il build stringe), la scossa */
+    var z = 1 + 0.035 * Fx.cassa + 0.025 * Fx.bassi + (s.tipo === 'build' ? 0.18 * Fx.tens : 0) + (t - lampo < 0.5 ? 0.25 * (1 - (t - lampo) / 0.5) : 0);
+    var sx = (caso(fi * 1.3) - 0.5) * 14 * Fx.cassa + (caso(fi * 2.1) - 0.5) * 30 * rotto * Fx.rullante, sy = (caso(fi * 3.7) - 0.5) * 10 * Fx.cassa;
+    fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over'; if (FILTRO) fx.filter = 'none';
+    fx.fillStyle = '#000'; fx.fillRect(0, 0, W, H);
+    var src = s.k === 'S' ? stc : s.k === 'V' ? $('rk-volto') : null;
+    if (src && src.width) {
+      var dw = W * z, dh = H * z, dx = (W - dw) / 2 + sx, dy = (H - dh) / 2 + sy;
+      fx.drawImage(src, dx, dy, dw, dh);
+      if (s.k === 'S' && FILTRO) {   // il bagliore del fosforo, come nel sito
+        mz.clearRect(0, 0, W / 2, H / 2); mz.drawImage(src, 0, 0, W / 2, H / 2);
+        fx.globalCompositeOperation = 'screen'; fx.globalAlpha = 0.5 + 0.3 * Fx.bassi; fx.filter = 'blur(3px) brightness(1.8) saturate(1.4)';
+        fx.drawImage(mezzo, dx, dy, dw, dh); fx.filter = 'none'; fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over';
+      }
+    }
+    if (s.k === 'N') {   // il nero prima del drop: restano due righe di codice rosso
+      fx.fillStyle = '#000'; fx.fillRect(0, 0, W, H);
+      fx.fillStyle = '#c4211c'; fx.font = '14px ' + FONT; for (var r = 0; r < 3; r++) fx.fillText('0x' + (Math.floor(caso(fi + r) * 1e8)).toString(16) + ' > ' + '█'.repeat(1 + Math.floor(caso(fi * 3 + r) * 30)), 40 + caso(r * 9) * W * 0.5, H * (0.3 + r * 0.18));
+    }
+
+    /* 3 · gli effetti */
     o.globalAlpha = 1; o.globalCompositeOperation = 'source-over'; if (FILTRO) o.filter = 'none';
-    o.fillStyle = '#000'; o.fillRect(0, 0, W, H);
-    var sx = AU.colpo > 0.9 ? (Math.random() - 0.5) * 9 : 0;
-    var srcC = s.k === 'S' ? stc : document.getElementById('rk-volto');
-    if (srcC && srcC.width) o.drawImage(srcC, sx, 0, W, H);
-    if (s.k === 'S' && stc && FILTRO) {   // il bagliore del fosforo, come nel sito
-      mz.clearRect(0, 0, W / 2, H / 2); mz.drawImage(stc, 0, 0, W / 2, H / 2);
-      o.globalCompositeOperation = 'screen'; o.globalAlpha = 0.6; o.filter = 'blur(3px) brightness(1.8) saturate(1.4)';
-      o.drawImage(mezzo, sx, 0, W, H); o.filter = 'none'; o.globalAlpha = 1; o.globalCompositeOperation = 'source-over';
+    var seme = Math.floor(t * (8 + 16 * rotto));
+    if (rotto > 0.03) {
+      // la scomposizione: fette che scorrono, blocchi che saltano
+      o.fillStyle = '#000'; o.fillRect(0, 0, W, H);
+      var nf = 6 + Math.floor(rotto * 22), hf = H / nf;
+      for (var i = 0; i < nf; i++) {
+        var c1 = caso(i * 3.1 + seme * 0.7), sh = c1 < 0.25 + rotto * 0.6 ? (caso(i * 7.3 + seme) - 0.5) * W * 0.35 * rotto * (0.5 + Fx.cassa) : 0;
+        o.drawImage(fr, 0, i * hf, W, hf + 1, sh, i * hf, W, hf + 1);
+      }
+      var nb = Math.floor(rotto * 16 * (0.4 + Fx.rullante + Fx.cassa));
+      for (i = 0; i < nb; i++) {
+        var bw = W * (0.04 + caso(i * 5.5 + seme) * 0.22), bh = H * (0.02 + caso(i * 2.3 + seme) * 0.12), bx = caso(i * 1.7 + seme * 1.3) * (W - bw), by = caso(i * 9.1 + seme * 0.9) * (H - bh);
+        o.drawImage(fr, bx, by, bw, bh, bx + (caso(i * 4.4 + seme) - 0.5) * W * 0.3 * rotto, by + (caso(i * 6.6 + seme) - 0.5) * H * 0.15 * rotto, bw, bh);
+      }
+      // i colori che si separano: il rosso da una parte, il ciano dall'altra
+      if (rotto > 0.25) {
+        var sep = 4 + 22 * rotto * (0.5 + Fx.cassa);
+        tx.globalCompositeOperation = 'source-over'; tx.clearRect(0, 0, W, H); tx.drawImage(out, 0, 0);
+        tx.globalCompositeOperation = 'multiply'; tx.fillStyle = '#ff2a20'; tx.fillRect(0, 0, W, H);
+        o.globalCompositeOperation = 'screen'; o.globalAlpha = 0.55 * rotto; o.drawImage(tin, sep, 0);
+        tx.globalCompositeOperation = 'source-over'; tx.drawImage(out, 0, 0); tx.globalCompositeOperation = 'multiply'; tx.fillStyle = '#20e6ff'; tx.fillRect(0, 0, W, H);
+        o.globalAlpha = 0.35 * rotto; o.drawImage(tin, -sep, 0);
+        o.globalAlpha = 1; o.globalCompositeOperation = 'source-over';
+      }
+    } else o.drawImage(fr, 0, 0);
+    // il rullante: una banda strappata
+    if (Fx.rullante > 0.4) { var yb = caso(seme * 3.3 + 1) * H, hb = 20 + 90 * Fx.rullante; o.drawImage(fr, 0, yb, W, hb, (caso(seme * 5.1) - 0.5) * 120 * Fx.rullante, yb, W, hb); }
+    // le note: una banda di luce all'altezza della nota (gravi in basso, acute in alto)
+    if (Fx.nota > 0.15) {
+      var yn = (0.9 - 0.8 * Fx.altezza) * H, hn = H * (0.03 + 0.05 * Fx.nota);
+      o.globalCompositeOperation = 'lighter'; o.globalAlpha = 0.5 * Fx.nota; o.drawImage(fr, 0, yn - hn / 2, W, hn, 0, yn - hn / 2, W, hn);
+      o.globalAlpha = 0.18 * Fx.nota; o.fillStyle = '#c4211c'; o.fillRect(0, yn - 1, W, 2);
+      o.globalAlpha = 1; o.globalCompositeOperation = 'source-over';
     }
+    // il passaggio fra la discesa e la radio: il segnale si strappa
     var dc = t - cambio;
-    if (dc >= 0 && dc < 0.35) {   // fra la discesa e la radio il segnale si strappa
-      var e = 1 - dc / 0.35;
-      for (var b = 0; b < 8; b++) { var y0 = Math.random() * H, hb = 14 + Math.random() * 80; o.drawImage(out, 0, y0, W, hb, (Math.random() - 0.5) * 180 * e, y0, W, hb); }
-      o.fillStyle = 'rgba(196,33,28,' + (0.35 * e).toFixed(2) + ')'; o.fillRect(0, 0, W, H);
+    if (dc >= 0 && dc < 0.3) { var e = 1 - dc / 0.3; for (var b2 = 0; b2 < 7; b2++) { var y0 = caso(b2 * 3 + fi) * H, h2 = 14 + caso(b2 * 7 + fi) * 80; o.drawImage(out, 0, y0, W, h2, (caso(b2 * 5 + fi) - 0.5) * 180 * e, y0, W, h2); } o.fillStyle = 'rgba(196,33,28,' + (0.3 * e).toFixed(2) + ')'; o.fillRect(0, 0, W, H); }
+    // il drop: il lampo bianco
+    var dl = t - lampo;
+    if (dl >= 0 && dl < 0.45) { o.fillStyle = 'rgba(255,250,245,' + (0.85 * Math.pow(1 - dl / 0.45, 2)).toFixed(3) + ')'; o.fillRect(0, 0, W, H); }
+    // il build: il buio stringe dai bordi, il rosso sale, e alla fine lampeggia a sedicesimi
+    if (s.tipo === 'build' && Fx.tens > 0.02) {
+      var g = o.createRadialGradient(W / 2, H / 2, H * (0.7 - 0.45 * Fx.tens), W / 2, H / 2, H * 0.95);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,' + (0.9 * Fx.tens).toFixed(2) + ')'); o.fillStyle = g; o.fillRect(0, 0, W, H);
+      o.fillStyle = 'rgba(196,33,28,' + (0.18 * Fx.tens).toFixed(2) + ')'; o.fillRect(0, 0, W, H);
+      if (Fx.tens > 0.7 && Math.floor(t / (A.beat / 4)) % 2) { o.fillStyle = 'rgba(255,255,255,' + (0.12 * Fx.tens).toFixed(2) + ')'; o.fillRect(0, 0, W, H); }
     }
+    // il break: tutto si spegne un poco
+    if (s.tipo === 'break') { o.fillStyle = 'rgba(0,0,0,0.25)'; o.fillRect(0, 0, W, H); }
     o.drawImage(righe, 0, 0);
-    o.drawImage(grane[Math.floor(t * 30) % 4], 0, 0, W, H);
-    barra(t, tr.nome);
+    // gli alti: la grana e le righe che sfarfallano
+    o.globalCompositeOperation = 'screen'; o.globalAlpha = 0.025 + 0.07 * Fx.alti; o.drawImage(grane[fi % 4], 0, 0, W, H); o.globalAlpha = 1; o.globalCompositeOperation = 'source-over';
+    if (Fx.alti > 0.5) { for (var hl = 0; hl < 3; hl++) { o.fillStyle = 'rgba(255,255,255,' + (0.08 * Fx.alti).toFixed(2) + ')'; o.fillRect(0, caso(fi * 1.7 + hl) * H, W, 1); } }
+    barra(t, tr.nome, s.tipo, Fx);
     var buio = Math.max(t < 0.8 ? 1 - t / 0.8 : 0, t > A.dur - 2 ? (t - (A.dur - 2)) / 2 : 0);
     if (buio > 0) { o.fillStyle = 'rgba(0,0,0,' + Math.min(1, buio) + ')'; o.fillRect(0, 0, W, H); }
+    if (M.sopra) M.sopra(o, t, Fx, s);   // chi registra puo' aggiungere il suo (il testo della canzone)
   }
   requestAnimationFrame(giro);
 })();
