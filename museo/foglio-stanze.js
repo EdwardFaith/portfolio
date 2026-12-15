@@ -3035,8 +3035,12 @@
       pg = reg.pages[i];
       var pk = pg.id || (reg.id + "#" + (pg.i != null ? pg.i : i));
       if (taken && taken[pk]) continue;
-      p = Math.sin(t * 1.7 + pg.i * 1.9);
-      var x = pg.x, y = pg.y + p * 7, an = Math.sin(t * 0.9 + pg.i) * 0.13;
+      /* il seme dell'ondeggiare: un numero, sempre (una pagina con una
+         chiave scritta in `i` non deve rompere tutto il disegno) */
+      var ps = isFinite(pg.i) ? +pg.i : i;
+      if (!isFinite(pg.x) || !isFinite(pg.y)) continue;
+      p = Math.sin(t * 1.7 + ps * 1.9);
+      var x = pg.x, y = pg.y + p * 7, an = Math.sin(t * 0.9 + ps) * 0.13;
       var g = c.createRadialGradient(x, y, 2, x, y, 62);
       g.addColorStop(0, "rgba(255,228,170,0.30)");
       g.addColorStop(1, "rgba(255,228,170,0)");

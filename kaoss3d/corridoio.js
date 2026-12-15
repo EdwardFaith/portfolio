@@ -4,7 +4,7 @@
    di un museo dell'orrore: la volta a botte con le costole di ferro,
    le piastrelle crema e sangue secco, le colonne, i tornelli rotti.
    Al centro una tavola imbandita di organi; sopra, un lampadario di
-   marionette impiccate. Dal pavimento escono i morti, tenuti giù da
+   candele. Dal pavimento escono i morti, tenuti giù da
    radici e filamenti. Sui muri i trofei: conigli con le ali. Ragni
    ovunque. Gli schermi passano i video del muro dei tubi del sito, uno
    alla volta (come a Lucidus). Ovunque: «anche i conigli hanno le ali».
@@ -236,7 +236,7 @@ const tinta = (hex, k) => { const n = parseInt(hex.slice(1), 16); return `rgb(${
 const uvScala = (geo, sx, sy) => { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * sx, uv.getY(i) * sy); return geo; };
 const ripeti = t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 /* FONDI: tutte le mesh ferme di un gruppo diventano una mesh per materiale (una chiamata di disegno
-   invece di trenta: i trofei, le marionette, i morti). Le parti nascoste restano fuori */
+   invece di trenta: i trofei, i morti). Le parti nascoste restano fuori */
 const _inv = new THREE.Matrix4(), _rel = new THREE.Matrix4();
 function fondi(root, ombra = false) {
   root.updateMatrixWorld(true); _inv.copy(root.matrixWorld).invert();
@@ -479,49 +479,6 @@ function trofeo(M, seed, { corna = false, rossi = false, scudo = true, ali = tru
   return g;
 }
 
-/* una marionetta impiccata: testa di porcellana crepata coi capelli, il cappio, il colletto a gorgiera,
-   il corsetto, la gonna a pieghe strappata, gli snodi di legno a sfera, le mani con le dita, le scarpe.
-   Il gruppo ha l'origine al nodo (in alto); tutto il resto pende sotto */
-function marionetta(M, seed, corda) {
-  const r = rng(seed), g = new THREE.Group(), vest = M.vestiti[seed % M.vestiti.length];
-  const fune = new THREE.Mesh(M.funeG, M.fune); fune.scale.y = corda; fune.position.y = -corda / 2; g.add(fune);
-  const corpo = new THREE.Group(); corpo.position.y = -corda; g.add(corpo);
-  const nodo = new THREE.Mesh(M.nodoG, M.fune); nodo.position.y = -0.21; nodo.rotation.x = Math.PI / 2; corpo.add(nodo);
-  const spire = new THREE.Mesh(M.spireG, M.fune); spire.position.set(0.03, -0.1, -0.02); corpo.add(spire);
-  const tg = new THREE.Group(); tg.position.y = -0.11; tg.rotation.set(0.3 + r() * 0.3, -Math.PI / 2 + (r() - 0.5) * 0.6, (r() < 0.5 ? 1 : -1) * (0.45 + r() * 0.35)); corpo.add(tg);
-  tg.add(new THREE.Mesh(M.testaMG, M.faccia));
-  const cap = new THREE.Mesh(M.capelliG, M.capelli[seed % M.capelli.length]); cap.rotation.set(-0.25, 0, 0); tg.add(cap);
-  for (let i = 0; i < 9; i++) { const a = Math.PI * 0.15 + i / 8 * Math.PI * 0.7 + Math.PI, c = new THREE.Mesh(M.ciocca, M.capelli[seed % M.capelli.length]); c.position.set(Math.cos(a) * 0.088, -0.03 - r() * 0.03, Math.sin(a) * 0.088); c.rotation.set((r() - 0.5) * 0.3, -a, 0.1); c.scale.y = 0.7 + r() * 0.7; tg.add(c); }
-  const collo = new THREE.Mesh(M.colloMG, M.legnoM); collo.position.y = -0.235; corpo.add(collo);
-  const gorgiera = new THREE.Mesh(M.gorgieraG, M.pizzo); gorgiera.position.y = -0.262; corpo.add(gorgiera);
-  const busto = new THREE.Mesh(M.bustoG, vest); busto.position.y = -0.39; corpo.add(busto);
-  const lacci = new THREE.Mesh(M.lacciG, M.pizzo); lacci.position.set(0, -0.4, 0.068); corpo.add(lacci);
-  const gonna = new THREE.Mesh(M.gonnaG, vest); gonna.position.y = -0.47; corpo.add(gonna);
-  const sotto = new THREE.Mesh(M.sottogonnaG, M.pizzo); sotto.position.y = -0.48; corpo.add(sotto);
-  const arti = [];
-  const arto = (x, y, l1, l2, gamba) => {
-    const sp = new THREE.Group(); sp.position.set(x, y, 0); corpo.add(sp);
-    sp.add(new THREE.Mesh(M.giuntoG, M.legnoM));
-    const a = new THREE.Mesh(gamba ? M.artoG : M.manicaG, gamba ? M.calza : vest); a.scale.y = l1; sp.add(a);
-    const gom = new THREE.Group(); gom.position.y = -l1; sp.add(gom);
-    gom.add(new THREE.Mesh(M.giuntoG, M.legnoM));
-    const b = new THREE.Mesh(M.artoG, gamba ? M.calza : M.legnoM); b.scale.y = l2; gom.add(b);
-    if (!gamba) { const pol = new THREE.Mesh(M.polsinoG, M.pizzo); pol.position.y = -0.01; gom.add(pol); }
-    const m = new THREE.Mesh(gamba ? M.piedeG : M.manoG, gamba ? M.scarpa : M.legnoM); m.position.set(0, -l2 - 0.02, gamba ? 0.035 : 0); gom.add(m);
-    const o = { sp, gom, f: r() * 6, k: 0.08 + r() * 0.12 }; arti.push(o);
-    sp.rotation.set((r() - 0.5) * 0.3, 0, (gamba ? 1 : 2.2) * (x < 0 ? 0.08 : -0.08) + (r() - 0.5) * 0.3); gom.rotation.x = (gamba ? 0.1 : 0.3) + r() * 0.4;
-  };
-  arto(-0.13, -0.29, 0.2, 0.19, false); arto(0.13, -0.29, 0.2, 0.19, false);
-  arto(-0.055, -0.66, 0.24, 0.23, true); arto(0.055, -0.66, 0.24, 0.23, true);
-  // la croce di legno del burattinaio, ancora appesa sopra la testa, coi fili
-  const croce = new THREE.Group(); croce.position.y = 0.32; croce.rotation.z = (r() - 0.5) * 0.4; corpo.add(croce);
-  const c1 = new THREE.Mesh(M.asticciolaG, M.legnoM); croce.add(c1); const c2 = new THREE.Mesh(M.asticciolaG, M.legnoM); c2.rotation.y = Math.PI / 2; croce.add(c2);
-  [-1, 1].forEach(k => { const p = new THREE.Mesh(M.pomoG, M.legnoM); p.position.set(k * 0.19, 0, 0); croce.add(p); const q = new THREE.Mesh(M.pomoG, M.legnoM); q.position.set(0, 0, k * 0.19); croce.add(q); });
-  const fili = new THREE.BufferGeometry().setFromPoints([[-0.19, 0.32, 0], [-0.16, -0.7, 0.02], [0.19, 0.32, 0], [0.16, -0.68, 0.02], [0, 0.32, -0.19], [-0.06, -0.95, 0], [0, 0.32, 0.19], [0.06, -0.95, 0], [-0.1, 0.32, 0], [-0.09, -0.12, 0], [0.1, 0.32, 0], [0.09, -0.12, 0]].map(p => new THREE.Vector3(...p)));
-  corpo.add(new THREE.LineSegments(fili, M.filo));
-  return { g, corpo, arti, f: r() * 6, amp: 0.05 + r() * 0.06, giro: (r() - 0.5) * 0.4 };
-}
-
 /* i pezzi dei morti, fatti una volta sola: il busto scavato con le costole, il cranio, la mascella, il braccio magro */
 let _PM = null;
 function pezziMorti() {
@@ -652,19 +609,6 @@ function radici(cad, r, n, spesse, fini) {
     for (let i = 0; i <= 14; i++) { const t = i / 14, a = t * 9 + k * 3; pts.push(new THREE.Vector3(c.x + Math.cos(a) * (0.05 + s.x * 0.3), Math.max(-0.1, c.y - s.y * 0.5 + t * s.y), c.z + Math.sin(a) * (0.05 + s.z * 0.3))); }
     const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 30, 0.006, 4, false); geo.applyMatrix4(cad.g.matrix); spesse.push(geo);
   }
-}
-
-/* le ragnatele: raggi e spirale, linee sottili */
-function ragnatela(raggio, seed) {
-  const r = rng(seed), raggi = 9 + (r() * 5 | 0), pts = [];
-  const ang = []; for (let i = 0; i < raggi; i++) ang.push(i / raggi * Math.PI * 2 + (r() - 0.5) * 0.3);
-  ang.forEach(a => { const l = raggio * (0.7 + r() * 0.3); pts.push(0, 0, 0, Math.cos(a) * l, Math.sin(a) * l, 0); });
-  for (let giro = 1; giro < 12; giro++) {
-    const rr = raggio * giro / 12;
-    for (let i = 0; i < raggi; i++) { const a = ang[i], b = ang[(i + 1) % raggi], q = rr * (0.92 + r() * 0.16); if (r() < 0.08) continue; pts.push(Math.cos(a) * q, Math.sin(a) * q, 0, Math.cos(b) * q * 0.97, Math.sin(b) * q * 0.97, 0); }
-  }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-  return new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xb8b0a0, transparent: true, opacity: 0.16, depthWrite: false }));
 }
 
 /* il cartello: un canvas con testo, su un piano */
@@ -825,56 +769,9 @@ export function buildCorridoio(scene, ctx) {
   const sottoTavola = new THREE.PointLight(0xff5a24, 1.7, 4, 1.8); sottoTavola.position.set(0, 1.0, -16.1); g.add(sottoTavola);   // le candele davanti a chi aspetta a capotavola: la maschera illuminata da sotto
   const rossaIngresso = new THREE.PointLight(0xff1e14, 4, 5, 1.6); rossaIngresso.position.set(0, 2.6, Z1 - 0.6); g.add(rossaIngresso);
 
-  /* ================= IL LAMPADARIO DI MARIONETTE IMPICCATE, sopra la tavola ================= */
+  /* ================= IL LAMPADARIO DI CANDELE, sopra la tavola ================= */
   const TZ0 = -6.8, TZ1 = -16.2, TZC = (TZ0 + TZ1) / 2;
-  /* la gorgiera: un anello a pieghe */
-  const pieghe = (geo, n, amp) => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x), k = 1 + amp * Math.sin(a * n); p.setX(i, x * k); p.setZ(i, z * k); } geo.computeVertexNormals(); return geo; };
-  const strappa = (geo, seed, quanto) => { const p = geo.attributes.position, r = rng(seed); let ymin = Infinity; for (let i = 0; i < p.count; i++) ymin = Math.min(ymin, p.getY(i)); for (let i = 0; i < p.count; i++) if (p.getY(i) < ymin + 1e-4) p.setY(i, ymin + r() * quanto); geo.computeVertexNormals(); return geo; };
-  const LM = {
-    funeG: new THREE.CylinderGeometry(0.008, 0.008, 1, 5), fune: new THREE.MeshStandardMaterial({ color: 0x6a5a40, roughness: 0.95 }),
-    nodoG: new THREE.TorusGeometry(0.05, 0.013, 6, 16), spireG: new THREE.CylinderGeometry(0.02, 0.02, 0.1, 8),
-    testaMG: new THREE.SphereGeometry(0.1, sg(22), sg(16)).scale(0.9, 1.06, 0.96),
-    capelliG: new THREE.SphereGeometry(0.104, 18, 8, 0, Math.PI * 2, 0, Math.PI * 0.46).scale(0.92, 1.08, 0.98), ciocca: new THREE.BoxGeometry(0.03, 0.15, 0.008).translate(0, -0.075, 0),
-    colloMG: new THREE.CylinderGeometry(0.024, 0.03, 0.07, 8), gorgieraG: pieghe(new THREE.TorusGeometry(0.065, 0.028, sg(8), sg(48)), 14, 0.16),
-    bustoG: new THREE.LatheGeometry([[0, -0.12], [0.088, -0.12], [0.068, -0.06], [0.07, 0.0], [0.092, 0.06], [0.098, 0.095], [0.06, 0.12], [0, 0.12]].map(([x, y]) => new THREE.Vector2(x, y)), 16),
-    lacciG: new THREE.BoxGeometry(0.026, 0.17, 0.004),
-    gonnaG: strappa(pieghe(new THREE.CylinderGeometry(0.075, 0.2, 0.32, sg(40), 4, true).translate(0, -0.16, 0), 11, 0.1), 5, 0.08),
-    sottogonnaG: strappa(pieghe(new THREE.CylinderGeometry(0.07, 0.18, 0.37, 30, 3, true).translate(0, -0.185, 0), 17, 0.06), 6, 0.06),
-    giuntoG: new THREE.SphereGeometry(0.026, sg(10), sg(8)), artoG: new THREE.CylinderGeometry(0.02, 0.017, 1, 8).translate(0, -0.5, 0),
-    manicaG: new THREE.CylinderGeometry(0.03, 0.048, 1, 10, 1, true).translate(0, -0.5, 0), polsinoG: new THREE.CylinderGeometry(0.03, 0.042, 0.03, 12, 1, true),
-    manoG: mergeGeometries([new THREE.BoxGeometry(0.045, 0.055, 0.018).translate(0, -0.028, 0), ...[-0.016, -0.005, 0.006, 0.017].map((x, i) => new THREE.BoxGeometry(0.009, 0.04 - Math.abs(i - 1.5) * 0.005, 0.009).translate(x, -0.075, 0.003)), new THREE.BoxGeometry(0.009, 0.03, 0.009).rotateZ(0.6).translate(0.027, -0.035, 0.006)].map(q => q.toNonIndexed())),
-    piedeG: mergeGeometries([new THREE.BoxGeometry(0.05, 0.035, 0.09).translate(0, 0, 0.01), new THREE.SphereGeometry(0.026, 8, 6).scale(1, 0.7, 1).translate(0, -0.004, 0.055), new THREE.BoxGeometry(0.045, 0.03, 0.02).translate(0, -0.03, -0.03)].map(q => q.toNonIndexed())),
-    asticciolaG: new THREE.BoxGeometry(0.38, 0.022, 0.028), pomoG: new THREE.SphereGeometry(0.018, 8, 6),
-    filo: new THREE.LineBasicMaterial({ color: 0xa8a090, transparent: true, opacity: 0.2 }),
-    legnoM: new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: 0.45 }),
-    pizzo: new THREE.MeshStandardMaterial({ color: 0xd8cfba, roughness: 0.85, side: THREE.DoubleSide }),
-    calza: new THREE.MeshStandardMaterial({ color: 0x2c2222, roughness: 0.7 }), scarpa: new THREE.MeshStandardMaterial({ color: 0x0c0808, roughness: 0.22, metalness: 0.2 }),
-    capelli: [0x1a1210, 0x5a3418, 0x2a2420, 0x8a7656].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, side: THREE.DoubleSide })),
-    vestiti: [0x5a0a0a, 0x1a1616, 0xcfc6b2, 0x4a3424, 0x7a1a14].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, side: THREE.DoubleSide }))
-  };
-  {   // la faccia di porcellana: crepata, le guance dipinte, gli occhi di vetro, la bocca cucita, le lacrime nere
-    const fc = canvas(256, 128), ff = fc.getContext('2d'), r = rng(88);
-    const gr = ff.createRadialGradient(60, 64, 4, 60, 64, 70); gr.addColorStop(0, '#efe4d0'); gr.addColorStop(1, '#bfae92'); ff.fillStyle = gr; ff.fillRect(0, 0, 256, 128);
-    ff.fillStyle = 'rgba(200,40,50,.35)'; [[38, 76], [82, 76]].forEach(([x, y]) => { const g2 = ff.createRadialGradient(x, y, 0, x, y, 11); g2.addColorStop(0, 'rgba(210,50,60,.55)'); g2.addColorStop(1, 'rgba(210,50,60,0)'); ff.fillStyle = g2; ff.beginPath(); ff.arc(x, y, 11, 0, 7); ff.fill(); });
-    [[48, 54], [72, 54]].forEach(([x, y]) => {
-      ff.fillStyle = '#f6f0e4'; ff.beginPath(); ff.ellipse(x, y, 9, 7, 0, 0, 7); ff.fill();
-      ff.fillStyle = '#1a0c0a'; ff.beginPath(); ff.arc(x, y + 0.5, 6, 0, 7); ff.fill();
-      ff.fillStyle = '#5a1810'; ff.beginPath(); ff.arc(x, y + 0.5, 3.8, 0, 7); ff.fill();
-      ff.fillStyle = '#000'; ff.beginPath(); ff.arc(x, y + 0.5, 2, 0, 7); ff.fill();
-      ff.fillStyle = 'rgba(255,255,255,.9)'; ff.beginPath(); ff.arc(x - 2, y - 2, 1.4, 0, 7); ff.fill();
-      ff.strokeStyle = '#140808'; ff.lineWidth = 1.6; ff.beginPath(); ff.ellipse(x, y, 9.5, 7.5, 0, Math.PI * 1.05, Math.PI * 1.95); ff.stroke();
-      for (let k = 0; k < 6; k++) { const a = Math.PI * (1.1 + k * 0.15); ff.beginPath(); ff.moveTo(x + Math.cos(a) * 9.5, y + Math.sin(a) * 7.5); ff.lineTo(x + Math.cos(a) * 13, y + Math.sin(a) * 11); ff.stroke(); }
-      ff.strokeStyle = '#2a1a14'; ff.lineWidth = 1.2; ff.beginPath(); ff.moveTo(x - 9, y - 13); ff.quadraticCurveTo(x, y - 17, x + 9, y - 13); ff.stroke();   // il sopracciglio dipinto
-    });
-    ff.fillStyle = '#7a1818'; ff.beginPath(); ff.ellipse(60, 90, 9, 3.4, 0, 0, 7); ff.fill();
-    ff.strokeStyle = '#1a0808'; ff.lineWidth = 1.3; ff.beginPath(); ff.moveTo(49, 90); ff.lineTo(71, 90); ff.stroke(); for (let x = 51; x < 71; x += 3.2) { ff.beginPath(); ff.moveTo(x, 85.5); ff.lineTo(x + 1, 94.5); ff.stroke(); }   // la bocca cucita
-    ff.fillStyle = 'rgba(16,6,6,.75)'; [[46, 60, 26], [74, 61, 18]].forEach(([x, y, l]) => { ff.fillRect(x, y, 1.8, l); ff.beginPath(); ff.arc(x + 0.9, y + l, 1.8, 0, 7); ff.fill(); });
-    ff.strokeStyle = 'rgba(40,24,16,.7)'; ff.lineWidth = 0.8; for (let i = 0; i < 7; i++) { let x = 20 + r() * 90, y = r() * 128; ff.beginPath(); ff.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (r() - 0.5) * 18; y += (r() - 0.2) * 14; ff.lineTo(x, y); } ff.stroke(); }   // le crepe
-    ff.fillStyle = 'rgba(120,96,70,.35)'; for (let i = 0; i < 40; i++) ff.fillRect(r() * 256, r() * 128, 1 + r() * 3, 1 + r() * 3);
-    LM.faccia = new THREE.MeshStandardMaterial({ map: toTex(fc), roughness: 0.28, metalness: 0.02, color: 0xb0a090 });
-  }
   const lampadario = new THREE.Group(); lampadario.position.set(0, 4.0, TZC); g.add(lampadario);
-  const marionette = [];
   {
     const anello = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.045, 6, 40), ferroM); anello.rotation.x = Math.PI / 2; lampadario.add(anello);
     const anello2 = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.035, 6, 28), ferroM); anello2.rotation.x = Math.PI / 2; anello2.position.y = 0.35; lampadario.add(anello2);
@@ -885,16 +782,8 @@ export function buildCorridoio(scene, ctx) {
     const NC = 14, ceraG = [], fiamme = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffb860, toneMapped: false }), NC), o = new THREE.Object3D();
     for (let i = 0; i < NC; i++) { const a = (i + 0.5) / NC * Math.PI * 2, x = Math.cos(a) * 1.3, z = Math.sin(a) * 1.3, h = 0.08 + (i % 3) * 0.04; ceraG.push(new THREE.CylinderGeometry(0.022, 0.025, h, 6).translate(x, 0.045 + h / 2, z)); o.position.set(x, 0.07 + h, z); o.scale.set(0.012, 0.03, 0.012); o.updateMatrix(); fiamme.setMatrixAt(i, o.matrix); }
     lampadario.add(new THREE.Mesh(mergeGeometries(ceraG), new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.7, emissive: 0x3a2008 }))); lampadario.add(fiamme);
-    const r = rng(77), NM = hi ? 10 : 8;
-    for (let i = 0; i < NM; i++) {
-      const a = i / NM * Math.PI * 2 + 0.2, rr = i % 2 ? 1.3 : 0.6, corda = (i % 2 ? 0.6 : 0.36) + r() * 0.42;
-      const mo = marionetta(LM, 900 + i, corda); mo.g.position.set(Math.cos(a) * rr, i % 2 ? 0 : 0.35, Math.sin(a) * rr); mo.corpo.rotation.y = -a + Math.PI / 2 + (r() - 0.5);
-      const pezzi = fondi(mo.corpo, true); mo.arti = []; mo.fune = mo.g.children[0]; mo.fune.castShadow = true;
-      lampadario.add(mo.g); marionette.push(mo);
-      interact.push({ mesh: pezzi[0], label: 'la marionetta impiccata', view: null, action: () => say(['nessuno tira più i fili.', 'si muove ancora. è l\'aria, dicono.', 'anche lei voleva andarsene.'][i % 3]) });
-    }
   }
-  const luceLamp = new THREE.PointLight(0xffa050, 24, 14, 1.5); luceLamp.position.set(0, 2.9, TZC);   // in mezzo alle marionette: le loro ombre scendono sulla tavola g.add(luceLamp);
+  const luceLamp = new THREE.PointLight(0xffa050, 24, 14, 1.5); luceLamp.position.set(0, 2.9, TZC);   // sotto le candele g.add(luceLamp);
   if (hi) { luceLamp.castShadow = true; luceLamp.shadow.mapSize.set(1024, 1024); luceLamp.shadow.bias = -0.003; luceLamp.shadow.radius = 3; }
   lampade.push({ perno: null, l: luceLamp, bm: null, int: 24, z: TZC, fase: 0.3, amp: 0, rotta: false, acc: 1, candela: true });
 
@@ -1394,7 +1283,7 @@ export function buildCorridoio(scene, ctx) {
     for (let i = 0; i < 8; i++) { const p = new THREE.Mesh(new THREE.CircleGeometry(0.1 + rp() * 0.35, 18), pozzaM); p.rotation.x = -Math.PI / 2; p.scale.y = 0.6 + rp() * 0.6; p.position.set(rp() < 0.5 ? X0 + 0.3 + rp() * 0.6 : X1 - 0.3 - rp() * 0.6, 0.004, Z1 - 2 - rp() * (L - 6)); g.add(p); }
   }
 
-  /* le lumache, i ragni sui muri e sulla tavola, le ragnatele, il ragno grande che scende sulle scale */
+  /* le lumache, i ragni sui muri e sulla tavola, il ragno grande che scende sulle scale */
   const lumache = buildLumache(g, [[X0 + 0.4, X0 + 1.6, Z0 + 1, Z1 - 3, 0], [X1 - 1.6, X1 - 0.4, Z0 + 1, Z1 - 3, 0]], hi ? 10 : 4);
   const vietato = (sx, y, z) => PORTE.some(d => d.lato !== 0 && (d.lato < 0) === sx && Math.abs(z - d.z) < 1.1 && y < 3.3) || (y > 2.3 && [-8, -13, -18, -23].some(q => Math.abs(z - q) < 0.5)) || (!sx && Math.abs(z + 15.5) < 1.3 && y < 2.5);
   const ragni = [];
@@ -1408,10 +1297,6 @@ export function buildCorridoio(scene, ctx) {
   for (let i = 0; i < (hi ? 2 : 1); i++) {   // due ragni che camminano tra i piatti
     const sp = ragno(380 + i, 0.05); sp.g.position.set((i ? 0.3 : -0.3), 0.8, TZC + (i ? 2 : -2)); g.add(sp.g);
     ragni.push({ ...sp, dir0: i * 2, pausa: 1 + i, v: 0.12, t: 0, tavola: true });
-  }
-  {
-    const tele = [[X0 + 0.9, H + 0.5, Z1 - 0.05, 0, 1.1], [X1 - 0.9, H + 0.5, Z1 - 0.05, 0, 1.2], [X0 + 0.9, H + 0.4, Z0 + 0.05, 0, 1.0], [-2.75, 3.2, -13 + 0.29, 0, 0.6], [2.75, 2.6, -3 + 0.29, 0, 0.5], [X1 - 0.05, 3.6, -24.5, -Math.PI / 2, 0.9]];
-    tele.forEach(([x, y, z, ry, s], i) => { const t = ragnatela(s, 600 + i); t.position.set(x, y, z); t.rotation.y = ry; t.rotation.z = i * 0.7; g.add(t); });
   }
   /* la polvere nella luce: punti che galleggiano */
   const NP = hi ? 360 : 160, pp = new Float32Array(NP * 3), rpo = rng(17);
@@ -1470,13 +1355,8 @@ export function buildCorridoio(scene, ctx) {
       fondoL.intensity = 0.95 * (blackout > 0 ? 0.25 : 1);
       aloniTv.forEach((m, i) => { m.opacity = (0.55 + Math.sin(t * 2.3 + i) * 0.12 + Math.random() * 0.12) * (blackout > 0 ? 0.4 : 1); });
       rossaScale.intensity = 26 * (0.75 + 0.25 * Math.sin(t * 0.9));
-      // il lampadario dondola piano, le marionette ognuna per conto suo
+      // il lampadario dondola piano
       lampadario.rotation.y = Math.sin(t * 0.13) * 0.25; lampadario.rotation.z = Math.sin(t * 0.37) * 0.015;
-      marionette.forEach(m => {
-        m.g.rotation.x = Math.sin(t * 0.9 + m.f) * m.amp; m.g.rotation.z = Math.sin(t * 0.7 + m.f * 1.7) * m.amp * 0.8;
-        m.corpo.rotation.y += Math.sin(t * 0.3 + m.f) * dt * m.giro;
-        m.arti.forEach(a => { a.sp.rotation.x = Math.sin(t * 1.3 + a.f) * a.k; a.gom.rotation.x = 0.15 + Math.sin(t * 1.3 + a.f - 0.6) * a.k * 0.8; });
-      });
       neons.forEach(n => {
         let o = 0.88 + Math.sin(t * 50 + n.fase) * 0.04;
         if ((n.guasto && (Math.sin(t * 3.1 + n.fase) > 0.93 || Math.random() < 0.02)) || Math.random() < 0.004 || Math.sin(t * 0.7 + n.fase * 3) > 0.995) o = 0.12;

@@ -188,7 +188,12 @@
     else if (k === "arrowleft") tasti.left = on;
     else if (k === "arrowright") tasti.right = on;
     else if (k === "shift") tasti.run = on;
-    else if (k === "w" || k === "arrowup") tasti.avanti = on;
+    else if (k === "w" || k === "arrowup") {
+      tasti.avanti = on;
+      /* fuori dalle case la freccia in su salta, come in ogni platform:
+         dentro le case resta «avanti» */
+      if (!inTreD()) { tasti.salto = on; if (on) T.salta(); }
+    }
     else if (k === "s" || k === "arrowdown") tasti.indietro = on;
     else if (k === "q") tasti.strafeL = on;
     else if (k === "e" || k === "enter" || k === "act") {
@@ -196,7 +201,9 @@
       if (!on) attoPremuto = false;
     }
     else if (k === "jump" || k === " ") {
-      /* lo spazio salta, sempre: dentro e fuori dalle case */
+      /* lo spazio salta, sempre: dentro e fuori dalle case. Quanto lo
+         tieni giù decide quanto in alto (piattaforme.js) */
+      tasti.salto = on;
       if (on) T.salta();
     }
     else if (k === "fuoco" || k === "f" || k === "x") {
@@ -221,6 +228,7 @@
     tasti.avanti = tasti.indietro = false;
     tasti.strafeL = tasti.strafeR = false;
     tasti.fuoco = false;
+    tasti.salto = false;
     attoPremuto = false;
   }
   T.svuotaTasti = svuotaTasti;
@@ -446,8 +454,17 @@
      perché qui c'è strada da fare. */
   var ACC = 2100, FRENO = 2700, VEL_PIANO = 390, VEL_CORSA = 720;
 
+  /* il platform (piattaforme.js): se la zona ne ha uno, il salto, la
+     gravità e i piedi li governa lui — sporgenze, buche, casse */
+  function piatta() {
+    return (T.PIATTA && T.PIATTA.attivo) ? T.PIATTA.attivo() : null;
+  }
+
   T.salta = function () {
-    if (zampeFerme || G.aria) return;
+    if (zampeFerme) return;
+    var PI = piatta();
+    if (PI) { PI.chiediSalto(); return; }
+    if (G.aria) return;
     G.vy = 790;
     G.aria = true;
     snd("salto");
@@ -470,7 +487,11 @@
       else G.vx -= (G.vx > 0 ? 1 : -1) * f;
     }
 
+    var xPrima = G.x;
     G.x += G.vx * dt;
+    var PI = piatta();
+    /* i muri del platform (blocchi, casse da spingere) */
+    if (PI) PI.orizzontale(G, xPrima, dt);
     G.vel = Math.abs(G.vx);
     if (G.vel > 4) {
       G.passo += dt * (corsa ? 1.9 : 1) * (0.55 + 0.65 * G.vel / massimo);
@@ -484,7 +505,9 @@
       G.fermo += dt;
     }
 
-    if (G.aria) {
+    if (PI) {
+      PI.verticale(G, dt);
+    } else if (G.aria) {
       G.vy -= 1900 * dt;
       G.alt += G.vy * dt;
       if (G.alt <= 0) {
@@ -1261,6 +1284,9 @@
     /* l'ambiente cambia con la zona, e cambia piano */
     if (SUONO && SUONO.profilo) { try { SUONO.profilo(id); } catch (e) { } }
     if (m.init) m.init(zona.dati);
+    /* il platform della zona, se ne ha uno: dopo init, che ha già
+       messo il coniglio dove deve stare */
+    if (T.PIATTA && T.PIATTA.entra) { try { T.PIATTA.entra(id, zona.dati); } catch (e) { if (root.console) console.warn("[piattaforme]", e); } }
   }
   T.cambiaZona = cambiaZona;
 
@@ -1715,6 +1741,13 @@
   T.vite = function () { return vite; };
   T.viteMax = function () { return VITE_MAX; };
   T.vitePiene = function () { vite = VITE_MAX; invulT = 0; };
+  /* una vita in più, fino al massimo: la dà un lumino (piattaforme.js) */
+  T.cura = function () {
+    if (vite >= VITE_MAX) return false;
+    vite++;
+    return true;
+  };
+  T.morendo = function () { return mortoT > 0 || fade.verso > 0; };
 
   /* il colpo che arriva addosso: si perdono le vite che dice il colpo
      (una, di solito; il muro di una casa ne porta via tre in un colpo
@@ -1995,21 +2028,61 @@
         if (m.update) m.update(dt, t);
         passoProiettili(dt);
         ctx.clearRect(0, 0, W, H);
+        /* LIMBO (limbo.js): il mondo si disegna, poi perde il colore;
+           le piattaforme e quello che sta davanti si disegnano a parte,
+           in grigio e più scuri (sono più vicini). Il coniglio si
+           disegna dopo, sul grigio, e resta com'è */
+        var LB = (T.LIMBO && T.LIMBO.on(m)) ? T.LIMBO : null;
         ctx.save();
         if (vista.y) ctx.translate(0, vista.y);
+        if (LB) LB.fatto = false;
         m.draw(t, dt);
+        if (LB) {
+          ctx.restore();
+          /* se la zona ha già tolto il colore lei (L.mezzo: il bosco,
+             per tenere rossi gli alberi), non si rifà */
+          if (!LB.fatto) { try { LB.grada(ctx, m, t); } catch (e) { LB = null; } }
+          ctx.save();
+          if (vista.y) ctx.translate(0, vista.y);
+        }
+        /* le piattaforme, le buche, le casse: sopra il fondale della
+           zona e sotto il coniglio */
+        if (T.PIATTA && T.PIATTA.disegna) {
+          if (LB) {
+            var veroP = ctx;
+            var stP = LB.strato("piatta", veroP); ctx = stP;
+            try { T.PIATTA.disegna(t, dt); } finally { ctx = veroP; }
+            LB.posa(ctx, stP, 0.6);
+            /* le spine rosse, i lumini gialli: il colore che resta */
+            if (T.PIATTA.accenti) T.PIATTA.accenti(t, dt);
+          } else T.PIATTA.disegna(t, dt);
+        }
         disegnaEffetti(t);
         disegnaProiettili(t);
         ctx.restore();
+        if (LB) LB.aria(ctx, t);
         if (!m.senzaConiglio) {
           var baseC = m.fondo ? m.fondo(t) : H * 0.78;
           disegnaConiglio(baseC, t);
           if (colpoT > 0) disegnaColpo(baseC, t);
         }
-        if (m.sopra) m.sopra(t, dt);
+        if (m.sopra) {
+          if (LB) {
+            var veroS = ctx;
+            var stS = LB.strato("sopra", veroS); ctx = stS;
+            try { m.sopra(t, dt); } finally { ctx = veroS; }
+            LB.posa(ctx, stS, 0);
+          } else m.sopra(t, dt);
+        }
+        /* il primo piano: le sagome che passano davanti, la luce che
+           taglia l'aria (piattaforme.js) */
+        if (T.PIATTA && T.PIATTA.primoPiano) T.PIATTA.primoPiano(t, dt);
         /* la materia e l'aria (materia.js): il colore della zona, la nebbia, il bagliore, il pavimento bagnato */
         if (T.materia && !(T.query && T.query("materia") === "0")) T.materia.post(ctx, m, t, dt);
+        /* la pellicola: trema, ha la polvere, ha i bordi neri */
+        if (LB) { try { LB.finale(ctx, m, t, dt); } catch (e) { } }
         disegnaBolla(t);
+        if (T.PIATTA && T.PIATTA.hud) T.PIATTA.hud(t, dt);
         /* il lampo rosso del colpo preso: dura quanto l'invulnerabilità */
         if (invulT > 0) {
           ctx.fillStyle = "rgba(126,10,14," + (0.17 * (invulT / 1.35)).toFixed(3) + ")";

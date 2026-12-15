@@ -477,8 +477,13 @@
         casa(c, sx, p.y, k.w * p.s, k.h * p.s, k.x * 0.013, t, k);
       }
 
-      /* gli alberi in mezzo alla strada */
+      /* gli alberi in mezzo alla strada. IN LIMBO restano rossi: le case
+         perdono il colore adesso, gli alberi si tingono di rosso, e
+         quello che viene dopo (corteo, ombre, la porta) va in grigio */
+      var LB = (T.LIMBO && T.LIMBO.mezzo(c, t)) ? T.LIMBO : null, cVero = c;
+      if (LB) c = LB.strato("alberi", cVero);
       alberiStrada(c, cx, t);
+      if (LB) { LB.tingi(cVero, c); c = LB.strato("dopo", cVero); }
 
       /* IL CORTEO — sono arrivati. Le sagome con la valigia e la testa
          di lampada vengono dalla metro, hanno attraversato la sabbia, il
@@ -541,6 +546,8 @@
         portaRagno(c, sx, p.y, p.s * 0.94, t,
           !!(STATO && STATO.sbloccato && STATO.sbloccato("ragno")));
       }
+      /* il corteo, le ombre e la porta tornano sul disegno, in grigio */
+      if (LB) LB.posa(cVero, c, 0.15);
     },
 
     sopra: function (t) {

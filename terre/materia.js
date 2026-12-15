@@ -278,6 +278,18 @@
     if (!m || m.treD || m.senzaMateria) return;
     var id = T.zona ? T.zona().id : null;
     var P = PROFILI[id] || BASE, W = T.W(), H = T.H(), cv = c.canvas, cx = (T.cam && T.cam.x) || 0;
+    /* in Limbo (limbo.js) la zona non ha colore: la nebbia è grigia,
+       e le ombre non virano */
+    if (T.LIMBO && T.LIMBO.on(m)) {
+      var PL = {}, kk;
+      for (kk in P) if (P.hasOwnProperty(kk)) PL[kk] = P[kk];
+      PL.tinta = null;
+      PL.nebbia = PL.nebbia ? T.LIMBO.grigio(PL.nebbia) : "rgb(150,150,146)";
+      PL.nebA = Math.max(PL.nebA || 0, 0.24);
+      PL.riflesso = (PL.riflesso || 0) * 0.6;
+      PL.giallo = "rgb(" + T.LIMBO.GIALLO + ")";   /* le luci fanno alone giallo (solo quello stretto: il largo resta bianco, se no tutto si fa color oliva) */
+      P = PL;
+    }
     var fondo = m.fondo ? m.fondo(t) : H * 0.8;
     c.save();
     c.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
@@ -316,6 +328,9 @@
       if (filtroOk) b2.filter = "blur(2px)";
       b2.drawImage(bl1, 0, 0, w8, h8);
       if (filtroOk) b2.filter = "none";
+      if (P.giallo) {
+        b1.globalCompositeOperation = "multiply"; b1.fillStyle = P.giallo; b1.fillRect(0, 0, w4, h4);
+      }
       c.imageSmoothingEnabled = true;
       c.globalCompositeOperation = "lighter"; c.globalAlpha = P.bagliore * 0.55;
       c.drawImage(bl2, 0, 0, W, H);
