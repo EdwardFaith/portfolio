@@ -253,6 +253,11 @@
   body.pieno #trasporto { position: absolute; left: 0; right: 0; bottom: 0; opacity: 0; transition: opacity .3s; }
   body.pieno #trasporto:hover { opacity: 1; }
   body.pieno #scena { padding: 0; }
+  /* lo schermo intero: il monitor prende tutta la finestra, sopra a tutto (qualunque sia la plancia sotto) */
+  body.pieno #vis { position: fixed !important; inset: 0 !important; z-index: 60; width: auto !important; height: auto !important; background: #000; display: flex !important; flex-direction: column; }
+  body.pieno #scena { flex: 1 1 auto; height: 100% !important; min-height: 0; }
+  body.pieno #out { max-width: none !important; max-height: none !important; width: 100% !important; height: 100% !important; object-fit: contain; box-shadow: none; }
+  @media (hover: none) { body.pieno #trasporto { opacity: .85; } }
   /* lo schermo stretto: tutto in colonna */
   @media (max-width: 900px) {
     html, body { overflow: auto; }
