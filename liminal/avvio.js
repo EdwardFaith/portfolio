@@ -263,10 +263,10 @@
     '#liminal .crollo b{position:relative;font:700 clamp(20px,4vw,40px) Consolas,monospace;color:#ff3b2b;letter-spacing:.06em;text-shadow:4px 0 rgba(255,0,40,.8),-4px 0 rgba(200,190,184,.7)}' +
     '#liminal .crollo-frase{position:relative;font:300 clamp(16px,2.4vw,24px) "Segoe UI",system-ui,sans-serif;color:#f1ece4;letter-spacing:.04em}' +
     '#liminal .crollo pre{position:relative;margin:0;font:11px/1.4 Consolas,monospace;color:#7d8590;text-align:left;max-width:92vw;overflow:hidden;white-space:pre-wrap;word-break:break-all;max-height:40vh}' +
-    '#liminal .lm-risali{position:fixed;right:22px;bottom:22px;z-index:44;display:flex;align-items:center;justify-content:center;width:54px;height:54px;padding:0;background:none;border:0;cursor:pointer;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .35s,transform .35s,filter .2s;filter:drop-shadow(0 0 6px rgba(0,0,0,.9))}' +
+    '#liminal .lm-risali{position:fixed;right:16px;bottom:16px;z-index:44;display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;background:none;border:0;cursor:pointer;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .35s,transform .35s,filter .2s;filter:drop-shadow(0 0 6px rgba(0,0,0,.9))}' +
     '#liminal .lm-risali.on{opacity:1;transform:none;pointer-events:auto}' +
     '#liminal .lm-risali:hover,#liminal .lm-risali:focus-visible{outline:none;transform:translateY(-4px);filter:drop-shadow(0 0 10px rgba(196,33,28,.8))}' +
-    '#liminal .lm-risali svg{width:40px;height:40px;display:block}' +
+    '#liminal .lm-risali svg{width:22px;height:22px;display:block}' +
     '#liminal .avviso{position:fixed;left:50%;bottom:26px;z-index:42;transform:translateX(-50%);font:11px Consolas,monospace;letter-spacing:.24em;text-transform:uppercase;color:#cfcac2;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.15);padding:9px 16px;animation:lmIn .4s;white-space:nowrap}' +
     '#liminal.lm-fuori .pops,#liminal.lm-fuori canvas.rumore,#liminal.lm-fuori canvas.scie,#liminal.lm-fuori .avviso{opacity:0!important;pointer-events:none!important;transition:opacity .25s}' +
     '@media (max-width:600px){#liminal .stato span:last-child{display:none}#liminal .term{font-size:11.5px;padding:14px}#liminal section{padding:40px 16px}#liminal section.st{height:270vh;padding:0}#liminal section.diag{padding:0}#liminal .diag-in{padding:40px 16px}#liminal section.st.tr{height:190vh}}';

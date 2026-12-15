@@ -23,8 +23,8 @@
     '#liminal canvas.inferno{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:none}' +
     '#liminal .inf-hint{position:fixed;left:0;right:0;bottom:22px;z-index:45;text-align:center;font:10px Consolas,monospace;letter-spacing:.32em;text-transform:uppercase;color:#cfcac2;opacity:0;transition:opacity .6s;pointer-events:none;text-shadow:0 0 8px #000}' +
     '#liminal .inf-hint b{color:#c4211c;font-weight:400}' +
-    '#liminal .inf-suono{position:fixed;left:12px;bottom:12px;z-index:46;width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;color:#f1ece4;background:#000;border:1px solid rgba(255,255,255,.55);border-radius:50%;cursor:pointer;transition:border-color .2s,opacity .2s}' +
-    '#liminal .inf-suono svg{width:22px;height:22px;display:block}' +
+    '#liminal .inf-suono{position:fixed;left:12px;bottom:12px;z-index:46;width:26px;height:26px;padding:0;display:flex;align-items:center;justify-content:center;color:#f1ece4;background:#000;border:1px solid rgba(255,255,255,.55);border-radius:50%;cursor:pointer;transition:border-color .2s,opacity .2s}' +
+    '#liminal .inf-suono svg{width:14px;height:14px;display:block}' +
     '#liminal .inf-suono[aria-pressed="false"]{opacity:.7}' +
     '@media (max-width:600px){#liminal .inf-hint{bottom:48px}}' +
     '#liminal .inf-suono:hover,#liminal .inf-suono:focus-visible{border-color:#fff;opacity:1;outline:none}';
