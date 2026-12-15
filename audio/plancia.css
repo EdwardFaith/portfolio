@@ -29,7 +29,14 @@ body:not([data-pannello="musica"]) #app { grid-template-areas: "top top" "vis in
 .carta .nota { font-size: 11.5px; line-height: 1.45; color: #8a847c; }
 .carta details { border-top: 0 !important; margin-top: 0 !important; padding-top: 0 !important; }
 .carta > details > summary { font-size: 12px !important; color: #fff !important; letter-spacing: .2em; padding: 0 0 6px !important; }
-.carta.chiusa { opacity: .85; }
+.carta.chiusa { opacity: .9; padding-bottom: 6px; }
+.carta .via { display: none !important; }
+.carta .ttl { cursor: pointer; user-select: none; display: flex !important; align-items: center; gap: 8px; margin-bottom: 8px !important; }
+.carta h4.ttl::before { content: '▾'; color: var(--ross); font-size: 13px; letter-spacing: 0; }
+.carta h4.ttl.ttl-chiuso::before { content: '▸'; }
+.carta .ttl.ttl-chiuso { margin-bottom: 0 !important; color: #bbb !important; }
+.carta .ttl:hover { color: #fff !important; }
+.carta.chiusa:hover { border-color: #3a2222; }
 .carta section, .carta .host, .carta .ripresa, .carta .sub-blocco, .carta .fxlive { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
 .bt { font-size: 12px; padding: 7px 12px; }
 .bt.forte { font-weight: 400; }
