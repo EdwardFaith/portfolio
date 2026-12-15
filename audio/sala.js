@@ -248,7 +248,7 @@
   // le persone non sono tutte uguali: capelli, vestito, corporatura
   function chi(i) { var q = caso(i * 7.31 + 0.5); return { capelli: Math.floor(caso(i * 3.7) * 4), gonna: q < 0.3, largo: 0.92 + caso(i * 5.1) * 0.16, testa: 0.94 + caso(i * 9.3) * 0.12 }; }
   function testa(c, x, y, P) {
-    var r = 6.6 * P.testa;
+    var r = 6.1 * P.testa;
     c.beginPath(); c.ellipse(x, y, r * 0.92, r * 1.12, 0, 0, 7); c.fill();
     if (P.capelli === 1) { c.beginPath(); c.moveTo(x - r * 0.95, y - r * 0.2); c.quadraticCurveTo(x - r * 1.3, y + r * 1.6, x - r * 0.6, y + r * 2.1); c.lineTo(x + r * 0.6, y + r * 2.1); c.quadraticCurveTo(x + r * 1.3, y + r * 1.6, x + r * 0.95, y - r * 0.2); c.closePath(); c.fill(); }   // i capelli lunghi
     else if (P.capelli === 2) { c.beginPath(); c.arc(x, y - r * 1.15, r * 0.45, 0, 7); c.fill(); }                                   // lo chignon
@@ -259,10 +259,11 @@
     c.beginPath();
     c.moveTo(-an, alto); c.quadraticCurveTo(-vi - 1, (alto + sy) / 2 + 4, -vi, (alto + sy) / 2);
     c.quadraticCurveTo(-sh, sy + 6, -sh, sy + 3); c.quadraticCurveTo(-sh + 1, sy - 1, -sh + 5, sy - 1.5);
-    c.lineTo(-3.2, sy - 3); c.lineTo(-2.8, sy - 7); c.lineTo(2.8, sy - 7); c.lineTo(3.2, sy - 3);
+    c.lineTo(-3.6, sy - 3); c.lineTo(-3.1, sy - 6); c.lineTo(3.1, sy - 6); c.lineTo(3.6, sy - 3);
     c.lineTo(sh - 5, sy - 1.5); c.quadraticCurveTo(sh - 1, sy - 1, sh, sy + 3); c.quadraticCurveTo(sh, sy + 6, vi, (alto + sy) / 2);
     c.quadraticCurveTo(vi + 1, (alto + sy) / 2 + 4, an, alto); c.closePath(); c.fill();
   }
+  var ONDA = 0;   // quanto il busto di chi si sta disegnando ondeggia (radianti): lo decide la musica, figura per figura
   function seduto(c, respiro, chinato, P) {   // sedia, gambe, busto, testa: guarda verso di noi
     P = P || chi(0);
     c.strokeStyle = NERO; c.fillStyle = NERO; c.lineCap = 'round'; c.lineJoin = 'round';
@@ -276,8 +277,9 @@
       c.beginPath(); c.ellipse(-10.5, -1, 5.5, 2.2, -0.1, 0, 7); c.ellipse(10.5, -1, 5.5, 2.2, 0.1, 0, 7); c.fill();
     }
     var sy = -54 - respiro;
+    if (ONDA) { c.translate(0, -28); c.rotate(ONDA); c.translate(0, 28); }   // dalle anche in su: busto, testa, strumento, braccia
     busto(c, sy, P, -28);
-    testa(c, chinato || 0, sy - 14, P);
+    testa(c, chinato || 0, sy - 12.5, P);
     return sy;
   }
   function inPiedi(c, respiro, alto, P) {   // in piedi (percussionisti)
@@ -288,8 +290,9 @@
     c.beginPath(); c.moveTo(10, -50 * h); c.lineTo(1, -50 * h); c.lineTo(2.5, -26 * h); c.lineTo(4, -1); c.lineTo(9, -1); c.lineTo(10.5, -26 * h); c.closePath(); c.fill();
     c.beginPath(); c.ellipse(-7.5, -1, 5, 2, 0, 0, 7); c.ellipse(7.5, -1, 5, 2, 0, 0, 7); c.fill();
     var sy = -88 * h - respiro;
+    if (ONDA) { c.translate(0, -48 * h); c.rotate(ONDA); c.translate(0, 48 * h); }
     busto(c, sy, P, -48 * h);
-    testa(c, 0, sy - 14, P);
+    testa(c, 0, sy - 12.5, P);
     return sy;
   }
   function leggio(c, x, y) {   // il leggio davanti, basso e di lato
@@ -314,12 +317,12 @@
     // l'archetto: tocca le corde vicino al ponticello, va e viene
     var kx = vx + Math.cos(ang) * 4 * z, ky = vy + Math.sin(ang) * 4 * z + 1, dx = Math.cos(-0.42), dy = Math.sin(-0.42);
     var u = 6 + (p + 1) * 13 * (0.3 + 0.7 * s.a), hx = kx - dx * u, hy = ky - dy * u;
-    c.strokeStyle = 'rgba(215,200,165,.7)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + dx * 38, hy + dy * 38); c.stroke();
+    c.strokeStyle = 'rgba(215,200,165,.5)'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + dx * 38, hy + dy * 38); c.stroke();
     braccio(c, -11, sy + 3, hx, hy, 12, 12, -1);
   }
   function violoncello(c, S, p, s, grande) {
     var g = grande ? 1.45 : 1, sy = seduto(c, S.respiro, -1, S.P);
-    c.save(); c.translate(0, -20 * g + (grande ? -2 : 0)); c.rotate(0.13);
+    c.save(); c.translate(0, -15 * g + (grande ? -4 : 0)); c.rotate(0.13);
     c.fillStyle = LEGNO;
     c.beginPath(); c.ellipse(0, 6 * g, 11 * g, 10 * g, 0, 0, 7); c.ellipse(0, -10 * g, 9 * g, 9 * g, 0, 0, 7); c.fill();
     c.strokeStyle = LEGNO2; c.lineWidth = 1; c.beginPath(); c.ellipse(0, 6 * g, 11 * g, 10 * g, 0, 3.8, 5.4); c.stroke();
@@ -329,7 +332,7 @@
     braccio(c, 11, sy + 3, 4 * g, -20 * g - 24 * g, 12, 12, 1);
     var kx = 0, ky = -16 * g, dx = Math.cos(-0.1), dy = Math.sin(-0.1), u = 6 + (p + 1) * 12 * (0.3 + 0.7 * s.a);
     var hx = kx - dx * u, hy = ky - dy * u;
-    c.strokeStyle = 'rgba(215,200,165,.7)'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + dx * 40 * g, hy + dy * 40 * g); c.stroke();
+    c.strokeStyle = 'rgba(215,200,165,.5)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + dx * 40 * g, hy + dy * 40 * g); c.stroke();
     braccio(c, -11, sy + 3, hx, hy, 13, 13, -1);
   }
   function corno(c, S, s) {
@@ -356,8 +359,10 @@
     } else if (tipo === 'trombone') {
       var ang2 = 0.25 - 0.2 * a, ext = 6 + 22 * s.slide;
       var bx2 = mx + Math.cos(ang2 - 0.5) * 30, by2 = my + Math.sin(ang2 - 0.5) * 30;
-      c.strokeStyle = OTTONE; c.lineWidth = 2; c.beginPath(); c.moveTo(mx, my); c.lineTo(bx2, by2); c.stroke();
-      c.fillStyle = OTTONE; c.beginPath(); c.arc(bx2, by2, 5, 0, 7); c.fill();
+      c.strokeStyle = OTTONE; c.lineWidth = 1.8; c.beginPath(); c.moveTo(mx, my); c.lineTo(bx2, by2); c.stroke();
+      c.fillStyle = OTTONE; c.save(); c.translate(bx2, by2); c.rotate(ang2 - 0.5);   // la campana svasata
+      c.beginPath(); c.moveTo(-8, -1.2); c.quadraticCurveTo(0, -1.5, 4, -6); c.lineTo(4, 6); c.quadraticCurveTo(0, 1.5, -8, 1.2); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(255,230,160,.5)'; c.beginPath(); c.ellipse(4, 0, 1.3, 6, 0, 0, 7); c.fill(); c.restore();
       var sx2 = mx + Math.cos(ang2) * (16 + ext), sy2 = my + Math.sin(ang2) * (16 + ext);
       c.lineWidth = 1.6; c.beginPath(); c.moveTo(mx, my + 2); c.lineTo(sx2, sy2); c.moveTo(mx, my + 5); c.lineTo(sx2, sy2 + 3); c.stroke();
       luccica(c, mx, my + 2, sx2, sy2, OTTONE2, 0.6);
@@ -543,28 +548,51 @@
     gong: { x: 960, y: 720, z: 3.6, nome: 'il gong' },
     arpe: { x: 440, y: 800, z: 3.2, nome: 'le arpe' },
     piano: { x: 240, y: 880, z: 3.0, nome: 'il pianoforte' },
-    direttore: { x: 960, y: 880, z: 3.0, nome: 'il direttore' }
+    direttore: { x: 960, y: 880, z: 3.0, nome: 'il direttore' },
+    spalle: { x: 960, y: 760, z: 2.05, nome: 'dietro il direttore' },
+    panArchi: { x: 560, y: 905, z: 2.9, nome: 'carrello sugli archi', pan: [560, 1480] },
+    panFiati: { x: 660, y: 800, z: 3.2, nome: 'carrello sui fiati', pan: [660, 1420] },
+    gru: { x: 960, y: 560, z: 1.0, nome: 'la gru (dalla sala allo schermo)', gru: 'schermo' }
   };
   var PESI = {   // per sezione: quanto spesso esce ogni inquadratura, e per quanti battiti
-    intro: { b: [8, 8], w: { campo: 4, mezzo: 3, schermo: 2, arpe: 1, direttore: 1 } },
-    strofa: { b: [4, 8], w: { schermo: 4, violini: 2, celli: 1.5, arpe: 1, direttore: 1, mezzo: 1.5, corni: 1, legni: 1, piano: 1 } },
-    build: { b: [2, 4], w: { schermo: 3, percussioni: 2, direttore: 2, ottoni: 1, violini: 1, mezzo: 1 } },
-    drop: { b: [2, 4], w: { schermo: 4, ottoni: 2, percussioni: 2, bassi: 2, celli: 1.5, gong: 1, campo: 1.5, direttore: 1, violini: 1 } },
-    'break': { b: [8, 8], w: { schermo: 3, mezzo: 2, arpe: 2, campo: 1, piano: 1 } },
-    rit: { b: [4, 4], w: { schermo: 4, ottoni: 1.5, violini: 1.5, campo: 1.5, corni: 1, direttore: 1 } },
-    fine: { b: [16, 16], w: { campo: 1 } }
+    intro: { b: [8, 12], w: { gru: 3, campo: 2, mezzo: 2, panArchi: 1.5, arpe: 1, spalle: 1.5 } },
+    strofa: { b: [4, 8], w: { schermo: 3, spalle: 2, panArchi: 1.5, violini: 1.5, celli: 1.2, arpe: 1, direttore: 1, mezzo: 1.5, corni: 1, legni: 0.8, piano: 0.8 } },
+    build: { b: [2, 4], w: { schermo: 2, percussioni: 2, direttore: 2, spalle: 2, ottoni: 1, violini: 1 } },
+    drop: { b: [2, 4], w: { schermo: 3.5, ottoni: 2, percussioni: 2, bassi: 2, celli: 1.2, gong: 1, campo: 1.5, spalle: 1.5, direttore: 1, violini: 1, panFiati: 0.8 } },
+    'break': { b: [8, 12], w: { schermo: 2, mezzo: 2, arpe: 2, panArchi: 2, gru: 1.5, piano: 1, spalle: 1 } },
+    rit: { b: [4, 8], w: { schermo: 3.5, ottoni: 1.5, violini: 1.5, campo: 1.5, corni: 1, direttore: 1, spalle: 1.5, panFiati: 1 } },
+    fine: { b: [16, 16], w: { gru: 1 } }
   };
-  var LEGAME = { bassi: 'basso', celli: 'basso', percussioni: 'colpi', gong: 'colpi', violini: 'acuti', arpe: 'acuti', legni: 'acuti', piano: 'acuti', ottoni: 'medi', corni: 'medi', schermo: 'voce' };
+  var LEGAME = { bassi: 'basso', celli: 'basso', percussioni: 'colpi', gong: 'colpi', violini: 'acuti', arpe: 'acuti', legni: 'acuti', piano: 'acuti', ottoni: 'medi', corni: 'medi', schermo: 'voce', panArchi: 'acuti', panFiati: 'medi' };
+  var CALMI = { intro: 1, strofa: 1, 'break': 1, fine: 1 };   // qui fra un'inquadratura e l'altra spesso la camera si muove, invece di tagliare
 
   /* ======================= IL MOTORE ======================= */
   function crea() {
     var S0 = sfondo(), BG = S0.bg, FG = S0.fg, LUCE = mascheraLuce();
+    // lo sfondo sfocato: nei primi piani la sala dietro va fuori fuoco, come con un obiettivo vero
+    var BGb = tela(WW * 0.75, WH * 0.75), bgx = BGb.getContext('2d'); bgx.filter = 'blur(5px)'; bgx.drawImage(BG, 0, 0, BGb.width, BGb.height); bgx.filter = 'none';
+    // il pubblico in primo piano: due file di teste, sfocate, davanti al palco
+    var PUB = tela(2400, 260), pbx = PUB.getContext('2d');
+    (function () {
+      pbx.filter = 'blur(4px)'; pbx.fillStyle = '#010101';
+      for (var fila = 0; fila < 2; fila++) {
+        var y0 = fila ? 150 : 70, s = fila ? 1.5 : 1.05;
+        for (var x = 20; x < 2400; x += (52 + caso(x * 0.7 + fila) * 30) * s) {
+          var hx = x + (caso(x + fila * 3) - 0.5) * 20, hy = y0 + (caso(x * 1.3 + fila) - 0.5) * 16;
+          pbx.beginPath(); pbx.ellipse(hx, hy, 15 * s, 19 * s, 0, 0, 7); pbx.fill();                                  // la testa
+          pbx.beginPath(); pbx.ellipse(hx, hy + 55 * s, 42 * s, 38 * s, 0, Math.PI, 0); pbx.fill(); pbx.fillRect(hx - 42 * s, hy + 55 * s, 84 * s, 120);   // le spalle
+        }
+      }
+      pbx.filter = 'none';
+    })();
+    var FARI = [[420, -60, 0.0], [960, -90, 2.1], [1500, -60, 4.2]];   // i fari dall'alto: da dove vengono, e la fase della loro danza
     var tint = tela(480, 270), tx = tint.getContext('2d');
     var piccolo = tela(8, 8), px = piccolo.getContext('2d', { willReadFrequently: true });
     var sag = null, sx = null, bordo = null, bx = null, Wc = 0, Hc = 0;
     var col = [80, 200, 120], lum = 0.5, fot = 0;
     var cam = { x: 960, y: 560, z: 1 }, shot = { k: 'campo', t0: -99, len: 8, d: { x: 0, y: 0, z: 0 }, mov: 0 }, prima = '', forzata = null, auto = true;
     var fasi = { violini: 0, viole: 0, celli: 0, bassi: 0, slide: 0 }, inv = { basso: 0, medi: 0, acuti: 0, colpi: 0, voce: 0 }, eco = { gong: 0, campane: 0 }, tPrima = 0, voceCam = 0, silenzio = 99;
+    var tipoPrima = '', tipoInizio = 0;
     var polvere = []; for (var i = 0; i < 70; i++) polvere.push([caso(i * 1.3) * WW, 200 + caso(i * 2.7) * 760, 0.5 + caso(i * 4.1) * 1.6, caso(i * 5.3) * 6.28]);
     function tele(W, H) { if (W === Wc && H === Hc) return; Wc = W; Hc = H; sag = tela(W, H); sx = sag.getContext('2d'); bordo = tela(W, H); bx = bordo.getContext('2d'); }
     function base(W, H) { return Math.max(W / WW, H / WH); }
@@ -583,15 +611,25 @@
       var r = Math.random() * tot; for (var j = 0; j < cand.length; j++) { r -= cand[j][1]; if (r <= 0) return { k: cand[j][0], len: P.b[0] + Math.floor(Math.random() * (P.b[1] - P.b[0] + 1)) }; }
       return { k: 'schermo', len: 4 };
     }
-    function taglia(k, t, len, mov) {
-      prima = shot.k; shot = { k: k, t0: t, len: len, mov: mov == null ? Math.floor(Math.random() * 4) : mov, d: { x: (Math.random() - 0.5) * 40, y: (Math.random() - 0.5) * 20, z: 0 } };
-      var I = INQ[k]; cam.x = I.x + shot.d.x; cam.y = I.y + shot.d.y; cam.z = I.z;
+    function taglia(k, t, len, mov, morbido) {
+      prima = shot.k; shot = { k: k, t0: t, len: len, mov: mov == null ? Math.floor(Math.random() * 4) : mov, d: { x: (Math.random() - 0.5) * 40, y: (Math.random() - 0.5) * 20, z: 0 }, vel: morbido ? 0.9 : 3, verso: Math.random() < 0.5 ? 1 : -1 };
+      var I = INQ[k];
+      if (!morbido) { var p0 = partenza(I, shot); cam.x = p0.x; cam.y = p0.y; cam.z = p0.z; }
+    }
+    // dove sta la camera, per un'inquadratura, a q (0..1) della sua durata: le panoramiche scorrono, la gru scende verso lo schermo
+    function partenza(I, sh) { return punto(I, sh, 0); }
+    function punto(I, sh, q) {
+      if (I.pan) { var a = sh.verso > 0 ? I.pan[0] : I.pan[1], b = sh.verso > 0 ? I.pan[1] : I.pan[0]; return { x: lerp(a, b, liscio(q)), y: I.y + sh.d.y * 0.3, z: I.z }; }
+      if (I.gru) { var J = INQ[I.gru], e = liscio(q); return { x: lerp(I.x, J.x, e), y: lerp(I.y, J.y, e), z: lerp(I.z, J.z * 0.98, e) }; }
+      return { x: I.x + sh.d.x, y: I.y + sh.d.y, z: I.z };
     }
     var E = {};
     E.INQ = INQ;
     E.inquadra = function (k) { if (k === 'auto' || !k) { forzata = null; auto = true; return; } if (INQ[k]) { forzata = k; auto = false; taglia(k, tPrima, 999, 0); } };
     E.automatica = function () { return auto; };
     E.inquadraturaOra = function () { return shot.k; };
+    // dove sta lo schermo nel fotogramma (in pixel della tela): ci si appoggia sopra un video di YouTube
+    E.rettSchermo = function () { var v = E.vista; if (!v) return null; function X(x) { return (x - v.cx) * v.k + v.W / 2; } function Y(y) { return (y - v.cy) * v.k + v.H / 2; } return [X(SCR.x0), Y(SCR.y0), X(SCR.x1), Y(SCR.y1)]; };
     /* S: { t, beat, fase (battiti dall'inizio), Fx, tipo (sezione), modo ('musica'|'voce'), suona (bool), parla (0..1), taglio (bool) } */
     E.disegna = function (o, scr, S) {
       var W = o.canvas.width, H = o.canvas.height; tele(W, H);
@@ -625,26 +663,39 @@
         shot.k = forzata || (dove === INQ.bocca ? 'bocca' : dove === INQ.schermo ? 'schermo' : 'mezzo');
       } else {
         var dur = (t - shot.t0) / beat;
+        if (S.tipo !== tipoPrima) { tipoInizio = t; tipoPrima = S.tipo; }
         if (forzata) { if (shot.k !== forzata) taglia(forzata, t, 999, 0); }
-        else if (t < shot.t0 || dur >= shot.len + 2 || (dur >= shot.len && (Fx.cassa || 0) > 0.6) || (S.taglio && dur >= 1.5 && Math.random() < 0.3)) {
-          var sc = S.tipo === 'drop' && S.dropInizia ? { k: 'campo', len: 4 } : scegli(S.tipo, null, t);
-          taglia(sc.k, t, sc.len);
+        else if (S.tipo === 'build' && !S.ferma && t - tipoInizio < 0.1 && shot.k !== 'gru') {
+          taglia('gru', t, 999, 0, true);   // il build: la camera sale lenta dalla sala allo schermo, fino al drop
+        } else if (S.tipo === 'drop' && S.dropInizia) {
+          taglia('campo', t, 4, 1);         // il drop: tutta la sala, di colpo
+        } else if (t < shot.t0 || dur >= shot.len + 2 || (dur >= shot.len && ((Fx.cassa || 0) > 0.6 || CALMI[S.tipo])) || (S.taglio && dur >= 1.5 && Math.random() < 0.3)) {
+          if (!(S.tipo === 'build' && shot.k === 'gru')) {
+            var sc = scegli(S.tipo, null, t);
+            taglia(sc.k, t, sc.len, null, CALMI[S.tipo] && Math.random() < 0.45);
+          }
         }
-        // dentro l'inquadratura: la camera non sta mai ferma (carrello avanti, indietro, panoramica)
+        // dentro l'inquadratura: la camera non sta mai ferma (carrello avanti, indietro, panoramica, gru)
         var I = INQ[shot.k], qd = (t - shot.t0), mv = shot.mov;
-        var tz = I.z * (mv === 1 ? 1 + qd * 0.012 : mv === 2 ? 1.05 - Math.min(0.05, qd * 0.008) : 1 + 0.004 * qd);
-        var tx2 = I.x + shot.d.x + (mv === 3 ? Math.sin(qd * 0.25) * 60 / I.z : 0), ty2 = I.y + shot.d.y;
-        if (S.tipo === 'build' && shot.k === 'schermo') tz *= 1 + Math.min(0.35, qd * 0.05);
-        cam.x += (tx2 - cam.x) * Math.min(1, dt * 3); cam.y += (ty2 - cam.y) * Math.min(1, dt * 3); cam.z += (tz - cam.z) * Math.min(1, dt * 3);
+        var lung = shot.k === 'gru' && S.tipo === 'build' ? Math.max(4, beat * 16) : Math.max(1, shot.len * beat);
+        var pt = punto(I, shot, cl(qd / lung));
+        var tz = pt.z * (I.pan || I.gru ? 1 : mv === 1 ? 1 + qd * 0.012 : mv === 2 ? 1.05 - Math.min(0.05, qd * 0.008) : 1 + 0.004 * qd);
+        var tx2 = pt.x + (mv === 3 && !I.pan ? Math.sin(qd * 0.25) * 60 / I.z : 0), ty2 = pt.y;
+        var vv = Math.min(1, dt * (shot.vel || 3));
+        cam.x += (tx2 - cam.x) * vv; cam.y += (ty2 - cam.y) * vv; cam.z += (tz - cam.z) * vv;
       }
       var scossa = suona ? (Fx.cassa || 0) * (S.tipo === 'drop' ? 3 : 1) : 0;
       var V = vista(W, H, cam.x + (caso(t * 31) - 0.5) * scossa, cam.y + (caso(t * 17) - 0.5) * scossa, cam.z), k = V.k;
       function mondo(c) { c.setTransform(k, 0, 0, k, W / 2 - V.cx * k, H / 2 - V.cy * k); }
+      E.vista = { k: k, cx: V.cx, cy: V.cy, W: W, H: H };
 
       /* ---- 1 · la sala ---- */
       o.save(); o.globalAlpha = 1; o.globalCompositeOperation = 'source-over'; o.filter = 'none';
       o.fillStyle = '#000'; o.fillRect(0, 0, W, H);
-      mondo(o); o.drawImage(BG, 0, 0, WW, WH);
+      mondo(o);
+      var sfoca = cam.z > 2.35 && S.modo !== 'voce';
+      if (sfoca) { o.drawImage(BGb, 0, 0, WW, WH); o.fillStyle = 'rgba(0,0,0,.25)'; o.fillRect(0, 0, WW, WH); }
+      else o.drawImage(BG, 0, 0, WW, WH);
       /* ---- 2 · lo schermo: un poco curvo, a strisce ---- */
       var sw = SCR.x1 - SCR.x0, shh = SCR.y1 - SCR.y0;
       o.fillStyle = '#000'; o.fillRect(SCR.x0 - 8, SCR.y0 - 10, sw + 16, shh + 20);
@@ -664,6 +715,26 @@
       tx.fillStyle = 'rgb(' + col.map(Math.round).join(',') + ')'; tx.fillRect(0, 0, 480, 270); tx.globalCompositeOperation = 'source-over';
       o.globalCompositeOperation = 'screen'; o.globalAlpha = Math.min(0.85, 0.2 + 0.9 * lum); o.drawImage(tint, 0, 0, WW, WH);
       o.globalAlpha = 1; o.globalCompositeOperation = 'source-over';
+      // I FARI: tre coni di luce dall'alto che scendono sull'orchestra e danzano piano; battono coi bassi.
+      // Nei primi piani una pozza di luce sta sulla sezione inquadrata (cosi' le sagome staccano)
+      if (S.modo !== 'voce') {
+        o.globalCompositeOperation = 'lighter';
+        var forza = (0.035 + 0.075 * Math.max(inv.basso, inv.colpi * 0.8) + (S.tipo === 'drop' ? 0.03 : 0)) * (sfoca ? 0.6 : 1);
+        var cc = col.map(function (v) { return Math.round(150 + v * 0.4); }).join(',');
+        FARI.forEach(function (F, n) {
+          var mx = F[0] + Math.sin(t * 0.21 + F[2]) * 260, my = 880, lw = 150 + 40 * Math.sin(t * 0.33 + F[2]);
+          var gfa = o.createLinearGradient(F[0], F[1], mx, my); gfa.addColorStop(0, 'rgba(' + cc + ',' + (forza * 1.4).toFixed(3) + ')'); gfa.addColorStop(1, 'rgba(' + cc + ',' + (forza * 0.35).toFixed(3) + ')');
+          o.fillStyle = gfa; o.beginPath(); o.moveTo(F[0] - 14, F[1]); o.lineTo(F[0] + 14, F[1]); o.lineTo(mx + lw, my); o.lineTo(mx - lw, my); o.closePath(); o.fill();
+          var gp2 = o.createRadialGradient(mx, my, 10, mx, my, lw * 1.3); gp2.addColorStop(0, 'rgba(' + cc + ',' + (forza * 1.3).toFixed(3) + ')'); gp2.addColorStop(1, 'rgba(' + cc + ',0)');
+          o.fillStyle = gp2; o.beginPath(); o.ellipse(mx, my, lw * 1.3, lw * 0.28, 0, 0, 7); o.fill();
+        });
+        var IQ = INQ[shot.k];
+        if (IQ && IQ.z > 2.3 && !IQ.gru) {
+          var px2 = cam.x, py2 = IQ.y + 10, gq2 = o.createRadialGradient(px2, py2, 10, px2, py2, 200);
+          gq2.addColorStop(0, 'rgba(' + cc + ',.13)'); gq2.addColorStop(1, 'rgba(' + cc + ',0)'); o.fillStyle = gq2; o.beginPath(); o.ellipse(px2, py2, 210, 70, 0, 0, 7); o.fill();
+        }
+        o.globalCompositeOperation = 'source-over';
+      }
       // le fiamme delle candele
       FIAMME.forEach(function (f, n) {
         var fl = 0.75 + 0.25 * Math.sin(t * 9 + n * 2.3) * caso(n + Math.floor(t * 7)), r2 = 2.4 * f[2];
@@ -683,6 +754,10 @@
       var resp = Math.sin(t * 1.6) * 0.6;
       for (i = 0; i < POSTI.length; i++) {
         var P = POSTI[i], ty = P[3], z = P[2], semeP = i * 0.37, St = { respiro: resp * (0.6 + caso(i) * 0.6), z: 1, P: chi(i) };
+        // il busto ondeggia: gli archi con la frase, i fiati si tirano indietro quando suonano forte, tutti un poco verso il direttore
+        var verso = (960 - P[0]) / 960 * 0.035, fa = /violin|viola/.test(ty) ? inv.acuti : /cello|contrab/.test(ty) ? inv.basso : /tromb|corno|tuba/.test(ty) ? inv.medi : inv.colpi;
+        ONDA = suona ? verso * (0.4 + fa) + Math.sin(t * 1.7 + i * 1.3 + (fasi.violini + fasi.celli) * 0.15) * 0.06 * fa - (/tromb|tuba/.test(ty) ? 0.05 * fa : 0) : verso * 0.3 + Math.sin(t * 0.6 + i) * 0.008;
+        if (/violino|viola|violoncello/.test(ty)) { sx.save(); sx.translate(P[0], P[1]); sx.scale(z, z); leggio(sx, ty === 'violoncello' ? 26 : 24, 5); sx.restore(); }
         sx.save(); sx.translate(P[0], P[1]); sx.scale(z, z);
         if (ty === 'violino' || ty === 'viola') { var fv = ty === 'viola' ? fasi.viole : fasi.violini, av = ty === 'viola' ? inv.medi : inv.acuti; violino(sx, St, Math.sin(fv + semeP * 0.15), { a: av, z: ty === 'viola' ? 1.15 : 1 }); }
         else if (ty === 'violoncello') violoncello(sx, St, Math.sin(fasi.celli + semeP * 0.1), { a: Math.max(inv.basso, inv.medi * 0.6) });
@@ -698,9 +773,9 @@
         else if (ty === 'glock') marimba(sx, St, { a: inv.acuti * 0.8 }, t * 1.3 + 4, 86, '#a9a28a');
         else if (ty === 'campane') campane(sx, St, { eco: eco.campane }, t);
         else if (ty === 'piatti') piatti(sx, St, { colpo: suona ? Fx.rullante || 0 : 0, t: t });
-        if (/violino|viola|violoncello/.test(ty)) leggio(sx, ty === 'violoncello' ? 26 : 24, 5);
         sx.restore();
       }
+      ONDA = 0;
       sx.save(); sx.translate(960, 944); sx.scale(1.14, 1.14); direttore(sx, { respiro: resp }, D); sx.restore();
       // il bordo di luce: la sagoma colorata dallo schermo, spostata verso l'alto, dietro la sagoma nera
       bx.setTransform(1, 0, 0, 1, 0, 0); bx.globalCompositeOperation = 'copy'; bx.drawImage(sag, 0, 0);
@@ -712,6 +787,10 @@
 
       /* ---- 5 · davanti: le balaustre, la polvere nella luce, il velo ---- */
       o.save(); mondo(o); o.drawImage(FG, 0, 0, WW, WH);
+      if (cam.z < 1.75 && S.modo !== 'voce') {   // il pubblico: piu' vicino della sala, si muove di piu' (parallasse) e balla un poco col battito
+        var px3 = -240 + (cam.x - 960) * -0.35, bob = (suona ? inv.colpi * 6 : 0) + Math.sin(t * 2.2) * 1.5;
+        o.globalAlpha = 0.97; o.drawImage(PUB, px3, 1000 - bob + (cam.y - 560) * 0.15, 2400, 260); o.globalAlpha = 1;
+      }
       o.fillStyle = 'rgba(' + col.map(function (v) { return Math.round(160 + v * 0.35); }).join(',') + ',1)';
       polvere.forEach(function (p, n) {
         var x = (p[0] + t * 6 * p[2] + Math.sin(t * 0.3 + p[3]) * 20) % WW, y = p[1] + Math.sin(t * 0.4 + p[3]) * 14;

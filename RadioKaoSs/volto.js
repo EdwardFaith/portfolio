@@ -355,7 +355,13 @@
     var zOcchio = Math.min(0.48 * W / (Ew * A), 0.42 * H / (0.56 * Ew * A));
     var exS = cx + 0.04 * Ew * A, eyPx = cy + eyS * A;
 
-    if (fase.nome === 'canta') {
+    var parla = fase.nome === 'canta' && typeof window.__voltoParla === 'function' ? window.__voltoParla() : null;
+    if (parla) {
+      // LA VOCE DI CHI PARLA (il montatore, modo voce): la bocca segue le sillabe, una per una; niente mosse, niente cambi
+      BM.tipo = null;
+      S.o += (parla.o - S.o) * 0.55; S.k += ((parla.k != null ? parla.k : 1.1) - S.k) * 0.3;
+      S.g += (0 - S.g) * 0.2; S.e = 0; cam.Z += (1 - cam.Z) * 0.2;
+    } else if (fase.nome === 'canta') {
       // una mossa nuova, sul colpo
       // un'espressione dopo l'altra, sempre sul battere
       if (!BM.tipo && M.colpo > 0.95 && ft > 0.6 && Math.random() < 0.75 + 0.25 * FOGA) { BM.tipo = M.drop ? 'urlo' : MOSSE[(Math.random() * MOSSE.length) | 0]; BM.t0 = t; BM.lato = Math.random() < 0.5 ? -1 : 1; BM.dur = BEAT.P * (BM.tipo === 'mastica' || BM.tipo === 'smorfia' || BM.tipo === 'sghignazza' || BM.tipo === 'denti' ? 4 : BM.tipo === 'ghigno' || BM.tipo === 'broncio' ? 3 : 2) * (1 + (1 - FOGA)); }

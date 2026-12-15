@@ -448,7 +448,7 @@
   try { MOSTRA_TESTO = localStorage.getItem('montatore-testo') !== 'no'; } catch (e) { }
   function aggiungi(files) {
     avviaAudio();
-    var buoni = Array.prototype.filter.call(files, function (fl) { return /^audio\//.test(fl.type) || /\.(mp3|wav|ogg|m4a|aac|flac|opus|webm)$/i.test(fl.name); });
+    var buoni = Array.prototype.filter.call(files, function (fl) { return /^audio\//.test(fl.type) || /\.(mp3|mpeg|mpga|wav|ogg|m4a|aac|flac|opus|webm)$/i.test(fl.name); });
     if (!buoni.length) { stato.textContent = 'non e\' un file audio'; return; }
     // una canzone nuova prende il posto di quella di prima: via la traccia, il montaggio, la pagina
     au.pause(); tracce.forEach(function (x) { if (x.url) URL.revokeObjectURL(x.url); }); tracce = []; ora = -1;
@@ -819,36 +819,110 @@
   }
   function finale(A, Fx, s, suona) {
     var sp = SPOT && SPOT.el && SPOT.el.readyState >= 2 ? SPOT.el : null;
+    var gq = gifOra();   // la gif di Radio KaOsS chiamata a voce: copre tutto il resto
     o.save(); o.setTransform(1, 0, 0, 1, 0, 0); o.globalAlpha = 1; o.globalCompositeOperation = 'source-over'; if (FILTRO) o.filter = 'none';
-    if (sp && (SPOT.dove === 'pieno' || MODO === 'video')) {
+    if (gq && MODO === 'video') {
+      o.globalAlpha = gq.a; contieni(o, gq.c, gq.c.width, gq.c.height); o.globalAlpha = 1;
+    } else if (sp && (SPOT.dove === 'pieno' || MODO === 'video')) {
       contieni(o, sp, sp.videoWidth || 16, sp.videoHeight || 9);
     } else if (MODO !== 'video' && sala()) {
       scx.setTransform(1, 0, 0, 1, 0, 0); scx.globalAlpha = 1;
       if (sp) contieni(scx, sp, sp.videoWidth || 16, sp.videoHeight || 9);
       else { scx.globalCompositeOperation = 'copy'; scx.drawImage(out, 0, 0); scx.globalCompositeOperation = 'source-over'; }
+      if (gq) {   // la gif sullo schermo della sala: entra con uno strappo, poi si vede pulita
+        var gw = gq.c.width, gh = gq.c.height, rr = Math.min(W / gw, H / gh), dw = gw * rr, dh = gh * rr;
+        scx.globalAlpha = gq.a; scx.fillStyle = '#000'; scx.fillRect(0, 0, W, H);
+        scx.drawImage(gq.c, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        if (gq.strappo > 0) { for (var b = 0; b < 6; b++) { var yb = Math.random() * H, hb = H * (0.03 + Math.random() * 0.08); scx.drawImage(scr, 0, yb, W, hb, (Math.random() - 0.5) * W * 0.3 * gq.strappo, yb, W, hb); } }
+        scx.globalAlpha = 1;
+      }
       var t = adesso(), taglio = segI !== salaSeg; salaSeg = segI;
       var Fz = Fx || {}, A2 = A || { beat: 0.5, t0: 0 };
       var inizioDrop = lampo !== salaLampo && Math.abs(t - lampo) < 0.1; salaLampo = lampo;
       SALA.disegna(o, scr, { t: performance.now() / 1000, beat: A2.beat, fase: (t - (A2.t0 || 0)) / A2.beat, Fx: Fz, tipo: s ? s.tipo : 'break', modo: MODO, suona: !!suona, parla: Math.max(Fz.voce || 0, Fz.nota || 0) * (suona ? 1 : 0), taglio: taglio, dropInizia: inizioDrop });
     }
+    // la dissolvenza fra un modo e l'altro
+    if (DISS) {
+      var qd = (performance.now() - DISS.t0) / DISS.d;
+      if (qd >= 1) DISS = null;
+      else {
+        o.globalAlpha = Math.pow(1 - qd, 1.3); o.drawImage(dissTela, 0, 0, W, H);
+        o.globalAlpha = 0.55 * Math.sin(Math.PI * qd); o.fillStyle = '#000'; o.fillRect(0, 0, W, H); o.globalAlpha = 1;
+      }
+    }
     o.restore();
     sottotitoli(o);
   }
+
+  /* ---------------- LE GIF DI RADIO KAOSS: «Radio KaOsS» detto a voce le chiama ---------------- */
+  var GIFO = null, gifProssima = 0, gifInq = null;
+  function gifOra() {
+    if (!GIFO || !window.GifRadio) return null;
+    var t = (performance.now() - GIFO.t0) / 1000, g = GifRadio.lista[GIFO.n - 1];
+    if (t > GIFO.dur) { GIFO = null; if (gifInq != null && SALA) SALA.inquadra(gifInq); gifInq = null; avvisa(); return null; }
+    var c = g.a(t); if (!c) return null;
+    var a = Math.min(1, t / 0.12, (GIFO.dur - t) / 0.35);
+    return { c: c, a: Math.max(0, a), strappo: t < 0.25 ? 1 - t / 0.25 : 0 };
+  }
+  M.gif = function (n, durata) {
+    if (!window.GifRadio) return;
+    if (!n) { n = gifProssima % 3 + 1; } gifProssima = n;
+    var g = GifRadio.lista[n - 1]; if (!g) return;
+    var parti = function () {
+      if (MODO !== 'video' && SALA && gifInq == null) { gifInq = SALA.automatica() ? 'auto' : SALA.inquadraturaOra(); SALA.inquadra('schermo'); }
+      GIFO = { n: n, t0: performance.now(), dur: durata || 5 }; avvisa();
+    };
+    if (g.pronta) parti(); else g.carica().then(parti);
+  };
+  M.gifOra = function () { return GIFO ? GIFO.n : 0; };
+  var RADIO_RE = /radio\s*-?\s*(k|c|ch|q)\s*h?\s*[aà]\s*[oò0]\s*s+/i, gifUltima = 0;
+  function cercaRadio(testo) {
+    if (!RADIO_RE.test(testo)) return;
+    var ora2 = performance.now(); if (ora2 - gifUltima < 3500) return; gifUltima = ora2;
+    var dopo = testo.split(RADIO_RE).pop() || '', n = /\b(uno|1|primo|prima)\b/i.test(dopo) ? 1 : /\b(due|2|secondo|seconda)\b/i.test(dopo) ? 2 : /\b(tre|3|terzo|terza)\b/i.test(dopo) ? 3 : 0;
+    M.gif(n);
+  }
+  /* il passaggio da un modo all'altro: l'immagine di prima si dissolve nella nuova (con un respiro di buio),
+     e la musica scende piano prima di fermarsi, e risale piano quando riparte */
+  var DISS = null, dissTela = null, riprendiCanzone = false;
+  function dissolvi() {
+    if (!dissTela || dissTela.width !== W || dissTela.height !== H) dissTela = tela(W, H);
+    var c = dissTela.getContext('2d'); c.globalCompositeOperation = 'copy'; c.drawImage(out, 0, 0); c.globalCompositeOperation = 'source-over';
+    DISS = { t0: performance.now(), d: 900 };
+  }
+  function sfumaCanzone(su, ms, poi) {
+    if (!gainNode || !audioCtx) { poi && poi(); return; }
+    var g = gainNode.gain, t0 = audioCtx.currentTime;
+    try { g.cancelScheduledValues(t0); g.setValueAtTime(g.value, t0); g.linearRampToValueAtTime(su ? 0.9 : 0.0001, t0 + ms / 1000); } catch (e) { g.value = su ? 0.9 : 0; }
+    if (poi) setTimeout(poi, ms);
+  }
   M.modo = function (k, fatto) {
     if (k == null) return MODO;
-    if (['video', 'musica', 'voce'].indexOf(k) < 0) return MODO;
-    var era = MODO; MODO = k;
+    if (['video', 'musica', 'voce'].indexOf(k) < 0 || k === MODO) { fatto && fatto(''); return MODO; }
+    var era = MODO;
+    dissolvi(); MODO = k;
     try { localStorage.setItem('montatore-modo', k); } catch (e) { }
     if (k === 'voce') {
-      if (!LIVE || !LIVE.soloRadio) M.live({ soloRadio: true, microfono: M.micVoce, dispositivo: M.ingresso, guadagno: M.guadagno }, fatto);
-      else fatto && fatto('');
-    } else if (era === 'voce' && LIVE && LIVE.soloRadio) { M.fermaLive(); fatto && fatto(''); }
-    else fatto && fatto('');
+      if (window.GifRadio) GifRadio.prepara();   // le gif di Radio KaOsS pronte prima che tu le chiami
+      M.parole(true);                           // la voce ascolta le parole (anche senza sottotitoli a schermo)
+      var vai = function () { if (!LIVE || !LIVE.soloRadio) M.live({ soloRadio: true, microfono: M.micVoce, dispositivo: M.ingresso, guadagno: M.guadagno }, fatto); else fatto && fatto(''); };
+      riprendiCanzone = !au.paused && !LIVE;
+      if (riprendiCanzone) sfumaCanzone(false, 600, function () { au.pause(); sfumaCanzone(true, 10); vai(); }); else vai();
+    } else {
+      if (era === 'voce') { if (!SUB.mostra) M.parole(false); }
+      if (era === 'voce' && LIVE && LIVE.soloRadio) {
+        M.fermaLive();
+        if (riprendiCanzone && tracce[ora]) { riprendiCanzone = false; sfumaCanzone(false, 10); avviaAudio(); au.play(); sfumaCanzone(true, 900); }
+      }
+      fatto && fatto('');
+    }
     avvisa();
     return MODO;
   };
   M.inquadra = function (k) { if (sala()) SALA.inquadra(k); };
   M.inquadratura = function () { return SALA ? SALA.inquadraturaOra() : null; };
+  M.schermoRett = function () { return MODO !== 'video' && SALA && !(SPOT && SPOT.dove === 'pieno') ? SALA.rettSchermo() : null; };
+  M.aggiungiTraccia = function (files) { aggiungi(files); };
   M.regiaAutomatica = function () { return SALA ? SALA.automatica() : true; };
   M.INQ = window.Sala ? Sala.INQ : {};
   M.micVoce = true; M.ingresso = null; M.guadagno = 1;
@@ -994,14 +1068,14 @@
     var Lv = LIVE, A = Lv.A, t = adesso(), fi = Math.min(A.F - 1, Math.floor(t * A.fps));
     Lv.anL.getFloatFrequencyData(Lv.spec);
     var sp = Lv.spec, pr = Lv.prima, hz = audioCtx.sampleRate / 2048, n = sp.length;
-    var eLow = 0, eMid = 0, eHi = 0, eVoc = 0, eTot = 0, fLow = 0, fMid = 0, lg = 0, ar = 0, cnt = 0, cen = 0, i;
+    var eLow = 0, eMid = 0, eHi = 0, eVoc = 0, eTot = 0, fLow = 0, fMid = 0, lg = 0, ar = 0, cnt = 0, cen = 0, cenV = 0, i;
     for (i = 1; i < n; i++) {
       var f = i * hz, m = sp[i] > -140 ? Math.pow(10, sp[i] / 20) : 0, d = m - pr[i]; pr[i] = m;
       var e = m * m; eTot += e; cen += e * f;
       if (f < 150) { eLow += e; if (d > 0) fLow += d; }
       else if (f < 5000) { eMid += e; if (d > 0 && f > 1000) fMid += d; }
       else if (f < 16000) eHi += e;
-      if (f > 250 && f < 3500) eVoc += e;
+      if (f > 250 && f < 3500) { eVoc += e; cenV += e * f; }
       if (f > 200 && f < 8000) { lg += Math.log(m + 1e-9); ar += m; cnt++; }
     }
     var g = Lv.g, piatto = cnt ? Math.exp(lg / cnt) / (ar / cnt + 1e-9) : 0;
@@ -1021,8 +1095,25 @@
       A.strumenti.colpi[k] = Math.max(Lv.kick.env, Lv.snare.env); A.strumenti.batteria[k] = A.strumenti.colpi[k]; A.strumenti.basso[k] = val.bassi; A.strumenti.voce[k] = voce; A.strumenti.synth[k] = val.alti;
     }
     Lv.ultimoF = fi;
+    labbra(Lv, Math.sqrt(eVoc), cenV / (eVoc + 1e-12));
     regiaLive(t, val, voce, kick, snare);
   }
+  /* LE LABBRA: nel modo voce la bocca segue chi parla, sillaba per sillaba.
+     La busta della voce (250-3500 Hz) sale su ogni sillaba e scende fra una e l'altra: la bocca si apre e si chiude
+     con lei. Il rumore della stanza (il pavimento) si toglie da solo; il massimo si adatta a quanto forte parli.
+     La forma: le vocali chiare (i, e) allargano la bocca, le scure (o, u) la stringono. */
+  function labbra(Lv, e, cen) {
+    var L = Lv.lab || (Lv.lab = { pav: e || 1e-6, max: 1e-4, env: 0, o: 0.03, k: 1.1 });
+    L.pav = e < L.pav ? L.pav + (e - L.pav) * 0.3 : L.pav * 1.0015;   // il pavimento: scende subito, sale piano
+    L.max = Math.max(e, L.max * 0.9985, L.pav * 3, 1e-5);
+    var n = cl((e - L.pav * 1.35) / Math.max(1e-6, L.max - L.pav * 1.35));
+    L.env += (n - L.env) * (n > L.env ? 0.75 : 0.55);                    // apre svelto, chiude svelto: si vede ogni sillaba
+    var aperta = L.env < 0.06 ? 0.02 : 0.04 + 0.92 * Math.pow(L.env, 1.15);
+    var chiaro = cl((cen - 700) / 1500);                                 // centro del suono alto = vocale chiara
+    L.o = aperta; L.k = L.env < 0.06 ? 1.1 : 0.75 + 0.85 * chiaro;
+  }
+  window.__voltoParla = function () { return LIVE && LIVE.soloRadio && MODO === 'voce' && LIVE.lab ? { o: LIVE.lab.o, k: LIVE.lab.k } : null; };
+
   // la regia dal vivo: decide adesso il prossimo taglio
   var sacchettoLive = [];
   function pescaLive(prima) {
@@ -1091,7 +1182,7 @@
   /* ---------------- i sottotitoli: quello che dici, scritto in basso ---------------- */
   var SUB = { testo: '', fino: 0, ric: null, acceso: false, lingua: 'it-IT' };
   function sottotitoli(o) {
-    var ora2 = performance.now(); if (!SUB.testo || ora2 > SUB.fino) return;
+    var ora2 = performance.now(); if (!SUB.mostra || !SUB.testo || ora2 > SUB.fino) return;
     var a = Math.min(1, (SUB.fino - ora2) / 500), k = Math.min(W, H) / 1080, size = Math.round(40 * k), lh = size * 1.3, maxW = W * 0.84;
     o.save(); o.font = '400 ' + size + 'px ' + FONT; o.textBaseline = 'alphabetic';
     var parole = SUB.testo.split(/\s+/), righeS = [], r = '';
@@ -1129,12 +1220,20 @@
     }
   }
   M.dici = function (testo, finale) {   // quello che arriva dalla voce (o da chi prova): sottotitolo + parole chiave
+    cercaRadio(testo);
     SUB.testo = testo; SUB.fino = performance.now() + 3500;
     if (finale) { var trq = M.traccia(); if (trq) { trq.testo = trq.testo || []; trq.testo.push({ t: adesso(), r: testo }); } }
     chiamaScena(finale ? testo : (testo.split(/\s+/).slice(-1)[0] || ''));
   };
+  // i sottotitoli a schermo; l'ascolto delle parole resta acceso anche senza, nel modo voce
   M.sottotitoli = function (on, lingua, avviso) {
-    if (lingua) SUB.lingua = lingua;
+    SUB.mostra = !!on;
+    if (on || MODO === 'voce') return M.parole(true, lingua, avviso);
+    return M.parole(false, lingua);
+  };
+  M.parole = function (on, lingua, avviso) {
+    if (lingua && lingua !== SUB.lingua) { SUB.lingua = lingua; if (SUB.acceso) { SUB.acceso = false; } }
+    if (on && SUB.acceso && SUB.ric) return true;
     var R = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!on) { SUB.acceso = false; if (SUB.ric) try { SUB.ric.stop(); } catch (e) { } SUB.ric = null; SUB.testo = ''; return true; }
     if (!R) { avviso && avviso('questo browser non sa trascrivere la voce: usa Chrome o Edge'); return false; }
