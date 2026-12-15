@@ -2303,14 +2303,16 @@
   /* il menu di gioco (le tre lineette rosse) chiede: dove sei, e dove puoi andare */
   G.mete = meteList;
   G.dove = function () { return room; };
-  G.mappa = function () { openMap(); };
-  function openMap() {
+  G.mappa = function (dalMenu) { openMap(dalMenu); };
+  function openMap(dalMenu) {
     if (!M.PANEL || !M.PANEL.map) return;
     var list = meteList(), i, cur = 0;
     for (i = 0; i < list.length; i++) if (room && list[i].id === room.id) cur = i;
+    var scelto = false;
     M.PANEL.map(list, cur, function (k) {
       var pick = list[k];
       if (!pick) return;
+      scelto = true;
       if (pick.href) { M.PANEL.close(true); root.location.replace(pick.href); return; }
       M.PANEL.close();
       if (room && pick.id === room.id) { closeFocus(); return; }
@@ -2318,8 +2320,11 @@
       go(pick.id);
     }, {
       site: "index.html",
-      onSite: function () { root.location.replace("index.html"); }
+      onSite: function () { scelto = true; root.location.replace("index.html"); },
+      onBack: dalMenu && M.MENUG ? function () { M.MENUG.apri(); } : null
     });
+    /* aperta dal menu: chiusa senza scegliere (Esc, la ✕) si torna al menu */
+    if (dalMenu && M.MENUG) M.PANEL.onClose(function () { if (!scelto) M.MENUG.apri(); });
   }
   G.map = openMap;
 
