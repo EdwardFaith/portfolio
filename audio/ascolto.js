@@ -62,6 +62,7 @@
     var E = B.map(function () { return new Float32Array(F); }), FL = B.map(function () { return new Float32Array(F); });
     var piatto = new Float32Array(F), centro = new Float32Array(F), tot = new Float32Array(F);
     var re = new Float32Array(N), im = new Float32Array(N), lm = new Float32Array(N / 2), pr = new Float32Array(N / 2);
+    var NB = 256, SP = window.Strumenti ? new Float32Array(F * NB) : null;   // lo spettro tenuto da parte, per separare gli strumenti
     var p0 = bin(300), p1 = bin(8000), c0 = bin(100), c1 = bin(4000);
     for (var f = 0; f < F; f++) {
       var o = f * hop;
@@ -71,6 +72,7 @@
       for (i = 1; i < N / 2; i++) {
         var m = Math.sqrt(re[i] * re[i] + im[i] * im[i]);
         lm[i] = Math.log(1 + m * 50);
+        if (SP && i < NB) SP[f * NB + i] = m;
         var dl = lm[i] - pr[i]; if (dl < 0) dl = 0;
         for (b = 0; b < 5; b++) if (i >= B[b][0] && i < B[b][1]) { E[b][f] += m * m; FL[b][f] += dl; }
         if (i >= p0 && i < p1) { sl += Math.log(m + 1e-6); sa += m + 1e-6; }
@@ -133,6 +135,7 @@
       cassa: cassa.env, rullante: rullante.env, alti: alti.env, nota: nota.env, altezza: altezza, bassi: bassi, energia: energia, sporco: sporco,
       picchiNota: nota.picchi.map(function (p) { return [p[0] / FPS, p[1], altezza[p[0]]]; }) };
     A.sezioni = drammaturgia(A);
+    if (SP) A.strumenti = window.Strumenti.separa(SP, F, NB, hz, FPS);
     A.carattere = carattere(A, { cassa: cassa, rullante: rullante, alti: alti, nota: nota, od: od, lagB: lagB, mh: mh, bassiR: bassiR, tot: tot, piatto: piatto, E: E });
     A.tensione = tensione(A);
     return A;
