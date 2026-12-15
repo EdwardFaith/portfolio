@@ -65,9 +65,8 @@
             <span class="icon">📄</span> <span id="foglioPagesCount" class="count"></span> <span id="foglioPagesLabel" class="label"></span>
         </div>
         <div id="tools">
-            <button id="back" type="button" title="torna a liminal.exe" aria-label="torna a liminal.exe">&larr; liminal.exe</button>
-            <button id="radio" type="button" title="radio (R)" aria-label="radio kaoss">◉</button>
-            <button id="menu" type="button" title="questionario (Q)" aria-label="questionario">≡</button>
+            <!-- qui: il ? di Charles e le tre lineette rosse del menu di gioco (museo/menu-gioco.js).
+                 Tornare a liminal.exe, la radio, la mappa: stanno tutti dentro al menu -->
         </div>
         <div id="radioName"></div>
     </div>
@@ -210,6 +209,8 @@
     <!-- Charles: il punto di domanda. Va per ultimo: si costruisce da
          solo, e legge la sala corrente dal motore quando lo apri -->
     <script src="museo/charles.js?v=21"></script>
+    <script src="menu-rosso.js?v=1"></script>
+    <script src="museo/menu-gioco.js?v=1"></script>
     <script>
         // Il museo si accende subito senza schermata iniziale di scelta
         window.addEventListener("load", function () {

@@ -2280,8 +2280,7 @@
   /* la mappa: tutte le sezioni del gioco, in una lista sola.
      Il tasto ≡ non apre più il questionario — quello lo dà solo il
      bar — apre questa. */
-  function openMap() {
-    if (!M.PANEL || !M.PANEL.map) return;
+  function meteList() {
     var list = [{ id: "hub", num: "0", title: { it: "IL CORRIDOIO", en: "THE CORRIDOR" } }];
     var src = (rooms && rooms.length ? rooms : (G.rooms || []));
     var i, cur = 0;
@@ -2299,6 +2298,14 @@
       if (rm.id === "ministero") voce.parent = "cosmo";
       list.push(voce);
     }
+    return list;
+  }
+  /* il menu di gioco (le tre lineette rosse) chiede: dove sei, e dove puoi andare */
+  G.mete = meteList;
+  G.dove = function () { return room; };
+  function openMap() {
+    if (!M.PANEL || !M.PANEL.map) return;
+    var list = meteList(), i, cur = 0;
     for (i = 0; i < list.length; i++) if (room && list[i].id === room.id) cur = i;
     M.PANEL.map(list, cur, function (k) {
       var pick = list[k];
@@ -2421,12 +2428,13 @@
         if (dialog) closeDialog();
         else if (M.PANEL.isOpen()) M.PANEL.close();
         else if (mode === "focus") closeFocus();
+        else if (M.MENUG) M.MENUG.apri();   // niente di aperto: Esc apre il menu di gioco
       } else if (k === "r" || k === "R") { e.preventDefault(); openRadio(); }
       else if (k === "q" || k === "Q") {
         /* Q non apre più il questionario: quello lo dà solo il bar.
            Qui si apre la mappa — tutte le sezioni, in fila. */
         e.preventDefault();
-        openMap();
+        if (M.MENUG) M.MENUG.apri("vai"); else openMap();
       } else if (k === "m" || k === "M") cycleLang();
       if (k === "ArrowLeft" || k === "ArrowRight" || k === " ") e.preventDefault();
     });
