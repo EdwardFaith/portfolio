@@ -81,8 +81,8 @@
   .spazio { flex: 1; }
   /* ---- l'ispettore ---- */
   #ins { grid-area: ins; background: var(--pan); border-left: 1px solid var(--riga); display: flex; flex-direction: column; min-height: 0; }
-  #schede { display: flex; border-bottom: 1px solid var(--riga); }
-  #schede button { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--spento); padding: 10px 0 8px; cursor: pointer; letter-spacing: .14em; font-size: 10px; }
+  #schede { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--riga); }
+  #schede button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--spento); padding: 8px 0 7px; cursor: pointer; letter-spacing: .14em; font-size: 10px; }
   #schede button:hover { color: var(--txt); }
   #schede button.on { color: var(--txt); border-bottom-color: var(--ross); }
   .scheda { display: none; flex: 1; overflow: auto; padding: 12px; }
@@ -204,7 +204,7 @@
 
   <aside id="ins">
     <nav id="schede">
-      <button data-s="regia" class="on">REGIA</button><button data-s="effetti">EFFETTI</button><button data-s="disegni">DISEGNI</button><button data-s="live">LIVE</button><button data-s="onda">ONDA</button>
+      <button data-s="canzoni">CANZONI</button><button data-s="video">VIDEO E SPOT</button><button data-s="voce">VOCE</button><button data-s="regia" class="on">REGIA</button><button data-s="effetti">EFFETTI</button><button data-s="disegni">DISEGNI</button>
     </nav>
     <div class="scheda on" id="s-regia">
       <h4>LA TRACCIA</h4>
@@ -231,34 +231,41 @@
       <div class="riga-c"><button class="bt" id="d-tutti">tutti</button><button class="bt" id="d-nessuno">nessuno</button></div>
       <div class="griglia-d" id="d-griglia"></div>
     </div>
-    <div class="scheda" id="s-live">
-      <h4>IL LIVE</h4>
-      <p class="nota">Il montaggio si fa adesso, su quello che entra: il microfono, o l'ingresso della scheda audio collegato al mixer o alle casse. La cassa taglia, l'energia decide break, strofa e drop. Quando parli o canti entra Radio KaOsS e la bocca parla con la tua voce.</p>
+    <div class="scheda" id="s-canzoni">
+      <h4>LE CANZONI DEL SITO</h4>
+      <p class="nota">Le canzoni di Radio KaOsS, gia' pronte: un clic e la sala la monta (la prima volta ci mette qualche secondo ad ascoltarla). Oppure carica una traccia tua.</p>
+      <div class="riga-c"><label class="bt" for="file">♪ carica dal computer</label></div>
+      <div class="lista-o" id="canzoni"></div>
+    </div>
+    <div class="scheda" id="s-video">
+      <div id="onda-ora"><span></span><button data-d="schermo">sullo schermo</button><button data-d="pieno">tutto schermo</button><button data-x="1">■ stop</button></div>
+      <h4>AGGIUNGI</h4>
+      <p class="nota">Incolla un link di YouTube (va in onda fino alla fine, col suono) o di un sito (si apre sul secondo schermo), oppure carica un video dal computer.</p>
+      <div class="campo"><input id="o-url" placeholder="https://youtube.com/... o un sito" style="flex:2"><input id="o-nome" placeholder="nome (facoltativo)"></div>
+      <div class="riga-c"><button class="bt forte" id="o-agg">+ aggiungi il link</button><label class="bt" for="f-video">+ carica un video</label><input id="f-video" class="nascosto" type="file" accept="video/*" multiple></div>
+      <h4>IN SCALETTA</h4>
+      <p class="nota">▶ schermo: sullo schermo della sala · ⛶ pieno: a tutto schermo. Quando finisce si torna alla regia e la canzone riparte. ↑↓ per spostarli, ✎ per rinominarli.</p>
+      <div class="lista-o" id="scaletta"></div>
+      <div class="riga-c"><button class="bt" id="o-chiudi">chiudi il link aperto</button><button class="bt" id="o-spot">rimetti gli spot del sito</button></div>
+    </div>
+    <div class="scheda" id="s-voce">
+      <h4>LA VOCE</h4>
+      <p class="nota">Nel modo VOCE la bocca di Radio KaOsS parla con te: si apre e si chiude su ogni sillaba, e la camera si avvicina quando parli. Qui scegli il microfono e quanto forte sente.</p>
       <div class="riga-c"><select class="sc" id="l-ingresso" style="flex:1"><option value="">ingresso predefinito</option></select></div>
-      <div class="riga-c"><button class="bt forte" id="l-via">● avvia il live</button><span id="l-stato" class="nota" style="margin:0"></span></div>
       <div class="fxr" style="grid-template-columns:1fr 120px"><label>SENSIBILITA'<small>quanto forte sente l'ingresso</small></label><input type="range" id="l-gain" min="20" max="400" value="100"></div>
       <div class="metri" style="grid-template-columns:1fr;height:10px"><div><i id="l-livello" style="height:100%;width:0;right:auto;transition:width .06s"></i></div></div>
-      <h4>I SOTTOTITOLI DALLA VOCE</h4>
-      <p class="nota">Quello che dici viene scritto in basso, come sottotitoli. Le parole chiave (ragno, coniglio, occhio, sole, fuoco, mare, casa, spider, eye, sun...) chiamano il loro disegno. Funziona con la canzone e col live (serve Chrome o Edge).</p>
-      <div class="riga-c"><label><input type="checkbox" id="v-sub"> sottotitoli accesi</label>
-        <select class="sc" id="v-lingua"><option value="it-IT">italiano</option><option value="en-US">english</option><option value="es-ES">español</option><option value="fr-FR">français</option></select></div>
-      <div id="v-stato" class="nota"></div>
-    </div>
-    <div class="scheda" id="s-onda">
-      <div id="onda-ora"><span></span><button data-d="schermo">sullo schermo</button><button data-d="pieno">tutto schermo</button><button data-x="1">■ stop</button></div>
       <h4>I SUONI</h4>
       <p class="nota">Sottofondi, jingle, effetti: un clic suona, un altro ferma. Nel modo VOCE muovono anche la bocca. Restano qui la prossima volta.</p>
       <div class="riga-c"><label class="bt" for="f-suoni">+ aggiungi suoni</label><input id="f-suoni" class="nascosto" type="file" accept="audio/*" multiple><button class="bt" id="s-stop">■ ferma tutti</button></div>
       <div class="pad" id="pad"></div>
-      <h4>SPOT E VIDEO</h4>
-      <p class="nota">Carica i video dello spettacolo. "Schermo" li manda sullo schermo della sala, "pieno" a tutto schermo. Quando finiscono si torna alla regia (e la canzone riparte).</p>
-      <div class="riga-c"><label class="bt" for="f-video">+ aggiungi video</label><input id="f-video" class="nascosto" type="file" accept="video/*" multiple></div>
-      <div class="lista-o" id="videi"></div>
-      <h4>I LINK</h4>
-      <p class="nota">Si aprono sul secondo schermo (sopra il video) se e' aperto, se no in un'altra finestra. I video di YouTube si aprono gia' pronti da guardare.</p>
-      <div class="campo"><input id="l-nome" placeholder="nome"><input id="l-url" placeholder="https://..." style="flex:2"><button class="bt" id="l-agg">+</button></div>
-      <div class="lista-o" id="linki" style="margin-top:6px"></div>
-      <div class="riga-c"><button class="bt" id="l-chiudi">chiudi il link aperto</button></div>
+      <h4>I SOTTOTITOLI</h4>
+      <p class="nota">Quello che dici viene scritto in basso. Le parole chiave (ragno, coniglio, occhio, sole, fuoco, mare, casa...) chiamano il loro disegno. Serve Chrome o Edge.</p>
+      <div class="riga-c"><label><input type="checkbox" id="v-sub"> sottotitoli accesi</label>
+        <select class="sc" id="v-lingua"><option value="it-IT">italiano</option><option value="en-US">english</option><option value="es-ES">español</option><option value="fr-FR">français</option></select></div>
+      <div id="v-stato" class="nota"></div>
+      <h4>IL LIVE CON LA MUSICA</h4>
+      <p class="nota">Il montaggio dei disegni fatto adesso su quello che entra (il mixer, le casse): la cassa taglia, l'energia decide break, strofa e drop.</p>
+      <div class="riga-c"><button class="bt" id="l-via">● avvia il live</button><span id="l-stato" class="nota" style="margin:0"></span></div>
     </div>
   </aside>
 
@@ -296,8 +303,9 @@
 </script>
 <script src="../liminal/bocca.js"></script>
 <script src="../RadioKaoSs/figure.js"></script>
-<script src="../RadioKaoSs/volto.js"></script>
+<script src="../RadioKaoSs/volto.js?v=19"></script>
 <script src="../liminal/storia.js"></script>
+<script src="../museo/radio-fila.js"></script>
 <script src="disegni.js"></script>
 <script src="strumenti.js"></script>
 <script src="ascolto.js"></script>

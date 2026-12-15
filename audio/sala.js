@@ -592,6 +592,8 @@
     E.inquadra = function (k) { if (k === 'auto' || !k) { forzata = null; auto = true; return; } if (INQ[k]) { forzata = k; auto = false; taglia(k, tPrima, 999, 0); } };
     E.automatica = function () { return auto; };
     E.inquadraturaOra = function () { return shot.k; };
+    // dove sta lo schermo nel fotogramma (in pixel della tela): ci si appoggia sopra un video di YouTube
+    E.rettSchermo = function () { var v = E.vista; if (!v) return null; function X(x) { return (x - v.cx) * v.k + v.W / 2; } function Y(y) { return (y - v.cy) * v.k + v.H / 2; } return [X(SCR.x0), Y(SCR.y0), X(SCR.x1), Y(SCR.y1)]; };
     /* S: { t, beat, fase (battiti dall'inizio), Fx, tipo (sezione), modo ('musica'|'voce'), suona (bool), parla (0..1), taglio (bool) } */
     E.disegna = function (o, scr, S) {
       var W = o.canvas.width, H = o.canvas.height; tele(W, H);
@@ -640,6 +642,7 @@
       var scossa = suona ? (Fx.cassa || 0) * (S.tipo === 'drop' ? 3 : 1) : 0;
       var V = vista(W, H, cam.x + (caso(t * 31) - 0.5) * scossa, cam.y + (caso(t * 17) - 0.5) * scossa, cam.z), k = V.k;
       function mondo(c) { c.setTransform(k, 0, 0, k, W / 2 - V.cx * k, H / 2 - V.cy * k); }
+      E.vista = { k: k, cx: V.cx, cy: V.cy, W: W, H: H };
 
       /* ---- 1 · la sala ---- */
       o.save(); o.globalAlpha = 1; o.globalCompositeOperation = 'source-over'; o.filter = 'none';

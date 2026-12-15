@@ -284,100 +284,203 @@
     if (/^[0-9]$/.test(e.key) && M.modo() !== 'video') { var n = +e.key; M.inquadra(n === 0 ? 'auto' : ORDINE[n - 1]); }
   });
 
-  // ---------------- ONDA: i suoni, gli spot, i link ----------------
-  var chiavi = { suono: {}, video: {} };   // id del montatore -> chiave nella cartella
-  function caricaFile(files, tipo) {
-    Array.prototype.forEach.call(files, function (f) {
-      var id = tipo === 'suono' ? M.suoni.aggiungi(f.name, f) : M.spot.aggiungi(f.name, f);
-      if (window.Cartella) Cartella.metti(tipo, f.name, f).then(function (k) { chiavi[tipo][id] = k; }).catch(function () { });
+  // ---------------- i modi aprono la loro scheda ----------------
+  bm.forEach(function (b) { b.addEventListener('click', function () { if (b.dataset.m === 'musica') apriScheda('canzoni'); else if (b.dataset.m === 'voce') apriScheda('voce'); }); });
+
+  // ---------------- LE CANZONI DEL SITO ----------------
+  var CANZ = (window.MUSEO && MUSEO.FILA) ? MUSEO.FILA.list() : [], caricando = null;
+  function canzoni() {
+    var box = $('canzoni'); box.innerHTML = '';
+    var tr = M.traccia(), ora = tr && !tr.live ? tr.nome : '';
+    CANZ.forEach(function (c) {
+      var nomeFile = decodeURIComponent(c.url.split('/').pop()).replace(/\.[^.]+$/, '');
+      var su = ora && (ora === nomeFile || ora === c.title);
+      var d = riga((caricando === c ? '… ' : su ? '● ' : '') + c.title, [[su ? 'in sala' : '▶ monta', function () { monta(c); }, 'monta questa canzone', su]], su);
+      d.querySelector('b').style.cursor = 'pointer'; d.querySelector('b').onclick = function () { monta(c); };
+      box.appendChild(d);
     });
-    onda();
+    if (!CANZ.length) box.innerHTML = '<div class="nota">le canzoni del sito non si trovano</div>';
   }
-  $('f-suoni').onchange = function (e) { caricaFile(e.target.files, 'suono'); e.target.value = ''; };
-  $('f-video').onchange = function (e) { caricaFile(e.target.files, 'video'); e.target.value = ''; };
+  function monta(c) {
+    if (caricando) return;
+    caricando = c; canzoni(); di('scarico ' + c.title + '…');
+    if (M.inLive()) { M.fermaLive(); aggiornaLive(); }
+    fetch(c.url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) {
+      var nome = decodeURIComponent(c.url.split('/').pop());
+      var f = new File([b], nome, { type: b.type && /^audio\//.test(b.type) ? b.type : 'audio/mpeg' });
+      M.aggiungiTraccia([f]);
+      var guarda = setInterval(function () { var tr = M.traccia(); if (tr && tr.an && tr.nome === nome.replace(/\.[^.]+$/, '')) { clearInterval(guarda); caricando = null; canzoni(); if (M.audio.paused) $('play').click(); } }, 300);
+      setTimeout(function () { clearInterval(guarda); caricando = null; canzoni(); }, 60000);
+    }).catch(function (e) { caricando = null; canzoni(); di('non riesco a scaricare ' + c.title + ' (' + e.message + ')'); });
+  }
+
+  // ---------------- I SUONI (scheda voce) ----------------
+  var chiaviS = {};
+  $('f-suoni').onchange = function (e) {
+    Array.prototype.forEach.call(e.target.files, function (f) {
+      var id = M.suoni.aggiungi(f.name, f);
+      if (window.Cartella) Cartella.metti('suono', f.name, f).then(function (k) { chiaviS[id] = k; }).catch(function () { });
+    });
+    e.target.value = ''; pad(true);
+  };
   $('s-stop').onclick = function () { M.suoni.ferma(); };
-  var LINK = [];
-  function youtube(u) {
-    var m = /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([\w-]{6,})/.exec(u);
-    return m ? 'https://www.youtube.com/embed/' + m[1] + '?autoplay=1&rel=0' : null;
-  }
-  var linkFin = null;
-  function apriLink(L) {
-    var yt = youtube(L.url);
-    if (usc && !usc.closed) {
-      var fr = usc.document.getElementById('link'); fr.src = yt || L.url; fr.style.display = 'block';
-      di('link sul secondo schermo: ' + L.nome);
-    } else {
-      linkFin = window.open(yt || L.url, 'montatore-link', 'popup=yes,width=1280,height=720');
-      if (!linkFin) di('il browser ha bloccato la finestra: permetti i popup per questo sito');
-    }
-  }
-  $('l-chiudi').onclick = function () {
-    try { if (usc && !usc.closed) { var fr = usc.document.getElementById('link'); fr.src = 'about:blank'; fr.style.display = 'none'; } } catch (e) { }
-    try { if (linkFin && !linkFin.closed) linkFin.close(); } catch (e) { }
-  };
-  $('l-agg').onclick = function () {
-    var u = $('l-url').value.trim(); if (!u) return; if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
-    var n = $('l-nome').value.trim() || u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40);
-    var L = { nome: n, url: u, chiave: null }; LINK.push(L);
-    if (window.Cartella) Cartella.metti('link', n, u).then(function (k) { L.chiave = k; }).catch(function () { });
-    $('l-url').value = ''; $('l-nome').value = ''; onda();
-  };
   function riga(nome, tasti, attivo, fatto) {
     var d = document.createElement('div'); d.className = 'voce-o' + (attivo ? ' attivo' : '');
     d.innerHTML = '<b></b><span class="tasti"></span><i></i>'; d.querySelector('b').textContent = nome; d.querySelector('b').title = nome;
-    var t = d.querySelector('.tasti'); tasti.forEach(function (x) { var b = document.createElement('button'); b.textContent = x[0]; b.title = x[2] || ''; if (x[3]) b.className = 'on'; b.onclick = x[1]; t.appendChild(b); });
+    var t = d.querySelector('.tasti'); tasti.forEach(function (x) { var b = document.createElement('button'); b.textContent = x[0]; b.title = x[2] || ''; if (x[3]) b.className = 'on'; b.onclick = function (ev) { ev.stopPropagation(); x[1](); }; t.appendChild(b); });
     if (fatto != null) d.querySelector('i').style.width = Math.round(fatto * 100) + '%';
     return d;
   }
-  var firmaOnda = '';
-  function onda(forza) {
-    var S = M.suoni.lista(), V = M.spot.lista(), O = M.spot.ora();
-    var sig = JSON.stringify([S.map(function (x) { return [x.id, x.suona, x.ciclo]; }), V.map(function (x) { return [x.id, x.inOnda]; }), O && O.dove, LINK.length]);
-    if (sig === firmaOnda && !forza) return; firmaOnda = sig;
-    var pad = $('pad'); pad.innerHTML = '';
+  var firmaPad = '';
+  function pad(forza) {
+    var S = M.suoni.lista(), sig = JSON.stringify(S.map(function (x) { return [x.id, x.suona, x.ciclo]; }));
+    if (sig === firmaPad && !forza) return; firmaPad = sig;
+    var box = $('pad'); box.innerHTML = '';
     S.forEach(function (x) {
-      var d = riga(x.nome, [['↻', function () { M.suoni.ciclo(x.id, !x.ciclo); onda(true); }, 'in loop', x.ciclo], ['✕', function () { M.suoni.togli(x.id); if (chiavi.suono[x.id] && window.Cartella) Cartella.togli(chiavi.suono[x.id]); }, 'togli']], x.suona);
+      var d = riga((x.suona ? '■ ' : '▶ ') + x.nome, [['↻', function () { M.suoni.ciclo(x.id, !x.ciclo); pad(true); }, 'in loop', x.ciclo], ['✕', function () { M.suoni.togli(x.id); if (chiaviS[x.id] && window.Cartella) Cartella.togli(chiaviS[x.id]); }, 'togli']], x.suona);
       d.querySelector('b').onclick = function () { M.suoni.suona(x.id); };
-      d.querySelector('b').textContent = (x.suona ? '■ ' : '▶ ') + x.nome;
       var r = document.createElement('input'); r.type = 'range'; r.min = 0; r.max = 150; r.value = Math.round(x.vol * 100); r.title = 'volume';
       r.oninput = function () { M.suoni.volume(x.id, r.value / 100); }; d.appendChild(r); d.dataset.id = x.id;
-      pad.appendChild(d);
+      box.appendChild(d);
     });
-    if (!S.length) pad.innerHTML = '<div class="nota">nessun suono: aggiungine dalla tua cartella</div>';
-    var vv = $('videi'); vv.innerHTML = '';
-    V.forEach(function (x) {
-      vv.appendChild(riga(x.nome, [['schermo', function () { M.spot.onda(x.id, 'schermo'); }, 'sullo schermo della sala', x.inOnda && O && O.dove === 'schermo'], ['pieno', function () { M.spot.onda(x.id, 'pieno'); }, 'a tutto schermo', x.inOnda && O && O.dove === 'pieno'],
-        ['✕', function () { M.spot.togli(x.id); if (chiavi.video[x.id] && window.Cartella) Cartella.togli(chiavi.video[x.id]); }, 'togli']], x.inOnda));
-    });
-    if (!V.length) vv.innerHTML = '<div class="nota">nessun video</div>';
-    var ll = $('linki'); ll.innerHTML = '';
-    LINK.forEach(function (L) {
-      ll.appendChild(riga(L.nome, [['apri', function () { apriLink(L); }, L.url], ['✕', function () { LINK.splice(LINK.indexOf(L), 1); if (L.chiave && window.Cartella) Cartella.togli(L.chiave); onda(true); }, 'togli']]));
-    });
-    var oo = $('onda-ora');
-    oo.classList.toggle('on', !!O);
-    if (O) { oo.querySelector('span').textContent = '● IN ONDA · ' + O.nome; }
+    if (!S.length) box.innerHTML = '<div class="nota">nessun suono: aggiungine dalla tua cartella</div>';
   }
-  $('onda-ora').onclick = function (e) { var d = e.target.dataset; if (d.d) M.spot.dove(d.d); if (d.x) M.spot.ferma(); };
-  M.ascolta(function () { onda(); modi(); });
-  // la cartella: quello che c'era l'ultima volta
+
+  // ---------------- VIDEO E SPOT: la scaletta ----------------
+  // gli spot e le pubblicita' del sito (le stesse del gioco della Lucidus): ci sono gia', si possono togliere e spostare
+  var SPOT_SITO = [['pSX-55V5WDs', 'Latte Materno'], ['gooO59AD_rs', 'Purify'], ['JssRfsHdp7E', 'Clinica Uccidi il Ricordo'], ['sTxUuiy72gg', 'Spedizione su Venere'], ['3wkQ1VnV9MQ', 'Bici Interattiva'], ['idShNGihgTo', 'Lucidus'], ['HazCE6VEUZg', 'Lucidus news']];
+  var SC = [], nK = 0;
+  try { SC = JSON.parse(leggi('montatore-scaletta') || 'null'); } catch (e) { SC = null; }
+  if (!Array.isArray(SC)) SC = SPOT_SITO.map(function (s) { return { k: 's' + s[0], tipo: 'yt', yt: s[0], nome: s[1] }; });
+  function salvaSC() { salva('montatore-scaletta', JSON.stringify(SC.filter(function (x) { return x.tipo !== 'file' || x.chiave != null; }).map(function (x) { return { k: x.k, tipo: x.tipo, yt: x.yt, url: x.url, nome: x.nome, chiave: x.chiave }; }))); }
+  function ytId(u) { var m = /(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{6,})/.exec(u || ''); return m ? m[1] : (/^[\w-]{11}$/.test(u || '') ? u : null); }
+  $('o-agg').onclick = function () {
+    var u = $('o-url').value.trim(); if (!u) return;
+    var id = ytId(u), n = $('o-nome').value.trim();
+    if (!id && !/^https?:\/\//i.test(u)) u = 'https://' + u;
+    SC.push(id ? { k: 'y' + Date.now(), tipo: 'yt', yt: id, nome: n || 'video YouTube ' + id } : { k: 'l' + Date.now(), tipo: 'link', url: u, nome: n || u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40) });
+    $('o-url').value = ''; $('o-nome').value = ''; salvaSC(); scaletta(true);
+  };
+  $('o-url').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('o-agg').click(); });
+  $('o-spot').onclick = function () {
+    SPOT_SITO.forEach(function (s) { if (!SC.some(function (x) { return x.yt === s[0]; })) SC.push({ k: 's' + s[0], tipo: 'yt', yt: s[0], nome: s[1] }); });
+    salvaSC(); scaletta(true);
+  };
+  $('f-video').onchange = function (e) {
+    Array.prototype.forEach.call(e.target.files, function (f) {
+      var it = { k: 'f' + Date.now() + '-' + (nK++), tipo: 'file', nome: f.name.replace(/\.[^.]+$/, ''), id: M.spot.aggiungi(f.name, f), chiave: null };
+      SC.push(it);
+      if (window.Cartella) Cartella.metti('video', f.name, f).then(function (k) { it.chiave = k; salvaSC(); }).catch(function () { });
+    });
+    e.target.value = ''; salvaSC(); scaletta(true);
+  };
+  // in onda
+  var YT = null;   // { it, fr (qui), fr2 (secondo schermo), riprendi }
+  function inOnda() { var O = M.spot.ora(); if (YT) return { k: YT.it.k, nome: YT.it.nome, dove: YT.dove }; if (O) { var it = SC.filter(function (x) { return x.id === O.id; })[0]; return { k: it ? it.k : null, nome: O.nome, dove: O.dove }; } return null; }
+  function manda(it, dove) {
+    fermaYT();
+    if (it.tipo === 'file') { M.spot.onda(it.id, dove); scaletta(true); return; }
+    if (it.tipo === 'link') { apriLink(it); return; }
+    M.spot.ferma();
+    var riprendi = !M.audio.paused && !M.inLive(); if (riprendi) M.audio.pause();
+    var src = 'https://www.youtube.com/embed/' + it.yt + '?autoplay=1&controls=0&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
+    var fr = document.createElement('iframe'); fr.allow = 'autoplay; encrypted-media; fullscreen'; fr.className = 'yt-onda';
+    fr.style.cssText = 'position:fixed;border:0;z-index:8;background:#000;pointer-events:none';
+    fr.src = src + (usc && !usc.closed ? '&mute=1' : '');   // col secondo schermo il suono viene da li'
+    document.body.appendChild(fr);
+    var fr2 = null;
+    if (usc && !usc.closed) { fr2 = usc.document.createElement('iframe'); fr2.allow = 'autoplay; encrypted-media; fullscreen'; fr2.style.cssText = 'position:absolute;border:0;z-index:5;background:#000'; fr2.src = src; usc.document.body.appendChild(fr2); }
+    YT = { it: it, fr: fr, fr2: fr2, dove: dove, riprendi: riprendi, inq: M.regiaAutomatica() ? 'auto' : M.inquadratura() };
+    if (dove === 'schermo' && M.modo() !== 'video') M.inquadra('mezzo');
+    var ascolta = function () { [fr, fr2].forEach(function (f) { try { if (f) f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'onda', channel: 'widget' }), '*'); } catch (e) { } }); };
+    fr.addEventListener('load', function () { ascolta(); setTimeout(ascolta, 800); });
+    if (fr2) fr2.addEventListener('load', function () { ascolta(); setTimeout(ascolta, 800); });
+    scaletta(true); di('in onda: ' + it.nome);
+  }
+  function fermaYT() {
+    if (!YT) return; var Y = YT; YT = null;
+    try { Y.fr.remove(); } catch (e) { } try { if (Y.fr2) Y.fr2.remove(); } catch (e) { }
+    if (M.modo() !== 'video') M.inquadra(Y.inq || 'auto');
+    if (Y.riprendi) M.audio.play();
+    scaletta(true);
+  }
+  addEventListener('message', function (e) {
+    if (!YT || typeof e.data !== 'string' || e.data[0] !== '{') return;
+    var src = [YT.fr, YT.fr2].filter(Boolean).some(function (f) { return f.contentWindow === e.source; }); if (!src) return;
+    try { var d = JSON.parse(e.data), st = d.event === 'onStateChange' ? d.info : d.info && d.info.playerState; if (st === 0) fermaYT(); } catch (er) { }
+  });
+  // il video di YouTube sta sopra il monitor: o sullo schermo della sala (segue la camera) o su tutto il fotogramma
+  function posaYT() {
+    if (!YT) return;
+    var out = M.tela, r = out.getBoundingClientRect(), R = YT.dove === 'schermo' ? M.schermoRett() : null;
+    if (!R) R = [0, 0, out.width, out.height];
+    var sx = r.width / out.width, sy = r.height / out.height;
+    var x0 = Math.max(r.left, r.left + R[0] * sx), y0 = Math.max(r.top, r.top + R[1] * sy), x1 = Math.min(r.right, r.left + R[2] * sx), y1 = Math.min(r.bottom, r.top + R[3] * sy);
+    var s = YT.fr.style; s.left = x0 + 'px'; s.top = y0 + 'px'; s.width = Math.max(0, x1 - x0) + 'px'; s.height = Math.max(0, y1 - y0) + 'px';
+    if (YT.fr2 && usc && !usc.closed) {   // lo stesso riquadro sul secondo schermo (dove la tela sta "contenuta")
+      var W2 = usc.innerWidth, H2 = usc.innerHeight, k = Math.min(W2 / out.width, H2 / out.height), ox = (W2 - out.width * k) / 2, oy = (H2 - out.height * k) / 2, s2 = YT.fr2.style;
+      s2.left = (ox + Math.max(0, R[0]) * k) + 'px'; s2.top = (oy + Math.max(0, R[1]) * k) + 'px'; s2.width = ((Math.min(out.width, R[2]) - Math.max(0, R[0])) * k) + 'px'; s2.height = ((Math.min(out.height, R[3]) - Math.max(0, R[1])) * k) + 'px';
+    }
+  }
+  function apriLink(L) {
+    var id = ytId(L.url), url = id ? 'https://www.youtube.com/embed/' + id + '?autoplay=1&rel=0' : L.url;
+    if (usc && !usc.closed) { var fr = usc.document.getElementById('link'); fr.src = url; fr.style.display = 'block'; di('link sul secondo schermo: ' + L.nome); }
+    else { linkFin = window.open(url, 'montatore-link', 'popup=yes,width=1280,height=720'); if (!linkFin) di('il browser ha bloccato la finestra: permetti i popup per questo sito'); else di('link aperto: ' + L.nome); }
+  }
+  var linkFin = null;
+  $('o-chiudi').onclick = function () {
+    try { if (usc && !usc.closed) { var fr = usc.document.getElementById('link'); fr.src = 'about:blank'; fr.style.display = 'none'; } } catch (e) { }
+    try { if (linkFin && !linkFin.closed) linkFin.close(); } catch (e) { }
+  };
+  var firmaSC = '';
+  function scaletta(forza) {
+    var O = inOnda(), sig = JSON.stringify([SC.map(function (x) { return x.k + x.nome; }), O && O.k, O && O.dove]);
+    if (sig === firmaSC && !forza) return; firmaSC = sig;
+    var box = $('scaletta'); box.innerHTML = '';
+    SC.forEach(function (it, n) {
+      var su = O && O.k === it.k, ic = it.tipo === 'yt' ? '▶︎ YT · ' : it.tipo === 'link' ? '↗ ' : '■ ';
+      var tasti = it.tipo === 'link' ? [['apri', function () { manda(it); }, it.url]]
+        : [['schermo', function () { manda(it, 'schermo'); }, 'sullo schermo della sala', su && O.dove === 'schermo'], ['pieno', function () { manda(it, 'pieno'); }, 'a tutto schermo', su && O.dove === 'pieno']];
+      tasti = tasti.concat([['↑', function () { if (n > 0) { SC.splice(n - 1, 0, SC.splice(n, 1)[0]); salvaSC(); scaletta(true); } }, 'su'], ['↓', function () { if (n < SC.length - 1) { SC.splice(n + 1, 0, SC.splice(n, 1)[0]); salvaSC(); scaletta(true); } }, 'giu'],
+        ['✎', function () { var nn = prompt('il nome', it.nome); if (nn) { it.nome = nn; salvaSC(); scaletta(true); } }, 'rinomina'],
+        ['✕', function () { if (su) { fermaYT(); M.spot.ferma(); } SC.splice(n, 1); if (it.tipo === 'file') { M.spot.togli(it.id); if (it.chiave != null && window.Cartella) Cartella.togli(it.chiave); } salvaSC(); scaletta(true); }, 'togli']]);
+      var d = riga(ic + it.nome, tasti, su); d.style.gridTemplateColumns = '1fr'; box.appendChild(d);
+    });
+    if (!SC.length) box.innerHTML = '<div class="nota">la scaletta e\' vuota</div>';
+    var oo = $('onda-ora'); oo.classList.toggle('on', !!O);
+    if (O) oo.querySelector('span').textContent = '● IN ONDA · ' + O.nome;
+  }
+  $('onda-ora').onclick = function (e) {
+    var d = e.target.dataset;
+    if (d.x) { fermaYT(); M.spot.ferma(); }
+    if (d.d) { if (YT) { YT.dove = d.d; if (d.d === 'schermo' && M.modo() !== 'video') M.inquadra('mezzo'); else M.inquadra(YT.inq || 'auto'); scaletta(true); } else M.spot.dove(d.d); }
+  };
+  M.ascolta(function () { scaletta(); pad(); canzoni(); modi(); });
+  // la cartella: i suoni e i video che c'erano l'ultima volta (e i link della versione di prima, che entrano in scaletta)
   if (window.Cartella) Cartella.tutte().then(function (tt) {
     (tt || []).forEach(function (x) {
-      if (x.tipo === 'suono') chiavi.suono[M.suoni.aggiungi(x.nome, x.dato)] = x.chiave;
-      else if (x.tipo === 'video') chiavi.video[M.spot.aggiungi(x.nome, x.dato)] = x.chiave;
-      else if (x.tipo === 'link') LINK.push({ nome: x.nome, url: x.dato, chiave: x.chiave });
+      if (x.tipo === 'suono') chiaviS[M.suoni.aggiungi(x.nome, x.dato)] = x.chiave;
+      else if (x.tipo === 'video') {
+        var it = SC.filter(function (s) { return s.tipo === 'file' && s.chiave === x.chiave; })[0];
+        if (!it) { it = { k: 'f' + x.chiave, tipo: 'file', nome: x.nome.replace(/\.[^.]+$/, ''), chiave: x.chiave }; SC.push(it); }
+        it.id = M.spot.aggiungi(x.nome, x.dato);
+      } else if (x.tipo === 'link') {
+        if (!SC.some(function (s) { return s.url === x.dato; })) SC.push({ k: 'l' + x.chiave, tipo: 'link', url: x.dato, nome: x.nome });
+        Cartella.togli(x.chiave);
+      }
     });
-    onda(true);
+    SC = SC.filter(function (s) { return s.tipo !== 'file' || s.id != null; });
+    salvaSC(); scaletta(true); pad(true);
   });
-  onda(true);
-  // a ogni fotogramma: le barre di avanzamento dei suoni e dello spot, le inquadrature
+  scaletta(true); pad(true); canzoni();
+  // a ogni fotogramma: il video di YouTube segue lo schermo, le barre di avanzamento, le inquadrature
   (function passoOnda() {
     requestAnimationFrame(passoOnda);
-    inq();
-    var S = M.suoni.lista(), pad = $('pad');
-    S.forEach(function (x) { var d = pad.querySelector('[data-id="' + x.id + '"] i'); if (d) d.style.width = Math.round(x.fatto * 100) + '%'; });
-    var O = M.spot.ora(); if (O) { var at = $('videi').querySelector('.attivo i'); if (at) at.style.width = Math.round(O.fatto * 100) + '%'; }
-    if (S.some(function (x) { return x.suona; }) !== !!pad.querySelector('.attivo')) onda(true);
+    inq(); posaYT();
+    var S = M.suoni.lista(), box = $('pad');
+    S.forEach(function (x) { var d = box.querySelector('[data-id="' + x.id + '"] i'); if (d) d.style.width = Math.round(x.fatto * 100) + '%'; });
+    var O = M.spot.ora(); if (O) { var at = $('scaletta').querySelector('.attivo i'); if (at) at.style.width = Math.round(O.fatto * 100) + '%'; }
+    if (S.some(function (x) { return x.suona; }) !== !!box.querySelector('.attivo')) pad(true);
+    scaletta();
   })();
 })();

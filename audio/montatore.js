@@ -448,7 +448,7 @@
   try { MOSTRA_TESTO = localStorage.getItem('montatore-testo') !== 'no'; } catch (e) { }
   function aggiungi(files) {
     avviaAudio();
-    var buoni = Array.prototype.filter.call(files, function (fl) { return /^audio\//.test(fl.type) || /\.(mp3|wav|ogg|m4a|aac|flac|opus|webm)$/i.test(fl.name); });
+    var buoni = Array.prototype.filter.call(files, function (fl) { return /^audio\//.test(fl.type) || /\.(mp3|mpeg|mpga|wav|ogg|m4a|aac|flac|opus|webm)$/i.test(fl.name); });
     if (!buoni.length) { stato.textContent = 'non e\' un file audio'; return; }
     // una canzone nuova prende il posto di quella di prima: via la traccia, il montaggio, la pagina
     au.pause(); tracce.forEach(function (x) { if (x.url) URL.revokeObjectURL(x.url); }); tracce = []; ora = -1;
@@ -849,6 +849,8 @@
   };
   M.inquadra = function (k) { if (sala()) SALA.inquadra(k); };
   M.inquadratura = function () { return SALA ? SALA.inquadraturaOra() : null; };
+  M.schermoRett = function () { return MODO !== 'video' && SALA && !(SPOT && SPOT.dove === 'pieno') ? SALA.rettSchermo() : null; };
+  M.aggiungiTraccia = function (files) { aggiungi(files); };
   M.regiaAutomatica = function () { return SALA ? SALA.automatica() : true; };
   M.INQ = window.Sala ? Sala.INQ : {};
   M.micVoce = true; M.ingresso = null; M.guadagno = 1;
@@ -994,14 +996,14 @@
     var Lv = LIVE, A = Lv.A, t = adesso(), fi = Math.min(A.F - 1, Math.floor(t * A.fps));
     Lv.anL.getFloatFrequencyData(Lv.spec);
     var sp = Lv.spec, pr = Lv.prima, hz = audioCtx.sampleRate / 2048, n = sp.length;
-    var eLow = 0, eMid = 0, eHi = 0, eVoc = 0, eTot = 0, fLow = 0, fMid = 0, lg = 0, ar = 0, cnt = 0, cen = 0, i;
+    var eLow = 0, eMid = 0, eHi = 0, eVoc = 0, eTot = 0, fLow = 0, fMid = 0, lg = 0, ar = 0, cnt = 0, cen = 0, cenV = 0, i;
     for (i = 1; i < n; i++) {
       var f = i * hz, m = sp[i] > -140 ? Math.pow(10, sp[i] / 20) : 0, d = m - pr[i]; pr[i] = m;
       var e = m * m; eTot += e; cen += e * f;
       if (f < 150) { eLow += e; if (d > 0) fLow += d; }
       else if (f < 5000) { eMid += e; if (d > 0 && f > 1000) fMid += d; }
       else if (f < 16000) eHi += e;
-      if (f > 250 && f < 3500) eVoc += e;
+      if (f > 250 && f < 3500) { eVoc += e; cenV += e * f; }
       if (f > 200 && f < 8000) { lg += Math.log(m + 1e-9); ar += m; cnt++; }
     }
     var g = Lv.g, piatto = cnt ? Math.exp(lg / cnt) / (ar / cnt + 1e-9) : 0;
@@ -1021,8 +1023,25 @@
       A.strumenti.colpi[k] = Math.max(Lv.kick.env, Lv.snare.env); A.strumenti.batteria[k] = A.strumenti.colpi[k]; A.strumenti.basso[k] = val.bassi; A.strumenti.voce[k] = voce; A.strumenti.synth[k] = val.alti;
     }
     Lv.ultimoF = fi;
+    labbra(Lv, Math.sqrt(eVoc), cenV / (eVoc + 1e-12));
     regiaLive(t, val, voce, kick, snare);
   }
+  /* LE LABBRA: nel modo voce la bocca segue chi parla, sillaba per sillaba.
+     La busta della voce (250-3500 Hz) sale su ogni sillaba e scende fra una e l'altra: la bocca si apre e si chiude
+     con lei. Il rumore della stanza (il pavimento) si toglie da solo; il massimo si adatta a quanto forte parli.
+     La forma: le vocali chiare (i, e) allargano la bocca, le scure (o, u) la stringono. */
+  function labbra(Lv, e, cen) {
+    var L = Lv.lab || (Lv.lab = { pav: e || 1e-6, max: 1e-4, env: 0, o: 0.03, k: 1.1 });
+    L.pav = e < L.pav ? L.pav + (e - L.pav) * 0.3 : L.pav * 1.0015;   // il pavimento: scende subito, sale piano
+    L.max = Math.max(e, L.max * 0.9985, L.pav * 3, 1e-5);
+    var n = cl((e - L.pav * 1.35) / Math.max(1e-6, L.max - L.pav * 1.35));
+    L.env += (n - L.env) * (n > L.env ? 0.75 : 0.55);                    // apre svelto, chiude svelto: si vede ogni sillaba
+    var aperta = L.env < 0.06 ? 0.02 : 0.04 + 0.92 * Math.pow(L.env, 1.15);
+    var chiaro = cl((cen - 700) / 1500);                                 // centro del suono alto = vocale chiara
+    L.o = aperta; L.k = L.env < 0.06 ? 1.1 : 0.75 + 0.85 * chiaro;
+  }
+  window.__voltoParla = function () { return LIVE && LIVE.soloRadio && MODO === 'voce' && LIVE.lab ? { o: LIVE.lab.o, k: LIVE.lab.k } : null; };
+
   // la regia dal vivo: decide adesso il prossimo taglio
   var sacchettoLive = [];
   function pescaLive(prima) {
