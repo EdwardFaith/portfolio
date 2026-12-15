@@ -425,7 +425,7 @@
         {
           kind: "lettering", text: "INTERATTIVO", textEn: "INTERACTIVE", w: 420, h: 190,
           sub: { it: "i siti e le installazioni", en: "sites and installations" },
-          small: { it: "radio · lucidus · sandpay · simbolo · eyes in the sky · ? · subconscio nascosto dal ragno", en: "radio · lucidus · sandpay · simbolo · eyes in the sky · ? · subconscio hidden by spider" }
+          small: { it: "radio · lucidus · sandpay · simbolo · eyes in the sky · ? · montatore · subconscio nascosto dal ragno", en: "radio · lucidus · sandpay · simbolo · eyes in the sky · ? · montatore · subconscio hidden by spider" }
         },
         {
           kind: "image", img: "RadioKaoSs/giff/1.gif", href: "RadioKaoSs/index.html", icon: "◉", live: true,
@@ -462,6 +462,14 @@
           desc: {
             it: "un punto di domanda. toccalo dal telefono: si apre la sua definizione, e ogni parola che tocchi apre la sua, all'infinito. intanto, sul nero, le parole toccate compongono un corpo solo.",
             en: "a question mark. touch it from your phone: its definition opens, and every word you touch opens its own, endlessly. meanwhile, on the black, the touched words build a single, lonely body."
+          }
+        },
+        {
+          kind: "image", img: "audio/montatore.gif", href: "audio/index.html", icon: "♫",
+          title: "montatore.exe", sub: { it: "visual edit · la sala che si monta da sola", en: "visual edit · the hall that edits itself" },
+          desc: {
+            it: "metti una canzone, o parla al microfono: l'orchestra di Radio KaOsS suona, la regia taglia a tempo e i disegni di liminal.exe si montano da soli. si va in onda dal vivo.",
+            en: "drop in a song, or talk into the mic: the Radio KaOsS orchestra plays, the director cuts on the beat and the liminal.exe drawings edit themselves. live on air."
           }
         }
       ]
@@ -1025,7 +1033,7 @@
         {
           n: "1",
           t: "il concept dei siti",
-          x: "«Siti web interattivi: Subconscio, Radio Kaoss, Lucidus, Sandpay, Simbolo, Eyes in the Sky. Codice vivo.»"
+          x: "«Siti web interattivi: Subconscio, Radio Kaoss, Lucidus, Sandpay, Simbolo, Eyes in the Sky, il montatore. Codice vivo.»"
         },
         {
           n: "2",

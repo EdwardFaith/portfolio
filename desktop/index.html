@@ -552,7 +552,7 @@
       type: 'dir', name: it(w.title), kids: (w.clips || []).map(c => yt(c.yt, it(c.title)))
     }));
     const notes = id => room(id).works.filter(w => w.kind === 'note' && w.text).map(w => ({ type: 'txt', name: it(w.title).toLowerCase() + '.txt', text: it(w.text) }));
-    const links = (id, ext) => room(id).works.filter(w => w.href).map(w => ({ type: /^(https?:|mailto:)/.test(w.href) ? 'out' : 'web', name: it(w.title) + (ext || '.lnk'), href: up(w.href), img: w.img ? up(w.img) : null }));
+    const links = (id, ext) => room(id).works.filter(w => w.href).map(w => ({ type: /^(https?:|mailto:)/.test(w.href) ? 'out' : 'web', name: it(w.title).replace(/\.exe$/, '') + (ext || '.lnk'), href: up(w.href), img: w.img ? up(w.img) : null }));
     const images = id => room(id).works.filter(w => w.kind === 'image' && w.img && !w.href).map(w => ({ type: 'img', name: it(w.title) + '.jpg', src: up(w.img) }));
     const songs = (window.MUSEO.FILA ? window.MUSEO.FILA.list() : []).map(s => ({ type: 'audio', name: s.title + '.mp3', src: s.url }));
     const kaossReels = reels('kaoss');
@@ -592,43 +592,10 @@
       ] },
       { type: 'dir', name: 'Contatti', kids: [...notes('contatti'), ...links('contatti')] },
       { type: 'dir', name: 'Libri', kids: ['anche i conigli hanno le ali', 'appunti il diabolcio', 'eye in the sky coretto'].map(b => ({ type: 'book', name: b + '.txt', src: '../libri/' + b + '.txt', odt: '../libri/' + b + '.odt' })) },
-      // IL SITO 3D: un collegamento per ogni stanza (radio-kaoss.html?stanza=...). Si entra dal corridoio, l'ingresso;
-      // le porte del corridoio portano alle stanze, la porta V (Codice) alla hall dell'hotel, e da li' ascensore, bunker, fuori
-      { type: 'dir', name: 'Sito 3D', kids: [
-        { type: 'tab', name: "0 · il corridoio (l'ingresso).lnk", href: '../radio-kaoss.html?stanza=corridoio' },
-        { type: 'tab', name: 'la metropolitana · stazione LIMINAL.lnk', href: '../radio-kaoss.html?stanza=metro' },
-        { type: 'dir', name: 'Le stanze', kids: [
-          { type: 'tab', name: 'I · Radio KaOsS · la sala.lnk', href: '../radio-kaoss.html' },
-          { type: 'tab', name: 'I · Radio KaOsS · la stanza del live.lnk', href: '../radio-kaoss.html?stanza=live' },
-          { type: 'tab', name: 'II · Chi sono · la cucina.lnk', href: '../radio-kaoss.html?stanza=cucina' },
-          { type: 'tab', name: 'III · Visual & AI · il cinema.lnk', href: '../radio-kaoss.html?stanza=cinema' },
-          { type: 'tab', name: 'IV · Memorie del Cosmo · la cameretta.lnk', href: '../radio-kaoss.html?stanza=cameretta' },
-          { type: 'tab', name: 'VI · Illustrazioni · la mostra.lnk', href: '../radio-kaoss.html?stanza=mostra' }
-        ] },
-        { type: 'dir', name: "V · Codice · l'hotel", kids: [
-          { type: 'tab', name: "la hall dell'hotel.lnk", href: '../radio-kaoss.html?stanza=hotel' },
-          { type: 'tab', name: "l'ascensore (i giochi).lnk", href: '../radio-kaoss.html?stanza=ascensore' },
-          { type: 'tab', name: 'gioco 1 · il fanciullo.lnk', href: '../radio-kaoss.html?stanza=gioco1' },
-          { type: 'tab', name: 'gioco 2 · lucidus.lnk', href: '../radio-kaoss.html?stanza=gioco2' },
-          { type: 'tab', name: 'il bunker.lnk', href: '../radio-kaoss.html?stanza=bunker' },
-          { type: 'tab', name: 'fuori · il mondo aperto.lnk', href: '../radio-kaoss.html?stanza=fuori' }
-        ] },
-        { type: 'txt', name: 'leggimi.txt', text: [
-          'IL SITO 3D', '',
-          'Si entra dal corridoio: ogni porta è una stanza del sito.', '',
-          'I · Radio KaOsS: la sala col bancone, e dalla porta LIVE la stanza del live.',
-          'II · Chi sono: la cucina.',
-          'III · Visual & AI: il cinema.',
-          'IV · Memorie del Cosmo: la cameretta.',
-          "V · Codice: la hall dell'hotel. Da lì l'ascensore (gioco 1, il fanciullo; gioco 2, lucidus), il bunker dietro il vault, e dal bunker il mondo fuori.",
-          'VI · Illustrazioni: la mostra.', '',
-          'Dal computer: mouse per guardare, W A S D per camminare, clic per usare.',
-          "Dal telefono: muovi il telefono o trascina per guardare, la levetta per camminare, tocca per usare (e, con un'arma in mano, per sparare).", '',
-          'Ogni collegamento qui apre una stanza direttamente.'
-        ].join(String.fromCharCode(10)) }
-      ] },
+      // IL SITO 3D: basta il collegamento, come per il sito (si entra dal corridoio)
+      { type: 'tab', name: 'il sito 3D.lnk', href: '../radio-kaoss.html?stanza=corridoio' },
       // VISUAL EDIT: il montatore. Metti le tue tracce e i disegni di liminal.exe si montano da soli a tempo di musica
-      { type: 'dir', name: 'Visual Edit', kids: [
+      { type: 'dir', name: 'Visual Edit', rosso: true, kids: [
         { type: 'web', name: 'montatore.exe', href: '../audio/index.html' },
         { type: 'txt', name: 'leggimi.txt', text: [
           'MONTATORE.EXE · VISUAL EDIT', '',
@@ -674,7 +641,8 @@
       imp: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="#6b7480"/><circle cx="24" cy="24" r="7" fill="none" stroke="#fff" stroke-width="3"/><path d="M24 9v6M24 33v6M9 24h6M33 24h6M13 13l4 4M31 31l4 4M35 13l-4 4M17 31l-4 4" stroke="#fff" stroke-width="3"/></svg>'
     };
     const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-    const pic = node => node.img ? `<img src="${esc(node.img)}" alt="">` : node.type === 'video' && node.yt ? `<img src="https://i.ytimg.com/vi/${node.yt}/default.jpg" alt="">` : ICON[node.type] || ICON.txt;
+    const CARTELLA_ROSSA = '<svg viewBox="0 0 48 48"><path d="M3 10h15l4 4h23v26H3z" fill="#8f1712"/><path d="M3 17h42v23H3z" fill="#d42a20"/><path d="M3 17h42" stroke="#6e0f0b" stroke-width="1.5"/></svg>';
+    const pic = node => node.rosso && node.type === 'dir' ? CARTELLA_ROSSA : node.img ? `<img src="${esc(node.img)}" alt="">` : node.type === 'video' && node.yt ? `<img src="https://i.ytimg.com/vi/${node.yt}/default.jpg" alt="">` : ICON[node.type] || ICON.txt;
 
     let tocco = false;
     addEventListener('pointerdown', e => { tocco = e.pointerType === 'touch'; }, true);
