@@ -164,9 +164,9 @@
     if (!usc) { di('il browser ha bloccato la finestra: permetti i popup per questo sito'); return; }
     var d = usc.document;
     d.open(); d.write('<!DOCTYPE html><html><head><title>montatore.exe · uscita</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}' +
-      'canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}' +
+      'canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:transparent;z-index:2}' +
       '#aiuto{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#c4211c;font:14px Consolas,monospace;letter-spacing:.2em;text-align:center;transition:opacity 1s;pointer-events:none}' +
-      '#link{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;display:none}</style></head>' +
+      '#link{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;display:none;z-index:3}</style></head>' +
       '<body><canvas id="c"></canvas><iframe id="link" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe><div id="aiuto">SECONDO SCHERMO<br><br>doppio clic: schermo intero</div></body></html>');
     d.close();
     usc.document.body.addEventListener('dblclick', function () { var dd = usc.document, el = dd.documentElement; if (dd.fullscreenElement) dd.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen(); });
@@ -181,7 +181,7 @@
     if (!usc) return;
     if (usc.closed) { chiudiUscita(); return; }
     if (uscC.width !== M.tela.width || uscC.height !== M.tela.height) uscitaMisura();
-    uscX.drawImage(M.tela, 0, 0);
+    uscX.clearRect(0, 0, uscC.width, uscC.height); uscX.drawImage(M.tela, 0, 0);   // pulita: dove la tela e' bucata si vede il video dietro
   }
 
   // ---------------- il trasporto e le misure, a ogni fotogramma ----------------
@@ -380,26 +380,34 @@
   if (!Array.isArray(SC)) SC = SPOT_SITO.map(function (s) { return { k: 's' + s[0], tipo: 'yt', yt: s[0], nome: s[1] }; });
   function salvaSC() { salva('montatore-scaletta', JSON.stringify(SC.filter(function (x) { return x.tipo !== 'file' || x.chiave != null; }).map(function (x) { return { k: x.k, tipo: x.tipo, yt: x.yt, url: x.url, nome: x.nome, chiave: x.chiave }; }))); }
   function ytId(u) { var m = /(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{6,})/.exec(u || ''); return m ? m[1] : (/^[\w-]{11}$/.test(u || '') ? u : null); }
-  $('o-agg').onclick = function () {
-    var u = $('o-url').value.trim(); if (!u) return;
-    var id = ytId(u), n = $('o-nome').value.trim();
+  function aggiungiLink(u, n) {
+    u = (u || '').trim(); if (!u) return false;
+    var id = ytId(u); n = (n || '').trim();
     if (!id && !/^https?:\/\//i.test(u)) u = 'https://' + u;
     SC.push(id ? { k: 'y' + Date.now(), tipo: 'yt', yt: id, nome: n || 'video YouTube ' + id } : { k: 'l' + Date.now(), tipo: 'link', url: u, nome: n || u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40) });
-    $('o-url').value = ''; $('o-nome').value = ''; salvaSC(); scaletta(true);
-  };
+    salvaSC(); scaletta(true); return true;
+  }
+  function aggiungiFile(f) {
+    var it = { k: 'f' + Date.now() + '-' + (nK++), tipo: 'file', nome: f.name.replace(/\.[^.]+$/, ''), id: M.spot.aggiungi(f.name, f), chiave: null };
+    SC.push(it);
+    if (window.Cartella) Cartella.metti('video', f.name, f).then(function (k) { it.chiave = k; salvaSC(); }).catch(function () { });
+  }
+  $('o-agg').onclick = function () { if (aggiungiLink($('o-url').value, $('o-nome').value)) { $('o-url').value = ''; $('o-nome').value = ''; } };
   $('o-url').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('o-agg').click(); });
   $('o-spot').onclick = function () {
     SPOT_SITO.forEach(function (s) { if (!SC.some(function (x) { return x.yt === s[0]; })) SC.push({ k: 's' + s[0], tipo: 'yt', yt: s[0], nome: s[1] }); });
     salvaSC(); scaletta(true);
   };
   $('f-video').onchange = function (e) {
-    Array.prototype.forEach.call(e.target.files, function (f) {
-      var it = { k: 'f' + Date.now() + '-' + (nK++), tipo: 'file', nome: f.name.replace(/\.[^.]+$/, ''), id: M.spot.aggiungi(f.name, f), chiave: null };
-      SC.push(it);
-      if (window.Cartella) Cartella.metti('video', f.name, f).then(function (k) { it.chiave = k; salvaSC(); }).catch(function () { });
-    });
+    Array.prototype.forEach.call(e.target.files, aggiungiFile);
     e.target.value = ''; salvaSC(); scaletta(true);
   };
+  // dalla VOCE: gli spot da mandare dopo finiscono nella stessa scaletta di VIDEO E SPOT
+  if ($('fv-video')) $('fv-video').onchange = function (e) { Array.prototype.forEach.call(e.target.files, aggiungiFile); e.target.value = ''; salvaSC(); scaletta(true); };
+  if ($('fv-agg')) {
+    $('fv-agg').onclick = function () { if (aggiungiLink($('fv-url').value, '')) $('fv-url').value = ''; };
+    $('fv-url').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('fv-agg').click(); });
+  }
   // in onda
   var YT = null;   // { it, fr (qui), fr2 (secondo schermo), riprendi }
   function inOnda() { var O = M.spot.ora(); if (YT) return { k: YT.it.k, nome: YT.it.nome, dove: YT.dove }; if (O) { var it = SC.filter(function (x) { return x.id === O.id; })[0]; return { k: it ? it.k : null, nome: O.nome, dove: O.dove }; } return null; }
@@ -412,10 +420,10 @@
     var src = 'https://www.youtube.com/embed/' + it.yt + '?autoplay=1&controls=0&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
     var fr = document.createElement('iframe'); fr.allow = 'autoplay; encrypted-media; fullscreen'; fr.className = 'yt-onda';
     fr.style.cssText = 'position:fixed;border:0;z-index:8;background:#000;pointer-events:none';
-    fr.src = src + (usc && !usc.closed ? '&mute=1' : '');   // col secondo schermo il suono viene da li'
+    fr.src = src;   // il suono viene SEMPRE da qui: e' la finestra dove hai cliccato, il browser lo lascia partire
     document.body.appendChild(fr);
     var fr2 = null;
-    if (usc && !usc.closed) { fr2 = usc.document.createElement('iframe'); fr2.allow = 'autoplay; encrypted-media; fullscreen'; fr2.style.cssText = 'position:absolute;border:0;z-index:5;background:#000'; fr2.src = src; usc.document.body.appendChild(fr2); }
+    if (usc && !usc.closed) { fr2 = usc.document.createElement('iframe'); fr2.allow = 'autoplay; encrypted-media; fullscreen'; fr2.style.cssText = 'position:absolute;border:0;z-index:1;background:#000;pointer-events:none'; fr2.src = src + '&mute=1'; usc.document.body.appendChild(fr2); }
     YT = { it: it, fr: fr, fr2: fr2, dove: dove, riprendi: riprendi, inq: M.regiaAutomatica() ? 'auto' : M.inquadratura() };
     if (dove === 'schermo' && M.modo() !== 'video') M.inquadra('mezzo');
     var ascolta = function () { [fr, fr2].forEach(function (f) { try { if (f) f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'onda', channel: 'widget' }), '*'); } catch (e) { } }); };
@@ -424,7 +432,7 @@
     scaletta(true); di('in onda: ' + it.nome);
   }
   function fermaYT() {
-    if (!YT) return; var Y = YT; YT = null;
+    if (!YT) return; var Y = YT; YT = null; M.bucoSchermo(false); M.tela.style.position = ''; M.tela.style.zIndex = '';
     try { Y.fr.remove(); } catch (e) { } try { if (Y.fr2) Y.fr2.remove(); } catch (e) { }
     if (M.modo() !== 'video') M.inquadra(Y.inq || 'auto');
     if (Y.riprendi) M.audio.play();
@@ -443,8 +451,11 @@
     var sx = r.width / out.width, sy = r.height / out.height;
     var x0 = Math.max(r.left, r.left + R[0] * sx), y0 = Math.max(r.top, r.top + R[1] * sy), x1 = Math.min(r.right, r.left + R[2] * sx), y1 = Math.min(r.bottom, r.top + R[3] * sy);
     var s = YT.fr.style; s.left = x0 + 'px'; s.top = y0 + 'px'; s.width = Math.max(0, x1 - x0) + 'px'; s.height = Math.max(0, y1 - y0) + 'px';
-    // sullo schermo della sala il video resta DIETRO l'orchestra: la parte bassa, dove stanno le percussioni, si taglia
-    var taglio = YT.dove === 'schermo' && M.schermoRett() ? 'inset(0 0 3% 0)' : 'none'; s.clipPath = taglio; if (YT.fr2) YT.fr2.style.clipPath = taglio;
+    // sullo schermo della sala il video sta DIETRO la tela, che li' e' bucata: l'orchestra resta davanti, come per tutto il resto
+    var dietro = YT.dove === 'schermo' && !!M.schermoRett();
+    M.bucoSchermo(dietro); s.clipPath = 'none'; if (YT.fr2) YT.fr2.style.clipPath = 'none';
+    s.zIndex = dietro ? '8' : '20'; out.style.position = 'relative'; out.style.zIndex = dietro ? '9' : '';
+    if (YT.fr2) YT.fr2.style.zIndex = dietro ? '1' : '3';
     if (YT.fr2 && usc && !usc.closed) {   // lo stesso riquadro sul secondo schermo (dove la tela sta "contenuta")
       var W2 = usc.innerWidth, H2 = usc.innerHeight, k = Math.min(W2 / out.width, H2 / out.height), ox = (W2 - out.width * k) / 2, oy = (H2 - out.height * k) / 2, s2 = YT.fr2.style;
       s2.left = (ox + Math.max(0, R[0]) * k) + 'px'; s2.top = (oy + Math.max(0, R[1]) * k) + 'px'; s2.width = ((Math.min(out.width, R[2]) - Math.max(0, R[0])) * k) + 'px'; s2.height = ((Math.min(out.height, R[3]) - Math.max(0, R[1])) * k) + 'px';
@@ -465,6 +476,19 @@
     var O = inOnda(), sig = JSON.stringify([SC.map(function (x) { return x.k + x.nome; }), O && O.k, O && O.dove]);
     if (sig === firmaSC && !forza) return; firmaSC = sig;
     var box = $('scaletta'); box.innerHTML = '';
+    var bv = $('fv-lista');   // in VOCE: la scaletta in breve (cosa c'e' pronto per dopo)
+    if (bv) {
+      bv.innerHTML = '';
+      if (!SC.length) bv.innerHTML = '<div class="nota" style="margin:0">la scaletta è vuota</div>';
+      SC.forEach(function (it, n) {
+        var su = O && O.k === it.k, r = document.createElement('div'); r.className = 'fv-r' + (su ? ' su' : '');
+        r.innerHTML = '<span>' + (n + 1) + '</span><b></b><i>' + (su ? '● IN ONDA' : it.tipo === 'yt' ? 'YouTube' : it.tipo === 'link' ? 'link' : 'video') + '</i>';
+        r.querySelector('b').textContent = it.nome;
+        var x = document.createElement('button'); x.className = 'bt'; x.textContent = '✕'; x.title = 'togli dalla scaletta';
+        x.onclick = function () { if (su) { fermaYT(); M.spot.ferma(); } SC.splice(n, 1); if (it.tipo === 'file') { M.spot.togli(it.id); if (it.chiave != null && window.Cartella) Cartella.togli(it.chiave); } salvaSC(); scaletta(true); };
+        r.appendChild(x); bv.appendChild(r);
+      });
+    }
     SC.forEach(function (it, n) {
       var su = O && O.k === it.k, ic = it.tipo === 'yt' ? '▶︎ YT · ' : it.tipo === 'link' ? '↗ ' : '■ ';
       var tasti = it.tipo === 'link' ? [['apri', function () { manda(it); }, it.url]]

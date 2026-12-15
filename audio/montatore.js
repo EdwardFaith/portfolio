@@ -855,7 +855,7 @@
       var Fz = Fx || {}, A2 = A || { beat: 0.5, t0: 0 };
       var inizioDrop = lampo !== salaLampo && Math.abs(t - lampo) < 0.1; salaLampo = lampo;
       guardaRipresa();
-      SALA.disegna(o, scr, { t: performance.now() / 1000, beat: A2.beat, fase: (t - (A2.t0 || 0)) / A2.beat, Fx: Fz, tipo: s ? s.tipo : 'break', modo: MODO, ripresa: ripCtx === 'video' ? 'video' : null, suona: !!suona, parla: Math.max(Fz.voce || 0, Fz.nota || 0) * (suona ? 1 : 0), taglio: taglio, dropInizia: inizioDrop });
+      SALA.disegna(o, scr, { buco: BUCO, t: performance.now() / 1000, beat: A2.beat, fase: (t - (A2.t0 || 0)) / A2.beat, Fx: Fz, tipo: s ? s.tipo : 'break', modo: MODO, ripresa: ripCtx === 'video' ? 'video' : null, suona: !!suona, parla: Math.max(Fz.voce || 0, Fz.nota || 0) * (suona ? 1 : 0), taglio: taglio, dropInizia: inizioDrop });
     }
     // FUORI ONDA: solo il logo, sul nero, con un filo di neve
     if (OFF) {
@@ -1016,6 +1016,8 @@
     if (sala() && c === ctxRipresa()) { ripCtx = c; SALA.inquadra(k); }
     avvisa();
   };
+  var BUCO = false;   // un video di YouTube sullo schermo della sala: la tela si buca li', e il video si vede dietro l'orchestra
+  M.bucoSchermo = function (v) { if (v != null) BUCO = !!v; return BUCO; };
   M.ripresa = function (ctx) { return ctx ? RIPRESA[ctx] : { ctx: ctxRipresa(), k: RIPRESA[ctxRipresa()] }; };
   M.inquadratura = function () { return SALA ? SALA.inquadraturaOra() : null; };
   M.schermoRett = function () { return MODO !== 'video' && SALA && !(SPOT && SPOT.dove === 'pieno') ? SALA.rettSchermo() : null; };

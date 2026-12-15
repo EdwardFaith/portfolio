@@ -862,7 +862,10 @@
       });
     }
     /* S: { t, beat, fase (battiti dall'inizio), Fx, tipo (sezione), modo ('musica'|'voce'), ripresa ('video' se c'e' un video in onda), suona (bool), parla (0..1), taglio (bool) } */
+    var bucoAperto = false;
+    function fuoriSchermo(c) { c.beginPath(); c.rect(-20000, -20000, 40000, 40000); c.rect(SCR.x0, SCR.y0, SCR.x1 - SCR.x0, SCR.y1 - SCR.y0); c.clip('evenodd'); }
     E.disegna = function (o, scr, S) {
+      bucoAperto = false;
       var W = o.canvas.width, H = o.canvas.height; tele(W, H);
       var t = S.t, dt = Math.max(0, Math.min(0.1, t - tPrima)); if (t < tPrima - 0.5) dt = 0; tPrima = t;
       var Fx = S.Fx || {}, suona = S.suona && S.modo !== 'voce';
@@ -955,6 +958,9 @@
           o.drawImage(scr, aw * q0, 0, aw / N + 0.5, ah, ox + cw * q0, oy - curva, cw / N + 0.6, ch + curva * 1.4);
         }
         o.fillStyle = 'rgba(255,255,255,0.025)'; o.fillRect(SCR.x0, SCR.y0, sw, shh * 0.5);
+        // un video di YouTube in onda sullo schermo: qui si buca la tela, il video sta DIETRO (e l'orchestra, disegnata dopo, resta davanti)
+        if (S.buco) { o.save(); o.globalCompositeOperation = 'destination-out'; o.fillStyle = '#000'; o.fillRect(SCR.x0, SCR.y0, sw, shh); o.restore(); }
+        bucoAperto = !!S.buco;
         // il palco lucido: lo schermo ci si specchia, sfumato e rotto dalle assi
         o.save();
         o.beginPath(); o.moveTo(PED1[2], PED1[0]); o.lineTo(PED1[3], PED1[0]); o.lineTo(PED1[5], PED1[1]); o.lineTo(PED1[4], PED1[1]); o.closePath(); o.clip();
@@ -967,6 +973,8 @@
       o.strokeStyle = '#020303'; o.lineWidth = 7; o.beginPath(); o.moveTo(SCR.x0 - 2, SCR.y0 - 14); o.quadraticCurveTo(960, SCR.y0 + 6, SCR.x1 + 2, SCR.y0 - 14); o.stroke();
       o.strokeStyle = 'rgba(160,200,175,.25)'; o.lineWidth = 1.2; o.beginPath(); o.moveTo(SCR.x0, SCR.y0 - 10); o.quadraticCurveTo(960, SCR.y0 + 9, SCR.x1, SCR.y0 - 10); o.stroke();
       /* ---- 3 · la luce dello schermo sulla sala ---- */
+      // con il buco (il video di YouTube dietro), le luci non ci passano sopra: se no lo richiudono
+      if (bucoAperto) { o.save(); fuoriSchermo(o); }
       tx.globalCompositeOperation = 'copy'; tx.drawImage(LUCE, 0, 0); tx.globalCompositeOperation = 'source-in';
       tx.fillStyle = 'rgb(' + col.map(Math.round).join(',') + ')'; tx.fillRect(0, 0, 480, 270); tx.globalCompositeOperation = 'source-over';
       o.globalCompositeOperation = 'screen'; o.globalAlpha = Math.min(0.85, 0.2 + 0.9 * lum); o.drawImage(tint, 0, 0, WW, WH);
@@ -995,6 +1003,7 @@
         o.fillStyle = gl; o.fillRect(f[0] - 16 * f[2], f[1] - 16 * f[2], 32 * f[2], 32 * f[2]);
         o.fillStyle = 'rgba(255,225,170,' + fl.toFixed(2) + ')'; o.beginPath(); o.ellipse(f[0], f[1], r2 * 0.6, r2 * 1.4 * fl, 0, 0, 7); o.fill();
       });
+      if (bucoAperto) o.restore();
       o.restore();
 
       /* ---- 4 · l'orchestra: le persone su una tela a parte (poi la luce dei leggii e il bordo di luce) ---- */
@@ -1074,7 +1083,9 @@
       o.restore();
       o.save(); o.globalAlpha = 1;
       var vg = o.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.72);
-      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)'); o.fillStyle = vg; o.fillRect(0, 0, W, H);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)'); o.fillStyle = vg;
+      if (bucoAperto) { o.save(); var vv = E.vista; if (vv) { var R0 = E.rettSchermo(); o.beginPath(); o.rect(0, 0, W, H); o.rect(R0[0], R0[1], R0[2] - R0[0], R0[3] - R0[1]); o.clip('evenodd'); } o.fillRect(0, 0, W, H); o.restore(); }
+      else o.fillRect(0, 0, W, H);
       // i passaggi: la dissolvenza (l'inquadratura di prima che sfuma) e la frustata (mossa orizzontale)
       if (diss) {
         var qd2 = (performance.now() - diss.t0) / diss.d;

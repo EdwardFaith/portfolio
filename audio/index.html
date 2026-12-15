@@ -231,6 +231,11 @@
   .ripresa .rip-tasti button.on { border-color: #c4211c; background: #2a0c0b; color: #fff; }
   .ripresa .rip-tasti button.on small { color: #e8a29e; }
   .ripresa .rip-tasti button:hover { border-color: #c4211c; }
+  .fv-lista { margin: 4px 0 6px; }
+  .fv-r { display: grid; grid-template-columns: 18px 1fr auto auto; gap: 6px; align-items: center; padding: 4px 0; border-bottom: 1px solid #241c1c; font-size: 11px; }
+  .fv-r span { color: #7d7672; } .fv-r b { font-weight: 400; color: #cfc8c0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fv-r i { font-style: normal; font-size: 9px; letter-spacing: .1em; color: #7d7672; } .fv-r.su i { color: #e8231c; }
+  .fv-r .bt { padding: 1px 6px; }
   .vs-nota { display: block; font-size: 10px; color: #7d7672; margin-top: 6px; line-height: 1.4; }
   /* lo schermo intero: solo il video */
   body.pieno #app { grid-template-rows: 0 1fr 0; grid-template-columns: 1fr 0; }
@@ -355,6 +360,11 @@
       <p class="nota">Mentre parli scegli le canzoni che vengono dopo: si scaricano subito, partono quando premi MUSICA.</p>
       <div class="riga-c"><select class="sc" id="coda-sel" style="flex:1"></select><button class="bt" id="coda-agg">+ coda</button></div>
       <div class="lista-o" id="coda-v"></div>
+      <h4>PREPARA GLI SPOT</h4>
+      <p class="nota">Mentre parli carichi gli spot da mandare dopo: finiscono nella scaletta di VIDEO E SPOT, pronti da lanciare.</p>
+      <div class="riga-c"><label class="bt" for="fv-video">+ carica video</label><input id="fv-video" class="nascosto" type="file" accept="video/*" multiple></div>
+      <div class="riga-c"><input class="sc" id="fv-url" placeholder="oppure un link YouTube" style="flex:1"><button class="bt" id="fv-agg">+ scaletta</button></div>
+      <div class="fv-lista" id="fv-lista"></div>
       <h4>RADIO KAOSS · LE GIF</h4>
       <p class="nota">Di' «Radio KaOsS» e parte una gif (o «Radio KaOsS uno / due / tre»). Oppure premi qui.</p>
       <div class="gif3" id="gif3"><button data-g="1">GIF 1</button><button data-g="2">GIF 2</button><button data-g="3">GIF 3</button></div>

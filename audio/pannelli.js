@@ -25,7 +25,20 @@
   var NOMI = { feedback: 'SCIE', datamosh: 'DATAMOSH', slitscan: 'SLITSCAN', profondita: 'SPINTA', quattro: '4 SCHERMI', nove: '9 SCHERMI', rotazione: 'ROTAZIONE', caleido: 'CALEIDO', specchio: 'SPECCHIO', tunnel: 'TUNNEL', onda: 'ONDA', negativo: 'NEGATIVO', strobo: 'STROBO' };
   var TASTI = 'QWERTYUIOPASD';
   var LIV = {}; try { LIV = JSON.parse(leggi('montatore-fxlive') || '{}'); } catch (e) { LIV = {}; }
-  var ACC = {};   // gli accesi a scatto (latch)
+  var ACC = {};   // gli accesi a scatto (latch) della sezione in cui sei
+  /* ogni sezione ha i suoi effetti: quelli accesi in MUSICA restano in MUSICA, quelli in VOCE restano in VOCE.
+     Passando dall'una all'altra si spengono quelli di prima e tornano quelli che avevi lasciato qui */
+  var ACCS = { musica: ACC, voce: {} }, AUTOS = { musica: !M.fxAutoSpento(), voce: true }, SEZ = 'musica';
+  function sezioneFx() { return M.modo() === 'voce' ? 'voce' : 'musica'; }
+  M.ascolta(function () {
+    var nuova = sezioneFx(); if (nuova === SEZ) return;
+    AUTOS[SEZ] = !M.fxAutoSpento();
+    SEZ = nuova; ACC = ACCS[SEZ]; TENUTI = {};
+    M.fxLiveSpegni(); for (var m in ACC) if (ACC[m]) M.fxLive(m, livello(m));
+    M.fxAutoSpento(!AUTOS[SEZ]);
+    Object.keys(PAD).forEach(disegnaPad);
+    var au = $('fxl-auto'); if (au) au.checked = AUTOS[SEZ];
+  });
   var TENUTI = {};   // quelli tenuti premuti adesso
   function livello(m) { return LIV[m] == null ? 0.9 : LIV[m]; }
   function applica(m) { M.fxLive(m, ACC[m] || TENUTI[m] ? livello(m) : 0); disegnaPad(m); }
@@ -55,7 +68,7 @@
     sez.querySelector('[data-g="-"]').onclick = function () { gen(M.intensita('tutti') - 0.1); };
     sez.querySelector('[data-g="+"]').onclick = function () { gen(M.intensita('tutti') + 0.1); };
     if (vecchio) vecchio.addEventListener('input', function () { tutti.value = vecchio.value; tn.textContent = vecchio.value + '%'; });
-    $('fxl-spegni').onclick = function () { ACC = {}; TENUTI = {}; M.fxLiveSpegni(); Object.keys(PAD).forEach(disegnaPad); };
+    $('fxl-spegni').onclick = function () { for (var k in ACC) delete ACC[k]; TENUTI = {}; M.fxLiveSpegni(); Object.keys(PAD).forEach(disegnaPad); };
     var au = $('fxl-auto'); au.checked = !M.fxAutoSpento(); au.onchange = function () { M.fxAutoSpento(!au.checked); };
     var box = $('fxl-pad');
     M.NOMI_FX.forEach(function (m, i) {
@@ -79,8 +92,8 @@
         else delete TENUTI[m];
         giu = 0; applica(m);
       };
-      p.querySelector('.testa').addEventListener('pointerup', su);
-      p.querySelector('.testa').addEventListener('pointercancel', su);
+      p.addEventListener('pointerup', su);   // sul pad intero: col pointer capture il rilascio arriva al pad, non alla testa
+      p.addEventListener('pointercancel', su);
       // la barra: trascinala per il livello
       var liv = p.querySelector('.liv');
       var mossa = function (e) { var r = liv.getBoundingClientRect(); cambiaLivello(m, Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 1.5); };
