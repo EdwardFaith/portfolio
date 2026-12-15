@@ -133,7 +133,6 @@
     b.innerHTML = '<h4>' + titolo + '</h4>' +
       '<div class="sub-riga"><button class="bt sub-on"></button><label>chi parla<select class="sc sub-lingua"></select></label></div>' +
       '<div class="sub-riga"><label class="sub-tr">traduzione in tempo reale<select class="sc sub-trad"></select></label></div>' +
-      (ctx === 'musica' ? '<div class="sub-riga"><label><input type="checkbox" class="sub-testo"> se la canzone ha il testo dentro, usa quello (a tempo)</label></div>' : '') +
       '<div class="nota sub-stato"></div>';
     if (prima) dove.insertBefore(b, prima); else dove.appendChild(b);
     var on = b.querySelector('.sub-on'), lin = b.querySelector('.sub-lingua'), tr = b.querySelector('.sub-trad'), te = b.querySelector('.sub-testo'), st = b.querySelector('.sub-stato');
@@ -399,7 +398,13 @@
     SCELTE.forEach(function (c, i) {
       var b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b>' + c[1] + '</b><small>' + c[2] + '</small>';
       b.onclick = function () {
-        if (ctx === 'video' && c[0] !== 'auto') { var sp = M.spot && M.spot.ora && M.spot.ora(); if (sp && sp.dove === 'pieno') M.spot.dove('schermo'); }   // per vedere la sala il video va sullo schermo
+        if (ctx === 'video') {
+          // per vedere la sala il video va sullo schermo della sala (non a tutto schermo)
+          var sp = M.spot && M.spot.ora && M.spot.ora(); if (sp && sp.dove === 'pieno') M.spot.dove('schermo');
+          if (M.yt && M.yt.dove() === 'pieno') M.yt.dove('schermo');
+          // con la regia "solo visual" la sala non c'e': la ripresa accende l'orchestra
+          if (M.modo() === 'video') { var bo = document.querySelector('#regia2 [data-r="musica"]'); if (bo) bo.click(); }
+        }
         M.inquadra(c[0], ctx); segna();
       };
       tt.appendChild(b); bt[c[0]] = b;
