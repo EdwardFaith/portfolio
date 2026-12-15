@@ -2280,6 +2280,7 @@
             const r3 = lazyGifRef('lucidus/copertina-2.gif', null);
             const r4 = lazyGifRef('simbolo/player.gif/lv_0_20250613181641.gif', null);
             const r5 = lazyGifRef('eyes-in-the-sky/bg.gif', null);
+            const r6 = lazyGifRef('audio/montatore.gif', null);
 
             return (
                 <section id="interattivo" className="relative py-12 md:py-24 bg-black border-t border-neutral-900">
@@ -2411,6 +2412,20 @@
                                         <div className="px-3 pb-3">
                                             <h3 className="text-sm font-bold text-white mb-0.5 tracking-wide">?</h3>
                                             <p className="text-neutral-500 text-[10px] leading-tight font-mono uppercase">tocca il punto di domanda dal telefono: ogni parola disegna la solitudine.</p>
+                                        </div>
+                                    </a>
+
+                                    {/* montatore.exe — Visual Edit: la sala di Radio KaOsS che si monta da sola */}
+                                    <a href="audio/index.html" target="_blank" className="group block bg-neutral-900 border border-red-900/40 p-1 hover:bg-red-950/20 transition-all duration-300">
+                                        <div className="aspect-[4/3] bg-black relative overflow-hidden mb-2.5">
+                                            <div className="absolute inset-0 bg-red-900/20 flex items-center justify-center text-red-500 group-hover:text-red-400 transition-colors">
+                                                <Icons.Music />
+                                            </div>
+                                            <div ref={r6.ref} className="absolute inset-0 bg-cover bg-center opacity-40 group-hover:opacity-60 transition-opacity" style={r6.style}></div>
+                                        </div>
+                                        <div className="px-3 pb-3">
+                                            <h3 className="text-sm font-bold text-red-500 mb-0.5 tracking-wide">montatore.exe</h3>
+                                            <p className="text-neutral-500 text-[10px] leading-tight font-mono uppercase">visual edit: metti la musica o parla, e radio kaoss si monta da sola.</p>
                                         </div>
                                     </a>
                                 </div>
