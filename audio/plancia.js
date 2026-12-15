@@ -48,7 +48,6 @@
     P._n = chiave;
     if (P.id === 'p-musica') {   // con l'orchestra le inquadrature si vedono subito; solo visual: la loro scheda sparisce
       var di = document.getElementById('dt-inq'), ca = di && di.closest('.carta');
-      if (di && regiaOra() === 'musica') di.open = true;
       if (ca) ca.style.display = regiaOra() === 'musica' ? '' : 'none';
     }
     var col = []; for (var i = 0; i < n; i++) { var c = document.createElement('div'); c.className = 'colonna'; col.push(c); }
@@ -67,12 +66,38 @@
     .observe(document.getElementById('ins'), { attributes: true, subtree: true, attributeFilter: ['class'] });
   tutte();
   setTimeout(tutte, 600);   // le schede che si riempiono dopo (le liste) cambiano altezza: si rifa' una volta
-  // le schede pesanti si possono chiudere (restano chiuse quelle che chiudi)
-  var chiuse = {}; try { chiuse = JSON.parse(localStorage.getItem('montatore-chiuse') || '{}'); } catch (e) { }
-  document.querySelectorAll('.carta > details').forEach(function (d) {
-    var k = (d.querySelector('summary') || {}).textContent || ''; if (chiuse[k]) d.open = false;
-    d.addEventListener('toggle', function () { chiuse[k] = !d.open; try { localStorage.setItem('montatore-chiuse', JSON.stringify(chiuse)); } catch (e) { } });
+  /* LE TENDINE: ogni scheda si apre e si chiude toccando il titolo. Aperte solo quelle che servono subito
+     (la regia e le sue impostazioni, le canzoni; la ripresa e la musica per la voce; la scaletta per gli spot).
+     Quello che apri o chiudi tu resta cosi' anche la volta dopo. */
+  var APERTE = {
+    'p-musica': ['LA REGIA', 'LE INQUADRATURE', 'LE CANZONI', 'IN CODA'].concat(regiaOra() === 'video' ? ['LE VISUAL IN SIMBOLI'] : []),
+    'p-voce': ['LA RIPRESA', 'PREPARA LA MUSICA', 'RADIO KAOSS', 'LA MUSICA DELLA HOST'],
+    'p-video': ['LA RIPRESA', 'IN SCALETTA', 'AGGIUNGI']
+  };
+  var tend = {}; try { tend = JSON.parse(localStorage.getItem('montatore-tendine') || '{}'); } catch (e) { }
+  function metti(card, ttl, aperta) {
+    card.classList.toggle('chiusa', !aperta); ttl.classList.toggle('ttl-chiuso', !aperta);
+    if (ttl.tagName === 'SUMMARY') { ttl.parentElement.open = aperta; return; }
+    for (var el = ttl; el && el !== card; el = el.parentElement)
+      Array.prototype.forEach.call(el.parentElement.children, function (s) { if (s !== el) s.classList.toggle('via', !aperta); });
+  }
+  document.querySelectorAll('.pannello').forEach(function (P) {
+    (P._carte || []).forEach(function (card) {
+      var ttl = card.querySelector('h4, summary'); if (!ttl) return;
+      var t = titoloCarta(card), k = P.id + '|' + t;
+      var def = (APERTE[P.id] || []).some(function (x) { return t.indexOf(x) === 0; });
+      ttl.classList.add('ttl');
+      metti(card, ttl, tend[k] != null ? tend[k] : def);
+      ttl.addEventListener('click', function (e) {
+        e.preventDefault();
+        var ap = card.classList.contains('chiusa');
+        metti(card, ttl, ap); tend[k] = ap;
+        try { localStorage.setItem('montatore-tendine', JSON.stringify(tend)); } catch (er) { }
+        P._n = 0; impagina(P);   // le colonne si rimettono a posto
+      });
+    });
   });
+  tutte();
   // sopra lo schermo: cosa c'e' in onda adesso (sezione, fuori onda, video), sempre in vista
   var scena = document.getElementById('scena');
   if (scena && M) {
