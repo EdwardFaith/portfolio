@@ -33,7 +33,7 @@
   // ---------------- lo stile ----------------
   var DESCR = {
     auto: ['automatico', 'lo sceglie l\'ascolto dal tipo di musica'],
-    quieto: ['quieto', 'tagli lunghi, scie e onde, niente radio'],
+    quieto: ['quieto', 'leggero: tagli lunghi, solo un lampo di glitch nei passaggi, effetti solo nei drop'],
     melodico: ['melodico', 'segue la voce, cambi morbidi, radio nei drop'],
     groove: ['groove', 'sul rullante, fette e blocchi, radio ovunque'],
     dritto: ['dritto', 'sulla cassa in quattro, mosaici e strisce'],
@@ -259,6 +259,7 @@
       PAN = b.dataset.p; salva('montatore-pannello', PAN);
       if (PAN === 'musica') { vaiModo(REGIA); setTimeout(function () { var tr = M.traccia(); if (CODA.length && (!tr || tr.live || M.audio.paused)) prossima(); }, 700); }
       else if (PAN === 'voce') vaiModo('voce');
+      else if (PAN === 'video' && M.host && M.host.stato().suona) M.host.ferma(1500);   // vai sugli spot: la host si spegne
       modi();
     };
   });
@@ -412,6 +413,7 @@
   var YT = null;   // { it, fr (qui), fr2 (secondo schermo), riprendi }
   function inOnda() { var O = M.spot.ora(); if (YT) return { k: YT.it.k, nome: YT.it.nome, dove: YT.dove }; if (O) { var it = SC.filter(function (x) { return x.id === O.id; })[0]; return { k: it ? it.k : null, nome: O.nome, dove: O.dove }; } return null; }
   function manda(it, dove) {
+    if (M.host && M.host.stato().suona) M.host.ferma(800);   // parte uno spot: la musica della host si spegne
     fermaYT(); ytPausa = false; var bp = document.querySelector('#onda-ora [data-p]'); if (bp) bp.textContent = '❚❚ pausa';
     if (it.tipo === 'file') { M.spot.onda(it.id, dove); scaletta(true); return; }
     if (it.tipo === 'link') { apriLink(it); return; }

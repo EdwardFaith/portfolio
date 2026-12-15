@@ -26,16 +26,35 @@
   });
   // le schede in colonne: ognuna va nella colonna piu' corta (in ordine), il pannello scorre in giu'
   var LARGA = 350;
+  /* l'ordine delle schede della MUSICA: prima la regia e le sue impostazioni (con l'orchestra: le inquadrature;
+     solo visual: i disegni e i simboli), poi lo stile e le canzoni, e solo dopo gli effetti e il resto */
+  function titoloCarta(c) { var t = c.querySelector('h4, summary'); return t ? t.textContent.replace(/\s+/g, ' ').trim().toUpperCase() : ''; }
+  function regiaOra() { var b = document.querySelector('#regia2 button.on'); return b ? b.dataset.r : 'musica'; }
+  var ORDINE = {
+    musica: ['LA REGIA', 'LE INQUADRATURE', 'LO STILE DEL MONTAGGIO', 'LE CANZONI', 'IN CODA', 'GLI EFFETTI DAL VIVO', 'I DISEGNI', 'LE VISUAL IN SIMBOLI', 'GLI EFFETTI AUTOMATICI'],
+    video: ['LA REGIA', 'I DISEGNI', 'LE VISUAL IN SIMBOLI', 'LO STILE DEL MONTAGGIO', 'LE CANZONI', 'IN CODA', 'GLI EFFETTI DAL VIVO', 'GLI EFFETTI AUTOMATICI']
+  };
+  function ordinate(P) {
+    if (P.id !== 'p-musica') return P._carte;
+    var L = ORDINE[regiaOra()] || ORDINE.musica;
+    var pos = function (c) { var t = titoloCarta(c); for (var i = 0; i < L.length; i++) if (t.indexOf(L[i]) === 0) return i; return L.length; };
+    return P._carte.map(function (c, i) { return { c: c, p: pos(c), i: i }; }).sort(function (a, b) { return a.p - b.p || a.i - b.i; }).map(function (x) { return x.c; });
+  }
   function impagina(P) {
     if (!P._carte) return;
     var w = P.clientWidth - 32; if (w <= 0) return;
-    var n = Math.max(1, Math.min(4, Math.floor((w + 14) / (LARGA + 14))));
-    if (P._n === n) return;
-    P._n = n;
+    var n = Math.max(1, Math.min(4, Math.floor((w + 14) / (LARGA + 14)))), chiave = n + (P.id === 'p-musica' ? regiaOra() : '');
+    if (P._n === chiave) return;
+    P._n = chiave;
+    if (P.id === 'p-musica') {   // con l'orchestra le inquadrature si vedono subito; solo visual: la loro scheda sparisce
+      var di = document.getElementById('dt-inq'), ca = di && di.closest('.carta');
+      if (di && regiaOra() === 'musica') di.open = true;
+      if (ca) ca.style.display = regiaOra() === 'musica' ? '' : 'none';
+    }
     var col = []; for (var i = 0; i < n; i++) { var c = document.createElement('div'); c.className = 'colonna'; col.push(c); }
     var vecchie = Array.prototype.slice.call(P.children);
     col.forEach(function (c) { P.appendChild(c); });
-    P._carte.forEach(function (c) {
+    ordinate(P).forEach(function (c) {
       var corta = col[0]; col.forEach(function (k) { if (k.offsetHeight < corta.offsetHeight) corta = k; });
       corta.appendChild(c);   // si sposta (non si ricrea): i comandi restano gli stessi
     });
