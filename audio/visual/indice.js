@@ -262,6 +262,258 @@ window.VISUAL_ASCII = [
   "firma": "114038f44c"
  },
  {
+  "n": "a:formica-macerie-1",
+  "file": "formica-macerie-1.json.gz",
+  "nome": "formica macerie 1",
+  "umore": "inquieto",
+  "durata": 4.67,
+  "kb": 240,
+  "firma": "aaf25925f0"
+ },
+ {
+  "n": "a:formica-macerie-10",
+  "file": "formica-macerie-10.json.gz",
+  "nome": "formica macerie 10",
+  "umore": "inquieto",
+  "durata": 5.0,
+  "kb": 416,
+  "firma": "c52a4d2250"
+ },
+ {
+  "n": "a:formica-macerie-11",
+  "file": "formica-macerie-11.json.gz",
+  "nome": "formica macerie 11",
+  "umore": "inquieto",
+  "durata": 5.0,
+  "kb": 440,
+  "firma": "2137a44e45"
+ },
+ {
+  "n": "a:formica-macerie-12",
+  "file": "formica-macerie-12.json.gz",
+  "nome": "formica macerie 12",
+  "umore": "inquieto",
+  "durata": 4.42,
+  "kb": 354,
+  "firma": "59a43eb7c5"
+ },
+ {
+  "n": "a:formica-macerie-13",
+  "file": "formica-macerie-13.json.gz",
+  "nome": "formica macerie 13",
+  "umore": "inquieto",
+  "durata": 2.17,
+  "kb": 134,
+  "firma": "69a874e86e"
+ },
+ {
+  "n": "a:formica-macerie-14",
+  "file": "formica-macerie-14.json.gz",
+  "nome": "formica macerie 14",
+  "umore": "inquieto",
+  "durata": 2.17,
+  "kb": 173,
+  "firma": "1620e58c57"
+ },
+ {
+  "n": "a:formica-macerie-15",
+  "file": "formica-macerie-15.json.gz",
+  "nome": "formica macerie 15",
+  "umore": "inquieto",
+  "durata": 7.67,
+  "kb": 574,
+  "firma": "cf1fba383f"
+ },
+ {
+  "n": "a:formica-macerie-16",
+  "file": "formica-macerie-16.json.gz",
+  "nome": "formica macerie 16",
+  "umore": "inquieto",
+  "durata": 1.83,
+  "kb": 114,
+  "firma": "b278ed71a3"
+ },
+ {
+  "n": "a:formica-macerie-17",
+  "file": "formica-macerie-17.json.gz",
+  "nome": "formica macerie 17",
+  "umore": "inquieto",
+  "durata": 3.75,
+  "kb": 168,
+  "firma": "a57f957189"
+ },
+ {
+  "n": "a:formica-macerie-18",
+  "file": "formica-macerie-18.json.gz",
+  "nome": "formica macerie 18",
+  "umore": "inquieto",
+  "durata": 4.67,
+  "kb": 303,
+  "firma": "ef0c4c89ac"
+ },
+ {
+  "n": "a:formica-macerie-19",
+  "file": "formica-macerie-19.json.gz",
+  "nome": "formica macerie 19",
+  "umore": "inquieto",
+  "durata": 5.92,
+  "kb": 487,
+  "firma": "686becefd1"
+ },
+ {
+  "n": "a:formica-macerie-2",
+  "file": "formica-macerie-2.json.gz",
+  "nome": "formica macerie 2",
+  "umore": "inquieto",
+  "durata": 4.67,
+  "kb": 324,
+  "firma": "6afba143ed"
+ },
+ {
+  "n": "a:formica-macerie-20",
+  "file": "formica-macerie-20.json.gz",
+  "nome": "formica macerie 20",
+  "umore": "inquieto",
+  "durata": 4.75,
+  "kb": 373,
+  "firma": "b92d50a61a"
+ },
+ {
+  "n": "a:formica-macerie-21",
+  "file": "formica-macerie-21.json.gz",
+  "nome": "formica macerie 21",
+  "umore": "inquieto",
+  "durata": 4.92,
+  "kb": 460,
+  "firma": "afca89506c"
+ },
+ {
+  "n": "a:formica-macerie-22",
+  "file": "formica-macerie-22.json.gz",
+  "nome": "formica macerie 22",
+  "umore": "inquieto",
+  "durata": 4.92,
+  "kb": 534,
+  "firma": "15f25c0308"
+ },
+ {
+  "n": "a:formica-macerie-23",
+  "file": "formica-macerie-23.json.gz",
+  "nome": "formica macerie 23",
+  "umore": "inquieto",
+  "durata": 4.83,
+  "kb": 544,
+  "firma": "48b45b1cb2"
+ },
+ {
+  "n": "a:formica-macerie-24",
+  "file": "formica-macerie-24.json.gz",
+  "nome": "formica macerie 24",
+  "umore": "inquieto",
+  "durata": 4.92,
+  "kb": 414,
+  "firma": "83d4cc9288"
+ },
+ {
+  "n": "a:formica-macerie-25",
+  "file": "formica-macerie-25.json.gz",
+  "nome": "formica macerie 25",
+  "umore": "inquieto",
+  "durata": 5.0,
+  "kb": 481,
+  "firma": "2a4d9de0e8"
+ },
+ {
+  "n": "a:formica-macerie-26",
+  "file": "formica-macerie-26.json.gz",
+  "nome": "formica macerie 26",
+  "umore": "inquieto",
+  "durata": 4.83,
+  "kb": 463,
+  "firma": "04dc89c730"
+ },
+ {
+  "n": "a:formica-macerie-27",
+  "file": "formica-macerie-27.json.gz",
+  "nome": "formica macerie 27",
+  "umore": "inquieto",
+  "durata": 5.25,
+  "kb": 297,
+  "firma": "fb1929397e"
+ },
+ {
+  "n": "a:formica-macerie-28",
+  "file": "formica-macerie-28.json.gz",
+  "nome": "formica macerie 28",
+  "umore": "inquieto",
+  "durata": 5.25,
+  "kb": 306,
+  "firma": "ef77fc0f4f"
+ },
+ {
+  "n": "a:formica-macerie-3",
+  "file": "formica-macerie-3.json.gz",
+  "nome": "formica macerie 3",
+  "umore": "inquieto",
+  "durata": 5.08,
+  "kb": 379,
+  "firma": "d3139f31c0"
+ },
+ {
+  "n": "a:formica-macerie-4",
+  "file": "formica-macerie-4.json.gz",
+  "nome": "formica macerie 4",
+  "umore": "inquieto",
+  "durata": 4.0,
+  "kb": 309,
+  "firma": "de2b2213b9"
+ },
+ {
+  "n": "a:formica-macerie-5",
+  "file": "formica-macerie-5.json.gz",
+  "nome": "formica macerie 5",
+  "umore": "inquieto",
+  "durata": 7.42,
+  "kb": 600,
+  "firma": "946b2bbb97"
+ },
+ {
+  "n": "a:formica-macerie-6",
+  "file": "formica-macerie-6.json.gz",
+  "nome": "formica macerie 6",
+  "umore": "inquieto",
+  "durata": 2.17,
+  "kb": 227,
+  "firma": "6024d4831e"
+ },
+ {
+  "n": "a:formica-macerie-7",
+  "file": "formica-macerie-7.json.gz",
+  "nome": "formica macerie 7",
+  "umore": "inquieto",
+  "durata": 2.17,
+  "kb": 179,
+  "firma": "b0f348d8a7"
+ },
+ {
+  "n": "a:formica-macerie-8",
+  "file": "formica-macerie-8.json.gz",
+  "nome": "formica macerie 8",
+  "umore": "inquieto",
+  "durata": 5.0,
+  "kb": 459,
+  "firma": "fe30835edf"
+ },
+ {
+  "n": "a:formica-macerie-9",
+  "file": "formica-macerie-9.json.gz",
+  "nome": "formica macerie 9",
+  "umore": "inquieto",
+  "durata": 5.0,
+  "kb": 448,
+  "firma": "0e08241c29"
+ },
+ {
   "n": "a:occhio-tv-1",
   "file": "occhio-tv-1.json.gz",
   "nome": "occhio tv 1",
