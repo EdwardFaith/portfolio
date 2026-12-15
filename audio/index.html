@@ -27,7 +27,34 @@
   .bt.on { background: rgba(196,33,28,.35); border-color: var(--ross); }
   .bt.icona { padding: 5px 9px; font-size: 13px; }
   select.sc { background: var(--pan2); border: 1px solid #2b2b31; color: var(--txt); padding: 4px 6px; font-size: 11px; }
-  #file, #f-progetto { display: none; }
+  #file, #f-progetto, .nascosto { display: none; }
+  #modi { display: flex; border: 1px solid #2b2b31; }
+  #modi button { background: transparent; border: 0; border-right: 1px solid #2b2b31; color: var(--spento); padding: 6px 14px; cursor: pointer; letter-spacing: .16em; font-size: 11px; }
+  #modi button:last-child { border-right: 0; }
+  #modi button:hover { color: var(--txt); }
+  #modi button.on { background: var(--ross); color: #fff; }
+  .inq { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .inq button { background: var(--pan2); border: 1px solid var(--riga); color: var(--mid); padding: 6px 4px; cursor: pointer; font-size: 10px; letter-spacing: .06em; }
+  .inq button.on { border-color: var(--ross); color: #fff; background: rgba(196,33,28,.25); }
+  .inq button.auto { grid-column: 1 / -1; }
+  .lista-o { display: flex; flex-direction: column; gap: 5px; }
+  .voce-o { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; background: var(--pan2); border: 1px solid var(--riga); padding: 6px 8px; position: relative; overflow: hidden; }
+  .voce-o b { font-weight: 400; color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .voce-o .tasti { display: flex; gap: 4px; }
+  .voce-o .tasti button { background: transparent; border: 1px solid #2b2b31; color: var(--txt); padding: 2px 7px; cursor: pointer; font-size: 11px; }
+  .voce-o .tasti button:hover { border-color: var(--ross); }
+  .voce-o .tasti button.on { background: var(--ross); border-color: var(--ross); }
+  .voce-o i { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--ross); width: 0; }
+  .voce-o.attivo { border-color: var(--ross); }
+  .pad { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .pad .voce-o { grid-template-columns: 1fr; }
+  .pad .voce-o b { cursor: pointer; padding: 6px 0; }
+  .pad input[type=range] { height: 12px; }
+  #onda-ora { display: none; background: var(--ross); color: #fff; padding: 6px 10px; margin-bottom: 8px; align-items: center; gap: 8px; }
+  #onda-ora.on { display: flex; flex-wrap: wrap; }
+  #onda-ora span { flex-basis: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .1em; }
+  #onda-ora button { background: rgba(0,0,0,.3); border: 1px solid #fff; color: #fff; cursor: pointer; font-size: 10px; padding: 2px 8px; }
+  .campo { display: flex; gap: 6px; } .campo input { flex: 1; min-width: 0; background: var(--pan2); border: 1px solid #2b2b31; color: var(--txt); padding: 5px 7px; font-size: 11px; }
   /* ---- il monitor ---- */
   #vis { grid-area: vis; display: flex; flex-direction: column; min-height: 0; min-width: 0; background: #000; }
   #scena { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; padding: 10px; }
@@ -139,6 +166,7 @@
 <div id="app">
   <header id="top">
     <div id="logo">MONTATORE<b>.EXE</b></div>
+    <div id="modi" title="cosa va in onda"><button data-m="video">VIDEO</button><button data-m="musica">MUSICA</button><button data-m="voce">VOCE</button></div>
     <div id="traccia"><div id="tracce"></div><span id="stato">nessuna traccia</span></div>
     <label class="bt" for="file" title="carica una canzone: prende il posto di quella di prima">♪ carica traccia</label><input id="file" type="file" accept="audio/*" multiple>
     <label class="bt" for="f-progetto">apri progetto</label><input id="f-progetto" type="file" accept=".json,application/json">
@@ -176,7 +204,7 @@
 
   <aside id="ins">
     <nav id="schede">
-      <button data-s="regia" class="on">REGIA</button><button data-s="effetti">EFFETTI</button><button data-s="disegni">DISEGNI</button><button data-s="live">LIVE</button>
+      <button data-s="regia" class="on">REGIA</button><button data-s="effetti">EFFETTI</button><button data-s="disegni">DISEGNI</button><button data-s="live">LIVE</button><button data-s="onda">ONDA</button>
     </nav>
     <div class="scheda on" id="s-regia">
       <h4>LA TRACCIA</h4>
@@ -187,6 +215,9 @@
       <p class="nota">Lo sceglie l'ascolto dal tipo di musica, o lo forzi tu. Cambia tagli, scomposizioni, effetti e quando entra Radio KaOsS.</p>
       <div class="stili" id="stili"></div>
       <select id="stile" style="display:none"></select>
+      <h4>LA SALA · LE INQUADRATURE</h4>
+      <p class="nota">Nei modi MUSICA e VOCE la regia taglia da sola, a tempo, secondo cosa suona. Se scegli un'inquadratura la tieni tu (tasti 1-9 · 0 = automatica).</p>
+      <div class="inq" id="inq"></div>
       <h4>RIFARE</h4>
       <div class="riga-c"><button class="bt" id="r-rigenera">rigenera (tiene i bloccati)</button><button class="bt" id="r-tutto">rifai tutto</button></div>
     </div>
@@ -212,6 +243,22 @@
       <div class="riga-c"><label><input type="checkbox" id="v-sub"> sottotitoli accesi</label>
         <select class="sc" id="v-lingua"><option value="it-IT">italiano</option><option value="en-US">english</option><option value="es-ES">español</option><option value="fr-FR">français</option></select></div>
       <div id="v-stato" class="nota"></div>
+    </div>
+    <div class="scheda" id="s-onda">
+      <div id="onda-ora"><span></span><button data-d="schermo">sullo schermo</button><button data-d="pieno">tutto schermo</button><button data-x="1">■ stop</button></div>
+      <h4>I SUONI</h4>
+      <p class="nota">Sottofondi, jingle, effetti: un clic suona, un altro ferma. Nel modo VOCE muovono anche la bocca. Restano qui la prossima volta.</p>
+      <div class="riga-c"><label class="bt" for="f-suoni">+ aggiungi suoni</label><input id="f-suoni" class="nascosto" type="file" accept="audio/*" multiple><button class="bt" id="s-stop">■ ferma tutti</button></div>
+      <div class="pad" id="pad"></div>
+      <h4>SPOT E VIDEO</h4>
+      <p class="nota">Carica i video dello spettacolo. "Schermo" li manda sullo schermo della sala, "pieno" a tutto schermo. Quando finiscono si torna alla regia (e la canzone riparte).</p>
+      <div class="riga-c"><label class="bt" for="f-video">+ aggiungi video</label><input id="f-video" class="nascosto" type="file" accept="video/*" multiple></div>
+      <div class="lista-o" id="videi"></div>
+      <h4>I LINK</h4>
+      <p class="nota">Si aprono sul secondo schermo (sopra il video) se e' aperto, se no in un'altra finestra. I video di YouTube si aprono gia' pronti da guardare.</p>
+      <div class="campo"><input id="l-nome" placeholder="nome"><input id="l-url" placeholder="https://..." style="flex:2"><button class="bt" id="l-agg">+</button></div>
+      <div class="lista-o" id="linki" style="margin-top:6px"></div>
+      <div class="riga-c"><button class="bt" id="l-chiudi">chiudi il link aperto</button></div>
     </div>
   </aside>
 
@@ -256,11 +303,13 @@
 <script src="ascolto.js"></script>
 <script src="parole.js"></script>
 <script src="effetti.js"></script>
+<script src="sala.js"></script>
 <script src="montatore.js"></script>
 <script src="timeline.js"></script>
 <script src="progetto.js"></script>
 <script src="mp4mux.js"></script>
 <script src="esporta.js"></script>
+<script src="cartella.js"></script>
 <script src="interfaccia.js"></script>
 </body>
 </html>
