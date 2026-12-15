@@ -263,6 +263,10 @@
     '#liminal .crollo b{position:relative;font:700 clamp(20px,4vw,40px) Consolas,monospace;color:#ff3b2b;letter-spacing:.06em;text-shadow:4px 0 rgba(255,0,40,.8),-4px 0 rgba(200,190,184,.7)}' +
     '#liminal .crollo-frase{position:relative;font:300 clamp(16px,2.4vw,24px) "Segoe UI",system-ui,sans-serif;color:#f1ece4;letter-spacing:.04em}' +
     '#liminal .crollo pre{position:relative;margin:0;font:11px/1.4 Consolas,monospace;color:#7d8590;text-align:left;max-width:92vw;overflow:hidden;white-space:pre-wrap;word-break:break-all;max-height:40vh}' +
+    '#liminal .lm-risali{position:fixed;right:22px;bottom:22px;z-index:44;display:flex;align-items:center;gap:10px;font:12px Consolas,monospace;letter-spacing:.2em;text-transform:uppercase;color:#f1ece4;background:rgba(0,0,0,.78);border:1px solid #c4211c;padding:11px 16px;cursor:pointer;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .35s,transform .35s,background .2s}' +
+    '#liminal .lm-risali.on{opacity:1;transform:none;pointer-events:auto}' +
+    '#liminal .lm-risali:hover,#liminal .lm-risali:focus-visible{background:#c4211c;outline:none}' +
+    '#liminal .lm-risali b{font-size:16px;line-height:1;font-weight:400}' +
     '#liminal .avviso{position:fixed;left:50%;bottom:26px;z-index:42;transform:translateX(-50%);font:11px Consolas,monospace;letter-spacing:.24em;text-transform:uppercase;color:#cfcac2;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.15);padding:9px 16px;animation:lmIn .4s;white-space:nowrap}' +
     '#liminal.lm-fuori .pops,#liminal.lm-fuori canvas.rumore,#liminal.lm-fuori canvas.scie,#liminal.lm-fuori .avviso{opacity:0!important;pointer-events:none!important;transition:opacity .25s}' +
     '@media (max-width:600px){#liminal .stato span:last-child{display:none}#liminal .term{font-size:11.5px;padding:14px}#liminal section{padding:40px 16px}#liminal section.st{height:270vh;padding:0}#liminal section.diag{padding:0}#liminal .diag-in{padding:40px 16px}#liminal section.st.tr{height:190vh}}';
@@ -851,6 +855,29 @@
       }
     }
     aggiorna();
+
+    /* ---- TORNA ALLE PORTE: scesi nella storia (che non finisce mai: e' un loop), si risale con un tasto solo.
+       Il tasto e' grande, in basso a destra, e c'e' sempre appena sei sotto le porte (anche senza muovere il mouse).
+       Anche il tasto Home (o Inizio) della tastiera riporta alle porte. ---- */
+    var risali = document.createElement('button');
+    risali.type = 'button'; risali.className = 'lm-risali'; risali.innerHTML = '<b>\u2191</b> torna alle porte';
+    risali.setAttribute('aria-label', 'torna alle porte: la scelta dei siti');
+    L.appendChild(risali);
+    function tornaPorte() {
+      cicli = 0; crollando = false;
+      pops.innerHTML = ''; sx.clearRect(0, 0, innerWidth, innerHeight);
+      var dove = dovePorte();
+      try { L.scrollTo({ top: dove, behavior: 'instant' }); } catch (e) { /* niente */ }
+      L.scrollTop = dove; aggiorna();
+      var p = L.querySelector('.lm-porte .scelta'); if (p && !touch) setTimeout(function () { try { p.focus({ preventScroll: true }); } catch (er) { /* niente */ } }, 50);
+    }
+    risali.addEventListener('click', function (e) { e.stopPropagation(); tornaPorte(); });
+    function mostraRisali() { risali.classList.toggle('on', L.contains(corr) && !L.querySelector('.crollo') && L.scrollTop > dovePorte() + L.clientHeight * 1.2); }
+    L.addEventListener('scroll', mostraRisali, { passive: true }); mostraRisali();
+    addEventListener('keydown', function (e) {
+      if (!L.contains(corr) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Home' && L.scrollTop > dovePorte() + 8) { e.preventDefault(); tornaPorte(); }
+    });
 
     /* ---- in fondo: il loop, e il crollo ---- */
     function avviso(t) {

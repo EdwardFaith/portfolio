@@ -1346,9 +1346,9 @@ export async function buildFuori(scene, ctx) {
   // il fumo: le ciminiere lontane, e dietro i tetti
   const fumoM = new THREE.SpriteMaterial({ map: T.fumo, transparent: true, depthWrite: false, opacity: 0.85, color: 0x4a423c });
   const fumi = []; [...fumiS, new THREE.Vector3(30, 20, 40), new THREE.Vector3(-30, 14, -50)].forEach((p, k) => { for (let i = 0; i < (hi ? 6 : 3); i++) { const s2 = new THREE.Sprite(fumoM); s2.raycast = () => { }; s2.userData = { p, t: i / 6, k }; g.add(s2); fumi.push(s2); } });
-  // i fuochi nella valle: lontani, arancioni, col bagliore
-  const bagliore = new THREE.SpriteMaterial({ map: T.alone, color: 0xff7a30, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0.55 });
-  for (let k = 0; k < (hi ? 9 : 5); k++) { const x = -85 - r() * 55, z = (r() - 0.5) * 200; for (let i = 0; i < 3; i++) { const s2 = new THREE.Sprite(fiammaM); s2.raycast = () => { }; s2.position.set(x + (r() - 0.5) * 2, -12.6 + r(), z + (r() - 0.5) * 2); s2.scale.set(2, 3.6, 1); g.add(s2); fiamme.push({ s: s2, f: r() * 6, y0: s2.position.y, grande: true }); } const gl = new THREE.Sprite(bagliore); gl.raycast = () => { }; gl.position.set(x, -11, z); gl.scale.set(16, 10, 1); g.add(gl); fumiS.push(new THREE.Vector3(x, -9, z)); }
+  // i fuochi nella valle (la citta' della Edward) sono stati tolti: erano fuochi nel nulla.
+  // I numeri a caso che usavano si consumano lo stesso, cosi' tutto il resto del mondo resta dov'era.
+  for (let k = 0; k < (hi ? 9 : 5); k++) { r(); r(); for (let i = 0; i < 3; i++) { r(); r(); r(); r(); } }
   // i fari rossi sulle ciminiere: lampeggiano piano, si vedono anche nella foschia
   const faroRossoM = new THREE.SpriteMaterial({ map: T.alone, color: 0xff2a14, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
   const fariS = fari.map((p, i) => { const s2 = new THREE.Sprite(faroRossoM.clone()); s2.position.copy(p); s2.scale.set(5, 5, 1); s2.raycast = () => { }; s2.userData.f = i * 0.7; g.add(s2); return s2; });
