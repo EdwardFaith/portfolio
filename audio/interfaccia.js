@@ -452,6 +452,8 @@
     var x0 = Math.max(r.left, r.left + R[0] * sx), y0 = Math.max(r.top, r.top + R[1] * sy), x1 = Math.min(r.right, r.left + R[2] * sx), y1 = Math.min(r.bottom, r.top + R[3] * sy);
     var s = YT.fr.style; s.left = x0 + 'px'; s.top = y0 + 'px'; s.width = Math.max(0, x1 - x0) + 'px'; s.height = Math.max(0, y1 - y0) + 'px';
     // sullo schermo della sala il video sta DIETRO la tela, che li' e' bucata: l'orchestra resta davanti, come per tutto il resto
+    // FUORI ONDA: il video resta nascosto (e l'uscita mostra solo la scritta)
+    var via = M.fuoriOnda() ? 'hidden' : ''; s.visibility = via; if (YT.fr2) YT.fr2.style.visibility = via;
     var dietro = YT.dove === 'schermo' && !!M.schermoRett();
     M.bucoSchermo(dietro); s.clipPath = 'none'; if (YT.fr2) YT.fr2.style.clipPath = 'none';
     s.zIndex = dietro ? '8' : '20'; out.style.position = 'relative'; out.style.zIndex = dietro ? '9' : '';

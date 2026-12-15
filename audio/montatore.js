@@ -898,6 +898,7 @@
     }
     o.restore();
     if (!OFF) sottotitoli(o);
+    else { STACCO = null; DISS = null; }   // fuori onda nessun passaggio resta in coda per quando torni
   }
   var OFF = false;
   M.fuoriOnda = function (v) { if (v != null && !!v !== OFF) { stacco(); OFF = !!v; } return OFF; };
@@ -978,7 +979,8 @@
     if (k == null) return MODO;
     if (['video', 'musica', 'voce'].indexOf(k) < 0 || k === MODO) { fatto && fatto(''); return MODO; }
     var era = MODO;
-    if (era === 'voce' || k === 'voce') stacco(); else dissolvi();
+    // FUORI ONDA: puoi cambiare sezione e preparare tutto, l'uscita resta sulla scritta (niente stacco, ne' visto ne' sentito)
+    if (!OFF) { if (era === 'voce' || k === 'voce') stacco(); else dissolvi(); }
     MODO = k;
     try { localStorage.setItem('montatore-modo', k); } catch (e) { }
     if (k === 'voce' && HOST.auto) M.host.suona(1800);         // la musica della host entra piano
