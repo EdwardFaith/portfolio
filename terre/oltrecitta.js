@@ -1434,7 +1434,7 @@
             n.colpo += dt * 2.1;
             if (n.colpo >= 1) {
               n.colpo = 0;
-              if (dist < 124 && T.ferisci) T.ferisci("sfollagente");
+              if (dist < 124 && T.ferisci && (!T.portata || T.portata(125))) T.ferisci("sfollagente");
             }
           }
           /* NON OLTREPASSANO LA LINEA, e non tornano addosso al
