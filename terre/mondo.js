@@ -435,18 +435,131 @@
     return (nome === "acqua") ? GITTATA_ACQUA : 0;
   }
 
-  /* la più vicina a portata di mano (di zampa), o a portata di getto */
+  /* quanto è alto il coniglio, dai piedi alle orecchie, in pixel */
+  function altoConiglio() { return Math.max(48, (T.SCALA_CONIGLIO || 0.72) * 92); }
+  /* quanto è alta una bestia: quello che dice lei, se no un adulto */
+  function altaBestia(b) {
+    return Math.max(60, b.h || Math.min(190, (T.H ? T.H() : 720) * 0.24));
+  }
+
+  /* LA PORTATA DI CHI TI VIENE ADDOSSO. Un manganello, un vetro che
+     scotta, una zampa: arrivano fin dove arriva il braccio di chi li
+     tiene. Chi è salito sopra un'asse più alta di quel braccio non si
+     prende niente — e chi sta sotto aspetta, e guarda in su. Le zone
+     lo chiedono prima di ferire (h = quanto è alto chi colpisce) */
+  T.portata = function (h) {
+    return (T.g.alt || 0) < (h == null ? 100 : h);
+  };
+
+  /* la più vicina a portata di mano (di zampa): davanti al muso, non
+     alle spalle, e alla stessa altezza — da sopra un'asse non si
+     cancella chi sta per terra, e dal basso non si taglia chi è su */
   function bestiaVicina(portata) {
-    var migliore = null, dist = 1e9, p = portata || 0;
+    var migliore = null, dist = 1e9, p = portata || 0, alt = T.g.alt || 0;
     for (var i = 0; i < bestie.length; i++) {
       var b = bestie[i];
       if (!b.vivo) continue;
-      var d = Math.abs(T.g.x - b.x);
+      var dx = b.x - T.g.x, d = Math.abs(dx);
       if (d > b.r + p || d >= dist) continue;
+      if (d > 24 && dx * (T.g.dir || 1) < 0) continue;      /* alle spalle */
+      if (alt > altaBestia(b) * 0.85) continue;               /* troppo in alto */
       dist = d;
       migliore = b;
     }
     return migliore;
+  }
+
+  /* l'effetto dell'acqua su chi la prende: scioglie, o non fa niente
+     a chi non si scioglie con l'acqua. Una goccia sola, una bestia sola */
+  function bagna(b) {
+    if (b.serve && b.serve !== "acqua") {
+      snd("forbici", 0.5);
+      if (b.rifiuto && T.parla) T.parla(t2(b.rifiuto[0], b.rifiuto[1]), 2.0, b.x);
+      return;
+    }
+    b.hp = 0;
+    b.vivo = false;
+    b.stato = "sciolto";
+    if (b.chiave && STATO && STATO.uccidi) STATO.uccidi(b.chiave);
+    segnaEffetto("acqua", b);
+    snd("acqua", 1);
+  }
+
+  /* la goccia: tocca il corpo di qualcuno? Il corpo sta per terra e
+     va dai piedi alla testa — un getto alto gli passa sopra, uno che
+     scende da un'asse gli arriva in testa */
+  function acquaColpisce(p, base) {
+    for (var i = 0; i < bestie.length; i++) {
+      var b = bestie[i];
+      if (!b.vivo) continue;
+      var largo = Math.max(26, b.r * 0.42);
+      if (Math.abs(p.x - b.x) > largo) continue;
+      if (p.y < base - altaBestia(b) || p.y > base + 8) continue;
+      bricia(p.x, p.y, p.col, 14);
+      /* un getto, una bestia: le altre gocce dello stesso colpo si
+         spaccano addosso a lei e basta */
+      if (!p.colpo || !p.colpo.fatto) { if (p.colpo) p.colpo.fatto = true; bagna(b); }
+      return true;
+    }
+    return false;
+  }
+
+  /* LA PESTATA. Chi scende da un'asse e cade in testa a qualcuno lo
+     schiaccia: un colpo, e si rimbalza in su. Da terra non si arriva
+     in testa a nessuno (un salto pieno fa ~165, un adulto è più alto):
+     bisogna salire prima, ed è il platform che diventa un'arma.
+     I vetri no: chi pesta una lampadina si scotta */
+  var pestaFreddo = 0;
+  function pesta(altPrima, vyPrima) {
+    if (pestaFreddo > 0 || vyPrima >= 0) return;
+    var G = T.g, alt = G.alt || 0;
+    for (var i = 0; i < bestie.length; i++) {
+      var b = bestie[i];
+      if (!b.vivo) continue;
+      var testa = altaBestia(b);
+      if (Math.abs(G.x - b.x) > Math.max(30, b.r * 0.45)) continue;
+      if (!(altPrima >= testa - 4 && alt <= testa + 6)) continue;
+      pestaFreddo = 0.35;
+      G.alt = testa;
+      G.vy = 640;
+      G.aria = true;
+      bricia(b.x, baseOra() - testa, "236,226,206", 12);
+      if (b.serve === "acqua") {
+        if (T.ferisci) T.ferisci(b.nome || "il vetro");
+        return;
+      }
+      b.hp -= 1;
+      snd("atterra", 1);
+      snd("forbici", 0.6);
+      if (b.hp <= 0) {
+        b.vivo = false;
+        b.stato = "morto";
+        if (b.chiave && STATO && STATO.uccidi) STATO.uccidi(b.chiave);
+        segnaEffetto("forbici", b);
+      }
+      return;
+    }
+  }
+  T.passoPesta = function (dt) { if (pestaFreddo > 0) pestaFreddo -= dt; };
+
+  /* il getto parte dal becco della pistola, dove sta il coniglio
+     (anche per aria, anche su un'asse), e va dove guarda il muso.
+     È acqua: sale un poco e poi cade. Da terra arriva a ~560 passi;
+     da sopra un'asse arriva più lontano e scende addosso a chi sta
+     sotto — salire è anche il modo di mirare */
+  function sparaAcqua() {
+    var base = baseOra(), d = T.g.dir || 1, alt = T.g.alt || 0;
+    var x0 = T.g.x + d * 72, y0 = base - alt - 60;
+    var colpo = { fatto: false };
+    for (var k = 0; k < 3; k++) {
+      var p = T.spara({
+        x: x0 + d * k * 14, y: y0 + k * 2,
+        vx: d * (1040 - k * 50), vy: -150 + k * 22,
+        r: 6.5 - k * 1.2, grav: 980, vita: 1.6,
+        col: "176,226,240", da: "acqua"
+      });
+      if (p) { p.amico = true; p.acqua = true; p.colpo = colpo; }
+    }
   }
 
   /* i numeri del passo: si parte piano, si arriva piano, e chi lascia
@@ -505,8 +618,10 @@
       G.fermo += dt;
     }
 
+    var altPrima = G.alt || 0, vyPrima = G.vy || 0;
     if (PI) {
       PI.verticale(G, dt);
+      pesta(altPrima, vyPrima);
     } else if (G.aria) {
       G.vy -= 1900 * dt;
       G.alt += G.vy * dt;
@@ -827,16 +942,10 @@
          lontano. 640 unità di disegno a scala 0.8 fanno circa 555 px di
          mondo, cioè più o meno GITTATA_ACQUA: quello che si vede
          arrivare è quello che arriva */
+      /* il getto vero lo portano le gocce (sparaAcqua): qui solo il
+         rinculo della plastica e lo sbuffo al becco */
       var getto = Math.max(0, Math.sin(k * 3.14));
-      acquaDisegno(ctx, 18, -4, 0.8, getto, -0.14 + Math.sin(k * 6) * 0.05, 640);
-      if (k > 0.16 && k < 0.72) {
-        ctx.strokeStyle = "rgba(180,226,238," + (a * 0.42).toFixed(3) + ")";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(52, -8);
-        ctx.quadraticCurveTo(260, -34 - k * 16, 528, -2 + Math.sin(k * 9) * 6);
-        ctx.stroke();
-      }
+      acquaDisegno(ctx, 18 - getto * 5, -4, 0.8, getto, -0.16 + getto * 0.06, 44);
     }
     ctx.restore();
   }
@@ -1029,8 +1138,15 @@
     return (m && m.fondo) ? m.fondo(0) : H * 0.78;
   }
 
+  /* il riparo: un colpo che entra in un blocco, in una cassa o nello
+     spessore di un'asse si ferma lì. È il platform che fa da trincea */
+  function nelRiparo(x, y, base) {
+    var PI = piatta();
+    return !!(PI && PI.riparo && PI.riparo(x, base - y));
+  }
+
   function passoProiettili(dt) {
-    var gx = T.g.x, base = baseOra(), i, p, dx, dy;
+    var gx = T.g.x, base = baseOra(), i, p, dx, dy, alto = altoConiglio();
     for (i = proiettili.length - 1; i >= 0; i--) {
       p = proiettili[i];
       p.vy += p.grav * dt;
@@ -1039,12 +1155,29 @@
       p.vita -= dt;
       p.giro += dt * 14;
       if (p.vita <= 0) { proiettili.splice(i, 1); continue; }
-      /* il coniglio: la pancia, non i piedi. E se salta, la pancia sale
-         con lui: un proiettile si può anche saltare, se lo si vede
-         arrivare — è il tempo, non la forza */
+      if (nelRiparo(p.x, p.y, base)) {
+        bricia(p.x, p.y, p.col, p.amico ? 10 : 6);
+        if (!p.amico) snd("presa", 0.25);
+        proiettili.splice(i, 1);
+        continue;
+      }
+      /* il getto del coniglio va addosso agli altri, non a lui */
+      if (p.amico) {
+        if (acquaColpisce(p, base)) { proiettili.splice(i, 1); continue; }
+        if (p.y > base + 4) {
+          bricia(p.x, base, p.col, 7);
+          proiettili.splice(i, 1);
+        }
+        continue;
+      }
+      /* il coniglio: dai piedi alle orecchie, non un metro sotto i
+         piedi. Prima il conto andava al contrario, e chi stava su
+         un'asse bassa si prendeva le pallottole che gli passavano
+         sotto. Adesso si sale e il colpo passa di sotto: è la prima
+         cosa che un platform ti insegna */
       dx = Math.abs(p.x - gx);
-      dy = base - (T.g.alt || 0) - p.y;
-      if (dx < 30 && dy > -100 && dy < 36) {
+      dy = base - (T.g.alt || 0) - p.y;   /* > 0: il colpo è sopra i piedi */
+      if (dx < 26 && dy > -p.r - 2 && dy < alto + p.r) {
         proiettili.splice(i, 1);
         bricia(p.x, p.y, p.col, 9);
         if (T.ferisci) T.ferisci(p.da);
@@ -1074,6 +1207,26 @@
       x = p.x - cam.x;
       y = p.y;
       if (x < -80 || x > W + 80) continue;
+      if (p.acqua) {
+        /* l'acqua: una goccia che si allunga nel verso in cui va, e
+           dietro una fila di gocce più piccole, che si sfilacciano */
+        var v = Math.sqrt(p.vx * p.vx + p.vy * p.vy) || 1, ux = p.vx / v, uy = p.vy / v;
+        for (var q = 1; q <= 5; q++) {
+          var qx = x - ux * q * 13 + Math.sin(p.giro + q * 1.7) * q * 0.9;
+          var qy = y - uy * q * 13 + Math.cos(p.giro + q * 2.3) * q * 0.9;
+          c.fillStyle = "rgba(" + p.col + "," + (0.5 - q * 0.08).toFixed(3) + ")";
+          c.beginPath(); c.arc(qx, qy, Math.max(0.8, p.r * (1 - q * 0.16)), 0, 6.3); c.fill();
+        }
+        c.save();
+        c.translate(x, y);
+        c.rotate(Math.atan2(uy, ux));
+        c.fillStyle = "rgba(" + p.col + ",0.9)";
+        c.beginPath(); c.ellipse(0, 0, p.r * 1.7, p.r * 0.85, 0, 0, 6.3); c.fill();
+        c.fillStyle = "rgba(255,255,255,0.75)";
+        c.beginPath(); c.ellipse(p.r * 0.4, -p.r * 0.3, p.r * 0.5, p.r * 0.22, 0, 0, 6.3); c.fill();
+        c.restore();
+        continue;
+      }
       /* la scia: la stessa luce del corpo, dieci centimetri dietro */
       var tx = x - p.vx * 0.045, ty = y - p.vy * 0.045;
       var g = c.createLinearGradient(tx, ty, x, y);
@@ -1602,8 +1755,16 @@
     }
     if (tolti) r.tolti = tolti;
 
-    /* chi c'è davanti, a portata di quello che hai in mano: le mani
-       sono corte, il getto no */
+    /* la pistola ad acqua non tocca nessuno subito: il getto parte, e
+       chi prende lo decide lui, strada facendo (acquaColpisce) */
+    if (nome === "acqua") {
+      sparaAcqua();
+      snd("acqua");
+      if (r.farm && STATO && STATO.daiInchiostro) STATO.daiInchiostro(r.farm);
+      return r;
+    }
+
+    /* chi c'è davanti, a portata di mano: le mani sono corte */
     var b = bestiaVicina(portataArma(nome));
     if (b) {
       /* c'è chi non si ammazza con quello che hai in mano: `serve`
@@ -2027,6 +2188,7 @@
         camera();
         if (m.update) m.update(dt, t);
         passoProiettili(dt);
+        T.passoPesta(dt);
         ctx.clearRect(0, 0, W, H);
         /* LIMBO (limbo.js): il mondo si disegna, poi perde il colore;
            le piattaforme e quello che sta davanti si disegnano a parte,

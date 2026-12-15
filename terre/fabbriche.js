@@ -30,6 +30,17 @@
 
   var u = T.u;
   var hash = u.hash, t2 = u.t2, fra = u.fra;
+
+  /* la mira della guardia: il colpo parte dalla pancia e va verso il
+     petto del coniglio, dovunque sia — per terra dritto, su una
+     passerella in salita. Una pallottola non è un getto d'acqua: va
+     dritta, e se trova un'asse o una cassa in mezzo si ferma lì */
+  function miraSu(n, base, s, v) {
+    var gy = base - (T.g.alt || 0) - 30;
+    var y0 = base - 26 * s;
+    var tempo = Math.max(0.12, Math.abs(T.g.x - n.x) / v);
+    return fra((gy - y0) / tempo, -900, 300);
+  }
   var STATO = M.STATO;
 
   /* il capannone: prima erano duemilaseicento passi, tutti addosso;
@@ -1800,7 +1811,10 @@
              spostarsi è sempre quello — né un regalo né una condanna */
           n.caldo -= dt;
           if (n.caldo <= 0 && n.mira <= 0 && n.raffica <= 0 && dist < 920) {
-            n.mira = 0.34;
+            /* chi sta su una passerella va mirato in su: ci vuole di
+               più, e il braccio che sale si vede — è il tempo per
+               mettersi dietro una cassa o sopra un'asse piena */
+            n.mira = (T.g.alt || 0) > 40 ? 0.62 : 0.34;
             n.caldo = 2.0;
           }
           if (n.mira > 0) {
@@ -1819,7 +1833,7 @@
                      testa: prima passava sopra il coniglio e non
                      prendeva mai nessuno */
                   x: n.x + n.dir * 40 * s, y: base - 26 * s,
-                  vx: n.dir * (540 + hash(i) * 60), vy: 0, r: 4.2,
+                  vx: n.dir * (540 + hash(i) * 60), vy: miraSu(n, base, s, 540 + hash(i) * 60), r: 4.2,
                   col: "255,226,168", da: "pallottola"
                 });
               }
@@ -1854,7 +1868,7 @@
         } else if (n.freddo <= 0) {
           n.freddo = 1.5;
           n.agitato = 0.4;
-          if (T.ferisci) T.ferisci("manganello");
+          if (T.ferisci && (!T.portata || T.portata(130))) T.ferisci("manganello");
         }
       }
 

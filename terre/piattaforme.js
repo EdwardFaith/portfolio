@@ -103,7 +103,8 @@
            cassa — così non finisce nella prima buca */
         { x: 1250, w: 46, h: 14, forma: "maceria" },
         { x: 1640, w: 132, h: 196, forma: "lastrone" },
-        { x: 3440, w: 220, h: 62, forma: "barca" }
+        /* il relitto comincia con la scialuppa rovesciata: il primo gradino */
+        { x: 3040, w: 170, h: 80, forma: "barca" }
       ],
       casse: [
         { x: 1360, w: 92, h: 92 }
@@ -114,8 +115,9 @@
       ],
       spine: [
         { x: 1965, w: 255 },
-        /* il ferro del relitto, sparso sulla sabbia */
-        { x: 3080, w: 110 }
+        /* il ferro del relitto, sotto il ponte basso: chi cade dal ponte
+           ci cade sopra, chi passa per terra lo salta */
+        { x: 3250, w: 160 }
       ],
       sporgenze: [
         /* sopra il muro, un'asse che nel tutorial non serve: chi guarda
@@ -125,30 +127,34 @@
         { x: 1895, w: 126, h: 96, forma: "asse" },
         { x: 2075, w: 116, h: 150, forma: "asse" },
         { x: 2235, w: 116, h: 100, forma: "asse" },
-        /* il relitto: si sale dal fianco, fino in coffa */
-        { x: 3040, w: 130, h: 112, forma: "asse" },
-        { x: 3215, w: 124, h: 222, forma: "asse" },
-        { x: 3390, w: 110, h: 330, forma: "asse" },
-        { x: 3500, w: 150, h: 172, forma: "asse" },
-        { x: 3545, w: 120, h: 430, forma: "albero" }
+        /* IL RELITTO, che si legge da sinistra a destra come una scala:
+           la scialuppa (80), il ponte di poppa (200), il ponte di mezzo
+           (250), la crocetta (340), la coffa (440). Ogni gradino è un
+           pezzo della barca, e niente si accavalla */
+        { x: 3230, w: 200, h: 200, forma: "asse" },
+        { x: 3470, w: 230, h: 250, forma: "asse" },
+        { x: 3600, w: 90, h: 340, forma: "asse" },
+        { x: 3700, w: 130, h: 440, forma: "albero" }
       ],
       mobili: [
         { x: 2605, w: 130, h: 22, ax: 145, ay: 0, per: 4.6, fase: 0, forma: "zattera" }
       ],
       molle: [
-        { x: 3720, w: 76, forma: "materasso" }
+        /* il materasso buttato giù dalla barca: rimanda in alto */
+        { x: 3880, w: 76, forma: "materasso" }
       ],
       lumini: [
         { x: 1706, h: 250 },
         { x: 2133, h: 205 },
-        { x: 3277, h: 280 },
-        { x: 3445, h: 400 },
-        { x: 3575, h: 232 },
-        { x: 3758, h: 390 }
+        { x: 3110, h: 200 },
+        { x: 3330, h: 300 },
+        { x: 3585, h: 330 },
+        { x: 3765, h: 520 },
+        { x: 3918, h: 390 }
       ],
       cose: [
         { x: 1545, h: 330, tipo: "foto", testo: ["una foto di questa spiaggia. Il mare è blu, e c'è gente che ride.", "a photo of this beach. The sea is blue, and people are laughing."] },
-        { x: 3605, h: 430, tipo: "conchiglia", testo: ["una conchiglia. Dentro, invece del mare, c'è il rumore della metro.", "a shell. Inside, instead of the sea, there is the sound of the metro."] }
+        { x: 3780, h: 440, tipo: "conchiglia", testo: ["una conchiglia. Dentro, invece del mare, c'è il rumore della metro.", "a shell. Inside, instead of the sea, there is the sound of the metro."] }
       ]
     },
 
@@ -350,20 +356,44 @@
         { x: 3420, w: 680, h: 300, forma: "traliccio" },
         { x: 4900, w: 180, h: 440, forma: "traliccio", par: 0.84 }
       ],
+      /* IL REPARTO È UN'ARENA. Le guardie sparano a raffiche e tengono
+         la distanza; il caporeparto corre e mena. Si passa in tre modi,
+         e il livello li offre tutti:
+           · RIPARARSI — le casse e il cassone fermano le pallottole
+           · STARE SOPRA — al centro di una passerella piena il colpo
+             da sotto sbatte sulla grata; sul bordo no
+           · PESTARE — dalle passerelle alte si cade in testa a chi sta
+             sotto (una guardia è più alta di un salto da terra: bisogna
+             essere saliti)
+         Ogni posto di guardia ha la sua cassa davanti e la sua
+         passerella sopra. */
       sporgenze: [
+        /* il reparto delle balie: nessuno spara, si impara a salire */
         { x: 500, w: 260, h: 140, forma: "griglia" },
         { x: 820, w: 220, h: 262, forma: "griglia" },
-        { x: 2160, w: 120, h: 120, forma: "griglia" },
-        { x: 2340, w: 120, h: 124, forma: "griglia" },
-        { x: 3000, w: 400, h: 180, forma: "griglia" },
-        /* la passerella alta: le guardie stanno di sotto */
-        { x: 3450, w: 300, h: 300, forma: "griglia" },
-        { x: 3820, w: 250, h: 300, forma: "griglia" },
-        { x: 3900, w: 200, h: 130, forma: "griglia" },
-        { x: 4120, w: 200, h: 252, forma: "griglia" },
-        /* sopra il secondo latte */
-        { x: 4490, w: 80, h: 130, forma: "griglia" },
-        { x: 4710, w: 90, h: 140, forma: "griglia" }
+        /* primo posto di guardia (2360, 2452, 2720): la passerella sopra
+           la vasca di latte, dalla cassa; poi la seconda, da cui si pesta */
+        { x: 2130, w: 340, h: 190, forma: "griglia" },
+        { x: 2560, w: 260, h: 230, forma: "griglia" },
+        /* secondo: dal cassone si sale a mezz'aria */
+        { x: 3020, w: 260, h: 180, forma: "griglia" },
+        /* la passerella alta: le guardie (3610, 3900) di sotto */
+        { x: 3400, w: 340, h: 300, forma: "griglia" },
+        { x: 3800, w: 300, h: 300, forma: "griglia" },
+        { x: 4160, w: 180, h: 200, forma: "griglia" },
+        /* l'ultimo: il secondo latte, e il trespolo sopra il caporeparto
+           — il manganello arriva fin lì sotto, non più su */
+        { x: 4460, w: 100, h: 150, forma: "griglia" },
+        { x: 4650, w: 110, h: 160, forma: "griglia" },
+        { x: 4800, w: 170, h: 250, forma: "griglia" }
+      ],
+      casse: [
+        /* i ripari: una prima della vasca, una prima dell'ultimo posto */
+        { x: 1990, w: 90, h: 90 },
+        { x: 4250, w: 84, h: 84 }
+      ],
+      blocchi: [
+        { x: 2900, w: 100, h: 120, forma: "cassone" }
       ],
       mobili: [
         { x: 1080, w: 110, h: 340, ax: 0, ay: 50, per: 5.0, fase: 0.6, forma: "gancio" },
@@ -378,10 +408,12 @@
         { x: 925, h: 322 },
         { x: 1135, h: 440 },
         { x: 1760, h: 300 },
-        { x: 3310, h: 240 },
-        { x: 3600, h: 390 },
-        { x: 4220, h: 312 },
-        { x: 4640, h: 230 }
+        { x: 2300, h: 290 },
+        { x: 2690, h: 330 },
+        { x: 3560, h: 390 },
+        { x: 3950, h: 400 },
+        { x: 4700, h: 240 },
+        { x: 4880, h: 340 }
       ],
       cose: [
         { x: 900, h: 262, tipo: "guanto", testo: ["un guanto di gomma rosa, con sei dita.", "a pink rubber glove, with six fingers."] },
@@ -402,7 +434,11 @@
         { x: 1100, w: 140, h: 330, forma: "tubo" },
         /* un tubo attraversa la buca, basso */
         { x: 1540, w: 120, h: 96, forma: "tubo" },
+        /* i posti alti sopra le lampadine (1980, 2980): da qui l'acqua
+           scende loro addosso, e il vetro non arriva */
+        { x: 1860, w: 160, h: 150, forma: "tubo" },
         { x: 2380, w: 160, h: 262, forma: "tubo" },
+        { x: 2840, w: 180, h: 150, forma: "tubo" },
         { x: 2560, w: 140, h: 380, forma: "tubo" },
         { x: 3040, w: 270, h: 112, forma: "tubo" },
         /* la scala di tubi, in fondo */
@@ -445,9 +481,13 @@
         { x: 900, w: 300, h: 150, forma: "passerella" },
         { x: 1150, w: 140, h: 272, forma: "passerella" },
         { x: 2400, w: 160, h: 302, forma: "passerella" },
+        /* sopra la ronda del primo ragno meccanico: lui sta per terra,
+           e da qui lo si pesta o lo si bagna */
+        { x: 2620, w: 200, h: 200, forma: "passerella" },
         { x: 3000, w: 200, h: 140, forma: "passerella" },
         { x: 3260, w: 180, h: 260, forma: "passerella" },
         { x: 3500, w: 200, h: 360, forma: "passerella" },
+        { x: 4980, w: 200, h: 140, forma: "passerella" },
         { x: 5400, w: 160, h: 122, forma: "passerella" },
         { x: 5620, w: 160, h: 232, forma: "passerella" },
         { x: 5860, w: 200, h: 332, forma: "passerella" },
@@ -517,32 +557,38 @@
     spiaggia: {
       legno: ["#5a4634", "#3a2b1f", "#18110c"], pietra: ["#5c5650", "#3a3632", "#161412"],
       cima: "rgba(226,214,192,0.85)", tex: "cenere", luce: "255,186,120", buca: "6,5,5",
-      spina: "ferro", raggio: "255,214,170", raggioA: 0.050
+      spina: "ferro", raggio: "255,214,170", raggioA: 0.050,
+      sporco: "sale", cola: "30,26,22", muro: "70,64,58"
     },
     bosco: {
       legno: ["#4a1a16", "#2a0d0c", "#0e0404"], pietra: ["#3a1e1a", "#241010", "#0c0505"],
       cima: "rgba(255,150,130,0.80)", tex: "corteccia", luce: "255,120,90", buca: "8,2,2",
-      spina: "rovi", raggio: "255,140,110", raggioA: 0.055
+      spina: "rovi", raggio: "255,140,110", raggioA: 0.055,
+      sporco: "muschio", cola: "40,4,6", muro: "50,20,18"
     },
     rovine: {
       legno: ["#9a948a", "#6a655c", "#2a2724"], pietra: ["#a49e92", "#6e695f", "#2c2a26"],
       cima: "rgba(244,240,228,0.85)", tex: "marmo", luce: "255,206,150", buca: "6,6,6",
-      spina: "vetri", raggio: "240,226,200", raggioA: 0.045
+      spina: "vetri", raggio: "240,226,200", raggioA: 0.045,
+      sporco: "polvere", cola: "40,36,30", muro: "120,112,100"
     },
     citta: {
       legno: ["#6a5038", "#463424", "#1c140c"], pietra: ["#7a5e48", "#4e3a2c", "#1e1610"],
       cima: "rgba(236,214,180,0.80)", tex: "mattoni", luce: "255,196,124", buca: "5,4,4",
-      spina: "vetri", raggio: "255,210,160", raggioA: 0.045
+      spina: "vetri", raggio: "255,210,160", raggioA: 0.045,
+      sporco: "sangue", cola: "30,12,10", muro: "150,140,120", muroTex: "marmo"
     },
     fabbrica: {
       legno: ["#5a564c", "#3a3832", "#141410"], pietra: ["#5a5448", "#3a3630", "#14120e"],
       cima: "rgba(240,232,210,0.75)", tex: "metallo", luce: "255,226,170", buca: "4,4,4",
-      spina: "latte", raggio: "255,240,210", raggioA: 0.050
+      spina: "latte", raggio: "255,240,210", raggioA: 0.050,
+      sporco: "ruggine", cola: "50,24,10", muro: "60,56,48"
     },
     zoan: {
       legno: ["#3e4a52", "#262e34", "#0a0e10"], pietra: ["#3a4048", "#22282e", "#0a0c0e"],
       cima: "rgba(170,230,255,0.75)", tex: "metallo", luce: "140,220,255", buca: "2,4,4",
-      spina: "cavi", raggio: "160,220,255", raggioA: 0.040
+      spina: "cavi", raggio: "160,220,255", raggioA: 0.040,
+      sporco: "neon", cola: "8,14,18", muro: "40,46,54"
     }
   };
 
@@ -748,6 +794,28 @@
     });
     return best ? { s: best, top: bt } : null;
   }
+
+  /* IL RIPARO: un colpo all'altezza `h` (da terra) in `x` sbatte contro
+     qualcosa? Blocchi e casse sono pieni; un'asse è piena solo nel suo
+     spessore — sotto un'asse ci si ripara dai colpi che cadono, dietro
+     una cassa da quelli che arrivano dritti (mondo.js, i proiettili) */
+  P.riparo = function (x, h) {
+    var i, s, top;
+    if (!S.liv) return false;
+    for (i = 0; i < S.blocchi.length; i++) {
+      s = S.blocchi[i];
+      if (x > s.x && x < s.x + s.w && h > 0 && h < s.h) return true;
+    }
+    for (i = 0; i < S.casse.length; i++) {
+      s = S.casse[i];
+      if (x > s.x && x < s.x + s.w && h > s.alt && h < s.alt + s.h) return true;
+    }
+    for (i = 0; i < S.sporgenze.length; i++) {
+      s = S.sporgenze[i];
+      if (x > s.x && x < s.x + s.w && h < s.h + 2 && h > s.h - 14) return true;
+    }
+    return false;
+  };
 
   function solidi() { return S.blocchi.concat(S.casse); }
   function cimaSolido(s) { return s.alt != null ? s.alt + s.h : s.h; }
@@ -1162,6 +1230,204 @@
     c.fillRect(x - (w || 4) / 2, y0, w || 4, y1 - y0);
   }
 
+  /* ============================================================
+     LA RIFINITURA — quello che fa sembrare una cosa vera
+     Ogni pezzo del platform, dopo il suo disegno, passa di qui: il
+     contorno scuro che lo stacca dal fondale, l'ombra sotto, le
+     colature dall'alto, le schegge sul bordo, e lo sporco della sua
+     zona (il sale della spiaggia, il muschio rosso del bosco, la
+     polvere delle rovine, il sangue della città, la ruggine delle
+     fabbriche, il neon di Lucidus City). La luce viene da sinistra,
+     dall'alto: il lato destro sta sempre un po' più al buio.
+     ============================================================ */
+  function rifinisci(c, x, y, w, h, st, seme, o) {
+    o = o || {};
+    if (w < 4 || h < 2) return;
+    var i, k;
+    c.save();
+    /* il lato in ombra e il fondo che si scurisce */
+    var lg = c.createLinearGradient(x, 0, x + w, 0);
+    lg.addColorStop(0, "rgba(255,255,255,0.06)");
+    lg.addColorStop(0.55, "rgba(0,0,0,0)");
+    lg.addColorStop(1, "rgba(0,0,0,0.38)");
+    c.fillStyle = lg;
+    c.fillRect(x, y, w, h);
+    var vg = c.createLinearGradient(0, y, 0, y + h);
+    vg.addColorStop(0, "rgba(0,0,0,0)");
+    vg.addColorStop(0.7, "rgba(0,0,0,0.05)");
+    vg.addColorStop(1, "rgba(0,0,0,0.42)");
+    c.fillStyle = vg;
+    c.fillRect(x, y, w, h);
+    /* le colature: righe scure che scendono dal bordo, irregolari */
+    var nc = Math.max(1, Math.floor(w / 34));
+    for (i = 0; i < nc; i++) {
+      var cx0 = x + 4 + hash(seme + i * 3.7) * (w - 8);
+      var lung = h * (0.25 + hash(seme + i * 1.9) * 0.7);
+      var cg = c.createLinearGradient(0, y, 0, y + lung);
+      cg.addColorStop(0, "rgba(" + (st.cola || "10,8,6") + ",0.38)");
+      cg.addColorStop(1, "rgba(" + (st.cola || "10,8,6") + ",0)");
+      c.fillStyle = cg;
+      c.fillRect(cx0, y + 2, 1 + hash(seme + i) * 2.4, lung);
+    }
+    /* le schegge sul bordo di sopra: piccoli morsi scuri */
+    if (!o.liscio) {
+      c.fillStyle = "rgba(0,0,0,0.55)";
+      var ns = Math.floor(w / 26);
+      for (i = 0; i < ns; i++) {
+        var px = x + 3 + hash(seme * 1.3 + i * 5.1) * (w - 6);
+        var pw = 2 + hash(seme + i * 2.2) * 6;
+        c.beginPath(); c.moveTo(px, y); c.lineTo(px + pw, y); c.lineTo(px + pw * 0.4, y + 2 + hash(i + seme) * 4); c.closePath(); c.fill();
+      }
+    }
+    /* lo sporco della zona */
+    var sp = st.sporco;
+    if (sp === "muschio" || sp === "sale") {
+      /* in cima: cuscinetti che debordano e pendono */
+      var col = sp === "muschio" ? "120,14,18" : "214,206,190";
+      for (i = 0; i < Math.floor(w / 9); i++) {
+        k = hash(seme + i * 7.7);
+        if (k < 0.35) continue;
+        var mx = x + (i + hash(i + seme)) * 9;
+        c.fillStyle = "rgba(" + col + "," + (0.35 + k * 0.4).toFixed(2) + ")";
+        c.beginPath(); c.ellipse(mx, y + 1.5, 3 + k * 4, 1.6 + k * 1.6, 0, 0, 6.3); c.fill();
+        if (sp === "muschio" && k > 0.8) {
+          c.strokeStyle = "rgba(" + col + ",0.55)"; c.lineWidth = 1;
+          c.beginPath(); c.moveTo(mx, y + 2); c.quadraticCurveTo(mx + 2, y + 10, mx - 1, y + 8 + k * 16); c.stroke();
+        }
+      }
+    } else if (sp === "sangue") {
+      for (i = 0; i < 2; i++) {
+        if (hash(seme + i * 9.3) < 0.5) continue;
+        var bx = x + 6 + hash(seme + i * 4.4) * (w - 12);
+        var bl = 6 + hash(seme + i) * Math.min(40, h * 0.8);
+        c.strokeStyle = "rgba(112,10,14,0.75)"; c.lineWidth = 1.6 + hash(i + seme) * 1.6;
+        c.beginPath(); c.moveTo(bx, y + 1); c.lineTo(bx, y + bl); c.stroke();
+        c.fillStyle = "rgba(112,10,14,0.85)";
+        c.beginPath(); c.arc(bx, y + bl, 1.8, 0, 6.3); c.fill();
+      }
+    } else if (sp === "ruggine") {
+      for (i = 0; i < Math.max(1, Math.floor(w / 50)); i++) {
+        var rx = x + hash(seme + i * 6.1) * w;
+        var rg = c.createLinearGradient(0, y, 0, y + h);
+        rg.addColorStop(0, "rgba(150,64,24,0.45)"); rg.addColorStop(1, "rgba(150,64,24,0)");
+        c.fillStyle = rg;
+        c.fillRect(rx, y, 3 + hash(i + seme) * 6, h);
+      }
+    } else if (sp === "polvere") {
+      c.fillStyle = "rgba(230,222,206,0.18)";
+      c.fillRect(x + 2, y + 1, w - 4, 2.5);
+    } else if (sp === "neon") {
+      /* sotto, la luce di Lucidus City che sbatte sul metallo */
+      c.globalCompositeOperation = "lighter";
+      var ng = c.createLinearGradient(0, y + h - 4, 0, y + h + 2);
+      ng.addColorStop(0, "rgba(" + st.luce + ",0)"); ng.addColorStop(1, "rgba(" + st.luce + ",0.30)");
+      c.fillStyle = ng;
+      c.fillRect(x, y + h - 4, w, 6);
+      c.globalCompositeOperation = "source-over";
+    }
+    /* il contorno: una riga scura, che stacca la sagoma dal fondale */
+    c.strokeStyle = "rgba(0,0,0,0.6)";
+    c.lineWidth = 1.2;
+    c.strokeRect(x + 0.6, y + 0.6, w - 1.2, h - 1.2);
+    c.restore();
+  }
+
+  /* L'OMBRA DI CONTATTO: dove una cosa tocca terra il buio si stringe */
+  function contatto(c, x, w, b) {
+    var g = c.createLinearGradient(0, b - 10, 0, b + 4);
+    g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,0.55)");
+    c.fillStyle = g;
+    c.fillRect(x - 3, b - 10, w + 6, 14);
+    var r = c.createRadialGradient(x + w / 2, b + 1, 2, x + w / 2, b + 1, w * 0.7 + 10);
+    r.addColorStop(0, "rgba(0,0,0,0.35)"); r.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = r;
+    c.beginPath(); c.ellipse(x + w / 2, b + 1, w * 0.7 + 10, 7, 0, 0, 6.3); c.fill();
+  }
+
+  /* I SOSTEGNI. Niente sta su per magia: un'asse ha i suoi pali
+     piantati per terra (o dentro la buca, giù nel buio), una
+     passerella le sue colonne di ferro coi tiranti in croce. Prima
+     molte cose pendevano da corde che salivano nel nulla */
+  function puntelli(c, sx, w, y, b, st, ferro, seme) {
+    if (b - y < 18) return;
+    var xs = w > 150 ? [sx + 12, sx + w * 0.5, sx + w - 12] : [sx + 12, sx + w - 12];
+    var i, x;
+    var pw = ferro ? 9 : 7;
+    for (i = 0; i < xs.length; i++) {
+      x = xs[i] + (hash(seme + i) - 0.5) * 4;
+      var g = c.createLinearGradient(x - pw / 2, 0, x + pw / 2, 0);
+      g.addColorStop(0, ferro ? st.pietra[0] : st.legno[0]);
+      g.addColorStop(0.5, ferro ? st.pietra[1] : st.legno[1]);
+      g.addColorStop(1, ferro ? st.pietra[2] : st.legno[2]);
+      c.fillStyle = g;
+      c.fillRect(x - pw / 2, y + 4, pw, b - y - 2);
+      if (ferro) {
+        /* la trave a doppia T: le ali, e i bulloni ogni tanto */
+        c.fillStyle = "rgba(0,0,0,0.5)";
+        c.fillRect(x - 1, y + 4, 2, b - y - 2);
+        c.fillStyle = "rgba(220,220,210,0.22)";
+        for (var r = y + 16; r < b - 6; r += 38) { c.fillRect(x - pw / 2 + 1, r, 2, 2); c.fillRect(x + pw / 2 - 3, r, 2, 2); }
+      } else {
+        c.fillStyle = "rgba(0,0,0,0.35)";
+        for (var n = y + 20; n < b - 8; n += 24 + hash(seme + n) * 20) c.fillRect(x - pw / 2, n, pw, 1);
+      }
+      /* il piede: un sasso, o la piastra */
+      c.fillStyle = ferro ? "rgba(30,30,28,0.95)" : "rgba(40,34,28,0.95)";
+      c.fillRect(x - pw, b - 4, pw * 2, 5);
+    }
+    /* le croci fra un palo e l'altro, se è alto abbastanza */
+    if (b - y > 80) {
+      c.strokeStyle = ferro ? "rgba(36,36,34,0.9)" : "rgba(44,32,22,0.9)";
+      c.lineWidth = ferro ? 2.2 : 3;
+      for (i = 0; i < xs.length - 1; i++) {
+        var a = xs[i], z = xs[i + 1], h0 = y + 10, h1 = Math.min(b - 6, y + 10 + (z - a) * 1.1);
+        c.beginPath();
+        c.moveTo(a, h0); c.lineTo(z, h1);
+        if (ferro) { c.moveTo(z, h0); c.lineTo(a, h1); }
+        c.stroke();
+        if (b - h1 > 90) {
+          c.beginPath();
+          c.moveTo(a, h1); c.lineTo(z, Math.min(b - 6, h1 + (z - a) * 1.1));
+          if (ferro) { c.moveTo(z, h1); c.lineTo(a, Math.min(b - 6, h1 + (z - a) * 1.1)); }
+          c.stroke();
+        }
+      }
+    }
+    contatto(c, sx + 4, w - 8, b);
+  }
+
+  /* il pezzo di muro dietro un balcone: un balcone senza casa non c'è */
+  function muroDietro(c, sx, w, y, b, st, seme) {
+    var x0 = sx - 18, ww = w + 36, top = y - 70;
+    var g = c.createLinearGradient(0, top, 0, b);
+    g.addColorStop(0, "rgba(" + (st.muro || "70,56,44") + ",0.0)");
+    g.addColorStop(0.18, "rgba(" + (st.muro || "70,56,44") + ",0.92)");
+    g.addColorStop(1, "rgba(" + (st.muro || "70,56,44") + ",0.96)");
+    c.fillStyle = g;
+    c.fillRect(x0, top, ww, b - top);
+    texture(c, st.muroTex || "intonaco", x0, top + 10, ww, b - top - 10, 0.7);
+    if (st.muroTex) texture(c, "intonaco", x0, b - (b - top) * 0.35, ww, (b - top) * 0.35, 0.45);
+    /* la porta-finestra da cui si esce sul balcone, buia */
+    var fw = Math.min(54, w * 0.42), fx = sx + w / 2 - fw / 2;
+    c.fillStyle = "rgba(6,5,6,0.92)";
+    c.fillRect(fx, y - 62, fw, 60);
+    if (hash(seme) > 0.55) {
+      c.fillStyle = "rgba(236,180,110,0.16)";
+      c.fillRect(fx + 3, y - 58, fw - 6, 54);
+    }
+    c.strokeStyle = "rgba(200,190,170,0.25)"; c.lineWidth = 2;
+    c.strokeRect(fx, y - 62, fw, 60);
+    /* i piani sotto: una finestra murata, un tubo che scende */
+    if (b - y > 120) {
+      c.fillStyle = "rgba(0,0,0,0.45)";
+      c.fillRect(fx + 4, y + 50, fw - 8, Math.min(60, b - y - 70));
+    }
+    c.fillStyle = "rgba(30,26,22,0.8)";
+    c.fillRect(x0 + 6, top + 20, 4, b - top - 20);
+    rifinisci(c, x0, top + 14, ww, b - top - 14, st, seme + 5, { liscio: true });
+    contatto(c, x0, ww, b);
+  }
+
   /* ---- le sporgenze ---- */
   function disegnaSporgenza(c, s, sx, b, t, st, cimaY, mobile) {
     var y = cimaY, w = s.w, forma = s.forma || "asse", i;
@@ -1212,6 +1478,8 @@
             texture(c, "marmo", px - cw / 2, y + spess, cw, b - y - spess, 0.5);
             c.fillStyle = "rgba(0,0,0,0.25)";
             for (var sc = 0; sc < 4; sc++) c.fillRect(px - cw / 2 + 4 + sc * (cw - 8) / 3, y + spess, 2, b - y - spess);
+            rifinisci(c, px - cw / 2, y + spess, cw, b - y - spess, st, s.x + i * 7, { liscio: true });
+            contatto(c, px - cw / 2, cw, b);
           }
         }
         c.fillStyle = grad(c, y, y + spess, st.pietra);
@@ -1220,11 +1488,14 @@
         c.lineTo(sx + w - 3, y + spess); c.lineTo(sx + 2, y + spess); c.lineTo(sx, y + 5);
         c.closePath(); c.fill();
         texture(c, "marmo", sx, y, w, spess, 0.6);
+        rifinisci(c, sx, y, w, spess, st, s.x);
         filo(c, sx + 3, y, w - 8, st);
         return;
       }
       case "tubo": {
         var r = 11;
+        /* le selle di ferro che lo tengono, piantate per terra */
+        if (!mobile) puntelli(c, sx + 10, w - 20, y + 2 * r - 2, b, st, true, s.x + 4);
         var pg = c.createLinearGradient(0, y - 1, 0, y + 2 * r);
         pg.addColorStop(0, st.legno[0]); pg.addColorStop(0.35, "rgba(200,210,214,0.55)");
         pg.addColorStop(0.5, st.legno[1]); pg.addColorStop(1, st.legno[2]);
@@ -1240,10 +1511,13 @@
           c.fillStyle = "rgba(220,226,230,0.25)";
           c.fillRect(fx2 - 3, y - 3, 7, 2);
         }
-        /* il tubo che sale da un capo */
+        /* il gomito che piega giù da un capo e va sotto terra */
         var up = sx + w - 14;
-        c.fillStyle = grad(c, 0, y, [st.legno[1], st.legno[0], st.legno[2]]);
-        c.fillRect(up - 8, -10, 16, y + 10);
+        c.fillStyle = grad(c, y, b, [st.legno[1], st.legno[0], st.legno[2]]);
+        c.fillRect(up - 8, y + r, 16, b - y - r);
+        c.fillStyle = "rgba(0,0,0,0.35)";
+        c.fillRect(up + 3, y + r, 5, b - y - r);
+        rifinisci(c, sx, y, w, 2 * r, st, s.x, { liscio: true });
         /* la goccia che cade */
         var gk = (t * 0.6 + hash(s.x)) % 1;
         c.fillStyle = "rgba(160,200,210,0.5)";
@@ -1254,9 +1528,9 @@
       case "griglia":
       case "passerella": {
         spess = 10;
-        /* le catene che la tengono su */
-        corda(c, sx + 10, y, true, t, s.x);
-        corda(c, sx + w - 10, y, true, t, s.x + 3);
+        /* le colonne di ferro coi tiranti in croce: la passerella sta in
+           piedi da sé, come quelle vere dei reparti */
+        if (!mobile) puntelli(c, sx, w, y + spess, b, st, true, s.x);
         /* il parapetto */
         c.strokeStyle = "rgba(40,40,36,0.95)"; c.lineWidth = 2;
         c.beginPath(); c.moveTo(sx, y - 26); c.lineTo(sx + w, y - 26); c.stroke();
@@ -1267,6 +1541,7 @@
         c.fillStyle = "rgba(0,0,0,0.45)";
         for (i = 4; i < w - 4; i += 8) c.fillRect(sx + i, y + 2, 4, spess - 4);
         texture(c, "metallo", sx, y, w, spess, 0.55);
+        rifinisci(c, sx, y, w, spess, st, s.x, { liscio: true });
         if (forma === "passerella") {
           /* le luci sotto: è Lucidus City, e le luci sono le sue */
           for (i = 30; i < w; i += 90) {
@@ -1292,12 +1567,17 @@
           c.fillRect(sx, y, w, spess);
           c.fillStyle = "rgba(0,0,0,0.35)";
           for (i = 30; i < w; i += 30) c.fillRect(sx + i, y, 1.5, spess);
-          texture(c, "grana", sx, y, w, spess, 0.4);
+          texture(c, "legno", sx, y, w, spess, 0.5);
+          rifinisci(c, sx, y, w, spess, st, s.x);
+          contatto(c, sx + 2, w - 4, b);
         } else {
-          /* il balcone: mensole di pietra e la ringhiera storta */
+          /* il balcone: sta attaccato alla sua casa (il muro dietro,
+             con la porta-finestra), mensole di pietra e la ringhiera storta */
+          if (!mobile) muroDietro(c, sx, w, y, b, st, s.x);
           c.fillStyle = grad(c, y, y + spess, st.pietra);
           c.fillRect(sx, y, w, spess);
           texture(c, "intonaco", sx, y, w, spess, 0.5);
+          rifinisci(c, sx, y, w, spess, st, s.x);
           c.fillStyle = st.pietra[2];
           for (i = 0; i < 3; i++) {
             var mx = sx + 14 + i * (w - 28) / 2;
@@ -1348,24 +1628,32 @@
         return;
       }
       default: {
-        /* l'asse: legno vecchio, appeso a due corde o puntellato */
-        if (b - y > 130) {
+        /* l'asse: legno vecchio, su due o tre pali piantati per terra
+           (un pontile, un'impalcatura di fortuna). Solo quelle che
+           dicono `appesa` pendono, e allora da una trave che si vede */
+        if (s.appesa && !mobile) {
+          c.fillStyle = grad(c, -10, 18, st.legno);
+          c.fillRect(sx - 30, -10, w + 60, 22);
+          rifinisci(c, sx - 30, -10, w + 60, 22, st, s.x + 9);
           corda(c, sx + 12, y, false, t, s.x);
           corda(c, sx + w - 12, y, false, t, s.x + 2);
-        } else {
-          palo(c, sx + 14, y + 8, b, st.legno[2], 6);
-          palo(c, sx + w - 14, y + 8, b, st.legno[2], 6);
+        } else if (!mobile) {
+          puntelli(c, sx, w, y + spess, b, st, false, s.x);
         }
+        /* due tavole affiancate, non una: si vede la fuga */
         c.fillStyle = grad(c, y, y + spess, st.legno);
         c.beginPath();
         c.moveTo(sx, y + 1); c.lineTo(sx + w, y); c.lineTo(sx + w - 2, y + spess); c.lineTo(sx + 2, y + spess + 1);
         c.closePath(); c.fill();
-        c.fillStyle = "rgba(0,0,0,0.35)";
+        texture(c, "legno", sx, y, w, spess, 0.6);
+        c.fillStyle = "rgba(0,0,0,0.45)";
         c.fillRect(sx, y + spess * 0.5, w, 1.2);
-        texture(c, "grana", sx, y, w, spess, 0.45);
-        /* i chiodi */
-        c.fillStyle = "rgba(170,150,120,0.55)";
-        c.fillRect(sx + 5, y + 3, 2, 2); c.fillRect(sx + w - 7, y + 3, 2, 2);
+        for (i = 40 + hash(s.x) * 30; i < w - 10; i += 60 + hash(s.x + i) * 40) c.fillRect(sx + i, y, 1.2, spess);
+        /* i chiodi, con la ruggine che cola */
+        c.fillStyle = "rgba(190,160,120,0.7)";
+        c.fillRect(sx + 6, y + 3, 2, 2); c.fillRect(sx + w - 8, y + 3, 2, 2);
+        c.fillRect(sx + 6, y + spess - 5, 2, 2); c.fillRect(sx + w - 8, y + spess - 5, 2, 2);
+        rifinisci(c, sx, y, w, spess, st, s.x);
         filo(c, sx, y, w, st);
       }
     }
@@ -1410,6 +1698,8 @@
         c.beginPath(); c.moveTo(sx, y + 10);
         for (i = 0; i <= 6; i++) c.lineTo(sx + i * w / 6, y + 2 + hash(s.x + i) * 10);
         c.lineTo(sx + w, y + 10); c.closePath(); c.fill();
+        rifinisci(c, sx, y + 8, w, s.h - 8, st, s.x, { liscio: true });
+        contatto(c, sx, w, b);
         filo(c, sx, y + 4, w, st);
         return;
       }
@@ -1448,23 +1738,65 @@
           c.strokeStyle = "rgba(0,0,0,0.4)"; c.lineWidth = 2;
           for (i = 10; i < w; i += 20) { c.beginPath(); c.moveTo(sx + i, y + 4); c.lineTo(sx + i, b - 2); c.stroke(); }
         }
+        /* i corsi: un blocco pieno è fatto di pezzi, e le fughe si vedono */
+        if (forma !== "cassone" && s.h > 60) {
+          c.strokeStyle = "rgba(0,0,0,0.32)"; c.lineWidth = 1.2;
+          for (var cy = y + 26 + hash(s.x) * 14; cy < b - 10; cy += 28 + hash(s.x + cy) * 16) {
+            c.beginPath(); c.moveTo(sx + 2, cy); c.lineTo(sx + w - 2, cy + (hash(cy) - 0.5) * 3); c.stroke();
+            var gx = sx + 10 + hash(cy + s.x) * (w - 20);
+            c.beginPath(); c.moveTo(gx, cy); c.lineTo(gx + (hash(cy * 2) - 0.5) * 4, Math.min(b - 4, cy + 28)); c.stroke();
+          }
+        }
+        rifinisci(c, sx, y, w, s.h, st, s.x);
+        contatto(c, sx, w, b);
         filo(c, sx + 4, y, w - 8, st);
       }
     }
   }
 
+  /* la cassa: tavole vere (una diversa dall'altra), la cornice, la
+     croce, gli angolari di ferro coi bulloni, una scritta stampata a
+     mascherina che non si legge più, e l'ombra dove tocca */
   function disegnaCassa(c, s, sx, b, st) {
-    var y = b - s.alt - s.h, w = s.w, h = s.h;
-    c.fillStyle = grad(c, y, y + h, ["#6e553c", "#4a3826", "#20160e"]);
-    c.fillRect(sx, y, w, h);
-    texture(c, "grana", sx, y, w, h, 0.55);
-    c.strokeStyle = "rgba(24,16,10,0.85)"; c.lineWidth = 4;
-    c.strokeRect(sx + 2, y + 2, w - 4, h - 4);
-    c.beginPath(); c.moveTo(sx + 5, y + 5); c.lineTo(sx + w - 5, y + h - 5); c.moveTo(sx + w - 5, y + 5); c.lineTo(sx + 5, y + h - 5); c.stroke();
-    c.strokeStyle = "rgba(0,0,0,0.3)"; c.lineWidth = 1;
-    for (var i = 1; i < 4; i++) { c.beginPath(); c.moveTo(sx + 4, y + i * h / 4); c.lineTo(sx + w - 4, y + i * h / 4); c.stroke(); }
-    c.fillStyle = "rgba(180,160,130,0.5)";
-    c.fillRect(sx + 4, y + 4, 3, 3); c.fillRect(sx + w - 7, y + 4, 3, 3); c.fillRect(sx + 4, y + h - 7, 3, 3); c.fillRect(sx + w - 7, y + h - 7, 3, 3);
+    var y = b - s.alt - s.h, w = s.w, h = s.h, i, seme = s.seme || (s.seme = Math.round(s.x));
+    if (s.alt < 2) contatto(c, sx, w, b);
+    var tav = 4, th = h / tav;
+    for (i = 0; i < tav; i++) {
+      var tono = 0.85 + hash(seme + i * 3.3) * 0.3;
+      c.fillStyle = grad(c, y + i * th, y + (i + 1) * th, [
+        "rgb(" + Math.round(112 * tono) + "," + Math.round(86 * tono) + "," + Math.round(60 * tono) + ")",
+        "rgb(" + Math.round(78 * tono) + "," + Math.round(58 * tono) + "," + Math.round(38 * tono) + ")",
+        "rgb(" + Math.round(40 * tono) + "," + Math.round(28 * tono) + "," + Math.round(18 * tono) + ")"]);
+      c.fillRect(sx, y + i * th, w, th);
+      c.fillStyle = "rgba(0,0,0,0.55)";
+      c.fillRect(sx, y + (i + 1) * th - 1.2, w, 1.2);
+    }
+    texture(c, "legno", sx, y, w, h, 0.55);
+    /* la scritta a mascherina, sbiadita */
+    c.fillStyle = "rgba(20,14,10,0.32)";
+    c.font = "700 " + Math.round(h * 0.16) + "px Consolas, monospace";
+    c.textAlign = "center";
+    c.fillText(hash(seme) > 0.5 ? "FRAGILE" : "N° 7", sx + w / 2, y + h * 0.62);
+    c.textAlign = "left";
+    /* la cornice e la croce */
+    c.strokeStyle = "rgba(30,20,12,0.95)"; c.lineWidth = 6;
+    c.strokeRect(sx + 3, y + 3, w - 6, h - 6);
+    c.lineWidth = 5;
+    c.beginPath(); c.moveTo(sx + 7, y + h - 7); c.lineTo(sx + w - 7, y + 7); c.stroke();
+    c.strokeStyle = "rgba(150,118,82,0.35)"; c.lineWidth = 1;
+    c.strokeRect(sx + 1.5, y + 1.5, w - 3, h - 3);
+    c.beginPath(); c.moveTo(sx + 6, y + h - 9); c.lineTo(sx + w - 9, y + 6); c.stroke();
+    /* gli angolari di ferro */
+    var ang = Math.min(16, w * 0.2);
+    var cs = [[sx, y, 1, 1], [sx + w, y, -1, 1], [sx, y + h, 1, -1], [sx + w, y + h, -1, -1]];
+    for (i = 0; i < 4; i++) {
+      var a = cs[i];
+      c.fillStyle = "rgba(46,44,40,0.95)";
+      c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(a[0] + a[2] * ang, a[1]); c.lineTo(a[0], a[1] + a[3] * ang); c.closePath(); c.fill();
+      c.fillStyle = "rgba(200,190,170,0.6)";
+      c.fillRect(a[0] + a[2] * 4 - 1, a[1] + a[3] * 4 - 1, 2, 2);
+    }
+    rifinisci(c, sx, y, w, h, st, seme);
     filo(c, sx + 2, y, w - 4, st);
   }
 

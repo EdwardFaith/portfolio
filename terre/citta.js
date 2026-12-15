@@ -201,6 +201,96 @@
   }
 
   /* ============================================================
+     L'INSEGNA DELL'ARMERIA — un neon rosso, l'unico della città
+     Due tubi piegati a lettere su una lamiera nera, appesi a due
+     catene. Il rosso ronza: ogni tanto una lettera muore e riparte,
+     e quando torna tutta accesa la luce bagna il marmo, la porta e
+     il lastrico davanti. Da lontano è la prima cosa che si vede.
+     ============================================================ */
+  function insegnaRossa(c, sx, sy, w, h, testo, t, seed) {
+    var bw = w * 0.56, bh = h * 0.085, x0 = sx - bw / 2;
+    /* il ronzio: un battito lento, e ogni tanto un buco nero */
+    var batt = 0.86 + 0.14 * Math.sin(t * 9.3) * Math.sin(t * 2.1);
+    var buco = (hash(Math.floor(t * 7) + seed) > 0.93) ? 0.25 : 1;
+    var morta = Math.floor(hash(Math.floor(t * 0.7) + 3.3) * testo.length);
+    var muore = hash(Math.floor(t * 3.1) + 9.1) > 0.82;
+    var on = batt * buco;
+
+    /* la luce che cade: sul muro, sulla porta, per terra */
+    if (T.luce) {
+      T.luce(c, sx, sy + bh * 0.5, w * 1.15, "214,28,22", 0.30 * on, 0.15);
+      T.luce(c, sx, sy + h * 0.42, w * 0.8, "214,28,22", 0.16 * on, 0.4);
+    }
+    var lg = c.createRadialGradient(sx, sy + bh, 4, sx, sy + bh, w * 0.9);
+    lg.addColorStop(0, "rgba(255,40,30," + (0.20 * on).toFixed(3) + ")");
+    lg.addColorStop(1, "rgba(255,40,30,0)");
+    c.fillStyle = lg;
+    c.fillRect(sx - w, sy - h * 0.3, w * 2, h * 1.2);
+
+    /* le catene */
+    c.strokeStyle = "rgba(30,26,24,0.9)";
+    c.lineWidth = Math.max(1, w * 0.006);
+    c.setLineDash([3, 2]);
+    c.beginPath();
+    c.moveTo(x0 + bw * 0.12, sy - h * 0.07); c.lineTo(x0 + bw * 0.12, sy);
+    c.moveTo(x0 + bw * 0.88, sy - h * 0.07); c.lineTo(x0 + bw * 0.88, sy);
+    c.stroke();
+    c.setLineDash([]);
+
+    /* la lamiera: nera, coi rivetti e la ruggine che cola */
+    c.save();
+    c.translate(sx, sy + bh / 2);
+    c.rotate(-0.025 + Math.sin(t * 0.7 + seed) * 0.006);
+    c.fillStyle = "#0d0909";
+    c.fillRect(-bw / 2, -bh / 2, bw, bh);
+    if (T.materia) T.materia.stendi(c, "metallo", -bw / 2, -bh / 2, bw, bh, { a: 0.45, sc: 0.5 });
+    c.strokeStyle = "rgba(120,30,24,0.55)";
+    c.lineWidth = Math.max(1, w * 0.005);
+    c.strokeRect(-bw / 2 + 2, -bh / 2 + 2, bw - 4, bh - 4);
+    for (var r = 0; r < 4; r++) {
+      c.fillStyle = "rgba(160,120,96,0.6)";
+      c.beginPath();
+      c.arc((r % 2 ? 1 : -1) * (bw / 2 - 6), (r < 2 ? -1 : 1) * (bh / 2 - 6), 1.6, 0, 6.3);
+      c.fill();
+    }
+    for (r = 0; r < 3; r++) {
+      var rx = -bw / 2 + bw * (0.2 + hash(seed + r * 4.1) * 0.6);
+      c.strokeStyle = "rgba(110,40,20,0.45)";
+      c.lineWidth = 1 + hash(seed + r) * 1.5;
+      c.beginPath(); c.moveTo(rx, bh / 2); c.lineTo(rx, bh / 2 + 6 + hash(seed + r * 2) * 18); c.stroke();
+    }
+
+    /* il tubo: tre passate — l'alone largo, il rosso, il bianco dentro */
+    var fs = Math.max(10, Math.round(bh * 0.62));
+    c.font = "700 " + fs + "px Consolas, Inconsolata, monospace";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    var passo = fs * 0.72, x1 = -passo * (testo.length - 1) / 2;
+    for (var i = 0; i < testo.length; i++) {
+      var acc = on * ((muore && i === morta) ? 0.12 : 1);
+      var lx = x1 + i * passo;
+      c.shadowColor = "rgba(255,30,20," + (0.95 * acc).toFixed(3) + ")";
+      c.shadowBlur = fs * 0.9 * acc;
+      c.fillStyle = "rgba(214,28,22," + (0.35 + 0.65 * acc).toFixed(3) + ")";
+      c.fillText(testo[i], lx, 1);
+      c.shadowBlur = fs * 0.35 * acc;
+      c.fillStyle = "rgba(255,190,170," + (0.85 * acc).toFixed(3) + ")";
+      c.fillText(testo[i], lx, 1);
+      if (acc < 0.2) {
+        /* la lettera morta: il vetro grigio, si vede che c'è */
+        c.shadowBlur = 0;
+        c.fillStyle = "rgba(90,70,66,0.6)";
+        c.fillText(testo[i], lx, 1);
+      }
+    }
+    c.shadowBlur = 0;
+    c.shadowColor = "transparent";
+    c.textBaseline = "alphabetic";
+    c.textAlign = "left";
+    c.restore();
+  }
+
+  /* ============================================================
      UNA CASA — marmo, colonne, e una porta che si apre
      ============================================================ */
   function casa(c, sx, py, w, h, seed, t, k) {
@@ -311,21 +401,7 @@
     }
 
     /* l'insegna, se c'è: dipinta a mano, storta */
-    if (k.insegna) {
-      var sy0 = pyy - h * 0.10;
-      c.fillStyle = "rgba(20,16,14,0.85)";
-      c.fillRect(sx - w * 0.20, sy0, w * 0.40, h * 0.055);
-      c.strokeStyle = "rgba(206,182,132,0.45)";
-      c.lineWidth = Math.max(1, w * 0.006);
-      c.strokeRect(sx - w * 0.20, sy0, w * 0.40, h * 0.055);
-      c.fillStyle = "rgba(228,214,180," + (0.70 + 0.20 * Math.sin(t * 2.4)).toFixed(2) + ")";
-      c.font = "700 " + Math.max(8, Math.round(h * 0.030)) + "px Consolas, Inconsolata, cursive";
-      c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.fillText(k.insegna, sx, sy0 + h * 0.028);
-      c.textBaseline = "alphabetic";
-      c.textAlign = "left";
-    }
+    if (k.insegna) insegnaRossa(c, sx, pyy - h * 0.13, w, h, k.insegna, t, seed);
 
     /* il sangue che cola dal frontone, e non arriva mai a terra */
     for (i = 0; i < 4; i++) {

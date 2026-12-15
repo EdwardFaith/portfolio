@@ -860,7 +860,7 @@
         b.assalto -= dt;
         b.x += verso * LAMP_ASSALTO * dt;
         if (b.assalto <= 0) b.freddo = 1.05;  /* ha mancato: riprende fiato */
-        if (d < LAMP_PRESA) {
+        if (d < LAMP_PRESA && (!T.portata || T.portata(100))) {
           b.assalto = 0;
           b.ira = 0;
           b.freddo = 1.9;
@@ -892,7 +892,7 @@
 
       /* addosso, senza scatto: il vetro scalda lo stesso — ma solo se
          la luce è stata offesa */
-      if (b.provocata && d < LAMP_PRESA && b.freddo <= 0 && b.assalto <= 0) {
+      if (b.provocata && d < LAMP_PRESA && b.freddo <= 0 && b.assalto <= 0 && (!T.portata || T.portata(100))) {
         b.freddo = 1.9;
         if (T.ferisci) {
           T.ferisci(t2("una sagoma lampadina", "a bulb-shaped silhouette"));
