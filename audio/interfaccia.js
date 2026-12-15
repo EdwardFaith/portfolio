@@ -269,7 +269,8 @@
   bm.forEach(function (b) {
     b.onclick = function () {
       PAN = b.dataset.p; salva('montatore-pannello', PAN);
-      if (PAN === 'musica') vaiModo(REGIA); else if (PAN === 'voce') vaiModo('voce');
+      if (PAN === 'musica') { vaiModo(REGIA); setTimeout(function () { var tr = M.traccia(); if (CODA.length && (!tr || tr.live || M.audio.paused)) prossima(); }, 700); }
+      else if (PAN === 'voce') vaiModo('voce');
       modi();
     };
   });
@@ -306,14 +307,31 @@
 
   // ---------------- LE CANZONI DEL SITO ----------------
   var CANZ = (window.MUSEO && MUSEO.FILA) ? MUSEO.FILA.list() : [], caricando = null;
+  /* LA CODA: le canzoni si preparano prima (anche mentre parli, dalla VOCE): si scaricano subito in silenzio,
+     e partono solo quando torni sulla MUSICA (o quando finisce quella che suona). */
+  var CODA = [];
+  function scarica(c) { if (!c.blob) c.prom = c.prom || fetch(c.url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) { c.blob = b; codaUI(); return b; }); return c.prom; }
+  function inCoda(c) { if (CODA.indexOf(c) < 0) { CODA.push(c); scarica(c).catch(function () { }); } codaUI(); canzoni(); }
+  function prossima() { var c = CODA.shift(); codaUI(); canzoni(); if (c) monta(c); return !!c; }
+  M.allaFine = function () { prossima(); };
+  function codaUI() {
+    ['coda-m', 'coda-v'].forEach(function (id) {
+      var box = $(id); if (!box) return; box.innerHTML = '';
+      CODA.forEach(function (c, n) {
+        box.appendChild(riga((n + 1) + '. ' + c.title + (c.blob ? '' : ' …'), [['▶ ora', function () { CODA.splice(n, 1); if (PAN !== 'musica') { PAN = 'musica'; vaiModo(REGIA); modi(); } monta(c); codaUI(); }, 'subito'],
+          ['↑', function () { if (n) { CODA.splice(n - 1, 0, CODA.splice(n, 1)[0]); codaUI(); } }, 'su'], ['✕', function () { CODA.splice(n, 1); codaUI(); canzoni(); }, 'togli']]));
+      });
+      if (!CODA.length) box.innerHTML = '<div class="nota">la coda e\' vuota: aggiungi le canzoni con «+ coda»</div>';
+    });
+    var sv = $('coda-sel'); if (sv && !sv.options.length) CANZ.forEach(function (c, n) { var o = document.createElement('option'); o.value = n; o.textContent = c.title; sv.appendChild(o); });
+  }
   function canzoni() {
     var box = $('canzoni'); box.innerHTML = '';
     var tr = M.traccia(), ora = tr && !tr.live ? tr.nome : '';
     CANZ.forEach(function (c) {
       var nomeFile = decodeURIComponent(c.url.split('/').pop()).replace(/\.[^.]+$/, '');
-      var su = ora && (ora === nomeFile || ora === c.title);
-      var d = riga((caricando === c ? '… ' : su ? '● ' : '') + c.title, [[su ? 'in sala' : '▶ monta', function () { monta(c); }, 'monta questa canzone', su]], su);
-      d.querySelector('b').style.cursor = 'pointer'; d.querySelector('b').onclick = function () { monta(c); };
+      var su = ora && (ora === nomeFile || ora === c.title), q = CODA.indexOf(c);
+      var d = riga((caricando === c ? '… ' : su ? '● ' : q >= 0 ? (q + 1) + '° ' : '') + c.title, [[su ? 'in sala' : '▶ ora', function () { monta(c); }, 'parte adesso', su], ['+ coda', function () { inCoda(c); }, 'la prepara: parte dopo', q >= 0]], su);
       box.appendChild(d);
     });
     if (!CANZ.length) box.innerHTML = '<div class="nota">le canzoni del sito non si trovano</div>';
@@ -322,7 +340,7 @@
     if (caricando) return;
     caricando = c; canzoni(); di('scarico ' + c.title + '…');
     if (M.inLive()) { M.fermaLive(); aggiornaLive(); }
-    fetch(c.url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) {
+    scarica(c).then(function (b) {
       var nome = decodeURIComponent(c.url.split('/').pop());
       var f = new File([b], nome, { type: b.type && /^audio\//.test(b.type) ? b.type : 'audio/mpeg' });
       M.aggiungiTraccia([f]);
@@ -395,7 +413,7 @@
   var YT = null;   // { it, fr (qui), fr2 (secondo schermo), riprendi }
   function inOnda() { var O = M.spot.ora(); if (YT) return { k: YT.it.k, nome: YT.it.nome, dove: YT.dove }; if (O) { var it = SC.filter(function (x) { return x.id === O.id; })[0]; return { k: it ? it.k : null, nome: O.nome, dove: O.dove }; } return null; }
   function manda(it, dove) {
-    fermaYT();
+    fermaYT(); ytPausa = false; var bp = document.querySelector('#onda-ora [data-p]'); if (bp) bp.textContent = '❚❚ pausa';
     if (it.tipo === 'file') { M.spot.onda(it.id, dove); scaletta(true); return; }
     if (it.tipo === 'link') { apriLink(it); return; }
     M.spot.ferma();
@@ -467,8 +485,13 @@
     var oo = $('onda-ora'); oo.classList.toggle('on', !!O);
     if (O) oo.querySelector('span').textContent = '● IN ONDA · ' + O.nome;
   }
+  var ytPausa = false;
   $('onda-ora').onclick = function (e) {
     var d = e.target.dataset;
+    if (d.p) {   // la pausa dello spot (e la ripresa)
+      if (YT) { ytPausa = !ytPausa; [YT.fr, YT.fr2].forEach(function (f) { try { if (f) f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: ytPausa ? 'pauseVideo' : 'playVideo', args: [] }), '*'); } catch (er) { } }); e.target.textContent = ytPausa ? '▶ riprendi' : '❚❚ pausa'; }
+      else e.target.textContent = M.spot.pausa() ? '▶ riprendi' : '❚❚ pausa';
+    }
     if (d.x) { fermaYT(); M.spot.ferma(); }
     if (d.d) { if (YT) { YT.dove = d.d; if (d.d === 'schermo' && M.modo() !== 'video') M.inquadra('mezzo'); else M.inquadra(YT.inq || 'auto'); scaletta(true); } else M.spot.dove(d.d); }
   };
@@ -489,7 +512,8 @@
     SC = SC.filter(function (s) { return s.tipo !== 'file' || s.id != null; });
     salvaSC(); scaletta(true); pad(true);
   });
-  scaletta(true); pad(true); canzoni();
+  scaletta(true); pad(true); canzoni(); codaUI();
+  $('coda-agg').onclick = function () { var c = CANZ[+$('coda-sel').value]; if (c) inCoda(c); };
   // a ogni fotogramma: il video di YouTube segue lo schermo, le barre di avanzamento, le inquadrature
   (function passoOnda() {
     requestAnimationFrame(passoOnda);

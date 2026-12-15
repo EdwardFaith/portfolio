@@ -232,6 +232,8 @@
         <button data-r="musica"><b>CON L'ORCHESTRA</b><small>la sala, l'orchestra che suona, la regia che taglia</small></button>
         <button data-r="video"><b>SOLO VISUAL</b><small>i disegni di liminal.exe a tutto schermo</small></button>
       </div>
+      <h4>IN CODA</h4>
+      <div class="lista-o" id="coda-m"></div>
       <h4>LE CANZONI</h4>
       <div class="riga-c"><label class="bt" for="file">♪ carica dal computer</label><input id="file" type="file" accept="audio/*" multiple class="nascosto"></div>
       <div class="lista-o" id="canzoni"></div>
@@ -271,6 +273,10 @@
       <div class="metri" style="grid-template-columns:1fr;height:14px"><div><i id="l-livello" style="height:100%;width:0;right:auto;transition:width .06s"></i></div></div>
       <div class="riga-c"><select class="sc" id="l-ingresso" style="flex:1"><option value="">ingresso predefinito</option></select></div>
       <div class="fxr" style="grid-template-columns:1fr 120px"><label>SENSIBILITA'<small>quanto forte sente</small></label><input type="range" id="l-gain" min="20" max="400" value="100"></div>
+      <h4>PREPARA LA MUSICA</h4>
+      <p class="nota">Mentre parli scegli le canzoni che vengono dopo: si scaricano subito, partono quando premi MUSICA.</p>
+      <div class="riga-c"><select class="sc" id="coda-sel" style="flex:1"></select><button class="bt" id="coda-agg">+ coda</button></div>
+      <div class="lista-o" id="coda-v"></div>
       <h4>RADIO KAOSS · LE GIF</h4>
       <p class="nota">Di' «Radio KaOsS» e parte una gif (o «Radio KaOsS uno / due / tre»). Oppure premi qui.</p>
       <div class="gif3" id="gif3"><button data-g="1">GIF 1</button><button data-g="2">GIF 2</button><button data-g="3">GIF 3</button></div>
@@ -284,7 +290,7 @@
     </div>
     <!-- ======================= VIDEO E SPOT ======================= -->
     <div class="pannello" id="p-video">
-      <div id="onda-ora"><span></span><button data-d="schermo">sullo schermo</button><button data-d="pieno">tutto schermo</button><button data-x="1">■ stop</button></div>
+      <div id="onda-ora"><span></span><button data-p="1">❚❚ pausa</button><button data-d="schermo">sullo schermo</button><button data-d="pieno">tutto schermo</button><button data-x="1">■ stop</button></div>
       <p class="nota">Qui ci sono i video da mandare in onda sopra quello che sta andando (la musica o la voce): gli spot, le pubblicità, gli sponsor, i link. Quando finiscono si torna dove eri.</p>
       <h4>IN SCALETTA</h4>
       <div class="lista-o" id="scaletta"></div>
