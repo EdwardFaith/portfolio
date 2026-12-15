@@ -104,15 +104,16 @@
        umori      quali disegni preferisce: calmi, inquieti, violenti
        fx         quanto pesano gli effetti dei visual: feedback, datamosh, slitscan, profondita */
   var STILI = {
-    quieto:   { nome: 'quieto', tagli: [8, 8], radio: 'mai', modi: ['onda', 'pioggia', 'pixel', 'dissolvi', 'specchio'], ev: 0.4, amp: 0.65, discesa: 0.75, cambi: ['pioggia', 'onda', 'dissolvi'], lento: 2, guasto: 0.3, pompa: 0.3, note: 1.4, lampo: 0.35, umori: { calmo: 4, inquieto: 1.5, violento: 0.3 }, fx: { feedback: 1, datamosh: 0.25, slitscan: 0.8, profondita: 0.5, quattro: 0.6, nove: 0.3, rotazione: 0.6, caleido: 1, specchio: 1, tunnel: 0.8, onda: 1, negativo: 0.1, strobo: 0.1 } },
+    // QUIETO, il montaggio leggero (si parte sempre da qui): tagli lunghi, quasi niente glitch. Il glitch c'e' solo
+    // nel passaggio da un disegno all'altro, cortissimo; gli effetti grossi solo nei momenti importanti (il build, il drop)
+    quieto:   { nome: 'quieto', leggero: true, tagli: [8, 8], radio: 'mai', modi: ['onda', 'dissolvi', 'specchio'], ev: 0.3, amp: 0.55, discesa: 0, cambi: ['strisce', 'pixel', 'blocchi', 'fette'], lento: 2, guasto: 0.06, pompa: 0.25, note: 1.2, lampo: 0.35, umori: { calmo: 4, inquieto: 1.5, violento: 0.3 }, fx: { feedback: 0.6, datamosh: 0, slitscan: 0.4, profondita: 0.6, quattro: 0.7, nove: 0.4, rotazione: 0.5, caleido: 0.8, specchio: 0.7, tunnel: 0.8, onda: 0.5, negativo: 0, strobo: 0 } },
     melodico: { nome: 'melodico', tagli: [4, 8], radio: 'drop', modi: ['onda', 'vortice', 'pioggia', 'dissolvi', 'specchio'], ev: 0.6, amp: 0.75, discesa: 0.55, cambi: ['onda', 'vortice', 'dissolvi', 'specchio'], lento: 1.4, guasto: 0.5, pompa: 0.6, note: 1.6, lampo: 0.6, umori: { calmo: 2.5, inquieto: 2, violento: 0.6 }, fx: { feedback: 0.9, datamosh: 0.35, slitscan: 1, profondita: 0.6, quattro: 0.8, nove: 0.5, rotazione: 0.8, caleido: 1, specchio: 1, tunnel: 0.9, onda: 1, negativo: 0.3, strobo: 0.3 } },
     groove:   { nome: 'groove', tagli: [2, 4], radio: 'tutto', modi: ['fette', 'battuta', 'mosaico', 'blocchi'], ev: 1, amp: 0.9, discesa: 0.4, cambi: ['fette', 'battuta', 'blocchi'], lento: 1, guasto: 0.8, pompa: 1, note: 1, lampo: 0.8, rullante: true, umori: { calmo: 1, inquieto: 2, violento: 1.3 }, fx: { feedback: 0.6, datamosh: 0.9, slitscan: 0.8, profondita: 0.6 } },
     dritto:   { nome: 'dritto', tagli: [2, 4], radio: 'drop', modi: ['mosaico', 'battuta', 'blocchi', 'pixel', 'strisce'], ev: 1.2, amp: 0.8, discesa: 0.35, cambi: ['mosaico', 'strisce', 'battuta'], lento: 1, guasto: 0.8, pompa: 1.5, note: 0.8, lampo: 1, cassa: true, umori: { calmo: 0.7, inquieto: 2, violento: 1.5 }, fx: { feedback: 1, datamosh: 0.5, slitscan: 0.6, profondita: 1 } },
     veloce:   { nome: 'veloce', tagli: [1, 2], radio: 'tutto', modi: ['fette', 'strisce', 'battuta', 'esplodi', 'zoom'], ev: 1.5, amp: 1, discesa: 0.15, cambi: ['fette', 'esplodi', 'zoom', 'strisce'], lento: 0.7, guasto: 1, pompa: 1.1, note: 0.8, lampo: 1, cassa: true, umori: { calmo: 0.5, inquieto: 1.5, violento: 2.5 }, fx: { feedback: 0.5, datamosh: 1, slitscan: 0.7, profondita: 0.8 } },
     pesante:  { nome: 'pesante', tagli: [2, 4], radio: 'tutto', modi: ['esplodi', 'vortice', 'risucchio', 'zoom', 'blocchi', 'fette'], ev: 1, amp: 1.05, discesa: 0.45, cambi: ['esplodi', 'vortice', 'risucchio', 'zoom'], lento: 1, guasto: 1.2, pompa: 1, note: 1, lampo: 1, umori: { calmo: 0.4, inquieto: 1.5, violento: 3 }, fx: { feedback: 0.8, datamosh: 1, slitscan: 0.8, profondita: 1 } }
   };
-  var STILE_SCELTO = 'auto';
-  try { STILE_SCELTO = localStorage.getItem('montatore-stile') || 'auto'; } catch (e) { }
+  var STILE_SCELTO = 'quieto';   // si parte sempre col montaggio leggero; lo cambi tu se serve
   function stileDi(A) { return STILI[STILE_SCELTO !== 'auto' && STILI[STILE_SCELTO] ? STILE_SCELTO : (A.carattere && STILI[A.carattere.stile] ? A.carattere.stile : 'pesante')]; }
   // il colpo vero piu' vicino: i tagli si agganciano alla cassa (se il tempo del pezzo scivola, i tagli no)
   function aggancia(A, t) {
@@ -134,7 +135,13 @@
     var sacco = [], prima = null;
     function pesca() {
       if (!sacco.length) {
-        lista.forEach(function (n) { var w = ST.umori[umoreDi[n]] || 1, c = Math.max(1, Math.round(w)); for (var r = 0; r < c; r++) sacco.push(n); });
+        // disegni e visual in simboli insieme, meta' e meta': i simboli sono tanti pezzi, quindi ognuno pesa meno
+        var nA = lista.filter(asc).length, nD = lista.length - nA, kA = nA && nD ? nD / nA : 1;
+        var giro = [];
+        lista.forEach(function (n) { var w = (ST.umori[umoreDi[n]] || 1) * (asc(n) ? kA : 1); giro.push({ n: n, w: w }); });
+        // per ogni giro del sacchetto si pescano i pezzi secondo il peso (cosi' anche un peso sotto 1 esce, ma meno spesso)
+        giro.forEach(function (g, gi) { var c = Math.floor(g.w) + (caso(gi * 3.3 + segs.length * 0.7) < g.w - Math.floor(g.w) ? 1 : 0); for (var r = 0; r < c; r++) sacco.push(g.n); });
+        if (!sacco.length) sacco = lista.slice();
         for (var i = sacco.length - 1; i > 0; i--) { var j = Math.floor(caso(i * 7.1 + segs.length) * (i + 1)), x = sacco[i]; sacco[i] = sacco[j]; sacco[j] = x; }
       }
       var k = sacco.length - 1; while (k > 0 && sacco[k] === prima) k--;
@@ -200,7 +207,7 @@
     segs.forEach(function (g2, i) {
       var pv = segs[i - 1]; if (!pv) return;
       var forte = g2.tipo === 'drop' || g2.tipo === 'rit' || g2.tipo === 'build';
-      g2.tessere = (pv.k !== g2.k) || (forte && ST.nome !== 'quieto') || (g2.k === 'S' && caso(i * 9.7) > ST.discesa);
+      g2.tessere = ST.leggero ? true : (pv.k !== g2.k) || (forte && ST.nome !== 'quieto') || (g2.k === 'S' && caso(i * 9.7) > ST.discesa);
       g2.modoT = giroT[i % giroT.length];
     });
     // le parole chiamano i disegni: dove una riga del testo nomina qualcosa, esce la scena che lo mostra
@@ -235,6 +242,7 @@
     function w(t0, t1, m, f0, f1) { if (t1 > t0) FW.push({ t0: t0, t1: t1, m: m, f0: f0, f1: f1 == null ? f0 : f1 }); }
     A.sezioni.forEach(function (s, i) {
       var d = s.t1 - s.t0, b;
+      if (ST.leggero && s.tipo !== 'build' && s.tipo !== 'drop') return;
       if (s.tipo === 'intro') w(s.t0, s.t1, 'feedback', 0.55, 0.3);
       else if (s.tipo === 'fine') w(s.t0, Math.min(s.t1, A.dur), 'feedback', 0.4, 0.85);
       else if (s.tipo === 'break') { if (i % 2) w(s.t0, s.t1, 'feedback', 0.7, 0.5); else w(s.t0, s.t1, 'slitscan', 0.55, 0.2); }
@@ -255,6 +263,8 @@
     }
     A.sezioni.forEach(function (s, i) {
       var d = s.t1 - s.t0, b, nb = Math.max(1, Math.floor(d / bar)), sm = i * 13.1;
+      if (ST.leggero && s.tipo !== 'build' && s.tipo !== 'drop') return;   // leggero: gli effetti grossi solo nei momenti importanti
+      if (ST.leggero && s.tipo === 'drop') { for (b = 4; b < nb; b += 8) w(s.t0 + b * bar, Math.min(s.t1, s.t0 + (b + 2) * bar), prossimo(['quattro', 'caleido', 'tunnel', 'nove'], sm + b), 0.85, 0.6); return; }
       if (s.tipo === 'drop') {
         for (b = 1; b < nb; b += 2) if (caso(sm + b) < 0.75) w(s.t0 + b * bar, Math.min(s.t1, s.t0 + (b + 1) * bar), prossimo(['quattro', 'nove', 'rotazione', 'caleido', 'tunnel', 'specchio'], sm + b), 0.95, 0.8);
         if (nb > 4) w(s.t1 - bar, s.t1, 'quattro', 1, 1);
@@ -344,11 +354,13 @@
     var ogniBattuta = fq >= 1.4 ? 1 : fq >= 1 ? 2 : fq >= 0.6 ? 4 : 8;   // nel drop e nel ritornello: un evento grande ogni tante battute
     A.sezioni.forEach(function (s, si) {
       if (s.tipo === 'drop' && (si === 0 || A.sezioni[si - 1].tipo !== 'drop')) E(s.t0, beat * 2, ST.nome === 'quieto' ? 'pixel' : 'esplodi', 1, ST.nome === 'quieto' ? { risolve: true } : { implodi: true });
+      if (ST.leggero && s.tipo !== 'drop') return;   // leggero: le scomposizioni solo nei drop
       var k0 = Math.ceil((s.t0 - A.t0) / beat - 1e-6);
       for (var k = k0; A.t0 + k * beat < s.t1 - 0.05; k++) {
         var tb = A.t0 + k * beat, giu = k % 4 === 0, en = s.energia || 0.5, c = forza(tb), r = rull(tb);
         if (s.tipo === 'drop') {
           if (k === k0) continue;
+          if (ST.leggero) { if (k % 16 === 0) E(tb, beat * 2, MO[n++ % MO.length], 0.6); continue; }
           if (giu && (k / 4) % (ogniBattuta > 2 ? 2 : 1) === 0) E(tb, beat * (k % 8 === 0 ? 2 : 1), MO[n++ % MO.length], 0.55 + 0.45 * Math.min(1, en * 1.2));
           else if (ST.cassa && c > 0.5) E(tb, beat * 0.5, 'mosaico', 0.18 + 0.25 * c);
           else if (ST.rullante && r > 0.5) E(tb, beat * 0.5, 'fette', 0.2 + 0.3 * r);
@@ -510,11 +522,19 @@
   $('file').addEventListener('change', function (e) { aggiungi(e.target.files); e.target.value = ''; });
   addEventListener('dragover', function (e) { e.preventDefault(); });
   addEventListener('drop', function (e) { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files) aggiungi(e.dataTransfer.files); });
+  // lo schermo intero: col browser se si puo' (anche Safari), se no il monitor copre la pagina e basta (iPhone)
   $('pieno').onclick = function () {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+    var d = document, el = d.documentElement;
+    if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+    if (d.body.classList.contains('pieno')) { d.body.classList.remove('pieno'); return; }
+    var rf = el.requestFullscreen || el.webkitRequestFullscreen, pr = null;
+    try { pr = rf ? rf.call(el) : null; } catch (e) { pr = null; }
+    d.body.classList.add('pieno');
+    if (pr && pr.catch) pr.catch(function () { });
   };
-  document.addEventListener('fullscreenchange', function () { document.body.classList.toggle('pieno', !!document.fullscreenElement); });
+  function cambioPieno() { var f = !!(document.fullscreenElement || document.webkitFullscreenElement); if (f) document.body.classList.add('pieno'); else document.body.classList.remove('pieno'); }
+  document.addEventListener('fullscreenchange', cambioPieno); document.addEventListener('webkitfullscreenchange', cambioPieno);
+  addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('pieno') && !document.fullscreenElement) document.body.classList.remove('pieno'); });
   addEventListener('keydown', function (e) { if (e.code === 'Space' && !bPlay.disabled) { e.preventDefault(); bPlay.onclick(); } });
 
   (function () {   // lo stile: automatico (lo sceglie l'ascolto) o forzato a mano
@@ -650,7 +670,7 @@
       if (s.tipo === 'drop' && (!prev || prev.tipo !== 'drop')) lampo = t;
       if (s.k === 'V' && !s.continua) resetVolto();
       if (s.k === 'V') s.fatte = 0;
-      if (segPrima >= 0 && s.tessere && !s.mosh && segI === segPrima + 1) { vx.drawImage(fr, 0, 0); trans = { t0: t, d: Math.max(0.25, Math.min(A.beat * (s.tipo === 'strofa' || s.tipo === 'break' ? 2 : 1), (s.t1 - s.t0) * 0.45)), m: s.modoT, seme: segI * 7.7 }; }
+      if (segPrima >= 0 && s.tessere && !s.mosh && segI === segPrima + 1) { vx.drawImage(fr, 0, 0); trans = { t0: t, d: STL.leggero ? Math.min(0.22, A.beat * 0.5) : Math.max(0.25, Math.min(A.beat * (s.tipo === 'strofa' || s.tipo === 'break' ? 2 : 1), (s.t1 - s.t0) * 0.45)), m: s.modoT, seme: segI * 7.7 }; }
       else trans = null;
       segPrima = segI;
     }
@@ -983,8 +1003,8 @@
     if (!OFF) { if (era === 'voce' || k === 'voce') stacco(); else dissolvi(); }
     MODO = k;
     try { localStorage.setItem('montatore-modo', k); } catch (e) { }
-    if (k === 'voce' && HOST.auto) M.host.suona(1800);         // la musica della host entra piano
-    if (era === 'voce' && k !== 'voce' && HOST.on) M.host.ferma(2600);   // e quando passi alla musica si dissolve
+    // la musica della host parte SOLO col tuo play. Se sta suonando e cambi sezione, resta ancora un poco e poi si dissolve
+    if (HOST.on) hostDopo();
     if (k === 'voce') {
       if (window.GifRadio) GifRadio.prepara();   // le gif di Radio KaOsS pronte prima che tu le chiami
       M.parole(true);                           // la voce ascolta le parole (anche senza sottotitoli a schermo)
@@ -1007,7 +1027,10 @@
      ognuno torna come l'avevi lasciato. */
   var RIPRESA = { musica: 'auto', voce: 'auto', video: 'auto' }, ripCtx = null;
   try { var rp = JSON.parse(localStorage.getItem('montatore-ripresa') || '{}'); for (var rk in RIPRESA) if (rp[rk]) RIPRESA[rk] = rp[rk]; } catch (e) { }
-  function ctxRipresa() { if (SPOT && SPOT.el && !SPOT.el.paused && SPOT.dove !== 'pieno') return 'video'; return MODO === 'voce' ? 'voce' : 'musica'; }
+  // un video sullo schermo della sala (un file o YouTube), anche in pausa: comanda la ripresa VIDEO, in qualunque sezione
+  var VSALA = false;
+  M.videoInSala = function (v) { if (v != null) VSALA = !!v; return VSALA; };
+  function ctxRipresa() { if (VSALA || (SPOT && SPOT.el && SPOT.dove !== 'pieno')) return 'video'; return MODO === 'voce' ? 'voce' : 'musica'; }
   function guardaRipresa() {
     var c = ctxRipresa(); if (c === ripCtx || !SALA) return; ripCtx = c;
     SALA.inquadra(RIPRESA[c] || 'auto'); avvisa();
@@ -1090,6 +1113,11 @@
     HOST.g.gain.setTargetAtTime(Math.max(0.0001, v), audioCtx.currentTime, 0.05);
   }
   requestAnimationFrame(hostGiro);
+  var HOST_TIENI = 4000, HOST_SFUMA = 3500;   // cambiata la sezione: quanto resta ancora, e quanto ci mette a dissolversi
+  function hostDopo() {
+    clearTimeout(HOST.dopo);
+    HOST.dopo = setTimeout(function () { HOST.dopo = null; if (HOST.on) M.host.ferma(HOST_SFUMA); }, HOST_TIENI);
+  }
   function hostSfuma(su, ms, poi) {
     clearInterval(HOST.uscita); var da = HOST.mira, a = su ? 1 : 0, t0 = performance.now();
     HOST.uscita = setInterval(function () {
@@ -1098,17 +1126,19 @@
     }, 30);
   }
   M.host = {
-    suona: function (ms) { hostNodo(); var el = hostEl(); HOST.on = true; var p = el.play(); if (p && p.catch) p.catch(function () { }); hostSfuma(true, ms == null ? 1500 : ms); avvisa(); },
-    ferma: function (ms) { if (!HOST.el) return; HOST.on = false; hostSfuma(false, ms == null ? 2500 : ms, function () { if (!HOST.on) HOST.el.pause(); avvisa(); }); avvisa(); },
+    suona: function (ms) { clearTimeout(HOST.dopo); HOST.dopo = null; hostNodo(); var el = hostEl(); HOST.on = true; var p = el.play(); if (p && p.catch) p.catch(function () { }); hostSfuma(true, ms == null ? 1500 : ms); avvisa(); },
+    ferma: function (ms) { clearTimeout(HOST.dopo); HOST.dopo = null; if (!HOST.el) return; HOST.on = false; hostSfuma(false, ms == null ? 2500 : ms, function () { if (!HOST.on) HOST.el.pause(); avvisa(); }); avvisa(); },
     alterna: function () { if (HOST.on) M.host.ferma(800); else M.host.suona(800); },
     volume: function (v) { if (v != null) { HOST.vol = Math.max(0, Math.min(1.5, v)); salvaHost(); } return HOST.vol; },
     auto: function (v) { if (v != null) { HOST.auto = !!v; salvaHost(); } return HOST.auto; },
     abbassa: function (v) { if (v != null) { HOST.abbassa = !!v; salvaHost(); } return HOST.abbassa; },
     carica: function (nome, blob) { var era = HOST.on; if (HOST.el) HOST.el.pause(); if (HOST.url.indexOf('blob:') === 0) URL.revokeObjectURL(HOST.url); HOST.url = URL.createObjectURL(blob); HOST.nome = nome.replace(/\.[^.]+$/, ''); HOST.el.src = HOST.url; HOST.el.load(); if (era) M.host.suona(600); avvisa(); },
     vai: function (q) { if (HOST.el && HOST.el.duration) HOST.el.currentTime = q * HOST.el.duration; },
-    stato: function () { var el = HOST.el; return { nome: HOST.nome, suona: HOST.on, vol: HOST.vol, auto: HOST.auto, abbassa: HOST.abbassa, fatto: el && el.duration ? el.currentTime / el.duration : 0, pronta: !!(el && el.readyState >= 2), livello: HOST.mira * HOST.livello }; }
+    stato: function () { var el = HOST.el; return { sfuma: !!HOST.dopo, nome: HOST.nome, suona: HOST.on, vol: HOST.vol, auto: HOST.auto, abbassa: HOST.abbassa, fatto: el && el.duration ? el.currentTime / el.duration : 0, pronta: !!(el && el.readyState >= 2), livello: HOST.mira * HOST.livello }; }
   };
 
+  // la musica della host si spegne quando parte qualcos'altro: una canzone, uno spot
+  au.addEventListener('play', function () { if (HOST.on) M.host.ferma(1200); });
   /* ---------------- gli spot: i video caricati per lo spettacolo ---------------- */
   var VIDEO = [], idV = 0, SPOT = null, riprendi = false;
   M.spot = {
@@ -1125,6 +1155,7 @@
       if (!V2.g) { try { var src = audioCtx.createMediaElementSource(V2.el); V2.g = audioCtx.createGain(); src.connect(V2.g); V2.g.connect(b); } catch (e) { } }
       if (!SPOT) riprendi = !au.paused && !LIVE;
       if (riprendi) au.pause();
+      if (HOST.on) M.host.ferma(800);
       SPOT = V2; SPOT.dove = dove || 'schermo';
       V2.el.currentTime = 0; V2.el.play(); avvisa();
     },
@@ -1274,7 +1305,12 @@
   function pescaLive(prima) {
     var ok = DISEGNI.filter(function (d) { return !d.ruolo && acceso(d.n) && d.n !== prima; }).map(function (d) { return d.n; });
     if (!ok.length) ok = DISEGNI.map(function (d) { return d.n; });
-    if (!sacchettoLive.length) sacchettoLive = ok.slice().sort(function () { return Math.random() - 0.5; });
+    if (!sacchettoLive.length) {
+      // dal vivo come col disco: disegni e simboli meta' e meta'
+      var oA = ok.filter(asc), oD = ok.filter(function (n) { return !asc(n); });
+      sacchettoLive = oA.length && oD.length ? oD.concat(oA.sort(function () { return Math.random() - 0.5; }).slice(0, Math.max(oD.length, 1))) : ok.slice();
+      sacchettoLive.sort(function () { return Math.random() - 0.5; });
+    }
     var n = sacchettoLive.pop(); n = ok.indexOf(n) >= 0 ? n : ok[0];
     if (asc(n)) VisualAscii.prepara(n);
     // dal vivo si pesca il prossimo gia' adesso: cosi' la visual in simboli e' scaricata quando arriva il suo turno
@@ -1293,7 +1329,7 @@
     var parla = Lv.voceDa >= 0 && t - Lv.voceDa > 0.3, zitto = t - Lv.zittoDa;
     var radioOk = acceso('radio') && ST.radio !== 'mai';
     // gli eventi: le scomposizioni sui colpi forti
-    if ((kick || snare) && tipo !== 'break' && Math.random() < (tipo === 'drop' ? 0.45 : 0.18) * ST.ev) {
+    if ((kick || snare) && tipo !== 'break' && (!ST.leggero || tipo === 'drop') && Math.random() < (tipo === 'drop' ? (ST.leggero ? 0.08 : 0.45) : 0.18) * ST.ev) {
       var MO = giroModi(ST.modi, t); P.ev.push({ t: t, d: beat * (tipo === 'drop' ? 1 : 2), m: MO[Math.floor(Math.random() * MO.length)], a: Math.min(1, (0.45 + 0.4 * Math.random()) * ST.amp) });
       if (P.ev.length > 40) P.ev.splice(0, P.ev.length - 40);
     }
@@ -1318,7 +1354,7 @@
     if (k === 'S') nuovo.n = n;
     if (parola) nuovo.parola = parola;
     var forte = tipo === 'drop' || tipo === 'build';
-    nuovo.tessere = g.k !== k || (forte && ST.nome !== 'quieto') || Math.random() > ST.discesa;
+    nuovo.tessere = ST.leggero ? true : g.k !== k || (forte && ST.nome !== 'quieto') || Math.random() > ST.discesa;
     var giroT = giroModi(ST.cambi, t); nuovo.modoT = giroT[Math.floor(Math.random() * giroT.length)];
     if (forte && Math.random() < 0.25 * (ST.fx.datamosh || 0.5)) { nuovo.mosh = true; nuovo.tessere = false; P.fx.push({ t0: t, t1: t + beat * 1.5, m: 'datamosh', f0: 0.95, f1: 0 }); }
     if (tipo === 'drop' && !Lv.eraDrop) lampo = t;

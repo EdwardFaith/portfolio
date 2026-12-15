@@ -86,6 +86,8 @@
   /* le finestre */
   .finestra { position: fixed; min-width: 300px; min-height: 180px; background: var(--win); color: var(--win-ink); border: 1px solid rgba(0,0,0,.35); border-radius: 8px; box-shadow: 0 14px 44px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06); display: flex; flex-direction: column; resize: both; overflow: hidden; animation: apri .14s ease-out; }
   @keyframes apri { from { transform: scale(.96); opacity: 0; } }
+  /* il menu rosso non copre i tasti di una finestra a tutto schermo */
+  body:has(.finestra.max) .mr-sfera.mr-fisso { right: 132px; top: 5px; --mr: 26px !important; }
   .finestra.max { left: 0 !important; top: 0 !important; width: 100vw !important; height: calc(100vh - 44px) !important; resize: none; border-radius: 0; }
   body.barra-su .finestra.max { top: 44px !important; }
   .finestra.ridotta { display: none; }
@@ -161,11 +163,10 @@
   <div id="barra">
     <button id="avvio" type="button" aria-haspopup="true" title="Start">
       <svg viewBox="0 0 64 64"><rect x="13" y="5" width="38" height="54" fill="#000" stroke="#ddd" stroke-width="3.5"/><path d="M13 5l17 5v54l-17-5z" fill="var(--accent)"/><ellipse cx="39" cy="30" rx="6" ry="2.8" fill="#e9e2d6"/><circle cx="39" cy="30" r="1.9" fill="#000"/></svg>
-      <span>liminal.exe</span>
+      <span>Start</span>
     </button>
     <div id="schede" aria-label="finestre aperte"></div>
     <div id="vassoio">
-      <button type="button" id="esci" title="torna a liminal.exe">&#8592; liminal.exe</button>
       <button type="button" id="volume" title="volume">🔊</button>
       <span id="ora"></span>
       <button type="button" id="mostra" title="mostra desktop" aria-label="mostra desktop"></button>
@@ -185,13 +186,13 @@
       <button type="button" data-p="spegni">Arresta il sistema</button>
       <button type="button" data-p="riavvia">Riavvia</button>
       <button type="button" data-p="sito">Riavvia il sito</button>
-      <button type="button" data-p="esci">Torna a liminal.exe</button>
     </div>
   </div>
 
   <div id="ctx" hidden></div>
   <div id="nero" hidden></div>
 
+  <script src="../menu-rosso.js?v=2"></script>
   <script src="../storia.js"></script>
   <script>window.MUSEO = window.MUSEO || {};</script>
   <script src="../museo/data.js"></script>
@@ -552,7 +553,7 @@
       type: 'dir', name: it(w.title), kids: (w.clips || []).map(c => yt(c.yt, it(c.title)))
     }));
     const notes = id => room(id).works.filter(w => w.kind === 'note' && w.text).map(w => ({ type: 'txt', name: it(w.title).toLowerCase() + '.txt', text: it(w.text) }));
-    const links = (id, ext) => room(id).works.filter(w => w.href).map(w => ({ type: /^(https?:|mailto:)/.test(w.href) ? 'out' : 'web', name: it(w.title) + (ext || '.lnk'), href: up(w.href), img: w.img ? up(w.img) : null }));
+    const links = (id, ext) => room(id).works.filter(w => w.href).map(w => ({ type: /^(https?:|mailto:)/.test(w.href) ? 'out' : 'web', name: it(w.title).replace(/\.exe$/, '') + (ext || '.lnk'), href: up(w.href), img: w.img ? up(w.img) : null }));
     const images = id => room(id).works.filter(w => w.kind === 'image' && w.img && !w.href).map(w => ({ type: 'img', name: it(w.title) + '.jpg', src: up(w.img) }));
     const songs = (window.MUSEO.FILA ? window.MUSEO.FILA.list() : []).map(s => ({ type: 'audio', name: s.title + '.mp3', src: s.url }));
     const kaossReels = reels('kaoss');
@@ -592,43 +593,10 @@
       ] },
       { type: 'dir', name: 'Contatti', kids: [...notes('contatti'), ...links('contatti')] },
       { type: 'dir', name: 'Libri', kids: ['anche i conigli hanno le ali', 'appunti il diabolcio', 'eye in the sky coretto'].map(b => ({ type: 'book', name: b + '.txt', src: '../libri/' + b + '.txt', odt: '../libri/' + b + '.odt' })) },
-      // IL SITO 3D: un collegamento per ogni stanza (radio-kaoss.html?stanza=...). Si entra dal corridoio, l'ingresso;
-      // le porte del corridoio portano alle stanze, la porta V (Codice) alla hall dell'hotel, e da li' ascensore, bunker, fuori
-      { type: 'dir', name: 'Sito 3D', kids: [
-        { type: 'tab', name: "0 · il corridoio (l'ingresso).lnk", href: '../radio-kaoss.html?stanza=corridoio' },
-        { type: 'tab', name: 'la metropolitana · stazione LIMINAL.lnk', href: '../radio-kaoss.html?stanza=metro' },
-        { type: 'dir', name: 'Le stanze', kids: [
-          { type: 'tab', name: 'I · Radio KaOsS · la sala.lnk', href: '../radio-kaoss.html' },
-          { type: 'tab', name: 'I · Radio KaOsS · la stanza del live.lnk', href: '../radio-kaoss.html?stanza=live' },
-          { type: 'tab', name: 'II · Chi sono · la cucina.lnk', href: '../radio-kaoss.html?stanza=cucina' },
-          { type: 'tab', name: 'III · Visual & AI · il cinema.lnk', href: '../radio-kaoss.html?stanza=cinema' },
-          { type: 'tab', name: 'IV · Memorie del Cosmo · la cameretta.lnk', href: '../radio-kaoss.html?stanza=cameretta' },
-          { type: 'tab', name: 'VI · Illustrazioni · la mostra.lnk', href: '../radio-kaoss.html?stanza=mostra' }
-        ] },
-        { type: 'dir', name: "V · Codice · l'hotel", kids: [
-          { type: 'tab', name: "la hall dell'hotel.lnk", href: '../radio-kaoss.html?stanza=hotel' },
-          { type: 'tab', name: "l'ascensore (i giochi).lnk", href: '../radio-kaoss.html?stanza=ascensore' },
-          { type: 'tab', name: 'gioco 1 · il fanciullo.lnk', href: '../radio-kaoss.html?stanza=gioco1' },
-          { type: 'tab', name: 'gioco 2 · lucidus.lnk', href: '../radio-kaoss.html?stanza=gioco2' },
-          { type: 'tab', name: 'il bunker.lnk', href: '../radio-kaoss.html?stanza=bunker' },
-          { type: 'tab', name: 'fuori · il mondo aperto.lnk', href: '../radio-kaoss.html?stanza=fuori' }
-        ] },
-        { type: 'txt', name: 'leggimi.txt', text: [
-          'IL SITO 3D', '',
-          'Si entra dal corridoio: ogni porta è una stanza del sito.', '',
-          'I · Radio KaOsS: la sala col bancone, e dalla porta LIVE la stanza del live.',
-          'II · Chi sono: la cucina.',
-          'III · Visual & AI: il cinema.',
-          'IV · Memorie del Cosmo: la cameretta.',
-          "V · Codice: la hall dell'hotel. Da lì l'ascensore (gioco 1, il fanciullo; gioco 2, lucidus), il bunker dietro il vault, e dal bunker il mondo fuori.",
-          'VI · Illustrazioni: la mostra.', '',
-          'Dal computer: mouse per guardare, W A S D per camminare, clic per usare.',
-          "Dal telefono: muovi il telefono o trascina per guardare, la levetta per camminare, tocca per usare (e, con un'arma in mano, per sparare).", '',
-          'Ogni collegamento qui apre una stanza direttamente.'
-        ].join(String.fromCharCode(10)) }
-      ] },
+      // IL SITO 3D: basta il collegamento, come per il sito (si entra dal corridoio)
+      { type: 'tab', name: 'il sito 3D.lnk', href: '../radio-kaoss.html?stanza=corridoio' },
       // VISUAL EDIT: il montatore. Metti le tue tracce e i disegni di liminal.exe si montano da soli a tempo di musica
-      { type: 'dir', name: 'Visual Edit', kids: [
+      { type: 'dir', name: 'Visual Edit', rosso: true, kids: [
         { type: 'web', name: 'montatore.exe', href: '../audio/index.html' },
         { type: 'txt', name: 'leggimi.txt', text: [
           'MONTATORE.EXE · VISUAL EDIT', '',
@@ -674,7 +642,8 @@
       imp: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="#6b7480"/><circle cx="24" cy="24" r="7" fill="none" stroke="#fff" stroke-width="3"/><path d="M24 9v6M24 33v6M9 24h6M33 24h6M13 13l4 4M31 31l4 4M35 13l-4 4M17 31l-4 4" stroke="#fff" stroke-width="3"/></svg>'
     };
     const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-    const pic = node => node.img ? `<img src="${esc(node.img)}" alt="">` : node.type === 'video' && node.yt ? `<img src="https://i.ytimg.com/vi/${node.yt}/default.jpg" alt="">` : ICON[node.type] || ICON.txt;
+    const CARTELLA_ROSSA = '<svg viewBox="0 0 48 48"><path d="M3 10h15l4 4h23v26H3z" fill="#8f1712"/><path d="M3 17h42v23H3z" fill="#d42a20"/><path d="M3 17h42" stroke="#6e0f0b" stroke-width="1.5"/></svg>';
+    const pic = node => node.rosso && node.type === 'dir' ? CARTELLA_ROSSA : node.img ? `<img src="${esc(node.img)}" alt="">` : node.type === 'video' && node.yt ? `<img src="https://i.ytimg.com/vi/${node.yt}/default.jpg" alt="">` : ICON[node.type] || ICON.txt;
 
     let tocco = false;
     addEventListener('pointerdown', e => { tocco = e.pointerType === 'touch'; }, true);
@@ -919,7 +888,31 @@
       if (dentro) { try { window.parent.postMessage('zl-desktop-exit', '*'); } catch (e) { /* niente */ } return; }
       location.href = '../index.html';
     }
-    $('esci').addEventListener('click', e => { e.stopPropagation(); esciLiminal(); });
+    /* IL MENU ROSSO, come in tutti i siti: in alto a destra, piccolo e trasparente. Dentro: cos'e' questo
+       desktop (le interfacce per i live), gli altri siti, e il ritorno a liminal.exe */
+    if (!dentro && window.MenuRosso) {
+      const MR = window.MenuRosso;
+      const sf = MR.sfera({ misura: 32, tenue: true, fisso: true, titolo: 'menu' });
+      const menuR = MR.finestra({
+        titolo: 'DESKTOP',
+        dove: () => 'le <b>interfacce</b> dell\'artista',
+        piede: 'Esc · chiude',
+        voci: [
+          { id: 'cose', nome: 'cos\'è questo desktop', pagina: el => {
+            el.innerHTML = '<h2>Il desktop</h2>' +
+              '<p>Questo non è un gioco: è il computer dell\'artista. Qui dentro ci sono le <b>interfacce che Emanuele usa per fare gli eventi dal vivo</b>: il montatore (Visual Edit) che monta i visual a tempo di musica, Radio KaOsS in diretta, i file, le canzoni, i video.</p>' +
+              '<p>Sono strumenti da palco: li usa lui, da artista, durante i live. Puoi curiosare e aprire le cartelle, ma non serve capire tutto.</p>' +
+              '<h3>se cerchi il sito</h3><p>Per guardare le opere con calma ci sono il sito, il sito 2D (il gioco) e il sito 3D: li trovi in «gli altri siti», qui a sinistra.</p>';
+          } },
+          { id: 'siti', nome: 'gli altri siti', pagina: el => { el.innerHTML = '<h2>Gli altri siti</h2><p>Lo stesso artista, in modi diversi di entrarci.</p>' + MR.htmlSiti('../', 'desktop'); } },
+          'sep',
+          { id: 'riprendi', nome: 'torna al desktop', tasto: 'Esc', azione: () => menuR.chiudi() },
+          { id: 'esci', nome: 'torna a liminal.exe', azione: () => { menuR.chiudi(); esciLiminal(); } }
+        ],
+        prima: 'cose'
+      });
+      sf.addEventListener('click', e => { e.stopPropagation(); menuR.aperto ? menuR.chiudi() : menuR.apri(); });
+    }
     $('mostra').addEventListener('click', e => { e.stopPropagation(); document.querySelectorAll('.finestra').forEach(w => w._riduci && w._riduci()); });
     const ora = $('ora');
     const tick = () => { const d = new Date(); ora.innerHTML = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + '<br>' + d.toLocaleDateString('it-IT'); };

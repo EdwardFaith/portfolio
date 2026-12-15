@@ -97,6 +97,11 @@ body.in-viaggio #vhs {
     transition: color 0.2s, border-color 0.2s; font-family: var(--font);
 }
 #tools button:hover { color: var(--ink); border-color: rgba(231,226,214,0.5); }
+/* le tre lineette rosse: rotonde, un po' piu' grandi del ? e sempre ultime della fila */
+#tools { align-items: center; }
+#tools button.mr-sfera { width: var(--mr); height: var(--mr); border-radius: 50%; color: #ffe9e6; border: 1px solid rgba(255,60,50,.6); order: 9; margin-left: 4px;
+    background: radial-gradient(circle at 32% 28%, rgba(235,50,40,.92), rgba(150,14,18,.88) 55%, rgba(60,4,8,.92) 100%); }
+#tools button.mr-sfera:hover { color: #fff; border-color: rgba(255,80,70,.9); }
 /* tornare a liminal.exe: scritto, non un simbolo, e un po' piu' acceso degli altri */
 #tools #back { width: auto; padding: 0 10px; font-size: 11px; letter-spacing: .08em; color: var(--ink); border-color: rgba(231,226,214,0.4); }
 #radioName {

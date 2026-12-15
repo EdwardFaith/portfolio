@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<title>MONTATORE.EXE · telecomando</title>
+<style>
+  :root { --ross: #e8231c; --fondo: #070707; --carta: #121212; --riga: #2a2a2a; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--fondo); color: #eee; font: 14px/1.35 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+  body { padding: env(safe-area-inset-top) 0 calc(20px + env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; }
+  header { position: sticky; top: 0; z-index: 5; background: rgba(7,7,7,.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--riga); padding: 12px 14px 10px; }
+  .logo { letter-spacing: .18em; font-weight: 700; font-size: 13px; }
+  .logo b { color: var(--ross); }
+  #st { margin-top: 4px; font-size: 11px; color: #888; letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #st.ok::before { content: '● '; color: #3c3; }
+  #st.no::before { content: '● '; color: var(--ross); }
+  #onda { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+  #onda span { font-size: 11px; letter-spacing: .12em; padding: 3px 8px; border: 1px solid var(--riga); color: #bbb; }
+  #onda span.r { background: var(--ross); border-color: var(--ross); color: #fff; }
+  main { padding: 6px 12px; }
+  section { margin: 12px 0; background: var(--carta); border-top: 2px solid var(--ross); padding: 10px 10px 12px; }
+  h2 { margin: 0 0 9px; font-size: 11px; letter-spacing: .2em; color: var(--ross); font-weight: 600; }
+  .g { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 7px; }
+  .g.gr { grid-template-columns: repeat(3, 1fr); }
+  button { font: inherit; color: #eee; background: #1d1d1d; border: 1px solid #333; min-height: 52px; padding: 8px 6px; letter-spacing: .06em; font-size: 13px; border-radius: 3px; touch-action: manipulation; word-break: break-word; }
+  button:active { transform: scale(.97); background: #2a2a2a; }
+  button.on { background: var(--ross); border-color: var(--ross); color: #fff; font-weight: 700; }
+  button.largo { grid-column: 1 / -1; min-height: 58px; font-size: 15px; }
+  button.rosso:not(.on) { border-color: var(--ross); color: #ff6a63; }
+  button.gr { min-height: 64px; font-size: 15px; font-weight: 700; letter-spacing: .12em; }
+  button[disabled] { opacity: .35; }
+  #vuoto { text-align: center; color: #888; padding: 40px 20px; }
+  #vuoto b { display: block; color: #eee; font-size: 16px; margin-bottom: 8px; letter-spacing: .1em; }
+  #codice { margin-top: 14px; display: flex; gap: 6px; justify-content: center; }
+  #codice input { font: inherit; font-size: 18px; letter-spacing: .2em; text-transform: uppercase; width: 12ch; text-align: center; background: #111; color: #fff; border: 1px solid #444; padding: 10px; }
+  #codice button { min-height: 0; }
+  details { margin: 12px 0; background: var(--carta); border-top: 2px solid var(--ross); }
+  summary { list-style: none; padding: 12px 10px; font-size: 11px; letter-spacing: .2em; color: var(--ross); font-weight: 600; display: flex; justify-content: space-between; cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '+'; color: #888; font-size: 16px; line-height: 10px; }
+  details[open] summary::after { content: '−'; }
+  summary em { font-style: normal; color: #666; margin-left: auto; margin-right: 10px; letter-spacing: .05em; }
+  details .g { padding: 0 10px 12px; }
+  .ctl { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 5px; background: #171717; border: 1px solid #2c2c2c; padding: 8px 10px; border-radius: 3px; }
+  .ctl.mezzo { grid-column: auto; }
+  .ctl label { font-size: 11px; letter-spacing: .08em; color: #aaa; display: flex; justify-content: space-between; gap: 8px; }
+  .ctl label b { color: #fff; font-weight: 600; }
+  .ctl input[type=range] { width: 100%; height: 34px; accent-color: var(--ross); }
+  .ctl select, .ctl input[type=text] { font: inherit; font-size: 15px; color: #fff; background: #0c0c0c; border: 1px solid #444; padding: 10px 8px; border-radius: 3px; width: 100%; }
+  .ctl .riga { display: flex; gap: 6px; }
+  .ctl .riga button { min-height: 0; padding: 0 14px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">MONTATORE<b>.EXE</b> · TELECOMANDO</div>
+  <div id="st">mi collego…</div>
+  <div id="onda"></div>
+</header>
+<main id="m">
+  <div id="vuoto"><b>MI COLLEGO AL COMPUTER…</b>Il montatore deve essere aperto sul computer, con internet.<br>Se non si collega, inquadra di nuovo il QR o scrivi il codice:
+    <form id="codice"><input id="ci" maxlength="8" autocomplete="off" autocapitalize="characters"><button class="bt">vai</button></form>
+  </div>
+</main>
+<script src="lib/peerjs.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (i) { return document.getElementById(i); };
+  var cod = (location.hash || '').replace('#', '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  $('ci').value = cod.toUpperCase();
+  $('codice').onsubmit = function (e) { e.preventDefault(); var v = $('ci').value.toLowerCase().replace(/[^a-z0-9]/g, ''); if (v) { location.hash = v; location.reload(); } };
+  function st(t, ok) { var s = $('st'); s.textContent = t; s.className = ok === 1 ? 'ok' : ok === 0 ? 'no' : ''; }
+  if (!cod) { st('manca il codice: inquadra il QR del montatore', 0); return; }
+  if (!window.Peer) { st('non si carica il collegamento (internet?)', 0); return; }
+
+  var peer = null, c = null, prove = 0, firma = '';
+  function vibra() { try { navigator.vibrate && navigator.vibrate(12); } catch (e) { } }
+  var aperte = {}; try { aperte = JSON.parse(localStorage.getItem('tel-aperte') || '{}'); } catch (e) { }
+  var occupato = 0, inAttesa = null, tSet = {};
+  function manda(o) { if (c && c.open) c.send(JSON.stringify(o)); }
+  function metti(k, v, subito) { clearTimeout(tSet[k]); if (subito) manda({ set: k, v: v }); else tSet[k] = setTimeout(function () { manda({ set: k, v: v }); }, 90); }
+  function libero() { occupato = 0; if (inAttesa) { var d = inAttesa; inAttesa = null; disegna(d); } }
+  function disegna(d) {
+    var T = d.testa || {}, o = [];
+    o.push(T.off ? '<span class="r">● FUORI ONDA</span>' : '<span class="r">IN ONDA · ' + (T.modo === 'voce' ? 'VOCE' : T.modo === 'musica' ? 'MUSICA' : 'VISUAL') + '</span>');
+    if (T.tr) o.push('<span>' + esc(T.tr).slice(0, 30) + '</span>');
+    if (T.tc) o.push('<span>' + esc(T.tc) + '</span>');
+    $('onda').innerHTML = o.join('');
+    if (occupato) { inAttesa = d; return; }   // mentre trascini un cursore o scrivi non si ridisegna niente
+    var f = JSON.stringify(d.menu); if (f === firma) return; firma = f;
+    var m = $('m'), y = scrollY; m.innerHTML = '';
+    (d.menu.G || []).forEach(function (g) {
+      var s = document.createElement('details');
+      var ap = aperte[g.t] !== undefined ? aperte[g.t] : !!g.ap; if (ap) s.open = true;
+      s.innerHTML = '<summary></summary><div class="g"></div>';
+      s.querySelector('summary').innerHTML = esc(g.t) + (s.open ? '' : '<em>' + g.b.length + '</em>');
+      s.addEventListener('toggle', function () { aperte[g.t] = s.open; try { localStorage.setItem('tel-aperte', JSON.stringify(aperte)); } catch (e) { } s.querySelector('summary').innerHTML = esc(g.t) + (s.open ? '' : '<em>' + g.b.length + '</em>'); });
+      var box = s.querySelector('.g'); if (g.b.some(function (b) { return b.gr; })) box.classList.add('gr');
+      g.b.forEach(function (b) { box.appendChild(comando(b)); });
+      m.appendChild(s);
+    });
+    scrollTo(0, y);
+  }
+  function comando(b) {
+    if (b.y === 'r') {
+      var w = document.createElement('div'); w.className = 'ctl';
+      w.innerHTML = '<label><span></span><b></b></label><input type="range">';
+      var r = w.querySelector('input'), num = w.querySelector('b');
+      w.querySelector('span').textContent = b.t;
+      r.min = b.mi; r.max = b.ma; r.step = b.st; r.value = b.v; num.textContent = b.v;
+      if (b.no) r.disabled = true;
+      r.addEventListener('pointerdown', function () { occupato = 1; });
+      r.addEventListener('touchstart', function () { occupato = 1; }, { passive: true });
+      r.addEventListener('input', function () { num.textContent = r.value; metti(b.k, r.value); });
+      r.addEventListener('change', function () { metti(b.k, r.value, 1); setTimeout(libero, 300); });
+      ['pointerup', 'touchend', 'pointercancel'].forEach(function (e) { r.addEventListener(e, function () { setTimeout(libero, 400); }); });
+      return w;
+    }
+    if (b.y === 's') {
+      var w2 = document.createElement('div'); w2.className = 'ctl';
+      w2.innerHTML = '<label><span></span></label><select></select>';
+      w2.querySelector('span').textContent = b.t;
+      var s = w2.querySelector('select');
+      (b.op || []).forEach(function (x) { var op = document.createElement('option'); op.value = x[0]; op.textContent = x[1]; s.appendChild(op); });
+      s.value = b.v; if (b.no) s.disabled = true;
+      s.addEventListener('focus', function () { occupato = 1; });
+      s.addEventListener('change', function () { vibra(); metti(b.k, s.value, 1); s.blur(); setTimeout(libero, 300); });
+      s.addEventListener('blur', function () { setTimeout(libero, 300); });
+      return w2;
+    }
+    if (b.y === 't') {
+      var w3 = document.createElement('div'); w3.className = 'ctl';
+      w3.innerHTML = '<label><span></span></label><input type="text" autocomplete="off" autocapitalize="none">';
+      w3.querySelector('span').textContent = b.t;
+      var t = w3.querySelector('input'); t.value = b.v || ''; t.placeholder = b.ph || '';
+      t.addEventListener('focus', function () { occupato = 1; });
+      t.addEventListener('input', function () { clearTimeout(tSet[b.k]); tSet[b.k] = setTimeout(function () { manda({ set: b.k, v: t.value }); }, 250); });
+      t.addEventListener('blur', function () { manda({ set: b.k, v: t.value }); setTimeout(libero, 300); });
+      t.addEventListener('keydown', function (e) { if (e.key === 'Enter') t.blur(); });
+      return w3;
+    }
+    var e = document.createElement('button'); e.textContent = (b.y === 'c' ? (b.on ? '☑ ' : '☐ ') : '') + b.t;
+    if (b.on) e.classList.add('on'); if (b.largo) e.classList.add('largo'); if (b.rosso) e.classList.add('rosso'); if (b.gr) e.classList.add('gr');
+    if (b.no) e.disabled = true;
+    e.onclick = function () { vibra(); if (b.y === 'c') manda({ set: b.k, v: !b.on }); else manda({ tap: b.k }); };
+    return e;
+  }
+  function esc(s) { return String(s).replace(/[&<>]/g, function (x) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[x]; }); }
+  function collega() {
+    if (!peer || peer.destroyed) {
+      peer = new Peer({ debug: 0 });
+      peer.on('open', apri);
+      peer.on('error', function (e) {
+        if (e && e.type === 'peer-unavailable') st('il montatore non risponde: e\' aperto sul computer?', 0);
+        else st('errore: ' + (e && e.type || '?'), 0);
+        riprova();
+      });
+      peer.on('disconnected', function () { try { peer.reconnect(); } catch (e) { } });
+    } else apri();
+  }
+  function apri() {
+    st('mi collego al montatore ' + cod.toUpperCase() + '…');
+    c = peer.connect('montatorex-' + cod, { reliable: true });
+    c.on('open', function () { prove = 0; st('collegato · ' + cod.toUpperCase(), 1); c.send(JSON.stringify({ ciao: 1 })); });
+    c.on('data', function (d) { try { disegna(typeof d === 'string' ? JSON.parse(d) : d); } catch (e) { console.error(e); } });
+    c.on('close', function () { st('scollegato, riprovo…', 0); riprova(); });
+  }
+  var tR = null;
+  function riprova() { clearTimeout(tR); tR = setTimeout(collega, Math.min(8000, 1500 + 700 * prove++)); }
+  // il telefono che si addormenta: al risveglio si ricollega
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && (!c || !c.open)) { prove = 0; collega(); } });
+  collega();
+})();
+</script>
+</body>
+</html>

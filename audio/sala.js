@@ -1045,24 +1045,35 @@
         // il leggio grande del direttore, davanti a lui (lo vediamo da dietro: la partitura accesa)
         sx.save(); sx.translate(PODIO[0], PODIO[1] - 6); sx.fillStyle = 'rgba(255,70,50,.7)'; sx.fillRect(-14, -68, 28, 2); sx.restore();
       }
-      // la luce calda delle lampadine dei leggii: accende solo le persone e gli strumenti vicini
-      sx.save(); sx.setTransform(1, 0, 0, 1, 0, 0); sx.globalCompositeOperation = 'source-atop';
-      LAMPADE.forEach(function (L) {
-        var R = 26 * L[2], gl = sx.createRadialGradient(L[0], L[1], 0, L[0], L[1], R);
-        gl.addColorStop(0, 'rgba(255,50,35,.34)'); gl.addColorStop(1, 'rgba(255,40,30,0)');
-        sx.fillStyle = gl; sx.fillRect(L[0] - R, L[1] - R, R * 2, R * 2);
-      });
-      // e la luce dello schermo, dall'alto, sulle teste e le spalle
-      var gs = sx.createLinearGradient(0, 0, 0, H); gs.addColorStop(0, 'rgba(' + cc + ',' + (0.1 + 0.12 * lum).toFixed(2) + ')'); gs.addColorStop(1, 'rgba(' + cc + ',0)');
-      sx.fillStyle = gs; sx.fillRect(0, 0, W, H);
-      sx.restore();
-      // il bordo di luce: la sagoma colorata dallo schermo, spostata verso l'alto, dietro le persone
+      // SAGOME NERE: persone e strumenti diventano un'ombra sola, piena. Li disegna solo la luce che li prende di taglio.
+      sx.save(); sx.setTransform(1, 0, 0, 1, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = '#030202'; sx.fillRect(0, 0, W, H); sx.restore();
+      // il controluce: lo schermo dietro e le lampadine dei leggii accendono un filo sui contorni
+      // il colore del filo: rosso caldo, un po' del colore dello schermo
+      var rc = [Math.round(205 + col[0] * 0.2), Math.round(48 + col[1] * 0.35), Math.round(38 + col[2] * 0.3)], lu = 0.55 + 0.4 * lum, off = Math.max(1.2, k * 1.1);
       bx.setTransform(1, 0, 0, 1, 0, 0); bx.globalCompositeOperation = 'copy'; bx.drawImage(sag, 0, 0);
-      bx.globalCompositeOperation = 'source-in'; bx.fillStyle = 'rgb(' + col.map(function (v) { return Math.round(110 + v * 0.55); }).join(',') + ')'; bx.fillRect(0, 0, W, H);
+      bx.globalCompositeOperation = 'source-in'; bx.fillStyle = 'rgb(' + rc.join(',') + ')'; bx.fillRect(0, 0, W, H);
+      // un filo piu' chiaro dove c'e' una lampadina vicina
+      bx.globalCompositeOperation = 'source-atop';
+      LAMPADE.forEach(function (L) {
+        var R = 30 * L[2], gl = bx.createRadialGradient(L[0], L[1], 0, L[0], L[1], R);
+        gl.addColorStop(0, 'rgba(255,170,140,.9)'); gl.addColorStop(1, 'rgba(255,90,60,0)');
+        bx.fillStyle = gl; bx.fillRect(L[0] - R, L[1] - R, R * 2, R * 2);
+      });
       bx.globalCompositeOperation = 'source-over';
-      o.save(); o.globalAlpha = 0.3 + 0.45 * lum; var off = Math.max(1, k * 0.9);
-      o.drawImage(bordo, 0, -off); o.globalAlpha = 0.2 + 0.25 * lum; o.drawImage(bordo, -off * 0.7, -off * 0.4); o.drawImage(bordo, off * 0.7, -off * 0.4);
+      o.save(); o.setTransform(1, 0, 0, 1, 0, 0);
+      // il controluce dietro l'orchestra: una foschia rossa bassa, cosi' le sagome si staccano dal fondo
+      var cxp = W / 2 - V.cx * k + 960 * k, cyp = H / 2 - V.cy * k + 700 * k, gr = o.createRadialGradient(cxp, cyp, 0, cxp, cyp, 760 * k);
+      gr.addColorStop(0, 'rgba(120,16,12,' + (0.34 + 0.22 * lum).toFixed(2) + ')'); gr.addColorStop(0.55, 'rgba(70,8,6,.16)'); gr.addColorStop(1, 'rgba(40,4,4,0)');
+      o.globalCompositeOperation = 'screen'; o.save(); o.translate(cxp, cyp); o.scale(1, 0.42); o.translate(-cxp, -cyp); o.fillStyle = gr; o.fillRect(0, 0, W, H / 0.42 + H); o.restore();
+      o.globalCompositeOperation = 'source-over';
+      // il filo di luce: solo in alto (la luce arriva da sopra e da dietro), come un taglio sulle spalle e le teste
+      o.globalAlpha = lu; o.drawImage(bordo, 0, -off);
+      o.globalAlpha = lu * 0.35; o.drawImage(bordo, -off * 0.6, -off * 0.6); o.drawImage(bordo, off * 0.6, -off * 0.6);
       o.globalAlpha = 1; o.drawImage(sag, 0, 0); o.restore();
+      // la carta degli spartiti, accesa dalle lampadine: l'unica cosa chiara davanti alle sagome
+      o.save(); o.setTransform(1, 0, 0, 1, 0, 0);
+      LAMPADE.forEach(function (L) { o.fillStyle = 'rgba(255,200,180,.6)'; o.fillRect(L[0] - 7 * L[2], L[1] + 1.6 * L[2], 14 * L[2], 0.8 * L[2]); });
+      o.restore();
       // il bagliore delle lampadine (sopra le persone, nella foschia)
       o.save(); o.globalCompositeOperation = 'lighter';
       LAMPADE.forEach(function (L) { var R = 9 * L[2], gl = o.createRadialGradient(L[0], L[1], 0, L[0], L[1], R); gl.addColorStop(0, 'rgba(255,60,40,.22)'); gl.addColorStop(1, 'rgba(255,40,30,0)'); o.fillStyle = gl; o.fillRect(L[0] - R, L[1] - R, R * 2, R * 2); });

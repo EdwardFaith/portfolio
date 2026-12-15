@@ -1745,6 +1745,9 @@ P.book = function (work, key, onClose) {
     h.push("</div>");
     /* in fondo una porta sola: si torna all'inizio, al computer */
     h.push('<div class="map-foot">');
+    /* aperta dal menu di gioco: si torna indietro al menu */
+    if (opt.onBack) h.push('<button type="button" class="p-site p-back" data-back>' +
+      esc(lang.l === "en" ? "← back to the menu" : "← torna al menu") + "</button>");
     h.push('<button type="button" class="p-site" data-site>' +
       esc(lang.l === "en" ? "back to liminal.exe" : "torna a liminal.exe") + "</button>");
     h.push("</div>");
@@ -1758,6 +1761,8 @@ P.book = function (work, key, onClose) {
         if (onPick) onPick(k);
       });
     });
+    var back = body.querySelector("[data-back]");
+    if (back) back.addEventListener("click", function () { P.close(); opt.onBack(); });
     var site = body.querySelector("[data-site]");
     if (site) site.addEventListener("click", function () {
       P.close(true);

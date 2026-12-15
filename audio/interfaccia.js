@@ -33,7 +33,7 @@
   // ---------------- lo stile ----------------
   var DESCR = {
     auto: ['automatico', 'lo sceglie l\'ascolto dal tipo di musica'],
-    quieto: ['quieto', 'tagli lunghi, scie e onde, niente radio'],
+    quieto: ['quieto', 'leggero: tagli lunghi, solo un lampo di glitch nei passaggi, effetti solo nei drop'],
     melodico: ['melodico', 'segue la voce, cambi morbidi, radio nei drop'],
     groove: ['groove', 'sul rullante, fette e blocchi, radio ovunque'],
     dritto: ['dritto', 'sulla cassa in quattro, mosaici e strisce'],
@@ -259,6 +259,7 @@
       PAN = b.dataset.p; salva('montatore-pannello', PAN);
       if (PAN === 'musica') { vaiModo(REGIA); setTimeout(function () { var tr = M.traccia(); if (CODA.length && (!tr || tr.live || M.audio.paused)) prossima(); }, 700); }
       else if (PAN === 'voce') vaiModo('voce');
+      else if (PAN === 'video' && M.host && M.host.stato().suona) M.host.ferma(1500);   // vai sugli spot: la host si spegne
       modi();
     };
   });
@@ -412,6 +413,7 @@
   var YT = null;   // { it, fr (qui), fr2 (secondo schermo), riprendi }
   function inOnda() { var O = M.spot.ora(); if (YT) return { k: YT.it.k, nome: YT.it.nome, dove: YT.dove }; if (O) { var it = SC.filter(function (x) { return x.id === O.id; })[0]; return { k: it ? it.k : null, nome: O.nome, dove: O.dove }; } return null; }
   function manda(it, dove) {
+    if (M.host && M.host.stato().suona) M.host.ferma(800);   // parte uno spot: la musica della host si spegne
     fermaYT(); ytPausa = false; var bp = document.querySelector('#onda-ora [data-p]'); if (bp) bp.textContent = '❚❚ pausa';
     if (it.tipo === 'file') { M.spot.onda(it.id, dove); scaletta(true); return; }
     if (it.tipo === 'link') { apriLink(it); return; }
@@ -419,22 +421,20 @@
     var riprendi = !M.audio.paused && !M.inLive(); if (riprendi) M.audio.pause();
     var src = 'https://www.youtube.com/embed/' + it.yt + '?autoplay=1&controls=0&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
     var fr = document.createElement('iframe'); fr.allow = 'autoplay; encrypted-media; fullscreen'; fr.className = 'yt-onda';
-    fr.style.cssText = 'position:fixed;border:0;z-index:8;background:#000;pointer-events:none';
+    fr.style.cssText = 'position:fixed;border:0;z-index:70;background:#000;pointer-events:none';
     fr.src = src;   // il suono viene SEMPRE da qui: e' la finestra dove hai cliccato, il browser lo lascia partire
     document.body.appendChild(fr);
     var fr2 = null;
     if (usc && !usc.closed) { fr2 = usc.document.createElement('iframe'); fr2.allow = 'autoplay; encrypted-media; fullscreen'; fr2.style.cssText = 'position:absolute;border:0;z-index:1;background:#000;pointer-events:none'; fr2.src = src + '&mute=1'; usc.document.body.appendChild(fr2); }
     YT = { it: it, fr: fr, fr2: fr2, dove: dove, riprendi: riprendi, inq: M.regiaAutomatica() ? 'auto' : M.inquadratura() };
-    if (dove === 'schermo' && M.modo() !== 'video') M.inquadra('mezzo');
     var ascolta = function () { [fr, fr2].forEach(function (f) { try { if (f) f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'onda', channel: 'widget' }), '*'); } catch (e) { } }); };
     fr.addEventListener('load', function () { ascolta(); setTimeout(ascolta, 800); });
     if (fr2) fr2.addEventListener('load', function () { ascolta(); setTimeout(ascolta, 800); });
     scaletta(true); di('in onda: ' + it.nome);
   }
   function fermaYT() {
-    if (!YT) return; var Y = YT; YT = null; M.bucoSchermo(false); M.tela.style.position = ''; M.tela.style.zIndex = '';
+    if (!YT) return; var Y = YT; YT = null; M.bucoSchermo(false); M.videoInSala(false); M.tela.style.position = ''; M.tela.style.zIndex = '';
     try { Y.fr.remove(); } catch (e) { } try { if (Y.fr2) Y.fr2.remove(); } catch (e) { }
-    if (M.modo() !== 'video') M.inquadra(Y.inq || 'auto');
     if (Y.riprendi) M.audio.play();
     scaletta(true);
   }
@@ -446,9 +446,11 @@
   // il video di YouTube sta sopra il monitor: o sullo schermo della sala (segue la camera) o su tutto il fotogramma
   function posaYT() {
     if (!YT) return;
+    M.videoInSala(YT.dove === 'schermo');
     var out = M.tela, r = out.getBoundingClientRect(), R = YT.dove === 'schermo' ? M.schermoRett() : null;
     if (!R) R = [0, 0, out.width, out.height];
-    var sx = r.width / out.width, sy = r.height / out.height;
+    var kk = Math.min(r.width / out.width, r.height / out.height), sx = kk, sy = kk;   // la tela puo' stare "contenuta" (schermo intero)
+    r = { left: r.left + (r.width - out.width * kk) / 2, top: r.top + (r.height - out.height * kk) / 2 }; r.right = r.left + out.width * kk; r.bottom = r.top + out.height * kk;
     var x0 = Math.max(r.left, r.left + R[0] * sx), y0 = Math.max(r.top, r.top + R[1] * sy), x1 = Math.min(r.right, r.left + R[2] * sx), y1 = Math.min(r.bottom, r.top + R[3] * sy);
     var s = YT.fr.style; s.left = x0 + 'px'; s.top = y0 + 'px'; s.width = Math.max(0, x1 - x0) + 'px'; s.height = Math.max(0, y1 - y0) + 'px';
     // sullo schermo della sala il video sta DIETRO la tela, che li' e' bucata: l'orchestra resta davanti, come per tutto il resto
@@ -468,6 +470,7 @@
     if (usc && !usc.closed) { var fr = usc.document.getElementById('link'); fr.src = url; fr.style.display = 'block'; di('link sul secondo schermo: ' + L.nome); }
     else { linkFin = window.open(url, 'montatore-link', 'popup=yes,width=1280,height=720'); if (!linkFin) di('il browser ha bloccato la finestra: permetti i popup per questo sito'); else di('link aperto: ' + L.nome); }
   }
+  M.yt = { dove: function (d) { if (!YT) return null; if (d) { YT.dove = d; scaletta(true); } return YT.dove; } };
   var linkFin = null;
   $('o-chiudi').onclick = function () {
     try { if (usc && !usc.closed) { var fr = usc.document.getElementById('link'); fr.src = 'about:blank'; fr.style.display = 'none'; } } catch (e) { }
@@ -512,7 +515,7 @@
       else e.target.textContent = M.spot.pausa() ? '▶ riprendi' : '❚❚ pausa';
     }
     if (d.x) { fermaYT(); M.spot.ferma(); }
-    if (d.d) { if (YT) { YT.dove = d.d; if (d.d === 'schermo' && M.modo() !== 'video') M.inquadra('mezzo'); else M.inquadra(YT.inq || 'auto'); scaletta(true); } else M.spot.dove(d.d); }
+    if (d.d) { if (YT) { YT.dove = d.d; scaletta(true); } else M.spot.dove(d.d); }
   };
   M.ascolta(function () { scaletta(); pad(); canzoni(); modi(); });
   // la cartella: i suoni e i video che c'erano l'ultima volta (e i link della versione di prima, che entrano in scaletta)

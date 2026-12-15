@@ -1658,16 +1658,11 @@ export async function buildFuori(scene, ctx) {
     { dove: (x, z) => x > 42 && x < 56 && z > 54 && z < 68, testo: 'la piazza dei neon. la fontana è secca da anni; sul fondo è rimasta un po’ d’acqua nera.' },
     { dove: (x, z) => z < 41 && z > 22 && Math.abs(x) < 3, testo: 'via dei manifesti. ogni muro dice la stessa cosa. in fondo c\'è una telecamera: la rientranza a destra è buia.' },
     { dove: (x, z) => z < 16 && z > -14 && x * x + z * z < 18 * 18, testo: 'la piazza del giudizio. lo schermo trasmette ancora, e le margherite lo guardano.' },
-    { dove: (x, z) => z < -17.5 && Math.abs(x) < 6, testo: 'dentro la chiesa hanno costruito un altare di televisori. pregano lo schermo.' },
-    { dove: (x, z) => x < -26 && x > -64 && Math.abs(z) < 3.5, testo: 'sopra la strada, le costole di un gigante. è caduto qui, l\'ultimo giorno della guerra contro Dio.' },
-    { dove: (x, z) => x < -57.5 && x > -64, testo: 'il belvedere. laggiù le fabbriche Edward, nel tramonto. è da lì che partivano i giganti.' }
+    { dove: (x, z) => z < -17.5 && Math.abs(x) < 6, testo: 'dentro la chiesa hanno costruito un altare di televisori. pregano lo schermo.' }
   ];
+  // verso la Edward Industries (il belvedere, la rampa, la rete, il piazzale, la fabbrica) non si scrive niente:
+  // ci arrivi e basta. la storia di quei posti, se mai, si racconta piu' avanti
   STORIA.push(
-    { dove: (x, z) => inRampa(x, z) && x < -70, testo: 'la rampa dei camion. laggiù la città degli operai della Edward: nessuno è tornato a casa. il robot della piazza dice che ci sono banditi, e un robot di guardia.' },
-    { dove: (x, z) => x < -99 && x > -193 && (Math.abs(z) > 43 || x > -102.5) && !inRampa(x, z), testo: 'la rete della zona rossa. oltre, l\'occhio non vede: non c\'è più niente.' },
-    { dove: (x, z) => x < -192 && x > -238 && z > -24 && z < 20, testo: 'la sala dei giganti. le presse battono ancora. nessuno le ha spente.' },
-    { dove: (x, z) => x < -216 && x > -238 && z > 29 && z < 38, testo: 'gli uffici di sopra. i robot hanno scritto su tutti i muri.' },
-    { dove: (x, z) => inEdward(x, z) && x < -158, testo: 'il piazzale della Edward Industries. qui facevano i giganti.' },
     { dove: (x, z) => inMercato(x, z) && z > 12 && z < 37, testo: 'il quartiere del mercato. le strade girano: ci si perde. dai tombini si sente qualcosa che respira.' },
     { dove: (x, z) => inMercato(x, z) && z >= 38, testo: 'la piazzetta del mercato. le bancarelle sono ancora montate, i teli marciscono. nessuno ha più niente da vendere.' },
     { dove: (x, z) => x > FX - 100 && x - FX > -27 && x - FX < -13 && Math.abs(z) < 6.5, testo: 'la camera di raccolta. tutta l\'acqua della città finisce qui, e anche quello che ci galleggia.' },

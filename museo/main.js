@@ -2280,8 +2280,7 @@
   /* la mappa: tutte le sezioni del gioco, in una lista sola.
      Il tasto ≡ non apre più il questionario — quello lo dà solo il
      bar — apre questa. */
-  function openMap() {
-    if (!M.PANEL || !M.PANEL.map) return;
+  function meteList() {
     var list = [{ id: "hub", num: "0", title: { it: "IL CORRIDOIO", en: "THE CORRIDOR" } }];
     var src = (rooms && rooms.length ? rooms : (G.rooms || []));
     var i, cur = 0;
@@ -2299,10 +2298,21 @@
       if (rm.id === "ministero") voce.parent = "cosmo";
       list.push(voce);
     }
+    return list;
+  }
+  /* il menu di gioco (le tre lineette rosse) chiede: dove sei, e dove puoi andare */
+  G.mete = meteList;
+  G.dove = function () { return room; };
+  G.mappa = function (dalMenu) { openMap(dalMenu); };
+  function openMap(dalMenu) {
+    if (!M.PANEL || !M.PANEL.map) return;
+    var list = meteList(), i, cur = 0;
     for (i = 0; i < list.length; i++) if (room && list[i].id === room.id) cur = i;
+    var scelto = false;
     M.PANEL.map(list, cur, function (k) {
       var pick = list[k];
       if (!pick) return;
+      scelto = true;
       if (pick.href) { M.PANEL.close(true); root.location.replace(pick.href); return; }
       M.PANEL.close();
       if (room && pick.id === room.id) { closeFocus(); return; }
@@ -2310,8 +2320,11 @@
       go(pick.id);
     }, {
       site: "index.html",
-      onSite: function () { root.location.replace("index.html"); }
+      onSite: function () { scelto = true; root.location.replace("index.html"); },
+      onBack: dalMenu && M.MENUG ? function () { M.MENUG.apri(); } : null
     });
+    /* aperta dal menu: chiusa senza scegliere (Esc, la ✕) si torna al menu */
+    if (dalMenu && M.MENUG) M.PANEL.onClose(function () { if (!scelto) M.MENUG.apri(); });
   }
   G.map = openMap;
 
@@ -2421,12 +2434,13 @@
         if (dialog) closeDialog();
         else if (M.PANEL.isOpen()) M.PANEL.close();
         else if (mode === "focus") closeFocus();
+        else if (M.MENUG) M.MENUG.apri();   // niente di aperto: Esc apre il menu di gioco
       } else if (k === "r" || k === "R") { e.preventDefault(); openRadio(); }
       else if (k === "q" || k === "Q") {
         /* Q non apre più il questionario: quello lo dà solo il bar.
            Qui si apre la mappa — tutte le sezioni, in fila. */
         e.preventDefault();
-        openMap();
+        openMap();   // Q: i teletrasporti a cartelle, come sempre
       } else if (k === "m" || k === "M") cycleLang();
       if (k === "ArrowLeft" || k === "ArrowRight" || k === " ") e.preventDefault();
     });

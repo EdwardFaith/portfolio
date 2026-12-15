@@ -133,7 +133,6 @@
     b.innerHTML = '<h4>' + titolo + '</h4>' +
       '<div class="sub-riga"><button class="bt sub-on"></button><label>chi parla<select class="sc sub-lingua"></select></label></div>' +
       '<div class="sub-riga"><label class="sub-tr">traduzione in tempo reale<select class="sc sub-trad"></select></label></div>' +
-      (ctx === 'musica' ? '<div class="sub-riga"><label><input type="checkbox" class="sub-testo"> se la canzone ha il testo dentro, usa quello (a tempo)</label></div>' : '') +
       '<div class="nota sub-stato"></div>';
     if (prima) dove.insertBefore(b, prima); else dove.appendChild(b);
     var on = b.querySelector('.sub-on'), lin = b.querySelector('.sub-lingua'), tr = b.querySelector('.sub-trad'), te = b.querySelector('.sub-testo'), st = b.querySelector('.sub-stato');
@@ -172,7 +171,7 @@
       '<div class="host-riga"><button class="bt forte" id="h-play">▶</button><div class="host-nome"><b id="h-nome"></b><div class="host-barra" id="h-barra"><i></i></div></div></div>' +
       '<div class="host-vol"><span>VOLUME</span><button class="bt" data-v="-">−</button><input type="range" id="h-vol" min="0" max="150"><button class="bt" data-v="+">+</button><b id="h-vol-n"></b></div>' +
       '<div class="host-meter"><i id="h-meter"></i></div>' +
-      '<div class="riga-c"><label><input type="checkbox" id="h-auto"> parte da sola quando apro la VOCE</label></div>' +
+      '<p class="nota" style="margin:2px 0">Parte solo col tuo ▶. Se cambi sezione mentre suona, resta ancora un poco e poi si dissolve.</p>' +
       '<div class="riga-c"><label><input type="checkbox" id="h-giu"> si abbassa quando parlo</label></div>' +
       '<div class="riga-c"><label class="bt" for="h-file">♪ cambia la musica</label><input id="h-file" type="file" accept="audio/*" class="nascosto"></div>' +
       '<p class="nota">Quando passi alla MUSICA si dissolve da sola mentre entra la canzone; quando va in onda un video scende quasi a zero.</p>';
@@ -184,8 +183,8 @@
     b.querySelector('[data-v="-"]').onclick = function () { v(M.host.volume() - 0.1); };
     b.querySelector('[data-v="+"]').onclick = function () { v(M.host.volume() + 0.1); };
     $('h-play').onclick = function () { M.host.alterna(); };
-    var ha = $('h-auto'), hg = $('h-giu'); ha.checked = M.host.auto(); hg.checked = M.host.abbassa();
-    ha.onchange = function () { M.host.auto(ha.checked); }; hg.onchange = function () { M.host.abbassa(hg.checked); };
+    var hg = $('h-giu'); hg.checked = M.host.abbassa();
+    hg.onchange = function () { M.host.abbassa(hg.checked); };
     $('h-file').onchange = function (e) {
       var f = e.target.files && e.target.files[0]; if (!f) return;
       M.host.carica(f.name, f);
@@ -293,7 +292,7 @@
   var VA = window.VisualAscii, M = window.MONTATORE, $ = function (id) { return document.getElementById(id); };
   var st = $('vs-stato'), barra = $('vs-barra'), bS = $('vs-scarica'), bV = $('vs-svuota');
   if (!st) return;
-  if (!VA || !VA.lista.length) { st.textContent = 'nessuna visual in simboli nel sito'; ['vs-scarica', 'vs-svuota', 'vs-solo', 'vs-si', 'vs-no'].forEach(function (k) { $(k).disabled = true; }); return; }
+  if (!VA || !VA.lista.length) { st.textContent = 'nessuna visual in simboli nel sito'; ['vs-scarica', 'vs-svuota'].forEach(function (k) { $(k).disabled = true; }); return; }
   // l'elenco: ogni visual, quanto pesa, se e' arrivata (e quando) o quanto manca
   var lis = document.createElement('div'); lis.className = 'vs-lista';
   barra.parentNode.parentNode.insertBefore(lis, barra.parentNode.nextSibling);
@@ -347,9 +346,35 @@
   function tutti() { return M.disegni().map(function (d) { return d.n; }); }
   function simboli() { return M.disegni().filter(function (d) { return d.ascii; }).map(function (d) { return d.n; }); }
   function rifai() { if (window.__ridisegnaDisegni) window.__ridisegnaDisegni(); }
-  $('vs-solo').onclick = function () { M.accendiTanti(tutti().concat(['radio']).filter(function (n) { return simboli().indexOf(n) < 0; }), false); M.accendiTanti(simboli(), true); rifai(); };
-  $('vs-si').onclick = function () { M.accendiTanti(simboli(), true); rifai(); };
-  $('vs-no').onclick = function () { M.accendiTanti(simboli(), false); rifai(); };
+  // COSA ENTRA: solo disegni, tutti e due, solo simboli. La scelta resta accesa (rossa): si legge dallo stato vero
+  function disegniVeri() { return tutti().filter(function (n) { return simboli().indexOf(n) < 0; }); }
+  var MIX = $('vs-mix');
+  MIX.querySelectorAll('button').forEach(function (b) {
+    b.onclick = function () {
+      var m = b.dataset.m;
+      if (m === 'disegni') { M.accendiTanti(disegniVeri().concat(['radio']), true); M.accendiTanti(simboli(), false); }
+      else if (m === 'simboli') { M.accendiTanti(disegniVeri(), false); M.accendiTanti(simboli(), true); }
+      else { M.accendiTanti(disegniVeri().concat(['radio']).concat(simboli()), true); }
+      rifai(); segnaMix();
+    };
+  });
+  function segnaMix() {
+    var aS = simboli().some(function (n) { return M.acceso(n); }), aD = disegniVeri().some(function (n) { return M.acceso(n); });
+    var m = aS && aD ? 'tutti' : aS ? 'simboli' : 'disegni';
+    MIX.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.m === m); });
+  }
+  segnaMix(); setInterval(segnaMix, 700);
+  // I COLORI: variano da un'inquadratura all'altra, oppure uno solo per tutte
+  var COL = $('vs-col'), CAMP = { 'variano': 'linear-gradient(90deg,#e8231c 0 33%,#efe9e2 33% 66%,#8f8a86 66%)', 'rosso': '#e8231c', 'bianco': '#efe9e2', 'grigio': '#8f8a86', 'bianco e nero': 'linear-gradient(90deg,#4a4745 0 33%,#a29d98 33% 66%,#fff 66%)', 'rosso e bianco': 'linear-gradient(90deg,#e8231c 0 50%,#f4eee8 50%)' };
+  var scelto = null; try { scelto = localStorage.getItem('montatore-colore-simboli') || null; } catch (e) { }
+  if (VA.colore) VA.colore(scelto);
+  ['variano'].concat(VA.colori || []).forEach(function (nome) {
+    var b = document.createElement('button'); b.innerHTML = '<b><i style="background:' + CAMP[nome] + '"></i>' + nome.toUpperCase() + '</b>';
+    b.onclick = function () { scelto = nome === 'variano' ? null : nome; VA.colore(scelto); try { if (scelto) localStorage.setItem('montatore-colore-simboli', scelto); else localStorage.removeItem('montatore-colore-simboli'); } catch (e) { } segnaCol(); };
+    b.dataset.c = nome; COL.appendChild(b);
+  });
+  function segnaCol() { COL.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', (scelto || 'variano') === b.dataset.c); }); }
+  segnaCol();
   aggiorna();
   setInterval(function () { if (!occupato && document.getElementById('dt-simboli').open) elenco(); }, 4000);   // anche quelle che si aprono mentre monti
 })();
@@ -373,7 +398,13 @@
     SCELTE.forEach(function (c, i) {
       var b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b>' + c[1] + '</b><small>' + c[2] + '</small>';
       b.onclick = function () {
-        if (ctx === 'video' && c[0] !== 'auto') { var sp = M.spot && M.spot.ora && M.spot.ora(); if (sp && sp.dove === 'pieno') M.spot.dove('schermo'); }   // per vedere la sala il video va sullo schermo
+        if (ctx === 'video') {
+          // per vedere la sala il video va sullo schermo della sala (non a tutto schermo)
+          var sp = M.spot && M.spot.ora && M.spot.ora(); if (sp && sp.dove === 'pieno') M.spot.dove('schermo');
+          if (M.yt && M.yt.dove() === 'pieno') M.yt.dove('schermo');
+          // con la regia "solo visual" la sala non c'e': la ripresa accende l'orchestra
+          if (M.modo() === 'video') { var bo = document.querySelector('#regia2 [data-r="musica"]'); if (bo) bo.click(); }
+        }
         M.inquadra(c[0], ctx); segna();
       };
       tt.appendChild(b); bt[c[0]] = b;

@@ -93,6 +93,20 @@ export function creaMenu(ctx, D) {
   .mk-voce small { font-size: 13px; opacity: .5; letter-spacing: .08em; margin-left: auto; }
   .mk-voce:hover, .mk-voce:focus-visible, .mk-voce.on { border-left-color: #c4211c; padding-left: 28px; color: #fff; background: linear-gradient(90deg, rgba(196,33,28,.22), rgba(196,33,28,0) 85%); outline: none; }
   .mk-mete { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
+  .mk-metro { margin-top: 16px; max-width: 820px; background: rgba(244,236,216,.035); border: 1px solid rgba(244,236,216,.1); border-radius: 10px; padding: 10px; }
+  .mk-metro svg { width: 100%; height: auto; display: block; overflow: visible; font-family: Inconsolata, Consolas, monospace; }
+  .mk-metro .mk-linea { font: 700 22px 'Arial Black', Arial, sans-serif; }
+  .mk-metro .mk-ferm { cursor: pointer; outline: none; }
+  .mk-metro .mk-tocco { fill: transparent; }
+  .mk-metro .mk-num { fill: #f4ecd8; font-size: 9px; text-anchor: middle; letter-spacing: .02em; pointer-events: none; }
+  .mk-metro .mk-nome { fill: #ebe4d1; font-size: 15px; letter-spacing: .04em; text-transform: uppercase; }
+  .mk-metro .mk-dove { fill: #ebe4d1; opacity: .45; font-size: 11px; letter-spacing: .08em; }
+  .mk-metro .mk-ferm:hover .mk-nome, .mk-metro .mk-ferm:focus-visible .mk-nome { fill: #fff; }
+  .mk-metro .mk-ferm:hover circle:not(.mk-tocco):not(.mk-onda), .mk-metro .mk-ferm:focus-visible circle:not(.mk-tocco):not(.mk-onda) { fill: #c4211c; }
+  .mk-metro .mk-ferm.qui { cursor: default; }
+  .mk-metro .mk-ferm.qui .mk-dove { fill: #ff6a52; opacity: 1; }
+  .mk-metro .mk-onda { fill: none; stroke: #ff6a52; stroke-width: 2; animation: mkOnda 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes mkOnda { from { opacity: .9; transform: scale(.8); } to { opacity: 0; transform: scale(1.8); } }
   .mk-meta { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: baseline; gap: 12px; padding: 9px 14px; border-left: 2px solid rgba(235,228,209,.12); color: rgba(235,228,209,.86); font-size: 18px; transition: padding .14s, color .14s, background .14s, border-color .14s; }
   .mk-meta small { margin-left: auto; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; opacity: .5; }
   .mk-meta b { font-weight: 400; color: #c4211c; min-width: 2.2em; font-size: 14px; letter-spacing: .08em; }
@@ -127,8 +141,9 @@ export function creaMenu(ctx, D) {
   .mk-tasti span { opacity: .78; }
   .mk-azione { all: unset; cursor: pointer; display: inline-block; margin-top: 26px; padding: 8px 20px; border: 1px solid rgba(235,228,209,.3); font-size: 16px; }
   .mk-azione:hover, .mk-azione:focus-visible { border-color: #c4211c; color: #fff; }
-  #menuBtn { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); z-index: 30; display: none; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid rgba(235,228,209,.28); border-radius: 17px; background: rgba(10,8,7,.55); color: #ebe4d1; font: 14px Inconsolata, Consolas, monospace; letter-spacing: .06em; cursor: pointer; opacity: .75; transition: opacity .15s, border-color .15s; }
-  #menuBtn:hover { opacity: 1; border-color: #c4211c; }
+  #menuBtn.mr-sfera { z-index: 30; display: none; }
+  #menuBtn:not(.mr-sfera) { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); z-index: 30; display: none; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid rgba(235,228,209,.28); border-radius: 17px; background: rgba(10,8,7,.55); color: #ebe4d1; font: 14px Inconsolata, Consolas, monospace; letter-spacing: .06em; cursor: pointer; opacity: .75; transition: opacity .15s, border-color .15s; }
+  #menuBtn:not(.mr-sfera):hover { opacity: 1; border-color: #c4211c; }
   #menuBtn.tondo { width: 44px; height: 44px; border-radius: 50%; padding: 0; justify-content: center; font-size: 15px; letter-spacing: -1px; }
   @media (max-width: 760px) {
     #menuK { flex-direction: column; overflow-y: auto; }
@@ -150,18 +165,65 @@ export function creaMenu(ctx, D) {
   el.addEventListener('keydown', e => { if (e.code !== 'Escape') e.stopPropagation(); });
   ['pointerdown', 'mousedown', 'click', 'wheel', 'touchstart'].forEach(t => el.addEventListener(t, e => e.stopPropagation(), { passive: t === 'wheel' || t === 'touchstart' }));
 
-  const bottone = document.createElement('button'); bottone.id = 'menuBtn'; bottone.type = 'button';
-  bottone.setAttribute('aria-label', 'menu'); bottone.title = 'menu (Esc)';
-  if (touch) { bottone.classList.add('tondo'); bottone.textContent = '❚❚'; } else bottone.innerHTML = '<span style="opacity:.6">Esc</span> menu';
+  // IL MENU ROSSO: le tre lineette nella sfera rossa, come in tutti i siti. Qui piccola, in alto a destra
+  let bottone;
+  if (window.MenuRosso) { bottone = window.MenuRosso.sfera({ misura: touch ? 38 : 34, fisso: true, titolo: 'menu (Esc)' }); bottone.id = 'menuBtn'; }
+  else {
+    bottone = document.createElement('button'); bottone.id = 'menuBtn'; bottone.type = 'button';
+    bottone.setAttribute('aria-label', 'menu'); bottone.title = 'menu (Esc)';
+    if (touch) { bottone.classList.add('tondo'); bottone.textContent = '❚❚'; } else bottone.innerHTML = '<span style="opacity:.6">Esc</span> menu';
+  }
   bottone.addEventListener('pointerdown', e => e.stopPropagation());
   bottone.addEventListener('click', e => { e.stopPropagation(); aperto ? chiudi(true) : apri(); });
   document.body.appendChild(bottone);
   const vecchio = document.getElementById('suono'); if (vecchio) vecchio.style.display = 'none';   // il suono adesso sta nel menu
-  setInterval(() => { bottone.style.display = !aperto && viaggio.st.enabled && !schermataSu() && !document.pointerLockElement ? 'flex' : 'none'; }, 250);
+  setInterval(() => { bottone.style.display = !aperto && viaggio.st.enabled && !schermataSu() && !document.pointerLockElement ? (bottone.classList.contains('mr-sfera') ? 'grid' : 'flex') : 'none'; }, 250);
 
   /* ---------------- le pagine ---------------- */
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const tasti = righe => `<div class="mk-tasti">${righe.map(([k, v]) => `<div>${k.split(' / ').map(x => `<kbd>${esc(x)}</kbd>`).join(' ')}</div><span>${esc(v)}</span>`).join('')}</div>`;
+  /* LA MAPPA DELLA METRO: le stanze sono fermate. La linea rossa (la linea K) attraversa il museo,
+     l'atrio e' lo scambio grande al centro, e da li' la linea blu scende alla stazione LIMINAL (la metro).
+     Larga: la linea corre in orizzontale; stretta (telefono): in verticale. */
+  function metroMappa(M, z, stretta) {
+    const atrio = M.find(m => m.id === 'corridoio'), metro = M.find(m => m.id === 'metro');
+    const linea = M.filter(m => m !== atrio && m !== metro);
+    const meta = Math.ceil(linea.length / 2);
+    const rossa = [...linea.slice(0, meta), atrio, ...linea.slice(meta)].filter(Boolean);
+    const W = stretta ? 340 : 800, H = stretta ? 40 + rossa.length * 64 : 330;
+    const P = new Map();
+    rossa.forEach((m, i) => P.set(m, stretta ? { x: 130, y: 50 + i * 64 } : { x: 70 + i * ((W - 140) / (rossa.length - 1)), y: 120 }));
+    const pa = P.get(atrio);
+    if (metro && pa) P.set(metro, stretta ? { x: 58, y: pa.y + 96 } : { x: pa.x, y: 270 });
+    let s = `<div class="mk-metro"><svg viewBox="0 0 ${W} ${H}" role="list" aria-label="mappa della metro">`;
+    // le linee
+    const pts = rossa.map(m => P.get(m)).map(p => `${p.x},${p.y}`).join(' ');
+    s += `<polyline points="${pts}" fill="none" stroke="#c4211c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (metro && pa) {
+      const pm = P.get(metro);
+      const d = stretta ? `M${pa.x},${pa.y} L${pm.x + 22},${pa.y} Q${pm.x},${pa.y} ${pm.x},${pa.y + 22} L${pm.x},${pm.y}` : `M${pa.x},${pa.y} L${pm.x},${pm.y}`;
+      s += `<path d="${d}" fill="none" stroke="#2b6cd9" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
+    // le targhe delle linee
+    s += stretta ? `<text class="mk-linea" x="20" y="28" fill="#c4211c">K</text>` : `<text class="mk-linea" x="${W - 40}" y="60" fill="#c4211c">K</text>`;
+    if (metro && pa) s += stretta ? `<text class="mk-linea" x="${P.get(metro).x - 40}" y="${pa.y + 8}" fill="#2b6cd9">L</text>` : `<text class="mk-linea" x="${pa.x + 24}" y="210" fill="#2b6cd9">L</text>`;
+    // le fermate
+    [...rossa, metro].filter(Boolean).forEach((m, i) => {
+      const p = P.get(m), qui = m.zone.includes(z), grande = m === atrio || m === metro;
+      const r = grande ? 15 : 11;
+      const su = !stretta && m !== metro && (rossa.indexOf(m) % 2 === 0);   // le scritte una sopra, una sotto: non si pestano
+      const tx = stretta ? (m === metro ? p.x + 4 : p.x + 26) : p.x, ty = stretta ? (m === metro ? p.y + 36 : p.y + 5) : (m === metro ? p.y + 36 : su ? p.y - 30 : p.y + 40);
+      const an = stretta ? (m === metro ? 'middle' : 'start') : 'middle';
+      s += `<g class="mk-ferm${qui ? ' qui' : ''}" data-m="${esc(m.id)}" role="listitem" tabindex="0" aria-label="${esc(m.nome)}">` +
+        `<circle class="mk-tocco" cx="${p.x}" cy="${p.y}" r="30"/>` +
+        (qui ? `<circle class="mk-onda" cx="${p.x}" cy="${p.y}" r="${r + 6}"/>` : '') +
+        `<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="#0c0606" stroke="${m === metro ? '#2b6cd9' : '#f4ecd8'}" stroke-width="${grande ? 5 : 4}"/>` +
+        (m.n && !grande ? `<text class="mk-num" x="${p.x}" y="${p.y + 4}">${esc(m.n)}</text>` : '') +
+        `<text class="mk-nome" x="${tx}" y="${ty}" text-anchor="${an}">${esc(m.nome)}</text>` +
+        `<text class="mk-dove" x="${tx}" y="${ty + 15}" text-anchor="${an}">${qui ? 'sei qui' : esc(m.dove || '')}</text></g>`;
+    });
+    return s + '</svg></div>';
+  }
   function comandi() {
     const z = zona(), A = ctx.__armeria, armi = A && A.visibile;
     let h = '<h2>Comandi</h2>';
@@ -224,6 +286,7 @@ export function creaMenu(ctx, D) {
     V.push(['sep']);
     if (mete && vai) V.push(['vai', 'vai a…', '']);
     else if (z !== 'corridoio') V.push(['corridoio', 'torna nell\'atrio', '']);
+    V.push(['siti', 'gli altri siti', '']);
     V.push(['esci', 'esci · torna a liminal.exe', '']);
     $v.innerHTML = V.map(([id, n, k]) => id === 'sep' ? '<div class="mk-sep"></div>' : `<button class="mk-voce${pagina === id ? ' on' : ''}" data-v="${id}">${esc(n)}${k ? `<small>${k}</small>` : ''}</button>`).join('');
     $v.querySelectorAll('.mk-voce').forEach(b => {
@@ -244,9 +307,17 @@ export function creaMenu(ctx, D) {
     else if (id === 'comandi') $p.innerHTML = comandi();
     else if (id === 'vai') {   // IL TELETRASPORTO RAPIDO: l'atrio, Radio KaOsS, le stanze del museo, la metro
       const z = zona();
-      $p.innerHTML = '<h2>vai a…</h2><p>il teletrasporto rapido: un battito di ciglia e sei lì.</p><div class="mk-mete">' +
-        mete().map(m => `<button class="mk-meta${m.zone.includes(z) ? ' qui' : ''}" data-m="${esc(m.id)}"><b>${esc(m.n || '')}</b>${esc(m.nome)}<small>${m.zone.includes(z) ? 'sei qui' : esc(m.dove || '')}</small></button>`).join('') + '</div>';
-      $p.querySelectorAll('.mk-meta').forEach(b => b.addEventListener('click', () => { chiudi(false); vai(b.dataset.m); }));
+      $p.innerHTML = '<h2>vai a…</h2><p>la mappa della metro: tocca una fermata e ci sei.</p>' + metroMappa(mete(), z, $p.clientWidth < 560);
+      $p.querySelectorAll('[data-m]').forEach(b => {
+        b.addEventListener('click', () => { chiudi(false); vai(b.dataset.m); });
+        b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chiudi(false); vai(b.dataset.m); } });
+      });
+    }
+    else if (id === 'siti') {   // gli altri siti: lo stesso elenco che c'e' nel menu rosso di tutti i siti
+      const S = window.MenuRosso ? window.MenuRosso.siti('', '3d') : [];
+      $p.innerHTML = '<h2>gli altri siti</h2><p>lo stesso artista, in modi diversi di entrarci.</p><div class="mk-mete">' +
+        S.map(s => `<button class="mk-meta${s.qui ? ' qui' : ''}" data-h="${esc(s.href)}">${esc(s.nome)}<small>${s.qui ? 'sei qui' : esc(s.sub)}</small></button>`).join('') + '</div>';
+      $p.querySelectorAll('.mk-meta').forEach(b => b.addEventListener('click', () => { location.href = b.dataset.h; }));
     }
     else if (id.startsWith('z:')) { const pg = (ctx.menuZona[zona()] || []).find(p => 'z:' + p.id === id); $p.innerHTML = ''; if (pg) pg.disegna($p); }
     else { $p.innerHTML = qui(); if (touch && innerWidth < 760) $p.classList.add('vuoto'); }
