@@ -41,7 +41,7 @@
     var s = document.createElement('section'); s.className = 'telefono';
     s.innerHTML = '<h4>DAL TELEFONO</h4>' +
       '<div class="tel-riga"><canvas class="tel-qr" width="176" height="176"></canvas>' +
-      '<div class="tel-testo"><p>Inquadra il QR con la fotocamera del telefono: si aprono i comandi (sezioni, fuori onda, play, ripresa, effetti, gif, host, video). Il telefono deve avere internet, anche su un\'altra rete.</p>' +
+      '<div class="tel-testo"><p>Inquadra il QR con la fotocamera del telefono: si aprono tutti i comandi del pannello che hai aperto (e del secondo schermo). Il telefono deve avere internet, anche su un\'altra rete.</p>' +
       '<p class="tel-stato">●&nbsp;mi preparo…</p>' +
       '<p class="tel-cod">codice <b>' + cod.toUpperCase() + '</b></p>' +
       '<div class="tel-tasti"><button class="bt tel-copia">copia il link</button><button class="bt tel-nuovo" title="un QR nuovo: chi aveva il vecchio non comanda piu\'">cambia codice</button></div></div></div>';
@@ -68,52 +68,95 @@
 
   function menu() {
     REG = {};
-    var G = [], pan = (document.body.dataset.pannello || 'musica'), off = M.fuoriOnda && M.fuoriOnda();
+    var G = [], pan = (document.body.dataset.pannello || 'musica'), off = M.fuoriOnda && M.fuoriOnda(), usati = new Set();
+    var T = function (el, t, x) { usati.add(el); return tasto(el, t, x); };
     var onda = [];
-    tutti('#modi button').forEach(function (b) { onda.push(tasto(b, nome(b).replace(/^[^A-Z]+/, ''), { gr: 1 })); });
-    var bo = $('b-off'); if (bo) onda.push(tasto(bo, off ? '● TORNA IN ONDA' : '⏻ FUORI ONDA', { on: off, rosso: 1, largo: 1 }));
-    var pl = $('play'); if (pl) onda.push(tasto(pl, nome(pl) || 'play', { largo: 1 }));
-    var bi = $('b-inizio'); if (bi && pan === 'musica') onda.push(tasto(bi, '⏮ dall\'inizio'));
-    G.push({ t: 'IN ONDA', b: onda });
+    tutti('#modi button').forEach(function (b) { onda.push(T(b, nome(b).replace(/^[^A-Z]+/, ''), { gr: 1 })); });
+    var bo = $('b-off'); if (bo) onda.push(T(bo, off ? '● TORNA IN ONDA' : '⏻ FUORI ONDA', { on: off, rosso: 1, largo: 1 }));
+    var pl = $('play'); if (pl) onda.push(T(pl, nome(pl) || 'play', { largo: 1 }));
+    var bi = $('b-inizio'); if (bi && pan === 'musica') onda.push(T(bi, '⏮ dall\'inizio'));
+    var rc = $('rec'); if (rc) onda.push(T(rc, rc.classList.contains('on') ? '■ ferma la registrazione' : '● registra'));
+    var pn = $('pieno'); if (pn) onda.push(T(pn, document.body.classList.contains('pieno') ? '⛶ esci dallo schermo intero' : '⛶ schermo intero', { on: document.body.classList.contains('pieno') }));
+    var fo = $('formato'); if (fo) onda.push(controllo(fo, 'formato', usati));
+    G.push({ t: 'IN ONDA', b: onda, ap: 1 });
+    // i video che stanno andando adesso (la pausa, il via)
+    var oo = $('onda-ora'), vid = [];
+    if (oo && oo.classList.contains('on')) tutti('#onda-ora button').forEach(function (b) { vid.push(T(b, nome(b), { rosso: !!b.dataset.x })); });
+    if (vid.length) G.push({ t: 'IL VIDEO IN ONDA', b: vid, ap: 1 });
     // il secondo schermo (il proiettore): aprirlo e chiuderlo, togliere il link che ci sta sopra
     var sec = [], bu = $('b-uscita');
-    if (bu) { var ap = bu.classList.contains('on'); sec.push(tasto(bu, ap ? '⧉ chiudi il secondo schermo' : '⧉ apri il secondo schermo', { on: ap, largo: 1 })); }
-    var oc = $('o-chiudi'); if (oc) sec.push(tasto(oc, 'togli il link dal secondo schermo'));
-    if (sec.length) G.push({ t: 'IL SECONDO SCHERMO', b: sec });
-
-    var P = $('p-' + pan); if (!P) return { G: G };
-    var rip = tutti('#p-' + pan + ' .ripresa button'); if (rip.length) G.push({ t: 'LA RIPRESA', b: rip.map(function (b) { return tasto(b); }) });
-    if (pan === 'musica') {
-      var rg = tutti('#regia2 button'); if (rg.length) G.push({ t: 'LA REGIA', b: rg.map(function (b) { return tasto(b, (b.querySelector('b') || b).textContent); }) });
-      var fx = tutti('#fxl-pad .pad-fx').map(function (p) { return tasto(p, (p.querySelector('.testa b') || p).textContent, { pad: 1 }); });
-      var sp = $('fxl-spegni'); if (sp) fx.push(tasto(sp, '■ spegni tutti'));
-      if (fx.length) G.push({ t: 'GLI EFFETTI', b: fx });
-      var mx = tutti('#vs-mix button'); if (mx.length) G.push({ t: 'DISEGNI E SIMBOLI', b: mx.map(function (b) { return tasto(b); }) });
-    }
-    if (pan === 'voce') {
-      var hp = $('h-play'); if (hp && hp.isConnected) {
-        var S = M.host && M.host.stato ? M.host.stato() : {};
-        var hb = [tasto(hp, S.suona ? '❚❚ host' : '▶ host', { on: !!S.suona })];
-        tutti('.host [data-v]').forEach(function (b) { hb.push(tasto(b, b.dataset.v === '-' ? 'volume −' : 'volume +')); });
-        G.push({ t: 'LA MUSICA DELLA HOST', b: hb });
-      }
-      var gif = tutti('#gif3 button'); if (gif.length) G.push({ t: 'LE GIF', b: gif.map(function (b) { return tasto(b); }) });
-      var su = tutti('#pad button'); var st = $('s-stop'); if (st) su.push(st);
-      if (su.length) G.push({ t: 'I SUONI', b: su.map(function (b) { return tasto(b); }) });
-    }
-    // i video: da ogni sezione (si mandano sopra a quello che c'e')
-    var vid = [];
-    var oo = $('onda-ora');
-    if (oo && oo.classList.contains('on')) tutti('#onda-ora button').forEach(function (b) { vid.push(tasto(b, nome(b), { rosso: !!b.dataset.x })); });
-    tutti('#scaletta .voce-o').forEach(function (r) {
-      var n = (r.querySelector('b') || r).textContent.replace(/^\S+\s·\s|^\S+\s/, '');
-      tutti_in(r, '.tasti button').forEach(function (b) {
-        if (!/^(schermo|pieno|apri)$/.test(b.textContent)) return;
-        vid.push(tasto(b, n.slice(0, 28) + ' · ' + b.textContent, { largo: 1 }));
-      });
-    });
-    if (vid.length) G.push({ t: 'I VIDEO', b: vid });
+    if (bu) { var ap = bu.classList.contains('on'); sec.push(T(bu, ap ? '⧉ chiudi il secondo schermo' : '⧉ apri il secondo schermo', { on: ap, largo: 1 })); }
+    var oc = $('o-chiudi'); if (oc && pan !== 'video') sec.push(T(oc, 'togli il link dal secondo schermo'));
+    if (sec.length) G.push({ t: 'IL SECONDO SCHERMO', b: sec, ap: 1 });
+    // tutto il pannello di adesso, con i suoi titoli: ogni tasto, interruttore, cursore e menu
+    var P = $('p-' + pan); if (P) pannello(P, G, usati);
     return { G: G };
+  }
+  // il titolo di un comando: il primo titolo che lo precede (senza uscire dalla sua tendina)
+  function pannello(P, G, usati) {
+    var gr = null, titoli = [], per = {};
+    var w = document.createTreeWalker(P, NodeFilter.SHOW_ELEMENT, { acceptNode: function (n) { return n.closest('.telefono') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
+    var n;
+    while ((n = w.nextNode())) {
+      if (/^(H3|H4|SUMMARY)$/.test(n.tagName)) { titoli.push({ t: titolo(n), d: n.closest('details') }); continue; }
+      var el = null, o = null;
+      if (n.classList.contains('pad-fx')) { el = n; o = tasto(n, (n.querySelector('.testa b') || n).textContent, { pad: 1 }); }
+      else if (/^(BUTTON|INPUT|SELECT)$/.test(n.tagName) && !n.closest('.pad-fx .testa')) { el = n; if (usati.has(n) || n.type === 'file' || n.type === 'hidden') continue; o = n.tagName === 'BUTTON' ? tasto(n, conContesto(n)) : controllo(n, null, usati); }
+      if (!o) continue;
+      usati.add(el);
+      var t = 'COMANDI';
+      for (var i = titoli.length - 1; i >= 0; i--) if (!titoli[i].d || titoli[i].d.contains(n)) { t = titoli[i].t; break; }
+      if (!per[t]) { per[t] = { t: t, b: [] }; G.push(per[t]); }
+      per[t].b.push(o);
+    }
+    // le prime sezioni del pannello aperte, le altre chiuse (sul telefono si aprono toccando il titolo)
+    var k = 0; G.forEach(function (g) { if (g.ap === undefined && per[g.t] === g) g.ap = k++ < 2 ? 1 : 0; });
+  }
+  function titolo(h) { var c = h.cloneNode(true); c.querySelectorAll('small, button, input, select, i').forEach(function (x) { x.remove(); }); return (c.textContent || '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 40) || 'COMANDI'; }
+  // i tasti corti (+, −, ✕, ▶ ora…) prendono il nome della riga dove stanno
+  function conContesto(b) {
+    var t = nome(b) || b.title || '·';
+    if (t.length > 8) return t;
+    var p = b.parentElement;
+    for (var i = 0; i < 4 && p; i++, p = p.parentElement) {
+      var c = p.cloneNode(true); c.querySelectorAll('button, input, select, small, .num, .liv').forEach(function (x) { x.remove(); });
+      var s = (c.textContent || '').replace(/\s+/g, ' ').trim();
+      if (s && s.length < 60) return s.replace(/^[▶︎\s]*YT\s·\s/, '').slice(0, 30) + ' · ' + t;
+      if (s) break;
+    }
+    return b.title ? b.title.slice(0, 30) + ' · ' + t : t;
+  }
+  // l'etichetta di un cursore, un interruttore, un menu, un campo di testo
+  function etichetta(el) {
+    var l = el.closest('label');
+    if (l) { var c = l.cloneNode(true); c.querySelectorAll('input, select, button, .num').forEach(function (x) { x.remove(); }); var s = c.textContent.replace(/\s+/g, ' ').trim(); if (s) return s.slice(0, 36); }
+    if (el.id) { var f = document.querySelector('label[for="' + el.id + '"]'); if (f && f.textContent.trim()) return f.textContent.trim().slice(0, 36); }
+    if (el.title) return el.title.slice(0, 36);
+    if (el.getAttribute('aria-label')) return el.getAttribute('aria-label').slice(0, 36);
+    if (el.placeholder) return el.placeholder.slice(0, 36);
+    var p = el.previousElementSibling; while (p && /^(BUTTON|INPUT|SELECT)$/.test(p.tagName)) p = p.previousElementSibling;
+    if (p && p.textContent.trim().length > 1 && p.textContent.trim().length < 30) return p.textContent.trim();
+    var q = el.parentElement && el.parentElement.closest('div, li, section');
+    if (q) { var cc = q.cloneNode(true); cc.querySelectorAll('input, select, button, .num').forEach(function (x) { x.remove(); }); var ss = cc.textContent.replace(/\s+/g, ' ').trim(); if (ss && ss.length < 50) return ss.slice(0, 36); }
+    return el.type === 'range' ? 'livello' : 'scegli';
+  }
+  function controllo(el, testo, usati) {
+    usati.add(el);
+    var o = { k: chiave(el), t: testo || etichetta(el) };
+    if (el.disabled) o.no = 1;
+    if (el.tagName === 'SELECT') { o.y = 's'; o.v = el.value; o.op = Array.prototype.map.call(el.options, function (x) { return [x.value, x.textContent.trim().slice(0, 40)]; }); }
+    else if (el.type === 'checkbox' || el.type === 'radio') { o.y = 'c'; o.on = !!el.checked; }
+    else if (el.type === 'range') { o.y = 'r'; o.v = +el.value; o.mi = +(el.min || 0); o.ma = +(el.max || 100); o.st = el.step === 'any' ? 'any' : +(el.step || 1); o.largo = 1; }
+    else { o.y = 't'; o.v = el.value || ''; o.ph = el.placeholder || o.t; o.largo = 1; }
+    return o;
+  }
+  // dal telefono: un valore nuovo per un cursore, un menu, un campo
+  function metti(k, v) {
+    var el = REG[k] || document.querySelector('[data-tel="' + k + '"]'); if (!visibile(el)) return;
+    if (el.type === 'checkbox' || el.type === 'radio') { if (!!v !== el.checked) el.click(); return; }
+    el.value = v;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
   }
   function tutti_in(r, sel) { return Array.prototype.slice.call(r.querySelectorAll(sel)); }
 
@@ -151,6 +194,7 @@
       c.on('open', function () { conn.push(c); conta(); ultimo = ''; manda(true); });
       c.on('data', function (d) {
         try { d = typeof d === 'string' ? JSON.parse(d) : d; } catch (e) { return; }
+        if (d && d.set) { metti(d.set, d.v); setTimeout(function () { manda(); }, 120); }
         if (d && d.tap) { premi(d.tap); setTimeout(function () { manda(); }, 80); setTimeout(function () { manda(); }, 400); }
         if (d && d.ciao) manda(true);
       });
@@ -179,5 +223,5 @@
   // parte quando la pagina e' pronta (non blocca niente se il centralino non risponde)
   setTimeout(accendi, 800);
   addEventListener('beforeunload', function () { try { peer && peer.destroy(); } catch (e) { } });
-  M.telefono = { url: URL_TEL, codice: cod, menu: menu, premi: premi };
+  M.telefono = { url: URL_TEL, codice: cod, menu: menu, premi: premi, metti: metti };
 })();
