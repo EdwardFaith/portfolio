@@ -63,7 +63,10 @@
     DISEGNI.forEach(function (d) { noti[d.n] = 1; });
     tutte.forEach(function (n) { if (!noti[n]) DISEGNI.push({ n: n, nome: 'scena ' + n, umore: 'inquieto' }); });
     if (tutte.length) window.DISEGNI = DISEGNI.filter(function (d) { return tutte.indexOf(d.n) >= 0; });
+    // le visual in simboli (audio/visual, fatte da tools/visual-ascii/converti.py): entrano nel sacchetto come i disegni
+    if (window.VisualAscii) VisualAscii.lista.forEach(function (v) { DISEGNI.push({ n: v.n, nome: '\u25c6 ' + v.nome, umore: v.umore || 'inquieto', ascii: true }); });
   })();
+  function asc(n) { return !!(window.VisualAscii && VisualAscii.e(n)); }
   var FIGURE = ['ragno', 'teschio', 'coniglio', 'lumaca', 'occhio', 'falena', 'cuore'].filter(function (f) { return window.RKFigure && RKFigure[f]; });
 
   /* ---------------- l'audio ---------------- */
@@ -427,6 +430,7 @@
     var sez = [];
     piano.forEach(function (s) {
       if (s.k !== 'S') return;
+      if (asc(s.n)) { VisualAscii.prepara(s.n); return; }   // le visual in simboli non stanno nella pagina: si disegnano da sole
       var d = document.createElement('section'); d.dataset.n = s.n; d.style.cssText = 'display:block;height:' + HSEZ + 'px';
       pag.appendChild(d); s.top = sez.length * HSEZ; sez.push(d);
     });
@@ -652,9 +656,10 @@
     }
     gast = 0.08 + 0.5 * Fx.cassa + 0.6 * rotto + 0.4 * Fx.tens + (s.tipo === 'break' ? -0.05 : 0);
     vbox.style.display = s.k === 'V' ? 'block' : 'none';
-    L.classList.toggle('lm-fuori', s.k !== 'S');
+    var sA = s.k === 'S' && asc(s.n);
+    L.classList.toggle('lm-fuori', s.k !== 'S' || sA);
     if (s.k === 'V') { while (s.fatte < s.cue.length && s.cue[s.fatte].t <= t) cueVolto(s.cue[s.fatte++]); var fn = V.fase.nome; if (fn === 'canta' || fn === 'figura' || fn === 'occhio') V.fase.dura = 999; }
-    if (s.k === 'S' && ST) {
+    if (s.k === 'S' && ST && !sA) {
       // la pagina: la scena avanza; se prima c'era un altro disegno si scende di uno schermo (piu' svelti nel build e nel drop)
       var svelto = s.tipo === 'build' || s.tipo === 'drop', disc = prev && prev.k === 'S' && !s.tessere ? Math.min(svelto ? A.beat * 0.5 : Math.max(0.35, A.beat), (s.t1 - s.t0) * 0.3) : 0, giroY = HSEZ - H, Y;
       // la scena fa SEMPRE tutta la sua animazione dentro l'inquadratura: se il pezzo e' corto va piu' svelta
@@ -673,14 +678,14 @@
     var sx = (caso(fi * 1.3) - 0.5) * 14 * Fx.cassa + (caso(fi * 2.1) - 0.5) * 30 * rotto * Fx.rullante, sy = (caso(fi * 3.7) - 0.5) * 10 * Fx.cassa;
     fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over'; if (FILTRO) fx.filter = 'none';
     fx.fillStyle = '#000'; fx.fillRect(0, 0, W, H);
-    var src = s.k === 'S' ? stc : s.k === 'V' ? $('rk-volto') : null;
+    var src = sA ? VisualAscii.tela(s.n, t - s.t0, W, H, caso(s.t0 * 3.1 + 0.7)) : s.k === 'S' ? stc : s.k === 'V' ? $('rk-volto') : null;
     if (src && src.width) {
       var dw = W * z, dh = H * z, dx = (W - dw) / 2 + sx, dy = (H - dh) / 2 + sy;
       fx.drawImage(src, dx, dy, dw, dh);
       if (s.k === 'V') { fx.globalCompositeOperation = 'screen'; fx.globalAlpha = 0.45; fx.drawImage(src, dx, dy, dw, dh); fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over'; }   // la radio un poco piu' accesa
       if (s.k === 'S' && FILTRO) {   // il bagliore del fosforo, come nel sito
         mz.clearRect(0, 0, W / 2, H / 2); mz.drawImage(src, 0, 0, W / 2, H / 2);
-        fx.globalCompositeOperation = 'screen'; fx.globalAlpha = 0.5 + 0.3 * Fx.bassi; fx.filter = 'blur(3px) brightness(1.8) saturate(1.4)';
+        fx.globalCompositeOperation = 'screen'; fx.globalAlpha = sA ? 0.18 + 0.12 * Fx.bassi : 0.5 + 0.3 * Fx.bassi; fx.filter = sA ? 'blur(2px) brightness(1.4)' : 'blur(3px) brightness(1.8) saturate(1.4)';   // i simboli: bagliore leggero, se no si impastano
         fx.drawImage(mezzo, dx, dy, dw, dh); fx.filter = 'none'; fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over';
       }
     }
@@ -1249,7 +1254,11 @@
     var ok = DISEGNI.filter(function (d) { return !d.ruolo && acceso(d.n) && d.n !== prima; }).map(function (d) { return d.n; });
     if (!ok.length) ok = DISEGNI.map(function (d) { return d.n; });
     if (!sacchettoLive.length) sacchettoLive = ok.slice().sort(function () { return Math.random() - 0.5; });
-    var n = sacchettoLive.pop(); return ok.indexOf(n) >= 0 ? n : ok[0];
+    var n = sacchettoLive.pop(); n = ok.indexOf(n) >= 0 ? n : ok[0];
+    if (asc(n)) VisualAscii.prepara(n);
+    // dal vivo si pesca il prossimo gia' adesso: cosi' la visual in simboli e' scaricata quando arriva il suo turno
+    if (sacchettoLive.length && asc(sacchettoLive[sacchettoLive.length - 1])) VisualAscii.prepara(sacchettoLive[sacchettoLive.length - 1]);
+    return n;
   }
   function regiaLive(t, v, voce, kick, snare) {
     var Lv = LIVE, A = Lv.A, P = Lv.tr.piano, g = P[P.length - 1], dur = t - g.t0, beat = A.beat, ST = P.stile;
@@ -1418,7 +1427,8 @@
     for (var i = segI + 1; i < P.length; i++) if (P[i].k === 'S') {
       if (P[i].bloccato) return;
       P[i].n = n; P[i].parola = K.parole[0];
-      var kk = 0; for (var j = 0; j < i; j++) if (P[j].k === 'S') kk++;
+      if (asc(n) || asc(P[i].n)) { VisualAscii && asc(n) && VisualAscii.prepara(n); P[i].n = n; P[i].parola = K.parole[0]; avvisa(); return; }
+      var kk = 0; for (var j = 0; j < i; j++) if (P[j].k === 'S' && !asc(P[j].n)) kk++;
       var sezEl = pag.children[kk]; if (sezEl) sezEl.dataset.n = n;
       avvisa(); return;
     }
