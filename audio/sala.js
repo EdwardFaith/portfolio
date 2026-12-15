@@ -555,12 +555,12 @@
     gru: { x: 960, y: 560, z: 1.0, nome: 'la gru (dalla sala allo schermo)', gru: 'schermo' }
   };
   var PESI = {   // per sezione: quanto spesso esce ogni inquadratura, e per quanti battiti
-    intro: { b: [8, 12], w: { gru: 3, campo: 2, mezzo: 2, panArchi: 1.5, arpe: 1, spalle: 1.5 } },
-    strofa: { b: [4, 8], w: { schermo: 3, spalle: 2, panArchi: 1.5, violini: 1.5, celli: 1.2, arpe: 1, direttore: 1, mezzo: 1.5, corni: 1, legni: 0.8, piano: 0.8 } },
-    build: { b: [2, 4], w: { schermo: 2, percussioni: 2, direttore: 2, spalle: 2, ottoni: 1, violini: 1 } },
-    drop: { b: [2, 4], w: { schermo: 3.5, ottoni: 2, percussioni: 2, bassi: 2, celli: 1.2, gong: 1, campo: 1.5, spalle: 1.5, direttore: 1, violini: 1, panFiati: 0.8 } },
-    'break': { b: [8, 12], w: { schermo: 2, mezzo: 2, arpe: 2, panArchi: 2, gru: 1.5, piano: 1, spalle: 1 } },
-    rit: { b: [4, 8], w: { schermo: 3.5, ottoni: 1.5, violini: 1.5, campo: 1.5, corni: 1, direttore: 1, spalle: 1.5, panFiati: 1 } },
+    intro: { b: [4, 8], w: { gru: 3, campo: 2, mezzo: 2, panArchi: 1.5, arpe: 1, spalle: 1.5 } },
+    strofa: { b: [4, 6], w: { schermo: 3, spalle: 2, panArchi: 1.5, violini: 1.5, celli: 1.2, arpe: 1, direttore: 1, mezzo: 1.5, corni: 1, legni: 0.8, piano: 0.8 } },
+    build: { b: [2, 2], w: { schermo: 2, percussioni: 2, direttore: 2, spalle: 2, ottoni: 1, violini: 1 } },
+    drop: { b: [2, 2], w: { schermo: 3.5, ottoni: 2, percussioni: 2, bassi: 2, celli: 1.2, gong: 1, campo: 1.5, spalle: 1.5, direttore: 1, violini: 1, panFiati: 0.8 } },
+    'break': { b: [6, 8], w: { schermo: 2, mezzo: 2, arpe: 2, panArchi: 2, gru: 1.5, piano: 1, spalle: 1 } },
+    rit: { b: [2, 4], w: { schermo: 3.5, ottoni: 1.5, violini: 1.5, campo: 1.5, corni: 1, direttore: 1, spalle: 1.5, panFiati: 1 } },
     fine: { b: [16, 16], w: { gru: 1 } }
   };
   var LEGAME = { bassi: 'basso', celli: 'basso', percussioni: 'colpi', gong: 'colpi', violini: 'acuti', arpe: 'acuti', legni: 'acuti', piano: 'acuti', ottoni: 'medi', corni: 'medi', schermo: 'voce', panArchi: 'acuti', panFiati: 'medi' };
@@ -662,15 +662,17 @@
         cam.x += (dove.x - cam.x) * voceCam; cam.y += (dove.y - cam.y) * voceCam; cam.z += (dove.z * (1 + 0.04 * parla) - cam.z) * voceCam;
         shot.k = forzata || (dove === INQ.bocca ? 'bocca' : dove === INQ.schermo ? 'schermo' : 'mezzo');
       } else {
-        var dur = (t - shot.t0) / beat;
+        var dur = (t - shot.t0) / (S.suona ? beat : 0.5);
         if (S.tipo !== tipoPrima) { tipoInizio = t; tipoPrima = S.tipo; }
         if (forzata) { if (shot.k !== forzata) taglia(forzata, t, 999, 0); }
         else if (S.tipo === 'build' && !S.ferma && t - tipoInizio < 0.1 && shot.k !== 'gru') {
-          taglia('gru', t, 999, 0, true);   // il build: la camera sale lenta dalla sala allo schermo, fino al drop
+          taglia('gru', t, 16, 0, true);   // il build: la camera sale lenta dalla sala allo schermo, fino al drop
         } else if (S.tipo === 'drop' && S.dropInizia) {
           taglia('campo', t, 4, 1);         // il drop: tutta la sala, di colpo
-        } else if (t < shot.t0 || dur >= shot.len + 2 || (dur >= shot.len && ((Fx.cassa || 0) > 0.6 || CALMI[S.tipo])) || (S.taglio && dur >= 1.5 && Math.random() < 0.3)) {
-          if (!(S.tipo === 'build' && shot.k === 'gru')) {
+        } else if (shot.k === 'gru' && shot.len === 16 && S.tipo !== 'build' && S.tipo !== 'intro' && dur > 1) {
+          var sc0 = scegli(S.tipo, null, t); taglia(sc0.k, t, sc0.len);   // finito il build la gru non resta appesa
+        } else if (t < shot.t0 || dur >= shot.len + 2 || dur > 16 || (dur >= shot.len && ((Fx.cassa || 0) > 0.6 || CALMI[S.tipo])) || (S.taglio && dur >= 1.5 && Math.random() < 0.3)) {
+          if (!(S.tipo === 'build' && shot.k === 'gru' && dur < 32)) {
             var sc = scegli(S.tipo, null, t);
             taglia(sc.k, t, sc.len, null, CALMI[S.tipo] && Math.random() < 0.45);
           }

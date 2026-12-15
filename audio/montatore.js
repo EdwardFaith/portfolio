@@ -491,6 +491,7 @@
   au.addEventListener('ended', function () {
     if (REC) { REC.stop(); return; }
     if (ora + 1 < tracce.length && tracce[ora + 1].an) scegli(ora + 1, true);
+    else if (M.allaFine) M.allaFine();   // la coda delle canzoni (interfaccia.js): parte la prossima
   });
   bPlay.onclick = function () { avviaAudio(); if (au.paused) au.play(); else au.pause(); };
   $('file').addEventListener('change', function (e) { aggiungi(e.target.files); e.target.value = ''; });
@@ -870,7 +871,7 @@
     var g = GifRadio.lista[n - 1]; if (!g) return;
     var parti = function () {
       if (MODO !== 'video' && SALA && gifInq == null) { gifInq = SALA.automatica() ? 'auto' : SALA.inquadraturaOra(); SALA.inquadra('schermo'); }
-      GIFO = { n: n, t0: performance.now(), dur: durata || 5 }; avvisa();
+      GIFO = { n: n, t0: performance.now(), dur: durata || 2 }; avvisa();
     };
     if (g.pronta) parti(); else g.carica().then(parti);
   };
@@ -976,6 +977,8 @@
       V2.el.currentTime = 0; V2.el.play(); avvisa();
     },
     dove: function (d) { if (SPOT) { SPOT.dove = d; avvisa(); } },
+    pausa: function () { if (!SPOT) return false; if (SPOT.el.paused) SPOT.el.play(); else SPOT.el.pause(); avvisa(); return SPOT.el.paused; },
+    inPausa: function () { return !!(SPOT && SPOT.el.paused); },
     ferma: function () {
       if (!SPOT) return; SPOT.el.pause(); SPOT = null;
       if (riprendi) { riprendi = false; au.play(); }
