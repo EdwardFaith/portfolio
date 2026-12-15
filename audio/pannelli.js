@@ -172,7 +172,7 @@
       '<div class="host-riga"><button class="bt forte" id="h-play">▶</button><div class="host-nome"><b id="h-nome"></b><div class="host-barra" id="h-barra"><i></i></div></div></div>' +
       '<div class="host-vol"><span>VOLUME</span><button class="bt" data-v="-">−</button><input type="range" id="h-vol" min="0" max="150"><button class="bt" data-v="+">+</button><b id="h-vol-n"></b></div>' +
       '<div class="host-meter"><i id="h-meter"></i></div>' +
-      '<div class="riga-c"><label><input type="checkbox" id="h-auto"> parte da sola quando apro la VOCE</label></div>' +
+      '<p class="nota" style="margin:2px 0">Parte solo col tuo ▶. Se cambi sezione mentre suona, resta ancora un poco e poi si dissolve.</p>' +
       '<div class="riga-c"><label><input type="checkbox" id="h-giu"> si abbassa quando parlo</label></div>' +
       '<div class="riga-c"><label class="bt" for="h-file">♪ cambia la musica</label><input id="h-file" type="file" accept="audio/*" class="nascosto"></div>' +
       '<p class="nota">Quando passi alla MUSICA si dissolve da sola mentre entra la canzone; quando va in onda un video scende quasi a zero.</p>';
@@ -184,8 +184,8 @@
     b.querySelector('[data-v="-"]').onclick = function () { v(M.host.volume() - 0.1); };
     b.querySelector('[data-v="+"]').onclick = function () { v(M.host.volume() + 0.1); };
     $('h-play').onclick = function () { M.host.alterna(); };
-    var ha = $('h-auto'), hg = $('h-giu'); ha.checked = M.host.auto(); hg.checked = M.host.abbassa();
-    ha.onchange = function () { M.host.auto(ha.checked); }; hg.onchange = function () { M.host.abbassa(hg.checked); };
+    var hg = $('h-giu'); hg.checked = M.host.abbassa();
+    hg.onchange = function () { M.host.abbassa(hg.checked); };
     $('h-file').onchange = function (e) {
       var f = e.target.files && e.target.files[0]; if (!f) return;
       M.host.carica(f.name, f);

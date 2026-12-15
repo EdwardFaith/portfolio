@@ -983,8 +983,8 @@
     if (!OFF) { if (era === 'voce' || k === 'voce') stacco(); else dissolvi(); }
     MODO = k;
     try { localStorage.setItem('montatore-modo', k); } catch (e) { }
-    if (k === 'voce' && HOST.auto) M.host.suona(1800);         // la musica della host entra piano
-    if (era === 'voce' && k !== 'voce' && HOST.on) M.host.ferma(2600);   // e quando passi alla musica si dissolve
+    // la musica della host parte SOLO col tuo play. Se sta suonando e cambi sezione, resta ancora un poco e poi si dissolve
+    if (HOST.on) hostDopo();
     if (k === 'voce') {
       if (window.GifRadio) GifRadio.prepara();   // le gif di Radio KaOsS pronte prima che tu le chiami
       M.parole(true);                           // la voce ascolta le parole (anche senza sottotitoli a schermo)
@@ -1090,6 +1090,11 @@
     HOST.g.gain.setTargetAtTime(Math.max(0.0001, v), audioCtx.currentTime, 0.05);
   }
   requestAnimationFrame(hostGiro);
+  var HOST_TIENI = 4000, HOST_SFUMA = 3500;   // cambiata la sezione: quanto resta ancora, e quanto ci mette a dissolversi
+  function hostDopo() {
+    clearTimeout(HOST.dopo);
+    HOST.dopo = setTimeout(function () { HOST.dopo = null; if (HOST.on) M.host.ferma(HOST_SFUMA); }, HOST_TIENI);
+  }
   function hostSfuma(su, ms, poi) {
     clearInterval(HOST.uscita); var da = HOST.mira, a = su ? 1 : 0, t0 = performance.now();
     HOST.uscita = setInterval(function () {
@@ -1098,15 +1103,15 @@
     }, 30);
   }
   M.host = {
-    suona: function (ms) { hostNodo(); var el = hostEl(); HOST.on = true; var p = el.play(); if (p && p.catch) p.catch(function () { }); hostSfuma(true, ms == null ? 1500 : ms); avvisa(); },
-    ferma: function (ms) { if (!HOST.el) return; HOST.on = false; hostSfuma(false, ms == null ? 2500 : ms, function () { if (!HOST.on) HOST.el.pause(); avvisa(); }); avvisa(); },
+    suona: function (ms) { clearTimeout(HOST.dopo); HOST.dopo = null; hostNodo(); var el = hostEl(); HOST.on = true; var p = el.play(); if (p && p.catch) p.catch(function () { }); hostSfuma(true, ms == null ? 1500 : ms); avvisa(); },
+    ferma: function (ms) { clearTimeout(HOST.dopo); HOST.dopo = null; if (!HOST.el) return; HOST.on = false; hostSfuma(false, ms == null ? 2500 : ms, function () { if (!HOST.on) HOST.el.pause(); avvisa(); }); avvisa(); },
     alterna: function () { if (HOST.on) M.host.ferma(800); else M.host.suona(800); },
     volume: function (v) { if (v != null) { HOST.vol = Math.max(0, Math.min(1.5, v)); salvaHost(); } return HOST.vol; },
     auto: function (v) { if (v != null) { HOST.auto = !!v; salvaHost(); } return HOST.auto; },
     abbassa: function (v) { if (v != null) { HOST.abbassa = !!v; salvaHost(); } return HOST.abbassa; },
     carica: function (nome, blob) { var era = HOST.on; if (HOST.el) HOST.el.pause(); if (HOST.url.indexOf('blob:') === 0) URL.revokeObjectURL(HOST.url); HOST.url = URL.createObjectURL(blob); HOST.nome = nome.replace(/\.[^.]+$/, ''); HOST.el.src = HOST.url; HOST.el.load(); if (era) M.host.suona(600); avvisa(); },
     vai: function (q) { if (HOST.el && HOST.el.duration) HOST.el.currentTime = q * HOST.el.duration; },
-    stato: function () { var el = HOST.el; return { nome: HOST.nome, suona: HOST.on, vol: HOST.vol, auto: HOST.auto, abbassa: HOST.abbassa, fatto: el && el.duration ? el.currentTime / el.duration : 0, pronta: !!(el && el.readyState >= 2), livello: HOST.mira * HOST.livello }; }
+    stato: function () { var el = HOST.el; return { sfuma: !!HOST.dopo, nome: HOST.nome, suona: HOST.on, vol: HOST.vol, auto: HOST.auto, abbassa: HOST.abbassa, fatto: el && el.duration ? el.currentTime / el.duration : 0, pronta: !!(el && el.readyState >= 2), livello: HOST.mira * HOST.livello }; }
   };
 
   /* ---------------- gli spot: i video caricati per lo spettacolo ---------------- */
