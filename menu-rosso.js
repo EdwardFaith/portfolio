@@ -7,7 +7,7 @@
      · sito 3D:     rossa, piccola, in alto
      · desktop:     rossa piu' trasparente, piu' piccola, in alto a destra
      · sito 2D:     rossa, accanto al punto di domanda (un po' piu' grande)
-   Le prime volte la sfera pulsa e dice «menu»: dopo il primo tocco smette.
+   Le prime volte la sfera pulsa piano: dopo il primo tocco smette.
 
    MenuRosso.sfera({ misura, trasparenza, titolo, dove })   → il bottone
    MenuRosso.finestra({ titolo, dove, voci, piede })        → il menu di gioco
@@ -35,9 +35,7 @@
     /* le prime volte: pulsa e dice «menu» */
     '.mr-sfera.mr-nuova { animation: mrPulsa 1.8s ease-in-out infinite; opacity: 1; }',
     '@keyframes mrPulsa { 0%,100% { box-shadow: 0 0 0 0 rgba(255,40,40,.55), 0 0 16px rgba(255,30,40,.4); } 50% { box-shadow: 0 0 0 10px rgba(255,40,40,0), 0 0 26px rgba(255,30,40,.7); } }',
-    '.mr-sfera .mr-dice { position: absolute; left: 50%; top: calc(100% + 10px); transform: translateX(-50%); white-space: nowrap; pointer-events: none;',
     '  font: 11px/1 Consolas, Inconsolata, monospace; letter-spacing: .22em; text-transform: uppercase; color: #fff; background: rgba(150,14,18,.9); padding: 6px 9px; border-radius: 3px; }',
-    '.mr-sfera .mr-dice::after { content: ""; position: absolute; bottom: 100%; left: 50%; margin-left: -5px; border: 5px solid transparent; border-bottom-color: rgba(150,14,18,.9); }',
     '@media (prefers-reduced-motion: reduce) { .mr-sfera::before, .mr-sfera.mr-nuova { animation: none; } }',
 
     /* il menu di gioco (lo stesso aspetto del menu del sito 3D) */
@@ -102,7 +100,7 @@
     b.title = o.titolo || 'menu';
     b.setAttribute('aria-label', o.titolo || 'menu');
     b.innerHTML = LINEE;
-    if (!visto()) { b.classList.add('mr-nuova'); var d = document.createElement('span'); d.className = 'mr-dice'; d.textContent = o.dice || 'menu'; b.appendChild(d); }
+    if (!visto()) b.classList.add('mr-nuova');   // le prime volte pulsa piano, nient'altro
     b.addEventListener('click', function () { segnaVisto(); });
     (o.dentro || document.body).appendChild(b);
     return b;
