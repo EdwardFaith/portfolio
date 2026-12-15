@@ -44,7 +44,7 @@
             "</p><p>" + (en() ? "Lost? «go to…» takes you anywhere in a blink. The <b>?</b> next to the menu is Charles, the guide."
                                : "Ti sei perso? «vai a…» ti porta in qualunque sala in un battito di ciglia. Il <b>?</b> accanto al menu è Charles, la guida.") + "</p>";
         } },
-        { id: "vai", nome: en() ? "go to…" : "vai a…", tasto: touch() ? "" : "Q", azione: function () { menu.chiudi(); if (G().mappa) setTimeout(G().mappa, 60); } },   // i teletrasporti a cartelle di sempre
+        { id: "vai", nome: en() ? "go to…" : "vai a…", tasto: touch() ? "" : "Q", azione: function () { menu.chiudi(); if (G().mappa) setTimeout(function () { G().mappa(true); }, 60); } },   // i teletrasporti a cartelle di sempre
         { id: "comandi", nome: en() ? "controls" : "comandi", pagina: comandi },
         { id: "radio", nome: "radio kaoss", tasto: touch() ? "" : "R", azione: function () { menu.chiudi(); if (G().radio) G().radio(); } },
         { id: "lingua", nome: en() ? "italiano" : "english", tasto: touch() ? "" : "M", azione: function () { if (G().lang) G().lang(); menu.chiudi(); menu.apri(); } },
