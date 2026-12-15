@@ -177,8 +177,9 @@
     var d = usc.document;
     d.open(); d.write('<!DOCTYPE html><html><head><title>montatore.exe · uscita</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}' +
       'canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}' +
-      '#aiuto{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#c4211c;font:14px Consolas,monospace;letter-spacing:.2em;text-align:center;transition:opacity 1s;pointer-events:none}</style></head>' +
-      '<body><canvas id="c"></canvas><div id="aiuto">SECONDO SCHERMO<br><br>doppio clic: schermo intero</div></body></html>');
+      '#aiuto{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#c4211c;font:14px Consolas,monospace;letter-spacing:.2em;text-align:center;transition:opacity 1s;pointer-events:none}' +
+      '#link{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;display:none}</style></head>' +
+      '<body><canvas id="c"></canvas><iframe id="link" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe><div id="aiuto">SECONDO SCHERMO<br><br>doppio clic: schermo intero</div></body></html>');
     d.close();
     usc.document.body.addEventListener('dblclick', function () { var dd = usc.document, el = dd.documentElement; if (dd.fullscreenElement) dd.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen(); });
     var nasc = null; usc.document.body.addEventListener('mousemove', function () { usc.document.body.style.cursor = ''; clearTimeout(nasc); nasc = setTimeout(function () { try { usc.document.body.style.cursor = 'none'; } catch (e) { } }, 1500); });
@@ -242,4 +243,141 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { if (!Esporta.inCorso()) fE.classList.remove('on'); if (window.Timeline) Timeline.chiudi(); }
   });
+
+  // ---------------- i tre modi: VIDEO, MUSICA, VOCE ----------------
+  var bm = document.querySelectorAll('#modi button');
+  function modi() {
+    var m = M.modo(); bm.forEach(function (b) { b.classList.toggle('on', b.dataset.m === m); });
+    document.body.dataset.modo = m;
+    var tr = M.traccia();
+    if (m !== 'video') $('vuoto').style.display = 'none';
+    else if (!tr && !M.inLive()) $('vuoto').style.display = '';
+    aggiornaLive();
+  }
+  bm.forEach(function (b) {
+    b.onclick = function () {
+      M.micVoce = true; M.ingresso = lIng.value || null; M.guadagno = lGain.value / 100;
+      di(b.dataset.m === 'voce' ? 'apro la voce…' : '');
+      M.modo(b.dataset.m, function (msg) { if (msg) di(msg); modi(); });
+      modi();
+    };
+  });
+  modi();
+
+  // ---------------- le inquadrature della sala ----------------
+  var gi = $('inq'), tastiInq = {}, ORDINE = ['campo', 'mezzo', 'schermo', 'bocca', 'violini', 'celli', 'bassi', 'ottoni', 'corni', 'legni', 'percussioni', 'gong', 'arpe', 'piano', 'direttore'];
+  var ba = document.createElement('button'); ba.className = 'auto on'; ba.textContent = 'REGIA AUTOMATICA'; ba.onclick = function () { M.inquadra('auto'); };
+  gi.appendChild(ba); tastiInq.auto = ba;
+  ORDINE.forEach(function (k, n) {
+    if (!M.INQ[k]) return;
+    var b = document.createElement('button'); b.textContent = (n < 9 ? (n + 1) + ' · ' : '') + M.INQ[k].nome;
+    b.onclick = function () { M.inquadra(k); }; gi.appendChild(b); tastiInq[k] = b;
+  });
+  var inqPrima = '';
+  function inq() {
+    var k = M.inquadratura() || '', auto = M.regiaAutomatica(), sig = k + auto;
+    if (sig === inqPrima) return; inqPrima = sig;
+    for (var q in tastiInq) tastiInq[q].classList.toggle('on', q === 'auto' ? auto : q === k);
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.target && /TEXTAREA|INPUT|SELECT/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+    if (/^[0-9]$/.test(e.key) && M.modo() !== 'video') { var n = +e.key; M.inquadra(n === 0 ? 'auto' : ORDINE[n - 1]); }
+  });
+
+  // ---------------- ONDA: i suoni, gli spot, i link ----------------
+  var chiavi = { suono: {}, video: {} };   // id del montatore -> chiave nella cartella
+  function caricaFile(files, tipo) {
+    Array.prototype.forEach.call(files, function (f) {
+      var id = tipo === 'suono' ? M.suoni.aggiungi(f.name, f) : M.spot.aggiungi(f.name, f);
+      if (window.Cartella) Cartella.metti(tipo, f.name, f).then(function (k) { chiavi[tipo][id] = k; }).catch(function () { });
+    });
+    onda();
+  }
+  $('f-suoni').onchange = function (e) { caricaFile(e.target.files, 'suono'); e.target.value = ''; };
+  $('f-video').onchange = function (e) { caricaFile(e.target.files, 'video'); e.target.value = ''; };
+  $('s-stop').onclick = function () { M.suoni.ferma(); };
+  var LINK = [];
+  function youtube(u) {
+    var m = /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([\w-]{6,})/.exec(u);
+    return m ? 'https://www.youtube.com/embed/' + m[1] + '?autoplay=1&rel=0' : null;
+  }
+  var linkFin = null;
+  function apriLink(L) {
+    var yt = youtube(L.url);
+    if (usc && !usc.closed) {
+      var fr = usc.document.getElementById('link'); fr.src = yt || L.url; fr.style.display = 'block';
+      di('link sul secondo schermo: ' + L.nome);
+    } else {
+      linkFin = window.open(yt || L.url, 'montatore-link', 'popup=yes,width=1280,height=720');
+      if (!linkFin) di('il browser ha bloccato la finestra: permetti i popup per questo sito');
+    }
+  }
+  $('l-chiudi').onclick = function () {
+    try { if (usc && !usc.closed) { var fr = usc.document.getElementById('link'); fr.src = 'about:blank'; fr.style.display = 'none'; } } catch (e) { }
+    try { if (linkFin && !linkFin.closed) linkFin.close(); } catch (e) { }
+  };
+  $('l-agg').onclick = function () {
+    var u = $('l-url').value.trim(); if (!u) return; if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    var n = $('l-nome').value.trim() || u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40);
+    var L = { nome: n, url: u, chiave: null }; LINK.push(L);
+    if (window.Cartella) Cartella.metti('link', n, u).then(function (k) { L.chiave = k; }).catch(function () { });
+    $('l-url').value = ''; $('l-nome').value = ''; onda();
+  };
+  function riga(nome, tasti, attivo, fatto) {
+    var d = document.createElement('div'); d.className = 'voce-o' + (attivo ? ' attivo' : '');
+    d.innerHTML = '<b></b><span class="tasti"></span><i></i>'; d.querySelector('b').textContent = nome; d.querySelector('b').title = nome;
+    var t = d.querySelector('.tasti'); tasti.forEach(function (x) { var b = document.createElement('button'); b.textContent = x[0]; b.title = x[2] || ''; if (x[3]) b.className = 'on'; b.onclick = x[1]; t.appendChild(b); });
+    if (fatto != null) d.querySelector('i').style.width = Math.round(fatto * 100) + '%';
+    return d;
+  }
+  var firmaOnda = '';
+  function onda(forza) {
+    var S = M.suoni.lista(), V = M.spot.lista(), O = M.spot.ora();
+    var sig = JSON.stringify([S.map(function (x) { return [x.id, x.suona, x.ciclo]; }), V.map(function (x) { return [x.id, x.inOnda]; }), O && O.dove, LINK.length]);
+    if (sig === firmaOnda && !forza) return; firmaOnda = sig;
+    var pad = $('pad'); pad.innerHTML = '';
+    S.forEach(function (x) {
+      var d = riga(x.nome, [['↻', function () { M.suoni.ciclo(x.id, !x.ciclo); onda(true); }, 'in loop', x.ciclo], ['✕', function () { M.suoni.togli(x.id); if (chiavi.suono[x.id] && window.Cartella) Cartella.togli(chiavi.suono[x.id]); }, 'togli']], x.suona);
+      d.querySelector('b').onclick = function () { M.suoni.suona(x.id); };
+      d.querySelector('b').textContent = (x.suona ? '■ ' : '▶ ') + x.nome;
+      var r = document.createElement('input'); r.type = 'range'; r.min = 0; r.max = 150; r.value = Math.round(x.vol * 100); r.title = 'volume';
+      r.oninput = function () { M.suoni.volume(x.id, r.value / 100); }; d.appendChild(r); d.dataset.id = x.id;
+      pad.appendChild(d);
+    });
+    if (!S.length) pad.innerHTML = '<div class="nota">nessun suono: aggiungine dalla tua cartella</div>';
+    var vv = $('videi'); vv.innerHTML = '';
+    V.forEach(function (x) {
+      vv.appendChild(riga(x.nome, [['schermo', function () { M.spot.onda(x.id, 'schermo'); }, 'sullo schermo della sala', x.inOnda && O && O.dove === 'schermo'], ['pieno', function () { M.spot.onda(x.id, 'pieno'); }, 'a tutto schermo', x.inOnda && O && O.dove === 'pieno'],
+        ['✕', function () { M.spot.togli(x.id); if (chiavi.video[x.id] && window.Cartella) Cartella.togli(chiavi.video[x.id]); }, 'togli']], x.inOnda));
+    });
+    if (!V.length) vv.innerHTML = '<div class="nota">nessun video</div>';
+    var ll = $('linki'); ll.innerHTML = '';
+    LINK.forEach(function (L) {
+      ll.appendChild(riga(L.nome, [['apri', function () { apriLink(L); }, L.url], ['✕', function () { LINK.splice(LINK.indexOf(L), 1); if (L.chiave && window.Cartella) Cartella.togli(L.chiave); onda(true); }, 'togli']]));
+    });
+    var oo = $('onda-ora');
+    oo.classList.toggle('on', !!O);
+    if (O) { oo.querySelector('span').textContent = '● IN ONDA · ' + O.nome; }
+  }
+  $('onda-ora').onclick = function (e) { var d = e.target.dataset; if (d.d) M.spot.dove(d.d); if (d.x) M.spot.ferma(); };
+  M.ascolta(function () { onda(); modi(); });
+  // la cartella: quello che c'era l'ultima volta
+  if (window.Cartella) Cartella.tutte().then(function (tt) {
+    (tt || []).forEach(function (x) {
+      if (x.tipo === 'suono') chiavi.suono[M.suoni.aggiungi(x.nome, x.dato)] = x.chiave;
+      else if (x.tipo === 'video') chiavi.video[M.spot.aggiungi(x.nome, x.dato)] = x.chiave;
+      else if (x.tipo === 'link') LINK.push({ nome: x.nome, url: x.dato, chiave: x.chiave });
+    });
+    onda(true);
+  });
+  onda(true);
+  // a ogni fotogramma: le barre di avanzamento dei suoni e dello spot, le inquadrature
+  (function passoOnda() {
+    requestAnimationFrame(passoOnda);
+    inq();
+    var S = M.suoni.lista(), pad = $('pad');
+    S.forEach(function (x) { var d = pad.querySelector('[data-id="' + x.id + '"] i'); if (d) d.style.width = Math.round(x.fatto * 100) + '%'; });
+    var O = M.spot.ora(); if (O) { var at = $('videi').querySelector('.attivo i'); if (at) at.style.width = Math.round(O.fatto * 100) + '%'; }
+    if (S.some(function (x) { return x.suona; }) !== !!pad.querySelector('.attivo')) onda(true);
+  })();
 })();
