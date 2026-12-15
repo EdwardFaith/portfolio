@@ -425,16 +425,14 @@
     var fr2 = null;
     if (usc && !usc.closed) { fr2 = usc.document.createElement('iframe'); fr2.allow = 'autoplay; encrypted-media; fullscreen'; fr2.style.cssText = 'position:absolute;border:0;z-index:1;background:#000;pointer-events:none'; fr2.src = src + '&mute=1'; usc.document.body.appendChild(fr2); }
     YT = { it: it, fr: fr, fr2: fr2, dove: dove, riprendi: riprendi, inq: M.regiaAutomatica() ? 'auto' : M.inquadratura() };
-    if (dove === 'schermo' && M.modo() !== 'video') M.inquadra('mezzo');
     var ascolta = function () { [fr, fr2].forEach(function (f) { try { if (f) f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'onda', channel: 'widget' }), '*'); } catch (e) { } }); };
     fr.addEventListener('load', function () { ascolta(); setTimeout(ascolta, 800); });
     if (fr2) fr2.addEventListener('load', function () { ascolta(); setTimeout(ascolta, 800); });
     scaletta(true); di('in onda: ' + it.nome);
   }
   function fermaYT() {
-    if (!YT) return; var Y = YT; YT = null; M.bucoSchermo(false); M.tela.style.position = ''; M.tela.style.zIndex = '';
+    if (!YT) return; var Y = YT; YT = null; M.bucoSchermo(false); M.videoInSala(false); M.tela.style.position = ''; M.tela.style.zIndex = '';
     try { Y.fr.remove(); } catch (e) { } try { if (Y.fr2) Y.fr2.remove(); } catch (e) { }
-    if (M.modo() !== 'video') M.inquadra(Y.inq || 'auto');
     if (Y.riprendi) M.audio.play();
     scaletta(true);
   }
@@ -446,6 +444,7 @@
   // il video di YouTube sta sopra il monitor: o sullo schermo della sala (segue la camera) o su tutto il fotogramma
   function posaYT() {
     if (!YT) return;
+    M.videoInSala(YT.dove === 'schermo');
     var out = M.tela, r = out.getBoundingClientRect(), R = YT.dove === 'schermo' ? M.schermoRett() : null;
     if (!R) R = [0, 0, out.width, out.height];
     var kk = Math.min(r.width / out.width, r.height / out.height), sx = kk, sy = kk;   // la tela puo' stare "contenuta" (schermo intero)
@@ -469,6 +468,7 @@
     if (usc && !usc.closed) { var fr = usc.document.getElementById('link'); fr.src = url; fr.style.display = 'block'; di('link sul secondo schermo: ' + L.nome); }
     else { linkFin = window.open(url, 'montatore-link', 'popup=yes,width=1280,height=720'); if (!linkFin) di('il browser ha bloccato la finestra: permetti i popup per questo sito'); else di('link aperto: ' + L.nome); }
   }
+  M.yt = { dove: function (d) { if (!YT) return null; if (d) { YT.dove = d; scaletta(true); } return YT.dove; } };
   var linkFin = null;
   $('o-chiudi').onclick = function () {
     try { if (usc && !usc.closed) { var fr = usc.document.getElementById('link'); fr.src = 'about:blank'; fr.style.display = 'none'; } } catch (e) { }
@@ -513,7 +513,7 @@
       else e.target.textContent = M.spot.pausa() ? '▶ riprendi' : '❚❚ pausa';
     }
     if (d.x) { fermaYT(); M.spot.ferma(); }
-    if (d.d) { if (YT) { YT.dove = d.d; if (d.d === 'schermo' && M.modo() !== 'video') M.inquadra('mezzo'); else M.inquadra(YT.inq || 'auto'); scaletta(true); } else M.spot.dove(d.d); }
+    if (d.d) { if (YT) { YT.dove = d.d; scaletta(true); } else M.spot.dove(d.d); }
   };
   M.ascolta(function () { scaletta(); pad(); canzoni(); modi(); });
   // la cartella: i suoni e i video che c'erano l'ultima volta (e i link della versione di prima, che entrano in scaletta)

@@ -1021,7 +1021,10 @@
      ognuno torna come l'avevi lasciato. */
   var RIPRESA = { musica: 'auto', voce: 'auto', video: 'auto' }, ripCtx = null;
   try { var rp = JSON.parse(localStorage.getItem('montatore-ripresa') || '{}'); for (var rk in RIPRESA) if (rp[rk]) RIPRESA[rk] = rp[rk]; } catch (e) { }
-  function ctxRipresa() { if (SPOT && SPOT.el && !SPOT.el.paused && SPOT.dove !== 'pieno') return 'video'; return MODO === 'voce' ? 'voce' : 'musica'; }
+  // un video sullo schermo della sala (un file o YouTube), anche in pausa: comanda la ripresa VIDEO, in qualunque sezione
+  var VSALA = false;
+  M.videoInSala = function (v) { if (v != null) VSALA = !!v; return VSALA; };
+  function ctxRipresa() { if (VSALA || (SPOT && SPOT.el && SPOT.dove !== 'pieno')) return 'video'; return MODO === 'voce' ? 'voce' : 'musica'; }
   function guardaRipresa() {
     var c = ctxRipresa(); if (c === ripCtx || !SALA) return; ripCtx = c;
     SALA.inquadra(RIPRESA[c] || 'auto'); avvisa();
