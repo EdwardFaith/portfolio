@@ -516,11 +516,19 @@
   $('file').addEventListener('change', function (e) { aggiungi(e.target.files); e.target.value = ''; });
   addEventListener('dragover', function (e) { e.preventDefault(); });
   addEventListener('drop', function (e) { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files) aggiungi(e.dataTransfer.files); });
+  // lo schermo intero: col browser se si puo' (anche Safari), se no il monitor copre la pagina e basta (iPhone)
   $('pieno').onclick = function () {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+    var d = document, el = d.documentElement;
+    if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+    if (d.body.classList.contains('pieno')) { d.body.classList.remove('pieno'); return; }
+    var rf = el.requestFullscreen || el.webkitRequestFullscreen, pr = null;
+    try { pr = rf ? rf.call(el) : null; } catch (e) { pr = null; }
+    d.body.classList.add('pieno');
+    if (pr && pr.catch) pr.catch(function () { });
   };
-  document.addEventListener('fullscreenchange', function () { document.body.classList.toggle('pieno', !!document.fullscreenElement); });
+  function cambioPieno() { var f = !!(document.fullscreenElement || document.webkitFullscreenElement); if (f) document.body.classList.add('pieno'); else document.body.classList.remove('pieno'); }
+  document.addEventListener('fullscreenchange', cambioPieno); document.addEventListener('webkitfullscreenchange', cambioPieno);
+  addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('pieno') && !document.fullscreenElement) document.body.classList.remove('pieno'); });
   addEventListener('keydown', function (e) { if (e.code === 'Space' && !bPlay.disabled) { e.preventDefault(); bPlay.onclick(); } });
 
   (function () {   // lo stile: automatico (lo sceglie l'ascolto) o forzato a mano

@@ -419,7 +419,7 @@
     var riprendi = !M.audio.paused && !M.inLive(); if (riprendi) M.audio.pause();
     var src = 'https://www.youtube.com/embed/' + it.yt + '?autoplay=1&controls=0&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
     var fr = document.createElement('iframe'); fr.allow = 'autoplay; encrypted-media; fullscreen'; fr.className = 'yt-onda';
-    fr.style.cssText = 'position:fixed;border:0;z-index:8;background:#000;pointer-events:none';
+    fr.style.cssText = 'position:fixed;border:0;z-index:70;background:#000;pointer-events:none';
     fr.src = src;   // il suono viene SEMPRE da qui: e' la finestra dove hai cliccato, il browser lo lascia partire
     document.body.appendChild(fr);
     var fr2 = null;
@@ -448,7 +448,8 @@
     if (!YT) return;
     var out = M.tela, r = out.getBoundingClientRect(), R = YT.dove === 'schermo' ? M.schermoRett() : null;
     if (!R) R = [0, 0, out.width, out.height];
-    var sx = r.width / out.width, sy = r.height / out.height;
+    var kk = Math.min(r.width / out.width, r.height / out.height), sx = kk, sy = kk;   // la tela puo' stare "contenuta" (schermo intero)
+    r = { left: r.left + (r.width - out.width * kk) / 2, top: r.top + (r.height - out.height * kk) / 2 }; r.right = r.left + out.width * kk; r.bottom = r.top + out.height * kk;
     var x0 = Math.max(r.left, r.left + R[0] * sx), y0 = Math.max(r.top, r.top + R[1] * sy), x1 = Math.min(r.right, r.left + R[2] * sx), y1 = Math.min(r.bottom, r.top + R[3] * sy);
     var s = YT.fr.style; s.left = x0 + 'px'; s.top = y0 + 'px'; s.width = Math.max(0, x1 - x0) + 'px'; s.height = Math.max(0, y1 - y0) + 'px';
     // sullo schermo della sala il video sta DIETRO la tela, che li' e' bucata: l'orchestra resta davanti, come per tutto il resto
