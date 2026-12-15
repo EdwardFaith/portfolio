@@ -65,7 +65,7 @@
     '#ap.lama-on .lama{animation:apLama 2.4s cubic-bezier(.4,0,.2,1) forwards}' +
     '@keyframes apLama{0%{left:-30vw;opacity:0}15%{opacity:1}100%{left:120vw;opacity:0}}' +
     /* il cartello corto di zona: in basso a sinistra, sopra la banda */
-    '#ap .cz{position:absolute;left:calc(5vw + env(safe-area-inset-left,0px));top:calc(14vh + env(safe-area-inset-top,0px));opacity:0;transform:translateX(-14px);transition:opacity .8s,transform .8s cubic-bezier(.2,.8,.2,1)}' +
+    '#ap .cz{position:absolute;left:0;right:0;text-align:center;top:calc(9vh + 28px + env(safe-area-inset-top,0px));opacity:0;transform:translateY(-8px);transition:opacity .8s,transform .8s cubic-bezier(.2,.8,.2,1);text-shadow:0 0 18px rgba(0,0,0,.9)}' +
     '#ap.cz-on .cz{opacity:1;transform:none}' +
     '#ap .cz i{display:block;font-style:normal;font-size:10px;letter-spacing:.5em;color:#c4211c;margin-bottom:6px}' +
     '#ap .cz b{display:block;font-weight:700;font-size:clamp(18px,3vw,34px);letter-spacing:.18em;color:#efe6d2;text-shadow:3px 0 rgba(255,0,40,.45),-3px 0 rgba(0,220,255,.35)}' +
@@ -124,16 +124,18 @@
     dopo(6400, chiudi);
   }
 
-  /* LE ALTRE VOLTE: un cartello in basso, e le bande che respirano */
+  /* LE ALTRE VOLTE: il nome del posto, in alto, e basta */
   var czT = 0;
   function piccolo(id) {
     var n = nomeDi(id);
     if (inCorso) return;
     ap.querySelector(".cz b").textContent = n[0];
     ap.querySelector(".cz em").textContent = n[1];
-    ap.classList.add("su", "cz-on", "lama-on");
+    /* niente bande: il gioco è già in corso, e le bande coprivano il
+       pavimento e chi ci cammina sopra. Solo il nome, in alto */
+    ap.classList.add("cz-on", "lama-on");
     clearTimeout(czT);
-    czT = setTimeout(function () { ap.classList.remove("su", "cz-on", "lama-on"); }, 3200);
+    czT = setTimeout(function () { ap.classList.remove("cz-on", "lama-on"); }, 3200);
   }
 
   /* chi tocca o preme qualcosa durante il titolo lo manda via */
