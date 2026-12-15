@@ -117,19 +117,7 @@
   }
   lVia.onclick = function () { if (M.inLive()) { M.fermaLive(); lSt.textContent = ''; aggiornaLive(); } else avviaLive(); };
 
-  // ---------------- i sottotitoli ----------------
-  var vSub = $('v-sub'), vLin = $('v-lingua'), vSt = $('v-stato');
-  vLin.value = leggi('montatore-lingua') || 'it-IT';
-  vSub.checked = leggi('montatore-sub') === 'si';
-  function sub() {
-    vSt.textContent = '';
-    var ok = M.sottotitoli(vSub.checked, vLin.value, function (m) { vSt.textContent = m; vSub.checked = false; salva('montatore-sub', 'no'); });
-    if (vSub.checked && ok) vSt.textContent = 'ascolto la voce (' + vLin.options[vLin.selectedIndex].text + ')';
-    salva('montatore-sub', vSub.checked && ok ? 'si' : 'no');
-  }
-  vSub.onchange = sub;
-  vLin.onchange = function () { salva('montatore-lingua', vLin.value); if (vSub.checked) sub(); };
-  if (vSub.checked) sub();
+  // i sottotitoli (e la traduzione) adesso stanno in pannelli.js, uno per ogni pannello
 
   // ---------------- il formato ----------------
   var fsel = $('formato');
@@ -285,7 +273,7 @@
   (function giroGif() { requestAnimationFrame(giroGif); var n = M.gifOra(); document.querySelectorAll('#gif3 button').forEach(function (b) { b.classList.toggle('on', +b.dataset.g === n); }); })();
 
   // ---------------- le inquadrature della sala ----------------
-  var gi = $('inq'), tastiInq = {}, ORDINE = ['campo', 'mezzo', 'schermo', 'spalle', 'gru', 'panArchi', 'panFiati', 'bocca', 'violini', 'celli', 'bassi', 'ottoni', 'corni', 'legni', 'percussioni', 'gong', 'arpe', 'piano', 'direttore'];
+  var gi = $('inq'), tastiInq = {}, ORDINE = ['campo', 'mezzo', 'schermo', 'spalle', 'gru', 'panArchi', 'panFiati', 'bocca', 'solista', 'galleria', 'riflesso', 'violini', 'viole', 'celli', 'bassi', 'ottoni', 'corni', 'legni', 'percussioni', 'gong', 'marimba', 'panPerc', 'arpe', 'piano', 'direttore'];
   var ba = document.createElement('button'); ba.className = 'auto on'; ba.textContent = 'REGIA AUTOMATICA'; ba.onclick = function () { M.inquadra('auto'); };
   gi.appendChild(ba); tastiInq.auto = ba;
   ORDINE.forEach(function (k, n) {
@@ -456,7 +444,7 @@
     var x0 = Math.max(r.left, r.left + R[0] * sx), y0 = Math.max(r.top, r.top + R[1] * sy), x1 = Math.min(r.right, r.left + R[2] * sx), y1 = Math.min(r.bottom, r.top + R[3] * sy);
     var s = YT.fr.style; s.left = x0 + 'px'; s.top = y0 + 'px'; s.width = Math.max(0, x1 - x0) + 'px'; s.height = Math.max(0, y1 - y0) + 'px';
     // sullo schermo della sala il video resta DIETRO l'orchestra: la parte bassa, dove stanno le percussioni, si taglia
-    var taglio = YT.dove === 'schermo' && M.schermoRett() ? 'inset(0 0 17.5% 0)' : 'none'; s.clipPath = taglio; if (YT.fr2) YT.fr2.style.clipPath = taglio;
+    var taglio = YT.dove === 'schermo' && M.schermoRett() ? 'inset(0 0 3% 0)' : 'none'; s.clipPath = taglio; if (YT.fr2) YT.fr2.style.clipPath = taglio;
     if (YT.fr2 && usc && !usc.closed) {   // lo stesso riquadro sul secondo schermo (dove la tela sta "contenuta")
       var W2 = usc.innerWidth, H2 = usc.innerHeight, k = Math.min(W2 / out.width, H2 / out.height), ox = (W2 - out.width * k) / 2, oy = (H2 - out.height * k) / 2, s2 = YT.fr2.style;
       s2.left = (ox + Math.max(0, R[0]) * k) + 'px'; s2.top = (oy + Math.max(0, R[1]) * k) + 'px'; s2.width = ((Math.min(out.width, R[2]) - Math.max(0, R[0])) * k) + 'px'; s2.height = ((Math.min(out.height, R[3]) - Math.max(0, R[1])) * k) + 'px';

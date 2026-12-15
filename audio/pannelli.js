@@ -1,0 +1,274 @@
+/* ============================================================
+   I PANNELLI NUOVI — dentro MUSICA, VOCE e VIDEO E SPOT:
+     · GLI EFFETTI DAL VIVO (musica): i pad. Un clic lo accende e lo
+       spegne, tenuto premuto vale finche' tieni (anche coi tasti
+       Q W E R T Y U I O P A S D), la barra dentro il pad e i tasti
+       − e + dicono quanto forte. Il generale li alza e abbassa tutti.
+     · I SOTTOTITOLI (in tutti e tre): acceso/spento, la lingua di chi
+       parla o canta, la traduzione in tempo reale.
+     · LA MUSICA DELLA HOST (voce): il sottofondo gia' caricato, il
+       volume, si abbassa quando parli, si dissolve quando vai alla musica.
+     · IL VIDEO DA PRESENTARE (voce): lo carichi prima, si prepara, e
+       quando e' il momento lo mandi in onda con un clic.
+   ============================================================ */
+(function () {
+  'use strict';
+  var M = window.MONTATORE; if (!M) return;
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function salva(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+  function leggi(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function tc(t) { t = Math.max(0, t || 0); var s = Math.floor(t); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+
+  /* ===================== GLI EFFETTI DAL VIVO ===================== */
+  var COLFX = { feedback: '#c9a227', datamosh: '#9c27b0', slitscan: '#26a6c9', profondita: '#e6e0d6', quattro: '#ff5a3c', nove: '#ff8a3c', rotazione: '#3cc98a', caleido: '#e04ad0', specchio: '#7a8cff', tunnel: '#3c9cff', onda: '#2ad4c9', negativo: '#ffffff', strobo: '#ffe14a' };
+  var NOMI = { feedback: 'SCIE', datamosh: 'DATAMOSH', slitscan: 'SLITSCAN', profondita: 'SPINTA', quattro: '4 SCHERMI', nove: '9 SCHERMI', rotazione: 'ROTAZIONE', caleido: 'CALEIDO', specchio: 'SPECCHIO', tunnel: 'TUNNEL', onda: 'ONDA', negativo: 'NEGATIVO', strobo: 'STROBO' };
+  var TASTI = 'QWERTYUIOPASD';
+  var LIV = {}; try { LIV = JSON.parse(leggi('montatore-fxlive') || '{}'); } catch (e) { LIV = {}; }
+  var ACC = {};   // gli accesi a scatto (latch)
+  var TENUTI = {};   // quelli tenuti premuti adesso
+  function livello(m) { return LIV[m] == null ? 0.9 : LIV[m]; }
+  function applica(m) { M.fxLive(m, ACC[m] || TENUTI[m] ? livello(m) : 0); disegnaPad(m); }
+  var PAD = {};
+  function disegnaPad(m) {
+    var p = PAD[m]; if (!p) return;
+    var on = !!(ACC[m] || TENUTI[m]);
+    p.box.classList.toggle('on', on); p.box.classList.toggle('tenuto', !!TENUTI[m] && !ACC[m]);
+    p.barra.style.width = Math.round(livello(m) / 1.5 * 100) + '%';
+    p.num.textContent = Math.round(livello(m) * 100) + '%';
+  }
+  function cambiaLivello(m, v) { LIV[m] = Math.max(0.05, Math.min(1.5, v)); salva('montatore-fxlive', JSON.stringify(LIV)); applica(m); }
+  function costruisciEffetti() {
+    var dove = $('p-musica'); if (!dove) return;
+    var sez = el('section', 'fxlive');
+    sez.innerHTML = '<h4>GLI EFFETTI DAL VIVO</h4>' +
+      '<p class="nota">Clic: acceso / spento. Tieni premuto: vale finche\' tieni. La barra (trascinala) e − + dicono quanto. Tastiera: la lettera sul pad.</p>' +
+      '<div class="fx-gen"><span>GENERALE</span><button class="bt" data-g="-">−</button><input type="range" id="fxl-tutti" min="0" max="150"><button class="bt" data-g="+">+</button><b id="fxl-tutti-n"></b></div>' +
+      '<div class="fx-gen2"><button class="bt" id="fxl-spegni">■ spegni i miei</button><label class="bt" title="se lo spegni, il montaggio non mette piu\' effetti da solo: restano solo quelli che accendi tu"><input type="checkbox" id="fxl-auto"> automatici</label></div>' +
+      '<div class="fx-pad" id="fxl-pad"></div>';
+    var regia = $('regia2');
+    dove.insertBefore(sez, regia ? regia.nextSibling : dove.firstChild);
+    var tutti = $('fxl-tutti'), tn = $('fxl-tutti-n'), vecchio = $('fx-tutti');
+    function gen(v) { v = Math.max(0, Math.min(1.5, v)); M.intensita('tutti', v); tutti.value = Math.round(v * 100); tn.textContent = Math.round(v * 100) + '%'; if (vecchio) vecchio.value = tutti.value; }
+    gen(M.intensita('tutti'));
+    tutti.oninput = function () { gen(tutti.value / 100); };
+    sez.querySelector('[data-g="-"]').onclick = function () { gen(M.intensita('tutti') - 0.1); };
+    sez.querySelector('[data-g="+"]').onclick = function () { gen(M.intensita('tutti') + 0.1); };
+    if (vecchio) vecchio.addEventListener('input', function () { tutti.value = vecchio.value; tn.textContent = vecchio.value + '%'; });
+    $('fxl-spegni').onclick = function () { ACC = {}; TENUTI = {}; M.fxLiveSpegni(); Object.keys(PAD).forEach(disegnaPad); };
+    var au = $('fxl-auto'); au.checked = !M.fxAutoSpento(); au.onchange = function () { M.fxAutoSpento(!au.checked); };
+    var box = $('fxl-pad');
+    M.NOMI_FX.forEach(function (m, i) {
+      var p = el('div', 'pad-fx'), col = COLFX[m] || '#888', tasto = TASTI[i] || '';
+      p.style.setProperty('--c', col);
+      p.innerHTML = '<div class="testa"><i>' + tasto + '</i><b>' + (NOMI[m] || m.toUpperCase()) + '</b><span class="num"></span></div>' +
+        '<div class="liv"><em></em></div><div class="pm"><button data-d="-1">−</button><button data-d="1">+</button></div>';
+      p.title = (M.DESCR_FX && M.DESCR_FX[m]) || m;
+      box.appendChild(p);
+      PAD[m] = { box: p, barra: p.querySelector('.liv em'), num: p.querySelector('.num'), tasto: tasto };
+      // il pad: clic = scatto, tenuto = momentaneo
+      var giu = 0, timer = null;
+      p.querySelector('.testa').addEventListener('pointerdown', function (e) {
+        e.preventDefault(); giu = performance.now();
+        timer = setTimeout(function () { if (!ACC[m]) { TENUTI[m] = true; applica(m); } }, 220);
+        try { p.setPointerCapture(e.pointerId); } catch (er) { }
+      });
+      var su = function () {
+        if (!giu) return; clearTimeout(timer);
+        if (performance.now() - giu < 220) { ACC[m] = !ACC[m]; delete TENUTI[m]; }
+        else delete TENUTI[m];
+        giu = 0; applica(m);
+      };
+      p.querySelector('.testa').addEventListener('pointerup', su);
+      p.querySelector('.testa').addEventListener('pointercancel', su);
+      // la barra: trascinala per il livello
+      var liv = p.querySelector('.liv');
+      var mossa = function (e) { var r = liv.getBoundingClientRect(); cambiaLivello(m, Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 1.5); };
+      liv.addEventListener('pointerdown', function (e) { e.preventDefault(); liv.setPointerCapture(e.pointerId); mossa(e); liv.onpointermove = mossa; });
+      liv.addEventListener('pointerup', function () { liv.onpointermove = null; });
+      liv.addEventListener('wheel', function (e) { e.preventDefault(); cambiaLivello(m, livello(m) - Math.sign(e.deltaY) * 0.05); }, { passive: false });
+      p.querySelectorAll('.pm button').forEach(function (b) { b.onclick = function () { cambiaLivello(m, livello(m) + (+b.dataset.d) * 0.1); }; });
+      disegnaPad(m);
+    });
+    // la tastiera: tenere premuto = momentaneo, tocco breve = scatto
+    var tGiu = {};
+    function fxDaTasto(e) { if (e.ctrlKey || e.metaKey || e.altKey) return null; var i = TASTI.indexOf((e.key || '').toUpperCase()); return i >= 0 ? M.NOMI_FX[i] : null; }
+    function scrivendo(e) { return e.target && /TEXTAREA|INPUT|SELECT/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox'; }
+    addEventListener('keydown', function (e) {
+      var m = fxDaTasto(e); if (!m || scrivendo(e) || e.repeat) return;
+      tGiu[m] = performance.now(); TENUTI[m] = true; applica(m);
+    });
+    addEventListener('keyup', function (e) {
+      var m = fxDaTasto(e); if (!m || tGiu[m] == null) return;
+      if (performance.now() - tGiu[m] < 220) ACC[m] = !ACC[m];
+      delete TENUTI[m]; delete tGiu[m]; applica(m);
+    });
+    addEventListener('blur', function () { TENUTI = {}; tGiu = {}; Object.keys(PAD).forEach(applica); });
+    // il vecchio elenco diventa "quali effetti usa il montaggio automatico"
+    var det = $('fx-lista') && $('fx-lista').parentNode; if (det && det.querySelector('summary')) det.querySelector('summary').textContent = 'GLI EFFETTI AUTOMATICI (QUALI E QUANTO)';
+  }
+
+  /* ===================== I SOTTOTITOLI ===================== */
+  function opzioniLingua(sel, conNessuna, voce) {
+    sel.innerHTML = conNessuna ? '<option value="">— nessuna —</option>' : '';
+    (window.Traduci ? Traduci.LINGUE : [['it', 'it-IT', 'italiano'], ['en', 'en-US', 'english']]).forEach(function (l) { var o = el('option'); o.value = voce ? l[1] : l[0]; o.textContent = l[2]; sel.appendChild(o); });
+  }
+  var BLOCCHI = [];
+  function bloccoSub(ctx, dove, prima, titolo) {
+    if (!dove) return;
+    var b = el('section', 'sub-blocco');
+    b.innerHTML = '<h4>' + titolo + '</h4>' +
+      '<div class="sub-riga"><button class="bt sub-on"></button><label>chi parla<select class="sc sub-lingua"></select></label></div>' +
+      '<div class="sub-riga"><label class="sub-tr">traduzione in tempo reale<select class="sc sub-trad"></select></label></div>' +
+      (ctx === 'musica' ? '<div class="sub-riga"><label><input type="checkbox" class="sub-testo"> se la canzone ha il testo dentro, usa quello (a tempo)</label></div>' : '') +
+      '<div class="nota sub-stato"></div>';
+    if (prima) dove.insertBefore(b, prima); else dove.appendChild(b);
+    var on = b.querySelector('.sub-on'), lin = b.querySelector('.sub-lingua'), tr = b.querySelector('.sub-trad'), te = b.querySelector('.sub-testo'), st = b.querySelector('.sub-stato');
+    opzioniLingua(lin, false, true); opzioniLingua(tr, true, false);
+    function mostra() {
+      var C = M.sub(ctx);
+      on.textContent = C.on ? '● SOTTOTITOLI ACCESI' : '○ sottotitoli spenti'; on.classList.toggle('on', C.on);
+      lin.value = C.lingua; tr.value = C.trad || ''; if (te) te.checked = C.testo !== false;
+    }
+    on.onclick = function () { M.sub(ctx, { on: !M.sub(ctx).on }); mostra(); };
+    lin.onchange = function () { M.sub(ctx, { lingua: lin.value }); mostra(); };
+    tr.onchange = function () { M.sub(ctx, { trad: tr.value, on: tr.value ? true : M.sub(ctx).on }); mostra(); };
+    if (te) te.onchange = function () { M.sub(ctx, { testo: te.checked }); };
+    mostra();
+    BLOCCHI.push({ ctx: ctx, st: st });
+  }
+  function statoSub() {
+    var S = M.subStato();
+    BLOCCHI.forEach(function (B) {
+      var C = M.sub(B.ctx), t = '';
+      if (!C.on) t = B.ctx === 'voce' ? 'spenti (la voce ascolta lo stesso le parole chiave e «Radio KaOsS»)' : '';
+      else if (S.ctx !== B.ctx) t = 'pronti: partono quando ' + (B.ctx === 'video' ? 'va in onda un video' : B.ctx === 'voce' ? 'sei nella VOCE' : 'suona la musica');
+      else if (S.stato) t = S.stato;
+      else if (S.fonte === 'testo') t = 'scrivo il testo della canzone' + (C.trad ? ' e lo traduco in ' + Traduci.nome(C.trad) : '');
+      else if (S.ascolta) t = 'ascolto ' + (S.fonte || '…') + (C.trad ? ' · traduco in ' + Traduci.nome(C.trad) + (Traduci.delBrowser() ? ' (traduttore del browser)' : ' (in rete)') : '');
+      else t = B.ctx === 'musica' ? 'in attesa: premi play' : 'in attesa…';
+      if (B.st._t !== t) { B.st._t = t; B.st.textContent = t; }
+    });
+  }
+
+  /* ===================== LA MUSICA DELLA HOST ===================== */
+  function costruisciHost() {
+    var dove = $('p-voce'); if (!dove || !M.host) return;
+    var b = el('section', 'host');
+    b.innerHTML = '<h4>LA MUSICA DELLA HOST</h4>' +
+      '<div class="host-riga"><button class="bt forte" id="h-play">▶</button><div class="host-nome"><b id="h-nome"></b><div class="host-barra" id="h-barra"><i></i></div></div></div>' +
+      '<div class="host-vol"><span>VOLUME</span><button class="bt" data-v="-">−</button><input type="range" id="h-vol" min="0" max="150"><button class="bt" data-v="+">+</button><b id="h-vol-n"></b></div>' +
+      '<div class="host-meter"><i id="h-meter"></i></div>' +
+      '<div class="riga-c"><label><input type="checkbox" id="h-auto"> parte da sola quando apro la VOCE</label></div>' +
+      '<div class="riga-c"><label><input type="checkbox" id="h-giu"> si abbassa quando parlo</label></div>' +
+      '<div class="riga-c"><label class="bt" for="h-file">♪ cambia la musica</label><input id="h-file" type="file" accept="audio/*" class="nascosto"></div>' +
+      '<p class="nota">Quando passi alla MUSICA si dissolve da sola mentre entra la canzone; quando va in onda un video scende quasi a zero.</p>';
+    dove.insertBefore(b, dove.firstChild);
+    var vol = $('h-vol'), vn = $('h-vol-n');
+    function v(x) { M.host.volume(x); vol.value = Math.round(M.host.volume() * 100); vn.textContent = vol.value + '%'; }
+    v(M.host.volume());
+    vol.oninput = function () { v(vol.value / 100); };
+    b.querySelector('[data-v="-"]').onclick = function () { v(M.host.volume() - 0.1); };
+    b.querySelector('[data-v="+"]').onclick = function () { v(M.host.volume() + 0.1); };
+    $('h-play').onclick = function () { M.host.alterna(); };
+    var ha = $('h-auto'), hg = $('h-giu'); ha.checked = M.host.auto(); hg.checked = M.host.abbassa();
+    ha.onchange = function () { M.host.auto(ha.checked); }; hg.onchange = function () { M.host.abbassa(hg.checked); };
+    $('h-file').onchange = function (e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      M.host.carica(f.name, f);
+      if (window.Cartella) Cartella.tutte().then(function (tt) { (tt || []).forEach(function (x) { if (x.tipo === 'host') Cartella.togli(x.chiave); }); Cartella.metti('host', f.name, f); });
+      e.target.value = '';
+    };
+    if (window.Cartella) Cartella.tutte().then(function (tt) { var h = (tt || []).filter(function (x) { return x.tipo === 'host'; }).pop(); if (h) M.host.carica(h.nome, h.dato); });
+    $('h-barra').addEventListener('click', function (e) { var r = this.getBoundingClientRect(); M.host.vai((e.clientX - r.left) / r.width); });
+  }
+  function statoHost() {
+    if (!M.host || !$('h-play')) return;
+    var S = M.host.stato();
+    var p = $('h-play'), t = S.suona ? '❚❚' : '▶'; if (p._t !== t) { p._t = t; p.textContent = t; p.title = S.suona ? 'ferma (si dissolve)' : 'fai partire'; }
+    var n = $('h-nome'), tn = S.nome + (S.pronta ? '' : ' · carico…'); if (n._t !== tn) { n._t = tn; n.textContent = tn; }
+    $('h-barra').firstChild.style.width = (S.fatto * 100).toFixed(1) + '%';
+    $('h-meter').style.width = Math.round(Math.min(1, S.livello) * 100) + '%';
+  }
+
+  /* ===================== IL VIDEO DA PRESENTARE ===================== */
+  var PRES = [];   // { id (M.spot), nome, chiave, el (per l'anteprima), pronto, dur, fatto }
+  function costruisciVideo() {
+    var dove = $('p-voce'); if (!dove) return;
+    var b = el('section', 'pres');
+    b.innerHTML = '<h4>IL VIDEO DA PRESENTARE</h4>' +
+      '<p class="nota">Caricalo prima: si prepara (si legge tutto, si fa l\'anteprima) mentre parli. Quando lo annunci, un clic e va in onda; alla fine si torna a te.</p>' +
+      '<div class="riga-c"><label class="bt forte" for="pr-file">+ carica il video</label><input id="pr-file" class="nascosto" type="file" accept="video/*" multiple></div>' +
+      '<div id="pr-lista" class="pr-lista"></div>';
+    var host = dove.querySelector('.host');
+    dove.insertBefore(b, host ? host.nextSibling : dove.firstChild);
+    $('pr-file').onchange = function (e) {
+      Array.prototype.forEach.call(e.target.files, function (f) {
+        var it = aggiungiPres(f.name, f, null);
+        if (window.Cartella) Cartella.metti('presenta', f.name, f).then(function (k) { it.chiave = k; }).catch(function () { });
+      });
+      e.target.value = '';
+    };
+    if (window.Cartella) Cartella.tutte().then(function (tt) { (tt || []).forEach(function (x) { if (x.tipo === 'presenta') aggiungiPres(x.nome, x.dato, x.chiave); }); });
+  }
+  function aggiungiPres(nome, blob, chiave) {
+    var it = { id: M.spot.aggiungi(nome, blob), nome: nome.replace(/\.[^.]+$/, ''), chiave: chiave, pronto: false, dur: 0, fatto: 0 };
+    // l'anteprima e la preparazione: un video a parte, muto, che legge il file e fa la foto
+    var v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.playsInline = true; v.src = URL.createObjectURL(blob);
+    it.el = v; it.foto = document.createElement('canvas'); it.foto.width = 160; it.foto.height = 90;
+    v.addEventListener('loadedmetadata', function () { it.dur = v.duration; try { v.currentTime = Math.min(1.5, v.duration * 0.1); } catch (e) { } listaPres(); });
+    v.addEventListener('seeked', function () { var x = it.foto.getContext('2d'), r = Math.min(160 / v.videoWidth, 90 / v.videoHeight), w = v.videoWidth * r, h = v.videoHeight * r; x.fillStyle = '#000'; x.fillRect(0, 0, 160, 90); x.drawImage(v, (160 - w) / 2, (90 - h) / 2, w, h); });
+    v.addEventListener('progress', function () { if (v.duration && v.buffered.length) it.fatto = v.buffered.end(v.buffered.length - 1) / v.duration; });
+    v.addEventListener('canplaythrough', function () { it.pronto = true; it.fatto = 1; listaPres(); });
+    v.addEventListener('error', function () { it.errore = true; listaPres(); });
+    PRES.push(it); listaPres();
+    return it;
+  }
+  function listaPres() {
+    var box = $('pr-lista'); if (!box) return; box.innerHTML = '';
+    var O = M.spot.ora();
+    PRES.forEach(function (it, n) {
+      var su = O && O.id === it.id;
+      var c = el('div', 'pr-carta' + (su ? ' onda' : ''));
+      c.appendChild(it.foto);
+      var d = el('div', 'pr-dati'); d.innerHTML = '<b></b><small></small><div class="pr-barra"><i></i></div>';
+      d.querySelector('b').textContent = it.nome;
+      d.querySelector('small').textContent = it.errore ? 'questo video non si apre' : su ? '● IN ONDA' : it.pronto ? '✓ pronto · ' + tc(it.dur) : 'in elaborazione… ' + Math.round(it.fatto * 100) + '%';
+      c.appendChild(d);
+      var t = el('div', 'pr-tasti');
+      [['▶ schermo', function () { M.spot.onda(it.id, 'schermo'); listaPres(); }, 'in onda sullo schermo della sala'],
+       ['▶ pieno', function () { M.spot.onda(it.id, 'pieno'); listaPres(); }, 'in onda a tutto schermo'],
+       ['■', function () { M.spot.ferma(); listaPres(); }, 'ferma'],
+       ['✕', function () { if (su) M.spot.ferma(); M.spot.togli(it.id); PRES.splice(n, 1); if (it.chiave != null && window.Cartella) Cartella.togli(it.chiave); listaPres(); }, 'togli']].forEach(function (x) {
+        var bt = el('button', x[0].charAt(0) === '▶' ? 'forte' : ''); bt.textContent = x[0]; bt.title = x[2]; bt.onclick = x[1]; t.appendChild(bt);
+      });
+      c.appendChild(t);
+      box.appendChild(c);
+      it.barra = d.querySelector('.pr-barra i'); it.scritta = d.querySelector('small');
+    });
+    if (!PRES.length) box.innerHTML = '<div class="nota">nessun video pronto</div>';
+  }
+  var firmaPres = '';
+  function statoPres() {
+    var O = M.spot.ora(), sig = (O ? O.id : '') + PRES.map(function (x) { return x.pronto + '' + x.errore; }).join();
+    if (sig !== firmaPres) { firmaPres = sig; listaPres(); }
+    PRES.forEach(function (it) {
+      if (!it.barra) return;
+      var su = O && O.id === it.id;
+      it.barra.style.width = ((su ? O.fatto : it.fatto) * 100).toFixed(1) + '%';
+      if (!it.pronto && !it.errore && it.scritta) it.scritta.textContent = 'in elaborazione… ' + Math.round(it.fatto * 100) + '%';
+    });
+  }
+
+  /* ===================== tutto insieme ===================== */
+  // il vecchio blocco dei sottotitoli della voce lascia il posto al nuovo
+  var vecchio = $('v-sub'); if (vecchio) { var h = vecchio.closest('.pannello'); var tit = Array.prototype.filter.call(h.querySelectorAll('h4'), function (x) { return /SOTTOTITOLI/.test(x.textContent); })[0]; [tit, vecchio.closest('.riga-c'), $('v-stato')].forEach(function (x) { if (x) x.remove(); }); }
+  costruisciEffetti();
+  costruisciHost();
+  costruisciVideo();
+  bloccoSub('musica', $('p-musica'), $('dt-inq'), 'I SOTTOTITOLI DELLA MUSICA');
+  bloccoSub('voce', $('p-voce'), null, 'I SOTTOTITOLI DELLA VOCE');
+  bloccoSub('video', $('p-video'), $('p-video').querySelector('h4'), 'I SOTTOTITOLI DEI VIDEO');
+  (function giro() { requestAnimationFrame(giro); statoHost(); statoPres(); })();
+  setInterval(statoSub, 400); statoSub();
+})();
