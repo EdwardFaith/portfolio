@@ -41,13 +41,17 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var out = $('out'), vbox = $('vhs-container'), L = $('liminal'), pag = L.querySelector('.pagina');
-  // ?hd: il fotogramma a 1920x1080 (per registrare); altrimenti 1280x720, che il computer regge dal vivo
-  var W = /[?&]hd\b/.test(location.search) ? 1920 : 1280, H = W * 9 / 16, HSEZ = H * 3;
-  if (W !== out.width) {
+  // i formati: 720p (regge dal vivo), 1080p, verticale 9:16 (per i social), quadrato. Si cambia al volo.
+  var FORMATI = { '720': [1280, 720], '1080': [1920, 1080], 'verticale': [1080, 1920], 'quadrato': [1080, 1080] };
+  var FORMATO = /[?&]hd\b/.test(location.search) ? '1080' : (function () { try { return localStorage.getItem('montatore-formato') || '720'; } catch (e) { return '720'; } })();
+  if (!FORMATI[FORMATO]) FORMATO = '720';
+  var W = FORMATI[FORMATO][0], H = FORMATI[FORMATO][1], HSEZ = H * 3;
+  function misuraFormato() {
     out.width = W; out.height = H;
     [vbox, L, pag].forEach(function (e) { e.style.width = W + 'px'; if (e !== pag) e.style.height = H + 'px'; });
     if (window.__voltoMisura) window.__voltoMisura();
   }
+  misuraFormato();
   var o = out.getContext('2d'), V = window.__volto, LS = window.LiminalStoria;
   var FILTRO = typeof o.filter === 'string';
   function cl(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
@@ -94,14 +98,15 @@
                   quanto spesso (ev) e quanto forte (amp)
        cambi      come si passa da un disegno all'altro: quanta discesa e quante tessere, e i modi preferiti
        guasto, pompa, note, lampo   quanto pesano la distorsione, la cassa, le note, il lampo del drop
-       umori      quali disegni preferisce: calmi, inquieti, violenti */
+       umori      quali disegni preferisce: calmi, inquieti, violenti
+       fx         quanto pesano gli effetti dei visual: feedback, datamosh, slitscan, profondita */
   var STILI = {
-    quieto:   { nome: 'quieto', tagli: [8, 8], radio: 'mai', modi: ['onda', 'pioggia', 'pixel', 'dissolvi', 'specchio'], ev: 0.4, amp: 0.65, discesa: 0.75, cambi: ['pioggia', 'onda', 'dissolvi'], lento: 2, guasto: 0.3, pompa: 0.3, note: 1.4, lampo: 0.35, umori: { calmo: 4, inquieto: 1.5, violento: 0.3 } },
-    melodico: { nome: 'melodico', tagli: [4, 8], radio: 'drop', modi: ['onda', 'vortice', 'pioggia', 'dissolvi', 'specchio'], ev: 0.6, amp: 0.75, discesa: 0.55, cambi: ['onda', 'vortice', 'dissolvi', 'specchio'], lento: 1.4, guasto: 0.5, pompa: 0.6, note: 1.6, lampo: 0.6, umori: { calmo: 2.5, inquieto: 2, violento: 0.6 } },
-    groove:   { nome: 'groove', tagli: [2, 4], radio: 'tutto', modi: ['fette', 'battuta', 'mosaico', 'blocchi'], ev: 1, amp: 0.9, discesa: 0.4, cambi: ['fette', 'battuta', 'blocchi'], lento: 1, guasto: 0.8, pompa: 1, note: 1, lampo: 0.8, rullante: true, umori: { calmo: 1, inquieto: 2, violento: 1.3 } },
-    dritto:   { nome: 'dritto', tagli: [2, 4], radio: 'drop', modi: ['mosaico', 'battuta', 'blocchi', 'pixel', 'strisce'], ev: 1.2, amp: 0.8, discesa: 0.35, cambi: ['mosaico', 'strisce', 'battuta'], lento: 1, guasto: 0.8, pompa: 1.5, note: 0.8, lampo: 1, cassa: true, umori: { calmo: 0.7, inquieto: 2, violento: 1.5 } },
-    veloce:   { nome: 'veloce', tagli: [1, 2], radio: 'tutto', modi: ['fette', 'strisce', 'battuta', 'esplodi', 'zoom'], ev: 1.5, amp: 1, discesa: 0.15, cambi: ['fette', 'esplodi', 'zoom', 'strisce'], lento: 0.7, guasto: 1, pompa: 1.1, note: 0.8, lampo: 1, cassa: true, umori: { calmo: 0.5, inquieto: 1.5, violento: 2.5 } },
-    pesante:  { nome: 'pesante', tagli: [2, 4], radio: 'tutto', modi: ['esplodi', 'vortice', 'risucchio', 'zoom', 'blocchi', 'fette'], ev: 1, amp: 1.05, discesa: 0.45, cambi: ['esplodi', 'vortice', 'risucchio', 'zoom'], lento: 1, guasto: 1.2, pompa: 1, note: 1, lampo: 1, umori: { calmo: 0.4, inquieto: 1.5, violento: 3 } }
+    quieto:   { nome: 'quieto', tagli: [8, 8], radio: 'mai', modi: ['onda', 'pioggia', 'pixel', 'dissolvi', 'specchio'], ev: 0.4, amp: 0.65, discesa: 0.75, cambi: ['pioggia', 'onda', 'dissolvi'], lento: 2, guasto: 0.3, pompa: 0.3, note: 1.4, lampo: 0.35, umori: { calmo: 4, inquieto: 1.5, violento: 0.3 }, fx: { feedback: 1, datamosh: 0.25, slitscan: 0.8, profondita: 0.5 } },
+    melodico: { nome: 'melodico', tagli: [4, 8], radio: 'drop', modi: ['onda', 'vortice', 'pioggia', 'dissolvi', 'specchio'], ev: 0.6, amp: 0.75, discesa: 0.55, cambi: ['onda', 'vortice', 'dissolvi', 'specchio'], lento: 1.4, guasto: 0.5, pompa: 0.6, note: 1.6, lampo: 0.6, umori: { calmo: 2.5, inquieto: 2, violento: 0.6 }, fx: { feedback: 0.9, datamosh: 0.35, slitscan: 1, profondita: 0.6 } },
+    groove:   { nome: 'groove', tagli: [2, 4], radio: 'tutto', modi: ['fette', 'battuta', 'mosaico', 'blocchi'], ev: 1, amp: 0.9, discesa: 0.4, cambi: ['fette', 'battuta', 'blocchi'], lento: 1, guasto: 0.8, pompa: 1, note: 1, lampo: 0.8, rullante: true, umori: { calmo: 1, inquieto: 2, violento: 1.3 }, fx: { feedback: 0.6, datamosh: 0.9, slitscan: 0.8, profondita: 0.6 } },
+    dritto:   { nome: 'dritto', tagli: [2, 4], radio: 'drop', modi: ['mosaico', 'battuta', 'blocchi', 'pixel', 'strisce'], ev: 1.2, amp: 0.8, discesa: 0.35, cambi: ['mosaico', 'strisce', 'battuta'], lento: 1, guasto: 0.8, pompa: 1.5, note: 0.8, lampo: 1, cassa: true, umori: { calmo: 0.7, inquieto: 2, violento: 1.5 }, fx: { feedback: 1, datamosh: 0.5, slitscan: 0.6, profondita: 1 } },
+    veloce:   { nome: 'veloce', tagli: [1, 2], radio: 'tutto', modi: ['fette', 'strisce', 'battuta', 'esplodi', 'zoom'], ev: 1.5, amp: 1, discesa: 0.15, cambi: ['fette', 'esplodi', 'zoom', 'strisce'], lento: 0.7, guasto: 1, pompa: 1.1, note: 0.8, lampo: 1, cassa: true, umori: { calmo: 0.5, inquieto: 1.5, violento: 2.5 }, fx: { feedback: 0.5, datamosh: 1, slitscan: 0.7, profondita: 0.8 } },
+    pesante:  { nome: 'pesante', tagli: [2, 4], radio: 'tutto', modi: ['esplodi', 'vortice', 'risucchio', 'zoom', 'blocchi', 'fette'], ev: 1, amp: 1.05, discesa: 0.45, cambi: ['esplodi', 'vortice', 'risucchio', 'zoom'], lento: 1, guasto: 1.2, pompa: 1, note: 1, lampo: 1, umori: { calmo: 0.4, inquieto: 1.5, violento: 3 }, fx: { feedback: 0.8, datamosh: 1, slitscan: 0.8, profondita: 1 } }
   };
   var STILE_SCELTO = 'auto';
   try { STILE_SCELTO = localStorage.getItem('montatore-stile') || 'auto'; } catch (e) { }
@@ -113,7 +118,7 @@
     return bi >= 0 && (A.cassa[bi - 1] || 0) < A.cassa[bi] * 0.6 ? bi / A.fps : t;
   }
 
-  function pianifica(A) {
+  function pianifica(A, tr) {
     var beat = A.beat, bar = beat * 4, segs = [], ST = stileDi(A);
     var umoreDi = {}; DISEGNI.forEach(function (d) { umoreDi[d.n] = d.umore || 'inquieto'; });
     var lista = DISEGNI.filter(function (d) { return !d.ruolo && acceso(d.n); }).map(function (d) { return d.n; });
@@ -178,9 +183,75 @@
       g2.tessere = (pv.k !== g2.k) || (forte && ST.nome !== 'quieto') || (g2.k === 'S' && caso(i * 9.7) > ST.discesa);
       g2.modoT = giroT[i % giroT.length];
     });
+    // le parole chiamano i disegni: dove una riga del testo nomina qualcosa, esce la scena che lo mostra
+    if (tr && tr.testo && tr.testo.length && window.Parole) {
+      var ok = {}; DISEGNI.forEach(function (d) { if (acceso(d.n) && !d.ruolo) ok[d.n] = 1; });
+      segs.forEach(function (g, i) {
+        var righeQui = tr.testo.filter(function (r) { return r.t >= g.t0 - 0.25 && r.t < g.t1 - 0.25; });
+        if (!righeQui.length) return;
+        var K = Parole.chiavi(righeQui.map(function (r) { return r.r; }).join(' '));
+        if (g.k === 'S' && g.tipo !== 'intro' && g.tipo !== 'fine') {
+          var prima2 = segs[i - 1] && segs[i - 1].n, sc = K.scene.filter(function (n) { return ok[n] && n !== prima2; })[0];
+          if (sc) { g.n = sc; g.parola = K.parole[0]; }
+        } else if (g.k === 'V' && g.cue && g.cue[0] && g.cue[0].c === 'fig' && K.figura && FIGURE.indexOf(K.figura) >= 0) { g.cue[0].f = K.figura; g.parola = K.parole[0]; }
+      });
+    }
+    segs.fx = regiaEffetti(A, segs, ST);
     segs.ev = eventi(A, ST);
     segs.stile = ST;
     return segs;
+  }
+
+  /* ---------------- la regia degli effetti dei visual (effetti.js) ----------------
+     Finestre di tempo con un effetto e una forza che va da f0 a f1:
+       intro, fine   il feedback (le scie, il tunnel) che si apre / si chiude
+       break         il feedback lento, o lo slitscan (il tempo che si piega)
+       build         la profondita' sale (si entra) col feedback
+       drop          la spinta della profondita' sulla prima battuta; ogni 8 battute lo slitscan
+       rit., strofa  lo slitscan sulle frasi, poco feedback
+     e alcuni tagli non si smontano a tessere ma si impastano: il datamosh. */
+  function regiaEffetti(A, segs, ST) {
+    var FW = [], beat = A.beat, bar = beat * 4;
+    function w(t0, t1, m, f0, f1) { if (t1 > t0) FW.push({ t0: t0, t1: t1, m: m, f0: f0, f1: f1 == null ? f0 : f1 }); }
+    A.sezioni.forEach(function (s, i) {
+      var d = s.t1 - s.t0, b;
+      if (s.tipo === 'intro') w(s.t0, s.t1, 'feedback', 0.55, 0.3);
+      else if (s.tipo === 'fine') w(s.t0, Math.min(s.t1, A.dur), 'feedback', 0.4, 0.85);
+      else if (s.tipo === 'break') { if (i % 2) w(s.t0, s.t1, 'feedback', 0.7, 0.5); else w(s.t0, s.t1, 'slitscan', 0.55, 0.2); }
+      else if (s.tipo === 'build') { w(s.t0, s.t1, 'profondita', 0.15, 1); w(s.t0, s.t1, 'feedback', 0.2, 0.7); }
+      else if (s.tipo === 'drop') { w(s.t0, s.t0 + bar, 'profondita', 1, 0); for (b = 6; b * bar < d - bar; b += 8) w(s.t0 + b * bar, s.t0 + b * bar + beat * 2, 'slitscan', 0.85, 0.3); w(s.t0, s.t1, 'feedback', 0.3); }
+      else if (s.tipo === 'rit') { for (b = 4; b * bar < d; b += 8) w(s.t0 + b * bar, Math.min(s.t1, s.t0 + (b + 2) * bar), 'slitscan', 0.6, 0.2); w(s.t0, s.t1, 'feedback', 0.22); }
+      else if (s.tipo === 'strofa') { for (b = 8; b * bar < d; b += 16) w(s.t0 + b * bar, Math.min(s.t1, s.t0 + (b + 1) * bar), 'slitscan', 0.45, 0.1); }
+    });
+    segs.forEach(function (g, i) {
+      if (!i) return; var forte = g.tipo === 'drop' || g.tipo === 'build' || g.tipo === 'rit';
+      if (caso(i * 4.1 + 0.7) < ST.fx.datamosh * (forte ? 0.35 : 0.15)) { g.mosh = true; g.tessere = false; w(g.t0, g.t0 + Math.min(beat * 1.5, (g.t1 - g.t0) * 0.8), 'datamosh', 0.95, 0); }
+    });
+    FW.sort(function (a, b) { return a.t0 - b.t0; });
+    return FW;
+  }
+  var NOMI_FX = ['feedback', 'datamosh', 'slitscan', 'profondita'];
+  function forzeEffetti(P, s, t) {
+    var R = {}, ST = P.stile || STILI.pesante;
+    if (s.fx && s.fx !== 'auto') { if (s.fx !== 'nessuno' && acceso('fx:' + s.fx)) R[s.fx] = 0.75; return R; }   // scelto a mano nella timeline
+    (P.fx || []).forEach(function (w) {
+      if (t < w.t0 || t >= w.t1 || !acceso('fx:' + w.m)) return;
+      var f = (w.f0 + (w.f1 - w.f0) * (t - w.t0) / (w.t1 - w.t0)) * (ST.fx ? ST.fx[w.m] : 1);
+      R[w.m] = Math.max(R[w.m] || 0, f);
+    });
+    return R;
+  }
+  // rifare il piano tenendo i pezzi bloccati a mano nella timeline
+  function ripianifica(tr) {
+    var vecchio = tr.piano || [], nuovo = pianifica(tr.an, tr), fxN = nuovo.fx, evN = nuovo.ev, stN = nuovo.stile;
+    vecchio.filter(function (g) { return g.bloccato; }).forEach(function (b) {
+      var c = JSON.parse(JSON.stringify(b));
+      nuovo = nuovo.filter(function (g) { return !(g.t0 >= c.t0 - 0.01 && g.t1 <= c.t1 + 0.01); });
+      nuovo.forEach(function (g) { if (g.t0 < c.t0 && g.t1 > c.t0) g.t1 = c.t0; if (g.t0 < c.t1 && g.t1 > c.t1) g.t0 = c.t1; });
+      nuovo.push(c); nuovo.sort(function (x, y) { return x.t0 - y.t0; });
+    });
+    nuovo.fx = fxN; nuovo.ev = evN; nuovo.stile = stN;
+    return nuovo;
   }
 
   /* ---------------- la scomposizione e la ricomposizione, a tempo ----------------
@@ -312,7 +383,19 @@
       e.onclick = function () { scegli(i, true); }; c.appendChild(e);
     });
   }
-  function preparaTraccia(tr, buf) { tr.an = Ascolto.ascolta(buf); tr.piano = pianifica(tr.an); }
+  function preparaTraccia(tr, buf) {
+    tr.buf = buf; tr.an = Ascolto.ascolta(buf);
+    if (tr.testoGrezzo == null) tr.testoGrezzo = (tr.id3 && tr.id3.testo) || '';
+    allineaTesto(tr);
+    tr.piano = pianifica(tr.an, tr);
+    if (window.Progetto) Progetto.riprendi(tr);   // se c'era un progetto salvato per questa traccia, rimette le modifiche
+  }
+  function allineaTesto(tr) {
+    var R = window.Parole ? Parole.righe(tr.testoGrezzo) : [];
+    tr.testo = R.length ? Parole.allinea(R, tr.an.strumenti ? tr.an.strumenti.frasi : null, tr.an.dur) : [];
+  }
+  var MOSTRA_TESTO = true;
+  try { MOSTRA_TESTO = localStorage.getItem('montatore-testo') !== 'no'; } catch (e) { }
   function aggiungi(files) {
     avviaAudio();
     Array.prototype.forEach.call(files, function (fl) {
@@ -320,7 +403,10 @@
       var tr = { nome: fl.name.replace(/\.[^.]+$/, ''), url: URL.createObjectURL(fl), an: null, piano: null };
       tracce.push(tr);
       stato.textContent = 'ascolto ' + tr.nome + '…';
-      fl.arrayBuffer().then(function (ab) { return new Promise(function (ok, ko) { audioCtx.decodeAudioData(ab, ok, ko); }); }).then(function (buf) {
+      fl.arrayBuffer().then(function (ab) {
+        try { tr.id3 = Parole.leggiID3(ab.slice(0, Math.min(ab.byteLength, 4e6))); } catch (e) { tr.id3 = null; }   // il testo dentro il file
+        return new Promise(function (ok, ko) { audioCtx.decodeAudioData(ab, ok, ko); });
+      }).then(function (buf) {
         setTimeout(function () { preparaTraccia(tr, buf); lista(); if (ora < 0) scegli(tracce.indexOf(tr), false); else info(); }, 20);
       }).catch(function () { stato.textContent = tr.nome + ': non riesco a leggerla'; tracce.splice(tracce.indexOf(tr), 1); lista(); });
     });
@@ -335,7 +421,7 @@
   function scegli(i, suona) {
     var tr = tracce[i]; if (!tr || !tr.an) return;
     ora = i; if (tr.url) au.src = tr.url; au.currentTime = 0; segI = 0; segPrima = -1;
-    costruisci(tr.piano); lista(); info();
+    costruisci(tr.piano); lista(); info(); avvisa();
     bPlay.disabled = false; bRec.disabled = false; $('vuoto').style.display = 'none';
     if (suona) { avviaAudio(); au.play(); }
   }
@@ -364,18 +450,21 @@
     sel.value = STILE_SCELTO;
     sel.onchange = function () {
       STILE_SCELTO = sel.value; try { localStorage.setItem('montatore-stile', STILE_SCELTO); } catch (e) { }
-      tracce.forEach(function (tr) { if (tr.an) tr.piano = pianifica(tr.an); });
+      tracce.forEach(function (tr) { if (tr.an) tr.piano = ripianifica(tr); });
       if (tracce[ora]) { costruisci(tracce[ora].piano); segI = 0; segPrima = -1; info(); }
     };
   })();
   (function () {   // i disegni: quali entrano nel montaggio
     var box = $('lista');
-    box.innerHTML = '<h4>I DISEGNI</h4>';
-    [{ n: 'radio', nome: RADIO.nome }].concat(DISEGNI).forEach(function (d) {
+    box.innerHTML = '';
+    var voci = [{ h: 'GLI EFFETTI DEI VISUAL' }].concat(NOMI_FX.map(function (m) { return { n: 'fx:' + m, nome: { feedback: 'feedback (le scie, il tunnel)', datamosh: 'datamosh (i pixel che colano)', slitscan: 'slitscan (il tempo che si piega)', profondita: 'profondita\' (la camera che entra)' }[m] }; }))
+      .concat([{ h: 'I DISEGNI' }, { n: 'radio', nome: RADIO.nome }]).concat(DISEGNI);
+    voci.forEach(function (d) {
+      if (d.h) { var h4 = document.createElement('h4'); h4.textContent = d.h; box.appendChild(h4); return; }
       var l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = acceso(d.n);
       c.onchange = function () {
         SCELTI[d.n] = c.checked; try { localStorage.setItem('montatore-disegni', JSON.stringify(SCELTI)); } catch (e) { }
-        tracce.forEach(function (tr) { if (tr.an) tr.piano = pianifica(tr.an); });
+        tracce.forEach(function (tr) { if (tr.an) tr.piano = ripianifica(tr); });
         if (tracce[ora]) { costruisci(tracce[ora].piano); segI = 0; segPrima = -1; info(); }
       };
       l.appendChild(c); l.appendChild(document.createTextNode(' ' + d.nome)); box.appendChild(l);
@@ -406,16 +495,28 @@
 
   /* ---------------- 3 · il montaggio ---------------- */
   function tela(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-  var fr = tela(W, H), fx = fr.getContext('2d');           // il fotogramma pulito (zoom e scossa)
-  var tin = tela(W, H), tx = tin.getContext('2d');         // per separare i colori
-  var mezzo = tela(W / 2, H / 2), mz = mezzo.getContext('2d');
-  var tl = tela(W, H), tlx = tl.getContext('2d'), vec = tela(W, H), vx = vec.getContext('2d');   // le tessere; il fotogramma di prima (per i cambi)
-  var trans = null, evI = 0;
-  var righe = tela(W, H);
-  (function () {
+  var fr, fx, tin, tx, mezzo, mz, tl, tlx, vec, vx, righe, EF;
+  var trans = null, evI = 0, fxI = 0;
+  function creaTele() {   // le tele di lavoro, alla grandezza del formato
+    fr = tela(W, H); fx = fr.getContext('2d');                 // il fotogramma pulito (zoom e scossa)
+    tin = tela(W, H); tx = tin.getContext('2d');               // per separare i colori
+    mezzo = tela(W / 2, H / 2); mz = mezzo.getContext('2d');
+    tl = tela(W, H); tlx = tl.getContext('2d'); vec = tela(W, H); vx = vec.getContext('2d');   // le tessere; il fotogramma di prima (per i cambi)
+    righe = tela(W, H);
     var x = righe.getContext('2d'); x.fillStyle = 'rgba(0,0,0,0.22)'; for (var y = 0; y < H; y += 3) x.fillRect(0, y, W, 1);
-    var g = x.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.85)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
-  })();
+    var g = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.6); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.85)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    EF = window.Effetti ? Effetti.crea(W, H) : null;
+    picc = null;
+  }
+  creaTele();
+  M.formato = function (nome) {
+    if (!FORMATI[nome]) return;
+    FORMATO = nome; W = FORMATI[nome][0]; H = FORMATI[nome][1]; HSEZ = H * 3;
+    try { localStorage.setItem('montatore-formato', nome); } catch (e) { }
+    misuraFormato(); creaTele();
+    var tr = tracce[ora]; if (tr && tr.piano) { costruisci(tr.piano); segI = 0; segPrima = -1; trans = null; }
+  };
+  M.formatoOra = function () { return FORMATO; };
   var grane = [];
   for (var gk = 0; gk < 4; gk++) {
     var gc = tela(320, 180), gx = gc.getContext('2d'), id = gx.createImageData(320, 180);
@@ -435,8 +536,8 @@
     var a = 'EDWARD_INDUSTRIES://'; o.fillStyle = '#9a948a'; o.fillText(a, 26, 23);
     o.fillStyle = '#c4211c'; o.fillText(nome.toUpperCase().replace(/\s+/g, '_').slice(0, 40), 26 + o.measureText(a).width, 23);
     var d = '[' + (NOMI[tipo] || '') + ']  LIMINAL.EXE  ·  RADIO KAOSS LIVE  ·  ' + tc(t); o.fillStyle = '#9a948a'; o.fillText(d, W - 50 - o.measureText(d).width, 23);
-    // il misuratore: bassi, medi (note), alti, sporco: quattro barrette rosse
-    var mv = [Fx.bassi, Fx.nota, Fx.alti, Fx.sporco];
+    // il misuratore: i quattro strumenti, quattro barrette rosse
+    var mv = [Fx.batteria || 0, Fx.basso || 0, Fx.voce || 0, Fx.synth || 0];   // batteria, basso, voce, synth
     for (var i = 0; i < 4; i++) { o.fillStyle = 'rgba(196,33,28,' + (0.25 + 0.75 * mv[i]).toFixed(2) + ')'; o.fillRect(W - 44 - (3 - i) * 0 + i * 5, 26 - 16 * mv[i], 3, 16 * mv[i] + 1); }
     if (REC || Math.floor(t * 1.5) % 2 === 0) { o.fillStyle = '#c4211c'; o.beginPath(); o.arc(W - 14, 19, 4, 0, 7); o.fill(); }
   }
@@ -457,7 +558,11 @@
       cassa: zitto ? 0 : val(A.cassa, fi), rullante: zitto ? 0 : val(A.rullante, fi), alti: zitto ? 0 : val(A.alti, fi), nota: zitto ? 0 : val(A.nota, fi),
       altezza: val(A.altezza, fi), bassi: val(A.bassi, fi), energia: val(A.energia, fi), sporco: val(A.sporco, fi), tens: val(A.tensione, fi)
     };
-    window.STORIA_AUDIO = { voce: Fx.nota * 0.6 + Fx.energia * 0.4, colpo: Math.max(Fx.cassa, Fx.rullante), bassi: Fx.bassi, lampo: Fx.rullante > 0.8 ? 1 : 0 };
+    // gli strumenti separati (batteria, basso, voce, synth): la voce apre le bocche, il basso muove, la batteria colpisce
+    var SR = A.strumenti;
+    if (SR) { Fx.batteria = zitto ? 0 : val(SR.colpi, fi); Fx.basso = val(SR.basso, fi); Fx.voce = val(SR.voce, fi); Fx.synth = val(SR.synth, fi); }
+    else { Fx.batteria = Fx.cassa; Fx.basso = Fx.bassi; Fx.voce = Fx.nota; Fx.synth = Fx.alti; }
+    window.STORIA_AUDIO = { voce: Math.max(Fx.voce, Fx.nota * 0.6), colpo: Math.max(Fx.cassa, Fx.rullante, Fx.batteria), bassi: Math.max(Fx.bassi * 0.6, Fx.basso), lampo: Fx.rullante > 0.8 ? 1 : 0 };
     var STL = P.stile || STILI.pesante;
     var rotto = cl((Fx.sporco - 0.3) / 0.55) * STL.guasto;   // quanto si scompone (lo stile decide quanto pesa la distorsione)
     // i segmenti del piano
@@ -469,7 +574,7 @@
       if (s.tipo === 'drop' && (!prev || prev.tipo !== 'drop')) lampo = t;
       if (s.k === 'V' && !s.continua) resetVolto();
       if (s.k === 'V') s.fatte = 0;
-      if (segPrima >= 0 && s.tessere && segI === segPrima + 1) { vx.drawImage(fr, 0, 0); trans = { t0: t, d: Math.max(0.25, Math.min(A.beat * (s.tipo === 'strofa' || s.tipo === 'break' ? 2 : 1), (s.t1 - s.t0) * 0.45)), m: s.modoT, seme: segI * 7.7 }; }
+      if (segPrima >= 0 && s.tessere && !s.mosh && segI === segPrima + 1) { vx.drawImage(fr, 0, 0); trans = { t0: t, d: Math.max(0.25, Math.min(A.beat * (s.tipo === 'strofa' || s.tipo === 'break' ? 2 : 1), (s.t1 - s.t0) * 0.45)), m: s.modoT, seme: segI * 7.7 }; }
       else trans = null;
       segPrima = segI;
     }
@@ -594,15 +699,47 @@
     }
     // il break: tutto si spegne un poco
     if (s.tipo === 'break') { o.fillStyle = 'rgba(0,0,0,0.25)'; o.fillRect(0, 0, W, H); }
+    // gli effetti dei visual dal vivo: la profondita', lo slitscan, il datamosh, il feedback
+    if (EF) {
+      var FW = forzeEffetti(P, s, t);
+      if (FW.profondita) EF.profondita(o, out, FW.profondita, Fx, t);
+      if (FW.slitscan) EF.slitscan(o, FW.slitscan * (0.7 + 0.3 * Fx.voce), Fx, t, Math.floor((t - A.t0) / (A.beat * 4)));
+      if (FW.datamosh) EF.datamosh(o, FW.datamosh, Fx, t, Math.floor(t * 12));
+      if (FW.feedback) EF.feedback(o, FW.feedback * (0.8 + 0.4 * Fx.synth), Fx, t);
+      EF.ricorda(out);
+    }
     o.drawImage(righe, 0, 0);
     // gli alti: la grana e le righe che sfarfallano
     o.globalCompositeOperation = 'screen'; o.globalAlpha = 0.025 + 0.07 * Fx.alti; o.drawImage(grane[fi % 4], 0, 0, W, H); o.globalAlpha = 1; o.globalCompositeOperation = 'source-over';
     if (Fx.alti > 0.5) { for (var hl = 0; hl < 3; hl++) { o.fillStyle = 'rgba(255,255,255,' + (0.08 * Fx.alti).toFixed(2) + ')'; o.fillRect(0, caso(fi * 1.7 + hl) * H, W, 1); } }
     barra(t, tr.nome, s.tipo, Fx);
+    if (MOSTRA_TESTO && tr.testo && tr.testo.length && window.Parole) Parole.disegna(o, W, H, t, tr.testo);
     var buio = Math.max(t < 0.8 ? 1 - t / 0.8 : 0, t > A.dur - 2 ? (t - (A.dur - 2)) / 2 : 0);
     if (buio > 0) { o.fillStyle = 'rgba(0,0,0,' + Math.min(1, buio) + ')'; o.fillRect(0, 0, W, H); }
     if (M.sopra) M.sopra(o, t, Fx, s);   // chi registra puo' aggiungere il suo (il testo della canzone)
   }
+  /* ---------------- per la timeline, i progetti, l'esportazione ---------------- */
+  var ascoltatori = [];
+  function avvisa() { ascoltatori.forEach(function (f) { try { f(); } catch (e) { } }); }
+  M.ascolta = function (f) { ascoltatori.push(f); };
+  M.traccia = function () { return tracce[ora] || null; };
+  M.tempoOra = function () { return adesso(); };
+  M.vai = function (t) { if (!tracce[ora]) return; au.currentTime = Math.max(0, t); segI = 0; segPrima = -1; trans = null; };
+  M.ricostruisci = function () { var tr = tracce[ora]; if (!tr) return; costruisci(tr.piano); segI = 0; segPrima = -1; trans = null; info(); avvisa(); };
+  M.ripianifica = function () { var tr = tracce[ora]; if (!tr) return; tr.piano = ripianifica(tr); M.ricostruisci(); };
+  M.rigeneraTutto = function () { var tr = tracce[ora]; if (!tr) return; tr.piano = pianifica(tr.an, tr); M.ricostruisci(); };
+  M.testo = function (grezzo) { var tr = tracce[ora]; if (!tr) return; tr.testoGrezzo = grezzo; allineaTesto(tr); tr.piano = ripianifica(tr); M.ricostruisci(); };
+  M.mostraTesto = function (v) { if (v != null) { MOSTRA_TESTO = !!v; try { localStorage.setItem('montatore-testo', v ? 'si' : 'no'); } catch (e) { } } return MOSTRA_TESTO; };
+  M.disegni = function () { return DISEGNI; };
+  M.FIGURE = FIGURE; M.NOMI_FX = NOMI_FX; M.MODI = MODI; M.STILI = STILI;
+  M.nomeDisegno = function (n) { var d = DISEGNI.filter(function (x) { return x.n === n; })[0]; return d ? d.nome : n; };
+  M.stile = function (k) { if (k != null) { var sel = $('stile'); if (sel) { sel.value = k; sel.onchange(); } } return STILE_SCELTO; };
+  M.tela = out;
+  M.audio = au;
+  M.esportazione = {   // l'esportazione ripara il montaggio dall'inizio, come se il pezzo partisse adesso
+    riparti: function () { var tr = tracce[ora]; if (!tr) return; costruisci(tr.piano); segI = 0; segPrima = -1; trans = null; lampo = -9; cambio = -9; evI = 0; if (EF) EF.dimentica(); },
+    misure: function () { return [W, H]; }
+  };
   M.prova = function (modo, e) { tlx.fillStyle = '#000'; tlx.fillRect(0, 0, W, H); scomponi(tlx, fr, modo, e, 1.3); o.drawImage(tl, 0, 0); };   // per guardare un modo da solo
   requestAnimationFrame(giro);
 })();

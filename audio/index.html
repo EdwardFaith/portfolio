@@ -8,12 +8,14 @@
   html, body { margin: 0; height: 100%; background: #000; color: #9a948a; font: 13px/1.5 Consolas, "Lucida Console", "DejaVu Sans Mono", monospace; overflow: hidden; }
   #app { position: absolute; inset: 0; display: flex; flex-direction: column; }
   #scena { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: #000; position: relative; }
-  #out { max-width: 100%; max-height: 100%; aspect-ratio: 16 / 9; display: block; }
+  #out { max-width: 100%; max-height: 100%; display: block; }
   #vuoto { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; pointer-events: none; }
   #vuoto b { color: #f1ece4; font-weight: 400; font-size: 18px; letter-spacing: .14em; text-shadow: 3px 0 rgba(255,0,40,.55), -3px 0 rgba(0,220,255,.45); }
   #vuoto span { color: #c4211c; }
   #pannello { border-top: 1px solid rgba(196,33,28,.45); background: #050506; padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  #pannello button, #pannello label.bt { background: rgba(196,33,28,.12); border: 1px solid #c4211c; color: #f1ece4; font: inherit; letter-spacing: .12em; text-transform: uppercase; font-size: 11px; padding: 6px 12px; cursor: pointer; }
+  #pannello select, .finestra select, .finestra textarea { background: #050506; border: 1px solid #c4211c; color: #f1ece4; font: inherit; font-size: 11px; padding: 5px 6px; }
+  #pannello button, #pannello label.bt, .finestra button, #tlbar button { background: rgba(196,33,28,.12); border: 1px solid #c4211c; color: #f1ece4; font: inherit; letter-spacing: .12em; text-transform: uppercase; font-size: 11px; padding: 6px 12px; cursor: pointer; }
+  .finestra button:hover, #tlbar button:hover,
   #pannello button:hover, #pannello label.bt:hover { background: rgba(196,33,28,.35); }
   #pannello button:disabled { opacity: .35; cursor: default; }
   #pannello button.on { background: #c4211c; }
@@ -28,6 +30,24 @@
   #lista label { display: block; padding: 2px 0; color: #c9c2b6; cursor: pointer; }
   #lista input { accent-color: #c4211c; }
   #lista h4 { margin: 0 0 6px; font-weight: 400; color: #c4211c; letter-spacing: .2em; font-size: 11px; }
+  /* la timeline */
+  #timeline { position: relative; border-top: 1px solid rgba(196,33,28,.45); background: #050506; }
+  #tlbar { display: flex; gap: 6px; align-items: center; padding: 4px 10px; font-size: 10px; color: #5b6370; }
+  #tlbar button { padding: 3px 8px; font-size: 10px; }
+  #tl { display: block; cursor: crosshair; }
+  #tlpop { position: absolute; bottom: 150px; width: 270px; background: rgba(5,5,6,.97); border: 1px solid #c4211c; padding: 10px; display: none; z-index: 6; font-size: 11px; color: #c9c2b6; }
+  #tlpop b { color: #f1ece4; font-weight: 400; display: block; margin-bottom: 6px; }
+  #tlpop label { display: flex; justify-content: space-between; gap: 6px; margin: 4px 0; align-items: center; }
+  #tlpop select { max-width: 170px; background: #050506; border: 1px solid #c4211c; color: #f1ece4; font: inherit; font-size: 11px; }
+  #tlpop button { background: rgba(196,33,28,.12); border: 1px solid #c4211c; color: #f1ece4; font: inherit; font-size: 10px; padding: 3px 6px; margin: 4px 4px 0 0; cursor: pointer; }
+  /* le finestre: il testo, l'esportazione */
+  .finestra { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(640px, 92vw); background: rgba(5,5,6,.98); border: 1px solid #c4211c; padding: 16px; display: none; z-index: 10; color: #c9c2b6; }
+  .finestra.on { display: block; }
+  .finestra h3 { margin: 0 0 10px; font-weight: 400; color: #c4211c; letter-spacing: .2em; font-size: 12px; }
+  .finestra textarea { width: 100%; height: 300px; box-sizing: border-box; resize: vertical; line-height: 1.5; }
+  .finestra .riga { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  #barra-esp { height: 6px; background: #1b1b20; margin-top: 12px; } #barra-esp i { display: block; height: 100%; width: 0; background: #c4211c; }
+  body.pieno #timeline { display: none; }
   body.pieno #pannello { position: absolute; left: 0; right: 0; bottom: 0; opacity: 0; transition: opacity .4s; }
   body.pieno #pannello:hover { opacity: 1; }
   /* i due motori lavorano dietro, nascosti: il fotogramma lo compone #out */
@@ -47,12 +67,44 @@
     <button id="play" disabled>play</button>
     <button id="rec" disabled title="registra il video (si scarica alla fine del pezzo)">● rec</button>
     <select id="stile" title="come montare: lo sceglie l'ascolto, o lo scegli tu"></select>
-    <button id="disegni">disegni</button>
+    <select id="formato" title="il formato del video">
+      <option value="720">720p 16:9</option><option value="1080">1080p 16:9</option><option value="verticale">verticale 9:16</option><option value="quadrato">quadrato 1:1</option>
+    </select>
+    <button id="disegni">disegni ed effetti</button>
+    <button id="b-testo">testo</button>
+    <button id="b-salva" disabled>salva progetto</button>
+    <label class="bt" for="f-progetto">apri progetto</label><input id="f-progetto" type="file" accept=".json,application/json" style="display:none">
+    <button id="b-esporta" disabled>esporta mp4</button>
     <button id="pieno">schermo intero</button>
     <div id="tracce"></div>
     <span id="stato">nessuna traccia</span>
   </div>
+  <div id="timeline">
+    <div id="tlbar">TIMELINE
+      <button id="tl-rigenera" title="rifa' il montaggio tenendo i pezzi bloccati">rigenera</button>
+      <button id="tl-tutto" title="rifa' tutto da capo">rigenera tutto</button>
+      <button id="tl-meno">−</button><button id="tl-piu">+</button><button id="tl-tutta">tutta</button>
+      <span>clic: vai · clic su un pezzo: modificalo · trascina un taglio o una riga del testo · rotellina: zoom</span>
+    </div>
+    <canvas id="tl"></canvas>
+    <div id="tlpop"></div>
+  </div>
   <div id="lista"></div>
+  <div class="finestra" id="f-testo">
+    <h3>IL TESTO DELLA CANZONE</h3>
+    <div style="font-size:11px;color:#7d8590;margin-bottom:8px">Una riga per frase. Le righe tra [quadre] (come [Verse]) non si mostrano. Se il file aveva il testo dentro, e' gia' qui. "Metti a tempo" lo distribuisce sulle frasi della voce; poi le righe si spostano a mano nella timeline. Le parole chiave (spider, rabbit, bones, sun, eye...) chiamano i loro disegni.</div>
+    <textarea id="t-testo" spellcheck="false"></textarea>
+    <div class="riga"><button id="t-allinea">metti a tempo</button><label><input type="checkbox" id="t-mostra"> testo a schermo</label><button id="t-chiudi">chiudi</button></div>
+  </div>
+  <div class="finestra" id="f-esporta">
+    <h3>ESPORTA IL VIDEO</h3>
+    <div style="font-size:11px;color:#7d8590">Il montaggio si rifa' da capo, un fotogramma alla volta, a qualita' piena: niente fotogrammi persi. Il formato e' quello scelto nel pannello. Puo' metterci piu' della durata del pezzo: lascia la finestra aperta e in primo piano.</div>
+    <div class="riga">fotogrammi al secondo <select id="e-fps"><option value="30">30</option><option value="60">60</option><option value="25">25</option><option value="24">24</option></select>
+      qualita' <select id="e-q"><option value="1">alta</option><option value="2">altissima</option><option value="0.5">leggera</option></select></div>
+    <div id="barra-esp"><i></i></div>
+    <div class="riga"><span id="e-stato"></span></div>
+    <div class="riga"><button id="e-via">esporta</button><button id="e-ferma">ferma</button><button id="e-chiudi">chiudi</button></div>
+  </div>
 </div>
 <div id="vhs-container"></div>
 <div id="liminal"><div class="pagina"></div></div>
@@ -66,7 +118,15 @@
 <script src="../RadioKaoSs/volto.js"></script>
 <script src="../liminal/storia.js"></script>
 <script src="disegni.js"></script>
+<script src="strumenti.js"></script>
 <script src="ascolto.js"></script>
+<script src="parole.js"></script>
+<script src="effetti.js"></script>
 <script src="montatore.js"></script>
+<script src="timeline.js"></script>
+<script src="progetto.js"></script>
+<script src="mp4mux.js"></script>
+<script src="esporta.js"></script>
+<script src="interfaccia.js"></script>
 </body>
 </html>
