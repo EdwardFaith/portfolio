@@ -37,6 +37,21 @@
   #codice { margin-top: 14px; display: flex; gap: 6px; justify-content: center; }
   #codice input { font: inherit; font-size: 18px; letter-spacing: .2em; text-transform: uppercase; width: 12ch; text-align: center; background: #111; color: #fff; border: 1px solid #444; padding: 10px; }
   #codice button { min-height: 0; }
+  details { margin: 12px 0; background: var(--carta); border-top: 2px solid var(--ross); }
+  summary { list-style: none; padding: 12px 10px; font-size: 11px; letter-spacing: .2em; color: var(--ross); font-weight: 600; display: flex; justify-content: space-between; cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '+'; color: #888; font-size: 16px; line-height: 10px; }
+  details[open] summary::after { content: '−'; }
+  summary em { font-style: normal; color: #666; margin-left: auto; margin-right: 10px; letter-spacing: .05em; }
+  details .g { padding: 0 10px 12px; }
+  .ctl { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 5px; background: #171717; border: 1px solid #2c2c2c; padding: 8px 10px; border-radius: 3px; }
+  .ctl.mezzo { grid-column: auto; }
+  .ctl label { font-size: 11px; letter-spacing: .08em; color: #aaa; display: flex; justify-content: space-between; gap: 8px; }
+  .ctl label b { color: #fff; font-weight: 600; }
+  .ctl input[type=range] { width: 100%; height: 34px; accent-color: var(--ross); }
+  .ctl select, .ctl input[type=text] { font: inherit; font-size: 15px; color: #fff; background: #0c0c0c; border: 1px solid #444; padding: 10px 8px; border-radius: 3px; width: 100%; }
+  .ctl .riga { display: flex; gap: 6px; }
+  .ctl .riga button { min-height: 0; padding: 0 14px; }
 </style>
 </head>
 <body>
@@ -64,27 +79,75 @@
 
   var peer = null, c = null, prove = 0, firma = '';
   function vibra() { try { navigator.vibrate && navigator.vibrate(12); } catch (e) { } }
+  var aperte = {}; try { aperte = JSON.parse(localStorage.getItem('tel-aperte') || '{}'); } catch (e) { }
+  var occupato = 0, inAttesa = null, tSet = {};
+  function manda(o) { if (c && c.open) c.send(JSON.stringify(o)); }
+  function metti(k, v, subito) { clearTimeout(tSet[k]); if (subito) manda({ set: k, v: v }); else tSet[k] = setTimeout(function () { manda({ set: k, v: v }); }, 90); }
+  function libero() { occupato = 0; if (inAttesa) { var d = inAttesa; inAttesa = null; disegna(d); } }
   function disegna(d) {
     var T = d.testa || {}, o = [];
     o.push(T.off ? '<span class="r">● FUORI ONDA</span>' : '<span class="r">IN ONDA · ' + (T.modo === 'voce' ? 'VOCE' : T.modo === 'musica' ? 'MUSICA' : 'VISUAL') + '</span>');
     if (T.tr) o.push('<span>' + esc(T.tr).slice(0, 30) + '</span>');
     if (T.tc) o.push('<span>' + esc(T.tc) + '</span>');
     $('onda').innerHTML = o.join('');
+    if (occupato) { inAttesa = d; return; }   // mentre trascini un cursore o scrivi non si ridisegna niente
     var f = JSON.stringify(d.menu); if (f === firma) return; firma = f;
-    var m = $('m'); m.innerHTML = '';
+    var m = $('m'), y = scrollY; m.innerHTML = '';
     (d.menu.G || []).forEach(function (g) {
-      var s = document.createElement('section'); s.innerHTML = '<h2></h2><div class="g"></div>';
-      s.querySelector('h2').textContent = g.t;
+      var s = document.createElement('details');
+      var ap = aperte[g.t] !== undefined ? aperte[g.t] : !!g.ap; if (ap) s.open = true;
+      s.innerHTML = '<summary></summary><div class="g"></div>';
+      s.querySelector('summary').innerHTML = esc(g.t) + (s.open ? '' : '<em>' + g.b.length + '</em>');
+      s.addEventListener('toggle', function () { aperte[g.t] = s.open; try { localStorage.setItem('tel-aperte', JSON.stringify(aperte)); } catch (e) { } s.querySelector('summary').innerHTML = esc(g.t) + (s.open ? '' : '<em>' + g.b.length + '</em>'); });
       var box = s.querySelector('.g'); if (g.b.some(function (b) { return b.gr; })) box.classList.add('gr');
-      g.b.forEach(function (b) {
-        var e = document.createElement('button'); e.textContent = b.t;
-        if (b.on) e.classList.add('on'); if (b.largo) e.classList.add('largo'); if (b.rosso) e.classList.add('rosso'); if (b.gr) e.classList.add('gr');
-        if (b.no) e.disabled = true;
-        e.onclick = function () { vibra(); if (c && c.open) c.send(JSON.stringify({ tap: b.k })); };
-        box.appendChild(e);
-      });
+      g.b.forEach(function (b) { box.appendChild(comando(b)); });
       m.appendChild(s);
     });
+    scrollTo(0, y);
+  }
+  function comando(b) {
+    if (b.y === 'r') {
+      var w = document.createElement('div'); w.className = 'ctl';
+      w.innerHTML = '<label><span></span><b></b></label><input type="range">';
+      var r = w.querySelector('input'), num = w.querySelector('b');
+      w.querySelector('span').textContent = b.t;
+      r.min = b.mi; r.max = b.ma; r.step = b.st; r.value = b.v; num.textContent = b.v;
+      if (b.no) r.disabled = true;
+      r.addEventListener('pointerdown', function () { occupato = 1; });
+      r.addEventListener('touchstart', function () { occupato = 1; }, { passive: true });
+      r.addEventListener('input', function () { num.textContent = r.value; metti(b.k, r.value); });
+      r.addEventListener('change', function () { metti(b.k, r.value, 1); setTimeout(libero, 300); });
+      ['pointerup', 'touchend', 'pointercancel'].forEach(function (e) { r.addEventListener(e, function () { setTimeout(libero, 400); }); });
+      return w;
+    }
+    if (b.y === 's') {
+      var w2 = document.createElement('div'); w2.className = 'ctl';
+      w2.innerHTML = '<label><span></span></label><select></select>';
+      w2.querySelector('span').textContent = b.t;
+      var s = w2.querySelector('select');
+      (b.op || []).forEach(function (x) { var op = document.createElement('option'); op.value = x[0]; op.textContent = x[1]; s.appendChild(op); });
+      s.value = b.v; if (b.no) s.disabled = true;
+      s.addEventListener('focus', function () { occupato = 1; });
+      s.addEventListener('change', function () { vibra(); metti(b.k, s.value, 1); s.blur(); setTimeout(libero, 300); });
+      s.addEventListener('blur', function () { setTimeout(libero, 300); });
+      return w2;
+    }
+    if (b.y === 't') {
+      var w3 = document.createElement('div'); w3.className = 'ctl';
+      w3.innerHTML = '<label><span></span></label><input type="text" autocomplete="off" autocapitalize="none">';
+      w3.querySelector('span').textContent = b.t;
+      var t = w3.querySelector('input'); t.value = b.v || ''; t.placeholder = b.ph || '';
+      t.addEventListener('focus', function () { occupato = 1; });
+      t.addEventListener('input', function () { clearTimeout(tSet[b.k]); tSet[b.k] = setTimeout(function () { manda({ set: b.k, v: t.value }); }, 250); });
+      t.addEventListener('blur', function () { manda({ set: b.k, v: t.value }); setTimeout(libero, 300); });
+      t.addEventListener('keydown', function (e) { if (e.key === 'Enter') t.blur(); });
+      return w3;
+    }
+    var e = document.createElement('button'); e.textContent = (b.y === 'c' ? (b.on ? '☑ ' : '☐ ') : '') + b.t;
+    if (b.on) e.classList.add('on'); if (b.largo) e.classList.add('largo'); if (b.rosso) e.classList.add('rosso'); if (b.gr) e.classList.add('gr');
+    if (b.no) e.disabled = true;
+    e.onclick = function () { vibra(); if (b.y === 'c') manda({ set: b.k, v: !b.on }); else manda({ tap: b.k }); };
+    return e;
   }
   function esc(s) { return String(s).replace(/[&<>]/g, function (x) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[x]; }); }
   function collega() {
@@ -103,7 +166,7 @@
     st('mi collego al montatore ' + cod.toUpperCase() + '…');
     c = peer.connect('montatorex-' + cod, { reliable: true });
     c.on('open', function () { prove = 0; st('collegato · ' + cod.toUpperCase(), 1); c.send(JSON.stringify({ ciao: 1 })); });
-    c.on('data', function (d) { try { disegna(typeof d === 'string' ? JSON.parse(d) : d); } catch (e) { } });
+    c.on('data', function (d) { try { disegna(typeof d === 'string' ? JSON.parse(d) : d); } catch (e) { console.error(e); } });
     c.on('close', function () { st('scollegato, riprovo…', 0); riprova(); });
   }
   var tR = null;
