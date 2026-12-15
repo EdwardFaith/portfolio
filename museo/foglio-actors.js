@@ -208,22 +208,43 @@
   };
 
   /* il corpo segue il terreno; il resto lo decide la regia */
+  /* LA FRENATA. Prima il ragno puntava il bersaglio a tutta velocita'
+     e lo superava: si girava, lo superava di nuovo, e tremava sul
+     posto girandosi venti volte al secondo. Adesso frena come un
+     animale pesante: la velocita' che vuole e' quella con cui riesce
+     ancora a fermarsi in tempo, e si gira solo quando il bersaglio e'
+     davvero dall'altra parte (non per un pixel). */
+  var FRENO_RAGNO = 2600;
   A.spiderTo = function (sp, reg, tx, dt) {
     var G = W();
-    var dx = tx - sp.x;
-    if (Math.abs(dx) > 6) {
-      sp.dir = dx > 0 ? 1 : -1;
-      var want = sp.dir * sp.speed;
-      sp.vx += (want - sp.vx) * Math.min(1, 5 * dt);
+    if (!isFinite(tx)) tx = sp.x;
+    var dx = tx - sp.x, adx = Math.abs(dx), verso = dx > 0 ? 1 : -1;
+    if (adx > 8) {
+      var vMax = Math.min(sp.speed, Math.sqrt(2 * FRENO_RAGNO * adx));
+      var want = verso * vMax;
+      sp.vx += (want - sp.vx) * Math.min(1, 6 * dt);
+      /* si gira solo se il bersaglio e' lontano, o se sta gia' andando la' */
+      if (adx > 46 || sp.vx * verso > 30) sp.dir = verso;
     } else {
-      sp.vx -= sp.vx * Math.min(1, 6 * dt);
+      sp.vx -= sp.vx * Math.min(1, 8 * dt);
     }
     sp.x += sp.vx * dt;
-    sp.x = clamp(sp.x, reg.minX + 60, reg.maxX - 60);
+    var lo = reg.minX + 60, hi = reg.maxX - 60;
+    if (sp.x < lo) { sp.x = lo; if (sp.vx < 0) sp.vx = 0; }
+    if (sp.x > hi) { sp.x = hi; if (sp.vx > 0) sp.vx = 0; }
     var gy = G.groundAt(reg, sp.x);
-    var target = sp.upside ? gy - 470 : gy;
-    sp.y += (target - sp.y) * Math.min(1, 3.4 * dt);
+    if (!isFinite(gy)) gy = sp.y;
+    /* appeso: sta al soffitto, e col filo scende quanto serve (drop) */
+    var target = sp.upside ? gy - 470 + (sp.drop || 0) : gy;
+    sp.y += (target - sp.y) * Math.min(1, (sp.upside ? 4.2 : 3.4) * dt);
     sp.legPhase += (0.6 + Math.abs(sp.vx) * 0.012) * dt * 6.2;
+  };
+
+  /* dove sta davvero il corpo (non i piedi): serve alla presa quando
+     e' appeso al filo */
+  A.spiderBodyY = function (sp) {
+    var s = sp.scale || 1;
+    return sp.upside ? sp.y + 152 * s : sp.y - 46;
   };
 
   A.drawSpider = function (ctx, sp, t, pal) {
@@ -255,7 +276,7 @@
       ctx.strokeStyle = "rgba(226,220,206," + (0.16 * sp.thread) + ")";
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(cx, cy + td * 430 * sp.thread);
+      ctx.moveTo(cx, cy + td * (430 * sp.thread + (sp.upside ? (sp.drop || 0) : 0)));
       ctx.lineTo(cx + Math.sin(t * 0.7) * 6, cy);
       ctx.stroke();
     }

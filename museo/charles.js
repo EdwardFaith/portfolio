@@ -382,7 +382,7 @@
         it: "La strada unica che passa per la sabbia, il bosco rosso, le rovine, la città, la scalinata, il preingresso e le fabbriche. E sotto le fabbriche, se scendi, c'è Lucidus City: cinque strati di città che nessuno ha mai messo in una mappa. È tutta in fila: non ci si perde, si cammina.",
         en: "The single road through the beach, the red wood, the ruins, the city, the staircase, the check-in and the works. And under the works, if you go down, there's Lucidus City: five strata of city nobody ever put on a map. It's all in a row: you don't get lost, you walk."
       },
-      fai: { it: "Vai avanti con →. Apri con E. Colpisci con F. Cambia arma con 1, 2 e 3 (o con C).", en: "Go on with →. Open with E. Hit with F. Switch weapon with 1, 2 and 3 (or C)." }
+      fai: { it: "Vai avanti con →. Salta con SPAZIO o ↑ (più lo tieni, più vai in alto), corri con Shift. Le casse si spingono camminandoci contro, e una cassa in una buca la tappa. In alto, nascosti, ci sono i lumini: ognuno ti ridà una vita (o inchiostro). Apri con E. Colpisci con F. Cambia arma con 1, 2 e 3 (o con C).", en: "Go on with →. Jump with SPACE or ↑ (hold it to go higher), run with Shift. Crates move when you walk into them, and a crate in a hole fills it. Up high, hidden, there are grave lights: each gives you back a life (or ink). Open with E. Hit with F. Switch weapon with 1, 2 and 3 (or C)." }
     },
     spiaggia: {
       sez: "terre",
@@ -391,7 +391,7 @@
         it: "Cenere al posto della sabbia, un mare nero che fa rumore statico, i grattacieli affondati, e la fila con la valigia e la testa di lampada che cammina in un verso solo e non ti guarda. I tavoli sono apparecchiati per tre e non c'è nessuno. All'inizio non hai niente in mano.",
         en: "Ash instead of sand, a black sea that hisses like static, sunken skyscrapers, and the queue with suitcases and lamp heads walking one way and never looking at you. The tables are set for three and nobody is there. At first your hands are empty."
       },
-      fai: { it: "In fondo alla sabbia si entra nel bosco rosso. Sotto la lampada, davanti ai gradini, E: si scende alla stazione della metropolitana.", en: "At the far end of the sand you walk into the red wood. Under the lamp, in front of the steps, E: you go down to the subway station." }
+      fai: { it: "La sabbia insegna senza parlare: segui le orme di cenere. Il tronco si salta (SPAZIO), il muro troppo alto si sale spingendoci contro la cassa, sulla zattera si passa la buca larga. Qui cadere non costa vite. In fondo alla sabbia si entra nel bosco rosso. Sotto la lampada, davanti ai gradini, E: si scende alla stazione della metropolitana.", en: "The sand teaches without words: follow the ash footprints. Jump the log (SPACE), climb the too-high wall by pushing the crate against it, cross the wide hole on the raft. Falling here costs no lives. At the far end of the sand you walk into the red wood. Under the lamp, in front of the steps, E: you go down to the subway station." }
     },
     /* ---- la porta 01 della soffitta: la spiaggia onirica ----------
        Non è la spiaggia delle terre, e non le somiglia: quella è il primo

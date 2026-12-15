@@ -104,9 +104,9 @@
        GL.ok resta falso e mondo.js lascia acceso il velo CSS (#vhs) -->
   <script src="../museo/gl.js?v=1"></script>
   <script src="../museo/fx.js?v=1"></script>
-  <script src="mondo.js?v=38"></script>
+  <script src="mondo.js?v=44"></script>
   <!-- la materia: le texture delle superfici, e l'aria di ogni zona (colore, nebbia, bagliore, riflessi) -->
-  <script src="materia.js?v=2"></script>
+  <script src="materia.js?v=5"></script>
   <!-- l inquietudine: il mondo che si ferma, chi è rimasto, gli occhi persi -->
   <script src="inquietudine.js?v=2"></script>
   <script src="orrori.js?v=6"></script>
@@ -114,9 +114,9 @@
   <!-- sotto la sabbia: la stazione, la banchina, e il treno che passa
        quando passa -->
   <script src="stazione.js?v=12"></script>
-  <script src="bosco.js?v=14"></script>
+  <script src="bosco.js?v=15"></script>
   <script src="rovine.js?v=6"></script>
-  <script src="citta.js?v=17"></script>
+  <script src="citta.js?v=18"></script>
   <!-- oltre la città: la scalinata di marmo con le lampade piantate nei
        gradini e il ragno nero che scende, e il preingresso con gli
        agenti (stanno tutti e due in oltrecitta.js) -->
@@ -134,6 +134,12 @@
        sciolgono con l'acqua. In città non c'è una scritta: le insegne
        sono figure, perché chi è nato qui non ha mai imparato a leggere -->
   <script src="zoan.js?v=24"></script>
+  <!-- il platform: sporgenze, buche, casse, spine, lumini, e il
+       tutorial muto della sabbia. E il primo piano e la luce di
+       taglio, per tutte le zone (piattaforme.js) -->
+  <script src="piattaforme.js?v=7"></script>
+  <!-- la luce di Limbo: il mondo in bianco e nero, il coniglio no -->
+  <script src="limbo.js?v=5"></script>
   <!-- l'apertura: il tubo che si accende, le bande, il titolo e il
        cartello di ogni zona; e la cenere che scende sempre -->
   <script src="apertura.js?v=1"></script>
@@ -141,7 +147,7 @@
        come con un personaggio: le domande sono lì sotto, e le risposte
        arrivano nel fumetto. Niente schede, niente tour. Con lui aperto
        il mondo si ferma (museo/sosta.js) -->
-  <script src="../museo/charles.js?v=21"></script>
+  <script src="../museo/charles.js?v=22"></script>
 
   <!-- I COMANDI DEL TELEFONO: le tre levette (passo, mira, armi), le
        stesse di tutto il sito. Sostituiscono la fila di tasti #tocco -->
@@ -167,6 +173,8 @@
               tk.left = tk.right = false; tk.run = false;
             } else {
               tk.left = x < -0.3; tk.right = x > 0.3; tk.run = m > 0.92;
+              /* la levetta tenuta in su: il salto va più in alto */
+              tk.salto = y < -0.45;
               tk.avanti = tk.indietro = tk.strafeL = tk.strafeR = false;
               if (y < -0.62 && saltoOk) { saltoOk = false; T.salta && T.salta(); }
               if (y > -0.3) saltoOk = true;

@@ -722,13 +722,21 @@
     S.msg = { t: "se l'e' mangiato, e non era te", s: d.name || "", ttl: 3.4, max: 3.4, kind: "small" };
     if (AD()) { AD().gasp(); if (AD().screech) AD().screech(n.x > rab.x ? 0.4 : -0.4); }
 
-    /* QUANDO VIENE MANGIATO SCOMPARE E LASCIA UNA PAGINA! */
+    /* QUANDO VIENE MANGIATO SCOMPARE E LASCIA UNA PAGINA!
+       La pagina deve avere un numero vero in `i` (i pittori delle
+       pagine ci fanno sopra i conti dell'ondeggiare) e la sua chiave
+       in `id`. Prima `i` era una stringa: il conto dava NaN, il
+       disegno si rompeva a ogni fotogramma e il foglio restava
+       congelato — era il «bug» di quando il ragno mangiava una bozza
+       mentre eri nascosto. */
     if (S.reg) {
       if (!S.reg.pages) S.reg.pages = [];
       var dropId = "drop_" + S.eaten + "_" + Date.now();
-      var dropY = (n.y || WD().groundAt(S.reg, n.x)) - 35;
+      var gy = WD().groundAt(S.reg, n.x);
+      var dropY = (isFinite(n.y) ? n.y : (isFinite(gy) ? gy : 600)) - 35;
       S.reg.pages.push({
-        i: dropId,
+        id: dropId,
+        i: 50 + S.eaten,
         x: n.x,
         y: dropY,
         t: {
@@ -920,7 +928,7 @@
     sp.y = WD().groundAt(reg, sp.x) - 470;
     sp.vx = 0; sp.speed = 520; sp.alpha = 0; sp.upside = 1; sp.thread = 0;
     sp.on = true; sp.eye = 1; sp.rear = 0; sp.lunge = 0; sp.windup = 0; sp.searching = false;
-    sp.drop = 0;
+    sp.drop = 0; sp.climbed = false; S.feedT = 0;
     /* l'agguato: si piazza sul soffitto tra te e la porta piu' vicina */
     if (sp.mood === "agguato") {
       var dirX = (rab.x < reg.w / 2) ? 1 : -1;
@@ -961,6 +969,7 @@
     var sp = ragno;
     S.phase = "leave"; S.tPhase = 0;
     sp.upside = 1; sp.speed = 820; sp.lunge = 0; sp.windup = 0; sp.rear = 0; sp.searching = false;
+    sp.climbed = false; sp.drop = 0; S.feedT = 0;
     S.searchAt = null; S.lastSeen = null;
   }
 
@@ -1063,9 +1072,16 @@
       return;
     }
 
-    /* mangia chi resta fuori, quando ci passa accanto */
+    /* mangia chi resta fuori, quando ci passa accanto. Non da appeso
+       al soffitto: per mangiare deve avere i piedi per terra. E dopo
+       si ferma un momento — mangiare costa tempo anche a lui, ed e' il
+       momento in cui chi e' rimasto fuori puo' scappare */
     var ex = nearestExposedNPC(sp, 150);
-    if (ex && S.phase !== "arrive" && !(sp.mood === "agguato" && sp.upside)) eatNPC(ex.n);
+    if (ex && S.phase !== "arrive" && !sp.upside && !(S.feedT > 0)) {
+      eatNPC(ex.n);
+      S.feedT = 1.3;
+      sp.vx *= 0.2;
+    }
 
     if (S.phase === "arrive") {
       /* entra, e guarda: qui non uccide mai */
@@ -1083,8 +1099,20 @@
       sp.speed = 380;
       sp.rear = 0.25 + Math.sin(time * 6) * 0.1;
       sp.eye = 1.2;
-      AC().spiderTo(sp, reg, sp.x + (r.x - sp.x) * 0.25, dt);
-      if (sp.mood === "finta" && S.tPhase > 2.4) {
+      /* entra e si ferma a distanza, a guardarti. Prima il bersaglio
+         era «un quarto della strada verso di te» ricalcolato a ogni
+         fotogramma: cioe' veniva fino addosso, e la caccia cominciava
+         con lui gia' sopra il coniglio — morte senza un battito per
+         scappare. Adesso resta a cinquecento passi dal lato da cui e'
+         entrato. */
+      var lato = sp.x >= r.x ? 1 : -1;
+      var sosta = clamp(r.x + lato * 520, reg.minX + 90, reg.maxX - 90);
+      /* contro il bordo della stanza non c'e' spazio: resta dov'e' */
+      if (Math.abs(sosta - r.x) < 300) sosta = sp.x;
+      AC().spiderTo(sp, reg, sosta, dt);
+      /* la finta se ne va PRIMA che cominci la caccia (2.1 s): prima il
+         controllo era a 2.4 s, dopo la caccia, e la finta non c'era mai */
+      if (sp.mood === "finta" && S.tPhase > 1.8) {
         /* se ne va. Tornera' dall'altra parte */
         S.fintaBack = rand(2.8, 5.5);
         S.fintaSide = sp.x > r.x ? -1 : 1;
@@ -1123,12 +1151,90 @@
         }
       }
 
+      /* la presa vale anche qui sotto, in ogni ramo: si controlla
+         prima, cosi' nessun «return» la salta */
+      var presa = function () {
+        var canCatch = (r.hidden < 0) || S.scoperto;
+        if (!canCatch || S.huntT <= 0.8 || d >= 110) return false;
+        /* il corpo, non i piedi: appeso al filo il corpo sta in basso,
+           a terra sta all'altezza del coniglio. Saltargli sopra mentre
+           scatta si puo' — e' il modo di schivarlo */
+        var dyB = Math.abs(AC().spiderBodyY(sp) - (r.y - 46));
+        if (dyB > 170) return false;
+        die("ragno");
+        return true;
+      };
+
+      /* sta mangiando: non insegue, ma chi gli finisce in bocca e' preso */
+      if (S.feedT > 0) {
+        S.feedT -= dt;
+        sp.rear = Math.min(0.8, sp.rear + dt * 2);
+        sp.eye = 1.8;
+        AC().spiderTo(sp, reg, sp.x, dt);
+        presa();
+        return;
+      }
+
       /* prima di partire si alza e ti guarda: un battito per scappare */
       if (S.huntPause > 0) {
         S.huntPause -= dt;
         sp.rear = Math.min(1, sp.rear + dt * 3.2);
         sp.eye = 1.5;
         AC().spiderTo(sp, reg, sp.x, dt);
+        return;
+      }
+
+      /* SALE. Chi sta in alto (una piattaforma, la scala, un tetto)
+         prima era al sicuro per sempre: il ragno restava sotto, fermo,
+         a guardare in su, e la caccia non finiva piu'. Adesso, se ti
+         vede lassu', si arrampica al soffitto, ti viene sopra e scende
+         col filo fino alla tua altezza. Quando torni giu', si lascia
+         cadere anche lui. */
+      var gyR = WD().groundAt(reg, r.x);
+      var alto = r.hidden < 0 && isFinite(gyR) && r.y < gyR - 150;
+      var lostNow = S.lastSeen ? time - S.lastSeen.t : 99;
+      if (!(sp.mood === "agguato" && sp.upside && !sp.climbed)) {
+        if (S.phase === "hunt" && alto && lostNow < 1.5 && !sp.upside && !(sp.lunge > 0)) {
+          sp.upside = 1; sp.climbed = true; sp.thread = 1; sp.drop = 0;
+          sp.windup = 0; sp.rear = 0;
+          /* arrampicarsi costa tempo: quasi un secondo per salire al
+             soffitto, e in quel secondo si scappa */
+          S.climbT = 0.9;
+          if (AD()) AD().click(sp.x > r.x ? 0.5 : -0.5, 0.9);
+        } else if (sp.climbed && (!alto || S.phase !== "hunt")) {
+          sp.upside = 0; sp.climbed = false; sp.drop = 0;
+        }
+      }
+      if (sp.upside && sp.climbed) {
+        var gyS = WD().groundAt(reg, sp.x);
+        var dropWant = 0;
+        if (Math.abs(sp.x - r.x) < 240 && isFinite(gyS)) {
+          dropWant = clamp((r.y - 50 - 152 * (sp.scale || 0.82)) - (gyS - 470), 0, 560);
+        }
+        sp.drop = (sp.drop || 0) + (dropWant - (sp.drop || 0)) * Math.min(1, dt * 2.4);
+        sp.thread = 1;
+        sp.eye = 1.4 + Math.sin(time * 7) * 0.2;
+        if (S.climbT > 0) {
+          S.climbT -= dt;
+          sp.speed = 120;
+          sp.drop = 0;
+          AC().spiderTo(sp, reg, sp.x, dt);
+          return;
+        }
+        sp.speed = 560;
+        /* va dove ti vede; se ti ha perso, dove ti ha visto l'ultima
+           volta — e se ti ha perso da troppo, si lascia cadere e cerca */
+        var vede = canSee(sp, r);
+        if (vede) S.lastSeen = { x: r.x, t: time, y: r.y };
+        var perso = S.lastSeen ? time - S.lastSeen.t : 99;
+        if (perso > 2.2) {
+          sp.upside = 0; sp.climbed = false; sp.drop = 0;
+          startSearch(S.lastSeen ? S.lastSeen.x : sp.x);
+          return;
+        }
+        AC().spiderTo(sp, reg, vede ? r.x : S.lastSeen.x, dt);
+        presa();
+        if (S.huntT > S.huntDur + 6) startLeave();
         return;
       }
 
@@ -1189,8 +1295,7 @@
       AC().spiderTo(sp, reg, tx, dt);
 
       /* la presa: mai nei primi istanti, mai dentro un nascondiglio che non ha scoperto */
-      var canCatch = (r.hidden < 0) || S.scoperto;
-      if (canCatch && S.huntT > 0.8 && d < 110 && Math.abs(sp.y - r.y) < 260) { die("ragno"); return; }
+      if (presa()) return;
 
       if (S.huntT > S.huntDur && !see) { startLeave(); return; }
       if (d > 2100 && lostFor > 4) { startLeave(); return; }
@@ -1335,6 +1440,15 @@
   G.kill = function (why) { if (on) { die(why || "ragno"); return true; } return false; };
   G.nascondi = function (i) { if (on && S.reg && S.reg.hides[i || 0]) { enterHide(i || 0); return true; } return false; };
   G.spawnAt = function (x) { if (ragno) { ragno.x = x; ragno.alpha = 1; } };
+  /* per le sonde: il coniglio in un punto preciso (su una piattaforma) */
+  G.metti = function (x, y) {
+    if (!rab) return false;
+    rab.x = x; rab.y = y; rab.vx = 0; rab.vy = 0; rab.hidden = -1; rab.ground = true;
+    return true;
+  };
+  G.ragnoVivo = function () {
+    return ragno ? { x: Math.round(ragno.x), y: Math.round(ragno.y), up: ragno.upside, climbed: !!ragno.climbed, drop: Math.round(ragno.drop || 0), mood: ragno.mood } : null;
+  };
   /* la stanza viva, per il banco di prova */
   G.reg = function () { return S.reg; };
   /* porta il coniglio dove serve, per le prove */

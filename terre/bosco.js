@@ -375,6 +375,12 @@
         T.orrore.sagomaParlante(c, sx, p.y, p.s * 0.52, SAGOME[i].seed, t, false);
       }
 
+      /* IN LIMBO gli alberi degli occhi restano rossi: quello che c'è
+         adesso perde il colore, gli alberi si tingono di rosso, e i
+         ragni e il corteo, che vengono dopo, vanno in grigio */
+      var LB = (T.LIMBO && T.LIMBO.mezzo(c, t)) ? T.LIMBO : null, cVero = c;
+      if (LB) c = LB.strato("alberi", cVero);
+
       /* gli alberi, dal più lontano al più vicino */
       for (i = 0; i < ALBERI.length; i++) {
         var a = ALBERI[i];
@@ -383,6 +389,7 @@
         p = posto(a.d);
         albero(c, sx, p.y, p.s * 0.72, a.seed, t);
       }
+      if (LB) { LB.tingi(cVero, c); c = LB.strato("dopo", cVero); }
 
       /* i ragni che attraversano */
       for (i = 0; i < RAGNI.length; i++) {
@@ -429,6 +436,8 @@
             corVic ? 0.11 : 0.06, 0.22);
         }
       }
+      /* i ragni e il corteo tornano sul disegno, in grigio */
+      if (LB) LB.posa(cVero, c, 0.15);
     },
 
     sopra: function (t) {
