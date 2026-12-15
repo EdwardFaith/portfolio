@@ -212,6 +212,19 @@
   .finestra .riga { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
   #barra-esp { height: 6px; background: #1b1b20; margin-top: 14px; } #barra-esp i { display: block; height: 100%; width: 0; background: var(--ross); }
   #lista { display: none; }
+  .vs-stato { font-size: 11px; letter-spacing: .08em; color: #cfc8c0; margin: 2px 0 6px; }
+  .vs-stato b { color: #e8231c; font-weight: 400; }
+  .vs-barra { height: 4px; background: #1a1414; margin: 0 0 8px; }
+  .vs-barra i { display: block; height: 100%; width: 0; background: #c4211c; transition: width .2s; }
+  .vs-lista { max-height: 210px; overflow: auto; margin: 0 0 8px; border-top: 1px solid #241c1c; }
+  .vs-v { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 0 8px; padding: 5px 4px 6px; border-bottom: 1px solid #241c1c; font-size: 11px; }
+  .vs-v .n { color: #cfc8c0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vs-v .k { color: #7d7672; text-align: right; }
+  .vs-v > span:nth-child(3) { grid-column: 1 / -1; font-size: 10px; letter-spacing: .06em; }
+  .vs-v .ok { color: #c4211c; } .vs-v .va { color: #e8c23a; } .vs-v .me { color: #9a9088; } .vs-v .no { color: #5f5853; }
+  .vs-v i { position: absolute; left: 0; bottom: 0; height: 2px; background: #c4211c; transition: width .2s; }
+  .vs-v:not(.su) i { background: #e8c23a; }
+  .vs-nota { display: block; font-size: 10px; color: #7d7672; margin-top: 6px; line-height: 1.4; }
   /* lo schermo intero: solo il video */
   body.pieno #app { grid-template-rows: 0 1fr 0; grid-template-columns: 1fr 0; }
   body.pieno #top, body.pieno #ins, body.pieno #timeline { display: none; }
@@ -307,6 +320,13 @@
       <details><summary>I DISEGNI</summary>
         <div class="riga-c"><button class="bt" id="d-tutti">tutti</button><button class="bt" id="d-nessuno">nessuno</button></div>
         <div class="griglia-d" id="d-griglia"></div>
+      </details>
+      <details id="dt-simboli" open><summary>LE VISUAL IN SIMBOLI</summary>
+        <div class="vs-stato" id="vs-stato">…</div>
+        <div class="vs-barra"><i id="vs-barra"></i></div>
+        <div class="riga-c"><button class="bt forte" id="vs-scarica">⬇ scarica</button><button class="bt" id="vs-svuota">svuota</button></div>
+        <div class="riga-c"><button class="bt" id="vs-solo">solo simboli</button><button class="bt" id="vs-si">simboli sì</button><button class="bt" id="vs-no">simboli no</button></div>
+        <small class="vs-nota">scaricate una volta, restano nel browser: il montatore non le riscarica più. Se ne arrivano di nuove, «aggiorna» prende solo quelle.</small>
       </details>
       <details><summary>DAL VIVO (IL MIXER, LE CASSE)</summary>
         <p class="nota">Al posto di una canzone, il montaggio segue quello che entra adesso dall'ingresso scelto nella VOCE: la cassa taglia, l'energia decide break, strofa e drop.</p>

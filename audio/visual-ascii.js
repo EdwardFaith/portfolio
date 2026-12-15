@@ -8,6 +8,10 @@
      VisualAscii.lista            le voci (n: 'a:nome', nome, umore, durata)
      VisualAscii.e(n)             e' una visual in simboli?
      VisualAscii.prepara(n)       la scarica (una volta sola)
+     VisualAscii.scarica(cb)      le scarica TUTTE nel browser (una volta sola): dopo si aprono da li',
+                                  senza riscaricarle; cb(fatte, totale, kb) mentre scarica
+     VisualAscii.svuota()         toglie dal browser quelle scaricate
+     VisualAscii.salvate()        Promise: quante sono gia' nel browser (e quante sono nuove o cambiate)
      VisualAscii.tela(n, t, W, H, seme)
                                   il fotogramma al tempo t (secondi dall'inizio
                                   dell'inquadratura) su una tela W x H; null se non e' pronta
@@ -27,11 +31,85 @@
     }
     return Promise.resolve(new TextDecoder().decode(b));
   }
+  /* ---- il magazzino nel browser (Cache Storage): una visual scaricata resta li', anche chiudendo il sito.
+     L'indirizzo porta la firma del file: se la visual cambia, la firma cambia e si riscarica solo quella ---- */
+  var MAG = 'montatore-visual-simboli';
+  var haMag = typeof caches !== 'undefined' && location.protocol !== 'file:';
+  function url(v) { return BASE + 'visual/' + v.file + (v.firma ? '?v=' + v.firma : ''); }
+  function prendi(v) {
+    var u = url(v);
+    var dalMag = haMag ? caches.open(MAG).then(function (c) { return c.match(u); })['catch'](function () { return null; }) : Promise.resolve(null);
+    return dalMag.then(function (r) {
+      if (r) return r.arrayBuffer();
+      return fetch(u).then(function (r2) { if (!r2.ok) throw new Error(r2.status); return r2.arrayBuffer(); });
+    });
+  }
+  function salvate() {
+    if (!haMag) return Promise.resolve({ si: 0, tot: lista.length, kb: 0, kbTot: totKb(), possibile: false });
+    return caches.open(MAG).then(function (c) { return c.keys(); }).then(function (ks) {
+      var ci = {}; ks.forEach(function (k) { ci[k.url] = 1; });
+      var si = 0, kb = 0;
+      lista.forEach(function (v) { if (ci[new URL(url(v), location.href).href]) { si++; kb += v.kb || 0; } });
+      return { si: si, tot: lista.length, kb: kb, kbTot: totKb(), possibile: true };
+    })['catch'](function () { return { si: 0, tot: lista.length, kb: 0, kbTot: totKb(), possibile: false }; });
+  }
+  function totKb() { return lista.reduce(function (a, v) { return a + (v.kb || 0); }, 0); }
+  function scarica(cb) {
+    if (!haMag) return Promise.reject(new Error('qui il browser non puo\' salvarle (apri il sito da internet o da localhost)'));
+    try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
+    return caches.open(MAG).then(function (c) {
+      return c.keys().then(function (ks) {
+        var buone = {}; lista.forEach(function (v) { buone[new URL(url(v), location.href).href] = v; });
+        var gia = {}, via = [];
+        ks.forEach(function (k) { if (buone[k.url]) gia[k.url] = 1; else via.push(c['delete'](k)); });   // le vecchie versioni si buttano
+        var manca = lista.filter(function (v) { return !gia[new URL(url(v), location.href).href]; });
+        var fatte = lista.length - manca.length, i = 0, preso = {}, kbDaFare = manca.reduce(function (a, v) { return a + (v.kb || 0); }, 0);
+        function avanza(v, kbV) {
+          if (v) preso[v.n] = kbV;
+          var kb = 0; for (var k in preso) kb += preso[k];
+          cb && cb({ fatte: fatte, tot: lista.length, kb: kb, kbTot: kbDaFare, pct: kbDaFare ? Math.min(100, 100 * kb / kbDaFare) : 100, v: v, kbV: kbV });
+        }
+        avanza(null, 0);
+        function prossima() {   // due alla volta: veloce, ma senza intasare la rete
+          if (i >= manca.length) return Promise.resolve();
+          var v = manca[i++], u = url(v);
+          return fetch(u).then(function (r) {
+            if (!r.ok) throw new Error(v.nome + ': ' + r.status);
+            if (!r.body || !r.body.getReader) return r.arrayBuffer();
+            var rd = r.body.getReader(), pezzi = [], n = 0;   // si legge a pezzi, per sapere quanto e' arrivato
+            function leggi() { return rd.read().then(function (x) { if (x.done) return; pezzi.push(x.value); n += x.value.length; avanza(v, n / 1024); return leggi(); }); }
+            return leggi().then(function () { return new Blob(pezzi).arrayBuffer(); });
+          }).then(function (buf) {
+            return c.put(u, new Response(buf, { headers: { 'Content-Type': 'application/gzip' } }));
+          }).then(function () { fatte++; segnaArrivo(v.n); avanza(v, v.kb || 0); }).then(prossima);
+        }
+        return Promise.all(via).then(function () { return Promise.all([prossima(), prossima()]); })
+          .then(function () { return { fatte: fatte, tot: lista.length }; });
+      });
+    });
+  }
+  function svuota() { arrivi = {}; salvaArrivi(); return haMag ? caches['delete'](MAG) : Promise.resolve(false); }
+  // quando e' arrivata ogni visual nel browser
+  var arrivi = {}; try { arrivi = JSON.parse(localStorage.getItem('montatore-visual-arrivo') || '{}'); } catch (e) { arrivi = {}; }
+  function salvaArrivi() { try { localStorage.setItem('montatore-visual-arrivo', JSON.stringify(arrivi)); } catch (e) { } }
+  function segnaArrivo(n) { arrivi[n] = Date.now(); salvaArrivi(); }
+  // lo stato di ognuna: 'browser' (scaricata), 'aperta' (gia' pronta per il montaggio), 'no'
+  function stati() {
+    var base = haMag ? caches.open(MAG).then(function (c) { return c.keys(); })['catch'](function () { return []; }) : Promise.resolve([]);
+    return base.then(function (ks) {
+      var ci = {}; ks.forEach(function (k) { ci[k.url] = 1; });
+      return lista.map(function (v) {
+        var dentro = !!ci[new URL(url(v), location.href).href];
+        return { n: v.n, nome: v.nome, kb: v.kb || 0, durata: v.durata, umore: v.umore, browser: dentro, aperta: !!dati[v.n], arrivo: dentro ? arrivi[v.n] || null : null };
+      });
+    });
+  }
+
   function prepara(n) {
     var v = per[n]; if (!v) return Promise.resolve(null);
     if (dati[n]) return Promise.resolve(dati[n]);
     if (attesa[n]) return attesa[n];
-    attesa[n] = fetch(BASE + 'visual/' + v.file).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    attesa[n] = prendi(v)
       .then(apri).then(function (t) {
         var d = JSON.parse(t);
         d.righe = d.frames.map(function (f) { return f.split('\n'); });
@@ -70,6 +148,7 @@
     lista: lista,
     e: function (n) { return typeof n === 'string' && n.indexOf('a:') === 0; },
     prepara: prepara,
+    scarica: scarica, svuota: svuota, salvate: salvate, stati: stati, kbTotali: totKb,
     pronta: function (n) { return !!dati[n]; },
     tela: tela
   };

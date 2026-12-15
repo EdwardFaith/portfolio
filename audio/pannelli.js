@@ -272,3 +272,71 @@
   (function giro() { requestAnimationFrame(giro); statoHost(); statoPres(); })();
   setInterval(statoSub, 400); statoSub();
 })();
+
+/* ---------------- LE VISUAL IN SIMBOLI: scaricarle una volta, e accenderle ----------------
+   Il tasto le mette nel browser (Cache Storage): dopo il montatore le apre da li', senza riscaricarle.
+   Se il sito ne ha di nuove (o cambiate), lo stato lo dice e il tasto diventa «aggiorna». */
+(function () {
+  var VA = window.VisualAscii, M = window.MONTATORE, $ = function (id) { return document.getElementById(id); };
+  var st = $('vs-stato'), barra = $('vs-barra'), bS = $('vs-scarica'), bV = $('vs-svuota');
+  if (!st) return;
+  if (!VA || !VA.lista.length) { st.textContent = 'nessuna visual in simboli nel sito'; ['vs-scarica', 'vs-svuota', 'vs-solo', 'vs-si', 'vs-no'].forEach(function (k) { $(k).disabled = true; }); return; }
+  // l'elenco: ogni visual, quanto pesa, se e' arrivata (e quando) o quanto manca
+  var lis = document.createElement('div'); lis.className = 'vs-lista';
+  barra.parentNode.parentNode.insertBefore(lis, barra.parentNode.nextSibling);
+  var inCorso = {};
+  function quando(ts) {
+    var d = new Date(ts), oggi = new Date(), h = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    return d.toDateString() === oggi.toDateString() ? 'oggi ' + h : ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + h;
+  }
+  function elenco() {
+    VA.stati().then(function (L) {
+      lis.innerHTML = '';
+      L.forEach(function (v) {
+        var r = document.createElement('div'), c = inCorso[v.n], pct = c != null && v.kb ? Math.min(100, 100 * c / v.kb) : 0;
+        var dove = v.browser ? '<span class="ok">✓ arrivata' + (v.arrivo ? ' ' + quando(v.arrivo) : '') + '</span>'
+          : c != null ? '<span class="va">' + Math.floor(pct) + '%</span>'
+          : v.aperta ? '<span class="me">in memoria (non salvata)</span>' : '<span class="no">da scaricare</span>';
+        r.className = 'vs-v' + (v.browser ? ' su' : '');
+        r.innerHTML = '<span class="n">◆ ' + v.nome + '</span><span class="k">' + mb(v.kb) + ' · ' + (v.durata || 0).toFixed(1).replace('.', ',') + 's</span>' + dove +
+          '<i style="width:' + (v.browser ? 100 : pct).toFixed(1) + '%"></i>';
+        lis.appendChild(r);
+      });
+    });
+  }
+  function mb(kb) { return kb >= 1024 ? (kb / 1024).toFixed(1).replace('.', ',') + ' MB' : Math.round(kb) + ' KB'; }
+  var occupato = false;
+  function aggiorna() {
+    VA.salvate().then(function (x) {
+      if (occupato) return;
+      barra.style.width = (x.tot ? 100 * x.si / x.tot : 0) + '%';
+      if (!x.possibile) { st.innerHTML = '<b>' + x.tot + '</b> visual · ' + mb(x.kbTot) + ' · si scaricano mentre monti'; bS.disabled = true; bV.disabled = true; return; }
+      var nuove = x.tot - x.si;
+      st.innerHTML = '<b>' + x.tot + '</b> visual · ' + mb(x.kbTot) + ' · ' + (nuove === 0 ? '✓ tutte nel browser' : x.si ? x.si + ' nel browser, <b>' + nuove + ' nuove</b>' : 'nessuna scaricata');
+      bS.textContent = nuove === 0 ? '✓ scaricate' : x.si ? '⬇ aggiorna (' + nuove + ')' : '⬇ scarica tutte';
+      bS.disabled = nuove === 0; bV.disabled = x.si === 0;
+      elenco();
+    });
+  }
+  bS.onclick = function () {
+    occupato = true; bS.disabled = true; bV.disabled = true;
+    var ultimo = 0;
+    VA.scarica(function (x) {
+      barra.style.width = x.pct.toFixed(1) + '%';
+      st.innerHTML = 'scarico… <b>' + Math.floor(x.pct) + '%</b> · ' + mb(x.kb) + ' di ' + mb(x.kbTot) + ' · ' + x.fatte + ' / ' + x.tot + ' arrivate';
+      if (x.v) inCorso[x.v.n] = x.kbV;
+      var ora = performance.now(); if (ora - ultimo > 250) { ultimo = ora; elenco(); }
+    })
+      .then(function () { occupato = false; inCorso = {}; aggiorna(); })
+      ['catch'](function (e) { occupato = false; inCorso = {}; st.textContent = 'non si scaricano: ' + (e && e.message || e); bS.disabled = false; elenco(); });
+  };
+  bV.onclick = function () { if (!confirm('Togliere dal browser le visual in simboli scaricate?')) return; VA.svuota().then(aggiorna); };
+  function tutti() { return M.disegni().map(function (d) { return d.n; }); }
+  function simboli() { return M.disegni().filter(function (d) { return d.ascii; }).map(function (d) { return d.n; }); }
+  function rifai() { if (window.__ridisegnaDisegni) window.__ridisegnaDisegni(); }
+  $('vs-solo').onclick = function () { M.accendiTanti(tutti().concat(['radio']).filter(function (n) { return simboli().indexOf(n) < 0; }), false); M.accendiTanti(simboli(), true); rifai(); };
+  $('vs-si').onclick = function () { M.accendiTanti(simboli(), true); rifai(); };
+  $('vs-no').onclick = function () { M.accendiTanti(simboli(), false); rifai(); };
+  aggiorna();
+  setInterval(function () { if (!occupato && document.getElementById('dt-simboli').open) elenco(); }, 4000);   // anche quelle che si aprono mentre monti
+})();

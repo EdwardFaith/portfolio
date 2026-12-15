@@ -84,7 +84,7 @@
       gd.appendChild(b); bottoni[d.n] = b;
     });
   }
-  disegni();
+  disegni(); window.__ridisegnaDisegni = disegni;
   $('d-tutti').onclick = function () { M.accendiTanti(['radio'].concat(M.disegni().map(function (d) { return d.n; })), true); disegni(); };
   $('d-nessuno').onclick = function () { M.accendiTanti(M.disegni().map(function (d) { return d.n; }), false); disegni(); };
 

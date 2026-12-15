@@ -14,7 +14,7 @@ Per ogni video:
   4. audio/visual/indice.js elenca tutte le visual: il montatore le legge da li'
 Servono ffmpeg, python3, numpy e Pillow.
 """
-import sys, os, re, json, glob, gzip, shutil, subprocess, tempfile, argparse, unicodedata
+import sys, os, re, json, glob, gzip, hashlib, shutil, subprocess, tempfile, argparse, unicodedata
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
@@ -125,8 +125,11 @@ def indice():
     for f in sorted(glob.glob(os.path.join(DEST, '*.json.gz'))):
         with gzip.open(f, 'rt', encoding='utf-8') as fh:
             d = json.load(fh)
+        with open(f, 'rb') as fh:
+            firma = hashlib.sha1(fh.read()).hexdigest()[:10]   # cambia se il file cambia: il montatore riscarica solo quelli
         voci.append({'n': 'a:' + d['nome'], 'file': os.path.basename(f), 'nome': d['nome'].replace('-', ' '),
-                     'umore': d.get('umore', 'inquieto'), 'durata': round(len(d['frames']) / d['fps'], 2)})
+                     'umore': d.get('umore', 'inquieto'), 'durata': round(len(d['frames']) / d['fps'], 2),
+                     'kb': os.path.getsize(f) // 1024 + 1, 'firma': firma})
     with open(os.path.join(DEST, 'indice.js'), 'w', encoding='utf-8') as fh:
         fh.write('/* LE VISUAL IN SIMBOLI: scritto da tools/visual-ascii/converti.py, non toccarlo a mano */\n')
         fh.write('window.VISUAL_ASCII = ' + json.dumps(voci, ensure_ascii=False, indent=1) + ';\n')
