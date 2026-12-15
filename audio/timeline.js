@@ -22,11 +22,12 @@
   if (!box || !cv) return;
   var c = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
   var v0 = 0, v1 = 60, sel = null, trascina = null, giaVisto = null;
-  var Y = { righello: [0, 14], sezioni: [14, 30], strumenti: [30, 58], disegni: [58, 96], effetti: [96, 112], testo: [112, 140] };
+  var Y = { righello: [0, 16], sezioni: [16, 34], strumenti: [34, 64], disegni: [64, 104], effetti: [104, 136], testo: [136, 168] };
   var COL = { intro: '#3a3a42', strofa: '#4a2424', 'break': '#26262c', build: '#7a3a1a', drop: '#c4211c', rit: '#8a1a1a', fine: '#3a3a42' };
-  var COLFX = { feedback: '#c9a227', datamosh: '#9c27b0', slitscan: '#26a6c9', profondita: '#e6e0d6' };
+  var COLFX = { feedback: '#c9a227', datamosh: '#9c27b0', slitscan: '#26a6c9', profondita: '#e6e0d6', quattro: '#ff5a3c', nove: '#ff8a3c', rotazione: '#3cc98a', caleido: '#e04ad0', specchio: '#7a8cff', tunnel: '#3c9cff', onda: '#2ad4c9', negativo: '#ffffff', strobo: '#ffe14a' };
+  var CORSIA = { feedback: 0, datamosh: 0, slitscan: 0, profondita: 0, rotazione: 1, caleido: 1, specchio: 1, tunnel: 1, onda: 1, quattro: 2, nove: 2, negativo: 3, strobo: 3 };
   var FONT = '10px Consolas,"Lucida Console","DejaVu Sans Mono",monospace';
-  function misura() { var w = box.clientWidth, h = 140; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
+  function misura() { var w = cv.parentNode.clientWidth, h = 168; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
   addEventListener('resize', misura); misura();
   function X(t) { return (t - v0) / (v1 - v0) * cv.width / dpr; }
   function T(x) { return v0 + x / (cv.width / dpr) * (v1 - v0); }
@@ -40,6 +41,7 @@
     if (!tr || !tr.an) { c.fillStyle = '#5b6370'; c.fillText('la timeline apparira\' qui quando carichi una traccia', 10, h / 2); return; }
     var A = tr.an, P = tr.piano || [], t = M.tempoOra(), i, k;
     if (giaVisto !== tr) { giaVisto = tr; v0 = 0; v1 = Math.min(A.dur, 60); sel = null; chiudi(); }
+    if (tr.live) { v1 = t + 4; v0 = Math.max(0, v1 - 34); }   // dal vivo: la finestra scorre con il tempo
     // segue la testina quando suona
     if (!M.audio.paused && !trascina && (t > v1 - (v1 - v0) * 0.1 || t < v0)) { var d = v1 - v0; v0 = Math.max(0, t - d * 0.2); v1 = v0 + d; }
     // il righello: secondi e battute
@@ -78,8 +80,9 @@
     // gli effetti
     (P.fx || []).forEach(function (q) {
       var a3 = X(q.t0), b3 = X(q.t1); if (b3 < 0 || a3 > w) return;
-      var r = ['feedback', 'datamosh', 'slitscan', 'profondita'].indexOf(q.m);
-      c.globalAlpha = 0.35 + 0.65 * Math.max(q.f0, q.f1); c.fillStyle = COLFX[q.m] || '#888'; c.fillRect(a3, Y.effetti[0] + r * 4, Math.max(2, b3 - a3), 3); c.globalAlpha = 1;
+      var r = CORSIA[q.m] || 0, y3 = Y.effetti[0] + 2 + r * 7.5;
+      c.globalAlpha = 0.3 + 0.6 * Math.max(q.f0, q.f1); c.fillStyle = COLFX[q.m] || '#888'; c.fillRect(a3, y3, Math.max(2, b3 - a3), 6); c.globalAlpha = 1;
+      if (r > 0 && b3 - a3 > 44) { c.fillStyle = '#000'; c.font = '9px monospace'; c.fillText(q.m, a3 + 2, y3 + 3.5); c.font = FONT; }
     });
     // il testo
     (tr.testo || []).forEach(function (r) {
@@ -104,7 +107,7 @@
     v0 = Math.max(0, tm - (tm - v0) * d / (v1 - v0)); v1 = v0 + d;
   }, { passive: false });
   cv.addEventListener('mousedown', function (e) {
-    var tr = M.traccia(); if (!tr) return; var p = dove(e), rg = riga(p.y), P = tr.piano, i;
+    var tr = M.traccia(); if (!tr || tr.live) return; var p = dove(e), rg = riga(p.y), P = tr.piano, i;
     trascina = { x0: p.x, v0: v0, v1: v1, mosso: false, rg: rg };
     if (rg === 'disegni') {
       for (i = 1; i < P.length; i++) if (Math.abs(X(P[i].t0) - p.x) < 5) { trascina.taglio = i; break; }
