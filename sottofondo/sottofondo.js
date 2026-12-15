@@ -28,6 +28,10 @@
 
   var cs = document.currentScript;
   var attesa = !!(cs && cs.hasAttribute('data-attesa'));
+  /* data-silenzio: questa pagina vuole il silenzio (il sito desktop). Se e' aperta dentro liminal.exe la musica di
+     fuori sfuma e si ferma finche' la pagina resta aperta, poi riparte dal punto in cui era; da sola non parte. */
+  var silenzio = !!(cs && cs.hasAttribute('data-silenzio'));
+  if (silenzio) attesa = true;
   var src = (cs && cs.src || '').replace(/sottofondo\.js.*$/, '') + 'grubbed-host.mp3?v=2';
 
   var el = null, ctx = null, guad = null;
@@ -78,7 +82,7 @@
     };
     ['play', 'playing', 'pause', 'ended', 'volumechange', 'emptied'].forEach(function (t) { document.addEventListener(t, avvisa, true); });
     window.Sottofondo = {
-      ospite: true, suonaQui: suonaAltro,
+      ospite: true, suonaQui: silenzio ? function () { return true; } : suonaAltro,
       avvia: function () { }, sblocca: function () { },
       muto: function (m) { try { padrone.muto(m); } catch (e) { } }
     };
