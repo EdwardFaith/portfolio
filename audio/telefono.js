@@ -75,6 +75,11 @@
     var pl = $('play'); if (pl) onda.push(tasto(pl, nome(pl) || 'play', { largo: 1 }));
     var bi = $('b-inizio'); if (bi && pan === 'musica') onda.push(tasto(bi, '⏮ dall\'inizio'));
     G.push({ t: 'IN ONDA', b: onda });
+    // il secondo schermo (il proiettore): aprirlo e chiuderlo, togliere il link che ci sta sopra
+    var sec = [], bu = $('b-uscita');
+    if (bu) { var ap = bu.classList.contains('on'); sec.push(tasto(bu, ap ? '⧉ chiudi il secondo schermo' : '⧉ apri il secondo schermo', { on: ap, largo: 1 })); }
+    var oc = $('o-chiudi'); if (oc) sec.push(tasto(oc, 'togli il link dal secondo schermo'));
+    if (sec.length) G.push({ t: 'IL SECONDO SCHERMO', b: sec });
 
     var P = $('p-' + pan); if (!P) return { G: G };
     var rip = tutti('#p-' + pan + ' .ripresa button'); if (rip.length) G.push({ t: 'LA RIPRESA', b: rip.map(function (b) { return tasto(b); }) });
