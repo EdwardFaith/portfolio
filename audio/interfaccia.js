@@ -244,28 +244,47 @@
     if (e.key === 'Escape') { if (!Esporta.inCorso()) fE.classList.remove('on'); if (window.Timeline) Timeline.chiudi(); }
   });
 
-  // ---------------- i tre modi: VIDEO, MUSICA, VOCE ----------------
-  var bm = document.querySelectorAll('#modi button');
+  // ---------------- i tre pannelli: MUSICA, VOCE, VIDEO E SPOT ----------------
+  // MUSICA e VOCE cambiano quello che va in onda; VIDEO E SPOT no: e' la scaletta da mandare sopra a quello che c'e'.
+  // Dentro MUSICA si sceglie la regia: con l'orchestra (la sala) o solo le visual.
+  var bm = document.querySelectorAll('#modi button'), PAN = 'musica';
+  var REGIA = leggi('montatore-regia') === 'video' ? 'video' : 'musica';
   function modi() {
-    var m = M.modo(); bm.forEach(function (b) { b.classList.toggle('on', b.dataset.m === m); });
-    document.body.dataset.modo = m;
+    var m = M.modo();
+    bm.forEach(function (b) { b.classList.toggle('on', b.dataset.p === PAN); });
+    document.querySelectorAll('.pannello').forEach(function (p) { p.classList.toggle('on', p.id === 'p-' + PAN); });
+    document.body.dataset.pannello = PAN; document.body.dataset.modo = m;
+    document.querySelectorAll('#regia2 button').forEach(function (b) { b.classList.toggle('on', b.dataset.r === REGIA); });
+    var di2 = $('dt-inq'); if (di2) di2.style.display = REGIA === 'musica' ? '' : 'none';
     var tr = M.traccia();
-    if (m !== 'video') $('vuoto').style.display = 'none';
-    else if (!tr && !M.inLive()) $('vuoto').style.display = '';
+    if (m !== 'video' || tr || M.inLive()) $('vuoto').style.display = 'none'; else $('vuoto').style.display = '';
     aggiornaLive();
+    setTimeout(function () { try { dispatchEvent(new Event('resize')); } catch (e) { } }, 0);   // la timeline si rimisura
+  }
+  function vaiModo(m) {
+    M.micVoce = true; M.ingresso = lIng.value || null; M.guadagno = lGain.value / 100;
+    if (m === 'voce') di('apro la voce…');
+    M.modo(m, function (msg) { if (msg) di(msg); modi(); });
   }
   bm.forEach(function (b) {
     b.onclick = function () {
-      M.micVoce = true; M.ingresso = lIng.value || null; M.guadagno = lGain.value / 100;
-      di(b.dataset.m === 'voce' ? 'apro la voce…' : '');
-      M.modo(b.dataset.m, function (msg) { if (msg) di(msg); modi(); });
+      PAN = b.dataset.p; salva('montatore-pannello', PAN);
+      if (PAN === 'musica') vaiModo(REGIA); else if (PAN === 'voce') vaiModo('voce');
       modi();
     };
   });
+  document.querySelectorAll('#regia2 button').forEach(function (b) {
+    b.onclick = function () { REGIA = b.dataset.r; salva('montatore-regia', REGIA); if (PAN === 'musica' || M.modo() !== 'voce') vaiModo(REGIA); modi(); };
+  });
+  // all'avvio: la musica (la voce si riapre a mano: serve il microfono)
+  if (M.modo() !== REGIA) M.modo(REGIA);
   modi();
+  // le gif di Radio KaOsS (anche a voce: «Radio KaOsS»)
+  document.querySelectorAll('#gif3 button').forEach(function (b) { b.onclick = function () { if (window.GifRadio) GifRadio.prepara(); M.gif(+b.dataset.g); }; });
+  (function giroGif() { requestAnimationFrame(giroGif); var n = M.gifOra(); document.querySelectorAll('#gif3 button').forEach(function (b) { b.classList.toggle('on', +b.dataset.g === n); }); })();
 
   // ---------------- le inquadrature della sala ----------------
-  var gi = $('inq'), tastiInq = {}, ORDINE = ['campo', 'mezzo', 'schermo', 'bocca', 'violini', 'celli', 'bassi', 'ottoni', 'corni', 'legni', 'percussioni', 'gong', 'arpe', 'piano', 'direttore'];
+  var gi = $('inq'), tastiInq = {}, ORDINE = ['campo', 'mezzo', 'schermo', 'spalle', 'gru', 'panArchi', 'panFiati', 'bocca', 'violini', 'celli', 'bassi', 'ottoni', 'corni', 'legni', 'percussioni', 'gong', 'arpe', 'piano', 'direttore'];
   var ba = document.createElement('button'); ba.className = 'auto on'; ba.textContent = 'REGIA AUTOMATICA'; ba.onclick = function () { M.inquadra('auto'); };
   gi.appendChild(ba); tastiInq.auto = ba;
   ORDINE.forEach(function (k, n) {
@@ -284,8 +303,6 @@
     if (/^[0-9]$/.test(e.key) && M.modo() !== 'video') { var n = +e.key; M.inquadra(n === 0 ? 'auto' : ORDINE[n - 1]); }
   });
 
-  // ---------------- i modi aprono la loro scheda ----------------
-  bm.forEach(function (b) { b.addEventListener('click', function () { if (b.dataset.m === 'musica') apriScheda('canzoni'); else if (b.dataset.m === 'voce') apriScheda('voce'); }); });
 
   // ---------------- LE CANZONI DEL SITO ----------------
   var CANZ = (window.MUSEO && MUSEO.FILA) ? MUSEO.FILA.list() : [], caricando = null;

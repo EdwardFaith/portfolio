@@ -28,11 +28,33 @@
   .bt.icona { padding: 5px 9px; font-size: 13px; }
   select.sc { background: var(--pan2); border: 1px solid #2b2b31; color: var(--txt); padding: 4px 6px; font-size: 11px; }
   #file, #f-progetto, .nascosto { display: none; }
-  #modi { display: flex; border: 1px solid #2b2b31; }
-  #modi button { background: transparent; border: 0; border-right: 1px solid #2b2b31; color: var(--spento); padding: 6px 14px; cursor: pointer; letter-spacing: .16em; font-size: 11px; }
-  #modi button:last-child { border-right: 0; }
-  #modi button:hover { color: var(--txt); }
-  #modi button.on { background: var(--ross); color: #fff; }
+  #modi { display: flex; gap: 6px; height: 100%; align-items: stretch; padding: 6px 0; }
+  #modi button { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 9px; align-items: center; text-align: left; background: var(--pan2); border: 1px solid #2b2b31; color: var(--mid); padding: 0 16px 0 12px; cursor: pointer; letter-spacing: .16em; font-size: 12px; min-width: 150px; }
+  #modi button i { grid-row: 1 / 3; font-style: normal; font-size: 18px; color: var(--ross); }
+  #modi button small { font-size: 9px; letter-spacing: .04em; color: var(--spento); text-transform: none; }
+  #modi button:hover { color: var(--txt); border-color: #444; }
+  #modi button.on { background: var(--ross); border-color: var(--ross); color: #fff; }
+  #modi button.on i, #modi button.on small { color: #fff; }
+  .pannello { display: none; flex: 1; overflow: auto; padding: 14px; }
+  .pannello.on { display: block; }
+  .pannello h4 { margin: 16px 0 8px; font-weight: 400; color: var(--ross); letter-spacing: .2em; font-size: 10px; }
+  .pannello h4:first-child { margin-top: 0; }
+  .pannello details { border-top: 1px solid var(--riga); margin-top: 12px; padding-top: 10px; }
+  .pannello summary { cursor: pointer; color: var(--txt); letter-spacing: .18em; font-size: 10px; list-style: none; padding: 4px 0; }
+  .pannello summary::before { content: '▸ '; color: var(--ross); }
+  .pannello details[open] summary::before { content: '▾ '; }
+  .pannello details > *:not(summary) { margin-top: 8px; }
+  .scelta2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .scelta2 button { text-align: left; background: var(--pan2); border: 1px solid var(--riga); color: var(--txt); padding: 10px; cursor: pointer; }
+  .scelta2 button b { display: block; font-weight: 400; letter-spacing: .12em; font-size: 11px; }
+  .scelta2 button small { display: block; color: var(--spento); font-size: 10px; margin-top: 3px; line-height: 1.3; }
+  .scelta2 button.on { border-color: var(--ross); background: rgba(196,33,28,.22); }
+  .gif3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .gif3 button { background: var(--pan2); border: 1px solid var(--riga); color: var(--txt); padding: 14px 0; cursor: pointer; letter-spacing: .18em; font-size: 12px; }
+  .gif3 button:hover { border-color: var(--ross); }
+  .gif3 button.on { background: var(--ross); border-color: var(--ross); }
+  body:not([data-pannello="musica"]) #timeline { display: none; }
+  #app { grid-template-rows: 58px 1fr auto; grid-template-columns: 1fr 370px; }
   .inq { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
   .inq button { background: var(--pan2); border: 1px solid var(--riga); color: var(--mid); padding: 6px 4px; cursor: pointer; font-size: 10px; letter-spacing: .06em; }
   .inq button.on { border-color: var(--ross); color: #fff; background: rgba(196,33,28,.25); }
@@ -166,13 +188,13 @@
 <div id="app">
   <header id="top">
     <div id="logo">MONTATORE<b>.EXE</b></div>
-    <div id="modi" title="cosa va in onda"><button data-m="video">VIDEO</button><button data-m="musica">MUSICA</button><button data-m="voce">VOCE</button></div>
+    <nav id="modi">
+      <button data-p="musica"><i>♪</i>MUSICA<small>le canzoni, la regia</small></button>
+      <button data-p="voce"><i>◉</i>VOCE<small>la bocca parla con te</small></button>
+      <button data-p="video"><i>▶</i>VIDEO E SPOT<small>link, pubblicità, sponsor</small></button>
+    </nav>
     <div id="traccia"><div id="tracce"></div><span id="stato">nessuna traccia</span></div>
-    <label class="bt" for="file" title="carica una canzone: prende il posto di quella di prima">♪ carica traccia</label><input id="file" type="file" accept="audio/*" multiple>
-    <label class="bt" for="f-progetto">apri progetto</label><input id="f-progetto" type="file" accept=".json,application/json">
-    <button class="bt" id="b-salva" disabled>salva progetto</button>
     <button class="bt" id="b-uscita" title="apre una finestra collegata solo col video: la porti sul proiettore o sull'altro schermo, qui restano i comandi">⧉ secondo schermo</button>
-    <button class="bt forte" id="b-esporta" disabled>esporta mp4</button>
   </header>
 
   <section id="vis">
@@ -203,69 +225,73 @@
   </section>
 
   <aside id="ins">
-    <nav id="schede">
-      <button data-s="canzoni">CANZONI</button><button data-s="video">VIDEO E SPOT</button><button data-s="voce">VOCE</button><button data-s="regia" class="on">REGIA</button><button data-s="effetti">EFFETTI</button><button data-s="disegni">DISEGNI</button>
-    </nav>
-    <div class="scheda on" id="s-regia">
-      <h4>LA TRACCIA</h4>
-      <div class="dati"><div><b id="d-bpm">—</b><small>BPM</small></div><div><b id="d-dur">—</b><small>DURATA</small></div><div><b id="d-dis">—</b><small>INQUADRATURE</small></div></div>
-      <h4>GLI STRUMENTI, ADESSO</h4>
-      <div class="metri"><div><span>BATTERIA</span><i id="m0"></i></div><div><span>BASSO</span><i id="m1"></i></div><div><span>VOCE</span><i id="m2"></i></div><div><span>SYNTH</span><i id="m3"></i></div></div>
-      <h4>LO STILE DEL MONTAGGIO</h4>
-      <p class="nota">Lo sceglie l'ascolto dal tipo di musica, o lo forzi tu. Cambia tagli, scomposizioni, effetti e quando entra Radio KaOsS.</p>
-      <div class="stili" id="stili"></div>
-      <select id="stile" style="display:none"></select>
-      <h4>LA SALA · LE INQUADRATURE</h4>
-      <p class="nota">Nei modi MUSICA e VOCE la regia taglia da sola, a tempo, secondo cosa suona. Se scegli un'inquadratura la tieni tu (tasti 1-9 · 0 = automatica).</p>
-      <div class="inq" id="inq"></div>
-      <h4>RIFARE</h4>
-      <div class="riga-c"><button class="bt" id="r-rigenera">rigenera (tiene i bloccati)</button><button class="bt" id="r-tutto">rifai tutto</button></div>
-    </div>
-    <div class="scheda" id="s-effetti">
-      <p class="nota">Gli effetti entrano da soli secondo la musica (gli schermi e la rotazione nei drop, il tunnel nel build, il caleidoscopio nei break...). Qui decidi quali e quanto. Per forzarne uno su un pezzo: cliccalo nella timeline.</p>
-      <div class="fxr" style="grid-template-columns:1fr 120px"><label>QUANTITA' DI EFFETTI<small>tutti insieme</small></label><input type="range" id="fx-tutti" min="0" max="150" value="100"></div>
-      <div id="fx-lista"></div>
-    </div>
-    <div class="scheda" id="s-disegni">
-      <p class="nota">Le scene di liminal.exe che entrano nel montaggio. Clic per toglierla o rimetterla: il montaggio si rifa' da solo.</p>
-      <div class="riga-c"><button class="bt" id="d-tutti">tutti</button><button class="bt" id="d-nessuno">nessuno</button></div>
-      <div class="griglia-d" id="d-griglia"></div>
-    </div>
-    <div class="scheda" id="s-canzoni">
-      <h4>LE CANZONI DEL SITO</h4>
-      <p class="nota">Le canzoni di Radio KaOsS, gia' pronte: un clic e la sala la monta (la prima volta ci mette qualche secondo ad ascoltarla). Oppure carica una traccia tua.</p>
-      <div class="riga-c"><label class="bt" for="file">♪ carica dal computer</label></div>
+    <!-- ======================= MUSICA ======================= -->
+    <div class="pannello" id="p-musica">
+      <h4>LA REGIA</h4>
+      <div class="scelta2" id="regia2">
+        <button data-r="musica"><b>CON L'ORCHESTRA</b><small>la sala, l'orchestra che suona, la regia che taglia</small></button>
+        <button data-r="video"><b>SOLO VISUAL</b><small>i disegni di liminal.exe a tutto schermo</small></button>
+      </div>
+      <h4>LE CANZONI</h4>
+      <div class="riga-c"><label class="bt" for="file">♪ carica dal computer</label><input id="file" type="file" accept="audio/*" multiple class="nascosto"></div>
       <div class="lista-o" id="canzoni"></div>
+      <details id="dt-inq" open><summary>LE INQUADRATURE</summary>
+        <p class="nota">La regia taglia da sola, a tempo, secondo cosa suona. Se scegli un'inquadratura la tieni tu (tasti 1-9 · 0 = automatica).</p>
+        <div class="inq" id="inq"></div>
+      </details>
+      <details><summary>LO STILE DEL MONTAGGIO</summary>
+        <div class="dati"><div><b id="d-bpm">—</b><small>BPM</small></div><div><b id="d-dur">—</b><small>DURATA</small></div><div><b id="d-dis">—</b><small>INQUADRATURE</small></div></div>
+        <div class="metri" style="margin-top:8px"><div><span>BATTERIA</span><i id="m0"></i></div><div><span>BASSO</span><i id="m1"></i></div><div><span>VOCE</span><i id="m2"></i></div><div><span>SYNTH</span><i id="m3"></i></div></div>
+        <p class="nota" style="margin-top:10px">Lo sceglie l'ascolto dal tipo di musica, o lo forzi tu.</p>
+        <div class="stili" id="stili"></div>
+        <select id="stile" style="display:none"></select>
+        <div class="riga-c"><button class="bt" id="r-rigenera">rigenera (tiene i bloccati)</button><button class="bt" id="r-tutto">rifai tutto</button></div>
+      </details>
+      <details><summary>GLI EFFETTI</summary>
+        <div class="fxr" style="grid-template-columns:1fr 120px"><label>QUANTITA' DI EFFETTI<small>tutti insieme</small></label><input type="range" id="fx-tutti" min="0" max="150" value="100"></div>
+        <div id="fx-lista"></div>
+      </details>
+      <details><summary>I DISEGNI</summary>
+        <div class="riga-c"><button class="bt" id="d-tutti">tutti</button><button class="bt" id="d-nessuno">nessuno</button></div>
+        <div class="griglia-d" id="d-griglia"></div>
+      </details>
+      <details><summary>DAL VIVO (IL MIXER, LE CASSE)</summary>
+        <p class="nota">Al posto di una canzone, il montaggio segue quello che entra adesso dall'ingresso scelto nella VOCE: la cassa taglia, l'energia decide break, strofa e drop.</p>
+        <div class="riga-c"><button class="bt" id="l-via">● avvia il live</button><span id="l-stato" class="nota" style="margin:0"></span></div>
+      </details>
+      <details><summary>PROGETTO ED ESPORTAZIONE</summary>
+        <div class="riga-c"><label class="bt" for="f-progetto">apri progetto</label><input id="f-progetto" type="file" accept=".json,application/json" class="nascosto"><button class="bt" id="b-salva" disabled>salva progetto</button></div>
+        <div class="riga-c"><button class="bt forte" id="b-esporta" disabled>esporta mp4</button></div>
+      </details>
     </div>
-    <div class="scheda" id="s-video">
-      <div id="onda-ora"><span></span><button data-d="schermo">sullo schermo</button><button data-d="pieno">tutto schermo</button><button data-x="1">■ stop</button></div>
-      <h4>AGGIUNGI</h4>
-      <p class="nota">Incolla un link di YouTube (va in onda fino alla fine, col suono) o di un sito (si apre sul secondo schermo), oppure carica un video dal computer.</p>
-      <div class="campo"><input id="o-url" placeholder="https://youtube.com/... o un sito" style="flex:2"><input id="o-nome" placeholder="nome (facoltativo)"></div>
-      <div class="riga-c"><button class="bt forte" id="o-agg">+ aggiungi il link</button><label class="bt" for="f-video">+ carica un video</label><input id="f-video" class="nascosto" type="file" accept="video/*" multiple></div>
-      <h4>IN SCALETTA</h4>
-      <p class="nota">▶ schermo: sullo schermo della sala · ⛶ pieno: a tutto schermo. Quando finisce si torna alla regia e la canzone riparte. ↑↓ per spostarli, ✎ per rinominarli.</p>
-      <div class="lista-o" id="scaletta"></div>
-      <div class="riga-c"><button class="bt" id="o-chiudi">chiudi il link aperto</button><button class="bt" id="o-spot">rimetti gli spot del sito</button></div>
-    </div>
-    <div class="scheda" id="s-voce">
-      <h4>LA VOCE</h4>
-      <p class="nota">Nel modo VOCE la bocca di Radio KaOsS parla con te: si apre e si chiude su ogni sillaba, e la camera si avvicina quando parli. Qui scegli il microfono e quanto forte sente.</p>
+    <!-- ======================= VOCE ======================= -->
+    <div class="pannello" id="p-voce">
+      <h4>IL MICROFONO</h4>
+      <p class="nota">La bocca di Radio KaOsS si apre e si chiude su ogni sillaba; quando parli la camera si avvicina.</p>
+      <div class="metri" style="grid-template-columns:1fr;height:14px"><div><i id="l-livello" style="height:100%;width:0;right:auto;transition:width .06s"></i></div></div>
       <div class="riga-c"><select class="sc" id="l-ingresso" style="flex:1"><option value="">ingresso predefinito</option></select></div>
-      <div class="fxr" style="grid-template-columns:1fr 120px"><label>SENSIBILITA'<small>quanto forte sente l'ingresso</small></label><input type="range" id="l-gain" min="20" max="400" value="100"></div>
-      <div class="metri" style="grid-template-columns:1fr;height:10px"><div><i id="l-livello" style="height:100%;width:0;right:auto;transition:width .06s"></i></div></div>
+      <div class="fxr" style="grid-template-columns:1fr 120px"><label>SENSIBILITA'<small>quanto forte sente</small></label><input type="range" id="l-gain" min="20" max="400" value="100"></div>
+      <h4>RADIO KAOSS · LE GIF</h4>
+      <p class="nota">Di' «Radio KaOsS» e parte una gif (o «Radio KaOsS uno / due / tre»). Oppure premi qui.</p>
+      <div class="gif3" id="gif3"><button data-g="1">GIF 1</button><button data-g="2">GIF 2</button><button data-g="3">GIF 3</button></div>
       <h4>I SUONI</h4>
-      <p class="nota">Sottofondi, jingle, effetti: un clic suona, un altro ferma. Nel modo VOCE muovono anche la bocca. Restano qui la prossima volta.</p>
       <div class="riga-c"><label class="bt" for="f-suoni">+ aggiungi suoni</label><input id="f-suoni" class="nascosto" type="file" accept="audio/*" multiple><button class="bt" id="s-stop">■ ferma tutti</button></div>
       <div class="pad" id="pad"></div>
       <h4>I SOTTOTITOLI</h4>
-      <p class="nota">Quello che dici viene scritto in basso. Le parole chiave (ragno, coniglio, occhio, sole, fuoco, mare, casa...) chiamano il loro disegno. Serve Chrome o Edge.</p>
-      <div class="riga-c"><label><input type="checkbox" id="v-sub"> sottotitoli accesi</label>
+      <div class="riga-c"><label><input type="checkbox" id="v-sub"> scrivi a schermo quello che dico</label>
         <select class="sc" id="v-lingua"><option value="it-IT">italiano</option><option value="en-US">english</option><option value="es-ES">español</option><option value="fr-FR">français</option></select></div>
       <div id="v-stato" class="nota"></div>
-      <h4>IL LIVE CON LA MUSICA</h4>
-      <p class="nota">Il montaggio dei disegni fatto adesso su quello che entra (il mixer, le casse): la cassa taglia, l'energia decide break, strofa e drop.</p>
-      <div class="riga-c"><button class="bt" id="l-via">● avvia il live</button><span id="l-stato" class="nota" style="margin:0"></span></div>
+    </div>
+    <!-- ======================= VIDEO E SPOT ======================= -->
+    <div class="pannello" id="p-video">
+      <div id="onda-ora"><span></span><button data-d="schermo">sullo schermo</button><button data-d="pieno">tutto schermo</button><button data-x="1">■ stop</button></div>
+      <p class="nota">Qui ci sono i video da mandare in onda sopra quello che sta andando (la musica o la voce): gli spot, le pubblicità, gli sponsor, i link. Quando finiscono si torna dove eri.</p>
+      <h4>IN SCALETTA</h4>
+      <div class="lista-o" id="scaletta"></div>
+      <h4>AGGIUNGI</h4>
+      <div class="campo"><input id="o-url" placeholder="link di YouTube o di un sito" style="flex:2"><input id="o-nome" placeholder="nome"></div>
+      <div class="riga-c"><button class="bt forte" id="o-agg">+ aggiungi il link</button><label class="bt" for="f-video">+ carica un video</label><input id="f-video" class="nascosto" type="file" accept="video/*" multiple></div>
+      <div class="riga-c"><button class="bt" id="o-chiudi">chiudi il link aperto</button><button class="bt" id="o-spot">rimetti gli spot del sito</button></div>
     </div>
   </aside>
 
@@ -318,6 +344,7 @@
 <script src="mp4mux.js"></script>
 <script src="esporta.js"></script>
 <script src="cartella.js"></script>
+<script src="gif.js"></script>
 <script src="interfaccia.js"></script>
 </body>
 </html>

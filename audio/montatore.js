@@ -819,31 +819,103 @@
   }
   function finale(A, Fx, s, suona) {
     var sp = SPOT && SPOT.el && SPOT.el.readyState >= 2 ? SPOT.el : null;
+    var gq = gifOra();   // la gif di Radio KaOsS chiamata a voce: copre tutto il resto
     o.save(); o.setTransform(1, 0, 0, 1, 0, 0); o.globalAlpha = 1; o.globalCompositeOperation = 'source-over'; if (FILTRO) o.filter = 'none';
-    if (sp && (SPOT.dove === 'pieno' || MODO === 'video')) {
+    if (gq && MODO === 'video') {
+      o.globalAlpha = gq.a; contieni(o, gq.c, gq.c.width, gq.c.height); o.globalAlpha = 1;
+    } else if (sp && (SPOT.dove === 'pieno' || MODO === 'video')) {
       contieni(o, sp, sp.videoWidth || 16, sp.videoHeight || 9);
     } else if (MODO !== 'video' && sala()) {
       scx.setTransform(1, 0, 0, 1, 0, 0); scx.globalAlpha = 1;
       if (sp) contieni(scx, sp, sp.videoWidth || 16, sp.videoHeight || 9);
       else { scx.globalCompositeOperation = 'copy'; scx.drawImage(out, 0, 0); scx.globalCompositeOperation = 'source-over'; }
+      if (gq) {   // la gif sullo schermo della sala: entra con uno strappo, poi si vede pulita
+        var gw = gq.c.width, gh = gq.c.height, rr = Math.min(W / gw, H / gh), dw = gw * rr, dh = gh * rr;
+        scx.globalAlpha = gq.a; scx.fillStyle = '#000'; scx.fillRect(0, 0, W, H);
+        scx.drawImage(gq.c, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        if (gq.strappo > 0) { for (var b = 0; b < 6; b++) { var yb = Math.random() * H, hb = H * (0.03 + Math.random() * 0.08); scx.drawImage(scr, 0, yb, W, hb, (Math.random() - 0.5) * W * 0.3 * gq.strappo, yb, W, hb); } }
+        scx.globalAlpha = 1;
+      }
       var t = adesso(), taglio = segI !== salaSeg; salaSeg = segI;
       var Fz = Fx || {}, A2 = A || { beat: 0.5, t0: 0 };
       var inizioDrop = lampo !== salaLampo && Math.abs(t - lampo) < 0.1; salaLampo = lampo;
       SALA.disegna(o, scr, { t: performance.now() / 1000, beat: A2.beat, fase: (t - (A2.t0 || 0)) / A2.beat, Fx: Fz, tipo: s ? s.tipo : 'break', modo: MODO, suona: !!suona, parla: Math.max(Fz.voce || 0, Fz.nota || 0) * (suona ? 1 : 0), taglio: taglio, dropInizia: inizioDrop });
     }
+    // la dissolvenza fra un modo e l'altro
+    if (DISS) {
+      var qd = (performance.now() - DISS.t0) / DISS.d;
+      if (qd >= 1) DISS = null;
+      else {
+        o.globalAlpha = Math.pow(1 - qd, 1.3); o.drawImage(dissTela, 0, 0, W, H);
+        o.globalAlpha = 0.55 * Math.sin(Math.PI * qd); o.fillStyle = '#000'; o.fillRect(0, 0, W, H); o.globalAlpha = 1;
+      }
+    }
     o.restore();
     sottotitoli(o);
   }
+
+  /* ---------------- LE GIF DI RADIO KAOSS: «Radio KaOsS» detto a voce le chiama ---------------- */
+  var GIFO = null, gifProssima = 0, gifInq = null;
+  function gifOra() {
+    if (!GIFO || !window.GifRadio) return null;
+    var t = (performance.now() - GIFO.t0) / 1000, g = GifRadio.lista[GIFO.n - 1];
+    if (t > GIFO.dur) { GIFO = null; if (gifInq != null && SALA) SALA.inquadra(gifInq); gifInq = null; avvisa(); return null; }
+    var c = g.a(t); if (!c) return null;
+    var a = Math.min(1, t / 0.12, (GIFO.dur - t) / 0.35);
+    return { c: c, a: Math.max(0, a), strappo: t < 0.25 ? 1 - t / 0.25 : 0 };
+  }
+  M.gif = function (n, durata) {
+    if (!window.GifRadio) return;
+    if (!n) { n = gifProssima % 3 + 1; } gifProssima = n;
+    var g = GifRadio.lista[n - 1]; if (!g) return;
+    var parti = function () {
+      if (MODO !== 'video' && SALA && gifInq == null) { gifInq = SALA.automatica() ? 'auto' : SALA.inquadraturaOra(); SALA.inquadra('schermo'); }
+      GIFO = { n: n, t0: performance.now(), dur: durata || 5 }; avvisa();
+    };
+    if (g.pronta) parti(); else g.carica().then(parti);
+  };
+  M.gifOra = function () { return GIFO ? GIFO.n : 0; };
+  var RADIO_RE = /radio\s*-?\s*(k|c|ch|q)\s*h?\s*[aà]\s*[oò0]\s*s+/i, gifUltima = 0;
+  function cercaRadio(testo) {
+    if (!RADIO_RE.test(testo)) return;
+    var ora2 = performance.now(); if (ora2 - gifUltima < 3500) return; gifUltima = ora2;
+    var dopo = testo.split(RADIO_RE).pop() || '', n = /\b(uno|1|primo|prima)\b/i.test(dopo) ? 1 : /\b(due|2|secondo|seconda)\b/i.test(dopo) ? 2 : /\b(tre|3|terzo|terza)\b/i.test(dopo) ? 3 : 0;
+    M.gif(n);
+  }
+  /* il passaggio da un modo all'altro: l'immagine di prima si dissolve nella nuova (con un respiro di buio),
+     e la musica scende piano prima di fermarsi, e risale piano quando riparte */
+  var DISS = null, dissTela = null, riprendiCanzone = false;
+  function dissolvi() {
+    if (!dissTela || dissTela.width !== W || dissTela.height !== H) dissTela = tela(W, H);
+    var c = dissTela.getContext('2d'); c.globalCompositeOperation = 'copy'; c.drawImage(out, 0, 0); c.globalCompositeOperation = 'source-over';
+    DISS = { t0: performance.now(), d: 900 };
+  }
+  function sfumaCanzone(su, ms, poi) {
+    if (!gainNode || !audioCtx) { poi && poi(); return; }
+    var g = gainNode.gain, t0 = audioCtx.currentTime;
+    try { g.cancelScheduledValues(t0); g.setValueAtTime(g.value, t0); g.linearRampToValueAtTime(su ? 0.9 : 0.0001, t0 + ms / 1000); } catch (e) { g.value = su ? 0.9 : 0; }
+    if (poi) setTimeout(poi, ms);
+  }
   M.modo = function (k, fatto) {
     if (k == null) return MODO;
-    if (['video', 'musica', 'voce'].indexOf(k) < 0) return MODO;
-    var era = MODO; MODO = k;
+    if (['video', 'musica', 'voce'].indexOf(k) < 0 || k === MODO) { fatto && fatto(''); return MODO; }
+    var era = MODO;
+    dissolvi(); MODO = k;
     try { localStorage.setItem('montatore-modo', k); } catch (e) { }
     if (k === 'voce') {
-      if (!LIVE || !LIVE.soloRadio) M.live({ soloRadio: true, microfono: M.micVoce, dispositivo: M.ingresso, guadagno: M.guadagno }, fatto);
-      else fatto && fatto('');
-    } else if (era === 'voce' && LIVE && LIVE.soloRadio) { M.fermaLive(); fatto && fatto(''); }
-    else fatto && fatto('');
+      if (window.GifRadio) GifRadio.prepara();   // le gif di Radio KaOsS pronte prima che tu le chiami
+      M.parole(true);                           // la voce ascolta le parole (anche senza sottotitoli a schermo)
+      var vai = function () { if (!LIVE || !LIVE.soloRadio) M.live({ soloRadio: true, microfono: M.micVoce, dispositivo: M.ingresso, guadagno: M.guadagno }, fatto); else fatto && fatto(''); };
+      riprendiCanzone = !au.paused && !LIVE;
+      if (riprendiCanzone) sfumaCanzone(false, 600, function () { au.pause(); sfumaCanzone(true, 10); vai(); }); else vai();
+    } else {
+      if (era === 'voce') { if (!SUB.mostra) M.parole(false); }
+      if (era === 'voce' && LIVE && LIVE.soloRadio) {
+        M.fermaLive();
+        if (riprendiCanzone && tracce[ora]) { riprendiCanzone = false; sfumaCanzone(false, 10); avviaAudio(); au.play(); sfumaCanzone(true, 900); }
+      }
+      fatto && fatto('');
+    }
     avvisa();
     return MODO;
   };
@@ -1110,7 +1182,7 @@
   /* ---------------- i sottotitoli: quello che dici, scritto in basso ---------------- */
   var SUB = { testo: '', fino: 0, ric: null, acceso: false, lingua: 'it-IT' };
   function sottotitoli(o) {
-    var ora2 = performance.now(); if (!SUB.testo || ora2 > SUB.fino) return;
+    var ora2 = performance.now(); if (!SUB.mostra || !SUB.testo || ora2 > SUB.fino) return;
     var a = Math.min(1, (SUB.fino - ora2) / 500), k = Math.min(W, H) / 1080, size = Math.round(40 * k), lh = size * 1.3, maxW = W * 0.84;
     o.save(); o.font = '400 ' + size + 'px ' + FONT; o.textBaseline = 'alphabetic';
     var parole = SUB.testo.split(/\s+/), righeS = [], r = '';
@@ -1148,12 +1220,20 @@
     }
   }
   M.dici = function (testo, finale) {   // quello che arriva dalla voce (o da chi prova): sottotitolo + parole chiave
+    cercaRadio(testo);
     SUB.testo = testo; SUB.fino = performance.now() + 3500;
     if (finale) { var trq = M.traccia(); if (trq) { trq.testo = trq.testo || []; trq.testo.push({ t: adesso(), r: testo }); } }
     chiamaScena(finale ? testo : (testo.split(/\s+/).slice(-1)[0] || ''));
   };
+  // i sottotitoli a schermo; l'ascolto delle parole resta acceso anche senza, nel modo voce
   M.sottotitoli = function (on, lingua, avviso) {
-    if (lingua) SUB.lingua = lingua;
+    SUB.mostra = !!on;
+    if (on || MODO === 'voce') return M.parole(true, lingua, avviso);
+    return M.parole(false, lingua);
+  };
+  M.parole = function (on, lingua, avviso) {
+    if (lingua && lingua !== SUB.lingua) { SUB.lingua = lingua; if (SUB.acceso) { SUB.acceso = false; } }
+    if (on && SUB.acceso && SUB.ric) return true;
     var R = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!on) { SUB.acceso = false; if (SUB.ric) try { SUB.ric.stop(); } catch (e) { } SUB.ric = null; SUB.testo = ''; return true; }
     if (!R) { avviso && avviso('questo browser non sa trascrivere la voce: usa Chrome o Edge'); return false; }
