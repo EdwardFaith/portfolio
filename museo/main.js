@@ -2303,6 +2303,7 @@
   /* il menu di gioco (le tre lineette rosse) chiede: dove sei, e dove puoi andare */
   G.mete = meteList;
   G.dove = function () { return room; };
+  G.mappa = function () { openMap(); };
   function openMap() {
     if (!M.PANEL || !M.PANEL.map) return;
     var list = meteList(), i, cur = 0;
@@ -2434,7 +2435,7 @@
         /* Q non apre più il questionario: quello lo dà solo il bar.
            Qui si apre la mappa — tutte le sezioni, in fila. */
         e.preventDefault();
-        if (M.MENUG) M.MENUG.apri("vai"); else openMap();
+        openMap();   // Q: i teletrasporti a cartelle, come sempre
       } else if (k === "m" || k === "M") cycleLang();
       if (k === "ArrowLeft" || k === "ArrowRight" || k === " ") e.preventDefault();
     });
