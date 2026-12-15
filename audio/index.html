@@ -236,6 +236,16 @@
   .fv-r span { color: #7d7672; } .fv-r b { font-weight: 400; color: #cfc8c0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fv-r i { font-style: normal; font-size: 9px; letter-spacing: .1em; color: #7d7672; } .fv-r.su i { color: #e8231c; }
   .fv-r .bt { padding: 1px 6px; }
+  .vs-titolo { font-size: 10px; letter-spacing: .18em; color: var(--txt); margin: 12px 0 6px; }
+  .scelta3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .scelta3.sei { grid-template-columns: repeat(3, 1fr); }
+  .scelta3 button { background: var(--pan2); border: 1px solid #2b2b31; color: var(--txt); padding: 9px 6px 8px; cursor: pointer; text-align: center; }
+  .scelta3 button b { display: block; font-weight: 400; font-size: 11px; letter-spacing: .12em; }
+  .scelta3 button small { display: block; font-size: 9px; color: var(--spento); margin-top: 2px; }
+  .scelta3 button:hover { border-color: var(--ross); }
+  .scelta3 button.on { background: var(--ross); border-color: var(--ross); color: #fff; }
+  .scelta3 button.on small { color: #ffd9d6; }
+  .scelta3 button i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; border: 1px solid #555; }
   .vs-nota { display: block; font-size: 10px; color: #7d7672; margin-top: 6px; line-height: 1.4; }
   /* lo schermo intero: solo il video */
   body.pieno #app { grid-template-rows: 0 1fr 0; grid-template-columns: 1fr 0; }
@@ -258,6 +268,7 @@
   #liminal .pagina { position: absolute; left: 0; top: 0; width: 1280px; }
   #liminal canvas { display: none !important; }
 </style>
+<link rel="stylesheet" href="plancia.css">
 </head>
 <body>
 <div id="app">
@@ -337,7 +348,10 @@
         <div class="vs-stato" id="vs-stato">…</div>
         <div class="vs-barra"><i id="vs-barra"></i></div>
         <div class="riga-c"><button class="bt forte" id="vs-scarica">⬇ scarica</button><button class="bt" id="vs-svuota">svuota</button></div>
-        <div class="riga-c"><button class="bt" id="vs-solo">solo simboli</button><button class="bt" id="vs-si">simboli sì</button><button class="bt" id="vs-no">simboli no</button></div>
+        <div class="vs-titolo">COSA ENTRA NEL MONTAGGIO</div>
+        <div class="scelta3" id="vs-mix"><button data-m="disegni"><b>SOLO DISEGNI</b><small>quelli di liminal.exe</small></button><button data-m="tutti"><b>TUTTI E DUE</b><small>disegni e simboli insieme</small></button><button data-m="simboli"><b>SOLO SIMBOLI</b><small>le visual in caratteri</small></button></div>
+        <div class="vs-titolo">I COLORI DEI SIMBOLI</div>
+        <div class="scelta3 sei" id="vs-col"></div>
         <small class="vs-nota">scaricate una volta, restano nel browser: il montatore non le riscarica più. Se ne arrivano di nuove, «aggiorna» prende solo quelle.</small>
       </details>
       <details><summary>DAL VIVO (IL MIXER, LE CASSE)</summary>
@@ -440,5 +454,9 @@
 <script src="gif.js"></script>
 <script src="interfaccia.js"></script>
 <script src="pannelli.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="lib/peerjs.min.js"></script>
+<script src="telefono.js"></script>
+<script src="plancia.js"></script>
 </body>
 </html>

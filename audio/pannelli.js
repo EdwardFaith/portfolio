@@ -293,7 +293,7 @@
   var VA = window.VisualAscii, M = window.MONTATORE, $ = function (id) { return document.getElementById(id); };
   var st = $('vs-stato'), barra = $('vs-barra'), bS = $('vs-scarica'), bV = $('vs-svuota');
   if (!st) return;
-  if (!VA || !VA.lista.length) { st.textContent = 'nessuna visual in simboli nel sito'; ['vs-scarica', 'vs-svuota', 'vs-solo', 'vs-si', 'vs-no'].forEach(function (k) { $(k).disabled = true; }); return; }
+  if (!VA || !VA.lista.length) { st.textContent = 'nessuna visual in simboli nel sito'; ['vs-scarica', 'vs-svuota'].forEach(function (k) { $(k).disabled = true; }); return; }
   // l'elenco: ogni visual, quanto pesa, se e' arrivata (e quando) o quanto manca
   var lis = document.createElement('div'); lis.className = 'vs-lista';
   barra.parentNode.parentNode.insertBefore(lis, barra.parentNode.nextSibling);
@@ -347,9 +347,35 @@
   function tutti() { return M.disegni().map(function (d) { return d.n; }); }
   function simboli() { return M.disegni().filter(function (d) { return d.ascii; }).map(function (d) { return d.n; }); }
   function rifai() { if (window.__ridisegnaDisegni) window.__ridisegnaDisegni(); }
-  $('vs-solo').onclick = function () { M.accendiTanti(tutti().concat(['radio']).filter(function (n) { return simboli().indexOf(n) < 0; }), false); M.accendiTanti(simboli(), true); rifai(); };
-  $('vs-si').onclick = function () { M.accendiTanti(simboli(), true); rifai(); };
-  $('vs-no').onclick = function () { M.accendiTanti(simboli(), false); rifai(); };
+  // COSA ENTRA: solo disegni, tutti e due, solo simboli. La scelta resta accesa (rossa): si legge dallo stato vero
+  function disegniVeri() { return tutti().filter(function (n) { return simboli().indexOf(n) < 0; }); }
+  var MIX = $('vs-mix');
+  MIX.querySelectorAll('button').forEach(function (b) {
+    b.onclick = function () {
+      var m = b.dataset.m;
+      if (m === 'disegni') { M.accendiTanti(disegniVeri().concat(['radio']), true); M.accendiTanti(simboli(), false); }
+      else if (m === 'simboli') { M.accendiTanti(disegniVeri(), false); M.accendiTanti(simboli(), true); }
+      else { M.accendiTanti(disegniVeri().concat(['radio']).concat(simboli()), true); }
+      rifai(); segnaMix();
+    };
+  });
+  function segnaMix() {
+    var aS = simboli().some(function (n) { return M.acceso(n); }), aD = disegniVeri().some(function (n) { return M.acceso(n); });
+    var m = aS && aD ? 'tutti' : aS ? 'simboli' : 'disegni';
+    MIX.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.m === m); });
+  }
+  segnaMix(); setInterval(segnaMix, 700);
+  // I COLORI: variano da un'inquadratura all'altra, oppure uno solo per tutte
+  var COL = $('vs-col'), CAMP = { 'variano': 'linear-gradient(90deg,#e8231c 0 33%,#efe9e2 33% 66%,#8f8a86 66%)', 'rosso': '#e8231c', 'bianco': '#efe9e2', 'grigio': '#8f8a86', 'bianco e nero': 'linear-gradient(90deg,#4a4745 0 33%,#a29d98 33% 66%,#fff 66%)', 'rosso e bianco': 'linear-gradient(90deg,#e8231c 0 50%,#f4eee8 50%)' };
+  var scelto = null; try { scelto = localStorage.getItem('montatore-colore-simboli') || null; } catch (e) { }
+  if (VA.colore) VA.colore(scelto);
+  ['variano'].concat(VA.colori || []).forEach(function (nome) {
+    var b = document.createElement('button'); b.innerHTML = '<b><i style="background:' + CAMP[nome] + '"></i>' + nome.toUpperCase() + '</b>';
+    b.onclick = function () { scelto = nome === 'variano' ? null : nome; VA.colore(scelto); try { if (scelto) localStorage.setItem('montatore-colore-simboli', scelto); else localStorage.removeItem('montatore-colore-simboli'); } catch (e) { } segnaCol(); };
+    b.dataset.c = nome; COL.appendChild(b);
+  });
+  function segnaCol() { COL.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', (scelto || 'variano') === b.dataset.c); }); }
+  segnaCol();
   aggiorna();
   setInterval(function () { if (!occupato && document.getElementById('dt-simboli').open) elenco(); }, 4000);   // anche quelle che si aprono mentre monti
 })();

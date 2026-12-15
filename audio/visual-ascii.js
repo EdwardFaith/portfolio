@@ -119,6 +119,41 @@
     return attesa[n];
   }
 
+  /* I COLORI: ogni inquadratura ha la sua tavolozza (rosso, bianco, grigio, bianco e nero, rosso con le luci bianche).
+     Si sceglie dal nome della visual e dal momento del taglio: la stessa visual torna ogni volta in un colore diverso */
+  var TAVOLOZZE = [
+    { nome: 'rosso', peso: 3, fondo: '#000', toni: ['#e8231c'] },
+    { nome: 'bianco', peso: 2, fondo: '#000', toni: ['#efe9e2'] },
+    { nome: 'grigio', peso: 1.5, fondo: '#000', toni: ['#8f8a86'] },
+    { nome: 'bianco e nero', peso: 2, fondo: '#000', toni: ['#4a4745', '#a29d98', '#ffffff'] },
+    { nome: 'rosso e bianco', peso: 1.5, fondo: '#000', toni: ['#e8231c', '#f4eee8'] }
+  ];
+  var PESO_TOT = TAVOLOZZE.reduce(function (a, p) { return a + p.peso; }, 0);
+  function hash(t) { var h = 2166136261; for (var k = 0; k < t.length; k++) { h ^= t.charCodeAt(k); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
+  var FORZATA = null;   // VisualAscii.colore('rosso') la fissa per tutte; null = variano
+  function tavolozza(n, seme) {
+    if (FORZATA) for (var f = 0; f < TAVOLOZZE.length; f++) if (TAVOLOZZE[f].nome === FORZATA) return TAVOLOZZE[f];
+    var u = hash(n + '|' + Math.round((seme || 0) * 1e6)) * PESO_TOT;
+    for (var k = 0; k < TAVOLOZZE.length; k++) { u -= TAVOLOZZE[k].peso; if (u <= 0) return TAVOLOZZE[k]; }
+    return TAVOLOZZE[0];
+  }
+  // i caratteri per peso: leggeri, medi, pieni (gli altri diventano spazi, cosi' ogni tono si scrive in una passata)
+  var LEGGERI = " .'`,:;!i?I1l7)(/\\|", PIENI = "*#MW&8%B@$0OQZmwqpdbkhao";
+  function classe(ch) { return LEGGERI.indexOf(ch) >= 0 ? 0 : PIENI.indexOf(ch) >= 0 ? 2 : 1; }
+  function toni(d, i) {
+    d.toni = d.toni || {}; if (d.toni[i]) return d.toni[i];
+    var R = d.righe[i], T = [[], [], [], []];
+    for (var r = 0; r < R.length; r++) {
+      var a = '', b = '', c = '', e = '', riga = R[r];
+      for (var k = 0; k < riga.length; k++) {
+        var ch = riga[k], q = ch === ' ' ? -1 : classe(ch);
+        a += q === 0 ? ch : ' '; b += q === 1 ? ch : ' '; c += q === 2 ? ch : ' '; e += q === 0 || q === 1 ? ch : ' ';
+      }
+      T[0].push(a); T[1].push(b); T[2].push(c); T[3].push(e);   // 3 = leggeri + medi insieme (per le tavolozze a due toni)
+    }
+    return (d.toni[i] = T);
+  }
+
   var tele = {};
   function tela(n, t, W, H, seme) {
     var d = dati[n]; if (!d) { prepara(n); return null; }
@@ -126,7 +161,7 @@
     var N = d.righe.length;
     // un'inquadratura corta prende un pezzo della scena (da un punto diverso ogni volta), una lunga la ripete
     var da = Math.floor((seme || 0) * Math.max(0, N - 4)), i = (da + Math.floor(Math.max(0, t) * d.fps)) % N;
-    var k = n + '|' + i; if (c._k === k) return c; c._k = k;
+    var k = n + '|' + i + '|' + (seme || 0); if (c._k === k) return c; c._k = k;
     var x = c.getContext('2d');
     x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
     // grande quanto lo schermo: riempie l'altezza, e un poco di piu' se il formato e' piu' largo
@@ -134,12 +169,25 @@
     var fs = Math.min(fuori, dentro * 1.25);
     var lw = d.cols * cw * fs, lh = d.rows * fs, ox = (W - lw) / 2, oy = (H - lh) / 2;
     x.font = '700 ' + fs.toFixed(2) + 'px "DejaVu Sans Mono", Consolas, Menlo, monospace';
-    x.textBaseline = 'top'; x.fillStyle = ROSSO;
+    x.textBaseline = 'top';
     // ogni font ha i caratteri un poco piu' larghi o stretti: si misura e si stringe, cosi' l'immagine non si deforma
     var adv = x.measureText('MMMMMMMMMM').width / 10, sx = adv > 0 ? (cw * fs) / adv : 1;
+    var P = tavolozza(n, seme);
+    if (P.fondo !== '#000') { x.fillStyle = P.fondo; x.fillRect(0, 0, W, H); }
     x.save(); x.translate(ox, oy); x.scale(sx, 1);
     var R = d.righe[i];
-    for (var r = 0; r < R.length; r++) if (R[r]) x.fillText(R[r], 0, r * fs);
+    if (P.toni.length === 1) {
+      x.fillStyle = P.toni[0];
+      for (var r = 0; r < R.length; r++) if (R[r]) x.fillText(R[r], 0, r * fs);
+    } else {
+      // piu' toni: i caratteri leggeri, medi e pieni hanno ognuno il suo colore (una passata per tono)
+      var T = toni(d, i);
+      for (var q = 0; q < P.toni.length; q++) {
+        if (!P.toni[q]) continue;
+        x.fillStyle = P.toni[q]; var Rq = T[P.toni.length === 2 ? (q ? 2 : 3) : q];
+        for (var r2 = 0; r2 < Rq.length; r2++) if (Rq[r2]) x.fillText(Rq[r2], 0, r2 * fs);
+      }
+    }
     x.restore();
     return c;
   }
@@ -150,6 +198,8 @@
     prepara: prepara,
     scarica: scarica, svuota: svuota, salvate: salvate, stati: stati, kbTotali: totKb,
     pronta: function (n) { return !!dati[n]; },
-    tela: tela
+    tela: tela,
+    colori: TAVOLOZZE.map(function (p) { return p.nome; }),
+    colore: function (v) { if (v !== undefined) { FORZATA = v || null; for (var q in tele) tele[q]._k = ''; } return FORZATA; }
   };
 })();

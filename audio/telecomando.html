@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<title>MONTATORE.EXE · telecomando</title>
+<style>
+  :root { --ross: #e8231c; --fondo: #070707; --carta: #121212; --riga: #2a2a2a; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--fondo); color: #eee; font: 14px/1.35 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+  body { padding: env(safe-area-inset-top) 0 calc(20px + env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; }
+  header { position: sticky; top: 0; z-index: 5; background: rgba(7,7,7,.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--riga); padding: 12px 14px 10px; }
+  .logo { letter-spacing: .18em; font-weight: 700; font-size: 13px; }
+  .logo b { color: var(--ross); }
+  #st { margin-top: 4px; font-size: 11px; color: #888; letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #st.ok::before { content: '● '; color: #3c3; }
+  #st.no::before { content: '● '; color: var(--ross); }
+  #onda { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+  #onda span { font-size: 11px; letter-spacing: .12em; padding: 3px 8px; border: 1px solid var(--riga); color: #bbb; }
+  #onda span.r { background: var(--ross); border-color: var(--ross); color: #fff; }
+  main { padding: 6px 12px; }
+  section { margin: 12px 0; background: var(--carta); border-top: 2px solid var(--ross); padding: 10px 10px 12px; }
+  h2 { margin: 0 0 9px; font-size: 11px; letter-spacing: .2em; color: var(--ross); font-weight: 600; }
+  .g { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 7px; }
+  .g.gr { grid-template-columns: repeat(3, 1fr); }
+  button { font: inherit; color: #eee; background: #1d1d1d; border: 1px solid #333; min-height: 52px; padding: 8px 6px; letter-spacing: .06em; font-size: 13px; border-radius: 3px; touch-action: manipulation; word-break: break-word; }
+  button:active { transform: scale(.97); background: #2a2a2a; }
+  button.on { background: var(--ross); border-color: var(--ross); color: #fff; font-weight: 700; }
+  button.largo { grid-column: 1 / -1; min-height: 58px; font-size: 15px; }
+  button.rosso:not(.on) { border-color: var(--ross); color: #ff6a63; }
+  button.gr { min-height: 64px; font-size: 15px; font-weight: 700; letter-spacing: .12em; }
+  button[disabled] { opacity: .35; }
+  #vuoto { text-align: center; color: #888; padding: 40px 20px; }
+  #vuoto b { display: block; color: #eee; font-size: 16px; margin-bottom: 8px; letter-spacing: .1em; }
+  #codice { margin-top: 14px; display: flex; gap: 6px; justify-content: center; }
+  #codice input { font: inherit; font-size: 18px; letter-spacing: .2em; text-transform: uppercase; width: 12ch; text-align: center; background: #111; color: #fff; border: 1px solid #444; padding: 10px; }
+  #codice button { min-height: 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">MONTATORE<b>.EXE</b> · TELECOMANDO</div>
+  <div id="st">mi collego…</div>
+  <div id="onda"></div>
+</header>
+<main id="m">
+  <div id="vuoto"><b>MI COLLEGO AL COMPUTER…</b>Il montatore deve essere aperto sul computer, con internet.<br>Se non si collega, inquadra di nuovo il QR o scrivi il codice:
+    <form id="codice"><input id="ci" maxlength="8" autocomplete="off" autocapitalize="characters"><button class="bt">vai</button></form>
+  </div>
+</main>
+<script src="lib/peerjs.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (i) { return document.getElementById(i); };
+  var cod = (location.hash || '').replace('#', '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  $('ci').value = cod.toUpperCase();
+  $('codice').onsubmit = function (e) { e.preventDefault(); var v = $('ci').value.toLowerCase().replace(/[^a-z0-9]/g, ''); if (v) { location.hash = v; location.reload(); } };
+  function st(t, ok) { var s = $('st'); s.textContent = t; s.className = ok === 1 ? 'ok' : ok === 0 ? 'no' : ''; }
+  if (!cod) { st('manca il codice: inquadra il QR del montatore', 0); return; }
+  if (!window.Peer) { st('non si carica il collegamento (internet?)', 0); return; }
+
+  var peer = null, c = null, prove = 0, firma = '';
+  function vibra() { try { navigator.vibrate && navigator.vibrate(12); } catch (e) { } }
+  function disegna(d) {
+    var T = d.testa || {}, o = [];
+    o.push(T.off ? '<span class="r">● FUORI ONDA</span>' : '<span class="r">IN ONDA · ' + (T.modo === 'voce' ? 'VOCE' : T.modo === 'musica' ? 'MUSICA' : 'VISUAL') + '</span>');
+    if (T.tr) o.push('<span>' + esc(T.tr).slice(0, 30) + '</span>');
+    if (T.tc) o.push('<span>' + esc(T.tc) + '</span>');
+    $('onda').innerHTML = o.join('');
+    var f = JSON.stringify(d.menu); if (f === firma) return; firma = f;
+    var m = $('m'); m.innerHTML = '';
+    (d.menu.G || []).forEach(function (g) {
+      var s = document.createElement('section'); s.innerHTML = '<h2></h2><div class="g"></div>';
+      s.querySelector('h2').textContent = g.t;
+      var box = s.querySelector('.g'); if (g.b.some(function (b) { return b.gr; })) box.classList.add('gr');
+      g.b.forEach(function (b) {
+        var e = document.createElement('button'); e.textContent = b.t;
+        if (b.on) e.classList.add('on'); if (b.largo) e.classList.add('largo'); if (b.rosso) e.classList.add('rosso'); if (b.gr) e.classList.add('gr');
+        if (b.no) e.disabled = true;
+        e.onclick = function () { vibra(); if (c && c.open) c.send(JSON.stringify({ tap: b.k })); };
+        box.appendChild(e);
+      });
+      m.appendChild(s);
+    });
+  }
+  function esc(s) { return String(s).replace(/[&<>]/g, function (x) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[x]; }); }
+  function collega() {
+    if (!peer || peer.destroyed) {
+      peer = new Peer({ debug: 0 });
+      peer.on('open', apri);
+      peer.on('error', function (e) {
+        if (e && e.type === 'peer-unavailable') st('il montatore non risponde: e\' aperto sul computer?', 0);
+        else st('errore: ' + (e && e.type || '?'), 0);
+        riprova();
+      });
+      peer.on('disconnected', function () { try { peer.reconnect(); } catch (e) { } });
+    } else apri();
+  }
+  function apri() {
+    st('mi collego al montatore ' + cod.toUpperCase() + '…');
+    c = peer.connect('montatorex-' + cod, { reliable: true });
+    c.on('open', function () { prove = 0; st('collegato · ' + cod.toUpperCase(), 1); c.send(JSON.stringify({ ciao: 1 })); });
+    c.on('data', function (d) { try { disegna(typeof d === 'string' ? JSON.parse(d) : d); } catch (e) { } });
+    c.on('close', function () { st('scollegato, riprovo…', 0); riprova(); });
+  }
+  var tR = null;
+  function riprova() { clearTimeout(tR); tR = setTimeout(collega, Math.min(8000, 1500 + 700 * prove++)); }
+  // il telefono che si addormenta: al risveglio si ricollega
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && (!c || !c.open)) { prove = 0; collega(); } });
+  collega();
+})();
+</script>
+</body>
+</html>

@@ -134,7 +134,13 @@
     var sacco = [], prima = null;
     function pesca() {
       if (!sacco.length) {
-        lista.forEach(function (n) { var w = ST.umori[umoreDi[n]] || 1, c = Math.max(1, Math.round(w)); for (var r = 0; r < c; r++) sacco.push(n); });
+        // disegni e visual in simboli insieme, meta' e meta': i simboli sono tanti pezzi, quindi ognuno pesa meno
+        var nA = lista.filter(asc).length, nD = lista.length - nA, kA = nA && nD ? nD / nA : 1;
+        var giro = [];
+        lista.forEach(function (n) { var w = (ST.umori[umoreDi[n]] || 1) * (asc(n) ? kA : 1); giro.push({ n: n, w: w }); });
+        // per ogni giro del sacchetto si pescano i pezzi secondo il peso (cosi' anche un peso sotto 1 esce, ma meno spesso)
+        giro.forEach(function (g, gi) { var c = Math.floor(g.w) + (caso(gi * 3.3 + segs.length * 0.7) < g.w - Math.floor(g.w) ? 1 : 0); for (var r = 0; r < c; r++) sacco.push(g.n); });
+        if (!sacco.length) sacco = lista.slice();
         for (var i = sacco.length - 1; i > 0; i--) { var j = Math.floor(caso(i * 7.1 + segs.length) * (i + 1)), x = sacco[i]; sacco[i] = sacco[j]; sacco[j] = x; }
       }
       var k = sacco.length - 1; while (k > 0 && sacco[k] === prima) k--;
@@ -1279,7 +1285,12 @@
   function pescaLive(prima) {
     var ok = DISEGNI.filter(function (d) { return !d.ruolo && acceso(d.n) && d.n !== prima; }).map(function (d) { return d.n; });
     if (!ok.length) ok = DISEGNI.map(function (d) { return d.n; });
-    if (!sacchettoLive.length) sacchettoLive = ok.slice().sort(function () { return Math.random() - 0.5; });
+    if (!sacchettoLive.length) {
+      // dal vivo come col disco: disegni e simboli meta' e meta'
+      var oA = ok.filter(asc), oD = ok.filter(function (n) { return !asc(n); });
+      sacchettoLive = oA.length && oD.length ? oD.concat(oA.sort(function () { return Math.random() - 0.5; }).slice(0, Math.max(oD.length, 1))) : ok.slice();
+      sacchettoLive.sort(function () { return Math.random() - 0.5; });
+    }
     var n = sacchettoLive.pop(); n = ok.indexOf(n) >= 0 ? n : ok[0];
     if (asc(n)) VisualAscii.prepara(n);
     // dal vivo si pesca il prossimo gia' adesso: cosi' la visual in simboli e' scaricata quando arriva il suo turno
