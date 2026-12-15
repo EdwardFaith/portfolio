@@ -127,8 +127,9 @@ export function creaMenu(ctx, D) {
   .mk-tasti span { opacity: .78; }
   .mk-azione { all: unset; cursor: pointer; display: inline-block; margin-top: 26px; padding: 8px 20px; border: 1px solid rgba(235,228,209,.3); font-size: 16px; }
   .mk-azione:hover, .mk-azione:focus-visible { border-color: #c4211c; color: #fff; }
-  #menuBtn { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); z-index: 30; display: none; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid rgba(235,228,209,.28); border-radius: 17px; background: rgba(10,8,7,.55); color: #ebe4d1; font: 14px Inconsolata, Consolas, monospace; letter-spacing: .06em; cursor: pointer; opacity: .75; transition: opacity .15s, border-color .15s; }
-  #menuBtn:hover { opacity: 1; border-color: #c4211c; }
+  #menuBtn.mr-sfera { z-index: 30; display: none; }
+  #menuBtn:not(.mr-sfera) { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); z-index: 30; display: none; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid rgba(235,228,209,.28); border-radius: 17px; background: rgba(10,8,7,.55); color: #ebe4d1; font: 14px Inconsolata, Consolas, monospace; letter-spacing: .06em; cursor: pointer; opacity: .75; transition: opacity .15s, border-color .15s; }
+  #menuBtn:not(.mr-sfera):hover { opacity: 1; border-color: #c4211c; }
   #menuBtn.tondo { width: 44px; height: 44px; border-radius: 50%; padding: 0; justify-content: center; font-size: 15px; letter-spacing: -1px; }
   @media (max-width: 760px) {
     #menuK { flex-direction: column; overflow-y: auto; }
@@ -150,14 +151,19 @@ export function creaMenu(ctx, D) {
   el.addEventListener('keydown', e => { if (e.code !== 'Escape') e.stopPropagation(); });
   ['pointerdown', 'mousedown', 'click', 'wheel', 'touchstart'].forEach(t => el.addEventListener(t, e => e.stopPropagation(), { passive: t === 'wheel' || t === 'touchstart' }));
 
-  const bottone = document.createElement('button'); bottone.id = 'menuBtn'; bottone.type = 'button';
-  bottone.setAttribute('aria-label', 'menu'); bottone.title = 'menu (Esc)';
-  if (touch) { bottone.classList.add('tondo'); bottone.textContent = '❚❚'; } else bottone.innerHTML = '<span style="opacity:.6">Esc</span> menu';
+  // IL MENU ROSSO: le tre lineette nella sfera rossa, come in tutti i siti. Qui piccola, in alto a destra
+  let bottone;
+  if (window.MenuRosso) { bottone = window.MenuRosso.sfera({ misura: touch ? 38 : 34, fisso: true, titolo: 'menu (Esc)' }); bottone.id = 'menuBtn'; }
+  else {
+    bottone = document.createElement('button'); bottone.id = 'menuBtn'; bottone.type = 'button';
+    bottone.setAttribute('aria-label', 'menu'); bottone.title = 'menu (Esc)';
+    if (touch) { bottone.classList.add('tondo'); bottone.textContent = '❚❚'; } else bottone.innerHTML = '<span style="opacity:.6">Esc</span> menu';
+  }
   bottone.addEventListener('pointerdown', e => e.stopPropagation());
   bottone.addEventListener('click', e => { e.stopPropagation(); aperto ? chiudi(true) : apri(); });
   document.body.appendChild(bottone);
   const vecchio = document.getElementById('suono'); if (vecchio) vecchio.style.display = 'none';   // il suono adesso sta nel menu
-  setInterval(() => { bottone.style.display = !aperto && viaggio.st.enabled && !schermataSu() && !document.pointerLockElement ? 'flex' : 'none'; }, 250);
+  setInterval(() => { bottone.style.display = !aperto && viaggio.st.enabled && !schermataSu() && !document.pointerLockElement ? (bottone.classList.contains('mr-sfera') ? 'grid' : 'flex') : 'none'; }, 250);
 
   /* ---------------- le pagine ---------------- */
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -224,6 +230,7 @@ export function creaMenu(ctx, D) {
     V.push(['sep']);
     if (mete && vai) V.push(['vai', 'vai a…', '']);
     else if (z !== 'corridoio') V.push(['corridoio', 'torna nell\'atrio', '']);
+    V.push(['siti', 'gli altri siti', '']);
     V.push(['esci', 'esci · torna a liminal.exe', '']);
     $v.innerHTML = V.map(([id, n, k]) => id === 'sep' ? '<div class="mk-sep"></div>' : `<button class="mk-voce${pagina === id ? ' on' : ''}" data-v="${id}">${esc(n)}${k ? `<small>${k}</small>` : ''}</button>`).join('');
     $v.querySelectorAll('.mk-voce').forEach(b => {
@@ -247,6 +254,12 @@ export function creaMenu(ctx, D) {
       $p.innerHTML = '<h2>vai a…</h2><p>il teletrasporto rapido: un battito di ciglia e sei lì.</p><div class="mk-mete">' +
         mete().map(m => `<button class="mk-meta${m.zone.includes(z) ? ' qui' : ''}" data-m="${esc(m.id)}"><b>${esc(m.n || '')}</b>${esc(m.nome)}<small>${m.zone.includes(z) ? 'sei qui' : esc(m.dove || '')}</small></button>`).join('') + '</div>';
       $p.querySelectorAll('.mk-meta').forEach(b => b.addEventListener('click', () => { chiudi(false); vai(b.dataset.m); }));
+    }
+    else if (id === 'siti') {   // gli altri siti: lo stesso elenco che c'e' nel menu rosso di tutti i siti
+      const S = window.MenuRosso ? window.MenuRosso.siti('', '3d') : [];
+      $p.innerHTML = '<h2>gli altri siti</h2><p>lo stesso artista, in modi diversi di entrarci.</p><div class="mk-mete">' +
+        S.map(s => `<button class="mk-meta${s.qui ? ' qui' : ''}" data-h="${esc(s.href)}">${esc(s.nome)}<small>${s.qui ? 'sei qui' : esc(s.sub)}</small></button>`).join('') + '</div>';
+      $p.querySelectorAll('.mk-meta').forEach(b => b.addEventListener('click', () => { location.href = b.dataset.h; }));
     }
     else if (id.startsWith('z:')) { const pg = (ctx.menuZona[zona()] || []).find(p => 'z:' + p.id === id); $p.innerHTML = ''; if (pg) pg.disegna($p); }
     else { $p.innerHTML = qui(); if (touch && innerWidth < 760) $p.classList.add('vuoto'); }
