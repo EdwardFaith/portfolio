@@ -36,7 +36,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
 import { armeria, effetti, COLORI } from './guerra.js';
-import { schermiVideo } from './schermi.js?v=4';
+import { schermiVideo } from './schermi.js?v=5';
 import { leggiConto, scriviConto } from './missioni.js';   // il conto Lucidus: le lampade che restano fra una partita e l'altra (e lo sportello in citta')
 
 export const Y = -520;

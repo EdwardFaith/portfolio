@@ -45,7 +45,7 @@ export function schermiVideo(ctx, opt = {}) {
     const S = lista.find(q => q.ifr && q.ifr.contentWindow === e.source); if (!S) return;
     try {
       const d = JSON.parse(e.data);
-      if (d.event === 'onReady' || d.event === 'initialDelivery' || d.event === 'infoDelivery') { if (!S.pronto) { S.pronto = true; S.vol = -1; } }
+      if (d.event === 'onReady' || d.event === 'initialDelivery' || d.event === 'infoDelivery') { if (!S.pronto) { S.pronto = true; S.vol = -1; riprendi(S); } }
       // un video che non si puo' vedere (tolto, privato, non incorporabile): si salta al prossimo, lo schermo non resta nero
       if (d.event === 'onError') { S.errori = (S.errori || 0) + 1; S.gira = false; if (S.errori < 30) { comanda(S, 'nextVideo'); comanda(S, 'playVideo'); } }
       if (d.info && d.info.playerState === 1) S.gira = true;
@@ -63,6 +63,8 @@ export function schermiVideo(ctx, opt = {}) {
   function carica(S) {
     if (S.rotto || S.ifr) return;
     const giro = opt.giro && opt.giro.length ? opt.giro : null;
+    // se lo schermo era gia' acceso prima, riparte da dove era rimasto (il primo video del giro: subito col parametro start)
+    const R = S.ricordo ? Object.assign({}, S.ricordo) : null; S.riprendi = R;
     const src = `https://www.youtube-nocookie.com/embed/${giro ? giro[0] : S.id}?autoplay=1&mute=1&controls=0&loop=1&playlist=${giro ? giro.join(',') : S.id}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
     // il video riempie lo schermo ritagliato (non stirato), un po' piu' grande: i bordi di YouTube restano fuori
     let w0 = S.H * 16 / 9, h0 = S.H; if (w0 < S.W) { w0 = S.W; h0 = S.W * 9 / 16; } w0 *= 1.12; h0 *= 1.12;
@@ -70,7 +72,20 @@ export function schermiVideo(ctx, opt = {}) {
     S.ifr = S.div.querySelector('iframe'); S.pronto = false; S.gira = false; S.tCarica = 0;
     S.ifr.addEventListener('load', () => { S.tCarica = performance.now(); const asc = () => S.ifr && S.ifr.contentWindow && S.ifr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 's' + lista.indexOf(S), channel: 'widget' }), '*'); asc(); setTimeout(asc, 700); setTimeout(asc, 2000); });
   }
-  function spegni(S) { S.div.innerHTML = ''; S.div.style.display = 'none'; S.ifr = null; S.pronto = false; S.vis = false; if (S.mesh.material === CHIAVE) S.mesh.material = S.mat; }
+  /* IL SEGNO: quando esci dalla stanza lo schermo si spegne, ma si ricorda dov'era (quale video del giro,
+     a che secondo). Quando torni riparte da li', non da capo. */
+  function ricorda(S) {
+    if (!S.ifr || S.tempo == null) return;
+    const t = S.tempo + (S.gira ? (performance.now() - (S.tempoA || performance.now())) / 1000 : 0);
+    S.ricordo = { idx: S.idx || 0, tempo: Math.max(0, t) };
+  }
+  function riprendi(S) {
+    const R = S.riprendi; if (!R) return; S.riprendi = null;
+    S.idx = R.idx; S.tempo = R.tempo; S.tempoA = performance.now(); S.salta = 3; S.attesa = performance.now() + (R.idx > 0 ? 1800 : 900);   // intanto resta la neve: non si vede l'inizio
+    if (R.idx > 0) { comanda(S, 'playVideoAt', [R.idx]); setTimeout(() => { comanda(S, 'seekTo', [R.tempo + 0.9, true]); comanda(S, 'playVideo'); }, 900); }
+    else { comanda(S, 'seekTo', [R.tempo, true]); comanda(S, 'playVideo'); }
+  }
+  function spegni(S) { ricorda(S); S.div.innerHTML = ''; S.div.style.display = 'none'; S.ifr = null; S.pronto = false; S.vis = false; if (S.mesh.material === CHIAVE) S.mesh.material = S.mat; }
   function accendi(si) {
     if (si === acceso) return; acceso = si;
     strato.style.display = si ? 'block' : 'none';
@@ -99,7 +114,7 @@ export function schermiVideo(ctx, opt = {}) {
       if (ok) { va.copy(centro).project(camera); ok = va.z < 1 && Math.abs(va.x) < 1.6 && Math.abs(va.y) < 1.6; }
       if (ok && coperture.length) { ray.set(cp, vc.normalize()); ray.near = 0; ray.far = Math.max(0.05, S.d - 0.12); ok = !ray.intersectObjects(coperture, false).length; }
       if (ok) ok = posa(S, camera, rect);
-      if (ok && !(S.pronto && S.gira) && !(S.tCarica && performance.now() - S.tCarica > 5000)) { S.div.style.display = 'none'; S.mesh.material = S.mat; S.vis = false; continue; }   // finche' il video non parte: la neve
+      if (ok && ((!(S.pronto && S.gira) && !(S.tCarica && performance.now() - S.tCarica > 5000)) || (S.attesa && performance.now() < S.attesa))) { S.div.style.display = 'none'; S.mesh.material = S.mat; S.vis = false; continue; }   // finche' il video non parte: la neve
       S.vis = ok; S.div.style.display = ok ? 'block' : 'none'; S.mesh.material = ok ? CHIAVE : S.mat;
       if (ok) visti.push(S);
     }
