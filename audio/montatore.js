@@ -26,6 +26,15 @@
        gli alti   la grana, le righe che sfarfallano
        le note    una banda di luce all'altezza della nota
        il drop    il lampo bianco e l'esplosione
+   4 · LA SCOMPOSIZIONE E LA RICOMPOSIZIONE, come i visual dal vivo:
+       il disegno si rompe in tessere che volano via e tornano al loro
+       posto, a tempo. Sette modi: esplodi, vortice, fette, onda, pioggia,
+       mosaico, pixel. Nel drop un modo diverso a ogni battuta e piccole
+       scomposizioni sui colpi di cassa; nel ritornello piu' piano; nella
+       strofa ogni tanto un'onda; il break si apre sgranato e si risolve;
+       nel build le tessere si allontanano sempre di piu' e sul drop si
+       rimettono insieme dal caos. Nei cambi di disegno il vecchio si
+       smonta e il nuovo arriva a pezzi e si rimonta.
    ● REC: riparte dall'inizio e registra il video (si scarica a fine pezzo).
    ============================================================ */
 (function () {
@@ -43,6 +52,14 @@
   var FILTRO = typeof o.filter === 'string';
   function cl(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function caso(n) { var v = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); }
+  // i disegni: TUTTE le scene di liminal.exe (storia.js le elenca da sola); disegni.js da' i nomi e gli umori.
+  // Una scena nuova in storia.js entra nel montatore da sola, anche se disegni.js non la conosce ancora.
+  (function () {
+    var tutte = (window.LiminalStoria && LiminalStoria.scene) || [], noti = {};
+    DISEGNI.forEach(function (d) { noti[d.n] = 1; });
+    tutte.forEach(function (n) { if (!noti[n]) DISEGNI.push({ n: n, nome: 'scena ' + n, umore: 'inquieto' }); });
+    if (tutte.length) window.DISEGNI = DISEGNI.filter(function (d) { return tutte.indexOf(d.n) >= 0; });
+  })();
   var FIGURE = ['ragno', 'teschio', 'coniglio', 'lumaca', 'occhio', 'falena', 'cuore'].filter(function (f) { return window.RKFigure && RKFigure[f]; });
 
   /* ---------------- l'audio ---------------- */
@@ -69,18 +86,51 @@
   var SCELTI = {};
   try { SCELTI = JSON.parse(localStorage.getItem('montatore-disegni') || '{}'); } catch (e) { SCELTI = {}; }
   function acceso(k) { return SCELTI[k] !== false; }
+  /* ---------------- gli stili: come si monta, secondo che musica e' ----------------
+     L'ascolto dice che musica e' (ascolto.js, il carattere); lo stile decide:
+       tagli      ogni quante battute cambia disegno nella strofa e nel break
+       radio      dove entra Radio KaOsS: 'tutto' (ritornelli e drop), 'drop', 'mai'
+       modi       i modi di scomporre che preferisce (escono piu' spesso; gli altri passano comunque tutti),
+                  quanto spesso (ev) e quanto forte (amp)
+       cambi      come si passa da un disegno all'altro: quanta discesa e quante tessere, e i modi preferiti
+       guasto, pompa, note, lampo   quanto pesano la distorsione, la cassa, le note, il lampo del drop
+       umori      quali disegni preferisce: calmi, inquieti, violenti */
+  var STILI = {
+    quieto:   { nome: 'quieto', tagli: [8, 8], radio: 'mai', modi: ['onda', 'pioggia', 'pixel', 'dissolvi', 'specchio'], ev: 0.4, amp: 0.65, discesa: 0.75, cambi: ['pioggia', 'onda', 'dissolvi'], lento: 2, guasto: 0.3, pompa: 0.3, note: 1.4, lampo: 0.35, umori: { calmo: 4, inquieto: 1.5, violento: 0.3 } },
+    melodico: { nome: 'melodico', tagli: [4, 8], radio: 'drop', modi: ['onda', 'vortice', 'pioggia', 'dissolvi', 'specchio'], ev: 0.6, amp: 0.75, discesa: 0.55, cambi: ['onda', 'vortice', 'dissolvi', 'specchio'], lento: 1.4, guasto: 0.5, pompa: 0.6, note: 1.6, lampo: 0.6, umori: { calmo: 2.5, inquieto: 2, violento: 0.6 } },
+    groove:   { nome: 'groove', tagli: [2, 4], radio: 'tutto', modi: ['fette', 'battuta', 'mosaico', 'blocchi'], ev: 1, amp: 0.9, discesa: 0.4, cambi: ['fette', 'battuta', 'blocchi'], lento: 1, guasto: 0.8, pompa: 1, note: 1, lampo: 0.8, rullante: true, umori: { calmo: 1, inquieto: 2, violento: 1.3 } },
+    dritto:   { nome: 'dritto', tagli: [2, 4], radio: 'drop', modi: ['mosaico', 'battuta', 'blocchi', 'pixel', 'strisce'], ev: 1.2, amp: 0.8, discesa: 0.35, cambi: ['mosaico', 'strisce', 'battuta'], lento: 1, guasto: 0.8, pompa: 1.5, note: 0.8, lampo: 1, cassa: true, umori: { calmo: 0.7, inquieto: 2, violento: 1.5 } },
+    veloce:   { nome: 'veloce', tagli: [1, 2], radio: 'tutto', modi: ['fette', 'strisce', 'battuta', 'esplodi', 'zoom'], ev: 1.5, amp: 1, discesa: 0.15, cambi: ['fette', 'esplodi', 'zoom', 'strisce'], lento: 0.7, guasto: 1, pompa: 1.1, note: 0.8, lampo: 1, cassa: true, umori: { calmo: 0.5, inquieto: 1.5, violento: 2.5 } },
+    pesante:  { nome: 'pesante', tagli: [2, 4], radio: 'tutto', modi: ['esplodi', 'vortice', 'risucchio', 'zoom', 'blocchi', 'fette'], ev: 1, amp: 1.05, discesa: 0.45, cambi: ['esplodi', 'vortice', 'risucchio', 'zoom'], lento: 1, guasto: 1.2, pompa: 1, note: 1, lampo: 1, umori: { calmo: 0.4, inquieto: 1.5, violento: 3 } }
+  };
+  var STILE_SCELTO = 'auto';
+  try { STILE_SCELTO = localStorage.getItem('montatore-stile') || 'auto'; } catch (e) { }
+  function stileDi(A) { return STILI[STILE_SCELTO !== 'auto' && STILI[STILE_SCELTO] ? STILE_SCELTO : (A.carattere && STILI[A.carattere.stile] ? A.carattere.stile : 'pesante')]; }
+  // il colpo vero piu' vicino: i tagli si agganciano alla cassa (se il tempo del pezzo scivola, i tagli no)
+  function aggancia(A, t) {
+    var a = Math.max(0, Math.floor((t - A.beat * 0.2) * A.fps)), b = Math.min(A.F - 1, Math.ceil((t + A.beat * 0.2) * A.fps)), bi = -1, bv = 0.5;
+    for (var f = a; f <= b; f++) if (A.cassa[f] > bv && (f === 0 || A.cassa[f] > A.cassa[f - 1])) { bv = A.cassa[f]; bi = f; }
+    return bi >= 0 && (A.cassa[bi - 1] || 0) < A.cassa[bi] * 0.6 ? bi / A.fps : t;
+  }
+
   function pianifica(A) {
-    var beat = A.beat, bar = beat * 4, segs = [];
+    var beat = A.beat, bar = beat * 4, segs = [], ST = stileDi(A);
+    var umoreDi = {}; DISEGNI.forEach(function (d) { umoreDi[d.n] = d.umore || 'inquieto'; });
     var lista = DISEGNI.filter(function (d) { return !d.ruolo && acceso(d.n); }).map(function (d) { return d.n; });
     var inizio = DISEGNI.filter(function (d) { return d.ruolo === 'inizio' && acceso(d.n); })[0];
     var fine = DISEGNI.filter(function (d) { return d.ruolo === 'fine' && acceso(d.n); })[0];
-    var radio = acceso('radio');
+    var radioDrop = acceso('radio') && ST.radio !== 'mai', radioRit = acceso('radio') && ST.radio === 'tutto';
     if (!lista.length) lista = DISEGNI.filter(function (d) { return acceso(d.n); }).map(function (d) { return d.n; });
     if (!lista.length) lista = ['27'];
+    // il sacchetto, pesato sugli umori dello stile: i disegni che stanno bene con questa musica escono piu' spesso
     var sacco = [], prima = null;
     function pesca() {
-      if (!sacco.length) { sacco = lista.slice(); for (var i = sacco.length - 1; i > 0; i--) { var j = Math.floor(caso(i * 7.1 + segs.length) * (i + 1)), x = sacco[i]; sacco[i] = sacco[j]; sacco[j] = x; } if (sacco.length > 1 && sacco[sacco.length - 1] === prima) sacco.unshift(sacco.pop()); }
-      return (prima = sacco.pop());
+      if (!sacco.length) {
+        lista.forEach(function (n) { var w = ST.umori[umoreDi[n]] || 1, c = Math.max(1, Math.round(w)); for (var r = 0; r < c; r++) sacco.push(n); });
+        for (var i = sacco.length - 1; i > 0; i--) { var j = Math.floor(caso(i * 7.1 + segs.length) * (i + 1)), x = sacco[i]; sacco[i] = sacco[j]; sacco[j] = x; }
+      }
+      var k = sacco.length - 1; while (k > 0 && sacco[k] === prima) k--;
+      return (prima = sacco.splice(k, 1)[0]);
     }
     function S(t0, t1, n, tipo) { segs.push({ t0: t0, t1: t1, k: 'S', n: n, tipo: tipo }); }
     function tagli(s, passo, tipo) { for (var t = s.t0; t < s.t1 - 0.05; t += passo) S(t, Math.min(s.t1, t + passo), pesca(), tipo); }
@@ -89,37 +139,153 @@
       var dur = s.t1 - s.t0;
       if (s.tipo === 'intro') { S(s.t0, s.t1, inizio ? inizio.n : pesca(), 'intro'); return; }
       if (s.tipo === 'fine') { S(s.t0, s.t1, fine ? fine.n : pesca(), 'fine'); return; }
-      if (s.tipo === 'break') { tagli(s, dur > bar * 6 ? bar * 4 : dur, 'break'); return; }
-      if (s.tipo === 'strofa') { tagli(s, beat > 0.55 ? bar * 4 : bar * 2, 'strofa'); return; }
+      if (s.tipo === 'break') { tagli(s, Math.min(dur, bar * ST.tagli[1]), 'break'); return; }
+      if (s.tipo === 'strofa') { tagli(s, bar * ST.tagli[0] * (beat > 0.6 ? 2 : 1), 'strofa'); return; }
       if (s.tipo === 'build') {
         // i tagli accelerano verso il drop; l'ultimo colpo e' nero (il silenzio prima della caduta)
-        var t = s.t0, fineB = s.t1 - beat;
-        while (t < fineB - 0.05) { var resta = (fineB - t) / Math.max(0.1, fineB - s.t0), passo = resta > 0.5 ? bar : resta > 0.25 ? bar / 2 : beat; S(t, Math.min(fineB, t + passo), pesca(), 'build'); t += passo; }
-        segs.push({ t0: fineB, t1: s.t1, k: 'N', tipo: 'build' });
+        var t = s.t0, fineB = s.t1 - beat, primo = Math.min(bar * ST.tagli[0], bar * 2);
+        while (t < fineB - 0.05) { var resta = (fineB - t) / Math.max(0.1, fineB - s.t0), passo = resta > 0.5 ? primo : resta > 0.25 ? bar / 2 : beat; S(t, Math.min(fineB, t + passo), pesca(), 'build'); t += passo; }
+        if (ST.nome !== 'quieto') segs.push({ t0: fineB, t1: s.t1, k: 'N', tipo: 'build' }); else segs[segs.length - 1].t1 = s.t1;
         return;
       }
       if (s.tipo === 'drop') {
-        if (!radio) { tagli(s, beat * 2, 'drop'); return; }
-        // la caduta: Radio KaOsS esplode in una figura; ogni quattro battute un disegno passa per un colpo
-        var cue = [{ t: s.t0, c: 'fig', f: FIGURE[nFig++ % FIGURE.length] }];
+        if (!radioDrop) { tagli(s, ST.nome === 'quieto' ? bar * 2 : beat * Math.max(1, ST.tagli[0]), 'drop'); return; }
+        var cue = [{ t: s.t0, c: 'fig', f: FIGURE[nFig % FIGURE.length], eff: EFF_RADIO[nFig % EFF_RADIO.length] }]; nFig++;
         if (dur > bar * 2.5) cue.push({ t: s.t0 + bar * 2, c: 'bocca' });
         if (dur > bar * 4.5) cue.push({ t: s.t0 + bar * 4, c: 'apre' });
         var v = { t0: s.t0, t1: s.t1, k: 'V', tipo: 'drop', cue: cue };
         segs.push(v);
-        for (var b = 3; b * bar < dur - bar; b += 4) {   // gli inserti: un disegno per due colpi, poi si torna alla radio
+        var ogni = ST.nome === 'veloce' ? 2 : 4;
+        for (var b = ogni - 1; b * bar < dur - bar; b += ogni) {   // gli inserti: un disegno per due colpi, poi si torna alla radio
           var ti = s.t0 + b * bar + bar / 2;
           v.t1 = ti; S(ti, ti + beat * 2, pesca(), 'drop');
           v = { t0: ti + beat * 2, t1: s.t1, k: 'V', tipo: 'drop', cue: [], continua: true }; segs.push(v);
         }
         return;
       }
-      // il ritornello (forte, senza caduta)
-      if (!radio) { tagli(s, bar, 'rit'); return; }
+      if (!radioRit) { tagli(s, bar * Math.max(1, ST.tagli[0] / 2), 'rit'); return; }
       segs.push({ t0: s.t0, t1: s.t1, k: 'V', tipo: 'rit', cue: dur > bar * 3.5 ? [{ t: s.t0 + bar * 2, c: 'apre' }] : [] });
     });
     segs.sort(function (a, b) { return a.t0 - b.t0; });
+    // i tagli sul colpo vero
+    for (var g = 1; g < segs.length; g++) { var ta = aggancia(A, segs[g].t0); if (ta > segs[g - 1].t0 + 0.1 && ta < segs[g].t1 - 0.1) { segs[g].t0 = ta; segs[g - 1].t1 = ta; } }
     segs[segs.length - 1].t1 = A.dur + 5;
+    var giroT = giroModi(ST.cambi, 8.1);
+    // i cambi: una parte scendendo nella pagina, il resto smontando il disegno e rimontando il nuovo (dipende dallo stile)
+    segs.forEach(function (g2, i) {
+      var pv = segs[i - 1]; if (!pv) return;
+      var forte = g2.tipo === 'drop' || g2.tipo === 'rit' || g2.tipo === 'build';
+      g2.tessere = (pv.k !== g2.k) || (forte && ST.nome !== 'quieto') || (g2.k === 'S' && caso(i * 9.7) > ST.discesa);
+      g2.modoT = giroT[i % giroT.length];
+    });
+    segs.ev = eventi(A, ST);
+    segs.stile = ST;
     return segs;
+  }
+
+  /* ---------------- la scomposizione e la ricomposizione, a tempo ----------------
+     Come i visual dal vivo: il disegno si rompe in tessere che volano via e tornano al loro posto.
+     Gli eventi sono scritti prima, sul battere: ognuno dura uno o due colpi, una battuta; dentro c'e'
+     l'andata (si scompone) e il ritorno (si ricompone). Le tessere partono un poco dopo l'una l'altra:
+     dal centro verso fuori, per colonne, a caso. */
+  /* tutti i modi di scomporre e ricomporre: quelli delle tessere, quelli di Radio KaOsS (volto.js: blocchi,
+     specchio, risucchio, zoom, battuta, dissolvi) e le strisce di codice di liminal.exe (storia.js, la scena
+     che arriva a pezzi). Ogni stile li usa SEMPRE TUTTI: ne preferisce alcuni (escono piu' spesso), ma in
+     ogni giro passano tutti. */
+  var MODI = ['esplodi', 'vortice', 'fette', 'onda', 'pioggia', 'mosaico', 'pixel', 'blocchi', 'specchio', 'risucchio', 'zoom', 'battuta', 'dissolvi', 'strisce'];
+  var EFF_RADIO = ['esplode', 'fette', 'pioggia', 'vortice', 'blocchi', 'specchio', 'risucchio', 'zoom', 'onda', 'battuta', 'dissolvi'];
+  // il giro dei modi: ognuno compare almeno una volta, i preferiti dello stile tre volte; l'ordine e' mescolato (sempre uguale per lo stesso pezzo)
+  function giroModi(preferiti, seme) {
+    var g = [];
+    MODI.forEach(function (m) { var c = preferiti.indexOf(m) >= 0 ? 3 : 1; for (var i = 0; i < c; i++) g.push(m); });
+    for (var i = g.length - 1; i > 0; i--) { var j = Math.floor(caso(i * 5.9 + seme) * (i + 1)), x = g[i]; g[i] = g[j]; g[j] = x; }
+    for (i = 1; i < g.length; i++) if (g[i] === g[i - 1]) { var k = (i + 2) % g.length, y = g[i]; g[i] = g[k]; g[k] = y; }
+    return g;
+  }
+  function eventi(A, ST) {
+    var EV = [], beat = A.beat, bar = beat * 4, n = 0, MO = giroModi(ST.modi, 3.7), am = ST.amp, fq = ST.ev;
+    function forza(t) { var a = Math.max(0, Math.floor((t - 0.05) * A.fps)), b = Math.min(A.F, Math.ceil((t + 0.08) * A.fps)), m = 0; for (var f = a; f < b; f++) m = Math.max(m, A.cassa[f]); return m; }
+    function rull(t) { var a = Math.max(0, Math.floor((t - 0.05) * A.fps)), b = Math.min(A.F, Math.ceil((t + 0.08) * A.fps)), m = 0; for (var f = a; f < b; f++) m = Math.max(m, A.rullante[f]); return m; }
+    function E(t, d, m, a, x) { var e = { t: aggancia(A, t), d: d, m: m, a: Math.min(1, a * am) }; if (x) for (var k in x) e[k] = x[k]; EV.push(e); }
+    var ogniBattuta = fq >= 1.4 ? 1 : fq >= 1 ? 2 : fq >= 0.6 ? 4 : 8;   // nel drop e nel ritornello: un evento grande ogni tante battute
+    A.sezioni.forEach(function (s, si) {
+      if (s.tipo === 'drop' && (si === 0 || A.sezioni[si - 1].tipo !== 'drop')) E(s.t0, beat * 2, ST.nome === 'quieto' ? 'pixel' : 'esplodi', 1, ST.nome === 'quieto' ? { risolve: true } : { implodi: true });
+      var k0 = Math.ceil((s.t0 - A.t0) / beat - 1e-6);
+      for (var k = k0; A.t0 + k * beat < s.t1 - 0.05; k++) {
+        var tb = A.t0 + k * beat, giu = k % 4 === 0, en = s.energia || 0.5, c = forza(tb), r = rull(tb);
+        if (s.tipo === 'drop') {
+          if (k === k0) continue;
+          if (giu && (k / 4) % (ogniBattuta > 2 ? 2 : 1) === 0) E(tb, beat * (k % 8 === 0 ? 2 : 1), MO[n++ % MO.length], 0.55 + 0.45 * Math.min(1, en * 1.2));
+          else if (ST.cassa && c > 0.5) E(tb, beat * 0.5, 'mosaico', 0.18 + 0.25 * c);
+          else if (ST.rullante && r > 0.5) E(tb, beat * 0.5, 'fette', 0.2 + 0.3 * r);
+          else if (fq >= 1 && c > 0.55) E(tb, beat * 0.5, k % 2 ? 'mosaico' : 'fette', 0.18 + 0.25 * c);
+        } else if (s.tipo === 'rit') {
+          if (k % (4 * ogniBattuta * 2) === 0) E(tb, beat * 2, MO[n++ % MO.length], 0.5);
+          else if (giu && fq >= 0.6) E(tb, beat, ['onda', 'battuta', 'strisce', 'dissolvi'][(k / 4) % 4], 0.3);
+          else if (ST.rullante && r > 0.6) E(tb, beat * 0.5, 'fette', 0.15);
+          else if (ST.cassa && c > 0.6) E(tb, beat * 0.5, 'mosaico', 0.12);
+        } else if (s.tipo === 'strofa') {
+          var ogni = Math.round(16 / fq);
+          if (k % ogni === Math.floor(ogni / 2)) E(tb, bar * (ST.lento || 1), MO[n++ % MO.length], 0.35);
+          else if (ST.cassa && giu && c > 0.7) E(tb, beat * 0.5, 'mosaico', 0.12);
+          else if (ST.rullante && r > 0.7) E(tb, beat * 0.5, 'fette', 0.12);
+        } else if (s.tipo === 'break') {
+          if (k === k0) E(tb, bar * 2 * (ST.lento || 1), 'pixel', 0.8, { risolve: true });   // il break si apre sgranato e si risolve piano
+        } else if (s.tipo === 'build') {
+          var q = (tb - s.t0) / Math.max(0.1, s.t1 - s.t0);
+          if (q > 0.5 && c > 0.4 && fq >= 0.6) E(tb, beat * 0.5, 'mosaico', 0.2 + 0.3 * q);
+        }
+      }
+    });
+    EV.sort(function (a, b) { return a.t - b.t; });
+    return EV;
+  }
+  function liscio(x) { return x * x * (3 - 2 * x); }
+  // disegna src a tessere; e = 0 composto, 1 tutto scomposto
+  function tessere(ctx, src, modo, e, seme) {
+    var GR = { fette: [1, 18], blocchi: [6, 4], battuta: [1, 12], dissolvi: [32, 18], strisce: [1, 45] }[modo] || [24, 14];
+    var cols = GR[0], rows = GR[1], tw = W / cols, th = H / rows, cx = W / 2, cy = H / 2, r, c;
+    for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
+      var i = r * cols + c, r1 = caso(i * 1.31 + seme), r2 = caso(i * 2.77 + seme), r3 = caso(i * 3.93 + seme);
+      var px = c * tw + tw / 2, py = r * th + th / 2, dx = px - cx, dy = py - cy, dist = Math.sqrt(dx * dx + dy * dy) / (W * 0.58);
+      var del = modo === 'pioggia' ? c / cols : modo === 'onda' ? dist : modo === 'vortice' || modo === 'risucchio' ? 1 - dist : modo === 'battuta' || modo === 'dissolvi' ? 0 : r1;
+      var k = liscio(cl(e * 1.6 - del * 0.6));
+      if (k < 0.002) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.drawImage(src, c * tw, r * th, tw, th, c * tw, r * th, tw, th); continue; }
+      var ox = 0, oy = 0, rot = 0, sx = 1, sy = 1, al = 1;
+      if (modo === 'esplodi') { ox = dx * (0.8 + r2 * 1.6) * k + (r3 - 0.5) * W * 0.15 * k; oy = dy * (0.8 + r3 * 1.6) * k + (r1 - 0.5) * H * 0.15 * k; rot = (r2 - 0.5) * 4 * k; sx = sy = 1 - 0.45 * k * r3; al = 1 - 0.5 * k * k; }
+      else if (modo === 'vortice') { var an = k * (1.4 + r1 * 1.6), ca = Math.cos(an), sa = Math.sin(an), rr = 1 + 0.45 * k; ox = (dx * ca - dy * sa) * rr - dx; oy = (dx * sa + dy * ca) * rr - dy; rot = an; sx = sy = 1 - 0.3 * k; }
+      else if (modo === 'fette') { ox = (r % 2 ? 1 : -1) * W * (0.5 + r1 * 0.7) * k; sx = 1 + 0.3 * k; }
+      else if (modo === 'pioggia') { oy = H * (0.35 + r2 * 1.1) * k; ox = (r1 - 0.5) * tw * 3 * k; rot = (r3 - 0.5) * 2 * k; al = 1 - 0.7 * k; }
+      else if (modo === 'onda') { sx = Math.cos(k * Math.PI) * (1 - 0.35 * k); sy = 1 - 0.35 * k; oy = -Math.sin(k * Math.PI) * th * 0.6; }
+      else if (modo === 'blocchi') { var kq = Math.round(k * 4) / 4, dir = Math.floor(r1 * 4); if (dir < 2) ox = (dir ? 1 : -1) * W * (0.15 + 0.3 * r2) * kq; else oy = (dir === 2 ? 1 : -1) * H * (0.15 + 0.3 * r2) * kq; }   // blocchi grossi che scattano a gradini
+      else if (modo === 'risucchio') { var ar = k * (2 + r1), cr = Math.cos(ar), sr = Math.sin(ar), rr2 = 1 - 0.95 * k; ox = (dx * cr - dy * sr) * rr2 - dx; oy = (dx * sr + dy * cr) * rr2 - dy; rot = ar; sx = sy = 1 - 0.85 * k; }   // tirate dentro, al centro, girando
+      else if (modo === 'zoom') { sx = sy = 1 + 2.4 * k * (0.4 + r1); ox = dx * k * 0.7; oy = dy * k * 0.7; al = 1 - k; }   // vengono addosso e spariscono
+      else if (modo === 'battuta') { var kb = Math.round(k * 3) / 3; ox = (Math.floor(r / 2) % 2 ? 1 : -1) * W / 8 * Math.round(kb * 3) * (1 + (r % 2)); }   // la balbuzie: righe che scattano a tempo
+      else if (modo === 'dissolvi') { var soglia = r1 * 0.85; al = k > soglia ? Math.max(0, 1 - (k - soglia) * 5) : 1; sx = sy = 0.7 + 0.3 * al; }   // si spengono a quadretti
+      else if (modo === 'strisce') { ox = (r % 2 ? 1 : -1) * W * (0.35 + r2 * 0.9) * k; al = 1 - 0.4 * k; }   // le strisce di codice di liminal.exe: arrivano di lato, una dopo l'altra
+      else { ox = (r1 - 0.5) * tw * 1.4 * k; oy = (r2 - 0.5) * th * 1.4 * k; sx = sy = 1 - 0.55 * k; }   // mosaico: le tessere si stringono e tremano, si vede la griglia
+      var co = Math.cos(rot), si = Math.sin(rot);
+      ctx.globalAlpha = al; ctx.setTransform(co * sx, si * sx, -si * sy, co * sy, px + ox, py + oy);
+      ctx.drawImage(src, c * tw, r * th, tw, th, -tw / 2 - 0.5, -th / 2 - 0.5, tw + 1, th + 1);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+  }
+  function specchio(ctx, src, e) {   // il caleidoscopio: la meta' destra diventa lo specchio della sinistra, poi anche il sotto del sopra
+    ctx.drawImage(src, 0, 0);
+    var wv = W / 2 * cl(e * 2), hv = H / 2 * cl(e * 2 - 1);
+    if (wv > 1) { ctx.save(); ctx.beginPath(); ctx.rect(W - wv, 0, wv, H); ctx.clip(); ctx.translate(W, 0); ctx.scale(-1, 1); ctx.drawImage(src, 0, 0); ctx.restore(); }
+    if (hv > 1) { ctx.save(); ctx.beginPath(); ctx.rect(0, H - hv, W, hv); ctx.clip(); ctx.translate(0, H); ctx.scale(1, -1); ctx.drawImage(ctx.canvas, 0, 0); ctx.restore(); }
+  }
+  function scomponi(ctx, src, modo, e, seme) {
+    if (modo === 'pixel') pixel(ctx, src, e); else if (modo === 'specchio') specchio(ctx, src, e); else tessere(ctx, src, modo, e, seme);
+  }
+  var picc = null, pc = null;
+  function pixel(ctx, src, e) {   // si sgrana a quadrati grossi e si risolve
+    var f = 1 + Math.floor(e * 48); if (f < 2) { ctx.drawImage(src, 0, 0); return; }
+    if (!picc) { picc = document.createElement('canvas'); pc = picc.getContext('2d'); }
+    var w = Math.max(2, Math.round(W / f)), h = Math.max(2, Math.round(H / f)); picc.width = w; picc.height = h;
+    pc.imageSmoothingEnabled = true; pc.drawImage(src, 0, 0, w, h);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(picc, 0, 0, W, H); ctx.imageSmoothingEnabled = true;
   }
 
   /* ---------------- la pagina di liminal.exe che si scende ---------------- */
@@ -163,7 +329,7 @@
   function info() {
     var tr = tracce[ora]; if (!tr || !tr.an) return;
     var c = {}; tr.an.sezioni.forEach(function (s) { c[s.tipo] = (c[s.tipo] || 0) + 1; });
-    stato.textContent = Math.round(tr.an.bpm) + ' bpm · ' + (c.drop || 0) + ' drop · ' + (c.build || 0) + ' build · ' + (c['break'] || 0) + ' break · ' + tr.piano.filter(function (s) { return s.k === 'S'; }).length + ' disegni';
+    var K = tr.an.carattere || {}; stato.textContent = (tr.piano.stile ? tr.piano.stile.nome.toUpperCase() + (STILE_SCELTO === 'auto' ? ' (sentito)' : ' (scelto)') + ' · ' : '') + Math.round(tr.an.bpm) + ' bpm · ' + (c.drop || 0) + ' drop · ' + (c.build || 0) + ' build · ' + (c['break'] || 0) + ' break · ' + tr.piano.filter(function (s) { return s.k === 'S'; }).length + ' disegni';
   }
   var segI = 0, segPrima = -1, cambio = -9, lampo = -9;
   function scegli(i, suona) {
@@ -192,6 +358,16 @@
   document.addEventListener('fullscreenchange', function () { document.body.classList.toggle('pieno', !!document.fullscreenElement); });
   addEventListener('keydown', function (e) { if (e.code === 'Space' && !bPlay.disabled) { e.preventDefault(); bPlay.onclick(); } });
 
+  (function () {   // lo stile: automatico (lo sceglie l'ascolto) o forzato a mano
+    var sel = $('stile'); if (!sel) return;
+    sel.innerHTML = '<option value="auto">stile: automatico</option>' + Object.keys(STILI).map(function (k) { return '<option value="' + k + '">stile: ' + k + '</option>'; }).join('');
+    sel.value = STILE_SCELTO;
+    sel.onchange = function () {
+      STILE_SCELTO = sel.value; try { localStorage.setItem('montatore-stile', STILE_SCELTO); } catch (e) { }
+      tracce.forEach(function (tr) { if (tr.an) tr.piano = pianifica(tr.an); });
+      if (tracce[ora]) { costruisci(tracce[ora].piano); segI = 0; segPrima = -1; info(); }
+    };
+  })();
   (function () {   // i disegni: quali entrano nel montaggio
     var box = $('lista');
     box.innerHTML = '<h4>I DISEGNI</h4>';
@@ -233,6 +409,8 @@
   var fr = tela(W, H), fx = fr.getContext('2d');           // il fotogramma pulito (zoom e scossa)
   var tin = tela(W, H), tx = tin.getContext('2d');         // per separare i colori
   var mezzo = tela(W / 2, H / 2), mz = mezzo.getContext('2d');
+  var tl = tela(W, H), tlx = tl.getContext('2d'), vec = tela(W, H), vx = vec.getContext('2d');   // le tessere; il fotogramma di prima (per i cambi)
+  var trans = null, evI = 0;
   var righe = tela(W, H);
   (function () {
     var x = righe.getContext('2d'); x.fillStyle = 'rgba(0,0,0,0.22)'; for (var y = 0; y < H; y += 3) x.fillRect(0, y, W, 1);
@@ -264,7 +442,7 @@
   }
   function resetVolto() { V.trasm.nome = null; V.cam.Z = 1; V.EYE.split = 0; V.EYE.target = 1; V.EYE.tx = V.EYE.ty = V.EYE.px = V.EYE.py = 0; V.salta('canta'); }
   function cueVolto(c) {
-    if (c.c === 'fig') { V.passa(V.trasm.nome, c.f, 'esplode'); V.fase.dura = 0.5; }
+    if (c.c === 'fig') { V.passa(V.trasm.nome, c.f, c.eff || 'esplode'); V.fase.dura = 0.6; }
     else if (c.c === 'bocca') { V.passa(V.trasm.nome, null, 'risucchio'); V.fase.dura = 0.8; }
     else if (c.c === 'apre') { if (V.fase.nome === 'canta' || V.fase.nome === 'figura') { V.trasm.nome = null; V.salta('apre'); } }
   }
@@ -280,7 +458,8 @@
       altezza: val(A.altezza, fi), bassi: val(A.bassi, fi), energia: val(A.energia, fi), sporco: val(A.sporco, fi), tens: val(A.tensione, fi)
     };
     window.STORIA_AUDIO = { voce: Fx.nota * 0.6 + Fx.energia * 0.4, colpo: Math.max(Fx.cassa, Fx.rullante), bassi: Fx.bassi, lampo: Fx.rullante > 0.8 ? 1 : 0 };
-    var rotto = cl((Fx.sporco - 0.3) / 0.55);   // quanto si scompone
+    var STL = P.stile || STILI.pesante;
+    var rotto = cl((Fx.sporco - 0.3) / 0.55) * STL.guasto;   // quanto si scompone (lo stile decide quanto pesa la distorsione)
     // i segmenti del piano
     if (segI >= P.length || P[segI].t0 > t) segI = 0;
     while (segI + 1 < P.length && P[segI + 1].t0 <= t) segI++;
@@ -290,6 +469,8 @@
       if (s.tipo === 'drop' && (!prev || prev.tipo !== 'drop')) lampo = t;
       if (s.k === 'V' && !s.continua) resetVolto();
       if (s.k === 'V') s.fatte = 0;
+      if (segPrima >= 0 && s.tessere && segI === segPrima + 1) { vx.drawImage(fr, 0, 0); trans = { t0: t, d: Math.max(0.25, Math.min(A.beat * (s.tipo === 'strofa' || s.tipo === 'break' ? 2 : 1), (s.t1 - s.t0) * 0.45)), m: s.modoT, seme: segI * 7.7 }; }
+      else trans = null;
       segPrima = segI;
     }
     gast = 0.08 + 0.5 * Fx.cassa + 0.6 * rotto + 0.4 * Fx.tens + (s.tipo === 'break' ? -0.05 : 0);
@@ -298,8 +479,8 @@
     if (s.k === 'V') { while (s.fatte < s.cue.length && s.cue[s.fatte].t <= t) cueVolto(s.cue[s.fatte++]); var fn = V.fase.nome; if (fn === 'canta' || fn === 'figura' || fn === 'occhio') V.fase.dura = 999; }
     if (s.k === 'S' && ST) {
       // la pagina: la scena avanza; se prima c'era un altro disegno si scende di uno schermo (piu' svelti nel build e nel drop)
-      var svelto = s.tipo === 'build' || s.tipo === 'drop', disc = prev && prev.k === 'S' ? Math.min(svelto ? A.beat * 0.5 : Math.max(0.35, A.beat), (s.t1 - s.t0) * 0.3) : 0, giroY = HSEZ - H, Y;
-      var lento = s.tipo === 'break' ? 0.5 : 1;
+      var svelto = s.tipo === 'build' || s.tipo === 'drop', disc = prev && prev.k === 'S' && !s.tessere ? Math.min(svelto ? A.beat * 0.5 : Math.max(0.35, A.beat), (s.t1 - s.t0) * 0.3) : 0, giroY = HSEZ - H, Y;
+      var lento = (s.tipo === 'break' ? 0.5 : 1) / (STL.lento || 1);
       if (t < s.t0 + disc) { var q = (t - s.t0) / disc; q = q * q * (3 - 2 * q); Y = s.top - H * (1 - q); }
       else Y = s.top + cl((t - s.t0 - disc) / Math.max(0.1, s.t1 - s.t0 - disc)) * giroY * lento;
       Y += Fx.cassa * 5;
@@ -307,7 +488,7 @@
     }
 
     /* il fotogramma pulito: lo zoom (la cassa pompa, il basso allarga, il build stringe), la scossa */
-    var z = 1 + 0.035 * Fx.cassa + 0.025 * Fx.bassi + (s.tipo === 'build' ? 0.18 * Fx.tens : 0) + (t - lampo < 0.5 ? 0.25 * (1 - (t - lampo) / 0.5) : 0);
+    var z = 1 + (0.035 * Fx.cassa + 0.025 * Fx.bassi) * STL.pompa + (s.tipo === 'build' ? 0.18 * Fx.tens : 0) + (t - lampo < 0.5 ? 0.25 * (1 - (t - lampo) / 0.5) : 0);
     var sx = (caso(fi * 1.3) - 0.5) * 14 * Fx.cassa + (caso(fi * 2.1) - 0.5) * 30 * rotto * Fx.rullante, sy = (caso(fi * 3.7) - 0.5) * 10 * Fx.cassa;
     fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over'; if (FILTRO) fx.filter = 'none';
     fx.fillStyle = '#000'; fx.fillRect(0, 0, W, H);
@@ -315,6 +496,7 @@
     if (src && src.width) {
       var dw = W * z, dh = H * z, dx = (W - dw) / 2 + sx, dy = (H - dh) / 2 + sy;
       fx.drawImage(src, dx, dy, dw, dh);
+      if (s.k === 'V') { fx.globalCompositeOperation = 'screen'; fx.globalAlpha = 0.45; fx.drawImage(src, dx, dy, dw, dh); fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over'; }   // la radio un poco piu' accesa
       if (s.k === 'S' && FILTRO) {   // il bagliore del fosforo, come nel sito
         mz.clearRect(0, 0, W / 2, H / 2); mz.drawImage(src, 0, 0, W / 2, H / 2);
         fx.globalCompositeOperation = 'screen'; fx.globalAlpha = 0.5 + 0.3 * Fx.bassi; fx.filter = 'blur(3px) brightness(1.8) saturate(1.4)';
@@ -326,6 +508,41 @@
       fx.fillStyle = '#c4211c'; fx.font = '14px ' + FONT; for (var r = 0; r < 3; r++) fx.fillText('0x' + (Math.floor(caso(fi + r) * 1e8)).toString(16) + ' > ' + '█'.repeat(1 + Math.floor(caso(fi * 3 + r) * 30)), 40 + caso(r * 9) * W * 0.5, H * (0.3 + r * 0.18));
     }
 
+    /* la scomposizione e la ricomposizione */
+    var base = fr, EV = P.ev || [];
+    if (evI >= EV.length || (EV[evI] && EV[evI].t > t)) evI = 0;
+    while (evI + 1 < EV.length && EV[evI + 1].t <= t) evI++;
+    var ev = EV[evI] && t >= EV[evI].t && t < EV[evI].t + EV[evI].d ? EV[evI] : null;
+    if (trans && t - trans.t0 < trans.d) {
+      // il cambio: il disegno di prima si smonta, il nuovo arriva a pezzi e si rimonta
+      var qt = (t - trans.t0) / trans.d;
+      tlx.fillStyle = '#000'; tlx.fillRect(0, 0, W, H);
+      if (trans.m === 'pixel' || trans.m === 'specchio') {   // questi non volano: il vecchio si sgrana (o si specchia) e sfuma, il nuovo arriva sgranato e si risolve
+        tlx.globalAlpha = 1 - liscio(qt); scomponi(tlx, vec, trans.m, liscio(cl(qt * 1.5)), trans.seme);
+        tlx.globalAlpha = liscio(qt); scomponi(tlx, fr, trans.m, 1 - liscio(qt), trans.seme); tlx.globalAlpha = 1;
+      } else {
+        tessere(tlx, vec, trans.m, liscio(cl(qt * 1.6)), trans.seme);
+        tessere(tlx, fr, trans.m, 1 - liscio(cl(qt * 1.4 - 0.25)), trans.seme + 3.1);
+      }
+      base = tl;
+    } else {
+      var eE = 0, mE = null, seE = 0;
+      if (ev) {
+        var qe = (t - ev.t) / ev.d;
+        eE = ev.implodi ? ev.a * Math.pow(1 - qe, 2) : ev.risolve ? ev.a * Math.pow(1 - qe, 1.5) : ev.a * Math.pow(Math.sin(Math.PI * qe), 0.8);   // andata e ritorno
+        mE = ev.m; seE = evI * 5.3;
+      }
+      if (s.tipo === 'build' && Fx.tens > 0.05) {   // il build: le tessere si allontanano piano, sempre di piu', e tremano sul battere
+        var eb = Fx.tens * 0.5 * (0.85 + 0.15 * Fx.cassa);
+        if (eb > eE) { eE = eb; mE = 'esplodi'; seE = 17.7; }
+      }
+      if (eE > 0.01) {
+        tlx.fillStyle = '#000'; tlx.fillRect(0, 0, W, H);
+        scomponi(tlx, fr, mE, eE, seE);
+        base = tl;
+      }
+    }
+
     /* 3 · gli effetti */
     o.globalAlpha = 1; o.globalCompositeOperation = 'source-over'; if (FILTRO) o.filter = 'none';
     var seme = Math.floor(t * (8 + 16 * rotto));
@@ -335,12 +552,12 @@
       var nf = 6 + Math.floor(rotto * 22), hf = H / nf;
       for (var i = 0; i < nf; i++) {
         var c1 = caso(i * 3.1 + seme * 0.7), sh = c1 < 0.25 + rotto * 0.6 ? (caso(i * 7.3 + seme) - 0.5) * W * 0.35 * rotto * (0.5 + Fx.cassa) : 0;
-        o.drawImage(fr, 0, i * hf, W, hf + 1, sh, i * hf, W, hf + 1);
+        o.drawImage(base, 0, i * hf, W, hf + 1, sh, i * hf, W, hf + 1);
       }
       var nb = Math.floor(rotto * 16 * (0.4 + Fx.rullante + Fx.cassa));
       for (i = 0; i < nb; i++) {
         var bw = W * (0.04 + caso(i * 5.5 + seme) * 0.22), bh = H * (0.02 + caso(i * 2.3 + seme) * 0.12), bx = caso(i * 1.7 + seme * 1.3) * (W - bw), by = caso(i * 9.1 + seme * 0.9) * (H - bh);
-        o.drawImage(fr, bx, by, bw, bh, bx + (caso(i * 4.4 + seme) - 0.5) * W * 0.3 * rotto, by + (caso(i * 6.6 + seme) - 0.5) * H * 0.15 * rotto, bw, bh);
+        o.drawImage(base, bx, by, bw, bh, bx + (caso(i * 4.4 + seme) - 0.5) * W * 0.3 * rotto, by + (caso(i * 6.6 + seme) - 0.5) * H * 0.15 * rotto, bw, bh);
       }
       // i colori che si separano: il rosso da una parte, il ciano dall'altra
       if (rotto > 0.25) {
@@ -352,13 +569,13 @@
         o.globalAlpha = 0.35 * rotto; o.drawImage(tin, -sep, 0);
         o.globalAlpha = 1; o.globalCompositeOperation = 'source-over';
       }
-    } else o.drawImage(fr, 0, 0);
+    } else o.drawImage(base, 0, 0);
     // il rullante: una banda strappata
-    if (Fx.rullante > 0.4) { var yb = caso(seme * 3.3 + 1) * H, hb = 20 + 90 * Fx.rullante; o.drawImage(fr, 0, yb, W, hb, (caso(seme * 5.1) - 0.5) * 120 * Fx.rullante, yb, W, hb); }
+    if (Fx.rullante > 0.4) { var yb = caso(seme * 3.3 + 1) * H, hb = 20 + 90 * Fx.rullante; o.drawImage(base, 0, yb, W, hb, (caso(seme * 5.1) - 0.5) * 120 * Fx.rullante, yb, W, hb); }
     // le note: una banda di luce all'altezza della nota (gravi in basso, acute in alto)
     if (Fx.nota > 0.15) {
       var yn = (0.9 - 0.8 * Fx.altezza) * H, hn = H * (0.03 + 0.05 * Fx.nota);
-      o.globalCompositeOperation = 'lighter'; o.globalAlpha = 0.5 * Fx.nota; o.drawImage(fr, 0, yn - hn / 2, W, hn, 0, yn - hn / 2, W, hn);
+      o.globalCompositeOperation = 'lighter'; o.globalAlpha = Math.min(1, 0.5 * Fx.nota * STL.note); o.drawImage(base, 0, yn - hn / 2, W, hn, 0, yn - hn / 2, W, hn);
       o.globalAlpha = 0.18 * Fx.nota; o.fillStyle = '#c4211c'; o.fillRect(0, yn - 1, W, 2);
       o.globalAlpha = 1; o.globalCompositeOperation = 'source-over';
     }
@@ -367,7 +584,7 @@
     if (dc >= 0 && dc < 0.3) { var e = 1 - dc / 0.3; for (var b2 = 0; b2 < 7; b2++) { var y0 = caso(b2 * 3 + fi) * H, h2 = 14 + caso(b2 * 7 + fi) * 80; o.drawImage(out, 0, y0, W, h2, (caso(b2 * 5 + fi) - 0.5) * 180 * e, y0, W, h2); } o.fillStyle = 'rgba(196,33,28,' + (0.3 * e).toFixed(2) + ')'; o.fillRect(0, 0, W, H); }
     // il drop: il lampo bianco
     var dl = t - lampo;
-    if (dl >= 0 && dl < 0.45) { o.fillStyle = 'rgba(255,250,245,' + (0.85 * Math.pow(1 - dl / 0.45, 2)).toFixed(3) + ')'; o.fillRect(0, 0, W, H); }
+    if (dl >= 0 && dl < 0.45) { o.fillStyle = 'rgba(255,250,245,' + (0.85 * STL.lampo * Math.pow(1 - dl / 0.45, 2)).toFixed(3) + ')'; o.fillRect(0, 0, W, H); }
     // il build: il buio stringe dai bordi, il rosso sale, e alla fine lampeggia a sedicesimi
     if (s.tipo === 'build' && Fx.tens > 0.02) {
       var g = o.createRadialGradient(W / 2, H / 2, H * (0.7 - 0.45 * Fx.tens), W / 2, H / 2, H * 0.95);
@@ -386,5 +603,6 @@
     if (buio > 0) { o.fillStyle = 'rgba(0,0,0,' + Math.min(1, buio) + ')'; o.fillRect(0, 0, W, H); }
     if (M.sopra) M.sopra(o, t, Fx, s);   // chi registra puo' aggiungere il suo (il testo della canzone)
   }
+  M.prova = function (modo, e) { tlx.fillStyle = '#000'; tlx.fillRect(0, 0, W, H); scomponi(tlx, fr, modo, e, 1.3); o.drawImage(tl, 0, 0); };   // per guardare un modo da solo
   requestAnimationFrame(giro);
 })();

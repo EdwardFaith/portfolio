@@ -18,6 +18,7 @@
   #pannello button:disabled { opacity: .35; cursor: default; }
   #pannello button.on { background: #c4211c; }
   #file { display: none; }
+  #stile { background: #050506; border: 1px solid #c4211c; color: #f1ece4; font: inherit; font-size: 11px; letter-spacing: .08em; padding: 5px 6px; }
   #tracce { flex: 1; min-width: 160px; display: flex; gap: 6px; overflow-x: auto; white-space: nowrap; }
   #tracce i { font-style: normal; padding: 3px 8px; border: 1px solid #2a2a2e; cursor: pointer; color: #7d8590; }
   #tracce i.ora { color: #f1ece4; border-color: #c4211c; }
@@ -45,6 +46,7 @@
     <label class="bt" for="file">carica tracce</label><input id="file" type="file" accept="audio/*" multiple>
     <button id="play" disabled>play</button>
     <button id="rec" disabled title="registra il video (si scarica alla fine del pezzo)">● rec</button>
+    <select id="stile" title="come montare: lo sceglie l'ascolto, o lo scegli tu"></select>
     <button id="disegni">disegni</button>
     <button id="pieno">schermo intero</button>
     <div id="tracce"></div>

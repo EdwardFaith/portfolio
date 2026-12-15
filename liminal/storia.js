@@ -2673,5 +2673,5 @@
     };
   }
 
-  window.LiminalStoria = { avvia: avvia };
+  window.LiminalStoria = { avvia: avvia, scene: Object.keys(PER) };   // scene: i nomi di tutte le scene (li usa il montatore)
 })();
