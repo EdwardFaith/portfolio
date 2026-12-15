@@ -78,18 +78,50 @@
   var SCELTI = {};
   try { SCELTI = JSON.parse(localStorage.getItem('montatore-disegni') || '{}'); } catch (e) { SCELTI = {}; }
   function acceso(k) { return SCELTI[k] !== false; }
+  /* ---------------- gli stili: come si monta, secondo che musica e' ----------------
+     L'ascolto dice che musica e' (ascolto.js, il carattere); lo stile decide:
+       tagli      ogni quante battute cambia disegno nella strofa e nel break
+       radio      dove entra Radio KaOsS: 'tutto' (ritornelli e drop), 'drop', 'mai'
+       modi       come si scompone (le tessere) e quanto spesso (ev), quanto forte (amp)
+       cambi      come si passa da un disegno all'altro: quanta discesa e quante tessere, e quali
+       guasto, pompa, note, lampo   quanto pesano la distorsione, la cassa, le note, il lampo del drop
+       umori      quali disegni preferisce: calmi, inquieti, violenti */
+  var STILI = {
+    quieto:   { nome: 'quieto', tagli: [8, 8], radio: 'mai', modi: ['onda', 'pioggia', 'pixel', 'vortice'], ev: 0.4, amp: 0.65, discesa: 0.75, cambi: ['pioggia', 'onda'], lento: 2, guasto: 0.3, pompa: 0.3, note: 1.4, lampo: 0.35, umori: { calmo: 4, inquieto: 1.5, violento: 0.3 } },
+    melodico: { nome: 'melodico', tagli: [4, 8], radio: 'drop', modi: ['onda', 'vortice', 'pioggia', 'mosaico'], ev: 0.6, amp: 0.75, discesa: 0.55, cambi: ['onda', 'vortice', 'pioggia'], lento: 1.4, guasto: 0.5, pompa: 0.6, note: 1.6, lampo: 0.6, umori: { calmo: 2.5, inquieto: 2, violento: 0.6 } },
+    groove:   { nome: 'groove', tagli: [2, 4], radio: 'tutto', modi: ['fette', 'mosaico', 'onda', 'vortice'], ev: 1, amp: 0.9, discesa: 0.4, cambi: ['fette', 'onda', 'esplodi'], lento: 1, guasto: 0.8, pompa: 1, note: 1, lampo: 0.8, rullante: true, umori: { calmo: 1, inquieto: 2, violento: 1.3 } },
+    dritto:   { nome: 'dritto', tagli: [2, 4], radio: 'drop', modi: ['mosaico', 'fette', 'pixel', 'onda'], ev: 1.2, amp: 0.8, discesa: 0.35, cambi: ['mosaico', 'fette', 'pioggia'], lento: 1, guasto: 0.8, pompa: 1.5, note: 0.8, lampo: 1, cassa: true, umori: { calmo: 0.7, inquieto: 2, violento: 1.5 } },
+    veloce:   { nome: 'veloce', tagli: [1, 2], radio: 'tutto', modi: ['fette', 'mosaico', 'esplodi', 'pixel'], ev: 1.5, amp: 1, discesa: 0.15, cambi: ['fette', 'esplodi', 'mosaico'], lento: 0.7, guasto: 1, pompa: 1.1, note: 0.8, lampo: 1, cassa: true, umori: { calmo: 0.5, inquieto: 1.5, violento: 2.5 } },
+    pesante:  { nome: 'pesante', tagli: [2, 4], radio: 'tutto', modi: ['esplodi', 'vortice', 'fette', 'onda', 'pioggia', 'mosaico', 'pixel'], ev: 1, amp: 1.05, discesa: 0.45, cambi: ['esplodi', 'vortice', 'fette', 'pioggia'], lento: 1, guasto: 1.2, pompa: 1, note: 1, lampo: 1, umori: { calmo: 0.4, inquieto: 1.5, violento: 3 } }
+  };
+  var STILE_SCELTO = 'auto';
+  try { STILE_SCELTO = localStorage.getItem('montatore-stile') || 'auto'; } catch (e) { }
+  function stileDi(A) { return STILI[STILE_SCELTO !== 'auto' && STILI[STILE_SCELTO] ? STILE_SCELTO : (A.carattere && STILI[A.carattere.stile] ? A.carattere.stile : 'pesante')]; }
+  // il colpo vero piu' vicino: i tagli si agganciano alla cassa (se il tempo del pezzo scivola, i tagli no)
+  function aggancia(A, t) {
+    var a = Math.max(0, Math.floor((t - A.beat * 0.2) * A.fps)), b = Math.min(A.F - 1, Math.ceil((t + A.beat * 0.2) * A.fps)), bi = -1, bv = 0.5;
+    for (var f = a; f <= b; f++) if (A.cassa[f] > bv && (f === 0 || A.cassa[f] > A.cassa[f - 1])) { bv = A.cassa[f]; bi = f; }
+    return bi >= 0 && (A.cassa[bi - 1] || 0) < A.cassa[bi] * 0.6 ? bi / A.fps : t;
+  }
+
   function pianifica(A) {
-    var beat = A.beat, bar = beat * 4, segs = [];
+    var beat = A.beat, bar = beat * 4, segs = [], ST = stileDi(A);
+    var umoreDi = {}; DISEGNI.forEach(function (d) { umoreDi[d.n] = d.umore || 'inquieto'; });
     var lista = DISEGNI.filter(function (d) { return !d.ruolo && acceso(d.n); }).map(function (d) { return d.n; });
     var inizio = DISEGNI.filter(function (d) { return d.ruolo === 'inizio' && acceso(d.n); })[0];
     var fine = DISEGNI.filter(function (d) { return d.ruolo === 'fine' && acceso(d.n); })[0];
-    var radio = acceso('radio');
+    var radioDrop = acceso('radio') && ST.radio !== 'mai', radioRit = acceso('radio') && ST.radio === 'tutto';
     if (!lista.length) lista = DISEGNI.filter(function (d) { return acceso(d.n); }).map(function (d) { return d.n; });
     if (!lista.length) lista = ['27'];
+    // il sacchetto, pesato sugli umori dello stile: i disegni che stanno bene con questa musica escono piu' spesso
     var sacco = [], prima = null;
     function pesca() {
-      if (!sacco.length) { sacco = lista.slice(); for (var i = sacco.length - 1; i > 0; i--) { var j = Math.floor(caso(i * 7.1 + segs.length) * (i + 1)), x = sacco[i]; sacco[i] = sacco[j]; sacco[j] = x; } if (sacco.length > 1 && sacco[sacco.length - 1] === prima) sacco.unshift(sacco.pop()); }
-      return (prima = sacco.pop());
+      if (!sacco.length) {
+        lista.forEach(function (n) { var w = ST.umori[umoreDi[n]] || 1, c = Math.max(1, Math.round(w)); for (var r = 0; r < c; r++) sacco.push(n); });
+        for (var i = sacco.length - 1; i > 0; i--) { var j = Math.floor(caso(i * 7.1 + segs.length) * (i + 1)), x = sacco[i]; sacco[i] = sacco[j]; sacco[j] = x; }
+      }
+      var k = sacco.length - 1; while (k > 0 && sacco[k] === prima) k--;
+      return (prima = sacco.splice(k, 1)[0]);
     }
     function S(t0, t1, n, tipo) { segs.push({ t0: t0, t1: t1, k: 'S', n: n, tipo: tipo }); }
     function tagli(s, passo, tipo) { for (var t = s.t0; t < s.t1 - 0.05; t += passo) S(t, Math.min(s.t1, t + passo), pesca(), tipo); }
@@ -98,44 +130,46 @@
       var dur = s.t1 - s.t0;
       if (s.tipo === 'intro') { S(s.t0, s.t1, inizio ? inizio.n : pesca(), 'intro'); return; }
       if (s.tipo === 'fine') { S(s.t0, s.t1, fine ? fine.n : pesca(), 'fine'); return; }
-      if (s.tipo === 'break') { tagli(s, dur > bar * 6 ? bar * 4 : dur, 'break'); return; }
-      if (s.tipo === 'strofa') { tagli(s, beat > 0.55 ? bar * 4 : bar * 2, 'strofa'); return; }
+      if (s.tipo === 'break') { tagli(s, Math.min(dur, bar * ST.tagli[1]), 'break'); return; }
+      if (s.tipo === 'strofa') { tagli(s, bar * ST.tagli[0] * (beat > 0.6 ? 2 : 1), 'strofa'); return; }
       if (s.tipo === 'build') {
         // i tagli accelerano verso il drop; l'ultimo colpo e' nero (il silenzio prima della caduta)
-        var t = s.t0, fineB = s.t1 - beat;
-        while (t < fineB - 0.05) { var resta = (fineB - t) / Math.max(0.1, fineB - s.t0), passo = resta > 0.5 ? bar : resta > 0.25 ? bar / 2 : beat; S(t, Math.min(fineB, t + passo), pesca(), 'build'); t += passo; }
-        segs.push({ t0: fineB, t1: s.t1, k: 'N', tipo: 'build' });
+        var t = s.t0, fineB = s.t1 - beat, primo = Math.min(bar * ST.tagli[0], bar * 2);
+        while (t < fineB - 0.05) { var resta = (fineB - t) / Math.max(0.1, fineB - s.t0), passo = resta > 0.5 ? primo : resta > 0.25 ? bar / 2 : beat; S(t, Math.min(fineB, t + passo), pesca(), 'build'); t += passo; }
+        if (ST.nome !== 'quieto') segs.push({ t0: fineB, t1: s.t1, k: 'N', tipo: 'build' }); else segs[segs.length - 1].t1 = s.t1;
         return;
       }
       if (s.tipo === 'drop') {
-        if (!radio) { tagli(s, beat * 2, 'drop'); return; }
-        // la caduta: Radio KaOsS esplode in una figura; ogni quattro battute un disegno passa per un colpo
+        if (!radioDrop) { tagli(s, ST.nome === 'quieto' ? bar * 2 : beat * Math.max(1, ST.tagli[0]), 'drop'); return; }
         var cue = [{ t: s.t0, c: 'fig', f: FIGURE[nFig++ % FIGURE.length] }];
         if (dur > bar * 2.5) cue.push({ t: s.t0 + bar * 2, c: 'bocca' });
         if (dur > bar * 4.5) cue.push({ t: s.t0 + bar * 4, c: 'apre' });
         var v = { t0: s.t0, t1: s.t1, k: 'V', tipo: 'drop', cue: cue };
         segs.push(v);
-        for (var b = 3; b * bar < dur - bar; b += 4) {   // gli inserti: un disegno per due colpi, poi si torna alla radio
+        var ogni = ST.nome === 'veloce' ? 2 : 4;
+        for (var b = ogni - 1; b * bar < dur - bar; b += ogni) {   // gli inserti: un disegno per due colpi, poi si torna alla radio
           var ti = s.t0 + b * bar + bar / 2;
           v.t1 = ti; S(ti, ti + beat * 2, pesca(), 'drop');
           v = { t0: ti + beat * 2, t1: s.t1, k: 'V', tipo: 'drop', cue: [], continua: true }; segs.push(v);
         }
         return;
       }
-      // il ritornello (forte, senza caduta)
-      if (!radio) { tagli(s, bar, 'rit'); return; }
+      if (!radioRit) { tagli(s, bar * Math.max(1, ST.tagli[0] / 2), 'rit'); return; }
       segs.push({ t0: s.t0, t1: s.t1, k: 'V', tipo: 'rit', cue: dur > bar * 3.5 ? [{ t: s.t0 + bar * 2, c: 'apre' }] : [] });
     });
     segs.sort(function (a, b) { return a.t0 - b.t0; });
+    // i tagli sul colpo vero
+    for (var g = 1; g < segs.length; g++) { var ta = aggancia(A, segs[g].t0); if (ta > segs[g - 1].t0 + 0.1 && ta < segs[g].t1 - 0.1) { segs[g].t0 = ta; segs[g - 1].t1 = ta; } }
     segs[segs.length - 1].t1 = A.dur + 5;
-    // i cambi di disegno: alcuni si fanno scendendo nella pagina, gli altri smontando un disegno e rimontando il nuovo
-    segs.forEach(function (g, i) {
+    // i cambi: una parte scendendo nella pagina, il resto smontando il disegno e rimontando il nuovo (dipende dallo stile)
+    segs.forEach(function (g2, i) {
       var pv = segs[i - 1]; if (!pv) return;
-      var forte = g.tipo === 'drop' || g.tipo === 'rit' || g.tipo === 'build';
-      g.tessere = (pv.k !== g.k) || forte || (g.k === 'S' && i % 2 === 0);
-      g.modoT = MODI_T[Math.floor(caso(i * 3.3) * MODI_T.length)];
+      var forte = g2.tipo === 'drop' || g2.tipo === 'rit' || g2.tipo === 'build';
+      g2.tessere = (pv.k !== g2.k) || (forte && ST.nome !== 'quieto') || (g2.k === 'S' && caso(i * 9.7) > ST.discesa);
+      g2.modoT = ST.cambi[Math.floor(caso(i * 3.3) * ST.cambi.length)];
     });
-    segs.ev = eventi(A);
+    segs.ev = eventi(A, ST);
+    segs.stile = ST;
     return segs;
   }
 
@@ -146,30 +180,38 @@
      dal centro verso fuori, per colonne, a caso. */
   var MODI = ['esplodi', 'vortice', 'fette', 'onda', 'pioggia', 'mosaico', 'pixel'];
   var MODI_T = ['esplodi', 'vortice', 'fette', 'pioggia', 'onda'];
-  function eventi(A) {
-    var EV = [], beat = A.beat, bar = beat * 4, n = 0;
+  function eventi(A, ST) {
+    var EV = [], beat = A.beat, bar = beat * 4, n = 0, MO = ST.modi, am = ST.amp, fq = ST.ev;
     function forza(t) { var a = Math.max(0, Math.floor((t - 0.05) * A.fps)), b = Math.min(A.F, Math.ceil((t + 0.08) * A.fps)), m = 0; for (var f = a; f < b; f++) m = Math.max(m, A.cassa[f]); return m; }
+    function rull(t) { var a = Math.max(0, Math.floor((t - 0.05) * A.fps)), b = Math.min(A.F, Math.ceil((t + 0.08) * A.fps)), m = 0; for (var f = a; f < b; f++) m = Math.max(m, A.rullante[f]); return m; }
+    function E(t, d, m, a, x) { var e = { t: aggancia(A, t), d: d, m: m, a: Math.min(1, a * am) }; if (x) for (var k in x) e[k] = x[k]; EV.push(e); }
+    var ogniBattuta = fq >= 1.4 ? 1 : fq >= 1 ? 2 : fq >= 0.6 ? 4 : 8;   // nel drop e nel ritornello: un evento grande ogni tante battute
     A.sezioni.forEach(function (s, si) {
-      if (s.tipo === 'drop' && (si === 0 || A.sezioni[si - 1].tipo !== 'drop')) EV.push({ t: s.t0, d: beat * 2, m: 'esplodi', a: 1, implodi: true });   // sul drop: tutto si rimette insieme dal caos
+      if (s.tipo === 'drop' && (si === 0 || A.sezioni[si - 1].tipo !== 'drop')) E(s.t0, beat * 2, ST.nome === 'quieto' ? 'pixel' : 'esplodi', 1, ST.nome === 'quieto' ? { risolve: true } : { implodi: true });
       var k0 = Math.ceil((s.t0 - A.t0) / beat - 1e-6);
       for (var k = k0; A.t0 + k * beat < s.t1 - 0.05; k++) {
-        var tb = A.t0 + k * beat, giu = k % 4 === 0, en = s.energia || 0.5, c = forza(tb);
+        var tb = A.t0 + k * beat, giu = k % 4 === 0, en = s.energia || 0.5, c = forza(tb), r = rull(tb);
         if (s.tipo === 'drop') {
           if (k === k0) continue;
-          if (giu) EV.push({ t: tb, d: beat * (k % 8 === 0 ? 2 : 1), m: MODI[n++ % MODI.length], a: 0.55 + 0.45 * Math.min(1, en * 1.2) });
-          else if (c > 0.55) EV.push({ t: tb, d: beat * 0.5, m: k % 2 ? 'mosaico' : 'fette', a: 0.18 + 0.25 * c });
+          if (giu && (k / 4) % (ogniBattuta > 2 ? 2 : 1) === 0) E(tb, beat * (k % 8 === 0 ? 2 : 1), MO[n++ % MO.length], 0.55 + 0.45 * Math.min(1, en * 1.2));
+          else if (ST.cassa && c > 0.5) E(tb, beat * 0.5, 'mosaico', 0.18 + 0.25 * c);
+          else if (ST.rullante && r > 0.5) E(tb, beat * 0.5, 'fette', 0.2 + 0.3 * r);
+          else if (fq >= 1 && c > 0.55) E(tb, beat * 0.5, k % 2 ? 'mosaico' : 'fette', 0.18 + 0.25 * c);
         } else if (s.tipo === 'rit') {
-          if (k % 8 === 0) EV.push({ t: tb, d: beat * 2, m: MODI[n++ % MODI.length], a: 0.5 });
-          else if (giu) EV.push({ t: tb, d: beat, m: 'onda', a: 0.3 });
-          else if (c > 0.75) EV.push({ t: tb, d: beat * 0.5, m: 'mosaico', a: 0.15 });
+          if (k % (4 * ogniBattuta * 2) === 0) E(tb, beat * 2, MO[n++ % MO.length], 0.5);
+          else if (giu && fq >= 0.6) E(tb, beat, MO[(n + 1) % MO.length] === 'pixel' ? 'onda' : 'onda', 0.3);
+          else if (ST.rullante && r > 0.6) E(tb, beat * 0.5, 'fette', 0.15);
+          else if (ST.cassa && c > 0.6) E(tb, beat * 0.5, 'mosaico', 0.12);
         } else if (s.tipo === 'strofa') {
-          if (k % 16 === 8) EV.push({ t: tb, d: bar, m: k % 32 === 8 ? 'onda' : 'mosaico', a: 0.35 });
-          else if (giu && c > 0.8) EV.push({ t: tb, d: beat * 0.5, m: 'mosaico', a: 0.12 });
+          var ogni = Math.round(16 / fq);
+          if (k % ogni === Math.floor(ogni / 2)) E(tb, bar * (ST.lento || 1), MO[n++ % MO.length], 0.35);
+          else if (ST.cassa && giu && c > 0.7) E(tb, beat * 0.5, 'mosaico', 0.12);
+          else if (ST.rullante && r > 0.7) E(tb, beat * 0.5, 'fette', 0.12);
         } else if (s.tipo === 'break') {
-          if (k === k0) EV.push({ t: tb, d: bar * 2, m: 'pixel', a: 0.8, risolve: true });   // il break si apre sgranato e si risolve piano
+          if (k === k0) E(tb, bar * 2 * (ST.lento || 1), 'pixel', 0.8, { risolve: true });   // il break si apre sgranato e si risolve piano
         } else if (s.tipo === 'build') {
           var q = (tb - s.t0) / Math.max(0.1, s.t1 - s.t0);
-          if (q > 0.5 && c > 0.4) EV.push({ t: tb, d: beat * 0.5, m: 'mosaico', a: 0.2 + 0.3 * q });
+          if (q > 0.5 && c > 0.4 && fq >= 0.6) E(tb, beat * 0.5, 'mosaico', 0.2 + 0.3 * q);
         }
       }
     });
@@ -249,7 +291,7 @@
   function info() {
     var tr = tracce[ora]; if (!tr || !tr.an) return;
     var c = {}; tr.an.sezioni.forEach(function (s) { c[s.tipo] = (c[s.tipo] || 0) + 1; });
-    stato.textContent = Math.round(tr.an.bpm) + ' bpm · ' + (c.drop || 0) + ' drop · ' + (c.build || 0) + ' build · ' + (c['break'] || 0) + ' break · ' + tr.piano.filter(function (s) { return s.k === 'S'; }).length + ' disegni';
+    var K = tr.an.carattere || {}; stato.textContent = (tr.piano.stile ? tr.piano.stile.nome.toUpperCase() + (STILE_SCELTO === 'auto' ? ' (sentito)' : ' (scelto)') + ' · ' : '') + Math.round(tr.an.bpm) + ' bpm · ' + (c.drop || 0) + ' drop · ' + (c.build || 0) + ' build · ' + (c['break'] || 0) + ' break · ' + tr.piano.filter(function (s) { return s.k === 'S'; }).length + ' disegni';
   }
   var segI = 0, segPrima = -1, cambio = -9, lampo = -9;
   function scegli(i, suona) {
@@ -278,6 +320,16 @@
   document.addEventListener('fullscreenchange', function () { document.body.classList.toggle('pieno', !!document.fullscreenElement); });
   addEventListener('keydown', function (e) { if (e.code === 'Space' && !bPlay.disabled) { e.preventDefault(); bPlay.onclick(); } });
 
+  (function () {   // lo stile: automatico (lo sceglie l'ascolto) o forzato a mano
+    var sel = $('stile'); if (!sel) return;
+    sel.innerHTML = '<option value="auto">stile: automatico</option>' + Object.keys(STILI).map(function (k) { return '<option value="' + k + '">stile: ' + k + '</option>'; }).join('');
+    sel.value = STILE_SCELTO;
+    sel.onchange = function () {
+      STILE_SCELTO = sel.value; try { localStorage.setItem('montatore-stile', STILE_SCELTO); } catch (e) { }
+      tracce.forEach(function (tr) { if (tr.an) tr.piano = pianifica(tr.an); });
+      if (tracce[ora]) { costruisci(tracce[ora].piano); segI = 0; segPrima = -1; info(); }
+    };
+  })();
   (function () {   // i disegni: quali entrano nel montaggio
     var box = $('lista');
     box.innerHTML = '<h4>I DISEGNI</h4>';
@@ -368,7 +420,8 @@
       altezza: val(A.altezza, fi), bassi: val(A.bassi, fi), energia: val(A.energia, fi), sporco: val(A.sporco, fi), tens: val(A.tensione, fi)
     };
     window.STORIA_AUDIO = { voce: Fx.nota * 0.6 + Fx.energia * 0.4, colpo: Math.max(Fx.cassa, Fx.rullante), bassi: Fx.bassi, lampo: Fx.rullante > 0.8 ? 1 : 0 };
-    var rotto = cl((Fx.sporco - 0.3) / 0.55);   // quanto si scompone
+    var STL = P.stile || STILI.pesante;
+    var rotto = cl((Fx.sporco - 0.3) / 0.55) * STL.guasto;   // quanto si scompone (lo stile decide quanto pesa la distorsione)
     // i segmenti del piano
     if (segI >= P.length || P[segI].t0 > t) segI = 0;
     while (segI + 1 < P.length && P[segI + 1].t0 <= t) segI++;
@@ -389,7 +442,7 @@
     if (s.k === 'S' && ST) {
       // la pagina: la scena avanza; se prima c'era un altro disegno si scende di uno schermo (piu' svelti nel build e nel drop)
       var svelto = s.tipo === 'build' || s.tipo === 'drop', disc = prev && prev.k === 'S' && !s.tessere ? Math.min(svelto ? A.beat * 0.5 : Math.max(0.35, A.beat), (s.t1 - s.t0) * 0.3) : 0, giroY = HSEZ - H, Y;
-      var lento = s.tipo === 'break' ? 0.5 : 1;
+      var lento = (s.tipo === 'break' ? 0.5 : 1) / (STL.lento || 1);
       if (t < s.t0 + disc) { var q = (t - s.t0) / disc; q = q * q * (3 - 2 * q); Y = s.top - H * (1 - q); }
       else Y = s.top + cl((t - s.t0 - disc) / Math.max(0.1, s.t1 - s.t0 - disc)) * giroY * lento;
       Y += Fx.cassa * 5;
@@ -397,7 +450,7 @@
     }
 
     /* il fotogramma pulito: lo zoom (la cassa pompa, il basso allarga, il build stringe), la scossa */
-    var z = 1 + 0.035 * Fx.cassa + 0.025 * Fx.bassi + (s.tipo === 'build' ? 0.18 * Fx.tens : 0) + (t - lampo < 0.5 ? 0.25 * (1 - (t - lampo) / 0.5) : 0);
+    var z = 1 + (0.035 * Fx.cassa + 0.025 * Fx.bassi) * STL.pompa + (s.tipo === 'build' ? 0.18 * Fx.tens : 0) + (t - lampo < 0.5 ? 0.25 * (1 - (t - lampo) / 0.5) : 0);
     var sx = (caso(fi * 1.3) - 0.5) * 14 * Fx.cassa + (caso(fi * 2.1) - 0.5) * 30 * rotto * Fx.rullante, sy = (caso(fi * 3.7) - 0.5) * 10 * Fx.cassa;
     fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over'; if (FILTRO) fx.filter = 'none';
     fx.fillStyle = '#000'; fx.fillRect(0, 0, W, H);
@@ -479,7 +532,7 @@
     // le note: una banda di luce all'altezza della nota (gravi in basso, acute in alto)
     if (Fx.nota > 0.15) {
       var yn = (0.9 - 0.8 * Fx.altezza) * H, hn = H * (0.03 + 0.05 * Fx.nota);
-      o.globalCompositeOperation = 'lighter'; o.globalAlpha = 0.5 * Fx.nota; o.drawImage(base, 0, yn - hn / 2, W, hn, 0, yn - hn / 2, W, hn);
+      o.globalCompositeOperation = 'lighter'; o.globalAlpha = Math.min(1, 0.5 * Fx.nota * STL.note); o.drawImage(base, 0, yn - hn / 2, W, hn, 0, yn - hn / 2, W, hn);
       o.globalAlpha = 0.18 * Fx.nota; o.fillStyle = '#c4211c'; o.fillRect(0, yn - 1, W, 2);
       o.globalAlpha = 1; o.globalCompositeOperation = 'source-over';
     }
@@ -488,7 +541,7 @@
     if (dc >= 0 && dc < 0.3) { var e = 1 - dc / 0.3; for (var b2 = 0; b2 < 7; b2++) { var y0 = caso(b2 * 3 + fi) * H, h2 = 14 + caso(b2 * 7 + fi) * 80; o.drawImage(out, 0, y0, W, h2, (caso(b2 * 5 + fi) - 0.5) * 180 * e, y0, W, h2); } o.fillStyle = 'rgba(196,33,28,' + (0.3 * e).toFixed(2) + ')'; o.fillRect(0, 0, W, H); }
     // il drop: il lampo bianco
     var dl = t - lampo;
-    if (dl >= 0 && dl < 0.45) { o.fillStyle = 'rgba(255,250,245,' + (0.85 * Math.pow(1 - dl / 0.45, 2)).toFixed(3) + ')'; o.fillRect(0, 0, W, H); }
+    if (dl >= 0 && dl < 0.45) { o.fillStyle = 'rgba(255,250,245,' + (0.85 * STL.lampo * Math.pow(1 - dl / 0.45, 2)).toFixed(3) + ')'; o.fillRect(0, 0, W, H); }
     // il build: il buio stringe dai bordi, il rosso sale, e alla fine lampeggia a sedicesimi
     if (s.tipo === 'build' && Fx.tens > 0.02) {
       var g = o.createRadialGradient(W / 2, H / 2, H * (0.7 - 0.45 * Fx.tens), W / 2, H / 2, H * 0.95);
