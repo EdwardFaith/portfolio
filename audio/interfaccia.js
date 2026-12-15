@@ -307,6 +307,9 @@
 
   // ---------------- LE CANZONI DEL SITO ----------------
   var CANZ = (window.MUSEO && MUSEO.FILA) ? MUSEO.FILA.list() : [], caricando = null;
+  // la canzone di partenza: c'e' gia' in sala quando apri il montatore (pronta, parte col play)
+  var PARTENZA = { title: 'Grubbed Host (mashup)', url: 'canzoni/Grubbed Host Mashup.mp3' };
+  CANZ.unshift(PARTENZA);
   /* LA CODA: le canzoni si preparano prima (anche mentre parli, dalla VOCE): si scaricano subito in silenzio,
      e partono solo quando torni sulla MUSICA (o quando finisce quella che suona). */
   var CODA = [];
@@ -336,7 +339,7 @@
     });
     if (!CANZ.length) box.innerHTML = '<div class="nota">le canzoni del sito non si trovano</div>';
   }
-  function monta(c) {
+  function monta(c, senzaPlay) {
     if (caricando) return;
     caricando = c; canzoni(); di('scarico ' + c.title + '…');
     if (M.inLive()) { M.fermaLive(); aggiornaLive(); }
@@ -344,7 +347,7 @@
       var nome = decodeURIComponent(c.url.split('/').pop());
       var f = new File([b], nome, { type: b.type && /^audio\//.test(b.type) ? b.type : 'audio/mpeg' });
       M.aggiungiTraccia([f]);
-      var guarda = setInterval(function () { var tr = M.traccia(); if (tr && tr.an && tr.nome === nome.replace(/\.[^.]+$/, '')) { clearInterval(guarda); caricando = null; canzoni(); if (M.audio.paused) $('play').click(); } }, 300);
+      var guarda = setInterval(function () { var tr = M.traccia(); if (tr && tr.an && tr.nome === nome.replace(/\.[^.]+$/, '')) { clearInterval(guarda); caricando = null; canzoni(); if (M.audio.paused && !senzaPlay) $('play').click(); } }, 300);
       setTimeout(function () { clearInterval(guarda); caricando = null; canzoni(); }, 60000);
     }).catch(function (e) { caricando = null; canzoni(); di('non riesco a scaricare ' + c.title + ' (' + e.message + ')'); });
   }
@@ -515,6 +518,9 @@
     salvaSC(); scaletta(true); pad(true);
   });
   scaletta(true); pad(true); canzoni(); codaUI();
+  setTimeout(function () { if (!M.traccia() && !M.inLive()) monta(PARTENZA, true); }, 600);
+  // FUORI ONDA: in uscita resta solo il logo di Radio KaOsS (il resto continua dietro, non si vede)
+  $('b-off').onclick = function () { var v = M.fuoriOnda(!M.fuoriOnda()); $('b-off').classList.toggle('on', v); $('b-off').textContent = v ? '● TORNA IN ONDA' : '⏻ FUORI ONDA'; };
   $('coda-agg').onclick = function () { var c = CANZ[+$('coda-sel').value]; if (c) inCoda(c); };
   // a ogni fotogramma: il video di YouTube segue lo schermo, le barre di avanzamento, le inquadrature
   (function passoOnda() {

@@ -842,6 +842,13 @@
       var inizioDrop = lampo !== salaLampo && Math.abs(t - lampo) < 0.1; salaLampo = lampo;
       SALA.disegna(o, scr, { t: performance.now() / 1000, beat: A2.beat, fase: (t - (A2.t0 || 0)) / A2.beat, Fx: Fz, tipo: s ? s.tipo : 'break', modo: MODO, suona: !!suona, parla: Math.max(Fz.voce || 0, Fz.nota || 0) * (suona ? 1 : 0), taglio: taglio, dropInizia: inizioDrop });
     }
+    // FUORI ONDA: solo il logo, sul nero, con un filo di neve
+    if (OFF) {
+      o.globalAlpha = 1; o.fillStyle = '#000'; o.fillRect(0, 0, W, H);
+      o.globalAlpha = 0.07; o.drawImage(grane[(Math.random() * 4) | 0], 0, 0, W, H); o.globalAlpha = 1;
+      var lgo = logoRK();
+      if (lgo) { var lw2 = Math.min(W * 0.6, H * 1.1), lh2 = lw2 * lgo.height / lgo.width, resp2 = 1 + Math.sin(performance.now() / 900) * 0.015; o.save(); o.translate(W / 2, H / 2); o.scale(resp2, resp2); o.globalAlpha = 0.9 + 0.1 * Math.random(); o.drawImage(lgo, -lw2 / 2, -lh2 / 2, lw2, lh2); o.restore(); o.globalAlpha = 1; }
+    }
     // LO STACCO fra la voce e la musica: il rumore del segnale e il logo di Radio KaOsS che trema
     if (STACCO) {
       var qs = (performance.now() - STACCO.t0) / STACCO.d;
@@ -875,8 +882,10 @@
       }
     }
     o.restore();
-    sottotitoli(o);
+    if (!OFF) sottotitoli(o);
   }
+  var OFF = false;
+  M.fuoriOnda = function (v) { if (v != null && !!v !== OFF) { stacco(); OFF = !!v; } return OFF; };
 
   /* ---------------- LE GIF DI RADIO KAOSS: «Radio KaOsS» detto a voce le chiama ---------------- */
   var GIFO = null, gifProssima = 0, gifInq = null;
