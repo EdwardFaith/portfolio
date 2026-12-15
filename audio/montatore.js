@@ -101,8 +101,8 @@
        umori      quali disegni preferisce: calmi, inquieti, violenti
        fx         quanto pesano gli effetti dei visual: feedback, datamosh, slitscan, profondita */
   var STILI = {
-    quieto:   { nome: 'quieto', tagli: [8, 8], radio: 'mai', modi: ['onda', 'pioggia', 'pixel', 'dissolvi', 'specchio'], ev: 0.4, amp: 0.65, discesa: 0.75, cambi: ['pioggia', 'onda', 'dissolvi'], lento: 2, guasto: 0.3, pompa: 0.3, note: 1.4, lampo: 0.35, umori: { calmo: 4, inquieto: 1.5, violento: 0.3 }, fx: { feedback: 1, datamosh: 0.25, slitscan: 0.8, profondita: 0.5 } },
-    melodico: { nome: 'melodico', tagli: [4, 8], radio: 'drop', modi: ['onda', 'vortice', 'pioggia', 'dissolvi', 'specchio'], ev: 0.6, amp: 0.75, discesa: 0.55, cambi: ['onda', 'vortice', 'dissolvi', 'specchio'], lento: 1.4, guasto: 0.5, pompa: 0.6, note: 1.6, lampo: 0.6, umori: { calmo: 2.5, inquieto: 2, violento: 0.6 }, fx: { feedback: 0.9, datamosh: 0.35, slitscan: 1, profondita: 0.6 } },
+    quieto:   { nome: 'quieto', tagli: [8, 8], radio: 'mai', modi: ['onda', 'pioggia', 'pixel', 'dissolvi', 'specchio'], ev: 0.4, amp: 0.65, discesa: 0.75, cambi: ['pioggia', 'onda', 'dissolvi'], lento: 2, guasto: 0.3, pompa: 0.3, note: 1.4, lampo: 0.35, umori: { calmo: 4, inquieto: 1.5, violento: 0.3 }, fx: { feedback: 1, datamosh: 0.25, slitscan: 0.8, profondita: 0.5, quattro: 0.6, nove: 0.3, rotazione: 0.6, caleido: 1, specchio: 1, tunnel: 0.8, onda: 1, negativo: 0.1, strobo: 0.1 } },
+    melodico: { nome: 'melodico', tagli: [4, 8], radio: 'drop', modi: ['onda', 'vortice', 'pioggia', 'dissolvi', 'specchio'], ev: 0.6, amp: 0.75, discesa: 0.55, cambi: ['onda', 'vortice', 'dissolvi', 'specchio'], lento: 1.4, guasto: 0.5, pompa: 0.6, note: 1.6, lampo: 0.6, umori: { calmo: 2.5, inquieto: 2, violento: 0.6 }, fx: { feedback: 0.9, datamosh: 0.35, slitscan: 1, profondita: 0.6, quattro: 0.8, nove: 0.5, rotazione: 0.8, caleido: 1, specchio: 1, tunnel: 0.9, onda: 1, negativo: 0.3, strobo: 0.3 } },
     groove:   { nome: 'groove', tagli: [2, 4], radio: 'tutto', modi: ['fette', 'battuta', 'mosaico', 'blocchi'], ev: 1, amp: 0.9, discesa: 0.4, cambi: ['fette', 'battuta', 'blocchi'], lento: 1, guasto: 0.8, pompa: 1, note: 1, lampo: 0.8, rullante: true, umori: { calmo: 1, inquieto: 2, violento: 1.3 }, fx: { feedback: 0.6, datamosh: 0.9, slitscan: 0.8, profondita: 0.6 } },
     dritto:   { nome: 'dritto', tagli: [2, 4], radio: 'drop', modi: ['mosaico', 'battuta', 'blocchi', 'pixel', 'strisce'], ev: 1.2, amp: 0.8, discesa: 0.35, cambi: ['mosaico', 'strisce', 'battuta'], lento: 1, guasto: 0.8, pompa: 1.5, note: 0.8, lampo: 1, cassa: true, umori: { calmo: 0.7, inquieto: 2, violento: 1.5 }, fx: { feedback: 1, datamosh: 0.5, slitscan: 0.6, profondita: 1 } },
     veloce:   { nome: 'veloce', tagli: [1, 2], radio: 'tutto', modi: ['fette', 'strisce', 'battuta', 'esplodi', 'zoom'], ev: 1.5, amp: 1, discesa: 0.15, cambi: ['fette', 'esplodi', 'zoom', 'strisce'], lento: 0.7, guasto: 1, pompa: 1.1, note: 0.8, lampo: 1, cassa: true, umori: { calmo: 0.5, inquieto: 1.5, violento: 2.5 }, fx: { feedback: 0.5, datamosh: 1, slitscan: 0.7, profondita: 0.8 } },
@@ -174,6 +174,23 @@
     segs.sort(function (a, b) { return a.t0 - b.t0; });
     // i tagli sul colpo vero
     for (var g = 1; g < segs.length; g++) { var ta = aggancia(A, segs[g].t0); if (ta > segs[g - 1].t0 + 0.1 && ta < segs[g].t1 - 0.1) { segs[g].t0 = ta; segs[g - 1].t1 = ta; } }
+    // nessuna inquadratura troppo lunga: anche nelle parti lente ogni disegno deve fare tutta la sua animazione.
+    // Un pezzo lungo diventa piu' disegni, ognuno animato da capo a fondo (al massimo un poco piu' svelto)
+    var MAXS = Math.max(4.5, Math.min(9, bar * 4)), spezzati = [];
+    segs.forEach(function (g) {
+      var d = Math.min(g.t1, A.dur) - g.t0;
+      if (g.k !== 'S' || d <= MAXS * 1.3) { spezzati.push(g); return; }
+      var n = Math.ceil(d / MAXS), passo = d / n, prima = null;
+      for (var k = 0; k < n; k++) {
+        var c = {}; for (var q in g) c[q] = g[q];
+        c.t0 = k ? aggancia(A, g.t0 + k * passo) : g.t0; c.t1 = k === n - 1 ? g.t1 : g.t0 + (k + 1) * passo;
+        if (prima) prima.t1 = c.t0;
+        if (g.tipo === 'fine') { if (k < n - 1) c.n = pesca(); }
+        else if (k > 0) c.n = pesca();
+        spezzati.push(c); prima = c;
+      }
+    });
+    segs = spezzati;
     segs[segs.length - 1].t1 = A.dur + 5;
     var giroT = giroModi(ST.cambi, 8.1);
     // i cambi: una parte scendendo nella pagina, il resto smontando il disegno e rimontando il nuovo (dipende dallo stile)
@@ -227,16 +244,50 @@
       if (!i) return; var forte = g.tipo === 'drop' || g.tipo === 'build' || g.tipo === 'rit';
       if (caso(i * 4.1 + 0.7) < ST.fx.datamosh * (forte ? 0.35 : 0.15)) { g.mosh = true; g.tessere = false; w(g.t0, g.t0 + Math.min(beat * 1.5, (g.t1 - g.t0) * 0.8), 'datamosh', 0.95, 0); }
     });
+    // gli effetti di spazio: gli schermi, la rotazione, il caleidoscopio... a battute, mai lo stesso due volte di fila
+    var giro = ['quattro', 'rotazione', 'caleido', 'nove', 'tunnel', 'specchio', 'onda'], gi = 0, ultimo = '';
+    function prossimo(lista, seme) {
+      for (var p = 0; p < 12; p++) { var m = lista[Math.floor(caso(seme + p * 1.7) * lista.length)]; if (m !== ultimo && (!ST.fx || ST.fx[m] == null || ST.fx[m] > 0.15)) { ultimo = m; return m; } }
+      ultimo = lista[gi++ % lista.length]; return ultimo;
+    }
+    A.sezioni.forEach(function (s, i) {
+      var d = s.t1 - s.t0, b, nb = Math.max(1, Math.floor(d / bar)), sm = i * 13.1;
+      if (s.tipo === 'drop') {
+        for (b = 1; b < nb; b += 2) if (caso(sm + b) < 0.75) w(s.t0 + b * bar, Math.min(s.t1, s.t0 + (b + 1) * bar), prossimo(['quattro', 'nove', 'rotazione', 'caleido', 'tunnel', 'specchio'], sm + b), 0.95, 0.8);
+        if (nb > 4) w(s.t1 - bar, s.t1, 'quattro', 1, 1);
+      } else if (s.tipo === 'build') {
+        w(s.t0, s.t1, 'rotazione', 0.15, 1);
+        if (d > bar * 2) w(s.t1 - Math.min(d / 2, bar * 4), s.t1 - bar, 'tunnel', 0.2, 0.9);
+        w(Math.max(s.t0, s.t1 - bar), s.t1 - beat, 'strobo', 0.4, 0.9);
+      } else if (s.tipo === 'rit') {
+        for (b = 0; b < nb; b += 4) w(s.t0 + b * bar, Math.min(s.t1, s.t0 + (b + 2) * bar), prossimo(['quattro', 'caleido', 'specchio', 'nove'], sm + b), 0.85, 0.7);
+      } else if (s.tipo === 'strofa') {
+        for (b = 2; b < nb; b += 4) w(s.t0 + b * bar, Math.min(s.t1, s.t0 + (b + 1) * bar), prossimo(['specchio', 'onda', 'quattro', 'rotazione', 'caleido'], sm + b), 0.75, 0.5);
+      } else if (s.tipo === 'break') {
+        w(s.t0, s.t1, prossimo(['caleido', 'onda', 'tunnel', 'quattro'], sm), 0.55, 0.35);
+      } else if (s.tipo === 'intro') {
+        w(s.t0 + Math.min(d * 0.5, bar * 2), s.t1, 'onda', 0.15, 0.45);
+      } else if (s.tipo === 'fine') {
+        w(s.t0, s.t1, 'rotazione', 0.2, 0.6); w(s.t0 + d * 0.4, s.t1, 'tunnel', 0.2, 0.8);
+      }
+    });
     FW.sort(function (a, b) { return a.t0 - b.t0; });
     return FW;
   }
-  var NOMI_FX = ['feedback', 'datamosh', 'slitscan', 'profondita'];
+  var NOMI_FX = (window.Effetti && Effetti.MODI) || ['feedback', 'datamosh', 'slitscan', 'profondita'];
+  var DESCR_FX = { feedback: 'le scie, il tunnel di luce', datamosh: 'i pixel che colano', slitscan: 'il tempo che si piega', profondita: 'la camera che entra',
+    quattro: '4 schermi (uguali, specchiati, in ritardo)', nove: '9 schermi, la griglia del drop', rotazione: 'l\'inquadratura gira', caleido: 'il caleidoscopio',
+    specchio: 'la meta\' specchiata', tunnel: 'il disegno dentro se stesso', onda: 'lo schermo che ondeggia', negativo: 'il colpo in negativo', strobo: 'il lampeggio del build' };
+  var INT = {};   // quanto pesa ogni effetto (0..1.5), e 'tutti' per tutti
+  try { INT = JSON.parse(localStorage.getItem('montatore-intensita') || '{}'); } catch (e) { INT = {}; }
+  function intensita(m) { var a = INT[m] == null ? 1 : INT[m], b = INT.tutti == null ? 1 : INT.tutti; return a * b; }
   function forzeEffetti(P, s, t) {
     var R = {}, ST = P.stile || STILI.pesante;
-    if (s.fx && s.fx !== 'auto') { if (s.fx !== 'nessuno' && acceso('fx:' + s.fx)) R[s.fx] = 0.75; return R; }   // scelto a mano nella timeline
+    if (s.fx && s.fx !== 'auto') { if (s.fx !== 'nessuno' && acceso('fx:' + s.fx)) R[s.fx] = 0.85 * intensita(s.fx); return R; }   // scelto a mano nella timeline
     (P.fx || []).forEach(function (w) {
       if (t < w.t0 || t >= w.t1 || !acceso('fx:' + w.m)) return;
-      var f = (w.f0 + (w.f1 - w.f0) * (t - w.t0) / (w.t1 - w.t0)) * (ST.fx ? ST.fx[w.m] : 1);
+      var pe = ST.fx && ST.fx[w.m] != null ? ST.fx[w.m] : 1;
+      var f = (w.f0 + (w.f1 - w.f0) * (t - w.t0) / (w.t1 - w.t0)) * pe * intensita(w.m);
       R[w.m] = Math.max(R[w.m] || 0, f);
     });
     return R;
@@ -385,8 +436,7 @@
   }
   function preparaTraccia(tr, buf) {
     tr.buf = buf; tr.an = Ascolto.ascolta(buf);
-    if (tr.testoGrezzo == null) tr.testoGrezzo = (tr.id3 && tr.id3.testo) || '';
-    allineaTesto(tr);
+    tr.testoGrezzo = ''; tr.testo = tr.testo || [];   // niente testo delle canzoni: la riga VOCE si riempie di quello che dici
     tr.piano = pianifica(tr.an, tr);
     if (window.Progetto) Progetto.riprendi(tr);   // se c'era un progetto salvato per questa traccia, rimette le modifiche
   }
@@ -398,8 +448,14 @@
   try { MOSTRA_TESTO = localStorage.getItem('montatore-testo') !== 'no'; } catch (e) { }
   function aggiungi(files) {
     avviaAudio();
-    Array.prototype.forEach.call(files, function (fl) {
-      if (!/^audio\//.test(fl.type) && !/\.(mp3|wav|ogg|m4a|aac|flac|opus|webm)$/i.test(fl.name)) return;
+    var buoni = Array.prototype.filter.call(files, function (fl) { return /^audio\//.test(fl.type) || /\.(mp3|wav|ogg|m4a|aac|flac|opus|webm)$/i.test(fl.name); });
+    if (!buoni.length) { stato.textContent = 'non e\' un file audio'; return; }
+    // una canzone nuova prende il posto di quella di prima: via la traccia, il montaggio, la pagina
+    au.pause(); tracce.forEach(function (x) { if (x.url) URL.revokeObjectURL(x.url); }); tracce = []; ora = -1;
+    if (ST) { ST.ferma(); ST = null; } pag.innerHTML = ''; segI = 0; segPrima = -1; trans = null; if (EF) EF.dimentica();
+    bPlay.disabled = true; bRec.disabled = true; avvisa();
+    var vu = $('vuoto'); if (vu) { vu.style.display = ''; vu.classList.add('ascolta'); }
+    buoni.forEach(function (fl) {
       var tr = { nome: fl.name.replace(/\.[^.]+$/, ''), url: URL.createObjectURL(fl), an: null, piano: null };
       tracce.push(tr);
       stato.textContent = 'ascolto ' + tr.nome + '…';
@@ -407,8 +463,11 @@
         try { tr.id3 = Parole.leggiID3(ab.slice(0, Math.min(ab.byteLength, 4e6))); } catch (e) { tr.id3 = null; }   // il testo dentro il file
         return new Promise(function (ok, ko) { audioCtx.decodeAudioData(ab, ok, ko); });
       }).then(function (buf) {
-        setTimeout(function () { preparaTraccia(tr, buf); lista(); if (ora < 0) scegli(tracce.indexOf(tr), false); else info(); }, 20);
-      }).catch(function () { stato.textContent = tr.nome + ': non riesco a leggerla'; tracce.splice(tracce.indexOf(tr), 1); lista(); });
+        setTimeout(function () {
+          if (tracce.indexOf(tr) < 0) return;   // nel frattempo e' arrivata un'altra canzone
+          preparaTraccia(tr, buf); lista(); if (ora < 0) scegli(tracce.indexOf(tr), false); else info();
+        }, 30);
+      }).catch(function () { stato.textContent = tr.nome + ': non riesco a leggerla'; if (tracce.indexOf(tr) >= 0) tracce.splice(tracce.indexOf(tr), 1); lista(); var vu2 = $('vuoto'); if (vu2) vu2.classList.remove('ascolta'); });
     });
     lista();
   }
@@ -422,7 +481,7 @@
     var tr = tracce[i]; if (!tr || !tr.an) return;
     ora = i; if (tr.url) au.src = tr.url; au.currentTime = 0; segI = 0; segPrima = -1;
     costruisci(tr.piano); lista(); info(); avvisa();
-    bPlay.disabled = false; bRec.disabled = false; $('vuoto').style.display = 'none';
+    bPlay.disabled = false; bRec.disabled = false; $('vuoto').style.display = 'none'; $('vuoto').classList.remove('ascolta');
     if (suona) { avviaAudio(); au.play(); }
   }
   // per chi registra fuori dal browser: una traccia gia' decodificata
@@ -455,7 +514,7 @@
     };
   })();
   (function () {   // i disegni: quali entrano nel montaggio
-    var box = $('lista');
+    var box = $('lista'); if (!box) return;
     box.innerHTML = '';
     var voci = [{ h: 'GLI EFFETTI DEI VISUAL' }].concat(NOMI_FX.map(function (m) { return { n: 'fx:' + m, nome: { feedback: 'feedback (le scie, il tunnel)', datamosh: 'datamosh (i pixel che colano)', slitscan: 'slitscan (il tempo che si piega)', profondita: 'profondita\' (la camera che entra)' }[m] }; }))
       .concat([{ h: 'I DISEGNI' }, { n: 'radio', nome: RADIO.nome }]).concat(DISEGNI);
@@ -469,14 +528,14 @@
       };
       l.appendChild(c); l.appendChild(document.createTextNode(' ' + d.nome)); box.appendChild(l);
     });
-    $('disegni').onclick = function () { box.classList.toggle('on'); };
+    if ($('disegni')) $('disegni').onclick = function () { box.classList.toggle('on'); };
   })();
 
   /* ---------------- ● rec ---------------- */
   var REC = null, pezzi = [];
   bRec.onclick = function () {
     if (REC) { REC.stop(); return; }
-    var tr = tracce[ora]; if (!tr || !window.MediaRecorder) { stato.textContent = 'questo browser non sa registrare'; return; }
+    var tr = M.traccia(); if (!tr || !window.MediaRecorder) { stato.textContent = tr ? 'questo browser non sa registrare' : 'carica una traccia o avvia il live'; return; }
     avviaAudio();
     var vs = out.captureStream(30), st = new MediaStream(vs.getVideoTracks().concat(mediaDest.stream.getAudioTracks()));
     var tipi = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'], tipo = tipi.filter(function (x) { return MediaRecorder.isTypeSupported(x); })[0];
@@ -488,8 +547,8 @@
       a.href = URL.createObjectURL(bl); a.download = tr.nome + (/mp4/.test(bl.type) ? '.mp4' : '.webm'); document.body.appendChild(a); a.click(); a.remove();
       REC = null; bRec.classList.remove('on'); bRec.textContent = '● rec'; au.pause();
     };
-    au.currentTime = 0; segI = 0; segPrima = -1; costruisci(tr.piano);
-    REC.start(1000); au.play();
+    if (!LIVE) { au.currentTime = 0; segI = 0; segPrima = -1; costruisci(tr.piano); }
+    REC.start(1000); if (!LIVE) au.play();
     bRec.classList.add('on'); bRec.textContent = '■ stop';
   };
 
@@ -551,8 +610,9 @@
 
   function giro() {
     requestAnimationFrame(giro);
-    var tr = tracce[ora];
-    if (!tr || !tr.piano) { o.fillStyle = '#000'; o.fillRect(0, 0, W, H); o.drawImage(righe, 0, 0); return; }
+    if (LIVE) ascoltaLive();
+    var tr = LIVE ? LIVE.tr : tracce[ora];
+    if (!tr || !tr.piano) { o.fillStyle = '#000'; o.fillRect(0, 0, W, H); o.drawImage(righe, 0, 0); sottotitoli(o); return; }
     var A = tr.an, P = tr.piano, t = adesso(), fi = Math.max(0, Math.min(A.F - 1, Math.floor(t * A.fps))), zitto = fermo();
     var Fx = {
       cassa: zitto ? 0 : val(A.cassa, fi), rullante: zitto ? 0 : val(A.rullante, fi), alti: zitto ? 0 : val(A.alti, fi), nota: zitto ? 0 : val(A.nota, fi),
@@ -585,9 +645,13 @@
     if (s.k === 'S' && ST) {
       // la pagina: la scena avanza; se prima c'era un altro disegno si scende di uno schermo (piu' svelti nel build e nel drop)
       var svelto = s.tipo === 'build' || s.tipo === 'drop', disc = prev && prev.k === 'S' && !s.tessere ? Math.min(svelto ? A.beat * 0.5 : Math.max(0.35, A.beat), (s.t1 - s.t0) * 0.3) : 0, giroY = HSEZ - H, Y;
-      var lento = (s.tipo === 'break' ? 0.5 : 1) / (STL.lento || 1);
+      // la scena fa SEMPRE tutta la sua animazione dentro l'inquadratura: se il pezzo e' corto va piu' svelta
+      var fineS = s.atteso ? s.t0 + s.atteso : Math.min(s.t1, A.dur), durS = Math.max(0.1, fineS - s.t0 - disc);
       if (t < s.t0 + disc) { var q = (t - s.t0) / disc; q = q * q * (3 - 2 * q); Y = s.top - H * (1 - q); }
-      else Y = s.top + cl((t - s.t0 - disc) / Math.max(0.1, s.t1 - s.t0 - disc)) * giroY * lento;
+      else {
+        var xS = (t - s.t0 - disc) / durS, pS = s.atteso ? (xS % 2 <= 1 ? xS % 2 : 2 - xS % 2) : cl(xS);   // dal vivo non si sa quanto dura: arrivata in fondo, torna indietro
+        Y = s.top + (0.04 + 0.92 * pS) * giroY;
+      }
       Y += Fx.cassa * 5;
       pag.style.transform = 'translateY(' + (-Y).toFixed(2) + 'px)';
     }
@@ -701,11 +765,25 @@
     if (s.tipo === 'break') { o.fillStyle = 'rgba(0,0,0,0.25)'; o.fillRect(0, 0, W, H); }
     // gli effetti dei visual dal vivo: la profondita', lo slitscan, il datamosh, il feedback
     if (EF) {
-      var FW = forzeEffetti(P, s, t);
+      EF.pulito(out);
+      var FW = forzeEffetti(P, s, t), fase = ((t - A.t0) / A.beat % 4 + 4) % 4, semeFx = Math.floor((t - A.t0) / (A.beat * 8)) + segI * 0.37;
+      var STf = STL.fx || {};
+      // i colpi in negativo: il rullante nel drop e nel ritornello
+      if ((s.tipo === 'drop' || s.tipo === 'rit') && acceso('fx:negativo') && Fx.rullante > 0.72 && !(s.fx && s.fx !== 'auto')) FW.negativo = Math.max(FW.negativo || 0, (Fx.rullante - 0.6) * 1.6 * (STf.negativo != null ? STf.negativo : 1) * intensita('negativo'));
+      // lo spazio: l'inquadratura gira, si specchia, si moltiplica
+      if (FW.rotazione) EF.rotazione(o, out, FW.rotazione, Fx, t, semeFx, fase);
+      if (FW.caleido) EF.caleido(o, out, FW.caleido, Fx, t, semeFx);
+      if (FW.specchio) EF.specchio(o, out, FW.specchio, Fx, t, semeFx);
+      if (FW.onda) EF.onda(o, out, FW.onda, Fx, t, semeFx);
+      if (FW.tunnel) EF.tunnel(o, out, FW.tunnel, Fx, t, semeFx);
+      if (FW.nove) EF.nove(o, out, FW.nove, Fx, t, semeFx);
+      else if (FW.quattro) EF.quattro(o, out, FW.quattro, Fx, t, semeFx);
       if (FW.profondita) EF.profondita(o, out, FW.profondita, Fx, t);
       if (FW.slitscan) EF.slitscan(o, FW.slitscan * (0.7 + 0.3 * Fx.voce), Fx, t, Math.floor((t - A.t0) / (A.beat * 4)));
       if (FW.datamosh) EF.datamosh(o, FW.datamosh, Fx, t, Math.floor(t * 12));
       if (FW.feedback) EF.feedback(o, FW.feedback * (0.8 + 0.4 * Fx.synth), Fx, t);
+      if (FW.negativo) EF.negativo(o, FW.negativo);
+      if (FW.strobo) EF.strobo(o, FW.strobo, fase);
       EF.ricorda(out);
     }
     o.drawImage(righe, 0, 0);
@@ -713,16 +791,250 @@
     o.globalCompositeOperation = 'screen'; o.globalAlpha = 0.025 + 0.07 * Fx.alti; o.drawImage(grane[fi % 4], 0, 0, W, H); o.globalAlpha = 1; o.globalCompositeOperation = 'source-over';
     if (Fx.alti > 0.5) { for (var hl = 0; hl < 3; hl++) { o.fillStyle = 'rgba(255,255,255,' + (0.08 * Fx.alti).toFixed(2) + ')'; o.fillRect(0, caso(fi * 1.7 + hl) * H, W, 1); } }
     barra(t, tr.nome, s.tipo, Fx);
-    if (MOSTRA_TESTO && tr.testo && tr.testo.length && window.Parole) Parole.disegna(o, W, H, t, tr.testo);
-    var buio = Math.max(t < 0.8 ? 1 - t / 0.8 : 0, t > A.dur - 2 ? (t - (A.dur - 2)) / 2 : 0);
+    sottotitoli(o);
+    var buio = LIVE ? 0 : Math.max(t < 0.8 ? 1 - t / 0.8 : 0, t > A.dur - 2 ? (t - (A.dur - 2)) / 2 : 0);
     if (buio > 0) { o.fillStyle = 'rgba(0,0,0,' + Math.min(1, buio) + ')'; o.fillRect(0, 0, W, H); }
     if (M.sopra) M.sopra(o, t, Fx, s);   // chi registra puo' aggiungere il suo (il testo della canzone)
   }
+
+  /* ================================================================
+     IL LIVE: il microfono (o l'ingresso della scheda audio, il mixer, le casse)
+     Non c'e' un piano scritto prima: si ascolta adesso e si monta adesso.
+       - la cassa e i colpi tagliano, l'energia decide se e' un break, una strofa, un drop
+       - quando parli o canti entra Radio KaOsS: la bocca parla con la tua voce
+       - le parole che dici (i sottotitoli) chiamano i loro disegni
+     ================================================================ */
+  var LIVE = null;
+  function liveA() {
+    var fps = 30, F = fps * 3600 * 2; function a() { return new Float32Array(F); }
+    var A = { fps: fps, F: F, dur: 1e9, bpm: 120, beat: 0.5, t0: 0, sezioni: [], carattere: { stile: 'pesante' },
+      cassa: a(), rullante: a(), alti: a(), nota: a(), altezza: a(), bassi: a(), energia: a(), sporco: a(), tensione: a() };
+    A.strumenti = { colpi: a(), basso: a(), voce: a(), synth: a(), batteria: a(), frasi: [] };
+    return A;
+  }
+  function Agc() { return { m: 1e-6 }; }
+  function norma(g, v, cala) { g.m = Math.max(v, g.m * (cala || 0.9993), 1e-7); return Math.min(1, v / g.m); }
+  function Colpo() { return { st: [], u: -9, env: 0 }; }
+  function colpo(c, flux, t, minimo) {   // un colpo: il flusso sale sopra la media recente
+    var st = c.st; st.push(flux); if (st.length > 45) st.shift();
+    var m = 0, i; for (i = 0; i < st.length; i++) m += st[i]; m /= st.length;
+    var v = 0; for (i = 0; i < st.length; i++) v += (st[i] - m) * (st[i] - m); v = Math.sqrt(v / st.length);
+    c.env *= 0.82;
+    if (flux > m + 1.6 * v + 1e-6 && flux > minimo && t - c.u > 0.16) { c.u = t; c.env = 1; return true; }
+    return false;
+  }
+  M.live = function (opz, fatto) {
+    if (LIVE) { M.fermaLive(); }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { fatto && fatto('questo browser non da\' il microfono'); return; }
+    avviaAudio(); au.pause();
+    var vincoli = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+    if (opz && opz.dispositivo) vincoli.deviceId = { exact: opz.dispositivo };
+    navigator.mediaDevices.getUserMedia({ audio: vincoli }).then(function (flusso) {
+      var src = audioCtx.createMediaStreamSource(flusso), guad = audioCtx.createGain(); guad.gain.value = (opz && opz.guadagno) || 1;
+      src.connect(guad);
+      var anL = audioCtx.createAnalyser(); anL.fftSize = 2048; anL.smoothingTimeConstant = 0; guad.connect(anL);
+      var anV = audioCtx.createAnalyser(); anV.fftSize = 512; anV.smoothingTimeConstant = 0.6; guad.connect(anV);   // per la bocca di Radio KaOsS
+      var A = liveA(), ST0 = STILI[STILE_SCELTO !== 'auto' && STILI[STILE_SCELTO] ? STILE_SCELTO : 'pesante'];
+      var P = [{ t0: 0, t1: 3600, k: 'S', n: (DISEGNI.filter(function (d) { return d.ruolo === 'inizio'; })[0] || DISEGNI[0]).n, tipo: 'intro', atteso: 8 }];
+      P.fx = []; P.ev = []; P.stile = ST0;
+      LIVE = {
+        flusso: flusso, src: src, guad: guad, anL: anL, anV: anV, A: A, t0: performance.now(),
+        tr: { nome: 'LIVE', live: true, an: A, piano: P, testo: [] },
+        spec: new Float32Array(1024), prima: new Float32Array(1024), ultimoF: -1,
+        g: { low: Agc(), mid: Agc(), hi: Agc(), voc: Agc(), tot: Agc(), fl: Agc(), fm: Agc() },
+        kick: Colpo(), snare: Colpo(), ioi: [], lento: 0, veloce: 0, tipo: 'intro', tipoDa: 0, voceDa: -1, zittoDa: 0, chiamata: null, livello: 0,
+        vecchio: { an: analyser, da: dataArray }
+      };
+      analyser = anV; dataArray = new Uint8Array(anV.frequencyBinCount);
+      if (mediaDest) guad.connect(mediaDest);   // il rec registra anche l'ingresso
+      M.tempo = function () { return (performance.now() - LIVE.t0) / 1000; };
+      costruisci(P); segI = 0; segPrima = -1; trans = null; lampo = -9; cambio = -9; evI = 0; if (EF) EF.dimentica();
+      $('vuoto').style.display = 'none'; bPlay.disabled = true; bRec.disabled = false;
+      stato.textContent = 'LIVE · ascolto l\'ingresso'; avvisa();
+      fatto && fatto('');
+    }).catch(function (e) { fatto && fatto('il microfono non si apre: ' + (e && e.message || e)); });
+  };
+  M.fermaLive = function () {
+    if (!LIVE) return;
+    try { LIVE.flusso.getTracks().forEach(function (x) { x.stop(); }); LIVE.src.disconnect(); } catch (e) { }
+    analyser = LIVE.vecchio.an; dataArray = LIVE.vecchio.da;
+    LIVE = null; M.tempo = null;
+    var tr = tracce[ora];
+    if (tr && tr.piano) { costruisci(tr.piano); segI = 0; segPrima = -1; trans = null; bPlay.disabled = false; info(); }
+    else { if (ST) { ST.ferma(); ST = null; } pag.innerHTML = ''; $('vuoto').style.display = ''; stato.textContent = 'nessuna traccia'; bRec.disabled = true; }
+    avvisa();
+  };
+  M.inLive = function () { return !!LIVE; };
+  M.guadagnoLive = function (v) { if (LIVE) LIVE.guad.gain.value = v; };
+  M.livello = function () { return LIVE ? LIVE.livello : 0; };
+
+  function ascoltaLive() {
+    var Lv = LIVE, A = Lv.A, t = adesso(), fi = Math.min(A.F - 1, Math.floor(t * A.fps));
+    Lv.anL.getFloatFrequencyData(Lv.spec);
+    var sp = Lv.spec, pr = Lv.prima, hz = audioCtx.sampleRate / 2048, n = sp.length;
+    var eLow = 0, eMid = 0, eHi = 0, eVoc = 0, eTot = 0, fLow = 0, fMid = 0, lg = 0, ar = 0, cnt = 0, cen = 0, i;
+    for (i = 1; i < n; i++) {
+      var f = i * hz, m = sp[i] > -140 ? Math.pow(10, sp[i] / 20) : 0, d = m - pr[i]; pr[i] = m;
+      var e = m * m; eTot += e; cen += e * f;
+      if (f < 150) { eLow += e; if (d > 0) fLow += d; }
+      else if (f < 5000) { eMid += e; if (d > 0 && f > 1000) fMid += d; }
+      else if (f < 16000) eHi += e;
+      if (f > 250 && f < 3500) eVoc += e;
+      if (f > 200 && f < 8000) { lg += Math.log(m + 1e-9); ar += m; cnt++; }
+    }
+    var g = Lv.g, piatto = cnt ? Math.exp(lg / cnt) / (ar / cnt + 1e-9) : 0;
+    var vLow = norma(g.low, Math.sqrt(eLow)), vMid = norma(g.mid, Math.sqrt(eMid)), vHi = norma(g.hi, Math.sqrt(eHi)), vVoc = norma(g.voc, Math.sqrt(eVoc)), vTot = norma(g.tot, Math.sqrt(eTot), 0.9997);
+    var forte = Math.sqrt(eTot) > 1e-4;   // sotto, e' silenzio (il rumore della stanza)
+    var kick = colpo(Lv.kick, norma(g.fl, fLow), t, 0.25) && forte, snare = colpo(Lv.snare, norma(g.fm, fMid), t, 0.3) && forte;
+    if (kick) { if (Lv.ultimoKick) { var d2 = t - Lv.ultimoKick; if (d2 > 0.28 && d2 < 1.1) { Lv.ioi.push(d2); if (Lv.ioi.length > 16) Lv.ioi.shift(); var s2 = Lv.ioi.slice().sort(); A.beat = s2[Math.floor(s2.length / 2)]; A.bpm = 60 / A.beat; } } Lv.ultimoKick = t; }
+    Lv.lento += ((forte ? vTot : 0) - Lv.lento) * 0.01; Lv.veloce += ((forte ? vTot : 0) - Lv.veloce) * 0.12;
+    Lv.livello = forte ? vTot : 0;
+    // la voce: tanta energia fra 250 e 3500 Hz, intonata (poco piatta), e piu' della cassa
+    var voce = forte ? vVoc * Math.max(0, 1 - piatto * 2.2) * (eVoc > eLow * 0.8 ? 1 : 0.4) : 0;
+    var val = { cassa: Lv.kick.env, rullante: Lv.snare.env, alti: forte ? vHi : 0, bassi: forte ? vLow : 0, energia: Lv.veloce, sporco: forte ? Math.min(1, piatto * 1.6) : 0,
+      tensione: Math.max(0, Math.min(1, (Lv.veloce - Lv.lento) * 3)), nota: voce, altezza: Math.min(1, Math.max(0, Math.log2((cen / (eTot + 1e-12)) / 200 + 1) / 5)) };
+    var f0 = Lv.ultimoF < 0 ? fi : Math.min(fi, Lv.ultimoF + 1);
+    for (var k = f0; k <= fi; k++) {
+      for (var nm in val) A[nm][k] = val[nm];
+      A.strumenti.colpi[k] = Math.max(Lv.kick.env, Lv.snare.env); A.strumenti.batteria[k] = A.strumenti.colpi[k]; A.strumenti.basso[k] = val.bassi; A.strumenti.voce[k] = voce; A.strumenti.synth[k] = val.alti;
+    }
+    Lv.ultimoF = fi;
+    regiaLive(t, val, voce, kick, snare);
+  }
+  // la regia dal vivo: decide adesso il prossimo taglio
+  var sacchettoLive = [];
+  function pescaLive(prima) {
+    var ok = DISEGNI.filter(function (d) { return !d.ruolo && acceso(d.n) && d.n !== prima; }).map(function (d) { return d.n; });
+    if (!ok.length) ok = DISEGNI.map(function (d) { return d.n; });
+    if (!sacchettoLive.length) sacchettoLive = ok.slice().sort(function () { return Math.random() - 0.5; });
+    var n = sacchettoLive.pop(); return ok.indexOf(n) >= 0 ? n : ok[0];
+  }
+  function regiaLive(t, v, voce, kick, snare) {
+    var Lv = LIVE, A = Lv.A, P = Lv.tr.piano, g = P[P.length - 1], dur = t - g.t0, beat = A.beat, ST = P.stile;
+    // la sezione: dall'energia, con un poco di inerzia
+    var tipo = Lv.lento < 0.06 && Lv.veloce < 0.1 ? 'break' : v.tensione > 0.35 ? 'build' : Lv.veloce > 0.55 && Lv.kick.env > 0.1 ? 'drop' : Lv.veloce > 0.22 ? 'strofa' : 'break';
+    if (tipo !== Lv.tipo && t - Lv.tipoDa > 1.5) { Lv.tipo = tipo; Lv.tipoDa = t; }
+    tipo = Lv.tipo;
+    // chi parla: la voce che dura
+    if (voce > 0.32) { if (Lv.voceDa < 0) Lv.voceDa = t; Lv.zittoDa = t; } else if (t - Lv.zittoDa > 0.35) Lv.voceDa = -1;
+    var parla = Lv.voceDa >= 0 && t - Lv.voceDa > 0.3, zitto = t - Lv.zittoDa;
+    var radioOk = acceso('radio') && ST.radio !== 'mai';
+    // gli eventi: le scomposizioni sui colpi forti
+    if ((kick || snare) && tipo !== 'break' && Math.random() < (tipo === 'drop' ? 0.45 : 0.18) * ST.ev) {
+      var MO = giroModi(ST.modi, t); P.ev.push({ t: t, d: beat * (tipo === 'drop' ? 1 : 2), m: MO[Math.floor(Math.random() * MO.length)], a: Math.min(1, (0.45 + 0.4 * Math.random()) * ST.amp) });
+      if (P.ev.length > 40) P.ev.splice(0, P.ev.length - 40);
+    }
+    // i tagli
+    var minD = tipo === 'drop' ? beat * 2 : tipo === 'build' ? beat * 2 : tipo === 'strofa' ? beat * 4 : beat * 6;
+    var maxD = tipo === 'drop' ? beat * 8 : tipo === 'build' ? beat * 4 : 8;
+    if (Lv.chiamata && dur > 0.5) { var c = Lv.chiamata; Lv.chiamata = null; taglioLive(t, 'S', c.n, tipo, c.parola); return; }
+    if (radioOk && parla && g.k !== 'V' && dur > 0.4 && t - (Lv.fineV || -99) > 4) { taglioLive(t, 'V', null, tipo === 'break' ? 'rit' : tipo); return; }
+    if (g.k === 'V') {
+      // la radio parla finche' parli; ma non per sempre: dopo un poco tornano i disegni, e la radio rientra dopo
+      var maxV = tipo === 'drop' ? Math.max(5, beat * 16) : 7;
+      if ((zitto > 1.6 && dur > 1) || dur > maxV) { Lv.fineV = t; taglioLive(t, 'S', pescaLive(), tipo); }
+      else if (snare && tipo === 'drop' && Math.random() < 0.15) cueVolto({ c: 'fig', f: FIGURE[Math.floor(Math.random() * FIGURE.length)], eff: EFF_RADIO[Math.floor(Math.random() * EFF_RADIO.length)] });
+      return;
+    }
+    if ((kick && dur >= minD) || dur >= maxD) taglioLive(t, 'S', pescaLive(g.n), tipo);
+  }
+  function taglioLive(t, k, n, tipo, parola) {
+    var Lv = LIVE, A = Lv.A, P = Lv.tr.piano, g = P[P.length - 1], ST = P.stile, beat = A.beat;
+    g.t1 = t;
+    var nuovo = { t0: t, t1: t + 3600, k: k, tipo: tipo, cue: [], atteso: tipo === 'drop' ? Math.max(2.5, beat * 6) : tipo === 'build' ? Math.max(2, beat * 4) : tipo === 'strofa' ? 6 : 8 };
+    if (k === 'S') nuovo.n = n;
+    if (parola) nuovo.parola = parola;
+    var forte = tipo === 'drop' || tipo === 'build';
+    nuovo.tessere = g.k !== k || (forte && ST.nome !== 'quieto') || Math.random() > ST.discesa;
+    var giroT = giroModi(ST.cambi, t); nuovo.modoT = giroT[Math.floor(Math.random() * giroT.length)];
+    if (forte && Math.random() < 0.25 * (ST.fx.datamosh || 0.5)) { nuovo.mosh = true; nuovo.tessere = false; P.fx.push({ t0: t, t1: t + beat * 1.5, m: 'datamosh', f0: 0.95, f1: 0 }); }
+    if (tipo === 'drop' && !Lv.eraDrop) lampo = t;
+    Lv.eraDrop = tipo === 'drop';
+    // gli effetti: a ogni taglio, secondo la sezione
+    var scelta = { drop: ['quattro', 'nove', 'rotazione', 'caleido', 'tunnel', 'specchio'], build: ['rotazione', 'tunnel', 'strobo'], strofa: ['specchio', 'onda', 'quattro', 'rotazione', 'feedback', 'slitscan'], rit: ['quattro', 'caleido', 'feedback'], 'break': ['caleido', 'onda', 'tunnel', 'feedback', 'slitscan'] }[tipo] || ['feedback'];
+    var prob = tipo === 'drop' ? 0.6 : tipo === 'build' ? 0.8 : tipo === 'break' ? 0.5 : 0.35;
+    if (Math.random() < prob) { var m = scelta[Math.floor(Math.random() * scelta.length)]; P.fx.push({ t0: t, t1: t + Math.max(beat * 4, 2), m: m, f0: 0.9, f1: 0.6 }); }
+    if (tipo === 'drop') P.fx.push({ t0: t, t1: t + beat * 2, m: 'profondita', f0: 0.8, f1: 0 });
+    P.fx = P.fx.filter(function (w) { return w.t1 > t - 1; }); var fxV = P.fx, evV = P.ev, stV = P.stile;
+    // si tengono solo le ultime inquadrature: la pagina di liminal si rifa' piccola
+    P.push(nuovo);
+    while (P.length > 3) P.shift();
+    P.fx = fxV; P.ev = evV; P.stile = stV;
+    costruisci(P);
+    segI = P.length - 2; segPrima = segI;   // il giro vede il cambio e fa la transizione
+    avvisa();
+  }
+
+  /* ---------------- i sottotitoli: quello che dici, scritto in basso ---------------- */
+  var SUB = { testo: '', fino: 0, ric: null, acceso: false, lingua: 'it-IT' };
+  function sottotitoli(o) {
+    var ora2 = performance.now(); if (!SUB.testo || ora2 > SUB.fino) return;
+    var a = Math.min(1, (SUB.fino - ora2) / 500), k = Math.min(W, H) / 1080, size = Math.round(40 * k), lh = size * 1.3, maxW = W * 0.84;
+    o.save(); o.font = '400 ' + size + 'px ' + FONT; o.textBaseline = 'alphabetic';
+    var parole = SUB.testo.split(/\s+/), righeS = [], r = '';
+    parole.forEach(function (p) { var prova = r ? r + ' ' + p : p; if (o.measureText(prova).width > maxW && r) { righeS.push(r); r = p; } else r = prova; });
+    if (r) righeS.push(r);
+    righeS = righeS.slice(-2);
+    var yb = H - (H > W ? 220 : 70) * k;
+    for (var i = 0; i < righeS.length; i++) {
+      var y = yb - (righeS.length - 1 - i) * lh, w = o.measureText(righeS[i]).width, x = (W - w) / 2;
+      o.globalAlpha = 0.72 * a; o.fillStyle = '#000'; o.fillRect(x - 14 * k, y - size * 0.95, w + 28 * k, lh);
+      o.globalAlpha = a; var xx = x;
+      righeS[i].split(/(\s+)/).forEach(function (p) {
+        if (!p) return;
+        var chiave = window.Parole && Parole.chiavi(p).scene.length;
+        o.fillStyle = chiave ? '#ff3b2b' : '#f4efe6'; o.fillText(p, xx, y); xx += o.measureText(p).width;
+      });
+    }
+    o.restore();
+  }
+  function chiamaScena(testo) {
+    if (!window.Parole) return;
+    var K = Parole.chiavi(testo); if (!K.scene.length) return;
+    var adesso2 = M.segmento(), ok = K.scene.filter(function (n) { return acceso(n) && !(adesso2 && adesso2.n === n); }); if (!ok.length) return;
+    var n = ok[Math.floor(Math.random() * Math.min(ok.length, 3))];   // le prime: quelle della parola detta
+    if (LIVE) { LIVE.chiamata = { n: n, parola: K.parole[0] }; return; }
+    // con una canzone: il prossimo disegno diventa quello che hai nominato
+    var tr = tracce[ora]; if (!tr || !tr.piano) return;
+    var P = tr.piano;
+    for (var i = segI + 1; i < P.length; i++) if (P[i].k === 'S') {
+      if (P[i].bloccato) return;
+      P[i].n = n; P[i].parola = K.parole[0];
+      var kk = 0; for (var j = 0; j < i; j++) if (P[j].k === 'S') kk++;
+      var sezEl = pag.children[kk]; if (sezEl) sezEl.dataset.n = n;
+      avvisa(); return;
+    }
+  }
+  M.dici = function (testo, finale) {   // quello che arriva dalla voce (o da chi prova): sottotitolo + parole chiave
+    SUB.testo = testo; SUB.fino = performance.now() + 3500;
+    if (finale) { var trq = M.traccia(); if (trq) { trq.testo = trq.testo || []; trq.testo.push({ t: adesso(), r: testo }); } }
+    chiamaScena(finale ? testo : (testo.split(/\s+/).slice(-1)[0] || ''));
+  };
+  M.sottotitoli = function (on, lingua, avviso) {
+    if (lingua) SUB.lingua = lingua;
+    var R = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!on) { SUB.acceso = false; if (SUB.ric) try { SUB.ric.stop(); } catch (e) { } SUB.ric = null; SUB.testo = ''; return true; }
+    if (!R) { avviso && avviso('questo browser non sa trascrivere la voce: usa Chrome o Edge'); return false; }
+    if (SUB.ric) try { SUB.ric.onend = null; SUB.ric.stop(); } catch (e) { }
+    var ric = new R(); ric.continuous = true; ric.interimResults = true; ric.lang = SUB.lingua;
+    ric.onresult = function (e) {
+      var testo = '', fin = '';
+      for (var i = e.resultIndex; i < e.results.length; i++) { var x = e.results[i][0].transcript; testo += x; if (e.results[i].isFinal) fin += x; }
+      testo = testo.trim(); if (!testo) return;
+      M.dici(fin.trim() ? fin.trim() : testo, !!fin.trim());
+    };
+    ric.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { SUB.acceso = false; avviso && avviso('il browser non mi lascia ascoltare la voce (permesso del microfono)'); } };
+    ric.onend = function () { if (SUB.acceso && SUB.ric === ric) setTimeout(function () { try { ric.start(); } catch (e) { } }, 250); };   // Chrome si ferma dopo un silenzio: si riparte
+    SUB.ric = ric; SUB.acceso = true;
+    try { ric.start(); } catch (e) { }
+    return true;
+  };
+
   /* ---------------- per la timeline, i progetti, l'esportazione ---------------- */
   var ascoltatori = [];
   function avvisa() { ascoltatori.forEach(function (f) { try { f(); } catch (e) { } }); }
   M.ascolta = function (f) { ascoltatori.push(f); };
-  M.traccia = function () { return tracce[ora] || null; };
+  M.traccia = function () { return LIVE ? LIVE.tr : (tracce[ora] || null); };
   M.tempoOra = function () { return adesso(); };
   M.vai = function (t) { if (!tracce[ora]) return; au.currentTime = Math.max(0, t); segI = 0; segPrima = -1; trans = null; };
   M.ricostruisci = function () { var tr = tracce[ora]; if (!tr) return; costruisci(tr.piano); segI = 0; segPrima = -1; trans = null; info(); avvisa(); };
@@ -731,6 +1043,14 @@
   M.testo = function (grezzo) { var tr = tracce[ora]; if (!tr) return; tr.testoGrezzo = grezzo; allineaTesto(tr); tr.piano = ripianifica(tr); M.ricostruisci(); };
   M.mostraTesto = function (v) { if (v != null) { MOSTRA_TESTO = !!v; try { localStorage.setItem('montatore-testo', v ? 'si' : 'no'); } catch (e) { } } return MOSTRA_TESTO; };
   M.disegni = function () { return DISEGNI; };
+  function rifai() { tracce.forEach(function (tr) { if (tr.an) tr.piano = ripianifica(tr); }); if (tracce[ora]) { costruisci(tracce[ora].piano); segI = 0; segPrima = -1; info(); avvisa(); } }
+  M.acceso = acceso;
+  M.accendi = function (k, v) { SCELTI[k] = !!v; try { localStorage.setItem('montatore-disegni', JSON.stringify(SCELTI)); } catch (e) { } rifai(); };
+  M.accendiTanti = function (chiavi, v) { chiavi.forEach(function (k) { SCELTI[k] = !!v; }); try { localStorage.setItem('montatore-disegni', JSON.stringify(SCELTI)); } catch (e) { } rifai(); };
+  M.intensita = function (m, v) { if (v != null) { INT[m] = v; try { localStorage.setItem('montatore-intensita', JSON.stringify(INT)); } catch (e) { } } return INT[m] == null ? 1 : INT[m]; };
+  M.DESCR_FX = DESCR_FX; M.RADIO = RADIO;
+  M.segmento = function () { var tr = M.traccia(); return tr && tr.piano ? tr.piano[Math.min(segI, tr.piano.length - 1)] : null; };
+  M.fx = function () { var tr = M.traccia(); return tr && tr.piano && tr.piano[segI] ? forzeEffetti(tr.piano, tr.piano[segI], adesso()) : {}; };
   M.FIGURE = FIGURE; M.NOMI_FX = NOMI_FX; M.MODI = MODI; M.STILI = STILI;
   M.nomeDisegno = function (n) { var d = DISEGNI.filter(function (x) { return x.n === n; })[0]; return d ? d.nome : n; };
   M.stile = function (k) { if (k != null) { var sel = $('stile'); if (sel) { sel.value = k; sel.onchange(); } } return STILE_SCELTO; };
