@@ -842,6 +842,29 @@
       var inizioDrop = lampo !== salaLampo && Math.abs(t - lampo) < 0.1; salaLampo = lampo;
       SALA.disegna(o, scr, { t: performance.now() / 1000, beat: A2.beat, fase: (t - (A2.t0 || 0)) / A2.beat, Fx: Fz, tipo: s ? s.tipo : 'break', modo: MODO, suona: !!suona, parla: Math.max(Fz.voce || 0, Fz.nota || 0) * (suona ? 1 : 0), taglio: taglio, dropInizia: inizioDrop });
     }
+    // LO STACCO fra la voce e la musica: il rumore del segnale e il logo di Radio KaOsS che trema
+    if (STACCO) {
+      var qs = (performance.now() - STACCO.t0) / STACCO.d;
+      if (qs >= 1) STACCO = null;
+      else {
+        var picco = Math.sin(Math.PI * Math.min(1, qs * 1.15));
+        if (qs < 0.5) { o.globalAlpha = 1 - qs * 2; o.drawImage(dissTela, 0, 0, W, H); o.globalAlpha = 1; }
+        o.globalAlpha = 0.25 + 0.75 * picco; o.fillStyle = '#000'; o.fillRect(0, 0, W, H);
+        for (var gn = 0; gn < 3; gn++) { o.globalAlpha = (0.35 + 0.5 * picco) * (gn ? 0.5 : 1); o.drawImage(grane[(Math.random() * 4) | 0], Math.random() * 40 - 20, Math.random() * 30 - 15, W + 40, H + 30); }
+        o.globalAlpha = 1;
+        for (var rb = 0; rb < 5; rb++) { o.fillStyle = 'rgba(255,255,255,' + (0.1 * picco).toFixed(2) + ')'; o.fillRect(0, Math.random() * H, W, 1 + Math.random() * 4); }
+        var lg = logoRK();
+        if (lg && qs > 0.12 && qs < 0.9) {
+          var lw = Math.min(W * 0.72, H * 1.3), lh = lw * lg.height / lg.width, lx = (W - lw) / 2, ly = (H - lh) / 2, sc = (1 - picco) * 18;
+          o.globalCompositeOperation = 'lighter';
+          o.globalAlpha = 0.6 * picco; o.drawImage(lg, lx + sc + 6, ly, lw, lh);
+          o.globalAlpha = 0.5 * picco; o.drawImage(lg, lx - sc - 6, ly + 2, lw, lh);
+          o.globalCompositeOperation = 'source-over'; o.globalAlpha = picco;
+          for (var fs = 0; fs < 10; fs++) { var fy = fs * lh / 10; o.drawImage(lg, 0, fy / lh * lg.height, lg.width, lg.height / 10, lx + (Math.random() - 0.5) * 30 * (1 - picco + 0.3), ly + fy, lw, lh / 10 + 1); }
+          o.globalAlpha = 1;
+        }
+      }
+    }
     // la dissolvenza fra un modo e l'altro
     if (DISS) {
       var qd = (performance.now() - DISS.t0) / DISS.d;
@@ -891,6 +914,32 @@
     var c = dissTela.getContext('2d'); c.globalCompositeOperation = 'copy'; c.drawImage(out, 0, 0); c.globalCompositeOperation = 'source-over';
     DISS = { t0: performance.now(), d: 900 };
   }
+  /* lo stacco voce <-> musica: niente jingle, solo il rumore (il segnale che salta) e il logo */
+  var STACCO = null, LOGO = null, logoImg = null;
+  function logoRK() {
+    if (LOGO) return LOGO;
+    if (!logoImg) { logoImg = new Image(); logoImg.src = '../RadioKaoSs/giff/scritta.jpeg'; logoImg.onload = function () {
+      var c = tela(1024, 518), x = c.getContext('2d'); x.drawImage(logoImg, 0, 0, 1024, 518);
+      var d = x.getImageData(0, 0, 1024, 518), p = d.data;
+      for (var i = 0; i < p.length; i += 4) { var r = p[i], g = p[i + 1], b = p[i + 2]; var verde = g - Math.max(r, b); if (verde > 40) p[i + 3] = 0; else if (verde > 10) { p[i + 3] = Math.round(255 * (40 - verde) / 30); p[i + 1] = Math.min(g, r); } }
+      x.putImageData(d, 0, 0); LOGO = c;
+    }; }
+    return null;
+  }
+  logoRK();
+  var rumoreBuf = null;
+  function stacco() {
+    dissolvi(); DISS = null; STACCO = { t0: performance.now(), d: 1300 };
+    try {
+      avviaAudio(); var AC = audioCtx; if (!AC) return;
+      if (!rumoreBuf) { rumoreBuf = AC.createBuffer(1, AC.sampleRate * 1.4, AC.sampleRate); var dd = rumoreBuf.getChannelData(0); for (var i = 0; i < dd.length; i++) dd[i] = Math.random() * 2 - 1; }
+      var s = AC.createBufferSource(); s.buffer = rumoreBuf;
+      var f = AC.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.7; f.frequency.setValueAtTime(5000, AC.currentTime); f.frequency.exponentialRampToValueAtTime(900, AC.currentTime + 1.2);
+      var g = AC.createGain(), t0 = AC.currentTime; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.22, t0 + 0.08); g.gain.setValueAtTime(0.22, t0 + 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.3);
+      s.connect(f); f.connect(g); g.connect(AC.destination); if (mediaDest) g.connect(mediaDest);
+      s.start(t0); s.stop(t0 + 1.35);
+    } catch (e) { }
+  }
   function sfumaCanzone(su, ms, poi) {
     if (!gainNode || !audioCtx) { poi && poi(); return; }
     var g = gainNode.gain, t0 = audioCtx.currentTime;
@@ -901,7 +950,8 @@
     if (k == null) return MODO;
     if (['video', 'musica', 'voce'].indexOf(k) < 0 || k === MODO) { fatto && fatto(''); return MODO; }
     var era = MODO;
-    dissolvi(); MODO = k;
+    if (era === 'voce' || k === 'voce') stacco(); else dissolvi();
+    MODO = k;
     try { localStorage.setItem('montatore-modo', k); } catch (e) { }
     if (k === 'voce') {
       if (window.GifRadio) GifRadio.prepara();   // le gif di Radio KaOsS pronte prima che tu le chiami
