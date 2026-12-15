@@ -23,9 +23,11 @@
     '#liminal canvas.inferno{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:none}' +
     '#liminal .inf-hint{position:fixed;left:0;right:0;bottom:22px;z-index:45;text-align:center;font:10px Consolas,monospace;letter-spacing:.32em;text-transform:uppercase;color:#cfcac2;opacity:0;transition:opacity .6s;pointer-events:none;text-shadow:0 0 8px #000}' +
     '#liminal .inf-hint b{color:#c4211c;font-weight:400}' +
-    '#liminal .inf-suono{position:fixed;left:12px;bottom:12px;z-index:46;font:10px Consolas,monospace;letter-spacing:.18em;text-transform:uppercase;color:#7d8590;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.12);padding:5px 9px;cursor:pointer}' +
+    '#liminal .inf-suono{position:fixed;left:12px;bottom:12px;z-index:46;width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;color:#f1ece4;background:#000;border:1px solid rgba(255,255,255,.55);border-radius:50%;cursor:pointer;transition:border-color .2s,opacity .2s}' +
+    '#liminal .inf-suono svg{width:22px;height:22px;display:block}' +
+    '#liminal .inf-suono[aria-pressed="false"]{opacity:.7}' +
     '@media (max-width:600px){#liminal .inf-hint{bottom:48px}}' +
-    '#liminal .inf-suono:hover,#liminal .inf-suono:focus-visible{color:#fff;border-color:#c4211c;outline:none}';
+    '#liminal .inf-suono:hover,#liminal .inf-suono:focus-visible{border-color:#fff;opacity:1;outline:none}';
 
   function rng(s) { return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
   function tela(w, h) { var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
@@ -854,7 +856,15 @@
     var CHIAVE = 'liminal/suono', suonoSi = true;
     try { suonoSi = localStorage.getItem(CHIAVE) !== '0'; } catch (e) { }
     var bt = document.createElement('button'); bt.type = 'button'; bt.className = 'inf-suono';
-    function scriviBt() { bt.textContent = 'suono: ' + (suonoSi ? 'sì' : 'no'); bt.setAttribute('aria-pressed', suonoSi ? 'true' : 'false'); }
+    // il tasto del suono: solo l'altoparlante, bianco su nero. Con le onde se il suono c'e', barrato se e' spento
+    var CASSA = '<path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/>';
+    var ONDE = '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>';
+    var MUTO = '<path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>';
+    function scriviBt() {
+      bt.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + CASSA + (suonoSi ? ONDE : MUTO) + '</svg>';
+      bt.setAttribute('aria-pressed', suonoSi ? 'true' : 'false');
+      bt.setAttribute('aria-label', suonoSi ? 'suono acceso: clicca per spegnere' : 'suono spento: clicca per accendere'); bt.title = suonoSi ? 'suono acceso' : 'suono spento';
+    }
     scriviBt(); L.appendChild(bt);
     var memoria = L.querySelector('.memoria');
 
