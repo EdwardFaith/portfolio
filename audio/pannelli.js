@@ -340,3 +340,36 @@
   aggiorna();
   setInterval(function () { if (!occupato && document.getElementById('dt-simboli').open) elenco(); }, 4000);   // anche quelle che si aprono mentre monti
 })();
+
+/* ---------------- LA RIPRESA in VOCE e in VIDEO: regia, voce (la bocca), schermo, orchestra ----------------
+   Ognuno ricorda la sua: la VOCE quando parli, il VIDEO quando un video e' in onda sullo schermo della sala.
+   La MUSICA tiene la sua (LE INQUADRATURE). */
+(function () {
+  var M = window.MONTATORE; if (!M || !M.ripresa) return;
+  var SCELTE = [['auto', 'REGIA', 'taglia da sola'], ['bocca', 'VOCE', 'la bocca'], ['schermo', 'SCHERMO', 'lo schermo grande'], ['campo', 'ORCHESTRA', 'tutta la sala']];
+  var NOTE = {
+    voce: 'La regia della voce: la bocca è la ripresa principale, quando taci stacca sullo schermo e sulla sala e torna.',
+    video: 'Mentre un video è in onda sullo schermo della sala. La regia tiene lo schermo e ogni tanto stacca sulla sala.'
+  };
+  var blocchi = [];
+  function blocco(ctx, pannello, prima) {
+    var P = document.getElementById(pannello); if (!P) return;
+    var box = document.createElement('div'); box.className = 'ripresa';
+    box.innerHTML = '<h4>LA RIPRESA</h4><div class="rip-tasti"></div><p class="nota">' + NOTE[ctx] + '</p>';
+    var tt = box.querySelector('.rip-tasti'), bt = {};
+    SCELTE.forEach(function (c, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b>' + c[1] + '</b><small>' + c[2] + '</small>';
+      b.onclick = function () {
+        if (ctx === 'video' && c[0] !== 'auto') { var sp = M.spot && M.spot.ora && M.spot.ora(); if (sp && sp.dove === 'pieno') M.spot.dove('schermo'); }   // per vedere la sala il video va sullo schermo
+        M.inquadra(c[0], ctx); segna();
+      };
+      tt.appendChild(b); bt[c[0]] = b;
+    });
+    P.insertBefore(box, prima ? P.querySelector(prima) : P.firstChild);
+    blocchi.push({ ctx: ctx, bt: bt });
+  }
+  function segna() { blocchi.forEach(function (B) { var k = M.ripresa(B.ctx) || 'auto'; for (var q in B.bt) B.bt[q].classList.toggle('on', q === k); }); }
+  blocco('voce', 'p-voce');
+  blocco('video', 'p-video');
+  segna(); setInterval(segna, 800);
+})();

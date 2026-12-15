@@ -224,6 +224,13 @@
   .vs-v .ok { color: #c4211c; } .vs-v .va { color: #e8c23a; } .vs-v .me { color: #9a9088; } .vs-v .no { color: #5f5853; }
   .vs-v i { position: absolute; left: 0; bottom: 0; height: 2px; background: #c4211c; transition: width .2s; }
   .vs-v:not(.su) i { background: #e8c23a; }
+  .ripresa .rip-tasti { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .ripresa .rip-tasti button { background: #0d0b0b; border: 1px solid #2a2222; color: #cfc8c0; padding: 7px 2px 6px; cursor: pointer; font: inherit; text-align: center; }
+  .ripresa .rip-tasti button b { display: block; font-size: 11px; letter-spacing: .12em; font-weight: 400; }
+  .ripresa .rip-tasti button small { display: block; font-size: 9px; color: #7d7672; margin-top: 2px; }
+  .ripresa .rip-tasti button.on { border-color: #c4211c; background: #2a0c0b; color: #fff; }
+  .ripresa .rip-tasti button.on small { color: #e8a29e; }
+  .ripresa .rip-tasti button:hover { border-color: #c4211c; }
   .vs-nota { display: block; font-size: 10px; color: #7d7672; margin-top: 6px; line-height: 1.4; }
   /* lo schermo intero: solo il video */
   body.pieno #app { grid-template-rows: 0 1fr 0; grid-template-columns: 1fr 0; }

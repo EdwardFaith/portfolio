@@ -861,7 +861,7 @@
         if (Math.abs(cam[a] - bersaglio) > (a === 'z' ? 3 : 1200)) cam[a] = bersaglio;
       });
     }
-    /* S: { t, beat, fase (battiti dall'inizio), Fx, tipo (sezione), modo ('musica'|'voce'), suona (bool), parla (0..1), taglio (bool) } */
+    /* S: { t, beat, fase (battiti dall'inizio), Fx, tipo (sezione), modo ('musica'|'voce'), ripresa ('video' se c'e' un video in onda), suona (bool), parla (0..1), taglio (bool) } */
     E.disegna = function (o, scr, S) {
       var W = o.canvas.width, H = o.canvas.height; tele(W, H);
       var t = S.t, dt = Math.max(0, Math.min(0.1, t - tPrima)); if (t < tPrima - 0.5) dt = 0; tPrima = t;
@@ -882,12 +882,25 @@
       }
       /* ---- la regia ---- */
       var fase = S.fase || 0, beat = S.beat || 0.5, batt = Math.floor(fase), nuovoBatt = batt !== battPrima; battPrima = batt;
-      if (S.modo === 'voce') {
-        var parla = S.parla || 0; if (parla > 0.15) silenzio = 0; else silenzio += dt;
-        var dove = forzata ? INQ[forzata] : parla > 0.15 || silenzio < 1.2 ? INQ.bocca : silenzio < 7 ? INQ.schermo : INQ.mezzo;
-        var pv = forzata ? punto(dove, shot, 0) : dove;
-        molla(dt, pv.x, pv.y, pv.z * (1 + 0.04 * parla), dove === INQ.bocca ? 3.2 : 1.4);
-        shot.k = forzata || (dove === INQ.bocca ? 'bocca' : dove === INQ.schermo ? 'schermo' : 'mezzo');
+      if (S.modo === 'voce' || S.ripresa === 'video') {
+        /* la regia della VOCE: la bocca e' la ripresa principale; quando taci, ogni tanto si stacca
+           (lo schermo, la sala) e torna sulla bocca. Con un VIDEO in onda la principale e' lo schermo. */
+        var parla = S.modo === 'voce' ? S.parla || 0 : 0; if (parla > 0.15) silenzio = 0; else silenzio += dt;
+        var kV;
+        if (forzata) kV = forzata;
+        else if (S.ripresa === 'video') {
+          var GV = [['schermo', 9], ['campo', 3], ['schermo', 9], ['bocca', 3], ['schermo', 9], ['mezzo', 3]], tv = t % 36, qv = 0;
+          kV = GV[0][0]; for (var gv = 0; gv < GV.length; gv++) { if (tv < qv + GV[gv][1]) { kV = GV[gv][0]; break; } qv += GV[gv][1]; }
+        } else if (parla > 0.15 || silenzio < 4) kV = 'bocca';
+        else {
+          var GB = [['bocca', 6], ['schermo', 3.5], ['bocca', 6], ['campo', 3.5], ['bocca', 6], ['mezzo', 3]], tb = (silenzio - 4) % 28, qb = 0;
+          kV = GB[0][0]; for (var gb = 0; gb < GB.length; gb++) { if (tb < qb + GB[gb][1]) { kV = GB[gb][0]; break; } qb += GB[gb][1]; }
+        }
+        if (!INQ[kV]) kV = 'bocca';
+        if (kV !== shot.k && !forzata) taglia(kV, t, 999, parla > 0.15 ? 'netto' : 'dissolvi', o);   // parli: si taglia subito sulla bocca
+        var dove = INQ[kV], pv = punto(dove, shot, 0);
+        molla(dt, pv.x, pv.y, pv.z * (1 + 0.04 * parla), kV === 'bocca' ? 3.2 : 1.6);
+        shot.k = kV;
       } else {
         var durB = (t - shot.t0) / (S.suona ? beat : 0.5);
         if (S.tipo !== tipoPrima) { tipoInizio = t; tipoPrima = S.tipo; }

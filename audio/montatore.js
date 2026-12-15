@@ -854,7 +854,8 @@
       var t = adesso(), taglio = segI !== salaSeg; salaSeg = segI;
       var Fz = Fx || {}, A2 = A || { beat: 0.5, t0: 0 };
       var inizioDrop = lampo !== salaLampo && Math.abs(t - lampo) < 0.1; salaLampo = lampo;
-      SALA.disegna(o, scr, { t: performance.now() / 1000, beat: A2.beat, fase: (t - (A2.t0 || 0)) / A2.beat, Fx: Fz, tipo: s ? s.tipo : 'break', modo: MODO, suona: !!suona, parla: Math.max(Fz.voce || 0, Fz.nota || 0) * (suona ? 1 : 0), taglio: taglio, dropInizia: inizioDrop });
+      guardaRipresa();
+      SALA.disegna(o, scr, { t: performance.now() / 1000, beat: A2.beat, fase: (t - (A2.t0 || 0)) / A2.beat, Fx: Fz, tipo: s ? s.tipo : 'break', modo: MODO, ripresa: ripCtx === 'video' ? 'video' : null, suona: !!suona, parla: Math.max(Fz.voce || 0, Fz.nota || 0) * (suona ? 1 : 0), taglio: taglio, dropInizia: inizioDrop });
     }
     // FUORI ONDA: solo il logo, sul nero, con un filo di neve
     if (OFF) {
@@ -999,7 +1000,23 @@
     avvisa();
     return MODO;
   };
-  M.inquadra = function (k) { if (sala()) SALA.inquadra(k); };
+  /* LA RIPRESA: ognuno la sua. MUSICA (la regia dell'orchestra o un'inquadratura fissa), VOCE (la regia della voce,
+     con la bocca principale) e VIDEO (un video in onda sullo schermo della sala). Si passa dall'uno all'altro e
+     ognuno torna come l'avevi lasciato. */
+  var RIPRESA = { musica: 'auto', voce: 'auto', video: 'auto' }, ripCtx = null;
+  try { var rp = JSON.parse(localStorage.getItem('montatore-ripresa') || '{}'); for (var rk in RIPRESA) if (rp[rk]) RIPRESA[rk] = rp[rk]; } catch (e) { }
+  function ctxRipresa() { if (SPOT && SPOT.el && !SPOT.el.paused && SPOT.dove !== 'pieno') return 'video'; return MODO === 'voce' ? 'voce' : 'musica'; }
+  function guardaRipresa() {
+    var c = ctxRipresa(); if (c === ripCtx || !SALA) return; ripCtx = c;
+    SALA.inquadra(RIPRESA[c] || 'auto'); avvisa();
+  }
+  M.inquadra = function (k, ctx) {
+    var c = ctx || ctxRipresa(); RIPRESA[c] = k || 'auto';
+    try { localStorage.setItem('montatore-ripresa', JSON.stringify(RIPRESA)); } catch (e) { }
+    if (sala() && c === ctxRipresa()) { ripCtx = c; SALA.inquadra(k); }
+    avvisa();
+  };
+  M.ripresa = function (ctx) { return ctx ? RIPRESA[ctx] : { ctx: ctxRipresa(), k: RIPRESA[ctxRipresa()] }; };
   M.inquadratura = function () { return SALA ? SALA.inquadraturaOra() : null; };
   M.schermoRett = function () { return MODO !== 'video' && SALA && !(SPOT && SPOT.dove === 'pieno') ? SALA.rettSchermo() : null; };
   M.aggiungiTraccia = function (files) { aggiungi(files); };
