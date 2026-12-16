@@ -10,8 +10,8 @@
    simbolo luminoso:
      🐌  Porta 01 — accesa, si entra (la spiaggia onirica)
       🕷️  Porta 02 — chiusa da fuori, ma si apre lo stesso: non porta in
-                      nessuna stanza, apre il pannello delle due partite
-                      (la città e il bosco). La grata la apre la porta col
+                      nessuna stanza, apre il pannello dell'ultima partita
+                      (il pianeta). La grata la apre la porta col
                       ragno in fondo al bosco (vedi museo/stato.js)
      👁️  Porta 03 — accesa, si entra (l'occhio, dentro lo stomaco)
 
@@ -144,29 +144,27 @@
       emoji: "🕷️",
       x: 1520, w: 196, h: 372,
       /* da qui non si va in nessuna stanza e non si apre nessuna
-         serratura: si apre il pannello delle due partite (vedi
+         serratura: si apre il pannello dell'ultima partita (vedi
          interactDoor, più sotto). La grata è chiusa da fuori, e si apre
          dall'altra parte: le due porte col ragno — quella in fondo al
          bosco e quella in fondo alla città, che sono la stessa porta —
          la aprono tutte e due. Ma il pannello si apre lo stesso: il
-         posto c'è, e le due partite pure.
-         `nav` è solo il posto in cui si entra se le due partite non si sa
-         dove sono: la strada di Lucidus City, dove la zona mette i piedi
-         da sola */
+         posto c'è, e l'ultima partita pure: quella del pianeta.
+         `nav` è solo il posto in cui si entra se il pianeta non è mai
+         stato salvato: la metro, dove il pianeta mette i piedi da solo */
       unlocked: false,
       title: "Porta 02 — i Ragni",
-      sub: "LE DUE PARTITE",
+      sub: "L'ULTIMA PARTITA",
       hint: "APRI [E]",
-      nav: "../terre/index.html?zona=zoan_terra",
+      nav: "pianeta/index.html?da=stazione",
       panel: {
         it: {
           head: "PORTA 02 — I RAGNI",
           body: "La grata c'è, il simbolo è quello, ma la serratura è chiusa " +
             "da fuori. Chi la apre non lo fa da qui: la apre dall'altra parte, " +
             "in fondo al bosco dietro la luce, dove c'è una porta sola con un " +
-            "ragno dipinto sopra. Questa non porta in una stanza: tiene le " +
-            "due partite. La città e il bosco, ognuna al punto in cui " +
-            "l'hai lasciata."
+            "ragno dipinto sopra. Questa non porta in una stanza: tiene " +
+            "l'ultima partita. Il pianeta, al punto in cui l'hai lasciato."
         },
         en: {
           head: "DOOR 02 — THE SPIDERS",
@@ -174,8 +172,8 @@
             "shut from the outside. Whoever opens it does not do it from here: " +
             "they do it from the other side, at the end of the wood behind the " +
             "light, where a single door stands with a spider painted above it. " +
-            "This one does not lead into a room: it holds both games. The city " +
-            "and the wood, each where you left it."
+            "This one does not lead into a room: it holds the last game. The " +
+            "planet, where you left it."
         }
       }
     },
@@ -1610,8 +1608,8 @@
     }
 
     /* 7. la targhetta in basso, fra i piedi della porta.
-       La porta dei ragni non ne ha: tiene le due partite, e le partite
-       non si annunciano con una scritta */
+       La porta dei ragni non ne ha: tiene l'ultima partita, e la partita
+       non si annuncia con una scritta */
     if (d.id !== 2) {
       var tw = 136, th = 30, tx2 = cxp - tw / 2, ty2 = fY - 24;
       ctx.fillStyle = "rgba(10,8,6,0.92)";
@@ -1907,11 +1905,12 @@
     overlay.onclick = function (e) { if (e.target === overlay) close(); };
   };
 
-  /* ---- il pannello delle due partite ----------------------------
-     La porta 02 non ha una stanza dietro: ha i due posti dove si è
-     stati. La città e il bosco. Aperta o sigillata che sia, si apre
-     solo questo pannello: si sceglie un posto, e si riprende da lì —
-     è l'unica cosa che questa grata fa. */
+  /* ---- il pannello dell'ultima partita --------------------------
+     La porta 02 non ha una stanza dietro: ha l'ultimo posto dove si
+     è stati, ed è il pianeta (i vecchi posti delle terre, la città e
+     il bosco, non si riprendono più da qui). Aperta o sigillata che
+     sia, si apre solo questo pannello: RIPRENDI, e si torna lì — è
+     l'unica cosa che questa grata fa. */
   S.openSalvataggi = function (dr) {
     var isIt = lang() !== "en";
     var overlay = document.getElementById("soffitta-modal");
@@ -1922,42 +1921,17 @@
       document.body.appendChild(overlay);
     }
 
-    var ST = M.STATO;
-    /* IL POSTO CHE NON È UN POSTO. Il bosco rosso non si «riprende»:
-       ci si finisce da morti, e da lì si torna al banco, non si
-       ricomincia. Nelle partite vecchie il tempio era stato scritto
-       nel quaderno come ultimo posto, e RIPRENDI riportava davanti
-       alla donna dagli occhi rossi — cioè dentro la morte, ogni
-       volta. Qui si legge come posto vuoto: la zona riparte da
-       dove si entra, e il morto resta al suo funerale. */
-    function chiedi(ramo) {
-      try {
-        var p = (ST && ST.checkpoint) ? ST.checkpoint(ramo) : null;
-        if (p && p.stanza === "tempio") return null;
-        return p;
-      } catch (e) { return null; }
-    }
-    var citta = chiedi("citta");
-    var bosco = chiedi("bosco");
-
-    /* LA GRATA DEI RAGNI NON SCRIVE: mostra i posti, e basta. Se un
-       posto non c'è, non c'è nemmeno la riga che lo spiega — «mai
-       cominciata» era una scritta, e questa porta non ne ha mai
-       volute. Resta il nome della zona e il tasto. */
-    function etichetta(p) {
-      if (!p) return "";
-      var n = p.nome;
-      if (n && typeof n === "object") n = isIt ? n.it : n.en;
-      return (n || p.stanza) + " — " + p.x;
-    }
-    function url(p, zona, x) {
-      if (p && p.stanza) return "../terre/index.html?zona=" + p.stanza + "&x=" + p.x;
-      /* senza un posto si entra dal principio della zona, e la zona
-         mette i piedi dove sa lei (partenza): niente x inventata */
-      return "../terre/index.html?zona=" + zona + (x == null ? "" : "&x=" + x);
-    }
-    var uCitta = url(citta, "zoan_terra", null);
-    var uBosco = url(bosco, "zoan_bosco", null);
+    /* IL PIANETA: l'ultima partita del mondo a blocchi. Ha un
+       salvataggio solo (localStorage, «pianeta:v1»), e la pagina senza
+       parametri riprende da lì, col coniglio dove era rimasto. Qui si
+       legge solo per mostrare il giorno; se non c'è, si entra dalla metro */
+    var pianeta = null;
+    try {
+      var sp = root.localStorage.getItem("pianeta:v1");
+      if (sp) { var op = JSON.parse(sp); pianeta = { giorno: (op.stato && op.stato.giorno) || 1, x: Math.round((op.c && op.c.x) || 0) }; }
+    } catch (ep) { pianeta = null; }
+    var uPianeta = pianeta ? "pianeta/index.html" : "pianeta/index.html?da=stazione";
+    var dovePianeta = pianeta ? (isIt ? "giorno " : "day ") + pianeta.giorno + " — " + pianeta.x : "";
 
     function riga(emoji, nome, dove, id, dove2) {
       return '<div style="display:flex;align-items:center;gap:12px;' +
@@ -1973,10 +1947,8 @@
     }
 
     var body = '<div style="display:flex;flex-direction:column;gap:10px;margin:2px 0">' +
-      riga("🐇", isIt ? "LA CITTÀ" : "THE CITY",
-        etichetta(citta), "sf-go-citta", uCitta) +
-      riga("🕸️", isIt ? "IL BOSCO" : "THE WOOD",
-        etichetta(bosco), "sf-go-bosco", uBosco) +
+      riga("🪐", isIt ? "IL PIANETA" : "THE PLANET",
+        dovePianeta, "sf-go-pianeta", uPianeta) +
       '</div>';
 
     overlay.innerHTML =
@@ -2004,12 +1976,10 @@
 
     var closeBtn = document.getElementById("sf-close-btn");
     var okBtn = document.getElementById("sf-ok-btn");
-    var gCitta = document.getElementById("sf-go-citta");
-    var gBosco = document.getElementById("sf-go-bosco");
     if (closeBtn) closeBtn.onclick = close;
     if (okBtn) okBtn.onclick = close;
-    if (gCitta) gCitta.onclick = function () { vai(uCitta); };
-    if (gBosco) gBosco.onclick = function () { vai(uBosco); };
+    var gPianeta = document.getElementById("sf-go-pianeta");
+    if (gPianeta) gPianeta.onclick = function () { vai(uPianeta); };
     overlay.onclick = function (e) { if (e.target === overlay) close(); };
   };
 

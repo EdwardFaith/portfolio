@@ -79,6 +79,14 @@
       for (var i = 0; i < 40; i++) O.zaino[i] = o.zaino[i] || null;
       O.sel = o.sel || 0;
       if (o.stato) { stato = o.stato; stato.nuovo = false; stato.visti = stato.visti || {}; }
+      /* il pianeta si rifà dal seme ogni volta: se nel frattempo la
+         città (o la metro) è stata ricostruita, il coniglio salvato può
+         trovarsi dentro un muro. Si rimette in piedi lì dov'era, sopra
+         il pieno: è così che la grata n.2 della soffitta riprende
+         l'ultima partita senza sorprese */
+      var vx = C.x, vy = C.y;
+      C.posa(Math.floor(vx / TS), Math.floor(vy / TS));
+      if (Math.abs(C.y - vy) < TS * 0.75) C.y = vy;
       return true;
     } catch (e) {
       if (root.console) console.warn("[pianeta] salvataggio rotto, si ricomincia", e);
@@ -694,7 +702,7 @@
               ["clic", "piccone: scava · blocco: costruisce · arma: colpisce"], ["tasto destro", "lo stesso, nel muro di fondo"],
               ["Z", "inverte davanti e fondo"], ["1…0, rotella", "la barra"], ["E", "casse, porte, armeria, metro, altare"],
               ["I", "zaino"], ["Q", "butta"], ["M", "mappa"], ["R", "radio"]].map(function (r) { return "<kbd>" + r[0] + "</kbd><span>" + r[1] + "</span>"; }).join("") +
-              "</div><h3>il pianeta</h3><p>Gira su sé stesso: chi cammina sempre dritto torna dove è partito. Sette posti in fila: il mare nero, la spiaggia di cenere, il bosco rosso, le rovine, la città di marmo, le fabbriche Latte Materno, la piana. Sotto, la roccia ha vene d'ossa, di ferro e d'occhi. All'armeria in città le ossa diventano armi.</p><p>Il ragno grande come il sole dorme sopra il nido, nel bosco. L'altare lo sveglia.</p>";
+              "</div><h3>il pianeta</h3><p>Gira su sé stesso: chi cammina sempre dritto torna dove è partito. Sette posti in fila: il mare nero, la spiaggia di cenere, il bosco rosso, le rovine, Lucidus City (la città di marmo e di neon), le fabbriche Latte Materno, la piana. Sotto, la roccia ha vene d'ossa, di ferro e d'occhi. All'armeria in città le ossa diventano armi.</p><p>Il ragno grande come il sole dorme sopra il nido, nel bosco. L'altare lo sveglia.</p>";
           }
         },
         { id: "metro", nome: "scendi alla metro", azione: function () { menu.chiudi(); G.vaiStazione(); } },
@@ -952,7 +960,11 @@
         var fl = Math.sin(t * 31 + x) * Math.sin(t * 7.7 + y * 2);
         trem = fl > 0.55 ? 0.12 : (u.hash(Math.floor(t * 9) + x) < 0.12 ? 0.3 : 1);
       }
-      var r = (id === 25 ? 120 : id === 24 ? 70 : id === 48 ? 95 : 50) * trem;
+      /* le insegne di Lucidus City: si accendono piano, e ogni tanto
+         una perde il gas per un attimo */
+      var insegna = id >= 53 && id <= 55;
+      if (insegna) trem = Math.sin(t * (2.4 + u.hash(x * 1.7 + y) * 3.1)) > -0.9 ? 0.9 + Math.sin(t * 3 + x) * 0.1 : 0.15;
+      var r = (id === 25 ? 120 : id === 24 ? 70 : id === 48 ? 95 : insegna ? 80 : 50) * trem;
       var g = c.createRadialGradient(X, Y, 1, X, Y, r);
       g.addColorStop(0, "rgba(" + d.lrgb + "," + (0.22 * trem) + ")");
       g.addColorStop(1, "rgba(" + d.lrgb + ",0)");

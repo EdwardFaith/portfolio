@@ -153,19 +153,20 @@
   /* ============================================================
      LE LUCI — il vagone illumina la sala davvero
      ============================================================ */
+  var CALDA = [1, 0.84, 0.55];
   function luci() {
     if (tr.stato === "vuoto") return;
     var L = W.LUCE.dinamiche, ys = suolo();
     var cab = tr.stato === "fermo" || tr.stato === "chiude" ? 0.85 : 0.6;
     for (var k = 0; k < CARRI; k++) {
       var x0 = tr.x + k * (CARRO + STACCO);
-      for (var s = 2; s < CARRO / TS - 1; s += 4) L.push({ x: x0 + s * TS, y: ys - ALTO + 34, v: cab });
+      for (var s = 2; s < CARRO / TS - 1; s += 4) L.push({ x: x0 + s * TS, y: ys - ALTO + 34, v: cab, rgb: CALDA });
     }
     if (tr.porte > 0.1) {
-      centriPorte().forEach(function (x) { L.push({ x: x, y: ys - 14, v: 0.55 + 0.4 * tr.porte }); });
+      centriPorte().forEach(function (x) { L.push({ x: x, y: ys - 14, v: 0.55 + 0.4 * tr.porte, rgb: CALDA }); });
     }
     /* il faro, davanti al muso */
-    if (tr.stato !== "fermo") L.push({ x: tr.x + LUNGO + 3 * TS, y: ys - 40, v: 1 });
+    if (tr.stato !== "fermo") L.push({ x: tr.x + LUNGO + 3 * TS, y: ys - 40, v: 1, rgb: [1, 0.97, 0.88] });
   }
 
   /* ============================================================

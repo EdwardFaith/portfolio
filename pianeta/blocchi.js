@@ -40,6 +40,8 @@
     if (o.drop === undefined) o.drop = nome;
     o.luce = o.luce || 0;
     o.lrgb = o.lrgb || "255,200,140";
+    /* lo stesso colore in tre numeri da 0 a 1: la luce colorata (terra.js) */
+    o.rgb = o.lrgb.split(",").map(function (n) { return (+n) / 255; });
     /* la luce del sole passa attraverso chi non è solido (e il vetro) */
     o.opaco = o.opaco == null ? (o.s === 1 && !o.plat) : o.opaco;
     D[id] = o;
@@ -112,7 +114,27 @@
   blocco(50, "orologio", { s: 0, dur: 0.4, stile: "orologio", drop: "vetro", luce: 0.3, lrgb: "255,90,70", opaco: false });
   blocco(51, "biglietteria", { s: 0, dur: 0.8, stile: "biglietteria", drop: "lamiera", luce: 0.35, lrgb: "140,220,200", opaco: false });
   blocco(52, "biglietteria bassa", { s: 0, dur: 0.8, stile: "biglietteria2", drop: "lamiera", appoggio: 1, opaco: false });
+
+  /* ---- LUCIDUS CITY (la città del pianeta) ---------------------
+     A Lucidus City nessuno legge: le insegne sono figure al neon —
+     un dente, un bulbo, un occhio — appese ai palazzi con un braccio
+     di ferro. Fra un palazzo e l'altro passano i cavi. */
+  blocco(53, "insegna dente", { s: 0, dur: 0.3, stile: "insegna", fig: 0, drop: "lampada", luce: 0.8, lrgb: "255,214,130", opaco: false });
+  blocco(54, "insegna bulbo", { s: 0, dur: 0.3, stile: "insegna", fig: 1, drop: "lampada", luce: 0.8, lrgb: "255,150,90", opaco: false });
+  blocco(55, "insegna occhio", { s: 0, dur: 0.3, stile: "insegna", fig: 2, drop: "lampada", luce: 0.8, lrgb: "255,110,170", opaco: false });
+  blocco(56, "cavi", { s: 0, dur: 0.1, stile: "cavi", drop: null, opaco: false });
   B.N = D.length;
+
+  /* ---- I BORDI CHE SI MANGIANO --------------------------------
+     I materiali della terra non finiscono con una riga dritta: dove
+     due si toccano, quello che sta "sopra" (la cenere sulla terra,
+     la terra sulla pietra) sbava nell'altro con un orlo frastagliato,
+     e dove toccano l'aria l'orlo sporge un poco, con l'inchiostro che
+     ne segue il profilo. Le cose costruite (marmo lavorato, mattoni,
+     cemento, piastrelle...) restano dritte: sono fatte da qualcuno.
+     orlo = chi copre chi: il numero più alto sbava sul più basso */
+  var ORLO = { 1: 7, 2: 6, 41: 6, 3: 5, 4: 4, 18: 4, 5: 2, 15: 2, 16: 2, 40: 2, 17: 1, 6: 1 };
+  for (var oid in ORLO) if (ORLO.hasOwnProperty(oid)) D[oid].orlo = ORLO[oid];
 
   B.solido = function (id) { var d = D[id]; return !!(d && d.s === 1 && !d.plat); };
   B.piatto = function (id) { var d = D[id]; return !!(d && d.plat); };
@@ -486,6 +508,37 @@
       ng.addColorStop(0, "#f4fff9"); ng.addColorStop(1, "#9fd8c4");
       c.fillStyle = ng; c.fillRect(1, SP * 0.4, SP - 2, 6);
       c.fillStyle = "rgba(200,255,235,0.25)"; c.fillRect(0, SP * 0.36, SP, 14);
+    } else if (st === "insegna") {
+      /* la figura al neon: il tubo chiaro, e intorno il suo colore */
+      var col = "rgba(" + d.lrgb + ",";
+      c.fillStyle = "#1b1b1f"; c.fillRect(0, SP * 0.08, SP * 0.18, 3); c.fillRect(SP * 0.14, SP * 0.08, 3, SP * 0.2);
+      c.lineJoin = "round"; c.lineCap = "round";
+      var X0 = SP * 0.56, Y0 = SP * 0.56, R0 = SP * 0.34;
+      var figura = function () {
+        c.beginPath();
+        if (d.fig === 0) {
+          c.moveTo(X0 - R0, Y0 - R0 * 0.5); c.quadraticCurveTo(X0, Y0 - R0 * 1.15, X0 + R0, Y0 - R0 * 0.5);
+          c.lineTo(X0 + R0 * 0.7, Y0 + R0); c.lineTo(X0 + R0 * 0.2, Y0 + R0 * 0.25); c.lineTo(X0 - R0 * 0.2, Y0 + R0 * 0.25);
+          c.lineTo(X0 - R0 * 0.7, Y0 + R0); c.closePath();
+        } else if (d.fig === 1) {
+          c.arc(X0, Y0 - R0 * 0.2, R0 * 0.72, Math.PI * 0.78, Math.PI * 2.22);
+          c.lineTo(X0 + R0 * 0.3, Y0 + R0 * 0.95); c.lineTo(X0 - R0 * 0.3, Y0 + R0 * 0.95); c.closePath();
+          c.moveTo(X0 - R0 * 0.3, Y0 + R0 * 0.7); c.lineTo(X0 + R0 * 0.3, Y0 + R0 * 0.7);
+        } else {
+          c.ellipse(X0, Y0, R0, R0 * 0.52, 0, 0, 6.3);
+          c.moveTo(X0 + R0 * 0.24, Y0); c.arc(X0, Y0, R0 * 0.24, 0, 6.3);
+        }
+      };
+      figura(); c.strokeStyle = col + "0.25)"; c.lineWidth = 9; c.stroke();
+      figura(); c.strokeStyle = col + "0.95)"; c.lineWidth = 3.4; c.stroke();
+      figura(); c.strokeStyle = "rgba(255,250,240,0.9)"; c.lineWidth = 1.2; c.stroke();
+    } else if (st === "cavi") {
+      /* due o tre cavi che pendono, fra un palazzo e l'altro */
+      c.strokeStyle = "#0d0d10"; c.lineWidth = 1.6;
+      for (var cv = 0; cv < 2 + (r() < 0.5 ? 1 : 0); cv++) {
+        var cy = SP * (0.15 + cv * 0.22 + r() * 0.08), sg = 2 + r() * 4;
+        c.beginPath(); c.moveTo(0, cy); c.quadraticCurveTo(SP / 2, cy + sg, SP, cy); c.stroke();
+      }
     } else if (st === "panca") {
       /* la panca di legno verde consumato, sui piedi di ferro */
       c.fillStyle = "#151313";
@@ -541,8 +594,101 @@
     f.fillStyle = "rgba(8,6,8,0.62)";
     f.fillRect(0, 0, atlasFondo.width, atlasFondo.height);
     f.globalCompositeOperation = "source-over";
+    cuociOrli();
+    cuociOmbre();
   }
   B.cuoci = cuociTutto;
+
+  /* ---- gli orli: per ogni materiale naturale, una striscia
+     frastagliata alta E (a 2×) col suo stesso disegno dentro. Due
+     profili diversi, e due modi: verso l'aria (con la cima chiara e
+     l'inchiostro sul profilo) e dentro un altro materiale (solo
+     un'ombra leggera). Si disegna ruotata per i quattro lati. */
+  var E = 10, orli = null;
+  function profilo(r) {
+    var pts = [], n = SP / 4;
+    for (var i = 0; i <= n; i++) {
+      var h = 3 + r() * (E - 4);
+      if (i === 0 || i === n) h = E * 0.45;
+      pts.push(h);
+    }
+    return pts;
+  }
+  function cuociOrli() {
+    orli = tela(SP * 4, E * B.N);
+    var c = orli.getContext("2d");
+    for (var id = 1; id < B.N; id++) {
+      var d = D[id];
+      if (!d || !d.orlo) continue;
+      for (var modo = 0; modo < 2; modo++) {
+        for (var v = 0; v < 2; v++) {
+          var r = u.mulberry(id * 313 + v * 71 + 5);
+          var pts = profilo(r);
+          var x0 = (modo * 2 + v) * SP, y0 = id * E;
+          c.save();
+          c.translate(x0, y0);
+          c.beginPath(); c.moveTo(0, E);
+          for (var k = 0; k < pts.length; k++) c.lineTo(k * 4, E - pts[k]);
+          c.lineTo(SP, E); c.closePath();
+          c.save(); c.clip();
+          /* il disegno del blocco: le sue prime righe, così l'orlo è
+             fatto della stessa materia */
+          c.drawImage(atlas, v * SP, id * SP + SP - E, SP, E, 0, 0, SP, E);
+          c.restore();
+          c.beginPath();
+          for (k = 0; k < pts.length; k++) { if (k) c.lineTo(k * 4, E - pts[k]); else c.moveTo(0, E - pts[0]); }
+          c.lineJoin = "round";
+          if (modo === 0) {
+            /* verso l'aria: la cima chiara e l'inchiostro sopra */
+            c.save(); c.beginPath(); c.rect(0, 0, SP, E); c.clip();
+            c.beginPath();
+            for (k = 0; k < pts.length; k++) { if (k) c.lineTo(k * 4, E - pts[k] + 2.5); else c.moveTo(0, E - pts[0] + 2.5); }
+            c.strokeStyle = d.cima || d.c1; c.lineWidth = 4; c.stroke();
+            c.restore();
+            c.beginPath();
+            for (k = 0; k < pts.length; k++) { if (k) c.lineTo(k * 4, E - pts[k]); else c.moveTo(0, E - pts[0]); }
+            c.strokeStyle = INCH; c.lineWidth = 3.2; c.stroke();
+          } else {
+            /* dentro un altro materiale: un filo d'ombra, niente inchiostro */
+            c.strokeStyle = "rgba(0,0,0,0.38)"; c.lineWidth = 2.4; c.stroke();
+          }
+          c.restore();
+        }
+      }
+    }
+  }
+  /* l'orlo di (tx,ty) verso dir (0 su, 1 destra, 2 giù, 3 sinistra);
+     X,Y è l'angolo in alto a sinistra del blocco che sbava */
+  function orlo(c, id, modo, v, dir, X, Y) {
+    var e = E / K;
+    c.save();
+    if (dir === 0) c.translate(X, Y);
+    else if (dir === 1) { c.translate(X + TS, Y); c.rotate(Math.PI / 2); }
+    else if (dir === 2) { c.translate(X + TS, Y + TS); c.rotate(Math.PI); }
+    else { c.translate(X, Y + TS); c.rotate(-Math.PI / 2); }
+    c.drawImage(orli, (modo * 2 + v) * SP, id * E, SP, E, 0, -e, TS, e);
+    c.restore();
+  }
+
+  /* ---- le ombre morbide: quello che sta davanti fa ombra sul muro
+     di fondo, e l'ombra sfuma (non è più un rettangolo). Quattro
+     pezzi cotti una volta: dall'alto, da destra, dal basso, da sinistra */
+  var ombre = null;
+  function cuociOmbre() {
+    ombre = tela(SP * 4, SP);
+    var c = ombre.getContext("2d");
+    var forza = [0.55, 0.42, 0.22, 0.42];
+    for (var dir = 0; dir < 4; dir++) {
+      var x0 = dir * SP, g;
+      if (dir === 0) g = c.createLinearGradient(0, 0, 0, SP * 0.75);
+      else if (dir === 1) g = c.createLinearGradient(x0 + SP, 0, x0 + SP * 0.3, 0);
+      else if (dir === 2) g = c.createLinearGradient(0, SP, 0, SP * 0.6);
+      else g = c.createLinearGradient(x0, 0, x0 + SP * 0.7, 0);
+      g.addColorStop(0, "rgba(0,0,0," + forza[dir] + ")");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = g; c.fillRect(x0, 0, SP, SP);
+    }
+  }
 
   /* l'icona per lo zaino: il blocco cotto, variante 0 */
   B.icona = function (c, id, x, y, s) {
@@ -633,15 +779,18 @@
         c.drawImage(atlasFondo, v * SP, b * SP, SP, SP, i * TS, j * TS, TS, TS);
       }
     }
-    /* l'ombra che i muri di fondo prendono sotto il bordo di un blocco */
-    c.fillStyle = "rgba(0,0,0,0.35)";
+    /* l'ombra che i muri di fondo prendono dai blocchi davanti:
+       sfumata, da tutti i lati (dal basso appena) */
     for (j = 0; j < CH; j++) {
       ty = y0 + j;
       for (i = 0; i < CH; i++) {
         tx = x0 + i;
-        if (!W0.bg(tx, ty) || B.solido(W0.fg(tx, ty))) continue;
-        if (B.solido(W0.fg(tx, ty - 1))) c.fillRect(i * TS, j * TS, TS, TS * 0.35);
-        if (B.solido(W0.fg(tx - 1, ty))) c.fillRect(i * TS, j * TS, TS * 0.3, TS);
+        b = W0.bg(tx, ty);
+        if (!b || D[b].invisibile || B.solido(W0.fg(tx, ty))) continue;
+        if (B.solido(W0.fg(tx, ty - 1))) c.drawImage(ombre, 0, 0, SP, SP, i * TS, j * TS, TS, TS);
+        if (B.solido(W0.fg(tx + 1, ty))) c.drawImage(ombre, SP, 0, SP, SP, i * TS, j * TS, TS, TS);
+        if (B.solido(W0.fg(tx, ty + 1))) c.drawImage(ombre, SP * 2, 0, SP, SP, i * TS, j * TS, TS, TS);
+        if (B.solido(W0.fg(tx - 1, ty))) c.drawImage(ombre, SP * 3, 0, SP, SP, i * TS, j * TS, TS, TS);
       }
     }
     /* 2. i blocchi davanti */
@@ -660,6 +809,15 @@
         var sx = !B.solido(W0.fg(tx - 1, ty)), dx = !B.solido(W0.fg(tx + 1, ty));
         if (!(su || giu || sx || dx)) continue;
         var X = i * TS, Y = j * TS;
+        /* i materiali naturali non hanno righe dritte: ci pensano gli
+           orli, più sotto. Resta solo l'erba sulla terra rossa */
+        if (d.orlo) {
+          if (su && id === 3 && ((tx * 31 + ty) & 3) === 0) {
+            c.fillStyle = "#b42a22";
+            c.fillRect(X + 4, Y - 6, 1.5, 4); c.fillRect(X + 11, Y - 7, 1.5, 5); c.fillRect(X + 16, Y - 5, 1.5, 3);
+          }
+          continue;
+        }
         if (su) {
           c.fillStyle = d.cima || "#777";
           c.fillRect(X, Y + 1.5, TS, 2.5);
@@ -679,6 +837,34 @@
         if (su && dx) { c.clearRect(X + TS - 3, Y, 3, 3); c.fillRect(X + TS - 4, Y + 1, 3, 2); }
         /* il bordo di sotto ha un'ombra dentro: il blocco ha spessore */
         if (giu) { c.fillStyle = "rgba(0,0,0,0.25)"; c.fillRect(X, Y + TS - 6, TS, 4); }
+      }
+    }
+    /* 3. gli orli: anche dai blocchi appena fuori dal riquadro, perché
+       sbavano dentro. Prima quelli verso l'aria, poi quelli fra
+       materiali (che stanno sopra: la terra copre l'inchiostro) */
+    var DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+    for (var passata = 0; passata < 2; passata++) {
+      for (j = -1; j <= CH; j++) {
+        ty = y0 + j;
+        for (i = -1; i <= CH; i++) {
+          tx = x0 + i;
+          id = W0.fg(tx, ty);
+          d = D[id];
+          if (!d || !d.orlo) continue;
+          for (var dir = 0; dir < 4; dir++) {
+            var ni = i + DX[dir], nj = j + DY[dir];
+            if (ni < 0 || nj < 0 || ni >= CH || nj >= CH) continue;
+            var n = W0.fg(tx + DX[dir], ty + DY[dir]);
+            var dn = D[n];
+            var modo;
+            if (!B.solido(n)) modo = 0;
+            else if (dn && dn.orlo && dn.orlo < d.orlo) modo = 1;
+            else continue;
+            if (modo !== passata) continue;
+            v = (tx * 5 + ty * 3 + dir) & 1;
+            orlo(c, id, modo, v, dir, i * TS, j * TS);
+          }
+        }
       }
     }
   }

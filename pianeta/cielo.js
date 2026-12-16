@@ -37,7 +37,8 @@
     spiaggia: ["#1c1f24", "#5e5a50", "#7a7060"],
     bosco: ["#170607", "#4e1110", "#6e1a16"],
     rovine: ["#221c14", "#7a6a4c", "#9a8458"],
-    citta: ["#121216", "#45433c", "#5c584c"],
+    /* Lucidus City: il cielo è il fumo della città, controluce */
+    citta: ["#0c0b14", "#3a3346", "#5e4c5a"],
     fabbriche: ["#181812", "#5c5a40", "#7a744c"],
     piana: ["#241e14", "#7c6a44", "#a08454"]
   };
@@ -113,13 +114,26 @@
         break;
       }
       case "citta": {
-        var bw = passo * (0.6 + h * 0.35), bh = (100 + h2 * 260) * k;
+        /* LUCIDUS CITY da lontano: torri strette e altissime, antenne,
+           le finestre accese a file, e sui tetti i cartelloni che sono
+           figure. Nella fila più lontana, ogni tanto, il megapalazzo
+           della Lucidus col suo lume in cima */
+        if (liv === 0 && ((i % 9) + 9) % 9 === 4) { megapalazzo(c, x, base, passo, t); break; }
+        var bw = passo * (0.42 + h * 0.4), bh = (160 + h2 * 340) * k;
         c.fillRect(x, base - bh, bw, bh);
-        if (liv > 0 && h < 0.4) { c.beginPath(); c.moveTo(x - 4, base - bh); c.lineTo(x + bw / 2, base - bh - 28); c.lineTo(x + bw + 4, base - bh); c.fill(); }
-        /* le finestre accese: poche */
+        /* il coronamento: a gradoni, o una guglia, o un'antenna */
+        if (h < 0.33) { c.fillRect(x + bw * 0.15, base - bh - 14, bw * 0.7, 14); c.fillRect(x + bw * 0.3, base - bh - 26, bw * 0.4, 12); }
+        else if (h < 0.6) { c.fillRect(x + bw / 2 - 1, base - bh - 50, 2, 50); }
+        else { c.beginPath(); c.moveTo(x, base - bh); c.lineTo(x + bw / 2, base - bh - 34); c.lineTo(x + bw, base - bh); c.fill(); }
         c.save(); c.globalCompositeOperation = "source-over";
-        c.fillStyle = "rgba(255,206,140," + (0.35 * (1 - liv * 0.3)) + ")";
-        for (var r2 = 0; r2 < bh / 22 - 1; r2++) for (var q2 = 0; q2 < bw / 14 - 1; q2++) if (u.hash(i * 17 + r2 * 5 + q2 * 3) < 0.07) c.fillRect(x + 5 + q2 * 14, base - bh + 8 + r2 * 22, 5, 9);
+        /* le finestre accese a file: qualcuno lavora sempre */
+        c.fillStyle = "rgba(255,214,150," + (0.42 * (1 - liv * 0.25)) + ")";
+        for (var r2 = 0; r2 < bh / 16 - 1; r2++) {
+          if (u.hash(i * 3 + r2 * 1.7) < 0.55) continue;
+          for (var q2 = 0; q2 < bw / 9 - 1; q2++) if (u.hash(i * 17 + r2 * 5 + q2 * 3) < 0.5) c.fillRect(x + 4 + q2 * 9, base - bh + 8 + r2 * 16, 4, 6);
+        }
+        /* il cartellone sul tetto: una figura al neon */
+        if (liv > 0 && h2 > 0.62) cartellone(c, x + bw / 2, base - bh - 34, 30 + h * 16, i, t, liv);
         c.restore();
         break;
       }
@@ -149,6 +163,56 @@
         break;
       }
     }
+  }
+
+  /* il megapalazzo della Lucidus: più alto di tutto, a gradoni, e in
+     cima un lume che non ha bisogno di nessuno per farsi vedere */
+  function megapalazzo(c, x, base, passo, t) {
+    var w = passo * 1.3, cx = x + passo / 2;
+    c.fillRect(cx - w / 2, base - 420, w, 420);
+    c.fillRect(cx - w * 0.36, base - 500, w * 0.72, 80);
+    c.fillRect(cx - w * 0.2, base - 560, w * 0.4, 60);
+    c.fillRect(cx - 2, base - 640, 4, 80);
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    var p = 0.75 + 0.25 * Math.sin(t * 0.8);
+    var g = c.createRadialGradient(cx, base - 570, 2, cx, base - 570, 90);
+    g.addColorStop(0, "rgba(255,226,160," + (0.55 * p) + ")"); g.addColorStop(1, "rgba(255,200,120,0)");
+    c.fillStyle = g; c.fillRect(cx - 90, base - 660, 180, 180);
+    c.fillStyle = "rgba(255,236,190," + (0.8 * p) + ")"; c.fillRect(cx - w * 0.16, base - 540, w * 0.32, 6);
+    c.restore();
+  }
+  /* i cartelloni sui tetti: figure al neon (un dente, un bulbo, un
+     occhio), perché a Lucidus City nessuno legge */
+  var NEON = ["255,214,130", "255,110,170", "140,220,255", "180,255,200"];
+  function cartellone(c, x, y, s, i, t, liv) {
+    var col = NEON[((i % 4) + 4) % 4];
+    var acceso = Math.sin(t * (2 + u.hash(i) * 3)) > -0.92;
+    c.fillRect(x - 1, y + s * 0.5, 2, 34 - s * 0.5 + s * 0.5);
+    if (!acceso) return;
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    c.globalAlpha = 1 - liv * 0.2;
+    c.strokeStyle = "rgba(" + col + ",0.85)"; c.lineWidth = 2;
+    c.shadowColor = "rgba(" + col + ",0.9)"; c.shadowBlur = 10;
+    var tipo = ((i * 7) % 3 + 3) % 3, r = s * 0.42;
+    c.beginPath();
+    if (tipo === 0) {
+      /* il dente */
+      c.moveTo(x - r, y - r * 0.6); c.quadraticCurveTo(x, y - r * 1.1, x + r, y - r * 0.6);
+      c.lineTo(x + r * 0.7, y + r); c.lineTo(x + r * 0.2, y + r * 0.2); c.lineTo(x - r * 0.2, y + r * 0.2);
+      c.lineTo(x - r * 0.7, y + r); c.closePath();
+    } else if (tipo === 1) {
+      /* il bulbo */
+      c.arc(x, y - r * 0.2, r * 0.75, Math.PI * 0.8, Math.PI * 2.2);
+      c.lineTo(x + r * 0.3, y + r); c.lineTo(x - r * 0.3, y + r); c.closePath();
+    } else {
+      /* l'occhio */
+      c.ellipse(x, y, r, r * 0.5, 0, 0, 6.3);
+      c.moveTo(x + r * 0.22, y); c.arc(x, y, r * 0.22, 0, 6.3);
+    }
+    c.stroke();
+    c.restore();
   }
 
   /* la lumaca e il carro armato, sulla piana: lontanissimi, enormi */
@@ -287,6 +351,36 @@
           c.beginPath(); c.ellipse(x, y, p * 0.8, 60 + hh * 90, 0, 0, 6.3); c.fill();
           c.beginPath(); c.ellipse(x + p / 2, y + 300, p * 0.7, 50 + hh * 70, 0, 0, 6.3); c.fill();
         }
+      }
+      /* gli strati della roccia lontana: righe storte, più chiare in
+         cima, che scorrono piano (si capisce quanto si è scesi) */
+      var offS = camY * zoom * 0.18, offSX = camX * zoom * 0.18;
+      for (var st = -1; st < vh / 70 + 2; st++) {
+        var yy = st * 70 - (((offS % 70) + 70) % 70);
+        var kk = Math.floor((offS) / 70) + st;
+        c.strokeStyle = "rgba(60,48,44," + (0.18 + u.hash(kk * 3.7) * 0.14) + ")";
+        c.lineWidth = 2 + u.hash(kk) * 3;
+        c.beginPath();
+        for (var sx2 = -20; sx2 <= vw + 40; sx2 += 40) {
+          var ox = sx2 + offSX;
+          c.lineTo(sx2 - (((offSX % 40) + 40) % 40), yy + (u.rumore1(Math.floor(ox / 40) * 40, 160, kk * 13) - 0.5) * 30);
+        }
+        c.stroke();
+      }
+      /* i tubi vecchi e le travi di chi ha scavato prima: lontani,
+         ogni tanto, dritti nel buio */
+      var offT = camX * zoom * 0.28, pT = 420;
+      for (var qt = Math.floor(offT / pT) - 1; qt <= Math.floor((offT + vw) / pT) + 1; qt++) {
+        var ht = u.hash(qt * 9.1 + 3);
+        if (ht > 0.45) continue;
+        var xt = qt * pT - offT + ht * 200;
+        c.fillStyle = "rgba(22,18,18,0.9)";
+        c.fillRect(xt, 0, 10, vh);
+        c.fillStyle = "rgba(70,58,52,0.25)"; c.fillRect(xt + 2, 0, 2, vh);
+        /* le fascette */
+        c.fillStyle = "rgba(30,24,22,0.95)";
+        var offY2 = ((camY * zoom * 0.28) % 90 + 90) % 90;
+        for (var fy = -offY2; fy < vh; fy += 90) c.fillRect(xt - 3, fy, 16, 5);
       }
       c.restore();
     }

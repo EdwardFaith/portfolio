@@ -299,33 +299,27 @@ fare, così un portatile con lo schermo tattile resta un portatile.
   arrivava venti secondi dopo l'apertura di qualunque pagina, e se ne andava
   proprio mentre la si stava per premere.
 
-### La porta 02 della soffitta (le due partite)
+### La porta 02 della soffitta (l'ultima partita)
 
 La seconda porta della soffitta non ha una stanza dietro e non ha una pagina
-sua: **apre il pannello delle due partite** (`openSalvataggi` in
-`museo/soffitta.js`). Nel pannello ci sono due righe — la città e il bosco — con
-il posto in cui si è stati l'ultima volta. Se un ramo non ha un posto la riga
-resta il nome della zona e il tasto: niente «mai cominciata», che era una
-scritta, e questa grata non ne ha mai volute. `RIPRENDI` porta nelle terre:
+sua: **apre il pannello dell'ultima partita** (`openSalvataggi` in
+`museo/soffitta.js`). Nel pannello c'è una riga sola, **il pianeta**, con il
+giorno e la `x` in cui lo si è lasciato (letti dal salvataggio del pianeta,
+`localStorage` `pianeta:v1`). `RIPRENDI` porta lì:
 
 ```
-../terre/index.html?zona=zoan_terra&x=…     la città (Lucidus City)
-../terre/index.html?zona=zoan_bosco&x=…     il bosco
+pianeta/index.html                  si riprende da dove si era
+pianeta/index.html?da=stazione      se il pianeta non è mai stato salvato
 ```
 
-L'`x` è quello del segnalibro (`MUSEO.STATO.checkpoint("citta"|"bosco")`, che
-`terre/mondo.js` scrive a ogni posto nuovo, con `zoan_bosco` sul ramo del bosco
-e tutto il resto su quello della città; il bosco non si segna entrando — il suo
-posto è la porta, come in città il posto è la porta col ragno). Se un ramo non
-ha ancora un posto, l'`x` non si inventa: si entra dal principio della zona, e i
-piedi li mette la zona con la sua `partenza`.
+I vecchi collegamenti alle terre (la città e il bosco, coi segnalibri di
+`MUSEO.STATO.checkpoint`) sono stati tolti dal pannello: le terre ci sono
+ancora, ma da questa grata non si riprendono più.
 
-I posti **si liberano appena si muore** (`MUSEO.STATO.liberiCheckpoint()` chiamato
-da `T.muori`, non solo da `T.reincarna`): chi è appena morto non può «riprendere»
-dal posto dove l'hanno ammazzato — quella strada riporta davanti a chi l'ha preso.
-E un posto che punta al bosco rosso (`stanza: "tempio"`, rimasto nel quaderno
-delle partite vecchie) si legge come posto vuoto: `RIPRENDI` non riporta mai
-dalla donna dagli occhi rossi, cioè dentro la morte.
+Il pianeta si rigenera dal seme a ogni caricamento e poi rimette quello che si
+è scavato e costruito: se nel frattempo una zona è stata ricostruita (la città,
+la metro), `carica()` in `pianeta/gioco.js` rimette in piedi il coniglio sopra
+il pieno, lì dov'era, così che `RIPRENDI` non lo lasci dentro un muro.
 
 La porta si apre **sempre**, chiusa o no: il suo titolo è solo «Porta 02 🕷», e
 nel pannello non c'è nessuna scritta di grata sigillata («APERTA»/«SIGILLATA»
@@ -709,6 +703,25 @@ i liquidi, la luce, il salvataggio), `oggetti.js` (zaino, armi, armeria),
 bestie, il ragno, i proiettili), `cielo.js` (il giorno, il cielo e le sagome
 dietro), `metro.js` (il treno, la fossa dei binari, le sagome sulle panche, gli
 orologi) e `gioco.js` (il giro di ogni fotogramma, l'interfaccia, il menu).
+
+#### Il pianeta rifatto: bordi, ombre, luce colorata, Lucidus City
+
+Ispirato alle tecniche dei giochi a blocchi (nessun disegno preso da altri:
+la grafica è quella del pianeta):
+
+- **i bordi che si mangiano** (`blocchi.js`, `ORLO`): i materiali naturali non
+  finiscono con una riga dritta. Verso l'aria l'orlo sporge frastagliato con
+  l'inchiostro sul profilo; dove due materiali si toccano, quello «sopra»
+  (cenere > terra > pietra...) sbava nell'altro. Le cose costruite restano dritte.
+- **ombre morbide**: i blocchi davanti fanno ombra sfumata sui muri di fondo, da
+  tutti e quattro i lati.
+- **luce colorata** (`terra.js`, `LUCE.r/g/b`): lampade calde, neon freddi,
+  insegne rosa e gialle, il sangue che arrossa; il treno della metro fa luce calda.
+- **Lucidus City**: la città del pianeta è diventata una gola di torri strette,
+  passerelle di grata con le porte e i cavi, e le insegne che sono figure al
+  neon (un dente, un bulbo, un occhio: blocchi 53–55). Nel cielo, torri con le
+  finestre accese, cartelloni al neon e il megapalazzo col lume in cima.
+- **sotto terra** il fondo lontano ha gli strati della roccia e i tubi vecchi.
 
 #### La metro del pianeta
 

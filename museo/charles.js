@@ -590,7 +590,7 @@
         en: "On the other side of the light there's no upper floor: there's a wood. The light is yellow and never sets, the grass is red, the trunks wear moss on their shoulders and eyes in their bark — violet, blue, yellow, green irises, with lids that close slowly. Orbs float in the air, and red mushrooms grow at the foot of the trees."
       },
       fai: {
-        it: "Si cammina e si guarda: gli occhi ti seguono, e per un pezzo non c'è nient'altro. Poi, prima della porta, nel rosso c'è una sagoma di bambino che non ha la lampadina al posto della testa: avvicinati e ti chiede chi sei. Con E rispondi — e quello che succede dopo non è più il bosco: è la fine del giro, e si finisce al banco dal pinguino. Dopo, davanti alla porta col ragno, E non è più un passaggio ma l'uscita: si torna in soffitta, davanti alla grata che tiene i due salvataggi.",
+        it: "Si cammina e si guarda: gli occhi ti seguono, e per un pezzo non c'è nient'altro. Poi, prima della porta, nel rosso c'è una sagoma di bambino che non ha la lampadina al posto della testa: avvicinati e ti chiede chi sei. Con E rispondi — e quello che succede dopo non è più il bosco: è la fine del giro, e si finisce al banco dal pinguino. Dopo, davanti alla porta col ragno, E non è più un passaggio ma l'uscita: si torna in soffitta, davanti alla grata che tiene l'ultima partita.",
         en: "You walk and look: the eyes follow you, and for a while there's nothing else. Then, before the door, there's a child-shaped silhouette in the red that hasn't got a bulb for a head: get close and he asks who you are. Answer with E — and what happens next isn't the wood any more: it's the end of the loop, and you end up at the counter with the penguin. After that, at the door with the spider, E isn't a passage any more: it's the way out, back to the attic, in front of the grate that holds both saves."
       }
     },
@@ -914,8 +914,8 @@
       id: "salvataggio",
       k: ["salvare", "salvataggio", "progressi", "riprendere", "checkpoint", "dove ero"],
       r: {
-        it: "Il gioco si ricorda dove sei stato, e tiene due partite separate: la città e il bosco. Non c'è un tasto «salva» da premere: il browser fa tutto da solo. Quando la grata col ragno è aperta, la soffitta mostra le due partite con il punto in cui le hai lasciate, e si riprende da lì.",
-        en: "The game remembers where you've been, and keeps two separate games: the city and the wood. There's no «save» key to press: the browser does it all. Once the spider grate is open, the attic shows both games with the point where you left them, and you resume from there."
+        it: "Il gioco si ricorda dove sei stato: l'ultima partita è quella del pianeta. Non c'è un tasto «salva» da premere: il browser fa tutto da solo. La seconda grata della soffitta, quella col ragno, mostra il giorno e il punto in cui l'hai lasciata, e con RIPRENDI si torna lì.",
+        en: "The game remembers where you've been: the last game is the planet's. There's no «save» key to press: the browser does it all. The attic's second grate, the spider one, shows the day and the spot where you left it, and RESUME takes you back there."
       }
     },
     {
