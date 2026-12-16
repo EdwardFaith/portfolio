@@ -274,8 +274,8 @@
   (function giroGif() { requestAnimationFrame(giroGif); var n = M.gifOra(); document.querySelectorAll('#gif3 button').forEach(function (b) { b.classList.toggle('on', +b.dataset.g === n); }); })();
 
   // ---------------- le inquadrature della sala ----------------
-  // «la bocca» qui era lo schermo in primo piano: si chiama per quello che e'. La batteria c'e' solo nella sala 3D
-  var gi = $('inq'), tastiInq = {}, ORDINE = ['campo', 'mezzo', 'schermo', 'bocca', 'spalle', 'gru', 'panArchi', 'panFiati', 'solista', 'galleria', 'riflesso', 'violini', 'viole', 'celli', 'bassi', 'ottoni', 'corni', 'legni', 'percussioni', 'batteria', 'gong', 'marimba', 'panPerc', 'arpe', 'piano', 'direttore'];
+  // niente «bocca»: era lo schermo un po' piu' vicino, un doppione di «lo schermo». Solo lo schermo a tutto quadro = SOLO VISUAL. La batteria c'e' solo nella sala 3D
+  var gi = $('inq'), tastiInq = {}, ORDINE = ['campo', 'mezzo', 'schermo', 'spalle', 'gru', 'panArchi', 'panFiati', 'solista', 'galleria', 'riflesso', 'violini', 'viole', 'celli', 'bassi', 'ottoni', 'corni', 'legni', 'percussioni', 'batteria', 'gong', 'marimba', 'panPerc', 'arpe', 'piano', 'direttore'];
   var NOMI_INQ = { bocca: 'lo schermo da vicino' };
   var INQ_TUTTE = {}; [M.INQ, window.Sala3D && Sala3D.INQ].forEach(function (Q) { if (Q) for (var q in Q) if (!INQ_TUTTE[q]) INQ_TUTTE[q] = Q[q]; });
   var ba = document.createElement('button'); ba.className = 'auto on'; ba.textContent = 'REGIA AUTOMATICA'; ba.onclick = function () { M.inquadra('auto'); };

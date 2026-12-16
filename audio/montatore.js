@@ -867,9 +867,9 @@
     o.save(); o.setTransform(1, 0, 0, 1, 0, 0); o.globalAlpha = 1; o.globalCompositeOperation = 'source-over'; if (FILTRO) o.filter = 'none';
     if (gq && MODO === 'video') {
       o.globalAlpha = gq.a; contieni(o, gq.c, gq.c.width, gq.c.height); o.globalAlpha = 1;
-    } else if (sp && (SPOT.dove === 'pieno' || MODO === 'video')) {
+    } else if (sp && (SPOT.dove === 'pieno' || MODO === 'video' || soloSchermo())) {
       contieni(o, sp, sp.videoWidth || 16, sp.videoHeight || 9);
-    } else if (MODO !== 'video' && sala()) {
+    } else if (MODO !== 'video' && !soloSchermo() && sala()) {
       scx.setTransform(1, 0, 0, 1, 0, 0); scx.globalAlpha = 1;
       if (sp) contieni(scx, sp, sp.videoWidth || 16, sp.videoHeight || 9);
       else { scx.globalCompositeOperation = 'copy'; scx.drawImage(out, 0, 0); scx.globalCompositeOperation = 'source-over'; }
@@ -1035,7 +1035,7 @@
      con la bocca principale) e VIDEO (un video in onda sullo schermo della sala). Si passa dall'uno all'altro e
      ognuno torna come l'avevi lasciato. */
   var RIPRESA = { musica: 'auto', voce: 'auto', video: 'auto' }, ripCtx = null;
-  try { var rp = JSON.parse(localStorage.getItem('montatore-ripresa') || '{}'); for (var rk in RIPRESA) if (rp[rk]) RIPRESA[rk] = rp[rk]; } catch (e) { }
+  try { var rp = JSON.parse(localStorage.getItem('montatore-ripresa') || '{}'); for (var rk in RIPRESA) if (rp[rk]) RIPRESA[rk] = rp[rk] === 'bocca' && rk !== 'musica' ? 'auto' : rp[rk]; } catch (e) { }
   // un video sullo schermo della sala (un file o YouTube), anche in pausa: comanda la ripresa VIDEO, in qualunque sezione
   var VSALA = false;
   M.videoInSala = function (v) { if (v != null) VSALA = !!v; return VSALA; };
@@ -1044,6 +1044,8 @@
     var c = ctxRipresa(); if (c === ripCtx || !SALA) return; ripCtx = c;
     SALA.inquadra(RIPRESA[c] || 'auto'); avvisa();
   }
+  // SOLO LO SCHERMO: niente sala ne' orchestra, a tutto quadro c'e' solo quello che va sullo schermo (la bocca, il video, le visual)
+  function soloSchermo() { return RIPRESA[ctxRipresa()] === 'solo'; }
   M.inquadra = function (k, ctx) {
     var c = ctx || ctxRipresa(); RIPRESA[c] = k || 'auto';
     try { localStorage.setItem('montatore-ripresa', JSON.stringify(RIPRESA)); } catch (e) { }
@@ -1054,7 +1056,7 @@
   M.bucoSchermo = function (v) { if (v != null) BUCO = !!v; return BUCO; };
   M.ripresa = function (ctx) { return ctx ? RIPRESA[ctx] : { ctx: ctxRipresa(), k: RIPRESA[ctxRipresa()] }; };
   M.inquadratura = function () { return SALA ? SALA.inquadraturaOra() : null; };
-  M.schermoRett = function () { return MODO !== 'video' && SALA && !(SPOT && SPOT.dove === 'pieno') ? SALA.rettSchermo() : null; };
+  M.schermoRett = function () { return MODO !== 'video' && !soloSchermo() && SALA && !(SPOT && SPOT.dove === 'pieno') ? SALA.rettSchermo() : null; };
   M.aggiungiTraccia = function (files) { aggiungi(files); };
   M.regiaAutomatica = function () { return SALA ? SALA.automatica() : true; };
   M.INQ = window.Sala ? Sala.INQ : {};
