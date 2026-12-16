@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
+  <script src="../audio-spento.js?v=1"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <script src="../schermo-intero.js?v=4" data-telefono></script>
+  <title>IL PIANETA</title>
+  <meta name="description" content="Dopo la metro: un pianeta intero, a blocchi, che gira su sé stesso. Il mare nero, la spiaggia di cenere, il bosco rosso, le rovine, la città di marmo, le fabbriche Latte Materno, la piana. Si scava, si costruisce, si combatte.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="stile.css?v=1">
+  <!-- il ◉ della radio e la sua schermata: lo stesso tubo del museo -->
+  <link rel="stylesheet" href="../museo/radio-schermo.css?v=1">
+</head>
+<body class="sez-pianeta">
+  <div id="sala">
+    <canvas id="tela" aria-label="Il pianeta: un mondo a blocchi che si scava e si costruisce"></canvas>
+    <!-- il tubo: lo stesso vetro del museo e delle terre -->
+    <canvas id="vetro" aria-hidden="true"></canvas>
+    <div id="vhs" aria-hidden="true">
+      <i class="scan"></i>
+      <i class="chroma"></i>
+      <i class="grain"></i>
+      <i class="track"></i>
+    </div>
+    <button id="suono" type="button" aria-pressed="false" title="accendi o spegni il suono">♪</button>
+    <div id="nasce">IL PIANETA NASCE</div>
+    <p id="didascalia" aria-live="polite"></p>
+  </div>
+
+  <script src="../museo/device.js"></script>
+  <!-- il coniglio: lo stesso corpo e la stessa animazione del museo -->
+  <script src="../museo/player.js?v=4"></script>
+  <!-- la radio del sito (R), come nel corridoio e nelle terre -->
+  <script src="../museo/radio-fila.js?v=1"></script>
+  <script src="../museo/radio.js?v=6"></script>
+  <script src="../museo/radio-schermo.js?v=3" data-tasto="r" data-angolo="bl" data-scarto="0"></script>
+  <!-- il vetro del museo -->
+  <script src="../museo/gl.js?v=1"></script>
+  <script src="../museo/fx.js?v=1"></script>
+  <!-- il menu rosso, lo stesso di tutti i siti -->
+  <script src="../menu-rosso.js?v=2"></script>
+  <!-- i comandi del telefono: le levette di tutto il sito -->
+  <script src="../comandi-touch.js?v=5"></script>
+
+  <!-- IL PIANETA -->
+  <script src="nucleo.js?v=1"></script>
+  <script src="blocchi.js?v=1"></script>
+  <script src="terra.js?v=1"></script>
+  <script src="oggetti.js?v=1"></script>
+  <script src="corpo.js?v=1"></script>
+  <script src="bestie.js?v=1"></script>
+  <script src="cielo.js?v=1"></script>
+  <script src="gioco.js?v=1"></script>
+  <script>document.body.classList.add("pronto");</script>
+</body>
+</html>

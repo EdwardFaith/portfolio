@@ -652,6 +652,62 @@ Chi arriva **col** treno (`?zona=stazione&da=treno`) scende davanti alla porta, 
 il vagone richiude le porte e rientra nel buio dopo un respiro: la banchina è
 muta, e non c'è nessuno da salutare.
 
+### Sopra la stazione: il pianeta
+
+La stazione è rimasta com'era. È cambiato quello che c'è in cima alle scale: non
+più la spiaggia a stanze col salto attaccato, ma **il pianeta**
+(`pianeta/index.html`), un mondo intero a blocchi che si scava, si costruisce e
+si gira tutto a piedi, e che a forza di camminare verso destra torna da sinistra.
+Le terre vecchie sono ancora lì, ma da questa porta non ci si arriva più.
+
+```
+../pianeta/index.html                 si riprende da dove si era
+../pianeta/index.html?da=stazione     si esce dalle scale della metro
+../pianeta/index.html?nuovo=1         un pianeta nuovo (il vecchio si perde)
+../pianeta/index.html?seme=1234       un pianeta preciso
+../pianeta/index.html?vetro=0         senza il tubo catodico
+```
+
+Il giro, da sinistra a destra: **il mare nero** (coi grattacieli annegati),
+**la spiaggia di cenere** (con la discesa della metro), **il bosco rosso** (alberi
+con gli occhi, ragnatele, e il nido), **le rovine** (il tempio), **la città di
+marmo** (palazzi con le scale a pioli e l'armeria), **le fabbriche Latte
+Materno** (vasche di latte, ciminiere) e **la piana di cenere**, con la costola.
+Sotto c'è tutto il resto: grotte, vene d'ossa, di ferro e d'occhi, cantine con le
+casse, pozze di latte e di sangue che colano davvero, e più giù l'inchiostro, che
+non si rompe.
+
+- **Scavare e costruire.** Clic sinistro scava il blocco davanti, clic destro il
+  muro di fondo; con un blocco in mano lo si posa. `Z` scambia i due strati.
+  Le porte si aprono con `E`, le scale a pioli si salgono, il fungo fa rimbalzare.
+- **Le armi.** Quindici forme (forbici, croce, mazza, falce, forchettone,
+  ombrello, gomma, pistola, fionda, fucile, arco, cannone, lampadina, sputatela,
+  accendino), ognuna comune, rara o **maledetta**: le maledette sono più forti ma
+  piangono, bruciano, bevono la vita, tornano indietro o ridono. Si trovano nelle
+  casse e si comprano all'armeria, che ne cambia quattro ogni giorno e si paga in
+  ossa, ferro, occhi e seta.
+- **Le bestie.** Cani, gabbiani, ragni, statue, teste, poliziotti, balie, vermi,
+  falene, morti, sagome… dipendono dal posto, dalla profondità e dall'ora: di
+  notte sono di più. Sull'altare del nido si sveglia **il ragno grande come il
+  sole**, che ha tre fasi e spegne il ragno nel cielo del bosco quando muore.
+- **Il giorno e la notte.** Un giorno dura dodici minuti; il sole è un occhio che
+  sbatte le palpebre. Si salva da solo ogni trenta secondi, quando si chiude la
+  pagina e quando si scende in metro (`localStorage`, chiave `pianeta:v1`: il seme
+  più solo i blocchi cambiati, una ventina di kB). Da morti si perde un terzo
+  delle ossa e ci si sveglia sulla spiaggia.
+
+Il coniglio è lo stesso del museo (`museo/player.js`), il vetro è lo stesso delle
+terre (`museo/gl.js` + `museo/fx.js`), il menu rosso e i comandi a dito sono quelli
+di tutto il sito (`menu-rosso.js`, `comandi-touch.js`). Dal menu si può **scendere
+alla metro**, e si riappare in stazione in fondo alle scale.
+
+I file, in ordine di caricamento: `nucleo.js` (misure, rumore, tasti, suoni),
+`blocchi.js` (i blocchi e il loro disegno a pezzi), `terra.js` (la generazione,
+i liquidi, la luce, il salvataggio), `oggetti.js` (zaino, armi, armeria),
+`corpo.js` (il coniglio che scava, salta, nuota e colpisce), `bestie.js` (le
+bestie, il ragno, i proiettili), `cielo.js` (il giorno, il cielo e le sagome
+dietro) e `gioco.js` (il giro di ogni fotogramma, l'interfaccia, il menu).
+
 ### Il vetro: un solo tubo per tutto il sito
 
 Le sezioni giocabili — le terre, la spiaggia onirica, la terza porta e il cosmo —

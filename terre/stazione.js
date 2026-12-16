@@ -64,9 +64,14 @@
      dov'è la sua uscita (T.scalaSpiaggia), e qui si dice che si arriva
      dalle scale: così il coniglio le risale davvero, gradino per
      gradino, invece di comparire sulla sabbia */
+  /* in cima alle scale adesso c'è il pianeta: non più la spiaggia a
+     stanze, ma il mondo intero (../pianeta). Si esce dalla stazione
+     come prima, e sopra si arriva nella stanza della metro di là */
+  var uscito = false;
   function tornaAllaSabbia() {
-    var x = (typeof T.scalaSpiaggia === "number") ? T.scalaSpiaggia - 190 : 330;
-    T.vai("spiaggia", { x: x, dir: 1, da: "stazione" });
+    if (uscito) return;
+    uscito = true;
+    try { root.location.href = "../pianeta/index.html?da=stazione"; } catch (e) { uscito = false; }
   }
 
   /* si comincia a salire: da qui in poi è la scala che porta il

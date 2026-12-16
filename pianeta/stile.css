@@ -1,0 +1,165 @@
+/* ============================================================
+   IL PIANETA — il foglio
+   Quasi niente: il pianeta si disegna tutto sulla tela, e l'interfaccia
+   (la barra, lo zaino, le vite) passa anche lei dentro al vetro.
+   Qui stanno il vetro, il velo VHS di riserva (gli stessi delle terre)
+   e il simbolo del suono.
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: #050405;
+  color: #e6dcc4;
+  font-family: Inconsolata, Consolas, monospace;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#sala {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+#tela {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  /* il mirino lo disegna la tela */
+  cursor: none;
+}
+
+#vetro {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  pointer-events: none;
+  background: #000;
+}
+
+body.vetro #vetro { display: block; }
+
+body.vetro #vhs { display: none; }
+
+/* ── il treno passa sotto lo stesso velo del corridoio ─────────
+   Quando parte il viaggio (museo/metro.js) la tela del vagone sta a
+   z-index 9998 e questo velo torna su, a 10000: così il nastro, la
+   grana e le righe del museo coprono anche il treno. La regola viene
+   dopo `body.vetro #vhs` apposta: dentro il viaggio vince lei. */
+
+/* ── IL VELO VHS — lo stesso del museo, riga per riga.
+      Quattro strati sopra tutto: le righe del tubo, il croma che
+      sbarella ai bordi, la grana della pellicola, il nastro che ogni
+      tanto perde la testa. Non è un filtro delle terre, è l'aria: chi
+      cambia qui, lo cambi uguale in museo/museo.css (#vhs). ─────── */
+#vhs {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  /* nel museo la telecamera stringe e il velo si assottiglia (la
+     variabile la scrive main.js). Qui la telecamera non stringe mai:
+     zero, e il velo sta a metà, come nel corridoio */
+  --zoom: 0;
+  mix-blend-mode: screen;
+  opacity: calc(0.5 - var(--zoom) * 0.35);
+}
+
+#vhs i {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+#vhs .scan {
+  background: repeating-linear-gradient(to bottom,
+      rgba(255, 255, 255, 0.045) 0px, rgba(255, 255, 255, 0.045) 1px,
+      transparent 1px, transparent 3px);
+}
+
+#vhs .chroma {
+  background:
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(220, 38, 38, 0.10) 100%),
+    radial-gradient(ellipse at 50% 50%, transparent 62%, rgba(30, 90, 160, 0.10) 100%);
+}
+
+#vhs .grain {
+  opacity: 0.10;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.35) 0.5px, transparent 0.6px);
+  background-size: 3px 3px;
+  animation: grain 0.6s steps(3) infinite;
+}
+
+#vhs .track {
+  height: 40%;
+  background: linear-gradient(to bottom, transparent 0%, rgba(255, 255, 255, 0.05) 48%,
+      rgba(255, 255, 255, 0.10) 50%, transparent 52%, transparent 100%);
+  animation: track 7.5s linear infinite;
+}
+
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  33% { transform: translate(-1px, 1px); }
+  66% { transform: translate(1px, -1px); }
+}
+
+@keyframes track {
+  0% { transform: translateY(-60%); opacity: 0; }
+  10% { opacity: 0.7; }
+  90% { opacity: 0.4; }
+  100% { transform: translateY(320%); opacity: 0; }
+}
+
+/* chi ha chiesto al sistema di non farlo sbattere: il velo resta,
+   la grana e il nastro si fermano */
+@media (prefers-reduced-motion: reduce) {
+  #vhs .grain,
+  #vhs .track { animation: none; }
+}
+
+/* ── il suono: un simbolo, in alto a destra accanto al menu ── */
+#suono {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: calc(58px + env(safe-area-inset-right, 0px));
+  z-index: 26;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  color: #c9b98e;
+  background: none;
+  border: 0;
+  padding: 9px 10px;
+  opacity: 0.7;
+  cursor: pointer;
+}
+#suono:hover, #suono:focus-visible { opacity: 1; color: #f0e6cc; outline: none; }
+#suono.spento { color: #4b4436; opacity: 0.5; text-decoration: line-through; }
+
+/* la radio del sito: in basso a sinistra, sopra la tela */
+.ct-pianeta #suono { top: calc(10px + env(safe-area-inset-top, 0px)); }
+
+#didascalia {
+  position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0; opacity: 0; pointer-events: none;
+}
+
+/* l'attesa: il pianeta nasce in un attimo, ma un attimo si vede */
+#nasce {
+  position: absolute; inset: 0; z-index: 50; display: grid; place-items: center;
+  background: #050405; color: rgba(235,228,209,.6); font-size: 12px; letter-spacing: .4em;
+  pointer-events: none; transition: opacity .6s;
+}
+body.pronto #nasce { opacity: 0; }
