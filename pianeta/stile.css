@@ -163,3 +163,8 @@ body.vetro #vhs { display: none; }
   pointer-events: none; transition: opacity .6s;
 }
 body.pronto #nasce { opacity: 0; }
+
+/* durante il cartello «stai per uscire nel mondo» i comandi del telefono
+   restano attivi (un tocco chiude il cartello) ma non coprono il testo */
+html.pn-avviso #ct { opacity: 0; transition: opacity .4s; }
+#ct { transition: opacity .4s; }

@@ -666,7 +666,17 @@ Le terre vecchie sono ancora lì, ma da questa porta non ci si arriva più.
 ../pianeta/index.html?nuovo=1         un pianeta nuovo (il vecchio si perde)
 ../pianeta/index.html?seme=1234       un pianeta preciso
 ../pianeta/index.html?vetro=0         senza il tubo catodico
+../pianeta/index.html?avviso=0        senza il cartello «stai per uscire nel mondo»
 ```
+
+Uscendo dalla metro (e al primo pianeta) compare un cartello, **«stai per uscire
+nel mondo»**, con tutti i comandi (da tastiera o a dito, secondo lo schermo; su un
+telefono in orizzontale va su due colonne). Si chiude con `E` o con un tocco, e
+parte un tutorial di sette passi in alto a sinistra — cammina, salta, scava,
+costruisci, lo zaino, difenditi, il resto — che si chiude da solo man mano che si
+fanno le cose, si salta con «salta ✕» e si ricorda di essere stato fatto
+(`pianeta:tutorial`; dal menu, «i comandi», si può rifare). Finché dura, vicino
+alla metro non nasce niente di ostile, nemmeno di notte.
 
 Il giro, da sinistra a destra: **il mare nero** (coi grattacieli annegati),
 **la spiaggia di cenere** (con la discesa della metro), **il bosco rosso** (alberi
@@ -677,9 +687,18 @@ Sotto c'è tutto il resto: grotte, vene d'ossa, di ferro e d'occhi, cantine con 
 casse, pozze di latte e di sangue che colano davvero, e più giù l'inchiostro, che
 non si rompe.
 
-- **Scavare e costruire.** Clic sinistro scava il blocco davanti, clic destro il
-  muro di fondo; con un blocco in mano lo si posa. `Z` scambia i due strati.
-  Le porte si aprono con `E`, le scale a pioli si salgono, il fungo fa rimbalzare.
+- **Scavare e costruire.** Clic sinistro scava, clic destro il muro di fondo;
+  con un blocco in mano lo si posa. `Z` scambia i due strati. Il piccone scava
+  **largo**: tre blocchi per tre (quello di ferro più svelto, quello d'occhio un
+  tondo di cinque), così si passa ovunque senza scavare un blocco alla volta.
+  Le porte si aprono con `E`, le scale a pioli si salgono, i **funghi** rossi —
+  ai piedi delle pareti alte e nelle grotte grandi — lanciano in alto.
+- **Il disegno dei posti.** Le colonne di rovine, tempio e costola stanno nel
+  muro di fondo (davanti c'è solo la base e, a volte, un capitello di cornice su
+  cui salire), così non sbarrano la strada. Gli interni sono arredati secondo il
+  posto: case con librerie, quadri, letti, tavoli e lampadari; il tempio con urne
+  e catene; le fabbriche con barili e manifesti Latte Materno; le cantine con
+  barili e casse; l'armeria con le sue librerie e l'orologio.
 - **Le armi.** Quindici forme (forbici, croce, mazza, falce, forchettone,
   ombrello, gomma, pistola, fionda, fucile, arco, cannone, lampadina, sputatela,
   accendino), ognuna comune, rara o **maledetta**: le maledette sono più forti ma
@@ -687,14 +706,20 @@ non si rompe.
   casse e si comprano all'armeria, che ne cambia quattro ogni giorno e si paga in
   ossa, ferro, occhi e seta.
 - **Le bestie.** Cani, gabbiani, ragni, statue, teste, poliziotti, balie, vermi,
-  falene, morti, sagome… dipendono dal posto, dalla profondità e dall'ora: di
+  falene, morti, sagome… e nell'acqua **anguille** (nel mare e nel sangue) e
+  **meduse** (nel mare e nel latte), che inseguono solo chi nuota. Chi vola non
+  entra nell'acqua: ci annega. dipendono dal posto, dalla profondità e dall'ora: di
   notte sono di più. Sull'altare del nido si sveglia **il ragno grande come il
   sole**, che ha tre fasi e spegne il ragno nel cielo del bosco quando muore.
 - **Il giorno e la notte.** Un giorno dura dodici minuti; il sole è un occhio che
   sbatte le palpebre. Si salva da solo ogni trenta secondi, quando si chiude la
-  pagina e quando si scende in metro (`localStorage`, chiave `pianeta:v1`: il seme
-  più solo i blocchi cambiati, una ventina di kB). Da morti si perde un terzo
-  delle ossa e ci si sveglia sulla spiaggia.
+  pagina e quando si scende in metro (`localStorage`, chiave `pianeta:v2`: il seme
+  più solo i blocchi cambiati, una ventina di kB).
+- **La morte.** Come nel tempio delle terre: si finisce nel **bosco della
+  rincarnazione** (`bosco.js`), alberi con gli occhi e il cielo rosso; si cammina
+  fino a lei, `E`, e lei chiede «vuoi rincarnarti?». No: si resta. Sì: il rosso
+  sale, «va'. e non tornare presto.», e ci si sveglia sulla spiaggia con un terzo
+  delle ossa in meno.
 
 Il coniglio è lo stesso del museo (`museo/player.js`), il vetro è lo stesso delle
 terre (`museo/gl.js` + `museo/fx.js`), il menu rosso e i comandi a dito sono quelli
@@ -706,7 +731,7 @@ I file, in ordine di caricamento: `nucleo.js` (misure, rumore, tasti, suoni),
 i liquidi, la luce, il salvataggio), `oggetti.js` (zaino, armi, armeria),
 `corpo.js` (il coniglio che scava, salta, nuota e colpisce), `bestie.js` (le
 bestie, il ragno, i proiettili), `cielo.js` (il giorno, il cielo e le sagome
-dietro) e `gioco.js` (il giro di ogni fotogramma, l'interfaccia, il menu).
+dietro), `bosco.js` (il bosco della rincarnazione) e `gioco.js` (il giro di ogni fotogramma, l'interfaccia, il menu).
 
 ### Il vetro: un solo tubo per tutto il sito
 

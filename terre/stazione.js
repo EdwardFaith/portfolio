@@ -1104,6 +1104,8 @@
     minX: 70,
     maxX: cimaScale() + 40,
     fondo: function () { return suolo() - gradinoSotto(T.g.x); },
+    /* il pavimento in un punto qualsiasi: per chi sta fermo sulla banchina */
+    fondoA: function (x) { return suolo() - gradinoSotto(x); },
 
     muro: function (x) {
       /* la galleria non si attraversa: chi ci prova resta sulla banchina */

@@ -4,7 +4,7 @@
    la barra in basso, lo zaino (I), le casse, l'armeria, la mappa (M),
    l'aiuto (H), il menu rosso (Esc), la morte, il salvataggio.
 
-   Il salvataggio sta nel browser (localStorage, «pianeta:v1»): il seme
+   Il salvataggio sta nel browser (localStorage, «pianeta:v2»): il seme
    del pianeta, tutto quello che è stato scavato e costruito, i
    liquidi, le casse aperte, lo zaino, dove sei, che ora è. Si salva da
    solo ogni trenta secondi, quando si chiude la pagina, e quando si
@@ -29,7 +29,7 @@
   var VW = 1280, VH = 720, dpr = 1, zoom = 1;
   var cam = { x: 0, y: 0 };
   var stato = { ora: 0.32, giorno: 1, ragnoVinto: false, visti: {}, nuovo: true };
-  var CHIAVE = "pianeta:v1";
+  var CHIAVE = "pianeta:v2";
   P.tempo = 0;
 
   function query(k) {
@@ -75,7 +75,7 @@
       if (!s) return false;
       var o = JSON.parse(s);
       if (!W.importa(o.mondo)) return false;
-      C.x = o.c.x; C.y = o.c.y; C.vita = o.c.vita; C.vitaMax = o.c.vitaMax; C.en = o.c.en; C.enMax = o.c.enMax; C.casa = o.c.casa || null;
+      C.x = o.c.x; C.y = o.c.y; C.vita = o.c.vita > 0 ? o.c.vita : o.c.vitaMax; C.vitaMax = o.c.vitaMax; C.en = o.c.en; C.enMax = o.c.enMax; C.casa = o.c.casa || null;
       for (var i = 0; i < 40; i++) O.zaino[i] = o.zaino[i] || null;
       O.sel = o.sel || 0;
       if (o.stato) { stato = o.stato; stato.nuovo = false; stato.visti = stato.visti || {}; }
@@ -120,8 +120,16 @@
   var titolo = null;
   var biomaQui = null;
   G.raccolto = function (it) {
-    var nome = O.nome(it);
-    raccolti.push({ t: 0, testo: "+" + (it.n > 1 ? it.n + " " : "") + nome, rar: it.rar });
+    var nome = O.nome(it), n = it.n || 1;
+    /* la stessa cosa raccolta di fila si somma: +5 cenere, non cinque righe */
+    for (var q = raccolti.length - 1; q >= 0; q--) {
+      var r0 = raccolti[q];
+      if (r0.nome === nome && !it.rar && r0.t < 2.5) {
+        r0.n += n; r0.t = 0; r0.testo = "+" + r0.n + " " + nome;
+        return;
+      }
+    }
+    raccolti.push({ t: 0, nome: nome, n: n, testo: "+" + (n > 1 ? n + " " : "") + nome, rar: it.rar });
     if (raccolti.length > 5) raccolti.shift();
   };
   var raccolti = [];
@@ -303,7 +311,7 @@
       if (al2 <= 0) continue;
       c.fillStyle = r.rar ? O.COL_RAR[r.rar] : "rgba(235,228,209," + al2 + ")";
       c.globalAlpha = al2;
-      c.fillText(r.testo, 18, VH - (tocco ? 220 : (stato.nuovo && P.tempo < 45 ? 130 : 90)) - (raccolti.length - k) * 16);
+      c.fillText(r.testo, 18, VH - (tocco ? 220 : 90) - (raccolti.length - k) * 16);
       c.globalAlpha = 1;
     }
     raccolti = raccolti.filter(function (r) { return r.t < 3; });
@@ -333,14 +341,9 @@
       }
     }
 
-    /* ---- i comandi, all'inizio ---- */
-    if (stato.nuovo && P.tempo < 45 && !tocco) {
-      var ak = Math.min(1, (45 - P.tempo) / 3);
-      c.font = "12px " + FONT; c.fillStyle = "rgba(235,228,209," + (0.6 * ak) + ")";
-      var righe = ["A D cammina · SPAZIO salta · SHIFT corre", "clic: scava, costruisce, colpisce · tasto destro: il muro di fondo",
-        "E usa · I zaino · M mappa · Q butta · H aiuto · Esc menu"];
-      righe.forEach(function (rr, ii) { c.fillText(rr, 18, VH - 110 + ii * 16); });
-    }
+    /* ---- il tutorial, e l'avviso d'uscita ---- */
+    disegnaTutorial(c, t, dt, tocco);
+    if (uscita) disegnaUscita(c, t, dt, tocco);
 
     /* ---- le finestre ---- */
     if (ui.zaino) disegnaZaino(c, t);
@@ -373,6 +376,181 @@
       c.fillText(morteInfo.perse ? "le ossa che avevi addosso sono rimaste per terra: " + morteInfo.perse : "ti svegli dove ti sei svegliato la prima volta", VW / 2, VH * 0.42 + 34);
       c.globalAlpha = 1; c.textAlign = "left";
     }
+  }
+
+  /* ============================================================
+     L'AVVISO D'USCITA — si sale dalla metro, e prima di mettere il
+     naso fuori un cartello dice dove si va e come si fa
+     ============================================================ */
+  var uscita = null;
+  function tasto(c, x, y, testo, h) {
+    c.font = "bold 12px " + FONT;
+    var w = Math.max(h, c.measureText(testo).width + 14);
+    c.fillStyle = "rgba(235,228,209,0.10)"; c.fillRect(x, y, w, h);
+    c.strokeStyle = "rgba(235,228,209,0.55)"; c.lineWidth = 1; c.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    c.fillStyle = "rgba(235,228,209,0.18)"; c.fillRect(x + 1, y + h - 3, w - 2, 2);
+    c.fillStyle = "#efe6d0"; c.textAlign = "center"; c.fillText(testo, x + w / 2, y + h / 2 + 4);
+    c.textAlign = "left";
+    return w;
+  }
+  function disegnaUscita(c, t, dt, tocco) {
+    if (!uscita.t) doc.documentElement.classList.add("pn-avviso");
+    uscita.t += dt;
+    var a = Math.min(1, uscita.t * 2.2);
+    if (uscita.via) { uscita.via += dt; a = Math.max(0, 1 - uscita.via / 0.45); if (a <= 0) { uscita = null; doc.documentElement.classList.remove("pn-avviso"); titolo = { t: 0, nome: "IL PIANETA", sotto: W.biomaNome(Math.floor(C.x / TS)) }; tutorialParte(); return; } }
+    c.save();
+    c.globalAlpha = a;
+    c.fillStyle = "rgba(4,3,4,0.78)"; c.fillRect(0, 0, VW, VH);
+    var righe = tocco ? [
+      [["◐"], "a sinistra: trascina per camminare, in su salta"],
+      [["◑"], "a destra: trascina per mirare e scavare"],
+      [["USA"], "porte, casse, armeria, la metro"],
+      [["ZAINO"], "quello che hai addosso"],
+      [["MAPPA"], "dove sei"],
+      [["FONDO"], "lavora il muro di fondo"],
+      [["1–0"], "tocca la barra per scegliere"],
+      [["≡"], "il bottone rosso: menu e comandi"]
+    ] : [
+      [["A", "D"], "cammina  ·  SHIFT corre"],
+      [["SPAZIO"], "salta (tienilo per saltare più in alto)"],
+      [["CLIC"], "scava, posa, colpisce"],
+      [["DESTRO"], "il muro di fondo  ·  Z scambia lo strato"],
+      [["1–0"], "scegli cosa tenere in mano (anche la rotella)"],
+      [["E"], "usa: porte, casse, armeria, la metro"],
+      [["I", "M", "Q"], "zaino  ·  mappa  ·  butta"],
+      [["G", "H"], "rampino  ·  aiuto"],
+      [["ESC"], "il menu, coi comandi e il salvataggio"]
+    ];
+    /* schermi bassi (telefono in orizzontale): due colonne, niente frasi */
+    var stretto = VH < 470, due = stretto && VW >= 560;
+    var nr = due ? Math.ceil(righe.length / 2) : righe.length;
+    var rh = stretto ? 25 : 26, fs = stretto ? 11.5 : 13;
+    var alto = (stretto ? 26 + 30 + 16 : 40 + 40 + 22 + 24 + 36 + 30) + nr * rh + (stretto ? 46 : 52);
+    var w = Math.min(VW - 20, due ? 720 : 640), h = Math.min(VH - 16, alto);
+    var x0 = Math.round(VW / 2 - w / 2), y0 = Math.round(VH / 2 - h / 2 + (1 - a) * 12);
+    /* il cartello: carta scura, il filo rosso, gli angoli ribattuti */
+    c.fillStyle = "rgba(0,0,0,0.6)"; c.fillRect(x0 + 6, y0 + 8, w, h);
+    var gr = c.createLinearGradient(0, y0, 0, y0 + h);
+    gr.addColorStop(0, "#1b1716"); gr.addColorStop(1, "#110e0e");
+    c.fillStyle = gr; c.fillRect(x0, y0, w, h);
+    c.strokeStyle = "rgba(196,33,28,0.85)"; c.lineWidth = 1.5; c.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, h - 1);
+    c.strokeStyle = "rgba(235,228,209,0.12)"; c.strokeRect(x0 + 6.5, y0 + 6.5, w - 13, h - 13);
+    c.fillStyle = "#c4211c";
+    [[x0, y0], [x0 + w - 6, y0], [x0, y0 + h - 6], [x0 + w - 6, y0 + h - 6]].forEach(function (q) { c.fillRect(q[0], q[1], 6, 6); });
+    c.textAlign = "center";
+    var cx = VW / 2, y = y0 + (stretto ? 24 : 40);
+    c.font = (stretto ? 10 : 11) + "px " + FONT; c.fillStyle = "rgba(235,228,209,0.5)";
+    c.fillText("L A   M E T R O   ·   L I N E A   8   ·   U S C I T A", cx, y);
+    y += stretto ? 30 : 40;
+    var big = Math.min(stretto ? 26 : 34, (w - 40) / 16);
+    c.font = "bold " + Math.round(big) + "px " + FONT;
+    /* il titolo trema appena, come il vetro */
+    c.fillStyle = "rgba(196,33,28,0.7)"; c.fillText("STAI PER USCIRE NEL MONDO", cx - 1.5, y);
+    c.fillStyle = "rgba(80,160,170,0.5)"; c.fillText("STAI PER USCIRE NEL MONDO", cx + 1.5, y);
+    c.fillStyle = "#efe6d0"; c.fillText("STAI PER USCIRE NEL MONDO", cx, y);
+    y += stretto ? 14 : 22;
+    c.strokeStyle = "rgba(196,33,28,0.75)"; c.lineWidth = 1; c.beginPath(); c.moveTo(cx - 150, y); c.lineTo(cx + 150, y); c.stroke();
+    if (stretto) y += 30;
+    else {
+      y += 24;
+      c.font = "13px " + FONT; c.fillStyle = "rgba(235,228,209,0.72)";
+      c.fillText("di sopra c'è il pianeta. tutto si scava, tutto si costruisce.", cx, y); y += 18;
+      c.fillText("di giorno è cenere; di notte escono i morti con la lampada.", cx, y); y += 36;
+    }
+    c.textAlign = "left";
+    var colW = due ? (w - 40) / 2 : w;
+    for (var i = 0; i < righe.length; i++) {
+      var col = due ? (i < nr ? 0 : 1) : 0, rr = due ? i % nr : i;
+      var bx = due ? x0 + 22 + col * colW : x0 + Math.max(24, w * 0.16);
+      var yy = y + rr * rh, xx = bx;
+      for (var k = 0; k < righe[i][0].length; k++) xx += tasto(c, xx, yy - 15, righe[i][0][k], 21) + 5;
+      c.font = fs + "px " + FONT; c.fillStyle = "rgba(235,228,209,0.82)";
+      var tx = due ? Math.max(bx + 62, xx + 8) : Math.max(bx + 140, xx + 12);
+      c.fillText(righe[i][1], tx, yy);
+    }
+    c.textAlign = "center";
+    var lamp = 0.55 + 0.45 * Math.sin(t * 4);
+    c.font = "bold 14px " + FONT; c.fillStyle = "rgba(239,230,208," + lamp + ")";
+    c.fillText(tocco ? "▸  tocca per uscire" : "▸  premi E per uscire", cx, y0 + h - (stretto ? 18 : 28));
+    c.textAlign = "left";
+    c.restore();
+  }
+
+  /* ============================================================
+     IL TUTORIAL — pochi passi, uno alla volta, in alto a sinistra.
+     Ognuno si chiude da solo quando lo si fa. Si ricorda di essere
+     stato fatto (localStorage «pianeta:tutorial»).
+     ============================================================ */
+  var TUT_CHIAVE = "pianeta:tutorial";
+  var tut = null, eventi = {};
+  G.evento = function (n) { eventi[n] = (eventi[n] || 0) + 1; };
+  G.inTutorial = function () { return !!(tut || uscita); };
+  var PASSI = [
+    { id: "cammina", t: "cammina", d: "A  D  (o le frecce) · le scale salgono a sinistra", dt: "trascina nella metà sinistra dello schermo",
+      fatto: function (q) { q.strada = (q.strada || 0) + Math.min(40, Math.abs(C.x - q.x0)); q.x0 = C.x; return q.strada > 5 * TS; } },
+    { id: "salta", t: "salta", d: "SPAZIO · tienilo per saltare più in alto", dt: "trascina il dito in su",
+      fatto: function () { return eventi.salto > 0; } },
+    { id: "scava", t: "scava", d: "col piccone (1) tieni premuto il clic su un blocco: si apre largo", dt: "col piccone, trascina a destra verso un blocco",
+      fatto: function () { return eventi.scava > 1; } },
+    { id: "posa", t: "costruisci", d: "prendi le assi (5) e clicca dove vuoi posarle", dt: "tocca le assi (5) e mira dove posarle",
+      fatto: function () { return eventi.posa > 0; } },
+    { id: "zaino", t: "lo zaino", d: "I apre lo zaino · E apre le casse", dt: "tocca ZAINO",
+      fatto: function () { return eventi.zaino > 0; } },
+    { id: "colpo", t: "difenditi", d: "prendi le forbici (2) o la fionda (3) e clicca", dt: "scegli le forbici (2) e mira",
+      fatto: function () { return eventi.colpo > 0; } },
+    { id: "fine", t: "il resto lo trovi da solo", d: "i funghi fanno saltare · l'armeria è in città · Esc: menu", dt: "i funghi fanno saltare · l'armeria è in città",
+      fatto: function (q) { return q.t > 7; } }
+  ];
+  function tutorialParte() {
+    var fatto = false;
+    try { fatto = root.localStorage.getItem(TUT_CHIAVE) === "1"; } catch (e) { }
+    if (fatto || tut) return;
+    tut = { i: 0, t: 0, ok: 0, x0: C.x };
+  }
+  function disegnaTutorial(c, t, dt, tocco) {
+    if (!tut || uscita) return;
+    if (ui.zaino) G.evento("zaino");
+    var q = PASSI[tut.i];
+    tut.t += dt;
+    if (!tut.ok && q.fatto(tut)) { tut.ok = 0.001; P.snd("raccogli", 0.8); }
+    if (tut.ok) {
+      tut.ok += dt;
+      if (tut.ok > 0.9) {
+        tut.i++; tut.t = 0; tut.ok = 0; tut.x0 = C.x;
+        if (tut.i >= PASSI.length) { tut = null; try { root.localStorage.setItem(TUT_CHIAVE, "1"); } catch (e) { } return; }
+        q = PASSI[tut.i];
+      }
+    }
+    var a = Math.min(1, tut.t * 3) * (tut.ok ? Math.max(0, 1 - (tut.ok - 0.5) * 2.5) : 1);
+    /* la scheda si allarga col testo, e va a capo se lo schermo è stretto */
+    var testo = tocco ? q.dt : q.d, maxW = Math.min(460, VW - 36);
+    c.font = "12px " + FONT;
+    var righe = [], parole = testo.split(" "), riga = "";
+    for (var pi = 0; pi < parole.length; pi++) {
+      var prova = riga ? riga + " " + parole[pi] : parole[pi];
+      if (riga && c.measureText(prova).width > maxW - 28) { righe.push(riga); riga = parole[pi]; } else riga = prova;
+    }
+    righe.push(riga);
+    var larga = 0;
+    for (var ri = 0; ri < righe.length; ri++) larga = Math.max(larga, c.measureText(righe[ri]).width);
+    var x0 = 18, y0 = 84, w = Math.min(maxW, Math.max(260, larga + 30)), h = 42 + righe.length * 16;
+    c.save();
+    c.globalAlpha = a;
+    c.fillStyle = "rgba(10,8,9,0.82)"; c.fillRect(x0, y0, w, h);
+    c.fillStyle = tut.ok ? "#4f8a52" : "#c4211c"; c.fillRect(x0, y0, 3, h);
+    c.strokeStyle = "rgba(235,228,209,0.15)"; c.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, h - 1);
+    c.font = "10px " + FONT; c.fillStyle = "rgba(235,228,209,0.45)";
+    c.fillText("PRIMI PASSI  " + (tut.i + 1) + " / " + PASSI.length, x0 + 14, y0 + 16);
+    c.font = "bold 15px " + FONT; c.fillStyle = tut.ok ? "#9ad49c" : "#efe6d0";
+    c.fillText((tut.ok ? "✓ " : "") + q.t, x0 + 14, y0 + 35);
+    c.font = "12px " + FONT; c.fillStyle = "rgba(235,228,209,0.75)";
+    for (var rj = 0; rj < righe.length; rj++) c.fillText(righe[rj], x0 + 14, y0 + 51 + rj * 16);
+    /* salta il tutorial */
+    c.font = "10px " + FONT; c.fillStyle = "rgba(235,228,209,0.4)"; c.textAlign = "right";
+    c.fillText("salta ✕", x0 + w - 10, y0 + 16);
+    c.textAlign = "left";
+    c.restore();
+    zona(x0 + w - 60, y0, 60, 22, function () { tut = null; try { root.localStorage.setItem(TUT_CHIAVE, "1"); } catch (e) { } });
   }
 
   function casellaVolante(c, x, y, s, it, t) {
@@ -667,10 +845,18 @@
           id: "comandi", nome: "i comandi", pagina: function (el) {
             el.innerHTML = '<h2>I comandi</h2><div class="mr-tasti">' +
               [["A D", "cammina"], ["Shift", "corre"], ["Spazio / W", "salta (tenuto: più in alto)"], ["S", "giù dalle passerelle"],
-              ["clic", "piccone: scava · blocco: costruisce · arma: colpisce"], ["tasto destro", "lo stesso, nel muro di fondo"],
+              ["clic", "piccone: scava largo · blocco: costruisce · arma: colpisce"], ["tasto destro", "lo stesso, nel muro di fondo"],
               ["Z", "inverte davanti e fondo"], ["1…0, rotella", "la barra"], ["E", "casse, porte, armeria, metro, altare"],
-              ["I", "zaino"], ["Q", "butta"], ["M", "mappa"], ["R", "radio"]].map(function (r) { return "<kbd>" + r[0] + "</kbd><span>" + r[1] + "</span>"; }).join("") +
-              "</div><h3>il pianeta</h3><p>Gira su sé stesso: chi cammina sempre dritto torna dove è partito. Sette posti in fila: il mare nero, la spiaggia di cenere, il bosco rosso, le rovine, la città di marmo, le fabbriche Latte Materno, la piana. Sotto, la roccia ha vene d'ossa, di ferro e d'occhi. All'armeria in città le ossa diventano armi.</p><p>Il ragno grande come il sole dorme sopra il nido, nel bosco. L'altare lo sveglia.</p>";
+              ["I", "zaino"], ["Q", "butta"], ["M", "mappa"], ["G", "rampino"], ["H", "aiuto"], ["R", "radio"], ["Esc", "questo menu"]].map(function (r) { return "<kbd>" + r[0] + "</kbd><span>" + r[1] + "</span>"; }).join("") +
+              "</div><h3>il pianeta</h3><p>Gira su sé stesso: chi cammina sempre dritto torna dove è partito. Sette posti in fila: il mare nero, la spiaggia di cenere, il bosco rosso, le rovine, la città di marmo, le fabbriche Latte Materno, la piana. Sotto, la roccia ha vene d'ossa, di ferro e d'occhi. All'armeria in città le ossa diventano armi.</p>" +
+              "<p>Il piccone apre tre blocchi per tre; quelli di ferro e d'occhio vanno più svelti e più larghi. I funghi rossi ti lanciano in alto. Le colonne stanno sul fondo: ci passi davanti.</p>" +
+              "<p>Nel mare e nei laghi di latte e sangue nuotano anguille e meduse. Chi muore va nel bosco: lì c'è lei, e ti chiede se vuoi rincarnarti.</p>" +
+              "<p>Il ragno grande come il sole dorme sopra il nido, nel bosco. L'altare lo sveglia.</p>" +
+              '<div class="mr-mete"><button class="mr-meta" id="pn-tut">rifai i primi passi<small>il tutorial, da capo</small></button></div>';
+            el.querySelector("#pn-tut").addEventListener("click", function () {
+              try { root.localStorage.removeItem(TUT_CHIAVE); } catch (e) { }
+              tut = null; tutorialParte(); menu.chiudi();
+            });
           }
         },
         { id: "metro", nome: "scendi alla metro", azione: function () { menu.chiudi(); G.vaiStazione(); } },
@@ -794,6 +980,15 @@
     var vw = VW / zoom, vh = VH / zoom;
     var pr = P.premuto, m = P.mouse;
 
+    /* da morti: il bosco della rincarnazione, e il pianeta aspetta */
+    if (P.BOSCO && P.BOSCO.attivo) {
+      if (!inPausa) P.BOSCO.passo(dt, VW, VH);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      P.BOSCO.disegna(ctx, VW, VH, t, dt);
+      vetroDisegna(t);
+      return;
+    }
+
     /* le finestre */
     if (pr.zaino) { if (ui.zaino) chiudiTutto(); else { ui.armeria = false; ui.zaino = true; } }
     if (pr.mappa) ui.mappa = !ui.mappa;
@@ -818,7 +1013,12 @@
       if (!m.sopraUI && m.sinP) { m.sinP = false; pr.usa = true; }
     }
 
-    if (!inPausa && !sipario) {
+    if (uscita && !uscita.via) {
+      if (pr.usa || pr.invio || pr.salto || (m.sinP && !m.sopraUI) || (P.TOCCO && P.TOCCO.fuocoP)) {
+        uscita.via = 0.001; m.sinP = false; pr.usa = pr.salto = false; P.snd("porta");
+      }
+    }
+    if (!inPausa && !sipario && !(uscita && !uscita.via)) {
       P.tempo += dt;
       stato.ora += dt / CI.GIORNO;
       if (stato.ora >= 1) { stato.ora -= 1; stato.giorno++; G.dici("giorno " + stato.giorno); }
@@ -868,7 +1068,20 @@
     if (C.scavo) {
       var X = u.dxPx(camX, C.scavo.tx * TS), Y = C.scavo.ty * TS - camY;
       if (C.scavo.duro) { ctx.strokeStyle = "rgba(255,60,40,0.7)"; ctx.lineWidth = 1.5; ctx.strokeRect(X + 1, Y + 1, TS - 2, TS - 2); }
-      else B.crepa(ctx, X, Y, C.scavo.k);
+      else {
+        B.crepa(ctx, X, Y, C.scavo.k);
+        /* il margine del piccone: la crepa si allarga anche intorno, più leggera */
+        var rr = C.scavo.r || 0;
+        if (rr) {
+          ctx.globalAlpha = 0.55;
+          for (var oy = -rr; oy <= rr; oy++) for (var ox = -rr; ox <= rr; ox++) {
+            if ((!ox && !oy) || (rr > 1 && ox * ox + oy * oy > rr * rr + 1)) continue;
+            var nid = C.scavo.s ? W.bg(C.scavo.tx + ox, C.scavo.ty + oy) : W.fg(C.scavo.tx + ox, C.scavo.ty + oy);
+            if (nid && B.solido(nid)) B.crepa(ctx, X + ox * TS, Y + oy * TS, C.scavo.k * 0.85);
+          }
+          ctx.globalAlpha = 1;
+        }
+      }
     }
     BE.disegna(ctx, camX, camY, vw, vh, t);
     C.disegna(ctx, camX, camY, t, dt);
@@ -963,6 +1176,9 @@
     C.dir = -1;
   }
   if (!caricato || daStazione) titolo = { t: 0, nome: "IL PIANETA", sotto: W.biomaNome(Math.floor(C.x / TS)) };
+  /* chi sale dalla metro (o arriva la prima volta) legge il cartello */
+  if ((daStazione || !caricato) && query("avviso") !== "0") { uscita = { t: 0, via: 0 }; titolo = null; }
+  else tutorialParte();
   biomaQui = W.bioma(Math.floor(C.x / TS));
   cam.x = C.x - VW / zoom / 2; cam.y = C.y - VH / zoom / 2;
   montaMenu();

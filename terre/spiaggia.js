@@ -807,6 +807,8 @@
       if (salita) b += salita.giu || 0;
       return b;
     },
+    /* chi sta fermo sulla sabbia non scende le scale col coniglio */
+    fondoA: function () { return T.H() * 0.88; },
 
     muro: function (x) {
       /* il mare non si attraversa: chi ci prova torna indietro */

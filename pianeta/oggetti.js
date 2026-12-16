@@ -41,9 +41,9 @@
   cosa("seta", { nome: "seta di ragno", tipo: "materiale", desc: "dai ragni e dalle tele" });
 
   /* ---- gli attrezzi ------------------------------------------ */
-  cosa("piccone", { nome: "piccone", tipo: "piccone", pot: 1, vel: 1, portata: 5.2, stack: 1, desc: "scava (clic) · Z: il muro di fondo" });
-  cosa("piccone di ferro", { nome: "piccone di ferro", tipo: "piccone", pot: 2, vel: 1.7, portata: 5.8, stack: 1, desc: "scava gli occhi della roccia" });
-  cosa("piccone d'occhio", { nome: "piccone d'occhio", tipo: "piccone", pot: 3, vel: 2.6, portata: 6.8, stack: 1, desc: "scava come se la roccia volesse" });
+  cosa("piccone", { nome: "piccone", tipo: "piccone", pot: 1, vel: 2.6, raggio: 1, portata: 6, stack: 1, desc: "scava largo: tre blocchi per tre (clic) · Z: il muro di fondo" });
+  cosa("piccone di ferro", { nome: "piccone di ferro", tipo: "piccone", pot: 2, vel: 4, raggio: 1, portata: 6.6, stack: 1, desc: "più svelto, e scava gli occhi della roccia" });
+  cosa("piccone d'occhio", { nome: "piccone d'occhio", tipo: "piccone", pot: 3, vel: 6, raggio: 2, portata: 7.5, stack: 1, desc: "un tondo di cinque: la roccia si apre da sola" });
   cosa("rampino", { nome: "filo di ragno", tipo: "rampino", stack: 1, desc: "un rampino: clic per lanciarlo, salto per lasciarlo" });
 
   /* ---- quello che cura e quello che cresce -------------------- */

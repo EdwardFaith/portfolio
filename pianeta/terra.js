@@ -237,6 +237,7 @@
     nido(R);
     cantine(R, s);
     pozze(R, s);
+    salti(R, s);
 
     /* il muro di fondo non c'è sopra la superficie originale: lì è cielo
        (a meno che una struttura non l'abbia messo) */
@@ -248,6 +249,32 @@
     for (var k = 0; k < 40 && LQ.n() > 0; k++) LQ.passo(200000);
     LQ.svuota();
   };
+
+  /* ---- I SALTI: funghi dove servono ---------------------------
+     Il fungo è una molla. Si mette dove il terreno fa un gradino troppo
+     alto da saltare (ai piedi di una parete, in superficie) e in fondo
+     ai pozzi delle grotte, così da sotto si torna su senza scavare. */
+  function salti(R, s) {
+    var x, y, h;
+    for (x = 0; x < LW; x++) {
+      h = W.alto[x];
+      var dx = W.alto[u.giraT(x + 1)], sx = W.alto[u.giraT(x - 1)];
+      /* parete a destra o a sinistra, alta almeno quattro */
+      if ((h - dx >= 4 || h - sx >= 4) && !g(x, h - 1) && B.solido(g(x, h)) && !W.liq(x, h - 1)) {
+        if (R() < 0.8) metti(x, h - 1, 26);
+      }
+    }
+    /* nelle grotte: un pavimento con tanta aria sopra */
+    for (var n = 0; n < 2600; n++) {
+      x = Math.floor(R() * LW);
+      h = W.alto[x];
+      y = h + 10 + Math.floor(R() * (LH - h - 20));
+      if (g(x, y) || !B.solido(g(x, y + 1)) || W.liq(x, y)) continue;
+      var aria = 0;
+      while (aria < 14 && !g(x, y - aria - 1) && y - aria - 1 > h) aria++;
+      if (aria >= 7 && R() < 0.5) metti(x, y, 26);
+    }
+  }
 
   /* ---- la superficie: ciuffi, funghi, lampioni, rovi ----------- */
   function superficie(R, s) {
@@ -318,6 +345,61 @@
     lampione(x0 - 3, h);
   }
 
+  /* ---- GLI ARREDI: chi abitava qui ha lasciato le sue cose -----
+     arreda() riempie una stanza: x0..x1 i blocchi liberi, y la riga dove
+     si posano le cose (il pavimento è sotto), yc il soffitto. Mette i
+     mobili a terra, i quadri sul muro, e appende al soffitto. Non tocca
+     niente che c'è già (scale, porte, casse, lumini). */
+  var PEZZI = {
+    casa: [["libreria2", 3], ["tavola", 3], ["letto", 2], ["vuoto", 3], ["sedia", 1], ["barile", 1]],
+    tempio: [["urna", 3], ["vuoto", 4]],
+    fabbrica: [["barile", 3], ["barile2", 2], ["vuoto", 4]],
+    cantina: [["barile", 3], ["libreria2", 2], ["urna", 1], ["vuoto", 3], ["tavola", 1]],
+    sommerso: [["sedia", 2], ["tavola", 2], ["libreria2", 1], ["vuoto", 3], ["letto", 1]]
+  };
+  var MURO = { casa: [44, 51, 44], tempio: [44], fabbrica: [49, 49, 51], cantina: [44, 49], sommerso: [44, 51] };
+  var APPESO = { casa: [52], tempio: [53, 52, 53], fabbrica: [53, 53, 52], cantina: [53, 52], sommerso: [52, 53] };
+  function arreda(x0, x1, y, yc, R, tema) {
+    var lista = PEZZI[tema], tot = 0, k, x;
+    for (k = 0; k < lista.length; k++) tot += lista[k][1];
+    function libero(xx, yy) { return !g(xx, yy) && !W.liq(xx, yy) || (!g(xx, yy) && tema === "sommerso"); }
+    function terra(xx) { var f = g(xx, y + 1); return B.solido(f) || B.piatto(f); }
+    x = x0;
+    while (x <= x1) {
+      var r0 = R() * tot, scelta = lista[0][0];
+      for (k = 0; k < lista.length; k++) { r0 -= lista[k][1]; if (r0 <= 0) { scelta = lista[k][0]; break; } }
+      var largo = scelta === "tavola" ? 3 : scelta === "letto" ? 2 : 1;
+      var ok = x + largo - 1 <= x1;
+      for (k = 0; ok && k < largo; k++) if (!libero(x + k, y) || !terra(x + k)) ok = false;
+      if ((scelta === "libreria2" || scelta === "barile2") && !libero(x, y - 1)) ok = false;
+      if (!ok || scelta === "vuoto") { x++; continue; }
+      if (scelta === "libreria2") { metti(x, y, 43); metti(x, y - 1, 43); }
+      else if (scelta === "barile2") { metti(x, y, 48); metti(x, y - 1, 48); }
+      else if (scelta === "tavola") { metti(x, y, 46); metti(x + 1, y, 45); metti(x + 2, y, 46); }
+      else if (scelta === "letto") { metti(x, y, 47); metti(x + 1, y, 47); }
+      else if (scelta === "sedia") metti(x, y, 46);
+      else if (scelta === "barile") metti(x, y, 48);
+      else if (scelta === "urna") metti(x, y, 54);
+      x += largo + (R() < 0.5 ? 1 : 0);
+    }
+    /* il muro: un quadro, un orologio, un manifesto ogni tanto */
+    var mu = MURO[tema];
+    if (y - 2 > yc) for (x = x0 + 1; x <= x1 - 1; x += 3 + Math.floor(R() * 3)) {
+      if (!g(x, y - 2) && !g(x, y - 1) || (!g(x, y - 2) && g(x, y - 1) !== 43)) {
+        if (!g(x, y - 2) && R() < 0.75) metti(x, y - 2, mu[Math.floor(R() * mu.length)]);
+      }
+    }
+    /* il soffitto: lampadari e catene */
+    var ap = APPESO[tema];
+    for (x = x0 + 1 + Math.floor(R() * 3); x <= x1 - 1; x += 4 + Math.floor(R() * 4)) {
+      if (yc + 1 < y - 1 && !g(x, yc + 1) && !g(x, yc + 2) && (B.solido(g(x, yc)) || B.piatto(g(x, yc)))) {
+        var pz = ap[Math.floor(R() * ap.length)];
+        metti(x, yc + 1, pz);
+        if (pz === 53 && R() < 0.5 && !g(x, yc + 2) && yc + 2 < y - 1) metti(x, yc + 2, 53);
+      }
+    }
+  }
+
   /* ---- I GRATTACIELI AFFONDATI nel mare nero ------------------ */
   function grattacieli(R) {
     var b = W.BIOMA.mare;
@@ -344,6 +426,8 @@
         }
       }
       if (R() < 0.6) cassa(x + 2, cima + 9, 2, "mare");
+      /* i piani: chi ci viveva ha lasciato tutto com'era */
+      for (var yp = cima + 10; yp < fondo0; yp += 5) arreda(x + 1, x + w - 2, yp - 1, yp - 5, R, "sommerso");
       x += w + 6 + Math.floor(R() * 10);
     }
   }
@@ -402,10 +486,17 @@
   };
 
   /* ---- LE ROVINE: colonne, statue, il tempio ------------------ */
+  /* LA COLONNA — il fusto sta nel muro di fondo: ci si passa davanti,
+     non ci si sbatte contro. Davanti restano solo lo zoccolo (un
+     gradino, lo si sale camminando) e, se la colonna è alta abbastanza
+     da passarci sotto, il capitello: una cornice su cui si salta */
   function colonna(x, h, alt, R) {
-    metti(x - 1, h - 1, 8); metti(x, h - 1, 8); metti(x + 1, h - 1, 8);
-    for (var k = 2; k <= alt; k++) metti(x, h - k, 7);
-    if (R() < 0.6) { metti(x - 1, h - alt - 1, 8); metti(x, h - alt - 1, 8); metti(x + 1, h - alt - 1, 8); }
+    metti(x, h - 1, 8);
+    fondo(x - 1, h - 1, 8); fondo(x + 1, h - 1, 8);
+    for (var k = 2; k <= alt; k++) fondo(x, h - k, 7);
+    if (alt >= 5 && R() < 0.75) {
+      metti(x - 1, h - alt - 1, 42); metti(x, h - alt - 1, 42); metti(x + 1, h - alt - 1, 42);
+    }
   }
   function rovine(R) {
     var b = W.BIOMA.rovine;
@@ -414,14 +505,15 @@
     while (x < b.x1 - 10) {
       if (Math.abs(x - tempio) > 16) {
         var h = W.alto[u.giraT(x)];
-        if (R() < 0.7) colonna(x, h, 3 + Math.floor(R() * 8), R);
+        if (R() < 0.6) colonna(x, h, 3 + Math.floor(R() * 9), R);
         else {
-          /* una statua caduta: un masso di marmo con la testa accanto */
-          metti(x, h - 1, 7); metti(x + 1, h - 1, 7); metti(x + 2, h - 1, 7); metti(x + 1, h - 2, 7);
-          metti(x + 4, h - 1, 7);
+          /* una statua caduta: un masso basso, che si scavalca, e la testa
+             rotolata più in là (nel fondo, a guardare) */
+          metti(x, h - 1, 7); metti(x + 1, h - 1, 7); metti(x + 2, h - 1, 7);
+          fondo(x + 1, h - 2, 7); fondo(x + 4, h - 1, 7);
         }
       }
-      x += 6 + Math.floor(R() * 8);
+      x += 9 + Math.floor(R() * 10);
     }
     /* il tempio: un basamento, sei colonne, il frontone, una cassa */
     var h0 = W.alto[u.giraT(tempio)];
@@ -432,14 +524,20 @@
       metti(x0 + i, h0 - 1, 8);
     }
     for (i = 0; i < L; i++) for (y = h0 - 9; y < h0 - 1; y++) fondo(x0 + i, y, 8);
+    /* le sei colonne: nel fondo, così il tempio si attraversa */
     for (i = 0; i < 6; i++) {
       var cx = x0 + 1 + i * 4;
-      for (y = h0 - 9; y < h0 - 1; y++) metti(cx, y, 7);
+      for (y = h0 - 9; y < h0 - 1; y++) fondo(cx, y, 7);
     }
+    /* un ballatoio di cornice a metà, per arrivare alle travi */
+    for (i = 3; i < L - 3; i++) if (i % 4 !== 1) metti(x0 + i, h0 - 6, 42);
     for (i = -1; i <= L; i++) metti(x0 + i, h0 - 10, 8);
     for (var r = 1; r < 6; r++) for (i = r * 2 - 1; i <= L - r * 2; i++) metti(x0 + i, h0 - 10 - r, 8);
     cassa(x0 + 10, h0 - 2, 2, "rovine");
     metti(x0 + 7, h0 - 2, 24); metti(x0 + 14, h0 - 2, 24);
+    arreda(x0 + 1, x0 + L - 2, h0 - 2, h0 - 10, R, "tempio");
+    /* sul ballatoio, due urne e un quadro */
+    metti(x0 + 4, h0 - 7, 54); metti(x0 + L - 5, h0 - 7, 54);
     W.luoghi.tempio = { x: tempio, y: h0 - 2, nome: "il tempio" };
   }
 
@@ -478,8 +576,20 @@
         if (!g(xc, yy)) cassa(xc, yy, 2, "citta");
       }
     }
+    /* le stanze: ogni piano ha i suoi mobili, e le tende alle finestre */
+    for (p = 0; p < piani; p++) {
+      var yfl = h - p * P5 - 1, ycl = h - (p + 1) * P5;
+      if (p === piani - 1) ycl = h - alt - 1;
+      if (!armeria) arreda(x0 + 1, x0 + w - 2, yfl, ycl, R, "casa");
+      if (p > 0) { var yt = h - p * P5 - 3; if (!g(x0 + 1, yt)) metti(x0 + 1, yt, 50); if (!g(x0 + w - 2, yt)) metti(x0 + w - 2, yt, 50); }
+    }
     if (armeria) {
       W.luoghi.armeria = { x: x0 + Math.floor(w / 2), y: h - 1, nome: "l'armeria" };
+      /* l'armeria: le rastrelliere (librerie), i barili, le catene */
+      metti(x0 + 3, h - 1, 43); metti(x0 + 3, h - 2, 43); metti(x0 + w - 4, h - 1, 43); metti(x0 + w - 4, h - 2, 43);
+      metti(x0 + 5, h - 1, 48); metti(x0 + w - 6, h - 1, 48);
+      metti(x0 + 4, h - 4, 51); metti(x0 + w - 5, h - 4, 44);
+      metti(x0 + Math.floor(w / 2), h - P5 + 1, 52);
       /* le armi appese al muro: solo disegno, le vende lui */
       metti(x0 + 2, h - 1, 24); metti(x0 + w - 3, h - 1, 24);
     }
@@ -532,7 +642,7 @@
       for (i = 1; i < w - 1; i++) if (i < w * 0.45 || i > w * 0.6) metti(x + i, ym, 11);
       for (y = ym; y < h; y++) metti(x + Math.floor(w * 0.5), y, 35);
       /* le cisterne di latte: scatole di latta piene */
-      var cw = 4 + Math.floor(R() * 3), ch = 4, cx0 = x + 2 + Math.floor(R() * (w - cw - 4));
+      var cw = 4 + Math.floor(R() * 3), ch = 3, cx0 = x + 2 + Math.floor(R() * (w - cw - 4));
       for (i = 0; i < cw; i++) for (y = h - ch; y < h; y++) {
         var bordo = i === 0 || i === cw - 1 || y === h - ch;
         if (bordo) metti(cx0 + i, y, 38);
@@ -543,6 +653,8 @@
       for (y = h - alt - 16 - Math.floor(R() * 10); y < h - alt - 1; y++) { metti(cxm, y, 10); metti(cxm + 1, y, 10); }
       if (R() < 0.7) cassa(x + 2, ym - 1, 3, "fabbriche");
       metti(x + w - 3, h - 1, 24);
+      arreda(x + 1, x + w - 2, h - 1, ym, R, "fabbrica");
+      arreda(x + 1, x + w - 2, ym - 1, h - alt - 1, R, "fabbrica");
       x += w + 8 + Math.floor(R() * 10);
     }
     W.luoghi.fabbriche = { x: b.x0 + Math.floor(b.w / 2), y: W.alto[u.giraT(b.x0 + Math.floor(b.w / 2))], nome: "le fabbriche" };
@@ -556,9 +668,10 @@
     for (var c = -3; c <= 3; c++) {
       var xr = cx + c * 6, alt = 16 - Math.abs(c) * 2;
       var hh = W.alto[u.giraT(xr)];
+      /* le costole stanno nel fondo: ci si cammina in mezzo */
       for (var k = 0; k < alt; k++) {
         var curva = Math.round(Math.sin(k / alt * 1.6) * 3);
-        metti(xr + curva, hh - 1 - k, 39);
+        fondo(xr + curva, hh - 1 - k, 39);
       }
     }
     cassa(cx, h - 1, 3, "piana");
@@ -613,7 +726,8 @@
       var liv = y0 > 260 ? 4 : y0 > 190 ? 3 : 2;
       cassa(x0 + 2 + Math.floor(R() * (w - 4)), y0 + ht - 2, liv, "cantina");
       metti(x0 + 1, y0 + ht - 2, 24);
-      if (R() < 0.4) for (var t = 0; t < 4; t++) metti(x0 + 1 + Math.floor(R() * (w - 2)), y0 + 1, 30);
+      arreda(x0 + 2, x0 + w - 3, y0 + ht - 2, y0, R, "cantina");
+      if (R() < 0.4) for (var t = 0; t < 4; t++) { var xt = x0 + 1 + Math.floor(R() * (w - 2)); if (!g(xt, y0 + 1)) metti(xt, y0 + 1, 30); }
     }
   }
 

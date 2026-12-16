@@ -404,18 +404,24 @@
       if (drw) drw.call(mod, t, dt);
       if (!cf) return;
       var c = T.ctx(), W = T.W(), y = mod.fondo ? mod.fondo(t) : T.H() * 0.8;
+      /* il pavimento SOTTO LA FIGURA, non sotto il coniglio: fondo() è la
+         quota dei piedi del coniglio, e sulle scale della stazione sale
+         con lui. Chi sta fermo in fondo alla banchina si alzava insieme,
+         e restava a mezz'aria. Le zone che hanno un pavimento storto
+         danno fondoA(x); le altre sono piatte, e va bene fondo() */
+      var yA = function (x) { return mod.fondoA ? mod.fondoA(x) : y; };
       if (cf.occhi) {
         for (var k = 0; k < cf.occhi.length; k++) {
           if (trovato(chiaveOcchio(id, k))) continue;
           var ox = cf.occhi[k] - T.cam.x;
-          if (ox > -60 && ox < W + 60) occhioTerra(c, ox, y, t, k);
+          if (ox > -60 && ox < W + 60) occhioTerra(c, ox, yA(cf.occhi[k]), t, k);
         }
       }
       if (cf.gente) {
         for (var i = 0; i < cf.gente.length; i++) {
           var g = cf.gente[i], sx = g.x - T.cam.x;
           if (sx < -200 || sx > W + 200) continue;
-          figura(c, g, sx, y, t, vicino === g);
+          figura(c, g, sx, yA(g.x), t, vicino === g);
         }
       }
     };

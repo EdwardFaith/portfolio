@@ -73,9 +73,15 @@
     C.mirino = mira;
     if (C.inv > 0) C.inv -= dt;
     if (C.cad > 0) C.cad -= dt;
+    if (C.nelBosco) return;
     if (C.morto > 0) {
       C.morto -= dt;
-      if (C.morto <= 0) rinasci();
+      if (C.morto <= 0) {
+        /* da morti non ci si sveglia subito: prima c'è il bosco rosso,
+           e la donna che chiede (bosco.js) */
+        if (P.BOSCO) { C.morto = 0; C.nelBosco = true; P.BOSCO.entra(rinasci); }
+        else rinasci();
+      }
       return;
     }
 
@@ -155,6 +161,7 @@
         C.vy = -SALTO;
         C.aria = true; C.coyote = 0; C.buffer = 0; C.salto = true;
         P.snd("salto");
+        if (P.G && P.G.evento) P.G.evento("salto");
         C.cadutaDa = C.y;
       }
       if (C.salto && !saltoGiu && C.vy < -180) { C.vy *= 0.5; C.salto = false; }
@@ -356,11 +363,33 @@
     C.scavo.k += dt / dur;
     C.scavoT = (C.scavoT || 0) + dt;
     if (C.scavoT > 0.16) { C.scavoT = 0; P.snd("scava"); if (P.FX) P.FX.polvere(tx * TS + TS / 2, ty * TS + TS / 2, bd.c1 || "#777", 2); }
+    C.scavo.r = d.raggio || 0;
     if (C.scavo.k >= 1) {
       var cadute = W.togli(tx, ty, strato);
       P.snd("rompi");
+      if (P.G && P.G.evento) P.G.evento("scava");
       if (P.FX) P.FX.polvere(tx * TS + TS / 2, ty * TS + TS / 2, bd.c1 || "#888", 8);
       cadute.forEach(function (it) { if (P.BE) P.BE.cadi(tx * TS + TS / 2, ty * TS + TS / 2, it); });
+      /* IL MARGINE — il piccone non fa un buco solo: si porta via anche
+         la roccia intorno (un quadrato di tre, col piccone d'occhio un
+         tondo di cinque). Così si passa dappertutto senza stare lì a
+         scavare blocco per blocco. Si porta via solo la roccia: casse,
+         lumini, porte e altari restano dove sono */
+      var r = d.raggio || 0;
+      for (var oy = -r; oy <= r; oy++) for (var ox = -r; ox <= r; ox++) {
+        if (!ox && !oy) continue;
+        if (r > 1 && ox * ox + oy * oy > r * r + 1) continue;
+        var nx = tx + ox, ny = ty + oy;
+        var nid = strato ? W.bg(nx, ny) : W.fg(nx, ny);
+        if (!nid) continue;
+        var nd = D[nid];
+        if (nd.usa || nd.liv > d.pot || !nd.s || nd.s === 0) continue;
+        /* non si scava sotto i piedi: si cadrebbe a ogni colpo */
+        if (!strato && oy > 0 && ny * TS >= C.y - 2 && Math.abs(u.dxPx(C.x, nx * TS + TS / 2)) < HW + TS * 0.5) continue;
+        var cad2 = W.togli(nx, ny, strato);
+        cad2.forEach(function (it) { if (P.BE) P.BE.cadi(nx * TS + TS / 2, ny * TS + TS / 2, it); });
+        if (P.FX && Math.random() < 0.5) P.FX.polvere(nx * TS + TS / 2, ny * TS + TS / 2, nd.c1 || "#888", 3);
+      }
       C.scavo = null;
       if (P.BE && P.BE.rumore) P.BE.rumore(tx * TS, ty * TS);
     }
@@ -386,6 +415,7 @@
     if (ok) {
       O.consuma(O.sel);
       ultimoPosa = ora;
+      if (P.G && P.G.evento) P.G.evento("posa");
       P.snd("posa");
     }
   }
@@ -442,6 +472,7 @@
       return;
     }
     if (!sin || C.cad > 0) return;
+    if (P.G && P.G.evento) P.G.evento("colpo");
 
     if (f.tipo === "mischia" || f.tipo === "affondo") {
       C.cad = a.cad;
@@ -655,7 +686,7 @@
     var k = 0;
     while (tocca(C.x, C.y, false) && k++ < 200) C.y -= TS;
     C.vx = C.vy = 0; C.vita = C.vitaMax; C.en = C.enMax; C.inv = 2;
-    C.morto = 0;
+    C.morto = 0; C.nelBosco = false;
     P.G && P.G.rinato && P.G.rinato();
   }
   C.rinasci = rinasci;
@@ -716,6 +747,19 @@
     } else if (!lampeggia) riserva(c, X, Y);
     if (!dietro) disegnaInMano(c, X, Y, t, mano);
     if (C.salitoT > 0) C.salitoT -= dt;
+  };
+  /* lo stesso coniglio, disegnato altrove (il bosco della rincarnazione):
+     X, Y in pixel di schermo, sc la misura */
+  C.disegnaConiglio = function (c, X, Y, dir, vel, dt, t, sc) {
+    var R = root.MUSEO && root.MUSEO.RABBIT;
+    if (!R || !R.draw) { riserva(c, X, Y); return; }
+    if (!coniglio) { R.make(0); coniglio = R.get(); try { R.shape(); } catch (e) { } }
+    R.adopt(coniglio);
+    coniglio.scale = sc; coniglio.dir = dir; coniglio.ground = true; coniglio.hop = 0;
+    coniglio.idle = Math.abs(vel) < 5; coniglio.speed = Math.abs(vel) * 2.9;
+    try { R.anima(dt); } catch (e) { }
+    coniglio.x = X; coniglio.y = Y;
+    try { R.draw(c, null, t); } catch (e) { riserva(c, X, Y); }
   };
   function riserva(c, X, Y) {
     c.fillStyle = "#dcd5c6";
