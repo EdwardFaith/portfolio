@@ -376,7 +376,7 @@
   function segnaCol() { COL.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', (scelto || 'variano') === b.dataset.c); }); }
   segnaCol();
   aggiorna();
-  setInterval(function () { if (!occupato && document.getElementById('dt-simboli').open) elenco(); }, 4000);   // anche quelle che si aprono mentre monti
+  setInterval(function () { if (!occupato && document.getElementById('dt-scarica').open) elenco(); }, 4000);   // anche quelle che si aprono mentre monti
 })();
 
 /* ---------------- LA RIPRESA in VOCE e in VIDEO: regia, voce (la bocca), schermo, orchestra ----------------
@@ -473,4 +473,22 @@
   S3.pronta = function () { if (!occupato) aggiorna(); };
   S3.guasto = function (e) { st.textContent = 'il 3D non parte qui (' + (e && e.message || e) + '): resta la sala disegnata'; };
   aggiorna();
+})();
+
+/* ---------------- DA SCARICARE: un tasto solo per tutto (la sala 3D e le visual in simboli) ---------------- */
+(function () {
+  var b = document.getElementById('sc-tutto'), st = document.getElementById('sc-stato');
+  if (!b) return;
+  var tasti = ['s3-scarica', 'vs-scarica'];
+  function quanti() { return tasti.filter(function (id) { var t = document.getElementById(id); return t && !t.disabled; }).length; }
+  function segna() {
+    var n = quanti();
+    b.disabled = n === 0;
+    b.textContent = n === 0 ? '✓ tutto scaricato' : '⬇ scarica tutto';
+  }
+  b.onclick = function () {
+    tasti.forEach(function (id) { var t = document.getElementById(id); if (t && !t.disabled) t.click(); });
+    st.textContent = 'scarico la sala 3D e le visual in simboli… (si vede sotto)'; segna();
+  };
+  segna(); setInterval(segna, 1000);
 })();
