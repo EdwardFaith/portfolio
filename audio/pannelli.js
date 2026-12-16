@@ -387,8 +387,8 @@
   // le stesse quattro riprese, con nomi che dicono cosa si vede: «da vicino» e' lo schermo in primo piano
   // (in VOCE sullo schermo c'e' la bocca di Radio KaOsS), «schermo» e' lo schermo con la sala intorno
   var SCELTE = {
-    voce: [['auto', 'REGIA', 'taglia da sola'], ['bocca', 'PRIMO PIANO', 'la bocca da vicino'], ['schermo', 'SCHERMO', 'la bocca e un po\' di sala'], ['campo', 'TUTTA LA SALA', 'l\'orchestra intera']],
-    video: [['auto', 'REGIA', 'taglia da sola'], ['bocca', 'PRIMO PIANO', 'il video quasi pieno'], ['schermo', 'SCHERMO', 'il video e un po\' di sala'], ['campo', 'TUTTA LA SALA', 'l\'orchestra intera']]
+    voce: [['auto', 'REGIA', 'taglia da sola'], ['solo', 'SOLO LA BOCCA', 'a tutto quadro, senza orchestra'], ['schermo', 'SCHERMO', 'la bocca con la sala intorno'], ['campo', 'TUTTA LA SALA', 'l\'orchestra intera']],
+    video: [['auto', 'REGIA', 'taglia da sola'], ['solo', 'SOLO IL VIDEO', 'a tutto quadro, senza orchestra'], ['schermo', 'SCHERMO', 'il video con la sala intorno'], ['campo', 'TUTTA LA SALA', 'l\'orchestra intera']]
   };
   var NOTE = {
     voce: 'Cosa riprende la camera mentre parli. REGIA: il primo piano della bocca quando parli, quando taci stacca sullo schermo e sulla sala. Le visual sullo schermo le scegli in VISUAL.',
@@ -417,7 +417,7 @@
     P.insertBefore(box, prima ? P.querySelector(prima) : P.firstChild);
     blocchi.push({ ctx: ctx, bt: bt });
   }
-  function segna() { blocchi.forEach(function (B) { var k = M.ripresa(B.ctx) || 'auto'; for (var q in B.bt) B.bt[q].classList.toggle('on', q === k); }); }
+  function segna() { blocchi.forEach(function (B) { var k = M.ripresa(B.ctx) || 'auto'; if (!B.bt[k]) k = 'auto'; for (var q in B.bt) B.bt[q].classList.toggle('on', q === k); }); }
   blocco('voce', 'p-voce');
   blocco('video', 'p-video');
   segna(); setInterval(segna, 800);
