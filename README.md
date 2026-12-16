@@ -243,6 +243,11 @@ Puoi sostituire in qualunque momento le immagini dei personaggi del Museo insere
 
 ---
 
+> **Le terre (`terre/`) sono state tolte dal sito.** Era il vecchio mondo esterno:
+> ora fuori dal museo c'è solo il pianeta (`pianeta/`), e la porta 02 della
+> soffitta porta lì. Dove queste pagine parlano ancora delle terre, raccontano
+> com'era; i file restano nella storia di git.
+
 ## 🚀 Come Avviare in Locale
 
 ### Metodo 1: Doppio click su Windows
@@ -342,79 +347,6 @@ Il quaderno (`museo/stato.js`) resta quello che era — inchiostro, armi,
 sblocchi, posti, segnalibri, in una chiave sola del `localStorage` — ma non ha
 più una pagina sua: la vecchia `salvataggi/index.html` è stata tolta
 (è in `cestino/salvataggi-quaderno/`).
-
-### La porta a metà bosco, e il fanciullo di là
-
-Il bosco dietro la luce è lungo `7900`, e la porta col ragno non è più la fine
-di niente: sta a `6000`, cioè a metà (`CONFIG.bosco` in `terre/zoan.js`). La
-strada è **bosco → porta → checkpoint → bosco → fanciullo**. Si arriva alla
-soglia, si preme **E**, il giallo sale, si passa, e il giallo scende — ma di là
-c'è ancora bosco, con i suoi tronchi e i suoi occhi, e in fondo, a `7420`, la
-sagoma del bambino. La porta è il **checkpoint** del ramo: `T.segna` scrive il
-posto nel quaderno (`la porta col ragno`, a `6000`) e apre la grata n.2 della
-soffitta, che è la strada per riprendere da lì — non un'uscita da qui. Chi
-vuole tornare indietro torna a sinistra, alla luce della lampada.
-
-Il fanciullo è l'unica figura di tutto il posto che non ha una lampadina al
-posto della testa: ha una faccia, due occhi chiari, e dentro una lampada. Non
-si muove, non ti segue, e **non parla per primo**: parla a chi si avvicina — a
-trecentoquaranta pixel chiede «chi sei tu?», e siccome il coniglio non ha voce si
-risponde da solo, «io sono il fanciullo.» Se ti fermi davanti (un metro e mezzo:
-`T.punta` accende il ◦) e premi **E**, comincia la scena: la felpa si apre in un
-taglio verticale, e dentro non ci sono le budella — c'è una lampada accesa. Dal
-taglio esce un **coniglio uguale a quello che comandi**: non una sagoma che gli
-somiglia, ma quello vero, disegnato da `M.RABBIT.draw` con la corporatura, la
-pelliccia e il costume che ha addosso (`coniglioVero`; se il mondo non sa
-disegnare il coniglio resta `coniglioSagoma`, la stessa forma scritta a mano).
-Il coniglio scende appeso a un filo di luce, le mani lo prendono, la bocca si
-apre quanto basta e se lo mangia: da lì la lampada non è più gialla, è rossa, e
-la pancia gocciola giù per la felpa fino ai piedi. Appena parte la scena il
-coniglio che si comanda **non sparisce dal disegno**: fa un passo indietro dal
-lato da cui è arrivato (`bIndietro`, fino a 460 pixel: tanto basta a uscire da
-dietro il monitor di Charles, che è largo metà schermo) e resta lì a guardare. Le
-zampe sono chiuse (`bloccaZampe`), quindi il passo lo porta la scena: è un
-saltino (`T.g.vy`, `T.g.aria`) la cui durata decide la velocità del passo, così
-si legge come un salto all'indietro e non come uno scivolamento. La camera si
-ferma sul fanciullo (`T.cam.x` su `BIMBO_X`), e quello che si guarda è la scena,
-non la schiena del proprio coniglio sopra il bambino. Prima il coniglio veniva
-tolto del tutto (`BOSCO.senzaConiglio = true`), e chi premeva E si ritrovava
-solo, con il proprio corpo sparito di colpo. Poi la felpa si apre in strisce, il
-rosso si sfalda, e al suo posto c'è un **ragno** che cresce da uno a tre metri e
-mezzo e si alza sulle zampe. Quando sta per arrivare, il quadro si
-corrompe (`sfaldamento`: bande che scivolano, crepe, rosso che sale, righe del
-tubo) e **Charles** compare su un monitor che sale dal basso: la faccia è la sua
-foto, la stessa del pannello (`CH.foto()`, in `museo/charles.js`: una volta
-sola, chiesta appena si entra nel bosco, ritagliata da ritratto — e finché non
-arriva c'è il disegno a codice come riserva), e le righe si scrivono da sole:
-«non è strano se non capisci, utente», «i segreti del foglio restano segreti»,
-«collega i puntini nell'hub», «questo è solo un brutto sogno». Ogni frase è una
-frase intera — soggetto, verbo, punto — e sta in una riga sola da 40 caratteri
-(prima erano sedici righe spezzate a 34, e qualcuna finiva appesa a un due punti
-che non annunciava niente). Il vetro del monitor si stringe su quello che c'è
-(`ph` = ultima riga scritta, minimo 178 unità per il ritratto): con quattro
-frasi si scrive fino a 147 unità, e non resta mezzo schermo nero sopra la scena.
-Con **E** si salta la scrittura ma non la lettura (restano `CHARLES_RESPIRO`
-secondi, `3.0`, prima del lampo), e alla fine il lampo bianco porta in
-`../museo.html?stanza=hub&da=fanciullo`: il pinguino è al banco, e la sua
-battuta è «la smetti di ficcare il naso in cose che non ti riguardano?»
-(`peng.fanciullo`, in `museo/lang.js`).
-
-La scena **si avvia con E, non da sola**, e questo è voluto: chi vuole passare
-senza guardare passa (la porta è a metà strada, non davanti a lui). Chi la fa,
-lascia il segno nel quaderno (`M.STATO.sblocca("fanciullo")`). E quando si torna
-nel bosco — se ci si torna — al posto del fanciullo c'è **la donna**: la stessa
-del bosco rosso, nera, alta, con gli occhi accesi (`T.orrore.donnaNera`, che è
-`lei()` di `terre/tempio.js`: non un doppione, la stessa funzione). Non parla per
-prima; se le si preme **E** davanti dice una cosa sola: «non avere paura,
-roditore: anche i conigli hanno le ali.» La prova automatica di tutto questo sta
-nella tredicesima sezione di `_prova-spiaggia.js` (che carica anche
-`terre/zoan.js`): attraversa la porta e controlla che non porti più via dal
-bosco e che il posto nel quaderno sia la porta a `6000`, aspetta le due battute
-del fanciullo, preme E, gioca la scena e controlla che la camera stia sul
-fanciullo, che il coniglio resti nel disegno (e s'indietri invece di finirgli
-sopra), che nessun numero diventi `NaN` e che si finisca esattamente in
-`museo.html?stanza=hub&da=fanciullo`; poi rientra nel bosco e verifica che al
-posto del fanciullo ci sia la donna, che non parli per prima, e che risponda.
 
 ### Il giro, la stazione, il treno
 
@@ -623,28 +555,6 @@ si continua fino alle **fabbriche Latte Materno** (`terre/oltrecitta.js`). Sulla
 scalinata le armi non si raccolgono più: restano i **segni di gesso** di quelle
 che c'erano, e la voce manda all'armeria, che è l'unico posto dove si staccano
 dal chiodo. La porta col ragno, in città, è l'unica che porta **fuori**.
-
-### In stazione si sale, e si parte
-
-In stazione non si aspetta più sedici secondi. Alla porta aperta si preme **E**
-(`terre/stazione.js`): il coniglio sale, e da lì non c'è niente da guidare. Le
-porte si chiudono da sole, il treno riparte all'indietro verso la galleria, e
-quando il buio se l'è mangiato si è nel museo
-(`museo.html?stanza=hub&x=11240&da=treno`), col viaggio che si riavvolge
-(`museo/metro.js`, inverso). Se nessuno sale il treno, dopo sedici secondi,
-riparte da solo e torna più tardi: in stazione il tempo non conta.
-
-La scena la fa il treno, non il giocatore: `sali()` mette lo stato `salita`, e
-`passo()` chiude le porte (`PORTA_CHIUDE`), fa partire il convoglio e arma il
-ritorno (`andato`, 3,6 s di buio). Durante il viaggio il coniglio non è più sulla
-banchina: `senzaConiglio` spegne il disegno e il passo (`terre/mondo.js`), così
-non si sentono zampe che camminano su un treno. E il tasto non serve più a
-niente: `act()` non ha nessun ramo per il viaggio, perché il viaggio non si
-comanda.
-
-Chi arriva **col** treno (`?zona=stazione&da=treno`) scende davanti alla porta, e
-il vagone richiude le porte e rientra nel buio dopo un respiro: la banchina è
-muta, e non c'è nessuno da salutare.
 
 ### Sopra la stazione: il pianeta
 
@@ -1062,31 +972,6 @@ Foto, canzoni, video e gif ricompressi con gli **stessi nomi e formati**
 (alcuni erano HEVC e Firefox non li apriva), gif a 480 px e 12 fps, png a 256
 colori dove non c'è trasparenza morbida, foto al massimo a 1920 px. Circa
 −440 MB. Gli originali restano nella storia di git.
-
-### Le terre: la materia (`terre/materia.js`)
-
-Le zone delle terre erano disegnate a campiture. Adesso hanno una pelle, e
-un'aria comune:
-
-- **Le texture**, fatte a mano una volta sola (niente file): pietra, marmo,
-  mattoni, cemento, intonaco, piastrelle, corteccia, cenere, ghiaia, legno,
-  metallo, grana, fumo. Sono grigie intorno al grigio medio e si stendono in
-  overlay sopra il colore della zona: il nero resta nero, la luce resta luce.
-- **I pavimenti in prospettiva vera** (`T.materia.pavimento`): la cenere della
-  spiaggia, il cemento della banchina, il marmo delle rovine, il selciato della
-  città, la terra del bosco e del tempio, il legno delle case, il cemento delle
-  fabbriche, le piastrelle del preingresso, le strade e le fogne di Lucidus City.
-- **I muri e le cose attaccati al mondo** (`T.materia.stendi`): l'intonaco della
-  stazione, il cemento dei palazzi affondati, il marmo delle case e dei templi,
-  le colonne e le statue (in `orrori.js`, quindi ovunque compaiano), la corteccia
-  degli alberi e dei tronchi del tempio, la pietra della scalinata, i mattoni
-  delle fogne e dei palazzi di Lucidus City.
-- **L'aria** (`T.materia.post`, alla fine del fotogramma, prima dei fumetti):
-  per ogni zona un profilo — la tinta delle ombre, la nebbia bassa che scorre col
-  vento, il bagliore delle luci (lampade, occhi, insegne), il pavimento bagnato
-  che specchia (stazione, città, rovine, fabbriche, Lucidus City), la grana e la
-  vignetta. `?materia=0` la spegne, per confrontare. Sul telefono niente riflessi
-  e meno righe nei pavimenti.
 
 ### Le porte di liminal.exe («Come vuoi entrare?»)
 Come il menu del sito classico: niente riquadri, quattro righe con il numero rosso, il nome nel font di liminal.exe

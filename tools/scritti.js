@@ -37,7 +37,6 @@ const SEZIONI = [
   ['RADIO KAOSS LIVE', f => f.startsWith('RadioKaoSs/')],
   ['MEMORIE DEL COSMO', f => f.startsWith('cosmo/')],
   ['IL SUBCONSCIO', f => f.startsWith('subconscio/')],
-  ['LE TERRE', f => f.startsWith('terre/')],
   ['LA SPIAGGIA', f => f.startsWith('spiaggia/')],
   ['LA TERZA PORTA', f => f.startsWith('terza-porta/')],
   ['LUCIDUS · il negozio', f => f.startsWith('lucidus/')],
