@@ -114,27 +114,6 @@
         ["?", "sono io", "that's me"]
       ]
     },
-    terre: {
-      righe: [
-        ["← →  ·  A / D", "cammina (col coniglio)", "walk (as the rabbit)"],
-        ["SPAZIO", "salta", "jump"],
-        ["SHIFT", "corri", "run"],
-        ["E  ·  INVIO", "agisci: parla, raccogli, apri", "act: talk, pick up, open"],
-        ["F  ·  X", "colpisci con quello che hai in mano", "hit with whatever you're holding"],
-        ["1  2  3  ·  C", "cambia arma: gomma, forbici, acqua", "switch weapon: eraser, scissors, water"],
-        ["trascina", "guarda avanti e indietro", "drag to look around"],
-        ["?", "sono io. e adesso ti dico dove sei", "that's me. and now I'll tell you where you are"]
-      ],
-      dito: [
-        ["◀  ▶", "cammina", "walk"],
-        ["▲", "salta", "jump"],
-        ["»", "corri", "run"],
-        ["✦", "colpisci", "hit"],
-        ["✎", "cambia arma", "switch weapon"],
-        ["◦", "agisci", "act"],
-        ["?", "sono io", "that's me"]
-      ]
-    },
     /* la porta della lumaca: la spiaggia onirica. Non si salta e non si
        corre — si cammina in quattro direzioni sulla sabbia, e si mena la
        spada dentro le arene dei quattro tavoli */
@@ -374,25 +353,6 @@
       fai: { it: "La tela è più grande di te, e ti guardava da prima.", en: "The canvas is bigger than you, and it was watching before you came in." }
     },
 
-    /* ---- le terre della fantasia ---------------------------- */
-    terre: {
-      sez: "terre",
-      n: { it: "LE TERRE DELLA FANTASIA", en: "THE FANTASY LANDS" },
-      d: {
-        it: "La strada unica che passa per la sabbia, il bosco rosso, le rovine, la città, la scalinata, il preingresso e le fabbriche. E sotto le fabbriche, se scendi, c'è Lucidus City: cinque strati di città che nessuno ha mai messo in una mappa. È tutta in fila: non ci si perde, si cammina.",
-        en: "The single road through the beach, the red wood, the ruins, the city, the staircase, the check-in and the works. And under the works, if you go down, there's Lucidus City: five strata of city nobody ever put on a map. It's all in a row: you don't get lost, you walk."
-      },
-      fai: { it: "Vai avanti con →. Salta con SPAZIO o ↑ (più lo tieni, più vai in alto), corri con Shift. Le casse si spingono camminandoci contro, e una cassa in una buca la tappa. In alto, nascosti, ci sono i lumini: ognuno ti ridà una vita (o inchiostro). Apri con E. Colpisci con F. Cambia arma con 1, 2 e 3 (o con C).", en: "Go on with →. Jump with SPACE or ↑ (hold it to go higher), run with Shift. Crates move when you walk into them, and a crate in a hole fills it. Up high, hidden, there are grave lights: each gives you back a life (or ink). Open with E. Hit with F. Switch weapon with 1, 2 and 3 (or C)." }
-    },
-    spiaggia: {
-      sez: "terre",
-      n: { it: "LA SPIAGGIA DELLE TERRE", en: "THE LANDS' BEACH" },
-      d: {
-        it: "Cenere al posto della sabbia, un mare nero che fa rumore statico, i grattacieli affondati, e la fila con la valigia e la testa di lampada che cammina in un verso solo e non ti guarda. I tavoli sono apparecchiati per tre e non c'è nessuno. All'inizio non hai niente in mano.",
-        en: "Ash instead of sand, a black sea that hisses like static, sunken skyscrapers, and the queue with suitcases and lamp heads walking one way and never looking at you. The tables are set for three and nobody is there. At first your hands are empty."
-      },
-      fai: { it: "La sabbia insegna senza parlare: segui le orme di cenere. Il tronco si salta (SPAZIO), il muro troppo alto si sale spingendoci contro la cassa, sulla zattera si passa la buca larga. Qui cadere non costa vite. In fondo alla sabbia si entra nel bosco rosso. Sotto la lampada, davanti ai gradini, E: si scende alla stazione della metropolitana.", en: "The sand teaches without words: follow the ash footprints. Jump the log (SPACE), climb the too-high wall by pushing the crate against it, cross the wide hole on the raft. Falling here costs no lives. At the far end of the sand you walk into the red wood. Under the lamp, in front of the steps, E: you go down to the subway station." }
-    },
     /* ---- la porta 01 della soffitta: la spiaggia onirica ----------
        Non è la spiaggia delle terre, e non le somiglia: quella è il primo
        pezzo del mondo della fantasia, questa è un minigioco dietro la
@@ -409,201 +369,8 @@
         en: "Sit at the four tables (E) and close the four minigames: the panel at the top counts «0 / 4». When all four are closed, the woman with red eyes opens the fifth table, the endless game. ESC leaves the arena, not the beach: to get out you go back to the attic."
       }
     },
-    stazione: {
-      sez: "terre",
-      n: { it: "LA STAZIONE", en: "THE STATION" },
-      d: {
-        it: "La banchina sotto la sabbia: piastrelle verdi, la galleria nera da cui esce il treno e, in fondo, le scale che risalgono alla spiaggia. Non c'è nessuno ad aspettare — nemmeno un controllore.",
-        en: "The platform under the sand: green tiles, the black tunnel the train comes out of and, at the far end, the stairs back up to the beach. Nobody is waiting — not even a conductor."
-      },
-      fai: { it: "Il treno lo chiamano gli altoparlanti: aspetta le porte e sali (E). Porta nel corridoio del museo, dal pinguino. Se non sali, riparte da solo.", en: "The loudspeakers call the train: wait for the doors and get on (E). It goes to the museum corridor, to the penguin. If you don't, it leaves without you." }
-    },
-    bosco: {
-      sez: "terre",
-      n: { it: "IL BOSCO ROSSO", en: "THE RED WOOD" },
-      d: {
-        it: "Alberi rossi, nebbia bassa, e i ragni che scendono dai rami. La fila passa anche di qui, e non si ferma.",
-        en: "Red trees, low fog, and spiders coming down from the branches. The queue passes through here too, and doesn't stop."
-      },
-      fai: { it: "Colpisci i ragni con F prima che ti arrivino addosso. Poi corri.", en: "Hit the spiders with F before they reach you. Then run." }
-    },
 
-    rovine: {
-      sez: "terre",
-      n: { it: "LE ROVINE", en: "THE RUINS" },
-      d: {
-        it: "Muri caduti, colonne spezzate, e una strada che continua a portare avanti. La fila qui cammina più svelta.",
-        en: "Fallen walls, broken columns, and a road that keeps leading forward. The queue walks faster here."
-      },
-      fai: { it: "Non fermarti: le rovine non hanno niente da darti.", en: "Don't stop: the ruins have nothing to give you." }
-    },
-    citta: {
-      sez: "terre",
-      n: { it: "LA CITTÀ", en: "THE CITY" },
-      d: {
-        it: "Case murate con le insegne, e cinque porte che si aprono: la casa con la lampada, quella del bagno, quella rovesciata, la cappella e l'armeria.",
-        en: "Bricked-up houses with signs, and five doors that open: the lamp house, the bath house, the upside-down house, the chapel and the armoury."
-      },
-      fai: { it: "Entra nell'armeria, in fondo: è lì che si trovano le armi.", en: "Go into the armoury at the far end: that's where the weapons are." }
-    },
-    casa: {
-      sez: "terre",
-      n: { it: "DENTRO UNA CASA", en: "INSIDE A HOUSE" },
-      d: {
-        it: "Una casa della città, vista da dentro: tre dimensioni, mobili, e qualcosa sul tavolo.",
-        en: "A house in the city, seen from inside: three dimensions, furniture, and something on the table."
-      },
-      fai: { it: "Muoviti con W A S D, guarda col mouse, esci dalla porta con E.", en: "Move with W A S D, look with the mouse, leave through the door with E." }
-    },
-    scalinata: {
-      sez: "terre",
-      n: { it: "LA SCALINATA", en: "THE STAIRCASE" },
-      d: {
-        it: "La scala di marmo: trenta gradini, la balaustra, le torce, e in fondo al cielo il ragno nero con gli occhi rossi. Più sali, più scende.",
-        en: "The marble staircase: thirty steps, the balustrade, the torches, and at the end of the sky the black spider with red eyes. The more you climb, the lower it comes."
-      },
-      fai: { it: "Sali e non fermarti a guardarlo: il ragno non attraversa la strada, la aspetta.", en: "Climb and don't stop to look: the spider doesn't cross the road, it waits for it." }
-    },
-    preingresso: {
-      sez: "terre",
-      n: { it: "IL PREINGRESSO", en: "THE CHECK-IN" },
-      d: {
-        it: "Un corridoio di cemento con i neon che sfarfallano, i tubi, e una linea gialla per terra. Di là dalla linea ci sono due agenti in divisa, e non hanno voglia di discutere.",
-        en: "A concrete corridor with flickering tubes, pipes, and a yellow line on the floor. Beyond the line there are two uniformed officers, and they don't feel like arguing."
-      },
-      fai: { it: "Ti dicono di non passare. Se passi, ti attaccano col manganello: decidi tu.", en: "They tell you not to pass. If you do, they come at you with the baton: your call." }
-    },
-    fabbriche: {
-      sez: "terre",
-      n: { it: "LE FABBRICHE LATTE MATERNO", en: "THE LATTE MATERNO WORKS" },
-      d: {
-        it: "Un capannone lungo mezzo chilometro: le cisterne, gli spilli da cui cola il latte, le balie di lamiera nelle nicchie, e sopra i tralicci lei: una macchina immensa con la forma di una donna, i tubi al posto delle vene.",
-        en: "A hall half a kilometre long: the cisterns, the taps dripping milk, the sheet-metal nurses in the niches, and above the trusses she is there — an immense machine shaped like a woman, pipes instead of veins."
-      },
-      fai: {
-        it: "Gli operai non attaccano: si passa. La polizia del latte invece spara: si tengono i colpi con la gomma (che li cancella) e si risponde con le forbici.",
-        en: "The workers don't attack: walk past them. The milk police do shoot: erase the bullets with the eraser, answer with the scissors."
-      }
-    },
-    /* ---- Lucidus City: la città sotto le fabbriche ------------------- */
-    zoan_sottosuolo: {
-      sez: "terre",
-      n: { it: "LUCIDUS CITY, LE FOGNE", en: "LUCIDUS CITY, THE SEWERS" },
-      d: {
-        it: "Sotto le fabbriche c'è un'altra città: tubi che gocciolano, lastre di ferro, e lampade che camminano. Non fanno luce per te: sono accese perché sono accese.",
-        en: "Under the works there's another city: dripping pipes, iron plates, and lamps that walk. They don't light for you: they're on because they're on."
-      },
-      fai: {
-        it: "Non colpirle, e passa sotto la loro luce: se le colpisci ti vengono addosso. La pistola ad acqua le scioglie al primo colpo e da lontano — il getto arriva più lontano di loro, e l'acqua non costa inchiostro.",
-        en: "Don't hit them, and walk under their light: hit one and it comes at you. The water pistol melts them in one shot and from a distance — the jet reaches farther than they do, and water costs no ink."
-      }
-    },
-    zoan_scala: {
-      sez: "terre",
-      n: { it: "LUCIDUS CITY, LA SCALA", en: "LUCIDUS CITY, THE STAIRWELL" },
-      d: {
-        it: "Fra le fogne e la strada non c'è un passaggio: c'è una tromba di scale di servizio. Tre rampe, i pianerottoli con le porte di lamiera, i tubi che salgono lungo il muro insieme a chi sale.",
-        en: "Between the sewers and the street there is no passage: there is a service stairwell. Three flights, landings with sheet-metal doors, and pipes climbing the wall along with whoever is climbing."
-      },
-      fai: {
-        it: "Si sale a piedi, e la città arriva dopo tre rampe. Le sagome lampadina stanno sui gradini come te, e finché non le colpisci non si muovono: si spruzza e basta, perché il gradino non perdona.",
-        en: "You climb on foot, and the city comes after three flights. The bulb silhouettes stand on the steps like you do, and they don't move until you hit them: just spray, because a step forgives nothing."
-      }
-    },
-    zoan_terra: {
-      sez: "terre",
-      n: { it: "LUCIDUS CITY, LA CITTÀ", en: "LUCIDUS CITY, THE CITY" },
-      d: {
-        it: "Non è una strada: è una gola. Da tutti e due i lati salgono facciate che escono dallo schermo, sopra la testa passano le passerelle e i cavi, e in mezzo cammina la gente con la lampadina al posto della testa. Le insegne sono figure — un dente, un bulbo, un occhio — perché qui nessuno ha mai imparato a leggere.",
-        en: "It isn't a street: it's a gorge. On both sides facades rise out of the screen, walkways and cables pass overhead, and in between people walk with a bulb for a head. The signs are figures — a tooth, a bulb, an eye — because nobody here ever learned to read."
-      },
-      fai: {
-        it: "È l'hub: a sinistra la scala scende in fogna, al centro il portone entra nel reparto, la botola scende nella tana dei conigli, a destra si sale ai grattacieli. In mezzo dodicimila passi di città su tre piani: le terrazze con la biancheria, il mercato, la piazza con il cerchio della vasca che non c'è più, e i ragni che passano senza guardarti — finché non li tocchi. In città non parla nessuno: chi ha una lampadina al posto della testa va al lavoro e basta.",
-        en: "It's the hub: on the left the stair goes down to the sewers, in the middle the door leads into the department, the hatch goes down to the rabbit warren, on the right you climb to the towers. In between, twelve thousand steps of three-storey city: terraces with laundry, the market, the square with the ring of a fountain that's gone, and spiders that walk past without looking at you — until you touch them. Nobody talks in the city: whoever has a bulb for a head is just going to work."
-      }
-    },
-    zoan_tane: {
-      sez: "terre",
-      n: { it: "LUCIDUS CITY, LA TANA DEI CONIGLI", en: "LUCIDUS CITY, THE RABBIT WARREN" },
-      d: {
-        it: "Sotto la città, dove le fogne si allargano, c'è un quartiere di mattoni che non compare in nessuna mappa della Lucidus: candele nelle nicchie, brande di ferro in fila, la pentola sul fuoco, la mensa col tavolo lungo, la stamperia dei volantini e l'armeria con le fionde e i barattoli. Sul muro una mappa della città disegnata col gesso, con un cerchio rosso intorno alla torre.",
-        en: "Under the city, where the sewers widen, there's a brick quarter that appears on no Lucidus map: candles in the niches, iron bunks in a row, the pot on the fire, the long mess table, the leaflet press and the armoury with slingshots and jars. On the wall a map of the city drawn in chalk, with a red circle around the tower."
-      },
-      fai: {
-        it: "Ci vivono i conigli della resistenza: non attaccano, e uno solo parla, una volta. È il solo posto di Lucidus City dove si chiacchiera. La botola in città è a metà strada; per risalire, in fondo alla tana si preme E sulla scala.",
-        en: "The resistance rabbits live here: they don't attack, and only one speaks, once. It's the only place in Lucidus City where anyone chats. The hatch in the city is halfway along; to climb back up, press E on the ladder at the far end."
-      }
-    },
-    zoan_polizia: {
-      sez: "terre",
-      n: { it: "LUCIDUS CITY, REPARTO 9", en: "LUCIDUS CITY, DEPARTMENT 9" },
-      d: {
-        it: "Piastrelle, neon che sfarfallano, manifesti del latte, e un bancone lungo con i moduli in pile ordinate. Dietro il bancone c'è un agente che non alza la testa. In mezzo al corridoio una donna passa lo straccio, e non ha nessuna fretta.",
-        en: "Tiles, flickering neons, milk posters, and a long counter with forms stacked in order. Behind it an officer doesn't look up. In the middle of the corridor a woman is mopping, in no hurry at all."
-      },
-      fai: {
-        it: "L'agente non parla: alza appena la testa, e la visiera fa un click. Parla solo la donna delle pulizie, e dice una cosa sola: da quando dio si è suicidato hanno troppe cose da fare. Le porte con la figura si aprono con E; in fondo si torna in strada.",
-        en: "The officer doesn't talk: he lifts his head a little, and the visor clicks. Only the cleaning woman speaks, and she says one thing: since god killed himself they've had too much to do. Doors with a figure plaque open with E; at the back you go back out to the street."
-      }
-    },
-    zoan_stanza: {
-      sez: "terre",
-      n: { it: "LUCIDUS CITY, DENTRO IL REPARTO", en: "LUCIDUS CITY, INSIDE THE DEPARTMENT" },
-      d: {
-        it: "Le stanze dietro le porte del reparto sono la stessa stanza: piastrelle, neon, linoleum verde. Cambia solo quello che ci sta dentro — il distributore dei numeri, lo schedario, la panchina di pietra.",
-        en: "The rooms behind the department's doors are all the same room: tiles, neon, green linoleum. Only what stands inside changes — the number machine, the filing cabinet, the stone bench."
-      },
-      fai: {
-        it: "Le porte si aprono con E. Dentro non parla nessuno: si tocca, e la cosa risponde come rispondono le cose — un cassetto che resta aperto, una sedia che si ferma, il vetro che si appanna. L'unica voce è quella di chi è chiuso in cella. Sul tavolo dell'archivio c'è inchiostro da prendere, una volta sola.",
-        en: "Doors open with E. Inside nobody talks: you touch, and things answer the way things answer — a drawer left open, a chair that stops turning, glass fogging up. The only voice is the one locked in the cell. On the archive table there's ink to take, once only."
-      }
-    },
-    zoan_scalata: {
-      sez: "terre",
-      n: { it: "LUCIDUS CITY, LA SCALATA", en: "LUCIDUS CITY, THE CLIMB" },
-      d: {
-        it: "Gradini che salgono fuori dalla città, lampade appese a un filo, e le stelle che cominciano dove finiscono i neon. Le sagome lampadina salgono insieme a te.",
-        en: "Steps climbing out of the city, lamps hanging from a wire, and stars starting where the neons end. The bulb silhouettes climb along with you."
-      },
-      fai: {
-        it: "Sali e basta: il corrimano è a sinistra, il vuoto a destra, e in cima c'è una porta.",
-        en: "Just climb: the rail is on the left, the void on the right, and there's a door at the top."
-      }
-    },
-    zoan_apice: {
-      sez: "terre",
-      n: { it: "GLI UFFICI DELLA LUCIDUS", en: "THE LUCIDUS OFFICES" },
-      d: {
-        it: "Una terrazza sopra le nuvole e una facciata di vetro: dentro si lavora anche adesso, e le sagome col bulbo al posto della testa stanno chine sui tavoli. Sopra il portone c'è il marchio, e il marchio è un dente, senza una parola sotto.",
-        en: "A terrace above the clouds and a facade of glass: inside they're still working, bulb-headed silhouettes bent over the desks. Above the door there's the mark, and the mark is a tooth, with no word under it."
-      },
-      fai: {
-        it: "La luce è una sola, ed è il portone della Lucidus: la più grande di quassù, e non è della Lucidus — è del ragno. Si tocca (E), e dal filo scende lui — gli agenti entrano dai due lati e ti mettono in mezzo. Da lì l'unica cosa che si può fare è toccare ancora la luce: toccare altro, colpire qualcuno o provare a scappare, e la zampa arriva. La seconda volta le lastre si aprono e si passa di là. Non c'è nessuna strada per tornare al museo, da quassù: si torna per il bosco.",
-        en: "There is only one light, and it's the Lucidus door: the biggest thing up here, and it isn't Lucidus property — it belongs to the spider. Touch it (E) and he comes down the thread — officers run in from both sides and close a ring around you. From there the only thing you can do is touch the light again: touch anything else, hit someone, or try to run, and the leg comes down. The second time the glass slides open and you go through. There is no way back to the museum from up here: you go back through the wood."
-      }
-    },
-    zoan_bosco: {
-      sez: "terre",
-      n: { it: "IL BOSCO DIETRO LA LUCE", en: "THE WOOD BEHIND THE LIGHT" },
-      d: {
-        it: "Dall'altra parte della luce non c'è un piano di sopra: c'è un bosco. La luce è gialla e non tramonta, l'erba è rossa, i tronchi hanno il muschio sulle spalle e gli occhi nella corteccia — iridi viola, azzurre, gialle, verdi, con la palpebra che si chiude piano. Per aria galleggiano le sfere, e ai piedi degli alberi crescono i funghi rossi.",
-        en: "On the other side of the light there's no upper floor: there's a wood. The light is yellow and never sets, the grass is red, the trunks wear moss on their shoulders and eyes in their bark — violet, blue, yellow, green irises, with lids that close slowly. Orbs float in the air, and red mushrooms grow at the foot of the trees."
-      },
-      fai: {
-        it: "Si cammina e si guarda: gli occhi ti seguono, e per un pezzo non c'è nient'altro. Poi, prima della porta, nel rosso c'è una sagoma di bambino che non ha la lampadina al posto della testa: avvicinati e ti chiede chi sei. Con E rispondi — e quello che succede dopo non è più il bosco: è la fine del giro, e si finisce al banco dal pinguino. Dopo, davanti alla porta col ragno, E non è più un passaggio ma l'uscita: si torna in soffitta, davanti alla grata che tiene l'ultima partita.",
-        en: "You walk and look: the eyes follow you, and for a while there's nothing else. Then, before the door, there's a child-shaped silhouette in the red that hasn't got a bulb for a head: get close and he asks who you are. Answer with E — and what happens next isn't the wood any more: it's the end of the loop, and you end up at the counter with the penguin. After that, at the door with the spider, E isn't a passage any more: it's the way out, back to the attic, in front of the grate that holds both saves."
-      }
-    },
 
-    tempio: {
-      sez: "terre",
-      n: { it: "IL TEMPIO", en: "THE TEMPLE" },
-      d: {
-        it: "Il posto dove si finisce quando si muore: Madama Morte, i suoi, e un quaderno che conta.",
-        en: "Where you end up when you die: Madama Death, her people, and a notebook that keeps count."
-      },
-      fai: { it: "Parla, e scegli. Da qui si torna indietro, ma non gratis.", en: "Talk, and choose. You can come back from here, but not for free." }
-    },
     altro: {
       sez: "sito",
       n: { it: "DA QUALCHE PARTE", en: "SOMEWHERE" },
@@ -638,30 +405,6 @@
     spiaggia_onirica: {
       it: "WASD si cammina, SPAZIO o un clic mena la spada, E ti siede a un tavolo.",
       en: "WASD to walk, SPACE or a click swings the sword, E sits you at a table."
-    },
-    spiaggia: {
-      it: "→ si va avanti, E si apre, F si colpisce. 1 2 3 cambiano quello che hai in mano.",
-      en: "→ to walk on, E to open, F to hit. 1 2 3 change what's in your hands."
-    },
-    terre: {
-      it: "→ si va avanti, E si apre, F si colpisce. 1 2 3 cambiano quello che hai in mano.",
-      en: "→ to walk on, E to open, F to hit. 1 2 3 change what's in your hands."
-    },
-    casa: {
-      it: "in casa si cammina con W A S D e si guarda col mouse: si esce dalla porta con E.",
-      en: "inside a house you walk with W A S D and look with the mouse: you leave through the door with E."
-    },
-    fabbriche: {
-      it: "la polizia del latte spara: la gomma cancella i colpi, le forbici rispondono.",
-      en: "the milk police shoot: the eraser wipes out the bullets, the scissors answer."
-    },
-    zoan_sottosuolo: {
-      it: "le lampade si lasciano stare: colpite, ti vengono addosso. La pistola ad acqua le scioglie da lontano.",
-      en: "leave the lamps alone: hit one and it comes at you. The water pistol melts them from a distance."
-    },
-    zoan_apice: {
-      it: "la luce del portone si tocca con E. Da lì non si tocca nient'altro: solo la luce, la seconda volta.",
-      en: "the light above the door is touched with E. From there you touch nothing else: only the light, the second time."
     }
   };
 
@@ -687,7 +430,6 @@
 
   function sezione() {
     var p = pagina();
-    if (p.indexOf("/terre/") >= 0) return "terre";
     if (p.indexOf("/spiaggia/") >= 0) return "spiaggia_onirica";
     if (p.indexOf("/terza-porta/") >= 0) return "terza-porta";
     if (p.indexOf("/cosmo/") >= 0) return "cosmo";
@@ -706,19 +448,10 @@
       }
     } catch (e) { }
 
-    /* le terre: la zona in cui ti hanno lasciato */
-    try {
-      if (M.TERRE && typeof M.TERRE.zona === "function") {
-        var z = M.TERRE.zona();
-        if (z && z.id) return z.id;
-      }
-    } catch (e) { }
-
     var p = pagina();
     if (p.indexOf("/spiaggia/") >= 0) return "spiaggia_onirica";
     if (p.indexOf("/terza-porta/") >= 0) return "terza-porta";
     if (p.indexOf("/cosmo/") >= 0) return "cosmo";
-    if (p.indexOf("/terre/") >= 0) return "terre";
     if (p.indexOf("museo") >= 0) return "hub";
     return "altro";
   }
@@ -791,70 +524,6 @@
       }
     },
     {
-      id: "zoan",
-      k: ["zoan", "lampadina", "lampadine", "sagome", "buio", "lucidus", "reparto", "città sotto", "citta sotto", "sottosuolo"],
-      r: {
-        it: "Lucidus City è la città sotto le fabbriche, e si visita dal basso verso l'alto: il sottosuolo coi tubi, la strada coi neon, il reparto 9 con l'agente, la scalata fuori dalla città, e in cima la luce grande — che non è una lampada: è il portone della Lucidus, ed è del ragno. Si vede poco, e quel poco lo fanno le lampade: le sagome lampadina stanno per conto loro nel buio, e vengono addosso solo se le colpisci — allora si sciolgono con l'acqua. In cima si tocca la luce due volte, e si finisce nel bosco.",
-        en: "Lucidus City is the city under the works, and you visit it from the bottom up: the pipe undercity, the neon street, department 9 with its officer, the climb out of the city, and at the top the big light — which is not a lamp: it's the Lucidus door, and it belongs to the spider. You can't see much, and what little you see is made by the lamps: the bulb silhouettes keep to themselves in the dark and only come at you if you hit them — then they melt with water. At the top you touch the light twice, and you end up in the wood."
-      }
-    },
-    {
-      id: "ragno",
-      k: ["ragno", "ragni", "occhi rossi", "scalinata", "scala di marmo", "idolo"],
-      r: {
-        it: "Il ragno della scalinata non è di marmo e non è un idolo: è nero, ha otto occhi rossi, e scende mentre sali. Non attraversa la strada — la aspetta. Nel bosco, invece, i ragni scendono dai rami, e quelli li puoi colpire.",
-        en: "The staircase spider isn't marble and isn't an idol: it's black, it has eight red eyes, and it comes down as you climb. It doesn't cross the road — it waits. In the wood, the spiders drop from the branches, and those you can hit."
-      }
-    },
-    {
-      id: "latte",
-      k: ["latte", "latte materno", "fabbriche", "fabbrica", "cisterne", "reparto"],
-      r: {
-        it: "Latte Materno è il fondo delle terre: un capannone lungo mezzo chilometro, le cisterne, gli spilli che colano, e un reparto dove nessuno è mai andato in pensione. Non è pieno: fra un macchinario e l'altro c'è il vuoto, e in quel vuoto si sentono i passi.",
-        en: "Latte Materno is the bottom of the lands: a hall half a kilometre long, the cisterns, the dripping taps, and a floor where nobody ever retired. It isn't crowded: between one machine and the next there's emptiness, and in that emptiness you hear your own steps."
-      }
-    },
-    {
-      id: "agenti",
-      k: ["agente", "agenti", "poliziotto", "poliziotti", "divisa", "manganello", "preingresso", "linea gialla", "permesso"],
-      r: {
-        it: "Gli agenti stanno nel preingresso, di là dalla linea gialla. Prima ti dicono «non puoi passare» e sono gentili; se la linea la passi, il manganello lo alzano davvero. Non si convincono con le parole: o torni indietro, o passi.",
-        en: "The officers are in the check-in, past the yellow line. First they say «you can't pass» and they're polite; cross the line and the baton really comes up. Words don't convince them: either you go back, or you go through."
-      }
-    },
-    {
-      id: "operai",
-      k: ["operaio", "operai", "lampada", "lampadina", "testa di lampada", "spillo", "mungere", "latta"],
-      r: {
-        it: "Gli operai delle fabbriche hanno una lampadina avvitata al posto della testa e il grembiule sporco di latte. Stanno allo spillo, si chinano, riempiono la latta: NON ti attaccano, e non si spostano nemmeno. Se li tocchi cadono, e la lampada si spegne. Chi spara è un altro: è la polizia del latte.",
-        en: "The factory workers have a lightbulb screwed in where the head should be and an apron stained with milk. They stand at the tap, bend down, fill the can: they do NOT attack you, and they don't even move aside. Touch them and they fall, and the lamp goes out. The ones who shoot are different: that's the milk police."
-      }
-    },
-    {
-      id: "sparo",
-      k: ["sparano", "spara", "sparo", "pistola", "pallottole", "colpi", "proiettili", "guardie", "polizia del latte"],
-      r: {
-        it: "Le guardie del reparto prima urlano «alt», poi alzano il braccio, poi sparano: si vede arrivare, ed è l'unica cosa onesta che fanno. Contro i colpi non c'è scudo, c'è la gomma: con la gomma in mano i proiettili si cancellano a mezz'aria — non costa inchiostro, e vale anche con le mani vuote. Le forbici, invece, li aprono in due. La gomma difende, le forbici offendono: è lo stesso gesto, ed è lo stesso tempo.",
-        en: "The floor guards shout «halt» first, then raise the arm, then shoot: you see it coming, and it's the only honest thing they do. Against bullets there's no shield — there's the eraser: with the eraser in hand the bullets are wiped out of the air (it costs no ink, and it works even with empty hands). The scissors cut them in two. The eraser defends, the scissors attack: same gesture, same timing."
-      }
-    },
-    {
-      id: "donna",
-      k: ["donna", "donne", "madre", "seni", "tette", "tubi", "gigante", "cielo", "statue", "balia", "balie", "robot"],
-      r: {
-        it: "Non sono donne: sono macchine con la forma di una donna. Il petto è una caldaia, la pancia un portello col manometro, le braccia due paranchi, e al posto della faccia una lampada rossa. Quella immensa sta seduta nel fumo sopra i tralicci, e i tubi non le escono dal petto: ci entrano. Le altre stanno nelle nicchie, tre metri di lamiera, e hanno il capo chino sulla latta.",
-        en: "They aren't women: they're machines shaped like a woman. The chest is a boiler, the belly a hatch with a gauge, the arms two winches, and instead of a face a red lamp. The immense one sits in the smoke above the trusses, and the pipes don't come out of her chest: they go in. The others stand in the niches, three metres of sheet metal, heads bowed over the can."
-      }
-    },
-    {
-      id: "corteo",
-      k: ["corteo", "sagome", "valigia", "metro", "stazione", "banchina", "treno", "fila"],
-      r: {
-        it: "La fila è una sola e non si ferma mai: scende dal treno, sale le scale della stazione, attraversa la sabbia, il bosco, le rovine e la città. Ognuno ha la valigia e una lampadina al posto della testa. Nessuno ti guarda, e nessuno aspetta.",
-        en: "The queue is one single thing and it never stops: it gets off the train, climbs the station stairs, crosses the beach, the wood, the ruins and the city. Each one has a suitcase and a bulb for a head. Nobody looks at you, and nobody waits."
-      }
-    },
-    {
       id: "museo",
       k: ["museo", "mostra", "portfolio", "sito", "pagine", "sezioni"],
       r: {
@@ -900,14 +569,6 @@
       r: {
         it: "Tu sei il coniglio: uno che cammina, salta, raccoglie e colpisce. Nessuno ti spiega perché. Io sono quello che parla, tu sei quello che fa — e francamente mi conviene.",
         en: "You're the rabbit: one who walks, jumps, picks things up and hits. Nobody explains why. I'm the one who talks, you're the one who does — and frankly that suits me."
-      }
-    },
-    {
-      id: "morte",
-      k: ["morire", "morte", "vite", "cuori", "tempio", "ricominciare", "game over"],
-      r: {
-        it: "Quando ti prendono, perdi una vita e per un attimo non ti possono toccare: il lampo rosso è quello, non un errore di disegno. Finite le vite si finisce nel tempio, e dal tempio si torna, ma il quaderno tiene il conto.",
-        en: "When they get you, you lose a life and for a moment you can't be hit: that red flash is that, not a drawing bug. When the lives are gone you end up in the temple, and from the temple you come back, but the notebook keeps count."
       }
     },
     {
@@ -1137,7 +798,6 @@
   function suggerimenti() {
     var ids = ["comandi", "dove", "fare"];
     var l = scheda().sez || sezione();
-    if (l === "terre") ids.push("ragno", "zoan");
     return ids;
   }
 
@@ -1359,10 +1019,6 @@
     museo: {
       it: "Ah, sei tu. Il museo è il portfolio con le gambe: invece di scorrere si cammina, si apre una porta con E e si ascolta una radio che non si spegne mai. Ti dico dove sei, poi torno a non fare niente: è un lavoro come un altro, e lo faccio bene.",
       en: "Ah, you. The museum is the portfolio with legs: instead of scrolling you walk, open a door with E and listen to a radio that never switches off. I'll tell you where you are, then I'll go back to doing nothing: it's a job like any other, and I'm good at it."
-    },
-    terre: {
-      it: "Eccoti. Le terre sono la strada unica che porta dalla sabbia alle fabbriche: → per camminare, spazio per saltare, F per colpire. Non ci si perde, si cammina. Il resto è paesaggio, e il paesaggio qui ha i denti.",
-      en: "There you are. The lands are the single road from the sand to the factories: → to walk, space to jump, F to hit. You don't get lost, you walk. The rest is scenery, and the scenery here has teeth."
     },
     spiaggia_onirica: {
       it: "La spiaggia onirica: la porta 01, dietro la grata della lumaca. Notte, luna, quattro tavoli e una spada. Frecce per camminare, spazio per menare, E per sederti; chiusi i quattro minigiochi, la donna dagli occhi rossi apre il quinto.",

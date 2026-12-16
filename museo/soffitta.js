@@ -143,16 +143,10 @@
       id: 2,
       emoji: "🕷️",
       x: 1520, w: 196, h: 372,
-      /* da qui non si va in nessuna stanza e non si apre nessuna
-         serratura: si apre il pannello dell'ultima partita (vedi
-         interactDoor, più sotto). La grata è chiusa da fuori, e si apre
-         dall'altra parte: le due porte col ragno — quella in fondo al
-         bosco e quella in fondo alla città, che sono la stessa porta —
-         la aprono tutte e due. Ma il pannello si apre lo stesso: il
-         posto c'è, e l'ultima partita pure: quella del pianeta.
-         `nav` è solo il posto in cui si entra se il pianeta non è mai
-         stato salvato: la metro, dove il pianeta mette i piedi da solo */
-      unlocked: false,
+      /* la porta del pianeta: non ha una stanza dietro, apre il
+         pannello dell'ultima partita (openSalvataggi). `nav` è il
+         posto in cui si entra se non si è mai salvato: la metro */
+      unlocked: true,
       title: "Porta 02 — i Ragni",
       sub: "L'ULTIMA PARTITA",
       hint: "APRI [E]",
@@ -160,20 +154,11 @@
       panel: {
         it: {
           head: "PORTA 02 — I RAGNI",
-          body: "La grata c'è, il simbolo è quello, ma la serratura è chiusa " +
-            "da fuori. Chi la apre non lo fa da qui: la apre dall'altra parte, " +
-            "in fondo al bosco dietro la luce, dove c'è una porta sola con un " +
-            "ragno dipinto sopra. Questa non porta in una stanza: tiene " +
-            "l'ultima partita. Il pianeta, al punto in cui l'hai lasciato."
+          body: "La grata è aperta. Non porta in una stanza: tiene l'ultima partita. Il pianeta, al punto in cui l'hai lasciato."
         },
         en: {
           head: "DOOR 02 — THE SPIDERS",
-          body: "The bars are there, the symbol is the same, but the lock is " +
-            "shut from the outside. Whoever opens it does not do it from here: " +
-            "they do it from the other side, at the end of the wood behind the " +
-            "light, where a single door stands with a spider painted above it. " +
-            "This one does not lead into a room: it holds the last game. The " +
-            "planet, where you left it."
+          body: "The bars are open. This door does not lead into a room: it holds the last game. The planet, where you left it."
         }
       }
     },
@@ -1640,22 +1625,6 @@
      6. LA STANZA INTERA
      ============================================================ */
 
-  /* ---- la serratura della porta 02 ----------------------------
-     La porta dei ragni non si apre dalla soffitta: si apre dalle
-     terre, dalle porte col ragno — quella in fondo alla città e quella
-     in fondo al bosco, che sono la stessa porta. Il quaderno
-     (museo/stato.js) è l'unico che lo sa, e glielo si chiede ogni
-     volta che si disegna o si mira: così, se il segno arriva mentre
-     la stanza è già aperta, la grata si apre senza ricaricare
-     niente — e se il quaderno non c'è, resta chiusa e basta. */
-  function aggiornaSerratura() {
-    var q = M.STATO;
-    var apre = !!(q && q.sbloccato && q.sbloccato("ragno"));
-    for (var i = 0; i < DOORS.length; i++) {
-      if (DOORS[i].id === 2) DOORS[i].unlocked = apre;
-    }
-  }
-  S.aggiornaSerratura = aggiornaSerratura;
 
   S.paintRoom = function (ctx, room, t, cam) {
     var minX = room.minX || 0;
@@ -1665,7 +1634,6 @@
     var x0 = cam.x - 220, x1 = cam.x + cam.w + 220;
     var i;
 
-    aggiornaSerratura();
 
     ctx.save();
 
@@ -1732,7 +1700,6 @@
     var isIt = lang() !== "en";
     var dL, i;
 
-    aggiornaSerratura();
 
     /* la scala, nella Sala Interattiva: si sale in soffitta */
     if (room.id === "interattivo" || room.id === "codec") {
