@@ -17,7 +17,7 @@
   "use strict";
 
   var P = root.PIANETA;
-  var u = P.u, B = P.B, D = B.def, W = P.W, O = P.O, C = P.C, BE = P.BE, CI = P.CI;
+  var u = P.u, B = P.B, D = B.def, W = P.W, O = P.O, C = P.C, BE = P.BE, CI = P.CI, MT = P.MT;
   var TS = P.TS, LW = P.LW, LH = P.LH;
   var doc = root.document;
 
@@ -79,6 +79,14 @@
       for (var i = 0; i < 40; i++) O.zaino[i] = o.zaino[i] || null;
       O.sel = o.sel || 0;
       if (o.stato) { stato = o.stato; stato.nuovo = false; stato.visti = stato.visti || {}; }
+      /* il pianeta si rifà dal seme ogni volta: se nel frattempo la
+         città (o la metro) è stata ricostruita, il coniglio salvato può
+         trovarsi dentro un muro. Si rimette in piedi lì dov'era, sopra
+         il pieno: è così che la grata n.2 della soffitta riprende
+         l'ultima partita senza sorprese */
+      var vx = C.x, vy = C.y;
+      C.posa(Math.floor(vx / TS), Math.floor(vy / TS));
+      if (Math.abs(C.y - vy) < TS * 0.75) C.y = vy;
       return true;
     } catch (e) {
       if (root.console) console.warn("[pianeta] salvataggio rotto, si ricomincia", e);
@@ -162,10 +170,23 @@
     ui.armeria = true; ui.zaino = false; ui.cassa = null;
     P.snd("porta");
   };
+  /* dal menu si scende alla metro: non è più un'altra pagina, è la
+     banchina sotto la spiaggia. Un sipario d'inchiostro, e si è lì */
   G.vaiStazione = function () {
-    salva();
     P.snd("inchiostro");
-    sipario = { t: 0, dove: "../terre/index.html?zona=stazione" };
+    sipario = {
+      t: 0, fn: function () {
+        var s = W.luoghi.stazione;
+        C.posa(s.x - 3, s.y - 1); C.dir = 1;
+        cam.x = C.x - VW / zoom / 2; cam.y = C.y - VH / zoom / 2;
+        salva();
+      }
+    };
+  };
+  /* si è saliti sul treno: si va al museo, e il viaggio si riavvolge */
+  G.viaggio = function () {
+    salva();
+    sipario = { t: 0, dove: "../museo.html?stanza=hub&x=11240&da=treno", lento: true };
   };
   var sipario = null;
 
@@ -263,8 +284,19 @@
       c.fillStyle = "#c0181c"; c.fillRect(bx + 1, 91, (w - 2) * b.vita / b.vitaMax, 6);
     }
 
+    /* ---- la porta aperta del treno ---- */
+    var pt = MT && !G.uiAperta() ? MT.portaVicina() : null;
+    if (pt) {
+      var px2 = u.dxPx(cam.x, pt.x) * zoom, py2 = (pt.y - 8 - cam.y) * zoom;
+      c.font = "12px " + FONT; c.textAlign = "center";
+      var tw2 = c.measureText("E · sali").width + 14;
+      c.fillStyle = "rgba(236,229,212,0.92)"; c.fillRect(px2 - tw2 / 2, py2 - 18, tw2, 18);
+      c.fillStyle = "#1a1614"; c.fillText("E · sali", px2, py2 - 5);
+      c.textAlign = "left";
+      if (tocco) zona(px2 - tw2 / 2, py2 - 18, tw2, 18, function () { P.premuto.usa = true; });
+    }
     /* ---- quello che si può usare (E) ---- */
-    if (C.usaVicino && !G.uiAperta() && C.morto <= 0) {
+    else if (C.usaVicino && !G.uiAperta() && C.morto <= 0) {
       var q = C.usaVicino, nome = "", qx, qy;
       if (q.npc) { nome = "E · l'armeria"; qx = (u.dxPx(cam.x, BE.armaiolo.x)) * zoom; qy = (BE.armaiolo.y - 76 - cam.y) * zoom; }
       else {
@@ -571,7 +603,7 @@
     c.font = "11px " + FONT;
     for (var k in W.luoghi) {
       var L = W.luoghi[k];
-      if (k === "risveglio") continue;
+      if (k === "risveglio" || k === "metro") continue;
       var lx = u.dxT(cx, L.x), ly = L.y - cy;
       if (Math.abs(lx) < MW / 2 && Math.abs(ly) < MH / 2) {
         c.fillStyle = "#ffd070"; c.fillRect(x0 + w / 2 + lx * sc - 2, y0 + h / 2 + ly * sc - 2, 5, 5);
@@ -670,7 +702,7 @@
               ["clic", "piccone: scava · blocco: costruisce · arma: colpisce"], ["tasto destro", "lo stesso, nel muro di fondo"],
               ["Z", "inverte davanti e fondo"], ["1…0, rotella", "la barra"], ["E", "casse, porte, armeria, metro, altare"],
               ["I", "zaino"], ["Q", "butta"], ["M", "mappa"], ["R", "radio"]].map(function (r) { return "<kbd>" + r[0] + "</kbd><span>" + r[1] + "</span>"; }).join("") +
-              "</div><h3>il pianeta</h3><p>Gira su sé stesso: chi cammina sempre dritto torna dove è partito. Sette posti in fila: il mare nero, la spiaggia di cenere, il bosco rosso, le rovine, la città di marmo, le fabbriche Latte Materno, la piana. Sotto, la roccia ha vene d'ossa, di ferro e d'occhi. All'armeria in città le ossa diventano armi.</p><p>Il ragno grande come il sole dorme sopra il nido, nel bosco. L'altare lo sveglia.</p>";
+              "</div><h3>il pianeta</h3><p>Gira su sé stesso: chi cammina sempre dritto torna dove è partito. Sette posti in fila: il mare nero, la spiaggia di cenere, il bosco rosso, le rovine, Lucidus City (la città di marmo e di neon), le fabbriche Latte Materno, la piana. Sotto, la roccia ha vene d'ossa, di ferro e d'occhi. All'armeria in città le ossa diventano armi.</p><p>Il ragno grande come il sole dorme sopra il nido, nel bosco. L'altare lo sveglia.</p>";
           }
         },
         { id: "metro", nome: "scendi alla metro", azione: function () { menu.chiudi(); G.vaiStazione(); } },
@@ -823,8 +855,11 @@
       stato.ora += dt / CI.GIORNO;
       if (stato.ora >= 1) { stato.ora -= 1; stato.giorno++; G.dici("giorno " + stato.giorno); }
       W.LUCE.dinamiche.length = 0;
-      C.passo(dt, mira);
+      /* alla porta aperta del treno, E fa salire (metro.js) */
+      if (MT && pr.usa && MT.sali()) pr.usa = false;
+      if (!(MT && MT.dentro)) C.passo(dt, mira);
       BE.passo(dt, CI.notte(stato.ora));
+      if (MT) MT.passo(dt);
       liqT += dt;
       if (liqT > 0.05) { liqT = 0; W.LQ.passo(2500); }
       salvaT += dt;
@@ -864,18 +899,22 @@
     ctx.imageSmoothingEnabled = true;
     CI.disegna(ctx, camX, camY, VW, VH, stato.ora, t, zoom, !stato.ragnoVinto && !BE.boss());
     ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
+    /* la fossa dei binari e il treno: dietro i blocchi, davanti al cielo */
+    if (MT) MT.disegnaDietro(ctx, camX, camY, vw, vh, t);
     B.disegna(ctx, camX, camY, vw, vh);
     if (C.scavo) {
       var X = u.dxPx(camX, C.scavo.tx * TS), Y = C.scavo.ty * TS - camY;
       if (C.scavo.duro) { ctx.strokeStyle = "rgba(255,60,40,0.7)"; ctx.lineWidth = 1.5; ctx.strokeRect(X + 1, Y + 1, TS - 2, TS - 2); }
       else B.crepa(ctx, X, Y, C.scavo.k);
     }
+    if (MT) MT.disegnaMezzo(ctx, camX, camY, vw, vh, t);
     BE.disegna(ctx, camX, camY, vw, vh, t);
-    C.disegna(ctx, camX, camY, t, dt);
+    if (!(MT && MT.dentro)) C.disegna(ctx, camX, camY, t, dt);
     W.LQ.disegna(ctx, camX, camY, vw, vh, t);
     W.LUCE.disegna(ctx, camX, camY, CI.notteK > 0.5);
     /* gli aloni delle luci: si sommano sopra il buio */
     aloni(ctx, camX, camY, vw, vh, t);
+    if (MT) MT.disegnaSopra(ctx, camX, camY, vw, vh, t);
     BE.disegnaSopra(ctx, camX, camY, vw, vh, t);
     /* il riquadro del blocco che si punta */
     disegnaMirino(ctx, camX, camY, mira);
@@ -887,9 +926,14 @@
     /* il sipario d'inchiostro (alla metro) */
     if (sipario) {
       sipario.t += dt;
-      ctx.fillStyle = "rgba(4,3,4," + Math.min(1, sipario.t / 0.6) + ")";
+      var sd = sipario.lento ? 1.6 : 0.6;
+      ctx.fillStyle = "rgba(4,3,4," + Math.min(1, sipario.t / sd) + ")";
       ctx.fillRect(0, 0, VW, VH);
-      if (sipario.t > 0.7 && !sipario.via) { sipario.via = true; root.location.href = sipario.dove; }
+      if (sipario.t > sd + 0.1 && !sipario.via) {
+        sipario.via = true;
+        if (sipario.fn) { sipario.fn(); sipario = null; entrata = 0; }
+        else root.location.href = sipario.dove;
+      }
     }
     if (entrata < 1) {
       entrata += dt / 1.2;
@@ -911,7 +955,16 @@
       if (!d || !d.luce || d.luce < 0.3) continue;
       var X = u.dxPx(camX, x * TS + TS / 2), Y = y * TS + TS / 2 - camY;
       var trem = id === 24 ? 0.85 + Math.sin(t * 13 + x) * 0.1 + Math.sin(t * 7.3 + y) * 0.05 : 1;
-      var r = (id === 25 ? 120 : id === 24 ? 70 : 50) * trem;
+      /* i neon della metro: uno su sette sfarfalla, e a volte si spegne */
+      if (id === 48 && u.hash(x * 3.1 + y) < 0.15) {
+        var fl = Math.sin(t * 31 + x) * Math.sin(t * 7.7 + y * 2);
+        trem = fl > 0.55 ? 0.12 : (u.hash(Math.floor(t * 9) + x) < 0.12 ? 0.3 : 1);
+      }
+      /* le insegne di Lucidus City: si accendono piano, e ogni tanto
+         una perde il gas per un attimo */
+      var insegna = id >= 53 && id <= 55;
+      if (insegna) trem = Math.sin(t * (2.4 + u.hash(x * 1.7 + y) * 3.1)) > -0.9 ? 0.9 + Math.sin(t * 3 + x) * 0.1 : 0.15;
+      var r = (id === 25 ? 120 : id === 24 ? 70 : id === 48 ? 95 : insegna ? 80 : 50) * trem;
       var g = c.createRadialGradient(X, Y, 1, X, Y, r);
       g.addColorStop(0, "rgba(" + d.lrgb + "," + (0.22 * trem) + ")");
       g.addColorStop(1, "rgba(" + d.lrgb + ",0)");
@@ -953,15 +1006,17 @@
      L'AVVIO
      ============================================================ */
   B.cuoci();
-  var daStazione = query("da") === "stazione";
+  var daStazione = query("da") === "stazione" || query("da") === "treno";
   var caricato = query("nuovo") === "1" ? false : carica();
   if (!caricato) nuovoPianeta(query("seme") ? +query("seme") : null);
   else if (daStazione) {
-    /* chi torna dal treno ricompare nella banchina murata */
+    /* chi torna dalle terre ricompare in banchina */
     var s = W.luoghi.stazione;
-    C.posa(s.x - 2, s.y - 1);
-    C.dir = -1;
+    C.posa(s.x - 3, s.y - 1);
+    C.dir = 1;
   }
+  /* chi arriva col treno dal museo scende dalla porta buona */
+  if (query("da") === "treno" && MT) MT.arrivo();
   if (!caricato || daStazione) titolo = { t: 0, nome: "IL PIANETA", sotto: W.biomaNome(Math.floor(C.x / TS)) };
   biomaQui = W.bioma(Math.floor(C.x / TS));
   cam.x = C.x - VW / zoom / 2; cam.y = C.y - VH / zoom / 2;

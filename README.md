@@ -299,33 +299,27 @@ fare, così un portatile con lo schermo tattile resta un portatile.
   arrivava venti secondi dopo l'apertura di qualunque pagina, e se ne andava
   proprio mentre la si stava per premere.
 
-### La porta 02 della soffitta (le due partite)
+### La porta 02 della soffitta (l'ultima partita)
 
 La seconda porta della soffitta non ha una stanza dietro e non ha una pagina
-sua: **apre il pannello delle due partite** (`openSalvataggi` in
-`museo/soffitta.js`). Nel pannello ci sono due righe — la città e il bosco — con
-il posto in cui si è stati l'ultima volta. Se un ramo non ha un posto la riga
-resta il nome della zona e il tasto: niente «mai cominciata», che era una
-scritta, e questa grata non ne ha mai volute. `RIPRENDI` porta nelle terre:
+sua: **apre il pannello dell'ultima partita** (`openSalvataggi` in
+`museo/soffitta.js`). Nel pannello c'è una riga sola, **il pianeta**, con il
+giorno e la `x` in cui lo si è lasciato (letti dal salvataggio del pianeta,
+`localStorage` `pianeta:v1`). `RIPRENDI` porta lì:
 
 ```
-../terre/index.html?zona=zoan_terra&x=…     la città (Lucidus City)
-../terre/index.html?zona=zoan_bosco&x=…     il bosco
+pianeta/index.html                  si riprende da dove si era
+pianeta/index.html?da=stazione      se il pianeta non è mai stato salvato
 ```
 
-L'`x` è quello del segnalibro (`MUSEO.STATO.checkpoint("citta"|"bosco")`, che
-`terre/mondo.js` scrive a ogni posto nuovo, con `zoan_bosco` sul ramo del bosco
-e tutto il resto su quello della città; il bosco non si segna entrando — il suo
-posto è la porta, come in città il posto è la porta col ragno). Se un ramo non
-ha ancora un posto, l'`x` non si inventa: si entra dal principio della zona, e i
-piedi li mette la zona con la sua `partenza`.
+I vecchi collegamenti alle terre (la città e il bosco, coi segnalibri di
+`MUSEO.STATO.checkpoint`) sono stati tolti dal pannello: le terre ci sono
+ancora, ma da questa grata non si riprendono più.
 
-I posti **si liberano appena si muore** (`MUSEO.STATO.liberiCheckpoint()` chiamato
-da `T.muori`, non solo da `T.reincarna`): chi è appena morto non può «riprendere»
-dal posto dove l'hanno ammazzato — quella strada riporta davanti a chi l'ha preso.
-E un posto che punta al bosco rosso (`stanza: "tempio"`, rimasto nel quaderno
-delle partite vecchie) si legge come posto vuoto: `RIPRENDI` non riporta mai
-dalla donna dagli occhi rossi, cioè dentro la morte.
+Il pianeta si rigenera dal seme a ogni caricamento e poi rimette quello che si
+è scavato e costruito: se nel frattempo una zona è stata ricostruita (la città,
+la metro), `carica()` in `pianeta/gioco.js` rimette in piedi il coniglio sopra
+il pieno, lì dov'era, così che `RIPRENDI` non lo lasci dentro un muro.
 
 La porta si apre **sempre**, chiusa o no: il suo titolo è solo «Porta 02 🕷», e
 nel pannello non c'è nessuna scritta di grata sigillata («APERTA»/«SIGILLATA»
@@ -663,6 +657,7 @@ Le terre vecchie sono ancora lì, ma da questa porta non ci si arriva più.
 ```
 ../pianeta/index.html                 si riprende da dove si era
 ../pianeta/index.html?da=stazione     si esce dalle scale della metro
+../pianeta/index.html?da=treno        si scende dal treno del museo, in banchina
 ../pianeta/index.html?nuovo=1         un pianeta nuovo (il vecchio si perde)
 ../pianeta/index.html?seme=1234       un pianeta preciso
 ../pianeta/index.html?vetro=0         senza il tubo catodico
@@ -706,7 +701,77 @@ I file, in ordine di caricamento: `nucleo.js` (misure, rumore, tasti, suoni),
 i liquidi, la luce, il salvataggio), `oggetti.js` (zaino, armi, armeria),
 `corpo.js` (il coniglio che scava, salta, nuota e colpisce), `bestie.js` (le
 bestie, il ragno, i proiettili), `cielo.js` (il giorno, il cielo e le sagome
-dietro) e `gioco.js` (il giro di ogni fotogramma, l'interfaccia, il menu).
+dietro), `metro.js` (il treno, la fossa dei binari, le sagome sulle panche, gli
+orologi) e `gioco.js` (il giro di ogni fotogramma, l'interfaccia, il menu).
+
+#### Il pianeta rifatto: bordi, ombre, luce colorata, Lucidus City
+
+Ispirato alle tecniche dei giochi a blocchi (nessun disegno preso da altri:
+la grafica è quella del pianeta):
+
+- **i bordi che si mangiano** (`blocchi.js`, `ORLO`): i materiali naturali non
+  finiscono con una riga dritta. Verso l'aria l'orlo sporge frastagliato con
+  l'inchiostro sul profilo; dove due materiali si toccano, quello «sopra»
+  (cenere > terra > pietra...) sbava nell'altro. Le cose costruite restano dritte.
+- **ombre morbide**: i blocchi davanti fanno ombra sfumata sui muri di fondo, da
+  tutti e quattro i lati.
+- **luce colorata** (`terra.js`, `LUCE.r/g/b`): lampade calde, neon freddi,
+  insegne rosa e gialle, il sangue che arrossa; il treno della metro fa luce calda.
+- **Lucidus City**: la città del pianeta è diventata una gola di torri strette,
+  passerelle di grata con le porte e i cavi, e le insegne che sono figure al
+  neon (un dente, un bulbo, un occhio: blocchi 53–55). Nel cielo, torri con le
+  finestre accese, cartelloni al neon e il megapalazzo col lume in cima.
+- **sotto terra** il fondo lontano ha gli strati della roccia e i tubi vecchi.
+
+#### La metro del pianeta
+
+La stazione non è più una pagina a parte: è **dentro il pianeta**, sotto la
+spiaggia, fatta dei suoi blocchi (`stazione()` in `terra.js`). Una tettoia di
+lamiera col cartello M e un lampione a croce segnano la discesa; **quindici
+gradini** scendono dalla cenere in una sala lunga **ottantaquattro blocchi**:
+neon sotto il soffitto (uno ogni sei blocchi, e qualcuno sfarfalla), maioliche
+bianche sporche con la fascia verde, **colonne fatte di tre pezzi che si
+incastrano** (capitello, fusto, base), panche verdi, la biglietteria in fondo
+alle scale e gli orologi rossi a segmenti, ognuno su un'ora diversa, che ogni
+tanto impazziscono. Sulle panche siedono **le sagome nere**, che respirano e non
+salgono mai.
+
+Dietro la banchina c'è **la fossa dei binari**, che continua nella roccia per
+cinquanta blocchi da ogni lato: chi scava la ritrova. È un muro di fondo nuovo,
+`galleria`, che il disegno dei blocchi salta (lo dipinge `metro.js`, coi pannelli
+arrugginiti e i cavi che pendono da una staffa all'altra) ma che ferma il sole
+come un muro vero. Così il treno sta **in un piano suo**: si disegna dopo il
+cielo e prima dei blocchi, e la banchina, i gradini sospesi e le colonne gli
+passano davanti, mentre il coniglio passa davanti a tutto.
+
+Il treno ha tre vagoni neri con la cintura color osso e la riga rossa, il muso a
+destra col faro e due lumi rossi in coda, i finestrini accesi con gli schienali
+verdi e le teste che non si voltano. Le sue luci **illuminano davvero** la sala
+(`W.LUCE.dinamiche`): i finestrini, il faro davanti al muso, e la luce calda che
+esce dalle porte aperte e casca sulla banchina. È una macchina a stati:
+
+| stato | cosa succede |
+| --- | --- |
+| `vuoto` | la galleria è buia, il semaforo sopra la bocca di sinistra è rosso |
+| `arriva` | esce dalla galleria di sinistra col faro, frena (e stride), si ferma con la porta buona a metà sala |
+| `fermo` | le porte si aprono, venti secondi in banchina (tre, per chi è appena sceso) |
+| `chiude` | le porte si richiudono |
+| `parte` | se ne va dalla galleria di destra, e dopo un po' ne arriva un altro |
+
+Alla porta aperta compare **E · sali**: si sale, le porte si chiudono, il treno
+parte, e di là c'è il museo (`museo.html?stanza=hub&x=11240&da=treno`), col
+viaggio che si riavvolge. Il treno del museo adesso arriva qui
+(`pianeta/index.html?da=treno`): si scende dalla porta buona e il vagone riparte
+subito. In stazione non nasce nessuna bestia (`inStazione()` in `bestie.js`),
+nemmeno di notte, anche se la fossa è buia. Dal menu, **scendi alla metro**
+porta in banchina con un sipario d'inchiostro. La stazione vecchia delle terre
+(`terre/index.html?zona=stazione`) c'è ancora, ma il treno non ci passa più.
+
+I suoni sono del sintetizzatore del pianeta, come tutti gli altri: `treno` (il
+rombo), `freno`, `porte` (lo sbuffo e i due rintocchi) e `rotaia` (i giunti, più
+fitti quanto più va forte). Dei giochi a blocchi si sono prese solo le tecniche
+per far sentire la profondità (i piani uno dietro l'altro, le luci che vengono
+dalle cose, i pezzi che si incastrano); il disegno è quello delle terre.
 
 ### Il vetro: un solo tubo per tutto il sito
 

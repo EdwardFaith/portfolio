@@ -202,6 +202,13 @@
     return null;
   }
 
+  /* la stazione della metro (terra.js), con un margine in blocchi */
+  function inStazione(tx, ty, mg) {
+    var m = W.luoghi.metro;
+    if (!m) return false;
+    var dx = u.dxT(m.hx0 - 6, tx);
+    return dx >= -mg && dx <= (m.hx1 - m.hx0) + 12 + mg && ty >= m.cielo - 4 - mg && ty <= m.by + 2 + mg;
+  }
   function passoNascite(dt, notte) {
     spawnT -= dt;
     if (spawnT > 0) return;
@@ -218,13 +225,16 @@
     }
     /* vicino alla metro, di giorno, si respira */
     var tregua = !notte && Math.abs(u.dxT(tx, W.luoghi.risveglio.x)) < 45 && !sotto;
+    /* e in stazione non nasce niente, né di giorno né di notte: la fossa
+       dei binari è buia, ma è del treno (metro.js) */
+    if (inStazione(tx, ty, 12)) tregua = true;
     var cap = tregua ? 0 : sotto ? 6 : notte ? 9 : 4;
     if (BE.boss()) cap = Math.min(cap, 2);
     if (ostili < cap && Math.random() < 0.65) {
       var specie = sceltaSpecie(bio, sotto, notte, ty > 230);
       var s = SPECIE[specie];
       var p = trovaPosto(sotto, s.vola, s.scava);
-      if (p) {
+      if (p && !inStazione(p.x, p.y, 8)) {
         /* sotto terra si nasce solo al buio */
         if (!sotto || W.LUCE.a(p.x * TS, p.y * TS) < 0.35 || s.scava) {
           if (!(s.buio && !notte && W.LUCE.a(p.x * TS, p.y * TS) > 0.5)) nasce(specie, p.x * TS + TS / 2, (p.y + 1) * TS);

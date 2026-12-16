@@ -2343,10 +2343,11 @@
       if (doc.body && doc.body.classList) doc.body.classList.remove("in-viaggio");
       if (M.SOUND && M.SOUND.duck) { try { M.SOUND.duck(false); } catch (e) { } }
       if (vai) {
-        /* il museo sta nella radice del sito: le terre sono una
-           cartella accanto, non sopra. Si scende in stazione: il viaggio
-           porta al piano di sotto delle terre, non alla sabbia */
-        var dove = "terre/index.html?zona=stazione&da=treno";
+        /* il museo sta nella radice del sito: il pianeta è una
+           cartella accanto, non sopra. Il treno arriva nella stazione
+           sotto la spiaggia del pianeta (pianeta/metro.js), e si scende
+           in banchina dalla porta buona */
+        var dove = "pianeta/index.html?da=treno";
         try {
           root.location.href = dove;
         } catch (e) {

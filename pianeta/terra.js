@@ -73,7 +73,7 @@
     { id: "spiaggia", w: 200, nome: "la spiaggia di cenere" },
     { id: "bosco", w: 250, nome: "il bosco rosso" },
     { id: "rovine", w: 170, nome: "le rovine" },
-    { id: "citta", w: 240, nome: "la città di marmo" },
+    { id: "citta", w: 240, nome: "Lucidus City" },
     { id: "fabbriche", w: 250, nome: "le fabbriche Latte Materno" },
     { id: "piana", w: 170, nome: "la piana di cenere" }
   ];
@@ -358,8 +358,10 @@
     }
     metti(hx0 + 13, cielo + 1, 48);
     colonne.forEach(function (cx, k) {
-      if (cx + 6 < hx1 - 2) metti(cx + 6, cielo + 1, 48);
-      if (k % 2 === 0 && cx + 6 < hx1 - 2) metti(cx + 6, f0 - 1, 50);
+      /* un neon ogni sei blocchi: la sala deve vedersi da un capo all'altro */
+      if (cx + 3 < hx1 - 2) metti(cx + 3, cielo + 1, 48);
+      if (cx + 9 < hx1 - 2) metti(cx + 9, cielo + 1, 48);
+      if (k % 2 === 0 && cx + 7 < hx1 - 2) { metti(cx + 6, f0 - 1, 50); metti(cx + 7, f0 - 1, 50); }
       if (k % 2 === 1 || k === 0) { metti(cx + 3, by, 49); metti(cx + 4, by, 49); }
     });
     /* la biglietteria in fondo alle scale, e un neon sopra la discesa */
@@ -550,31 +552,62 @@
       metti(x0 + 2, h - 1, 24); metti(x0 + w - 3, h - 1, 24);
     }
   }
+  /* LUCIDUS CITY. Non è una strada: è una gola. I palazzi sono più
+     alti e più stretti di prima, e fra l'uno e l'altro, in alto,
+     passano le passerelle di grata coi cavi sopra. Sui muri di fuori
+     sono appese le insegne: figure al neon, mai parole, perché qui
+     nessuno ha imparato a leggere. Il marmo e i mattoni restano
+     quelli della città di prima. */
+  function insegna(x, y, R) {
+    if (g(x, y)) return;
+    metti(x, y, 53 + Math.floor(R() * 3));
+  }
+  function passerella(xa, xb, y) {
+    /* la grata da un muro all'altro, i cavi sopra, e due porte nei
+       muri perché ci si passi davvero */
+    var x;
+    for (x = xa + 1; x < xb; x++) {
+      if (!g(x, y)) metti(x, y, 11);
+      if (!g(x, y - 4)) metti(x, y - 4, 56);
+    }
+    for (var k = 1; k <= 3; k++) { metti(xa, y - k, 28); metti(xb, y - k, 28); }
+  }
   function citta(R) {
     var b = W.BIOMA.citta;
-    var x = b.x0 + 12, i, y;
+    var x = b.x0 + 12, i;
     /* il selciato: la città è piana e lastricata */
     for (i = b.x0 + 6; i < b.x1 - 6; i++) {
       var h = W.alto[u.giraT(i)];
       if (!B.solido(g(i, h))) continue;
       metti(i, h, 8);
     }
-    var fatti = 0;
     var arm = b.x0 + Math.floor(b.w * 0.4);
+    var prima = null;
     while (x < b.x1 - 24) {
-      var w = 10 + Math.floor(R() * 9);
-      var piani = 2 + Math.floor(R() * 4);
+      var w = 9 + Math.floor(R() * 7);
+      var piani = 3 + Math.floor(R() * 4);
       var hh = W.alto[u.giraT(x)];
       var armeria = !W.luoghi.armeria && x > arm;
       if (armeria) { w = 16; piani = 2; }
       palazzo(x, w, piani, hh, R, armeria);
-      fatti++;
+      /* le insegne, sui muri di fuori, ai piani alti */
+      for (var p = 1; p < piani; p++) {
+        if (R() < 0.45) insegna(x - 1, hh - p * 5 - 3, R);
+        if (R() < 0.45) insegna(x + w, hh - p * 5 - 3, R);
+      }
+      /* la passerella col palazzo di prima, se tutti e due arrivano
+         almeno al terzo piano e stanno alla stessa altezza */
+      if (prima && !armeria && !prima.armeria && prima.h === hh) {
+        var pp = Math.min(prima.piani, piani) - 1;
+        if (pp >= 2 && R() < 0.75) passerella(prima.x + prima.w - 1, x, hh - pp * 5);
+      }
+      prima = { x: x, w: w, piani: piani, h: hh, armeria: armeria };
       /* fra un palazzo e l'altro un lampione */
       var gap = 4 + Math.floor(R() * 5);
       lampione(x + w + Math.floor(gap / 2), hh);
       x += w + gap;
     }
-    W.luoghi.citta = { x: b.x0 + Math.floor(b.w / 2), y: W.alto[u.giraT(b.x0 + Math.floor(b.w / 2))], nome: "la città" };
+    W.luoghi.citta = { x: b.x0 + Math.floor(b.w / 2), y: W.alto[u.giraT(b.x0 + Math.floor(b.w / 2))], nome: "Lucidus City" };
   }
 
   /* ---- LE FABBRICHE LATTE MATERNO ----------------------------- */
@@ -975,7 +1008,9 @@
       var lx = Math.floor(u.dxPx(tx0 * TS, s.x) / TS), ly = Math.floor(s.y / TS) - ty0;
       if (lx >= 0 && lx < w && ly >= 0 && ly < h) L[ly * w + lx] = Math.max(L[ly * w + lx], s.v);
     }
-    /* quanto si perde passando: nell'aria poco, nella roccia molto */
+    /* quanto si perde passando: nell'aria poco, nella roccia di più
+       (ma non tanto da far diventare nera la terra appena sotto l'erba:
+       il giorno entra per qualche blocco anche nel pieno) */
     var att = LUCE.att || (LUCE.att = new Float32Array(n));
     if (att.length < n) att = LUCE.att = new Float32Array(n);
     for (y = 0; y < h; y++) {
@@ -983,10 +1018,51 @@
         var ty2 = ty0 + y;
         if (ty2 < 0 || ty2 >= LH) { att[y * w + x] = 0.09; continue; }
         var gi2 = ty2 * LW + u.giraT(tx0 + x);
-        att[y * w + x] = D[fgA[gi2]].opaco ? 0.2 : (lq[gi2] > 4 ? 0.1 : 0.065);
+        att[y * w + x] = D[fgA[gi2]].opaco ? 0.14 : (lq[gi2] > 4 ? 0.1 : 0.065);
       }
     }
-    for (var giro = 0; giro < 2; giro++) {
+    sfuma(L, att, w, h, 2);
+
+    /* IL COLORE DELLA LUCE: le fonti non fanno tutte la stessa luce.
+       Tre griglie in più (rosso, verde, blu) che partono solo dalle
+       cose accese — il sole no, lui è il bianco di fondo — e si
+       spargono con le stesse regole. Poi si sommano sopra il buio */
+    if (!LUCE.r || LUCE.r.length < n) { LUCE.r = new Float32Array(n); LUCE.g = new Float32Array(n); LUCE.b = new Float32Array(n); }
+    var Rr = LUCE.r, Gg = LUCE.g, Bb = LUCE.b, col = false;
+    for (y = 0; y < h; y++) {
+      var ty3 = ty0 + y;
+      for (x = 0; x < w; x++) {
+        i = y * w + x;
+        Rr[i] = Gg[i] = Bb[i] = 0;
+        if (ty3 < 0 || ty3 >= LH) continue;
+        var gi3 = ty3 * LW + u.giraT(tx0 + x);
+        var dd = D[fgA[gi3]];
+        if (dd.luce && dd.rgb) {
+          Rr[i] = dd.rgb[0] * dd.luce; Gg[i] = dd.rgb[1] * dd.luce; Bb[i] = dd.rgb[2] * dd.luce; col = true;
+        } else if (lq[gi3] && lt[gi3] === 3) {
+          /* il sangue fa un poco di luce rossa, come la carne viva */
+          Rr[i] = 0.25; col = true;
+        }
+      }
+    }
+    for (q = 0; q < dl.length; q++) {
+      s = dl[q];
+      if (!s.rgb) continue;
+      lx = Math.floor(u.dxPx(tx0 * TS, s.x) / TS); ly = Math.floor(s.y / TS) - ty0;
+      if (lx >= 0 && lx < w && ly >= 0 && ly < h) {
+        i = ly * w + lx;
+        Rr[i] = Math.max(Rr[i], s.rgb[0] * s.v); Gg[i] = Math.max(Gg[i], s.rgb[1] * s.v); Bb[i] = Math.max(Bb[i], s.rgb[2] * s.v); col = true;
+      }
+    }
+    LUCE.colore = col;
+    if (col) { sfuma(Rr, att, w, h, 2); sfuma(Gg, att, w, h, 2); sfuma(Bb, att, w, h, 2); }
+    LUCE.x0 = tx0; LUCE.y0 = ty0; LUCE.w = w; LUCE.h = h;
+  };
+  /* la luce si sparge: due passate avanti e indietro, e ogni passo
+     costa quanto dice att */
+  function sfuma(L, att, w, h, giri) {
+    var x, y, i, v;
+    for (var giro = 0; giro < giri; giro++) {
       for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
         i = y * w + x;
         v = L[i];
@@ -1002,8 +1078,7 @@
         L[i] = v;
       }
     }
-    LUCE.x0 = tx0; LUCE.y0 = ty0; LUCE.w = w; LUCE.h = h;
-  };
+  }
   /* quanta luce c'è in un punto del mondo (per le bestie che temono il buio) */
   LUCE.a = function (px, py) {
     var x = Math.floor(u.dxPx(LUCE.x0 * TS, px) / TS), y = Math.floor(py / TS) - LUCE.y0;
@@ -1033,6 +1108,27 @@
     c.imageSmoothingEnabled = true;
     var X = u.dxPx(camX, LUCE.x0 * TS) - TS / 2, Y = LUCE.y0 * TS - camY - TS / 2;
     c.drawImage(LUCE.cv, 0, 0, w, h, X, Y, w * TS + TS, h * TS + TS);
+    /* il colore: sommato sopra, piano. Le lampade scaldano, i neon
+       raffreddano, la carne viva e il sangue arrossano */
+    if (LUCE.colore) {
+      if (!LUCE.cvc) LUCE.cvc = root.document.createElement("canvas");
+      if (LUCE.cvc.width !== w || LUCE.cvc.height !== h) { LUCE.cvc.width = w; LUCE.cvc.height = h; LUCE.imgc = null; }
+      var tc = LUCE.cvc.getContext("2d");
+      if (!LUCE.imgc) LUCE.imgc = tc.createImageData(w, h);
+      var dc = LUCE.imgc.data, Rr = LUCE.r, Gg = LUCE.g, Bb = LUCE.b;
+      for (var k = 0, nn = w * h; k < nn; k++) {
+        var r = Rr[k], gg = Gg[k], bb = Bb[k], mx = Math.max(r, gg, bb);
+        if (mx <= 0.01) { dc[k * 4 + 3] = 0; continue; }
+        dc[k * 4] = Math.min(255, r / mx * 255); dc[k * 4 + 1] = Math.min(255, gg / mx * 255); dc[k * 4 + 2] = Math.min(255, bb / mx * 255);
+        dc[k * 4 + 3] = Math.round(Math.min(1, mx) * 255);
+      }
+      tc.putImageData(LUCE.imgc, 0, 0);
+      c.globalCompositeOperation = "lighter";
+      c.globalAlpha = notte ? 0.3 : 0.2;
+      c.drawImage(LUCE.cvc, 0, 0, w, h, X, Y, w * TS + TS, h * TS + TS);
+      c.globalAlpha = 1;
+      c.globalCompositeOperation = "source-over";
+    }
     c.restore();
   };
 
