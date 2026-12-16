@@ -167,17 +167,18 @@ export function creaMenu(ctx, D) {
 
   // IL MENU ROSSO: le tre lineette nella sfera rossa, come in tutti i siti. Qui piccola, in alto a destra
   let bottone;
-  if (window.MenuRosso) { bottone = window.MenuRosso.sfera({ misura: touch ? 38 : 34, fisso: true, titolo: 'menu (Esc)' }); bottone.id = 'menuBtn'; }
+  // un tocco apre la tendina dei siti (sito classico, 2D, desktop, 3D); da li' anche il menu di gioco, o Esc
+  if (window.MenuRosso) { bottone = window.MenuRosso.sfera({ misura: touch ? 32 : 28, fisso: true, titolo: 'menu (Esc)', tendina: { base: '', qui: '3d', menu: () => apri(), menuNome: 'menu di gioco' } }); bottone.id = 'menuBtn'; }
   else {
     bottone = document.createElement('button'); bottone.id = 'menuBtn'; bottone.type = 'button';
     bottone.setAttribute('aria-label', 'menu'); bottone.title = 'menu (Esc)';
     if (touch) { bottone.classList.add('tondo'); bottone.textContent = '❚❚'; } else bottone.innerHTML = '<span style="opacity:.6">Esc</span> menu';
   }
   bottone.addEventListener('pointerdown', e => e.stopPropagation());
-  bottone.addEventListener('click', e => { e.stopPropagation(); aperto ? chiudi(true) : apri(); });
+  if (!bottone.classList.contains('mr-sfera')) bottone.addEventListener('click', e => { e.stopPropagation(); aperto ? chiudi(true) : apri(); });
   document.body.appendChild(bottone);
   const vecchio = document.getElementById('suono'); if (vecchio) vecchio.style.display = 'none';   // il suono adesso sta nel menu
-  setInterval(() => { bottone.style.display = !aperto && viaggio.st.enabled && !schermataSu() && !document.pointerLockElement ? (bottone.classList.contains('mr-sfera') ? 'grid' : 'flex') : 'none'; }, 250);
+  setInterval(() => { bottone.style.display = !aperto && viaggio.st.enabled && !schermataSu() ? (bottone.classList.contains('mr-sfera') ? 'grid' : 'flex') : 'none'; }, 250);
 
   /* ---------------- le pagine ---------------- */
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

@@ -78,7 +78,10 @@
         <p><a href="sito.html" style="color:#c4211c">sito classico</a> · <a href="museo.html" style="color:#c4211c">sito 2D</a> · <a href="desktop/index.html" style="color:#c4211c">sito desktop</a> · <a href="radio-kaoss.html?stanza=corridoio" style="color:#c4211c">sito 3D</a></p>
     </main>
     <script src="liminal/bocca.js?v=25"></script>
-    <script src="liminal/avvio.js?v=76"></script>
+    <script src="liminal/avvio.js?v=77"></script>
+    <!-- il menu rosso, come in tutti i siti: piccolo, in alto a destra, sempre visibile; un tocco e si sceglie il sito -->
+    <script src="menu-rosso.js?v=3"></script>
+    <script>MenuRosso.sfera({ misura: 30, fisso: true, titolo: 'scegli il sito', tendina: { base: '', qui: 'liminal' } });</script>
     <noscript>
         <div style="position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;color:#cfcac2;font:15px Consolas,monospace;text-align:center">
             liminal.exe ha bisogno di JavaScript.

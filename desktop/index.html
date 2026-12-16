@@ -192,7 +192,7 @@
   <div id="ctx" hidden></div>
   <div id="nero" hidden></div>
 
-  <script src="../menu-rosso.js?v=2"></script>
+  <script src="../menu-rosso.js?v=3"></script>
   <script src="../storia.js"></script>
   <script>window.MUSEO = window.MUSEO || {};</script>
   <script src="../museo/data.js"></script>
@@ -892,7 +892,8 @@
        desktop (le interfacce per i live), gli altri siti, e il ritorno a liminal.exe */
     if (!dentro && window.MenuRosso) {
       const MR = window.MenuRosso;
-      const sf = MR.sfera({ misura: 32, tenue: true, fisso: true, titolo: 'menu' });
+      // sempre visibile (non piu' trasparente): un tocco apre la tendina dei siti
+      const sf = MR.sfera({ misura: 28, fisso: true, titolo: 'menu', tendina: { base: '../', qui: 'desktop', menu: () => menuR.apri(), menuNome: 'il menu del desktop' } });
       const menuR = MR.finestra({
         titolo: 'DESKTOP',
         dove: () => 'le <b>interfacce</b> dell\'artista',
@@ -911,7 +912,6 @@
         ],
         prima: 'cose'
       });
-      sf.addEventListener('click', e => { e.stopPropagation(); menuR.aperto ? menuR.chiudi() : menuR.apri(); });
     }
     $('mostra').addEventListener('click', e => { e.stopPropagation(); document.querySelectorAll('.finestra').forEach(w => w._riduci && w._riduci()); });
     const ora = $('ora');
