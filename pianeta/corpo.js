@@ -600,6 +600,8 @@
     var id = W.fg(mtx, mty);
     if (D[id] && D[id].usa && distT(mtx * TS + 10, mty * TS + 10) < 4) return { tx: mtx, ty: mty, id: id };
     if (P.BE && P.BE.mercanteVicino && P.BE.mercanteVicino(C.x, C.y)) return { npc: "armaiolo" };
+    /* il giorno delle porte le assi vengono prima delle chiacchiere */
+    if (P.SE && P.SE.usabile) { var su0 = P.SE.usabile(C.x, C.y, "assi"); if (su0) return su0; }
     if (P.GE && P.GE.vicino) { var gid = P.GE.vicino(C.x, C.y); if (gid != null) return { npc: "gente", gid: gid }; }
     if (P.SE && P.SE.usabile) { var su = P.SE.usabile(C.x, C.y); if (su) return su; }
     var cx = Math.floor(C.x / TS), cy = Math.floor((C.y - 10) / TS);

@@ -50,6 +50,7 @@
 
   /* ---- quello che cura e quello che cresce -------------------- */
   cosa("latte", { nome: "latte in bottiglia", tipo: "cura", cura: 40, stack: 30, desc: "Latte Materno: ridà vita" });
+  cosa("latte andato", { nome: "latte andato a male", tipo: "materiale", stack: 30, desc: "in una notte. Tutto." });
   cosa("cuore di cera", { nome: "cuore di cera", tipo: "cresci", vita: 15, stack: 10, desc: "+15 vita per sempre" });
   cosa("lampadina rotta", { nome: "lampadina rotta", tipo: "cresci", energia: 15, stack: 10, desc: "+15 energia per sempre" });
 
@@ -405,6 +406,10 @@
           c.beginPath(); c.moveTo(cx - r, cy + r); c.quadraticCurveTo(cx, cy, cx + r * 0.5, cy - r * 0.6); c.stroke();
           c.strokeStyle = "#8a8478"; c.lineWidth = 2.4;
           c.beginPath(); c.moveTo(cx + r * 0.5, cy - r * 0.6); c.lineTo(cx + r, cy - r * 1.1); c.moveTo(cx + r * 0.5, cy - r * 0.6); c.lineTo(cx + r * 1.1, cy - r * 0.3); c.stroke(); break;
+        case "latte andato":
+          c.fillStyle = "#a9ad8a"; c.fillRect(cx - r * 0.5, cy - r * 0.4, r, r * 1.4);
+          c.fillRect(cx - r * 0.22, cy - r * 0.9, r * 0.44, r * 0.6);
+          c.fillStyle = "#4a4a2a"; c.fillRect(cx - r * 0.5, cy + r * 0.1, r, r * 0.3); break;
         case "latte":
           c.fillStyle = "#efe9da"; c.fillRect(cx - r * 0.5, cy - r * 0.4, r, r * 1.4);
           c.fillRect(cx - r * 0.22, cy - r * 0.9, r * 0.44, r * 0.6);

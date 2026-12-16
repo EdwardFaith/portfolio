@@ -234,6 +234,8 @@
     /* a Lucidus City, di giorno, c'è la gente: i mostri aspettano la notte */
     var inCitta = !!(W.quartiere && W.quartiere(tx));
     if (inCitta && !notte && !sotto) tregua = true;
+    /* la notte delle porte in città cammina solo lui (settimana.js) */
+    if (inCitta && !sotto && P.SE && P.SE.caccia()) tregua = true;
     var cap = tregua ? 0 : sotto ? 6 : notte ? 9 : 4;
     if (BE.boss()) cap = Math.min(cap, 2);
     if (ostili < cap && Math.random() < 0.65) {

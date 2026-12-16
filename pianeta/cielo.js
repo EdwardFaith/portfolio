@@ -338,6 +338,23 @@
     c.strokeStyle = "rgba(30,20,16,0.7)"; c.lineWidth = 2;
     c.beginPath(); c.ellipse(X, Y, r * 1.3, r * (chiuso ? 0.06 : 0.8), 0, 0, 6.3); c.stroke();
   }
+  /* la notte delle porte, al posto della luna: l'occhio. Si chiude
+     quando lui è vicino (settimana.js) */
+  function occhio(c, X, Y, r, t, k) {
+    var ap = r * 0.75 * Math.max(0.03, 1 - k);
+    var g = c.createRadialGradient(X, Y, r * 0.3, X, Y, r * 4);
+    g.addColorStop(0, "rgba(220,200,180," + (0.25 * (1 - k)) + ")"); g.addColorStop(1, "rgba(220,200,180,0)");
+    c.fillStyle = g; c.beginPath(); c.arc(X, Y, r * 4, 0, 6.3); c.fill();
+    c.save();
+    c.beginPath(); c.ellipse(X, Y, r * 1.3, ap, 0, 0, 6.3); c.clip();
+    c.fillStyle = "#d8cfbb"; c.fillRect(X - r * 2, Y - r, r * 4, r * 2);
+    var px = X + Math.sin(t * 0.3) * r * 0.25;
+    c.fillStyle = "#6a2a24"; c.beginPath(); c.arc(px, Y, r * 0.55, 0, 6.3); c.fill();
+    c.fillStyle = "#070505"; c.beginPath(); c.arc(px, Y, r * 0.3, 0, 6.3); c.fill();
+    c.restore();
+    c.strokeStyle = "rgba(30,20,16,0.8)"; c.lineWidth = 2;
+    c.beginPath(); c.ellipse(X, Y, r * 1.3, ap, 0, 0, 6.3); c.stroke();
+  }
   function luna(c, X, Y, r) {
     c.fillStyle = "rgba(230,225,210,0.9)";
     c.beginPath(); c.arc(X, Y, r, 0, 6.3); c.fill();
@@ -390,7 +407,7 @@
       var sx = vw / 2 - Math.cos(ang) * R, sy = orizz - Math.sin(ang) * R * 0.9;
       if (e > -0.25) sole(c, sx, sy, 26, t, notte);
       var lx = vw / 2 + Math.cos(ang) * R, ly = orizz + Math.sin(ang) * R * 0.9;
-      if (e < 0.25) luna(c, lx, ly, 18);
+      if (e < 0.25) { var oc = P.SE && P.SE.occhio ? P.SE.occhio() : 0; if (oc > 0) occhio(c, lx, ly, 20, t, oc); else luna(c, lx, ly, 18); }
       c.restore();
 
       var dark = u.mix(mid, "#000000", 0.55);

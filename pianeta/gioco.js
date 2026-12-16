@@ -435,7 +435,7 @@
     /* in piedi, sotto il bottone rosso: in alto al centro c'è lo schermo intero */
     var oy = dueFile ? 82 : 0, ox = dueFile ? VW - 18 : VW - 100;
     var ore = Math.floor(stato.ora * 24), min = Math.floor((stato.ora * 24 - ore) * 60);
-    c.fillText((CI.notte(stato.ora) ? "☾ " : "◉ ") + ("0" + ore).slice(-2) + ":" + ("0" + min).slice(-2) + " · giorno " + stato.giorno, ox, 26 + oy);
+    c.fillText((CI.notte(stato.ora) ? "☾ " : "◉ ") + ("0" + ore).slice(-2) + ":" + ("0" + min).slice(-2) + " · giorno " + stato.giorno + (P.SE ? " · " + P.SE.nomeFase() : ""), ox, 26 + oy);
     var qq = prof <= 3 && W.quartiere ? W.quartiere(tx, ty) : null;
     c.fillText(prof > 3 ? W.strato(ty).nome + " · " + prof : qq ? W.biomaNome(tx) + " · " + qq.nome : W.biomaNome(tx), ox, 42 + oy);
     if (C.strato) { c.fillStyle = "#e0a070"; c.fillText("Z · si lavora nel muro di fondo", ox, 58 + oy); }
@@ -569,10 +569,11 @@
     }
 
     /* ---- la morte ---- */
+    if (P.SE) P.SE.disegnaHUD(c, VW, VH, dt, FONT);
     if (morteInfo) {
       morteInfo.t += dt;
       var mk = Math.min(1, morteInfo.t * 1.5);
-      c.fillStyle = "rgba(40,0,2," + (0.55 * mk) + ")"; c.fillRect(0, 0, VW, VH);
+      c.fillStyle = morteInfo.chi === "bambino" ? "rgba(0,0,0," + (0.9 * mk) + ")" : "rgba(40,0,2," + (0.55 * mk) + ")"; c.fillRect(0, 0, VW, VH);
       c.textAlign = "center"; c.globalAlpha = mk;
       var preso = morteInfo.chi === "bambino";
       c.font = "bold 44px " + FONT; c.fillStyle = "#e9dfcb"; c.fillText(preso ? "TI HA PRESO" : "SEI MORTO", VW / 2, VH * 0.42);
@@ -1216,6 +1217,7 @@
       if (MT && pr.usa && MT.sali()) pr.usa = false;
       if (!(MT && MT.dentro)) C.passo(dt, mira);
       BE.passo(dt, CI.notte(stato.ora));
+      if (P.SE) P.SE.passo(dt, stato);
       if (P.GE) P.GE.passo(dt, stato);
       if (MT) MT.passo(dt);
       if (!(MT && MT.dentro)) scopri(Math.floor(C.x / TS), Math.floor(C.y / TS), vw);
@@ -1280,6 +1282,7 @@
     if (MT) MT.disegnaMezzo(ctx, camX, camY, vw, vh, t);
     BE.disegna(ctx, camX, camY, vw, vh, t);
     if (P.GE) P.GE.disegna(ctx, camX, camY, vw, vh, t);
+    if (P.SE) P.SE.disegna(ctx, camX, camY, vw, vh, t);
     if (!(MT && MT.dentro)) C.disegna(ctx, camX, camY, t, dt);
     W.LQ.disegna(ctx, camX, camY, vw, vh, t);
     /* la pioggia: dove non c'è un tetto sopra */
@@ -1288,6 +1291,7 @@
     /* gli aloni delle luci: si sommano sopra il buio */
     aloni(ctx, camX, camY, vw, vh, t);
     if (P.GE) P.GE.disegnaSopra(ctx, camX, camY, vw, vh, t);
+    if (P.SE) P.SE.disegnaSopra(ctx, camX, camY, vw, vh, t);
     if (MT) MT.disegnaSopra(ctx, camX, camY, vw, vh, t);
     BE.disegnaSopra(ctx, camX, camY, vw, vh, t);
     /* il riquadro del blocco che si punta */
