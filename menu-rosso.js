@@ -7,9 +7,8 @@
      · sito 3D:     rossa, piccola, in alto
      · desktop:     rossa piu' trasparente, piu' piccola, in alto a destra
      · sito 2D:     rossa, accanto al punto di domanda (un po' piu' grande)
-   Adesso e' piccola, in alto a destra, sempre visibile, in tutti i siti (anche liminal.exe).
-   Un tocco apre la TENDINA: sito classico, sito 2D, sito desktop, sito 3D
-   (+ «menu» di quel sito, se ne ha uno, e il ritorno a liminal.exe).
+   Su liminal.exe: piccola, in alto a destra, sempre visibile; un tocco apre la TENDINA
+   (sito classico, sito 2D, sito desktop, sito 3D). Negli altri siti apre il menu di quel sito.
    Le prime volte la sfera pulsa piano: dopo il primo tocco smette.
 
    MenuRosso.sfera({ ..., tendina: { base, qui, menu(), menuNome } })  → sfera con la tendina
@@ -26,7 +25,7 @@
   var css = document.createElement('style');
   css.textContent = [
     /* la sfera */
-    '.mr-sfera { --mr: 30px; position: relative; width: var(--mr); height: var(--mr); flex: none; padding: 0; margin: 0; border-radius: 50%; cursor: pointer;',
+    '.mr-sfera { --mr: 40px; position: relative; width: var(--mr); height: var(--mr); flex: none; padding: 0; margin: 0; border-radius: 50%; cursor: pointer;',
     '  display: inline-grid; place-items: center; color: #ffe9e6; border: 1px solid rgba(255,60,50,.6); -webkit-tap-highlight-color: transparent;',
     '  background: radial-gradient(circle at 32% 28%, rgba(235,50,40,.92), rgba(150,14,18,.88) 55%, rgba(60,4,8,.92) 100%);',
     '  box-shadow: 0 8px 20px rgba(0,0,0,.5), 0 0 16px rgba(255,30,40,.4), inset 0 1px 0 rgba(255,200,190,.25), inset 0 -5px 10px rgba(40,0,0,.5);',
@@ -35,7 +34,7 @@
     '.mr-sfera svg { width: 46%; height: 46%; display: block; pointer-events: none; }',
     '.mr-sfera::before { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 1px dashed rgba(255,60,50,.55); animation: mrGira 18s linear infinite; pointer-events: none; }',
     '@keyframes mrGira { to { transform: rotate(360deg); } }',
-    '.mr-sfera.mr-fisso { position: fixed; z-index: 2147483000; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); }',
+    '.mr-sfera.mr-fisso { position: fixed; z-index: 2147483000; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }',
     '.mr-sfera.mr-tenue { opacity: .5; } .mr-sfera.mr-tenue:hover, .mr-sfera.mr-tenue:focus-visible { opacity: 1; }',
     /* le prime volte: pulsa e dice «menu» */
     '.mr-sfera.mr-nuova { animation: mrPulsa 1.8s ease-in-out infinite; opacity: 1; }',

@@ -272,8 +272,6 @@
         .liminal-pulsa { animation: liminalPulsa 1.6s ease-in-out infinite; }
         @keyframes liminalPulsa { 0%, 100% { opacity: .55; text-shadow: none; } 50% { opacity: 1; color: #ff3b2b; text-shadow: 0 0 10px rgba(255, 59, 43, .85), 0 0 22px rgba(220, 38, 38, .5); } }
         .menu-sfera.via { opacity: 0; pointer-events: none; }
-        /* la vecchia sfera grande che galleggiava non si vede piu': al suo posto il menu rosso piccolo, uguale in tutti i siti (sotto) */
-        .menu-sfera { display: none !important; }
         @keyframes sferaGalleggia { 0% { translate: 0 0; rotate: 0deg; } 25% { translate: 2px -6px; } 50% { translate: 0 -10px; rotate: 4deg; } 75% { translate: -2px -5px; } 100% { translate: 0 0; rotate: 0deg; } }
         @media (prefers-reduced-motion: reduce) { .menu-sfera { animation: none; } }
         @media (max-width: 767px) {
@@ -563,14 +561,6 @@
          defer: parte quando la pagina e' letta, come faceva prima Babel -->
     <script src="sito/sigillo.js?v=5"></script>
     <script src="sito/app.js?v=38" defer></script>
-    <!-- IL MENU ROSSO: piccolo, in alto a destra, sempre visibile. La tendina: i quattro siti e il menu delle sezioni -->
-    <script src="menu-rosso.js?v=3"></script>
-    <script>(function () {
-        var sf = MenuRosso.sfera({ misura: 30, fisso: true, titolo: 'menu', tendina: { base: '', qui: 'sito', menuNome: 'le sezioni', menuTasto: '\u2630',
-            menu: function () { var b = document.querySelector('.menu-sfera'); if (b) b.click(); } } });
-        // mentre e' aperto il menu delle sezioni la sfera si fa da parte (li' c'e' la sua X)
-        setInterval(function () { sf.style.visibility = document.querySelector('.menu-sfera.via') ? 'hidden' : ''; }, 250);
-    })();</script>
     <script src="sito/teatro.js?v=14" defer></script>
 </body>
 

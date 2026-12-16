@@ -88,9 +88,10 @@
   /* la sfera: dentro alla fila dei bottoni in alto a destra, dopo il punto di domanda */
   function metti() {
     var tools = document.getElementById("tools");
-    var b = MR.sfera({ misura: 32, titolo: "menu", dentro: tools || document.body, fisso: !tools,
-      tendina: { base: "", qui: "2d", menu: function () { menu.apri(); }, menuNome: "menu di gioco" } });
+    var b = MR.sfera({ misura: 40, titolo: "menu", dentro: tools || document.body, fisso: !tools });
     b.id = "menuG";
+    b.addEventListener("click", function (e) { e.stopPropagation(); menu.aperto ? menu.chiudi() : menu.apri(); });
+    b.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", metti); else metti();
 })();
