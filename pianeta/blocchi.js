@@ -82,12 +82,36 @@
   blocco(33, "ciuffo", { s: 0, dur: 0.01, stile: "ciuffo", drop: null, appoggio: 1, opaco: false });
   blocco(34, "altare", { dur: 99, liv: 99, c1: "#3a3634", c2: "#1e1b1a", stile: "altare", drop: null, usa: "altare" });
   blocco(35, "scala", { s: 0, dur: 0.3, stile: "scala", scala: 1, opaco: false });
-  blocco(36, "metro", { s: 0, dur: 99, liv: 99, stile: "metro", drop: null, usa: "metro", luce: 0.45, lrgb: "150,230,190", opaco: false });
+  /* il cartello della metro: adesso è solo un cartello. La stazione è
+     sotto i piedi, e ci si scende a piedi (metro.js) */
+  blocco(36, "metro", { s: 0, dur: 99, liv: 99, stile: "metro", drop: null, luce: 0.45, lrgb: "150,230,190", opaco: false });
   blocco(37, "palo", { s: 0, dur: 0.3, stile: "palo", drop: null, opaco: false });
   blocco(38, "latta", { dur: 1.0, c1: "#bdb6a4", c2: "#8b8473", cima: "#d8d1bf", stile: "latta", drop: "lamiera", fondo: 1 });
   blocco(39, "ossa", { dur: 0.6, c1: "#cfc6b0", c2: "#8d8573", cima: "#e9e1cc", stile: "ossario", drop: "osso", fondo: 1 });
   blocco(40, "fossile", { dur: 0.6, c1: "#4b4946", c2: "#383633", cima: "#6a6762", stile: "pietra", minerale: "fossile", drop: "osso" });
   blocco(41, "cenere bagnata", { dur: 0.4, c1: "#3f3d3a", c2: "#2c2a28", cima: "#5c5953", stile: "granelli", drop: "cenere", fondo: 1 });
+
+  /* ---- LA STAZIONE (metro.js) ---------------------------------
+     galleria   il fondo della fossa dei binari: un muro che non si
+                vede (lo dipinge metro.js, col treno davanti) ma che
+                ferma il sole come un muro vero. Non si scava.
+     banchina   il bordo dove si aspetta: cemento con la riga gialla
+     maiolica   le piastrelle bianche sporche delle stazioni del museo
+     colonna    tre pezzi che si incastrano (capitello, fusto, base):
+                stanno davanti al treno e dietro al coniglio
+     neon       il tubo sul soffitto; uno su sette sfarfalla
+     panca, orologio, biglietteria: le cose di ogni stazione */
+  blocco(42, "galleria", { dur: 99, liv: 99, c1: "#07080a", c2: "#030405", stile: "galleria", drop: null, invisibile: 1, fondo: 1 });
+  blocco(43, "banchina", { dur: 1.0, c1: "#4a4c4e", c2: "#323436", cima: "#c9a83e", stile: "banchina", drop: "cemento" });
+  blocco(44, "maiolica", { dur: 0.8, c1: "#b9b6a6", c2: "#7d7a6c", cima: "#d6d2c0", stile: "maiolica", drop: "piastrelle", fondo: 1 });
+  blocco(45, "capitello", { s: 0, dur: 0.9, c1: "#5a5d5f", c2: "#2e3133", stile: "capitello", drop: "cemento", opaco: false });
+  blocco(46, "colonna", { s: 0, dur: 0.9, c1: "#5a5d5f", c2: "#2e3133", stile: "colonna", drop: "cemento", opaco: false });
+  blocco(47, "base", { s: 0, dur: 0.9, c1: "#5a5d5f", c2: "#2e3133", stile: "basecol", drop: "cemento", opaco: false });
+  blocco(48, "neon", { s: 0, dur: 0.3, stile: "neon", drop: "lampada", luce: 0.95, lrgb: "206,238,224", opaco: false });
+  blocco(49, "panca", { s: 0, dur: 0.4, stile: "panca", drop: "legno", appoggio: 1, opaco: false });
+  blocco(50, "orologio", { s: 0, dur: 0.4, stile: "orologio", drop: "vetro", luce: 0.3, lrgb: "255,90,70", opaco: false });
+  blocco(51, "biglietteria", { s: 0, dur: 0.8, stile: "biglietteria", drop: "lamiera", luce: 0.35, lrgb: "140,220,200", opaco: false });
+  blocco(52, "biglietteria bassa", { s: 0, dur: 0.8, stile: "biglietteria2", drop: "lamiera", appoggio: 1, opaco: false });
   B.N = D.length;
 
   B.solido = function (id) { var d = D[id]; return !!(d && d.s === 1 && !d.plat); };
@@ -395,6 +419,104 @@
       c.lineWidth = 3; c.beginPath();
       c.moveTo(SP * 0.22, SP * 0.72); c.lineTo(SP * 0.22, SP * 0.3); c.lineTo(SP * 0.5, SP * 0.58);
       c.lineTo(SP * 0.78, SP * 0.3); c.lineTo(SP * 0.78, SP * 0.72); c.stroke();
+    } else if (st === "galleria") {
+      /* non si vede mai nel mondo (lo dipinge metro.js): qui è solo
+         l'icona, un pezzo di buio con un binario */
+      c.fillStyle = d.c1; c.fillRect(0, 0, SP, SP);
+      c.fillStyle = "#3a3c3a"; c.fillRect(0, SP * 0.78, SP, 3);
+    } else if (st === "banchina") {
+      /* cemento, e la riga gialla consumata sul bordo */
+      c.fillStyle = d.c1; c.fillRect(0, 0, SP, SP);
+      puntini(c, r, 30, "#7e8183", 0.22);
+      puntini(c, r, 16, "#17181a", 0.45, 2);
+      c.fillStyle = "#b8962f"; c.fillRect(0, 4, SP, 7);
+      c.fillStyle = "rgba(255,240,170,0.25)"; c.fillRect(0, 4, SP, 2);
+      /* i bollini antiscivolo, e dove la vernice se n'è andata */
+      c.fillStyle = "rgba(60,48,16,0.55)";
+      for (var bo = 0; bo < 5; bo++) c.fillRect(3 + bo * 8, 6.5, 2, 2);
+      if (r() < 0.6) { c.fillStyle = d.c1; c.fillRect(r() * SP, 4, 4 + r() * 9, 7); }
+      c.fillStyle = "rgba(0,0,0,0.3)"; c.fillRect(0, 11, SP, 2);
+    } else if (st === "maiolica") {
+      /* le piastrelle bianche sporche: quattro per blocco, fughe nere,
+         qualche crepa e la ruggine che cola da sopra */
+      c.fillStyle = "#2a2924"; c.fillRect(0, 0, SP, SP);
+      for (var mx = 0; mx < 2; mx++) for (var my = 0; my < 2; my++) {
+        c.fillStyle = u.mix(d.c1, "#6f6a58", r() * 0.45);
+        c.fillRect(mx * SP / 2 + 1, my * SP / 2 + 1, SP / 2 - 2, SP / 2 - 2);
+        c.fillStyle = "rgba(255,255,245,0.16)";
+        c.fillRect(mx * SP / 2 + 2, my * SP / 2 + 2, SP / 2 - 6, 2);
+      }
+      if (r() < 0.45) crepa(c, r, "rgba(30,28,22,0.55)", 1);
+      if (r() < 0.35) {
+        var rx2 = r() * SP;
+        var rg2 = c.createLinearGradient(0, 0, 0, SP);
+        rg2.addColorStop(0, "rgba(110,60,26,0.45)"); rg2.addColorStop(1, "rgba(110,60,26,0)");
+        c.fillStyle = rg2; c.fillRect(rx2, 0, 3 + r() * 4, SP);
+      }
+      puntini(c, r, 14, "#3a3628", 0.35);
+    } else if (st === "capitello" || st === "colonna" || st === "basecol") {
+      /* la colonna è fatta di tre pezzi che si incastrano: il fusto
+         si ripete quanto serve, il capitello e la base la chiudono */
+      var cw = SP * 0.5, cx0 = (SP - cw) / 2;
+      var cg = c.createLinearGradient(cx0, 0, cx0 + cw, 0);
+      cg.addColorStop(0, d.c2); cg.addColorStop(0.35, d.c1); cg.addColorStop(0.6, "#6b6f71"); cg.addColorStop(1, d.c2);
+      c.fillStyle = cg; c.fillRect(cx0, 0, cw, SP);
+      c.fillStyle = "rgba(8,6,6,0.85)"; c.fillRect(cx0, 0, 1.6, SP); c.fillRect(cx0 + cw - 1.6, 0, 1.6, SP);
+      puntini(c, r, 8, "#1a1b1c", 0.4);
+      if (st === "colonna") {
+        /* la vernice verde a metà altezza, scrostata */
+        if (r() < 0.5) { c.fillStyle = "rgba(60,100,80,0.45)"; c.fillRect(cx0 + 2, SP * 0.3, cw - 4, SP * 0.4); }
+        if (r() < 0.3) { c.fillStyle = "rgba(110,60,26,0.4)"; c.fillRect(cx0 + cw * r(), 0, 2, SP * 0.7); }
+      } else if (st === "capitello") {
+        c.fillStyle = d.c1; c.fillRect(SP * 0.08, 0, SP * 0.84, SP * 0.32);
+        c.fillStyle = "#6e7274"; c.fillRect(SP * 0.08, 0, SP * 0.84, 3);
+        c.fillStyle = "rgba(8,6,6,0.85)"; c.fillRect(SP * 0.08, SP * 0.32, SP * 0.84, 2);
+        c.fillStyle = d.c2;
+        c.beginPath(); c.moveTo(SP * 0.12, SP * 0.34); c.lineTo(cx0, SP * 0.6); c.lineTo(cx0 + cw, SP * 0.6); c.lineTo(SP * 0.88, SP * 0.34); c.fill();
+      } else {
+        c.fillStyle = d.c2; c.fillRect(SP * 0.14, SP * 0.62, SP * 0.72, SP * 0.38);
+        c.fillStyle = "#6e7274"; c.fillRect(SP * 0.14, SP * 0.62, SP * 0.72, 2);
+        c.fillStyle = "rgba(8,6,6,0.85)"; c.fillRect(SP * 0.14, SP * 0.62, 1.6, SP * 0.38); c.fillRect(SP * 0.86 - 1.6, SP * 0.62, 1.6, SP * 0.38);
+      }
+    } else if (st === "neon") {
+      /* il tubo sotto il soffitto: due staffe e la luce fredda */
+      c.fillStyle = "#151616"; c.fillRect(SP * 0.2, 0, 3, SP * 0.3); c.fillRect(SP * 0.8 - 3, 0, 3, SP * 0.3);
+      c.fillStyle = "#2a2d2d"; c.fillRect(0, SP * 0.26, SP, 6);
+      var ng = c.createLinearGradient(0, SP * 0.4, 0, SP * 0.58);
+      ng.addColorStop(0, "#f4fff9"); ng.addColorStop(1, "#9fd8c4");
+      c.fillStyle = ng; c.fillRect(1, SP * 0.4, SP - 2, 6);
+      c.fillStyle = "rgba(200,255,235,0.25)"; c.fillRect(0, SP * 0.36, SP, 14);
+    } else if (st === "panca") {
+      /* la panca di legno verde consumato, sui piedi di ferro */
+      c.fillStyle = "#151313";
+      c.fillRect(SP * 0.12, SP * 0.62, 3, SP * 0.38); c.fillRect(SP * 0.88 - 3, SP * 0.62, 3, SP * 0.38);
+      c.fillStyle = "#2f4a3a"; c.fillRect(0, SP * 0.52, SP, 7);
+      c.fillStyle = "#3e5f4b"; c.fillRect(0, SP * 0.52, SP, 2);
+      c.fillStyle = "#2f4a3a"; c.fillRect(0, SP * 0.18, SP, 6); c.fillRect(0, SP * 0.32, SP, 6);
+      c.fillStyle = "#151313"; c.fillRect(SP * 0.12, SP * 0.15, 3, SP * 0.4); c.fillRect(SP * 0.88 - 3, SP * 0.15, 3, SP * 0.4);
+      if (r() < 0.5) { c.fillStyle = "rgba(8,6,6,0.6)"; c.fillRect(r() * SP * 0.8, SP * 0.53, 6, 2); }
+    } else if (st === "orologio") {
+      /* la cassa nera dell'orologio a segmenti: le cifre le accende metro.js */
+      c.fillStyle = "#151616"; c.fillRect(0, SP * 0.2, SP, SP * 0.6);
+      c.fillStyle = "#050505"; c.fillRect(3, SP * 0.2 + 3, SP - 6, SP * 0.6 - 6);
+      c.strokeStyle = "#3a3c3c"; c.lineWidth = 2; c.strokeRect(1, SP * 0.2 + 1, SP - 2, SP * 0.6 - 2);
+      c.fillStyle = "#151616"; c.fillRect(SP * 0.45, 0, 4, SP * 0.2);
+    } else if (st === "biglietteria" || st === "biglietteria2") {
+      /* la macchina dei biglietti: due blocchi, lo schermo in alto */
+      c.fillStyle = "#2e3a36"; c.fillRect(SP * 0.08, 0, SP * 0.84, SP);
+      c.fillStyle = "rgba(8,6,6,0.85)"; c.fillRect(SP * 0.08, 0, 1.6, SP); c.fillRect(SP * 0.92 - 1.6, 0, 1.6, SP);
+      if (st === "biglietteria") {
+        c.fillStyle = "rgba(8,6,6,0.85)"; c.fillRect(SP * 0.08, 0, SP * 0.84, 1.6);
+        c.fillStyle = "#0b1412"; c.fillRect(SP * 0.2, SP * 0.18, SP * 0.6, SP * 0.42);
+        c.fillStyle = "#7fd6c0"; c.fillRect(SP * 0.24, SP * 0.24, SP * 0.3, 2); c.fillRect(SP * 0.24, SP * 0.32, SP * 0.44, 2); c.fillRect(SP * 0.24, SP * 0.4, SP * 0.2, 2);
+        c.fillStyle = "#151616"; c.fillRect(SP * 0.2, SP * 0.7, SP * 0.6, SP * 0.16);
+        for (var tb = 0; tb < 4; tb++) { c.fillStyle = tb === 3 ? "#a8302a" : "#6b6f71"; c.fillRect(SP * 0.24 + tb * 6, SP * 0.74, 4, 3); }
+      } else {
+        c.fillStyle = "#050505"; c.fillRect(SP * 0.3, SP * 0.2, SP * 0.4, 4);
+        c.fillStyle = "#e9e2cf"; c.fillRect(SP * 0.42, SP * 0.2 + 3, 6, 8);
+        c.fillStyle = "rgba(255,255,255,0.06)"; c.fillRect(SP * 0.12, SP * 0.5, SP * 0.76, SP * 0.3);
+        c.fillStyle = "#151616"; c.fillRect(SP * 0.08, SP - 4, SP * 0.84, 4);
+      }
     }
     c.restore();
   }
@@ -506,7 +628,7 @@
         id = W0.fg(tx, ty);
         if (B.solido(id) && D[id].opaco) continue;
         b = W0.bg(tx, ty);
-        if (!b) continue;
+        if (!b || D[b].invisibile) continue;
         v = (tx * 7 + ty * 13) & 3;
         c.drawImage(atlasFondo, v * SP, b * SP, SP, SP, i * TS, j * TS, TS, TS);
       }

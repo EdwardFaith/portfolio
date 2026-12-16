@@ -279,43 +279,109 @@
      di piastrelle verdi scendono a una banchina murata, e in fondo c'è
      il cartello. Da lì (tasto E) si scende alla stazione delle terre,
      che è rimasta com'era. */
+  /* LA STAZIONE, rifatta. Non è più una banchina murata con un cartello
+     che ti porta altrove: è un posto vero, sotto la sabbia, fatto degli
+     stessi blocchi del pianeta. Quindici gradini scendono dalla cenere
+     dentro una sala lunga ottantaquattro blocchi; il soffitto ha i neon,
+     le colonne stanno in fila, alle pareti le maioliche sporche, e dietro
+     la banchina c'è la fossa dei binari, che continua nella roccia dai due
+     lati. Il treno (metro.js) esce dalla galleria di sinistra, si ferma
+     dietro la banchina, e se ne va da quella di destra.
+
+        sabbia ▁▁▁╲
+                   ╲  gradini             soffitto, neon
+          ┌─────────╲──────────────────────────────────┐
+          │ maioliche ╲  ║      ║      ║      ║        │
+     ═════╡ fossa dei binari: il treno passa qui dietro ╞═════
+          └─ banchina ─────────────────────────────────┘
+
+     Le misure le legge metro.js da W.luoghi.metro. */
   var XSTAZ = 178;
+  var SCALINI = 15;     /* i gradini dalla cenere alla banchina */
+  var SALA = 84;        /* quanto è lunga la sala */
+  var GALLERIA = 50;    /* quanto la fossa continua nella roccia, per lato
+                           (non di più: a sinistra c'è il mare) */
   function stazione() {
     var x0 = XSTAZ, h = W.alto[x0];
-    var G = 9, i, y;
-    /* il terreno intorno si spiana: la buca ha un bordo dritto */
-    for (i = -4; i < G + 14; i++) {
+    var i, x, y;
+    /* il terreno intorno si spiana: la discesa ha un bordo dritto */
+    for (i = -8; i < 14; i++) {
       var xx = x0 + i, hh = W.alto[u.giraT(xx)];
-      for (y = Math.min(h, hh) - 6; y < h; y++) { metti(xx, y, 0); }
-      for (y = h; y < hh; y++) { metti(xx, y, 1); }
+      for (y = Math.min(h, hh) - 8; y < h; y++) metti(xx, y, 0);
+      for (y = h; y < hh; y++) metti(xx, y, 1);
       W.alto[u.giraT(xx)] = h;
     }
-    /* i gradini */
-    for (i = 0; i < G; i++) {
-      var xs = x0 + i;
-      for (y = h - 1; y < h + i + 1; y++) metti(xs, y, 0);
-      for (y = h + i + 1; y < h + G + 4; y++) { metti(xs, y, 20); fondo(xs, y, 20); }
-      for (y = h; y < h + i + 1; y++) fondo(xs, y, 20);
+    var by = h + SCALINI;          /* la riga dove si sta in piedi in banchina */
+    var cielo = by - 10;           /* il soffitto della sala */
+    var f0 = by - 5;               /* dove comincia la fossa dei binari */
+    var hx0 = x0 + 4, hx1 = hx0 + SALA;
+    var gx0 = hx0 - GALLERIA, gx1 = hx1 + GALLERIA;
+
+    /* 1. il guscio: cemento tutto intorno alla sala */
+    for (x = hx0 - 3; x < hx1 + 3; x++) {
+      for (y = cielo - 2; y <= by + 4; y++) { metti(x, y, 21); fondo(x, y, 21); }
     }
-    /* la banchina in fondo: otto blocchi, alta quattro, col soffitto */
-    var bx0 = x0 + G, by = h + G;
-    for (i = 0; i < 12; i++) {
-      var xb = bx0 + i;
-      for (y = by - 4; y < by + 1; y++) { metti(xb, y, 0); fondo(xb, y, 20); }
-      metti(xb, by + 1, 20); metti(xb, by + 2, 20);
-      if (i > 2) { metti(xb, by - 5, 20); fondo(xb, by - 5, 20); }
+    /* 2. la fossa dei binari: un muro di buio che il sole non passa.
+       Fuori dalla sala sta dietro la roccia, e chi scava la ritrova */
+    for (x = gx0; x < gx1; x++) {
+      for (y = f0; y <= by + 1; y++) fondo(x, y, 42);
     }
-    for (y = by - 5; y < by + 2; y++) { metti(bx0 + 12, y, 20); fondo(bx0 + 12, y, 20); }
-    /* il cartello, e due lumini */
-    metti(bx0 + 9, by - 1, 36);
-    metti(bx0 + 9, by - 2, 36);
-    metti(bx0 + 3, by, 24);
-    metti(bx0 + 11, by, 24);
-    fondo(bx0 + 9, by - 1, 20);
-    W.luoghi.stazione = { x: bx0 + 9, y: by, nome: "la metro" };
+    /* 3. la sala: aria, maioliche, una fascia verde sopra la fossa */
+    for (x = hx0; x < hx1; x++) {
+      for (y = cielo + 1; y <= by; y++) metti(x, y, 0);
+      for (y = cielo + 1; y < f0; y++) fondo(x, y, y === f0 - 1 ? 20 : 44);
+      metti(x, by + 1, 43);
+    }
+    /* 4. le bocche della galleria: cinque blocchi di buio per lato, col
+       suo architrave e il letto dei binari */
+    for (i = 1; i <= 5; i++) {
+      [hx0 - i, hx1 - 1 + i].forEach(function (xg) {
+        for (var yy = f0; yy <= by; yy++) metti(xg, yy, 0);
+        metti(xg, by + 1, 21);
+      });
+    }
+    /* 5. i gradini: un blocco ciascuno. Quelli che entrano nella sala
+       stanno sospesi, e il treno ci passa dietro */
+    for (i = 0; i < SCALINI; i++) {
+      var xs = x0 + i, ys = h + i + 1;
+      for (y = Math.min(h - 1, ys - 4); y < ys; y++) { metti(xs, y, 0); if (y >= h && y <= cielo) fondo(xs, y, 20); }
+      metti(xs, ys, 21);
+      if (ys <= cielo) { for (y = ys + 1; y <= cielo; y++) metti(xs, y, 21); }
+    }
+    /* 6. le colonne, i neon, le panche, gli orologi */
+    var colonne = [];
+    for (x = hx0 + 17; x < hx1 - 4; x += 12) {
+      colonne.push(x);
+      metti(x, cielo + 1, 45);
+      for (y = cielo + 2; y < by; y++) metti(x, y, 46);
+      metti(x, by, 47);
+    }
+    metti(hx0 + 13, cielo + 1, 48);
+    colonne.forEach(function (cx, k) {
+      if (cx + 6 < hx1 - 2) metti(cx + 6, cielo + 1, 48);
+      if (k % 2 === 0 && cx + 6 < hx1 - 2) metti(cx + 6, f0 - 1, 50);
+      if (k % 2 === 1 || k === 0) { metti(cx + 3, by, 49); metti(cx + 4, by, 49); }
+    });
+    /* la biglietteria in fondo alle scale, e un neon sopra la discesa */
+    metti(hx0 + 12, by - 1, 51);
+    metti(hx0 + 12, by, 52);
+    metti(x0 + 7, h + 4, 48);
+    /* 7. in superficie: la tettoia, il cartello e il lampione */
+    for (x = x0 - 1; x < x0 + 5; x++) metti(x, h - 5, 10);
+    for (y = h - 4; y < h; y++) metti(x0 - 1, y, 37);
+    metti(x0 - 3, h - 1, 37); metti(x0 - 3, h - 2, 37);
+    metti(x0 - 3, h - 3, 36);
+    metti(x0 + 2, h - 4, 48);
+    lampione(x0 - 7, h);
+
+    W.luoghi.metro = {
+      x0: x0, h: h, by: by, cielo: cielo, f0: f0, hx0: hx0, hx1: hx1, gx0: gx0, gx1: gx1,
+      colonne: colonne,
+      /* dove si ferma la porta buona del treno: a metà sala */
+      porta: hx0 + Math.floor(SALA * 0.55)
+    };
+    W.luoghi.stazione = { x: W.luoghi.metro.porta, y: by, nome: "la metro" };
     W.luoghi.risveglio = { x: 150, y: W.alto[150] - 1, nome: "la spiaggia" };
-    /* un lampione a croce sul bordo della buca, come nelle terre */
-    lampione(x0 - 3, h);
   }
 
   /* ---- I GRATTACIELI AFFONDATI nel mare nero ------------------ */
@@ -1016,6 +1082,14 @@
     for (k = 0; k < o.fg.length; k += 2) { i = o.fg[k]; fgA[i] = o.fg[k + 1]; W.diff.fg[i] = o.fg[k + 1]; }
     for (k = 0; k < o.bg.length; k += 2) { i = o.bg[k]; bgA[i] = o.bg[k + 1]; W.diff.bg[i] = o.bg[k + 1]; }
     if (o.lq) derle(o.lq);
+    /* i pianeti salvati prima della stazione nuova: dentro la sala non
+       deve restare acqua di un mondo che lì aveva roccia */
+    var m = W.luoghi.metro;
+    if (m) {
+      for (var yq = m.cielo - 4; yq <= m.by + 1; yq++) for (var xq = m.hx0 - 6; xq < m.hx1 + 6; xq++) {
+        var iq = yq * LW + u.giraT(xq); lq[iq] = 0; lt[iq] = 0;
+      }
+    }
     if (o.casse) W.casse = o.casse;
     B.svuota();
     return true;
