@@ -384,10 +384,15 @@
    La MUSICA tiene la sua (LE INQUADRATURE). */
 (function () {
   var M = window.MONTATORE; if (!M || !M.ripresa) return;
-  var SCELTE = [['auto', 'REGIA', 'taglia da sola'], ['bocca', 'VOCE', 'la bocca'], ['schermo', 'SCHERMO', 'lo schermo grande'], ['campo', 'ORCHESTRA', 'tutta la sala']];
+  // le stesse quattro riprese, con nomi che dicono cosa si vede: «da vicino» e' lo schermo in primo piano
+  // (in VOCE sullo schermo c'e' la bocca di Radio KaOsS), «schermo» e' lo schermo con la sala intorno
+  var SCELTE = {
+    voce: [['auto', 'REGIA', 'taglia da sola'], ['bocca', 'PRIMO PIANO', 'la bocca da vicino'], ['schermo', 'SCHERMO', 'la bocca e un po\' di sala'], ['campo', 'TUTTA LA SALA', 'l\'orchestra intera']],
+    video: [['auto', 'REGIA', 'taglia da sola'], ['bocca', 'PRIMO PIANO', 'il video quasi pieno'], ['schermo', 'SCHERMO', 'il video e un po\' di sala'], ['campo', 'TUTTA LA SALA', 'l\'orchestra intera']]
+  };
   var NOTE = {
-    voce: 'La regia della voce: la bocca è la ripresa principale, quando taci stacca sullo schermo e sulla sala e torna.',
-    video: 'Mentre un video è in onda sullo schermo della sala. La regia tiene lo schermo e ogni tanto stacca sulla sala.'
+    voce: 'Cosa riprende la camera mentre parli. REGIA: il primo piano della bocca quando parli, quando taci stacca sullo schermo e sulla sala. Le visual sullo schermo le scegli in VISUAL.',
+    video: 'Cosa riprende la camera mentre un video è sullo schermo della sala. REGIA: tiene lo schermo e ogni tanto stacca sulla sala.'
   };
   var blocchi = [];
   function blocco(ctx, pannello, prima) {
@@ -395,7 +400,7 @@
     var box = document.createElement('div'); box.className = 'ripresa';
     box.innerHTML = '<h4>LA RIPRESA</h4><div class="rip-tasti"></div><p class="nota">' + NOTE[ctx] + '</p>';
     var tt = box.querySelector('.rip-tasti'), bt = {};
-    SCELTE.forEach(function (c, i) {
+    SCELTE[ctx].forEach(function (c, i) {
       var b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b>' + c[1] + '</b><small>' + c[2] + '</small>';
       b.onclick = function () {
         if (ctx === 'video') {
@@ -422,17 +427,16 @@
    Finche' non e' nel browser resta la sala disegnata. Scaricata, si sceglie qui: DISEGNATA o IN 3D. */
 (function () {
   var S3 = window.Sala3D, M = window.MONTATORE, $ = function (id) { return document.getElementById(id); };
-  var st = $('s3-stato'), barra = $('s3-barra'), bS = $('s3-scarica'), bV = $('s3-svuota'), sc = $('s3-scelta');
+  var st = $('s3-stato'), barra = $('s3-barra'), bS = $('s3-scarica'), bV = $('s3-svuota'), sc = $('sala-sw'), sc3 = $('sala-sw-3d'), vuole3d = false;
   if (!st) return;
   if (!S3) { st.textContent = 'la sala 3D non c\'e\''; bS.disabled = bV.disabled = true; return; }
   function mb(kb) { return (kb / 1024).toFixed(1).replace('.', ',') + ' MB'; }
   var occupato = false, pronti = false;
+  // l'interruttore SALA 2D / 3D, in alto accanto alle sezioni: vale per la musica, la voce e i video sullo schermo
   function scelta() {
     var tre = S3.attiva();
-    sc.querySelectorAll('button').forEach(function (b) {
-      b.classList.toggle('on', (b.dataset.s === '3d') === tre);
-      if (b.dataset.s === '3d') b.disabled = !pronti;
-    });
+    sc.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', (b.dataset.s === '3d') === tre); });
+    if (!occupato) sc3.textContent = pronti ? 'teatro' : 'da scaricare';
   }
   function aggiorna() {
     S3.stato().then(function (x) {
@@ -452,11 +456,15 @@
   bS.onclick = function () {
     occupato = true; bS.disabled = bV.disabled = true;
     S3.scarica(function (x) {
-      barra.style.width = x.pct.toFixed(1) + '%';
+      barra.style.width = x.pct.toFixed(1) + '%'; sc3.textContent = Math.floor(x.pct) + '%';
       st.innerHTML = 'scarico… <b>' + Math.floor(x.pct) + '%</b> · ' + mb(x.kb) + ' di ' + mb(x.kbTot);
     })
-      .then(function () { occupato = false; aggiorna(); })
-      ['catch'](function (e) { occupato = false; st.textContent = 'non si scarica: ' + (e && e.message || e); bS.disabled = false; });
+      .then(function () {
+        occupato = false;
+        if (vuole3d) { vuole3d = false; pronti = true; S3.attiva(true); if (M && M.cambiaSala) M.cambiaSala(); }
+        aggiorna();
+      })
+      ['catch'](function (e) { occupato = false; vuole3d = false; st.textContent = 'non si scarica: ' + (e && e.message || e); sc3.textContent = 'non si scarica'; bS.disabled = false; });
   };
   bV.onclick = function () {
     if (!confirm('Togliere dal browser la sala 3D?')) return;
@@ -464,14 +472,18 @@
     S3.svuota().then(aggiorna);
   };
   sc.onclick = function (e) {
-    var b = e.target.closest('button'); if (!b || b.disabled) return;
-    var tre = b.dataset.s === '3d'; if (tre === S3.attiva()) return;
+    var b = e.target.closest('button'); if (!b) return;
+    var tre = b.dataset.s === '3d';
+    // 3D non ancora scaricata: si scarica adesso e, appena arriva, si accende da sola
+    if (tre && !pronti) { vuole3d = true; if (!occupato) bS.onclick(); return; }
+    if (!tre) vuole3d = false;
+    if (tre === S3.attiva()) return;
     S3.attiva(tre); scelta();
     if (M && M.cambiaSala) M.cambiaSala();
-    if (tre) st.innerHTML = 'accendo il teatro…';
+    if (tre) { st.innerHTML = 'accendo il teatro…'; sc3.textContent = 'accendo…'; }
   };
   S3.pronta = function () { if (!occupato) aggiorna(); };
-  S3.guasto = function (e) { st.textContent = 'il 3D non parte qui (' + (e && e.message || e) + '): resta la sala disegnata'; };
+  S3.guasto = function (e) { st.textContent = 'il 3D non parte qui (' + (e && e.message || e) + '): resta la sala disegnata'; sc3.textContent = 'non parte'; };
   aggiorna();
 })();
 

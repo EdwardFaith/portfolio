@@ -11,7 +11,7 @@
   function carta(titolo) { var c = document.createElement('div'); c.className = 'carta'; if (titolo) c.appendChild(titolo); return c; }
   function sola(el) { return el.tagName === 'DETAILS' || el.tagName === 'SECTION' || /(^| )(ripresa|sub-blocco|host|fxlive)( |$)/.test(el.className || ''); }
   // ogni gruppo di comandi: un titolo (h4) e quello che segue, finche' non arriva un altro titolo
-  document.querySelectorAll('.pannello').forEach(function (P) {
+  document.querySelectorAll('.pannello:not(.libero)').forEach(function (P) {
     var figli = Array.prototype.slice.call(P.children), ora = null, carte = [];
     figli.forEach(function (el) {
       if (el.classList && el.classList.contains('carta')) { carte.push(el); ora = null; return; }
@@ -81,7 +81,7 @@
     for (var el = ttl; el && el !== card; el = el.parentElement)
       Array.prototype.forEach.call(el.parentElement.children, function (s) { if (s !== el) s.classList.toggle('via', !aperta); });
   }
-  document.querySelectorAll('.pannello').forEach(function (P) {
+  document.querySelectorAll('.pannello:not(.libero)').forEach(function (P) {
     (P._carte || []).forEach(function (card) {
       var ttl = card.querySelector('h4, summary'); if (!ttl) return;
       var t = titoloCarta(card), k = P.id + '|' + t;

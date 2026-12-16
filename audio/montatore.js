@@ -1312,6 +1312,7 @@
   // la regia dal vivo: decide adesso il prossimo taglio
   var sacchettoLive = [];
   function pescaLive(prima) {
+    if (TIENI && TIENI !== 'radio') { if (asc(TIENI)) VisualAscii.prepara(TIENI); return TIENI; }
     var ok = DISEGNI.filter(function (d) { return !d.ruolo && acceso(d.n) && d.n !== prima; }).map(function (d) { return d.n; });
     if (!ok.length) ok = DISEGNI.map(function (d) { return d.n; });
     if (!sacchettoLive.length) {
@@ -1345,9 +1346,11 @@
     // i tagli
     var minD = tipo === 'drop' ? beat * 2 : tipo === 'build' ? beat * 2 : tipo === 'strofa' ? beat * 4 : beat * 6;
     var maxD = tipo === 'drop' ? beat * 8 : tipo === 'build' ? beat * 4 : 8;
+    if (TIENI && g.k === (TIENI === 'radio' ? 'V' : 'S') && (TIENI === 'radio' || g.n === TIENI)) return;   // tenuta a mano: niente tagli
     if (Lv.chiamata && dur > 0.5) { var c = Lv.chiamata; Lv.chiamata = null; taglioLive(t, 'S', c.n, tipo, c.parola); return; }
-    if (radioOk && parla && g.k !== 'V' && dur > 0.4 && t - (Lv.fineV || -99) > 4) { taglioLive(t, 'V', null, tipo === 'break' ? 'rit' : tipo); return; }
+    if (!TIENI && radioOk && parla && g.k !== 'V' && dur > 0.4 && t - (Lv.fineV || -99) > 4) { taglioLive(t, 'V', null, tipo === 'break' ? 'rit' : tipo); return; }
     if (g.k === 'V') {
+      if (TIENI === 'radio') return;   // tenuta a mano: resta la bocca
       // la radio parla finche' parli; ma non per sempre: dopo un poco tornano i disegni, e la radio rientra dopo
       var maxV = tipo === 'drop' ? Math.max(5, beat * 16) : 7;
       if ((zitto > 1.6 && dur > 1) || dur > maxV) { Lv.fineV = t; taglioLive(t, 'S', pescaLive(), tipo); }
@@ -1569,6 +1572,69 @@
   M.rigeneraTutto = function () { var tr = tracce[ora]; if (!tr) return; tr.piano = pianifica(tr.an, tr); M.ricostruisci(); };
   M.testo = function (grezzo) { var tr = tracce[ora]; if (!tr) return; tr.testoGrezzo = grezzo; allineaTesto(tr); tr.piano = ripianifica(tr); M.ricostruisci(); };
   M.mostraTesto = function (v) { if (v != null) { MOSTRA_TESTO = !!v; try { localStorage.setItem('montatore-testo', v ? 'si' : 'no'); } catch (e) { } } return MOSTRA_TESTO; };
+
+  /* ---------------- IN DIRETTA: una visual scelta a mano va in onda adesso ----------------
+     mandaInOnda(n): taglia subito su quella visual (n = 'radio' per la bocca di Radio KaOsS).
+     Con una canzone il taglio entra nel montaggio (si vede nella timeline); dal vivo e in VOCE taglia la regia live.
+     tieni(n): la tiene in onda finche' non la liberi (la regia non taglia piu' su altre visual). tieni(null): torna alla regia. */
+  var TIENI = null;
+  function pianoOra() { var tr = M.traccia(); return tr && tr.piano ? tr.piano : null; }
+  M.visualOra = function () { var P = pianoOra(); if (!P || !P.length) return null; var s = P[Math.min(segI, P.length - 1)]; return !s ? null : s.k === 'S' ? s.n : s.k === 'V' ? 'radio' : null; };
+  M.mandaInOnda = function (n) {
+    if (!n) return false;
+    var k = n === 'radio' ? 'V' : 'S';
+    if (k === 'S' && asc(n)) VisualAscii.prepara(n);
+    if (LIVE) {
+      var PL = LIVE.tr.piano, g = PL[PL.length - 1], tl = adesso();
+      if (g && g.k === k && g.n === n) return true;
+      taglioLive(tl, k, k === 'S' ? n : null, LIVE.tipo || (LIVE.soloRadio ? 'rit' : 'strofa'));
+      return true;
+    }
+    var P = pianoOra(); if (!P || !P.length) return false;
+    var t = adesso(), i = 0;
+    while (i + 1 < P.length && P[i + 1].t0 <= t) i++;
+    var s = P[i];
+    if (s.k === k && s.n === n) return true;
+    if (t - s.t0 < 0.15) { s.k = k; if (k === 'S') s.n = n; else delete s.n; s.cue = s.cue || []; s.manuale = true; }
+    else {
+      var nuovo = {}; for (var q in s) if (q !== 'top' && q !== 'fatte') nuovo[q] = s[q];
+      nuovo.t0 = t; nuovo.k = k; if (k === 'S') nuovo.n = n; else delete nuovo.n;
+      nuovo.cue = []; nuovo.tessere = true; nuovo.mosh = false; nuovo.manuale = true;
+      s.t1 = t; P.splice(i + 1, 0, nuovo);
+      i++;
+    }
+    // quella scelta a mano resta in onda almeno un poco (8 secondi, o fino alla fine dell'inquadratura se e' piu' lunga):
+    // le inquadrature che cadevano in mezzo si accorciano o spariscono
+    var sc = P[i], fino = Math.max(sc.t1, t + 8);
+    while (P[i + 1] && P[i + 1].t1 <= fino) P.splice(i + 1, 1);
+    if (P[i + 1] && P[i + 1].t0 < fino) P[i + 1].t0 = fino;
+    sc.t1 = P[i + 1] ? P[i + 1].t0 : Math.max(sc.t1, fino);
+    if (sc.atteso) sc.atteso = Math.min(sc.atteso, sc.t1 - sc.t0);
+    if (TIENI) tieniAvanti(P, t);
+    costruisci(P); segI = 0; segPrima = -1; trans = null; avvisa();
+    return true;
+  };
+  function tieniAvanti(P, t) {   // con una canzone: le inquadrature che vengono dopo diventano tutte quella tenuta
+    P.forEach(function (x) {
+      if (x.t0 <= t + 0.05 || (x.k !== 'S' && x.k !== 'V')) return;
+      if (x.tenuta == null) x.tenuta = { k: x.k, n: x.n };
+      x.k = TIENI === 'radio' ? 'V' : 'S'; if (x.k === 'S') x.n = TIENI; else delete x.n; x.cue = x.cue || [];
+    });
+  }
+  M.tieni = function (n) {
+    if (n === undefined) return TIENI;
+    TIENI = n || null;
+    var P = pianoOra();
+    if (TIENI) { M.mandaInOnda(TIENI); return TIENI; }
+    // liberata: con una canzone tornano le visual che aveva scelto la regia
+    if (P && !LIVE) {
+      var t = adesso(), cambiate = false;
+      P.forEach(function (x) { if (x.tenuta) { if (x.t0 > t + 0.05) { x.k = x.tenuta.k; if (x.tenuta.n != null) x.n = x.tenuta.n; else delete x.n; cambiate = true; } delete x.tenuta; } });
+      if (cambiate) { costruisci(P); segI = 0; segPrima = -1; trans = null; }
+    } else if (LIVE && LIVE.soloRadio) taglioLive(adesso(), 'V', null, 'rit');   // in VOCE: torna la bocca
+    avvisa();
+    return null;
+  };
   M.disegni = function () { return DISEGNI; };
   function rifai() { tracce.forEach(function (tr) { if (tr.an) tr.piano = ripianifica(tr); }); if (tracce[ora]) { costruisci(tracce[ora].piano); segI = 0; segPrima = -1; info(); avvisa(); } }
   M.acceso = acceso;

@@ -13,7 +13,7 @@ body:not([data-pannello="musica"]) #app { grid-template-areas: "top top" "vis in
 #ins { border-left: 0; background: #08080a; }
 
 /* le sezioni in alto: grandi, con un numero (tasti F1 F2 F3) */
-#modi button { min-width: 190px; font-size: 14px; padding: 0 18px 0 14px; }
+#modi button { min-width: 150px; font-size: 13px; padding: 0 14px 0 12px; }
 #modi button small { font-size: 10px; }
 #modi button i { font-size: 22px; }
 #b-off { font-size: 13px; padding: 9px 16px; letter-spacing: .12em; }
@@ -79,3 +79,61 @@ select.sc { font-size: 12px; padding: 6px 8px; }
 @media (max-width: 900px) {
   #app { display: block !important; }
 }
+
+/* ---------------- l'interruttore SALA 2D / 3D, in alto ---------------- */
+#sala-sw { display: flex; align-items: stretch; gap: 0; height: 100%; padding: 6px 0; }
+#sala-sw > span { display: flex; align-items: center; padding: 0 8px 0 4px; color: var(--spento); letter-spacing: .2em; font-size: 10px; }
+#sala-sw button { display: grid; place-items: center; align-content: center; min-width: 64px; background: var(--pan2); border: 1px solid #2b2b31; color: var(--mid); cursor: pointer; padding: 0 10px; line-height: 1.15; }
+#sala-sw button + button { border-left: 0; }
+#sala-sw button b { font-size: 15px; font-weight: 400; letter-spacing: .1em; color: var(--txt); }
+#sala-sw button small { font-size: 9px; letter-spacing: .04em; color: var(--spento); }
+#sala-sw button:hover { border-color: #444; }
+#sala-sw button.on { background: var(--ross); border-color: var(--ross); }
+#sala-sw button.on b, #sala-sw button.on small { color: #fff; }
+
+/* ---------------- VISUAL · in diretta ---------------- */
+.pannello.libero.on { display: block; }
+.vd-testa { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--riga); }
+.vd-ora { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 280px; }
+.vd-ora-img { width: 160px; height: 90px; flex: none; background: #000 center/cover no-repeat; border: 2px solid var(--ross); box-shadow: 0 0 14px rgba(232,35,28,.35); }
+.vd-ora-img.radio { background: #000 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 34'%3E%3Cpath d='M14 17C22 12 38 12 46 17C38 22 22 22 14 17Z' fill='%23e8231c'/%3E%3C/svg%3E") center/50% no-repeat; }
+.vd-ora small { display: block; color: var(--ross); letter-spacing: .24em; font-size: 10px; }
+.vd-ora b { display: block; color: var(--txt); font-weight: 400; font-size: 18px; letter-spacing: .04em; margin: 2px 0 4px; }
+.vd-ora span { display: block; color: var(--spento); font-size: 11px; }
+.vd-ora span.avviso { color: var(--ross2); }
+.vd-com { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.vd-com .bt { justify-content: center; padding: 9px 16px; font-size: 13px; letter-spacing: .14em; }
+.vd-com .bt.spento { background: transparent; border-color: var(--ross); color: var(--txt); }
+.vd-tieni { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--mid); font-size: 12px; user-select: none; }
+.vd-tieni input { width: 18px; height: 18px; accent-color: #c4211c; }
+.vd-tieni b { color: var(--txt); font-weight: 400; letter-spacing: .12em; }
+.vd-filtri { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0 10px; }
+.vd-f { display: flex; }
+.vd-f button { background: var(--pan2); border: 1px solid #2b2b31; color: var(--mid); padding: 6px 12px; cursor: pointer; letter-spacing: .14em; font: inherit; font-size: 11px; }
+.vd-f button + button { border-left: 0; }
+.vd-f button.on { background: var(--ross); border-color: var(--ross); color: #fff; }
+#vd-cerca { width: 160px; }
+.vd-aiuto { color: var(--spento); font-size: 11px; }
+.vd-aiuto b { color: var(--mid); font-weight: 400; }
+.vd-griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; }
+.vd-c { position: relative; display: flex; flex-direction: column; padding: 0; background: var(--pan2); border: 1px solid #24242a; color: var(--mid); cursor: pointer; text-align: left; font: inherit; overflow: hidden; transition: border-color .12s, transform .12s; }
+.vd-c:hover { border-color: #6a2622; transform: translateY(-1px); }
+.vd-c .vd-img { display: grid; place-items: center; aspect-ratio: 16 / 9; background: #000 center/cover no-repeat; color: var(--spento); font-size: 10px; text-align: center; padding: 0 8px; }
+.vd-c .vd-img.manca { background: repeating-linear-gradient(135deg, #0d0d10 0 6px, #111116 6px 12px); }
+.vd-c .vd-img.radio svg { width: 55%; }
+.vd-c .vd-nome { padding: 6px 8px 0; color: var(--txt); font-size: 12px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vd-c .vd-tipo { padding: 1px 8px 6px; font-size: 9px; letter-spacing: .2em; color: var(--spento); }
+.vd-c.vd-simboli .vd-tipo { color: #8f8a86; }
+.vd-c .vd-in { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; display: grid; place-items: center; font-style: normal; font-size: 13px; color: var(--ross2); background: rgba(0,0,0,.6); border-radius: 50%; }
+.vd-c .vd-in:hover { background: rgba(196,33,28,.5); color: #fff; }
+.vd-c.vd-radio .vd-in { display: none; }
+.vd-c.fuori .vd-in { color: #3a3a42; }
+.vd-c.fuori .vd-img { opacity: .45; }
+.vd-c.ora { border-color: var(--ross); box-shadow: 0 0 0 1px var(--ross), 0 0 16px rgba(232,35,28,.45); }
+.vd-c.ora .vd-tipo::after { content: '  · IN ONDA'; color: var(--ross2); }
+.vd-c.tenuta .vd-tipo::after { content: '  · TENUTA'; color: #fff; }
+.vd-sotto { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--riga); }
+.vd-sotto > div { flex: 1; min-width: 280px; }
+@media (max-width: 900px) { #sala-sw button small { display: none; } .vd-griglia { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); } }
+/* la barra in alto: con quattro sezioni e la sala, sotto i 1750 px spariscono le righe piccole */
+@media (max-width: 1750px) { #modi button { min-width: 118px; } #modi button small { display: none; } #sala-sw button { min-width: 52px; } #sala-sw button small { display: none; } }
