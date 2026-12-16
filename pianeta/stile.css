@@ -35,8 +35,6 @@ html, body {
   width: 100%;
   height: 100%;
   touch-action: none;
-  /* il mirino lo disegna la tela */
-  cursor: none;
 }
 
 #vetro {
@@ -163,3 +161,15 @@ body.vetro #vhs { display: none; }
   pointer-events: none; transition: opacity .6s;
 }
 body.pronto #nasce { opacity: 0; }
+
+/* il cursore è un occhio, ma solo dove c'è da cliccare: zaino,
+   casse, armeria, mappa, aiuto, menu e barra in basso. Mentre si
+   gioca la tela disegna il suo mirino. */
+body.sez-pianeta,
+body.sez-pianeta * { cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2724%27%20height%3D%2724%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M2%2012Q12%202.5%2022%2012Q12%2021.5%202%2012Z%27%20fill%3D%27%23efe6d0%27%20stroke%3D%27%230b0707%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%274.3%27%20fill%3D%27%23c4211c%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%271.9%27%20fill%3D%27%230b0707%27/%3E%3Ccircle%20cx%3D%2713.6%27%20cy%3D%2710.4%27%20r%3D%271%27%20fill%3D%27%23fff%27/%3E%3C/svg%3E") 12 12, auto !important; }
+body.sez-pianeta button:hover,
+body.sez-pianeta button:hover *,
+body.sez-pianeta a:hover,
+body.sez-pianeta a:hover *,
+body.sez-pianeta #tela.premibile { cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2724%27%20height%3D%2724%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M2%2012Q12%202.5%2022%2012Q12%2021.5%202%2012Z%27%20fill%3D%27%23efe6d0%27%20stroke%3D%27%230b0707%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%274.3%27%20fill%3D%27%23ff8a2a%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%271.9%27%20fill%3D%27%230b0707%27/%3E%3Ccircle%20cx%3D%2713.6%27%20cy%3D%2710.4%27%20r%3D%271%27%20fill%3D%27%23fff%27/%3E%3C/svg%3E") 12 12, pointer !important; }
+body.sez-pianeta:not(.pn-finestra) #tela:not(.premibile) { cursor: none !important; }

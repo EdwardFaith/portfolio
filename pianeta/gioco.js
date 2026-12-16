@@ -651,6 +651,16 @@
   function interfaccia() {
     var m = P.mouse;
     m.sopraUI = false;
+    var premibile = false;
+    for (var j = hot.length - 1; j >= 0; j--) {
+      var h = hot[j];
+      if (m.x >= h.x && m.x < h.x + h.w && m.y >= h.y && m.y < h.y + h.h) {
+        premibile = !(h.dato && h.dato.pannello);
+        break;
+      }
+    }
+    doc.getElementById("tela").classList.toggle("premibile", premibile);
+    doc.body.classList.toggle("pn-finestra", !!(ui.mappa || ui.aiuto || G.uiAperta()));
     for (var i = hot.length - 1; i >= 0; i--) {
       var z = hot[i];
       if (m.x >= z.x && m.x < z.x + z.w && m.y >= z.y && m.y < z.y + z.h) {
