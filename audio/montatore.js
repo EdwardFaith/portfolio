@@ -846,7 +846,16 @@
   try { MODO = localStorage.getItem('montatore-modo') || 'video'; } catch (e) { }
   if (['video', 'musica', 'voce'].indexOf(MODO) < 0 || MODO === 'voce') MODO = MODO === 'voce' ? 'musica' : 'video';   // la voce si riaccende a mano (serve il microfono)
   var SALA = null, salaSeg = -1, salaLampo = -9;
-  function sala() { if (!SALA && window.Sala) SALA = Sala.crea(); return SALA; }
+  // la sala 3D (se scaricata e scelta nella scheda LA SALA 3D) o quella disegnata
+  function sala() {
+    if (!SALA) {
+      if (window.Sala3D && Sala3D.attiva()) SALA = Sala3D.crea();
+      else if (window.Sala) SALA = Sala.crea();
+      if (SALA && ripCtx) SALA.inquadra(RIPRESA[ripCtx] || 'auto');
+    }
+    return SALA;
+  }
+  M.cambiaSala = function () { var k = SALA ? (SALA.automatica() ? 'auto' : SALA.inquadraturaOra()) : 'auto'; if (SALA && SALA.libera) SALA.libera(); SALA = null; if (sala()) SALA.inquadra(k); };
   function contieni(c, src, sw, sh) {   // un video dentro una tela, senza deformarlo
     var r = Math.min(c.canvas.width / sw, c.canvas.height / sh), w = sw * r, hh = sh * r;
     c.fillStyle = '#000'; c.fillRect(0, 0, c.canvas.width, c.canvas.height);
