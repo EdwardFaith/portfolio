@@ -417,3 +417,60 @@
   blocco('video', 'p-video');
   segna(); setInterval(segna, 800);
 })();
+
+/* ---------------- LA SALA 3D: il teatro e l'orchestra fatti in Blender, da scaricare una volta ----------------
+   Finche' non e' nel browser resta la sala disegnata. Scaricata, si sceglie qui: DISEGNATA o IN 3D. */
+(function () {
+  var S3 = window.Sala3D, M = window.MONTATORE, $ = function (id) { return document.getElementById(id); };
+  var st = $('s3-stato'), barra = $('s3-barra'), bS = $('s3-scarica'), bV = $('s3-svuota'), sc = $('s3-scelta');
+  if (!st) return;
+  if (!S3) { st.textContent = 'la sala 3D non c\'e\''; bS.disabled = bV.disabled = true; return; }
+  function mb(kb) { return (kb / 1024).toFixed(1).replace('.', ',') + ' MB'; }
+  var occupato = false, pronti = false;
+  function scelta() {
+    var tre = S3.attiva();
+    sc.querySelectorAll('button').forEach(function (b) {
+      b.classList.toggle('on', (b.dataset.s === '3d') === tre);
+      if (b.dataset.s === '3d') b.disabled = !pronti;
+    });
+  }
+  function aggiorna() {
+    S3.stato().then(function (x) {
+      if (occupato) return;
+      pronti = x.si === x.tot || !x.possibile;
+      barra.style.width = (x.possibile ? 100 * x.si / x.tot : 0) + '%';
+      if (!x.possibile) { st.innerHTML = 'il teatro · ' + mb(x.kbTot) + ' · arriva quando la scegli'; bS.disabled = bV.disabled = true; }
+      else {
+        st.innerHTML = 'il teatro · ' + mb(x.kbTot) + ' · ' + (pronti ? '✓ nel browser' : x.si ? 'a meta\', <b>da finire</b>' : 'non scaricata');
+        bS.textContent = pronti ? '✓ scaricata' : x.si ? '⬇ finisci' : '⬇ scarica';
+        bS.disabled = pronti; bV.disabled = x.si === 0;
+      }
+      if (!pronti && S3.attiva()) { S3.attiva(false); if (M && M.cambiaSala) M.cambiaSala(); }
+      scelta();
+    });
+  }
+  bS.onclick = function () {
+    occupato = true; bS.disabled = bV.disabled = true;
+    S3.scarica(function (x) {
+      barra.style.width = x.pct.toFixed(1) + '%';
+      st.innerHTML = 'scarico… <b>' + Math.floor(x.pct) + '%</b> · ' + mb(x.kb) + ' di ' + mb(x.kbTot);
+    })
+      .then(function () { occupato = false; aggiorna(); })
+      ['catch'](function (e) { occupato = false; st.textContent = 'non si scarica: ' + (e && e.message || e); bS.disabled = false; });
+  };
+  bV.onclick = function () {
+    if (!confirm('Togliere dal browser la sala 3D?')) return;
+    S3.attiva(false); if (M && M.cambiaSala) M.cambiaSala();
+    S3.svuota().then(aggiorna);
+  };
+  sc.onclick = function (e) {
+    var b = e.target.closest('button'); if (!b || b.disabled) return;
+    var tre = b.dataset.s === '3d'; if (tre === S3.attiva()) return;
+    S3.attiva(tre); scelta();
+    if (M && M.cambiaSala) M.cambiaSala();
+    if (tre) st.innerHTML = 'accendo il teatro…';
+  };
+  S3.pronta = function () { if (!occupato) aggiorna(); };
+  S3.guasto = function (e) { st.textContent = 'il 3D non parte qui (' + (e && e.message || e) + '): resta la sala disegnata'; };
+  aggiorna();
+})();
