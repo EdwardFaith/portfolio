@@ -656,7 +656,8 @@
   function montaMenu() {
     var MR = root.MenuRosso;
     if (!MR) return;
-    MR.sfera({ misura: 30, fisso: true, titolo: "menu (Esc)", tendina: { base: "../", qui: null, menu: function () { menu.apri(); }, menuNome: "menu di gioco" } });
+    var sf = MR.sfera({ misura: 38, fisso: true, titolo: "menu (Esc)" });
+    sf.addEventListener("click", function () { menu.apri(); });
     menu = MR.finestra({
       titolo: "PAUSA",
       dove: function () { return "sei su <b>il pianeta</b> · " + MR.esc(W.biomaNome(Math.floor(C.x / TS))); },
