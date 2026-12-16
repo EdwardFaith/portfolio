@@ -40,7 +40,18 @@
     /* Lucidus City: il cielo è il fumo della città, controluce */
     citta: ["#0c0b14", "#3a3346", "#5e4c5a"],
     fabbriche: ["#181812", "#5c5a40", "#7a744c"],
-    piana: ["#241e14", "#7c6a44", "#a08454"]
+    piana: ["#241e14", "#7c6a44", "#a08454"],
+    /* le regioni del mondo grande: ognuna col suo cielo */
+    palude: ["#0e100c", "#3a3a2c", "#55523e"],
+    capelli: ["#120a0c", "#3a2226", "#4e2c2c"],
+    grano: ["#2a2824", "#9a968a", "#c8c2b0"],
+    allagata: ["#0c1218", "#34424c", "#4a5a62"],
+    lunapark: ["#120814", "#3e2240", "#6a3450"],
+    ghiaccio: ["#2a2c30", "#a8aab0", "#dcdad4"],
+    televisori: ["#0e1416", "#3c5054", "#5a7478"],
+    balena: ["#161012", "#4a3a3c", "#6a5452"],
+    antenne: ["#0a0c14", "#2c3040", "#464a5c"],
+    denti: ["#26221a", "#8a8068", "#bcb08c"]
   };
   var NOTTE = ["#030306", "#0c0e16", "#12141c"];
 
@@ -216,6 +227,67 @@
   }
 
   /* la lumaca e il carro armato, sulla piana: lontanissimi, enormi */
+  /* IL TRAM della Lucidus: nella fila di mezzo, sui suoi binari alti,
+     va avanti e indietro con le finestre accese e la presa sul filo */
+  function tram(c, camX, base, vw, t, col, alfa) {
+    var giro = 2600, f = 0.16;
+    var x = ((t * 22 - camX * f) % giro + giro) % giro - 400;
+    var y = base - 46;
+    c.save(); c.globalAlpha = alfa;
+    c.strokeStyle = col; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(0, y - 26); c.lineTo(vw, y - 26); c.stroke();
+    c.fillStyle = col;
+    c.fillRect(0, y + 18, vw, 3);
+    for (var p = -((camX * f) % 60 + 60) % 60; p < vw; p += 60) c.fillRect(p, y + 18, 4, 46);
+    for (var k = 0; k < 2; k++) {
+      var cx = x + k * 96;
+      c.fillStyle = col;
+      c.beginPath(); c.moveTo(cx, y + 16); c.lineTo(cx, y - 6); c.quadraticCurveTo(cx, y - 14, cx + 10, y - 14); c.lineTo(cx + 82, y - 14); c.quadraticCurveTo(cx + 92, y - 14, cx + 92, y - 6); c.lineTo(cx + 92, y + 16); c.closePath(); c.fill();
+      c.strokeStyle = col; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx + 46, y - 14); c.lineTo(cx + 58, y - 26); c.stroke();
+      c.fillStyle = "rgba(255,214,140," + (0.5 + 0.08 * Math.sin(t * 3 + k)) + ")";
+      for (var w = 0; w < 6; w++) c.fillRect(cx + 8 + w * 13, y - 8, 9, 9);
+      c.fillStyle = "rgba(255,90,70,0.8)"; c.fillRect(cx + (k ? 88 : 2), y + 6, 2, 3);
+    }
+    c.restore();
+  }
+
+  /* LA PIOGGIA: ogni giorno ha il suo tempo, deciso dal numero del
+     giorno. Viene, dura qualche ora, se ne va. CI.piove va da 0 a 1 */
+  CI.piove = 0;
+  CI.meteo = function (ora, giorno, seme) {
+    var h = ora * 24, v = 0;
+    for (var d = -1; d <= 0; d++) {
+      var gg = giorno + d, r = u.hash(gg * 13.7 + (seme || 0) * 0.001);
+      if (r > 0.6) continue;
+      var da = u.hash(gg * 5.1 + 2) * 24, dura = 2 + u.hash(gg * 9.3 + 1) * 4;
+      var hh = h - da + (d === -1 ? 24 : 0);
+      if (hh > 0 && hh < dura) v = Math.max(v, Math.min(1, hh / 0.6, (dura - hh) / 0.6) * (0.5 + r));
+    }
+    CI.piove = Math.min(1, v);
+    return CI.piove;
+  };
+  var gocce = [];
+  for (i = 0; i < 260; i++) gocce.push({ x: Math.random(), y: Math.random(), v: 0.9 + Math.random() * 0.5, l: 8 + Math.random() * 10 });
+  /* le gocce cadono nel mondo: dove c'è un tetto sopra, non piove.
+     tetto(px) dà la riga del primo riparo, in pixel di mondo */
+  CI.pioggia = function (c, camX, camY, vw, vh, dt, tetto) {
+    var n = Math.floor(gocce.length * CI.piove);
+    if (n < 2) return;
+    c.save();
+    c.strokeStyle = "rgba(190,200,215,0.42)"; c.lineWidth = 1;
+    c.beginPath();
+    for (var i = 0; i < n; i++) {
+      var g = gocce[i];
+      g.y += g.v * dt * 1.6;
+      if (g.y > 1) { g.y -= 1; g.x = Math.random(); }
+      var X = g.x * vw, Y = g.y * vh;
+      if (Y + camY > tetto(camX + X)) continue;
+      c.moveTo(X, Y); c.lineTo(X - 2, Y + g.l);
+    }
+    c.stroke();
+    c.restore();
+  };
+
   function lumacaECarro(c, camX, base, vw, t, col, alfa) {
     var giro = 5200;
     var x = ((t * 14 - camX * 0.04) % giro + giro) % giro - 600;
@@ -324,12 +396,16 @@
       var dark = u.mix(mid, "#000000", 0.55);
       var cols = [u.mix(mid, "#000", 0.3), u.mix(mid, "#000", 0.55), u.mix(bas, "#000", 0.78)];
       var basi = [orizz + 30, orizz + 90 + (sup - camY) * zoom * 0.12, orizz + 170 + (sup - camY) * zoom * 0.25];
+      /* le sagome lontane: le regioni nuove usano quelle della
+         famiglia a cui somigliano, finché non avranno le loro */
+      var fa = W.fam(bk.a), fb = W.fam(bk.b);
       for (var liv = 0; liv < 3; liv++) {
         if (bk.a === "piana" && liv === 0) lumacaECarro(c, camX, basi[0] - 6, vw, t, cols[0], (1 - k) * (1 - sotto));
         if (bk.b === "piana" && liv === 0 && k > 0) lumacaECarro(c, camX, basi[0] - 6, vw, t, cols[0], k * (1 - sotto));
         if (liv === 0 && ragnoVivo && (bk.a === "bosco" || bk.b === "bosco")) ragnoNelCielo(c, vw, vh, t, cols[0], (bk.a === "bosco" ? 1 - k : k) * (1 - sotto));
-        if (1 - k > 0.01) fila(c, bk.a, liv, camX * zoom, basi[liv], vw, vh, t, cols[liv], (1 - k) * (1 - sotto));
-        if (k > 0.01) fila(c, bk.b, liv, camX * zoom, basi[liv], vw, vh, t, cols[liv], k * (1 - sotto));
+        if (1 - k > 0.01) fila(c, fa, liv, camX * zoom, basi[liv], vw, vh, t, cols[liv], (1 - k) * (1 - sotto));
+        if (liv === 1 && (bk.a === "citta" || bk.b === "citta")) tram(c, camX * zoom, basi[1], vw, t, cols[1], (bk.a === "citta" ? 1 - k : k) * (1 - sotto));
+        if (k > 0.01) fila(c, fb, liv, camX * zoom, basi[liv], vw, vh, t, cols[liv], k * (1 - sotto));
         c.fillStyle = cols[liv];
         c.globalAlpha = 1 - sotto;
         c.fillRect(0, basi[liv] - 1, vw, vh);
@@ -391,7 +467,7 @@
   /* la cenere che scende sempre, davanti a tutto (pixel di schermo) */
   CI.cenere = function (c, vw, vh, dt, bio, sotto, vento) {
     if (sotto > 0.8) return;
-    var col = bio === "bosco" ? "rgba(200,60,50," : bio === "fabbriche" ? "rgba(235,230,214," : "rgba(210,205,195,";
+    var col = bio === "bosco" ? "rgba(200,60,50," : (bio === "fabbriche" || bio === "ghiaccio" || bio === "grano") ? "rgba(235,230,214," : "rgba(210,205,195,";
     c.save();
     for (var i = 0; i < cenere.length; i++) {
       var f = cenere[i];

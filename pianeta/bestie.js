@@ -204,7 +204,8 @@
 
   /* la stazione della metro (terra.js), con un margine in blocchi */
   function inStazione(tx, ty, mg) {
-    var m = W.luoghi.metro;
+    /* tutte le fermate della linea, non solo quella della spiaggia */
+    var m = W.fermataVicina ? W.fermataVicina(tx).f : W.luoghi.metro;
     if (!m) return false;
     var dx = u.dxT(m.hx0 - 6, tx);
     return dx >= -mg && dx <= (m.hx1 - m.hx0) + 12 + mg && ty >= m.cielo - 4 - mg && ty <= m.by + 2 + mg;
@@ -216,7 +217,9 @@
     var tx = Math.floor(C.x / TS), ty = Math.floor(C.y / TS);
     var sup = W.alto[u.giraT(tx)];
     var sotto = ty > sup + 12;
-    var bio = W.bioma(tx);
+    /* le regioni del mondo grande chiamano i mostri della famiglia a
+       cui somigliano, finché non avranno i loro */
+    var bio = W.famiglia(tx);
     var ostili = 0, sagome = 0;
     for (var i = 0; i < tutti.length; i++) {
       var e = tutti[i];
@@ -228,10 +231,13 @@
     /* e in stazione non nasce niente, né di giorno né di notte: la fossa
        dei binari è buia, ma è del treno (metro.js) */
     if (inStazione(tx, ty, 12)) tregua = true;
+    /* a Lucidus City, di giorno, c'è la gente: i mostri aspettano la notte */
+    var inCitta = !!(W.quartiere && W.quartiere(tx));
+    if (inCitta && !notte && !sotto) tregua = true;
     var cap = tregua ? 0 : sotto ? 6 : notte ? 9 : 4;
     if (BE.boss()) cap = Math.min(cap, 2);
     if (ostili < cap && Math.random() < 0.65) {
-      var specie = sceltaSpecie(bio, sotto, notte, ty > 230);
+      var specie = sceltaSpecie(bio, sotto, notte, ty > W.STRATO.miniere.y0 + 20);
       var s = SPECIE[specie];
       var p = trovaPosto(sotto, s.vola, s.scava);
       if (p && !inStazione(p.x, p.y, 8)) {
@@ -242,7 +248,7 @@
       }
     }
     /* le sagome: di giorno, sulla spiaggia e in città */
-    if (!notte && !sotto && (bio === "spiaggia" || bio === "citta" || bio === "piana") && sagome < 3 && Math.random() < 0.3) {
+    if (!notte && !sotto && !inCitta && (bio === "spiaggia" || bio === "citta" || bio === "piana") && sagome < 3 && Math.random() < 0.3) {
       var q = trovaPosto(false, false, false);
       if (q) nasce("sagoma", q.x * TS + TS / 2, (q.y + 1) * TS, { valigia: Math.random() < 0.7 });
     }
@@ -453,7 +459,7 @@
   }
 
   function contatto(e) {
-    if (C.morto > 0) return false;
+    if (C.morto > 0 || C.nascosto) return false;
     var dx = Math.abs(u.dxPx(e.x, C.x)), ey0 = e.y - e.h, ey1 = e.y;
     if (e.specie === "verme") { var dy = (C.y - 23) - e.y; return dx < 20 && Math.abs(dy) < 30; }
     if (e.specie === "ragnosole") { var dy2 = (C.y - 23) - (e.y - 20); return dx * dx + dy2 * dy2 < 62 * 62; }

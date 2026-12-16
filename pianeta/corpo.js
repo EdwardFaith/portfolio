@@ -79,6 +79,20 @@
       return;
     }
 
+    /* nell'armadio: fermi, al buio, si guarda dalla fessura. Si esce
+       con E, o muovendosi, o se l'armadio non c'è più */
+    if (C.nascosto) {
+      var na = C.nascosto, idA = W.fg(na.tx, na.ty);
+      C.vx = 0; C.vy = 0;
+      C.usaVicino = { tx: na.tx, ty: na.ty, id: idA };
+      if (!D[idA] || D[idA].usa !== na.tipo || pr.usa || pr.salto || g.sx || g.dx) {
+        if (na.tipo === "botola") C.y = na.ty * TS;
+        C.nascosto = null; P.snd && P.snd("porta");
+        if (pr.usa) pr.usa = false;
+      }
+      return;
+    }
+
     /* l'energia torna, se non la si usa per un attimo */
     if (C.enAttesa > 0) C.enAttesa -= dt;
     else C.en = Math.min(C.enMax, C.en + 26 * dt);
@@ -586,6 +600,8 @@
     var id = W.fg(mtx, mty);
     if (D[id] && D[id].usa && distT(mtx * TS + 10, mty * TS + 10) < 4) return { tx: mtx, ty: mty, id: id };
     if (P.BE && P.BE.mercanteVicino && P.BE.mercanteVicino(C.x, C.y)) return { npc: "armaiolo" };
+    if (P.GE && P.GE.vicino) { var gid = P.GE.vicino(C.x, C.y); if (gid != null) return { npc: "gente", gid: gid }; }
+    if (P.SE && P.SE.usabile) { var su = P.SE.usabile(C.x, C.y); if (su) return su; }
     var cx = Math.floor(C.x / TS), cy = Math.floor((C.y - 10) / TS);
     for (var r = 0; r <= 2; r++) {
       for (var dy = -2; dy <= 1; dy++) {
@@ -600,7 +616,9 @@
   }
   function usaQualcosa(q) {
     if (!q) return;
-    if (q.npc) { P.G && P.G.apriArmeria && P.G.apriArmeria(); return; }
+    if (q.npc === "armaiolo") { P.G && P.G.apriArmeria && P.G.apriArmeria(); return; }
+    if (q.npc === "gente") { P.GE && P.GE.parla(q.gid); return; }
+    if (q.npc === "settimana") { P.SE.usa(q); return; }
     var d = D[q.id];
     if (d.usa === "porta") {
       /* non si chiude una porta su sé stessi */
@@ -615,6 +633,27 @@
       P.G && P.G.vaiStazione && P.G.vaiStazione();
     } else if (d.usa === "altare") {
       P.BE && P.BE.svegliaRagno && P.BE.svegliaRagno(q.tx, q.ty);
+    } else if (d.usa === "ascensore") {
+      P.G && P.G.apriAscensore && P.G.apriAscensore(q.tx, q.ty);
+    } else if (d.usa === "armadio") {
+      /* dentro: ci si mette davanti al pezzo di sotto, e non ci si vede più */
+      var tyA = q.id === 63 ? q.ty + 1 : q.ty;
+      C.nascosto = { tx: q.tx, ty: tyA, tipo: "armadio" };
+      C.x = q.tx * TS + TS / 2; C.y = (tyA + 1) * TS; C.vx = 0; C.vy = 0;
+      P.snd("porta");
+      if (P.SE && P.SE.nascosto) P.SE.nascosto("armadio", q.tx, tyA);
+    } else if (d.usa === "letto") {
+      /* sotto il letto: pancia a terra, si vede solo il pavimento */
+      C.nascosto = { tx: q.tx, ty: q.ty, tipo: "letto" };
+      C.x = q.tx * TS + TS / 2; C.y = (q.ty + 1) * TS; C.vx = 0; C.vy = 0;
+      P.snd("passo");
+      if (P.SE && P.SE.nascosto) P.SE.nascosto("letto", q.tx, q.ty);
+    } else if (d.usa === "botola") {
+      /* giù nella botola: si chiude sopra la testa */
+      C.nascosto = { tx: q.tx, ty: q.ty, tipo: "botola" };
+      C.x = q.tx * TS + TS / 2; C.y = (q.ty + 1) * TS; C.vx = 0; C.vy = 0;
+      P.snd("porta");
+      if (P.SE && P.SE.nascosto) P.SE.nascosto("botola", q.tx, q.ty);
     }
   }
 
@@ -650,6 +689,7 @@
   }
   function rinasci() {
     var c = C.casa || W.luoghi.risveglio;
+    if (W.assicura) W.assicura(c.x);
     C.x = c.x * TS + TS / 2; C.y = c.y * TS + TS;
     /* se il posto è murato si sale finché c'è aria */
     var k = 0;
@@ -662,6 +702,8 @@
 
   /* mettere il coniglio in un punto (in blocchi), sul primo appoggio */
   C.posa = function (tx, ty) {
+    /* il mondo grande nasce a pezzi: dove si arriva deve esserci già */
+    if (W.assicura) W.assicura(tx);
     C.x = tx * TS + TS / 2; C.y = ty * TS;
     var k = 0;
     while (!tocca(C.x, C.y + 1, true, C.y) && k++ < 300) C.y += TS / 2;
@@ -677,6 +719,14 @@
   C.disegna = function (c, camX, camY, t, dt) {
     var R = root.MUSEO && root.MUSEO.RABBIT;
     var X = u.dxPx(camX, C.x), Y = C.y - camY;
+    /* nell'armadio: solo due occhi nella fessura fra le ante */
+    if (C.nascosto) {
+      var bl = (t % 4.2) < 0.12;
+      c.fillStyle = "rgba(236,229,212,0.9)";
+      var oy = C.nascosto.tipo === "armadio" ? -31 : -4;
+      if (!bl) { c.fillRect(Math.round(X) - 3, Math.round(Y) + oy, 2, 2); c.fillRect(Math.round(X) + 1, Math.round(Y) + oy, 2, 2); }
+      return;
+    }
     /* il filo del rampino */
     if (C.rampino) {
       var rx = u.dxPx(camX, C.rampino.x), ry = C.rampino.y - camY;
