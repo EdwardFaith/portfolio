@@ -663,6 +663,7 @@ Le terre vecchie sono ancora lì, ma da questa porta non ci si arriva più.
 ```
 ../pianeta/index.html                 si riprende da dove si era
 ../pianeta/index.html?da=stazione     si esce dalle scale della metro
+../pianeta/index.html?da=treno        si scende dal treno del museo, in banchina
 ../pianeta/index.html?nuovo=1         un pianeta nuovo (il vecchio si perde)
 ../pianeta/index.html?seme=1234       un pianeta preciso
 ../pianeta/index.html?vetro=0         senza il tubo catodico
@@ -706,7 +707,58 @@ I file, in ordine di caricamento: `nucleo.js` (misure, rumore, tasti, suoni),
 i liquidi, la luce, il salvataggio), `oggetti.js` (zaino, armi, armeria),
 `corpo.js` (il coniglio che scava, salta, nuota e colpisce), `bestie.js` (le
 bestie, il ragno, i proiettili), `cielo.js` (il giorno, il cielo e le sagome
-dietro) e `gioco.js` (il giro di ogni fotogramma, l'interfaccia, il menu).
+dietro), `metro.js` (il treno, la fossa dei binari, le sagome sulle panche, gli
+orologi) e `gioco.js` (il giro di ogni fotogramma, l'interfaccia, il menu).
+
+#### La metro del pianeta
+
+La stazione non è più una pagina a parte: è **dentro il pianeta**, sotto la
+spiaggia, fatta dei suoi blocchi (`stazione()` in `terra.js`). Una tettoia di
+lamiera col cartello M e un lampione a croce segnano la discesa; **quindici
+gradini** scendono dalla cenere in una sala lunga **ottantaquattro blocchi**:
+neon sotto il soffitto (uno ogni sei blocchi, e qualcuno sfarfalla), maioliche
+bianche sporche con la fascia verde, **colonne fatte di tre pezzi che si
+incastrano** (capitello, fusto, base), panche verdi, la biglietteria in fondo
+alle scale e gli orologi rossi a segmenti, ognuno su un'ora diversa, che ogni
+tanto impazziscono. Sulle panche siedono **le sagome nere**, che respirano e non
+salgono mai.
+
+Dietro la banchina c'è **la fossa dei binari**, che continua nella roccia per
+cinquanta blocchi da ogni lato: chi scava la ritrova. È un muro di fondo nuovo,
+`galleria`, che il disegno dei blocchi salta (lo dipinge `metro.js`, coi pannelli
+arrugginiti e i cavi che pendono da una staffa all'altra) ma che ferma il sole
+come un muro vero. Così il treno sta **in un piano suo**: si disegna dopo il
+cielo e prima dei blocchi, e la banchina, i gradini sospesi e le colonne gli
+passano davanti, mentre il coniglio passa davanti a tutto.
+
+Il treno ha tre vagoni neri con la cintura color osso e la riga rossa, il muso a
+destra col faro e due lumi rossi in coda, i finestrini accesi con gli schienali
+verdi e le teste che non si voltano. Le sue luci **illuminano davvero** la sala
+(`W.LUCE.dinamiche`): i finestrini, il faro davanti al muso, e la luce calda che
+esce dalle porte aperte e casca sulla banchina. È una macchina a stati:
+
+| stato | cosa succede |
+| --- | --- |
+| `vuoto` | la galleria è buia, il semaforo sopra la bocca di sinistra è rosso |
+| `arriva` | esce dalla galleria di sinistra col faro, frena (e stride), si ferma con la porta buona a metà sala |
+| `fermo` | le porte si aprono, venti secondi in banchina (tre, per chi è appena sceso) |
+| `chiude` | le porte si richiudono |
+| `parte` | se ne va dalla galleria di destra, e dopo un po' ne arriva un altro |
+
+Alla porta aperta compare **E · sali**: si sale, le porte si chiudono, il treno
+parte, e di là c'è il museo (`museo.html?stanza=hub&x=11240&da=treno`), col
+viaggio che si riavvolge. Il treno del museo adesso arriva qui
+(`pianeta/index.html?da=treno`): si scende dalla porta buona e il vagone riparte
+subito. In stazione non nasce nessuna bestia (`inStazione()` in `bestie.js`),
+nemmeno di notte, anche se la fossa è buia. Dal menu, **scendi alla metro**
+porta in banchina con un sipario d'inchiostro. La stazione vecchia delle terre
+(`terre/index.html?zona=stazione`) c'è ancora, ma il treno non ci passa più.
+
+I suoni sono del sintetizzatore del pianeta, come tutti gli altri: `treno` (il
+rombo), `freno`, `porte` (lo sbuffo e i due rintocchi) e `rotaia` (i giunti, più
+fitti quanto più va forte). Dei giochi a blocchi si sono prese solo le tecniche
+per far sentire la profondità (i piani uno dietro l'altro, le luci che vengono
+dalle cose, i pezzi che si incastrano); il disegno è quello delle terre.
 
 ### Il vetro: un solo tubo per tutto il sito
 

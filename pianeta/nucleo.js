@@ -348,6 +348,11 @@
         case "ragno": nota(0.6, 70, 45, 0.25 * v, "sawtooth"); soffio(0.5, 300, 1, 0.12 * v, "bandpass"); break;
         case "grido": nota(0.4, 500, 900, 0.07 * v, "sawtooth"); break;
         case "inchiostro": soffio(0.5, 200, 0.5, 0.18 * v, "lowpass", 2); break;
+        /* la metro (metro.js): il rombo, il freno, le porte, i giunti */
+        case "treno": soffio(2.2, 140, 0.6, 0.34 * v, "lowpass", 0.5); nota(1.8, 62, 41, 0.12 * v, "sawtooth"); break;
+        case "freno": nota(1.5, 2100, 1350, 0.035 * v, "sawtooth"); soffio(1.4, 2600, 5, 0.07 * v, "bandpass", 0.6); break;
+        case "porte": soffio(0.55, 1500, 0.7, 0.13 * v, "highpass", 0.4); nota(0.22, 784, 784, 0.05 * v, "sine"); nota(0.4, 622, 622, 0.04 * v, "sine"); break;
+        case "rotaia": nota(0.05, 170, 90, 0.09 * v, "square"); soffio(0.14, 150, 1, 0.12 * v, "lowpass"); break;
         default: nota(0.08, 440, 440, 0.05 * v, "sine");
       }
     } catch (e) { }

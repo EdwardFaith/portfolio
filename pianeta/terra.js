@@ -358,8 +358,10 @@
     }
     metti(hx0 + 13, cielo + 1, 48);
     colonne.forEach(function (cx, k) {
-      if (cx + 6 < hx1 - 2) metti(cx + 6, cielo + 1, 48);
-      if (k % 2 === 0 && cx + 6 < hx1 - 2) metti(cx + 6, f0 - 1, 50);
+      /* un neon ogni sei blocchi: la sala deve vedersi da un capo all'altro */
+      if (cx + 3 < hx1 - 2) metti(cx + 3, cielo + 1, 48);
+      if (cx + 9 < hx1 - 2) metti(cx + 9, cielo + 1, 48);
+      if (k % 2 === 0 && cx + 7 < hx1 - 2) { metti(cx + 6, f0 - 1, 50); metti(cx + 7, f0 - 1, 50); }
       if (k % 2 === 1 || k === 0) { metti(cx + 3, by, 49); metti(cx + 4, by, 49); }
     });
     /* la biglietteria in fondo alle scale, e un neon sopra la discesa */

@@ -272,12 +272,11 @@ if (!MT) {
   log("frame disegnati: " + frame + ", chiamate di disegno: " + chiamate);
   log("scritte durante il viaggio: " + testi);
   log("destinazione: " + loc.href);
-  /* dove si arriva adesso è la stazione delle terre: la pagina è quella,
-     la zona è quella, e il viaggio si dice da dove viene */
-  if (loc.href.indexOf("terre/index.html") !== 0 ||
-      loc.href.indexOf("zona=stazione") < 0 ||
+  /* dove si arriva adesso è la stazione del pianeta, sotto la spiaggia:
+     la pagina è quella, e il viaggio si dice da dove viene */
+  if (loc.href.indexOf("pianeta/index.html") !== 0 ||
       loc.href.indexOf("da=treno") < 0) {
-    problemi.push("il viaggio non porta alle terre: " + loc.href);
+    problemi.push("il viaggio non porta al pianeta: " + loc.href);
   }
   if (frame < 550) problemi.push("viaggio troppo corto: " + frame + " frame");
   if (chiamate < 4000) problemi.push("la scena disegna troppo poco: " + chiamate);
