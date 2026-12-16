@@ -31,8 +31,8 @@
   function titoloCarta(c) { var t = c.querySelector('h4, summary'); return t ? t.textContent.replace(/\s+/g, ' ').trim().toUpperCase() : ''; }
   function regiaOra() { var b = document.querySelector('#regia2 button.on'); return b ? b.dataset.r : 'musica'; }
   var ORDINE = {
-    musica: ['LA REGIA', 'LE INQUADRATURE', 'LO STILE DEL MONTAGGIO', 'LE CANZONI', 'IN CODA', 'GLI EFFETTI DAL VIVO', 'I DISEGNI', 'LE VISUAL IN SIMBOLI', 'GLI EFFETTI AUTOMATICI'],
-    video: ['LA REGIA', 'I DISEGNI', 'LE VISUAL IN SIMBOLI', 'LO STILE DEL MONTAGGIO', 'LE CANZONI', 'IN CODA', 'GLI EFFETTI DAL VIVO', 'GLI EFFETTI AUTOMATICI']
+    musica: ['LA REGIA', 'DA SCARICARE', 'LE INQUADRATURE', 'LO STILE DEL MONTAGGIO', 'LE CANZONI', 'IN CODA', 'GLI EFFETTI DAL VIVO', 'I DISEGNI', 'LE VISUAL IN SIMBOLI', 'GLI EFFETTI AUTOMATICI'],
+    video: ['LA REGIA', 'DA SCARICARE', 'I DISEGNI', 'LE VISUAL IN SIMBOLI', 'LO STILE DEL MONTAGGIO', 'LE CANZONI', 'IN CODA', 'GLI EFFETTI DAL VIVO', 'GLI EFFETTI AUTOMATICI']
   };
   function ordinate(P) {
     if (P.id !== 'p-musica') return P._carte;
@@ -70,7 +70,7 @@
      (la regia e le sue impostazioni, le canzoni; la ripresa e la musica per la voce; la scaletta per gli spot).
      Quello che apri o chiudi tu resta cosi' anche la volta dopo. */
   var APERTE = {
-    'p-musica': ['LA REGIA', 'LE INQUADRATURE', 'LE CANZONI', 'IN CODA'].concat(regiaOra() === 'video' ? ['LE VISUAL IN SIMBOLI'] : []),
+    'p-musica': ['LA REGIA', 'DA SCARICARE', 'LE INQUADRATURE', 'LE CANZONI', 'IN CODA'].concat(regiaOra() === 'video' ? ['LE VISUAL IN SIMBOLI'] : []),
     'p-voce': ['LA RIPRESA', 'PREPARA LA MUSICA', 'RADIO KAOSS', 'LA MUSICA DELLA HOST'],
     'p-video': ['LA RIPRESA', 'IN SCALETTA', 'AGGIUNGI']
   };
@@ -93,7 +93,8 @@
         var ap = card.classList.contains('chiusa');
         metti(card, ttl, ap); tend[k] = ap;
         try { localStorage.setItem('montatore-tendine', JSON.stringify(tend)); } catch (er) { }
-        P._n = 0; impagina(P);   // le colonne si rimettono a posto
+        // le schede NON si rimettono in colonna: spostarle accorcia la pagina per un attimo e la riporta in cima.
+        // Quello che apri resta dove l'hai toccato.
       });
     });
   });

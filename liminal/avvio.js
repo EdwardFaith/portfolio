@@ -563,7 +563,7 @@
       '<div class="pops" aria-live="polite"></div>' +
       '<div class="pagina">' +
       /* 0 · le porte */
-      '<section class="entra"><div class="viso" style="background-image:url(' + BASE + 'liminal/artista.jpg)"></div>' +
+      '<section class="entra">' +   /* niente piu' foto dietro l'occhio */
       '<div class="stato" aria-hidden="true"><span>liminal.exe · sessione <b>0333</b></span><span class="orolo">--:--</span><span>utenti: 2</span></div>' +
       '<div class="lm-cima">' +
       '<div class="lm-schermo" role="button" tabindex="0" aria-label="guarda lo spot"><div class="lm-occhio-box"></div>' +

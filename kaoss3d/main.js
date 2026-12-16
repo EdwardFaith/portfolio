@@ -23,7 +23,7 @@ import { createViaggio } from './viaggio.js';
 import { createSentinella } from './sentinella.js';
 import { creaSuoni } from './suoni.js?v=3';
 import { creaMix } from './mix.js';
-import { creaMenu } from './menu.js?v=2';
+import { creaMenu } from './menu.js?v=4';
 import { creaCorpo } from './corpo.js';
 
 const $ = id => document.getElementById(id);

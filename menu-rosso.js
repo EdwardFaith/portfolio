@@ -7,7 +7,11 @@
      · sito 3D:     rossa, piccola, in alto
      · desktop:     rossa piu' trasparente, piu' piccola, in alto a destra
      · sito 2D:     rossa, accanto al punto di domanda (un po' piu' grande)
+   Su liminal.exe: piccola, in alto a destra, sempre visibile; un tocco apre la TENDINA
+   (sito classico, sito 2D, sito desktop, sito 3D). Negli altri siti apre il menu di quel sito.
    Le prime volte la sfera pulsa piano: dopo il primo tocco smette.
+
+   MenuRosso.sfera({ ..., tendina: { base, qui, menu(), menuNome } })  → sfera con la tendina
 
    MenuRosso.sfera({ misura, trasparenza, titolo, dove })   → il bottone
    MenuRosso.finestra({ titolo, dove, voci, piede })        → il menu di gioco
@@ -37,6 +41,18 @@
     '@keyframes mrPulsa { 0%,100% { box-shadow: 0 0 0 0 rgba(255,40,40,.55), 0 0 16px rgba(255,30,40,.4); } 50% { box-shadow: 0 0 0 10px rgba(255,40,40,0), 0 0 26px rgba(255,30,40,.7); } }',
     '  font: 11px/1 Consolas, Inconsolata, monospace; letter-spacing: .22em; text-transform: uppercase; color: #fff; background: rgba(150,14,18,.9); padding: 6px 9px; border-radius: 3px; }',
     '@media (prefers-reduced-motion: reduce) { .mr-sfera::before, .mr-sfera.mr-nuova { animation: none; } }',
+
+    /* la tendina */
+    '#mrTendina { position: fixed; z-index: 2147483002; min-width: 210px; padding: 6px 0; font: 14px/1.2 Inconsolata, Consolas, monospace; color: #ebe4d1;',
+    '  background: rgba(14,4,5,.94); border: 1px solid rgba(255,60,50,.45); border-radius: 6px; box-shadow: 0 14px 34px rgba(0,0,0,.6), 0 0 18px rgba(255,30,40,.18);',
+    '  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; transform: translateY(-6px); transform-origin: top right; transition: opacity .15s, transform .15s; }',
+    '#mrTendina[hidden] { display: none !important; }',
+    '#mrTendina.on { opacity: 1; transform: none; }',
+    '#mrTendina .mt-voce { all: unset; box-sizing: border-box; display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 9px 16px 9px 14px; cursor: pointer; border-left: 2px solid transparent; color: rgba(235,228,209,.9); transition: background .12s, border-color .12s, padding .12s; }',
+    '#mrTendina .mt-voce small { margin-left: auto; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; opacity: .5; }',
+    '#mrTendina .mt-voce:hover, #mrTendina .mt-voce:focus-visible { border-left-color: #c4211c; padding-left: 20px; background: linear-gradient(90deg, rgba(196,33,28,.28), rgba(196,33,28,0)); color: #fff; outline: none; }',
+    '#mrTendina .mt-voce.qui { cursor: default; color: #ff6a52; pointer-events: none; }',
+    '#mrTendina .mt-sep { height: 1px; margin: 5px 12px; background: rgba(235,228,209,.14); }',
 
     /* il menu di gioco (lo stesso aspetto del menu del sito 3D) */
     '#menuR { position: fixed; inset: 0; z-index: 2147483001; display: flex; color: #ebe4d1; font-family: Inconsolata, Consolas, monospace;',
@@ -103,7 +119,67 @@
     if (!visto()) b.classList.add('mr-nuova');   // le prime volte pulsa piano, nient'altro
     b.addEventListener('click', function () { segnaVisto(); });
     (o.dentro || document.body).appendChild(b);
+    if (o.tendina) tendina(b, o.tendina);
     return b;
+  }
+
+  /* LA TENDINA: i quattro siti, sotto la sfera. t: { base, qui, menu: funzione che apre il menu del sito, menuNome } */
+  var QUATTRO = [
+    { id: 'sito', nome: 'sito classico', href: 'sito.html' },
+    { id: '2d', nome: 'sito 2D', href: 'museo.html' },
+    { id: 'desktop', nome: 'sito desktop', href: 'desktop/index.html' },
+    { id: '3d', nome: 'sito 3D', href: 'radio-kaoss.html' }
+  ];
+  var $t = null, tSfera = null;
+  function chiudiTendina() {
+    if (!$t || $t.hidden) return;
+    $t.classList.remove('on');
+    setTimeout(function () { if ($t && !$t.classList.contains('on')) $t.hidden = true; }, 160);
+  }
+  function posTendina() {
+    if (!$t || $t.hidden || !tSfera) return;
+    var r = tSfera.getBoundingClientRect();
+    $t.style.top = Math.round(r.bottom + 8) + 'px';
+    $t.style.right = Math.max(6, Math.round(innerWidth - r.right)) + 'px';
+  }
+  function tendina(b, t) {
+    t = t || {};
+    var base = t.base || '';
+    b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    b.addEventListener('click', function (e) {
+      e.stopPropagation(); e.preventDefault();
+      if ($t && !$t.hidden && tSfera === b) { chiudiTendina(); return; }
+      apriTendina(b, base, t);
+    });
+  }
+  function apriTendina(b, base, t) {
+    if (!$t) {
+      $t = document.createElement('div'); $t.id = 'mrTendina'; $t.hidden = true; $t.setAttribute('role', 'menu');
+      document.body.appendChild($t);
+      ['pointerdown', 'mousedown', 'touchstart', 'wheel', 'keydown'].forEach(function (ev) { $t.addEventListener(ev, function (e) { if (e.key !== 'Escape') e.stopPropagation(); }, { passive: ev === 'wheel' || ev === 'touchstart' }); });
+      document.addEventListener('pointerdown', function (e) { if ($t && !$t.hidden && !$t.contains(e.target) && e.target !== tSfera) chiudiTendina(); }, true);
+      addEventListener('keydown', function (e) { if (e.key === 'Escape' && $t && !$t.hidden) { e.preventDefault(); e.stopImmediatePropagation(); chiudiTendina(); } }, true);
+      addEventListener('resize', posTendina);   // non chiude: certe pagine mandano resize da sole, la si rimette sotto la sfera
+    }
+    tSfera = b;
+    var h = QUATTRO.map(function (s) {
+      var qui = s.id === t.qui;
+      return '<button class="mt-voce' + (qui ? ' qui' : '') + '" role="menuitem" data-href="' + esc(base + s.href) + '">' + esc(s.nome) + (qui ? '<small>sei qui</small>' : '') + '</button>';
+    }).join('');
+    var extra = '';
+    if (t.menu) extra += '<button class="mt-voce" role="menuitem" data-menu="1">' + esc(t.menuNome || 'menu') + '<small>' + esc(t.menuTasto || 'Esc') + '</small></button>';
+    if (t.qui !== 'liminal') extra += '<button class="mt-voce" role="menuitem" data-href="' + esc(base + 'index.html') + '">\u2190 liminal.exe</button>';
+    $t.innerHTML = h + (extra ? '<div class="mt-sep"></div>' + extra : '');
+    $t.querySelectorAll('.mt-voce').forEach(function (v) {
+      v.addEventListener('click', function (e) {
+        e.stopPropagation(); chiudiTendina();
+        if (v.dataset.menu) { if (t.menu) t.menu(); return; }
+        var href = v.dataset.href;
+        if (t.vai) t.vai(href); else location.href = href;
+      });
+    });
+    $t.hidden = false; posTendina();
+    requestAnimationFrame(function () { $t.classList.add('on'); var f = $t.querySelector('.mt-voce:not(.qui)'); if (f) f.focus({ preventScroll: true }); });
   }
 
   /* gli altri siti: base = la strada fino alla cartella del sito ('' o '../'), qui = quale sei */
@@ -189,5 +265,5 @@
     return { apri: apri, chiudi: chiudi, mostra: mostra, vai: vai, get aperto() { return aperto; }, el: el };
   }
 
-  window.MenuRosso = { sfera: sfera, finestra: finestra, siti: siti, htmlSiti: htmlSiti, esc: esc };
+  window.MenuRosso = { sfera: sfera, tendina: tendina, chiudiTendina: chiudiTendina, finestra: finestra, siti: siti, htmlSiti: htmlSiti, esc: esc };
 })();
