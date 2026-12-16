@@ -273,7 +273,7 @@
   #liminal .pagina { position: absolute; left: 0; top: 0; width: 1280px; }
   #liminal canvas { display: none !important; }
 </style>
-<link rel="stylesheet" href="plancia.css">
+<link rel="stylesheet" href="plancia.css?v=2">
 <!-- three.js, solo per la sala 3D (si carica solo se la scegli nella scheda LA SALA 3D) -->
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
@@ -287,7 +287,9 @@
       <button data-p="musica"><i>♪</i>MUSICA<small>le canzoni, la regia</small></button>
       <button data-p="voce"><i>◉</i>VOCE<small>la bocca parla con te</small></button>
       <button data-p="video"><i>▶</i>VIDEO E SPOT<small>link, pubblicità, sponsor</small></button>
+      <button data-p="visual"><i>◈</i>VISUAL<small>scegli cosa va in onda</small></button>
     </nav>
+    <div id="sala-sw" title="la sala dell'orchestra (in MUSICA con l'orchestra, in VOCE, coi video sullo schermo della sala)"><span>SALA</span><button data-s="2d"><b>2D</b><small>disegnata</small></button><button data-s="3d"><b>3D</b><small id="sala-sw-3d">teatro</small></button></div>
     <div id="traccia"><div id="tracce"></div><span id="stato">nessuna traccia</span></div>
     <button class="bt forte" id="b-off" title="in uscita resta solo il logo di Radio KaOsS">⏻ FUORI ONDA</button>
     <button class="bt" id="b-uscita" title="apre una finestra collegata solo col video: la porti sul proiettore o sull'altro schermo, qui restano i comandi">⧉ secondo schermo</button>
@@ -336,9 +338,7 @@
         <div class="vs-stato" id="s3-stato">…</div>
         <div class="vs-barra"><i id="s3-barra"></i></div>
         <div class="riga-c"><button class="bt forte" id="s3-scarica">⬇ scarica</button><button class="bt" id="s3-svuota">svuota</button></div>
-        <div class="vs-titolo">LA REGIA DELL'ORCHESTRA</div>
-        <div class="scelta3" id="s3-scelta" style="grid-template-columns:1fr 1fr"><button data-s="2d"><b>DISEGNATA</b><small>la sala in 2D, leggera</small></button><button data-s="3d"><b>IN 3D</b><small>il teatro e l'orchestra con gli occhi</small></button></div>
-        <small class="vs-nota">il teatro abbandonato fatto in Blender, con la luce dello schermo che cambia col video. Si scarica una volta e resta nel browser (circa 4 MB). Serve una scheda video che regga il 3D: se non ce la fa, resta quella disegnata.</small>
+        <small class="vs-nota">il teatro abbandonato fatto in Blender. Si sceglie in alto, accanto alle sezioni: SALA 2D / 3D (vale per musica, voce e video). Serve una scheda video che regga il 3D: se non ce la fa, resta quella disegnata.</small>
         <div class="vs-titolo">LE VISUAL IN SIMBOLI</div>
         <div class="vs-stato" id="vs-stato">…</div>
         <div class="vs-barra"><i id="vs-barra"></i></div>
@@ -365,17 +365,6 @@
       <details><summary>GLI EFFETTI</summary>
         <div class="fxr" style="grid-template-columns:1fr 120px"><label>QUANTITA' DI EFFETTI<small>tutti insieme</small></label><input type="range" id="fx-tutti" min="0" max="150" value="100"></div>
         <div id="fx-lista"></div>
-      </details>
-      <details><summary>I DISEGNI</summary>
-        <div class="riga-c"><button class="bt" id="d-tutti">tutti</button><button class="bt" id="d-nessuno">nessuno</button></div>
-        <div class="griglia-d" id="d-griglia"></div>
-      </details>
-      <details id="dt-simboli" open><summary>LE VISUAL IN SIMBOLI</summary>
-        <small class="vs-nota">da scaricare: nella scheda DA SCARICARE, in cima.</small>
-        <div class="vs-titolo">COSA ENTRA NEL MONTAGGIO</div>
-        <div class="scelta3" id="vs-mix"><button data-m="disegni"><b>SOLO DISEGNI</b><small>quelli di liminal.exe</small></button><button data-m="tutti"><b>TUTTI E DUE</b><small>disegni e simboli insieme</small></button><button data-m="simboli"><b>SOLO SIMBOLI</b><small>le visual in caratteri</small></button></div>
-        <div class="vs-titolo">I COLORI DEI SIMBOLI</div>
-        <div class="scelta3 sei" id="vs-col"></div>
       </details>
       <details><summary>DAL VIVO (IL MIXER, LE CASSE)</summary>
         <p class="nota">Al posto di una canzone, il montaggio segue quello che entra adesso dall'ingresso scelto nella VOCE: la cassa taglia, l'energia decide break, strofa e drop.</p>
@@ -419,6 +408,29 @@
       <div class="campo"><input id="o-url" placeholder="link di YouTube o di un sito" style="flex:2"><input id="o-nome" placeholder="nome"></div>
       <div class="riga-c"><button class="bt forte" id="o-agg">+ aggiungi il link</button><label class="bt" for="f-video">+ carica un video</label><input id="f-video" class="nascosto" type="file" accept="video/*" multiple></div>
       <div class="riga-c"><button class="bt" id="o-chiudi">chiudi il link aperto</button><button class="bt" id="o-spot">rimetti gli spot del sito</button></div>
+    </div>
+    <!-- ======================= VISUAL (in diretta) ======================= -->
+    <div class="pannello libero" id="p-visual">
+      <div class="vd-testa">
+        <div class="vd-ora"><div class="vd-ora-img" id="vd-ora-img"></div><div><small>IN ONDA ADESSO</small><b id="vd-ora-nome">—</b><span id="vd-ora-stato">la regia sceglie da sola</span></div></div>
+        <div class="vd-com">
+          <button class="bt forte" id="vd-auto" title="la regia torna a scegliere da sola, a tempo di musica">◉ REGIA AUTOMATICA</button>
+          <label class="vd-tieni" title="acceso: la visual che tocchi resta in onda finche' non premi REGIA AUTOMATICA"><input type="checkbox" id="vd-tieni"><span><b>TIENI</b> quella che tocco</span></label>
+        </div>
+      </div>
+      <div class="vd-filtri">
+        <div class="vd-f" id="vd-f"><button data-f="tutte" class="on">TUTTE</button><button data-f="disegni">DISEGNI</button><button data-f="simboli">SIMBOLI</button><button data-f="regia">IN REGIA</button></div>
+        <input class="sc" id="vd-cerca" placeholder="cerca…">
+        <span class="vd-aiuto">tocca: <b>va in onda subito</b> · <b>●</b> nell'angolo: entra o no nella regia automatica · tasti ← → : la precedente / la successiva</span>
+      </div>
+      <div class="vd-griglia" id="vd-griglia"></div>
+      <div class="vd-sotto">
+        <div><div class="vs-titolo">COSA SCEGLIE LA REGIA AUTOMATICA</div>
+          <div class="scelta3" id="vs-mix"><button data-m="disegni"><b>SOLO DISEGNI</b><small>quelli di liminal.exe</small></button><button data-m="tutti"><b>TUTTI E DUE</b><small>disegni e simboli</small></button><button data-m="simboli"><b>SOLO SIMBOLI</b><small>le visual in caratteri</small></button></div>
+          <div class="riga-c"><button class="bt" id="d-tutti">tutte in regia</button><button class="bt" id="d-nessuno">nessun disegno</button></div></div>
+        <div><div class="vs-titolo">I COLORI DEI SIMBOLI</div><div class="scelta3 sei" id="vs-col"></div></div>
+      </div>
+      <div class="griglia-d" id="d-griglia" hidden></div>
     </div>
   </aside>
 
@@ -469,18 +481,19 @@
 <script src="sala3d.js?v=2"></script>
 <script src="visual/indice.js"></script>
 <script src="visual-ascii.js"></script>
-<script src="montatore.js"></script>
+<script src="montatore.js?v=2"></script>
 <script src="timeline.js"></script>
 <script src="progetto.js"></script>
 <script src="mp4mux.js"></script>
 <script src="esporta.js"></script>
 <script src="cartella.js"></script>
 <script src="gif.js"></script>
-<script src="interfaccia.js"></script>
-<script src="pannelli.js?v=2"></script>
+<script src="interfaccia.js?v=2"></script>
+<script src="pannelli.js?v=3"></script>
+<script src="visual-diretta.js?v=1"></script>
 <script src="lib/qrcode.js"></script>
 <script src="lib/peerjs.min.js"></script>
 <script src="telefono.js"></script>
-<script src="plancia.js?v=2"></script>
+<script src="plancia.js?v=3"></script>
 </body>
 </html>
