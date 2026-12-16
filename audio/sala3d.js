@@ -265,17 +265,27 @@
       g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,240,220,.45)'); g.addColorStop(1, 'rgba(255,220,200,0)');
       x.fillStyle = g; x.fillRect(0, 0, 64, 64); var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     }
+    /* IL BUCO DELLO SCHERMO: con un video (YouTube, i file) dietro la tela, i fasci di luce non ci passano sopra.
+       Prima il fascio scriveva opaco (alpha 1) anche dove la tela e' bucata, e i tre coni rossi dal soffitto
+       coprivano il video. Adesso: dentro al rettangolo dello schermo il fascio si spegne e non tocca la trasparenza;
+       le figure (l'orchestra, i leggii) restano davanti al video come prima. */
+    var BUCO_U = { bu: { value: 0 }, rb: { value: new THREE.Vector4(0, 0, 0, 0) } };
     function fascio(colore, forza) {   // un cono di luce nella polvere: additivo, sfuma coi bordi e con la distanza
       return new THREE.ShaderMaterial({
-        uniforms: { col: { value: new THREE.Color(colore) }, k: { value: forza }, t: { value: 0 } },
-        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+        uniforms: { col: { value: new THREE.Color(colore) }, k: { value: forza }, t: { value: 0 }, bu: BUCO_U.bu, rb: BUCO_U.rb },
+        transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        // si somma il colore; la trasparenza si somma solo fuori dal buco (dentro resta quella del buco: il video si vede)
+        blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+        blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
         vertexShader: 'varying vec3 vN, vV; varying float vH; varying vec3 vP; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; vH = uv.y; vP = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * mv; }',
-        fragmentShader: 'uniform vec3 col; uniform float k, t; varying vec3 vN, vV, vP; varying float vH;\n' +
+        fragmentShader: 'uniform vec3 col; uniform float k, t, bu; uniform vec4 rb; varying vec3 vN, vV, vP; varying float vH;\n' +
           'void main(){ float b = abs(dot(normalize(vN), normalize(vV))); b = b * b * b;\n' +
           ' float polvere = 0.8 + 0.2 * sin(vP.x * 3.1 + t * 0.7) * sin(vP.y * 2.3 - t * 0.9) * sin(vP.z * 2.7 + t * 0.4);\n' +
           ' float a = b * k * polvere * smoothstep(0.0, 0.55, vH) * smoothstep(1.0, 0.92, vH);\n' +
           ' a *= 1.0 - 0.9 * smoothstep(8.2, 7.2, abs(vP.x)) * smoothstep(3.6, 4.6, vP.y) * smoothstep(12.9, 12.0, vP.y) * smoothstep(-3.5, -5.0, vP.z);   // davanti allo schermo (i fasci in fondo) il fascio si spegne: il video resta pulito\n' +
-          ' gl_FragColor = vec4(col * a, 1.0);\n#include <colorspace_fragment>\n}'
+          ' float fuori = 1.0;\n' +
+          ' if (bu > 0.5) { vec2 f = gl_FragCoord.xy; float d = min(min(f.x - rb.x, rb.z - f.x), min(f.y - rb.y, rb.w - f.y)); fuori = 1.0 - smoothstep(-3.0, 3.0, d); }\n' +
+          ' gl_FragColor = vec4(col * a * fuori, fuori);\n#include <colorspace_fragment>\n}'
       });
     }
     function cono(da, a, r0, r1, mat) {   // da "da" (stretto, v = 1) verso "a" (largo, v = 0)
@@ -870,6 +880,15 @@
       // quadrato o verticale: si tagliano i lati, non si allarga in alto e in basso (si vedrebbero soffitto e muri)
       camera.aspect = asp; camera.fov = 2 * Math.atan(Math.tan(hf / 2) / Math.max(asp, 1.3)) * 180 / Math.PI; camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
+      // dove sta il buco dello schermo, in pixel del disegno 3D (l'origine in basso a sinistra, come gl_FragCoord)
+      // anche coi video caricati (o il link in onda sullo schermo): sopra lo schermo i fasci non passano
+      var sulVideo = !!S.buco || S.ripresa === 'video';
+      BUCO_U.bu.value = sulVideo ? 1 : 0;
+      if (sulVideo) {
+        var bw = renderer.domElement.width, bh = renderer.domElement.height, bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+        angoli.forEach(function (a) { _b.copy(a).project(camera); var x = (_b.x + 1) / 2 * bw, y = (_b.y + 1) / 2 * bh; bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); by0 = Math.min(by0, y); by1 = Math.max(by1, y); });
+        BUCO_U.rb.value.set(bx0, by0, bx1, by1);
+      }
       anima(t, dt, S);
       renderer.shadowMap.needsUpdate = (fot & 1) === 0;
       renderer.render(scene, camera);
