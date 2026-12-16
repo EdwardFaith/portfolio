@@ -274,6 +274,10 @@
   #liminal canvas { display: none !important; }
 </style>
 <link rel="stylesheet" href="plancia.css">
+<!-- three.js, solo per la sala 3D (si carica solo se la scegli nella scheda LA SALA 3D) -->
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
 </head>
 <body>
 <div id="app">
@@ -324,6 +328,23 @@
         <button data-r="musica"><b>CON L'ORCHESTRA</b><small>la sala, l'orchestra che suona, la regia che taglia</small></button>
         <button data-r="video"><b>SOLO VISUAL</b><small>i disegni di liminal.exe a tutto schermo</small></button>
       </div>
+      <!-- TUTTO QUELLO CHE SI SCARICA, IN UN POSTO SOLO: la sala 3D e le visual in simboli. Un tasto le prende tutte -->
+      <details id="dt-scarica" open><summary>DA SCARICARE</summary>
+        <div class="riga-c"><button class="bt forte" id="sc-tutto">⬇ scarica tutto</button></div>
+        <small class="vs-nota" id="sc-stato">la sala 3D e le visual in simboli: si scaricano una volta e restano nel browser.</small>
+        <div class="vs-titolo">LA SALA 3D (L'ORCHESTRA IN 3D)</div>
+        <div class="vs-stato" id="s3-stato">…</div>
+        <div class="vs-barra"><i id="s3-barra"></i></div>
+        <div class="riga-c"><button class="bt forte" id="s3-scarica">⬇ scarica</button><button class="bt" id="s3-svuota">svuota</button></div>
+        <div class="vs-titolo">LA REGIA DELL'ORCHESTRA</div>
+        <div class="scelta3" id="s3-scelta" style="grid-template-columns:1fr 1fr"><button data-s="2d"><b>DISEGNATA</b><small>la sala in 2D, leggera</small></button><button data-s="3d"><b>IN 3D</b><small>il teatro e l'orchestra con gli occhi</small></button></div>
+        <small class="vs-nota">il teatro abbandonato fatto in Blender, con la luce dello schermo che cambia col video. Si scarica una volta e resta nel browser (circa 4 MB). Serve una scheda video che regga il 3D: se non ce la fa, resta quella disegnata.</small>
+        <div class="vs-titolo">LE VISUAL IN SIMBOLI</div>
+        <div class="vs-stato" id="vs-stato">…</div>
+        <div class="vs-barra"><i id="vs-barra"></i></div>
+        <div class="riga-c"><button class="bt forte" id="vs-scarica">⬇ scarica</button><button class="bt" id="vs-svuota">svuota</button></div>
+        <small class="vs-nota">scaricate una volta, restano nel browser: il montatore non le riscarica più. Se ne arrivano di nuove, «aggiorna» prende solo quelle.</small>
+      </details>
       <h4>IN CODA</h4>
       <div class="lista-o" id="coda-m"></div>
       <h4>LE CANZONI</h4>
@@ -350,14 +371,11 @@
         <div class="griglia-d" id="d-griglia"></div>
       </details>
       <details id="dt-simboli" open><summary>LE VISUAL IN SIMBOLI</summary>
-        <div class="vs-stato" id="vs-stato">…</div>
-        <div class="vs-barra"><i id="vs-barra"></i></div>
-        <div class="riga-c"><button class="bt forte" id="vs-scarica">⬇ scarica</button><button class="bt" id="vs-svuota">svuota</button></div>
+        <small class="vs-nota">da scaricare: nella scheda DA SCARICARE, in cima.</small>
         <div class="vs-titolo">COSA ENTRA NEL MONTAGGIO</div>
         <div class="scelta3" id="vs-mix"><button data-m="disegni"><b>SOLO DISEGNI</b><small>quelli di liminal.exe</small></button><button data-m="tutti"><b>TUTTI E DUE</b><small>disegni e simboli insieme</small></button><button data-m="simboli"><b>SOLO SIMBOLI</b><small>le visual in caratteri</small></button></div>
         <div class="vs-titolo">I COLORI DEI SIMBOLI</div>
         <div class="scelta3 sei" id="vs-col"></div>
-        <small class="vs-nota">scaricate una volta, restano nel browser: il montatore non le riscarica più. Se ne arrivano di nuove, «aggiorna» prende solo quelle.</small>
       </details>
       <details><summary>DAL VIVO (IL MIXER, LE CASSE)</summary>
         <p class="nota">Al posto di una canzone, il montaggio segue quello che entra adesso dall'ingresso scelto nella VOCE: la cassa taglia, l'energia decide break, strofa e drop.</p>
@@ -448,6 +466,7 @@
 <script src="effetti.js"></script>
 <script src="traduci.js"></script>
 <script src="sala.js"></script>
+<script src="sala3d.js"></script>
 <script src="visual/indice.js"></script>
 <script src="visual-ascii.js"></script>
 <script src="montatore.js"></script>
