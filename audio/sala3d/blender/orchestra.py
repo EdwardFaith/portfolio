@@ -365,10 +365,11 @@ def costruisci(coll):
     mu = nuovo('piano', pos, z, ruota=math.radians(-90), leggio=False)
     pianista(mu); mu.occhio()
 
-    # ---------------- le percussioni (nessuno le suona: vibrano da sole) ----------------
+    # ---------------- le percussioni, e chi le suona (in piedi dietro gli strumenti) ----------------
     z3, y3, _ = GRADONI[2]
     yp = y3 + 1.2
-    for k, (x, r) in enumerate(((-6.5, 0.4), (-5.65, 0.36), (-4.85, 0.32), (-4.15, 0.29))):
+    tim = ((-6.5, 0.4), (-5.65, 0.36), (-4.85, 0.32), (-4.15, 0.29))
+    for k, (x, r) in enumerate(tim):
         oggetto('P_timpano_%d' % (k + 1), S.timpano_mesh(r), None, coll, (x, yp + (0.25 if k in (0, 3) else 0), z3))
     oggetto('P_campane', S.campane_mesh(), None, coll, (-3.1, yp + 0.3, z3))
     oggetto('P_gong', S.gong_mesh(), None, coll, (-1.75, yp + 0.4, z3))
@@ -379,3 +380,84 @@ def costruisci(coll):
     oggetto('P_grancassa', S.grancassa_mesh(), None, coll, (6.4, yp + 0.2, z3), (0, 0, 0.35))
     for x in (-5.2, 2.4, 4.7):
         oggetto('P_leggio', S.leggio_mesh(), None, coll, (x, yp - 0.75, z3), (0, 0, math.pi))
+
+    def suonatore(tipo, pos, z, mazze, seduto=False):
+        """mazze: per la destra e la sinistra (mazza, [(punto, verso, etichetta)...]) oppure None (la mano riposa)."""
+        mu = nuovo(tipo, pos, z, ruota=0.0, in_piedi=not seduto, sedia=False, leggio=False, chinato=0.05 if seduto else 0.0)
+        R3 = mu.Rinv.to_3x3()
+        mani = []
+        for i, (lato, mz) in enumerate((('dx', mazze[0]), ('sx', mazze[1]))):
+            if mz is None:
+                s = -1 if lato == 'dx' else 1
+                mani.append(mu.spalle[i] + Vector((s * 0.08, -0.16, -0.5)))
+                continue
+            (me, L), colpi = mz
+            pl = []
+            for p, d, tag in colpi:
+                pl.append((mu.Rinv @ Vector(p), (R3 @ Vector(d)).normalized(), tag))
+            p0, d0, _t = pl[0]
+            h = p0 - d0 * L - d0 * 0.1 + Vector((0, 0, 0.12))   # la mano alzata, pronta a colpire
+            mani.append(h)
+            su = (d0 + Vector((0, 0, 0.9))).normalized()
+            mu.pezzo('mazza_' + lato, me, trasla(h) @ base(su))
+            mu.root['colpi_' + lato] = [c for p, d, tag in pl for c in (p.x, p.y, p.z, d.x, d.y, d.z)]
+            mu.root['tag_' + lato] = '|'.join(tag or '' for p, d, tag in pl)
+            mu.root['L_' + lato] = L
+        mu.braccia(mani[0], mani[1])
+        mu.occhio(0.08)
+        return mu
+
+    def verso(da, a, giu=0.5):
+        v = Vector((a[0] - da[0], a[1] - da[1], 0)).normalized()
+        return tuple((v + Vector((0, 0, -giu))).normalized())
+
+    def bordo(c, r, verso_chi, f=0.65):   # il punto della pelle dalla parte di chi suona
+        v = Vector((verso_chi[0] - c[0], verso_chi[1] - c[1], 0)).normalized() * r * f
+        return (c[0] + v.x, c[1] + v.y)
+
+    # i timpani: colpisce vicino al bordo dei due in mezzo (la destra sul grande, la sinistra sul piccolo)
+    tp = (-5.3, yp + 0.62)
+    a = bordo((tim[1][0], yp), tim[1][1], tp); b2 = bordo((tim[2][0], yp), tim[2][1], tp)
+    suonatore('timpani', tp, z3, (
+        (mazza_mesh('timpani'), [((a[0], a[1], z3 + 0.8), verso((tp[0] - 0.2, tp[1]), a), 'timpano_36'),
+                                 ((a[0] - 0.08, a[1] + 0.03, z3 + 0.8), verso((tp[0] - 0.2, tp[1]), a), 'timpano_36')]),
+        (mazza_mesh('timpani'), [((b2[0], b2[1], z3 + 0.8), verso((tp[0] + 0.2, tp[1]), b2), 'timpano_32'),
+                                 ((b2[0] + 0.06, b2[1] + 0.02, z3 + 0.8), verso((tp[0] + 0.2, tp[1]), b2), 'timpano_32')])))
+    # tra le campane e il gong: la destra sulle campane, la sinistra sul gong (da davanti)
+    suonatore('gong', (-2.42, yp + 0.25), z3, (
+        (mazza_mesh('campane'), [((-3.1 - 0.38 + k * 0.095, yp + 0.28, z3 + 1.58), (0.0, 0.95, -0.3), None) for k in (8, 7, 6)]),
+        (mazza_mesh('gong'), [((-1.85, yp + 0.37, z3 + 1.1), (0.33, 0.94, -0.1), 'gong_disco')])))
+    # la batteria: seduto sullo sgabello
+    kb = (0.2, yp)
+    def kit(x, y, z): return (kb[0] + x, kb[1] + y, z3 + z)
+    sp_dx, sp_sx = (kb[0] - 0.205, kb[1] + 0.72), (kb[0] + 0.205, kb[1] + 0.72)
+    def colpo(p, sp, giu=0.6): return (p, verso(sp, p, giu), None)
+    suonatore('batteria', (kb[0], kb[1] + 0.75), z3 + 0.09, (
+        (mazza_mesh('batteria'), [colpo(kit(-0.72, 0.4, 0.87), sp_dx), colpo(kit(-0.55, 0.15, 1.27), sp_dx, 0.25), colpo(kit(-0.18, 0.22, 0.84), sp_dx)]),
+        (mazza_mesh('batteria'), [colpo(kit(-0.42, 0.35, 0.67), sp_sx), colpo(kit(0.18, 0.22, 0.84), sp_sx), colpo(kit(0.5, 0.35, 0.55), sp_sx, 0.8), colpo(kit(0.55, 0.15, 1.31), sp_sx, 0.25)])),
+        seduto=True)
+    # marimba e vibrafono: dietro la tastiera, le mani corrono sulle barre
+    for tipo, xc, lt in (('marimba', 2.4, 0.55), ('vibrafono', 4.7, 0.45)):
+        pos = (xc, yp + 0.72)
+        sdx, ssx = (xc - 0.205, yp + 0.69), (xc + 0.205, yp + 0.69)
+        pdx = [(xc - lt + k * lt / 4, yp + 0.1, z3 + 0.935) for k in range(5)]
+        psx = [(xc + k * lt / 4, yp + 0.1, z3 + 0.935) for k in range(5)]
+        suonatore(tipo, pos, z3, ((mazza_mesh('tastiera'), [(p, verso(sdx, p, 0.75), None) for p in pdx]),
+                                  (mazza_mesh('tastiera'), [(p, verso(ssx, p, 0.75), None) for p in psx])))
+    # la grancassa: di lato, la destra col battente sulla pelle davanti; la sinistra ferma
+    suonatore('grancassa', (7.1, yp - 0.3), z3, (
+        (mazza_mesh('gong'), [((6.61, yp + 0.063, z3 + 0.95), (-0.343, 0.939, -0.15), 'grancassa'),
+                              ((6.58, yp + 0.07, z3 + 0.82), (-0.343, 0.939, -0.05), 'grancassa')]), None))
+
+
+def mazza_mesh(tipo):
+    """Le bacchette delle percussioni: il manico lungo +Z, la testa in cima. Rende (mesh, lunghezza)."""
+    L, rt, col = {'timpani': (0.38, 0.034, '#3a0a0a'), 'tastiera': (0.38, 0.026, '#7a1410'), 'batteria': (0.4, 0.0, None),
+                  'gong': (0.46, 0.07, '#2a0806'), 'campane': (0.3, 0.04, '#1a1210')}[tipo]
+    def f():
+        P = Pezzi()
+        P(M.semplice('bacchetta', '#efe8dc', 0.4), bm_cilindro, 0.008 if tipo != 'gong' else 0.012, 0.006, L, 8, (0, 0, L / 2))
+        if rt:
+            P(M.semplice('feltro_' + tipo, col, 0.95), bm_sfera, rt, 14, 8, (0, 0, L), liscio=True)
+        return P.mesh('mazza_' + tipo)
+    return _m(('mazza', tipo), f), L

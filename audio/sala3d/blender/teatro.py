@@ -13,7 +13,7 @@ PALCO_Z = 0.45                    # il piano del palco
 PODIO = (0.0, -2.5)
 # i gradoni dietro: (z del piano, y del bordo davanti al centro, quanto curva il bordo)
 GRADONI = [(0.85, 4.2, 0.012), (1.25, 6.7, 0.010), (1.65, 9.1, 0.0)]
-SCHERMO = dict(x0=-7.4, x1=7.4, z0=2.0, z1=2.0 + 14.8 * 9 / 16, y=12.55)
+SCHERMO = dict(x0=-7.4, x1=7.4, z0=4.1, z1=4.1 + 14.8 * 9 / 16, y=12.55)   # alto: le teste delle percussioni restano sotto il video
 FONDO_Y = 13.0
 LATO_X = 16.0
 ALTO = 17.0
@@ -199,7 +199,7 @@ def balconata(coll, s, z, y0, y1, mat, alta=False):
     while y < y1:
         bm_cilindro(bm, 0.012, 0.012, 0.55, 6, (xf, y, z + 1.38)); y += 0.18
     bm_cilindro(bm, 0.025, 0.025, y1 - y0, 8, (xf, (y0 + y1) / 2, z + 1.66), 'Y')
-    oggetto('balconata_ringhiera_%s' % lato, mesh_da_bm('ringhiera', bm), M.metallo_nero(), coll)
+    oggetto('balconata_ringhiera_%s' % lato, mesh_da_bm('ringhiera', bm), M.semplice('oro_vecchio', '#b8861c', 0.45), coll)
     # qualche fila di poltrone dentro la balconata (si vedono gli schienali)
     pol = _poltrona_mesh()
     for fila in range(3):
@@ -275,7 +275,7 @@ def calcinacci(coll):
         else:                # sotto le balconate e contro i pilastri
             s = R.choice((-1, 1)); x, y, z = s * R.uniform(11.8, 15.5), R.uniform(-8, 12), 0.0
         _sasso(bm, (x, y, z), R.uniform(0.03, 0.16) * (1.6 if R.random() < 0.1 else 1))
-    oggetto('calcinacci', mesh_da_bm('calcinacci', bm), M.sporco('calcinaccio', '#6a7468', 0.9, 0.0, '#8a958a', 0.6), coll)
+    oggetto('calcinacci', mesh_da_bm('calcinacci', bm), M.sporco('calcinaccio', '#4c3a34', 0.9, 0.0, '#8a7c70', 0.6), coll)
     # le assi spezzate e le lastre del palco sollevate davanti
     bm = bmesh.new()
     for i in range(14):
@@ -316,3 +316,24 @@ def rampicanti(coll):
                         bmesh.ops.translate(fog, vec=c, verts=g['verts'])
     oggetto('rampicanti_tralci', mesh_da_bm('tralci', tralci, True), M.foglie(), coll)
     oggetto('rampicanti_foglie', mesh_da_bm('foglie', fog), M.foglie(), coll)
+
+
+# ---------------- LE LUCI DELLA SALA (in coordinate Blender: le usa costruisci.py, e il sito le riceve nel json) ----------------
+def _ribalta():
+    """Le lampade bianche dal basso: lungo il bordo del palco, ai piedi dei pilastri e della parete di fondo."""
+    L = []
+    for a in (196, 218, 240, 261, 279, 300, 322, 344):
+        x, y = 7.45 * math.cos(math.radians(a)), 2.0 + 7.45 * math.sin(math.radians(a))
+        L.append(((x, y, PALCO_Z + 0.1), (x * 0.45, 2.0 + (y - 2.0) * 0.4, 2.8), 'palco'))
+    for s in (-1, 1):
+        for y in (-5.4, 3.2):
+            L.append(((s * 10.1, y, 0.6), (s * 11.6, y + 0.4, 9.0), 'muro'))
+        L.append(((s * 9.3, 11.8, 1.8), (s * 9.6, 13.0, 9.0), 'muro'))
+    return L
+
+
+PIEDI = _ribalta()
+# i fari rossi dall'alto: (da, verso)
+FARI = [((-6.8, 0.0, 13.5), (-4.6, -0.6, 0.5)), ((6.8, 0.0, 13.5), (4.6, -0.6, 0.5)),
+        ((-4.2, 7.5, 14.0), (-3.0, 5.6, 1.2)), ((4.2, 7.5, 14.0), (3.0, 5.6, 1.2)),
+        ((0.0, 9.5, 14.5), (0.0, 9.8, 1.7))]

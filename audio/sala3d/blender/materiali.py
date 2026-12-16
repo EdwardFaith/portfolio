@@ -123,31 +123,31 @@ def _una(nome, fz):
 
 # =========================== IL TEATRO ===========================
 def intonaco(nome='intonaco', scala=1.0, verde=1.0):
-    """Muro: intonaco verde-grigio macchiato, che si stacca e lascia vedere il mattone; sporco nelle pieghe."""
+    """Muro: intonaco rosso cupo macchiato, che si stacca e lascia vedere l'intonaco chiaro e il mattone; sporco nelle pieghe."""
     def f(nome):
         m = N(nome)
         co = m.coord('Object')
-        # tre strati: la PITTURA verde (macchiata d'umido), sotto l'INTONACO grigio chiaro, sotto ancora il MATTONE
+        # tre strati: la PITTURA rossa (macchiata d'umido), sotto l'INTONACO color osso, sotto ancora il MATTONE
         macchie = m.rumore(co, 0.35 * scala, 6, 0.6, 0.4)
         grana = m.rumore(co, 9 * scala, 8, 0.7)
-        pittura = m.rampa(macchie.outputs['Fac'], [(0.25, hx('#26322a')), (0.48, hx('#4a5d4e')), (0.66, hx('#6b806d')), (0.85, hx('#8a9c8a'))])
+        pittura = m.rampa(macchie.outputs['Fac'], [(0.25, hx('#170405')), (0.48, hx('#44090a')), (0.66, hx('#6e120f')), (0.85, hx('#8e1d14'))])
         pittura = m.mix(0.3, pittura, grana.outputs['Color'], 'OVERLAY')
-        sotto = m.rampa(grana.outputs['Fac'], [(0.3, hx('#5e655c')), (0.7, hx('#7e8478'))])
+        sotto = m.rampa(grana.outputs['Fac'], [(0.3, hx('#6a5c50')), (0.7, hx('#a89a88'))])
         stacco = m.rumore(co, 0.75 * scala, 12, 0.66, 0.6)
         f_ = stacco.outputs['Fac']
         pelata = m.rampa(f_, [(0.595, (0, 0, 0, 1)), (0.605, (1, 1, 1, 1))])           # dove la pittura e' venuta via
-        bordo = m.rampa(f_, [(0.58, (1, 1, 1, 1)), (0.595, hx('#262c26')), (0.605, hx('#262c26')), (0.618, (1, 1, 1, 1))])  # l'orlo scuro della scaglia
+        bordo = m.rampa(f_, [(0.58, (1, 1, 1, 1)), (0.595, hx('#180606')), (0.605, hx('#180606')), (0.618, (1, 1, 1, 1))])  # l'orlo scuro della scaglia
         nudo = m.rampa(f_, [(0.665, (0, 0, 0, 1)), (0.675, (1, 1, 1, 1))])             # dove manca anche l'intonaco
         mat = m.n('ShaderNodeTexBrick', i_Scale=2.2 * scala, i_Mortar_Size=0.015, i_Bias=0.0, i_Brick_Width=0.5, i_Row_Height=0.25)
         m.l(co, mat.inputs['Vector'])
-        mat.inputs['Color1'].default_value = hx('#5a4436'); mat.inputs['Color2'].default_value = hx('#3e342c'); mat.inputs['Mortar'].default_value = hx('#2a2a24')
+        mat.inputs['Color1'].default_value = hx('#3e160e'); mat.inputs['Color2'].default_value = hx('#240e0a'); mat.inputs['Mortar'].default_value = hx('#140c0a')
         col = m.mix(pelata, pittura, sotto)
         col = m.mix(nudo, col, mat.outputs['Color'])
         col = m.mix(1.0, col, bordo, 'MULTIPLY')
         # le crepe
         vc = m.n('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE', i_Scale=1.3 * scala)
         m.l(co, vc.inputs['Vector'])
-        crepa = m.rampa(vc.outputs['Distance'], [(0.0, hx('#141814')), (0.012, (1, 1, 1, 1))])
+        crepa = m.rampa(vc.outputs['Distance'], [(0.0, hx('#0c0404')), (0.012, (1, 1, 1, 1))])
         dove = m.rumore(co, 0.5 * scala, 2, 0.5)
         crepa = m.mix(m.rampa(dove.outputs['Fac'], [(0.5, (1, 1, 1, 1)), (0.56, (0, 0, 0, 1))]), crepa, (1, 1, 1, 1))
         col = m.mix(1.0, col, crepa, 'MULTIPLY')
@@ -156,11 +156,11 @@ def intonaco(nome='intonaco', scala=1.0, verde=1.0):
         go = m.n('ShaderNodeMapping'); go.inputs['Scale'].default_value = (6 * scala, 6 * scala, 0.25 * scala)
         m.l(co, go.inputs['Vector'])
         col_n = m.rumore(go.outputs['Vector'], 1.0, 3, 0.5)
-        colat = m.rampa(col_n.outputs['Fac'], [(0.55, (1, 1, 1, 1)), (0.75, hx('#3a4038'))])
+        colat = m.rampa(col_n.outputs['Fac'], [(0.55, (1, 1, 1, 1)), (0.75, hx('#1c0a0a'))])
         col = m.mix(0.85, col, colat, 'MULTIPLY')
         # l'ombra nelle pieghe
         ao = m.n('ShaderNodeAmbientOcclusion', samples=8, i_Distance=0.6)
-        aoc = m.rampa(ao.outputs['AO'], [(0.0, hx('#101410')), (0.8, (1, 1, 1, 1))])
+        aoc = m.rampa(ao.outputs['AO'], [(0.0, hx('#0c0303')), (0.8, (1, 1, 1, 1))])
         col = m.mix(1.0, col, aoc, 'MULTIPLY')
         b = m.bsdf(col, 0.92)
         alt = m.mix(0.25, m.math('ADD', maschera, m.math('MULTIPLY', m.math('SUBTRACT', 1.0, nudo), 0.5)), grana.outputs['Fac'], 'ADD')
@@ -170,7 +170,7 @@ def intonaco(nome='intonaco', scala=1.0, verde=1.0):
 
 
 def pietra_crepata(nome='palco_pietra'):
-    """Il pavimento del palco: lastre di pietra grigio-verde, crepe nere, polvere."""
+    """Il pavimento del palco: lastre di pietra quasi nera, crepe nere, polvere."""
     def f(nome):
         m = N(nome)
         co = m.coord('Object')
@@ -182,7 +182,7 @@ def pietra_crepata(nome='palco_pietra'):
         m.l(dist.outputs[0], vor.inputs['Vector'])
         crepe = m.rampa(vor.outputs['Distance'], [(0.0, (0, 0, 0, 1)), (0.018, (1, 1, 1, 1))])
         lastre = m.rumore(co, 0.6, 5, 0.6)
-        base = m.rampa(lastre.outputs['Fac'], [(0.3, hx('#2f3530')), (0.55, hx('#4c5550')), (0.75, hx('#68716a'))])
+        base = m.rampa(lastre.outputs['Fac'], [(0.3, hx('#120d0c')), (0.55, hx('#261d1b')), (0.75, hx('#3e302b'))])
         grana = m.rumore(co, 14, 6, 0.7)
         base = m.mix(0.3, base, grana.outputs['Color'], 'OVERLAY')
         col = m.mix(1.0, base, crepe, 'MULTIPLY')
@@ -199,9 +199,9 @@ def pavimento_sala(nome='pavimento_sala'):
         mp = m.n('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.0, 6.0, 1.0); m.l(co, mp.inputs['Vector'])
         assi = m.n('ShaderNodeTexWave', wave_type='BANDS', i_Scale=2.0, i_Distortion=2.0, i_Detail=3)
         m.l(mp.outputs['Vector'], assi.inputs['Vector'])
-        base = m.rampa(assi.outputs['Fac'], [(0.0, hx('#1d1a16')), (0.6, hx('#34302a')), (1.0, hx('#423b31'))])
+        base = m.rampa(assi.outputs['Fac'], [(0.0, hx('#120806')), (0.6, hx('#24100c')), (1.0, hx('#32180f'))])
         sporco = m.rumore(co, 0.5, 6, 0.6)
-        col = m.mix(m.rampa(sporco.outputs['Fac'], [(0.4, (0, 0, 0, 1)), (0.7, (1, 1, 1, 1))]), base, hx('#3d453d'))
+        col = m.mix(m.rampa(sporco.outputs['Fac'], [(0.4, (0, 0, 0, 1)), (0.7, (1, 1, 1, 1))]), base, hx('#2c201c'))
         b = m.bsdf(col, 0.9)
         return m.fine(b)
     return _una(nome, f)
@@ -214,7 +214,7 @@ def semplice(nome, colore, rug=0.5, met=0.0, **altro):
     return _una(nome, f)
 
 
-def sporco(nome, colore, rug=0.6, met=0.0, polvere='#5d665c', quanta=0.5):
+def sporco(nome, colore, rug=0.6, met=0.0, polvere='#5e4c44', quanta=0.5):
     """Un colore con la polvere sopra (dove la superficie guarda in alto) e un po' di macchie."""
     def f(nome):
         m = N(nome)
@@ -230,11 +230,11 @@ def sporco(nome, colore, rug=0.6, met=0.0, polvere='#5d665c', quanta=0.5):
 
 
 def schermo(nome='schermo'):
-    """Lo schermo: emette (la luce del montaggio). Nell'anteprima e' il verde del chroma."""
+    """Lo schermo: emette (la luce del montaggio). Nell'anteprima e' rosso."""
     def f(nome):
         m = N(nome)
-        em = m.n('ShaderNodeEmission', i_Strength=1.3)
-        em.inputs['Color'].default_value = hx('#2ef02a')
+        em = m.n('ShaderNodeEmission', i_Strength=0.6)
+        em.inputs['Color'].default_value = hx('#c2301c')
         return m.fine(em)
     return _una(nome, f)
 
@@ -243,8 +243,8 @@ def velluto(nome='velluto'):
     def f(nome):
         m = N(nome)
         rn = m.rumore(m.coord('Object'), 4, 5, 0.6)
-        col = m.rampa(rn.outputs['Fac'], [(0.3, hx('#1c1512')), (0.7, hx('#3a2a22'))])
-        b = m.bsdf(col, 0.95, Sheen_Weight=0.6, Sheen_Tint=hx('#6a5a4c'))
+        col = m.rampa(rn.outputs['Fac'], [(0.3, hx('#2c0306')), (0.7, hx('#680a0e'))])
+        b = m.bsdf(col, 0.95, Sheen_Weight=0.6, Sheen_Tint=hx('#9a2a22'))
         return m.fine(b)
     return _una(nome, f)
 

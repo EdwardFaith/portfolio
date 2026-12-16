@@ -93,7 +93,8 @@
         var ap = card.classList.contains('chiusa');
         metti(card, ttl, ap); tend[k] = ap;
         try { localStorage.setItem('montatore-tendine', JSON.stringify(tend)); } catch (er) { }
-        P._n = 0; impagina(P);   // le colonne si rimettono a posto
+        // le schede NON si rimettono in colonna: spostarle accorcia la pagina per un attimo e la riporta in cima.
+        // Quello che apri resta dove l'hai toccato.
       });
     });
   });

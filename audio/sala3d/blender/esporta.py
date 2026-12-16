@@ -32,7 +32,7 @@ def piatta(M):   # column-major (Matrix4.fromArray di three)
 
 
 # i pezzi che il sito muove (gli altri restano fermi dove sono)
-MOBILI = ('busto', 'occhio', 'braccio_dx_su', 'braccio_dx_giu', 'braccio_sx_su', 'braccio_sx_giu', 'mano_dx', 'mano_sx', 'arco', 'bacchetta', 'strumento')
+MOBILI = ('busto', 'occhio', 'braccio_dx_su', 'braccio_dx_giu', 'braccio_sx_su', 'braccio_sx_giu', 'mano_dx', 'mano_sx', 'arco', 'bacchetta', 'strumento', 'mazza_dx', 'mazza_sx')
 STRUMENTO_MOBILE = ('violino', 'viola', 'tromba', 'trombone', 'corno', 'tuba', 'flauto', 'clarinetto')
 
 # i materiali per il sito: quelli procedurali non passano dal glTF, si descrivono qui (colore, ruvidezza, metallo, extra)
@@ -130,22 +130,28 @@ def _cuoci_vertici(ob, nome, campioni):
 
 
 def _unisci_vertici(ob):
-    """A (rgb) e B (la sua luminanza, nell'alfa) in un solo attributo 'luce', scalato in 0..1: i k vanno nel json."""
+    """A (rgb) e B (la sua luminanza, nell'alfa) nell'attributo 'luce'; C (la ribalta bianca) in una UV: u = luminanza. I k vanno nel json."""
     me = ob.data
     n = len(me.loops)
-    A = np.empty(n * 4, dtype=np.float32); me.color_attributes['A'].data.foreach_get('color', A); A = A.reshape(-1, 4)
-    B = np.empty(n * 4, dtype=np.float32); me.color_attributes['B'].data.foreach_get('color', B); B = B.reshape(-1, 4)
-    bl = B[:, 0] * 0.2126 + B[:, 1] * 0.7152 + B[:, 2] * 0.0722
+    def leggi(nome):
+        a = np.empty(n * 4, dtype=np.float32); me.color_attributes[nome].data.foreach_get('color', a); return a.reshape(-1, 4)
+    A, B, C = leggi('A'), leggi('B'), leggi('C')
+    peso = np.array((0.2126, 0.7152, 0.0722), dtype=np.float32)
+    bl, cl_ = B[:, :3] @ peso, C[:, :3] @ peso
     kA = float(np.percentile(A[:, :3].max(axis=1), 99.8)) or 1.0
     kB = float(np.percentile(bl, 99.8)) or 1.0
+    kC = float(np.percentile(cl_, 99.8)) or 1.0
     out = np.empty((n, 4), dtype=np.float32)
     out[:, :3] = np.clip(A[:, :3] / kA, 0, 1); out[:, 3] = np.clip(bl / kB, 0, 1)
+    for nome in ('A', 'B', 'C'):
+        me.color_attributes.remove(me.color_attributes[nome])
     L = me.color_attributes.new('luce', 'FLOAT_COLOR', 'CORNER')
     L.data.foreach_set('color', out.ravel())
-    me.color_attributes.remove(me.color_attributes['A']); me.color_attributes.remove(me.color_attributes['B'])
     me.color_attributes.active_color = me.color_attributes['luce']
     me.color_attributes.render_color_index = 0
-    return dict(kA=round(kA, 5), kB=round(kB, 5))
+    uv = np.zeros((n, 2), dtype=np.float32); uv[:, 0] = np.clip(cl_ / kC, 0, 1)
+    me.uv_layers.new(name='piede').data.foreach_set('uv', uv.ravel())
+    return dict(kA=round(kA, 5), kB=round(kB, 5), kC=round(kC, 5))
 
 
 def _nodo_cottura(mat):
@@ -232,6 +238,12 @@ def _orchestra():
         for k in ('corde_contatto', 'arco_dir', 'arco_faccia'):
             if k in r:
                 d[k] = vgl(r[k])
+        for lato in ('dx', 'sx'):   # le percussioni: dove colpisce ogni mano (punto e verso della bacchetta), e cosa
+            if 'colpi_' + lato in r:
+                c = list(r['colpi_' + lato])
+                d['colpi_' + lato] = [vgl(c[i:i + 3]) + vgl(c[i + 3:i + 6]) for i in range(0, len(c), 6)]
+                d['tag_' + lato] = r['tag_' + lato].split('|')
+                d['L_' + lato] = round(float(r['L_' + lato]), 4)
         for k in ('arco_L', 'colpo'):
             if k in r:
                 d[k] = round(float(r[k]), 4)
@@ -241,6 +253,8 @@ def _orchestra():
                 continue
             if suf == 'occhio':
                 d['occhio'] = vgl(ch.matrix_basis.translation); d['testa'] = ch.data.name
+            elif suf in ('mazza_dx', 'mazza_sx'):
+                d[suf] = ch.data.name
             elif suf in ('busto', 'strumento', 'arco', 'bacchetta'):
                 d[suf] = dict(mesh=ch.data.name, m=piatta(mgl(ch.matrix_basis)))
         musicisti.append(d)
@@ -281,17 +295,29 @@ def esporta(cartella, lato=4096, campioni=256):
     luci = [o for o in bpy.data.objects if o.type == 'LIGHT']
     bg = sc.world.node_tree.nodes['Background']
     luce = {}
-    # A: la sala con le sue luci, lo schermo spento
+    piedi = [o for o in luci if o.name.startswith('piede_')]
+    # A: la sala con le sue luci (il rosso dall'alto), lo schermo e la ribalta spenti
     em.inputs['Strength'].default_value = 0.0
+    for L in piedi:
+        L.hide_render = True
     for ob, nome in ((arch, 'arch'), (palco, 'palco')):
         print('ESPORTA: cuocio A', nome)
         img = _cuoci(ob, 'luceA_' + nome, lato, campioni)
         luce['A_' + nome] = dict(file='luce-a-%s.webp' % nome, k=_salva_webp(img, os.path.join(cartella, 'luce-a-%s.webp' % nome)))
     print('ESPORTA: cuocio A minuzie')
     _cuoci_vertici(minuzie, 'A', campioni)
-    # B: solo lo schermo, bianco
+    # C: solo la ribalta, le lampade bianche dal basso (nel sito sfarfallano)
     forza_bg = bg.inputs['Strength'].default_value
     bg.inputs['Strength'].default_value = 0.0
+    for L in luci:
+        L.hide_render = L not in piedi
+    for ob, nome in ((arch, 'arch'), (palco, 'palco')):
+        print('ESPORTA: cuocio C', nome)
+        img = _cuoci(ob, 'luceC_' + nome, lato // 2, max(64, campioni // 2))
+        luce['C_' + nome] = dict(file='luce-c-%s.webp' % nome, k=_salva_webp(img, os.path.join(cartella, 'luce-c-%s.webp' % nome), 84))
+    print('ESPORTA: cuocio C minuzie')
+    _cuoci_vertici(minuzie, 'C', max(64, campioni // 2))
+    # B: solo lo schermo, bianco
     for L in luci:
         L.hide_render = True
     em.inputs['Strength'].default_value = 1.0
@@ -330,6 +356,7 @@ def esporta(cartella, lato=4096, campioni=256):
     import teatro as T
     S = T.SCHERMO
     dati = dict(versione=1, luce=luce, materiali=materiali, fermi=fermi, musicisti=musicisti,
+                piedi=[[vgl(da), vgl(a), dove] for da, a, dove in T.PIEDI], fari=[[vgl(da), vgl(a)] for da, a in T.FARI],
                 schermo=dict(angoli=[vgl((S['x0'], S['y'], S['z0'])), vgl((S['x1'], S['y'], S['z0'])), vgl((S['x1'], S['y'], S['z1'])), vgl((S['x0'], S['y'], S['z1']))]),
                 podio=vgl((T.PODIO[0], T.PODIO[1], T.PALCO_Z)))
     with open(os.path.join(cartella, 'sala.json'), 'w', encoding='utf-8') as f:

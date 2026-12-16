@@ -230,7 +230,7 @@ def timpano_mesh(r):
             if vv.co.z > 0.78:
                 vv.co.z = 0.78
         P(M.pelle_tamburo(), bm_cilindro, r * 1.02, r * 1.02, 0.02, 32, (0, 0, 0.79))
-        P(M.metallo_nero(), bm_cilindro, r * 1.05, r * 1.05, 0.05, 32, (0, 0, 0.775))
+        P(M.metallo_nero(), bm_cilindro, r * 1.05, r * 1.05, 0.05, 32, (0, 0, 0.775), tappi=False)   # l'anello: aperto, non copre la pelle
         for k in range(3):
             a = k * 2 * math.pi / 3
             P(M.metallo_nero(), bm_tubo, [(0.0, 0, 0.5), (math.cos(a) * r * 0.75, math.sin(a) * r * 0.75, 0.04)], 0.012, 6)
@@ -282,8 +282,8 @@ def tamburo(P, r, h, centro, asse='Z', pelle=None, fusto=None):
     P(fusto or M.lacca_nera('fusto_batteria'), bm_cilindro, r, r, h, 24, tuple(c), asse, liscio=True)
     d = {'Z': Vector((0, 0, 1)), 'Y': Vector((0, 1, 0)), 'X': Vector((1, 0, 0))}[asse]
     for s in (-1, 1):
-        P(M.cromo(), bm_cilindro, r * 1.03, r * 1.03, 0.012, 24, tuple(c + d * s * h / 2), asse)
-        P(pelle or M.pelle_tamburo(), bm_cilindro, r * 0.99, r * 0.99, 0.004, 24, tuple(c + d * s * (h / 2 + 0.006)), asse)
+        P(M.cromo(), bm_cilindro, r * 1.03, r * 1.03, 0.012, 24, tuple(c + d * s * h / 2), asse, tappi=False)
+        P(pelle or M.pelle_tamburo(), bm_cilindro, r * 0.99, r * 0.99, 0.006, 24, tuple(c + d * s * (h / 2 + 0.012)), asse)
 
 
 def piatto(P, r, centro, alto):

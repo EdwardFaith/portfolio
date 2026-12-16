@@ -58,7 +58,7 @@ def luci(coll):
     w = sc.world or bpy.data.worlds.new('mondo'); sc.world = w
     w.use_nodes = True
     bg = w.node_tree.nodes.get('Background')
-    bg.inputs['Color'].default_value = M.hx('#0b120d'); bg.inputs['Strength'].default_value = 1.5
+    bg.inputs['Color'].default_value = M.hx('#100405'); bg.inputs['Strength'].default_value = 0.6
 
     def area(nome, loc, verso, w_, h_, potenza, colore):
         L = bpy.data.lights.new(nome, 'AREA'); L.shape = 'RECTANGLE'; L.size = w_; L.size_y = h_
@@ -74,16 +74,27 @@ def luci(coll):
         ob.location = loc; ob.rotation_euler = guarda(loc, verso)
         return ob
 
-    # la luce e' soffusa: sorgenti grandi (ombre morbide), pochi lavaggi sui muri, i coni che sfumano piano
-    area('luce_alto', (0, 3.5, 13.5), (0, 3.5, 0), 20, 14, 4600, M.hx('#d8e6d0'))
-    area('luce_sala', (0, -16, 11), (0, 3, 1), 22, 6, 800, M.hx('#a8b8a6'))
-    faro('faro_direttore', (0, -9, 12), (0, -1.5, 1.2), 2000, M.hx('#f2e6d2'), 30, 1.0, 1.5)
+    # ROSSO DALL'ALTO: lavaggi morbidi sui muri e i fari stretti sull'orchestra; un filo caldo sul direttore
+    import teatro as T
+    area('luce_alto', (0, 3.5, 13.5), (0, 3.5, 0), 20, 14, 900, M.hx('#ff2c1a'))
+    area('luce_sala', (0, -16, 11), (0, 3, 1), 22, 6, 220, M.hx('#b0342a'))
+    faro('faro_direttore', (0, -9, 12), (0, -1.5, 1.2), 900, M.hx('#ffdca6'), 26, 1.0, 1.0)
+    for da, a in T.FARI:
+        faro('faro_rosso', da, a, 5200, M.hx('#ff1c10'), 24, 0.55, 0.35)
     for s in (-1, 1):
-        faro('faro_lato', (s * 10, -3, 11), (s * 3, 3, 0.5), 2200, M.hx('#c8d8c0'), 55, 1.0, 2.0)
-        area('luce_balconata', (s * 14.5, 3, 7.5), (s * 11, 3, 4.5), 6, 12, 280, M.hx('#8a9a80'))
-        area('luce_muri', (s * 6.5, -1, 10.5), (s * 13, 3, 5.5), 10, 14, 1000, M.hx('#c4d2bc'))
+        faro('faro_lato', (s * 10, -3, 11), (s * 12, 4, 4.0), 2000, M.hx('#ff1608'), 48, 1.0, 1.5)
+        area('luce_balconata', (s * 14.5, 3, 7.5), (s * 11, 3, 4.5), 6, 12, 60, M.hx('#c02a1c'))
+        area('luce_muri', (s * 6.5, -1, 10.5), (s * 13, 3, 5.5), 10, 14, 240, M.hx('#e83020'))
     # il bagliore dello schermo arriva da solo (e' un'emissione); qui un aiuto sulla parete di fondo
-    area('luce_arco', (0, 9, 15.5), (0, 12.5, 12), 20, 2, 1600, M.hx('#9aae94'))
+    area('luce_arco', (0, 9, 15.5), (0, 12.5, 12), 20, 2, 500, M.hx('#d02818'))
+    # un po' di GIALLO sugli ottoni e sul gong, e pochissimo VERDE marcio dentro le porte buie
+    faro('faro_ambra', (4.5, -1.0, 11.0), (1.2, 7.4, 1.4), 1800, M.hx('#ffae16'), 34, 0.8, 0.6)
+    faro('faro_ambra_gong', (-6.0, 5.0, 9.0), (-1.8, 11.4, 2.4), 800, M.hx('#ffb422'), 22, 0.8, 0.4)
+    for s in (-1, 1):
+        area('luce_muffa', (s * 14.6, 6.0, 1.9), (s * 11, 5.0, 0.6), 1.5, 2.5, 70, M.hx('#2fae46'))
+    # BIANCO DAL BASSO: la ribalta (nel sito sfarfalla: si cuoce a parte, per questo il nome comincia con 'piede_')
+    for da, a, dove in T.PIEDI:
+        faro('piede_' + dove, da, a, 600 if dove == 'palco' else 2200, M.hx('#fff0dc'), 110 if dove == 'palco' else 85, 0.9, 0.12)
 
 
 def camera(coll, nome='campo'):
