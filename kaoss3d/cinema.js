@@ -18,7 +18,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn, wallTextures, ceilingTextures, libera } from '../stanza/tex.js';
 import { panel, scrawl, FONT } from '../stanza/graffiti.js';
 import { piazzaScritte, larghezza } from './scritte.js';
-import { portaLive } from './cantina.js';
+import { portaLive } from './cantina.js?v=3';
 import { ragno } from './ragno.js';
 import { coniglio } from './coniglio.js';
 

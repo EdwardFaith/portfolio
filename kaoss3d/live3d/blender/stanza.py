@@ -87,7 +87,7 @@ def guscio():
     em = A.mescola(cielo, luci, 1.0, 'ADD')
     A.bsdf.inputs['Base Color'].default_value = (0, 0, 0, 1)
     A.unisci(em, A.bsdf.inputs['Emission Color']); A.bsdf.inputs['Emission Strength'].default_value = 1.6
-    piano('fuori', c, m, 7, 4.5, (X0 - 1.6, 2.0, -2.5), rs)
+    piano('fuori', c, m, 3.6, 2.8, (X0 - 0.9, 2.05, -2.5), rs)
     # le travi del soffitto
     for i, x in enumerate((-2.6, 2.6)):
         scatola(f'trave_{i}', c, so, (0.42, 0.5, D), (x, H - 0.25, 0))
@@ -187,7 +187,7 @@ def scrivania():
     scatola('monitor_base', c, ne, (0.24, 0.015, 0.18), (mx, ht + 0.008, mz), 0, 0.004)
     asta('monitor_collo', c, ne, (mx, ht, mz - 0.03), (mx, ht + 0.2, mz - 0.03), 0.02)
     scatola('monitor_corpo', c, ne, (0.66, 0.42, 0.04), (mx, ht + 0.36, mz), 0, 0.006)
-    em = materiale('schermo_monitor', (0.1, 0.12, 0.16), 0.3, (0.55, 0.75, 1.0), 2.2)
+    em = materiale('schermo_monitor', (0.1, 0.12, 0.16), 0.3, (0.55, 0.75, 1.0), 0.9)
     piano('monitor_schermo', G['vivi'], em, 0.62, 0.38, (mx, ht + 0.36, mz + 0.0215), (math.pi / 2, 0, 0))
     # i microfoni a braccio
     cr = mat_sporco('cromo', (0.28, 0.28, 0.3), 0.3, 0.15)
@@ -295,7 +295,7 @@ def telo():
         y = (w - 0.5) * H_
         piega = 0.03 * math.sin(u * 37 + 1.3) * (0.4 + 0.6 * (1 - w)) + 0.012 * math.sin(u * 91 + w * 3) + 0.02 * math.sin(u * 13 + 0.5)
         dist = min(abs((T['x'] + x) - p_) for p_ in pinze)
-        cala = max(0.0, 1 - (1 - w) * 10) * (dist ** 2) * 0.9
+        cala = max(0.0, 1 - (1 - w) * 14) * (dist ** 2) * 0.35
         y -= cala
         fondo = max(0.0, 0.15 - w) * 0.5
         vv.co = (x, y, piega + fondo)
@@ -468,7 +468,7 @@ def luci():
     # la luna dalla finestra: blu, forte, entra di traverso
     area('luna', (X0 - 2.2, 3.4, -2.5), (X0 + 3, 0, -1.5), (0.45, 0.6, 1.0), 900, 2.6, 2.2)
     # il telo verde e' la cosa piu' illuminata della stanza (come nel riferimento)
-    area('telo_luce', (TELO['x'], H - 0.15, TELO['z'] + 2.2), (TELO['x'], 1.8, TELO['z']), (0.85, 0.95, 1.0), 420, 3.4, 0.6)
+    area('telo_luce', (TELO['x'], H - 0.15, TELO['z'] + 2.2), (TELO['x'], 1.8, TELO['z']), (0.85, 0.95, 1.0), 230, 3.4, 0.6)
     # il proiettore: un fascio sul telo
     faro('fascio', (TELO['x'] + 0.08, H - 0.62, 0.38), (TELO['x'], 2.05, TELO['z']), (0.9, 0.92, 1.0), 260, math.radians(34), 0.03)
     # il banco: una luce fredda dall'alto
@@ -478,7 +478,7 @@ def luci():
     # la lampadina della stanza di prima: calda
     punto('lampadina_luce', (-2.0, H - 1.3, 0.6), (1.0, 0.62, 0.32), 45, 0.04)
     # un riempimento blu che cade dall'alto, per non lasciare nulla nero pece
-    area('riempimento', (0, H - 0.05, 1.0), (0, 0, 1.0), (0.35, 0.5, 0.9), 220, 9, 6)
+    area('riempimento', (0, H - 0.05, 1.0), (0, 0, 1.0), (0.35, 0.5, 0.9), 60, 9, 6)
     # la luce dal muro di destra in fondo (dietro la regia)
     area('fondo_dx', (6.6, 3.2, -4.6), (3.0, 1.0, -1.0), (0.4, 0.55, 1.0), 90, 0.8, 0.8)
 
@@ -487,7 +487,7 @@ def anteprima(a):
     sc = bpy.context.scene
     tipo = gpu(sc)
     sc.cycles.samples = a.campioni; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 6
-    sc.view_settings.view_transform = 'AgX'; sc.view_settings.exposure = 0.0
+    sc.view_settings.view_transform = 'AgX'; sc.view_settings.exposure = -0.3
     sc.render.resolution_x = a.larghezza; sc.render.resolution_y = round(a.larghezza * 9 / 16)
     cam = bpy.data.cameras.new('cam'); co = bpy.data.objects.new('cam', cam); G['luci'].objects.link(co); sc.camera = co
     radice, est = os.path.splitext(os.path.abspath(a.anteprima))

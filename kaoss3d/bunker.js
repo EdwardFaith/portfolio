@@ -25,7 +25,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
 import { FONT } from '../stanza/graffiti.js';
 import { armeria, effetti, orda, cadavere, mettiPosa, POSA_IN_PIEDI, COLORI } from './guerra.js';
-import { entraNelCabinato } from './cabinato.js';
+import { entraNelCabinato } from './cabinato.js?v=2';
 
 export const Y = -360;
 const CW = 1.6, CL = 40, CH = 3.0;

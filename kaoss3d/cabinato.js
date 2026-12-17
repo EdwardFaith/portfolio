@@ -50,10 +50,11 @@ export function entraNelCabinato(ctx, { schermo, url, titolo = '', vicino = 0.75
 
   const w = document.createElement('div');
   w.style.cssText = 'position:fixed;inset:0;z-index:40;background:#000;opacity:0;pointer-events:none;transform:scale(.18);transition:opacity .45s, transform .55s cubic-bezier(.2,.8,.2,1)';
-  w.innerHTML = '<iframe allow="autoplay; gyroscope; accelerometer; gamepad" style="width:100%;height:100%;border:0;display:block;background:#000"></iframe>' +
+  w.innerHTML = '<iframe allow="autoplay; gyroscope; accelerometer; gamepad; camera; fullscreen" style="width:100%;height:100%;border:0;display:block;background:#000"></iframe>' +
     '<div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.14) 0 1px,transparent 1px 3px);opacity:.5"></div>' +
     '<button type="button" aria-label="esci dal cabinato" style="position:fixed;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));z-index:2;font:15px Consolas,monospace;background:#c4211c;color:#fff;border:0;padding:6px 12px;cursor:pointer;touch-action:manipulation">esci ✕</button>';
   const fr = w.querySelector('iframe'); fr.title = titolo;
+  let voluta = ''; try { voluta = new URL(url, location.href).pathname; } catch (e) { }
   document.body.appendChild(w);
   const stato = { w, fr, voce: null, chiuso: false, prima };
   aperto = stato;
@@ -72,7 +73,8 @@ export function entraNelCabinato(ctx, { schermo, url, titolo = '', vicino = 0.75
 
   // se la pagina dentro prova ad andarsene dal sito (torna al sito, a liminal.exe, al 3D): si esce dal cabinato
   fr.addEventListener('load', () => {
-    try { const p = fr.contentWindow.location.pathname; if (/(^|\/)(index|sito|radio-kaoss)\.html$/.test(p) || p === '/' ) chiudi(); } catch (e) { }
+    // (la pagina che si e' aperta apposta, come RadioKaoSs/index.html, non conta: quella si resta a guardarla)
+    try { const p = fr.contentWindow.location.pathname; if (p !== voluta && (/(^|\/)(index|sito|radio-kaoss)\.html$/.test(p) || p === '/')) chiudi(); } catch (e) { }
   });
   const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); chiudi(); } };
   const onMsg = e => { if (onMessaggio) onMessaggio(e.data, chiudi); };

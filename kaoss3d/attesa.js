@@ -32,7 +32,7 @@
   var ADATTE = {
     fuori: ['9', '6', 'pasaggio', 'simboli', '14'], corrotta: ['impegno', '10', '4', '15', 'whisky'],
     gioco1: ['5', '3', '13'], gioco2: ['11', '14', 'impegno'], cameretta: ['10', '5', '13'], mostra: ['simboli', '3', '11'],
-    bunker: ['6', '9'], cucina: ['5', 'whisky'], corridoio: ['4', '15', 'pasaggio']
+    bunker: ['6', '9'], cucina: ['5', 'whisky'], corridoio: ['4', '15', 'pasaggio'], live: ['10', '3', '13'], sala: ['10', '11']
   };
   var CONSIGLI = {
     fuori: [
@@ -49,6 +49,7 @@
     bunker: ['le armi sono sulla parete. Il portellone in fondo porta fuori.'],
     corridoio: ['ogni porta è una stanza del sito: la II è Radio KaOsS. In fondo le scale scendono alla metro.', 'la tavola al centro è apparecchiata da tanto. Non toccare niente che respiri.'],
     sala: ['al bancone c\'è chi trasmette: vai a sentirlo. La porta in fondo torna nell\'atrio.'],
+    live: ['tocca il telo verde: si entra in Radio KaOsS live. Il monitor del bancone apre il gioco della radio.', 'la lampadina non si spegne mai del tutto. Non chiederle perché.'],
     ascensore: ['il bottone 1 è il fanciullo, il bottone 2 è Lucidus.'],
     mostra: ['le illustrazioni sono appese anche qui, in un museo dopo il disastro.'],
     tutti: ['Esc apre il menu: lì ci sono i comandi e la qualità.', '1 2 3 cambiano arma, R ricarica, il tasto destro (o C) mira.', 'da vicino le cose si usano: F sul computer, un tocco sul telefono.', 'spazio salta. Shift corre.']

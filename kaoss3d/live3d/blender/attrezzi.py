@@ -126,7 +126,7 @@ class Albero:
         self.unisci(alt, b.inputs['Height']); self.unisci(b.outputs['Normal'], self.bsdf.inputs['Normal'])
 
 
-def mat_intonaco(nome='intonaco', blu=(0.06, 0.09, 0.14), blu2=(0.12, 0.16, 0.22)):
+def mat_intonaco(nome='intonaco', blu=(0.035, 0.055, 0.095), blu2=(0.08, 0.11, 0.17)):
     """L'intonaco blu che si scrosta: sotto il cemento chiaro, le colature d'umido, lo sporco in basso."""
     m = bpy.data.materials.get(nome)
     if m:
@@ -136,7 +136,7 @@ def mat_intonaco(nome='intonaco', blu=(0.06, 0.09, 0.14), blu2=(0.12, 0.16, 0.22
     base = A.mescola(blu, blu2, A.rampa(var, [(0.3, (0, 0, 0)), (0.75, (1, 1, 1))]))
     # scrostato: grandi macchie dal bordo frastagliato
     sc = A.rumore(p, 0.9, 14, 0.7, 0.3)
-    mask = A.rampa(sc, [(0.6, (0, 0, 0)), (0.625, (1, 1, 1))])
+    mask = A.rampa(sc, [(0.56, (0, 0, 0)), (0.585, (1, 1, 1))])
     sotto = A.mescola((0.30, 0.29, 0.26), (0.18, 0.17, 0.16), A.rumore(p, 6.0, 4))
     c = A.mescola(base, sotto, mask)
     # colature verticali
@@ -144,11 +144,11 @@ def mat_intonaco(nome='intonaco', blu=(0.06, 0.09, 0.14), blu2=(0.12, 0.16, 0.22
     col = A.rampa(col, [(0.55, (1, 1, 1)), (0.75, (0.35, 0.33, 0.33))])
     c = A.mescola(c, col, 1.0, 'MULTIPLY')
     # macchie scure
-    mac = A.rampa(A.rumore(p, 0.35, 5), [(0.45, (1, 1, 1)), (0.7, (0.45, 0.42, 0.42))])
+    mac = A.rampa(A.rumore(p, 0.35, 5), [(0.4, (1, 1, 1)), (0.68, (0.3, 0.28, 0.28))])
     c = A.mescola(c, mac, 1.0, 'MULTIPLY')
     # puntini di muffa nera, come nel riferimento
-    pun = A.rampa(A.rumore(p, 22.0, 2), [(0.70, (1, 1, 1)), (0.74, (0.08, 0.08, 0.08))])
-    pun2 = A.rampa(A.rumore(p, 0.6, 3), [(0.5, (1, 1, 1)), (0.62, (0, 0, 0))])
+    pun = A.rampa(A.rumore(p, 22.0, 2), [(0.66, (1, 1, 1)), (0.71, (0.05, 0.05, 0.05))])
+    pun2 = A.rampa(A.rumore(p, 0.6, 3), [(0.42, (0, 0, 0)), (0.6, (1, 1, 1))])
     c = A.mescola(c, pun, pun2, 'MULTIPLY')
     # lo sporco che sale dal pavimento
     sep = A.nodo('ShaderNodeSeparateXYZ'); A.unisci(p, sep.inputs['Vector'])
@@ -194,7 +194,7 @@ def mat_telo():
     if m:
         return m
     m = bpy.data.materials.new('telo'); A = Albero(m); p = A.pos()
-    c = A.mescola((0.035, 0.34, 0.05), (0.06, 0.48, 0.08), A.rampa(A.rumore(p, 2.5, 6), [(0.3, (0, 0, 0)), (0.7, (1, 1, 1))]))
+    c = A.mescola((0.012, 0.2, 0.02), (0.03, 0.32, 0.04), A.rampa(A.rumore(p, 2.5, 6), [(0.3, (0, 0, 0)), (0.7, (1, 1, 1))]))
     sp = A.rampa(A.rumore(p, 0.6, 4), [(0.6, (1, 1, 1)), (0.8, (0.7, 0.7, 0.7))])
     A.colore(A.mescola(c, sp, 1.0, 'MULTIPLY'))
     A.bsdf.inputs['Roughness'].default_value = 0.95
@@ -206,11 +206,11 @@ def mat_legno(nome='legno', c1=(0.10, 0.055, 0.03), c2=(0.2, 0.12, 0.07)):
     if m:
         return m
     m = bpy.data.materials.new(nome); A = Albero(m); p = A.pos()
-    w = A.nodo('ShaderNodeTexWave'); w.inputs['Scale'].default_value = 3.0; w.inputs['Distortion'].default_value = 6
-    w.inputs['Detail'].default_value = 4
-    mp = A.nodo('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (0.6, 6, 6)
-    A.unisci(p, mp.inputs['Vector']); A.unisci(mp.outputs['Vector'], w.inputs['Vector'])
-    c = A.mescola(c1, c2, A.rampa(w.outputs['Fac'], [(0.2, (0, 0, 0)), (0.9, (1, 1, 1))]))
+    # le venature: rumore stirato lungo x (il lato lungo dei piani)
+    ven = A.rumore(p, 1.5, 10, 0.7, 0.4, stira=(0.25, 9, 9))
+    c = A.mescola(c1, c2, A.rampa(ven, [(0.35, (0, 0, 0)), (0.65, (1, 1, 1))]))
+    nodi = A.rampa(A.rumore(p, 3.0, 4, 0.5, 0.0, stira=(0.6, 3, 3)), [(0.7, (1, 1, 1)), (0.8, (0.55, 0.5, 0.5))])
+    c = A.mescola(c, nodi, 1.0, 'MULTIPLY')
     usura = A.rampa(A.rumore(p, 3, 8), [(0.62, (0, 0, 0)), (0.7, (1, 1, 1))])
     c = A.mescola(c, (0.03, 0.025, 0.022), usura)
     A.colore(c)

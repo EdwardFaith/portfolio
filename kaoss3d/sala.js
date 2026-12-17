@@ -27,7 +27,7 @@ import { person } from './notte.js';
 import { buildLumache } from './lumache.js?v=2';
 import { buildMusica } from '../stanza/musica.js';
 import { KAOSS, KAOSS_VIDEO, KAOSS_EPISODI } from '../stanza/dati.js';
-import { entraNelCabinato } from './cabinato.js';
+import { entraNelCabinato } from './cabinato.js?v=2';
 
 const RED = '#c4211c', CHALK = '#ebe4d1';
 const LINES = [   // l'ospite della sala, le sue frasi nel museo (museo/world.js, «kaoss»)

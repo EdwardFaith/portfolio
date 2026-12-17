@@ -15,8 +15,8 @@ import { buildLights } from '../stanza/luce.js';
 import { fontsReady } from '../stanza/graffiti.js';
 import { KAOSS } from '../stanza/dati.js';
 import { buildNotte, SUN_FROM } from './notte.js';
-import { buildSala } from './sala.js';
-import { buildCantina, Y0 as CANTINA_Y, portaLive } from './cantina.js';
+import { buildSala } from './sala.js?v=2';
+import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=3';
 import { buildCorridoio, Y as CORR_Y } from './corridoio.js?v=12';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js';
@@ -65,7 +65,7 @@ async function build() {
   /* la versione delle texture di una stanza: quando una stanza cambia i suoi canvas (ne aggiunge, li
      riordina), le immagini cotte prima non valgono piu'. Si alza il numero: il vecchio manifest per
      quella stanza non si usa (si disegna dal vivo, giusto) finche' non la si cuoce di nuovo. */
-  const VERSIONE_TEX = { fuori: 3, gioco2: 2, corridoio: 6 }, chiaveTex = z => VERSIONE_TEX[z] ? z + 'v' + VERSIONE_TEX[z] : z;
+  const VERSIONE_TEX = { fuori: 3, gioco2: 2, corridoio: 6, live: 2 }, chiaveTex = z => VERSIONE_TEX[z] ? z + 'v' + VERSIONE_TEX[z] : z;
   if (COTTURA) registraCottura((ZONE_PARTE[PARTE] || []).map(chiaveTex));
   if ((!COTTURA || PARTE !== 'base') && !/[?&]senzacache\b/.test(location.search)) {
     status('le immagini…');
@@ -109,17 +109,24 @@ async function build() {
   }
   ctx.limitaLuci = limitaLuci;
   const suoni = creaSuoni(listener); ctx.suoni = suoni;   // il sound design: ambienti, passi, porte
-  ambito('live');
+  ambito(chiaveTex('live'));
   const cantina = buildCantina(scene, ctx);
   limitaLuci(cantina.group, 6);
   interact.push(...cantina.interact);
   /* la porta della stanza del live: sul muro di destra, tra gli spot e le canzoni */
-  const portaL = portaLive('LIVE');
+  const portaL = portaRadio('LIVE');
   portaL.position.set(6 - 0.02, 0, -0.95); portaL.rotation.y = -Math.PI / 2; scene.add(portaL);
   const davantiPorta = { pos: [4.5, 1.6, -0.95], look: [6, 1.35, -0.95] };
-  const scendi = () => viaggio.go(cantina.entry, () => say('la stanza del live. sulla parete c\'è lo schermo di Radio KaOsS live'));
+  /* la porta del live e' una porta come le altre: si apre con la schermata d'attesa (attesa.js), e si arriva gia' dentro */
+  const conCaricamento = async (luogo, nome, dove, benvenuto) => {
+    if (!window.Attesa) { viaggio.go(dove, () => say(benvenuto)); return; }
+    say('si apre la porta… ' + nome);
+    try { await conAttesa({ luogo, nome, stato: 'si apre la porta… ' + nome }, async () => { arriva(dove); }); await chiudiA(); say(benvenuto); }
+    catch (e) { console.error(e); window.Attesa.chiudi(); }
+  };
+  const scendi = () => conCaricamento('live', 'radio kaoss live', cantina.entry, 'la stanza del live. Sul telo verde c\'è Radio KaOsS live: toccalo per entrare');
   portaL.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · la stanza del live', view: davantiPorta, action: scendi }); });
-  ctx.salire = () => viaggio.go(davantiPorta, () => say('di nuovo nella sala'));
+  ctx.salire = () => conCaricamento('sala', 'radio kaoss', davantiPorta, 'di nuovo nella sala');
   ctx.alLive = scendi;   // la mappa della metropolitana del corridoio porta anche qui
   /* il corridoio: l'hub del sito 3D. La porta della sala torna lì. */
   status('il corridoio…'); await tick();
@@ -135,14 +142,14 @@ async function build() {
      porta nel corridoio (import dinamico): il sito 3D resta leggero. */
   const STANZE = { sala: { Y: 0, obj: null }, live: { Y: CANTINA_Y, obj: cantina }, corridoio: { Y: CORR_Y, obj: corridoio } };
   const MODULI = {
-    visual: { zona: 'cinema', file: './cinema.js?v=3', fn: 'buildCinema', nome: 'il cinema' },
-    chi: { zona: 'cucina', file: './cucina.js?v=3', fn: 'buildCucina', nome: 'la cucina' },
-    cosmo: { zona: 'cameretta', file: './cameretta.js?v=2', fn: 'buildCameretta', nome: 'la cameretta' },
-    codice: { zona: 'hotel', file: './hotel.js?v=7', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
+    visual: { zona: 'cinema', file: './cinema.js?v=4', fn: 'buildCinema', nome: 'il cinema' },
+    chi: { zona: 'cucina', file: './cucina.js?v=4', fn: 'buildCucina', nome: 'la cucina' },
+    cosmo: { zona: 'cameretta', file: './cameretta.js?v=3', fn: 'buildCameretta', nome: 'la cameretta' },
+    codice: { zona: 'hotel', file: './hotel.js?v=8', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js', fn: 'buildAscensore', nome: 'l\'ascensore' },
     gioco1: { zona: 'gioco1', file: './gioco1.js?v=2', fn: 'buildGioco1', nome: 'il fanciullo' },
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=5', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
-    bunker: { zona: 'bunker', file: './bunker.js', fn: 'buildBunker', nome: 'il bunker' },   // dietro il vault della hall
+    bunker: { zona: 'bunker', file: './bunker.js?v=2', fn: 'buildBunker', nome: 'il bunker' },   // dietro il vault della hall
     illustrazioni: { zona: 'mostra', file: './mostra.js?v=2', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
     fuori: { zona: 'fuori', file: './fuori.js?v=3', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
     metro: { zona: 'metro', file: './metro.js?v=7', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
