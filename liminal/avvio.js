@@ -379,7 +379,7 @@
     if (VID || risparmio()) return;
     var v = document.createElement('video');
     v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
-    v.src = BASE + 'liminal/presentazione.mp4?v=1';
+    v.src = BASE + 'liminal/presentazione.mp4?v=2';
     VID = v; try { v.load(); } catch (e) { /* niente */ }
   }
   /* il video, sbloccato nel gesto dell'«Accedi» (play muto e pausa): parte davvero dopo, dentro la pupilla */
@@ -1448,7 +1448,7 @@
       }, 560);
     }
     addEventListener('resize', function () { if (posto) { el.style.width = innerWidth + 'px'; el.style.height = innerHeight + 'px'; } });
-    v.src = BASE + 'liminal/presentazione.mp4?v=1';
+    v.src = BASE + 'liminal/presentazione.mp4?v=2';
     function monta() { if (!window.LiminalBocca || !LiminalBocca.mini) return; box.innerHTML = ''; occhio = LiminalBocca.mini(box); }
     monta();
     function ferma() {
