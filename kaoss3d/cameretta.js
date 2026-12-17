@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { canvas, toTex, rng, torn, wallTextures, ceilingTextures, floorTextures } from '../stanza/tex.js';
 import { FONT } from '../stanza/graffiti.js';
-import { portaLive } from './cantina.js?v=3';
+import { portaLive } from './cantina.js?v=4';
 import { uomoMargherita } from './margherita.js';
 import { coniglio } from './coniglio.js';
 

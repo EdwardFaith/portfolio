@@ -241,7 +241,8 @@ export function portaRadio(insegna) {
   tf.fillStyle = '#c4211c'; tf.fillRect(0, 0, 256, 64); tf.fillStyle = '#efe7d6'; tf.font = `bold 26px ${FONT}`; tf.textAlign = 'center'; tf.textBaseline = 'middle'; tf.fillText('STUDIO 13 · SILENZIO', 128, 33);
   const targa = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.125), new THREE.MeshStandardMaterial({ map: toTex(tc), roughness: 0.5, metalness: 0.2 }));
   targa.position.set(W / 2, 1.97, 0.046); cerniera.add(targa);
-  cerniera.rotation.y = -0.3;   // socchiusa: dentro si intravede il verde
+  cerniera.rotation.y = 0;   // chiusa: la porta di Radio KaOsS non lascia piu' vedere dentro
+  buio.visible = false; fondo.visible = false;   // dietro una porta chiusa non si vede niente: non si disegna
   // la scatola luminosa sopra: ON AIR, e sotto dove porta la porta
   const c = canvas(512, 200), f = c.getContext('2d');
   f.fillStyle = '#1a0202'; f.fillRect(0, 0, 512, 200);

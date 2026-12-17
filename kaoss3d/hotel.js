@@ -22,7 +22,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
 import { panel, scrawl, spray, FONT } from '../stanza/graffiti.js';
 import { chair, bottle, labelTex } from '../stanza/props.js';
-import { portaLive } from './cantina.js?v=3';
+import { portaLive } from './cantina.js?v=4';
 import { piazzaScritte, larghezza } from './scritte.js';
 import { coniglio } from './coniglio.js';
 import { buildLumache } from './lumache.js?v=2';

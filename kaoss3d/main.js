@@ -16,7 +16,7 @@ import { fontsReady } from '../stanza/graffiti.js';
 import { KAOSS } from '../stanza/dati.js';
 import { buildNotte, SUN_FROM } from './notte.js';
 import { buildSala } from './sala.js?v=2';
-import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=3';
+import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=4';
 import { buildCorridoio, Y as CORR_Y } from './corridoio.js?v=12';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js';
