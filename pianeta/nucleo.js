@@ -147,7 +147,7 @@
     Space: "salto", ShiftLeft: "corsa", ShiftRight: "corsa",
     KeyE: "usa", KeyI: "zaino", Tab: "zaino", KeyQ: "butta",
     KeyM: "mappa", KeyZ: "strato", KeyF: "colpo", KeyG: "rampino",
-    KeyH: "aiuto",
+    KeyH: "aiuto", KeyC: "lavoro",
     Digit1: "s1", Digit2: "s2", Digit3: "s3", Digit4: "s4", Digit5: "s5",
     Digit6: "s6", Digit7: "s7", Digit8: "s8", Digit9: "s9", Digit0: "s10"
   };

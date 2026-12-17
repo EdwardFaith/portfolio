@@ -47,7 +47,9 @@
     dpr = Math.min(2, root.devicePixelRatio || 1);
     VW = root.innerWidth || 1280; VH = root.innerHeight || 720;
     cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr);
-    zoom = Math.max(0.8, Math.min(VH / (32 * TS), VW / (20 * TS)));
+    /* il telefono in piedi: più stretto, quindi si guarda più lontano */
+    var inPiedi = VH > VW * 1.2;
+    zoom = inPiedi ? Math.max(0.6, Math.min(VH / (40 * TS), VW / (28 * TS))) : Math.max(0.8, Math.min(VH / (32 * TS), VW / (20 * TS)));
     B.scala(zoom * dpr);
   }
   misura();
@@ -174,14 +176,14 @@
   /* ============================================================
      LE FINESTRE: zaino, cassa, armeria, mappa, aiuto
      ============================================================ */
-  var ui = { zaino: false, cassa: null, armeria: false, mappa: 0, aiuto: false, linea: false, ascensore: null, parla: null };
+  var ui = { zaino: false, cassa: null, armeria: false, mappa: 0, aiuto: false, linea: false, ascensore: null, parla: null, banco: null };
   var inMano = null; /* quello che si sta spostando col mouse nello zaino */
-  G.uiAperta = function () { return ui.zaino || !!ui.cassa || ui.armeria || ui.linea || !!ui.ascensore || !!ui.parla; };
-  G.rotellaPresa = function () { return ui.armeria && offerteScroll.attivo; };
+  G.uiAperta = function () { return ui.zaino || !!ui.cassa || ui.armeria || ui.linea || !!ui.ascensore || !!ui.parla || !!ui.banco; };
+  G.rotellaPresa = function () { return (ui.armeria && offerteScroll.attivo) || (!!ui.banco && bancoScroll.attivo); };
   function chiudiTutto() {
     if (inMano) { if (O.aggiungi(inMano) > 0) BE.cadi(C.x, C.y - 30, inMano); inMano = null; }
     if (ui.parla && P.GE) P.GE.chiudiParla(ui.parla);
-    ui.zaino = false; ui.cassa = null; ui.armeria = false; ui.ascensore = null; ui.parla = null;
+    ui.zaino = false; ui.cassa = null; ui.armeria = false; ui.ascensore = null; ui.parla = null; ui.banco = null;
   }
   G.apriCassa = function (tx, ty) {
     var i = ty * LW + u.giraT(tx);
@@ -194,6 +196,14 @@
     P.snd("cassa");
   };
   var offerte = null, offerteGiorno = -1, offerteScroll = { y: 0, attivo: false };
+  /* IL CRAFTING: "mani" (C), "lavoro" (il tavolo), "fornace" */
+  var bancoScroll = { y: 0, attivo: false };
+  G.apriBanco = function (tipo, tx, ty) {
+    chiudiTutto();
+    ui.banco = { tipo: tipo, tx: tx, ty: ty };
+    bancoScroll.y = 0;
+    P.snd("porta");
+  };
   G.apriArmeria = function () {
     if (offerteGiorno !== stato.giorno) { offerte = O.offerte(stato.giorno); offerteGiorno = stato.giorno; }
     ui.armeria = true; ui.zaino = false; ui.cassa = null;
@@ -540,13 +550,14 @@
       var ak = Math.min(1, (45 - P.tempo) / 3);
       c.font = "12px " + FONT; c.fillStyle = "rgba(235,228,209," + (0.6 * ak) + ")";
       var righe = ["A D cammina · SPAZIO salta · SHIFT corre", "clic: scava, costruisce, colpisce · tasto destro: il muro di fondo",
-        "E usa · I zaino · M mappa · Q butta · H aiuto · Esc menu"];
+        "E usa · I zaino · C crea · M mappa · Q butta · H aiuto · Esc menu"];
       righe.forEach(function (rr, ii) { c.fillText(rr, 18, VH - 110 + ii * 16); });
     }
 
     /* ---- le finestre ---- */
     if (ui.zaino) disegnaZaino(c, t);
     if (ui.armeria) disegnaArmeria(c, t);
+    if (ui.banco) disegnaBanco(c, t);
     if (ui.mappa === 1) disegnaMappa(c, t);
     if (ui.mappa === 2) disegnaGiro(c, t);
     if (ui.linea) disegnaLinea(c, t);
@@ -566,6 +577,21 @@
       c.strokeStyle = "rgba(196,33,28,0.6)"; c.strokeRect(tx0 + 0.5, ty0 + 0.5, ww - 1, (n2 ? 42 : 24) - 1);
       c.fillStyle = it.id === "arma" ? O.COL_RAR[it.rar] : "#efe6d0"; c.fillText(n1, tx0 + 9, ty0 + 16);
       if (n2) { c.font = "11px " + FONT; c.fillStyle = "rgba(235,228,209,0.65)"; c.fillText(n2, tx0 + 9, ty0 + 33); }
+    }
+
+    /* ---- il nome di quello che c'è sotto il cursore, nel mondo ---- */
+    if (!tooltip && !inMano && !P.TOCCO_ATTIVO && m.mosso && P.mira && !G.uiAperta() && !ui.mappa && !ui.aiuto && !morteInfo && !sopraHot(m.x, m.y)) {
+      var nq = nomeQui(P.mira);
+      if (nq) {
+        c.font = "12px " + FONT;
+        var w1 = c.measureText(nq.nome).width; c.font = "10px " + FONT;
+        var w2 = nq.sotto ? c.measureText(nq.sotto).width : 0, ww2 = Math.max(w1, w2) + 16, hh2 = nq.sotto ? 34 : 20;
+        var qx = Math.min(VW - ww2 - 6, m.x + 16), qy = Math.min(VH - hh2 - 6, m.y + 16);
+        c.fillStyle = "rgba(10,8,8,0.82)"; c.fillRect(qx, qy, ww2, hh2);
+        c.fillStyle = nq.col || "#efe6d0"; c.fillRect(qx, qy, 2, hh2);
+        c.font = "12px " + FONT; c.fillStyle = nq.col || "#efe6d0"; c.fillText(nq.nome, qx + 9, qy + 14);
+        if (nq.sotto) { c.font = "10px " + FONT; c.fillStyle = "rgba(235,228,209,0.6)"; c.fillText(nq.sotto, qx + 9, qy + 28); }
+      }
     }
 
     /* ---- la morte ---- */
@@ -740,6 +766,107 @@
     c.fillText("le armi cambiano ogni giorno · rotella: scorri · E o Esc: chiude", x0 + 16, y0 + h - 10);
   }
 
+  /* COSA C'È QUI: le bestie, la gente, le cose cadute, i blocchi, i
+     liquidi, il muro di fondo. Per il nome al passaggio del cursore */
+  function sopraHot(x, y) {
+    for (var i = 0; i < hot.length; i++) { var h = hot[i]; if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) return true; }
+    return false;
+  }
+  var NOMI_LQ = { 1: "il mare nero", 2: "latte", 3: "sangue", 4: "acqua" };
+  function nomeQui(p) {
+    var i, e;
+    for (i = 0; i < BE.tutti.length; i++) {
+      e = BE.tutti[i];
+      if (e.vita <= 0 || (e.alfa != null && e.alfa < 0.3)) continue;
+      if (Math.abs(u.dxPx(e.x, p.x)) < e.w + 5 && p.y < e.y + 3 && p.y > e.y - e.h - 5)
+        return { nome: e.s.nome || e.specie, col: e.s.amico ? "#9affc8" : "#ff8a70", sotto: e.s.amico ? "" : "vita " + Math.max(0, Math.ceil(e.vita)) + " / " + Math.ceil(e.vitaMax) };
+    }
+    if (P.GE && P.GE.corpi) {
+      var gl = P.GE.corpi();
+      for (i = 0; i < gl.length; i++) {
+        e = gl[i];
+        if (e.p && Math.abs(u.dxPx(e.x, p.x)) < 12 && p.y < e.y + 8 && p.y > e.y - 64) return { nome: e.posa === "dorme" ? e.p.nome + " (dorme)" : e.p.nome || "qualcuno", col: "#e8d8a8" };
+      }
+    }
+    for (i = 0; i < BE.cadute.length; i++) {
+      var cd = BE.cadute[i];
+      if (Math.abs(u.dxPx(cd.x, p.x)) < 12 && Math.abs(cd.y - p.y) < 14) return { nome: O.nome(cd.it) + (cd.it.n > 1 ? " ×" + cd.it.n : ""), col: cd.it.id === "arma" ? O.COL_RAR[cd.it.rar] : "#efe6d0", sotto: "passaci sopra: lo prendi" };
+    }
+    var tx = Math.floor(u.giraPx(p.x) / TS), ty = Math.floor(p.y / TS);
+    if (ty < 0 || ty >= P.LH) return null;
+    var id = W.fg(tx, ty);
+    if (id && D[id]) {
+      var d = D[id], sotto = "";
+      if (d.usa) sotto = "E: usa";
+      else if (d.liv >= 99) sotto = "non si rompe";
+      else if (d.liv > 1) sotto = "dura: serve un piccone " + (d.liv >= 3 ? "d'occhio" : "di ferro");
+      else if (d.cade) sotto = "cade, se sotto è vuoto";
+      else if (d.scala) sotto = "ci si arrampica";
+      else if (d.spine) sotto = "punge";
+      return { nome: d.nome, sotto: sotto };
+    }
+    var lq = W.liq(tx, ty);
+    if (lq) return { nome: NOMI_LQ[W.liqT(tx, ty)] || "liquido", col: "#9ac8e8" };
+    var bg = W.bg(tx, ty);
+    if (bg && D[bg]) return { nome: D[bg].nome, sotto: "il muro di fondo", col: "rgba(235,228,209,0.7)" };
+    return null;
+  }
+  var NOMI_BANCO = { mani: "CON LE MANI", lavoro: "IL TAVOLO DA LAVORO", fornace: "LA FORNACE" };
+  function disegnaBanco(c, t) {
+    var tipo = ui.banco.tipo, lista = O.ricette(tipo);
+    /* quelle che si possono fare, prima */
+    lista = lista.filter(function (r) { return O.puoPagare(r.costo); }).concat(lista.filter(function (r) { return !O.puoPagare(r.costo); }));
+    var w = Math.min(640, VW - 30), h = Math.min(VH - 60, 540);
+    var x0 = Math.round(VW / 2 - w / 2), y0 = Math.round(VH / 2 - h / 2);
+    pannello(c, x0, y0, w, h, NOMI_BANCO[tipo] || "CRAFTING");
+    c.font = "11px " + FONT; c.fillStyle = "rgba(235,228,209,0.5)";
+    var sotto = tipo === "mani" ? "il tavolo da lavoro e la fornace sanno fare di più" : tipo === "lavoro" ? "il legno, l'osso, la seta · la fornace fa il ferro" : "il ferro, il vetro, la pietra, le armi di metallo";
+    adatta(c, sotto, 11, w - 30); c.fillStyle = "rgba(235,228,209,0.5)";
+    c.fillText(sotto, x0 + 16, y0 + 40);
+    var riga = 46, top = y0 + 52, vis = Math.max(1, Math.floor((h - 72) / riga)), n = lista.length;
+    bancoScroll.attivo = n > vis;
+    if (P.mouse.rot) bancoScroll.y = u.fra(bancoScroll.y + P.mouse.rot, 0, Math.max(0, n - vis));
+    var stretto = w < 470;
+    for (var k = 0; k < vis && k + bancoScroll.y < n; k++) {
+      var r = lista[k + bancoScroll.y], y = top + k * riga, puo = O.puoPagare(r.costo);
+      c.fillStyle = k % 2 ? "rgba(255,255,255,0.02)" : "rgba(255,255,255,0.045)";
+      c.fillRect(x0 + 10, y, w - 20, riga - 4);
+      c.globalAlpha = puo ? 1 : 0.55;
+      O.icona(c, r.it, x0 + 16, y + 3, 36, t);
+      c.font = "13px " + FONT;
+      c.fillStyle = r.arma ? O.COL_RAR[0] : "#efe6d0";
+      var nome = O.nome(r.it) + (r.it.n > 1 ? " ×" + r.it.n : "");
+      c.fillText(nome.length > 30 ? nome.slice(0, 29) + "…" : nome, x0 + 60, y + 17);
+      /* quello che serve: verde se c'è, rosso se manca */
+      var px = x0 + 60, py = y + 28;
+      for (var ck in r.costo) {
+        if (!r.costo.hasOwnProperty(ck)) continue;
+        O.icona(c, { id: ck, n: 1 }, px, py, 14, t);
+        c.font = "11px " + FONT; c.fillStyle = O.conta(ck) >= r.costo[ck] ? "#9affc8" : "#ff6a52";
+        var tc = O.conta(ck) + "/" + r.costo[ck];
+        c.fillText(tc, px + 16, py + 11);
+        px += 22 + c.measureText(tc).width + (stretto ? 4 : 10);
+      }
+      c.globalAlpha = 1;
+      (function (r) {
+        bottone(c, x0 + w - 70, y + 9, 56, 24, "fai", function () {
+          if (!O.puoPagare(r.costo)) { P.snd("no"); return; }
+          var it = O.fai(r);
+          if (!it) return;
+          var resto = O.aggiungi(it);
+          if (resto > 0) BE.cadi(C.x, C.y - 30, it.id === "arma" ? it : { id: it.id, n: resto });
+          P.snd("compra");
+          if (P.FX) P.FX.polvere(C.x, C.y - 40, "#e8c070", 8);
+          G.dici("fatto: " + O.nome(it) + (it.n > 1 ? " ×" + it.n : ""));
+        }, !puo);
+        zona(x0 + 16, y + 3, 36, 36, function () { }, { tip: r.it });
+      })(r);
+    }
+    c.font = "11px " + FONT; c.fillStyle = "rgba(235,228,209,0.45)";
+    var piede = P.TOCCO_ATTIVO ? "tocca «fai» · fuori: chiude" : "rotella: scorri · E, C o Esc: chiude";
+    c.fillText(piede, x0 + 16, y0 + h - 10);
+  }
+
   /* la mappa: quello che c'è intorno, un pixel per blocco */
   var mappaCv = null, mappaT = 0;
   var COL_MAPPA = {};
@@ -766,7 +893,7 @@
         var id = W.fg(tx, ty), lq = W.liq(tx, ty), rgb;
         if (ty < 0) rgb = [30, 28, 34];
         else if (id) rgb = colMappa(id);
-        else if (lq) rgb = W.liqT(tx, ty) === 2 ? [220, 215, 200] : W.liqT(tx, ty) === 3 ? [110, 10, 14] : [20, 26, 36];
+        else if (lq) rgb = W.liqT(tx, ty) === 2 ? [220, 215, 200] : W.liqT(tx, ty) === 3 ? [110, 10, 14] : W.liqT(tx, ty) === 4 ? [50, 110, 170] : [20, 26, 36];
         else if (W.bg(tx, ty)) { var b = colMappa(W.bg(tx, ty)); rgb = [b[0] * 0.35, b[1] * 0.35, b[2] * 0.35]; }
         else rgb = [52, 48, 46];
         d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = 255;
@@ -1016,6 +1143,7 @@
       /* con una finestra aperta il mondo non si tocca */
       m.sopraUI = true;
       if (ui.armeria && (m.sinP || m.desP)) { ui.armeria = false; m.sinP = m.desP = false; m.sin = m.des = false; }
+      if (ui.banco && (m.sinP || m.desP)) { ui.banco = null; m.sinP = m.desP = false; m.sin = m.des = false; }
     }
   }
 
@@ -1039,7 +1167,7 @@
             el.innerHTML = '<h2>I comandi</h2><div class="mr-tasti">' +
               [["A D", "cammina"], ["Shift", "corre"], ["Spazio / W", "salta (tenuto: più in alto)"], ["S", "giù dalle passerelle"],
               ["clic", "piccone: scava · blocco: costruisce · arma: colpisce"], ["tasto destro", "lo stesso, nel muro di fondo"],
-              ["Z", "inverte davanti e fondo"], ["1…0, rotella", "la barra"], ["E", "casse, porte, armeria, il treno, altare"],
+              ["Z", "inverte davanti e fondo"], ["1…0, rotella", "la barra"], ["E", "casse, porte, armeria, il treno, altare, i banchi"], ["C", "il crafting: con le mani, poi sul tavolo da lavoro e nella fornace"],
               ["I", "zaino"], ["Q", "butta"], ["M", "mappa (due volte: il giro)"], ["R", "radio"]].map(function (r) { return "<kbd>" + r[0] + "</kbd><span>" + r[1] + "</span>"; }).join("") +
               "</div><h3>il pianeta</h3><p>Gira su sé stesso: chi cammina sempre dritto torna dove è partito. Diciassette posti in fila, dal mare nero alla piana di cenere; nel mezzo, Lucidus City. Sotto, sette strati: le cantine, le fogne, le miniere, la città sepolta, il lago, lo stomaco, la cameretta. All'armeria in città le ossa diventano armi.</p><p>Il ragno grande come il sole dorme sopra il nido, nel bosco. L'altare lo sveglia.</p>";
           }
@@ -1114,7 +1242,10 @@
         { id: "usa", icona: "◉", nome: "usa", tasto: "KeyE", classe: "grande", pos: function () { return [14, sopraBarra() + 6]; } },
         { id: "zaino", icona: "▦", nome: "zaino", tasto: "KeyI", pos: function () { return [86, sopraBarra()]; } },
         { id: "fondo", icona: "◧", nome: "fondo", tasto: "KeyZ", pos: function () { return [78, sopraBarra() + 58]; } },
-        { id: "mappa", icona: "◎", nome: "mappa", tasto: "KeyM", pos: function () { return [20, sopraBarra() + 76]; } }
+        { id: "mappa", icona: "◎", nome: "mappa", tasto: "KeyM", pos: function () { return [20, sopraBarra() + 76]; } },
+        /* il salto ha il suo tasto (lo scatto in su della levetta resta), e il crafting */
+        { id: "salto", icona: "⤒", nome: "salta", tasto: "Space", classe: "grande", pos: function () { return [150, sopraBarra() + 6]; } },
+        { id: "lavoro", icona: "⚒", nome: "crea", tasto: "KeyC", pos: function () { return [142, sopraBarra() + 74]; } }
       ]
     });
   }
@@ -1188,6 +1319,10 @@
     if (pr.mappa && !ui.linea) ui.mappa = (ui.mappa + 1) % 3;
     if (pr.aiuto) ui.aiuto = !ui.aiuto;
     if (ui.armeria && pr.usa) { ui.armeria = false; pr.usa = false; }
+    /* C: il crafting con le mani (o lo chiude) */
+    if (pr.lavoro) { if (ui.banco) ui.banco = null; else if (!G.uiAperta()) G.apriBanco("mani"); }
+    if (ui.banco && pr.usa) { ui.banco = null; pr.usa = false; }
+    if (ui.banco && ui.banco.tipo !== "mani" && (Math.abs(u.dxPx(C.x, ui.banco.tx * TS)) > 7 * TS || D[W.fg(ui.banco.tx, ui.banco.ty)] == null || !D[W.fg(ui.banco.tx, ui.banco.ty)].usa)) ui.banco = null;
     if (ui.cassa && pr.usa) { chiudiTutto(); pr.usa = false; }
     /* la cassa si chiude se ci si allontana */
     if (ui.cassa && Math.abs(u.dxPx(C.x, ui.cassa.tx * TS)) > 7 * TS) chiudiTutto();
@@ -1217,6 +1352,7 @@
       if (MT && pr.usa && MT.sali()) pr.usa = false;
       if (!(MT && MT.dentro)) C.passo(dt, mira);
       BE.passo(dt, CI.notte(stato.ora));
+      if (W.passoCadute) W.passoCadute(dt);
       if (P.RG) P.RG.passo(dt, CI.notte(stato.ora));
       if (P.SE) P.SE.passo(dt, stato);
       if (P.GE) P.GE.passo(dt, stato);
@@ -1276,6 +1412,18 @@
     if (MT) MT.disegnaDietro(ctx, camX, camY, vw, vh, t);
     if (P.RG) P.RG.disegnaDietro(ctx, camX, camY, vw, vh, t);
     B.disegna(ctx, camX, camY, vw, vh);
+    B.disegnaAlberi(ctx, camX, camY, vw, vh);
+    if (W.disegnaCadute) W.disegnaCadute(ctx, camX, camY, vw, vh);
+    /* la gomma: il quadrato che si sta cancellando */
+    if (C.gomma && C.gomma.n) {
+      var GX = u.dxPx(camX, (C.gomma.tx - 1) * TS), GY = (C.gomma.ty - 1) * TS - camY, gk = Math.min(1, C.gomma.k);
+      ctx.save();
+      ctx.fillStyle = "rgba(242,232,224," + (0.12 + gk * 0.45) + ")";
+      ctx.fillRect(GX, GY + 3 * TS * (1 - gk), 3 * TS, 3 * TS * gk);
+      ctx.setLineDash([4, 3]); ctx.lineDashOffset = -t * 20;
+      ctx.strokeStyle = "rgba(232,168,176,0.9)"; ctx.lineWidth = 1.5; ctx.strokeRect(GX + 0.5, GY + 0.5, 3 * TS - 1, 3 * TS - 1);
+      ctx.restore();
+    }
     if (C.scavo) {
       var X = u.dxPx(camX, C.scavo.tx * TS), Y = C.scavo.ty * TS - camY;
       if (C.scavo.duro) { ctx.strokeStyle = "rgba(255,60,40,0.7)"; ctx.lineWidth = 1.5; ctx.strokeRect(X + 1, Y + 1, TS - 2, TS - 2); }

@@ -59,6 +59,8 @@
     CAMP = 130, TEG = 131, ALGHE = 132, BAMA = 133, BAMS = 134, CANNE = 135, CIOCCA = 136, TRECCIA = 137,
     GROV = 138, PETT = 139, PELLE = 140, SPAV = 141, FIENO = 142, GHI = 143, STAL = 144, CARIE = 145,
     APPAR = 146, OTTUR = 147, DENT = 148, SACCHI = 149, OMBR = 150, CABINA = 151;
+  var GENG = 152, CORONA = 153, ERBA = 154, FIORE = 155, CESP = 156, RADICI = 157, FUNGOL = 158, PALMA = 159,
+    FRONDA = 160, ZUCC = 161, AGHI = 162, SPIGHE = 163, MUSCHIO = 164, GHIAIA = 167, TRONCO2 = 22, OSSA2 = 39;
 
   /* ============================================================
      GLI ATTREZZI
@@ -149,13 +151,13 @@
       x += pmin + Math.floor(R() * (pmax - pmin + 1));
     }
   }
-  function inizio(at) { A = at; usati = []; }
+  function inizio(at, b) { A = at; usati = []; usati.regione = b ? b.id : null; }
 
   /* ============================================================
      LA SPIAGGIA DI CENERE (si aggiunge alla metro e ai lampioni)
      ============================================================ */
   REG.spiaggia = function (R, b, s, at) {
-    inizio(at);
+    inizio(at, b);
     relitto(R, b);
     cabine(R, b);
     torretta(R, b);
@@ -246,7 +248,7 @@
      LA PALUDE DELLE BAMBOLE
      ============================================================ */
   REG.palude = function (R, b, s, at) {
-    inizio(at);
+    inizio(at, b);
     casaBambole(R, b);
     var x = b.x0 + 34;
     while (x < b.x1 - 36) {
@@ -343,7 +345,7 @@
      LA FORESTA DI CAPELLI
      ============================================================ */
   REG.capelli = function (R, b, s, at) {
-    inizio(at);
+    inizio(at, b);
     testaSepolta(R, b);
     var alberi = [], x = b.x0 + 32;
     while (x < b.x1 - 32) {
@@ -422,7 +424,7 @@
      I CAMPI DI GRANO BIANCO
      ============================================================ */
   REG.grano = function (R, b, s, at) {
-    inizio(at);
+    inizio(at, b);
     fattoria(R, b);
     mietitrebbia(R, b);
     riempi(b, 10, 24, function (x, h) {
@@ -486,7 +488,7 @@
     var px = x0 + 43;
     for (y = h; y < h + 10; y++) { M(px, y, 0); F(px, y, PIE); M(px - 1, y, PIE); M(px + 1, y, PIE); }
     M(px, h + 10, PIE);
-    for (y = h + 6; y < h + 10; y++) A.liquido(px, y, 1);
+    for (y = h + 6; y < h + 10; y++) A.liquido(px, y, 4);
     M(px - 1, h - 1, PIE); M(px + 1, h - 1, PIE);
     M(px - 1, h - 2, PALO); M(px + 1, h - 2, PALO); M(px - 1, h - 3, PALO); M(px + 1, h - 3, PALO); M(px, h - 3, CAVI);
     luogo("fattoria", x0 + 7, h - 2, "la fattoria");
@@ -514,7 +516,7 @@
      LA CITTÀ ALLAGATA
      ============================================================ */
   REG.allagata = function (R, b, s, at) {
-    inizio(at);
+    inizio(at, b);
     campanile(R, b);
     var x = b.x0 + 34;
     while (x < b.x1 - 40) {
@@ -597,7 +599,7 @@
      IL LUNA PARK SPENTO
      ============================================================ */
   REG.lunapark = function (R, b, s, at) {
-    inizio(at);
+    inizio(at, b);
     ruota(R, b);
     montagneRusse(R, b);
     giostra(R, b);
@@ -742,7 +744,7 @@
      LA VALLE DEL LATTE GHIACCIATO
      ============================================================ */
   REG.ghiaccio = function (R, b, s, at) {
-    inizio(at);
+    inizio(at, b);
     mucca(R, b);
     lago(R, b);
     riempi(b, 12, 28, function (x, h) {
@@ -808,7 +810,7 @@
      IL DESERTO DEI TELEVISORI
      ============================================================ */
   REG.televisori = function (R, b, s, at) {
-    inizio(at);
+    inizio(at, b);
     studio(R, b);
     var x = b.x0 + 34;
     while (x < b.x1 - 40) {
@@ -876,7 +878,7 @@
      LA BALENA SPIAGGIATA
      ============================================================ */
   REG.balena = function (R, b, s, at) {
-    inizio(at);
+    inizio(at, b);
     balena(R, b);
     /* le barche rovesciate, i barili, le ossa, gli arpioni sbagliati */
     riempi(b, 9, 20, function (x, h) {
@@ -952,7 +954,7 @@
      IL CIMITERO DELLE ANTENNE
      ============================================================ */
   REG.antenne = function (R, b, s, at) {
-    inizio(at);
+    inizio(at, b);
     torre(R, b);
     var cime = [], x = b.x0 + 34;
     while (x < b.x1 - 34) {
@@ -1009,7 +1011,7 @@
      LE MONTAGNE DEI DENTI
      ============================================================ */
   REG.denti = function (R, b, s, at) {
-    inizio(at);
+    inizio(at, b);
     dentista(R, b);
     var picchi = [], x;
     for (x = b.x0 + 34; x < b.x1 - 34; x++) {
@@ -1083,7 +1085,7 @@
      LA PIANA DI CENERE (si aggiunge alla costola)
      ============================================================ */
   REG.piana = function (R, b, s, at) {
-    inizio(at);
+    inizio(at, b);
     var co = W.luoghi.costola;
     if (co) prendi(co.x - 24, co.x + 24);
     trincea(R, b);
@@ -1138,6 +1140,261 @@
     M(x0 + 6, h + 2, LUMINO); M(x0 + 18, h + 2, LUMINO); M(x0 + 15, h + 2, SED);
     luogo("trincea", x0 + 12, h + 2, "la trincea");
   }
+
+  /* ============================================================
+     PER TUTTE LE REGIONI: LA NATURA E LE COSTRUZIONI PICCOLE
+     Dopo il posto-cuore di ogni regione (e dopo il bosco, le rovine,
+     le fabbriche, la piana di terra.js) passa questo: gli alberi di
+     quella terra, l'erba, i fiori, i cespugli; sotto, le radici che
+     pendono, i funghi che fanno luce, la ghiaia; e le costruzioni
+     piccole che si trovano girando: un accampamento, una capanna,
+     una torre rotta; e sotto terra un rifugio, un pezzo di miniera,
+     una cripta con la cassa buona in fondo.
+     Non tocca la città (ha già tutto) né il mare.
+     ============================================================ */
+  function vuoto(xa, ya, xb, yb) {
+    for (var x = xa; x <= xb; x++) for (var y = ya; y <= yb; y++) {
+      var q = G(x, y);
+      if ((q && q !== CIUFFO && q !== ERBA) || W.liq(x, y)) return false;
+    }
+    return true;
+  }
+  /* ---- gli alberi: il tronco vuole la colonna libera; la chioma si
+     mette solo dove c'è aria (sui pendii si appoggia alla roccia) ---- */
+  function libero(x, y) { var q = G(x, y); return (!q || q === CIUFFO || q === ERBA) && !W.liq(x, y); }
+  function colonnaLibera(x, ya, yb) { for (var y = ya; y <= yb; y++) if (!libero(x, y)) return false; return true; }
+  function MV(x, y, id) { if (libero(x, y)) M(x, y, id); }
+  function palma(R, x, h) {
+    var alt = 7 + Math.floor(R() * 5), dir = R() < 0.5 ? -1 : 1, cx = x, k;
+    if (!colonnaLibera(x, h - alt - 2, h - 1) || !colonnaLibera(x + dir * 2, h - alt - 2, h - alt + 4)) return false;
+    for (k = 1; k <= alt; k++) { if (k > 3 && k % 4 === 0) cx += dir; MV(cx, h - k, PALMA); }
+    var top = h - alt - 1, dx;
+    for (dx = -3; dx <= 3; dx++) MV(cx + dx, top, FRONDA);
+    [-4, -3, 3, 4].forEach(function (d) { MV(cx + d, top + 1, FRONDA); });
+    MV(cx - 1, top - 1, FRONDA); MV(cx, top - 1, FRONDA); MV(cx + 1, top - 1, FRONDA);
+    return true;
+  }
+  function zucchero(R, x, h) {
+    var alt = 4 + Math.floor(R() * 3), r = 2, k, dx, dy;
+    if (!colonnaLibera(x, h - alt - 4, h - 1)) return false;
+    for (k = 1; k <= alt; k++) M(x, h - k, PALO);
+    var cy = h - alt - 2;
+    for (dy = -r; dy <= r; dy++) for (dx = -r - 1; dx <= r + 1; dx++) if (dx * dx / 9 + dy * dy / 4.5 <= 1) MV(x + dx, cy + dy, ZUCC);
+    return true;
+  }
+  function abete(R, x, h) {
+    var piani = 3 + Math.floor(R() * 3), alt = 2 + piani * 3, k, dx;
+    if (!colonnaLibera(x, h - alt - 1, h - 1)) return false;
+    M(x, h - 1, TRONCO2); M(x, h - 2, TRONCO2);
+    var y = h - 3;
+    for (var p = 0; p < piani; p++) {
+      var w = Math.max(1, 3 - Math.floor(p * 3 / piani));
+      for (k = 0; k < 3; k++) for (dx = -(w - Math.floor(k / 2)); dx <= w - Math.floor(k / 2); dx++) MV(x + dx, y - k, AGHI);
+      y -= 3;
+    }
+    MV(x, y, AGHI);
+    return true;
+  }
+  /* l'albero-dente: la gengiva fa da tronco, in cima un molare */
+  function dente(R, x, h) {
+    var alt = 3 + Math.floor(R() * 4), dx;
+    if (!colonnaLibera(x, h - alt - 3, h - 1)) return false;
+    for (var k = 1; k <= alt; k++) M(x, h - k, GENG);
+    if (R() < 0.5) MV(x - 1, h - 1, GENG);
+    if (R() < 0.5) MV(x + 1, h - 1, GENG);
+    var top = h - alt - 1;
+    for (dx = -2; dx <= 2; dx++) { MV(x + dx, top, CORONA); MV(x + dx, top - 1, CORONA); }
+    MV(x - 2, top - 2, CORONA); MV(x - 1, top - 2, CORONA); MV(x + 1, top - 2, CORONA); MV(x + 2, top - 2, CORONA);
+    if (R() < 0.4) { MV(x - 1, top + 1, CORONA); MV(x + 1, top + 1, CORONA); }
+    return true;
+  }
+  function rosso(R, x, h) {
+    if (!colonnaLibera(x, h - 16, h - 1)) return false;
+    A.albero(x, h, R);
+    return true;
+  }
+  function moncone(R, x, h) {
+    var alt = 1 + Math.floor(R() * 3);
+    if (!colonnaLibera(x, h - alt - 1, h - 1)) return false;
+    for (var k = 1; k <= alt; k++) M(x, h - k, TRONCO2);
+    if (alt > 1 && R() < 0.5) M(x + (R() < 0.5 ? -1 : 1), h - alt, TRONCO2);
+    return true;
+  }
+  var NATURA = {
+    spiaggia: { albero: palma, ogni: [14, 30], deco: [[ERBA, 0.22], [CESP, 0.06]] },
+    palude: { deco: [[CESP, 0.18], [ERBA, 0.3], [FUNGOL, 0.05]], muschio: 1 },
+    bosco: { deco: [[CESP, 0.22], [FIORE, 0.07], [ERBA, 0.3], [FUNGOL, 0.03]], muschio: 1 },
+    capelli: { deco: [[ERBA, 0.2], [CESP, 0.1]], muschio: 1 },
+    grano: { albero: rosso, ogni: [45, 90], deco: [[SPIGHE, 0.7], [FIORE, 0.04]] },
+    rovine: { deco: [[ERBA, 0.3], [FIORE, 0.08], [CESP, 0.1]] },
+    allagata: { deco: [[ERBA, 0.15]] },
+    lunapark: { albero: zucchero, ogni: [16, 36], deco: [[ERBA, 0.2], [FIORE, 0.05]] },
+    fabbriche: { deco: [[ERBA, 0.08]] },
+    ghiaccio: { albero: abete, ogni: [9, 22], deco: [] },
+    televisori: { albero: moncone, ogni: [40, 80], deco: [[ERBA, 0.12], [CESP, 0.05]] },
+    balena: { deco: [[ERBA, 0.15], [CESP, 0.06]] },
+    antenne: { albero: moncone, ogni: [26, 60], deco: [[ERBA, 0.18]] },
+    denti: { albero: dente, ogni: [8, 18], deco: [[FIORE, 0.06], [ERBA, 0.08]] },
+    piana: { albero: moncone, ogni: [22, 50], deco: [[ERBA, 0.1]] }
+  };
+  var MURO = { spiaggia: LEGNO, palude: LEGNO, bosco: LEGNO, capelli: LEGNO, grano: LEGNO, rovine: PIE, lunapark: LAM,
+    fabbriche: LAM, ghiaccio: LEGNO, televisori: LAM, balena: LEGNO, antenne: LAM, denti: PIAST, piana: CEM, allagata: MATT };
+
+  function natura(R, b) {
+    var N = NATURA[b.id];
+    if (!N) return;
+    var x;
+    if (N.albero) {
+      x = b.x0 + 30 + Math.floor(R() * N.ogni[0]);
+      while (x < b.x1 - 30) {
+        if (libera(x) && liberoSu(b, x - 5, x + 5) && !preso(x - 5, x + 5)) N.albero(R, x, alto(x));
+        x += N.ogni[0] + Math.floor(R() * (N.ogni[1] - N.ogni[0]));
+      }
+    }
+    if (N.deco.length) for (x = b.x0 + 4; x < b.x1 - 4; x++) {
+      if (!libera(x) || !liberoSu(b, x, x) || preso(x, x)) continue;
+      var r = R(), acc = 0;
+      for (var k = 0; k < N.deco.length; k++) {
+        acc += N.deco[k][1];
+        if (r < acc) { M(x, alto(x) - 1, N.deco[k][0]); break; }
+      }
+    }
+  }
+  /* sotto: le radici dai soffitti, il muschio, i funghi che fanno
+     luce sui pavimenti delle grotte, la ghiaia nella pietra */
+  function naturaSotto(R, b) {
+    var N = NATURA[b.id] || {};
+    for (var x = b.x0 + 2; x < b.x1 - 2; x++) {
+      if (!liberoSotto(b, x - 1, x + 1)) continue;
+      var h = alto(x);
+      for (var y = h + 3; y < Math.min(LH - 10, h + 120); y++) {
+        if (G(x, y) || W.liq(x, y)) continue;
+        var su = G(x, y - 1), giu = G(x, y + 1);
+        if (B.solido(su) && R() < (y < h + 30 ? 0.09 : 0.03)) {
+          var tipo = N.muschio && R() < 0.5 ? MUSCHIO : RADICI, n = 1 + Math.floor(R() * 4);
+          for (var k = 0; k < n && !G(x, y + k) && !W.liq(x, y + k); k++) M(x, y + k, tipo);
+        } else if (B.solido(giu) && y > h + 14 && R() < 0.018) M(x, y, FUNGOL);
+      }
+    }
+    var nb = Math.round(b.w / 40);
+    for (var q = 0; q < nb; q++) {
+      var gx = b.x0 + 10 + Math.floor(R() * (b.w - 20)), gy = alto(gx) + 10 + Math.floor(R() * 90), rr = 1 + Math.floor(R() * 2);
+      if (!liberoSotto(b, gx - 3, gx + 3)) continue;
+      for (var dy = -rr; dy <= rr; dy++) for (var dx = -rr - 1; dx <= rr + 1; dx++) if (G(gx + dx, gy + dy) === PIE && R() < 0.85) M(gx + dx, gy + dy, GHIAIA);
+    }
+  }
+
+  /* ---- le costruzioni piccole, in superficie ---- */
+  function accampamento(R, b) {
+    var x0 = trova(b, 0.15 + R() * 0.7, 11, false), x;
+    if (x0 == null) return;
+    prendi(x0 - 1, x0 + 12);
+    var h = alto(x0 + 5);
+    spiana(x0, x0 + 11, h, CEN);
+    /* la tenda: due pali e il telo a capanna */
+    for (var k = 0; k < 4; k++) for (x = x0 + k; x <= x0 + 7 - k; x++) M(x, h - 1 - k, k === 3 || x === x0 + k || x === x0 + 7 - k ? TENDA : 0);
+    M(x0 + 3, h - 1, SED);
+    M(x0 + 9, h - 1, LUMINO); M(x0 + 10, h - 1, SED);
+    if (R() < 0.6) cassa(x0 + 5, h - 1, 1 + (R() < 0.3 ? 1 : 0), b.id);
+    luogo("campo" + b.id, x0 + 4, h - 2, "un accampamento");
+  }
+  function capanna(R, b) {
+    var w = 9, x0 = trova(b, 0.15 + R() * 0.7, w + 2, false), x;
+    if (x0 == null) return;
+    prendi(x0 - 1, x0 + w + 2);
+    var h = alto(x0 + 4), m = MURO[b.id] || LEGNO;
+    spiana(x0, x0 + w, h, CEN);
+    stanza(x0, h - 6, x0 + w, h + 1, m, m === LAM ? LAM : LEGNO);
+    porta3(x0, h - 1);
+    M(x0 + w - 1, h - 4, VETRO); M(x0 + w - 1, h - 3, VETRO);
+    M(x0 + 2, h - 1, LETTO); M(x0 + 3, h - 1, LETTO2);
+    M(x0 + 5, h - 1, TAV); M(x0 + 6, h - 1, SED); M(x0 + 4, h - 5, LAMP);
+    cassa(x0 + 7, h - 1, 2, b.id);
+    tetto(x0 - 1, x0 + w + 1, h - 6, m === LAM ? LAM : TEG);
+    luogo("capanna" + b.id, x0 + 4, h - 2, "una capanna");
+  }
+  function torreRotta(R, b) {
+    var w = 6, x0 = trova(b, 0.15 + R() * 0.7, w + 2, false), x, y;
+    if (x0 == null) return;
+    prendi(x0 - 1, x0 + w + 2);
+    var h = alto(x0 + 3), alt = 12 + Math.floor(R() * 6), m = b.id === "denti" ? PIAST : PIE;
+    spiana(x0, x0 + w, h, CEN);
+    for (x = x0; x < x0 + w; x++) {
+      var cima = h - alt + (x === x0 || x === x0 + w - 1 ? Math.floor(R() * 4) : 0);
+      for (y = cima; y < h; y++) {
+        var bordo = x === x0 || x === x0 + w - 1 || (h - y) % 6 === 0;
+        M(x, y, bordo ? m : 0); F(x, y, m);
+      }
+    }
+    for (y = h - alt + 2; y < h; y++) M(x0 + 2, y, SCALA);
+    apri3(x0, h - 1);
+    M(x0 + 4, h - 7, LUMINO);
+    cassa(x0 + 3, h - alt + 1, 2 + (R() < 0.4 ? 1 : 0), b.id);
+    for (x = x0; x < x0 + w; x++) setAlto(x, Math.min(alto(x), h - alt));
+    luogo("torre" + b.id, x0 + 3, h - alt, "una torre rotta");
+  }
+  /* ---- sotto terra ---- */
+  function scava(x0, y0, w, hh, muro, fondo) {
+    stanza(x0, y0, x0 + w, y0 + hh, muro, fondo);
+    for (var x = x0; x < x0 + w; x++) for (var y = y0; y < y0 + hh; y++) A.asciuga(x, y);
+  }
+  function rifugio(R, b) {
+    var w = 12, x0 = trova(b, 0.1 + R() * 0.8, w, true);
+    if (x0 == null) return;
+    var y0 = Math.max(alto(x0) + 18, W.STRATO.fogne.y0 + Math.floor(R() * 40));
+    if (y0 + 8 > W.STRATO.miniere.y1) return;
+    scava(x0, y0, w, 7, LEGNO, ASSE);
+    var yb = y0 + 5;
+    M(x0 + 2, yb, LETTO); M(x0 + 3, yb, LETTO2); M(x0 + 6, yb, TAV); M(x0 + 7, yb, SED);
+    M(x0 + 5, y0 + 1, LAMP); M(x0 + 9, yb, LUMINO);
+    cassa(x0 + 10, yb, 2, b.id);
+    /* una scala che sale un poco, verso dove si scaverà */
+    for (var y = y0 - 6; y < y0 + 6; y++) { if (y < y0) { M(x0 + 1, y, 0); } M(x0 + 1, y, SCALA); }
+  }
+  function miniera(R, b) {
+    var L = 34, x0 = trova(b, 0.1 + R() * 0.8, L, true), x, y;
+    if (x0 == null) return;
+    var y0 = W.STRATO.miniere.y0 + 6 + Math.floor(R() * 50);
+    if (y0 < alto(x0) + 20) return;
+    for (x = x0; x < x0 + L; x++) {
+      for (y = y0; y < y0 + 4; y++) { M(x, y, 0); A.asciuga(x, y); F(x, y, PIE); }
+      M(x, y0 + 4, PIE);
+      M(x, y0 + 3, ROT);
+      if ((x - x0) % 6 === 0) { M(x, y0 + 2, PALO); M(x, y0 + 1, PALO); M(x, y0, ASSE); if (x - 1 >= x0) M(x - 1, y0, ASSE); if (x + 1 < x0 + L) M(x + 1, y0, ASSE); }
+      if ((x - x0) % 12 === 3) M(x, y0 + 1, LANT);
+    }
+    cassa(x0 + L - 3, y0 + 2, 2, b.id);
+    M(x0 + 8, y0 + 2, LATTA); M(x0 + 20, y0 + 2, LUMINO);
+  }
+  function cripta(R, b) {
+    var n = 3, w = 9, L = n * w + 1, x0 = trova(b, 0.1 + R() * 0.8, L, true), x, y;
+    if (x0 == null) return;
+    var y0 = W.STRATO.sepolta.y0 + 4 + Math.floor(R() * 40);
+    if (y0 + 8 > W.STRATO.sepolta.y1 || y0 < alto(x0) + 30) return;
+    for (var k = 0; k < n; k++) scava(x0 + k * w, y0, w + 1, 7, MATT, MATT);
+    for (k = 1; k < n; k++) porta3(x0 + k * w, y0 + 5);
+    for (x = x0 + 2; x < x0 + w - 1; x += 2) M(x, y0 + 5, OSSA2);
+    for (x = x0 + w + 2; x < x0 + 2 * w - 1; x++) M(x, y0 + 5, ROVI);
+    M(x0 + w + 1, y0 + 4, 0);
+    cassa(x0 + 2 * w + 5, y0 + 5, 3, b.id);
+    M(x0 + 2 * w + 3, y0 + 5, LUMINO); M(x0 + 2 * w + 7, y0 + 5, LUMINO); M(x0 + 4, y0 + 1, LAMPADA);
+    luogo("cripta" + b.id, x0 + 2 * w + 5, y0 + 5, "una cripta");
+  }
+
+  REG["*"] = function (R, b, s, at) {
+    if (b.id === "citta" || b.id === "mare") return;
+    if (usati.regione !== b.id) inizio(at, b); else A = at;
+    var acqua = b.id === "allagata" || b.id === "palude";
+    if (!acqua) {
+      var scelte = [accampamento, capanna, torreRotta], n = b.w >= 440 ? 2 : 1;
+      for (var k = 0; k < n; k++) scelte[Math.floor(R() * scelte.length)](R, b);
+    }
+    rifugio(R, b);
+    if (b.w >= 400) miniera(R, b);
+    if (R() < 0.6) cripta(R, b);
+    natura(R, b);
+    naturaSotto(R, b);
+  };
 
   /* ============================================================
      QUELLO CHE SI MUOVE DA SOLO (P.RG)
@@ -1336,9 +1593,12 @@
   RG.etichetta = function (usa) {
     if (usa === "radio") return "E · Radio KaOsS";
     if (usa === "campana") return "E · suona la campana";
+    if (usa === "lavoro") return "E · il tavolo da lavoro";
+    if (usa === "fornace") return "E · la fornace";
     return "";
   };
   RG.usa = function (usa, q) {
+    if (usa === "lavoro" || usa === "fornace") { if (P.G && P.G.apriBanco) P.G.apriBanco(usa, q.tx, q.ty); return true; }
     if (usa === "radio") {
       var MU = root.MUSEO;
       if (MU && MU.RADIO_UI && MU.RADIO_UI.apri) MU.RADIO_UI.apri();

@@ -108,7 +108,19 @@
     /* dove si è: acqua, scala, tela, spine */
     var midT = nelTile(C.x, C.y - HH * 0.5);
     var liqMezzo = W.liq(Math.floor(C.x / TS), Math.floor((C.y - HH * 0.45) / TS));
+    var eraNuota = C.nuota;
     C.nuota = liqMezzo >= 3;
+    /* lo spruzzo, entrando e uscendo; sotto, le bolle */
+    if (C.nuota !== eraNuota && Math.abs(C.vy) > 90 && P.FX && P.FX.spruzzo) {
+      var tl = W.liqT(Math.floor(C.x / TS), Math.floor((C.y - HH * 0.45) / TS)) || 4;
+      var cl = W.LQ.COLORI && W.LQ.COLORI[tl] ? W.LQ.COLORI[tl].su : [120, 170, 210];
+      P.FX.spruzzo(C.x, C.y - HH * 0.45, "rgb(" + cl.join(",") + ")", 10 + Math.min(14, Math.abs(C.vy) / 40));
+      P.snd("nuoto", 0.8);
+    }
+    if (W.liq(Math.floor(C.x / TS), Math.floor((C.y - HH * 0.9) / TS)) >= 6) {
+      C.bolleT = (C.bolleT || 0) + dt;
+      if (C.bolleT > 0.55 && P.FX && P.FX.bolla) { C.bolleT = 0; P.FX.bolla(C.x + C.dir * 6, C.y - HH * 0.85); }
+    }
     var inTela = false, inSpine = false;
     for (var k = 0; k < 3; k++) {
       var id = nelTile(C.x, C.y - 4 - k * 18);
@@ -347,7 +359,67 @@
       }
       return;
     }
-    if (mano.id === "arma") arma(dt, mano, mira, sin, des);
+    if (mano.id === "arma") {
+      arma(dt, mano, mira, sin, des);
+      /* la gomma, oltre a colpire, cancella: tre blocchi per tre */
+      if (mano.forma === "gomma") gomma(dt, mira, sin, strato, mano); else C.gomma = null;
+    } else C.gomma = null;
+  }
+
+  /* ---- LA GOMMA: tenendo premuto si strofina un quadrato di tre per
+     tre dove punta la mira. Quando la gomma ha finito, il quadrato è
+     cancellato: i blocchi (come il piccone, e quello che lasciano
+     cade), e le bestie che c'erano dentro. Le più grosse no: a quelle
+     la gomma fa solo tanto male. Più l'arma è forte, più duro e più
+     in fretta cancella ---- */
+  function gomma(dt, mira, tieni, strato, a) {
+    if (!tieni) { C.gomma = null; return; }
+    var tx = Math.floor(u.giraPx(mira.x) / TS), ty = Math.floor(mira.y / TS);
+    if (distT(tx * TS + TS / 2, ty * TS + TS / 2) > 5.6) { C.gomma = null; return; }
+    var pot = Math.min(3, a.liv || 1), vel = 1.1 + (a.liv || 1) * 0.35 + (a.rar || 0) * 0.3;
+    if (!C.gomma || C.gomma.tx !== tx || C.gomma.ty !== ty || C.gomma.s !== strato) C.gomma = { tx: tx, ty: ty, s: strato, k: 0 };
+    var dur = 0, celle = [], dx, dy;
+    for (dy = -1; dy <= 1; dy++) for (dx = -1; dx <= 1; dx++) {
+      var id = strato ? W.bg(tx + dx, ty + dy) : W.fg(tx + dx, ty + dy);
+      if (!id) continue;
+      var bd = D[id];
+      if (bd.liv > pot || bd.liv >= 99 || bd.usa === "metro" || bd.usa === "altare") continue;
+      dur = Math.max(dur, bd.dur * (strato ? 0.6 : 1));
+      celle.push([tx + dx, ty + dy, id]);
+    }
+    var X0 = (tx - 1) * TS, Y0 = (ty - 1) * TS, dentro = [];
+    if (P.BE && !strato) P.BE.tutti.forEach(function (e) {
+      if (e.vita <= 0 || e.s.amico) return;
+      if (u.dxPx(e.x, X0 + 3 * TS) > -e.w && u.dxPx(e.x, X0) < e.w && Y0 < e.y && Y0 + 3 * TS > e.y - e.h) dentro.push(e);
+    });
+    C.gomma.n = celle.length + dentro.length;
+    if (!C.gomma.n) { C.gomma.k = 0; return; }
+    if (dentro.length) dur = Math.max(dur, 0.45);
+    C.gomma.k += dt / (Math.max(0.12, dur) / vel);
+    C.gommaT = (C.gommaT || 0) + dt;
+    if (C.gommaT > 0.09) {
+      C.gommaT = 0;
+      P.snd("scava", 0.6);
+      if (P.FX) P.FX.polvere(X0 + Math.random() * 3 * TS, Y0 + Math.random() * 3 * TS, Math.random() < 0.5 ? "#e8a8b0" : "#f2e8e0", 2);
+    }
+    if (C.gomma.k < 1) return;
+    /* cancellato */
+    celle.forEach(function (q) {
+      if ((strato ? W.bg(q[0], q[1]) : W.fg(q[0], q[1])) !== q[2]) return;
+      var giu = W.togli(q[0], q[1], strato);
+      giu.forEach(function (it) { if (P.BE) P.BE.cadi(q[0] * TS + TS / 2, q[1] * TS + TS / 2, it); });
+      if (P.FX) P.FX.polvere(q[0] * TS + TS / 2, q[1] * TS + TS / 2, "#e8a8b0", 3);
+    });
+    dentro.forEach(function (e) {
+      if (e.s.boss || e.s.pesante) P.BE.ferisci(e, (a.danno || 5) * 6, C.x, 200, false, { forte: true });
+      else {
+        if (P.FX) { P.FX.polvere(e.x, e.y - e.h / 2, "#f2e8e0", 14); P.FX.numero(e.x, e.y - e.h - 6, "cancellato", "#e8a8b0"); }
+        P.BE.ferisci(e, e.vita + 1, C.x, 0, true);
+      }
+    });
+    P.snd("rompi");
+    if (P.BE && P.BE.rumore) P.BE.rumore(tx * TS, ty * TS);
+    C.gomma = null;
   }
 
   /* ---- scavare ---- */
