@@ -275,6 +275,23 @@
   cosaR(166, "fornace", { dur: 1, c1: "#5a524a", c2: "#2a2622", stile: "fornace", drop: "fornace", appoggio: 1, usa: "fornace", luce: 0.6, lrgb: "255,150,80" });
   /* la ghiaia: come la cenere, se le togli il sotto cade (terra.js) */
   blocco(167, "ghiaia", { dur: 0.5, c1: "#6a6460", c2: "#3a3634", cima: "#8a847e", stile: "ghiaia", cade: 1 });
+  /* ---- LE ALTRE TRE CITTÀ (citta.js) ---------------------------
+     BIBLOS, la città di carta: muri di pagine a righe, carte da parati
+       scritte fitte, tetti di copertina, lastre di pergamena.
+     NUOVA PARTITA, la città che si crede un videogioco: blocchi a
+       pixel lucidi, e il cristallo dove (dicono) ci si salva.
+     VEGLIA, la città che non spegne mai la luce: intonaco bianco e
+       finestre sempre accese, per tenere lontano il bambino ombra. */
+  blocco(168, "carta", { dur: 0.3, c1: "#e6dcc2", c2: "#b8ac8c", cima: "#f6f0de", stile: "carta", drop: "legno", fondo: 1 });
+  blocco(169, "pagina scritta", { dur: 0.3, c1: "#d8ccac", c2: "#2a2430", stile: "scritta", drop: "legno", fondo: 1 });
+  blocco(170, "copertina", { dur: 0.5, c1: "#5a1c1a", c2: "#c8a050", cima: "#7a2a24", stile: "copertina", drop: "legno", fondo: 1 });
+  blocco(171, "pergamena", { dur: 0.6, c1: "#cfc09a", c2: "#a89470", cima: "#e8dcbc", stile: "lastre", drop: "legno", fondo: 1 });
+  blocco(172, "pixel blu", { dur: 0.5, c1: "#3a6ad8", c2: "#16245a", cima: "#8ab4ff", stile: "pixel", drop: "vetro", fondo: 1 });
+  blocco(173, "pixel rosso", { dur: 0.5, c1: "#d24a36", c2: "#5a1610", cima: "#ff9a7a", stile: "pixel", drop: "vetro", fondo: 1 });
+  blocco(174, "pixel di fondo", { dur: 0.4, c1: "#2a2a44", c2: "#14141e", cima: "#4a4a74", stile: "pixel", drop: "vetro", fondo: 1 });
+  blocco(175, "cristallo di salvataggio", { s: 0, dur: 0.8, c1: "#7affd0", c2: "#1a7a6a", stile: "salva", drop: "vetro", luce: 0.7, lrgb: "120,255,210", opaco: false, appoggio: 1 });
+  blocco(176, "intonaco bianco", { dur: 0.6, c1: "#d8d2c0", c2: "#a8a08c", cima: "#efe9da", stile: "intonaco", drop: "marmo lavorato", fondo: 1 });
+  blocco(177, "finestra accesa", { dur: 0.25, c1: "#ffd890", c2: "#3a2a1a", stile: "finestra", drop: "vetro", luce: 0.55, lrgb: "255,210,130", opaco: false, fondo: 1 });
   /* LA GRAVITÀ: cenere, neve di latte, ghiaia e fieno cadono se sotto
      non c'è niente (terra.js) */
   [1, 58, 142].forEach(function (k) { D[k].cade = 1; });
@@ -1034,6 +1051,97 @@
 
   /* ---- i blocchi delle regioni del mondo grande ---------------- */
   /* LA NATURA E I BANCHI (id 152-167). Ritorna true se ha disegnato */
+  /* ---- i materiali delle tre città nuove ---- */
+  function cuociCitte(c, d, v, r, st) {
+    var i, y;
+    switch (st) {
+      case "carta": {
+        /* un foglio a righe: il margine rosso, qualche parola */
+        c.fillStyle = d.c1; c.fillRect(0, 0, SP, SP);
+        c.fillStyle = "rgba(255,255,255,0.18)"; c.fillRect(0, 0, SP, 3);
+        c.fillStyle = "rgba(90,120,170,0.35)";
+        for (y = 7; y < SP; y += 8) c.fillRect(0, y, SP, 1);
+        if (v % 2 === 0) { c.fillStyle = "rgba(190,60,60,0.45)"; c.fillRect(8, 0, 1.2, SP); }
+        c.strokeStyle = "rgba(30,24,40,0.55)"; c.lineWidth = 1;
+        for (y = 6; y < SP; y += 8) {
+          if (r() < 0.45) continue;
+          var x = 11 + r() * 6, fine = x + 6 + r() * 20;
+          c.beginPath(); c.moveTo(x, y);
+          while (x < fine) { x += 2 + r() * 2; c.lineTo(x, y - 1 - r() * 3); x += 1 + r(); c.lineTo(x, y); }
+          c.stroke();
+        }
+        c.fillStyle = "rgba(120,100,70,0.25)"; c.fillRect(SP - 2, 0, 2, SP); c.fillRect(0, SP - 2, SP, 2);
+        return true;
+      }
+      case "scritta": {
+        /* la carta da parati di Biblos: scritta fitta fitta, in ogni verso */
+        c.fillStyle = d.c1; c.fillRect(0, 0, SP, SP);
+        c.strokeStyle = u.rgba(d.c2, 0.6); c.lineWidth = 0.9;
+        for (y = 4; y < SP; y += 5) {
+          var xx = 1 + r() * 3;
+          c.beginPath(); c.moveTo(xx, y);
+          while (xx < SP - 2) { xx += 1.5 + r() * 2; c.lineTo(xx, y - r() * 2.5); if (r() < 0.12) { xx += 3; c.moveTo(xx, y); } }
+          c.stroke();
+        }
+        if (r() < 0.5) { c.fillStyle = "rgba(20,14,30,0.5)"; c.beginPath(); c.arc(r() * SP, r() * SP, 2 + r() * 3, 0, 6.3); c.fill(); }
+        return true;
+      }
+      case "copertina": {
+        /* il dorso di un libro: pelle, le nervature, il titolo in oro */
+        c.fillStyle = v % 2 ? d.c1 : u.mix(d.c1, "#1a2a4a", 0.5); c.fillRect(0, 0, SP, SP);
+        c.fillStyle = "rgba(255,255,255,0.08)"; c.fillRect(0, 0, SP, 4);
+        c.fillStyle = d.c2;
+        c.fillRect(0, 6, SP, 2); c.fillRect(0, SP - 8, SP, 2);
+        for (i = 0; i < 5; i++) if (r() < 0.8) c.fillRect(6 + i * 6, 15, 3, 9);
+        c.fillStyle = "rgba(0,0,0,0.3)"; c.fillRect(0, SP - 3, SP, 3);
+        return true;
+      }
+      case "pixel": {
+        /* quattro pixel grandi, lucidi, col bordo: come dentro uno schermo */
+        var n = 2, q = SP / n;
+        for (i = 0; i < n * n; i++) {
+          var px = (i % n) * q, py = Math.floor(i / n) * q, k = (i + v) % 3;
+          c.fillStyle = k === 0 ? d.c1 : k === 1 ? u.mix(d.c1, d.cima, 0.25) : u.mix(d.c1, d.c2, 0.25);
+          c.fillRect(px, py, q, q);
+          c.fillStyle = u.rgba(d.cima, 0.7); c.fillRect(px, py, q, 3); c.fillRect(px, py, 3, q);
+          c.fillStyle = u.rgba(d.c2, 0.85); c.fillRect(px, py + q - 3, q, 3); c.fillRect(px + q - 3, py, 3, q);
+        }
+        if (v === 3) { c.fillStyle = "rgba(255,255,255,0.7)"; c.fillRect(6, 6, 4, 4); }
+        return true;
+      }
+      case "salva": {
+        /* il cristallo: un rombo che gira, la luce dentro */
+        var cx = SP / 2, cy = SP / 2 - 2, w = 8 + v, h2 = 15;
+        var g = c.createLinearGradient(cx - w, cy - h2, cx + w, cy + h2);
+        g.addColorStop(0, "#e8fff6"); g.addColorStop(0.5, d.c1); g.addColorStop(1, d.c2);
+        c.fillStyle = "#0d0b0b"; c.beginPath(); c.moveTo(cx, cy - h2 - 2); c.lineTo(cx + w + 2, cy); c.lineTo(cx, cy + h2 + 2); c.lineTo(cx - w - 2, cy); c.fill();
+        c.fillStyle = g; c.beginPath(); c.moveTo(cx, cy - h2); c.lineTo(cx + w, cy); c.lineTo(cx, cy + h2); c.lineTo(cx - w, cy); c.fill();
+        c.fillStyle = "rgba(255,255,255,0.7)"; c.beginPath(); c.moveTo(cx, cy - h2 + 3); c.lineTo(cx - w + 4, cy); c.lineTo(cx - 2, cy); c.fill();
+        c.fillStyle = "#2a2a34"; c.fillRect(cx - 9, SP - 4, 18, 4);
+        return true;
+      }
+      case "intonaco": {
+        c.fillStyle = d.c1; c.fillRect(0, 0, SP, SP);
+        for (i = 0; i < 5; i++) { c.fillStyle = u.rgba(r() < 0.5 ? d.c2 : d.cima, 0.3); c.beginPath(); c.arc(r() * SP, r() * SP, 4 + r() * 8, 0, 6.3); c.fill(); }
+        c.strokeStyle = "rgba(80,70,60,0.4)"; c.lineWidth = 0.8;
+        if (r() < 0.6) { c.beginPath(); var sx = r() * SP; c.moveTo(sx, 0); c.lineTo(sx + (r() - 0.5) * 10, SP * 0.4); c.lineTo(sx + (r() - 0.5) * 14, SP * 0.7); c.stroke(); }
+        c.fillStyle = "rgba(0,0,0,0.12)"; c.fillRect(0, SP - 2, SP, 2);
+        return true;
+      }
+      case "finestra": {
+        /* una finestra sempre accesa: la croce, la tenda, la luce */
+        c.fillStyle = d.c2; c.fillRect(0, 0, SP, SP);
+        var gl = c.createRadialGradient(SP / 2, SP / 2, 2, SP / 2, SP / 2, SP * 0.6);
+        gl.addColorStop(0, "#fff2c8"); gl.addColorStop(1, d.c1);
+        c.fillStyle = gl; c.fillRect(4, 4, SP - 8, SP - 8);
+        c.fillStyle = d.c2; c.fillRect(SP / 2 - 1.5, 4, 3, SP - 8); c.fillRect(4, SP / 2 - 1.5, SP - 8, 3);
+        if (v % 2) { c.fillStyle = "rgba(160,60,40,0.55)"; c.fillRect(4, 4, 7, SP - 8); c.fillRect(SP - 11, 4, 7, SP - 8); }
+        if (v === 2) { c.fillStyle = "rgba(30,20,14,0.75)"; c.beginPath(); c.arc(SP * 0.68, SP * 0.7, 4, 0, 6.3); c.fill(); c.fillRect(SP * 0.68 - 4, SP * 0.7, 8, 8); }
+        return true;
+      }
+    }
+    return false;
+  }
   function cuociNatura(c, d, v, r, st) {
     var i, x, y, a;
     switch (st) {
@@ -1446,6 +1554,8 @@
       }
       c.fillStyle = "rgba(20,12,8,0.55)"; c.fillRect(0, 0, SP, 2);
       if (v > 0) { c.globalCompositeOperation = "destination-out"; c.beginPath(); c.arc(8 + v * 7, 5, 3 + v, 0, 6.3); c.fill(); c.globalCompositeOperation = "source-over"; }
+    } else if (cuociCitte(c, d, v, r, st)) {
+      /* le tre città nuove: sotto */
     } else if (cuociNatura(c, d, v, r, st)) {
       /* la natura e i banchi: sotto */
     } else if (st === "cabina") {

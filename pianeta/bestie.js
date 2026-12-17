@@ -169,6 +169,7 @@
     return e;
   }
   BE.nasce = nasce;
+  BE.muovi = function (e, dt) { muoviCorpo(e, dt); };
 
   /* ============================================================
      CHI NASCE, DOVE, QUANDO
@@ -263,7 +264,7 @@
     for (var i = 0; i < tutti.length; i++) {
       var e = tutti[i];
       if (e.s.amico) { if (e.specie === "sagoma") sagome++; }
-      else ostili++;
+      else if (!e.s.neutro && !e.assalto) ostili++;
     }
     /* vicino alla metro, di giorno, si respira */
     var tregua = !notte && Math.abs(u.dxT(tx, W.luoghi.risveglio.x)) < 45 && !sotto;
@@ -494,12 +495,15 @@
         break;
       }
       case "ragnosole": ragnoSole(e, dt); break;
+      /* chi ha un suo modo di pensare (assedio.js: i soldati, le
+         torrette, i carri, gli operai, il ragno colossale) */
+      default: if (s.pensa) s.pensa(e, dt, dC, vede);
     }
     if (e.colpoT > 0) e.colpoT -= dt;
 
     /* il contatto fa male */
     if (!s.amico && vivoC() && tipo !== "ombra" || (tipo === "ombra" && e.stato === "c'è" && e.alfa > 0.6)) {
-      if (!s.amico && contatto(e)) {
+      if (!s.amico && !s.innocuo && !(s.neutro && !(e.rabbia > 0)) && contatto(e)) {
         C.ferisci(e.s.danno, e.x, e.s.kb, e.specie);
       }
     }
@@ -523,6 +527,7 @@
 
   function contatto(e) {
     if (C.morto > 0 || C.nascosto) return false;
+    if (e.s.contatto) return e.s.contatto(e);
     var dx = Math.abs(u.dxPx(e.x, C.x)), ey0 = e.y - e.h, ey1 = e.y;
     if (e.specie === "verme") { var dy = (C.y - 23) - e.y; return dx < 20 && Math.abs(dy) < 30; }
     if (e.specie === "ragnosole") { var dy2 = (C.y - 23) - (e.y - 20); return dx * dx + dy2 * dy2 < 62 * 62; }
@@ -624,6 +629,8 @@
      ============================================================ */
   function ferisciBestia(e, danno, daX, kb, zitto, o) {
     if (e.s.amico || e.vita <= 0) return false;
+    /* chi è della città sa chi l'ha colpito (assedio.js) */
+    if (e.s.ferito && e.s.ferito(e, danno, o || {}) === false) return false;
     if ((e.specie === "ombra" || e.s.come === "ombra") && e.alfa < 0.3) return false;
     o = o || {};
     if (o.acqua && (e.specie === "morto" || e.specie === "ombra" || e.specie === "sagoma")) danno *= 2.2;
@@ -653,6 +660,7 @@
   function muoreBestia(e) {
     e.vita = 0;
     e.morto = true;
+    if (e.s.muore) e.s.muore(e);
     P.snd(e.s.boss ? "ragno" : "muore", e.s.boss ? 2 : 0.6);
     if (e.specie === "statua" || e.specie === "testa" || e.specie === "balia" || e.s.polvere) FX.polvere(e.x, e.y - e.h / 2, "#cfc6b0", 14);
     else FX.sangue(e.x, e.y - e.h / 2, 12);
@@ -822,6 +830,16 @@
     lampi.push({ x: x, y: y, t: 0, r: r * TS * 1.6 });
   }
   var lampi = [];
+  /* il botto delle granate della città: tanto fumo, nessun buco */
+  function botto(x, y, r) {
+    FX.fumo(x, y, 6 + r * 2);
+    FX.scintille(x, y, "#ffb050", 10 + r * 4);
+    W.LUCE.dinamiche.push({ x: x, y: y, v: 0.9 });
+    lampi.push({ x: x, y: y, t: 0, r: r * TS * 1.2 });
+    var dC = Math.abs(u.dxPx(x, C.x));
+    P.snd("boom", Math.max(0.05, 0.45 * (1 - dC / (60 * TS))));
+  }
+  FX.botto = botto;
 
   function passoColpi(dt) {
     for (var i = colpi.length - 1; i >= 0; i--) {
@@ -849,6 +867,7 @@
             continue;
           }
           if (p.esplode) { esplosione(p.x, p.y, p.esplode, p.danno, p.amico); }
+          else if (p.botto) botto(p.x, p.y, p.botto);
           else {
             FX.polvere(p.x, p.y, p.tipo === "latte" || p.tipo === "goccia" ? "#e8e2d2" : "#8a8478", 3);
             /* la tela del ragno resta attaccata dove tocca */
@@ -866,12 +885,14 @@
           for (var j = 0; j < tutti.length; j++) {
             var e = tutti[j];
             if (e.s.amico || e.vita <= 0 || p.preso[j]) continue;
+            if (p.citta && e.s.neutro) continue;
             var dx = Math.abs(u.dxPx(p.x, e.x));
             var hit = e.specie === "ragnosole" ? (dx * dx + Math.pow(p.y - (e.y - 30), 2) < 70 * 70) : (dx < e.w + 4 && p.y > e.y - e.h - 4 && p.y < e.y + 4);
             if (e.specie === "verme") hit = dx < 18 && Math.abs(p.y - e.y) < 18;
             if (!hit) continue;
             if (p.esplode) { esplosione(p.x, p.y, p.esplode, p.danno, true); finito = true; break; }
-            ferisciBestia(e, p.danno, p.x - p.vx * 0.05, p.tipo === "palla" ? 260 : 160, false, { mal: p.mal, acqua: p.acqua, rallenta: p.rallenta, brucia: p.brucia, fuoco: p.tipo === "fiamma" });
+            ferisciBestia(e, p.danno, p.x - p.vx * 0.05, p.tipo === "palla" ? 260 : 160, !!p.zitto, { mal: p.mal, acqua: p.acqua, rallenta: p.rallenta, brucia: p.brucia, fuoco: p.tipo === "fiamma", citta: p.citta });
+            if (p.botto) botto(p.x, p.y, p.botto);
             if (p.mal === "beve") C.vita = Math.min(C.vitaMax, C.vita + p.danno * 0.1);
             p.preso[j] = 1;
             if (!p.attraversa) { finito = true; break; }
@@ -903,7 +924,7 @@
         tutti.splice(i, 1); continue;
       }
       var lont = Math.abs(u.dxPx(e.x, C.x));
-      if (lont > 85 * TS && !e.s.boss) {
+      if (lont > 85 * TS && !e.s.boss && !e.s.resta) {
         if (e === BE.armaiolo) BE.armaiolo = null;
         tutti.splice(i, 1); continue;
       }
@@ -1129,11 +1150,11 @@
         break;
       }
       case "ragnosole": disegnaRagnoSole(c, e, X, Y, t); break;
-      default: disegnaRegione(c, e, X, Y, t, d, s);
+      default: if (e.s.disegna) e.s.disegna(c, e, X, Y, t); else disegnaRegione(c, e, X, Y, t, d, s);
     }
     c.restore();
     /* la barra della vita, solo se è stato colpito */
-    if (!e.s.amico && !e.s.boss && e.vita < e.vitaMax) {
+    if (!e.s.amico && !e.s.boss && !e.s.senzaBarra && e.vita < e.vitaMax) {
       var bw = 30;
       c.fillStyle = "rgba(0,0,0,0.6)"; c.fillRect(X - bw / 2, Y - e.h - 12, bw, 3);
       c.fillStyle = "#c0181c"; c.fillRect(X - bw / 2, Y - e.h - 12, bw * Math.max(0, e.vita / e.vitaMax), 3);
@@ -1377,6 +1398,24 @@
       case "goccia": c.fillStyle = "rgba(140,190,230,0.9)"; c.beginPath(); c.arc(X, Y, 2.5, 0, 6.3); c.fill(); break;
       case "sasso": c.fillStyle = "#6a6560"; c.beginPath(); c.arc(X, Y, 3.5, 0, 6.3); c.fill(); break;
       case "palla": c.fillStyle = "#efe9da"; c.fillRect(X - 3, Y - 1.5, 6, 3); break;
+      /* i colpi dei soldati e delle torrette: una striscia gialla */
+      case "tracciante": {
+        var lv = Math.sqrt(p.vx * p.vx + p.vy * p.vy) || 1, ux = p.vx / lv, uy = p.vy / lv;
+        c.strokeStyle = "rgba(255,200,90,0.35)"; c.lineWidth = 4; c.beginPath(); c.moveTo(X - ux * 16, Y - uy * 16); c.lineTo(X, Y); c.stroke();
+        c.strokeStyle = "#fff0b0"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(X - ux * 11, Y - uy * 11); c.lineTo(X, Y); c.stroke();
+        break;
+      }
+      case "granata": {
+        c.fillStyle = "#3a3a2a"; c.beginPath(); c.ellipse(X, Y, 5, 3, Math.atan2(p.vy, p.vx), 0, 6.3); c.fill();
+        c.fillStyle = "rgba(255,170,80,0.6)"; c.beginPath(); c.arc(X - p.vx * 0.012, Y - p.vy * 0.012, 3, 0, 6.3); c.fill();
+        break;
+      }
+      case "acido": {
+        c.fillStyle = "rgba(150,255,90,0.35)"; c.beginPath(); c.arc(X, Y, 9, 0, 6.3); c.fill();
+        c.fillStyle = "#8aff5a"; c.beginPath(); c.arc(X, Y, 5, 0, 6.3); c.fill();
+        c.fillStyle = "#e8ffd0"; c.beginPath(); c.arc(X - 1.5, Y - 1.5, 1.8, 0, 6.3); c.fill();
+        break;
+      }
       case "latte": c.fillStyle = "#efe9da"; c.beginPath(); c.arc(X, Y, 3.5, 0, 6.3); c.fill(); c.fillStyle = "rgba(255,255,250,0.3)"; c.beginPath(); c.arc(X, Y, 7, 0, 6.3); c.fill(); break;
       case "freccia": {
         var a = Math.atan2(p.vy, p.vx); c.translate(X, Y); c.rotate(a);

@@ -1382,7 +1382,7 @@
   }
 
   REG["*"] = function (R, b, s, at) {
-    if (b.id === "citta" || b.id === "mare") return;
+    if (b.citta || b.id === "mare") return;
     if (usati.regione !== b.id) inizio(at, b); else A = at;
     var acqua = b.id === "allagata" || b.id === "palude";
     if (!acqua) {

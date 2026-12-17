@@ -533,7 +533,10 @@
     if (!S.settimana) S.settimana = nuovo();
     if (st !== S.settimana) { st = S.settimana; bb = null; spente = {}; cacheChiuse = null; alba = null; }
     st.abit = st.abit || { armadio: 0, letto: 0, botola: 0, buio: 0 };
+    var C0 = C;
     C = W.citta && W.citta.pronta ? W.citta : null;
+    /* cambiata città: quello che si stava seguendo resta nell'altra */
+    if (C0 && C !== C0) { bb = null; spente = {}; cacheChiuse = null; }
     var caccia = SE.caccia();
     P.quiete = caccia ? 0.22 : 1;
     if (!C) { bb = null; return; }

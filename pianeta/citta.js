@@ -62,9 +62,82 @@
     pescivendolo: { nome: "il pescivendolo", bottega: "il pesce", fig: "pesce" }
   };
 
-  var T = null, R = null, C = null;
-  function metti(x, y, id) { T.metti(x, y, id); }
-  function fondo(x, y, id) { T.fondo(x, y, id); }
+  /* ============================================================
+     LE ALTRE TRE CITTÀ: lo stesso modo di costruire, un'altra
+     impostazione. I quartieri sono gli stessi mestieri (le baracche,
+     le botteghe, la stazione, il mercato, i vicoli, i palazzi ricchi,
+     il porto) ma in un altro ordine, con un altro nome e un altro
+     materiale: carta a Biblos, pixel a Nuova Partita, intonaco e
+     finestre sempre accese a Veglia.
+     ============================================================ */
+  var TEMI = {
+    biblos: {
+      quartieri: [
+        { id: "marmo", nome: "il quartiere delle copertine", in: "fra le copertine", a: 0.22 },
+        { id: "sarti", nome: "il quartiere dei rilegatori", in: "dai rilegatori", a: 0.36 },
+        { id: "stazione", nome: "la stazione dell'indice", in: "vicino alla stazione dell'indice", a: 0.5 },
+        { id: "mercato", nome: "il mercato delle parole", in: "al mercato delle parole", a: 0.64 },
+        { id: "vicoli", nome: "le note a piè di pagina", in: "nelle note a piè di pagina", a: 0.78 },
+        { id: "baracche", nome: "le pagine strappate", in: "fra le pagine strappate", a: 0.88 },
+        { id: "porto", nome: "il porto d'inchiostro", in: "al porto d'inchiostro", a: 1 }
+      ],
+      sost: { 9: 168, 8: 171, 7: 171, 10: 170, 12: 170, 20: 169, 72: 169, 73: 169, 74: 169 }
+    },
+    partita: {
+      quartieri: [
+        { id: "baracche", nome: "il livello uno", in: "al livello uno", a: 0.1 },
+        { id: "mercato", nome: "il negozio degli oggetti", in: "al negozio degli oggetti", a: 0.26 },
+        { id: "stazione", nome: "il punto di salvataggio", in: "vicino al punto di salvataggio", a: 0.4 },
+        { id: "vicoli", nome: "i livelli segreti", in: "nei livelli segreti", a: 0.56 },
+        { id: "sarti", nome: "il quartiere dei personaggi", in: "fra i personaggi", a: 0.68 },
+        { id: "marmo", nome: "il castello finale", in: "al castello finale", a: 0.9 },
+        { id: "porto", nome: "il bordo della mappa", in: "al bordo della mappa", a: 1 }
+      ],
+      sost: { 9: 172, 8: 173, 7: 173, 10: 173, 12: 172, 20: 174, 72: 174, 73: 174, 74: 174 }
+    },
+    veglia: {
+      quartieri: [
+        { id: "sarti", nome: "il quartiere dei lumai", in: "dai lumai", a: 0.14 },
+        { id: "vicoli", nome: "i vicoli senza ombra", in: "nei vicoli senza ombra", a: 0.28 },
+        { id: "stazione", nome: "la stazione illuminata", in: "vicino alla stazione illuminata", a: 0.42 },
+        { id: "baracche", nome: "le case basse", in: "fra le case basse", a: 0.5 },
+        { id: "mercato", nome: "il mercato delle candele", in: "al mercato delle candele", a: 0.64 },
+        { id: "marmo", nome: "il quartiere del faro", in: "vicino al faro", a: 0.9 },
+        { id: "porto", nome: "il porto acceso", in: "al porto acceso", a: 1 }
+      ],
+      sost: { 9: 176, 8: 176, 7: 176, 14: 177 }
+    }
+  };
+  /* i quartieri di una città, con le frazioni da/a */
+  function quartieriDi(id) {
+    var t = TEMI[id];
+    if (!t) return QUARTIERI;
+    var da = 0;
+    return t.quartieri.map(function (q) { var o = { id: q.id, nome: q.nome, in: q.in, da: da, a: q.a }; da = q.a; return o; });
+  }
+  /* dove sta la fermata della metro: in mezzo al quartiere della stazione (terra.js) */
+  W.stazioneK = function (id) {
+    var Q = quartieriDi(id);
+    for (var i = 0; i < Q.length; i++) if (Q[i].id === "stazione") return Q[i].da + (Q[i].a - Q[i].da) * 0.45;
+    return 0.26;
+  };
+  /* la città di una colonna, o la più vicina (entro `raggio` blocchi) */
+  W.cittaDi = function (tx, raggio) {
+    var best = null, bd = raggio == null ? 0 : raggio;
+    for (var k in W.citte) {
+      var c = W.citte[k];
+      if (!c || !c.pronta) continue;
+      var x = u.giraT(tx);
+      if (x >= c.x0 && x < c.x1) return c;
+      var d = Math.min(Math.abs(u.dxT(x, c.x0)), Math.abs(u.dxT(x, c.x1)));
+      if (d <= bd) { bd = d; best = c; }
+    }
+    return best;
+  };
+
+  var T = null, R = null, C = null, SOST = null;
+  function metti(x, y, id) { T.metti(x, y, SOST && SOST[id] ? SOST[id] : id); }
+  function fondo(x, y, id) { T.fondo(x, y, SOST && SOST[id] ? SOST[id] : id); }
   function g(x, y) { return T.g(x, y); }
   function libero(x, y) { return !g(x, y); }
   function caso(a, b) { return a + Math.floor(R() * (b - a + 1)); }
@@ -263,7 +336,7 @@
     var L = { id: id, nome: nome, pal: pal.i, x0: pal.x0 + 1, x1: pal.x0 + pal.w - 2, y: pal.h, lavoro: [], posti: [], apre: o.apre, chiude: o.chiude };
     pal.luogo = id;
     C.luoghi[id] = L;
-    W.luoghi[id] = { x: pal.x0 + (pal.w >> 1), y: pal.h - 1, nome: nome };
+    W.luoghi[C.b.id === "citta" ? id : id + ":" + C.b.id] = { x: pal.x0 + (pal.w >> 1), y: pal.h - 1, nome: nome };
     var ins = B.insegna(fig);
     T.insegna(pal.x0 - 1, pal.h - 4, R, ins); T.insegna(pal.x0 + pal.w, pal.h - 4, R, ins);
     if (pal.top < pal.h - 9) { T.insegna(pal.x0 - 1, pal.top + 3, R, ins); T.insegna(pal.x0 + pal.w, pal.top + 3, R, ins); }
@@ -444,7 +517,7 @@
     metti(x0 + 5, pal.top - 3, ANT); metti(x0 + 5, pal.top - 4, ANT);
     L.lavoro.push({ x: x0 + 3, y: fy, posa: "in piedi" });
     L.posti.push({ x: x0 + 4, y: fy, posa: "seduto" }, { x: x0 + 6, y: fy, posa: "guarda" });
-    W.luoghi.torre.y = fy - 1;
+    W.luoghi[C.b.id === "citta" ? "torre" : "torre:" + C.b.id].y = fy - 1;
     return w;
   }
 
@@ -528,11 +601,12 @@
         if (x + o.w > q.x1 - 2) break;
         if (T.riservato(C.b, x - 2, x + o.w + 2)) { x += 4; prima = null; continue; }
         /* l'armeria, nel mercato */
-        if (tipo === "mercato" && !W.luoghi.armeria && x > q.x0 + (q.x1 - q.x0) * 0.4) { o.w = 16; o.piani = 2; o.bottega = null; o.vuotoTerra = true; o.armeria = true; }
+        if (tipo === "mercato" && !C.armeria && x > q.x0 + (q.x1 - q.x0) * 0.4) { o.w = 16; o.piani = 2; o.bottega = null; o.vuotoTerra = true; o.armeria = true; }
         pal = palazzo(o);
         w = o.w;
         if (o.armeria) {
-          W.luoghi.armeria = { x: x + (w >> 1), y: h - 1, nome: "l'armeria" };
+          C.armeria = 1;
+          W.luoghi[C.b.id === "citta" ? "armeria" : "armeria:" + C.b.id] = { x: x + (w >> 1), y: h - 1, nome: "l'armeria" };
           metti(x + 2, h - 1, LUMINO); metti(x + w - 3, h - 1, LUMINO);
           for (var k = 3; k < w - 3; k += 3) if (k + x !== pal.xs) metti(x + k, h - 3, 53 + (k % 3));
         }
@@ -606,12 +680,13 @@
      ============================================================ */
   W.costruisciCitta = function (rng, b, attrezzi) {
     T = attrezzi; R = rng;
-    C = W.citta = {
+    SOST = TEMI[b.id] ? TEMI[b.id].sost : null;
+    C = W.citta = W.citte[b.id] = {
       b: b, x0: b.x0, x1: b.x1, quartieri: [], pal: [], case: [], negozi: [], luoghi: {},
       ascensori: [], lanterne: [], strada: [], bancarelle: [], pozzanghere: [],
       porto: { magazzini: [] }, piazza: null, tetto: new Int16Array(b.w), edificio: new Int16Array(b.w)
     };
-    QUARTIERI.forEach(function (q) {
+    quartieriDi(b.id).forEach(function (q) {
       C.quartieri.push({ id: q.id, nome: q.nome, in: q.in, x0: b.x0 + Math.round(b.w * q.da), x1: b.x0 + Math.round(b.w * q.a) });
     });
     var Q = {};
@@ -665,8 +740,86 @@
     C.strada.push({ x: a("mercato", 0.2), y: W.alto[u.giraT(a("mercato", 0.2))], posa: "suona", tipo: "musica" });
     C.strada.push({ x: a("marmo", 0.42), y: W.alto[u.giraT(a("marmo", 0.42))], posa: "suona", tipo: "musica" });
     void mq; void mz; void vc;
+    difese(b);
+    /* a Veglia la luce non si spegne mai: un lumino a ogni porta */
+    if (b.id === "veglia") C.pal.forEach(function (p) {
+      [p.x0 - 1, p.x0 + p.w].forEach(function (x) { if (!g(x, p.h - 1) && B.solido(g(x, p.h))) metti(x, p.h - 1, LUMINO); });
+    });
+    SOST = null;
     C.pronta = true;
+    /* la città dove si è ora la sceglie gioco.js (W.cittaDi) */
+    if (W.cittaQui) W.citta = W.cittaQui;
   };
+
+  /* ============================================================
+     LE DIFESE (assedio.js le fa vivere)
+     Due bunker militari sotto la strada: si scende da una grata, per
+     una scala, in una stanza di cemento con le brande, le lampade, le
+     casse dell'esercito. In superficie i sacchi di sabbia e la sirena.
+     Sui tetti più alti, lontane l'una dall'altra, le torrette.
+     ============================================================ */
+  var SACCHI = 149;
+  function difese(b) {
+    C.bunker = []; C.torrette = []; C.sirene = [];
+    var m = W.fermate ? W.fermate[b.i] : null;
+    [0.11, 0.69].forEach(function (fr) {
+      var c0 = b.x0 + Math.round(b.w * fr), hx = null, d, sg;
+      /* prima una strada larga cinque, se no basta larga tre */
+      for (var larg = 2; larg >= 1 && hx == null; larg--)
+      for (d = 0; d < 160 && hx == null; d++) for (sg = -1; sg <= 1 && hx == null; sg += 2) {
+        var x = c0 + d * sg, k = x - b.x0;
+        if (k < 4 || k > b.w - 30) continue;
+        if (m && x > m.gx0 - 16 && x < m.gx1 + 16) continue;
+        if (C.bunker.some(function (q) { return Math.abs(q.x - x) < 120; })) continue;
+        var h = W.alto[u.giraT(x)], ok = true;
+        for (var j = -larg; j <= larg; j++) if (C.edificio[k + j] >= 0 || W.alto[u.giraT(x + j)] !== h || g(x + j, h - 1) || g(x + j, h - 2)) ok = false;
+        if (ok) hx = x;
+      }
+      if (hx != null) bunker(hx);
+    });
+    /* le torrette: i tetti più alti, almeno a ottanta blocchi l'una dall'altra */
+    var alti = C.pal.slice().sort(function (p, q) { return p.top - q.top; });
+    for (var i = 0; i < alti.length && C.torrette.length < 6; i++) {
+      var p = alti[i], cx = p.x0 + Math.floor(p.w / 2);
+      if (p.w < 6 || p.q === "porto") continue;
+      if (C.torrette.some(function (t) { return Math.abs(t.x - cx) < 80; })) continue;
+      if (g(cx, p.top - 1) || g(cx, p.top - 2) || g(cx - 1, p.top - 1) || g(cx + 1, p.top - 1) || !B.solido(g(cx, p.top))) continue;
+      C.torrette.push({ x: cx, y: p.top });
+      if (C.torrette.length === 2 || C.torrette.length === 5) C.sirene.push({ x: cx + 2 <= p.x0 + p.w - 1 ? cx + 2 : cx - 2, y: p.top, tetto: 1 });
+    }
+  }
+  function bunker(hx) {
+    var h = W.alto[u.giraT(hx)], hh = 7, w = 24, y0 = h + 9, x0 = hx - 5, x1 = x0 + w, x, y;
+    /* la stanza */
+    for (x = x0; x <= x1; x++) for (y = y0; y <= y0 + hh; y++) {
+      var bordo = x === x0 || x === x1 || y === y0 || y === y0 + hh;
+      metti(x, y, bordo ? CEM : 0); fondo(x, y, (x - x0) % 6 === 0 ? LAM : CEM);
+      T.asciuga(x, y);
+    }
+    /* il pozzo: la grata sulla strada, la scala, i muri di cemento */
+    metti(hx, h, GRATA);
+    for (y = h + 1; y < y0 + hh; y++) {
+      metti(hx, y, SCALA); fondo(hx, y, CEM); T.asciuga(hx, y);
+      if (y < y0) { metti(hx - 1, y, CEM); metti(hx + 1, y, CEM); }
+    }
+    var yb = y0 + hh - 1;
+    /* dentro: le brande, il tavolo con le sedie, gli armadi, le casse */
+    metti(x0 + 2, yb, LETTO); metti(x0 + 3, yb, LETTO2);
+    metti(x0 + 2, yb - 3, ASSE); metti(x0 + 3, yb - 3, ASSE); metti(x0 + 2, yb - 4, LETTO); metti(x0 + 3, yb - 4, LETTO2);
+    metti(hx + 3, yb, SACCHI); metti(hx + 3, yb - 1, SACCHI);
+    metti(hx + 7, yb, SED); metti(hx + 8, yb, TAV); metti(hx + 9, yb, SED);
+    metti(hx + 12, yb, ARM); metti(hx + 12, yb - 1, ARM2);
+    metti(hx + 14, yb, ARM); metti(hx + 14, yb - 1, ARM2);
+    T.cassa(x1 - 2, yb, 3, "citta");
+    T.cassa(x1 - 4, yb, 2, "citta");
+    metti(x0 + 6, y0 + 1, LAMP); metti(hx + 8, y0 + 1, LAMP); metti(x1 - 3, y0 + 1, LAMP);
+    /* in superficie: i sacchi di sabbia ai lati della grata */
+    var sx = null;
+    [-2, 2].forEach(function (d) { if (!g(hx + d, h - 1) && B.solido(g(hx + d, h))) { metti(hx + d, h - 1, SACCHI); if (sx == null) sx = hx + d; } });
+    C.sirene.push(sx != null ? { x: sx, y: h - 1 } : { x: hx + 1, y: h });
+    C.bunker.push({ x: hx, y: h, x0: x0, x1: x1, y0: y0, y1: y0 + hh });
+    W.luoghi["bunker" + C.bunker.length + ":" + C.b.id] = { x: hx, y: h - 1, nome: "il bunker militare" };
+  }
   /* le insegne vicino a una pozzanghera: il colore che ci si specchia */
   function neonVicini(x, h) {
     var col = [];
@@ -681,7 +834,7 @@
      DOVE SI È: il quartiere (o i tetti)
      ============================================================ */
   W.quartiere = function (tx, ty) {
-    var C2 = W.citta;
+    var C2 = W.cittaDi(tx);
     if (!C2 || !C2.pronta) return null;
     var k = u.giraT(tx) - C2.x0;
     if (k < 0 || k >= C2.b.w) return null;
@@ -697,7 +850,7 @@
   };
   /* l'ascensore che ha una porta in (tx, ty) */
   W.ascensoreIn = function (tx) {
-    var C2 = W.citta;
+    var C2 = W.cittaDi(tx);
     if (!C2) return null;
     for (var i = 0; i < C2.ascensori.length; i++) if (C2.ascensori[i].x === u.giraT(tx)) return C2.ascensori[i];
     return null;

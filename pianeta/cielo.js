@@ -39,6 +39,10 @@
     rovine: ["#221c14", "#7a6a4c", "#9a8458"],
     /* Lucidus City: il cielo è il fumo della città, controluce */
     citta: ["#0c0b14", "#3a3346", "#5e4c5a"],
+    /* le altre tre città: la carta ingiallita, lo schermo, la luce che non si spegne */
+    biblos: ["#1a1612", "#6a5c44", "#a8987a"],
+    partita: ["#0a0c22", "#2a3a8a", "#5a7ad8"],
+    veglia: ["#1a140a", "#6a5430", "#c8a868"],
     fabbriche: ["#181812", "#5c5a40", "#7a744c"],
     piana: ["#241e14", "#7c6a44", "#a08454"],
     /* le regioni del mondo grande: ognuna col suo cielo */
@@ -511,7 +515,14 @@
     /* quanto si è sotto terra: oltre trenta blocchi sotto la superficie
        il cielo sparisce */
     var sup = W.alto[u.giraT(tx)] * TS;
-    var sotto = u.fra((cy - sup) / (TS * 30), 0, 1);
+    /* quanto si è sotto: piano piano, senza scatti a ogni gradino */
+    var sottoV = u.fra((cy - sup) / (TS * 30), 0, 1);
+    CI.sottoK = CI.sottoK == null ? sottoV : CI.sottoK + (sottoV - CI.sottoK) * 0.08;
+    var sotto = CI.sottoK;
+    /* come in Starbound: lo sfondo è fermo nel mondo. L'orizzonte sta a
+       un'altezza fissa (poco sopra il mare) e si muove solo con la
+       parallasse: se sali su una montagna scende, se scendi sale */
+    var rif = (W.MARE - 4) * TS;
 
     var ca = cieloCol(bk.a, notte, alba), cb = cieloCol(bk.b, notte, alba);
     var k = bk.k;
@@ -522,7 +533,7 @@
     c.fillStyle = g; c.fillRect(0, 0, vw, vh);
 
     /* la linea dell'orizzonte: segue la superficie, con parallasse */
-    var orizz = (sup - camY) * zoom * 0.35 + vh * 0.42;
+    var orizz = (rif - camY) * zoom * 0.2 + vh * 0.42;
 
     if (sotto < 0.98) {
       c.save(); c.globalAlpha = 1 - sotto;
@@ -544,7 +555,9 @@
 
       var dark = u.mix(mid, "#000000", 0.55);
       var cols = [u.mix(mid, "#000", 0.3), u.mix(mid, "#000", 0.55), u.mix(bas, "#000", 0.78)];
-      var basi = [orizz + 30, orizz + 90 + (sup - camY) * zoom * 0.12, orizz + 170 + (sup - camY) * zoom * 0.25];
+      /* le tre file: più sono vicine, più si muovono quando sali o scendi */
+      var basi = [orizz + 30, orizz + 90 + (rif - camY) * zoom * 0.14, orizz + 170 + (rif - camY) * zoom * 0.3];
+      CI.basi = basi;
       /* le sagome lontane: ogni regione ha le sue (regioni.js);
          quelle che non le hanno usano la famiglia a cui somigliano */
       var fa = SAGOME[bk.a] ? bk.a : W.fam(bk.a), fb = SAGOME[bk.b] ? bk.b : W.fam(bk.b);
@@ -559,12 +572,17 @@
         c.globalAlpha = 1 - sotto;
         c.fillRect(0, basi[liv] - 1, vw, vh);
         c.globalAlpha = 1;
+        /* sulla fila più lontana camminano le lumache giganti (assedio.js) */
+        if (liv === 0 && CI.sullaFila0) CI.sullaFila0(c, basi[0], cols[0], 1 - sotto, notte);
       }
+      /* in alto, fra le nuvole: sono ferme nel mondo, ci si passa in mezzo salendo */
+      nuvole(c, camX, camY, vw, vh, zoom, rif, notte, mid, 1 - sotto);
       void dark;
     }
     if (sotto > 0.02) {
       /* sotto terra: la roccia lontana, a strati */
       c.save(); c.globalAlpha = sotto;
+      sfondoStrato(c, camX, camY, vw, vh, zoom, cy, t, sotto);
       for (var r = 0; r < 3; r++) {
         var f = 0.1 + r * 0.12, off = camX * zoom * f, offY = camY * zoom * f;
         c.fillStyle = ["#0d0b0b", "#120e0e", "#171212"][r];
@@ -612,6 +630,121 @@
     CI.notteK = notte;
     CI.sotto = sotto;
   };
+
+  /* LE NUVOLE: due file ferme nel mondo, a 40 e 70 blocchi sopra il
+     mare. Da terra si vedono in alto; salendo sui palazzi, sulle
+     montagne dei denti, ci si passa in mezzo e poi si vedono sotto */
+  function nuvole(c, camX, camY, vw, vh, zoom, rif, notte, mid, alfa) {
+    if (alfa < 0.02) return;
+    [[46, 0.55, 260, 0.5], [78, 0.75, 340, 0.6]].forEach(function (L, j) {
+      var yW = rif - L[0] * TS, pv = L[1];
+      var Y = (yW - camY) * zoom * pv + vh * 0.5 * (1 - pv);
+      if (Y < -160 || Y > vh + 160) return;
+      var off = camX * zoom * pv * 0.5, p = L[2];
+      c.save(); c.globalAlpha = alfa * L[3];
+      c.fillStyle = u.mix(u.mix(mid, "#e8e2d4", 0.45), "#1a1c24", notte);
+      for (var q = Math.floor(off / p) - 1; q <= Math.floor((off + vw) / p) + 1; q++) {
+        var h = u.hash(q * 4.7 + j * 31);
+        if (h < 0.25) continue;
+        var x = q * p - off, y = Y + (h - 0.5) * 50, w = p * (0.5 + h * 0.5);
+        c.beginPath();
+        c.ellipse(x, y, w * 0.5, 22 + h * 14, 0, 0, 6.3);
+        c.ellipse(x - w * 0.22, y + 6, w * 0.3, 16 + h * 8, 0, 0, 6.3);
+        c.ellipse(x + w * 0.25, y - 4, w * 0.28, 18 + h * 10, 0, 0, 6.3);
+        c.fill();
+      }
+      c.restore();
+    });
+  }
+
+  /* SOTTO TERRA: ogni strato ha il suo sfondo lontano. Le cantine coi
+     mattoni, le fogne con gli archi e l'acqua verde, le miniere con le
+     travi, la città sepolta coi palazzi storti, il lago coi riflessi,
+     lo stomaco che pulsa, e in fondo la cameretta coi giocattoli enormi */
+  var STRATO_COL = {
+    cantine: "#1a1410", fogne: "#0e1410", miniere: "#16120c", sepolta: "#14121a",
+    lago: "#0a1018", stomaco: "#200a0c", cameretta: "#1a1420"
+  };
+  function sfondoStrato(c, camX, camY, vw, vh, zoom, cy, t, sotto) {
+    var ty = cy / TS, st = W.strato(ty);
+    if (!st) return;
+    /* vicino al confine fra due strati, uno sfuma nell'altro */
+    var k = u.fra(Math.min(ty - st.y0, st.y1 - ty) / 8, 0, 1);
+    c.save();
+    c.globalAlpha = sotto * 0.9;
+    c.fillStyle = STRATO_COL[st.id] || "#100c0c"; c.fillRect(0, 0, vw, vh);
+    c.globalAlpha = sotto * k;
+    var f = 0.22, ox = camX * zoom * f, oy = camY * zoom * f, i, x, y, q, h;
+    switch (st.id) {
+      case "cantine": {
+        /* un muro di mattoni lontano, e le porte delle cantine */
+        c.fillStyle = "rgba(60,40,30,0.35)";
+        for (y = -((oy % 26) + 26) % 26; y < vh; y += 26) for (x = -((ox % 52) + 52) % 52 - (Math.floor((y + oy) / 26) % 2 ? 26 : 0); x < vw; x += 52) c.fillRect(x + 2, y + 2, 48, 22);
+        for (q = Math.floor(ox / 300) - 1; q <= Math.floor((ox + vw) / 300) + 1; q++) { h = u.hash(q * 3.3); if (h < 0.5) continue; x = q * 300 - ox; c.fillStyle = "rgba(8,6,6,0.8)"; c.fillRect(x, vh * 0.35 - (oy % 400), 60, 110); }
+        break;
+      }
+      case "fogne": {
+        /* gli archi grandi, l'acqua verde che luccica sotto */
+        for (q = Math.floor(ox / 220) - 1; q <= Math.floor((ox + vw) / 220) + 1; q++) {
+          x = q * 220 - ox; y = vh * 0.55 - (((oy % 500) + 500) % 500) + 250;
+          c.strokeStyle = "rgba(70,80,60,0.45)"; c.lineWidth = 14;
+          c.beginPath(); c.arc(x, y, 90, Math.PI, 0); c.stroke();
+          c.fillStyle = "rgba(60,110,60," + (0.18 + Math.sin(t * 2 + q) * 0.06) + ")"; c.fillRect(x - 110, y + 20, 220, 8);
+        }
+        break;
+      }
+      case "miniere": {
+        /* le travi di legno a portale, le lanterne lontane */
+        for (q = Math.floor(ox / 180) - 1; q <= Math.floor((ox + vw) / 180) + 1; q++) {
+          x = q * 180 - ox; y = ((-oy % 300) + 300) % 300;
+          c.fillStyle = "rgba(70,50,30,0.5)"; c.fillRect(x, 0, 12, vh); c.fillRect(x + 100, 0, 12, vh);
+          for (var yy = y - 300; yy < vh; yy += 300) { c.fillRect(x - 6, yy, 124, 12); c.fillStyle = "rgba(255,190,110,0.35)"; c.beginPath(); c.arc(x + 56, yy + 26, 5, 0, 6.3); c.fill(); c.fillStyle = "rgba(70,50,30,0.5)"; }
+        }
+        break;
+      }
+      case "sepolta": {
+        /* i palazzi della città di prima, storti, sepolti */
+        for (q = Math.floor(ox / 160) - 1; q <= Math.floor((ox + vw) / 160) + 1; q++) {
+          h = u.hash(q * 6.1); x = q * 160 - ox; y = vh - (((oy * 0.5) % 200) + 200) % 200 + 100;
+          c.save(); c.translate(x, y); c.rotate((h - 0.5) * 0.3);
+          c.fillStyle = "rgba(50,46,60,0.55)"; c.fillRect(-35, -260 - h * 200, 70, 400);
+          c.fillStyle = "rgba(10,8,14,0.7)"; for (i = 0; i < 8; i++) c.fillRect(-25 + (i % 2) * 30, -240 - h * 200 + Math.floor(i / 2) * 50, 14, 22);
+          c.restore();
+        }
+        break;
+      }
+      case "lago": {
+        /* l'acqua nera lontana, i riflessi che tremano */
+        for (i = 0; i < 18; i++) {
+          x = ((u.hash(i * 2.1) * vw * 1.5 - ox * 0.5) % vw + vw) % vw; y = vh * (0.3 + u.hash(i * 7.7) * 0.6);
+          c.fillStyle = "rgba(120,160,200," + (0.12 + Math.sin(t * 1.5 + i) * 0.06) + ")"; c.fillRect(x, y, 30 + u.hash(i) * 50, 2);
+        }
+        break;
+      }
+      case "stomaco": {
+        /* le pieghe rosse che respirano */
+        var pul = 1 + Math.sin(t * 1.2) * 0.04;
+        for (q = Math.floor(ox / 140) - 1; q <= Math.floor((ox + vw) / 140) + 1; q++) {
+          x = q * 140 - ox; h = u.hash(q * 2.9);
+          c.fillStyle = "rgba(110,30,34,0.4)";
+          c.beginPath(); c.ellipse(x, vh * 0.5 + (h - 0.5) * 200 - (oy % 200), 50 * pul, 160 * pul, 0, 0, 6.3); c.fill();
+        }
+        break;
+      }
+      case "cameretta": {
+        /* la carta da parati a stelle, e un cubo coi numeri, enorme */
+        c.fillStyle = "rgba(160,140,190,0.25)";
+        for (y = -((oy % 60) + 60) % 60; y < vh; y += 60) for (x = -((ox % 60) + 60) % 60; x < vw; x += 60) { c.beginPath(); c.arc(x + 30, y + 30, 3, 0, 6.3); c.fill(); }
+        for (q = Math.floor(ox / 500) - 1; q <= Math.floor((ox + vw) / 500) + 1; q++) {
+          x = q * 500 - ox + 120; y = vh * 0.6 - (oy % 600);
+          c.fillStyle = "rgba(120,60,60,0.45)"; c.fillRect(x, y, 140, 140);
+          c.fillStyle = "rgba(230,210,180,0.35)"; c.font = "bold 90px monospace"; c.fillText(String.fromCharCode(65 + (Math.abs(q) % 26)), x + 40, y + 105);
+        }
+        break;
+      }
+    }
+    c.restore();
+  }
 
   /* la cenere che scende sempre, davanti a tutto (pixel di schermo) */
   CI.cenere = function (c, vw, vh, dt, bio, sotto, vento) {
