@@ -49,7 +49,9 @@
     cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr);
     /* il telefono in piedi: più stretto, quindi si guarda più lontano */
     var inPiedi = VH > VW * 1.2;
-    zoom = inPiedi ? Math.max(0.6, Math.min(VH / (40 * TS), VW / (28 * TS))) : Math.max(0.8, Math.min(VH / (32 * TS), VW / (20 * TS)));
+    /* si vede più mondo, e il coniglio resta piccolo: in orizzontale
+       44 blocchi in altezza, in piedi (telefono) 54 */
+    zoom = inPiedi ? Math.max(0.42, Math.min(VH / (54 * TS), VW / (36 * TS))) : Math.max(0.5, Math.min(VH / (44 * TS), VW / (30 * TS)));
     B.scala(zoom * dpr);
   }
   misura();
@@ -89,6 +91,15 @@
       for (var i = 0; i < 40; i++) O.zaino[i] = o.zaino[i] || null;
       O.sel = o.sel || 0;
       if (o.stato) { stato = o.stato; stato.nuovo = false; stato.visti = stato.visti || {}; }
+      if (W.mappaCambiata) {
+        /* il giro del mondo è cambiato (le città nuove): si ricomincia
+           dalla banchina, con lo zaino, i giorni e quello che si sa */
+        stato.fermate = {}; stato.fermate[W.BIOMA.spiaggia.i] = 1;
+        delete stato.assedio; stato.gente = null;
+        var sr = W.luoghi.stazione; o.c.x = (sr.x - 2) * TS + 10; o.c.y = (sr.y - 1) * TS;
+        C.x = o.c.x; C.y = o.c.y;
+        G.dici("lo Scrittore ha riscritto le terre: adesso le città sono quattro");
+      }
       esploDaStato();
       if (P.GE) P.GE.carica(stato.gente);
       /* il pianeta si rifà dal seme ogni volta: se nel frattempo la
@@ -451,6 +462,8 @@
     if (C.strato) { c.fillStyle = "#e0a070"; c.fillText("Z · si lavora nel muro di fondo", ox, 58 + oy); }
     c.textAlign = "left";
 
+    /* ---- l'assedio della città (assedio.js) ---- */
+    if (P.AS) P.AS.disegnaHUD(c, VW, VH, t, FONT);
     /* ---- il ragno ---- */
     var b = BE.boss();
     if (b) {
@@ -779,7 +792,8 @@
       e = BE.tutti[i];
       if (e.vita <= 0 || (e.alfa != null && e.alfa < 0.3)) continue;
       if (Math.abs(u.dxPx(e.x, p.x)) < e.w + 5 && p.y < e.y + 3 && p.y > e.y - e.h - 5)
-        return { nome: e.s.nome || e.specie, col: e.s.amico ? "#9affc8" : "#ff8a70", sotto: e.s.amico ? "" : "vita " + Math.max(0, Math.ceil(e.vita)) + " / " + Math.ceil(e.vitaMax) };
+        return { nome: e.s.nome || e.specie, col: e.s.amico ? "#9affc8" : e.s.neutro ? (e.rabbia > 0 ? "#ff8a70" : "#e8d8a8") : "#ff8a70",
+          sotto: e.s.amico ? "" : (e.s.neutro ? (e.rabbia > 0 ? "ce l'ha con te · " : "della città · non ti attacca · ") : "") + "vita " + Math.max(0, Math.ceil(e.vita)) + " / " + Math.ceil(e.vitaMax) };
     }
     if (P.GE && P.GE.corpi) {
       var gl = P.GE.corpi();
@@ -1353,7 +1367,11 @@
       if (!(MT && MT.dentro)) C.passo(dt, mira);
       BE.passo(dt, CI.notte(stato.ora));
       if (W.passoCadute) W.passoCadute(dt);
+      /* la città dove si è (o la più vicina): la gente, la settimana e
+         l'assedio vivono lì */
+      if (W.cittaDi) { var cq = W.cittaDi(Math.floor(C.x / TS), 600); if (cq) W.citta = W.cittaQui = cq; }
       if (P.RG) P.RG.passo(dt, CI.notte(stato.ora));
+      if (P.AS) P.AS.passo(dt, stato);
       if (P.SE) P.SE.passo(dt, stato);
       if (P.GE) P.GE.passo(dt, stato);
       if (MT) MT.passo(dt);
@@ -1407,6 +1425,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = true;
     CI.disegna(ctx, camX, camY, VW, VH, stato.ora, t, zoom, !stato.ragnoVinto && !BE.boss());
+    if (P.AS) P.AS.disegnaLontano(ctx, camX, camY, VW, VH, t, zoom);
     ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
     /* la fossa dei binari e il treno: dietro i blocchi, davanti al cielo */
     if (MT) MT.disegnaDietro(ctx, camX, camY, vw, vh, t);
@@ -1431,6 +1450,7 @@
     }
     if (P.RG) P.RG.disegnaMezzo(ctx, camX, camY, vw, vh, t);
     if (MT) MT.disegnaMezzo(ctx, camX, camY, vw, vh, t);
+    if (P.AS) P.AS.disegnaMezzo(ctx, camX, camY, vw, vh, t);
     BE.disegna(ctx, camX, camY, vw, vh, t);
     if (P.GE) P.GE.disegna(ctx, camX, camY, vw, vh, t);
     if (P.SE) P.SE.disegna(ctx, camX, camY, vw, vh, t);
@@ -1442,6 +1462,7 @@
     /* gli aloni delle luci: si sommano sopra il buio */
     aloni(ctx, camX, camY, vw, vh, t);
     if (P.RG) P.RG.disegnaSopra(ctx, camX, camY, vw, vh, t);
+    if (P.AS) P.AS.disegnaSopra(ctx, camX, camY, vw, vh, t);
     if (P.GE) P.GE.disegnaSopra(ctx, camX, camY, vw, vh, t);
     if (P.SE) P.SE.disegnaSopra(ctx, camX, camY, vw, vh, t);
     if (MT) MT.disegnaSopra(ctx, camX, camY, vw, vh, t);

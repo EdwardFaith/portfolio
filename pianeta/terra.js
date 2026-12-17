@@ -91,16 +91,20 @@
     { id: "palude", w: 420, nome: "la palude delle bambole", fam: "bosco", acqua: 1, col: "#2e2a22" },
     { id: "bosco", w: 520, nome: "il bosco rosso", fam: "bosco", col: "#6a1612" },
     { id: "capelli", w: 420, nome: "la foresta di capelli", fam: "bosco", col: "#2a1a1c" },
+    /* le altre tre città: lo stesso modo di fare le case, un'altra impostazione (citta.js) */
+    { id: "biblos", w: 700, nome: "Biblos, la città di carta", fam: "citta", col: "#d8ccac", citta: 1 },
     { id: "grano", w: 440, nome: "i campi di grano bianco", fam: "piana", col: "#b8b29c" },
     { id: "rovine", w: 440, nome: "le rovine", fam: "rovine", col: "#8a7a5a" },
-    { id: "citta", w: 1100, nome: "Lucidus City", fam: "citta", col: "#a8a090" },
+    { id: "citta", w: 1100, nome: "Lucidus City", fam: "citta", col: "#a8a090", citta: 1 },
     { id: "allagata", w: 480, nome: "la città allagata", fam: "mare", acqua: 1, col: "#243440" },
     { id: "lunapark", w: 400, nome: "il luna park spento", fam: "citta", col: "#5a2a4a" },
     { id: "fabbriche", w: 520, nome: "le fabbriche Latte Materno", fam: "fabbriche", col: "#5a5e4a" },
     { id: "ghiaccio", w: 440, nome: "la valle del latte ghiacciato", fam: "piana", col: "#d8d4c8" },
     { id: "televisori", w: 460, nome: "il deserto dei televisori", fam: "piana", col: "#4a5a5c" },
+    { id: "partita", w: 700, nome: "Nuova Partita", fam: "citta", col: "#3a6ad8", citta: 1 },
     { id: "balena", w: 400, nome: "la balena spiaggiata", fam: "piana", col: "#3a3436" },
     { id: "antenne", w: 400, nome: "il cimitero delle antenne", fam: "fabbriche", col: "#3a3e4a" },
+    { id: "veglia", w: 700, nome: "Veglia, la città che non dorme", fam: "citta", col: "#e8d8a0", citta: 1 },
     { id: "denti", w: 440, nome: "le montagne dei denti", fam: "rovine", col: "#cfc4a0" },
     { id: "piana", w: 320, nome: "la piana di cenere", fam: "piana", col: "#8a7448" }
   ];
@@ -157,6 +161,9 @@
     grano: { base: -4, amp: 4, cella: 50 },
     rovine: { base: -7, amp: 7, cella: 20 },
     citta: { base: -4, amp: 0.6, cella: 50 },
+    biblos: { base: -5, amp: 0.6, cella: 50 },
+    partita: { base: -4, amp: 0.6, cella: 50 },
+    veglia: { base: -6, amp: 0.6, cella: 50 },
     allagata: { base: 10, amp: 1.2, cella: 50 },
     lunapark: { base: -4, amp: 2, cella: 40 },
     fabbriche: { base: -2, amp: 1.5, cella: 50 },
@@ -214,7 +221,7 @@
 
   var SUOLO = {
     mare: [41, 2], spiaggia: [1, 2], palude: [57, 41], bosco: [3, 4], capelli: [4, 3],
-    grano: [1, 3], rovine: [2, 5], citta: [2, 9], allagata: [41, 9], lunapark: [2, 9],
+    grano: [1, 3], rovine: [2, 5], citta: [2, 9], biblos: [2, 9], partita: [2, 9], veglia: [2, 9], allagata: [41, 9], lunapark: [2, 9],
     fabbriche: [2, 2], ghiaccio: [58, 2], televisori: [1, 2], balena: [41, 4],
     antenne: [2, 6], denti: [59, 7], piana: [1, 2]
   };
@@ -247,7 +254,7 @@
   W.genera = function (seme) {
     W.seme = seme;
     fgA.fill(0); bgA.fill(0); lq.fill(0); lt.fill(0);
-    W.casse = {}; W.luoghi = {}; W.citta = null;
+    W.casse = {}; W.luoghi = {}; W.citta = null; W.citte = {};
     W.diff = { fg: {}, bg: {} };
     colFatta.fill(0); statoR.fill(0);
     lqCache = []; lqSporco.fill(1);
@@ -342,6 +349,9 @@
     rovine: function (R, b) { rovine(R, b); },
     /* Lucidus City: citta.js */
     citta: function (R, b) { if (W.costruisciCitta) W.costruisciCitta(R, b, W.attrezzi); },
+    biblos: function (R, b) { if (W.costruisciCitta) W.costruisciCitta(R, b, W.attrezzi); },
+    partita: function (R, b) { if (W.costruisciCitta) W.costruisciCitta(R, b, W.attrezzi); },
+    veglia: function (R, b) { if (W.costruisciCitta) W.costruisciCitta(R, b, W.attrezzi); },
     fabbriche: function (R, b) { fabbriche(R, b); },
     piana: function (R, b) { piana(R, b); }
   };
@@ -510,7 +520,7 @@
       var x0;
       if (b.id === "spiaggia") x0 = b.x0 + 58;
       /* a Lucidus la fermata è il cuore del quartiere della stazione */
-      else if (b.id === "citta") x0 = b.x0 + Math.round(b.w * 0.26);
+      else if (b.citta) x0 = b.x0 + Math.round(b.w * (b.id === "citta" ? 0.26 : W.stazioneK ? W.stazioneK(b.id) : 0.26));
       else {
         var meta = b.x0 + Math.round(b.w * 0.3), best = 1e9;
         for (var x = b.x0 + 52; x <= b.x1 - 146; x++) {
@@ -987,6 +997,23 @@
     LQ.intorno(x, y);
     provaCadere(x, y);
     return true;
+  };
+
+  /* riparare: rimette il blocco com'era (gli operai, assedio.js) */
+  W.ripara = function (x, y, id, bg) {
+    if (y < 0 || y >= LH) return;
+    if (id != null) {
+      var i = y * LW + u.giraT(x);
+      scrivi(fgA, W.diff.fg, x, y, id);
+      if (B.solido(id) && lq[i]) { lq[i] = 0; lt[i] = 0; }
+      LQ.intorno(x, y);
+    }
+    if (bg != null) scrivi(bgA, W.diff.bg, x, y, bg);
+  };
+  /* era così quando il mondo è nato? */
+  W.originale = function (x, y, strato) {
+    var i = y * LW + u.giraT(x);
+    return !(i in (strato ? W.diff.bg : W.diff.fg));
   };
 
   /* togliere: restituisce la lista di quello che è caduto */
@@ -1530,15 +1557,20 @@
       } else if (attesa.lq[r]) liq[r] = attesa.lq[r];
     }
     return {
-      v: 2, lw: LW, lh: LH, seme: W.seme,
+      v: 2, lw: LW, lh: LH, seme: W.seme, mappa: firma(),
       fg: coppie(W.diff.fg), bg: coppie(W.diff.bg),
       lq: liq,
       casse: casse
     };
   };
+  /* com'è fatto il giro del mondo: se cambia, i vecchi cambiamenti non
+     stanno più al loro posto e si lasciano andare (lo zaino resta) */
+  function firma() { return BIOMI.map(function (b) { return b.id + b.w; }).join(","); }
   W.importa = function (o) {
     if (!o || o.v !== 2 || o.lw !== LW || o.lh !== LH) return false;
     W.genera(o.seme);
+    W.mappaCambiata = (o.mappa || "") !== firma();
+    if (W.mappaCambiata) { B.svuota(); return true; }
     var i, k, r;
     /* i cambiamenti aspettano che la loro regione nasca (finisci) */
     for (k = 0; k < o.fg.length; k += 2) {

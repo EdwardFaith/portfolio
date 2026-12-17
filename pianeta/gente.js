@@ -89,7 +89,9 @@
      ============================================================ */
   function nasce() {
     C = W.citta;
-    R = u.mulberry(W.seme * 31 + 4049);
+    /* ogni città la sua gente, e i suoi ricordi */
+    R = u.mulberry(W.seme * 31 + 4049 + (C.b.id === "citta" ? 0 : C.b.i * 7771));
+    mem = memDi(C.b.id);
     tutti = []; spariti = []; corpi = []; bestiole = [];
     var lavori = [];
     function lavoro(m, posto, orario, extra) { var l = { m: m, posto: posto, orario: orario }; for (var k in extra) l[k] = extra[k]; lavori.push(l); return l; }
@@ -524,7 +526,12 @@
         var d = Math.abs(u.dxPx(e.x, me.x)) + Math.abs(e.y - me.y) * 2;
         if (d < 5 * TS && d < bd) { bd = d; best = e; }
       });
-      if (best && !(P.G.uiAperta && P.G.uiAperta()) && Math.random() < 0.55) { FX.parla(best, battuta(best.p), 3.2); best.detto = P.tempo + 45; chiacchiera = 7; }
+      if (best && !(P.G.uiAperta && P.G.uiAperta()) && Math.random() < 0.55) {
+        var bt = battuta(best.p);
+        FX.parla(best, bt, 3.2); best.detto = P.tempo + 45; chiacchiera = 7;
+        /* chi prega si inginocchia */
+        if (best.preghiera) best.pregaFino = P.tempo + 5;
+      }
     }
   };
 
@@ -570,7 +577,11 @@
   function battuta(p) {
     var h = oraH, r = Math.random(), sp = sparitoDi(p);
     if (P.SE) { var bs = P.SE.battuta(p, nomeIntero); if (bs) return bs; }
-    if (p.eta === "bambino") return scegliA(["Coniglio! Coniglio!", "Ti va di giocare?", "La maestra dice di non parlare coi conigli.", "Hai visto " + sp.nome + "? Giocava con noi.", "Io non ho paura. Quasi."]);
+    /* la sera, chi è fuori prega; e di giorno a volte se ne parla */
+    if (p.eta !== "bambino" && (h >= 21 || h < 5) && r < 0.4) { var cp = corpoDi(p); if (cp) cp.preghiera = true; return GE.preghiera(); }
+    var cq = corpoDi(p); if (cq) cq.preghiera = false;
+    if (r > 0.86) return sulloScrittore(p);
+    if (p.eta === "bambino") return scegliA(["Coniglio! Coniglio!", "Il bambino ombra ieri era alto come una porta.", "Ti va di giocare?", "La maestra dice di non parlare coi conigli.", "Hai visto " + sp.nome + "? Giocava con noi.", "Io non ho paura. Quasi."]);
     if (r < 0.25) return h < 12 ? "Buongiorno, coniglio." : h < 19 ? "Buonasera." : "È tardi, coniglio. Vai a casa.";
     if (r < 0.45) return "Hai visto " + sp.nome + " " + sp.cognome + "? " + (sp.f ? "L'hanno vista " : "L'hanno visto ") + sp.visto + ".";
     if (r < 0.6) return frase(p.paura) + ". Ecco cosa mi fa paura.";
@@ -579,6 +590,53 @@
     return scegliA(["Dicono che vieni dal mare.", "Un coniglio bianco. Non se ne vedevano da prima.", "Non guardare l'occhio troppo a lungo.", "Hai le orecchie piene di cenere.", "La metro passa anche quando non c'è nessuno."]);
   }
   function scegliA(L) { return L[Math.floor(Math.random() * L.length)]; }
+
+  /* ============================================================
+     LO SCRITTORE: tutti sanno, o sospettano, di essere scritti.
+     A Biblos ne sono certi e pregano; a Nuova Partita dicono che è
+     un videogioco; a Veglia hanno paura di suo figlio, il bambino
+     ombra, e tengono la luce accesa; a Lucidus ci scherzano sopra.
+     ============================================================ */
+  var SCRITTORE = {
+    citta: [
+      "Mia nonna dice che siamo in un libro. Io dico che è un sogno. Però le giornate si ripetono un po' troppo.",
+      "C'è chi prega lo Scrittore prima di dormire. Io no. Io gli chiedo solo di non dimenticarsi di me.",
+      "Se siamo scritti, qualcuno ha scritto anche te, coniglio. Ti ha scritto bianco, chissà perché.",
+      "Il primo figlio dello Scrittore non l'ha mai finito di scrivere. Per questo è fatto d'ombra. Non uscire di notte."
+    ],
+    biblos: [
+      "Siamo in un libro. Lo senti quando giri l'angolo: c'è una pagina che si volta.",
+      "Lo Scrittore ci ha scritti in fretta. A me ha dato solo un nome e un mestiere. Il resto lo invento io.",
+      "Preghiamo perché non ci cancelli. Una riga tirata sopra, e non ci sei più. Come gli spariti.",
+      "Il suo primo figlio è un bambino d'ombra: una bozza buttata via. Diventa più grande ogni volta che qualcuno lo nomina. Ecco, l'ho nominato.",
+      "Scrittore che stai sopra la pagina, scrivici piano. E dacci un finale."
+    ],
+    partita: [
+      "Libro? No. Questo è un videogioco. Tu salti troppo in alto per essere vero.",
+      "Quando muori torni alla metro. Noi no. Noi siamo quelli che ti aspettano al tuo ritorno.",
+      "Alcuni dicono lo Scrittore. Io dico il Programmatore. Comunque qualcuno ci guarda da dietro il vetro.",
+      "Il bambino ombra è un errore del gioco. Un pezzo che non hanno tolto. E cresce, come i bachi.",
+      "Se trovi il cristallo verde, salvati. Io non posso: non ho il tasto."
+    ],
+    veglia: [
+      "Qui la luce non si spegne mai. Lui non entra dove c'è luce.",
+      "Il bambino ombra. Il primo figlio dello Scrittore. Era piccolo, quando ero piccola io. Adesso arriva ai tetti.",
+      "Preghiamo lo Scrittore di finirlo, quel bambino. O di cancellarlo. Purché smetta di crescere.",
+      "Siamo in un libro, e lui è la pagina che lo Scrittore non ha avuto il coraggio di strappare.",
+      "Se di notte senti un bambino che chiama papà, non rispondere. E stai sotto un lampione."
+    ]
+  };
+  function sulloScrittore(p) {
+    var L = SCRITTORE[C && C.b ? C.b.id : "citta"] || SCRITTORE.citta;
+    var k = (p.id + (mem.g[p.id] || 0) + Math.floor(P.tempo / 20)) % L.length;
+    return L[k];
+  }
+  GE.preghiera = function () {
+    var id = C && C.b ? C.b.id : "citta";
+    return scegliA(id === "veglia" ? ["Scrittore, tieni accesa la luce.", "Scrittore, finisci tuo figlio.", "Che non mi trovi stanotte. Amen."] :
+      id === "partita" ? ["Programmatore, non spegnere il gioco.", "Fa' che ci sia un altro livello.", "Salvami. Salvami. Salvami."] :
+      ["Scrittore, scrivici piano.", "Non cancellarmi, ti prego.", "Dacci un finale buono, Scrittore.", "Che la pagina non si volti stanotte."]);
+  };
   function suDiTe(p) {
     var st = P.G && P.G.stato ? P.G.stato() : {};
     var am = mem.a[p.id] || 0;
@@ -657,7 +715,8 @@
       ["cosa ami", function () { up.testo = "Amo " + p.affetto + "."; }],
       ["cosa temi", function () { up.testo = frase(p.paura) + "."; }],
       ["gli spariti", function () { var s = sparitoDi(p); up.testo = s.nome + " " + s.cognome + ". " + (s.f ? "Faceva la " + s.mestiere.f : "Faceva il " + s.mestiere.m) + ". L'ultima volta era " + s.visto + ", " + s.quando + ". Poi più niente."; }],
-      ["di me", function () { up.testo = suDiTe(p); }]
+      ["di me", function () { up.testo = suDiTe(p); }],
+      ["lo scrittore", function () { up.testo = sulloScrittore(p); }]
     ];
     var sa = P.SE && P.SE.argomento(p, up);
     if (sa) arg.push(sa);
@@ -863,6 +922,7 @@
   /* LA FIGURA: le gambe, il cappotto, le braccia, la testa */
   function figura(c, X, Y, e, t) {
     var p = e.p, F = p.faccia, s = F.alto, posa = e.posa, d = e.dir;
+    if (e.pregaFino > P.tempo && (posa === "in piedi" || posa === "guarda" || posa === "cammina")) posa = "prega";
     X = Math.round(X); Y = Math.round(Y);
     if (posa === "dorme") { dormiente(c, X, Y, p, t); return; }
     c.save();
@@ -871,15 +931,17 @@
     var sw = posa === "cammina" ? Math.sin(e.passo) : 0;
     var curvo = p.eta === "vecchio" ? 2 : 0;
     var seduto = posa === "seduto";
-    var sy = seduto ? 9 * s : 0;
+    var prega = posa === "prega";
+    var sy = seduto ? 9 * s : prega ? 8 * s : 0;
     c.scale(s, s);
     /* le gambe */
     c.fillStyle = "#121012";
-    if (seduto) { c.fillRect(-4, -14 + sy / s, 12, 4); c.fillRect(5, -12 + sy / s, 3, 12 - sy / s + 2); c.fillRect(-1, -14 + sy / s, 3, 3); }
+    if (prega) { c.fillRect(-7, -4, 11, 4); c.fillRect(2, -11, 3.5, 8); }
+    else if (seduto) { c.fillRect(-4, -14 + sy / s, 12, 4); c.fillRect(5, -12 + sy / s, 3, 12 - sy / s + 2); c.fillRect(-1, -14 + sy / s, 3, 3); }
     else if (posa === "scala") { var a = Math.sin(e.passo) * 3; c.fillRect(-5, -14 + a, 4, 14 - a); c.fillRect(1, -14 - a, 4, 14 + a); }
     else if (posa === "gioca") { var hop = Math.abs(Math.sin(t * 7 + p.id)) * 4; c.translate(0, -hop); c.fillRect(-4, -14, 3, 14); c.fillRect(1, -14, 3, 14); }
     else { c.save(); c.translate(-2, -14); c.rotate(sw * 0.4); c.fillRect(-1.5, 0, 3.5, 14); c.restore(); c.save(); c.translate(2, -14); c.rotate(-sw * 0.4); c.fillRect(-1.5, 0, 3.5, 14); c.restore(); }
-    var by = seduto ? sy / s : 0;
+    var by = seduto || prega ? sy / s : 0;
     c.translate(0, by);
     /* il cappotto (o la gonna) */
     c.fillStyle = F.cappotto;
@@ -919,6 +981,7 @@
       case "cammina": sc(1 + cu, -34, -sw * 0.5, 13); break;
       case "scala": sc(-4, -34, Math.PI + Math.sin(e.passo) * 0.4, 12); sc(4, -34, Math.PI - Math.sin(e.passo) * 0.4, 12); break;
       case "seduto": sc(2 + cu, -33, -0.9, 11); break;
+      case "prega": sc(1 + cu, -34, -2.5, 10); sc(3 + cu, -34, -2.3, 10); break;
       case "vende": sc(3, -33, -1.2 - Math.max(0, w) * 0.4, 11); break;
       case "cuce": sc(3, -33, -1.0 + w * 0.1, 11); break;
       case "lavora": sc(3, -33, -1.4 + Math.sin(t * 3 + e.p.id) * 0.6, 12);
@@ -1047,8 +1110,17 @@
   /* ============================================================
      IL SALVATAGGIO: amicizie, missioni, lettere
      ============================================================ */
-  GE.salva = function () { return mem; };
-  GE.carica = function (o) { mem = o && typeof o === "object" ? { a: o.a || {}, m: o.m || {}, l: o.l || {}, g: o.g || {} } : { a: {}, m: {}, l: {}, g: {} }; };
+  var memTutte = {};
+  function memVuota(o) { return o && typeof o === "object" ? { a: o.a || {}, m: o.m || {}, l: o.l || {}, g: o.g || {} } : { a: {}, m: {}, l: {}, g: {} }; }
+  function memDi(id) { if (!memTutte[id]) memTutte[id] = memVuota(null); return memTutte[id]; }
+  GE.salva = function () { return { citte: memTutte }; };
+  GE.carica = function (o) {
+    memTutte = {};
+    /* il salvataggio vecchio aveva solo Lucidus */
+    if (o && o.citte) for (var k in o.citte) memTutte[k] = memVuota(o.citte[k]);
+    else if (o) memTutte.citta = memVuota(o);
+    mem = memDi(C && C.b ? C.b.id : "citta");
+  };
   GE.svuota = function () { corpi.length = 0; bestiole.length = 0; };
   /* per le prove e per la mappa */
   GE.tutti = function () { return tutti; };
