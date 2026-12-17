@@ -58,6 +58,18 @@
   SE.nomeFase = function () { if (!S) return ""; return giornoPorte() ? "la notte" : NOMI_FASE[faseDi(S.giorno)]; };
   SE.caccia = function () { return giornoPorte() > 0; };
   SE.preso = function (id) { return !!(st && st.presi[id] != null); };
+  /* il primogenito (primogenito.js) mangia anche di giorno, fuori dalla
+     settimana: chi prende non torna, come chi prende lui di notte */
+  SE.portaVia = function (id) {
+    var s = P.G && P.G.stato ? P.G.stato() : null;
+    if (!s) return false;
+    if (!s.settimana) s.settimana = nuovo();
+    var se = s.settimana;
+    if (se.presi[id] != null) return false;
+    se.presi[id] = Math.max(1, Math.floor(s.giorno / 3));
+    cacheChiuse = null;
+    return true;
+  };
 
   /* ============================================================
      LA GENTE: chi è preso non c'è, il giorno delle porte si sta in casa
@@ -465,7 +477,7 @@
       }
       vaiVerso(bb.ultimo.x, bb.ultimo.y, veloce, dt);
       var presa = 12 + bb.h * 0.15;
-      if (!nascosto() && me.morto <= 0 && Math.abs(u.dxPx(bb.x, me.x)) < presa && me.y > bb.y - bb.h - 10 && me.y - 46 < bb.y + 10) prendeTe();
+      if (!nascosto() && me.morto <= 0 && Math.abs(u.dxPx(bb.x, me.x)) < presa && me.y > bb.y - bb.h - 10 && me.y - 34 < bb.y + 10) prendeTe();
       return;
     }
     if (bb.stato === "cerca") {

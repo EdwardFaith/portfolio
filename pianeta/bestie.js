@@ -531,7 +531,7 @@
     var dx = Math.abs(u.dxPx(e.x, C.x)), ey0 = e.y - e.h, ey1 = e.y;
     if (e.specie === "verme") { var dy = (C.y - 23) - e.y; return dx < 20 && Math.abs(dy) < 30; }
     if (e.specie === "ragnosole") { var dy2 = (C.y - 23) - (e.y - 20); return dx * dx + dy2 * dy2 < 62 * 62; }
-    return dx < e.w + 9 && ey0 < C.y && ey1 > C.y - 46;
+    return dx < e.w + 9 && ey0 < C.y && ey1 > C.y - 34;
   }
 
   function spara(e) {

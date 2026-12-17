@@ -335,6 +335,11 @@
     for (var i = 0; i < esplo.length && i < s.length; i++) esplo[i] = s.charCodeAt(i) === 49 ? 1 : 0;
     stato.fermate = stato.fermate || {};
     stato.visti = stato.visti || {};
+    /* le quattro città stanno sulla linea da subito: dalla metro ci si va
+       senza averle scoperte. Gli altri posti si scoprono camminando */
+    (W.BIOMI || []).forEach(function (b, i) {
+      if (b.citta && W.fermate && W.fermate.some(function (f) { return f.r === i; })) stato.fermate[i] = 1;
+    });
   }
   function esploInStato() {
     var a = new Array(esplo.length);
@@ -416,9 +421,41 @@
   }
 
   var tooltip = null;
+  /* la scheda di un oggetto: nome, e sotto tutto quello che fa */
+  function schedaOggetto(it) {
+    var R = [{ t: O.nome(it) + (it.n > 1 ? " ×" + it.n : ""), col: it.id === "arma" ? O.COL_RAR[it.rar] : "#efe6d0" }];
+    if (it.id === "arma") {
+      var f = O.FORME[it.forma] || {}, tipi = { mischia: "corpo a corpo", affondo: "affondo", tiro: "a distanza", carica: "si carica tenendo premuto", fulmine: "fulmine a catena", fiamma: "fiamma continua" };
+      R.push({ t: O.RARITA[it.rar] + " · livello " + it.liv + " · " + (tipi[f.tipo] || f.tipo) });
+      R.push({ t: "danno " + it.danno + " · " + (1 / Math.max(0.05, it.cad)).toFixed(1) + " colpi al secondo" + (f.en ? " · energia " + f.en : "") });
+      var ab = [];
+      if (f.portata) ab.push("portata " + f.portata);
+      if (f.raffica) ab.push("raffica di " + f.raffica);
+      if (f.esplode) ab.push("esplode");
+      if (f.scudo) ab.push("para i colpi");
+      if (f.plana) ab.push("fa planare");
+      if (f.rompe) ab.push("rompe i blocchi");
+      if (f.cancella) ab.push("cancella");
+      if (f.beve) ab.push("beve vita");
+      if (f.brucia) ab.push("brucia");
+      if (f.rallenta) ab.push("rallenta");
+      if (f.tela) ab.push("taglia le tele");
+      if (ab.length) R.push({ t: ab.join(" · ") });
+      if (it.mal && O.MALEDIZIONI[it.mal]) R.push({ t: "maledizione: " + O.MALEDIZIONI[it.mal].desc, col: "#ff6a52" });
+    } else {
+      var d = O.descrivi(it);
+      if (d) R.push({ t: d });
+      var def = O.def[it.id];
+      if (def) {
+        if (def.cura) R.push({ t: "cura " + def.cura });
+        if (def.tipo === "piccone") R.push({ t: "potenza " + def.pot + " · portata " + def.portata });
+        if (def.tipo === "lancio") R.push({ t: "danno " + def.danno });
+      }
+    }
+    return R;
+  }
   function disegnaHUD(c, t, dt) {
     hot.length = 0;
-    tooltip = null;
     var m = P.mouse;
     var tocco = !!P.TOCCO_ATTIVO;
     /* ---- la barra in basso ---- */
@@ -581,43 +618,39 @@
     /* la cosa presa col mouse segue il mouse */
     if (inMano) casellaVolante(c, m.x - 20, m.y - 20, 40, inMano, t);
     if (tooltip && !inMano) {
-      var it = tooltip.it;
-      var n1 = O.nome(it), n2 = O.descrivi(it);
+      var it = tooltip.it, righe = schedaOggetto(it);
       c.font = "13px " + FONT;
-      var ww = Math.max(c.measureText(n1).width, c.measureText(n2).width) + 18;
-      var tx0 = Math.min(VW - ww - 6, m.x + 16), ty0 = Math.min(VH - 50, m.y + 14);
-      c.fillStyle = "rgba(10,8,8,0.92)"; c.fillRect(tx0, ty0, ww, n2 ? 42 : 24);
-      c.strokeStyle = "rgba(196,33,28,0.6)"; c.strokeRect(tx0 + 0.5, ty0 + 0.5, ww - 1, (n2 ? 42 : 24) - 1);
-      c.fillStyle = it.id === "arma" ? O.COL_RAR[it.rar] : "#efe6d0"; c.fillText(n1, tx0 + 9, ty0 + 16);
-      if (n2) { c.font = "11px " + FONT; c.fillStyle = "rgba(235,228,209,0.65)"; c.fillText(n2, tx0 + 9, ty0 + 33); }
-    }
-
-    /* ---- il nome di quello che c'è sotto il cursore, nel mondo ---- */
-    if (!tooltip && !inMano && !P.TOCCO_ATTIVO && m.mosso && P.mira && !G.uiAperta() && !ui.mappa && !ui.aiuto && !morteInfo && !sopraHot(m.x, m.y)) {
-      var nq = nomeQui(P.mira);
-      if (nq) {
-        c.font = "12px " + FONT;
-        var w1 = c.measureText(nq.nome).width; c.font = "10px " + FONT;
-        var w2 = nq.sotto ? c.measureText(nq.sotto).width : 0, ww2 = Math.max(w1, w2) + 16, hh2 = nq.sotto ? 34 : 20;
-        var qx = Math.min(VW - ww2 - 6, m.x + 16), qy = Math.min(VH - hh2 - 6, m.y + 16);
-        c.fillStyle = "rgba(10,8,8,0.82)"; c.fillRect(qx, qy, ww2, hh2);
-        c.fillStyle = nq.col || "#efe6d0"; c.fillRect(qx, qy, 2, hh2);
-        c.font = "12px " + FONT; c.fillStyle = nq.col || "#efe6d0"; c.fillText(nq.nome, qx + 9, qy + 14);
-        if (nq.sotto) { c.font = "10px " + FONT; c.fillStyle = "rgba(235,228,209,0.6)"; c.fillText(nq.sotto, qx + 9, qy + 28); }
+      var ww = 0, k2;
+      for (k2 = 0; k2 < righe.length; k2++) { c.font = (k2 ? "11px " : "13px ") + FONT; ww = Math.max(ww, c.measureText(righe[k2].t).width); }
+      ww += 20;
+      var hh = 12 + righe.length * 16 + 4;
+      var tx0 = Math.max(4, Math.min(VW - ww - 6, m.x + 16)), ty0 = Math.max(4, Math.min(VH - hh - 6, m.y + 14));
+      c.fillStyle = "rgba(10,8,8,0.95)"; c.fillRect(tx0, ty0, ww, hh);
+      c.strokeStyle = "rgba(196,33,28,0.6)"; c.strokeRect(tx0 + 0.5, ty0 + 0.5, ww - 1, hh - 1);
+      for (k2 = 0; k2 < righe.length; k2++) {
+        c.font = (k2 ? "11px " : "13px ") + FONT;
+        c.fillStyle = righe[k2].col || (k2 ? "rgba(235,228,209,0.72)" : "#efe6d0");
+        c.fillText(righe[k2].t, tx0 + 10, ty0 + 17 + k2 * 16);
       }
     }
 
+    /* ---- il nome di quello che c'è sotto il cursore, nel mondo ---- */
+    /* niente nome sotto il cursore nel mondo: le descrizioni stanno solo
+       nel menu, nell'inventario e nel crafting (schedaOggetto) */
+
     /* ---- la morte ---- */
     if (P.SE) P.SE.disegnaHUD(c, VW, VH, dt, FONT);
+    if (P.PG) P.PG.disegnaHUD(c, VW, VH, dt);
     if (morteInfo) {
       morteInfo.t += dt;
       var mk = Math.min(1, morteInfo.t * 1.5);
-      c.fillStyle = morteInfo.chi === "bambino" ? "rgba(0,0,0," + (0.9 * mk) + ")" : "rgba(40,0,2," + (0.55 * mk) + ")"; c.fillRect(0, 0, VW, VH);
+      var mangiato = morteInfo.chi === "primogenito";
+      c.fillStyle = morteInfo.chi === "bambino" || mangiato ? "rgba(0,0,0," + (0.9 * mk) + ")" : "rgba(40,0,2," + (0.55 * mk) + ")"; c.fillRect(0, 0, VW, VH);
       c.textAlign = "center"; c.globalAlpha = mk;
       var preso = morteInfo.chi === "bambino";
-      c.font = "bold 44px " + FONT; c.fillStyle = "#e9dfcb"; c.fillText(preso ? "TI HA PRESO" : "SEI MORTO", VW / 2, VH * 0.42);
+      c.font = "bold 44px " + FONT; c.fillStyle = "#e9dfcb"; c.fillText(mangiato ? "TI HA MANGIATO" : preso ? "TI HA PRESO" : "SEI MORTO", VW / 2, VH * 0.42);
       c.font = "14px " + FONT; c.fillStyle = "rgba(235,228,209,0.75)";
-      c.fillText(preso ? "lui non si ferisce. Si scappa, ci si nasconde." : morteInfo.perse ? "le ossa che avevi addosso sono rimaste per terra: " + morteInfo.perse : "ti svegli dove ti sei svegliato la prima volta", VW / 2, VH * 0.42 + 34);
+      c.fillText(mangiato ? "il primogenito dello Scrittore non muore. Adesso è più grande. A una certa, si scappa." : preso ? "lui non si ferisce. Si scappa, ci si nasconde." : morteInfo.perse ? "le ossa che avevi addosso sono rimaste per terra: " + morteInfo.perse : "ti svegli dove ti sei svegliato la prima volta", VW / 2, VH * 0.42 + 34);
       c.globalAlpha = 1; c.textAlign = "left";
     }
   }
@@ -793,7 +826,7 @@
       if (e.vita <= 0 || (e.alfa != null && e.alfa < 0.3)) continue;
       if (Math.abs(u.dxPx(e.x, p.x)) < e.w + 5 && p.y < e.y + 3 && p.y > e.y - e.h - 5)
         return { nome: e.s.nome || e.specie, col: e.s.amico ? "#9affc8" : e.s.neutro ? (e.rabbia > 0 ? "#ff8a70" : "#e8d8a8") : "#ff8a70",
-          sotto: e.s.amico ? "" : (e.s.neutro ? (e.rabbia > 0 ? "ce l'ha con te · " : "della città · non ti attacca · ") : "") + "vita " + Math.max(0, Math.ceil(e.vita)) + " / " + Math.ceil(e.vitaMax) };
+          sotto: e.s.amico ? "" : (e.s.neutro ? (e.rabbia > 0 ? "ce l'ha con te · " : "della città · non ti attacca · ") : "") + (e.specie === "primogenito" ? "non muore · si scioglie fra " + Math.max(0, Math.ceil(e.res)) + " / " + e.resMax : "vita " + Math.max(0, Math.ceil(e.vita)) + " / " + Math.ceil(e.vitaMax)) };
     }
     if (P.GE && P.GE.corpi) {
       var gl = P.GE.corpi();
@@ -1120,6 +1153,7 @@
   function interfaccia() {
     var m = P.mouse;
     m.sopraUI = false;
+    tooltip = null;
     var premibile = false;
     for (var j = hot.length - 1; j >= 0; j--) {
       var h = hot[j];
@@ -1373,6 +1407,7 @@
       if (P.RG) P.RG.passo(dt, CI.notte(stato.ora));
       if (P.AS) P.AS.passo(dt, stato);
       if (P.SE) P.SE.passo(dt, stato);
+      if (P.PG) P.PG.passo(dt, stato);
       if (P.GE) P.GE.passo(dt, stato);
       if (MT) MT.passo(dt);
       if (!(MT && MT.dentro)) scopri(Math.floor(C.x / TS), Math.floor(C.y / TS), vw);
@@ -1465,6 +1500,7 @@
     if (P.AS) P.AS.disegnaSopra(ctx, camX, camY, vw, vh, t);
     if (P.GE) P.GE.disegnaSopra(ctx, camX, camY, vw, vh, t);
     if (P.SE) P.SE.disegnaSopra(ctx, camX, camY, vw, vh, t);
+    if (P.PG) P.PG.disegnaSopra(ctx, camX, camY, vw, vh, t);
     if (MT) MT.disegnaSopra(ctx, camX, camY, vw, vh, t);
     BE.disegnaSopra(ctx, camX, camY, vw, vh, t);
     /* il riquadro del blocco che si punta */

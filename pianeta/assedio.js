@@ -585,7 +585,7 @@
      IL PASSO
      ============================================================ */
   AS.passo = function (dt, stato) {
-    passoOmbra(dt, stato);
+    /* il bambino ombra è diventato il primogenito dello Scrittore: primogenito.js */
     var c = citta();
     if (!c || !c.bunker) return;
     ST = stato.assedio = stato.assedio || { attesa: 240, fase: "pace", ferite: [], rotte: {}, ira: 0, calma: 0, carri: {} };
@@ -1029,9 +1029,8 @@
       c.fillStyle = "#8aff5a"; c.beginPath(); c.arc(SX, SY, 5, 0, 6.3); c.fill();
     }
   };
-  /* sopra il buio: il lampeggiante rosso delle sirene (e il bambino ombra) */
+  /* sopra il buio: il lampeggiante rosso delle sirene */
   AS.disegnaSopra = function (c, camX, camY, vw, vh, t) {
-    disegnaBambino(c, camX, camY, vw, vh, t);
     var ci = citta();
     if (!ci || !ci.sirene || !allarme()) return;
     c.save(); c.globalCompositeOperation = "lighter";
@@ -1120,10 +1119,12 @@
     var s0 = u.fra(vw / 1000, 0.55, 1) * 0.85;
     c.save(); c.globalAlpha = alfa * 0.9;
     /* strisciano piano: il punto da cui si guarda scivola indietro */
-    var cl = u.giraPx(cx - t * 5), passo = 130, bs = Math.floor(cl / TS / passo) * passo;
+    var cl = u.giraPx(cx - t * 5), passo = 260, bs = Math.floor(cl / TS / passo) * passo;
     for (var k = -5; k <= 5; k++) {
       var wx = bs + k * passo + 60, seme = ((Math.floor(wx / passo) * 2654435761) >>> 0) % 7;
-      if (seme === 3 || seme === 5) continue;
+      /* una lumaca ogni tanto, non in ogni punto dell'orizzonte: solo uno
+         dei sette semi ne ha una, e i posti sono larghi il doppio */
+      if (seme !== 0) continue;
       var bio = W.bioma(u.giraT(wx));
       if (bio === "mare" || bio === "allagata") continue;
       var px = vw / 2 + u.dxPx(cl, wx * TS) * 0.06 * zoom;
