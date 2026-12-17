@@ -1125,6 +1125,7 @@
   /* per le prove e per la mappa */
   GE.tutti = function () { return tutti; };
   GE.corpi = function () { return corpi; };
+  GE.bestiole = function () { return bestiole; };
   GE.spariti = function () { return spariti; };
   GE.figura = function (c, X, Y, e, t) { figura(c, X, Y, e, t); };
   GE.casaLuce = function (i) { return casaLuce && casaLuce[i]; };

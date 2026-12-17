@@ -18,10 +18,10 @@
      · poi si allunga, le braccia diventano troppo lunghe;
      · alla fine è il ragno: otto zampe, sei occhi, più veloce di te.
 
-   Non muore. Si può colpire: ha una resistenza, e quando la finisci
-   si scioglie in inchiostro e se ne va. Poi torna. È un mimic senza
-   fine: a una certa non resta che scappare (lontano, sotto terra, in
-   metro, nascosti).
+   Si può uccidere (nel pianeta si uccide tutto): ha una vita, e quando
+   la finisci muore. Ma lo Scrittore non smette di scrivere: tre giorni
+   dopo ne arriva un altro, più piccolo. Finché è vivo cresce, e a una
+   certa conviene scappare (lontano, sotto terra, in metro, nascosti).
 
    Lo stato sta nel salvataggio: stato.primogenito.
    ============================================================ */
@@ -39,8 +39,8 @@
     "Mi hai scritto tu?", "Il sole qui è finto. Lo so.", "Le mie mani restano bianche.", "Coniglio codardo.",
     "Non mi chiuderete in una bottiglia.", "Gioca con me.", "Lo Scrittore voleva un amico. Eccomi.",
     "Corri. Mi piace quando corri.", "Ogni pagina che giri, io cresco."];
-  var FRASI_TORNA = ["Torno.", "Mi hai cancellato solo un po'.", "Ci vediamo nella prossima pagina.",
-    "L'inchiostro non finisce.", "Ricordati di me, fratello."];
+  var FRASI_TORNA = ["Fratello…", "Mi hai cancellato.", "Lo Scrittore ne scriverà un altro.",
+    "L'inchiostro finisce. Anche il mio.", "Ricordati di me, fratello."];
   var VIANDANTI = ["un viandante", "una viandante", "un pescatore", "una mendicante", "un pellegrino", "una sposa senza sposo", "un postino"];
 
   var e = null;        /* lui, quando c'è: un corpo dentro BE.tutti */
@@ -103,11 +103,14 @@
     if (b.res <= 0) battuto(b);
   }
 
-  /* lo batti: si scioglie, se ne va, tornerà più grande */
+  /* lo batti: muore. Nel pianeta si uccide tutto, anche lui. Ma lo
+     Scrittore non smette di scrivere: fra tre giorni ne arriva un altro,
+     più piccolo di com'era lui */
   function battuto(b) {
     st.battuto++;
-    st.cresce += 0.6;
-    st.t = 40 + Math.random() * 35;
+    st.cresce = Math.max(0, st.cresce * 0.5);
+    st.t = 3 * (P.CI && P.CI.GIORNO || 720);
+    FX.sangue && FX.sangue(b.x, b.y - b.h * 0.5, 16);
     FX.fumo(b.x, b.y - b.h * 0.5, 18, INK);
     FX.fumo(b.x, b.y - b.h * 0.2, 10, "#140c18");
     for (var k = 0; k < 3; k++) P.nota(140 - k * 30, 60, 0.9, 0.05, "sawtooth", k * 0.12, 0.01);
@@ -115,8 +118,8 @@
     var dono = 2 + Math.floor(Math.random() * 4) + Math.floor(st.cresce);
     BE.cadi(b.x, b.y - 20, { id: "osso", n: dono });
     if (Math.random() < 0.35) BE.cadi(b.x, b.y - 20, { id: "occhio", n: 1 });
-    dici(st.battuto === 1 ? "si è sciolto nell'inchiostro. Non è morto: tornerà, più grande."
-      : "battuto, per la " + st.battuto + "ª volta. Tornerà più grande.");
+    dici(st.battuto === 1 ? "il primogenito dello Scrittore è morto. Fra tre giorni ne arriva un altro."
+      : "ucciso, per la " + st.battuto + "ª volta. Fra tre giorni lo Scrittore ne scrive un altro.");
     vaVia(b, 2.2);
   }
   function vaVia(b, vel) { b.va = vel || 0.8; b.stato = "va"; }

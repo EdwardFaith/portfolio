@@ -389,7 +389,7 @@
     }
     var X0 = (tx - 1) * TS, Y0 = (ty - 1) * TS, dentro = [];
     if (P.BE && !strato) P.BE.tutti.forEach(function (e) {
-      if (e.vita <= 0 || e.s.amico) return;
+      if (e.vita <= 0) return;   /* la gomma cancella anche gli amici: qui si cancella tutto */
       if (u.dxPx(e.x, X0 + 3 * TS) > -e.w && u.dxPx(e.x, X0) < e.w && Y0 < e.y && Y0 + 3 * TS > e.y - e.h) dentro.push(e);
     });
     C.gomma.n = celle.length + dentro.length;

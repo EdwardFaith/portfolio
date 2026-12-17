@@ -242,6 +242,23 @@
       }
     };
   };
+  /* il pannello degli eventi (eventi.js): un sipario e si è altrove */
+  G.teletrasporta = function (tx, ty, poi) {
+    chiudiTutto(); ui.linea = false; ui.mappa = 0; ui.aiuto = false;
+    if (MT.dentro) MT.dentro = false;
+    P.snd("inchiostro");
+    sipario = {
+      t: 0, fn: function () {
+        if (W.assicura) W.assicura(tx);
+        if (ty == null) ty = W.alto[u.giraT(tx)] - 2;
+        C.posa(tx, ty); C.dir = 1;
+        cam.x = C.x - VW / zoom / 2; cam.y = C.y - VH / zoom / 2;
+        if (W.cittaDi) { var cq = W.cittaDi(tx, 600); if (cq) W.citta = W.cittaQui = cq; }
+        salva();
+        if (poi) setTimeout(poi, 60);
+      }
+    };
+  };
   /* si è scelto il museo: il viaggio si riavvolge */
   G.viaggio = function () {
     salva();
@@ -826,7 +843,7 @@
       if (e.vita <= 0 || (e.alfa != null && e.alfa < 0.3)) continue;
       if (Math.abs(u.dxPx(e.x, p.x)) < e.w + 5 && p.y < e.y + 3 && p.y > e.y - e.h - 5)
         return { nome: e.s.nome || e.specie, col: e.s.amico ? "#9affc8" : e.s.neutro ? (e.rabbia > 0 ? "#ff8a70" : "#e8d8a8") : "#ff8a70",
-          sotto: e.s.amico ? "" : (e.s.neutro ? (e.rabbia > 0 ? "ce l'ha con te · " : "della città · non ti attacca · ") : "") + (e.specie === "primogenito" ? "non muore · si scioglie fra " + Math.max(0, Math.ceil(e.res)) + " / " + e.resMax : "vita " + Math.max(0, Math.ceil(e.vita)) + " / " + Math.ceil(e.vitaMax)) };
+          sotto: e.s.amico ? "" : (e.s.neutro ? (e.rabbia > 0 ? "ce l'ha con te · " : "della città · non ti attacca · ") : "") + (e.specie === "primogenito" ? "vita " + Math.max(0, Math.ceil(e.res)) + " / " + e.resMax : "vita " + Math.max(0, Math.ceil(e.vita)) + " / " + Math.ceil(e.vitaMax)) };
     }
     if (P.GE && P.GE.corpi) {
       var gl = P.GE.corpi();

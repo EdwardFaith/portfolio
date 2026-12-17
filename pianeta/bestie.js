@@ -148,8 +148,8 @@
     falena: { nome: "falena", vita: 12, danno: 6, w: 10, h: 10, vel: 140, vola: 1, kb: 100, giro: 360, cadono: [["seta", 1, 1, 0.3]] },
     morto: { nome: "morto con la lampada", vita: 52, danno: 15, w: 12, h: 54, vel: 72, kb: 240, giro: 440, cadono: [["osso", 2, 6, 0.9], ["lumino", 1, 2, 0.3]] },
     figlio: { nome: "figlio del ragno", vita: 14, danno: 7, w: 11, h: 11, vel: 170, kb: 140, giro: 900, cadono: [["seta", 1, 1, 0.4]] },
-    sagoma: { nome: "sagoma con la valigia", vita: 9999, danno: 0, w: 11, h: 52, vel: 40, amico: 1 },
-    armaiolo: { nome: "l'armaiolo", vita: 9999, danno: 0, w: 12, h: 54, vel: 0, amico: 1 },
+    sagoma: { nome: "sagoma con la valigia", vita: 30, danno: 0, w: 11, h: 52, vel: 40, amico: 1 },
+    armaiolo: { nome: "l'armaiolo", vita: 120, danno: 0, w: 12, h: 54, vel: 0, amico: 1 },
     ragnosole: { nome: "il ragno grande come il sole", vita: 1500, danno: 22, w: 60, h: 70, vel: 260, vola: 1, kb: 420, giro: 2000, boss: 1, cadono: [] },
     /* LE BESTIE DELLE REGIONI (regioni.js). `come`: si muovono come una
        specie di prima (il cane, il ragno, l'ombra...), ma sono loro.
@@ -642,7 +642,9 @@
      COLPIRE
      ============================================================ */
   function ferisciBestia(e, danno, daX, kb, zitto, o) {
-    if (e.s.amico || e.vita <= 0) return false;
+    /* nel pianeta si può uccidere tutto: anche chi è amico (le sagome con
+       la valigia, l'armaiolo). Solo le esplosioni dei suoi non lo toccano */
+    if (e.vita <= 0 || (e.s.amico && o && o.daCitta)) return false;
     /* chi è della città sa chi l'ha colpito (assedio.js) */
     if (e.s.ferito && e.s.ferito(e, danno, o || {}) === false) return false;
     if ((e.specie === "ombra" || e.s.come === "ombra") && e.alfa < 0.3) return false;
@@ -706,7 +708,7 @@
     var n = 0;
     for (var i = 0; i < tutti.length; i++) {
       var e = tutti[i];
-      if (e.s.amico || e.vita <= 0) continue;
+      if (e.vita <= 0) continue;
       var dx = u.dxPx(x, e.x), dy = (e.y - e.h / 2) - y;
       var raggioE = Math.max(e.w, e.h / 2) * 0.8;
       var d = Math.sqrt(dx * dx + dy * dy) - raggioE;
@@ -715,6 +717,8 @@
       if (da > arco / 2 + 0.35 && d > 10) continue;
       if (ferisciBestia(e, danno, x, kb, false, o)) n++;
     }
+    /* e tutto il resto: la gente, i cani, i gatti, il Bambino, le sagome della metro (tutto.js) */
+    if (P.TU) n += P.TU.arco(x, y, r, ang, arco, danno, o);
     return n;
   };
 
@@ -725,7 +729,7 @@
       var best = null, bd = 1e9;
       for (var i = 0; i < tutti.length; i++) {
         var e = tutti[i];
-        if (e.s.amico || e.vita <= 0 || preso[i]) continue;
+        if (e.vita <= 0 || preso[i]) continue;
         var dx = u.dxPx(px, e.x), dy = (e.y - e.h / 2) - py, d = Math.sqrt(dx * dx + dy * dy);
         if (k === 0) {
           var a = Math.atan2(dy, dx), da = Math.abs(((a - ang + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
@@ -757,7 +761,7 @@
   };
   BE.mercanteVicino = function (x, y) {
     var a = BE.armaiolo;
-    if (!a) return false;
+    if (!a || a.vita <= 0 || a.morto) return false;
     return Math.abs(u.dxPx(x, a.x)) < 110 && Math.abs(y - a.y) < 70;
   };
   BE.rumore = function (x, y) { /* lo scavo sveglia chi è vicino */ };
@@ -826,8 +830,10 @@
       colpi.splice(i, 1);
     }
   };
-  function esplosione(x, y, r, danno, amico) {
+  function esplosione(x, y, r, danno, amico, mio) {
     var tx = Math.floor(u.giraPx(x) / TS), ty = Math.floor(y / TS);
+    /* se è una bomba del coniglio prende anche la gente e le bestiole (tutto.js) */
+    if (mio && P.TU) P.TU.area(x, y, r * TS * 1.6, danno);
     var giu = W.esplodi(tx, ty, r);
     giu.forEach(function (it) { BE.cadi(x, y, it); });
     for (var i = 0; i < tutti.length; i++) {
@@ -861,7 +867,7 @@
       var p = colpi[i];
       p.t += dt;
       if (p.t > p.vita) {
-        if (p.esplode) esplosione(p.x, p.y, p.esplode, p.danno, p.amico);
+        if (p.esplode) esplosione(p.x, p.y, p.esplode, p.danno, p.amico, p.amico && !p.citta);
         colpi.splice(i, 1); continue;
       }
       var finito = false;
@@ -881,7 +887,7 @@
             P.snd("atterra", 0.4);
             continue;
           }
-          if (p.esplode) { esplosione(p.x, p.y, p.esplode, p.danno, p.amico); }
+          if (p.esplode) { esplosione(p.x, p.y, p.esplode, p.danno, p.amico, p.amico && !p.citta); }
           else if (p.botto) botto(p.x, p.y, p.botto);
           else {
             FX.polvere(p.x, p.y, p.tipo === "latte" || p.tipo === "goccia" ? "#e8e2d2" : "#8a8478", 3);
@@ -899,18 +905,23 @@
         if (p.amico) {
           for (var j = 0; j < tutti.length; j++) {
             var e = tutti[j];
-            if (e.s.amico || e.vita <= 0 || p.preso[j]) continue;
-            if (p.citta && e.s.neutro) continue;
+            if (e.vita <= 0 || p.preso[j]) continue;
+            if (p.citta && (e.s.neutro || e.s.amico)) continue;
             var dx = Math.abs(u.dxPx(p.x, e.x));
             var hit = e.specie === "ragnosole" ? (dx * dx + Math.pow(p.y - (e.y - 30), 2) < 70 * 70) : (dx < e.w + 4 && p.y > e.y - e.h - 4 && p.y < e.y + 4);
             if (e.specie === "verme") hit = dx < 18 && Math.abs(p.y - e.y) < 18;
             if (!hit) continue;
-            if (p.esplode) { esplosione(p.x, p.y, p.esplode, p.danno, true); finito = true; break; }
+            if (p.esplode) { esplosione(p.x, p.y, p.esplode, p.danno, true, !p.citta); finito = true; break; }
             ferisciBestia(e, p.danno, p.x - p.vx * 0.05, p.tipo === "palla" ? 260 : 160, !!p.zitto, { mal: p.mal, acqua: p.acqua, rallenta: p.rallenta, brucia: p.brucia, fuoco: p.tipo === "fiamma", citta: p.citta });
             if (p.botto) botto(p.x, p.y, p.botto);
             if (p.mal === "beve") C.vita = Math.min(C.vitaMax, C.vita + p.danno * 0.1);
             p.preso[j] = 1;
             if (!p.attraversa) { finito = true; break; }
+          }
+          /* il resto del mondo: la gente, le bestiole, il Bambino, le sagome (tutto.js) */
+          if (!finito && !p.citta && P.TU && P.TU.punto(p.x, p.y, p.danno, p.preso)) {
+            if (p.esplode) esplosione(p.x, p.y, p.esplode, p.danno, true, !p.citta);
+            if (!p.attraversa || p.esplode) finito = true;
           }
         } else if (C.morto <= 0) {
           var dxc = Math.abs(u.dxPx(p.x, C.x));

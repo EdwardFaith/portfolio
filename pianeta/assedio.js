@@ -540,6 +540,8 @@
   }
   /* la città è arrabbiata: hai colpito i soldati, gli operai, la gente (la polizia ti attacca solo allora) */
   AS.ira = function () { return !!(ST && ST.ira > 0); };
+  /* chi uccide la gente della città se la ritrova contro (tutto.js) */
+  AS.provoca = function (x) { provoca({ x: x }); };
   AS.assalto = function () { if (ST && citta() && ST.fase === "pace") { inizia(); return true; } return false; };
   function arriva() {
     var x = C.x + ST.da * 42 * TS, tx = u.giraT(Math.floor(x / TS));
@@ -1227,6 +1229,8 @@
     var b = AS.bambino;
     if (b && (b.morto || b.vita <= 0 || BE.tutti.indexOf(b) < 0)) b = AS.bambino = null;
     if (b) return;
+    if (!P.CI.notte(stato.ora)) Om.tregua = 0;   /* ucciso: fino al giorno dopo non torna */
+    if (Om.tregua) return;
     if (!P.CI.notte(stato.ora) || (P.MT && P.MT.dentro) || C.morto > 0) return;
     Om.t -= dt;
     if (Om.t > 0) return;
@@ -1277,13 +1281,20 @@
       vaVia(e, "ti ha preso. Ride, e diventa più grande.");
     }
   }
+  /* nel pianeta si uccide tutto: anche lui. Ogni colpo lo fa più piccolo,
+     e quando la vita finisce muore davvero (per stanotte) */
   function feritoBambino(e) {
-    so().cresce += 0.5;
-    vaVia(e, "non si uccide il figlio dello Scrittore: si scioglie, e torna");
-    return false;
+    e.guardato = true;
+    return true;
   }
-  S.bambino = { nome: "il bambino ombra", vita: 99999, danno: 0, w: 8, h: 44, vel: 60, kb: 0, giro: 999, innocuo: 1, resta: 1, senzaBarra: 1, pesante: 1,
-    cadono: [], pensa: pensaBambino, disegna: function () { }, ferito: feritoBambino };
+  function muoreBambino(e) {
+    so().cresce = Math.max(0, so().cresce - 1); so().tregua = 1;
+    AS.bambino = null;
+    if (P.FX) { FX.fumo(e.x, e.y - e.h / 2, 22, "#050306"); FX.fumo(e.x, e.y - e.h, 10, "#140c18"); }
+    dici("il bambino ombra è morto. Stanotte non torna.");
+  }
+  S.bambino = { nome: "il bambino ombra", vita: 700, danno: 0, w: 8, h: 44, vel: 60, kb: 0, giro: 999, innocuo: 1, resta: 1, pesante: 1, polvere: 1,
+    cadono: [["osso", 4, 9, 1], ["occhio", 1, 2, 0.6]], pensa: pensaBambino, disegna: function () { }, ferito: feritoBambino, muore: muoreBambino };
 
   function disegnaBambino(c, camX, camY, vw, vh, t) {
     var e = AS.bambino;

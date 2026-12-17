@@ -435,6 +435,20 @@
      IL DISEGNO DI MEZZO — dopo i blocchi, prima del coniglio:
      le sagome sulle panche e le cifre degli orologi
      ============================================================ */
+  /* le sagome si possono uccidere (nel pianeta si uccide tutto): chi è
+     morta resta morta, scritta nel salvataggio (stato.sagomeMetro) */
+  function morte() { var s = P.G && P.G.stato ? P.G.stato() : null; if (!s) return {}; return s.sagomeMetro || (s.sagomeMetro = {}); }
+  function morta(g, k) { return !!morte()[g.hx0 + ":" + k]; }
+  MT.sagome = function () {
+    var g = geo(), out = [];
+    if (!g) return out;
+    g.colonne.forEach(function (cx, k) {
+      if ((k % 2 === 1 || k === 0) && W.fg(cx + 3, g.by) === 49 && u.hash(k * 7.9 + 1) < 0.75 && !morta(g, k))
+        out.push({ k: k, x: (cx + 3) * TS + TS * (0.7 + u.hash(k * 3.1) * 0.6), y: g.by * TS + TS * 0.52 + 10, h: 42, chiave: g.hx0 + ":" + k });
+    });
+    return out;
+  };
+  MT.uccidiSagoma = function (q) { morte()[q.chiave] = 1; };
   MT.disegnaMezzo = function (c, camX, camY, vw, vh, t) {
     var g = geo(); if (!g) return;
     var X0 = u.dxPx(camX, g.hx0 * TS);
@@ -443,7 +457,7 @@
     if (Yb < -200 || Yb > vh + 200) return;
     g.colonne.forEach(function (cx, k) {
       /* le sagome: sedute, nere, respirano. Non salgono mai */
-      if ((k % 2 === 1 || k === 0) && W.fg(cx + 3, g.by) === 49 && u.hash(k * 7.9 + 1) < 0.75) {
+      if ((k % 2 === 1 || k === 0) && W.fg(cx + 3, g.by) === 49 && u.hash(k * 7.9 + 1) < 0.75 && !morta(g, k)) {
         var sx = u.dxPx(camX, (cx + 3) * TS + TS * (0.7 + u.hash(k * 3.1) * 0.6));
         var seat = Yb + TS * 0.52;
         var resp = 1 + Math.sin(t * 1.3 + k * 1.7) * 0.03;

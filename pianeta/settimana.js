@@ -307,12 +307,14 @@
     }
     return tx;
   }
+  /* la sua vita: nel pianeta si uccide tutto, anche lui. Ogni notte è più duro */
+  function vitaLui() { return 500 + 250 * Math.max(1, (st && st.notte) || 1); }
   function nasce() {
     var me = P.C, tx;
     if (inCitta(me.x)) tx = strada(Math.floor(me.x / TS) + (Math.random() < 0.5 ? -1 : 1) * 55);
     else tx = strada((C.x0 + C.x1) >> 1);
     tx = Math.max(C.x0 + 4, Math.min(C.x1 - 4, u.giraT(tx)));
-    bb = { x: tx * TS + 10, y: terraY(tx), h: altezza(), stato: "va", dir: 1, t: 0, passo: 0, meta: null, casa: null, preda: null, ultimo: null, persa: 0, spots: null, voce: 6 + Math.random() * 6, alfa: 0, vede: false, sa: null, ultimaCasa: -1 };
+    bb = { x: tx * TS + 10, y: terraY(tx), h: altezza(), stato: "va", dir: 1, t: 0, passo: 0, meta: null, casa: null, preda: null, ultimo: null, persa: 0, spots: null, voce: 6 + Math.random() * 6, vita: vitaLui(), alfa: 0, vede: false, sa: null, ultimaCasa: -1 };
   }
   /* la prima volta: di spalle, mentre mangia qualcuno */
   function primaVolta() {
@@ -393,6 +395,28 @@
     if (s.tipo === "buio") return inBuio && Math.abs(u.dxPx(P.C.x, s.tx * TS + 10)) < 2 * TS && Math.abs(P.C.y - s.y) < 2 * TS;
     return !!n && n.tipo === s.tipo && Math.abs(u.dxT(n.tx, s.tx)) <= 1 && Math.abs(n.ty - s.ty) <= 2;
   }
+  /* colpirlo: x, y il punto, r il raggio, danno. Vero se l'ha preso */
+  SE.colpisci = function (x, y, r, danno) {
+    if (!bb || !st || !(bb.alfa > 0.2) || !SE.caccia()) return false;
+    var dx = Math.abs(u.dxPx(x, bb.x)), w = 8 + bb.h * 0.12;
+    if (dx > w + r || y < bb.y - bb.h - r || y > bb.y + r) return false;
+    if (bb.vita == null) bb.vita = vitaLui();
+    bb.vita -= danno;
+    if (P.FX) { P.FX.numero(bb.x, bb.y - bb.h - 8, Math.round(danno), "#d8c8a8"); P.FX.fumo(bb.x, bb.y - bb.h * 0.5, 2, "#050306"); }
+    P.snd && P.snd("colpito", 0.8);
+    if (bb.stato !== "caccia") { bb.stato = "caccia"; bb.ultimo = { x: P.C.x, y: P.C.y }; bb.persa = 0; }
+    if (bb.vita <= 0) {
+      st.ucciso = giornoPorte();
+      if (P.FX) { P.FX.sangue(bb.x, bb.y - bb.h * 0.5, 24); P.FX.fumo(bb.x, bb.y - bb.h * 0.6, 20, "#050306"); }
+      P.nota(70, 30, 2.4, 0.2, "sawtooth", 0, 0.02);
+      if (P.G.scossa) P.G.scossa(12);
+      if (P.BE) { P.BE.cadi(bb.x, bb.y - 30, { id: "osso", n: 20 }); P.BE.cadi(bb.x, bb.y - 30, { id: "cuore di cera", n: 1 }); }
+      P.G.dici("lui è morto. Stanotte non prende più nessuno.");
+      bb = null;
+    }
+    return true;
+  };
+  SE.vivo = function () { return bb; };
   SE.nascosto = function (tipo, tx, ty) {
     if (!st || !SE.caccia()) return;
     st.abit[tipo] = (st.abit[tipo] || 0) + 1;
@@ -612,14 +636,17 @@
     if (caccia) {
       var gp = giornoPorte();
       if (una("caccia:" + gp)) { st.stanotte = []; spente = {}; st.notte = notteN(); bb = null; }
-      if (!bb) { if (!st.visto && dentro) primaVolta(); else nasce(); }
-      passoLui(dt);
-      /* il battito: più vicino, più forte e più svelto */
-      var d = Math.abs(u.dxPx(bb.x, me.x)) / TS;
-      if (d < 45 && me.morto <= 0) {
-        battito -= dt;
-        if (battito <= 0) { battito = 0.38 + 0.9 * (d / 45); cuore(0.06 + 0.16 * (1 - d / 45)); }
-        if (d < 6 && P.G.scossa) P.G.scossa(1.2);
+      /* l'hai ucciso: stanotte non cammina più nessuno */
+      if (st.ucciso !== gp) {
+        if (!bb) { if (!st.visto && dentro) primaVolta(); else nasce(); }
+        passoLui(dt);
+        /* il battito: più vicino, più forte e più svelto */
+        var d = bb ? Math.abs(u.dxPx(bb.x, me.x)) / TS : 999;
+        if (d < 45 && me.morto <= 0) {
+          battito -= dt;
+          if (battito <= 0) { battito = 0.38 + 0.9 * (d / 45); cuore(0.06 + 0.16 * (1 - d / 45)); }
+          if (d < 6 && P.G.scossa) P.G.scossa(1.2);
+        }
       }
     } else {
       if (bb) { bb.alfa -= dt * 0.6; if (bb.alfa <= 0) bb = null; else bb.stato = "va"; }
