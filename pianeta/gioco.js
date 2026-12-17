@@ -377,45 +377,16 @@
     c.lineWidth = sel ? 2 : 1;
     c.strokeRect(x + 0.5, y + 0.5, s - 1, s - 1);
     if (!it) return;
-    /* il nome, sempre scritto in fondo alla casella (anche sul telefono,
-       dove il cursore non passa sopra a niente): l'icona sale un po' */
-    var fh = Math.max(7, Math.min(10, Math.round(s * 0.2))), striscia = fh + 3;
-    var ic = s - 6 - Math.round(striscia * 0.55);
-    O.icona(c, it, x + (s - ic) / 2, y + 2, ic, t);
+    O.icona(c, it, x + 3, y + 3, s - 6, t);
+    if (it.id === "arma" && it.rar) {
+      c.fillStyle = O.COL_RAR[it.rar]; c.fillRect(x + 2, y + s - 4, s - 4, 2);
+    }
     if (it.n > 1) {
       c.font = "bold 11px " + FONT; c.textAlign = "right";
-      c.fillStyle = "#000"; c.fillText(it.n, x + s - 2, y + 12);
-      c.fillStyle = "#efe6d0"; c.fillText(it.n, x + s - 3, y + 11);
+      c.fillStyle = "#000"; c.fillText(it.n, x + s - 2, y + s - 3);
+      c.fillStyle = "#efe6d0"; c.fillText(it.n, x + s - 3, y + s - 4);
       c.textAlign = "left";
     }
-    c.fillStyle = "rgba(0,0,0,0.62)"; c.fillRect(x + 1, y + s - striscia - 1, s - 2, striscia);
-    if (it.id === "arma" && it.rar) {
-      c.fillStyle = O.COL_RAR[it.rar]; c.fillRect(x + 1, y + s - striscia - 2, s - 2, 1.5);
-    }
-    c.font = fh + "px " + FONT; c.textAlign = "center";
-    c.fillStyle = it.id === "arma" && it.rar ? O.COL_RAR[it.rar] : "rgba(235,228,209,0.92)";
-    c.fillText(nomeCorto(c, it, s - 4), x + s / 2, y + s - 4);
-    c.textAlign = "left";
-  }
-  /* il nome che ci sta in una casella: senza articolo, poi accorciato */
-  var nomiCorti = {};
-  function nomeCorto(c, it, maxW) {
-    var n = O.nome(it).replace(/^(?:(?:il|lo|la|i|gli|le|un|una|uno) |l'|un')/i, "");
-    var k = c.font + "|" + maxW + "|" + n;
-    if (nomiCorti[k] != null) return nomiCorti[k];
-    var r = n;
-    if (c.measureText(r).width > maxW) {
-      /* prima si prova con la parola più importante, poi si taglia */
-      var parole = n.split(" ");
-      if (parole.length > 1 && c.measureText(parole[0]).width <= maxW) {
-        r = parole[0];
-        for (var i = 1; i < parole.length && c.measureText(r + " " + parole[i]).width <= maxW; i++) r += " " + parole[i];
-      } else {
-        while (r.length > 2 && c.measureText(r + "…").width > maxW) r = r.slice(0, -1);
-        r += "…";
-      }
-    }
-    return (nomiCorti[k] = r);
   }
 
   function barra(c, x, y, w, h, k, col, nome, val) {
@@ -664,19 +635,8 @@
     }
 
     /* ---- il nome di quello che c'è sotto il cursore, nel mondo ---- */
-    if (!tooltip && !inMano && !P.TOCCO_ATTIVO && m.mosso && P.mira && !G.uiAperta() && !ui.mappa && !ui.aiuto && !morteInfo && !sopraHot(m.x, m.y)) {
-      var nq = nomeQui(P.mira);
-      if (nq) {
-        c.font = "12px " + FONT;
-        var w1 = c.measureText(nq.nome).width; c.font = "10px " + FONT;
-        var w2 = nq.sotto ? c.measureText(nq.sotto).width : 0, ww2 = Math.max(w1, w2) + 16, hh2 = nq.sotto ? 34 : 20;
-        var qx = Math.min(VW - ww2 - 6, m.x + 16), qy = Math.min(VH - hh2 - 6, m.y + 16);
-        c.fillStyle = "rgba(10,8,8,0.82)"; c.fillRect(qx, qy, ww2, hh2);
-        c.fillStyle = nq.col || "#efe6d0"; c.fillRect(qx, qy, 2, hh2);
-        c.font = "12px " + FONT; c.fillStyle = nq.col || "#efe6d0"; c.fillText(nq.nome, qx + 9, qy + 14);
-        if (nq.sotto) { c.font = "10px " + FONT; c.fillStyle = "rgba(235,228,209,0.6)"; c.fillText(nq.sotto, qx + 9, qy + 28); }
-      }
-    }
+    /* niente nome sotto il cursore nel mondo: le descrizioni stanno solo
+       nel menu, nell'inventario e nel crafting (schedaOggetto) */
 
     /* ---- la morte ---- */
     if (P.SE) P.SE.disegnaHUD(c, VW, VH, dt, FONT);

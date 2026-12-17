@@ -1493,19 +1493,6 @@
         c.fillStyle = cd.it.rar === 2 ? "rgba(255,40,30,0.25)" : "rgba(255,170,90,0.18)";
         c.beginPath(); c.arc(X, Y - 5, 14, 0, 6.3); c.fill(); c.restore();
       }
-      /* il nome, quando il coniglio ci passa vicino */
-      var vic = Math.abs(u.dxPx(cd.x, C.x)) / TS;
-      if (vic < 7 && Math.abs(cd.y - C.y) < 6 * TS) {
-        var nn = O.nome(cd.it) + (cd.it.n > 1 ? " ×" + cd.it.n : "");
-        c.save();
-        c.globalAlpha = Math.min(1, (7 - vic) / 2);
-        c.font = "10px Inconsolata, Consolas, monospace"; c.textAlign = "center";
-        var tw = c.measureText(nn).width + 8;
-        c.fillStyle = "rgba(8,6,6,0.72)"; c.fillRect(X - tw / 2, Y - 31 + bob, tw, 13);
-        c.fillStyle = cd.it.id === "arma" && cd.it.rar ? O.COL_RAR[cd.it.rar] : "#efe6d0";
-        c.fillText(nn, X, Y - 21 + bob);
-        c.restore();
-      }
     }
     for (i = 0; i < tutti.length; i++) {
       var e = tutti[i];
