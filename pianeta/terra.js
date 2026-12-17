@@ -2,24 +2,35 @@
    IL PIANETA — LA TERRA (terra.js)
    Il mondo in memoria, come nasce, e come cambia.
 
-   Il pianeta è un anello di 1400 × 360 blocchi: due strati (davanti e
-   il muro di fondo) e i liquidi (il mare nero, il latte, il sangue).
-   Nasce da un seme, sempre uguale a sé stesso: quello che si salva è
-   solo il seme e quello che è stato cambiato (scavato, costruito), più
-   i liquidi, che si muovono da soli.
+   Il pianeta è un anello di 8000 × 720 blocchi (P.LW × P.LH): due
+   strati (davanti e il muro di fondo) e i liquidi (il mare nero, il
+   latte, il sangue). Nasce da un seme, sempre uguale a sé stesso:
+   quello che si salva è solo il seme e quello che è stato cambiato
+   (scavato, costruito), più i liquidi, che si muovono da soli.
 
-   IL GIRO, da ovest a est (e poi si ricomincia):
-     mare nero     i grattacieli affondati, l'acqua che fa rumore
-     spiaggia      la cenere, i lampioni a croce, LA BUCA DELLA METRO:
-                   i gradini che scendono alla stazione delle terre
-     bosco rosso   i tronchi di carne, le chiome con gli occhi, il nido
-                   del ragno grande come il sole
-     rovine        colonne tagliate, il tempio con la porta accesa
-     città         il marmo, i palazzi a piani, l'armeria
-     fabbriche     Latte Materno: lamiera, tubi, cisterne di latte
-     piana         la cenere che fa le dune, e una costola enorme
-   Sotto, dappertutto: pietra, pietra nera, vene d'ossa, di ferro e
-   d'occhi, cantine murate, carne viva, e in fondo l'inchiostro.
+   IL MONDO NASCE A PEZZI. Tutto insieme costerebbe secondi (sul
+   telefono, molti). Allora:
+     · all'inizio si calcola solo la linea della superficie (W.alto) e
+       dove stanno la metro e il risveglio: pochi millisecondi;
+     · la regione dove sei, e quelle accanto, nascono subito
+       (W.assicura); le altre nascono mentre giochi, un pezzo per
+       fotogramma, dalla più vicina alla più lontana (W.lavora);
+     · ogni regione nasce in due tempi: la roccia, colonna per colonna
+       (terreno), e poi le sue costruzioni tutte insieme (finisci).
+       Le costruzioni non escono mai dalla propria regione: così
+       l'ordine in cui le regioni nascono non cambia il mondo;
+     · quando una regione è nata le si rimettono addosso i cambiamenti
+       salvati (scavi, muri, liquidi, casse aperte).
+
+   IL GIRO, da ovest a est (e poi si ricomincia): diciassette regioni.
+     mare nero · spiaggia di cenere (LA METRO) · palude delle bambole ·
+     bosco rosso (il nido del ragno) · foresta di capelli · campi di
+     grano bianco · rovine (il tempio) · LUCIDUS CITY · città allagata ·
+     luna park spento · fabbriche Latte Materno · valle del latte
+     ghiacciato · deserto dei televisori · balena spiaggiata · cimitero
+     delle antenne · montagne dei denti · piana di cenere.
+   SOTTO, a strati: cantine, fogne, miniere, la città sepolta, il lago,
+   lo stomaco, la cameretta. In fondo, l'inchiostro.
    ============================================================ */
 (function (root) {
   "use strict";
@@ -66,29 +77,59 @@
   W.tAt = function (px) { return Math.floor(px / TS); };
 
   /* ============================================================
-     I BIOMI — sette tratti in fila sull'anello
+     LE REGIONI — diciassette tratti in fila sull'anello
+     w     quanto è larga su un giro di 8000 (si riscala col giro)
+     fam   la "famiglia" vecchia a cui somiglia: i fogli che non
+           conoscono ancora la regione (mostri, sagome lontane) la
+           trattano come quella
+     acqua il mare nero ci entra
+     col   il colore sulla striscia della mappa
      ============================================================ */
   var BIOMI = W.BIOMI = [
-    { id: "mare", w: 120, nome: "il mare nero" },
-    { id: "spiaggia", w: 200, nome: "la spiaggia di cenere" },
-    { id: "bosco", w: 250, nome: "il bosco rosso" },
-    { id: "rovine", w: 170, nome: "le rovine" },
-    { id: "citta", w: 240, nome: "Lucidus City" },
-    { id: "fabbriche", w: 250, nome: "le fabbriche Latte Materno" },
-    { id: "piana", w: 170, nome: "la piana di cenere" }
+    { id: "mare", w: 420, nome: "il mare nero", fam: "mare", acqua: 1, col: "#1c2830" },
+    { id: "spiaggia", w: 380, nome: "la spiaggia di cenere", fam: "spiaggia", col: "#6a665c" },
+    { id: "palude", w: 420, nome: "la palude delle bambole", fam: "bosco", acqua: 1, col: "#2e2a22" },
+    { id: "bosco", w: 520, nome: "il bosco rosso", fam: "bosco", col: "#6a1612" },
+    { id: "capelli", w: 420, nome: "la foresta di capelli", fam: "bosco", col: "#2a1a1c" },
+    { id: "grano", w: 440, nome: "i campi di grano bianco", fam: "piana", col: "#b8b29c" },
+    { id: "rovine", w: 440, nome: "le rovine", fam: "rovine", col: "#8a7a5a" },
+    { id: "citta", w: 1100, nome: "Lucidus City", fam: "citta", col: "#a8a090" },
+    { id: "allagata", w: 480, nome: "la città allagata", fam: "mare", acqua: 1, col: "#243440" },
+    { id: "lunapark", w: 400, nome: "il luna park spento", fam: "citta", col: "#5a2a4a" },
+    { id: "fabbriche", w: 520, nome: "le fabbriche Latte Materno", fam: "fabbriche", col: "#5a5e4a" },
+    { id: "ghiaccio", w: 440, nome: "la valle del latte ghiacciato", fam: "piana", col: "#d8d4c8" },
+    { id: "televisori", w: 460, nome: "il deserto dei televisori", fam: "piana", col: "#4a5a5c" },
+    { id: "balena", w: 400, nome: "la balena spiaggiata", fam: "piana", col: "#3a3436" },
+    { id: "antenne", w: 400, nome: "il cimitero delle antenne", fam: "fabbriche", col: "#3a3e4a" },
+    { id: "denti", w: 440, nome: "le montagne dei denti", fam: "rovine", col: "#cfc4a0" },
+    { id: "piana", w: 320, nome: "la piana di cenere", fam: "piana", col: "#8a7448" }
   ];
-  var acc = 0;
-  BIOMI.forEach(function (b) { b.x0 = acc; acc += b.w; b.x1 = acc; });
+  (function () {
+    var tot = 0, acc = 0, i;
+    for (i = 0; i < BIOMI.length; i++) tot += BIOMI[i].w;
+    for (i = 0; i < BIOMI.length; i++) {
+      var b = BIOMI[i];
+      b.i = i;
+      b.x0 = acc;
+      acc = i === BIOMI.length - 1 ? LW : Math.round((acc + b.w * LW / tot) / 2) * 2;
+      b.x1 = acc;
+      b.w = b.x1 - b.x0;
+    }
+  })();
   W.BIOMA = {};
   BIOMI.forEach(function (b) { W.BIOMA[b.id] = b; });
 
-  function biomaDi(x) {
-    x = u.giraT(Math.floor(x));
-    for (var i = 0; i < BIOMI.length; i++) if (x < BIOMI[i].x1) return BIOMI[i];
-    return BIOMI[0];
-  }
+  /* quale regione: una tabella per colonna, così chi genera la roccia
+     non cerca ogni volta */
+  var regioneDi = new Uint8Array(LW);
+  BIOMI.forEach(function (b) { for (var x = b.x0; x < b.x1; x++) regioneDi[x] = b.i; });
+  function biomaDi(x) { return BIOMI[regioneDi[u.giraT(Math.floor(x))]]; }
+  W.regione = biomaDi;
   W.bioma = function (tx) { return biomaDi(tx).id; };
   W.biomaNome = function (tx) { return biomaDi(tx).nome; };
+  /* per i fogli che conoscono solo le sette terre di prima */
+  W.famiglia = function (tx) { return biomaDi(tx).fam; };
+  W.fam = function (id) { var b = W.BIOMA[id]; return b ? b.fam : id; };
   /* per il cielo: in che bioma si è, il prossimo, e quanto si è vicini
      al confine (k va da 0 a 1 negli ultimi SFUMA blocchi) */
   var SFUMA = 36;
@@ -101,22 +142,60 @@
     return { a: b.id, b: b.id, k: 0 };
   };
 
-  /* il livello del mare (riga), e la forma di ogni bioma */
-  var MARE = W.MARE = 116;
+  /* il livello del mare (riga), e la forma di ogni regione.
+     Sopra il mare ci sono più di duecento righe di cielo: i tetti, le
+     gru, le isole sospese e, in cima, la pupilla (verranno). Le forme
+     sono scritte rispetto al mare: base 0 = a pelo d'acqua, base
+     positiva = sotto (il mare ci entra), negativa = più in alto. */
+  var MARE = W.MARE = Math.round(LH * 0.37);
   var FORMA = {
-    mare: { base: 146, amp: 8, cella: 35 },
-    spiaggia: { base: 117, amp: 3, cella: 25 },
-    bosco: { base: 111, amp: 9, cella: 28 },
-    rovine: { base: 109, amp: 7, cella: 20 },
-    citta: { base: 112, amp: 0.6, cella: 50 },
-    fabbriche: { base: 114, amp: 1.5, cella: 50 },
-    piana: { base: 114, amp: 8, cella: 35 }
+    mare: { base: 30, amp: 8, cella: 35 },
+    spiaggia: { base: -2, amp: 3, cella: 25 },
+    palude: { base: 1.5, amp: 2.5, cella: 18 },
+    bosco: { base: -5, amp: 9, cella: 28 },
+    capelli: { base: -9, amp: 12, cella: 40 },
+    grano: { base: -4, amp: 4, cella: 50 },
+    rovine: { base: -7, amp: 7, cella: 20 },
+    citta: { base: -4, amp: 0.6, cella: 50 },
+    allagata: { base: 10, amp: 1.2, cella: 50 },
+    lunapark: { base: -4, amp: 2, cella: 40 },
+    fabbriche: { base: -2, amp: 1.5, cella: 50 },
+    ghiaccio: { base: -8, amp: 10, cella: 40 },
+    televisori: { base: -4, amp: 9, cella: 25 },
+    balena: { base: -4, amp: 3, cella: 50 },
+    antenne: { base: -8, amp: 8, cella: 30 },
+    denti: { base: -42, amp: 36, cella: 45 },
+    piana: { base: -3, amp: 7, cella: 35 }
   };
   function altezzaPura(x, id, s) {
     var f = FORMA[id];
     var n = u.rumore1(x, f.cella, s + 3) * 0.7 + u.rumore1(x, f.cella / 5, s + 9) * 0.3;
-    return f.base + (n - 0.5) * 2 * f.amp;
+    return MARE + f.base + (n - 0.5) * 2 * f.amp;
   }
+
+  /* GLI STRATI, dall'alto verso il fondo. Le righe sono frazioni di
+     quello che c'è fra il mare e l'inchiostro, così reggono anche se
+     il mondo è più basso o più alto */
+  var STRATI = W.STRATI = [
+    { id: "cantine", nome: "le cantine e i rifugi", k: 0.11 },
+    { id: "fogne", nome: "le fogne", k: 0.23 },
+    { id: "miniere", nome: "le miniere", k: 0.41 },
+    { id: "sepolta", nome: "la città sepolta", k: 0.56 },
+    { id: "lago", nome: "il lago sotterraneo", k: 0.69 },
+    { id: "stomaco", nome: "lo stomaco del mondo", k: 0.87 },
+    { id: "cameretta", nome: "la cameretta", k: 1 }
+  ];
+  (function () {
+    var prof = LH - 6 - MARE, y = MARE;
+    STRATI.forEach(function (s) { s.y0 = y; s.y1 = Math.round(MARE + prof * s.k); y = s.y1; });
+  })();
+  W.STRATO = {};
+  STRATI.forEach(function (s) { W.STRATO[s.id] = s; });
+  /* in che strato è una riga (sotto la superficie) */
+  W.strato = function (ty) {
+    for (var i = 0; i < STRATI.length; i++) if (ty < STRATI[i].y1) return STRATI[i];
+    return STRATI[STRATI.length - 1];
+  };
   function altezza(x, s) {
     var b = biomaDi(x), i = BIOMI.indexOf(b);
     var h = altezzaPura(x, b.id, s);
@@ -134,9 +213,13 @@
   }
 
   var SUOLO = {
-    mare: [41, 2], spiaggia: [1, 2], bosco: [3, 4], rovine: [2, 5],
-    citta: [2, 9], fabbriche: [2, 2], piana: [1, 2]
+    mare: [41, 2], spiaggia: [1, 2], palude: [57, 41], bosco: [3, 4], capelli: [4, 3],
+    grano: [1, 3], rovine: [2, 5], citta: [2, 9], allagata: [41, 9], lunapark: [2, 9],
+    fabbriche: [2, 2], ghiaccio: [58, 2], televisori: [1, 2], balena: [41, 4],
+    antenne: [2, 6], denti: [59, 7], piana: [1, 2]
   };
+  /* le bocche delle grotte: dove la terra è morbida si aprono più in alto */
+  var BOCCA = { bosco: 4, rovine: 4, piana: 4, capelli: 4, denti: 3, televisori: 6 };
 
   /* ============================================================
      LA NASCITA
@@ -150,114 +233,205 @@
   }
   function g(x, y) { return W.fg(x, y); }
 
+  /* ---- l'inizio: solo la superficie e i posti che servono subito ---- */
+  var NR = BIOMI.length;
+  var colFatta = new Uint8Array(LW);   /* la roccia di questa colonna c'è */
+  var statoR = new Uint8Array(NR);     /* 0 niente · 2 nata del tutto */
+  var attesa = { fg: [], bg: [], lq: {} }; /* i cambiamenti salvati, per regione */
+  /* i liquidi già messi in fila per il salvataggio, regione per regione:
+     si rifanno solo se lì qualcosa è scorso (lqSporco) */
+  var lqCache = [], lqSporco = new Uint8Array(NR);
+  W.nate = function () { var n = 0; for (var i = 0; i < NR; i++) if (statoR[i] === 2) n++; return n; };
+  W.pronta = function (tx) { return statoR[regioneDi[u.giraT(Math.floor(tx))]] === 2; };
+
   W.genera = function (seme) {
     W.seme = seme;
     fgA.fill(0); bgA.fill(0); lq.fill(0); lt.fill(0);
-    W.casse = {}; W.luoghi = {};
+    W.casse = {}; W.luoghi = {}; W.citta = null;
     W.diff = { fg: {}, bg: {} };
-    var R = u.mulberry(seme * 7919 + 17);
+    colFatta.fill(0); statoR.fill(0);
+    lqCache = []; lqSporco.fill(1);
+    attesa = { fg: [], bg: [], lq: {} };
+    for (var r = 0; r < NR; r++) { attesa.fg[r] = []; attesa.bg[r] = []; }
+    LQ.svuota();
+    B.svuota();
     var s = seme % 9973;
-    var x, y, i, h;
+    for (var x = 0; x < LW; x++) W.alto[x] = altezza(x, s);
+    /* la metro e il risveglio si sanno subito: il treno e chi rinasce
+       li cercano anche quando la spiaggia non è ancora nata */
+    geoStazione();
+  };
 
-    for (x = 0; x < LW; x++) W.alto[x] = altezza(x, s);
-
-    /* 1. la roccia: strati, grotte, vene */
-    for (x = 0; x < LW; x++) {
-      h = W.alto[x];
-      var bio = biomaDi(x).id;
-      var su = SUOLO[bio];
-      var sd = 4 + Math.floor(u.rumore1(x, 14, s + 31) * 5);
-      var sd2 = sd + (bio === "bosco" ? 10 + Math.floor(u.rumore1(x, 20, s + 37) * 10) : 3);
-      var nero = 215 + Math.floor(u.rumore1(x, 40, s + 41) * 22);
-      var fondoInk = LH - 5 - Math.floor(u.rumore1(x, 10, s + 43) * 3);
-      for (y = h; y < LH; y++) {
-        var d = y - h, id;
-        if (y >= fondoInk || y === LH - 1) id = 19;
-        else if (d < sd) id = su[0];
-        else if (d < sd2) id = su[1];
-        else if (y < nero) id = 5;
-        else id = 6;
-        /* la carne viva in fondo, a sacche */
-        if (id === 6 && y > 285 && u.fbm2(x, y, 35, 24, s + 51) > 0.6) id = 18;
-        i = y * LW + x;
-        fgA[i] = id;
-        if (d >= 2) bgA[i] = id === 19 ? 6 : id;
-        /* le vene: solo nella pietra */
-        if (id === 5 || id === 6) {
-          if (d > 8 && d < 140 && u.rumore2(x, y, 8, 8, s + 61) > 0.8) fgA[i] = 15;
-          else if (d > 28 && u.rumore2(x, y, 8, 8, s + 67) > 0.82) fgA[i] = 16;
-          else if (y > 225 && u.rumore2(x, y, 8, 8, s + 71) > 0.83) fgA[i] = 17;
-          else if (u.ih(x, y, s + 73) < 0.0035) fgA[i] = 40;
-        }
-      }
+  /* dove il mare nero arriva: nelle regioni d'acqua, e nelle buche
+     sotto il livello del mare a meno di quaranta blocchi da una di
+     loro (così la riva non fa un muro d'acqua dritto) */
+  var distAcqua = null;
+  function calcolaAcqua() {
+    distAcqua = new Uint16Array(LW);
+    var x, k, INF = 9999;
+    for (x = 0; x < LW; x++) distAcqua[x] = BIOMI[regioneDi[x]].acqua ? 0 : INF;
+    for (k = 0; k < 2; k++) {
+      for (x = 0; x < LW * 2; x++) { var a = x % LW, p = (a + LW - 1) % LW; distAcqua[a] = Math.min(distAcqua[a], distAcqua[p] + 1); }
+      for (x = LW * 2; x >= 0; x--) { var b2 = x % LW, q = (b2 + 1) % LW; distAcqua[b2] = Math.min(distAcqua[b2], distAcqua[q] + 1); }
     }
+  }
+  calcolaAcqua();
 
-    /* 2. le grotte: gallerie (rumore a cresta) e caverne (bolle) */
-    for (x = 0; x < LW; x++) {
-      h = W.alto[x];
-      var bio2 = biomaDi(x).id;
-      var vicinoSpawn = Math.abs(u.dxT(x, 150)) < 40;
-      var bocca = (bio2 === "bosco" || bio2 === "rovine" || bio2 === "piana") ? 4 : 12;
-      for (y = h + bocca; y < LH - 6; y++) {
-        i = y * LW + x;
-        var id2 = fgA[i];
-        if (id2 === 19 || !id2) continue;
-        if (vicinoSpawn && y < h + 22) continue;
-        var dd = y - h;
-        var larg = 0.028 + Math.min(0.03, dd / 6000);
-        var n1 = u.fbm2(x, y, 40, 26, s + 81);
-        var n2 = u.fbm2(x, y, 56, 18, s + 87);
-        var buco = Math.abs(n1 - 0.5) < larg || (dd > 40 && Math.abs(n2 - 0.5) < larg * 0.8);
-        if (!buco && dd > 26 && u.fbm2(x, y, 70, 40, s + 91) > 0.665) buco = true;
+  /* ---- 1. LA ROCCIA di una colonna: strati, vene, grotte, il mare ---- */
+  function terreno(x) {
+    x = u.giraT(x);
+    if (colFatta[x]) return;
+    colFatta[x] = 1;
+    var s = W.seme % 9973;
+    var h = W.alto[x], b = BIOMI[regioneDi[x]], bio = b.id;
+    var su = SUOLO[bio] || SUOLO.spiaggia;
+    var y, i, id, d;
+    /* quello che c'era (aria, o liquido arrivato scorrendo) si toglie */
+    for (y = 0; y < LH; y++) { i = y * LW + x; fgA[i] = 0; bgA[i] = 0; lq[i] = 0; lt[i] = 0; }
+    var sd = 4 + Math.floor(u.rumore1(x, 14, s + 31) * 5);
+    var sd2 = sd + (b.fam === "bosco" ? 10 + Math.floor(u.rumore1(x, 20, s + 37) * 10) : 3);
+    var M = W.STRATO;
+    var nero = M.miniere.y0 + 10 + Math.floor(u.rumore1(x, 40, s + 41) * 22);
+    var fondoInk = LH - 5 - Math.floor(u.rumore1(x, 10, s + 43) * 3);
+    var vicinoSpawn = W.luoghi.risveglio && Math.abs(u.dxT(x, W.luoghi.risveglio.x)) < 40;
+    var bocca = BOCCA[bio] || 12;
+    for (y = h; y < LH; y++) {
+      d = y - h;
+      if (y >= fondoInk || y === LH - 1) id = 19;
+      else if (d < sd) id = su[0];
+      else if (d < sd2) id = su[1];
+      else if (y < nero) id = 5;
+      else id = 6;
+      /* lo stomaco: carne e carne viva, a sacche */
+      if (id === 6 && y >= M.stomaco.y0 - 12 && y < M.cameretta.y0) {
+        var cn = u.fbm2(x, y, 35, 24, s + 51);
+        if (cn > 0.56) id = 18; else if (cn > 0.42 && y >= M.stomaco.y0) id = 4;
+      } else if (id === 6 && y > M.cameretta.y0 && u.fbm2(x, y, 35, 24, s + 51) > 0.66) id = 18;
+      i = y * LW + x;
+      fgA[i] = id;
+      if (d >= 2) bgA[i] = id === 19 ? 6 : id;
+      /* le vene: solo nella pietra. Nelle miniere ce ne sono il doppio */
+      if (id === 5 || id === 6) {
+        var mn = y >= M.miniere.y0 && y < M.miniere.y1 ? 0.06 : 0;
+        if (d > 8 && y < M.sepolta.y1 && u.rumore2(x, y, 8, 8, s + 61) > 0.8 - mn) fgA[i] = 15;
+        else if (d > 28 && u.rumore2(x, y, 8, 8, s + 67) > 0.82 - mn) fgA[i] = 16;
+        else if (y > M.miniere.y0 + 20 && u.rumore2(x, y, 8, 8, s + 71) > 0.83 - mn) fgA[i] = 17;
+        else if (u.ih(x, y, s + 73) < 0.0035) fgA[i] = 40;
+      }
+      /* le grotte: gallerie (rumore a cresta) e caverne (bolle) */
+      if (d >= bocca && id !== 19 && y < LH - 6 && !(vicinoSpawn && d < 22)) {
+        var larg = 0.028 + Math.min(0.03, d / 6000);
+        var buco = Math.abs(u.fbm2(x, y, 40, 26, s + 81) - 0.5) < larg;
+        if (!buco && d > 40) buco = Math.abs(u.fbm2(x, y, 56, 18, s + 87) - 0.5) < larg * 0.8;
+        /* il lago sotterraneo: le caverne sono più grandi */
+        var soglia = y >= M.lago.y0 && y < M.lago.y1 ? 0.62 : 0.665;
+        if (!buco && d > 26) buco = u.fbm2(x, y, 70, 40, s + 91) > soglia;
         if (buco) fgA[i] = 0;
       }
     }
+    /* il mare nero */
+    if (h > MARE && distAcqua[x] <= 40) {
+      for (y = MARE; y < h; y++) { i = y * LW + x; if (!fgA[i]) { lq[i] = 8; lt[i] = 1; } }
+    }
+  }
 
-    /* 3. il mare: si riempie dal centro verso i bordi, finché il fondo
-       è sotto il livello del mare */
-    var cm = Math.floor((BIOMI[0].x0 + BIOMI[0].x1) / 2);
-    function riempiColonna(xx) {
-      var hh = W.alto[u.giraT(xx)];
-      if (hh <= MARE) return false;
-      for (var yy = MARE; yy < hh; yy++) if (!g(xx, yy)) liquido(xx, yy, 1);
+  /* ---- 2. LE COSTRUZIONI di una regione: tutte insieme ---- */
+  var COSTRUISCI = {
+    mare: function (R, b) { grattacieli(R, b); },
+    bosco: function (R, b, s) { nido(R, b); alberi(R, s, b); },
+    rovine: function (R, b) { rovine(R, b); },
+    /* Lucidus City: citta.js */
+    citta: function (R, b) { if (W.costruisciCitta) W.costruisciCitta(R, b, W.attrezzi); },
+    fabbriche: function (R, b) { fabbriche(R, b); },
+    piana: function (R, b) { piana(R, b); }
+  };
+  function finisci(r) {
+    if (statoR[r] === 2) return;
+    var b = BIOMI[r], x, y, i, k;
+    for (x = b.x0; x < b.x1; x++) terreno(x);
+    var s = W.seme % 9973;
+    /* ogni regione ha i suoi numeri a caso: l'ordine in cui nascono
+       non cambia niente */
+    var R = u.mulberry(W.seme * 7919 + 17 + r * 104729);
+    superficie(b, s);
+    if (COSTRUISCI[b.id]) COSTRUISCI[b.id](R, b, s);
+    cantine(R, s, b);
+    pozze(R, s, b);
+    /* la fermata della metro per ultima: passa sopra a tutto */
+    stazione(W.fermate[r]);
+    assesta(b.x0, b.x1);
+    /* i cambiamenti salvati */
+    var L = attesa.fg[r];
+    for (k = 0; k < L.length; k += 2) fgA[L[k]] = L[k + 1];
+    L = attesa.bg[r];
+    for (k = 0; k < L.length; k += 2) bgA[L[k]] = L[k + 1];
+    attesa.fg[r] = []; attesa.bg[r] = [];
+    if (attesa.lq[r]) { derleRegione(attesa.lq[r], b); delete attesa.lq[r]; }
+    /* le casse salvate che non ci sono più (rotte) si dimenticano */
+    for (var kc in W.casse) {
+      if (!W.casse.hasOwnProperty(kc)) continue;
+      i = +kc; x = i % LW;
+      if (x >= b.x0 && x < b.x1 && fgA[i] !== 27) delete W.casse[kc];
+    }
+    statoR[r] = 2;
+    lqSporco[r] = 1;
+    B.sporcaColonne(b.x0, b.x1 - 1);
+    LUCE.sporco = true;
+    void y;
+  }
+
+  /* la regione di questa colonna, e le vicine fino a `raggio` blocchi,
+     nascono adesso (all'avvio, quando si rinasce, quando si scende
+     alla metro, e se qualcuno corre più veloce del lavoro di fondo) */
+  W.assicura = function (tx, raggio) {
+    raggio = raggio == null ? 90 : raggio;
+    var fatto = false;
+    for (var dx = -raggio; dx <= raggio; dx += 30) {
+      var r = regioneDi[u.giraT(Math.floor(tx) + dx)];
+      if (statoR[r] !== 2) { finisci(r); fatto = true; }
+    }
+    var r2 = regioneDi[u.giraT(Math.floor(tx) + raggio)];
+    if (statoR[r2] !== 2) { finisci(r2); fatto = true; }
+    return fatto;
+  };
+
+  /* il lavoro di fondo: un pezzo per fotogramma, al massimo `ms`
+     millisecondi, dalla regione più vicina a chi guarda. La roccia si
+     fa a colonne (si ferma quando il tempo finisce); le costruzioni di
+     una regione si fanno insieme, ma solo quando la roccia c'è già */
+  var ora = (root.performance && root.performance.now) ? function () { return root.performance.now(); } : function () { return Date.now(); };
+  W.lavora = function (tx, ms) {
+    var t0 = ora();
+    var r0 = regioneDi[u.giraT(Math.floor(tx))];
+    for (var k = 0; k < NR; k++) {
+      /* r0, r0+1, r0-1, r0+2, r0-2, ... */
+      var off = (k + 1) >> 1, r = (r0 + (k % 2 ? off : NR - off)) % NR;
+      if (statoR[r] === 2) continue;
+      var b = BIOMI[r];
+      for (var x = b.x0; x < b.x1; x++) {
+        if (colFatta[x]) continue;
+        terreno(x);
+        if (ora() - t0 > ms) return true;
+      }
+      finisci(r);
       return true;
     }
-    for (x = cm; x < cm + 400; x++) if (!riempiColonna(x)) break;
-    for (x = cm - 1; x > cm - 400; x--) if (!riempiColonna(x)) break;
-
-    /* 4. le strutture */
-    superficie(R, s);
-    stazione(R);
-    grattacieli(R);
-    alberi(R, s);
-    rovine(R);
-    citta(R);
-    fabbriche(R);
-    piana(R);
-    nido(R);
-    cantine(R, s);
-    pozze(R, s);
-
-    /* il muro di fondo non c'è sopra la superficie originale: lì è cielo
-       (a meno che una struttura non l'abbia messo) */
-    W.diff = { fg: {}, bg: {} };
-    /* i liquidi delle pozze si assestano subito: si fa scorrere il
-       tempo un po', prima che qualcuno guardi */
-    LQ.svuota();
-    for (i = 0; i < N; i++) if (lq[i] && lt[i] !== 1) LQ.attiva(i);
-    for (var k = 0; k < 40 && LQ.n() > 0; k++) LQ.passo(200000);
-    LQ.svuota();
+    return false;
   };
 
   /* ---- la superficie: ciuffi, funghi, lampioni, rovi ----------- */
-  function superficie(R, s) {
-    for (var x = 0; x < LW; x++) {
-      var h = W.alto[x], bio = biomaDi(x).id;
+  function superficie(b, s) {
+    var bio = b.fam;
+    for (var x = b.x0; x < b.x1; x++) {
+      var h = W.alto[x];
       if (g(x, h - 1) || !B.solido(g(x, h)) || W.liq(x, h - 1)) continue;
       var r = u.ih(x, 3, s + 101);
-      if (bio === "spiaggia" || bio === "piana") {
+      if (b.id === "grano") {
+        /* il grano bianco: fitto, a file */
+        if (r < 0.55) metti(x, h - 1, 33);
+      } else if (bio === "spiaggia" || bio === "piana") {
         if (r < 0.12) metti(x, h - 1, 33);
-        else if (bio === "spiaggia" && r > 0.985) lampione(x, h);
+        else if (b.id === "spiaggia" && r > 0.985 && x > b.x0 + 4 && x < b.x1 - 4) lampione(x, h);
       } else if (bio === "bosco") {
         if (r < 0.07) metti(x, h - 1, 26);
         else if (r < 0.14) metti(x, h - 1, 31);
@@ -296,26 +470,86 @@
           └─ banchina ─────────────────────────────────┘
 
      Le misure le legge metro.js da W.luoghi.metro. */
-  var XSTAZ = 178;
   var SCALINI = 15;     /* i gradini dalla cenere alla banchina */
   var SALA = 84;        /* quanto è lunga la sala */
   var GALLERIA = 50;    /* quanto la fossa continua nella roccia, per lato
                            (non di più: a sinistra c'è il mare) */
-  function stazione() {
-    var x0 = XSTAZ, h = W.alto[x0];
-    var i, x, y;
-    /* il terreno intorno si spiana: la discesa ha un bordo dritto */
-    for (i = -8; i < 14; i++) {
-      var xx = x0 + i, hh = W.alto[u.giraT(xx)];
-      for (y = Math.min(h, hh) - 8; y < h; y++) metti(xx, y, 0);
-      for (y = h; y < hh; y++) metti(xx, y, 1);
-      W.alto[u.giraT(xx)] = h;
-    }
+  /* LE FERMATE: una per regione, sulla stessa linea. Le misure si
+     sanno prima che le regioni nascano: dipendono solo dalla linea
+     della superficie. La fermata della spiaggia sta dove è sempre
+     stata; le altre cercano, verso un terzo della regione, il tratto
+     di terra più piano (la discesa vuole un bordo dritto).
+     Nelle regioni d'acqua non si scende per gradini: si scende da un
+     POZZO di cemento che esce dal mare nero, con la scala a pioli. */
+  function misureFermata(b, x0) {
+    var h = W.alto[x0];
     var by = h + SCALINI;          /* la riga dove si sta in piedi in banchina */
     var cielo = by - 10;           /* il soffitto della sala */
     var f0 = by - 5;               /* dove comincia la fossa dei binari */
     var hx0 = x0 + 4, hx1 = hx0 + SALA;
-    var gx0 = hx0 - GALLERIA, gx1 = hx1 + GALLERIA;
+    var colonne = [];
+    for (var x = hx0 + 17; x < hx1 - 4; x += 12) colonne.push(x);
+    return {
+      r: b.i, id: b.id, nome: b.nome,
+      pozzo: !!b.acqua,
+      x0: x0, h: h, by: by, cielo: cielo, f0: f0, hx0: hx0, hx1: hx1,
+      gx0: hx0 - GALLERIA, gx1: hx1 + GALLERIA,
+      colonne: colonne,
+      /* dove si ferma la porta buona del treno: a metà sala */
+      porta: hx0 + Math.floor(SALA * 0.55)
+    };
+  }
+  function geoStazione() {
+    W.fermate = BIOMI.map(function (b) {
+      var x0;
+      if (b.id === "spiaggia") x0 = b.x0 + 58;
+      /* a Lucidus la fermata è il cuore del quartiere della stazione */
+      else if (b.id === "citta") x0 = b.x0 + Math.round(b.w * 0.26);
+      else {
+        var meta = b.x0 + Math.round(b.w * 0.3), best = 1e9;
+        for (var x = b.x0 + 52; x <= b.x1 - 146; x++) {
+          var lo = 1e9, hi = -1e9;
+          for (var k = -8; k < 14; k++) { var a = W.alto[x + k]; if (a < lo) lo = a; if (a > hi) hi = a; }
+          var pt = (hi - lo) * 4 + Math.abs(x - meta) * 0.05;
+          if (pt < best) { best = pt; x0 = x; }
+        }
+      }
+      return misureFermata(b, x0);
+    });
+    W.luoghi.metro = W.fermate[W.BIOMA.spiaggia.i];
+    W.luoghi.stazione = { x: W.luoghi.metro.porta, y: W.luoghi.metro.by, nome: "la metro" };
+    var sp = W.BIOMA.spiaggia, xr = sp.x0 + 30;
+    W.luoghi.risveglio = { x: xr, y: W.alto[xr] - 1, nome: "la spiaggia" };
+  }
+  /* la fermata più vicina a una colonna (e quanti blocchi dista) */
+  W.fermataVicina = function (tx) {
+    var f = null, d = 1e9;
+    for (var i = 0; i < W.fermate.length; i++) {
+      var m = W.fermate[i], dd = Math.abs(u.dxT(tx, (m.hx0 + m.hx1) >> 1));
+      if (dd < d) { d = dd; f = m; }
+    }
+    return { f: f, d: d };
+  };
+  /* le costruzioni grandi lasciano libero il posto della discesa */
+  function riservato(b, xa, xb) {
+    var f = W.fermate && W.fermate[b.i];
+    return !!f && xb >= f.x0 - 10 && xa <= f.x0 + 16;
+  }
+  function stazione(m) {
+    var x0 = m.x0, h = m.h;
+    var i, x, y;
+    /* il terreno intorno si spiana: la discesa ha un bordo dritto */
+    if (!m.pozzo) {
+      for (i = -8; i < 14; i++) {
+        var xx = x0 + i, hh = W.alto[u.giraT(xx)];
+        for (y = Math.min(h, hh) - 8; y < h; y++) metti(xx, y, 0);
+        for (y = h; y < hh; y++) metti(xx, y, 1);
+        W.alto[u.giraT(xx)] = h;
+      }
+    }
+    var by = m.by, cielo = m.cielo, f0 = m.f0;
+    var hx0 = m.hx0, hx1 = m.hx1;
+    var gx0 = m.gx0, gx1 = m.gx1;
 
     /* 1. il guscio: cemento tutto intorno alla sala */
     for (x = hx0 - 3; x < hx1 + 3; x++) {
@@ -342,16 +576,15 @@
     }
     /* 5. i gradini: un blocco ciascuno. Quelli che entrano nella sala
        stanno sospesi, e il treno ci passa dietro */
-    for (i = 0; i < SCALINI; i++) {
+    for (i = 0; i < SCALINI && !m.pozzo; i++) {
       var xs = x0 + i, ys = h + i + 1;
       for (y = Math.min(h - 1, ys - 4); y < ys; y++) { metti(xs, y, 0); if (y >= h && y <= cielo) fondo(xs, y, 20); }
       metti(xs, ys, 21);
       if (ys <= cielo) { for (y = ys + 1; y <= cielo; y++) metti(xs, y, 21); }
     }
     /* 6. le colonne, i neon, le panche, gli orologi */
-    var colonne = [];
+    var colonne = m.colonne;
     for (x = hx0 + 17; x < hx1 - 4; x += 12) {
-      colonne.push(x);
       metti(x, cielo + 1, 45);
       for (y = cielo + 2; y < by; y++) metti(x, y, 46);
       metti(x, by, 47);
@@ -367,6 +600,12 @@
     /* la biglietteria in fondo alle scale, e un neon sopra la discesa */
     metti(hx0 + 12, by - 1, 51);
     metti(hx0 + 12, by, 52);
+    /* nella sala e nelle bocche non resta acqua (né le pozze, né il
+       mare di un mondo che lì aveva roccia) */
+    for (y = cielo - 3; y <= by + 2; y++) for (x = hx0 - 6; x < hx1 + 6; x++) {
+      var iq = y * LW + u.giraT(x); lq[iq] = 0; lt[iq] = 0;
+    }
+    if (m.pozzo) { pozzo(m); return; }
     metti(x0 + 7, h + 4, 48);
     /* 7. in superficie: la tettoia, il cartello e il lampione */
     for (x = x0 - 1; x < x0 + 5; x++) metti(x, h - 5, 10);
@@ -375,23 +614,34 @@
     metti(x0 - 3, h - 3, 36);
     metti(x0 + 2, h - 4, 48);
     lampione(x0 - 7, h);
-
-    W.luoghi.metro = {
-      x0: x0, h: h, by: by, cielo: cielo, f0: f0, hx0: hx0, hx1: hx1, gx0: gx0, gx1: gx1,
-      colonne: colonne,
-      /* dove si ferma la porta buona del treno: a metà sala */
-      porta: hx0 + Math.floor(SALA * 0.55)
-    };
-    W.luoghi.stazione = { x: W.luoghi.metro.porta, y: by, nome: "la metro" };
-    W.luoghi.risveglio = { x: 150, y: W.alto[150] - 1, nome: "la spiaggia" };
+  }
+  /* IL POZZO: un camino di cemento largo quattro, dal pelo dell'acqua
+     (o dalla terra, se lì la terra sta più in alto) fino al soffitto
+     della sala. Dentro, asciutto, la scala a pioli; in cima il neon e
+     il cartello verde, così lo si vede dal mare */
+  function pozzo(m) {
+    var sx = m.hx0 + 2, T = Math.min(m.h, MARE) - 2, y, k;
+    for (y = T; y <= m.cielo; y++) {
+      metti(sx, y, 21); metti(sx + 3, y, 21);
+      metti(sx + 1, y, 0); metti(sx + 2, y, 0);
+      for (k = 0; k < 4; k++) { fondo(sx + k, y, 21); var i = y * LW + u.giraT(sx + k); lq[i] = 0; lt[i] = 0; }
+    }
+    for (y = T; y <= m.by; y++) metti(sx + 1, y, 35);
+    /* il bordo: due gradini fuori, perché chi nuota ci si arrampichi */
+    [sx - 1, sx + 4].forEach(function (xb) {
+      metti(xb, T + 2, 21);
+      var ib = (T + 2) * LW + u.giraT(xb); lq[ib] = 0; lt[ib] = 0;
+    });
+    metti(sx, T - 1, 48);
+    metti(sx + 3, T - 1, 36);
   }
 
   /* ---- I GRATTACIELI AFFONDATI nel mare nero ------------------ */
-  function grattacieli(R) {
-    var b = W.BIOMA.mare;
+  function grattacieli(R, b) {
     var x = b.x0 + 14;
     while (x < b.x1 - 20) {
       var w = 6 + Math.floor(R() * 5);
+      if (riservato(b, x - 2, x + w + 2)) { x += 6; continue; }
       var fondo0 = W.alto[u.giraT(x + Math.floor(w / 2))];
       var cima = MARE - 6 - Math.floor(R() * 14);
       var rotto = R() < 0.5;
@@ -432,29 +682,23 @@
       }
     }
   }
-  function alberi(R, s) {
-    var b = W.BIOMA.bosco;
+  function alberi(R, s, b) {
     var x = b.x0 + 8;
+    var nx = W.luoghi.nido ? W.luoghi.nido.x : -9999;
     while (x < b.x1 - 8) {
       var h = W.alto[u.giraT(x)];
       var piatto = Math.abs(W.alto[u.giraT(x - 1)] - h) < 2 && Math.abs(W.alto[u.giraT(x + 1)] - h) < 2;
       if (piatto && B.solido(g(x, h)) && !g(x, h - 1) || g(x, h - 1) === 33) {
-        if (Math.abs(x - 445) > 22) albero(x, h, R);
+        if (Math.abs(x - nx) > 22) albero(x, h, R);
       }
       x += 4 + Math.floor(R() * 6);
     }
     /* le ragnatele fra le chiome */
-    for (var t = 0; t < 70; t++) {
-      var xr = b.x0 + Math.floor(R() * b.w);
+    var nt = Math.round(b.w * 0.28);
+    for (var t = 0; t < nt; t++) {
+      var xr = b.x0 + 4 + Math.floor(R() * (b.w - 8));
       var hr = W.alto[u.giraT(xr)] - 3 - Math.floor(R() * 10);
       if (!g(xr, hr)) metti(xr, hr, 30);
-    }
-    /* qualche albero anche sulla spiaggia di confine e nelle rovine */
-    var rv = W.BIOMA.rovine;
-    for (var q = 0; q < 6; q++) {
-      var xa = rv.x0 + 10 + Math.floor(R() * (rv.w - 20));
-      var ha = W.alto[u.giraT(xa)];
-      if (!g(xa, ha - 1) || g(xa, ha - 1) === 33) albero(xa, ha, R);
     }
   }
 
@@ -463,7 +707,9 @@
     /* sotto ci vuole qualcosa: se non c'è, si fa un gradino */
     if (!B.solido(g(x, y + 1))) metti(x, y + 1, 8);
     metti(x, y, 27);
-    W.casse[y * LW + u.giraT(x)] = { liv: liv, bioma: bioma, c: null };
+    /* una cassa già aperta in una partita salvata resta com'era */
+    var i = y * LW + u.giraT(x);
+    if (!W.casse[i]) W.casse[i] = { liv: liv, bioma: bioma, c: null };
   }
   W.nuovaCassa = function (x, y, liv, bioma) {
     W.casse[y * LW + u.giraT(x)] = { liv: liv, bioma: bioma, c: [] };
@@ -475,9 +721,14 @@
     for (var k = 2; k <= alt; k++) metti(x, h - k, 7);
     if (R() < 0.6) { metti(x - 1, h - alt - 1, 8); metti(x, h - alt - 1, 8); metti(x + 1, h - alt - 1, 8); }
   }
-  function rovine(R) {
-    var b = W.BIOMA.rovine;
+  function rovine(R, b) {
     var x = b.x0 + 10;
+    /* qualche albero rosso, scappato dal bosco */
+    for (var q = 0; q < Math.round(b.w / 30); q++) {
+      var xa = b.x0 + 10 + Math.floor(R() * (b.w - 20));
+      var ha = W.alto[u.giraT(xa)];
+      if (!g(xa, ha - 1) || g(xa, ha - 1) === 33) albero(xa, ha, R);
+    }
     var tempio = b.x0 + Math.floor(b.w * 0.55);
     while (x < b.x1 - 10) {
       if (Math.abs(x - tempio) > 16) {
@@ -511,56 +762,14 @@
     W.luoghi.tempio = { x: tempio, y: h0 - 2, nome: "il tempio" };
   }
 
-  /* ---- LA CITTÀ: palazzi a piani, scale a pioli, l'armeria ----- */
-  function palazzo(x0, w, piani, h, R, armeria) {
-    var muro = R() < 0.5 ? 8 : 9, P5 = 5, alt = piani * P5, i, y;
-    for (i = 0; i < w; i++) {
-      for (y = h - alt - 1; y < h; y++) {
-        metti(x0 + i, y, 0);
-        fondo(x0 + i, y, muro === 8 ? 9 : 8);
-      }
-    }
-    for (y = h - alt - 1; y < h; y++) { metti(x0, y, muro); metti(x0 + w - 1, y, muro); }
-    for (i = 0; i < w; i++) metti(x0 + i, h - alt - 1, 8);
-    for (var p = 1; p < piani; p++) {
-      var yp = h - p * P5;
-      for (i = 1; i < w - 1; i++) metti(x0 + i, yp, 13);
-    }
-    /* le porte a terra, su tutti e due i lati */
-    for (y = h - 3; y < h; y++) { metti(x0, y, 28); metti(x0 + w - 1, y, 28); }
-    /* le finestre */
-    for (p = 0; p < piani; p++) {
-      var yf = h - p * P5 - 3;
-      if (p > 0) { metti(x0, yf, 14); metti(x0 + w - 1, yf, 14); metti(x0, yf + 1, 14); metti(x0 + w - 1, yf + 1, 14); }
-    }
-    /* la scala a pioli: tutta l'altezza, su un lato */
-    var xs = x0 + 2 + Math.floor(R() * (w - 4));
-    for (y = h - alt; y < h; y++) metti(xs, y, 35);
-    /* lumini e casse */
-    for (p = 0; p < piani; p++) {
-      var yy = h - p * P5 - 1;
-      var xl = x0 + 1 + Math.floor(R() * (w - 2));
-      if (!g(xl, yy)) metti(xl, yy, 24);
-      if (R() < 0.3 && !armeria) {
-        var xc = x0 + 1 + Math.floor(R() * (w - 2));
-        if (!g(xc, yy)) cassa(xc, yy, 2, "citta");
-      }
-    }
-    if (armeria) {
-      W.luoghi.armeria = { x: x0 + Math.floor(w / 2), y: h - 1, nome: "l'armeria" };
-      /* le armi appese al muro: solo disegno, le vende lui */
-      metti(x0 + 2, h - 1, 24); metti(x0 + w - 3, h - 1, 24);
-    }
-  }
-  /* LUCIDUS CITY. Non è una strada: è una gola. I palazzi sono più
-     alti e più stretti di prima, e fra l'uno e l'altro, in alto,
-     passano le passerelle di grata coi cavi sopra. Sui muri di fuori
-     sono appese le insegne: figure al neon, mai parole, perché qui
-     nessuno ha imparato a leggere. Il marmo e i mattoni restano
-     quelli della città di prima. */
-  function insegna(x, y, R) {
+  /* ---- LUCIDUS CITY --------------------------------------------
+     La città è grande, e sta nel suo file: citta.js. Qui restano solo
+     gli attrezzi che le servono (gli stessi che usano le altre regioni)
+     e due cose della città di prima: le insegne appese fuori dai muri
+     e le passerelle di grata fra un palazzo e l'altro. */
+  function insegna(x, y, R, id) {
     if (g(x, y)) return;
-    metti(x, y, 53 + Math.floor(R() * 3));
+    metti(x, y, id || 53 + Math.floor(R() * 3));
   }
   function passerella(xa, xb, y) {
     /* la grata da un muro all'altro, i cavi sopra, e due porte nei
@@ -572,50 +781,20 @@
     }
     for (var k = 1; k <= 3; k++) { metti(xa, y - k, 28); metti(xb, y - k, 28); }
   }
-  function citta(R) {
-    var b = W.BIOMA.citta;
-    var x = b.x0 + 12, i;
-    /* il selciato: la città è piana e lastricata */
-    for (i = b.x0 + 6; i < b.x1 - 6; i++) {
-      var h = W.alto[u.giraT(i)];
-      if (!B.solido(g(i, h))) continue;
-      metti(i, h, 8);
-    }
-    var arm = b.x0 + Math.floor(b.w * 0.4);
-    var prima = null;
-    while (x < b.x1 - 24) {
-      var w = 9 + Math.floor(R() * 7);
-      var piani = 3 + Math.floor(R() * 4);
-      var hh = W.alto[u.giraT(x)];
-      var armeria = !W.luoghi.armeria && x > arm;
-      if (armeria) { w = 16; piani = 2; }
-      palazzo(x, w, piani, hh, R, armeria);
-      /* le insegne, sui muri di fuori, ai piani alti */
-      for (var p = 1; p < piani; p++) {
-        if (R() < 0.45) insegna(x - 1, hh - p * 5 - 3, R);
-        if (R() < 0.45) insegna(x + w, hh - p * 5 - 3, R);
-      }
-      /* la passerella col palazzo di prima, se tutti e due arrivano
-         almeno al terzo piano e stanno alla stessa altezza */
-      if (prima && !armeria && !prima.armeria && prima.h === hh) {
-        var pp = Math.min(prima.piani, piani) - 1;
-        if (pp >= 2 && R() < 0.75) passerella(prima.x + prima.w - 1, x, hh - pp * 5);
-      }
-      prima = { x: x, w: w, piani: piani, h: hh, armeria: armeria };
-      /* fra un palazzo e l'altro un lampione */
-      var gap = 4 + Math.floor(R() * 5);
-      lampione(x + w + Math.floor(gap / 2), hh);
-      x += w + gap;
-    }
-    W.luoghi.citta = { x: b.x0 + Math.floor(b.w / 2), y: W.alto[u.giraT(b.x0 + Math.floor(b.w / 2))], nome: "Lucidus City" };
-  }
+  W.attrezzi = {
+    metti: metti, fondo: fondo, g: g, liquido: liquido, lampione: lampione,
+    cassa: function (x, y, liv, bioma) { cassa(x, y, liv, bioma); },
+    insegna: insegna, passerella: passerella, riservato: riservato
+  };
 
   /* ---- LE FABBRICHE LATTE MATERNO ----------------------------- */
-  function fabbriche(R) {
-    var b = W.BIOMA.fabbriche;
+  function fabbriche(R, b) {
     var x = b.x0 + 12, i, y;
     while (x < b.x1 - 30) {
       var w = 18 + Math.floor(R() * 14), alt = 10 + Math.floor(R() * 8);
+      /* la fabbrica non esce dalla sua regione */
+      if (x + w > b.x1 - 6) break;
+      if (riservato(b, x - 2, x + w + 2)) { x += 8; continue; }
       var h = W.alto[u.giraT(x)];
       for (i = 0; i < w; i++) {
         var xx = x + i;
@@ -648,8 +827,7 @@
   }
 
   /* ---- LA PIANA: dune, e la costola ---------------------------- */
-  function piana(R) {
-    var b = W.BIOMA.piana;
+  function piana(R, b) {
     var cx = b.x0 + Math.floor(b.w * 0.5), h = W.alto[u.giraT(cx)];
     /* le costole di una bestia enorme, piantate nella cenere */
     for (var c = -3; c <= 3; c++) {
@@ -665,8 +843,8 @@
   }
 
   /* ---- IL NIDO DEL RAGNO nel cuore del bosco ------------------- */
-  function nido(R) {
-    var cx = 445, h = W.alto[cx], i, y;
+  function nido(R, b) {
+    var cx = b.x0 + Math.floor(b.w * 0.5), h = W.alto[cx], i, y;
     for (i = -14; i <= 14; i++) {
       var hh = W.alto[u.giraT(cx + i)];
       for (y = Math.min(h, hh) - 14; y < h; y++) metti(cx + i, y, 0);
@@ -687,13 +865,18 @@
   }
 
   /* ---- LE CANTINE sotto terra ---------------------------------- */
-  function cantine(R, s) {
-    for (var n = 0; n < 46; n++) {
-      var x0 = Math.floor(R() * LW);
+  function cantine(R, s, b) {
+    /* tante quante prima per blocco di terra: il mondo è più profondo,
+       e sotto ce ne sono di più */
+    var quante = Math.round(b.w * 46 / 1400 * (LH - MARE) / 244);
+    var nero = W.STRATO.miniere.y1;
+    for (var n = 0; n < quante; n++) {
+      var x0 = b.x0 + 2 + Math.floor(R() * (b.w - 20));
       var h = W.alto[u.giraT(x0)];
-      var y0 = h + 22 + Math.floor(R() * (LH - h - 50));
+      /* le cantine vere stanno nel primo strato: metà sono lì */
+      var y0 = R() < 0.5 ? h + 12 + Math.floor(R() * 24) : h + 22 + Math.floor(R() * Math.max(1, LH - h - 50));
       var w = 8 + Math.floor(R() * 8), ht = 5 + Math.floor(R() * 2);
-      var muro = y0 > 240 ? 6 : (R() < 0.5 ? 9 : 21);
+      var muro = y0 > nero ? 6 : (R() < 0.5 ? 9 : 21);
       var ossario = R() < 0.25;
       for (var i = 0; i < w; i++) {
         for (var y = y0; y < y0 + ht; y++) {
@@ -709,7 +892,7 @@
       /* una porta su un lato, perché ci si entri anche dalle grotte */
       var lato = R() < 0.5 ? x0 : x0 + w - 1;
       metti(lato, y0 + ht - 2, 0); metti(lato, y0 + ht - 3, 0); metti(lato, y0 + ht - 4, 0);
-      var liv = y0 > 260 ? 4 : y0 > 190 ? 3 : 2;
+      var liv = y0 > W.STRATO.sepolta.y1 ? 4 : y0 > W.STRATO.fogne.y1 ? 3 : 2;
       cassa(x0 + 2 + Math.floor(R() * (w - 4)), y0 + ht - 2, liv, "cantina");
       metti(x0 + 1, y0 + ht - 2, 24);
       if (R() < 0.4) for (var t = 0; t < 4; t++) metti(x0 + 1 + Math.floor(R() * (w - 2)), y0 + 1, 30);
@@ -718,20 +901,25 @@
 
   /* ---- LE POZZE sotto terra: latte sotto le fabbriche, sangue in
      fondo, acqua nera altrove ------------------------------------- */
-  function pozze(R, s) {
-    for (var n = 0; n < 140; n++) {
-      var x = Math.floor(R() * LW);
+  function pozze(R, s, b) {
+    var M = W.STRATO;
+    var quante = Math.round(b.w * 140 / 1400 * (LH - MARE) / 244);
+    for (var n = 0; n < quante; n++) {
+      /* le pozze si allargano fino a quattordici blocchi: si resta
+         lontani dai bordi della regione */
+      var x = b.x0 + 16 + Math.floor(R() * (b.w - 32));
       var h = W.alto[u.giraT(x)];
-      var y = h + 20 + Math.floor(R() * (LH - h - 40));
+      var y = h + 20 + Math.floor(R() * Math.max(1, LH - h - 40));
       if (W.fg(x, y)) continue;
       /* si scende fino al pavimento */
       var k = 0;
       while (!W.fg(x, y + 1) && y < LH - 8 && k++ < 60) y++;
       if (!B.solido(W.fg(x, y + 1))) continue;
-      var bio = biomaDi(x).id;
-      var tipo = y > 280 ? 3 : bio === "fabbriche" ? 2 : 1;
-      /* una pozza: riempie a destra e a sinistra finché trova muro */
-      var quanto = 10 + Math.floor(R() * 40);
+      var lago = y >= M.lago.y0 && y < M.lago.y1;
+      var tipo = y >= M.stomaco.y0 ? 3 : b.id === "fabbriche" ? 2 : 1;
+      /* una pozza: riempie a destra e a sinistra finché trova muro.
+         Nel lago sotterraneo le pozze sono laghi */
+      var quanto = lago ? 60 + Math.floor(R() * 90) : 10 + Math.floor(R() * 40);
       for (var yy = y; yy > y - 4 && quanto > 0; yy--) {
         var xl = x, xr = x;
         while (!W.fg(xl - 1, yy) && x - xl < 14) xl--;
@@ -779,6 +967,7 @@
     scrivi(fgA, W.diff.fg, x, y, id);
     var i = y * LW + u.giraT(x);
     if (B.solido(id) && lq[i]) {
+      lqSporco[regioneDi[u.giraT(x)]] = 1;
       /* un blocco pieno nel liquido lo scaccia verso l'alto */
       var su = i - LW;
       if (su >= 0 && !B.solido(fgA[su])) { lq[su] = Math.min(8, lq[su] + lq[i]); lt[su] = lt[i]; LQ.attiva(su); }
@@ -892,7 +1081,25 @@
     segnati[i] = 1;
     attivi.push(i);
   };
-  LQ.svuota = function () { attivi.length = 0; segnati.fill(0); };
+  /* si dimenticano solo quelli in fila: rifare a zero tutto il segno
+     del mondo grande costerebbe troppo */
+  LQ.svuota = function () {
+    for (var k = 0; k < attivi.length; k++) segnati[attivi[k]] = 0;
+    attivi.length = 0;
+  };
+  /* i liquidi di una regione appena nata si assestano subito, prima
+     che qualcuno guardi; quelli che si muovevano altrove aspettano */
+  function assesta(x0, x1) {
+    var fuori = attivi;
+    attivi = [];
+    for (var y = 0; y < LH; y++) {
+      var r = y * LW;
+      for (var x = x0; x < x1; x++) { var i = r + x; if (lq[i] && lt[i] !== 1) LQ.attiva(i); }
+    }
+    for (var k = 0; k < 40 && attivi.length > 0; k++) LQ.passo(200000);
+    LQ.svuota();
+    attivi = fuori;
+  }
   LQ.n = function () { return attivi.length; };
   LQ.intorno = function (x, y) {
     for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
@@ -942,6 +1149,7 @@
       lq[i] = a;
       if (!a) lt[i] = 0;
       if (cambiato) {
+        lqSporco[regioneDi[x]] = 1;
         LQ.attiva(i);
         if (y > 0 && lq[i - LW]) LQ.attiva(i - LW);
       }
@@ -1135,22 +1343,33 @@
   /* ============================================================
      IL SALVATAGGIO — il seme, i cambiamenti, i liquidi, le casse
      ============================================================ */
-  function rle(a, b) {
-    /* i liquidi: tipo*9+quantità, a corse */
+  /* IL SALVATAGGIO DEL MONDO GRANDE (v: 2). Si salva il seme, i blocchi
+     cambiati, le casse, e i liquidi regione per regione (solo quelle
+     nate: le altre, se avevano liquidi salvati, li tengono com'erano).
+     Il salvataggio di prima (v: 1, il pianeta piccolo) non si legge
+     qui: resta dov'è, intatto (gioco.js ne prende solo lo zaino). */
+  function rleRegione(b) {
+    /* i liquidi: tipo*9+quantità, a corse, riga per riga dentro la regione */
     var out = [], prec = -1, conta = 0;
-    for (var i = 0; i < N; i++) {
-      var v = a[i] ? b[i] * 9 + a[i] : 0;
-      if (v === prec) conta++;
-      else { if (conta) out.push(prec, conta); prec = v; conta = 1; }
+    for (var y = 0; y < LH; y++) {
+      var r = y * LW;
+      for (var x = b.x0; x < b.x1; x++) {
+        var i = r + x, v = lq[i] ? lt[i] * 9 + lq[i] : 0;
+        if (v === prec) conta++;
+        else { if (conta) out.push(prec, conta); prec = v; conta = 1; }
+      }
     }
     out.push(prec, conta);
     return out;
   }
-  function derle(arr) {
-    var i = 0;
+  function derleRegione(arr, b) {
+    var n = 0, w = b.x1 - b.x0, tot = w * LH;
     for (var k = 0; k < arr.length; k += 2) {
       var v = arr[k], c = arr[k + 1];
-      for (var j = 0; j < c && i < N; j++, i++) {
+      for (var j = 0; j < c && n < tot; j++, n++) {
+        var i = Math.floor(n / w) * LW + b.x0 + (n % w);
+        /* nella roccia (ricostruita dal seme) il liquido non può stare */
+        if (v && B.solido(fgA[i])) { lq[i] = 0; lt[i] = 0; continue; }
         lq[i] = v % 9; lt[i] = Math.floor(v / 9);
       }
     }
@@ -1163,29 +1382,35 @@
   W.esporta = function () {
     var casse = {};
     for (var k in W.casse) if (W.casse.hasOwnProperty(k)) casse[k] = W.casse[k];
+    var liq = {};
+    for (var r = 0; r < NR; r++) {
+      if (statoR[r] === 2) {
+        /* si rifà solo dove qualcosa si è mosso dall'ultima volta */
+        if (lqSporco[r] || !lqCache[r]) { lqCache[r] = rleRegione(BIOMI[r]); lqSporco[r] = 0; }
+        liq[r] = lqCache[r];
+      } else if (attesa.lq[r]) liq[r] = attesa.lq[r];
+    }
     return {
-      v: 1, seme: W.seme,
+      v: 2, lw: LW, lh: LH, seme: W.seme,
       fg: coppie(W.diff.fg), bg: coppie(W.diff.bg),
-      lq: rle(lq, lt),
-      casse: casse,
-      alto: Array.prototype.slice.call(W.alto, 0)
+      lq: liq,
+      casse: casse
     };
   };
   W.importa = function (o) {
-    if (!o || o.v !== 1) return false;
+    if (!o || o.v !== 2 || o.lw !== LW || o.lh !== LH) return false;
     W.genera(o.seme);
-    var i, k;
-    for (k = 0; k < o.fg.length; k += 2) { i = o.fg[k]; fgA[i] = o.fg[k + 1]; W.diff.fg[i] = o.fg[k + 1]; }
-    for (k = 0; k < o.bg.length; k += 2) { i = o.bg[k]; bgA[i] = o.bg[k + 1]; W.diff.bg[i] = o.bg[k + 1]; }
-    if (o.lq) derle(o.lq);
-    /* i pianeti salvati prima della stazione nuova: dentro la sala non
-       deve restare acqua di un mondo che lì aveva roccia */
-    var m = W.luoghi.metro;
-    if (m) {
-      for (var yq = m.cielo - 4; yq <= m.by + 1; yq++) for (var xq = m.hx0 - 6; xq < m.hx1 + 6; xq++) {
-        var iq = yq * LW + u.giraT(xq); lq[iq] = 0; lt[iq] = 0;
-      }
+    var i, k, r;
+    /* i cambiamenti aspettano che la loro regione nasca (finisci) */
+    for (k = 0; k < o.fg.length; k += 2) {
+      i = o.fg[k]; W.diff.fg[i] = o.fg[k + 1];
+      r = regioneDi[i % LW]; attesa.fg[r].push(i, o.fg[k + 1]);
     }
+    for (k = 0; k < o.bg.length; k += 2) {
+      i = o.bg[k]; W.diff.bg[i] = o.bg[k + 1];
+      r = regioneDi[i % LW]; attesa.bg[r].push(i, o.bg[k + 1]);
+    }
+    if (o.lq) for (var kr in o.lq) if (o.lq.hasOwnProperty(kr)) attesa.lq[+kr] = o.lq[kr];
     if (o.casse) W.casse = o.casse;
     B.svuota();
     return true;

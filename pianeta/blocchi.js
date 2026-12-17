@@ -123,7 +123,83 @@
   blocco(54, "insegna bulbo", { s: 0, dur: 0.3, stile: "insegna", fig: 1, drop: "lampada", luce: 0.8, lrgb: "255,150,90", opaco: false });
   blocco(55, "insegna occhio", { s: 0, dur: 0.3, stile: "insegna", fig: 2, drop: "lampada", luce: 0.8, lrgb: "255,110,170", opaco: false });
   blocco(56, "cavi", { s: 0, dur: 0.1, stile: "cavi", drop: null, opaco: false });
+
+  /* ---- IL MONDO GRANDE: le terre delle regioni nuove ------------
+     fango   la palude delle bambole: nero, bagnato, si scava in fretta
+     neve    la valle del latte ghiacciato: bianca, a granelli
+     smalto  le montagne dei denti: avorio, duro come il marmo */
+  blocco(57, "fango", { dur: 0.35, c1: "#2c2620", c2: "#1a1612", cima: "#4a4034", stile: "terra", fondo: 1 });
+  blocco(58, "neve di latte", { dur: 0.3, c1: "#d9d4c6", c2: "#b4ae9e", cima: "#f2eee2", stile: "granelli", fondo: 1 });
+  blocco(59, "smalto", { dur: 1.1, c1: "#d8cfb0", c2: "#a89c78", cima: "#efe8d0", stile: "marmo", fondo: 1 });
+
+  /* ---- LE CASE DI LUCIDUS CITY (citta.js) ----------------------
+     Dentro i palazzi si vive: letti, armadi, tavoli, lampade che si
+     accendono solo se in casa c'è qualcuno sveglio (gente.js: la luce
+     la porta chi abita lì, il blocco da solo non fa luce). Le cose fatte
+     di due pezzi (il letto, l'armadio, la barca) hanno due blocchi. */
+  var MOB = { s: 0, opaco: false, appoggio: 1 };
+  function mobile(id, nome, o) { var k; var q = {}; for (k in MOB) q[k] = MOB[k]; for (k in o) q[k] = o[k]; blocco(id, nome, q); }
+  mobile(60, "letto", { dur: 0.4, stile: "letto", parte: 0, drop: "legno", usa: "letto" });
+  mobile(61, "piedi del letto", { dur: 0.4, stile: "letto", parte: 1, drop: "legno", usa: "letto" });
+  mobile(62, "armadio", { dur: 0.5, stile: "armadio", parte: 0, drop: "legno", usa: "armadio" });
+  mobile(63, "cima dell'armadio", { dur: 0.5, stile: "armadio", parte: 1, drop: "legno", usa: "armadio" });
+  mobile(64, "tavolo", { dur: 0.4, stile: "tavolo", drop: "legno" });
+  mobile(65, "sedia", { dur: 0.3, stile: "sedia", drop: "legno" });
+  mobile(66, "lampadario", { dur: 0.2, stile: "lampadario", drop: "lampada", appoggio: 0 });
+  mobile(67, "quadro", { dur: 0.2, stile: "quadro", drop: null, appoggio: 0 });
+  mobile(68, "tenda", { dur: 0.1, stile: "tenda", drop: "seta", appoggio: 0 });
+  mobile(69, "libreria", { dur: 0.5, stile: "libreria", drop: "legno" });
+  mobile(70, "fornello", { dur: 0.6, stile: "fornello", drop: "ferro" });
+  mobile(71, "vasca", { dur: 0.7, stile: "vasca", drop: "marmo" });
+  /* le carte da parati: muri di fondo di casa, a righe e a fiori */
+  blocco(72, "tappezzeria", { dur: 0.4, c1: "#3a4436", c2: "#2a3228", stile: "tappezzeria", drop: "legno", fondo: 1 });
+  blocco(73, "tappezzeria rossa", { dur: 0.4, c1: "#4a2422", c2: "#341614", stile: "tappezzeria", drop: "legno", fondo: 1 });
+  blocco(74, "tappezzeria gialla", { dur: 0.4, c1: "#5a4c2c", c2: "#40361c", stile: "tappezzeria", drop: "legno", fondo: 1 });
+  /* i luoghi della città */
+  mobile(75, "sipario", { dur: 0.1, stile: "sipario", drop: "seta", appoggio: 0 });
+  mobile(76, "poltroncina", { dur: 0.3, stile: "poltroncina", drop: "legno" });
+  mobile(77, "schermo", { dur: 0.3, stile: "schermo", drop: "vetro", appoggio: 0, luce: 0.4, lrgb: "190,210,255" });
+  mobile(78, "lettino", { dur: 0.4, stile: "lettino", drop: "ferro" });
+  mobile(79, "lastra", { dur: 0.8, stile: "lastra", drop: "marmo" });
+  mobile(80, "banco di scuola", { dur: 0.4, stile: "banco", drop: "legno" });
+  mobile(81, "lavagna", { dur: 0.3, stile: "lavagna", drop: "legno", appoggio: 0 });
+  mobile(82, "busto", { dur: 0.6, stile: "busto", drop: "marmo" });
+  mobile(83, "piedistallo", { dur: 0.8, stile: "piedistallo", drop: "marmo" });
+  /* il mercato: il tendone a strisce ci si sale sopra */
+  blocco(84, "tendone", { s: 1, plat: true, dur: 0.2, stile: "tendone", drop: "seta", opaco: false });
+  mobile(85, "bancone", { dur: 0.5, stile: "bancone", drop: "legno" });
+  /* l'ascensore: una porta per piano, E e si sceglie dove andare */
+  mobile(86, "ascensore", { dur: 99, liv: 99, stile: "ascensore", drop: null, usa: "ascensore", appoggio: 0 });
+  mobile(87, "macchina da cucire", { dur: 0.6, stile: "cucito", drop: "ferro" });
+  mobile(88, "panni stesi", { dur: 0.05, stile: "panni", drop: "seta", appoggio: 0 });
+  mobile(89, "antenna", { dur: 0.2, stile: "antenna", drop: "ferro", appoggio: 0 });
+  blocco(90, "comignolo", { dur: 0.9, c1: "#5e4a3e", c2: "#2e241f", cima: "#7d6656", stile: "comignolo", drop: "mattoni" });
+  mobile(91, "barca", { dur: 0.5, stile: "barca", parte: 0, drop: "legno", appoggio: 0 });
+  mobile(92, "prua", { dur: 0.5, stile: "barca", parte: 1, drop: "legno", appoggio: 0 });
+  mobile(93, "bitta", { dur: 0.8, stile: "bitta", drop: "ferro" });
+  /* il lampione di città: la lanterna non fa luce da sola. La accende
+     il lampionaio al tramonto, una dopo l'altra (gente.js) */
+  mobile(94, "lanterna", { dur: 0.3, stile: "lanterna", drop: "lampada", appoggio: 0 });
+  /* le insegne dei luoghi e delle botteghe: figure, mai parole */
+  var FIG = [
+    [95, "maschera", "255,96,96"], [96, "croce", "120,255,170"], [97, "campanella", "255,220,120"],
+    [98, "culla", "255,170,210"], [99, "pellicola", "170,200,255"], [100, "libro", "255,200,140"],
+    [101, "goccia", "120,210,255"], [102, "candela", "235,235,255"], [103, "colonna", "255,236,190"],
+    [104, "forbici", "255,120,190"], [105, "pane", "255,190,110"], [106, "pesce", "140,230,255"],
+    [107, "tazza", "255,160,90"], [108, "bottiglia", "245,245,235"], [109, "pettine", "180,255,220"],
+    [110, "fiore", "255,110,150"], [111, "chiave", "255,214,130"], [112, "nota", "200,150,255"]
+  ];
+  FIG.forEach(function (f, k) {
+    blocco(f[0], "insegna " + f[1], { s: 0, dur: 0.3, stile: "insegna", fig: 3 + k, figura: f[1], drop: "lampada", luce: 0.8, lrgb: f[2], opaco: false });
+  });
+  /* la botola: si apre nel pavimento, sotto c'è il buio (la settimana) */
+  blocco(113, "botola", { s: 1, dur: 0.5, c1: "#4f3826", c2: "#2f2016", cima: "#6e5136", stile: "botola", drop: "legno", usa: "botola" });
   B.N = D.length;
+  /* quale insegna per una figura (citta.js) */
+  B.insegna = function (figura) {
+    for (var k = 0; k < FIG.length; k++) if (FIG[k][1] === figura) return FIG[k][0];
+    return 53;
+  };
 
   /* ---- I BORDI CHE SI MANGIANO --------------------------------
      I materiali della terra non finiscono con una riga dritta: dove
@@ -133,7 +209,7 @@
      ne segue il profilo. Le cose costruite (marmo lavorato, mattoni,
      cemento, piastrelle...) restano dritte: sono fatte da qualcuno.
      orlo = chi copre chi: il numero più alto sbava sul più basso */
-  var ORLO = { 1: 7, 2: 6, 41: 6, 3: 5, 4: 4, 18: 4, 5: 2, 15: 2, 16: 2, 40: 2, 17: 1, 6: 1 };
+  var ORLO = { 58: 8, 1: 7, 2: 6, 41: 6, 57: 6, 3: 5, 4: 4, 18: 4, 59: 3, 5: 2, 15: 2, 16: 2, 40: 2, 17: 1, 6: 1 };
   for (var oid in ORLO) if (ORLO.hasOwnProperty(oid)) D[oid].orlo = ORLO[oid];
 
   B.solido = function (id) { var d = D[id]; return !!(d && d.s === 1 && !d.plat); };
@@ -179,6 +255,102 @@
     c.beginPath(); c.arc(x + r0 * 0.15, y, r0 * 0.24, 0, 6.3); c.fill();
     c.fillStyle = "rgba(255,255,255,0.8)";
     c.fillRect(x - r0 * 0.2, y - r0 * 0.35, Math.max(1, r0 * 0.2), Math.max(1, r0 * 0.2));
+  }
+
+  /* LE FIGURE AL NEON delle insegne di città: un tracciato solo, che
+     cuoci() ripassa tre volte (l'alone, il tubo, l'anima bianca) */
+  function figuraNeon(c, f, X, Y, R) {
+    switch (f) {
+      case "maschera":
+        c.moveTo(X - R, Y - R * 0.6); c.quadraticCurveTo(X, Y - R * 0.9, X + R, Y - R * 0.6);
+        c.quadraticCurveTo(X + R * 0.9, Y + R, X, Y + R); c.quadraticCurveTo(X - R * 0.9, Y + R, X - R, Y - R * 0.6);
+        c.moveTo(X - R * 0.62, Y - R * 0.15); c.lineTo(X - R * 0.18, Y - R * 0.15);
+        c.moveTo(X + R * 0.18, Y - R * 0.15); c.lineTo(X + R * 0.62, Y - R * 0.15);
+        c.moveTo(X - R * 0.4, Y + R * 0.5); c.quadraticCurveTo(X, Y + R * 0.2, X + R * 0.4, Y + R * 0.5);
+        break;
+      case "croce":
+        c.rect(X - R * 0.3, Y - R, R * 0.6, R * 2); c.rect(X - R, Y - R * 0.3, R * 2, R * 0.6);
+        break;
+      case "campanella":
+        c.moveTo(X - R * 0.8, Y + R * 0.6); c.quadraticCurveTo(X - R * 0.7, Y - R, X, Y - R);
+        c.quadraticCurveTo(X + R * 0.7, Y - R, X + R * 0.8, Y + R * 0.6); c.closePath();
+        c.moveTo(X + R * 0.18, Y + R * 0.85); c.arc(X, Y + R * 0.85, R * 0.18, 0, 6.3);
+        break;
+      case "culla":
+        c.arc(X, Y, R * 0.85, 0.1, Math.PI - 0.1); c.closePath();
+        c.moveTo(X - R * 0.85, Y); c.quadraticCurveTo(X - R * 0.6, Y - R * 1.1, X + R * 0.1, Y - R * 0.9);
+        c.moveTo(X - R * 0.7, Y + R); c.quadraticCurveTo(X, Y + R * 1.2, X + R * 0.7, Y + R);
+        break;
+      case "pellicola":
+        c.rect(X - R * 0.7, Y - R, R * 1.4, R * 2);
+        for (var p = -2; p <= 1; p++) { c.rect(X - R * 0.55, Y + p * R * 0.45 + R * 0.08, R * 0.18, R * 0.2); c.rect(X + R * 0.37, Y + p * R * 0.45 + R * 0.08, R * 0.18, R * 0.2); }
+        c.moveTo(X - R * 0.25, Y); c.lineTo(X + R * 0.25, Y);
+        break;
+      case "libro":
+        c.moveTo(X, Y - R * 0.6); c.quadraticCurveTo(X - R * 0.5, Y - R * 0.9, X - R, Y - R * 0.6); c.lineTo(X - R, Y + R * 0.7);
+        c.quadraticCurveTo(X - R * 0.5, Y + R * 0.4, X, Y + R * 0.7); c.lineTo(X, Y - R * 0.6);
+        c.quadraticCurveTo(X + R * 0.5, Y - R * 0.9, X + R, Y - R * 0.6); c.lineTo(X + R, Y + R * 0.7);
+        c.quadraticCurveTo(X + R * 0.5, Y + R * 0.4, X, Y + R * 0.7);
+        break;
+      case "goccia":
+        c.moveTo(X, Y - R); c.quadraticCurveTo(X + R * 0.9, Y + R * 0.2, X, Y + R);
+        c.quadraticCurveTo(X - R * 0.9, Y + R * 0.2, X, Y - R);
+        break;
+      case "candela":
+        c.rect(X - R * 0.3, Y - R * 0.2, R * 0.6, R * 1.2);
+        c.moveTo(X, Y - R * 0.35); c.quadraticCurveTo(X + R * 0.35, Y - R * 0.7, X, Y - R * 1.05);
+        c.quadraticCurveTo(X - R * 0.35, Y - R * 0.7, X, Y - R * 0.35);
+        break;
+      case "colonna":
+        c.rect(X - R * 0.8, Y - R, R * 1.6, R * 0.25); c.rect(X - R * 0.45, Y - R * 0.75, R * 0.9, R * 1.5); c.rect(X - R * 0.8, Y + R * 0.75, R * 1.6, R * 0.25);
+        break;
+      case "forbici":
+        c.moveTo(X - R * 0.9, Y - R * 0.9); c.lineTo(X + R * 0.4, Y + R * 0.3);
+        c.moveTo(X + R * 0.9, Y - R * 0.9); c.lineTo(X - R * 0.4, Y + R * 0.3);
+        c.moveTo(X - R * 0.2, Y + R * 0.65); c.arc(X - R * 0.5, Y + R * 0.65, R * 0.3, 0, 6.3);
+        c.moveTo(X + R * 0.8, Y + R * 0.65); c.arc(X + R * 0.5, Y + R * 0.65, R * 0.3, 0, 6.3);
+        break;
+      case "pane":
+        c.ellipse(X, Y, R, R * 0.55, 0, 0, 6.3);
+        for (var k = -1; k <= 1; k++) { c.moveTo(X + k * R * 0.45 - R * 0.15, Y - R * 0.25); c.lineTo(X + k * R * 0.45 + R * 0.15, Y + R * 0.25); }
+        break;
+      case "pesce":
+        c.moveTo(X + R * 0.6, Y); c.quadraticCurveTo(X, Y - R * 0.75, X - R * 0.6, Y);
+        c.quadraticCurveTo(X, Y + R * 0.75, X + R * 0.6, Y);
+        c.moveTo(X + R * 0.6, Y); c.lineTo(X + R, Y - R * 0.45); c.lineTo(X + R, Y + R * 0.45); c.closePath();
+        c.moveTo(X - R * 0.25, Y - R * 0.1); c.arc(X - R * 0.3, Y - R * 0.1, R * 0.06, 0, 6.3);
+        break;
+      case "tazza":
+        c.moveTo(X - R * 0.7, Y - R * 0.3); c.lineTo(X - R * 0.55, Y + R * 0.7); c.lineTo(X + R * 0.4, Y + R * 0.7); c.lineTo(X + R * 0.55, Y - R * 0.3); c.closePath();
+        c.moveTo(X + R * 0.5, Y - R * 0.05); c.quadraticCurveTo(X + R * 1.05, Y, X + R * 0.47, Y + R * 0.4);
+        c.moveTo(X - R * 0.25, Y - R * 0.55); c.quadraticCurveTo(X - R * 0.05, Y - R * 0.8, X - R * 0.25, Y - R * 1.05);
+        c.moveTo(X + R * 0.15, Y - R * 0.55); c.quadraticCurveTo(X + R * 0.35, Y - R * 0.8, X + R * 0.15, Y - R * 1.05);
+        break;
+      case "bottiglia":
+        c.moveTo(X - R * 0.15, Y - R); c.lineTo(X + R * 0.15, Y - R); c.lineTo(X + R * 0.15, Y - R * 0.5);
+        c.quadraticCurveTo(X + R * 0.5, Y - R * 0.35, X + R * 0.5, Y); c.lineTo(X + R * 0.5, Y + R); c.lineTo(X - R * 0.5, Y + R);
+        c.lineTo(X - R * 0.5, Y); c.quadraticCurveTo(X - R * 0.5, Y - R * 0.35, X - R * 0.15, Y - R * 0.5); c.closePath();
+        c.moveTo(X - R * 0.5, Y + R * 0.2); c.lineTo(X + R * 0.5, Y + R * 0.2);
+        break;
+      case "pettine":
+        c.rect(X - R, Y - R * 0.5, R * 2, R * 0.35);
+        for (var q = 0; q < 7; q++) { var xq = X - R * 0.85 + q * R * 0.28; c.moveTo(xq, Y - R * 0.15); c.lineTo(xq, Y + R * 0.75); }
+        break;
+      case "fiore":
+        for (var a = 0; a < 5; a++) { var an = a / 5 * 6.283; c.moveTo(X + Math.cos(an) * R * 0.45 + R * 0.3, Y - R * 0.25 + Math.sin(an) * R * 0.45); c.arc(X + Math.cos(an) * R * 0.45, Y - R * 0.25 + Math.sin(an) * R * 0.45, R * 0.3, 0, 6.3); }
+        c.moveTo(X, Y + R * 0.2); c.lineTo(X, Y + R); c.moveTo(X, Y + R * 0.6); c.quadraticCurveTo(X + R * 0.4, Y + R * 0.3, X + R * 0.6, Y + R * 0.5);
+        break;
+      case "chiave":
+        c.moveTo(X - R * 0.2, Y - R * 0.5); c.arc(X - R * 0.55, Y - R * 0.5, R * 0.35, 0, 6.3);
+        c.moveTo(X - R * 0.2, Y - R * 0.5); c.lineTo(X + R, Y - R * 0.5);
+        c.moveTo(X + R * 0.7, Y - R * 0.5); c.lineTo(X + R * 0.7, Y - R * 0.1); c.moveTo(X + R * 0.45, Y - R * 0.5); c.lineTo(X + R * 0.45, Y - R * 0.2);
+        break;
+      case "nota":
+        c.moveTo(X - R * 0.2, Y + R * 0.65); c.arc(X - R * 0.45, Y + R * 0.65, R * 0.25, 0, 6.3);
+        c.moveTo(X - R * 0.2, Y + R * 0.65); c.lineTo(X - R * 0.2, Y - R * 0.8); c.lineTo(X + R * 0.7, Y - R * 0.5); c.lineTo(X + R * 0.7, Y + R * 0.4);
+        c.moveTo(X + R * 0.95, Y + R * 0.4); c.arc(X + R * 0.45, Y + R * 0.4, R * 0.25, 0, 6.3);
+        break;
+    }
   }
 
   function cuoci(c, d, v) {
@@ -524,10 +696,10 @@
           c.arc(X0, Y0 - R0 * 0.2, R0 * 0.72, Math.PI * 0.78, Math.PI * 2.22);
           c.lineTo(X0 + R0 * 0.3, Y0 + R0 * 0.95); c.lineTo(X0 - R0 * 0.3, Y0 + R0 * 0.95); c.closePath();
           c.moveTo(X0 - R0 * 0.3, Y0 + R0 * 0.7); c.lineTo(X0 + R0 * 0.3, Y0 + R0 * 0.7);
-        } else {
+        } else if (d.fig === 2) {
           c.ellipse(X0, Y0, R0, R0 * 0.52, 0, 0, 6.3);
           c.moveTo(X0 + R0 * 0.24, Y0); c.arc(X0, Y0, R0 * 0.24, 0, 6.3);
-        }
+        } else figuraNeon(c, d.figura, X0, Y0, R0);
       };
       figura(); c.strokeStyle = col + "0.25)"; c.lineWidth = 9; c.stroke();
       figura(); c.strokeStyle = col + "0.95)"; c.lineWidth = 3.4; c.stroke();
@@ -570,6 +742,206 @@
         c.fillStyle = "rgba(255,255,255,0.06)"; c.fillRect(SP * 0.12, SP * 0.5, SP * 0.76, SP * 0.3);
         c.fillStyle = "#151616"; c.fillRect(SP * 0.08, SP - 4, SP * 0.84, 4);
       }
+    } else if (st === "letto") {
+      /* il letto: la testiera a sinistra, il cuscino, la coperta scura */
+      var LE = "#2e2016";
+      c.fillStyle = LE;
+      if (d.parte === 0) { c.fillRect(2, SP * 0.2, 5, SP * 0.8); c.fillRect(2, SP * 0.18, 9, 3); }
+      else { c.fillRect(SP - 7, SP * 0.42, 5, SP * 0.58); }
+      c.fillRect(d.parte === 0 ? 7 : 0, SP * 0.76, d.parte === 0 ? SP - 7 : SP - 7, 4);
+      c.fillRect(d.parte === 0 ? 9 : SP - 14, SP * 0.8, 3, SP * 0.2);
+      c.fillStyle = "#d8d0bd"; c.fillRect(d.parte === 0 ? 7 : 0, SP * 0.56, d.parte === 0 ? SP - 7 : SP - 7, SP * 0.2);
+      if (d.parte === 0) {
+        c.fillStyle = "#efe8d6"; c.beginPath(); c.ellipse(15, SP * 0.53, 8, 4, 0, 0, 6.3); c.fill();
+        c.fillStyle = "#4a1614"; c.fillRect(22, SP * 0.54, SP - 22, SP * 0.22);
+      } else {
+        c.fillStyle = "#4a1614"; c.fillRect(0, SP * 0.54, SP - 9, SP * 0.22);
+        c.fillStyle = "rgba(0,0,0,0.3)"; c.fillRect(SP - 12, SP * 0.54, 3, SP * 0.28);
+      }
+      c.fillStyle = "rgba(255,240,220,0.08)"; c.fillRect(0, SP * 0.54, SP, 2);
+    } else if (st === "armadio") {
+      /* l'armadio: due ante e le maniglie; ci si nasconde (più avanti) */
+      c.fillStyle = "#2c1e14"; c.fillRect(3, d.parte ? 5 : 0, SP - 6, d.parte ? SP - 5 : SP - 3);
+      c.fillStyle = "#3e2b1c"; c.fillRect(6, d.parte ? 8 : 0, SP / 2 - 7, d.parte ? SP - 8 : SP - 6); c.fillRect(SP / 2 + 1, d.parte ? 8 : 0, SP / 2 - 7, d.parte ? SP - 8 : SP - 6);
+      c.fillStyle = "#170f0a"; c.fillRect(SP / 2 - 1, d.parte ? 8 : 0, 2, d.parte ? SP - 8 : SP - 6);
+      if (d.parte) { c.fillStyle = "#1c130c"; c.fillRect(1, 2, SP - 2, 5); }
+      else { c.fillStyle = "#c9a560"; c.fillRect(SP / 2 - 5, 6, 2, 4); c.fillRect(SP / 2 + 3, 6, 2, 4); c.fillStyle = "#170f0a"; c.fillRect(5, SP - 3, 4, 3); c.fillRect(SP - 9, SP - 3, 4, 3); }
+    } else if (st === "tavolo") {
+      c.fillStyle = "#3a2818"; c.fillRect(1, SP * 0.5, SP - 2, 4);
+      c.fillStyle = "#2a1c12"; c.fillRect(4, SP * 0.5 + 4, 3, SP * 0.5 - 4); c.fillRect(SP - 7, SP * 0.5 + 4, 3, SP * 0.5 - 4);
+      c.fillStyle = "rgba(220,210,190,0.55)"; c.fillRect(2, SP * 0.5 - 1, SP - 4, 2);
+      if (v === 0) { c.fillStyle = "#e8e0c8"; c.fillRect(SP * 0.45, SP * 0.36, 3, 7); c.fillStyle = "#ffcf70"; c.fillRect(SP * 0.45, SP * 0.31, 3, 3); }
+      else if (v === 1) { c.fillStyle = "#d8d2c4"; c.beginPath(); c.ellipse(SP * 0.4, SP * 0.48, 7, 2, 0, 0, 6.3); c.fill(); }
+      else if (v === 2) { c.fillStyle = "#2a3a2a"; c.fillRect(SP * 0.6, SP * 0.3, 4, 11); c.fillRect(SP * 0.6 + 1, SP * 0.24, 2, 3); }
+    } else if (st === "sedia") {
+      c.fillStyle = "#2e2016";
+      c.fillRect(SP * 0.3, SP * 0.62, SP * 0.42, 3);
+      c.fillRect(SP * 0.3, SP * 0.22, 3, SP * 0.78); c.fillRect(SP * 0.72 - 3, SP * 0.62, 3, SP * 0.38);
+      c.fillRect(SP * 0.3, SP * 0.3, SP * 0.18, 2); c.fillRect(SP * 0.3, SP * 0.42, SP * 0.18, 2);
+    } else if (st === "lampadario") {
+      c.fillStyle = "#151313"; c.fillRect(SP / 2 - 1, 0, 2, SP * 0.32);
+      c.fillStyle = "#3a2a22"; c.beginPath(); c.moveTo(SP * 0.3, SP * 0.5); c.lineTo(SP * 0.4, SP * 0.3); c.lineTo(SP * 0.6, SP * 0.3); c.lineTo(SP * 0.7, SP * 0.5); c.fill();
+      c.fillStyle = "#e8dcc0"; c.beginPath(); c.arc(SP / 2, SP * 0.53, 3, 0, 6.3); c.fill();
+    } else if (st === "quadro") {
+      /* i quadri di casa: il coniglio, l'occhio, qualcuno senza faccia, il mare */
+      c.fillStyle = "#2a1c10"; c.fillRect(6, 5, SP - 12, SP - 14);
+      c.fillStyle = "#8a6a3a"; c.fillRect(7, 6, SP - 14, 2);
+      var qc = ["#2a2a30", "#3a2c24", "#30282a", "#1c242a"][v];
+      c.fillStyle = qc; c.fillRect(9, 8, SP - 18, SP - 18);
+      c.fillStyle = "#d8d0bc";
+      if (v === 0) { c.beginPath(); c.ellipse(SP / 2, SP * 0.55, 5, 6, 0, 0, 6.3); c.fill(); c.fillRect(SP / 2 - 3, SP * 0.25, 2, 8); c.fillRect(SP / 2 + 1, SP * 0.25, 2, 8); }
+      else if (v === 1) { c.beginPath(); c.ellipse(SP / 2, SP * 0.42, 9, 5, 0, 0, 6.3); c.fill(); c.fillStyle = "#5a7a4a"; c.beginPath(); c.arc(SP / 2, SP * 0.42, 3, 0, 6.3); c.fill(); c.fillStyle = "#050404"; c.fillRect(SP / 2 - 1, SP * 0.42 - 1, 2, 2); }
+      else if (v === 2) { c.fillStyle = "#c8bca4"; c.beginPath(); c.ellipse(SP / 2, SP * 0.38, 5, 6.5, 0, 0, 6.3); c.fill(); c.fillStyle = "#14100e"; c.fillRect(SP / 2 - 7, SP * 0.5, 14, 9); }
+      else { c.fillStyle = "#0a0c10"; c.fillRect(9, SP * 0.45, SP - 18, SP * 0.2); c.fillStyle = "#c4211c"; c.fillRect(SP / 2 - 3, SP * 0.4, 6, 3); }
+    } else if (st === "tenda") {
+      c.fillStyle = "#151313"; c.fillRect(0, 1, SP, 2);
+      for (var tn = 0; tn < 4; tn++) { c.fillStyle = tn % 2 ? "#4a1012" : "#6a1a1a"; c.fillRect(tn * 5, 3, 5, SP - 3); }
+      c.fillStyle = "rgba(0,0,0,0.35)"; c.fillRect(19, 3, 2, SP - 3);
+    } else if (st === "libreria") {
+      c.fillStyle = "#24180f"; c.fillRect(2, 0, SP - 4, SP);
+      var LIB = ["#5a1a18", "#2a3a4a", "#4a4a2a", "#3a2a3a", "#6a5a3a", "#1e2a22", "#c8bca4"];
+      for (var sh = 0; sh < 3; sh++) {
+        var yb = 3 + sh * 12, xb = 4;
+        while (xb < SP - 6) { var bw2 = 2 + Math.floor(r() * 3), bh2 = 6 + Math.floor(r() * 4); c.fillStyle = LIB[Math.floor(r() * LIB.length)]; c.fillRect(xb, yb + 10 - bh2, bw2, bh2); xb += bw2 + (r() < 0.15 ? 2 : 0.6); }
+        c.fillStyle = "#3a2818"; c.fillRect(2, yb + 10, SP - 4, 2);
+      }
+    } else if (st === "fornello") {
+      c.fillStyle = "#1e1c1c"; c.fillRect(4, SP * 0.45, SP - 8, SP * 0.55);
+      c.fillStyle = "#2e2c2a"; c.fillRect(3, SP * 0.42, SP - 6, 4);
+      c.fillStyle = "#0a0808"; c.fillRect(10, SP * 0.62, SP - 20, 8);
+      c.fillStyle = "rgba(255,90,40,0.45)"; c.fillRect(12, SP * 0.66, SP - 24, 3);
+      c.fillStyle = "#4a4a4c"; c.fillRect(SP * 0.25, SP * 0.26, SP * 0.4, SP * 0.16); c.fillRect(SP * 0.22, SP * 0.24, SP * 0.46, 3);
+    } else if (st === "vasca") {
+      c.fillStyle = "#d8d2c2"; c.beginPath(); c.moveTo(2, SP * 0.48); c.lineTo(SP - 2, SP * 0.48); c.quadraticCurveTo(SP - 4, SP * 0.86, SP * 0.7, SP * 0.86); c.lineTo(SP * 0.3, SP * 0.86); c.quadraticCurveTo(4, SP * 0.86, 2, SP * 0.48); c.fill();
+      c.fillStyle = "#8a8474"; c.fillRect(2, SP * 0.48, SP - 4, 2);
+      c.fillStyle = "#b8a060"; c.fillRect(SP * 0.22, SP * 0.86, 3, SP * 0.14); c.fillRect(SP * 0.72, SP * 0.86, 3, SP * 0.14);
+    } else if (st === "tappezzeria") {
+      c.fillStyle = d.c1; c.fillRect(0, 0, SP, SP);
+      c.fillStyle = d.c2; for (var ts = 0; ts < SP; ts += 10) c.fillRect(ts + 7, 0, 3, SP);
+      c.fillStyle = u.rgba("#d8c8a0", 0.18);
+      for (var tf = 0; tf < 4; tf++) { var fx = 2 + tf * 10, fy = (tf % 2) * 20 + 8; c.beginPath(); c.moveTo(fx + 2, fy - 3); c.lineTo(fx + 5, fy); c.lineTo(fx + 2, fy + 3); c.lineTo(fx - 1, fy); c.fill(); }
+      if (r() < 0.4) { c.fillStyle = "rgba(20,14,10,0.3)"; c.fillRect(r() * SP, 0, 3 + r() * 6, SP * (0.3 + r() * 0.7)); }
+    } else if (st === "sipario") {
+      for (var sp2 = 0; sp2 < 5; sp2++) {
+        var sg = c.createLinearGradient(sp2 * 8, 0, sp2 * 8 + 8, 0);
+        sg.addColorStop(0, "#3a0606"); sg.addColorStop(0.5, "#8a1414"); sg.addColorStop(1, "#3a0606");
+        c.fillStyle = sg; c.fillRect(sp2 * 8, 0, 8, SP);
+      }
+      if (v === 0) { c.fillStyle = "#b8903a"; c.fillRect(0, SP - 4, SP, 4); }
+    } else if (st === "poltroncina") {
+      c.fillStyle = "#5a1012"; c.fillRect(SP * 0.18, SP * 0.25, SP * 0.2, SP * 0.5); c.fillRect(SP * 0.18, SP * 0.55, SP * 0.62, SP * 0.18);
+      c.fillStyle = "#7a1a1a"; c.fillRect(SP * 0.2, SP * 0.27, SP * 0.06, SP * 0.44);
+      c.fillStyle = "#1a1212"; c.fillRect(SP * 0.22, SP * 0.73, 3, SP * 0.27); c.fillRect(SP * 0.72, SP * 0.73, 3, SP * 0.27); c.fillRect(SP * 0.7, SP * 0.45, 4, SP * 0.12);
+    } else if (st === "schermo") {
+      var sc = c.createLinearGradient(0, 0, 0, SP);
+      sc.addColorStop(0, "#c8d4e8"); sc.addColorStop(1, "#8a9ab4");
+      c.fillStyle = sc; c.fillRect(0, 0, SP, SP);
+      c.fillStyle = "rgba(20,24,40,0.18)"; for (var sl = 0; sl < SP; sl += 4) c.fillRect(0, sl, SP, 1);
+      if (v === 1) { c.fillStyle = "rgba(10,10,20,0.55)"; c.beginPath(); c.ellipse(SP * 0.5, SP * 0.6, 6, 12, 0, 0, 6.3); c.fill(); }
+    } else if (st === "lettino") {
+      c.fillStyle = "#c8c4ba"; c.fillRect(2, SP * 0.3, 2, SP * 0.7); c.fillRect(SP - 4, SP * 0.5, 2, SP * 0.5); c.fillRect(2, SP * 0.3, 7, 2);
+      c.fillStyle = "#efebe0"; c.fillRect(3, SP * 0.58, SP - 6, SP * 0.14);
+      c.fillStyle = "#ffffff"; c.beginPath(); c.ellipse(10, SP * 0.56, 5, 3, 0, 0, 6.3); c.fill();
+      c.fillStyle = "#8a8678"; c.fillRect(3, SP * 0.72, SP - 6, 2);
+    } else if (st === "lastra") {
+      c.fillStyle = "#8a8478"; c.fillRect(SP * 0.4, SP * 0.64, SP * 0.2, SP * 0.36);
+      c.fillStyle = "#c9c1b1"; c.fillRect(1, SP * 0.56, SP - 2, 5);
+      c.fillStyle = "#e9e5da"; c.beginPath(); c.moveTo(2, SP * 0.56); c.quadraticCurveTo(SP * 0.2, SP * 0.36, SP * 0.45, SP * 0.46); c.quadraticCurveTo(SP * 0.7, SP * 0.4, SP - 3, SP * 0.5); c.lineTo(SP - 3, SP * 0.56); c.fill();
+      if (v < 2) { c.fillStyle = "#cfc4b0"; c.fillRect(SP - 5, SP * 0.48, 4, 4); c.fillStyle = "#e8dcc0"; c.fillRect(SP - 3, SP * 0.58, 3, 6); c.strokeStyle = "#5a4a3a"; c.lineWidth = 0.8; c.beginPath(); c.moveTo(SP - 2, SP * 0.53); c.lineTo(SP - 1, SP * 0.58); c.stroke(); }
+    } else if (st === "banco") {
+      c.fillStyle = "#3a2a1a"; c.beginPath(); c.moveTo(SP * 0.35, SP * 0.42); c.lineTo(SP - 3, SP * 0.48); c.lineTo(SP - 3, SP * 0.53); c.lineTo(SP * 0.35, SP * 0.5); c.fill();
+      c.fillStyle = "#2a1c12"; c.fillRect(SP * 0.4, SP * 0.5, 3, SP * 0.5); c.fillRect(SP - 7, SP * 0.53, 3, SP * 0.47);
+      c.fillRect(3, SP * 0.66, SP * 0.3, 3); c.fillRect(4, SP * 0.69, 2, SP * 0.31); c.fillRect(SP * 0.3, SP * 0.69, 2, SP * 0.31);
+      c.fillStyle = "#1a1612"; c.fillRect(SP * 0.6, SP * 0.4, 3, 3);
+    } else if (st === "lavagna") {
+      c.fillStyle = "#3a2818"; c.fillRect(1, 3, SP - 2, SP - 8);
+      c.fillStyle = "#141a16"; c.fillRect(3, 5, SP - 6, SP - 12);
+      c.strokeStyle = "rgba(230,226,210,0.6)"; c.lineWidth = 1;
+      c.beginPath();
+      if (v === 0) { c.ellipse(SP / 2, SP * 0.42, 8, 4, 0, 0, 6.3); c.moveTo(SP / 2 + 2, SP * 0.42); c.arc(SP / 2, SP * 0.42, 2, 0, 6.3); }
+      else if (v === 1) { c.arc(SP * 0.4, SP * 0.5, 5, 0, 6.3); c.moveTo(SP * 0.36, SP * 0.4); c.lineTo(SP * 0.34, SP * 0.22); c.moveTo(SP * 0.44, SP * 0.4); c.lineTo(SP * 0.46, SP * 0.22); }
+      else { for (var lw = 0; lw < 3; lw++) { c.moveTo(7, 11 + lw * 6); c.lineTo(10 + r() * 20, 11 + lw * 6); } }
+      c.stroke();
+      c.fillStyle = "#e8e2d0"; c.fillRect(SP * 0.7, SP - 6, 5, 2);
+    } else if (st === "busto") {
+      c.fillStyle = "#cfc6b4"; c.beginPath(); c.moveTo(SP * 0.22, SP); c.quadraticCurveTo(SP * 0.25, SP * 0.62, SP / 2, SP * 0.6); c.quadraticCurveTo(SP * 0.75, SP * 0.62, SP * 0.78, SP); c.fill();
+      c.beginPath(); c.ellipse(SP / 2, SP * 0.38, 7, 9, 0, 0, 6.3); c.fill();
+      c.fillStyle = "rgba(60,50,40,0.45)"; c.fillRect(SP / 2 - 4, SP * 0.35, 2.5, 2); c.fillRect(SP / 2 + 1.5, SP * 0.35, 2.5, 2);
+      if (v === 1) crepa(c, r, "rgba(40,34,28,0.5)", 1);
+      if (v === 2) { c.fillStyle = "rgba(140,20,20,0.6)"; c.fillRect(SP / 2 - 3, SP * 0.37, 1, 5); }
+    } else if (st === "botola") {
+      c.fillStyle = "#3a2a1c"; c.fillRect(0, 0, SP, SP);
+      c.fillStyle = "#5e4430"; c.fillRect(2, 2, SP - 4, SP - 4);
+      c.fillStyle = "rgba(8,6,6,0.55)"; for (var bo = 1; bo < 4; bo++) c.fillRect(2, 2 + bo * (SP - 4) / 4, SP - 4, 1.5);
+      c.strokeStyle = "#8a8478"; c.lineWidth = 2; c.beginPath(); c.arc(SP / 2, SP * 0.5, 4, 0, 6.3); c.stroke();
+      c.fillStyle = "#1a1210"; c.fillRect(0, 0, SP, 2); c.fillRect(0, SP - 2, SP, 2);
+    } else if (st === "piedistallo") {
+      c.fillStyle = "#b9b1a1"; c.fillRect(SP * 0.22, 0, SP * 0.56, SP);
+      c.fillStyle = "#ddd6c6"; c.fillRect(SP * 0.16, 0, SP * 0.68, 4); c.fillRect(SP * 0.16, SP - 4, SP * 0.68, 4);
+      c.fillStyle = "rgba(8,6,6,0.5)"; c.fillRect(SP * 0.22, 4, 1.5, SP - 8); c.fillRect(SP * 0.78 - 1.5, 4, 1.5, SP - 8);
+    } else if (st === "tendone") {
+      for (var tt = 0; tt < 4; tt++) { c.fillStyle = tt % 2 ? "#e8dcc0" : "#9a1a18"; c.fillRect(tt * 10, 0, 10, SP * 0.42); }
+      for (var sc2 = 0; sc2 < 4; sc2++) { c.fillStyle = sc2 % 2 ? "#e8dcc0" : "#9a1a18"; c.beginPath(); c.arc(sc2 * 10 + 5, SP * 0.42, 5, 0, Math.PI); c.fill(); }
+      c.fillStyle = "rgba(0,0,0,0.3)"; c.fillRect(0, 0, SP, 2);
+    } else if (st === "bancone") {
+      c.fillStyle = "#3a2818"; c.fillRect(0, SP * 0.5, SP, SP * 0.5);
+      c.fillStyle = "#4e3622"; c.fillRect(0, SP * 0.46, SP, 4);
+      c.fillStyle = "#24180f"; c.fillRect(0, SP * 0.75, SP, 2);
+      var MER = [["#c89a50", "#a87a38"], ["#8aa0a8", "#5a7078"], ["#2a3a2a", "#e8e0c8"], ["#6a2a4a", "#3a4a6a"]][v];
+      for (var mm = 0; mm < 3; mm++) { c.fillStyle = MER[mm % 2]; if (v === 2) c.fillRect(6 + mm * 11, SP * 0.26, 4, 9); else { c.beginPath(); c.ellipse(9 + mm * 11, SP * 0.4, 5, 3.5, 0, 0, 6.3); c.fill(); } }
+    } else if (st === "ascensore") {
+      /* le porte d'ottone, chiuse, e la lucina del piano */
+      c.fillStyle = "#151313"; c.fillRect(1, 0, SP - 2, SP);
+      var og = c.createLinearGradient(3, 0, SP - 3, 0);
+      og.addColorStop(0, "#6a5428"); og.addColorStop(0.45, "#b8963e"); og.addColorStop(0.55, "#8a6e2e"); og.addColorStop(1, "#5a4622");
+      c.fillStyle = og; c.fillRect(4, 2, SP - 8, SP - 2);
+      c.fillStyle = "#151313"; c.fillRect(SP / 2 - 0.8, 2, 1.6, SP - 2);
+      c.strokeStyle = "rgba(30,22,10,0.6)"; c.lineWidth = 1; c.strokeRect(7, 6, SP / 2 - 10, SP - 12); c.strokeRect(SP / 2 + 3, 6, SP / 2 - 10, SP - 12);
+      c.fillStyle = "#ff6a3a"; c.fillRect(SP / 2 - 2, 3, 4, 2);
+    } else if (st === "cucito") {
+      c.fillStyle = "#3a2818"; c.fillRect(1, SP * 0.62, SP - 2, 4);
+      c.fillStyle = "#2a1c12"; c.fillRect(4, SP * 0.62, 3, SP * 0.38); c.fillRect(SP - 7, SP * 0.62, 3, SP * 0.38);
+      c.fillStyle = "#121012"; c.fillRect(SP * 0.2, SP * 0.5, SP * 0.6, SP * 0.12); c.fillRect(SP * 0.2, SP * 0.26, SP * 0.14, SP * 0.26); c.fillRect(SP * 0.2, SP * 0.26, SP * 0.55, SP * 0.1);
+      c.fillStyle = "#c9a560"; c.fillRect(SP * 0.36, SP * 0.29, SP * 0.3, 1.5); c.fillRect(SP * 0.7, SP * 0.36, 2, SP * 0.14);
+      c.fillStyle = "#a83030"; c.fillRect(SP * 0.4, SP * 0.18, 4, 6);
+    } else if (st === "panni") {
+      c.strokeStyle = "#0d0d10"; c.lineWidth = 1; c.beginPath(); c.moveTo(0, 6); c.quadraticCurveTo(SP / 2, 9, SP, 6); c.stroke();
+      var PA = ["#c8bca4", "#6a2a2a", "#3a4a5a", "#e8e2d4", "#4a4a2a"];
+      var xp = 2 + r() * 4;
+      while (xp < SP - 6) {
+        var pw = 6 + Math.floor(r() * 8), ph = 8 + Math.floor(r() * 12);
+        c.fillStyle = PA[Math.floor(r() * PA.length)];
+        if (r() < 0.4) { c.fillRect(xp, 7, pw, ph); c.fillRect(xp - 2, 7, pw + 4, 4); }
+        else c.fillRect(xp, 7, pw, ph);
+        c.fillStyle = "#151313"; c.fillRect(xp + 1, 5, 1.5, 3); c.fillRect(xp + pw - 2, 5, 1.5, 3);
+        xp += pw + 3 + r() * 5;
+      }
+    } else if (st === "antenna") {
+      c.fillStyle = "#1a1a1e"; c.fillRect(SP / 2 - 1, SP * 0.2, 2, SP * 0.8);
+      for (var an2 = 0; an2 < 3; an2++) c.fillRect(SP * (0.25 + an2 * 0.05), SP * (0.2 + an2 * 0.14), SP * (0.5 - an2 * 0.1), 2);
+    } else if (st === "comignolo") {
+      c.fillStyle = d.c1; c.fillRect(SP * 0.18, 0, SP * 0.64, SP);
+      c.fillStyle = d.c2; for (var cm = 0; cm < SP; cm += 8) c.fillRect(SP * 0.18, cm, SP * 0.64, 1.5);
+      c.fillStyle = "#1a1412"; c.fillRect(SP * 0.12, 0, SP * 0.76, 5);
+      c.fillStyle = "rgba(8,6,6,0.88)"; c.fillRect(SP * 0.18, 0, 1.6, SP); c.fillRect(SP * 0.82 - 1.6, 0, 1.6, SP);
+    } else if (st === "barca") {
+      c.fillStyle = "#24180f";
+      c.beginPath();
+      if (d.parte === 0) { c.moveTo(2, SP * 0.42); c.lineTo(SP, SP * 0.42); c.lineTo(SP, SP * 0.85); c.lineTo(8, SP * 0.85); c.closePath(); }
+      else { c.moveTo(0, SP * 0.42); c.lineTo(SP - 2, SP * 0.3); c.lineTo(SP * 0.7, SP * 0.85); c.lineTo(0, SP * 0.85); c.closePath(); }
+      c.fill();
+      c.fillStyle = "#8a1a18"; c.fillRect(d.parte ? 0 : 4, SP * 0.5, d.parte ? SP * 0.82 : SP - 4, 3);
+      c.fillStyle = "#3a2818"; c.fillRect(d.parte ? 0 : 3, SP * 0.42, d.parte ? SP * 0.9 : SP - 3, 2);
+    } else if (st === "bitta") {
+      c.fillStyle = "#1a1a1c"; c.fillRect(SP * 0.32, SP * 0.5, SP * 0.36, SP * 0.5);
+      c.fillRect(SP * 0.24, SP * 0.46, SP * 0.52, 5);
+      c.fillStyle = "#4a3a2a"; c.fillRect(SP * 0.3, SP * 0.62, SP * 0.4, 3);
+    } else if (st === "lanterna") {
+      c.fillStyle = "#151313"; c.fillRect(SP / 2 - 1, SP * 0.7, 2, SP * 0.3);
+      c.beginPath(); c.moveTo(SP * 0.3, SP * 0.3); c.lineTo(SP * 0.7, SP * 0.3); c.lineTo(SP / 2, SP * 0.14); c.fill();
+      c.fillStyle = "#2a2622"; c.fillRect(SP * 0.33, SP * 0.3, SP * 0.34, SP * 0.4);
+      c.fillStyle = "rgba(220,200,150,0.35)"; c.fillRect(SP * 0.37, SP * 0.34, SP * 0.26, SP * 0.32);
+      c.fillStyle = "#151313"; c.fillRect(SP * 0.3, SP * 0.68, SP * 0.4, 3);
     }
     c.restore();
   }
@@ -711,6 +1083,19 @@
     if (n !== bk) { bk = n; cache = {}; ordine = []; }
   };
   B.svuota = function () { cache = {}; ordine = []; };
+  /* una regione appena nata (terra.js): i riquadri già dipinti sopra
+     quelle colonne (vuoti, o con l'orlo del vicino) si ridipingono */
+  B.sporcaColonne = function (tx0, tx1) {
+    var CPX = CH;
+    for (var k in cache) {
+      if (!cache.hasOwnProperty(k)) continue;
+      var cx = +k.split(",")[0], a = cx * CPX, b = a + CPX - 1;
+      /* sul giro: si prova anche spostati di un giro intero */
+      for (var s = -1; s <= 1; s++) {
+        if (b + s * LW >= tx0 - 1 && a + s * LW <= tx1 + 1) { cache[k].sporco = true; break; }
+      }
+    }
+  };
 
   /* chi cambia un blocco sporca il suo riquadro, e i vicini se sta
      sul bordo (l'inchiostro dei bordi guarda i vicini) */

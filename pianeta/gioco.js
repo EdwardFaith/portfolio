@@ -29,7 +29,10 @@
   var VW = 1280, VH = 720, dpr = 1, zoom = 1;
   var cam = { x: 0, y: 0 };
   var stato = { ora: 0.32, giorno: 1, ragnoVinto: false, visti: {}, nuovo: true };
-  var CHIAVE = "pianeta:v1";
+  /* il mondo grande ha un salvataggio suo. Quello del pianeta piccolo
+     («pianeta:v1») non si tocca mai: se c'è, la prima volta se ne
+     prende solo lo zaino, perché quello che avevi in tasca venga con te */
+  var CHIAVE = "pianeta:v2", VECCHIA = "pianeta:v1";
   P.tempo = 0;
 
   function query(k) {
@@ -55,13 +58,18 @@
      IL SALVATAGGIO
      ============================================================ */
   function salva() {
+    var s0 = G.misure ? G.misure.ora() : 0;
     try {
+      esploInStato();
+      if (P.GE) stato.gente = P.GE.salva();
       var o = {
         mondo: W.esporta(),
         c: { x: C.x, y: C.y, vita: C.vita, vitaMax: C.vitaMax, en: C.en, enMax: C.enMax, casa: C.casa },
         zaino: O.zaino, sel: O.sel, stato: stato
       };
-      root.localStorage.setItem(CHIAVE, JSON.stringify(o));
+      var js = JSON.stringify(o);
+      root.localStorage.setItem(CHIAVE, js);
+      if (G.misure) { G.misure.salva = G.misure.ora() - s0; G.misure.peso = js.length; }
       return true;
     } catch (e) {
       if (root.console) console.warn("[pianeta] non si salva", e);
@@ -79,6 +87,8 @@
       for (var i = 0; i < 40; i++) O.zaino[i] = o.zaino[i] || null;
       O.sel = o.sel || 0;
       if (o.stato) { stato = o.stato; stato.nuovo = false; stato.visti = stato.visti || {}; }
+      esploDaStato();
+      if (P.GE) P.GE.carica(stato.gente);
       /* il pianeta si rifà dal seme ogni volta: se nel frattempo la
          città (o la metro) è stata ricostruita, il coniglio salvato può
          trovarsi dentro un muro. Si rimette in piedi lì dov'era, sopra
@@ -93,13 +103,31 @@
       return false;
     }
   }
-  function nuovoPianeta(seme) {
+  /* lo zaino del pianeta piccolo: si legge, non si cancella */
+  function zainoVecchio() {
+    try {
+      var s = root.localStorage.getItem(VECCHIA);
+      if (!s) return false;
+      var o = JSON.parse(s);
+      if (!o || !o.zaino) return false;
+      var n = 0;
+      for (var i = 0; i < 40; i++) { O.zaino[i] = o.zaino[i] || null; if (O.zaino[i]) n++; }
+      O.sel = o.sel || 0;
+      return n > 0;
+    } catch (e) { return false; }
+  }
+  function nuovoPianeta(seme, conZaino) {
     W.genera(seme || (Math.floor(Math.random() * 900000) + 1000));
     B.svuota();
     O.kit();
+    if (conZaino && zainoVecchio()) G.dici("lo zaino del pianeta piccolo è venuto con te");
     C.vita = C.vitaMax = 100; C.en = C.enMax = 100; C.casa = null;
-    stato = { ora: 0.32, giorno: 1, ragnoVinto: false, visti: {}, nuovo: true };
+    stato = { ora: 0.32, giorno: 1, ragnoVinto: false, visti: {}, fermate: {}, nuovo: true };
+    /* ci si sveglia in banchina: la prima fermata la sai già */
+    stato.fermate[W.BIOMA.spiaggia.i] = 1;
+    esploDaStato();
     BE.svuota();
+    if (P.GE) { P.GE.carica(null); P.GE.svuota(); }
     var s = W.luoghi.stazione;
     C.posa(s.x - 2, s.y - 1);
     C.dir = -1;
@@ -140,19 +168,20 @@
     salva();
   };
   var morteInfo = null;
-  G.morte = function (chi, perse) { morteInfo = { t: 0, perse: perse }; titolo = null; chiudiTutto(); };
+  G.morte = function (chi, perse) { morteInfo = { t: 0, perse: perse, chi: chi }; titolo = null; chiudiTutto(); };
   G.rinato = function () { morteInfo = null; };
 
   /* ============================================================
      LE FINESTRE: zaino, cassa, armeria, mappa, aiuto
      ============================================================ */
-  var ui = { zaino: false, cassa: null, armeria: false, mappa: false, aiuto: false };
+  var ui = { zaino: false, cassa: null, armeria: false, mappa: 0, aiuto: false, linea: false, ascensore: null, parla: null };
   var inMano = null; /* quello che si sta spostando col mouse nello zaino */
-  G.uiAperta = function () { return ui.zaino || !!ui.cassa || ui.armeria; };
+  G.uiAperta = function () { return ui.zaino || !!ui.cassa || ui.armeria || ui.linea || !!ui.ascensore || !!ui.parla; };
   G.rotellaPresa = function () { return ui.armeria && offerteScroll.attivo; };
   function chiudiTutto() {
     if (inMano) { if (O.aggiungi(inMano) > 0) BE.cadi(C.x, C.y - 30, inMano); inMano = null; }
-    ui.zaino = false; ui.cassa = null; ui.armeria = false;
+    if (ui.parla && P.GE) P.GE.chiudiParla(ui.parla);
+    ui.zaino = false; ui.cassa = null; ui.armeria = false; ui.ascensore = null; ui.parla = null;
   }
   G.apriCassa = function (tx, ty) {
     var i = ty * LW + u.giraT(tx);
@@ -170,25 +199,143 @@
     ui.armeria = true; ui.zaino = false; ui.cassa = null;
     P.snd("porta");
   };
-  /* dal menu si scende alla metro: non è più un'altra pagina, è la
-     banchina sotto la spiaggia. Un sipario d'inchiostro, e si è lì */
+  /* dal menu si scende alla metro: alla fermata già vista più vicina.
+     Un sipario d'inchiostro, e si è lì */
+  function fermataScopertaVicina() {
+    var tx = Math.floor(C.x / TS), best = null, bd = 1e9;
+    (W.fermate || []).forEach(function (f) {
+      if (!stato.fermate || !stato.fermate[f.r]) return;
+      var d = Math.abs(u.dxT(tx, f.porta));
+      if (d < bd) { bd = d; best = f; }
+    });
+    return best || W.luoghi.metro;
+  }
   G.vaiStazione = function () {
     P.snd("inchiostro");
     sipario = {
       t: 0, fn: function () {
-        var s = W.luoghi.stazione;
-        C.posa(s.x - 3, s.y - 1); C.dir = 1;
+        var f = fermataScopertaVicina();
+        C.posa(f.porta - 3, f.by - 1); C.dir = 1;
         cam.x = C.x - VW / zoom / 2; cam.y = C.y - VH / zoom / 2;
         salva();
       }
     };
   };
-  /* si è saliti sul treno: si va al museo, e il viaggio si riavvolge */
+  /* si è scelto il museo: il viaggio si riavvolge */
   G.viaggio = function () {
     salva();
     sipario = { t: 0, dove: "../museo.html?stanza=hub&x=11240&da=treno", lento: true };
   };
   var sipario = null;
+
+  /* ============================================================
+     LA LINEA — dentro il treno si sceglie dove scendere
+     ============================================================ */
+  /* L'ASCENSORE dei palazzi alti: si sceglie il piano, buio, si arriva */
+  G.apriAscensore = function (tx, ty) {
+    var a = W.ascensoreIn && W.ascensoreIn(tx);
+    if (!a) return;
+    chiudiTutto();
+    var qui = 0;
+    for (var i = 0; i < a.righe.length; i++) if (ty <= a.righe[i] - 1 && ty >= a.righe[i] - 2) qui = i;
+    ui.ascensore = { a: a, qui: qui };
+    P.snd("porta");
+  };
+  function nomePiano(i) { return i === 0 ? "T" : String(i); }
+  function vaiAlPiano(a, i) {
+    ui.ascensore = null;
+    P.snd("porta");
+    sipario = {
+      t: 0, fn: function () {
+        C.x = a.x * TS + TS / 2; C.y = a.righe[i] * TS - 0.01; C.vx = 0; C.vy = 0;
+        cam.x = C.x - VW / zoom / 2; cam.y = C.y - VH / zoom / 2;
+        G.dici(i === 0 ? "pianterreno" : "piano " + i);
+      }
+    };
+  }
+  function disegnaAscensore(c) {
+    var A = ui.ascensore, a = A.a, n = a.righe.length;
+    var col = Math.min(n, 4), righe = Math.ceil(n / col);
+    var bs = 46, gap = 10, w = col * bs + (col - 1) * gap + 40, h = righe * (bs + gap) + 92;
+    var x0 = Math.round(VW / 2 - w / 2), y0 = Math.max(8, Math.round(VH / 2 - h / 2));
+    pannello(c, x0, y0, w, h, "ASCENSORE");
+    /* i bottoni d'ottone, dal piano più alto in giù */
+    for (var k = 0; k < n; k++) {
+      var i = n - 1 - k, cx = x0 + 20 + (k % col) * (bs + gap), cy = y0 + 42 + Math.floor(k / col) * (bs + gap);
+      var eQui = i === A.qui;
+      c.fillStyle = eQui ? "rgba(196,33,28,0.85)" : "rgba(184,150,62,0.85)";
+      c.beginPath(); c.arc(cx + bs / 2, cy + bs / 2, bs / 2 - 2, 0, 6.3); c.fill();
+      c.strokeStyle = "#151313"; c.lineWidth = 2; c.stroke();
+      c.fillStyle = eQui ? "#efe6d0" : "#151313"; c.font = "bold 16px " + FONT; c.textAlign = "center";
+      c.fillText(nomePiano(i), cx + bs / 2, cy + bs / 2 + 6);
+      if (!eQui) zona(cx, cy, bs, bs, (function (ii) { return function () { vaiAlPiano(a, ii); }; })(i), { bottone: true });
+    }
+    c.textAlign = "left";
+    var by = y0 + h - 40;
+    bottone(c, x0 + 14, by, w - 28, 24, "esci", function () { ui.ascensore = null; });
+  }
+
+  /* parlare con la gente di città (gente.js) */
+  G.apriParla = function (o) { chiudiTutto(); ui.parla = o; ui.mappa = 0; ui.aiuto = false; };
+  G.stato = function () { return stato; };
+
+  G.apriLinea = function () {
+    chiudiTutto();
+    ui.linea = true; ui.mappa = 0; ui.aiuto = false;
+  };
+  function restaQui() {
+    ui.linea = false;
+    var f = MT.fermata();
+    MT.arrivo(f ? f.r : null);
+  }
+  function viaggiaA(r) {
+    ui.linea = false;
+    P.snd("treno");
+    sipario = {
+      t: 0, fn: function () {
+        MT.arrivo(r);
+        cam.x = C.x - VW / zoom / 2; cam.y = C.y - VH / zoom / 2;
+        titolo = { t: 0, sotto: W.fermate[r].nome };
+        salva();
+      }
+    };
+  }
+
+  /* ============================================================
+     LE SCOPERTE — il mondo si scopre camminando
+     esplo     una casella ogni dieci colonne: ci sei passato vicino
+     visti     le regioni dove hai messo piede
+     fermate   le fermate dove sei sceso a piedi (o col treno)
+     ============================================================ */
+  var CEL = 10, esplo = new Uint8Array(Math.ceil(LW / CEL));
+  function esploDaStato() {
+    esplo.fill(0);
+    var s = stato.esplorato || "";
+    for (var i = 0; i < esplo.length && i < s.length; i++) esplo[i] = s.charCodeAt(i) === 49 ? 1 : 0;
+    stato.fermate = stato.fermate || {};
+    stato.visti = stato.visti || {};
+  }
+  function esploInStato() {
+    var a = new Array(esplo.length);
+    for (var i = 0; i < esplo.length; i++) a[i] = esplo[i] ? "1" : "0";
+    stato.esplorato = a.join("");
+  }
+  function scopri(tx, ty, vw) {
+    var c0 = Math.floor(cam.x / TS) - 4, c1 = c0 + Math.ceil(vw / TS) + 8;
+    for (var x = c0; x <= c1 + CEL; x += CEL) esplo[Math.floor(u.giraT(Math.min(x, c1)) / CEL)] = 1;
+    var reg = W.regione(tx);
+    if (!stato.visti[reg.id]) stato.visti[reg.id] = 1;
+    var f = W.fermataVicina(tx).f;
+    if (f && !stato.fermate[f.r] && ty >= f.cielo && ty <= f.by + 1) {
+      var dx = u.dxT(f.hx0, tx);
+      if (dx >= 0 && dx < f.hx1 - f.hx0) {
+        stato.fermate[f.r] = 1;
+        G.dici("una fermata nuova sulla linea: " + f.nome);
+        P.snd("compra");
+      }
+    }
+  }
+  G.scoperte = function () { return { fermate: stato.fermate, visti: stato.visti, esplo: esplo }; };
 
   /* ============================================================
      IL DISEGNO DELL'INTERFACCIA (pixel di schermo)
@@ -225,6 +372,28 @@
     c.textAlign = "right"; c.fillText(val, x + w, y - 4); c.textAlign = "left";
   }
 
+  /* la barra degli oggetti sul telefono: misure, e quanto spazio lascia
+     sotto i tasti tondi (in px dal fondo dello schermo). In piedi va da
+     bordo a bordo, sopra la radio del sito (in basso a sinistra); in
+     orizzontale è più piccola, sta in fondo al centro, e i tasti tondi
+     le stanno accanto */
+  function barraTocco() {
+    var gap = 3, s = Math.floor(Math.min(VH < 460 ? 34 : 42, (VW - 16 - gap * 9) / 10));
+    var w = s * 10 + gap * 9, x0 = Math.round(VW / 2 - w / 2);
+    var sopraRadio = x0 < 60;
+    return { s: s, x0: x0, w: w, y0: VH - s - (sopraRadio ? 52 : 10), accanto: x0 + w < VW - 150 };
+  }
+  function sopraBarra() {
+    var b = barraTocco();
+    return b.accanto ? 14 : VH - b.y0 + 12;
+  }
+  /* una scritta che non ci sta (il telefono in piedi): si rimpicciolisce */
+  function adatta(c, testo, px, maxW) {
+    c.font = px + "px " + FONT;
+    var w = c.measureText(testo).width;
+    if (w > maxW) c.font = Math.max(8, Math.floor(px * maxW / w)) + "px " + FONT;
+  }
+
   var tooltip = null;
   function disegnaHUD(c, t, dt) {
     hot.length = 0;
@@ -233,17 +402,15 @@
     var tocco = !!P.TOCCO_ATTIVO;
     /* ---- la barra in basso ---- */
     var s = Math.round(Math.min(46, (VW - 40) / 10.5));
-    var x0 = Math.round(VW / 2 - (s * 10 + 4 * 9) / 2), y0 = VH - s - (tocco ? 150 : 14);
-    /* il telefono in piedi: due file da cinque, a sinistra, sopra le
-       due aree da trascinare e lontano dalla colonna dei tasti */
+    var x0 = Math.round(VW / 2 - (s * 10 + 4 * 9) / 2), y0 = VH - s - 14;
+    /* il telefono: una fila sola, in fondo, da bordo a bordo. Le
+       levette nascono sopra (un dito sulla barra è un tocco, non una
+       levetta: montaTocco) e i tasti tondi stanno sopra a destra */
     var dueFile = tocco && VH > VW;
-    if (dueFile) {
-      s = Math.round(Math.min(38, (VW - 140) / 5 - 4));
-      x0 = 12; y0 = VH - 190 - s * 2 - 4;
-    }
+    if (tocco) { var bt = barraTocco(); s = bt.s; x0 = bt.x0; y0 = bt.y0; }
     for (var i = 0; i < 10; i++) {
-      var x = dueFile ? x0 + (i % 5) * (s + 4) : x0 + i * (s + 4);
-      var y1 = dueFile && i >= 5 ? y0 + s + 4 : y0;
+      var x = x0 + i * (s + (tocco ? 3 : 4));
+      var y1 = y0;
       casella(c, x, y1, s, O.zaino[i], i === O.sel, t);
       c.font = "9px " + FONT; c.fillStyle = "rgba(235,228,209,0.4)"; c.fillText(String((i + 1) % 10), x + 3, y1 + 10);
       zona(x, y1, s, s, cliccaCasella, { lista: O.zaino, i: i, barra: true });
@@ -253,7 +420,7 @@
     if (mano) {
       c.font = "13px " + FONT; c.textAlign = "center";
       c.fillStyle = mano.id === "arma" ? O.COL_RAR[mano.rar] : "rgba(235,228,209,0.85)";
-      if (dueFile) { c.textAlign = "left"; c.fillText(O.nome(mano), x0, y0 - 10); }
+      if (tocco) { c.textAlign = "left"; c.font = "11px " + FONT; c.fillText(O.nome(mano), x0, y0 - 7); }
       else c.fillText(O.nome(mano), VW / 2, y0 - 10);
       c.textAlign = "left";
     }
@@ -268,8 +435,9 @@
     /* in piedi, sotto il bottone rosso: in alto al centro c'è lo schermo intero */
     var oy = dueFile ? 82 : 0, ox = dueFile ? VW - 18 : VW - 100;
     var ore = Math.floor(stato.ora * 24), min = Math.floor((stato.ora * 24 - ore) * 60);
-    c.fillText((CI.notte(stato.ora) ? "☾ " : "◉ ") + ("0" + ore).slice(-2) + ":" + ("0" + min).slice(-2) + " · giorno " + stato.giorno, ox, 26 + oy);
-    c.fillText(prof > 3 ? "profondità " + prof : W.biomaNome(tx), ox, 42 + oy);
+    c.fillText((CI.notte(stato.ora) ? "☾ " : "◉ ") + ("0" + ore).slice(-2) + ":" + ("0" + min).slice(-2) + " · giorno " + stato.giorno + (P.SE ? " · " + P.SE.nomeFase() : ""), ox, 26 + oy);
+    var qq = prof <= 3 && W.quartiere ? W.quartiere(tx, ty) : null;
+    c.fillText(prof > 3 ? W.strato(ty).nome + " · " + prof : qq ? W.biomaNome(tx) + " · " + qq.nome : W.biomaNome(tx), ox, 42 + oy);
     if (C.strato) { c.fillStyle = "#e0a070"; c.fillText("Z · si lavora nel muro di fondo", ox, 58 + oy); }
     c.textAlign = "left";
 
@@ -298,10 +466,12 @@
     /* ---- quello che si può usare (E) ---- */
     else if (C.usaVicino && !G.uiAperta() && C.morto <= 0) {
       var q = C.usaVicino, nome = "", qx, qy;
-      if (q.npc) { nome = "E · l'armeria"; qx = (u.dxPx(cam.x, BE.armaiolo.x)) * zoom; qy = (BE.armaiolo.y - 76 - cam.y) * zoom; }
+      if (q.npc === "armaiolo") { nome = "E · l'armeria"; qx = (u.dxPx(cam.x, BE.armaiolo.x)) * zoom; qy = (BE.armaiolo.y - 76 - cam.y) * zoom; }
+      else if (q.npc === "settimana") { nome = q.nome; qx = u.dxPx(cam.x, q.px) * zoom; qy = (q.py - cam.y) * zoom; }
+      else if (q.npc) { var pq = P.GE.chi(q.gid); nome = pq ? "E · " + pq.nome : ""; qx = pq ? u.dxPx(cam.x, pq.x) * zoom : 0; qy = pq ? (pq.y - 76 - cam.y) * zoom : 0; }
       else {
         var dd = D[q.id];
-        nome = dd.usa === "cassa" ? "E · apri" : dd.usa === "porta" ? (q.id === 28 ? "E · apri la porta" : "E · chiudi la porta") : dd.usa === "metro" ? "E · scendi alla metro" : dd.usa === "altare" ? (BE.boss() ? "" : "E · sveglia il ragno") : "";
+        nome = dd.usa === "cassa" ? "E · apri" : dd.usa === "porta" ? (q.id === 28 ? "E · apri la porta" : "E · chiudi la porta") : dd.usa === "metro" ? "E · scendi alla metro" : dd.usa === "altare" ? (BE.boss() ? "" : "E · sveglia il ragno") : dd.usa === "ascensore" ? "E · l'ascensore" : dd.usa === "armadio" ? (C.nascosto ? "E · esci" : "E · nasconditi") : dd.usa === "letto" ? (C.nascosto ? "E · esci" : "E · sotto il letto") : dd.usa === "botola" ? (C.nascosto ? "E · esci" : "E · nella botola") : "";
         qx = (u.dxPx(cam.x, q.tx * TS + TS / 2)) * zoom; qy = (q.ty * TS - 8 - cam.y) * zoom;
       }
       if (nome) {
@@ -322,7 +492,7 @@
       var al = Math.min(1, a.t * 4, (4 - a.t) * 1.5);
       if (al <= 0) continue;
       c.fillStyle = "rgba(235,228,209," + al + ")";
-      c.fillText(a.testo, VW / 2, 130 + k * 20);
+      adatta(c, a.testo, 14, VW - 24); c.fillText(a.testo, VW / 2, 130 + k * 20);
     }
     avvisi = avvisi.filter(function (a) { return a.t < 4; });
     c.textAlign = "left";
@@ -349,15 +519,15 @@
         c.save(); c.globalAlpha = tk; c.textAlign = "center";
         if (titolo.nome) {
           c.font = "11px " + FONT; c.fillStyle = "rgba(235,228,209,0.7)";
-          c.fillText("E M A N U E L E   B A C C I G A L U P I   ·   P R E S E N T A", VW / 2, VH * 0.3);
+          adatta(c, "E M A N U E L E   B A C C I G A L U P I   ·   P R E S E N T A", 11, VW - 24); c.fillText("E M A N U E L E   B A C C I G A L U P I   ·   P R E S E N T A", VW / 2, VH * 0.3);
           c.font = "bold " + Math.round(Math.min(78, VW / 11)) + "px " + FONT;
           c.fillStyle = "rgba(255,0,90,0.35)"; c.fillText(titolo.nome, VW / 2 - 3, VH * 0.3 + 70);
           c.fillStyle = "rgba(0,190,255,0.3)"; c.fillText(titolo.nome, VW / 2 + 3, VH * 0.3 + 70);
           c.fillStyle = "#efe6d0"; c.fillText(titolo.nome, VW / 2, VH * 0.3 + 70);
-          c.font = "16px " + FONT; c.fillStyle = "rgba(235,228,209,0.85)";
+          adatta(c, titolo.sotto.toUpperCase().split("").join(" "), 16, VW - 24); c.fillStyle = "rgba(235,228,209,0.85)";
           c.fillText(titolo.sotto.toUpperCase().split("").join(" "), VW / 2, VH * 0.3 + 110);
         } else {
-          c.font = "15px " + FONT; c.fillStyle = "rgba(235,228,209,0.85)";
+          adatta(c, titolo.sotto.toUpperCase().split("").join(" "), 15, VW - 24); c.fillStyle = "rgba(235,228,209,0.85)";
           c.fillText(titolo.sotto.toUpperCase().split("").join(" "), VW / 2, 110);
           c.strokeStyle = "rgba(196,33,28,0.6)"; c.beginPath(); c.moveTo(VW / 2 - 120, 122); c.lineTo(VW / 2 + 120, 122); c.stroke();
         }
@@ -377,7 +547,11 @@
     /* ---- le finestre ---- */
     if (ui.zaino) disegnaZaino(c, t);
     if (ui.armeria) disegnaArmeria(c, t);
-    if (ui.mappa) disegnaMappa(c, t);
+    if (ui.mappa === 1) disegnaMappa(c, t);
+    if (ui.mappa === 2) disegnaGiro(c, t);
+    if (ui.linea) disegnaLinea(c, t);
+    if (ui.ascensore) disegnaAscensore(c, t);
+    if (ui.parla && P.GE) P.GE.disegnaParla(c, t, ui.parla, { pannello: pannello, bottone: bottone, zona: zona, VW: VW, VH: VH, FONT: FONT, chiudi: function () { ui.parla = null; } });
     if (ui.aiuto) disegnaAiuto(c);
 
     /* la cosa presa col mouse segue il mouse */
@@ -395,14 +569,16 @@
     }
 
     /* ---- la morte ---- */
+    if (P.SE) P.SE.disegnaHUD(c, VW, VH, dt, FONT);
     if (morteInfo) {
       morteInfo.t += dt;
       var mk = Math.min(1, morteInfo.t * 1.5);
-      c.fillStyle = "rgba(40,0,2," + (0.55 * mk) + ")"; c.fillRect(0, 0, VW, VH);
+      c.fillStyle = morteInfo.chi === "bambino" ? "rgba(0,0,0," + (0.9 * mk) + ")" : "rgba(40,0,2," + (0.55 * mk) + ")"; c.fillRect(0, 0, VW, VH);
       c.textAlign = "center"; c.globalAlpha = mk;
-      c.font = "bold 44px " + FONT; c.fillStyle = "#e9dfcb"; c.fillText("SEI MORTO", VW / 2, VH * 0.42);
+      var preso = morteInfo.chi === "bambino";
+      c.font = "bold 44px " + FONT; c.fillStyle = "#e9dfcb"; c.fillText(preso ? "TI HA PRESO" : "SEI MORTO", VW / 2, VH * 0.42);
       c.font = "14px " + FONT; c.fillStyle = "rgba(235,228,209,0.75)";
-      c.fillText(morteInfo.perse ? "le ossa che avevi addosso sono rimaste per terra: " + morteInfo.perse : "ti svegli dove ti sei svegliato la prima volta", VW / 2, VH * 0.42 + 34);
+      c.fillText(preso ? "lui non si ferisce. Si scappa, ci si nasconde." : morteInfo.perse ? "le ossa che avevi addosso sono rimaste per terra: " + morteInfo.perse : "ti svegli dove ti sei svegliato la prima volta", VW / 2, VH * 0.42 + 34);
       c.globalAlpha = 1; c.textAlign = "left";
     }
   }
@@ -445,7 +621,9 @@
       });
     }
     c.font = "11px " + FONT; c.fillStyle = "rgba(235,228,209,0.45)";
-    c.fillText(ui.cassa ? "clic: sposta fra zaino e cassa · I o Esc: chiude" : "clic: prendi e posa · destro: metà · fuori dallo zaino: butta · I o Esc: chiude", x0, y0 + h + 8);
+    var aiutoZ = P.TOCCO_ATTIVO ? (ui.cassa ? "tocca: sposta fra zaino e cassa" : "tocca: prendi e posa · fuori: butta") : (ui.cassa ? "clic: sposta fra zaino e cassa · I o Esc: chiude" : "clic: prendi e posa · destro: metà · fuori dallo zaino: butta · I o Esc: chiude");
+    adatta(c, aiutoZ, 11, VW - x0 - 8); c.fillStyle = "rgba(235,228,209,0.45)";
+    c.fillText(aiutoZ, x0, y0 + h + 8);
   }
   function pannello(c, x, y, w, h, nome) {
     c.fillStyle = "rgba(8,6,6,0.9)"; c.fillRect(x, y, w, h);
@@ -582,7 +760,9 @@
       mappaT = 0.4;
       var mc = mappaCv.getContext("2d"), img = mc.createImageData(MW, MH), d = img.data;
       for (var y = 0; y < MH; y++) for (var x = 0; x < MW; x++) {
-        var tx = cx - MW / 2 + x, ty = cy - MH / 2 + y, i = (y * MW + x) * 4;
+        /* a blocchi interi: con una mappa larga dispari si cercherebbe
+           a mezzo blocco, e non si troverebbe niente */
+        var tx = cx - (MW >> 1) + x, ty = cy - (MH >> 1) + y, i = (y * MW + x) * 4;
         var id = W.fg(tx, ty), lq = W.liq(tx, ty), rgb;
         if (ty < 0) rgb = [30, 28, 34];
         else if (id) rgb = colMappa(id);
@@ -594,7 +774,9 @@
       mc.putImageData(img, 0, 0);
     }
     var sc = 2, w = MW * sc, h = MH * sc, x0 = Math.round(VW / 2 - w / 2), y0 = Math.round(VH / 2 - h / 2);
-    pannello(c, x0 - 12, y0 - 34, w + 24, h + 76, "MAPPA");
+    pannello(c, x0 - 12, y0 - 34, w + 24, h + 76, "QUI");
+    c.font = "11px " + FONT; c.fillStyle = "rgba(235,228,209,0.45)"; c.textAlign = "right";
+    c.fillText("M: il giro intero", x0 + w, y0 - 14); c.textAlign = "left";
     c.imageSmoothingEnabled = false;
     c.drawImage(mappaCv, x0, y0, w, h);
     c.imageSmoothingEnabled = true;
@@ -612,13 +794,158 @@
     }
     /* il giro intero: una striscia coi biomi, e dove sei */
     var sy = y0 + h + 12, sw = w;
+    /* diciassette regioni: quelle viste hanno il loro colore, le altre
+       sono buie; il nome si scrive solo per quella dove sei */
+    var qui = W.regione(cx);
     W.BIOMI.forEach(function (b) {
       var bx = x0 + b.x0 / LW * sw, bw = b.w / LW * sw;
-      c.fillStyle = { mare: "#1c2830", spiaggia: "#6a665c", bosco: "#6a1612", rovine: "#8a7a5a", citta: "#a8a090", fabbriche: "#5a5e4a", piana: "#8a7448" }[b.id];
+      c.fillStyle = stato.visti && stato.visti[b.id] ? b.col : "#1a1616";
       c.fillRect(bx, sy, bw - 1, 10);
-      c.fillStyle = "rgba(235,228,209,0.6)"; c.fillText(b.nome.replace(/^(il|la|le) /, "").split(" ")[0], bx + 2, sy + 24);
     });
-    c.fillStyle = "#ff3b30"; c.fillRect(x0 + u.giraT(cx) / LW * sw - 1, sy - 3, 3, 16);
+    var px0 = x0 + u.giraT(cx) / LW * sw;
+    c.fillStyle = "#ff3b30"; c.fillRect(px0 - 1, sy - 3, 3, 16);
+    c.fillStyle = "rgba(235,228,209,0.8)";
+    c.textAlign = px0 < x0 + 80 ? "left" : px0 > x0 + sw - 80 ? "right" : "center";
+    c.fillText(qui.nome, px0, sy + 26);
+    c.textAlign = "left";
+  }
+
+  /* LA LINEA: il binario rosso, le diciassette fermate in fila. Quelle
+     viste hanno il colore della loro regione e si toccano; le altre
+     sono tre puntini. In fondo: il museo, o restare dove si è */
+  /* il primo riparo sopra una colonna (per la pioggia): in città il
+     tetto dei palazzi, altrove la terra */
+  function tettoPx(px) {
+    var tx = u.giraT(Math.floor(px / TS)), Cc = W.citta;
+    if (Cc && Cc.pronta) { var k = tx - Cc.x0; if (k >= 0 && k < Cc.b.w) return Cc.tetto[k] * TS; }
+    return W.alto[tx] * TS;
+  }
+
+  function disegnaLinea(c, t) {
+    var F = W.fermate || [], n = F.length, m = P.mouse;
+    var qui = MT.fermata();
+    var rh = Math.max(17, Math.min(26, Math.floor((VH - 170) / (n + 1))));
+    var w = Math.min(520, VW - 24), h = n * rh + 104;
+    var x0 = Math.round(VW / 2 - w / 2), y0 = Math.max(8, Math.round(VH / 2 - h / 2));
+    pannello(c, x0, y0, w, h, "LA LINEA");
+    var lx = x0 + 34, top = y0 + 40;
+    /* il binario, e il treno che ci corre sopra */
+    c.strokeStyle = "rgba(196,33,28,0.85)"; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(lx, top + rh / 2); c.lineTo(lx, top + (n - 1) * rh + rh / 2); c.stroke();
+    var corsa = ((t * 0.35) % 1) * (n - 1) * rh;
+    c.fillStyle = "rgba(255,226,160,0.85)"; c.fillRect(lx - 2, top + rh / 2 + corsa - 6, 4, 12);
+    for (var i = 0; i < n; i++) {
+      var f = F[i], y = top + i * rh, cy = y + rh / 2;
+      var vista = !!(stato.fermate && stato.fermate[f.r]), eQui = !!qui && qui.r === f.r;
+      var sopra = vista && !eQui && m.x >= x0 + 10 && m.x < x0 + w - 10 && m.y >= y && m.y < y + rh;
+      if (sopra) { c.fillStyle = "rgba(160,24,20,0.5)"; c.fillRect(x0 + 10, y + 1, w - 20, rh - 2); }
+      c.fillStyle = vista ? W.BIOMI[f.r].col : "#1a1616";
+      c.strokeStyle = eQui ? "#ff3b30" : (vista ? "#efe6d0" : "rgba(235,228,209,0.25)");
+      c.lineWidth = eQui ? 3 : 1.5;
+      c.beginPath(); c.arc(lx, cy, eQui ? 7 : 5.5, 0, 6.3); c.fill(); c.stroke();
+      c.font = "13px " + FONT; c.textAlign = "left";
+      if (!vista) { c.fillStyle = "rgba(235,228,209,0.25)"; c.fillText("· · ·", lx + 18, cy + 4); continue; }
+      if (eQui) { c.fillStyle = "#ff6a52"; c.fillText(f.nome + "  ·  sei qui", lx + 18, cy + 4); continue; }
+      c.fillStyle = "#efe6d0"; c.fillText(f.nome, lx + 18, cy + 4);
+      zona(x0 + 10, y + 1, w - 20, rh - 2, (function (r) { return function () { viaggiaA(r); }; })(f.r), { bottone: true });
+    }
+    var by = top + n * rh + 10, bw = Math.floor((w - 40) / 2);
+    bottone(c, x0 + 14, by, bw, 24, "il museo", function () { ui.linea = false; G.viaggio(); });
+    bottone(c, x0 + 26 + bw, by, bw, 24, "resto qui", restaQui);
+    c.font = "11px " + FONT; c.fillStyle = "rgba(235,228,209,0.45)";
+    c.fillText(P.TOCCO_ATTIVO ? "le fermate si scoprono scendendo" : "le fermate si scoprono scendendo nelle stazioni · Esc: resto qui", x0 + 14, by + 42);
+  }
+
+  /* IL GIRO: tutto il pianeta in una striscia, da ovest a est, dal
+     cielo all'inchiostro. Si vede solo dove sei passato; il resto è
+     buio. Le fermate viste sono anelli verdi; tu sei la riga rossa */
+  var giroCv = null, giroT = 0;
+  function rgbDi(hex) { var p = parseInt(hex.slice(1), 16); return [(p >> 16) & 255, (p >> 8) & 255, p & 255]; }
+  function dipingiGiro(cv, iw, ih, yTop, yBot) {
+    var g = cv.getContext("2d"), img = g.createImageData(iw, ih), d = img.data;
+    var righe = [];
+    for (var py = 0; py < ih; py++) {
+      var yy = yTop + py / ih * (yBot - yTop);
+      righe.push({ y: yy, s: W.STRATI.indexOf(W.strato(yy)) });
+    }
+    for (var px = 0; px < iw; px++) {
+      var x = Math.floor(px / iw * LW), vista = esplo[Math.floor(x / CEL)];
+      var b = W.regione(x), hc = W.alto[x], rgb = rgbDi(b.col);
+      for (py = 0; py < ih; py++) {
+        var y = righe[py].y, k = (py * iw + px) * 4, r, gg, bb;
+        if (!vista) { var nn = ((px * 7 + py * 13) % 11) < 1 ? 17 : 10; r = nn; gg = nn - 1; bb = nn; }
+        else if (y < hc) {
+          if (b.acqua && y >= W.MARE) { r = 16; gg = 26; bb = 32; }
+          else { r = 34; gg = 32; bb = 38; }
+        } else {
+          var dd = y - hc, s = righe[py].s;
+          var f = dd < 5 ? 1 : (0.5 - s * 0.045) * (s % 2 ? 0.86 : 1);
+          r = rgb[0] * f; gg = rgb[1] * f; bb = rgb[2] * f;
+          if (dd >= 5 && W.STRATI[s].id === "stomaco") { r = 70; gg = 14; bb = 18; }
+          if (dd >= 5 && W.STRATI[s].id === "cameretta") { r = 22; gg = 18; bb = 26; }
+        }
+        d[k] = r; d[k + 1] = gg; d[k + 2] = bb; d[k + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+  }
+  function disegnaGiro(c, t) {
+    var m = P.mouse;
+    var w = Math.min(980, VW - 24), x0 = Math.round(VW / 2 - w / 2);
+    var iw = w - 28, ih = Math.max(120, Math.min(300, Math.round(VH * 0.42)));
+    var largo = iw / W.BIOMI.length > 52;
+    var h = ih + (largo ? 116 : 86), y0 = Math.max(8, Math.round(VH / 2 - h / 2));
+    pannello(c, x0, y0, w, h, "IL GIRO");
+    var ix = x0 + 14, iy = y0 + 36;
+    var yTop = Math.max(0, W.MARE - 110), yBot = LH;
+    if (!giroCv) giroCv = doc.createElement("canvas");
+    if (giroCv.width !== iw || giroCv.height !== ih) { giroCv.width = iw; giroCv.height = ih; giroT = 0; }
+    giroT -= 1 / 60;
+    if (giroT <= 0) { giroT = 1; dipingiGiro(giroCv, iw, ih, yTop, yBot); }
+    c.imageSmoothingEnabled = false; c.drawImage(giroCv, ix, iy); c.imageSmoothingEnabled = true;
+    function X(tx) { return ix + u.giraT(tx) / LW * iw; }
+    function Y(ty) { return iy + (ty - yTop) / (yBot - yTop) * ih; }
+    /* i confini delle regioni */
+    c.fillStyle = "rgba(235,228,209,0.08)";
+    W.BIOMI.forEach(function (b) { c.fillRect(Math.round(X(b.x0)), iy, 1, ih); });
+    /* gli strati, a sinistra, appena scritti */
+    c.font = "9px " + FONT; c.fillStyle = "rgba(235,228,209,0.28)";
+    W.STRATI.forEach(function (s) { c.fillText(s.nome, ix + 4, Y(s.y0) + 10); });
+    /* le fermate viste */
+    (W.fermate || []).forEach(function (f) {
+      if (!stato.fermate || !stato.fermate[f.r]) return;
+      var fx = X(f.porta), fy = Y(f.by);
+      c.strokeStyle = "rgba(127,214,160,0.95)"; c.lineWidth = 2;
+      c.beginPath(); c.arc(fx, fy, 4, 0, 6.3); c.stroke();
+    });
+    /* tu */
+    var px = X(Math.floor(C.x / TS)), py = Y(C.y / TS);
+    c.fillStyle = "rgba(255,59,48,0.55)"; c.fillRect(px - 0.5, iy, 1.5, ih);
+    c.fillStyle = "#ff3b30"; c.beginPath(); c.arc(px, py, 3.5, 0, 6.3); c.fill();
+    /* i nomi: sotto, a file alterne; quelle mai viste sono un punto di domanda */
+    var sy = iy + ih + 14, nv = 0;
+    c.font = "10px " + FONT; c.textAlign = "center";
+    W.BIOMI.forEach(function (b, i) {
+      var vista = !!(stato.visti && stato.visti[b.id]);
+      if (vista) nv++;
+      var cx = X(b.x0 + b.w / 2);
+      c.fillStyle = vista ? b.col : "#1a1616"; c.fillRect(X(b.x0) + 1, sy - 10, b.w / LW * iw - 2, 4);
+      if (!largo) return;
+      c.fillStyle = vista ? "rgba(235,228,209,0.8)" : "rgba(235,228,209,0.25)";
+      c.fillText(vista ? b.nome.replace(/^(il|la|le|i|lo) /, "") : "?", cx, sy + 8 + (i % 2) * 14);
+    });
+    c.textAlign = "left";
+    /* sotto il dito (o il mouse): il nome della regione */
+    var sotto = null;
+    if (m.x >= ix && m.x < ix + iw && m.y >= iy && m.y < sy) {
+      var rb = W.regione(Math.floor((m.x - ix) / iw * LW));
+      sotto = stato.visti && stato.visti[rb.id] ? rb.nome : "un posto dove non sei mai stato";
+    }
+    var nf = 0; for (var k in stato.fermate) if (stato.fermate.hasOwnProperty(k)) nf++;
+    c.font = "11px " + FONT; c.fillStyle = "rgba(235,228,209,0.6)";
+    var fondo = y0 + h - 12;
+    c.fillText(sotto || ("regioni viste " + nv + "/" + W.BIOMI.length + " · fermate " + nf + "/" + W.fermate.length + " · M: chiude"), x0 + 14, fondo);
+    zona(ix, iy, iw, ih, function () { }, { pannello: true });
   }
 
   function disegnaAiuto(c) {
@@ -630,10 +957,11 @@
       ["", "piccone: scava · blocco: costruisce · arma: colpisce"],
       ["tasto destro", "lo stesso, nel muro di fondo (Z: inverte)"],
       ["1…0  rotella", "sceglie dalla barra"],
-      ["E", "apre casse e porte, parla, scende alla metro"],
+      ["E", "apre casse e porte, scende alla metro"],
+      ["", "parla con la gente · ascensore · armadio: nasconditi"],
       ["I", "lo zaino"],
       ["Q", "butta quello che hai in mano"],
-      ["M", "la mappa"],
+      ["M", "la mappa: qui, poi il giro intero"],
       ["R", "la radio"],
       ["Esc", "il menu"]
     ];
@@ -661,6 +989,7 @@
     }
     doc.getElementById("tela").classList.toggle("premibile", premibile);
     doc.body.classList.toggle("pn-finestra", !!(ui.mappa || ui.aiuto || G.uiAperta()));
+    doc.body.classList.toggle("pn-linea", !!(ui.linea || ui.parla || ui.ascensore));
     for (var i = hot.length - 1; i >= 0; i--) {
       var z = hot[i];
       if (m.x >= z.x && m.x < z.x + z.w && m.y >= z.y && m.y < z.y + z.h) {
@@ -710,9 +1039,9 @@
             el.innerHTML = '<h2>I comandi</h2><div class="mr-tasti">' +
               [["A D", "cammina"], ["Shift", "corre"], ["Spazio / W", "salta (tenuto: più in alto)"], ["S", "giù dalle passerelle"],
               ["clic", "piccone: scava · blocco: costruisce · arma: colpisce"], ["tasto destro", "lo stesso, nel muro di fondo"],
-              ["Z", "inverte davanti e fondo"], ["1…0, rotella", "la barra"], ["E", "casse, porte, armeria, metro, altare"],
-              ["I", "zaino"], ["Q", "butta"], ["M", "mappa"], ["R", "radio"]].map(function (r) { return "<kbd>" + r[0] + "</kbd><span>" + r[1] + "</span>"; }).join("") +
-              "</div><h3>il pianeta</h3><p>Gira su sé stesso: chi cammina sempre dritto torna dove è partito. Sette posti in fila: il mare nero, la spiaggia di cenere, il bosco rosso, le rovine, Lucidus City (la città di marmo e di neon), le fabbriche Latte Materno, la piana. Sotto, la roccia ha vene d'ossa, di ferro e d'occhi. All'armeria in città le ossa diventano armi.</p><p>Il ragno grande come il sole dorme sopra il nido, nel bosco. L'altare lo sveglia.</p>";
+              ["Z", "inverte davanti e fondo"], ["1…0, rotella", "la barra"], ["E", "casse, porte, armeria, il treno, altare"],
+              ["I", "zaino"], ["Q", "butta"], ["M", "mappa (due volte: il giro)"], ["R", "radio"]].map(function (r) { return "<kbd>" + r[0] + "</kbd><span>" + r[1] + "</span>"; }).join("") +
+              "</div><h3>il pianeta</h3><p>Gira su sé stesso: chi cammina sempre dritto torna dove è partito. Diciassette posti in fila, dal mare nero alla piana di cenere; nel mezzo, Lucidus City. Sotto, sette strati: le cantine, le fogne, le miniere, la città sepolta, il lago, lo stomaco, la cameretta. All'armeria in città le ossa diventano armi.</p><p>Il ragno grande come il sole dorme sopra il nido, nel bosco. L'altare lo sveglia.</p>";
           }
         },
         { id: "metro", nome: "scendi alla metro", azione: function () { menu.chiudi(); G.vaiStazione(); } },
@@ -736,7 +1065,9 @@
   root.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
     if (menu && menu.aperto) return;
-    if (ui.mappa || ui.aiuto || G.uiAperta()) { chiudiTutto(); ui.mappa = ui.aiuto = false; e.preventDefault(); return; }
+    /* nel treno, Esc vuol dire: resto qui */
+    if (ui.linea) { restaQui(); e.preventDefault(); return; }
+    if (ui.mappa || ui.aiuto || G.uiAperta()) { chiudiTutto(); ui.mappa = 0; ui.aiuto = false; e.preventDefault(); return; }
     if (menu) { menu.apri(); e.preventDefault(); }
   });
 
@@ -751,6 +1082,19 @@
     doc.documentElement.classList.add("ct-pianeta");
     CT.monta({
       attivo: function () { return !inPausa; },
+      /* dove il gioco ha disegnato qualcosa da toccare (la barra, le
+         finestre), il dito tocca e basta: niente levetta. Con una
+         finestra aperta, tutto lo schermo è la finestra */
+      ui: function (x, y) {
+        if (G.uiAperta() || ui.mappa || ui.aiuto || morteInfo) return true;
+        for (var i = 0; i < hot.length; i++) {
+          var h = hot[i];
+          if (x >= h.x - 4 && x < h.x + h.w + 4 && y >= h.y - 4 && y < h.y + h.h + 4) return true;
+        }
+        return false;
+      },
+      /* i tasti tondi attorno al pollice destro, sopra la barra */
+      arco: true,
       muovi: { sinistra: "KeyA", destra: "KeyD", corsa: "ShiftLeft", salto: "Space", giu: "KeyS", lato: true },
       mira: {
         modo: "funzione",
@@ -765,22 +1109,12 @@
           toccoBreve = true;
         }
       },
-      armi: {
-        voci: function () {
-          var v = [];
-          for (var i = 0; i < 10; i++) {
-            var it = O.zaino[i];
-            v.push({ nome: it ? O.nome(it) : "vuoto", icona: it ? (it.id === "arma" ? "✦" : it.id.charAt(0)) : "·", tasto: "Digit" + ((i + 1) % 10) });
-          }
-          return v;
-        },
-        corrente: function () { return O.sel; }
-      },
+      /* niente ruota delle armi: la barra in fondo si tocca */
       tasti: [
-        { id: "usa", icona: "◦", nome: "usa", tasto: "KeyE" },
-        { id: "zaino", icona: "▦", nome: "zaino", tasto: "KeyI" },
-        { id: "fondo", icona: "◧", nome: "fondo", tasto: "KeyZ" },
-        { id: "mappa", icona: "◎", nome: "mappa", tasto: "KeyM" }
+        { id: "usa", icona: "◉", nome: "usa", tasto: "KeyE", classe: "grande", pos: function () { return [14, sopraBarra() + 6]; } },
+        { id: "zaino", icona: "▦", nome: "zaino", tasto: "KeyI", pos: function () { return [86, sopraBarra()]; } },
+        { id: "fondo", icona: "◧", nome: "fondo", tasto: "KeyZ", pos: function () { return [78, sopraBarra() + 58]; } },
+        { id: "mappa", icona: "◎", nome: "mappa", tasto: "KeyM", pos: function () { return [20, sopraBarra() + 76]; } }
       ]
     });
   }
@@ -822,12 +1156,24 @@
      IL CICLO
      ============================================================ */
   var prima = 0, liqT = 0, salvaT = 0;
+  /* le misure (per le prove: PIANETA.G.misure nella console).
+     fot  quanto costa un fotogramma, in ms (media che scivola)
+     max  il fotogramma peggiore degli ultimi secondi
+     salti quante volte il mondo è dovuto nascere di colpo */
+  var misure = G.misure = {
+    fot: 0, max: 0, lavoro: 0, assicura: 0, salti: 0, salva: 0,
+    ora: (root.performance && root.performance.now) ? function () { return root.performance.now(); } : function () { return Date.now(); }
+  };
   function ciclo(ora) {
     root.requestAnimationFrame(ciclo);
     var dt = prima ? Math.min(0.05, (ora - prima) / 1000) : 0.016;
     prima = ora;
     var t = ora / 1000;
+    var f0 = misure.ora();
     try { fotogramma(dt, t); } catch (e) { if (root.console) console.error("[pianeta]", e); }
+    var fd = misure.ora() - f0;
+    misure.fot = misure.fot * 0.95 + fd * 0.05;
+    misure.max = Math.max(misure.max * 0.995, fd);
     P.azzeraFotogramma();
     P.TOCCO.fuocoP = false;
   }
@@ -838,7 +1184,8 @@
 
     /* le finestre */
     if (pr.zaino) { if (ui.zaino) chiudiTutto(); else { ui.armeria = false; ui.zaino = true; } }
-    if (pr.mappa) ui.mappa = !ui.mappa;
+    /* M: la mappa qui, poi il giro intero, poi chiusa */
+    if (pr.mappa && !ui.linea) ui.mappa = (ui.mappa + 1) % 3;
     if (pr.aiuto) ui.aiuto = !ui.aiuto;
     if (ui.armeria && pr.usa) { ui.armeria = false; pr.usa = false; }
     if (ui.cassa && pr.usa) { chiudiTutto(); pr.usa = false; }
@@ -863,21 +1210,36 @@
     if (!inPausa && !sipario) {
       P.tempo += dt;
       stato.ora += dt / CI.GIORNO;
+      CI.meteo(stato.ora, stato.giorno, W.seme);
       if (stato.ora >= 1) { stato.ora -= 1; stato.giorno++; G.dici("giorno " + stato.giorno); }
       W.LUCE.dinamiche.length = 0;
       /* alla porta aperta del treno, E fa salire (metro.js) */
       if (MT && pr.usa && MT.sali()) pr.usa = false;
       if (!(MT && MT.dentro)) C.passo(dt, mira);
       BE.passo(dt, CI.notte(stato.ora));
+      if (P.SE) P.SE.passo(dt, stato);
+      if (P.GE) P.GE.passo(dt, stato);
       if (MT) MT.passo(dt);
+      if (!(MT && MT.dentro)) scopri(Math.floor(C.x / TS), Math.floor(C.y / TS), vw);
       liqT += dt;
       if (liqT > 0.05) { liqT = 0; W.LQ.passo(2500); }
       salvaT += dt;
       if (salvaT > 30) { salvaT = 0; salva(); }
     }
 
-    /* il bioma nuovo si annuncia, in alto al centro */
+    /* il mondo grande nasce mentre si gioca: prima, se serve, quello
+       che sta per entrare in vista (non dovrebbe mai servire: il lavoro
+       di fondo va avanti dalla regione più vicina); poi un pezzo del
+       resto, pochi millisecondi per fotogramma */
     var tx = Math.floor(C.x / TS);
+    var tl0 = misure.ora();
+    if (W.assicura(Math.floor((cam.x + vw / 2) / TS), Math.ceil(vw / TS / 2) + 60)) misure.salti++;
+    var tl1 = misure.ora();
+    if (W.nate() < W.BIOMI.length) W.lavora(tx, P.TOCCO_ATTIVO ? 2 : 3);
+    misure.lavoro = Math.max(misure.lavoro * 0.98, misure.ora() - tl1);
+    misure.assicura = Math.max(misure.assicura * 0.98, tl1 - tl0);
+
+    /* il bioma nuovo si annuncia, in alto al centro */
     var bio = W.bioma(tx);
     if (bio !== biomaQui) {
       if (biomaQui !== null && !(titolo && titolo.nome)) titolo = { t: 0, sotto: W.biomaNome(tx) };
@@ -919,11 +1281,17 @@
     }
     if (MT) MT.disegnaMezzo(ctx, camX, camY, vw, vh, t);
     BE.disegna(ctx, camX, camY, vw, vh, t);
+    if (P.GE) P.GE.disegna(ctx, camX, camY, vw, vh, t);
+    if (P.SE) P.SE.disegna(ctx, camX, camY, vw, vh, t);
     if (!(MT && MT.dentro)) C.disegna(ctx, camX, camY, t, dt);
     W.LQ.disegna(ctx, camX, camY, vw, vh, t);
+    /* la pioggia: dove non c'è un tetto sopra */
+    if (bio !== "ghiaccio" && bio !== "televisori") CI.pioggia(ctx, camX, camY, vw, vh, dt, tettoPx);
     W.LUCE.disegna(ctx, camX, camY, CI.notteK > 0.5);
     /* gli aloni delle luci: si sommano sopra il buio */
     aloni(ctx, camX, camY, vw, vh, t);
+    if (P.GE) P.GE.disegnaSopra(ctx, camX, camY, vw, vh, t);
+    if (P.SE) P.SE.disegnaSopra(ctx, camX, camY, vw, vh, t);
     if (MT) MT.disegnaSopra(ctx, camX, camY, vw, vh, t);
     BE.disegnaSopra(ctx, camX, camY, vw, vh, t);
     /* il riquadro del blocco che si punta */
@@ -972,7 +1340,7 @@
       }
       /* le insegne di Lucidus City: si accendono piano, e ogni tanto
          una perde il gas per un attimo */
-      var insegna = id >= 53 && id <= 55;
+      var insegna = d.stile === "insegna";
       if (insegna) trem = Math.sin(t * (2.4 + u.hash(x * 1.7 + y) * 3.1)) > -0.9 ? 0.9 + Math.sin(t * 3 + x) * 0.1 : 0.15;
       var r = (id === 25 ? 120 : id === 24 ? 70 : id === 48 ? 95 : insegna ? 80 : 50) * trem;
       var g = c.createRadialGradient(X, Y, 1, X, Y, r);
@@ -1018,7 +1386,7 @@
   B.cuoci();
   var daStazione = query("da") === "stazione" || query("da") === "treno";
   var caricato = query("nuovo") === "1" ? false : carica();
-  if (!caricato) nuovoPianeta(query("seme") ? +query("seme") : null);
+  if (!caricato) nuovoPianeta(query("seme") ? +query("seme") : null, true);
   else if (daStazione) {
     /* chi torna dalle terre ricompare in banchina */
     var s = W.luoghi.stazione;

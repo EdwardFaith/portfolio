@@ -23,12 +23,23 @@
      TS  il lato di un blocco, in pixel di mondo
      LW  quanti blocchi fa il giro del pianeta (si richiude su sé stesso)
      LH  quanti blocchi dal cielo al fondo d'inchiostro
-     Il giro misura 1400: 1400 = 2³·5²·7, così il rumore si può
-     richiudere con celle di 8, 10, 14, 20, 25, 28, 35, 40, 50, 56,
-     70, 100, 140, 175, 200, 280, 350 blocchi senza cuciture. */
+     IL MONDO GRANDE: 8000 × 720 (prima era 1400 × 360). Non nasce
+     tutto insieme: nasce a regioni, vicino a chi lo guarda (terra.js),
+     e si disegna a riquadri (blocchi.js). Per le prove si può chiedere
+     un'altra misura: ?lw=4000&lh=540 (multipli di 20).
+     Il rumore si richiude da solo su qualunque giro: la cella vera è
+     il giro diviso un numero intero di celle (rumore1, rumore2). */
+  function misuraChiesta(k, def, min, max) {
+    try {
+      var m = new RegExp("[?&]" + k + "=(\\d+)").exec(String((root.location && root.location.search) || ""));
+      if (!m) return def;
+      var v = Math.round(+m[1] / 20) * 20;
+      return v < min ? min : v > max ? max : v;
+    } catch (e) { return def; }
+  }
   var TS = P.TS = 20;
-  var LW = P.LW = 1400;
-  var LH = P.LH = 360;
+  var LW = P.LW = misuraChiesta("lw", 8000, 1400, 16000);
+  var LH = P.LH = misuraChiesta("lh", 720, 360, 1000);
   var WPX = P.WPX = LW * TS;
   P.HPX = LH * TS;
 
@@ -92,13 +103,15 @@
      Valore su un reticolo di celle; il reticolo sulle x ha periodo
      LW/cella, quindi il rumore all'ultimo blocco combacia col primo. */
   function rumore1(x, cella, seme) {
-    var per = Math.round(LW / cella);
+    var per = Math.max(1, Math.round(LW / cella));
+    cella = LW / per;
     var fx = x / cella, i = Math.floor(fx), k = liscio(fx - i);
     var a = ih(((i % per) + per) % per, 0, seme), b = ih((((i + 1) % per) + per) % per, 0, seme);
     return a + (b - a) * k;
   }
   function rumore2(x, y, cx, cy, seme) {
-    var per = Math.round(LW / cx);
+    var per = Math.max(1, Math.round(LW / cx));
+    cx = LW / per;
     var fx = x / cx, fy = y / cy;
     var ix = Math.floor(fx), iy = Math.floor(fy);
     var kx = liscio(fx - ix), ky = liscio(fy - iy);
@@ -271,7 +284,11 @@
     fondo = { g: g, o1: o1, o2: o2, f: f, gn: gn };
   }
   var NOTE = { mare: [49, 73.4], spiaggia: [55, 82.4], bosco: [46.2, 69.3], rovine: [51.9, 77.8],
-    citta: [58.3, 87.3], fabbriche: [41.2, 61.7], piana: [43.7, 65.4], sotto: [36.7, 55] };
+    citta: [58.3, 87.3], fabbriche: [41.2, 61.7], piana: [43.7, 65.4], sotto: [36.7, 55],
+    /* le regioni del mondo grande: ognuna il suo accordo di fondo */
+    palude: [43.7, 61.7], capelli: [49, 69.3], grano: [55, 77.8], allagata: [46.2, 61.7],
+    lunapark: [61.7, 92.5], ghiaccio: [65.4, 98], televisori: [51.9, 73.4], balena: [36.7, 49],
+    antenne: [58.3, 82.4], denti: [41.2, 55] };
   P.ambiente = function (bioma, notte, sotto) {
     if (!A || !fondo) return;
     var t = A.currentTime;
@@ -280,7 +297,7 @@
     fondo.o2.frequency.setTargetAtTime(n[1] * (notte ? 0.944 : 1), t, 1.5);
     fondo.f.frequency.setTargetAtTime(sotto ? 180 : (bioma === "mare" ? 700 : 380), t, 1.2);
     fondo.gn.gain.setTargetAtTime(sotto ? 0.05 : (bioma === "mare" ? 0.16 : 0.09), t, 1.2);
-    fondo.g.gain.setTargetAtTime(suonoOn ? (notte ? 0.8 : 0.6) : 0, t, 0.8);
+    fondo.g.gain.setTargetAtTime(suonoOn ? (notte ? 0.8 : 0.6) * P.quiete : 0, t, 0.8);
   };
 
   /* un colpo di rumore filtrato */
@@ -307,6 +324,23 @@
     o.connect(g); g.connect(master);
     o.start(t); o.stop(t + dur + 0.02);
   }
+  /* ---- per la settimana (settimana.js): note e soffi a comando ----
+     P.quiete abbassa il respiro del pianeta: il silenzio, usato apposta */
+  P.quiete = 1;
+  P.nota = function (f0, f1, dur, vol, tipo, dopo, att) {
+    if (!suonoOn || !A) return;
+    var t = A.currentTime + (dopo || 0);
+    var o = A.createOscillator(); o.type = tipo || "sine";
+    o.frequency.setValueAtTime(f0, t);
+    if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    var g = A.createGain();
+    g.gain.setValueAtTime(0.0008, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.001, vol), t + (att || 0.012));
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + dur + 0.05);
+  };
+  P.soffio = function (dur, freq, q, vol, tipo, scendi) { if (suonoOn && A) soffio(dur, freq, q, vol, tipo, scendi); };
   var ultimo = {};
   P.snd = function (nome, v) {
     if (!suonoOn || !A) return;

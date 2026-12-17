@@ -31,6 +31,8 @@
                 corrente: () => 0 },
        tasti: [{ id:'act', icona:'◦', nome:'usa', tasto:'KeyE', mostra: () => true }],
        attivo: () => true,  // false nei menu: allora tutto passa sotto
+       ui: (x, y) => false, // true dove il gioco disegna da sé un pezzo
+                            //   d'interfaccia: lì un dito è un tocco
        piccoli: false,      // true: tasti minuscoli, solo icone, in fila in alto
        tastiInBasso: false, // true: tasti in basso a destra, pillole con la scritta
        arco: false          // true: tasti tondi attorno al pollice destro; ogni
@@ -295,7 +297,10 @@
       root.addEventListener('pointerdown', function (e) {
         if (e.target.closest('.ru, .tz button')) return;
         e.preventDefault(); e.stopPropagation();
-        var tb = tastoSotto(e.clientX, e.clientY);
+        /* un tasto vero della pagina, o un pezzo d'interfaccia che il
+           gioco disegna da sé sulla tela (cfg.ui: la barra degli oggetti,
+           le finestre): è un tocco, non una levetta */
+        var tb = tastoSotto(e.clientX, e.clientY) || (cfg.ui && cfg.ui(e.clientX, e.clientY));
         if (tb) {
           dita[e.pointerId] = { tipo: 'h', x0: e.clientX, y0: e.clientY, t0: performance.now(), mosso: false };
           try { root.setPointerCapture(e.pointerId); } catch (er) { }

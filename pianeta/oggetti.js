@@ -29,7 +29,7 @@
   /* ---- i blocchi che si possono tenere ---------------------- */
   ["cenere", "terra rossa", "carne", "pietra", "pietra nera", "marmo", "marmo lavorato", "mattoni",
     "lamiera", "grata", "legno", "asse", "vetro", "piastrelle", "cemento", "lumino", "lampada",
-    "cassa", "porta", "scala", "latta", "ossa", "fungo"].forEach(function (n) {
+    "cassa", "porta", "scala", "latta", "ossa", "fungo", "fango", "neve di latte", "smalto"].forEach(function (n) {
       cosa(n, { nome: n, tipo: "blocco", blocco: ID[n], stack: n === "cassa" || n === "porta" ? 20 : 999 });
     });
   DEF.fungo.tipo = "cura"; DEF.fungo.cura = 12; DEF.fungo.desc = "si mangia: poca vita";
@@ -39,6 +39,8 @@
   cosa("ferro", { nome: "ferro", tipo: "materiale", desc: "ruggine, ma regge" });
   cosa("occhio", { nome: "occhio", tipo: "materiale", desc: "ti guarda anche in tasca" });
   cosa("seta", { nome: "seta di ragno", tipo: "materiale", desc: "dai ragni e dalle tele" });
+  /* la lettera: la gente di città la affida a chi passa (gente.js) */
+  cosa("lettera", { nome: "lettera", tipo: "materiale", stack: 10, desc: "chiusa. Non è per te" });
 
   /* ---- gli attrezzi ------------------------------------------ */
   cosa("piccone", { nome: "piccone", tipo: "piccone", pot: 1, vel: 1, portata: 5.2, stack: 1, desc: "scava (clic) · Z: il muro di fondo" });
@@ -48,6 +50,7 @@
 
   /* ---- quello che cura e quello che cresce -------------------- */
   cosa("latte", { nome: "latte in bottiglia", tipo: "cura", cura: 40, stack: 30, desc: "Latte Materno: ridà vita" });
+  cosa("latte andato", { nome: "latte andato a male", tipo: "materiale", stack: 30, desc: "in una notte. Tutto." });
   cosa("cuore di cera", { nome: "cuore di cera", tipo: "cresci", vita: 15, stack: 10, desc: "+15 vita per sempre" });
   cosa("lampadina rotta", { nome: "lampadina rotta", tipo: "cresci", energia: 15, stack: 10, desc: "+15 energia per sempre" });
 
@@ -384,6 +387,10 @@
           c.fillStyle = "#e8e2d2"; c.beginPath(); c.ellipse(cx, cy, r, r * 0.75, 0, 0, 6.3); c.fill();
           c.fillStyle = "#4f9a66"; c.beginPath(); c.arc(cx + 1, cy, r * 0.5, 0, 6.3); c.fill();
           c.fillStyle = "#000"; c.beginPath(); c.arc(cx + 1, cy, r * 0.22, 0, 6.3); c.fill(); break;
+        case "lettera":
+          c.fillStyle = "#e8e0c8"; c.fillRect(cx - r, cy - r * 0.65, r * 2, r * 1.3);
+          c.strokeStyle = "#5a4a3a"; c.lineWidth = 1; c.beginPath(); c.moveTo(cx - r, cy - r * 0.65); c.lineTo(cx, cy + r * 0.1); c.lineTo(cx + r, cy - r * 0.65); c.stroke();
+          c.fillStyle = "#b51e1a"; c.beginPath(); c.arc(cx, cy + r * 0.12, r * 0.22, 0, 6.3); c.fill(); break;
         case "seta":
           c.strokeStyle = "rgba(235,232,222,0.85)"; c.lineWidth = 1.2;
           for (var k = 0; k < 6; k++) { var a = k / 6 * 6.28; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * r * 1.2, cy + Math.sin(a) * r * 1.2); c.stroke(); }
@@ -399,6 +406,10 @@
           c.beginPath(); c.moveTo(cx - r, cy + r); c.quadraticCurveTo(cx, cy, cx + r * 0.5, cy - r * 0.6); c.stroke();
           c.strokeStyle = "#8a8478"; c.lineWidth = 2.4;
           c.beginPath(); c.moveTo(cx + r * 0.5, cy - r * 0.6); c.lineTo(cx + r, cy - r * 1.1); c.moveTo(cx + r * 0.5, cy - r * 0.6); c.lineTo(cx + r * 1.1, cy - r * 0.3); c.stroke(); break;
+        case "latte andato":
+          c.fillStyle = "#a9ad8a"; c.fillRect(cx - r * 0.5, cy - r * 0.4, r, r * 1.4);
+          c.fillRect(cx - r * 0.22, cy - r * 0.9, r * 0.44, r * 0.6);
+          c.fillStyle = "#4a4a2a"; c.fillRect(cx - r * 0.5, cy + r * 0.1, r, r * 0.3); break;
         case "latte":
           c.fillStyle = "#efe9da"; c.fillRect(cx - r * 0.5, cy - r * 0.4, r, r * 1.4);
           c.fillRect(cx - r * 0.22, cy - r * 0.9, r * 0.44, r * 0.6);

@@ -18,7 +18,8 @@
    davanti: per questo si disegna prima dei blocchi (disegnaDietro), e
    la banchina, i gradini e le colonne gli passano davanti. Chi sale
    (E alla porta aperta) non guida niente: le porte si chiudono, il
-   treno parte, e di là c'è il museo.
+   treno parte, e si sceglie dove scendere: una delle fermate già
+   viste (una per regione), oppure il museo.
 
    Le idee prese a prestito sono solo tecniche (come si fa sentire la
    profondità in un mondo a blocchi): un piano dietro, uno in mezzo e
@@ -47,7 +48,29 @@
   MT.dentro = false;
   var dentroT = 0, partito = false;
 
-  function geo() { return W.luoghi && W.luoghi.metro; }
+  /* LA LINEA: diciassette fermate (W.fermate, una per regione) e un
+     treno solo, che arriva sempre alla fermata dove sei. Chi sale
+     sceglie dove scendere fra le fermate che ha già visto (gioco.js,
+     «la linea»); oppure torna al museo, come prima */
+  var qui = null;
+  function geo() { return qui || (W.luoghi && W.luoghi.metro); }
+  MT.fermata = function () { return geo(); };
+  function scegliFermata() {
+    var c = C();
+    if (!c || !W.fermataVicina || MT.dentro) return;
+    /* un pianeta nuovo ha fermate nuove */
+    if (qui && W.fermate.indexOf(qui) < 0) { qui = null; tr.stato = "vuoto"; tr.x = -99999; }
+    var v = W.fermataVicina(Math.floor(c.x / TS));
+    if (v.f === qui) return;
+    /* si cambia fermata solo quando il treno non c'è, o se si è
+       andati lontano da quella di prima */
+    var lontano = !qui || Math.abs(u.dxT(Math.floor(c.x / TS), (qui.hx0 + qui.hx1) >> 1)) > 220;
+    if (tr.stato === "vuoto" || lontano) {
+      qui = v.f;
+      tr.stato = "vuoto"; tr.x = -99999; tr.v = 0; tr.porte = 0;
+      tr.attesa = Math.min(tr.attesa, 3 + Math.random() * 4);
+    }
+  }
   function fermata() { var g = geo(); return g.porta * TS + TS / 2 - BUONA; }
   function suolo() { return (geo().by + 1) * TS; }
   function C() { return P.C; }
@@ -72,6 +95,7 @@
      IL PASSO — arriva, frena, apre, aspetta, chiude, parte
      ============================================================ */
   MT.passo = function (dt) {
+    scegliFermata();
     var g = geo(); if (!g) return;
     var F = fermata();
     tr.t += dt;
@@ -111,7 +135,8 @@
     if (MT.dentro) {
       dentroT += dt;
       var c = C(); if (c) c.inv = 1;
-      if (dentroT > 3.4 && !partito) { partito = true; if (P.G && P.G.viaggio) P.G.viaggio(); }
+      /* le porte si sono chiuse: si sceglie dove scendere */
+      if (dentroT > 3.4 && !partito) { partito = true; if (P.G && P.G.apriLinea) P.G.apriLinea(); else if (P.G && P.G.viaggio) P.G.viaggio(); }
     }
     luci();
   };
@@ -143,12 +168,16 @@
 
   /* chi arriva col treno dal museo: il vagone è già in banchina con le
      porte aperte, si scende dalla porta buona, e lui riparte subito */
-  MT.arrivo = function () {
+  MT.arrivo = function (r) {
+    if (r != null && W.fermate && W.fermate[r]) qui = W.fermate[r];
     var g = geo(); if (!g) return;
+    MT.dentro = false; partito = false;
     tr.stato = "fermo"; tr.x = fermata(); tr.v = 0; tr.porte = 1; tr.t = 0; tr.sceso = true;
     var c = C();
     if (c) { c.posa(Math.floor((tr.x + BUONA) / TS), g.by); c.dir = 1; }
   };
+  /* in viaggio: chi ha scelto «resto qui» scende alla stessa fermata */
+  MT.inViaggio = function () { return MT.dentro && partito; };
 
   /* ============================================================
      LE LUCI — il vagone illumina la sala davvero

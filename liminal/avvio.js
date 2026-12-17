@@ -160,7 +160,7 @@
     '#liminal .lm-porte .sotto{font:11px Consolas,"Lucida Console",monospace;letter-spacing:.3em}' +
     '#liminal .lm-porte .scelte{display:block;width:min(760px,100%);border-top:1px solid rgba(255,255,255,.08)}' +
     '#liminal .lm-porte .scelta{display:grid;grid-template-columns:52px 44px 1fr 28px;align-items:center;gap:0 16px;width:100%;padding:20px 6px;text-align:left;' +
-      'background:none;border:0;border-bottom:1px solid rgba(255,255,255,.08);border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none;color:#efe9e1}' +
+    'background:none;border:0;border-bottom:1px solid rgba(255,255,255,.08);border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none;color:#efe9e1}' +
     '#liminal .lm-porte .scelta:hover,#liminal .lm-porte .scelta:focus-visible{background:linear-gradient(90deg,rgba(196,33,28,.1),transparent 70%);border-color:rgba(196,33,28,.55);animation:none}' +
     '#liminal .lm-porte .scelta .cod{position:static;font:11px Consolas,"Lucida Console",monospace;letter-spacing:.3em;color:#c4211c}' +
     '#liminal .lm-porte .scelta svg{width:40px;height:40px;opacity:.8;transition:opacity .3s,transform .3s}' +
@@ -174,12 +174,12 @@
     '#liminal .lm-porte .scelta:hover .freccia,#liminal .lm-porte .scelta:focus-visible .freccia{color:#ff3b2b;transform:translateX(4px)}' +
     /* la sagoma che attraversa la riga */
     '#liminal .lm-porte .scelta .passante{position:absolute;z-index:0;bottom:0;left:0;width:22px;height:38px;opacity:0;pointer-events:none;' +
-      'filter:drop-shadow(0 -1px 0 rgba(255,40,70,.45)) drop-shadow(0 0 6px rgba(255,20,60,.3));transform:translateX(-30px)}' +
+    'filter:drop-shadow(0 -1px 0 rgba(255,40,70,.45)) drop-shadow(0 0 6px rgba(255,20,60,.3));transform:translateX(-30px)}' +
     '#liminal .lm-porte .scelta:hover .passante,#liminal .lm-porte .scelta:focus-visible .passante{animation:lmPassante 3.2s linear infinite}' +
     '@keyframes lmPassante{0%{opacity:0;transform:translateX(-30px)}8%{opacity:1}92%{opacity:1}100%{opacity:0;transform:translateX(calc(min(760px,100vw) - 20px))}}' +
     '#liminal .lm-porte .piccolo{display:none}' +
     '@media (max-width:600px){#liminal .lm-porte .scelta{grid-template-columns:34px 32px 1fr 20px;gap:0 12px;padding:17px 2px}' +
-      '#liminal .lm-porte .scelta svg{width:30px;height:30px}#liminal .lm-porte .scelta .cod{letter-spacing:.2em}}' +
+    '#liminal .lm-porte .scelta svg{width:30px;height:30px}#liminal .lm-porte .scelta .cod{letter-spacing:.2em}}' +
     '@media (prefers-reduced-motion:reduce){#liminal .lm-porte .scelta .passante{animation:none!important}}';
   var CSS2 = '' +
     '#liminal.scorre{display:block;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;text-align:center}' +
@@ -564,7 +564,7 @@
       '<div class="pagina">' +
       /* 0 · le porte */
       '<section class="entra">' +   /* niente piu' foto dietro l'occhio */
-      '<div class="stato" aria-hidden="true"><span>liminal.exe · sessione <b>0333</b></span><span class="orolo">--:--</span><span>utenti: 2</span></div>' +
+      '<div class="stato" aria-hidden="true"><span>liminal.exe · sessione <b>0333</b></span><span class="orolo">--:--</span><span>: </span></div>' +
       '<div class="lm-cima">' +
       '<div class="lm-schermo" role="button" tabindex="0" aria-label="guarda lo spot"><div class="lm-occhio-box"></div>' +
       '<video playsinline webkit-playsinline preload="metadata"></video></div>' +
@@ -1215,8 +1215,10 @@
     function filo(x0, y0, x1, y1, w0, w1, r, piega) {
       var dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
       var o1 = (r() - 0.5) * L * piega, o2 = (r() - 0.5) * L * piega, sag = L * 0.05;
-      return { p: [x0, y0, x0 + dx * 0.33 + nx * o1, y0 + dy * 0.33 + ny * o1 + sag, x0 + dx * 0.66 + nx * o2, y0 + dy * 0.66 + ny * o2 + sag, x1, y1],
-        nx: nx, ny: ny, w0: w0, w1: w1, L: L, ph: r() * 6.28, n: Math.max(6, Math.min(30, Math.round(L / 26))) };
+      return {
+        p: [x0, y0, x0 + dx * 0.33 + nx * o1, y0 + dy * 0.33 + ny * o1 + sag, x0 + dx * 0.66 + nx * o2, y0 + dy * 0.66 + ny * o2 + sag, x1, y1],
+        nx: nx, ny: ny, w0: w0, w1: w1, L: L, ph: r() * 6.28, n: Math.max(6, Math.min(30, Math.round(L / 26)))
+      };
     }
     function costruisciRete(G) {
       var r = semi(4417), sc = tel ? 0.75 : 1, vh = innerHeight;
@@ -1384,7 +1386,7 @@
       st.textContent =
         /* niente schermo: l'occhio sta sospeso nel buio, tenuto su dai fili (intorno all'occhio il fondo e' trasparente) */
         '#liminal .lm-schermo{position:relative;width:min(520px,88vw);aspect-ratio:4/3;margin:6px auto 4px;background:transparent;overflow:hidden;cursor:pointer;' +
-          'border:0;-webkit-tap-highlight-color:transparent;outline:none;touch-action:manipulation;will-change:transform}' +
+        'border:0;-webkit-tap-highlight-color:transparent;outline:none;touch-action:manipulation;will-change:transform}' +
         '#liminal .lm-schermo:focus-visible{outline:1px dashed rgba(196,33,28,.6);outline-offset:-1px}' +
         '#liminal .lm-schermo .lm-occhio-box{position:absolute;inset:0}' +
         '#liminal .lm-schermo:not(.va):not(.su-occhio),#liminal .lm-schermo:not(.va):not(.su-occhio) .bocca.mini{cursor:default}' +
@@ -1406,18 +1408,18 @@
         '#liminal section.entra .stato{z-index:2}' +
         '#liminal .lm-giu{display:none;z-index:2;pointer-events:none}' +
         '@media (min-width:901px){' +
-          '#liminal section.entra{padding:0;gap:0;justify-content:flex-start}' +
-          '#liminal .lm-cima{height:100vh;height:100svh;justify-content:center;flex:none;gap:0}' +
-          '#liminal .lm-cima .lm-schermo,#liminal .lm-cima .lm-posto{width:min(1080px,84vw,calc((100vh - 140px) * 1.3333));margin:0 auto}' +
-          '#liminal .lm-porte{min-height:100vh;min-height:100svh;justify-content:center;padding:48px 22px;box-sizing:border-box;flex:none}' +
-          '#liminal .lm-giu{display:block}' +
+        '#liminal section.entra{padding:0;gap:0;justify-content:flex-start}' +
+        '#liminal .lm-cima{height:100vh;height:100svh;justify-content:center;flex:none;gap:0}' +
+        '#liminal .lm-cima .lm-schermo,#liminal .lm-cima .lm-posto{width:min(1080px,84vw,calc((100vh - 140px) * 1.3333));margin:0 auto}' +
+        '#liminal .lm-porte{min-height:100vh;min-height:100svh;justify-content:center;padding:48px 22px;box-sizing:border-box;flex:none}' +
+        '#liminal .lm-giu{display:block}' +
         '}' +
         /* l'inchiostro di codice: dietro a tutto, anche allo schermo (che lo copre: esce dal suo bordo di sotto) */
         '#liminal canvas.lm-inchiostro{position:absolute;left:0;top:0;z-index:0;pointer-events:none}' +
         '#liminal .lm-schermo:not(.grande){z-index:1}' +
         '@media (min-width:901px){#liminal section.entra>.viso{bottom:auto;height:100vh;height:100svh;' +
-          /* la faccia dietro l'occhio: senza lo schermo davanti si vedrebbero i bordi della foto, cosi' sfuma nel buio */
-          '-webkit-mask-image:radial-gradient(circle calc(min(90vh,90vw) * .5) at 50% 48%,#000 45%,transparent 100%);mask-image:radial-gradient(circle calc(min(90vh,90vw) * .5) at 50% 48%,#000 45%,transparent 100%)}}' +
+        /* la faccia dietro l'occhio: senza lo schermo davanti si vedrebbero i bordi della foto, cosi' sfuma nel buio */
+        '-webkit-mask-image:radial-gradient(circle calc(min(90vh,90vw) * .5) at 50% 48%,#000 45%,transparent 100%);mask-image:radial-gradient(circle calc(min(90vh,90vw) * .5) at 50% 48%,#000 45%,transparent 100%)}}' +
         /* sul telefono la faccia sta dietro l'occhio e dietro le porte: senza lo schermo si vedrebbero i suoi bordi */
         '@media (max-width:900px){#liminal section.entra>.viso{display:none}}';
       document.head.appendChild(st);
