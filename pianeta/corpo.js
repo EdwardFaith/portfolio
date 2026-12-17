@@ -14,8 +14,8 @@
      Q            butta per terra quello che hai in mano
      1…0, rotella sceglie dalla barra
 
-   Il corpo è un rettangolo di 18 × 46 pixel di mondo: passa in un
-   buco largo un blocco e alto tre. Sale da solo un gradino di un
+   Il corpo è un rettangolo di 14 × 34 pixel di mondo: passa in un
+   buco largo un blocco e alto due. Sale da solo un gradino di un
    blocco. Le passerelle si attraversano da sotto. I funghi rossi
    rimbalzano. Le ragnatele tengono. I rovi pungono. Chi cade da
    troppo in alto si fa male.
@@ -27,7 +27,7 @@
   var u = P.u, B = P.B, D = B.def, W = P.W, O = P.O;
   var TS = P.TS, LH = P.LH;
 
-  var HW = 9, HH = 46;
+  var HW = 7, HH = 34;
   var GRAV = 1650, SALTO = 575, PASSO = 175, CORSA = 300, CADUTA = 980;
   var COYOTE = 0.1, BUFFER = 0.13;
 
@@ -829,7 +829,7 @@
         try { R.shape(); } catch (e) { }
       }
       R.adopt(coniglio);
-      coniglio.scale = 0.56;
+      coniglio.scale = 0.42;
       coniglio.dir = C.dir;
       coniglio.ground = !C.aria || C.scala;
       coniglio.hop = C.aria && !C.scala ? Math.min(1, Math.abs(C.vy) / 880 + 0.35) : 0;

@@ -477,7 +477,7 @@
       }
       vaiVerso(bb.ultimo.x, bb.ultimo.y, veloce, dt);
       var presa = 12 + bb.h * 0.15;
-      if (!nascosto() && me.morto <= 0 && Math.abs(u.dxPx(bb.x, me.x)) < presa && me.y > bb.y - bb.h - 10 && me.y - 46 < bb.y + 10) prendeTe();
+      if (!nascosto() && me.morto <= 0 && Math.abs(u.dxPx(bb.x, me.x)) < presa && me.y > bb.y - bb.h - 10 && me.y - 34 < bb.y + 10) prendeTe();
       return;
     }
     if (bb.stato === "cerca") {
