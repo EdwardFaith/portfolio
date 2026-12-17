@@ -111,6 +111,19 @@
     e.nuota = W.liq(Math.floor(e.x / TS), Math.floor((e.y - e.h / 2) / TS)) >= 3;
   }
 
+  /* LE CITTÀ SONO DELLA CITTÀ. I mostri nascono fuori e fuori restano:
+     al bordo si fermano, entrano solo quelli delle ondate (assedio.js:
+     `assalto`). I poliziotti del latte, come i soldati, non ti toccano
+     finché non colpisci loro o la gente (la rabbia dura un po'). */
+  function inCittaPx(x) { return !!(W.quartiere && W.quartiere(Math.floor(u.giraPx(x) / TS))); }
+  function fuoriLegge(e) {
+    var s = e.s;
+    return !s.amico && !s.neutro && !s.innocuo && !s.boss && !s.resta && !s.citta && !e.assalto && e.specie !== "poliziotto";
+  }
+  function calmo(e) {
+    return e.specie === "poliziotto" && !(e.rabbia > 0) && !(P.AS && P.AS.ira && P.AS.ira());
+  }
+
   function versoC(e) { return u.dxPx(e.x, C.x); }
   function distC(e) {
     var dx = u.dxPx(e.x, C.x), dy = (C.y - 23) - (e.y - e.h / 2);
@@ -264,7 +277,7 @@
     for (var i = 0; i < tutti.length; i++) {
       var e = tutti[i];
       if (e.s.amico) { if (e.specie === "sagoma") sagome++; }
-      else if (!e.s.neutro && !e.assalto) ostili++;
+      else if (!e.s.neutro && !e.assalto && !(e.specie === "poliziotto" && !(e.rabbia > 0))) ostili++;
     }
     /* vicino alla metro, di giorno, si respira */
     var tregua = !notte && Math.abs(u.dxT(tx, W.luoghi.risveglio.x)) < 45 && !sotto;
@@ -282,7 +295,7 @@
       var specie = sceltaSpecie(bio, sotto, notte, ty > W.STRATO.miniere.y0 + 20, W.bioma(tx));
       var s = SPECIE[specie];
       var p = trovaPosto(sotto, s.vola, s.scava);
-      if (p && !inStazione(p.x, p.y, 8)) {
+      if (p && !inStazione(p.x, p.y, 8) && !inCittaPx(p.x * TS)) {
         /* sotto terra si nasce solo al buio */
         if (!sotto || W.LUCE.a(p.x * TS, p.y * TS) < 0.35 || s.scava) {
           if (!(s.buio && !notte && W.LUCE.a(p.x * TS, p.y * TS) > 0.5)) nasce(specie, p.x * TS + TS / 2, (p.y + 1) * TS);
@@ -326,7 +339,8 @@
 
   function pensa(e, dt, notte) {
     var s = e.s, dC = distC(e), vx = versoC(e), sv = Math.sign(vx) || 1;
-    var vede = vivoC() && dC < s.giro;
+    var vede = vivoC() && dC < s.giro && !calmo(e);
+    if (e.rabbia > 0) e.rabbia -= dt;
     var vel = s.vel * (e.lento > 0 ? 0.45 : 1);
     /* chi ha un `come` si muove come quella specie */
     var tipo = s.come || e.specie;
@@ -503,7 +517,7 @@
 
     /* il contatto fa male */
     if (!s.amico && vivoC() && tipo !== "ombra" || (tipo === "ombra" && e.stato === "c'è" && e.alfa > 0.6)) {
-      if (!s.amico && !s.innocuo && !(s.neutro && !(e.rabbia > 0)) && contatto(e)) {
+      if (!s.amico && !s.innocuo && !(s.neutro && !(e.rabbia > 0)) && !calmo(e) && contatto(e)) {
         C.ferisci(e.s.danno, e.x, e.s.kb, e.specie);
       }
     }
@@ -635,6 +649,7 @@
     o = o || {};
     if (o.acqua && (e.specie === "morto" || e.specie === "ombra" || e.specie === "sagoma")) danno *= 2.2;
     if (o.fuoco && e.specie === "ragno") danno *= 1.5;
+    if (e.specie === "poliziotto" && !(o && o.citta)) e.rabbia = 40;
     e.vita -= danno;
     e.ferito = 0.12;
     if (!zitto) {
@@ -914,6 +929,13 @@
   /* ============================================================
      IL PASSO DI TUTTI
      ============================================================ */
+  /* chi è fuori legge non entra: al bordo torna dov'era, e si gira */
+  function recinto(e) {
+    if (!inCittaPx(e.x)) { e.xFuori = e.x; e.yFuori = e.y; return; }
+    if (e.xFuori == null) { e.morto = true; e.vita = 0; return; }
+    e.x = e.xFuori; e.y = e.yFuori; e.vx = 0; e.vy = 0;
+    e.dir = -e.dir;
+  }
   BE.passo = function (dt, notte) {
     passoNascite(dt, notte);
     for (var i = tutti.length - 1; i >= 0; i--) {
@@ -932,7 +954,7 @@
       if (lont > 50 * TS) continue;
       /* le ombre e i morti all'alba se ne vanno */
       if (!notte && (e.specie === "morto") && Math.random() < dt * 0.05) { FX.fumo(e.x, e.y - 30, 6); e.morto = true; continue; }
-      try { pensa(e, dt, notte); } catch (er) { if (root.console) console.warn("[bestia]", e.specie, er); e.morto = true; }
+      try { pensa(e, dt, notte); if (fuoriLegge(e)) recinto(e); } catch (er) { if (root.console) console.warn("[bestia]", e.specie, er); e.morto = true; }
     }
     passoColpi(dt);
     passoCadute(dt);
