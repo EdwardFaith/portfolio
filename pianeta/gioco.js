@@ -471,7 +471,7 @@
       else if (q.npc) { var pq = P.GE.chi(q.gid); nome = pq ? "E · " + pq.nome : ""; qx = pq ? u.dxPx(cam.x, pq.x) * zoom : 0; qy = pq ? (pq.y - 76 - cam.y) * zoom : 0; }
       else {
         var dd = D[q.id];
-        nome = dd.usa === "cassa" ? "E · apri" : dd.usa === "porta" ? (q.id === 28 ? "E · apri la porta" : "E · chiudi la porta") : dd.usa === "metro" ? "E · scendi alla metro" : dd.usa === "altare" ? (BE.boss() ? "" : "E · sveglia il ragno") : dd.usa === "ascensore" ? "E · l'ascensore" : dd.usa === "armadio" ? (C.nascosto ? "E · esci" : "E · nasconditi") : dd.usa === "letto" ? (C.nascosto ? "E · esci" : "E · sotto il letto") : dd.usa === "botola" ? (C.nascosto ? "E · esci" : "E · nella botola") : "";
+        nome = dd.usa === "cassa" ? "E · apri" : dd.usa === "porta" ? (q.id === 28 ? "E · apri la porta" : "E · chiudi la porta") : dd.usa === "metro" ? "E · scendi alla metro" : dd.usa === "altare" ? (BE.boss() ? "" : "E · sveglia il ragno") : dd.usa === "ascensore" ? "E · l'ascensore" : dd.usa === "armadio" ? (C.nascosto ? "E · esci" : "E · nasconditi") : dd.usa === "letto" ? (C.nascosto ? "E · esci" : "E · sotto il letto") : dd.usa === "botola" ? (C.nascosto ? "E · esci" : "E · nella botola") : P.RG ? P.RG.etichetta(dd.usa) : "";
         qx = (u.dxPx(cam.x, q.tx * TS + TS / 2)) * zoom; qy = (q.ty * TS - 8 - cam.y) * zoom;
       }
       if (nome) {
@@ -1217,6 +1217,7 @@
       if (MT && pr.usa && MT.sali()) pr.usa = false;
       if (!(MT && MT.dentro)) C.passo(dt, mira);
       BE.passo(dt, CI.notte(stato.ora));
+      if (P.RG) P.RG.passo(dt, CI.notte(stato.ora));
       if (P.SE) P.SE.passo(dt, stato);
       if (P.GE) P.GE.passo(dt, stato);
       if (MT) MT.passo(dt);
@@ -1273,12 +1274,14 @@
     ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
     /* la fossa dei binari e il treno: dietro i blocchi, davanti al cielo */
     if (MT) MT.disegnaDietro(ctx, camX, camY, vw, vh, t);
+    if (P.RG) P.RG.disegnaDietro(ctx, camX, camY, vw, vh, t);
     B.disegna(ctx, camX, camY, vw, vh);
     if (C.scavo) {
       var X = u.dxPx(camX, C.scavo.tx * TS), Y = C.scavo.ty * TS - camY;
       if (C.scavo.duro) { ctx.strokeStyle = "rgba(255,60,40,0.7)"; ctx.lineWidth = 1.5; ctx.strokeRect(X + 1, Y + 1, TS - 2, TS - 2); }
       else B.crepa(ctx, X, Y, C.scavo.k);
     }
+    if (P.RG) P.RG.disegnaMezzo(ctx, camX, camY, vw, vh, t);
     if (MT) MT.disegnaMezzo(ctx, camX, camY, vw, vh, t);
     BE.disegna(ctx, camX, camY, vw, vh, t);
     if (P.GE) P.GE.disegna(ctx, camX, camY, vw, vh, t);
@@ -1290,6 +1293,7 @@
     W.LUCE.disegna(ctx, camX, camY, CI.notteK > 0.5);
     /* gli aloni delle luci: si sommano sopra il buio */
     aloni(ctx, camX, camY, vw, vh, t);
+    if (P.RG) P.RG.disegnaSopra(ctx, camX, camY, vw, vh, t);
     if (P.GE) P.GE.disegnaSopra(ctx, camX, camY, vw, vh, t);
     if (P.SE) P.SE.disegnaSopra(ctx, camX, camY, vw, vh, t);
     if (MT) MT.disegnaSopra(ctx, camX, camY, vw, vh, t);

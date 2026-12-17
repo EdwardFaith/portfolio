@@ -355,6 +355,10 @@
     var R = u.mulberry(W.seme * 7919 + 17 + r * 104729);
     superficie(b, s);
     if (COSTRUISCI[b.id]) COSTRUISCI[b.id](R, b, s);
+    /* le regioni che hanno le loro cose (regioni.js): il luna park, il
+       deserto dei televisori, la balena... e quello che si aggiunge
+       alla spiaggia e alla piana */
+    if (W.regioni && W.regioni[b.id]) W.regioni[b.id](R, b, s, W.attrezzi);
     cantine(R, s, b);
     pozze(R, s, b);
     /* la fermata della metro per ultima: passa sopra a tutto */
@@ -784,7 +788,11 @@
   W.attrezzi = {
     metti: metti, fondo: fondo, g: g, liquido: liquido, lampione: lampione,
     cassa: function (x, y, liv, bioma) { cassa(x, y, liv, bioma); },
-    insegna: insegna, passerella: passerella, riservato: riservato
+    insegna: insegna, passerella: passerella, riservato: riservato,
+    /* toglie il liquido da una casella (le stanze sott'acqua che restano asciutte) */
+    asciuga: function (x, y) { if (y >= 0 && y < LH) { var i = y * LW + u.giraT(x); lq[i] = 0; lt[i] = 0; } },
+    albero: function (x, h, R) { albero(x, h, R); },
+    colonna: function (x, h, alt, R) { colonna(x, h, alt, R); }
   };
 
   /* ---- LE FABBRICHE LATTE MATERNO ----------------------------- */

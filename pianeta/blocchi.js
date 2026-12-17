@@ -194,6 +194,64 @@
   });
   /* la botola: si apre nel pavimento, sotto c'è il buio (la settimana) */
   blocco(113, "botola", { s: 1, dur: 0.5, c1: "#4f3826", c2: "#2f2016", cima: "#6e5136", stile: "botola", drop: "legno", usa: "botola" });
+
+  /* ---- LE REGIONI DEL MONDO GRANDE (regioni.js) ----------------
+     Ogni regione ha le sue cose: il luna park le rotaie e le lucine,
+     il deserto i televisori, il cimitero i tralicci, la balena la sua
+     pelle, la palude le bambole, la foresta le ciocche (ci si
+     arrampica), il grano gli spaventapasseri, la valle il ghiaccio di
+     latte, le montagne le carie. Le cose che si accendono di notte
+     (lucine, televisori, luci rosse) le anima regioni.js. */
+  var R0 = { s: 0, opaco: false };
+  function cosaR(id, nome, o) { var k, q = {}; for (k in R0) q[k] = R0[k]; for (k in o) q[k] = o[k]; blocco(id, nome, q); }
+  /* il luna park spento */
+  blocco(114, "rotaia", { s: 1, plat: true, dur: 0.7, c1: "#7a2a22", c2: "#2a1210", stile: "rotaia", drop: "ferro", opaco: false });
+  cosaR(115, "traliccio", { dur: 0.6, c1: "#6a2620", c2: "#2a100e", stile: "traliccio", drop: "ferro" });
+  cosaR(116, "lucine", { dur: 0.1, c1: "#e8c870", stile: "lucine", drop: "lumino" });
+  cosaR(117, "cavallo della giostra", { dur: 0.5, c1: "#d8cfc0", stile: "cavallo", drop: "legno", appoggio: 1 });
+  blocco(118, "specchio", { dur: 0.4, c1: "#9aa8b0", c2: "#5a6870", stile: "specchio", drop: "vetro", fondo: 1 });
+  blocco(119, "tela del circo", { dur: 0.25, c1: "#8a1a18", c2: "#e0d4b8", stile: "circo", drop: "seta", fondo: 1 });
+  /* il deserto dei televisori */
+  blocco(120, "televisore", { dur: 0.6, c1: "#3a342c", c2: "#1a1814", stile: "tv", drop: "vetro" });
+  blocco(121, "televisore acceso", { dur: 0.6, c1: "#3a342c", c2: "#1a1814", stile: "tv", acceso: 1, drop: "vetro", luce: 0.45, lrgb: "150,200,255" });
+  cosaR(122, "telecamera", { dur: 0.5, c1: "#1a1a1c", stile: "telecamera", drop: "ferro", appoggio: 1 });
+  cosaR(123, "riflettore", { dur: 0.4, c1: "#2a2a2c", stile: "riflettore", drop: "lampada", appoggio: 1, luce: 0.9, lrgb: "255,240,210" });
+  /* il cimitero delle antenne */
+  cosaR(124, "pilone", { dur: 0.6, c1: "#4a4e56", c2: "#1c1e22", stile: "traliccio", drop: "ferro" });
+  cosaR(125, "parabola", { dur: 0.4, c1: "#c8c8c0", stile: "parabola", drop: "lamiera" });
+  cosaR(126, "luce rossa", { dur: 0.2, c1: "#ff3020", stile: "lucerossa", drop: "lampada", luce: 0.5, lrgb: "255,60,40" });
+  cosaR(127, "trasmettitore", { dur: 99, liv: 99, c1: "#3a3430", stile: "trasmettitore", drop: null, usa: "radio", appoggio: 1, luce: 0.35, lrgb: "255,120,80" });
+  /* la balena spiaggiata e la città allagata */
+  blocco(128, "pelle di balena", { dur: 0.7, c1: "#3a4048", c2: "#22262c", cima: "#5a626c", stile: "balena", drop: "carne", fondo: 1 });
+  cosaR(129, "fanoni", { dur: 0.3, c1: "#2a2620", stile: "fanoni", drop: "osso" });
+  cosaR(130, "campana", { dur: 99, liv: 99, c1: "#9a7a3a", stile: "campana", drop: null, usa: "campana" });
+  blocco(131, "tegole", { dur: 0.6, c1: "#7a3a28", c2: "#3a1a10", cima: "#9a5038", stile: "tegole", drop: "mattoni", fondo: 1 });
+  cosaR(132, "alghe", { dur: 0.05, c1: "#2a4a3a", stile: "alghe", drop: null });
+  /* la palude delle bambole */
+  cosaR(133, "bambola appesa", { dur: 0.1, c1: "#e8d8c8", stile: "bambola", parte: 0, drop: "seta" });
+  cosaR(134, "bambola seduta", { dur: 0.1, c1: "#e8d8c8", stile: "bambola", parte: 1, drop: "seta", appoggio: 1 });
+  cosaR(135, "canne", { dur: 0.05, c1: "#5a5a3a", stile: "canne", drop: null, appoggio: 1 });
+  /* la foresta di capelli: le ciocche si salgono come scale */
+  cosaR(136, "ciocca", { dur: 0.1, c1: "#2a1a14", stile: "ciocca", drop: "seta", scala: 1 });
+  cosaR(137, "treccia", { dur: 0.6, c1: "#3a2418", c2: "#1a0e08", stile: "treccia", drop: "seta", albero: 1 });
+  cosaR(138, "groviglio", { dur: 0.15, c1: "#2a1a12", c2: "#140a06", stile: "groviglio", drop: "seta", albero: 1, tela: 1 });
+  blocco(139, "pettine", { s: 1, plat: true, dur: 0.6, c1: "#c8b890", c2: "#6a5a3a", stile: "pettine", drop: "osso", opaco: false });
+  blocco(140, "pelle", { dur: 0.5, c1: "#b89080", c2: "#8a6458", cima: "#d4b0a0", stile: "pelle", drop: "carne", fondo: 1 });
+  /* i campi di grano bianco */
+  cosaR(141, "spaventapasseri", { dur: 0.3, c1: "#8a7a4a", stile: "spaventa", drop: "legno", appoggio: 1 });
+  blocco(142, "fieno", { dur: 0.2, c1: "#cfc6a0", c2: "#9a9070", cima: "#e8e0c0", stile: "fieno", drop: "cenere", fondo: 1 });
+  /* la valle del latte ghiacciato */
+  blocco(143, "ghiaccio di latte", { dur: 0.6, c1: "#dfe6ea", c2: "#aab8c0", cima: "#f6faff", stile: "ghiaccio", drop: "neve di latte", opaco: false, fondo: 1 });
+  cosaR(144, "stalattite", { dur: 0.1, c1: "#e8eef0", stile: "stalattite", drop: "neve di latte", spine: 1 });
+  /* le montagne dei denti */
+  blocco(145, "carie", { dur: 0.35, c1: "#3a2a1a", c2: "#1a120a", cima: "#5a4026", stile: "carie", drop: "smalto", fondo: 1 });
+  blocco(146, "apparecchio", { s: 1, plat: true, dur: 0.8, c1: "#b8c0c8", c2: "#5a6068", stile: "apparecchio", drop: "ferro", opaco: false });
+  blocco(147, "otturazione", { dur: 1.2, liv: 2, c1: "#a8acb0", c2: "#6a6e72", cima: "#d0d4d8", stile: "otturazione", drop: "ferro", fondo: 1 });
+  cosaR(148, "poltrona del dentista", { dur: 0.6, c1: "#4a8a8a", stile: "dentista", drop: "ferro", appoggio: 1 });
+  /* la piana e la spiaggia */
+  blocco(149, "sacchi di sabbia", { dur: 0.4, c1: "#8a7a5a", c2: "#5a4e38", cima: "#a8987a", stile: "sacchi", drop: "cenere", fondo: 1 });
+  blocco(150, "ombrellone", { s: 1, plat: true, dur: 0.2, c1: "#8a2a22", c2: "#d8ccb0", stile: "ombrellone", drop: "seta", opaco: false });
+  blocco(151, "assi a righe", { dur: 0.5, c1: "#c8c0a8", c2: "#4a6a7a", stile: "cabina", drop: "legno", fondo: 1 });
   B.N = D.length;
   /* quale insegna per una figura (citta.js) */
   B.insegna = function (figura) {
@@ -209,7 +267,7 @@
      ne segue il profilo. Le cose costruite (marmo lavorato, mattoni,
      cemento, piastrelle...) restano dritte: sono fatte da qualcuno.
      orlo = chi copre chi: il numero più alto sbava sul più basso */
-  var ORLO = { 58: 8, 1: 7, 2: 6, 41: 6, 57: 6, 3: 5, 4: 4, 18: 4, 59: 3, 5: 2, 15: 2, 16: 2, 40: 2, 17: 1, 6: 1 };
+  var ORLO = { 58: 8, 1: 7, 2: 6, 41: 6, 57: 6, 3: 5, 4: 4, 18: 4, 140: 4, 59: 3, 145: 3, 5: 2, 15: 2, 16: 2, 40: 2, 17: 1, 6: 1 };
   for (var oid in ORLO) if (ORLO.hasOwnProperty(oid)) D[oid].orlo = ORLO[oid];
 
   B.solido = function (id) { var d = D[id]; return !!(d && d.s === 1 && !d.plat); };
@@ -942,8 +1000,277 @@
       c.fillStyle = "#2a2622"; c.fillRect(SP * 0.33, SP * 0.3, SP * 0.34, SP * 0.4);
       c.fillStyle = "rgba(220,200,150,0.35)"; c.fillRect(SP * 0.37, SP * 0.34, SP * 0.26, SP * 0.32);
       c.fillStyle = "#151313"; c.fillRect(SP * 0.3, SP * 0.68, SP * 0.4, 3);
-    }
+    } else cuociRegione(c, d, v, r, st);
     c.restore();
+  }
+
+  /* ---- i blocchi delle regioni del mondo grande ---------------- */
+  function cuociRegione(c, d, v, r, st) {
+    var i, x, y;
+    if (st === "rotaia") {
+      /* la rotaia delle montagne russe: due ferri lucidi e la traversina */
+      c.fillStyle = d.c2; c.fillRect(0, 7, SP, 5);
+      c.fillStyle = d.c1; c.fillRect(0, 2, SP, 5);
+      c.fillStyle = "rgba(255,220,200,0.35)"; c.fillRect(0, 2, SP, 1.5);
+      c.fillStyle = "#1a0e0c"; for (x = 3; x < SP; x += 13) c.fillRect(x, 12, 4, 5);
+      c.strokeStyle = d.c1; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(4, 12); c.lineTo(SP / 2, SP); c.moveTo(SP - 4, 12); c.lineTo(SP / 2, SP); c.stroke();
+    } else if (st === "traliccio") {
+      /* il traliccio: due montanti e la croce di ferro, coi bulloni */
+      c.strokeStyle = d.c1; c.lineWidth = 3;
+      c.strokeRect(5, -2, SP - 10, SP + 4);
+      c.lineWidth = 2;
+      c.beginPath(); c.moveTo(5, 0); c.lineTo(SP - 5, SP); c.moveTo(SP - 5, 0); c.lineTo(5, SP); c.stroke();
+      c.fillStyle = d.c2; c.fillRect(3, SP / 2 - 2, SP - 6, 4);
+      c.fillStyle = "rgba(120,60,30,0.5)"; c.fillRect(SP * r(), SP * r(), 3, 6);
+    } else if (st === "lucine") {
+      /* un filo di lampadine colorate, spente di giorno */
+      c.strokeStyle = "#141012"; c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(0, 8); c.quadraticCurveTo(SP / 2, 16, SP, 8); c.stroke();
+      var LC = ["#e8c870", "#d85a4a", "#6ab0d8", "#8ad870"];
+      for (i = 0; i < 4; i++) {
+        x = 5 + i * 10; y = 8 + Math.sin((i + 0.5) / 4 * Math.PI) * 6;
+        c.fillStyle = "#141012"; c.fillRect(x - 1, y, 2, 2);
+        c.fillStyle = u.mix(LC[(i + v) % 4], "#000", 0.35); c.beginPath(); c.ellipse(x, y + 5, 2.6, 3.6, 0, 0, 6.3); c.fill();
+      }
+    } else if (st === "cavallo") {
+      /* il cavallo della giostra, infilzato sul suo palo d'ottone */
+      c.fillStyle = "#b8963e"; c.fillRect(SP / 2 - 1.5, 0, 3, SP);
+      c.fillStyle = d.c1;
+      c.beginPath(); c.ellipse(SP / 2, SP * 0.55, 12, 6, 0, 0, 6.3); c.fill();
+      c.beginPath(); c.moveTo(SP / 2 + 8, SP * 0.5); c.lineTo(SP / 2 + 14, SP * 0.22); c.lineTo(SP / 2 + 19, SP * 0.3); c.lineTo(SP / 2 + 12, SP * 0.55); c.fill();
+      c.fillRect(SP / 2 - 10, SP * 0.6, 3, 12); c.fillRect(SP / 2 + 6, SP * 0.6, 3, 10);
+      c.fillStyle = "#8a1a18"; c.fillRect(SP / 2 - 6, SP * 0.44, 10, 4);
+      c.fillStyle = "#141012"; c.fillRect(SP / 2 + 15, SP * 0.26, 2, 2);
+      c.strokeStyle = "#3a2a1a"; c.lineWidth = 2; c.beginPath(); c.moveTo(SP / 2 - 12, SP * 0.52); c.quadraticCurveTo(SP / 2 - 18, SP * 0.6, SP / 2 - 16, SP * 0.75); c.stroke();
+    } else if (st === "specchio") {
+      /* lo specchio deformante: il riflesso storto di chi non c'è */
+      var sg = c.createLinearGradient(0, 0, SP, SP);
+      sg.addColorStop(0, "#cfd8dc"); sg.addColorStop(0.5, d.c1); sg.addColorStop(1, d.c2);
+      c.fillStyle = sg; c.fillRect(0, 0, SP, SP);
+      c.strokeStyle = "rgba(255,255,255,0.45)"; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(SP * 0.15, SP * 0.9); c.quadraticCurveTo(SP * 0.45, SP * 0.4, SP * 0.3, SP * 0.1); c.stroke();
+      if (v === 1) { c.fillStyle = "rgba(20,20,24,0.35)"; c.beginPath(); c.ellipse(SP * 0.6, SP * 0.5, 5, 14, 0.3, 0, 6.3); c.fill(); }
+      c.fillStyle = "#b8963e"; c.fillRect(0, 0, SP, 2); c.fillRect(0, SP - 2, SP, 2);
+    } else if (st === "circo") {
+      for (i = 0; i < 4; i++) { c.fillStyle = i % 2 ? d.c2 : d.c1; c.fillRect(i * 10, 0, 10, SP); }
+      c.fillStyle = "rgba(10,6,6,0.3)"; c.fillRect(0, 0, SP, SP);
+      c.fillStyle = "rgba(0,0,0,0.25)"; for (i = 0; i < 4; i++) c.fillRect(i * 10, 0, 1.5, SP);
+      if (r() < 0.4) { c.fillStyle = "rgba(20,10,8,0.6)"; c.beginPath(); c.arc(r() * SP, r() * SP, 3 + r() * 3, 0, 6.3); c.fill(); }
+    } else if (st === "tv") {
+      /* il televisore a tubo: la scatola di bachelite, il vetro bombato */
+      c.fillStyle = d.c2; c.fillRect(0, 0, SP, SP);
+      c.fillStyle = d.c1; c.fillRect(1, 1, SP - 2, SP - 2);
+      c.fillStyle = "#0a0c0e"; c.beginPath(); c.moveTo(5, 6); c.quadraticCurveTo(SP * 0.4, 3, SP - 12, 6); c.quadraticCurveTo(SP - 9, SP / 2, SP - 12, SP - 7); c.quadraticCurveTo(SP * 0.4, SP - 4, 5, SP - 7); c.quadraticCurveTo(3, SP / 2, 5, 6); c.fill();
+      if (d.acceso) {
+        var tg = c.createRadialGradient(SP * 0.4, SP / 2, 2, SP * 0.4, SP / 2, 18);
+        tg.addColorStop(0, "#c8e0ff"); tg.addColorStop(1, "#3a5a8a");
+        c.fillStyle = tg; c.fillRect(6, 7, SP - 19, SP - 15);
+        c.fillStyle = "rgba(0,0,0,0.25)"; for (y = 7; y < SP - 8; y += 3) c.fillRect(6, y, SP - 19, 1);
+      } else if (v === 2) crepa(c, r, "rgba(200,210,220,0.5)", 1);
+      c.fillStyle = "#8a8478"; c.beginPath(); c.arc(SP - 6, 12, 2.4, 0, 6.3); c.arc(SP - 6, 20, 2.4, 0, 6.3); c.fill();
+      c.fillStyle = "#141210"; c.fillRect(SP - 8, 27, 4, 8);
+    } else if (st === "telecamera") {
+      c.strokeStyle = "#141210"; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(SP / 2, SP * 0.45); c.lineTo(SP * 0.25, SP); c.moveTo(SP / 2, SP * 0.45); c.lineTo(SP * 0.75, SP); c.moveTo(SP / 2, SP * 0.45); c.lineTo(SP / 2, SP); c.stroke();
+      c.fillStyle = d.c1; c.fillRect(SP * 0.2, SP * 0.2, SP * 0.5, SP * 0.25);
+      c.fillStyle = "#2a2a2c"; c.fillRect(SP * 0.7, SP * 0.24, SP * 0.18, SP * 0.17);
+      c.fillStyle = "#c01c18"; c.fillRect(SP * 0.24, SP * 0.23, 3, 3);
+      c.fillStyle = "#3a3a3c"; c.beginPath(); c.arc(SP * 0.3, SP * 0.14, 5, 0, 6.3); c.arc(SP * 0.55, SP * 0.14, 5, 0, 6.3); c.fill();
+    } else if (st === "riflettore") {
+      c.strokeStyle = "#141210"; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(SP / 2, SP * 0.5); c.lineTo(SP * 0.3, SP); c.moveTo(SP / 2, SP * 0.5); c.lineTo(SP * 0.7, SP); c.stroke();
+      c.fillStyle = d.c1; c.beginPath(); c.moveTo(SP * 0.25, SP * 0.2); c.lineTo(SP * 0.65, SP * 0.12); c.lineTo(SP * 0.65, SP * 0.5); c.lineTo(SP * 0.25, SP * 0.42); c.fill();
+      c.fillStyle = "#fff6e0"; c.fillRect(SP * 0.64, SP * 0.14, 3, SP * 0.34);
+    } else if (st === "parabola") {
+      /* la parabola: un piatto bianco storto, il braccio, il becco */
+      c.fillStyle = "#1a1a1e"; c.fillRect(SP * 0.45, SP * 0.5, 3, SP * 0.5);
+      c.fillStyle = d.c1; c.beginPath(); c.ellipse(SP * 0.45, SP * 0.4, SP * 0.4, SP * 0.18, -0.6, 0, 6.3); c.fill();
+      c.fillStyle = "rgba(0,0,0,0.25)"; c.beginPath(); c.ellipse(SP * 0.48, SP * 0.42, SP * 0.3, SP * 0.11, -0.6, 0, 6.3); c.fill();
+      c.strokeStyle = "#2a2a2e"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(SP * 0.45, SP * 0.4); c.lineTo(SP * 0.72, SP * 0.12); c.stroke();
+      c.fillStyle = "#2a2a2e"; c.fillRect(SP * 0.7, SP * 0.08, 5, 5);
+      if (v === 3) { c.fillStyle = "rgba(120,60,30,0.6)"; c.fillRect(SP * 0.3, SP * 0.35, 8, 3); }
+    } else if (st === "lucerossa") {
+      c.fillStyle = "#141012"; c.fillRect(SP / 2 - 2, SP * 0.5, 4, SP * 0.5);
+      c.fillStyle = "#5a1410"; c.beginPath(); c.arc(SP / 2, SP * 0.4, 7, 0, 6.3); c.fill();
+      c.fillStyle = d.c1; c.beginPath(); c.arc(SP / 2, SP * 0.4, 4, 0, 6.3); c.fill();
+    } else if (st === "trasmettitore") {
+      /* il trasmettitore di Radio KaOsS: la consolle, le manopole, il microfono */
+      c.fillStyle = "#1a1614"; c.fillRect(2, SP * 0.35, SP - 4, SP * 0.65);
+      c.fillStyle = d.c1; c.fillRect(4, SP * 0.38, SP - 8, SP * 0.3);
+      c.fillStyle = "#e8c870"; c.fillRect(7, SP * 0.42, SP * 0.35, 6);
+      c.fillStyle = "#ff6a3a"; c.fillRect(7 + (v * 5) % 12, SP * 0.42, 2, 6);
+      c.fillStyle = "#8a8478"; for (i = 0; i < 3; i++) { c.beginPath(); c.arc(SP * 0.62 + i * 5, SP * 0.5, 2, 0, 6.3); c.fill(); }
+      c.fillStyle = "#141210"; c.fillRect(SP * 0.2, SP * 0.08, 2, SP * 0.28);
+      c.beginPath(); c.ellipse(SP * 0.2 + 1, SP * 0.08, 4, 5, 0, 0, 6.3); c.fill();
+    } else if (st === "balena") {
+      /* la pelle della balena: liscia, a righe, coi denti di mare attaccati */
+      c.fillStyle = d.c1; c.fillRect(0, 0, SP, SP);
+      c.strokeStyle = "rgba(10,12,16,0.45)"; c.lineWidth = 1.5;
+      for (i = 0; i < 4; i++) { c.beginPath(); c.moveTo(0, 6 + i * 10 + (v % 2) * 3); c.quadraticCurveTo(SP / 2, 3 + i * 10, SP, 6 + i * 10); c.stroke(); }
+      c.fillStyle = "rgba(200,200,190,0.45)";
+      for (i = 0; i < 3; i++) if (r() < 0.6) { c.beginPath(); c.arc(r() * SP, r() * SP, 1.5 + r() * 2, 0, 6.3); c.fill(); }
+    } else if (st === "fanoni") {
+      /* i fanoni: un pettine nero che pende dalla bocca */
+      c.fillStyle = d.c1;
+      for (x = 1; x < SP; x += 4) c.fillRect(x, 0, 2.5, SP * (0.6 + ((x * 7 + v * 3) % 10) / 25));
+      c.fillStyle = "rgba(200,190,160,0.2)"; c.fillRect(0, 0, SP, 3);
+    } else if (st === "campana") {
+      c.fillStyle = "#141012"; c.fillRect(SP / 2 - 1, 0, 2, SP * 0.15);
+      var cg = c.createLinearGradient(SP * 0.2, 0, SP * 0.8, 0);
+      cg.addColorStop(0, "#5a4220"); cg.addColorStop(0.4, "#c8a050"); cg.addColorStop(1, "#4a3418");
+      c.fillStyle = cg; c.beginPath(); c.moveTo(SP * 0.1, SP * 0.85); c.quadraticCurveTo(SP * 0.2, SP * 0.15, SP / 2, SP * 0.14); c.quadraticCurveTo(SP * 0.8, SP * 0.15, SP * 0.9, SP * 0.85); c.fill();
+      c.fillStyle = "#2a1e10"; c.beginPath(); c.arc(SP / 2, SP * 0.88, 4, 0, 6.3); c.fill();
+      c.fillStyle = "rgba(60,110,90,0.5)"; c.fillRect(SP * 0.3, SP * 0.5, 3, 8);
+    } else if (st === "tegole") {
+      c.fillStyle = d.c2; c.fillRect(0, 0, SP, SP);
+      for (y = 0; y < 4; y++) for (x = -1; x < 4; x++) {
+        var ox = x * 12 + (y % 2) * 6;
+        c.fillStyle = u.mix(d.c1, "#1a0a06", r() * 0.35);
+        c.beginPath(); c.moveTo(ox, y * 10); c.lineTo(ox + 12, y * 10); c.lineTo(ox + 12, y * 10 + 7); c.quadraticCurveTo(ox + 6, y * 10 + 11, ox, y * 10 + 7); c.fill();
+      }
+      if (r() < 0.3) { c.fillStyle = "rgba(60,90,60,0.4)"; c.fillRect(r() * SP, r() * SP, 6, 3); }
+    } else if (st === "alghe") {
+      c.strokeStyle = d.c1; c.lineWidth = 2.5;
+      for (i = 0; i < 3; i++) {
+        x = 6 + i * 13 + r() * 4;
+        c.beginPath(); c.moveTo(x, 0); c.bezierCurveTo(x + 6, SP * 0.3, x - 6, SP * 0.6, x + 2, SP * (0.7 + r() * 0.3)); c.stroke();
+      }
+      c.strokeStyle = "rgba(120,160,120,0.35)"; c.lineWidth = 1; c.beginPath(); c.moveTo(8, 0); c.lineTo(9, SP * 0.6); c.stroke();
+    } else if (st === "bambola") {
+      /* la bambola: la testa di porcellana, gli occhi che non si chiudono */
+      var hy = d.parte ? SP * 0.42 : SP * 0.5;
+      if (!d.parte) { c.strokeStyle = "#141012"; c.lineWidth = 1; c.beginPath(); c.moveTo(SP / 2, 0); c.lineTo(SP / 2, hy - 8); c.stroke(); }
+      c.fillStyle = ["#6a2a3a", "#3a4a6a", "#e0d4b8", "#2a2a2a"][v];
+      c.beginPath(); c.moveTo(SP / 2 - 7, hy + 4); c.lineTo(SP / 2 + 7, hy + 4); c.lineTo(SP / 2 + 10, hy + 17); c.lineTo(SP / 2 - 10, hy + 17); c.fill();
+      c.fillStyle = d.c1;
+      if (d.parte) { c.fillRect(SP / 2 - 8, SP - 4, 5, 4); c.fillRect(SP / 2 + 3, SP - 4, 5, 4); }
+      else { c.fillRect(SP / 2 - 6, hy + 17, 3, 6); c.fillRect(SP / 2 + 3, hy + 17, 3, 6); }
+      c.beginPath(); c.arc(SP / 2, hy - 2, 7, 0, 6.3); c.fill();
+      c.fillStyle = "#3a2010"; c.beginPath(); c.arc(SP / 2, hy - 5, 7.5, Math.PI, 0); c.fill();
+      c.fillStyle = "#141012"; c.fillRect(SP / 2 - 4, hy - 2, 2.5, 2.5); c.fillRect(SP / 2 + 1.5, hy - 2, 2.5, 2.5);
+      if (v === 1 || v === 3) { c.strokeStyle = "rgba(40,30,30,0.7)"; c.lineWidth = 0.8; c.beginPath(); c.moveTo(SP / 2 + 2, hy - 8); c.lineTo(SP / 2 - 1, hy); c.lineTo(SP / 2 + 3, hy + 3); c.stroke(); }
+      if (v === 2) { c.fillStyle = "#141012"; c.fillRect(SP / 2 + 1.5, hy - 2, 2.5, 2.5); c.fillStyle = "#e0d4c4"; c.fillRect(SP / 2 + 1.5, hy - 1, 2.5, 1); }
+      c.fillStyle = "#a82a2a"; c.fillRect(SP / 2 - 1, hy + 2, 2, 1);
+    } else if (st === "canne") {
+      c.strokeStyle = d.c1; c.lineWidth = 1.6;
+      for (i = 0; i < 5; i++) {
+        x = 3 + i * 8 + r() * 3;
+        var top = SP * (0.05 + r() * 0.35);
+        c.beginPath(); c.moveTo(x, SP); c.quadraticCurveTo(x + (r() - 0.5) * 6, SP * 0.5, x + (r() - 0.5) * 4, top); c.stroke();
+        if (r() < 0.5) { c.fillStyle = "#3a2a18"; c.fillRect(x - 1.5, top, 3, 8); }
+      }
+    } else if (st === "ciocca") {
+      /* la ciocca: capelli lunghi che pendono dal groviglio. Ci si sale */
+      for (i = 0; i < 7; i++) {
+        x = 8 + i * 4 + r() * 2;
+        c.strokeStyle = u.mix(d.c1, i % 2 ? "#5a3a22" : "#0a0604", r() * 0.6); c.lineWidth = 1.4;
+        c.beginPath(); c.moveTo(x, 0); c.bezierCurveTo(x + 3, SP * 0.3, x - 3, SP * 0.7, x + 1, SP); c.stroke();
+      }
+    } else if (st === "treccia") {
+      /* la treccia: il tronco della foresta, tre ciocche intrecciate */
+      c.fillStyle = d.c2; c.fillRect(SP * 0.22, 0, SP * 0.56, SP);
+      for (y = -10; y < SP; y += 10) {
+        c.fillStyle = u.mix(d.c1, "#5a3a22", ((y / 10 + v) & 1) * 0.3);
+        c.beginPath(); c.ellipse(SP * 0.38, y + 5, 7, 6, 0.6, 0, 6.3); c.fill();
+        c.beginPath(); c.ellipse(SP * 0.62, y + 10, 7, 6, -0.6, 0, 6.3); c.fill();
+      }
+      c.strokeStyle = "rgba(10,6,4,0.6)"; c.lineWidth = 1;
+      for (y = 0; y < SP; y += 5) { c.beginPath(); c.moveTo(SP * 0.24, y); c.lineTo(SP * 0.76, y + 3); c.stroke(); }
+    } else if (st === "groviglio") {
+      c.strokeStyle = d.c1; c.lineWidth = 1.2;
+      for (i = 0; i < 14; i++) {
+        c.strokeStyle = u.mix(d.c1, r() < 0.5 ? "#5a3a22" : d.c2, r());
+        c.beginPath(); c.moveTo(r() * SP, r() * SP); c.bezierCurveTo(r() * SP, r() * SP, r() * SP, r() * SP, r() * SP, r() * SP); c.stroke();
+      }
+      if (r() < 0.12) occhietto(c, SP * (0.3 + r() * 0.4), SP * (0.3 + r() * 0.4), 4, "#5a3a22");
+    } else if (st === "pettine") {
+      /* il pettine gigante: il dorso si cammina, i denti pendono */
+      c.fillStyle = d.c1; c.fillRect(0, 0, SP, 8);
+      c.fillStyle = "rgba(255,255,255,0.25)"; c.fillRect(0, 1, SP, 2);
+      c.fillStyle = d.c1; for (x = 1; x < SP; x += 5) c.fillRect(x, 8, 3, SP * 0.6);
+      c.fillStyle = d.c2; c.fillRect(0, 7, SP, 2);
+      if (v === 2) { c.fillStyle = "rgba(0,0,0,0)"; c.clearRect(21, 8, 6, SP); }
+    } else if (st === "pelle") {
+      c.fillStyle = d.c1; c.fillRect(0, 0, SP, SP);
+      for (i = 0; i < 3; i++) { c.fillStyle = u.rgba(r() < 0.5 ? d.c2 : d.cima, 0.3); c.beginPath(); c.arc(r() * SP, r() * SP, SP * (0.15 + r() * 0.2), 0, 6.3); c.fill(); }
+      puntini(c, r, 18, "#5a3a32", 0.45);
+      if (r() < 0.35) { c.strokeStyle = "rgba(90,40,40,0.4)"; c.lineWidth = 1; c.beginPath(); c.moveTo(r() * SP, 0); c.quadraticCurveTo(r() * SP, SP / 2, r() * SP, SP); c.stroke(); }
+      if (r() < 0.25) { c.strokeStyle = "#1a0e08"; c.lineWidth = 1; for (i = 0; i < 4; i++) { x = r() * SP; c.beginPath(); c.moveTo(x, SP * 0.4); c.lineTo(x + 2, SP * 0.1); c.stroke(); } }
+    } else if (st === "spaventa") {
+      /* lo spaventapasseri: il palo a croce, la giacca, la testa di sacco */
+      c.fillStyle = "#3a2818"; c.fillRect(SP / 2 - 2, SP * 0.15, 4, SP * 0.85); c.fillRect(SP * 0.08, SP * 0.42, SP * 0.84, 3);
+      c.fillStyle = ["#3a3a2a", "#4a2a22", "#2a3240", "#3a2a3a"][v];
+      c.beginPath(); c.moveTo(SP * 0.2, SP * 0.4); c.lineTo(SP * 0.8, SP * 0.4); c.lineTo(SP * 0.7, SP * 0.78); c.lineTo(SP * 0.3, SP * 0.78); c.fill();
+      c.fillStyle = "#cfc6a0"; for (i = 0; i < 4; i++) c.fillRect(SP * 0.08 + i * 2, SP * 0.44, 1.5, 4 + i);
+      c.fillStyle = "#b8a878"; c.beginPath(); c.arc(SP / 2, SP * 0.26, 7, 0, 6.3); c.fill();
+      c.fillStyle = "#141012"; c.beginPath(); c.moveTo(SP / 2 - 9, SP * 0.2); c.lineTo(SP / 2 + 9, SP * 0.2); c.lineTo(SP / 2, SP * 0.02); c.fill();
+      c.fillStyle = "#141012"; c.fillRect(SP / 2 - 4, SP * 0.24, 2.5, 2.5); c.fillRect(SP / 2 + 1.5, SP * 0.24, 2.5, 2.5);
+      c.strokeStyle = "#141012"; c.lineWidth = 0.8; c.beginPath(); c.moveTo(SP / 2 - 3, SP * 0.33); for (i = 0; i < 4; i++) c.lineTo(SP / 2 - 3 + i * 2, SP * 0.33 + (i % 2) * 2); c.stroke();
+    } else if (st === "fieno") {
+      c.fillStyle = d.c1; c.fillRect(0, 0, SP, SP);
+      c.strokeStyle = "rgba(120,110,70,0.55)"; c.lineWidth = 1;
+      for (i = 0; i < 18; i++) { x = r() * SP; y = r() * SP; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - 0.5) * 14, y + (r() - 0.5) * 6); c.stroke(); }
+      c.fillStyle = "#5a4a2a"; c.fillRect(0, SP * 0.3, SP, 2); c.fillRect(0, SP * 0.7, SP, 2);
+    } else if (st === "ghiaccio") {
+      /* il ghiaccio di latte: bianco, opalino, con le bolle dentro */
+      c.fillStyle = u.rgba(d.c1, 0.82); c.fillRect(0, 0, SP, SP);
+      c.fillStyle = "rgba(255,255,255,0.35)"; c.beginPath(); c.moveTo(0, 0); c.lineTo(SP * 0.6, 0); c.lineTo(0, SP * 0.6); c.fill();
+      c.strokeStyle = "rgba(120,140,160,0.5)"; c.lineWidth = 1; crepa(c, r, "rgba(140,160,180,0.55)", 1);
+      c.fillStyle = "rgba(255,255,255,0.6)"; for (i = 0; i < 4; i++) { c.beginPath(); c.arc(r() * SP, r() * SP, 1 + r() * 1.5, 0, 6.3); c.fill(); }
+    } else if (st === "stalattite") {
+      c.fillStyle = d.c1;
+      c.beginPath(); c.moveTo(SP * 0.15, 0); c.lineTo(SP * 0.85, 0); c.lineTo(SP * (0.45 + r() * 0.1), SP * (0.7 + r() * 0.3)); c.fill();
+      c.fillStyle = "rgba(160,180,200,0.6)"; c.beginPath(); c.moveTo(SP * 0.55, 0); c.lineTo(SP * 0.85, 0); c.lineTo(SP * 0.5, SP * 0.7); c.fill();
+      if (v % 2) { c.fillStyle = d.c1; c.beginPath(); c.moveTo(0, 0); c.lineTo(SP * 0.2, 0); c.lineTo(SP * 0.1, SP * 0.35); c.fill(); }
+    } else if (st === "carie") {
+      c.fillStyle = d.c1; c.fillRect(0, 0, SP, SP);
+      for (i = 0; i < 4; i++) { c.fillStyle = u.rgba(d.c2, 0.6); c.beginPath(); c.arc(r() * SP, r() * SP, 3 + r() * 6, 0, 6.3); c.fill(); }
+      puntini(c, r, 20, "#6a5030", 0.4);
+      c.fillStyle = "rgba(140,170,60,0.25)"; c.beginPath(); c.arc(r() * SP, r() * SP, 4, 0, 6.3); c.fill();
+    } else if (st === "apparecchio") {
+      /* il filo dell'apparecchio: un ponte d'acciaio coi suoi attacchi */
+      c.fillStyle = d.c1; c.fillRect(0, 3, SP, 4);
+      c.fillStyle = "rgba(255,255,255,0.5)"; c.fillRect(0, 3, SP, 1);
+      c.fillStyle = d.c2; c.fillRect(SP / 2 - 6, 0, 12, 10);
+      c.fillStyle = d.c1; c.fillRect(SP / 2 - 5, 1, 10, 8);
+      c.fillStyle = "#f0f4f8"; c.fillRect(SP / 2 - 3, 2, 3, 2);
+    } else if (st === "otturazione") {
+      c.fillStyle = d.c1; c.fillRect(0, 0, SP, SP);
+      var ag = c.createLinearGradient(0, 0, SP, SP);
+      ag.addColorStop(0, "rgba(255,255,255,0.35)"); ag.addColorStop(0.5, "rgba(255,255,255,0)"); ag.addColorStop(1, "rgba(0,0,0,0.3)");
+      c.fillStyle = ag; c.fillRect(0, 0, SP, SP);
+      c.strokeStyle = "rgba(60,60,70,0.5)"; c.lineWidth = 1; crepa(c, r, "rgba(60,60,70,0.5)", 1);
+      puntini(c, r, 10, "#f0f0f4", 0.5);
+    } else if (st === "dentista") {
+      /* la poltrona del dentista, e la lampada che ti guarda in bocca */
+      c.fillStyle = "#c8c4ba"; c.fillRect(SP * 0.45, SP * 0.72, 4, SP * 0.28); c.fillRect(SP * 0.25, SP - 3, SP * 0.5, 3);
+      c.fillStyle = d.c1; c.fillRect(SP * 0.15, SP * 0.6, SP * 0.7, SP * 0.13);
+      c.save(); c.translate(SP * 0.18, SP * 0.62); c.rotate(-0.9); c.fillRect(0, -4, SP * 0.42, 9); c.restore();
+      c.fillStyle = "#c8c4ba"; c.fillRect(SP * 0.8, SP * 0.1, 2, SP * 0.5); c.fillRect(SP * 0.55, SP * 0.1, SP * 0.27, 2);
+      c.fillStyle = "#fff6e0"; c.beginPath(); c.arc(SP * 0.55, SP * 0.16, 4, 0, 6.3); c.fill();
+    } else if (st === "sacchi") {
+      c.fillStyle = d.c2; c.fillRect(0, 0, SP, SP);
+      for (y = 0; y < 3; y++) for (x = -1; x < 2; x++) {
+        var sx = x * 22 + (y % 2) * 11;
+        c.fillStyle = u.mix(d.c1, "#3a3020", r() * 0.3);
+        c.beginPath(); c.ellipse(sx + 11, y * 13 + 7, 11, 6.5, 0, 0, 6.3); c.fill();
+        c.fillStyle = "rgba(255,255,255,0.12)"; c.fillRect(sx + 4, y * 13 + 3, 12, 2);
+      }
+    } else if (st === "ombrellone") {
+      /* l'ombrellone bruciato: a spicchi, coi buchi */
+      for (i = 0; i < 4; i++) {
+        c.fillStyle = i % 2 ? d.c2 : d.c1;
+        c.beginPath(); c.moveTo(i * 10, 0); c.lineTo(i * 10 + 10, 0); c.lineTo(i * 10 + 10, 9); c.quadraticCurveTo(i * 10 + 5, 13, i * 10, 9); c.fill();
+      }
+      c.fillStyle = "rgba(20,12,8,0.55)"; c.fillRect(0, 0, SP, 2);
+      if (v > 0) { c.globalCompositeOperation = "destination-out"; c.beginPath(); c.arc(8 + v * 7, 5, 3 + v, 0, 6.3); c.fill(); c.globalCompositeOperation = "source-over"; }
+    } else if (st === "cabina") {
+      for (i = 0; i < 4; i++) { c.fillStyle = i % 2 ? d.c2 : d.c1; c.fillRect(i * 10, 0, 10, SP); }
+      c.fillStyle = "rgba(20,14,10,0.35)"; c.fillRect(0, 0, SP, SP);
+      c.fillStyle = "rgba(0,0,0,0.35)"; for (i = 0; i < 4; i++) c.fillRect(i * 10, 0, 1, SP);
+      if (r() < 0.5) { c.fillStyle = "rgba(10,8,6,0.4)"; c.fillRect(r() * SP, 0, 3, SP * r()); }
+    }
   }
 
   function cuociTutto() {

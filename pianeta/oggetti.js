@@ -201,6 +201,12 @@
   /* ============================================================
      LE CASSE — il contenuto nasce quando si apre la prima volta
      ============================================================ */
+  var TEMI = {
+    lunapark: ["fionda", "lumino"], televisori: ["gomma", "occhio"], antenne: ["lampadina", "ferro"],
+    balena: ["forchettone", "osso"], allagata: ["pistola", "seta"], palude: ["croce", "seta"],
+    capelli: ["forbici", "seta"], grano: ["falce", "osso"], ghiaccio: ["mazza", "latte"],
+    denti: ["arco", "smalto"], piana: ["fucile", "bomba"], spiaggia: ["ombrello", "lumino"]
+  };
   O.riempiCassa = function (cs, idx) {
     var r = u.mulberry((idx * 2654435761 + P.W.seme * 97) >>> 0);
     var liv = cs.liv || 1, c = [];
@@ -217,6 +223,12 @@
     if (r() < 0.06 + liv * 0.03) c.push({ id: "cuore di cera", n: 1 });
     if (r() < 0.05 + liv * 0.03) c.push({ id: "lampadina rotta", n: 1 });
     if (cs.bioma === "bosco" || r() < 0.15) c.push({ id: "seta", n: n(1, 4) });
+    /* le casse delle regioni (regioni.js): l'arma del posto, e quello che ci si trova */
+    var tema = TEMI[cs.bioma];
+    if (tema) {
+      if (r() < 0.45 + liv * 0.1) c.push(O.arma(tema[0], liv, null, Math.floor(r() * 1e9)));
+      c.push({ id: tema[1], n: tema[1] === "bomba" || tema[1] === "latte" ? n(1, 3) : n(2, 3 + liv * 2) });
+    }
     return c;
   };
 

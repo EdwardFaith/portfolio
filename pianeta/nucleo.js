@@ -376,6 +376,8 @@
         case "cassa": nota(0.2, 180, 260, 0.12 * v, "triangle"); soffio(0.15, 500, 1, 0.08 * v); break;
         case "porta": nota(0.18, 120, 90, 0.14 * v, "triangle"); break;
         case "compra": nota(0.1, 520, 520, 0.08 * v, "sine"); nota(0.18, 780, 780, 0.06 * v, "sine"); break;
+        /* la campana del campanile allagato: un colpo lungo e i suoi armonici */
+        case "campana": nota(3.2, 196, 194, 0.16 * v, "sine"); nota(2.4, 466, 463, 0.07 * v, "sine"); nota(1.6, 784, 780, 0.05 * v, "triangle"); nota(0.9, 1240, 1236, 0.03 * v, "sine"); break;
         case "no": nota(0.14, 140, 110, 0.12 * v, "square"); break;
         case "cura": nota(0.3, 330, 660, 0.08 * v, "sine"); break;
         case "nuoto": soffio(0.18, 500, 1, 0.08 * v, "lowpass"); break;
