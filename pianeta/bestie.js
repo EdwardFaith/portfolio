@@ -130,7 +130,23 @@
     figlio: { nome: "figlio del ragno", vita: 14, danno: 7, w: 11, h: 11, vel: 170, kb: 140, giro: 900, cadono: [["seta", 1, 1, 0.4]] },
     sagoma: { nome: "sagoma con la valigia", vita: 9999, danno: 0, w: 11, h: 52, vel: 40, amico: 1 },
     armaiolo: { nome: "l'armaiolo", vita: 9999, danno: 0, w: 12, h: 54, vel: 0, amico: 1 },
-    ragnosole: { nome: "il ragno grande come il sole", vita: 1500, danno: 22, w: 60, h: 70, vel: 260, vola: 1, kb: 420, giro: 2000, boss: 1, cadono: [] }
+    ragnosole: { nome: "il ragno grande come il sole", vita: 1500, danno: 22, w: 60, h: 70, vel: 260, vola: 1, kb: 420, giro: 2000, boss: 1, cadono: [] },
+    /* LE BESTIE DELLE REGIONI (regioni.js). `come`: si muovono come una
+       specie di prima (il cane, il ragno, l'ombra...), ma sono loro.
+       "guarda" è nuovo: si muove solo quando non lo guardi */
+    peluche: { nome: "peluche scucito", vita: 34, danno: 10, w: 14, h: 30, vel: 135, kb: 240, giro: 380, come: "cane", cadono: [["seta", 1, 3, 0.8], ["osso", 1, 2, 0.4]] },
+    pagliaccio: { nome: "il pagliaccio", vita: 48, danno: 14, w: 12, h: 54, vel: 130, kb: 240, giro: 520, come: "ombra", buio: 1, frasi: ["«ridi.»", "«lo spettacolo è finito.»", "«un biglietto, solo uno.»", "«la ruota gira ancora.»"], cadono: [["osso", 2, 5, 0.7], ["lumino", 1, 3, 0.4]] },
+    testatv: { nome: "testa di televisore", vita: 50, danno: 9, w: 13, h: 52, vel: 100, kb: 200, giro: 540, come: "poliziotto", proj: "raggio", luce: 0.5, cadono: [["vetro", 1, 3, 0.6], ["ferro", 1, 2, 0.5], ["occhio", 1, 1, 0.12]] },
+    scintilla: { nome: "scintilla", vita: 14, danno: 8, w: 10, h: 10, vel: 190, vola: 1, kb: 120, giro: 460, come: "falena", luce: 0.6, cadono: [["ferro", 1, 1, 0.3]] },
+    pilone: { nome: "pilone che cammina", vita: 150, danno: 20, w: 20, h: 66, vel: 52, kb: 420, giro: 520, pesante: 1, polvere: 1, come: "statua", cadono: [["ferro", 3, 7, 1], ["lamiera", 1, 4, 0.5]] },
+    parassita: { nome: "parassita della balena", vita: 20, danno: 8, w: 13, h: 12, vel: 160, kb: 160, giro: 380, come: "ragno", cadono: [["carne", 1, 2, 0.6], ["osso", 1, 1, 0.4]] },
+    annegato: { nome: "annegato", vita: 46, danno: 13, w: 12, h: 52, vel: 70, kb: 220, giro: 420, come: "morto", cadono: [["osso", 2, 4, 0.8], ["seta", 1, 2, 0.3]] },
+    bambola: { nome: "bambola", vita: 22, danno: 9, w: 10, h: 26, vel: 170, kb: 160, giro: 460, come: "guarda", polvere: 1, cadono: [["seta", 1, 3, 0.8], ["occhio", 1, 1, 0.15]] },
+    pidocchio: { nome: "pidocchio", vita: 24, danno: 8, w: 15, h: 14, vel: 150, kb: 180, giro: 400, come: "ragno", cadono: [["seta", 1, 2, 0.6], ["carne", 1, 1, 0.3]] },
+    spaventapasseri: { nome: "spaventapasseri", vita: 60, danno: 16, w: 14, h: 56, vel: 190, kb: 300, giro: 560, come: "guarda", cadono: [["legno", 2, 4, 0.8], ["seta", 1, 2, 0.4]] },
+    corvo: { nome: "corvo", vita: 14, danno: 7, w: 13, h: 12, vel: 190, vola: 1, kb: 140, giro: 440, come: "gabbiano", cadono: [["occhio", 1, 1, 0.2], ["osso", 1, 1, 0.4]] },
+    pupazzo: { nome: "pupazzo di latte", vita: 40, danno: 9, w: 16, h: 40, vel: 55, kb: 160, giro: 520, come: "poliziotto", proj: "neve", polvere: 1, cadono: [["neve di latte", 2, 5, 0.9], ["latte", 1, 1, 0.3]] },
+    dentiera: { nome: "dentiera", vita: 30, danno: 13, w: 14, h: 14, vel: 210, kb: 260, giro: 400, come: "testa", polvere: 1, cadono: [["smalto", 1, 3, 0.8], ["osso", 1, 2, 0.5]] }
   };
 
   function nasce(specie, x, y, o) {
@@ -151,7 +167,21 @@
      CHI NASCE, DOVE, QUANDO
      ============================================================ */
   var spawnT = 0;
-  function sceltaSpecie(bio, sotto, notte, profondo) {
+  /* le regioni del mondo grande: i loro mostri, e se esce null quelli
+     della famiglia a cui somigliano */
+  var PER_REGIONE = {
+    lunapark: function (r, notte) { return notte && r < 0.5 ? "pagliaccio" : r < 0.75 ? "peluche" : null; },
+    televisori: function (r) { return r < 0.65 ? "testatv" : "scintilla"; },
+    antenne: function (r) { return r < 0.5 ? "scintilla" : r < 0.72 ? "pilone" : null; },
+    balena: function (r) { return r < 0.6 ? "parassita" : null; },
+    allagata: function (r) { return r < 0.65 ? "annegato" : "gabbiano"; },
+    palude: function (r) { return r < 0.6 ? "bambola" : null; },
+    capelli: function (r) { return r < 0.65 ? "pidocchio" : null; },
+    grano: function (r) { return r < 0.4 ? "corvo" : r < 0.7 ? "spaventapasseri" : null; },
+    ghiaccio: function (r) { return r < 0.55 ? "pupazzo" : null; },
+    denti: function (r) { return r < 0.6 ? "dentiera" : null; }
+  };
+  function sceltaSpecie(bio, sotto, notte, profondo, regione) {
     var r = Math.random();
     if (sotto) {
       if (profondo && r < 0.3) return "verme";
@@ -159,6 +189,8 @@
       if (r < 0.85) return "ragno";
       return profondo ? "verme" : "cane";
     }
+    var pr = PER_REGIONE[regione];
+    if (pr && Math.random() < 0.75) { var sp = pr(Math.random(), notte); if (sp) return sp; }
     if (notte && r < 0.45) return bio === "citta" || bio === "fabbriche" ? (Math.random() < 0.5 ? "poliziotto" : "morto") : "morto";
     if (notte && r < 0.6 && bio === "citta") return "ombra";
     switch (bio) {
@@ -239,7 +271,7 @@
     var cap = tregua ? 0 : sotto ? 6 : notte ? 9 : 4;
     if (BE.boss()) cap = Math.min(cap, 2);
     if (ostili < cap && Math.random() < 0.65) {
-      var specie = sceltaSpecie(bio, sotto, notte, ty > W.STRATO.miniere.y0 + 20);
+      var specie = sceltaSpecie(bio, sotto, notte, ty > W.STRATO.miniere.y0 + 20, W.bioma(tx));
       var s = SPECIE[specie];
       var p = trovaPosto(sotto, s.vola, s.scava);
       if (p && !inStazione(p.x, p.y, 8)) {
@@ -288,37 +320,39 @@
     var s = e.s, dC = distC(e), vx = versoC(e), sv = Math.sign(vx) || 1;
     var vede = vivoC() && dC < s.giro;
     var vel = s.vel * (e.lento > 0 ? 0.45 : 1);
+    /* chi ha un `come` si muove come quella specie */
+    var tipo = s.come || e.specie;
     e.t += dt;
     e.tStato += dt;
-    switch (e.specie) {
+    switch (tipo) {
       case "cane": case "statua": case "morto": case "poliziotto": case "balia": case "testa": {
-        var tiene = e.specie === "poliziotto" ? 220 : e.specie === "balia" ? 260 : 0;
+        var tiene = tipo === "poliziotto" ? 220 : tipo === "balia" ? 260 : 0;
         if (vede) {
           e.dir = sv;
           var vuole = Math.abs(vx) > tiene ? sv : (Math.abs(vx) < tiene * 0.6 ? -sv : 0);
-          var acc = e.specie === "testa" ? 500 : 900;
+          var acc = tipo === "testa" ? 500 : 900;
           e.vx += vuole * acc * dt;
-          var lim = vel * (e.specie === "cane" && dC < 140 ? 1.5 : 1);
+          var lim = vel * (tipo === "cane" && dC < 140 ? 1.5 : 1);
           if (Math.abs(e.vx) > lim) e.vx = Math.sign(e.vx) * lim;
           if (!vuole) e.vx *= 0.9;
           /* un muro davanti, o il coniglio più in alto: si salta */
-          if (!e.aria && (e.muro || (C.y < e.y - 70 && Math.abs(vx) < 120)) && e.specie !== "statua" && e.specie !== "balia") {
-            e.vy = e.specie === "testa" ? -520 : -560; e.aria = true;
+          if (!e.aria && (e.muro || (C.y < e.y - 70 && Math.abs(vx) < 120)) && tipo !== "statua" && tipo !== "balia") {
+            e.vy = tipo === "testa" ? -520 : -560; e.aria = true;
           }
-          if (!e.aria && e.muro && (e.specie === "statua" || e.specie === "balia")) e.vy = -430;
+          if (!e.aria && e.muro && (tipo === "statua" || tipo === "balia")) e.vy = -430;
           /* il cane, vicino, si lancia */
-          if (e.specie === "cane" && !e.aria && dC < 130 && e.colpoT <= 0) { e.vy = -380; e.vx = sv * 330; e.colpoT = 1.4; }
+          if (tipo === "cane" && !e.aria && dC < 130 && e.colpoT <= 0) { e.vy = -380; e.vx = sv * 330; e.colpoT = 1.4; }
           /* chi spara */
-          if ((e.specie === "poliziotto" || e.specie === "balia") && e.colpoT <= 0 && dC < 520) {
+          if ((tipo === "poliziotto" || tipo === "balia") && e.colpoT <= 0 && dC < 520) {
             spara(e);
-            e.colpoT = e.specie === "balia" ? 2.2 : 1.6 + Math.random() * 0.8;
+            e.colpoT = tipo === "balia" ? 2.2 : 1.6 + Math.random() * 0.8;
           }
         } else {
           if (e.tStato > 2 + Math.random() * 3) { e.tStato = 0; e.dir = Math.random() < 0.5 ? -1 : 1; e.ferma = Math.random() < 0.4; }
           e.vx = e.ferma ? e.vx * 0.85 : e.dir * vel * 0.4;
           if (e.muro && !e.aria) { e.vy = -420; }
         }
-        if (e.specie === "testa") e.rot = (e.rot || 0) + e.vx * dt / 14;
+        if (tipo === "testa") e.rot = (e.rot || 0) + e.vx * dt / 14;
         muoviCorpo(e, dt);
         break;
       }
@@ -347,23 +381,23 @@
       }
       case "gabbiano": case "falena": case "frutto": {
         var tx = C.x, ty = C.y - 90;
-        if (e.specie === "falena") {
+        if (tipo === "falena") {
           /* la falena va dove c'è luce: il coniglio ne ha sempre un po' */
           ty = C.y - 40 + Math.sin(e.t * 3) * 40;
           tx = C.x + Math.cos(e.t * 2.3 + e.seme) * 60;
         }
-        if (e.specie === "frutto") { ty = C.y - 150 + Math.sin(e.t) * 20; tx = C.x + Math.sin(e.t * 0.5 + e.seme) * 160; }
-        if (e.specie === "gabbiano" && e.stato === "picchiata") { tx = C.x; ty = C.y - 20; }
+        if (tipo === "frutto") { ty = C.y - 150 + Math.sin(e.t) * 20; tx = C.x + Math.sin(e.t * 0.5 + e.seme) * 160; }
+        if (tipo === "gabbiano" && e.stato === "picchiata") { tx = C.x; ty = C.y - 20; }
         if (vede) {
           var dx2 = u.dxPx(e.x, tx), dy2 = ty - e.y, dd = Math.sqrt(dx2 * dx2 + dy2 * dy2) || 1;
           var vv = e.stato === "picchiata" ? vel * 2.2 : vel;
           e.vx += (dx2 / dd * vv - e.vx) * Math.min(1, dt * 2.5);
           e.vy += (dy2 / dd * vv - e.vy) * Math.min(1, dt * 2.5);
-          if (e.specie === "gabbiano") {
+          if (tipo === "gabbiano") {
             if (e.stato !== "picchiata" && e.colpoT <= 0 && dC < 300) { e.stato = "picchiata"; e.tStato = 0; }
             if (e.stato === "picchiata" && e.tStato > 1.1) { e.stato = "giro"; e.colpoT = 2 + Math.random() * 2; e.vy = -200; }
           }
-          if (e.specie === "frutto" && e.colpoT <= 0 && dC < 420) {
+          if (tipo === "frutto" && e.colpoT <= 0 && dC < 420) {
             /* il frutto piange: una lacrima pesante */
             P.PR.spara({ x: e.x, y: e.y - 10, vx: sv * 60 + (Math.random() - 0.5) * 60, vy: 0, grav: 900, tipo: "lacrima", danno: e.s.danno, amico: false, vita: 3 });
             e.colpoT = 1.3 + Math.random();
@@ -411,8 +445,27 @@
           e.alfa = Math.min(1, e.alfa + dt * 3);
           e.vx = e.dir * vel * (e.tStato > 0.6 ? 1.2 : 0);
           if (e.tStato > 1.8) { e.stato = "giro"; e.tStato = 0; }
-          if (e.tStato > 0.5 && e.tStato < 0.6 && Math.random() < 0.3) FX.parla(e, ["«sei tu?»", "«ti ho visto scavare.»", "«dove vai.»", "«resta.»"][Math.floor(Math.random() * 4)], 1.6);
+          var frasi = s.frasi || ["«sei tu?»", "«ti ho visto scavare.»", "«dove vai.»", "«resta.»"];
+          if (e.tStato > 0.5 && e.tStato < 0.6 && Math.random() < 0.3) FX.parla(e, frasi[Math.floor(Math.random() * frasi.length)], 1.6);
         }
+        muoviCorpo(e, dt);
+        break;
+      }
+      case "guarda": {
+        /* si muove solo quando il coniglio guarda dall'altra parte */
+        var guardato = vivoC() && dC < 760 && (Math.sign(u.dxPx(C.x, e.x)) || 1) === C.dir;
+        if (vede && !guardato) {
+          e.dir = sv;
+          e.vx += sv * 1400 * dt;
+          if (Math.abs(e.vx) > vel) e.vx = Math.sign(e.vx) * vel;
+          if (!e.aria && (e.muro || (C.y < e.y - 70 && Math.abs(vx) < 100))) { e.vy = -560; e.aria = true; }
+        } else if (guardato) {
+          e.vx *= 0.5;
+        } else {
+          if (e.tStato > 3) { e.tStato = 0; e.dir = Math.random() < 0.5 ? -1 : 1; }
+          e.vx = e.dir * vel * 0.15;
+        }
+        e.guardato = guardato;
         muoviCorpo(e, dt);
         break;
       }
@@ -438,7 +491,7 @@
     if (e.colpoT > 0) e.colpoT -= dt;
 
     /* il contatto fa male */
-    if (!s.amico && vivoC() && e.specie !== "ombra" || (e.specie === "ombra" && e.stato === "c'è" && e.alfa > 0.6)) {
+    if (!s.amico && vivoC() && tipo !== "ombra" || (tipo === "ombra" && e.stato === "c'è" && e.alfa > 0.6)) {
       if (!s.amico && contatto(e)) {
         C.ferisci(e.s.danno, e.x, e.s.kb, e.specie);
       }
@@ -458,6 +511,7 @@
     if (e.specie === "sagoma") W.LUCE.dinamiche.push({ x: e.x, y: e.y - e.h, v: 0.45 });
     if (e.specie === "armaiolo") W.LUCE.dinamiche.push({ x: e.x, y: e.y - 30, v: 0.8 });
     if (e.specie === "ragnosole") W.LUCE.dinamiche.push({ x: e.x, y: e.y - 30, v: 1 });
+    if (s.luce) W.LUCE.dinamiche.push({ x: e.x, y: e.y - e.h * 0.8, v: s.luce });
   }
 
   function contatto(e) {
@@ -479,8 +533,9 @@
       }
       P.snd("acqua", 1.5);
     } else {
-      P.PR.spara({ x: hx, y: hy, vx: Math.cos(ang) * 620, vy: Math.sin(ang) * 620, grav: 0, tipo: "latte", danno: e.s.danno, amico: false, vita: 2 });
-      P.snd("sparo", 0.6);
+      var pj = e.s.proj || "latte", vp = pj === "neve" ? 480 : 620;
+      P.PR.spara({ x: hx, y: hy, vx: Math.cos(ang) * vp, vy: Math.sin(ang) * vp - (pj === "neve" ? 160 : 0), grav: pj === "neve" ? 520 : 0, tipo: pj, danno: e.s.danno, amico: false, vita: 2 });
+      P.snd(pj === "raggio" ? "fulmine" : pj === "neve" ? "fionda" : "sparo", 0.6);
     }
   }
 
@@ -562,7 +617,7 @@
      ============================================================ */
   function ferisciBestia(e, danno, daX, kb, zitto, o) {
     if (e.s.amico || e.vita <= 0) return false;
-    if (e.specie === "ombra" && e.alfa < 0.3) return false;
+    if ((e.specie === "ombra" || e.s.come === "ombra") && e.alfa < 0.3) return false;
     o = o || {};
     if (o.acqua && (e.specie === "morto" || e.specie === "ombra" || e.specie === "sagoma")) danno *= 2.2;
     if (o.fuoco && e.specie === "ragno") danno *= 1.5;
@@ -571,7 +626,7 @@
     if (!zitto) {
       FX.numero(e.x, e.y - e.h - 6, danno, o.forte ? "#ff6a52" : "#efe6d0");
       P.snd("colpito", 0.8);
-      if (e.specie !== "statua" && e.specie !== "balia" && e.specie !== "testa") FX.sangue(e.x, e.y - e.h / 2, 3);
+      if (e.specie !== "statua" && e.specie !== "balia" && e.specie !== "testa" && !e.s.polvere) FX.sangue(e.x, e.y - e.h / 2, 3);
       else FX.polvere(e.x, e.y - e.h / 2, "#cfc6b0", 4);
     }
     if (daX != null && kb) {
@@ -592,7 +647,7 @@
     e.vita = 0;
     e.morto = true;
     P.snd(e.s.boss ? "ragno" : "muore", e.s.boss ? 2 : 0.6);
-    if (e.specie === "statua" || e.specie === "testa" || e.specie === "balia") FX.polvere(e.x, e.y - e.h / 2, "#cfc6b0", 14);
+    if (e.specie === "statua" || e.specie === "testa" || e.specie === "balia" || e.s.polvere) FX.polvere(e.x, e.y - e.h / 2, "#cfc6b0", 14);
     else FX.sangue(e.x, e.y - e.h / 2, 12);
     FX.fumo(e.x, e.y - e.h / 2, 4);
     (e.s.cadono || []).forEach(function (c) {
@@ -1067,6 +1122,7 @@
         break;
       }
       case "ragnosole": disegnaRagnoSole(c, e, X, Y, t); break;
+      default: disegnaRegione(c, e, X, Y, t, d, s);
     }
     c.restore();
     /* la barra della vita, solo se è stato colpito */
@@ -1074,6 +1130,202 @@
       var bw = 30;
       c.fillStyle = "rgba(0,0,0,0.6)"; c.fillRect(X - bw / 2, Y - e.h - 12, bw, 3);
       c.fillStyle = "#c0181c"; c.fillRect(X - bw / 2, Y - e.h - 12, bw * Math.max(0, e.vita / e.vitaMax), 3);
+    }
+  }
+
+  /* LE BESTIE DELLE REGIONI: (X, Y) sono i piedi, d la direzione */
+  function disegnaRegione(c, e, X, Y, t, d, s) {
+    var k, mv = Math.abs(e.vx) > 8 ? 1 : 0;
+    switch (s) {
+      case "peluche": {
+        /* l'orsetto scucito: un occhio è un bottone, l'altro una croce */
+        c.translate(X, Y); c.scale(d, 1);
+        var pp = Math.sin(e.t * 9) * 3 * mv;
+        c.fillStyle = "#6a4a3a";
+        c.beginPath(); c.ellipse(-5 + pp, -4, 4, 5, 0, 0, 6.3); c.fill();
+        c.beginPath(); c.ellipse(5 - pp, -4, 4, 5, 0, 0, 6.3); c.fill();
+        c.beginPath(); c.ellipse(0, -14, 9, 9, 0, 0, 6.3); c.fill();
+        c.beginPath(); c.arc(0, -26, 7.5, 0, 6.3); c.fill();
+        c.beginPath(); c.arc(-6, -32, 3, 0, 6.3); c.fill();
+        c.beginPath(); c.arc(6, -32, 3, 0, 6.3); c.fill();
+        c.fillStyle = "#c8a888"; c.beginPath(); c.ellipse(3, -24, 3.5, 2.6, 0, 0, 6.3); c.fill();
+        c.fillStyle = "#141012"; c.beginPath(); c.arc(3, -28, 1.8, 0, 6.3); c.fill();
+        c.strokeStyle = "#e8e0d0"; c.lineWidth = 1;
+        c.beginPath(); c.moveTo(-5, -29); c.lineTo(-2, -26); c.moveTo(-2, -29); c.lineTo(-5, -26); c.stroke();
+        c.strokeStyle = "#2a1a12";
+        c.beginPath(); c.moveTo(0, -20); c.lineTo(0, -7);
+        for (k = 0; k < 4; k++) { c.moveTo(-2, -18 + k * 3); c.lineTo(2, -18 + k * 3); }
+        c.stroke();
+        c.fillStyle = "#e8e2d2"; c.beginPath(); c.arc(-7, -14, 2.5, 0, 6.3); c.fill();
+        break;
+      }
+      case "pagliaccio": {
+        c.globalAlpha = (e.alfa || 0) * (0.85 + Math.random() * 0.15);
+        c.translate(X, Y); c.scale(d, 1);
+        c.fillStyle = "#141012"; c.fillRect(-6, -16, 4, 16); c.fillRect(2, -16, 4, 16);
+        c.fillStyle = "#c01c18"; c.fillRect(-9, -2, 8, 3); c.fillRect(1, -2, 10, 3);
+        for (k = 0; k < 5; k++) { c.fillStyle = k % 2 ? "#e8dcc0" : "#7a1a2a"; c.fillRect(-9, -44 + k * 6, 18, 6); }
+        c.fillStyle = "#e8dcc0";
+        for (k = -2; k <= 2; k++) { c.beginPath(); c.arc(k * 4, -44, 3, 0, 6.3); c.fill(); }
+        c.fillStyle = "#f0ece4"; c.beginPath(); c.ellipse(0, -52, 7, 8, 0, 0, 6.3); c.fill();
+        c.fillStyle = "#c84a20";
+        c.beginPath(); c.arc(-8, -55, 4.5, 0, 6.3); c.fill();
+        c.beginPath(); c.arc(8, -55, 4.5, 0, 6.3); c.fill();
+        c.fillStyle = "#d01818"; c.beginPath(); c.arc(5, -51, 2.4, 0, 6.3); c.fill();
+        c.fillStyle = "#141012"; c.fillRect(-3, -56, 2, 3); c.fillRect(2, -56, 2, 3);
+        c.strokeStyle = "#a01010"; c.lineWidth = 1.5; c.beginPath(); c.arc(1, -50, 4, 0.3, 2.8); c.stroke();
+        break;
+      }
+      case "testatv": {
+        /* l'uomo col televisore al posto della testa: spara quello che trasmette */
+        c.translate(X, Y); c.scale(d, 1);
+        var p1 = Math.sin(e.t * 7) * 5 * mv;
+        c.fillStyle = INK; c.fillRect(-6 + p1, -16, 4, 16); c.fillRect(2 - p1, -16, 4, 16);
+        c.fillStyle = "#22202a"; c.beginPath(); c.moveTo(-10, -14); c.lineTo(-8, -42); c.lineTo(8, -42); c.lineTo(10, -14); c.fill();
+        c.fillStyle = "#e8e2d2"; c.fillRect(-2, -42, 4, 8);
+        c.fillStyle = "#7a1010"; c.fillRect(-1, -40, 2, 12);
+        c.fillStyle = "#3a342c"; c.fillRect(-11, -60, 22, 18);
+        var ch = Math.floor(e.t * 6 + e.seme) % 3;
+        c.fillStyle = ch === 0 ? "#9ac0ff" : ch === 1 ? "#d0e0ff" : "#6a8ac8"; c.fillRect(-8, -57, 13, 12);
+        if (e.colpoT > 1.1) occhio(c, -1.5, -51, 4, 1, "#2a3a6a");
+        else { c.fillStyle = "rgba(20,30,50,0.4)"; for (k = 0; k < 4; k++) c.fillRect(-8, -56 + k * 3 + (t * 9) % 3, 13, 1); }
+        c.fillStyle = "#8a8478"; c.fillRect(7, -56, 3, 3); c.fillRect(7, -51, 3, 3);
+        c.strokeStyle = INK; c.lineWidth = 1.2;
+        c.beginPath(); c.moveTo(-3, -60); c.lineTo(-9, -69); c.moveTo(3, -60); c.lineTo(8, -71); c.stroke();
+        break;
+      }
+      case "scintilla": {
+        c.translate(X, Y - 5);
+        c.globalCompositeOperation = "lighter";
+        var gs = c.createRadialGradient(0, 0, 1, 0, 0, 14);
+        gs.addColorStop(0, "rgba(220,240,255,0.95)"); gs.addColorStop(0.4, "rgba(120,180,255,0.5)"); gs.addColorStop(1, "rgba(80,120,255,0)");
+        c.fillStyle = gs; c.beginPath(); c.arc(0, 0, 14, 0, 6.3); c.fill();
+        c.strokeStyle = "rgba(200,230,255,0.9)"; c.lineWidth = 1.2;
+        for (k = 0; k < 3; k++) {
+          var a2 = Math.random() * 6.28;
+          c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a2) * 6 + (Math.random() - 0.5) * 4, Math.sin(a2) * 6 + (Math.random() - 0.5) * 4); c.lineTo(Math.cos(a2) * 13, Math.sin(a2) * 13); c.stroke();
+        }
+        break;
+      }
+      case "pilone": {
+        /* il traliccio che si è staccato da terra e cammina */
+        c.translate(X, Y); c.scale(d, 1);
+        var pw = Math.sin(e.t * 2.6) * 5 * (Math.abs(e.vx) > 5 ? 1 : 0);
+        c.strokeStyle = "#4a4e56"; c.lineWidth = 3;
+        c.beginPath(); c.moveTo(-14 + pw, 0); c.lineTo(-5, -40); c.lineTo(0, -62); c.lineTo(5, -40); c.lineTo(14 - pw, 0); c.stroke();
+        c.lineWidth = 1.5; c.beginPath();
+        for (k = 0; k < 4; k++) { var yk = -8 - k * 9, wk = 12 - k * 2.2; c.moveTo(-wk, yk); c.lineTo(wk, yk - 9); c.moveTo(wk, yk); c.lineTo(-wk, yk - 9); }
+        c.stroke();
+        c.fillStyle = "#1c1e22"; c.fillRect(-13, -45, 26, 3);
+        c.fillStyle = "#c8c8c0"; c.fillRect(-12, -42, 2, 4); c.fillRect(10, -42, 2, 4);
+        c.strokeStyle = "rgba(20,20,24,0.8)"; c.lineWidth = 1; c.beginPath(); c.moveTo(-11, -38); c.quadraticCurveTo(-20, -20, -16, -6); c.stroke();
+        c.fillStyle = Math.sin(e.t * 4) > 0 ? "#ff3020" : "#5a1410"; c.beginPath(); c.arc(0, -65, 3, 0, 6.3); c.fill();
+        break;
+      }
+      case "parassita": case "pidocchio": {
+        var pid = s === "pidocchio";
+        c.translate(X, Y); c.scale(d, 1);
+        var fz2 = e.t * (Math.abs(e.vx) / 25 + 2);
+        for (var g2 = 0; g2 < 3; g2++) for (var l2 = -1; l2 <= 1; l2 += 2) {
+          var bx2 = -4 + g2 * 5, sw3 = Math.sin(fz2 + g2 * 1.4 + (l2 > 0 ? 1.4 : 0)) * 3;
+          zampa(c, bx2, -6, bx2 + l2 * 3 + sw3, 0, 4, 1.6, pid ? "#3a2418" : "#8a5a5a");
+        }
+        c.fillStyle = pid ? "#5a3a22" : "#c8a0a0";
+        c.beginPath(); c.ellipse(-3, -8, 9, 6, 0, 0, 6.3); c.fill();
+        c.fillStyle = pid ? "#3a2418" : "#a87878";
+        c.beginPath(); c.ellipse(7, -8, 4.5, 4, 0, 0, 6.3); c.fill();
+        c.strokeStyle = "rgba(20,10,8,0.5)"; c.lineWidth = 1;
+        c.beginPath(); for (k = 0; k < 3; k++) { c.moveTo(-9 + k * 4, -13); c.lineTo(-9 + k * 4, -3); } c.stroke();
+        if (pid) { c.strokeStyle = "#3a2418"; c.beginPath(); c.moveTo(9, -10); c.lineTo(14, -16); c.moveTo(10, -9); c.lineTo(16, -12); c.stroke(); }
+        else { c.fillStyle = "#6a1010"; c.beginPath(); c.arc(11, -8, 2.2, 0, 6.3); c.fill(); }
+        c.fillStyle = "#141012"; c.fillRect(8, -11, 1.5, 1.5);
+        break;
+      }
+      case "annegato": {
+        c.translate(X, Y); c.scale(d, 1);
+        var ap = Math.sin(e.t * 5) * 4 * mv;
+        c.fillStyle = "#3a4a52"; c.fillRect(-6 + ap, -18, 5, 18); c.fillRect(1 - ap, -18, 5, 18);
+        c.fillStyle = "#5a6a6e"; c.beginPath(); c.ellipse(0, -30, 11, 15, 0, 0, 6.3); c.fill();
+        c.fillStyle = "#4a5a5e"; c.fillRect(4, -37, 15, 4); c.fillRect(2, -31, 15, 4);
+        c.fillStyle = "#8a9a98"; c.beginPath(); c.arc(1, -49, 7.5, 0, 6.3); c.fill();
+        c.strokeStyle = "#141a1a"; c.lineWidth = 1.5;
+        for (k = 0; k < 5; k++) { c.beginPath(); c.moveTo(-6 + k * 2.5, -55); c.quadraticCurveTo(-7 + k * 2.5, -48, -7 + k * 2.5, -41); c.stroke(); }
+        c.fillStyle = "#e8ece8"; c.fillRect(2, -51, 2.5, 2.5); c.fillRect(5.5, -51, 2.5, 2.5);
+        c.strokeStyle = "#2a4a3a"; c.lineWidth = 2; c.beginPath(); c.moveTo(-8, -40); c.quadraticCurveTo(-13, -32, -9, -22); c.stroke();
+        c.fillStyle = "rgba(140,180,200,0.7)"; c.fillRect(-3, -40 + ((e.t * 30) % 22), 1.5, 3);
+        break;
+      }
+      case "bambola": {
+        c.translate(X, Y); c.scale(d, 1);
+        var bp = Math.sin(e.t * 14) * 3 * mv;
+        c.fillStyle = "#e8d8c8"; c.fillRect(-4 + bp, -8, 3, 8); c.fillRect(1 - bp, -8, 3, 8);
+        c.fillStyle = "#6a2a3a"; c.beginPath(); c.moveTo(-7, -7); c.lineTo(7, -7); c.lineTo(4, -18); c.lineTo(-4, -18); c.fill();
+        c.fillStyle = "#e8d8c8"; c.fillRect(-7, -17, 3, 7); c.fillRect(4, -17, 3, 7);
+        c.save(); c.translate(0, -23); c.rotate(e.guardato ? 0.35 : Math.sin(e.t * 6) * 0.12);
+        c.fillStyle = "#efe4d8"; c.beginPath(); c.arc(0, 0, 6, 0, 6.3); c.fill();
+        c.fillStyle = "#3a2010"; c.beginPath(); c.arc(0, -2, 6.5, Math.PI, 0); c.fill();
+        c.fillStyle = "#141012"; c.fillRect(-3, -1, 2, 2); c.fillRect(1.5, -1, 2, 2);
+        c.strokeStyle = "rgba(40,30,30,0.7)"; c.lineWidth = 0.8; c.beginPath(); c.moveTo(2, -6); c.lineTo(0, 0); c.lineTo(3, 3); c.stroke();
+        c.fillStyle = "#a82a2a"; c.fillRect(-1, 2.5, 2, 1);
+        c.restore();
+        break;
+      }
+      case "spaventapasseri": {
+        /* fermo quando lo guardi; quando ti giri saltella, e gli occhi si accendono */
+        c.translate(X, Y - (e.guardato ? 0 : Math.abs(Math.sin(e.t * 10)) * 4 * mv)); c.scale(d, 1);
+        c.fillStyle = "#3a2818"; c.fillRect(-2, -40, 4, 40); c.fillRect(-20, -38, 40, 3);
+        c.fillStyle = "#3a3a2a"; c.beginPath(); c.moveTo(-11, -40); c.lineTo(11, -40); c.lineTo(9, -18); c.lineTo(-9, -18); c.fill();
+        c.fillStyle = "#cfc6a0";
+        for (k = 0; k < 5; k++) { c.fillRect(-20 - k * 0.5, -36 + k, 1.5, 5 + k); c.fillRect(19 + k * 0.5, -36 + k, 1.5, 5 + k); c.fillRect(-8 + k * 4, -18, 1.5, 4 + (k % 2) * 3); }
+        c.fillStyle = "#b8a878"; c.beginPath(); c.arc(0, -47, 8, 0, 6.3); c.fill();
+        c.fillStyle = "#141012"; c.beginPath(); c.moveTo(-11, -52); c.lineTo(11, -52); c.lineTo(1, -67); c.fill(); c.fillRect(-13, -53, 26, 2);
+        c.fillStyle = e.guardato ? "#141012" : "#ff3020"; c.fillRect(-4, -49, 3, 3); c.fillRect(2, -49, 3, 3);
+        c.strokeStyle = "#141012"; c.lineWidth = 0.8; c.beginPath(); c.moveTo(-4, -43);
+        for (k = 1; k < 5; k++) c.lineTo(-4 + k * 2, -43 + (k % 2) * 2);
+        c.stroke();
+        break;
+      }
+      case "corvo": {
+        c.translate(X, Y - 6); c.scale(d, 1);
+        var ali2 = Math.sin(e.t * 13) * 0.9;
+        c.fillStyle = "#141216";
+        c.beginPath(); c.moveTo(-3, 0); c.quadraticCurveTo(-10, -9 - ali2 * 9, -22, -3 - ali2 * 13); c.quadraticCurveTo(-10, -1, -3, 2); c.fill();
+        c.beginPath(); c.moveTo(3, 0); c.quadraticCurveTo(9, -9 - ali2 * 9, 18, -3 - ali2 * 13); c.quadraticCurveTo(9, -1, 3, 2); c.fill();
+        c.beginPath(); c.ellipse(0, 1, 10, 4.5, 0, 0, 6.3); c.fill();
+        c.beginPath(); c.arc(8, -1, 4, 0, 6.3); c.fill();
+        c.beginPath(); c.moveTo(-9, 0); c.lineTo(-15, -2); c.lineTo(-15, 3); c.fill();
+        c.fillStyle = "#3a3438"; c.beginPath(); c.moveTo(11, -1); c.lineTo(17, 1); c.lineTo(11, 2); c.fill();
+        c.fillStyle = "#c01c18"; c.fillRect(8, -2.5, 1.6, 1.6);
+        break;
+      }
+      case "pupazzo": {
+        /* il pupazzo di neve di latte: al posto del naso una tettarella */
+        c.translate(X, Y); c.scale(d, 1);
+        c.fillStyle = "#e8e4d8";
+        c.beginPath(); c.arc(0, -9, 10, 0, 6.3); c.fill();
+        c.beginPath(); c.arc(0, -24, 8, 0, 6.3); c.fill();
+        c.beginPath(); c.arc(0, -36, 6, 0, 6.3); c.fill();
+        c.fillStyle = "rgba(150,160,170,0.35)";
+        c.beginPath(); c.arc(-3, -6, 7, 0, 6.3); c.fill();
+        c.beginPath(); c.arc(-2, -22, 5, 0, 6.3); c.fill();
+        c.fillStyle = "#141012"; c.fillRect(-3, -38, 2, 2); c.fillRect(1.5, -38, 2, 2); c.fillRect(-1, -27, 2, 2); c.fillRect(-1, -22, 2, 2);
+        c.fillStyle = "#d8b8a0"; c.beginPath(); c.ellipse(6.5, -36, 3, 2, 0, 0, 6.3); c.fill();
+        c.fillStyle = "#4a4f50"; c.fillRect(-5, -47, 10, 6); c.fillRect(-7, -42, 14, 2);
+        c.strokeStyle = "#3a2818"; c.lineWidth = 1.6;
+        c.beginPath(); c.moveTo(7, -25); c.lineTo(16, e.colpoT > 1.3 ? -37 : -31); c.moveTo(-7, -25); c.lineTo(-15, -20); c.stroke();
+        break;
+      }
+      case "dentiera": {
+        c.translate(X, Y - 8); c.scale(d, 1);
+        var ap2 = Math.abs(Math.sin(e.t * 14)) * 5;
+        c.fillStyle = "#c86a7a";
+        c.beginPath(); c.ellipse(0, -2 - ap2 / 2, 12, 5, 0, Math.PI, 0); c.fill();
+        c.beginPath(); c.ellipse(0, 2 + ap2 / 2, 12, 5, 0, 0, Math.PI); c.fill();
+        c.fillStyle = "#f2ecd8";
+        for (k = -4; k <= 4; k++) { c.fillRect(k * 2.6 - 1.1, -3 - ap2 / 2, 2.2, 4); c.fillRect(k * 2.6 - 1.1, -1 + ap2 / 2, 2.2, 4); }
+        if ((e.seme | 0) % 3 === 0) { c.fillStyle = "#c8c8c0"; c.fillRect(3.5, -3 - ap2 / 2, 2.2, 4); }
+        break;
+      }
     }
   }
 
@@ -1140,6 +1392,7 @@
         break;
       }
       case "lacrima": c.fillStyle = "#8a0c10"; c.beginPath(); c.ellipse(X, Y, 3, 5, 0, 0, 6.3); c.fill(); break;
+      case "neve": c.fillStyle = "#f2eee2"; c.beginPath(); c.arc(X, Y, 4.5, 0, 6.3); c.fill(); c.fillStyle = "rgba(180,190,200,0.6)"; c.beginPath(); c.arc(X + 1.5, Y + 1.5, 2.5, 0, 6.3); c.fill(); break;
       case "fiamma": {
         var k2 = p.t / p.vita;
         c.globalCompositeOperation = "lighter";

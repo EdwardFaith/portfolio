@@ -656,6 +656,9 @@
       C.x = q.tx * TS + TS / 2; C.y = (q.ty + 1) * TS; C.vx = 0; C.vy = 0;
       P.snd("porta");
       if (P.SE && P.SE.nascosto) P.SE.nascosto("botola", q.tx, q.ty);
+    } else if (P.RG && P.RG.usa) {
+      /* le cose delle regioni: la radio, la campana (regioni.js) */
+      P.RG.usa(d.usa, q);
     }
   }
 

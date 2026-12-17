@@ -87,6 +87,7 @@
     c.restore();
   }
 
+  var SAGOME = { mare: 1, spiaggia: 1, bosco: 1, rovine: 1, citta: 1, fabbriche: 1, piana: 1, lunapark: 1, televisori: 1, antenne: 1, balena: 1, allagata: 1, palude: 1, capelli: 1, grano: 1, ghiaccio: 1, denti: 1 };
   function sagoma(c, id, liv, x, base, passo, h, h2, t, i) {
     var k = 1 - liv * 0.25;
     switch (id) {
@@ -171,6 +172,137 @@
           /* una costola che esce dalla cenere */
           c.lineWidth = 5; c.beginPath(); c.moveTo(x + 20, base); c.quadraticCurveTo(x + 40, base - 70, x + 70, base - 60); c.stroke();
         }
+        break;
+      }
+      /* ---- LE REGIONI DEL MONDO GRANDE (regioni.js) ---- */
+      case "lunapark": {
+        if (liv === 0 && ((i % 5) + 5) % 5 === 2) {
+          /* la ruota panoramica lontana: gira anche lei */
+          var cxr = x + passo / 2, rr = 70 + h * 30, cyr = base - rr - 30;
+          c.lineWidth = 4; c.beginPath(); c.arc(cxr, cyr, rr, 0, 6.3); c.stroke();
+          c.lineWidth = 2;
+          for (var sp = 0; sp < 12; sp++) { var as = t * 0.05 + sp / 12 * 6.283; c.beginPath(); c.moveTo(cxr, cyr); c.lineTo(cxr + Math.cos(as) * rr, cyr + Math.sin(as) * rr); c.stroke(); c.fillRect(cxr + Math.cos(as) * rr - 5, cyr + Math.sin(as) * rr, 10, 9); }
+          c.lineWidth = 5; c.beginPath(); c.moveTo(cxr - 40, base); c.lineTo(cxr, cyr); c.lineTo(cxr + 40, base); c.stroke();
+        } else if (liv === 1 && h < 0.55) {
+          /* le montagne russe: una curva su pali */
+          c.lineWidth = 4; c.beginPath(); c.moveTo(x - 20, base - 30);
+          c.bezierCurveTo(x + 20, base - 150 * k - h * 60, x + passo * 0.6, base - 20, x + passo + 20, base - 70 * k);
+          c.stroke();
+          c.lineWidth = 2; for (var pq = 0; pq < 4; pq++) c.fillRect(x + pq * passo / 4, base - 60 * k, 2, 60 * k);
+        } else if (h < 0.45) {
+          /* un tendone a punta */
+          var tw3 = 40 + h2 * 40, th3 = (50 + h * 50) * k;
+          c.beginPath(); c.moveTo(x, base); c.lineTo(x + tw3 * 0.15, base - th3 * 0.6); c.lineTo(x + tw3 / 2, base - th3); c.lineTo(x + tw3 * 0.85, base - th3 * 0.6); c.lineTo(x + tw3, base); c.fill();
+          c.fillRect(x + tw3 / 2 - 1, base - th3 - 14, 2, 14);
+        }
+        break;
+      }
+      case "televisori": {
+        /* i mucchi di televisori: gobbe fatte di scatole */
+        var mw = passo * (0.6 + h * 0.5), mh = (30 + h2 * 70) * k;
+        for (var tv = 0; tv < 7; tv++) {
+          var fx = tv / 6, bxh = mh * Math.sin(fx * Math.PI) + 10;
+          c.fillRect(x + fx * mw - 10, base - bxh, 22, bxh + 4);
+        }
+        if (liv === 2 && h < 0.4) {
+          c.save(); c.globalCompositeOperation = "lighter"; c.fillStyle = "rgba(140,180,255," + (0.15 + 0.1 * Math.sin(t * 9 + i)) + ")";
+          c.fillRect(x + mw * 0.45, base - mh * 0.9, 12, 9); c.restore();
+        }
+        break;
+      }
+      case "antenne": {
+        /* i tralicci, coi cavi che pendono fino al prossimo */
+        var ph = (140 + h * 160) * k, px0 = x + passo * 0.3;
+        c.lineWidth = 2.5;
+        c.beginPath(); c.moveTo(px0 - 18, base); c.lineTo(px0, base - ph); c.lineTo(px0 + 18, base); c.stroke();
+        c.lineWidth = 1;
+        for (var cr = 1; cr < 6; cr++) { var yc = base - ph * cr / 6, wc = 18 * (1 - cr / 6); c.beginPath(); c.moveTo(px0 - wc, yc); c.lineTo(px0 + wc, yc - ph / 6); c.stroke(); }
+        c.beginPath(); c.moveTo(px0, base - ph * 0.9); c.quadraticCurveTo(px0 + passo / 2, base - ph * 0.6, px0 + passo, base - ph * 0.9); c.stroke();
+        if (Math.sin(t * 3 + i * 1.7) > 0.3) {
+          c.save(); c.globalCompositeOperation = "lighter"; c.fillStyle = "rgba(255,60,40,0.5)"; c.beginPath(); c.arc(px0, base - ph - 3, 4, 0, 6.3); c.fill(); c.restore();
+        }
+        break;
+      }
+      case "balena": {
+        if (liv === 0 && ((i % 6) + 6) % 6 === 3) {
+          /* la balena, lontana, sdraiata sull'orizzonte */
+          c.beginPath(); c.moveTo(x - 80, base);
+          c.bezierCurveTo(x - 60, base - 110, x + 160, base - 120, x + 260, base - 20);
+          c.lineTo(x + 300, base - 70); c.lineTo(x + 290, base); c.fill();
+        } else {
+          /* le costole spiaggiate */
+          c.lineWidth = 5 - liv;
+          var rh = (50 + h * 80) * k;
+          if (h2 < 0.6) for (var cb = 0; cb < 3; cb++) { c.beginPath(); c.moveTo(x + cb * 18, base); c.quadraticCurveTo(x + cb * 18 + 10, base - rh, x + cb * 18 + 40, base - rh * 0.8); c.stroke(); }
+        }
+        break;
+      }
+      case "allagata": {
+        /* le case che escono dall'acqua: tetti, e un campanile */
+        if (liv === 0 && h < 0.3) {
+          c.fillRect(x + 20, base - 220 * k, 26, 220 * k + 10);
+          c.beginPath(); c.moveTo(x + 16, base - 220 * k); c.lineTo(x + 33, base - 260 * k); c.lineTo(x + 50, base - 220 * k); c.fill();
+        } else {
+          var hw = 40 + h * 40, hh2 = (20 + h2 * 60) * k;
+          c.fillRect(x, base - hh2, hw, hh2 + 4);
+          c.beginPath(); c.moveTo(x - 4, base - hh2); c.lineTo(x + hw / 2, base - hh2 - hw * 0.45); c.lineTo(x + hw + 4, base - hh2); c.fill();
+        }
+        break;
+      }
+      case "palude": {
+        /* gli alberi morti, e ogni tanto qualcosa appeso */
+        var ah = (120 + h * 160) * k, ax = x + h2 * passo * 0.5;
+        c.lineWidth = 6 - liv * 1.5;
+        c.beginPath(); c.moveTo(ax, base); c.lineTo(ax + 4, base - ah);
+        c.moveTo(ax + 2, base - ah * 0.6); c.lineTo(ax + 30, base - ah * 0.8);
+        c.moveTo(ax + 3, base - ah * 0.75); c.lineTo(ax - 24, base - ah * 0.95);
+        c.stroke();
+        if (h < 0.5) { c.lineWidth = 1; c.beginPath(); c.moveTo(ax + 24, base - ah * 0.78); c.lineTo(ax + 24, base - ah * 0.7); c.stroke(); c.beginPath(); c.arc(ax + 24, base - ah * 0.66, 4, 0, 6.3); c.fill(); c.fillRect(ax + 21, base - ah * 0.64, 6, 10); }
+        break;
+      }
+      case "capelli": {
+        /* le trecce altissime, e le ciocche che ondeggiano */
+        var cxh = x + h2 * passo * 0.6, chh = (200 + h * 260) * k;
+        c.lineWidth = 8 - liv * 2;
+        c.beginPath(); c.moveTo(cxh, base);
+        for (var sg = 1; sg <= 8; sg++) c.lineTo(cxh + (sg % 2 ? 6 : -6), base - chh * sg / 8);
+        c.stroke();
+        c.lineWidth = 2;
+        for (var cc = 0; cc < 5; cc++) {
+          var ox = cxh + (cc - 2) * 10, sw4 = Math.sin(t * 0.8 + cc + i) * 12;
+          c.beginPath(); c.moveTo(cxh, base - chh); c.quadraticCurveTo(ox + sw4, base - chh + 40, ox + sw4 * 1.5, base - chh + 90 + cc * 10); c.stroke();
+        }
+        break;
+      }
+      case "grano": {
+        /* le colline basse, i silos, gli spaventapasseri */
+        c.beginPath(); c.moveTo(x - 20, base); c.quadraticCurveTo(x + passo * 0.5, base - (20 + h * 40) * k, x + passo + 20, base); c.fill();
+        if (liv === 0 && h2 < 0.3) {
+          c.fillRect(x + 40, base - 140, 34, 140); c.beginPath(); c.ellipse(x + 57, base - 140, 17, 12, 0, Math.PI, 0); c.fill();
+          c.fillRect(x + 80, base - 70, 60, 70); c.beginPath(); c.moveTo(x + 76, base - 70); c.lineTo(x + 110, base - 100); c.lineTo(x + 144, base - 70); c.fill();
+        } else if (liv === 2 && h2 < 0.45) {
+          c.fillRect(x + 30, base - 50, 3, 50); c.fillRect(x + 18, base - 42, 27, 3);
+          c.beginPath(); c.arc(x + 31.5, base - 54, 6, 0, 6.3); c.fill();
+        }
+        break;
+      }
+      case "ghiaccio": {
+        /* le guglie di latte gelato, aguzze */
+        var gh = (80 + h * 200) * k, gw = 30 + h2 * 50;
+        c.beginPath(); c.moveTo(x, base); c.lineTo(x + gw * 0.35, base - gh * 0.6); c.lineTo(x + gw * 0.5, base - gh); c.lineTo(x + gw * 0.62, base - gh * 0.55); c.lineTo(x + gw, base); c.fill();
+        if (h < 0.4) { c.beginPath(); c.moveTo(x + gw, base); c.lineTo(x + gw * 1.3, base - gh * 0.4); c.lineTo(x + gw * 1.5, base); c.fill(); }
+        break;
+      }
+      case "denti": {
+        /* i molari: due cuspidi e le radici che non si vedono */
+        var dw = passo * (0.5 + h * 0.5), dh = (90 + h2 * 180) * k;
+        c.beginPath(); c.moveTo(x, base);
+        c.lineTo(x + dw * 0.05, base - dh * 0.8);
+        c.quadraticCurveTo(x + dw * 0.2, base - dh * 1.08, x + dw * 0.38, base - dh * 0.88);
+        c.quadraticCurveTo(x + dw * 0.5, base - dh * 0.75, x + dw * 0.62, base - dh * 0.88);
+        c.quadraticCurveTo(x + dw * 0.8, base - dh * 1.08, x + dw * 0.95, base - dh * 0.8);
+        c.lineTo(x + dw, base); c.fill();
+        if (liv === 1 && h < 0.4) { c.lineWidth = 2; c.beginPath(); c.moveTo(x + dw * 0.9, base - dh * 0.6); c.lineTo(x + dw + passo * 0.6, base - dh * 0.5); c.stroke(); }
         break;
       }
     }
@@ -413,9 +545,9 @@
       var dark = u.mix(mid, "#000000", 0.55);
       var cols = [u.mix(mid, "#000", 0.3), u.mix(mid, "#000", 0.55), u.mix(bas, "#000", 0.78)];
       var basi = [orizz + 30, orizz + 90 + (sup - camY) * zoom * 0.12, orizz + 170 + (sup - camY) * zoom * 0.25];
-      /* le sagome lontane: le regioni nuove usano quelle della
-         famiglia a cui somigliano, finché non avranno le loro */
-      var fa = W.fam(bk.a), fb = W.fam(bk.b);
+      /* le sagome lontane: ogni regione ha le sue (regioni.js);
+         quelle che non le hanno usano la famiglia a cui somigliano */
+      var fa = SAGOME[bk.a] ? bk.a : W.fam(bk.a), fb = SAGOME[bk.b] ? bk.b : W.fam(bk.b);
       for (var liv = 0; liv < 3; liv++) {
         if (bk.a === "piana" && liv === 0) lumacaECarro(c, camX, basi[0] - 6, vw, t, cols[0], (1 - k) * (1 - sotto));
         if (bk.b === "piana" && liv === 0 && k > 0) lumacaECarro(c, camX, basi[0] - 6, vw, t, cols[0], k * (1 - sotto));
