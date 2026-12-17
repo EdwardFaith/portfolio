@@ -46,7 +46,8 @@
   /* ============================================================
      CHI C'È: le unità della città e i mostri
      ============================================================ */
-  function ostile(e) { return e && !e.morto && e.vita > 0 && !e.s.amico && !e.s.neutro; }
+  /* i poliziotti del latte sono della città: i soldati non gli sparano */
+  function ostile(e) { return e && !e.morto && e.vita > 0 && !e.s.amico && !e.s.neutro && e.specie !== "poliziotto"; }
   function centroY(e) { return e.specie === "colosso" ? e.cy : e.y - e.h / 2; }
   function trova(ruolo, idx) {
     for (var i = 0; i < BE.tutti.length; i++) {
@@ -537,6 +538,8 @@
     ST.da = Math.random() < 0.5 ? -1 : 1;
     dici("la sirena! qualcosa di enorme viene verso " + citta().b.nome.split(",")[0]);
   }
+  /* la città è arrabbiata: hai colpito i soldati, gli operai, la gente (la polizia ti attacca solo allora) */
+  AS.ira = function () { return !!(ST && ST.ira > 0); };
   AS.assalto = function () { if (ST && citta() && ST.fase === "pace") { inizia(); return true; } return false; };
   function arriva() {
     var x = C.x + ST.da * 42 * TS, tx = u.giraT(Math.floor(x / TS));
