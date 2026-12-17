@@ -58,6 +58,18 @@
   SE.nomeFase = function () { if (!S) return ""; return giornoPorte() ? "la notte" : NOMI_FASE[faseDi(S.giorno)]; };
   SE.caccia = function () { return giornoPorte() > 0; };
   SE.preso = function (id) { return !!(st && st.presi[id] != null); };
+  /* il primogenito (primogenito.js) mangia anche di giorno, fuori dalla
+     settimana: chi prende non torna, come chi prende lui di notte */
+  SE.portaVia = function (id) {
+    var s = P.G && P.G.stato ? P.G.stato() : null;
+    if (!s) return false;
+    if (!s.settimana) s.settimana = nuovo();
+    var se = s.settimana;
+    if (se.presi[id] != null) return false;
+    se.presi[id] = Math.max(1, Math.floor(s.giorno / 3));
+    cacheChiuse = null;
+    return true;
+  };
 
   /* ============================================================
      LA GENTE: chi è preso non c'è, il giorno delle porte si sta in casa

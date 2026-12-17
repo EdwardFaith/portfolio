@@ -335,6 +335,11 @@
     for (var i = 0; i < esplo.length && i < s.length; i++) esplo[i] = s.charCodeAt(i) === 49 ? 1 : 0;
     stato.fermate = stato.fermate || {};
     stato.visti = stato.visti || {};
+    /* le quattro città stanno sulla linea da subito: dalla metro ci si va
+       senza averle scoperte. Gli altri posti si scoprono camminando */
+    (W.BIOMI || []).forEach(function (b, i) {
+      if (b.citta && W.fermate && W.fermate.some(function (f) { return f.r === i; })) stato.fermate[i] = 1;
+    });
   }
   function esploInStato() {
     var a = new Array(esplo.length);
@@ -372,16 +377,45 @@
     c.lineWidth = sel ? 2 : 1;
     c.strokeRect(x + 0.5, y + 0.5, s - 1, s - 1);
     if (!it) return;
-    O.icona(c, it, x + 3, y + 3, s - 6, t);
-    if (it.id === "arma" && it.rar) {
-      c.fillStyle = O.COL_RAR[it.rar]; c.fillRect(x + 2, y + s - 4, s - 4, 2);
-    }
+    /* il nome, sempre scritto in fondo alla casella (anche sul telefono,
+       dove il cursore non passa sopra a niente): l'icona sale un po' */
+    var fh = Math.max(7, Math.min(10, Math.round(s * 0.2))), striscia = fh + 3;
+    var ic = s - 6 - Math.round(striscia * 0.55);
+    O.icona(c, it, x + (s - ic) / 2, y + 2, ic, t);
     if (it.n > 1) {
       c.font = "bold 11px " + FONT; c.textAlign = "right";
-      c.fillStyle = "#000"; c.fillText(it.n, x + s - 2, y + s - 3);
-      c.fillStyle = "#efe6d0"; c.fillText(it.n, x + s - 3, y + s - 4);
+      c.fillStyle = "#000"; c.fillText(it.n, x + s - 2, y + 12);
+      c.fillStyle = "#efe6d0"; c.fillText(it.n, x + s - 3, y + 11);
       c.textAlign = "left";
     }
+    c.fillStyle = "rgba(0,0,0,0.62)"; c.fillRect(x + 1, y + s - striscia - 1, s - 2, striscia);
+    if (it.id === "arma" && it.rar) {
+      c.fillStyle = O.COL_RAR[it.rar]; c.fillRect(x + 1, y + s - striscia - 2, s - 2, 1.5);
+    }
+    c.font = fh + "px " + FONT; c.textAlign = "center";
+    c.fillStyle = it.id === "arma" && it.rar ? O.COL_RAR[it.rar] : "rgba(235,228,209,0.92)";
+    c.fillText(nomeCorto(c, it, s - 4), x + s / 2, y + s - 4);
+    c.textAlign = "left";
+  }
+  /* il nome che ci sta in una casella: senza articolo, poi accorciato */
+  var nomiCorti = {};
+  function nomeCorto(c, it, maxW) {
+    var n = O.nome(it).replace(/^(?:(?:il|lo|la|i|gli|le|un|una|uno) |l'|un')/i, "");
+    var k = c.font + "|" + maxW + "|" + n;
+    if (nomiCorti[k] != null) return nomiCorti[k];
+    var r = n;
+    if (c.measureText(r).width > maxW) {
+      /* prima si prova con la parola più importante, poi si taglia */
+      var parole = n.split(" ");
+      if (parole.length > 1 && c.measureText(parole[0]).width <= maxW) {
+        r = parole[0];
+        for (var i = 1; i < parole.length && c.measureText(r + " " + parole[i]).width <= maxW; i++) r += " " + parole[i];
+      } else {
+        while (r.length > 2 && c.measureText(r + "…").width > maxW) r = r.slice(0, -1);
+        r += "…";
+      }
+    }
+    return (nomiCorti[k] = r);
   }
 
   function barra(c, x, y, w, h, k, col, nome, val) {
@@ -609,15 +643,17 @@
 
     /* ---- la morte ---- */
     if (P.SE) P.SE.disegnaHUD(c, VW, VH, dt, FONT);
+    if (P.PG) P.PG.disegnaHUD(c, VW, VH, dt);
     if (morteInfo) {
       morteInfo.t += dt;
       var mk = Math.min(1, morteInfo.t * 1.5);
-      c.fillStyle = morteInfo.chi === "bambino" ? "rgba(0,0,0," + (0.9 * mk) + ")" : "rgba(40,0,2," + (0.55 * mk) + ")"; c.fillRect(0, 0, VW, VH);
+      var mangiato = morteInfo.chi === "primogenito";
+      c.fillStyle = morteInfo.chi === "bambino" || mangiato ? "rgba(0,0,0," + (0.9 * mk) + ")" : "rgba(40,0,2," + (0.55 * mk) + ")"; c.fillRect(0, 0, VW, VH);
       c.textAlign = "center"; c.globalAlpha = mk;
       var preso = morteInfo.chi === "bambino";
-      c.font = "bold 44px " + FONT; c.fillStyle = "#e9dfcb"; c.fillText(preso ? "TI HA PRESO" : "SEI MORTO", VW / 2, VH * 0.42);
+      c.font = "bold 44px " + FONT; c.fillStyle = "#e9dfcb"; c.fillText(mangiato ? "TI HA MANGIATO" : preso ? "TI HA PRESO" : "SEI MORTO", VW / 2, VH * 0.42);
       c.font = "14px " + FONT; c.fillStyle = "rgba(235,228,209,0.75)";
-      c.fillText(preso ? "lui non si ferisce. Si scappa, ci si nasconde." : morteInfo.perse ? "le ossa che avevi addosso sono rimaste per terra: " + morteInfo.perse : "ti svegli dove ti sei svegliato la prima volta", VW / 2, VH * 0.42 + 34);
+      c.fillText(mangiato ? "il primogenito dello Scrittore non muore. Adesso è più grande. A una certa, si scappa." : preso ? "lui non si ferisce. Si scappa, ci si nasconde." : morteInfo.perse ? "le ossa che avevi addosso sono rimaste per terra: " + morteInfo.perse : "ti svegli dove ti sei svegliato la prima volta", VW / 2, VH * 0.42 + 34);
       c.globalAlpha = 1; c.textAlign = "left";
     }
   }
@@ -793,7 +829,7 @@
       if (e.vita <= 0 || (e.alfa != null && e.alfa < 0.3)) continue;
       if (Math.abs(u.dxPx(e.x, p.x)) < e.w + 5 && p.y < e.y + 3 && p.y > e.y - e.h - 5)
         return { nome: e.s.nome || e.specie, col: e.s.amico ? "#9affc8" : e.s.neutro ? (e.rabbia > 0 ? "#ff8a70" : "#e8d8a8") : "#ff8a70",
-          sotto: e.s.amico ? "" : (e.s.neutro ? (e.rabbia > 0 ? "ce l'ha con te · " : "della città · non ti attacca · ") : "") + "vita " + Math.max(0, Math.ceil(e.vita)) + " / " + Math.ceil(e.vitaMax) };
+          sotto: e.s.amico ? "" : (e.s.neutro ? (e.rabbia > 0 ? "ce l'ha con te · " : "della città · non ti attacca · ") : "") + (e.specie === "primogenito" ? "non muore · si scioglie fra " + Math.max(0, Math.ceil(e.res)) + " / " + e.resMax : "vita " + Math.max(0, Math.ceil(e.vita)) + " / " + Math.ceil(e.vitaMax)) };
     }
     if (P.GE && P.GE.corpi) {
       var gl = P.GE.corpi();
@@ -1373,6 +1409,7 @@
       if (P.RG) P.RG.passo(dt, CI.notte(stato.ora));
       if (P.AS) P.AS.passo(dt, stato);
       if (P.SE) P.SE.passo(dt, stato);
+      if (P.PG) P.PG.passo(dt, stato);
       if (P.GE) P.GE.passo(dt, stato);
       if (MT) MT.passo(dt);
       if (!(MT && MT.dentro)) scopri(Math.floor(C.x / TS), Math.floor(C.y / TS), vw);
@@ -1465,6 +1502,7 @@
     if (P.AS) P.AS.disegnaSopra(ctx, camX, camY, vw, vh, t);
     if (P.GE) P.GE.disegnaSopra(ctx, camX, camY, vw, vh, t);
     if (P.SE) P.SE.disegnaSopra(ctx, camX, camY, vw, vh, t);
+    if (P.PG) P.PG.disegnaSopra(ctx, camX, camY, vw, vh, t);
     if (MT) MT.disegnaSopra(ctx, camX, camY, vw, vh, t);
     BE.disegnaSopra(ctx, camX, camY, vw, vh, t);
     /* il riquadro del blocco che si punta */

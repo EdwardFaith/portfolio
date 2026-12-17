@@ -585,7 +585,7 @@
      IL PASSO
      ============================================================ */
   AS.passo = function (dt, stato) {
-    passoOmbra(dt, stato);
+    /* il bambino ombra è diventato il primogenito dello Scrittore: primogenito.js */
     var c = citta();
     if (!c || !c.bunker) return;
     ST = stato.assedio = stato.assedio || { attesa: 240, fase: "pace", ferite: [], rotte: {}, ira: 0, calma: 0, carri: {} };
@@ -1029,9 +1029,8 @@
       c.fillStyle = "#8aff5a"; c.beginPath(); c.arc(SX, SY, 5, 0, 6.3); c.fill();
     }
   };
-  /* sopra il buio: il lampeggiante rosso delle sirene (e il bambino ombra) */
+  /* sopra il buio: il lampeggiante rosso delle sirene */
   AS.disegnaSopra = function (c, camX, camY, vw, vh, t) {
-    disegnaBambino(c, camX, camY, vw, vh, t);
     var ci = citta();
     if (!ci || !ci.sirene || !allarme()) return;
     c.save(); c.globalCompositeOperation = "lighter";
