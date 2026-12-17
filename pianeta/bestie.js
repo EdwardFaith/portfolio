@@ -55,8 +55,15 @@
   FX.fumo = function (x, y, n, col) {
     for (var i = 0; i < n; i++) parti.push({ x: x + (Math.random() - 0.5) * 30, y: y + (Math.random() - 0.5) * 30, vx: (Math.random() - 0.5) * 60, vy: -20 - Math.random() * 40, g: -20, t: 0, vita: 0.8 + Math.random() * 0.8, col: col || "#1a1620", s: 6 + Math.random() * 10, fumo: 1 });
   };
+  /* l'acqua: lo spruzzo di chi ci entra, le bolle di chi ci sta sotto */
+  FX.spruzzo = function (x, y, col, n) {
+    for (var i = 0; i < n; i++) parti.push({ x: x + (Math.random() - 0.5) * 20, y: y, vx: (Math.random() - 0.5) * 200, vy: -80 - Math.random() * 260, g: 800, t: 0, vita: 0.5 + Math.random() * 0.4, col: col, s: 2 + Math.random() * 2.5 });
+  };
+  FX.bolla = function (x, y) {
+    parti.push({ x: x + (Math.random() - 0.5) * 8, y: y, vx: (Math.random() - 0.5) * 20, vy: -40, g: -220, t: 0, vita: 0.7 + Math.random() * 0.5, col: "rgba(215,238,255,0.75)", s: 2 + Math.random() * 2 });
+  };
   FX.numero = function (x, y, n, col) {
-    scritte.push({ x: x + (Math.random() - 0.5) * 10, y: y, t: 0, testo: String(Math.round(n)), col: col || "#efe6d0" });
+    scritte.push({ x: x + (Math.random() - 0.5) * 10, y: y, t: 0, testo: typeof n === "number" ? String(Math.round(n)) : String(n), col: col || "#efe6d0" });
   };
   FX.parla = function (chi, testo, sec) {
     for (var i = fumetti.length - 1; i >= 0; i--) if (fumetti[i].chi === chi) fumetti.splice(i, 1);

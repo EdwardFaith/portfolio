@@ -33,6 +33,13 @@
       cosa(n, { nome: n, tipo: "blocco", blocco: ID[n], stack: n === "cassa" || n === "porta" ? 20 : 999 });
     });
   DEF.fungo.tipo = "cura"; DEF.fungo.cura = 12; DEF.fungo.desc = "si mangia: poca vita";
+  /* i banchi da lavoro, la ghiaia, e i mobili che si fanno sul tavolo */
+  ["tavolo da lavoro", "fornace", "ghiaia", "tavolo", "sedia", "lanterna"].forEach(function (n) {
+    cosa(n, { nome: n, tipo: "blocco", blocco: ID[n], stack: n === "ghiaia" ? 999 : 20 });
+  });
+  DEF["tavolo da lavoro"].desc = "mettilo giù e premi E: il crafting (C: con le mani)";
+  DEF.fornace.desc = "mettila giù e premi E: il ferro, il vetro, le armi";
+  DEF.ghiaia.desc = "cade, se sotto non c'è niente";
 
   /* ---- i materiali: valgono all'armeria ---------------------- */
   cosa("osso", { nome: "osso", tipo: "materiale", desc: "la moneta della città" });
@@ -230,6 +237,66 @@
       c.push({ id: tema[1], n: tema[1] === "bomba" || tema[1] === "latte" ? n(1, 3) : n(2, 3 + liv * 2) });
     }
     return c;
+  };
+
+  /* ============================================================
+     IL CRAFTING — come nei giochi di esplorazione: ogni ricetta sta
+     su un banco. Con le mani (C) si fanno le cose semplici, e prima
+     di tutto il tavolo da lavoro; sul tavolo il legno, l'osso, la
+     seta, i mobili e le prime armi; nella fornace il ferro, il vetro,
+     i mattoni e le armi di metallo.
+     ============================================================ */
+  function ric(dove, cosa, n, costo) { return { dove: dove, it: { id: cosa, n: n || 1 }, costo: costo }; }
+  function arm(dove, forma, liv, costo) { return { dove: dove, arma: { forma: forma, liv: liv }, it: O.arma(forma, liv, 0, 7), costo: costo }; }
+  var RICETTE = O.RICETTE = [
+    ric("mani", "tavolo da lavoro", 1, { legno: 8 }),
+    ric("mani", "asse", 4, { legno: 1 }),
+    ric("mani", "scala", 4, { legno: 2 }),
+    ric("mani", "lumino", 3, { osso: 2 }),
+    ric("lavoro", "porta", 1, { legno: 6 }),
+    ric("lavoro", "cassa", 1, { legno: 8, ferro: 1 }),
+    ric("lavoro", "tavolo", 1, { legno: 5 }),
+    ric("lavoro", "sedia", 1, { legno: 3 }),
+    ric("lavoro", "lanterna", 1, { ferro: 2, lumino: 1 }),
+    ric("lavoro", "lampada", 1, { vetro: 1, ferro: 1, lumino: 1 }),
+    ric("lavoro", "fornace", 1, { pietra: 20, legno: 4 }),
+    ric("lavoro", "rampino", 1, { seta: 6, ferro: 6 }),
+    ric("lavoro", "coltello", 10, { ferro: 2, legno: 1 }),
+    ric("lavoro", "piccone di ferro", 1, { ferro: 12, legno: 4 }),
+    arm("lavoro", "forbici", 1, { ferro: 4, osso: 6 }),
+    arm("lavoro", "croce", 1, { legno: 4, ferro: 3 }),
+    arm("lavoro", "fionda", 1, { legno: 4, seta: 2 }),
+    arm("lavoro", "arco", 1, { osso: 10, seta: 3 }),
+    arm("lavoro", "ombrello", 1, { seta: 6, ferro: 3 }),
+    arm("lavoro", "gomma", 1, { osso: 8, seta: 4 }),
+    ric("fornace", "vetro", 2, { cenere: 2 }),
+    ric("fornace", "mattoni", 4, { "terra rossa": 2 }),
+    ric("fornace", "marmo lavorato", 2, { marmo: 2 }),
+    ric("fornace", "lamiera", 2, { ferro: 1 }),
+    ric("fornace", "grata", 4, { ferro: 1 }),
+    ric("fornace", "cemento", 4, { pietra: 2, cenere: 2 }),
+    ric("fornace", "piastrelle", 4, { marmo: 1, smalto: 1 }),
+    ric("fornace", "bomba", 3, { ferro: 1, osso: 2 }),
+    ric("fornace", "piccone d'occhio", 1, { occhio: 10, ferro: 15 }),
+    arm("fornace", "mazza", 2, { marmo: 6, ferro: 6 }),
+    arm("fornace", "falce", 2, { ferro: 10, osso: 6 }),
+    arm("fornace", "forchettone", 2, { ferro: 12 }),
+    arm("fornace", "pistola", 2, { ferro: 8, vetro: 2 }),
+    arm("fornace", "fucile", 2, { ferro: 14, latte: 2 }),
+    arm("fornace", "cannone", 2, { ferro: 16, occhio: 3 }),
+    arm("fornace", "lampadina", 2, { vetro: 4, occhio: 2 }),
+    arm("fornace", "accendino", 2, { ferro: 6, lumino: 4 }),
+    arm("fornace", "sputatela", 2, { seta: 10, occhio: 2 }),
+    arm("fornace", "gomma", 2, { osso: 12, seta: 6, ferro: 4 })
+  ];
+  /* le ricette di un banco: il tavolo sa fare anche quelle delle mani */
+  O.ricette = function (banco) {
+    return RICETTE.filter(function (r) { return r.dove === banco || (banco === "lavoro" && r.dove === "mani"); });
+  };
+  O.fai = function (r) {
+    if (!O.paga(r.costo)) return null;
+    var it = r.arma ? O.arma(r.arma.forma, r.arma.liv, 0, Math.floor(Math.random() * 1e9)) : { id: r.it.id, n: r.it.n };
+    return it;
   };
 
   /* ============================================================

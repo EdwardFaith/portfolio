@@ -359,6 +359,8 @@
        deserto dei televisori, la balena... e quello che si aggiunge
        alla spiaggia e alla piana */
     if (W.regioni && W.regioni[b.id]) W.regioni[b.id](R, b, s, W.attrezzi);
+    /* la natura e le costruzioni piccole, per tutte (regioni.js) */
+    if (W.regioni && W.regioni["*"]) W.regioni["*"](R, b, s, W.attrezzi);
     cantine(R, s, b);
     pozze(R, s, b);
     /* la fermata della metro per ultima: passa sopra a tutto */
@@ -924,7 +926,7 @@
       while (!W.fg(x, y + 1) && y < LH - 8 && k++ < 60) y++;
       if (!B.solido(W.fg(x, y + 1))) continue;
       var lago = y >= M.lago.y0 && y < M.lago.y1;
-      var tipo = y >= M.stomaco.y0 ? 3 : b.id === "fabbriche" ? 2 : 1;
+      var tipo = y >= M.stomaco.y0 ? 3 : b.id === "fabbriche" ? 2 : lago ? 1 : 4;
       /* una pozza: riempie a destra e a sinistra finché trova muro.
          Nel lago sotterraneo le pozze sono laghi */
       var quanto = lago ? 60 + Math.floor(R() * 90) : 10 + Math.floor(R() * 40);
@@ -983,6 +985,7 @@
     }
     if (id === 27) W.nuovaCassa(x, y, 1, "mia");
     LQ.intorno(x, y);
+    provaCadere(x, y);
     return true;
   };
 
@@ -1024,10 +1027,13 @@
     if (su && D[su].appoggio) giu = giu.concat(W.togli(x, y - 1, 0));
     if (su === 37 || su === 25) giu = giu.concat(W.togli(x, y - 1, 0));
     LQ.intorno(x, y);
+    /* la cenere, la neve, la ghiaia che stavano sopra: cadono */
+    provaCadere(x, y - 1);
     return giu;
   };
 
   /* un tronco tagliato porta giù tutto l'albero che ha sopra */
+  var TRONCHI_N = { 152: 1, 159: 1 };
   function abbatti(x, y, giu) {
     var fila = [[x, y - 1], [x - 1, y - 1], [x + 1, y - 1]], visti = {}, n = 0;
     while (fila.length && n < 160) {
@@ -1041,8 +1047,12 @@
       n++;
       scrivi(fgA, W.diff.fg, p[0], p[1], 0);
       if (id === 22) giu.push("legno");
+      /* gli alberi nuovi: il tronco dà sempre il suo, il resto a volte */
+      else if (D[id].intero && D[id].drop && (TRONCHI_N[id] || u.hash(p[0] * 1.7 + p[1] * 3.3) < 0.4)) giu.push(D[id].drop);
       else if (u.hash(p[0] * 3.1 + p[1]) < 0.06) giu.push("occhio");
       fila.push([p[0], p[1] - 1], [p[0] - 1, p[1]], [p[0] + 1, p[1]], [p[0], p[1] + 1]);
+      /* i tronchi storti (la palma) si attaccano in diagonale */
+      if (D[id].intero) fila.push([p[0] - 1, p[1] - 1], [p[0] + 1, p[1] - 1]);
     }
   }
 
@@ -1077,6 +1087,85 @@
       g0.forEach(function (o) { if (Math.random() < 0.5) giu.push(o); });
     }
     return giu;
+  };
+
+  /* ============================================================
+     LA GRAVITÀ — cenere, neve di latte, ghiaia e fieno non stanno
+     in aria: se sotto si toglie l'appoggio, si staccano e cadono, e
+     dove arrivano si posano di nuovo. Cadendo fanno male.
+     ============================================================ */
+  var cadenti = W.cadenti = [];
+  function regge(x, y) {
+    if (y >= LH) return true;
+    var id = W.fg(x, y);
+    return !!(id && D[id].s === 1);
+  }
+  function provaCadere(x, y) {
+    if (y < 0 || y >= LH - 1) return;
+    var id = W.fg(x, y);
+    if (!id || !D[id].cade || regge(x, y + 1)) return;
+    scrivi(fgA, W.diff.fg, x, y, 0);
+    cadenti.push({ x: u.giraT(x), y: y * TS, vy: 0, id: id, t: 0 });
+    /* quello che c'era sopra adesso è in aria anche lui */
+    provaCadere(x, y - 1);
+  }
+  W.provaCadere = provaCadere;
+  function posa(f) {
+    var x = f.x, y = Math.floor(f.y / TS + 0.5);
+    while (y > 0 && W.fg(x, y) && D[W.fg(x, y)].s === 1) y--;
+    var c0 = W.fg(x, y);
+    /* le cose piccole (ciuffi, lumini, erba) restano schiacciate */
+    if (c0 && c0 !== 27 && D[c0].liv < 99) scrivi(fgA, W.diff.fg, x, y, 0);
+    if (W.fg(x, y)) return;
+    scrivi(fgA, W.diff.fg, x, y, f.id);
+    var i = y * LW + x;
+    if (lq[i]) {
+      lqSporco[regioneDi[x]] = 1;
+      var su = i - LW;
+      if (su >= 0 && !B.solido(fgA[su])) { lq[su] = Math.min(8, lq[su] + lq[i]); lt[su] = lt[i]; LQ.attiva(su); }
+      lq[i] = 0; lt[i] = 0;
+    }
+    LQ.intorno(x, y);
+  }
+  W.passoCadute = function (dt) {
+    var C = P.C, BE = P.BE;
+    for (var k = cadenti.length - 1; k >= 0; k--) {
+      var f = cadenti[k];
+      f.t += dt;
+      f.vy = Math.min(f.vy + 1700 * dt, 820);
+      var ny = f.y + f.vy * dt;
+      var giu = Math.floor((ny + TS) / TS);
+      if (giu >= LH || regge(f.x, giu)) {
+        f.y = (giu - 1) * TS;
+        posa(f);
+        cadenti.splice(k, 1);
+        if (P.snd) P.snd("atterra", 0.5);
+        if (P.FX && P.FX.polvere) P.FX.polvere(f.x * TS + TS / 2, f.y + TS, D[f.id].c1 || "#777", 4);
+        continue;
+      }
+      f.y = ny;
+      /* chi sta sotto si prende il colpo */
+      var fx = f.x * TS;
+      if (f.vy > 260 && C && C.vita > 0 && !f.colpito) {
+        var dx = u.dxPx(fx + TS / 2, C.x);
+        if (Math.abs(dx) < TS * 0.5 + 10 && f.y + TS > C.y - 50 && f.y < C.y) {
+          f.colpito = true;
+          if (C.ferisci) C.ferisci(6, fx + TS / 2, 120, "caduta");
+        }
+      }
+      if (f.vy > 260 && BE && BE.tutti) for (var q = 0; q < BE.tutti.length; q++) {
+        var e = BE.tutti[q];
+        if (e.vita <= 0 || e.s.amico || f.colpite === e) continue;
+        if (Math.abs(u.dxPx(fx + TS / 2, e.x)) < TS * 0.5 + e.w && f.y + TS > e.y - e.h && f.y < e.y) { f.colpite = e; BE.ferisci(e, 14, fx + TS / 2, 120); }
+      }
+    }
+  };
+  W.disegnaCadute = function (c, camX, camY, vw, vh) {
+    for (var k = 0; k < cadenti.length; k++) {
+      var f = cadenti[k], X = u.dxPx(camX, f.x * TS), Y = f.y - camY;
+      if (X < -TS || X > vw + TS || Y < -TS || Y > vh + TS) continue;
+      B.icona(c, f.id, X, Y, TS);
+    }
   };
 
   /* ============================================================
@@ -1164,32 +1253,74 @@
     }
   };
 
-  var COLORI_LQ = { 1: ["rgba(14,20,24,0.84)", "rgba(150,160,165,0.6)"], 2: ["rgba(226,220,204,0.9)", "rgba(255,255,250,0.8)"], 3: ["rgba(110,8,12,0.85)", "rgba(220,60,60,0.6)"] };
+  /* IL DISEGNO DEI LIQUIDI. Il pelo non è a gradini: ogni casella di
+     superficie si unisce alle vicine con una riga inclinata, e sopra
+     ci corrono due onde (le stesse per i vicini, così non si spezza).
+     Sotto, il colore si fa più fondo e più pieno più si scende; vicino
+     al pelo passano le strisce di luce, e dal fondo salgono le bolle.
+     I tipi: 1 il mare nero, 2 il latte, 3 il sangue, 4 l'acqua chiara */
+  var COLORI_LQ = {
+    1: { su: [38, 78, 108], giu: [8, 16, 30], a0: 0.55, a1: 0.9, pelle: "rgba(170,210,235,0.8)", luce: "rgba(170,215,240,", bolle: 1 },
+    2: { su: [238, 232, 216], giu: [200, 192, 172], a0: 0.86, a1: 0.96, pelle: "rgba(255,255,250,0.9)", luce: "rgba(255,255,255,", bolle: 0 },
+    3: { su: [150, 20, 24], giu: [70, 4, 8], a0: 0.72, a1: 0.92, pelle: "rgba(230,80,80,0.75)", luce: "rgba(255,120,120,", bolle: 0 },
+    4: { su: [70, 150, 205], giu: [16, 44, 100], a0: 0.42, a1: 0.8, pelle: "rgba(200,235,255,0.85)", luce: "rgba(210,240,255,", bolle: 1 }
+  };
+  LQ.COLORI = COLORI_LQ;
+  function onda(xe, t) { return Math.sin(t * 2.3 + xe * 0.55) * 1.3 + Math.sin(t * 1.4 - xe * 1.7) * 0.6; }
+  function livello(i) { return lq[i] ? (i >= LW && lq[i - LW] ? 8 : lq[i]) : 0; }
   LQ.disegna = function (c, camX, camY, vw, vh, t) {
     var x0 = Math.floor(camX / TS) - 1, x1 = Math.floor((camX + vw) / TS) + 1;
     var y0 = Math.max(0, Math.floor(camY / TS) - 1), y1 = Math.min(LH - 1, Math.floor((camY + vh) / TS) + 1);
-    for (var y = y0; y <= y1; y++) {
-      for (var x = x0; x <= x1; x++) {
-        var i = y * LW + u.giraT(x);
+    for (var x = x0; x <= x1; x++) {
+      var gx = u.giraT(x), X = x * TS - camX;
+      /* quanto liquido c'è sopra la prima riga che si vede */
+      var fondo = 0;
+      for (var yy = y0 - 1; yy >= 0 && yy > y0 - 14 && lq[yy * LW + gx]; yy--) fondo++;
+      for (var y = y0; y <= y1; y++) {
+        var i = y * LW + gx;
         var a = lq[i];
-        if (!a) continue;
+        if (!a) { fondo = 0; continue; }
         var col = COLORI_LQ[lt[i]] || COLORI_LQ[1];
-        var X = x * TS - camX, Y = y * TS - camY;
+        var Y = y * TS - camY;
         var sopra = y > 0 ? lq[i - LW] : 0;
-        var hh = sopra ? TS : TS * a / 8;
-        c.fillStyle = col[0];
-        c.fillRect(X, Y + TS - hh, TS + 0.5, hh);
-        if (!sopra) {
-          /* la pelle del liquido: una riga che si muove, e il rumore
-             statico del mare nero */
-          var ond = Math.sin(t * 2.2 + x * 0.7) * 1.2;
-          c.fillStyle = col[1];
-          c.fillRect(X, Y + TS - hh + ond, TS + 0.5, 1.5);
-          if (lt[i] === 1 && ((x * 13 + Math.floor(t * 14)) % 7) === 0) {
-            c.fillStyle = "rgba(200,205,210,0.25)";
-            c.fillRect(X + (x * 7 % TS), Y + TS - hh + 3, 3, 1);
+        var k = Math.min(1, fondo / 10);
+        var r = Math.round(col.su[0] + (col.giu[0] - col.su[0]) * k), g = Math.round(col.su[1] + (col.giu[1] - col.su[1]) * k), b = Math.round(col.su[2] + (col.giu[2] - col.su[2]) * k);
+        c.fillStyle = "rgba(" + r + "," + g + "," + b + "," + (col.a0 + (col.a1 - col.a0) * k) + ")";
+        if (sopra) {
+          c.fillRect(X, Y, TS + 0.5, TS + 0.5);
+        } else {
+          /* la superficie: i due bordi alla media coi vicini */
+          var iS = y * LW + (gx === 0 ? LW - 1 : gx - 1), iD = y * LW + (gx === LW - 1 ? 0 : gx + 1);
+          var lS = B.solido(fgA[iS]) ? a : (livello(iS) || a * 0.5), lD = B.solido(fgA[iD]) ? a : (livello(iD) || a * 0.5);
+          var hS = TS * (a + lS) / 16, hD = TS * (a + lD) / 16;
+          var oS = onda(x, t) * Math.min(1, a / 3), oD = onda(x + 1, t) * Math.min(1, a / 3);
+          var tS = Y + TS - hS + oS, tD = Y + TS - hD + oD;
+          c.beginPath(); c.moveTo(X, Y + TS + 0.5); c.lineTo(X, tS); c.lineTo(X + TS + 0.5, tD); c.lineTo(X + TS + 0.5, Y + TS + 0.5); c.fill();
+          c.strokeStyle = col.pelle; c.lineWidth = 1.5;
+          c.beginPath(); c.moveTo(X, tS); c.lineTo(X + TS + 0.5, tD); c.stroke();
+          c.strokeStyle = col.luce + "0.18)"; c.lineWidth = 1;
+          c.beginPath(); c.moveTo(X, tS + 3.5); c.lineTo(X + TS + 0.5, tD + 3.5); c.stroke();
+          /* il rumore statico del mare nero, e i riflessi che ballano */
+          if (((x * 13 + Math.floor(t * 9)) % 7) === 0) {
+            c.fillStyle = col.luce + "0.35)";
+            c.fillRect(X + ((x * 7) % (TS - 4)), (tS + tD) / 2 + 2, 4, 1);
           }
         }
+        /* le strisce di luce vicino al pelo */
+        if (fondo < 5) {
+          var ls = Math.sin(t * 1.6 + x * 0.9 + y * 1.3) * 0.5 + 0.5;
+          if (ls > 0.72) { c.fillStyle = col.luce + ((ls - 0.72) * 0.35 * (1 - fondo / 5)) + ")"; c.fillRect(X + (x * 5 % 12), Y + 4, 7, TS - 6); }
+        }
+        /* le bolle che salgono */
+        if (col.bolle && fondo > 1) {
+          var hb = u.hash(gx * 7.13 + y * 3.71);
+          if (hb < 0.07) {
+            var by = Y + TS - ((t * 26 + hb * 400) % TS), bx = X + 4 + hb * 150 % (TS - 8) + Math.sin(t * 4 + hb * 40) * 1.5;
+            c.strokeStyle = col.luce + "0.55)"; c.lineWidth = 1;
+            c.beginPath(); c.arc(bx, by, 1.6 + hb * 18, 0, 6.3); c.stroke();
+          }
+        }
+        fondo++;
       }
     }
   };

@@ -252,6 +252,34 @@
   blocco(149, "sacchi di sabbia", { dur: 0.4, c1: "#8a7a5a", c2: "#5a4e38", cima: "#a8987a", stile: "sacchi", drop: "cenere", fondo: 1 });
   blocco(150, "ombrellone", { s: 1, plat: true, dur: 0.2, c1: "#8a2a22", c2: "#d8ccb0", stile: "ombrellone", drop: "seta", opaco: false });
   blocco(151, "assi a righe", { dur: 0.5, c1: "#c8c0a8", c2: "#4a6a7a", stile: "cabina", drop: "legno", fondo: 1 });
+
+  /* ---- LA NATURA (regioni.js): gli alberi di ogni regione, l'erba,
+     i fiori, i funghi che fanno luce sotto terra, le radici e il
+     muschio che pendono (ci si arrampica) ---------------------------- */
+  cosaR(152, "gengiva", { dur: 0.6, c1: "#c8707a", c2: "#7a3440", stile: "gengiva", drop: "carne", albero: 1 });
+  cosaR(153, "corona di dente", { dur: 0.5, c1: "#efe8d4", c2: "#b8ae94", stile: "corona", drop: "smalto", albero: 1 });
+  cosaR(154, "erba alta", { dur: 0.02, c1: "#8a8270", c2: "#4a4438", stile: "erba", drop: null });
+  cosaR(155, "fiore d'occhio", { dur: 0.02, c1: "#e8e2d2", c2: "#3d6a48", stile: "fiore", drop: null });
+  cosaR(156, "cespuglio", { dur: 0.1, c1: "#6a1a1e", c2: "#2e0a0c", stile: "cespuglio", drop: null });
+  cosaR(157, "radici", { dur: 0.1, c1: "#5a3a2a", c2: "#2a1a10", stile: "radici", drop: null, scala: 1 });
+  cosaR(158, "fungo che fa luce", { dur: 0.05, c1: "#8affc8", c2: "#2a6a5a", stile: "fungoluce", drop: "fungo", luce: 0.45, lrgb: "120,255,190", appoggio: 1 });
+  cosaR(159, "palma", { dur: 0.6, c1: "#6a5a48", c2: "#3a3026", stile: "palma", drop: "legno", albero: 1 });
+  cosaR(160, "fronda", { dur: 0.1, c1: "#4a4a3a", c2: "#22221a", stile: "fronda", drop: null, albero: 1 });
+  cosaR(161, "zucchero filato", { dur: 0.05, c1: "#e8a8c8", c2: "#a86888", stile: "zucchero", drop: null, albero: 1 });
+  cosaR(162, "aghi di ghiaccio", { dur: 0.2, c1: "#d8e4ea", c2: "#8aa0b0", stile: "aghi", drop: "neve di latte", albero: 1 });
+  cosaR(163, "spighe", { dur: 0.02, c1: "#e0d8c0", c2: "#8a7e60", stile: "spighe", drop: null });
+  cosaR(164, "muschio", { dur: 0.05, c1: "#4a5a3a", c2: "#1e2618", stile: "muschio", drop: "seta", scala: 1 });
+  /* ---- I BANCHI DA LAVORO (il crafting, gioco.js): sul tavolo si fa
+     il legno e l'osso, nella fornace il ferro, il vetro e le armi ---- */
+  cosaR(165, "tavolo da lavoro", { dur: 0.6, c1: "#7a5a3a", c2: "#3a2616", stile: "banco", drop: "tavolo da lavoro", appoggio: 1, usa: "lavoro" });
+  cosaR(166, "fornace", { dur: 1, c1: "#5a524a", c2: "#2a2622", stile: "fornace", drop: "fornace", appoggio: 1, usa: "fornace", luce: 0.6, lrgb: "255,150,80" });
+  /* la ghiaia: come la cenere, se le togli il sotto cade (terra.js) */
+  blocco(167, "ghiaia", { dur: 0.5, c1: "#6a6460", c2: "#3a3634", cima: "#8a847e", stile: "ghiaia", cade: 1 });
+  /* LA GRAVITÀ: cenere, neve di latte, ghiaia e fieno cadono se sotto
+     non c'è niente (terra.js) */
+  [1, 58, 142].forEach(function (k) { D[k].cade = 1; });
+  /* questi non sono quadretti: fanno parte di un albero disegnato intero */
+  [152, 153, 159, 160, 161, 162].forEach(function (k) { D[k].intero = 1; });
   B.N = D.length;
   /* quale insegna per una figura (citta.js) */
   B.insegna = function (figura) {
@@ -1005,6 +1033,159 @@
   }
 
   /* ---- i blocchi delle regioni del mondo grande ---------------- */
+  /* LA NATURA E I BANCHI (id 152-167). Ritorna true se ha disegnato */
+  function cuociNatura(c, d, v, r, st) {
+    var i, x, y, a;
+    switch (st) {
+      case "gengiva": {
+        /* il tronco dell'albero-dente: rosa, lucido, con le venette */
+        var tw = SP * 0.56, tx = (SP - tw) / 2;
+        c.fillStyle = d.c1; c.fillRect(tx, 0, tw, SP);
+        c.fillStyle = d.c2; c.fillRect(tx, 0, 3, SP); c.fillRect(tx + tw - 3, 0, 3, SP);
+        c.fillStyle = "rgba(255,220,225,0.35)"; c.fillRect(tx + 5, 0, 3, SP);
+        c.strokeStyle = "rgba(150,30,50,0.5)"; c.lineWidth = 1;
+        for (i = 0; i < 2; i++) { x = tx + 6 + r() * (tw - 12); c.beginPath(); c.moveTo(x, 0); c.bezierCurveTo(x - 3, SP * 0.4, x + 4, SP * 0.6, x, SP); c.stroke(); }
+        return true;
+      }
+      case "corona": {
+        /* lo smalto della chioma: un molare, con la cuspide e la crepa */
+        c.fillStyle = d.c1; c.fillRect(0, 0, SP, SP);
+        c.fillStyle = "rgba(255,255,250,0.45)"; c.fillRect(4, 3, 5, SP - 8);
+        c.fillStyle = d.c2; c.fillRect(0, SP - 3, SP, 3);
+        if (v === 1) { c.fillStyle = d.c2; c.beginPath(); c.ellipse(SP / 2, 6, 7, 4, 0, 0, 6.3); c.fill(); }
+        if (v === 2) { c.fillStyle = "#3a2a1a"; c.beginPath(); c.arc(SP * 0.6, SP * 0.55, 5, 0, 6.3); c.fill(); c.fillStyle = "#1a120a"; c.beginPath(); c.arc(SP * 0.6, SP * 0.55, 2.4, 0, 6.3); c.fill(); }
+        if (v === 3) crepa(c, r, "rgba(120,100,70,0.6)", 1);
+        return true;
+      }
+      case "erba": {
+        /* l'erba alta, color cenere, che si piega */
+        for (i = 0; i < 9; i++) {
+          x = 2 + r() * (SP - 4); a = (r() - 0.5) * 10; y = SP * (0.15 + r() * 0.45);
+          c.strokeStyle = u.mix(d.c1, d.c2, r() * 0.7); c.lineWidth = 1.6;
+          c.beginPath(); c.moveTo(x, SP); c.quadraticCurveTo(x + a * 0.3, (SP + y) / 2, x + a, y); c.stroke();
+        }
+        return true;
+      }
+      case "fiore": {
+        /* il fiore che ti guarda: il gambo, due foglie, l'occhio */
+        c.strokeStyle = "#3a4a2a"; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(SP / 2, SP); c.quadraticCurveTo(SP / 2 - 3, SP * 0.6, SP / 2, SP * 0.35); c.stroke();
+        c.fillStyle = "#4a5a34"; c.beginPath(); c.ellipse(SP / 2 + 5, SP * 0.72, 5, 2, -0.5, 0, 6.3); c.fill();
+        for (i = 0; i < 6; i++) { a = i / 6 * 6.28; c.fillStyle = ["#8a1a2a", "#c8b8a0", "#6a4a8a", "#c88a2a"][v]; c.beginPath(); c.arc(SP / 2 + Math.cos(a) * 6, SP * 0.3 + Math.sin(a) * 6, 4, 0, 6.3); c.fill(); }
+        occhietto(c, SP / 2, SP * 0.3, 4.5, d.c2);
+        return true;
+      }
+      case "cespuglio": {
+        for (i = 0; i < 9; i++) {
+          c.fillStyle = u.mix(d.c1, i % 2 ? "#a82a2a" : d.c2, r() * 0.7);
+          c.beginPath(); c.arc(SP * (0.12 + r() * 0.76), SP * (0.35 + r() * 0.55), SP * (0.16 + r() * 0.14), 0, 6.3); c.fill();
+        }
+        if (r() < 0.35) { c.fillStyle = "#e8d8c8"; for (i = 0; i < 3; i++) c.fillRect(4 + r() * (SP - 8), SP * 0.4 + r() * SP * 0.5, 2.5, 2.5); }
+        return true;
+      }
+      case "radici": case "muschio": {
+        /* quello che pende dal soffitto: fili che ondeggiano */
+        var mu = st === "muschio";
+        for (i = 0; i < (mu ? 7 : 5); i++) {
+          x = 3 + r() * (SP - 6);
+          c.strokeStyle = u.mix(d.c1, d.c2, r() * 0.6); c.lineWidth = mu ? 2.2 : 2.6;
+          c.beginPath(); c.moveTo(x, 0);
+          c.bezierCurveTo(x + (r() - 0.5) * 10, SP * 0.3, x + (r() - 0.5) * 10, SP * 0.7, x + (r() - 0.5) * 6, SP * (0.75 + r() * 0.25));
+          c.stroke();
+        }
+        if (mu && r() < 0.5) { c.fillStyle = "rgba(160,200,120,0.6)"; c.fillRect(r() * SP, r() * SP, 2, 2); }
+        return true;
+      }
+      case "fungoluce": {
+        /* due o tre funghi, i cappelli che fanno luce verde */
+        var nf = 2 + (v % 2);
+        for (i = 0; i < nf; i++) {
+          x = SP * (0.2 + i * 0.3 + r() * 0.1); var hf = SP * (0.3 + r() * 0.3), rf = 5 + r() * 4;
+          c.fillStyle = "#d8d0c0"; c.fillRect(x - 1.5, SP - hf, 3, hf);
+          c.fillStyle = d.c2; c.beginPath(); c.ellipse(x, SP - hf, rf, rf * 0.6, 0, Math.PI, 0); c.fill();
+          c.fillStyle = d.c1; c.beginPath(); c.ellipse(x, SP - hf - 1, rf * 0.8, rf * 0.45, 0, Math.PI, 0); c.fill();
+          c.fillStyle = "rgba(255,255,255,0.6)"; c.fillRect(x - 2, SP - hf - rf * 0.4, 2, 2);
+        }
+        return true;
+      }
+      case "palma": {
+        /* il tronco a scaglie della palma di cenere, un po' storto */
+        var off = (v - 1.5) * 2;
+        c.fillStyle = d.c1; c.fillRect(SP * 0.3 + off, 0, SP * 0.4, SP);
+        for (y = 0; y < SP; y += 6) {
+          c.fillStyle = d.c2; c.beginPath(); c.moveTo(SP * 0.28 + off, y + 6); c.lineTo(SP * 0.5 + off, y + 2); c.lineTo(SP * 0.72 + off, y + 6); c.lineTo(SP * 0.72 + off, y + 7); c.lineTo(SP * 0.28 + off, y + 7); c.fill();
+        }
+        return true;
+      }
+      case "fronda": {
+        /* le foglie lunghe che pendono */
+        for (i = 0; i < 5; i++) {
+          var x0 = r() * SP, y0 = r() * SP * 0.4, dx = (r() < 0.5 ? -1 : 1) * (10 + r() * 14);
+          c.strokeStyle = u.mix(d.c1, d.c2, r() * 0.6); c.lineWidth = 3;
+          c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(x0 + dx * 0.5, y0 - 6, x0 + dx, y0 + 10 + r() * 10); c.stroke();
+          c.lineWidth = 1; c.strokeStyle = d.c2;
+          for (var k = 0.2; k < 1; k += 0.2) { var px = x0 + dx * k, py = y0 + (k * k * 14) - 4 * Math.sin(k * 3.14); c.beginPath(); c.moveTo(px, py); c.lineTo(px + 2, py + 5); c.stroke(); }
+        }
+        return true;
+      }
+      case "zucchero": {
+        /* lo zucchero filato del luna park, gonfio, rosa e azzurro */
+        for (i = 0; i < 8; i++) {
+          c.fillStyle = u.mix(i % 3 ? d.c1 : "#a8c8e8", d.c2, r() * 0.35);
+          c.beginPath(); c.arc(SP * (0.1 + r() * 0.8), SP * (0.1 + r() * 0.8), SP * (0.2 + r() * 0.16), 0, 6.3); c.fill();
+        }
+        c.fillStyle = "rgba(255,255,255,0.3)"; c.beginPath(); c.arc(SP * 0.35, SP * 0.3, 5, 0, 6.3); c.fill();
+        return true;
+      }
+      case "aghi": {
+        /* l'abete di ghiaccio: punte a dente di sega, trasparenti */
+        for (y = 0; y < SP; y += 10) {
+          c.fillStyle = u.mix(d.c1, d.c2, (y / SP) * 0.6);
+          c.beginPath(); c.moveTo(0, y + 10); c.lineTo(SP / 2, y - 4); c.lineTo(SP, y + 10); c.fill();
+        }
+        c.fillStyle = "rgba(255,255,255,0.5)"; c.fillRect(SP / 2 - 1, 0, 2, SP);
+        return true;
+      }
+      case "spighe": {
+        for (i = 0; i < 6; i++) {
+          x = 3 + r() * (SP - 6); y = SP * (0.05 + r() * 0.3);
+          c.strokeStyle = d.c2; c.lineWidth = 1.3; c.beginPath(); c.moveTo(x, SP); c.lineTo(x + (r() - 0.5) * 4, y + 8); c.stroke();
+          c.fillStyle = d.c1; for (var q = 0; q < 4; q++) { c.beginPath(); c.ellipse(x + (q % 2 ? 1.5 : -1.5), y + q * 3, 1.6, 2.6, q % 2 ? 0.4 : -0.4, 0, 6.3); c.fill(); }
+        }
+        return true;
+      }
+      case "banco": {
+        /* il tavolo da lavoro: il piano, le gambe, gli attrezzi sopra */
+        c.fillStyle = d.c1; c.fillRect(0, SP * 0.35, SP, 7);
+        c.fillStyle = "rgba(255,220,180,0.25)"; c.fillRect(0, SP * 0.35, SP, 2);
+        c.fillStyle = d.c2; c.fillRect(3, SP * 0.35 + 7, 5, SP * 0.65 - 7); c.fillRect(SP - 8, SP * 0.35 + 7, 5, SP * 0.65 - 7);
+        c.fillRect(3, SP - 10, SP - 6, 3);
+        c.fillStyle = "#9a948a"; c.fillRect(8, SP * 0.35 - 8, 10, 3); c.fillStyle = "#4a3020"; c.fillRect(17, SP * 0.35 - 9, 6, 5);
+        c.fillStyle = "#c8c0b0"; c.beginPath(); c.moveTo(26, SP * 0.35); c.lineTo(34, SP * 0.35 - 10); c.lineTo(36, SP * 0.35 - 9); c.lineTo(29, SP * 0.35); c.fill();
+        return true;
+      }
+      case "fornace": {
+        /* la fornace di pietra: la bocca col fuoco dentro, il camino */
+        c.fillStyle = d.c1; c.fillRect(2, 6, SP - 4, SP - 6);
+        c.fillStyle = d.c2; for (y = 10; y < SP; y += 8) c.fillRect(2, y, SP - 4, 1);
+        c.fillStyle = "#1a0e08"; c.beginPath(); c.moveTo(10, SP - 2); c.lineTo(10, 22); c.quadraticCurveTo(SP / 2, 12, SP - 10, 22); c.lineTo(SP - 10, SP - 2); c.fill();
+        c.fillStyle = "#ff8a3a"; c.beginPath(); c.ellipse(SP / 2, SP - 6, 8, 5, 0, 0, 6.3); c.fill();
+        c.fillStyle = "#ffd890"; c.beginPath(); c.ellipse(SP / 2, SP - 6, 4, 3, 0, 0, 6.3); c.fill();
+        c.fillStyle = d.c2; c.fillRect(SP - 12, 0, 7, 8);
+        return true;
+      }
+      case "ghiaia": {
+        c.fillStyle = d.c1; c.fillRect(0, 0, SP, SP);
+        for (i = 0; i < 14; i++) {
+          c.fillStyle = u.mix(d.c2, d.cima, r());
+          c.beginPath(); c.ellipse(r() * SP, r() * SP, 2.5 + r() * 3, 2 + r() * 2.5, r() * 3, 0, 6.3); c.fill();
+        }
+        return true;
+      }
+    }
+    return false;
+  }
+
   function cuociRegione(c, d, v, r, st) {
     var i, x, y;
     if (st === "rotaia") {
@@ -1265,6 +1446,8 @@
       }
       c.fillStyle = "rgba(20,12,8,0.55)"; c.fillRect(0, 0, SP, 2);
       if (v > 0) { c.globalCompositeOperation = "destination-out"; c.beginPath(); c.arc(8 + v * 7, 5, 3 + v, 0, 6.3); c.fill(); c.globalCompositeOperation = "source-over"; }
+    } else if (cuociNatura(c, d, v, r, st)) {
+      /* la natura e i banchi: sotto */
     } else if (st === "cabina") {
       for (i = 0; i < 4; i++) { c.fillStyle = i % 2 ? d.c2 : d.c1; c.fillRect(i * 10, 0, 10, SP); }
       c.fillStyle = "rgba(20,14,10,0.35)"; c.fillRect(0, 0, SP, SP);
@@ -1513,6 +1696,8 @@
         id = W0.fg(tx, ty);
         if (!id) continue;
         d = D[id];
+        /* gli alberi interi si disegnano dopo, tutti d'un pezzo */
+        if (d.intero) continue;
         v = (tx * 7 + ty * 13 + (tx >> 2)) & 3;
         c.drawImage(atlas, v * SP, id * SP, SP, SP, i * TS, j * TS, TS, TS);
         if (d.s !== 1 || d.plat) continue;
@@ -1596,6 +1781,283 @@
       }
     }
   };
+
+  /* ============================================================
+     GLI ALBERI INTERI
+     Come nei giochi di esplorazione l'albero non è una pila di
+     quadretti: i blocchi restano (si tagliano, si raccolgono, hanno
+     il nome), ma si disegna sopra un albero solo, d'un pezzo: il
+     tronco che si stringe, la chioma tonda, le foglie che si muovono
+     col vento. Ogni gruppo di blocchi-albero attaccati è un albero.
+     ============================================================ */
+  var TRONCHI = { 152: 1, 159: 1 };
+  function contorno(c, w) { c.lineWidth = w || 1.6; c.strokeStyle = "rgba(14,8,8,0.85)"; c.stroke(); }
+  function gruppo(W0, sx, sy, visti) {
+    var fila = [[sx, sy]], celle = [], n = 0;
+    visti[sx + "," + sy] = 1;
+    while (fila.length && n < 260) {
+      var q = fila.pop(), id = W0.fg(q[0], q[1]);
+      celle.push([q[0], q[1], id]); n++;
+      for (var k = 0; k < 9; k++) {
+        if (k === 4) continue;
+        var nx = q[0] + (k % 3) - 1, ny = q[1] + Math.floor(k / 3) - 1;
+        var kk = nx + "," + ny;
+        if (visti[kk]) continue;
+        var j = W0.fg(nx, ny);
+        if (j && D[j] && D[j].intero) { visti[kk] = 1; fila.push([nx, ny]); }
+      }
+    }
+    return celle;
+  }
+  function scatola(celle, filtro) {
+    var o = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, n: 0, celle: [] };
+    celle.forEach(function (q) {
+      if (filtro && !filtro[q[2]]) return;
+      o.n++; o.celle.push(q);
+      if (q[0] < o.x0) o.x0 = q[0]; if (q[0] > o.x1) o.x1 = q[0];
+      if (q[1] < o.y0) o.y0 = q[1]; if (q[1] > o.y1) o.y1 = q[1];
+    });
+    return o;
+  }
+  B.disegnaAlberi = function (c, camX, camY, vw, vh) {
+    var W0 = P.W;
+    if (!W0) return;
+    var t = (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
+    var tx0 = Math.floor(camX / TS) - 6, tx1 = Math.floor((camX + vw) / TS) + 6;
+    var ty0 = Math.max(0, Math.floor(camY / TS) - 4), ty1 = Math.min(P.LH - 1, Math.floor((camY + vh) / TS) + 4);
+    var visti = {};
+    c.save();
+    c.lineJoin = "round"; c.lineCap = "round";
+    for (var tx = tx0; tx <= tx1; tx++) for (var ty = ty0; ty <= ty1; ty++) {
+      var id = W0.fg(tx, ty);
+      if (!id || !D[id] || !D[id].intero || visti[tx + "," + ty]) continue;
+      var celle = gruppo(W0, tx, ty, visti);
+      var tipi = {};
+      celle.forEach(function (q) { tipi[q[2]] = 1; });
+      var R = u.mulberry(Math.abs(celle[0][0] * 7919 + celle[0][1] * 31) % 2147483647 + 1);
+      c.save();
+      c.translate(-camX, -camY);
+      if (tipi[152] || tipi[153]) alberoDente(c, celle, R);
+      else if (tipi[159] || tipi[160]) alberoPalma(c, celle, R, t);
+      else if (tipi[162]) alberoAbete(c, celle, R, t);
+      else if (tipi[161]) alberoZucchero(c, celle, R, t);
+      c.restore();
+    }
+    c.restore();
+  };
+
+  /* L'ALBERO-DENTE: un molare grande così, con le radici d'avorio
+     che entrano in una gengiva rosa piantata nella terra */
+  function alberoDente(c, celle, R) {
+    var g = scatola(celle, { 152: 1 }), k = scatola(celle, { 153: 1 });
+    var haGeng = g.n > 0, haCor = k.n > 0;
+    var tc = haGeng ? (g.celle.filter(function (q) { return q[1] === g.y0; })[0][0] + 0.5) * TS : (k.x0 + k.x1 + 1) / 2 * TS;
+    var terra = haGeng ? (g.y1 + 1) * TS : (k.y1 + 1) * TS;
+    var L = haCor ? k.x0 * TS - 2 : tc - 40, Rr = haCor ? (k.x1 + 1) * TS + 2 : tc + 40;
+    var T = haCor ? k.y0 * TS - 2 : terra - 60, Bc = haCor ? (k.y1 + 1) * TS : terra - TS * 3;
+    var cw = Rr - L, cx = (L + Rr) / 2;
+    /* le radici: due, storte, che si stringono andando giù */
+    if (haGeng) {
+      [-1, 1].forEach(function (s) {
+        var ax = cx + s * cw * 0.22, bx = tc + s * 5 + (R() - 0.5) * 4, wt = Math.max(7, cw * 0.17);
+        var gr = c.createLinearGradient(0, Bc, 0, terra);
+        gr.addColorStop(0, "#e6dcc2"); gr.addColorStop(1, "#b39c72");
+        c.fillStyle = gr;
+        c.beginPath();
+        c.moveTo(ax - wt, Bc - 4);
+        c.bezierCurveTo(ax - wt + s * 2, (Bc + terra) / 2, bx - 4 - s * 6, terra - 18, bx - 3, terra);
+        c.lineTo(bx + 3, terra);
+        c.bezierCurveTo(bx + 4 - s * 6, terra - 18, ax + wt + s * 2, (Bc + terra) / 2, ax + wt, Bc - 4);
+        c.closePath(); c.fill(); contorno(c, 1.4);
+        c.strokeStyle = "rgba(255,250,235,0.45)"; c.lineWidth = 1.6;
+        c.beginPath(); c.moveTo(ax - wt * 0.45, Bc); c.quadraticCurveTo(ax - wt * 0.3, (Bc + terra) / 2, bx - 1, terra - 10); c.stroke();
+      });
+      /* la gengiva: un monticello rosa, lucido */
+      var gw = Math.max(26, cw * 0.55), gh = 16;
+      var gg = c.createLinearGradient(0, terra - gh, 0, terra);
+      gg.addColorStop(0, "#d8808c"); gg.addColorStop(1, "#8a3a48");
+      c.fillStyle = gg;
+      c.beginPath();
+      c.moveTo(tc - gw / 2 - 6, terra + 2);
+      c.bezierCurveTo(tc - gw / 2, terra - gh * 0.6, tc - gw * 0.2, terra - gh, tc, terra - gh * 0.8);
+      c.bezierCurveTo(tc + gw * 0.2, terra - gh, tc + gw / 2, terra - gh * 0.6, tc + gw / 2 + 6, terra + 2);
+      c.closePath(); c.fill(); contorno(c, 1.4);
+      c.fillStyle = "rgba(255,225,230,0.5)";
+      c.beginPath(); c.ellipse(tc - gw * 0.18, terra - gh * 0.62, gw * 0.16, 2.2, -0.2, 0, 6.3); c.fill();
+    }
+    if (!haCor) return;
+    /* il molare: i fianchi gonfi, sopra due o tre cuspidi */
+    var nc = cw > 90 ? 3 : 2, punte = [];
+    for (var i = 0; i <= nc; i++) punte.push(L + cw * i / nc);
+    var gr2 = c.createLinearGradient(0, T, 0, Bc);
+    gr2.addColorStop(0, "#fffaf0"); gr2.addColorStop(0.6, "#efe6cf"); gr2.addColorStop(1, "#cdbf9c");
+    c.fillStyle = gr2;
+    c.beginPath();
+    c.moveTo(L + cw * 0.12, Bc);
+    c.bezierCurveTo(L - cw * 0.04, Bc - (Bc - T) * 0.35, L - cw * 0.02, T + 14, L + 4, T + 10);
+    for (i = 0; i < nc; i++) {
+      var a = punte[i], b = punte[i + 1], m = (a + b) / 2, alt = T - 4 - R() * 5;
+      c.bezierCurveTo(a + (b - a) * 0.15, alt, m - (b - a) * 0.2, alt, m, alt + 2);
+      if (i < nc - 1) c.bezierCurveTo(m + (b - a) * 0.25, alt, b - 4, T + 2, b, T + 9);
+      else c.bezierCurveTo(m + (b - a) * 0.2, alt, Rr - 4, T + 2, Rr - 4, T + 10);
+    }
+    c.bezierCurveTo(Rr + cw * 0.02, T + 14, Rr + cw * 0.04, Bc - (Bc - T) * 0.35, Rr - cw * 0.12, Bc);
+    c.quadraticCurveTo(cx, Bc + 8, L + cw * 0.12, Bc);
+    c.closePath(); c.fill(); contorno(c, 2);
+    /* la luce sullo smalto, i solchi fra le cuspidi */
+    c.strokeStyle = "rgba(255,255,255,0.7)"; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(L + cw * 0.16, T + 16); c.quadraticCurveTo(L + cw * 0.1, (T + Bc) / 2, L + cw * 0.18, Bc - 8); c.stroke();
+    c.strokeStyle = "rgba(150,130,90,0.55)"; c.lineWidth = 1.4;
+    for (i = 1; i < nc; i++) { c.beginPath(); c.moveTo(punte[i], T + 9); c.quadraticCurveTo(punte[i] + 3, T + 20, punte[i] - 2, T + 28); c.stroke(); }
+    /* una carie, ogni tanto, o una crepa */
+    if (R() < 0.45) {
+      var px = L + cw * (0.35 + R() * 0.35), py = T + (Bc - T) * (0.35 + R() * 0.3);
+      c.fillStyle = "#4a3418"; c.beginPath(); c.ellipse(px, py, 5 + R() * 3, 4 + R() * 2, R(), 0, 6.3); c.fill();
+      c.fillStyle = "#1e1208"; c.beginPath(); c.ellipse(px, py, 2.4, 2, 0, 0, 6.3); c.fill();
+    } else {
+      c.strokeStyle = "rgba(110,90,60,0.6)"; c.lineWidth = 1;
+      var qx = L + cw * (0.5 + R() * 0.3), qy = T + 12;
+      c.beginPath(); c.moveTo(qx, qy); c.lineTo(qx - 4, qy + 9); c.lineTo(qx + 2, qy + 15); c.lineTo(qx - 1, qy + 24); c.stroke();
+    }
+  }
+
+  /* LA PALMA DI CENERE: il tronco curvo ad anelli che si stringe, in
+     cima un ciuffo di foglie lunghe che pendono e ondeggiano */
+  function alberoPalma(c, celle, R, t) {
+    var tr = scatola(celle, { 159: 1 }), fr = scatola(celle, { 160: 1 });
+    var col = tr.celle.slice().sort(function (a, b) { return b[1] - a[1]; });
+    var top;
+    if (col.length) {
+      var p0 = { x: (col[0][0] + 0.5) * TS, y: (col[0][1] + 1) * TS };
+      var p2 = { x: (col[col.length - 1][0] + 0.5) * TS, y: col[col.length - 1][1] * TS + 4 };
+      var p1 = { x: (col[Math.floor(col.length / 2)][0] + 0.5) * TS + (p2.x - p0.x) * 0.35, y: (p0.y + p2.y) / 2 };
+      /* il tronco: la sagoma che si stringe, poi gli anelli */
+      var N = 18, sx = [], dx = [], k;
+      for (k = 0; k <= N; k++) {
+        var s = k / N, x = (1 - s) * (1 - s) * p0.x + 2 * s * (1 - s) * p1.x + s * s * p2.x, y = (1 - s) * (1 - s) * p0.y + 2 * s * (1 - s) * p1.y + s * s * p2.y;
+        var w = 7 - 3 * s + (s < 0.08 ? (0.08 - s) * 40 : 0);
+        sx.push([x - w, y]); dx.push([x + w, y]);
+      }
+      var gr = c.createLinearGradient(p0.x - 8, 0, p0.x + 8, 0);
+      gr.addColorStop(0, "#9a8a6c"); gr.addColorStop(0.55, "#7a6a52"); gr.addColorStop(1, "#4e4232");
+      c.fillStyle = gr;
+      c.beginPath(); c.moveTo(sx[0][0], sx[0][1]);
+      for (k = 1; k <= N; k++) c.lineTo(sx[k][0], sx[k][1]);
+      for (k = N; k >= 0; k--) c.lineTo(dx[k][0], dx[k][1]);
+      c.closePath(); c.fill(); contorno(c, 1.5);
+      c.strokeStyle = "rgba(40,30,20,0.55)"; c.lineWidth = 1.2;
+      for (k = 1; k < N; k++) {
+        c.beginPath(); c.moveTo(sx[k][0] + 1, sx[k][1]); c.quadraticCurveTo((sx[k][0] + dx[k][0]) / 2, sx[k][1] + 3, dx[k][0] - 1, dx[k][1]); c.stroke();
+      }
+      top = p2;
+    } else top = { x: (fr.x0 + fr.x1 + 1) / 2 * TS, y: (fr.y0 + 1) * TS };
+    if (!fr.n) return;
+    /* le noci di cenere */
+    for (var n = 0; n < 3; n++) {
+      c.fillStyle = n % 2 ? "#3a3228" : "#4a4034";
+      c.beginPath(); c.arc(top.x - 5 + n * 5, top.y + 4 + (n % 2) * 3, 4, 0, 6.3); c.fill(); contorno(c, 1);
+    }
+    /* le foglie: una spina curva e le foglioline lungo i lati */
+    var nf = 7, vento = Math.sin(t * 1.3 + top.x * 0.01) * 0.06;
+    var lung = Math.max(52, (fr.x1 - fr.x0 + 1) * TS * 0.62);
+    for (var f = 0; f < nf; f++) {
+      var ang = -Math.PI / 2 + (f - (nf - 1) / 2) * 0.48 + (R() - 0.5) * 0.15 + vento;
+      var L = lung * (0.8 + R() * 0.3), dir = Math.cos(ang) >= 0 ? 1 : -1;
+      var pts = [];
+      for (k = 0; k <= 10; k++) {
+        var q = k / 10, a2 = ang + dir * q * q * 1.6 * Math.abs(Math.cos(ang) + 0.35);
+        var px = top.x + Math.cos(ang) * L * q + Math.cos(a2) * 0, py = top.y + Math.sin(ang) * L * q * (1 - q * 0.6) + q * q * L * 0.55;
+        pts.push([px, py]);
+      }
+      var gcol = f % 2 ? "#6e7d52" : "#5a6a42";
+      c.fillStyle = gcol;
+      for (k = 1; k < 10; k++) {
+        var ax = pts[k][0], ay = pts[k][1], bx = pts[k + 1][0] - ax, by = pts[k + 1][1] - ay, ll = Math.sqrt(bx * bx + by * by) || 1;
+        var nx = -by / ll, ny = bx / ll, fl = 11 * (1 - k / 12);
+        c.beginPath(); c.moveTo(ax, ay); c.lineTo(ax + nx * fl + bx * 0.9, ay + ny * fl + by * 0.9 + 4); c.lineTo(ax + bx * 0.6, ay + by * 0.6); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(ax, ay); c.lineTo(ax - nx * fl + bx * 0.9, ay - ny * fl + by * 0.9 + 4); c.lineTo(ax + bx * 0.6, ay + by * 0.6); c.closePath(); c.fill();
+      }
+      c.strokeStyle = "#3a4428"; c.lineWidth = 2.2;
+      c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+      for (k = 1; k <= 10; k++) c.lineTo(pts[k][0], pts[k][1]);
+      c.stroke();
+    }
+  }
+
+  /* L'ABETE DI GHIACCIO: rami a piani, scuri e blu, con la neve di
+     latte sopra e i ghiaccioli che pendono */
+  function alberoAbete(c, celle, R, t) {
+    var a = scatola(celle, { 162: 1 });
+    var cima = a.celle.filter(function (q) { return q[1] === a.y0; });
+    var cx = (cima.reduce(function (s, q) { return s + q[0]; }, 0) / cima.length + 0.5) * TS;
+    var T = a.y0 * TS - 6, Bt = (a.y1 + 1) * TS + 4, H = Bt - T;
+    var piani = Math.max(3, Math.min(6, Math.round(H / 46))), larg = Math.max(30, (a.x1 - a.x0 + 1) * TS / 2 + 8);
+    var vento = Math.sin(t * 0.9 + cx * 0.02) * 1.5;
+    for (var i = 0; i < piani; i++) {
+      var s = i / piani, yb = Bt - H * s * 0.92, w = larg * (1 - s * 0.72), alto = H / piani * 1.55;
+      var yt = yb - alto, sw = vento * s;
+      /* il ramo: un triangolo con il bordo di sotto a festoni */
+      var gr = c.createLinearGradient(0, yt, 0, yb);
+      gr.addColorStop(0, "#3e6070"); gr.addColorStop(1, "#1c3240");
+      c.fillStyle = gr;
+      c.beginPath(); c.moveTo(cx + sw, yt);
+      c.quadraticCurveTo(cx - w * 0.4 + sw, yt + alto * 0.5, cx - w, yb);
+      var fes = Math.max(3, Math.round(w / 12));
+      for (var f = 0; f < fes; f++) {
+        var xa = cx - w + 2 * w * f / fes, xb = cx - w + 2 * w * (f + 1) / fes;
+        c.quadraticCurveTo((xa + xb) / 2, yb - 7, xb, yb);
+      }
+      c.quadraticCurveTo(cx + w * 0.4 + sw, yt + alto * 0.5, cx + sw, yt);
+      c.closePath(); c.fill(); contorno(c, 1.6);
+      /* la neve sul ramo: una striscia ondulata sul lato di sopra */
+      c.fillStyle = "#eef4f6";
+      c.beginPath(); c.moveTo(cx + sw, yt - 1);
+      c.quadraticCurveTo(cx - w * 0.35 + sw, yt + alto * 0.45, cx - w * 0.78, yb - alto * 0.12);
+      c.quadraticCurveTo(cx - w * 0.5, yb - alto * 0.32, cx - w * 0.25 + sw, yt + alto * 0.55);
+      c.quadraticCurveTo(cx + sw, yt + alto * 0.42, cx + w * 0.25 + sw, yt + alto * 0.6);
+      c.quadraticCurveTo(cx + w * 0.55, yb - alto * 0.3, cx + w * 0.78, yb - alto * 0.12);
+      c.quadraticCurveTo(cx + w * 0.35 + sw, yt + alto * 0.45, cx + sw, yt - 1);
+      c.fill();
+      c.fillStyle = "rgba(170,200,215,0.7)"; c.fillRect(cx - w * 0.3, yt + alto * 0.52, w * 0.6, 1.2);
+      /* i ghiaccioli */
+      c.fillStyle = "rgba(220,240,250,0.9)";
+      for (f = 0; f < fes; f++) {
+        if (R() < 0.45) continue;
+        var gx = cx - w + 2 * w * (f + 0.5) / fes, gl = 4 + R() * 7;
+        c.beginPath(); c.moveTo(gx - 2, yb - 3); c.lineTo(gx, yb + gl); c.lineTo(gx + 2, yb - 3); c.fill();
+      }
+    }
+    /* la punta: un cristallo che luccica */
+    c.fillStyle = "#f4fbff";
+    c.beginPath(); c.moveTo(cx + vento, T - 10); c.lineTo(cx + 4 + vento, T); c.lineTo(cx + vento, T + 6); c.lineTo(cx - 4 + vento, T); c.closePath(); c.fill(); contorno(c, 1);
+  }
+
+  /* LO ZUCCHERO FILATO: una nuvola sola, gonfia, rosa e azzurra */
+  function alberoZucchero(c, celle, R, t) {
+    var z = scatola(celle, { 161: 1 });
+    var L = z.x0 * TS, Rr = (z.x1 + 1) * TS, T = z.y0 * TS, Bz = (z.y1 + 1) * TS;
+    var cx = (L + Rr) / 2, cy = (T + Bz) / 2, rx = (Rr - L) / 2 + 4, ry = (Bz - T) / 2 + 4;
+    var palle = [], n = 11 + Math.floor(R() * 4), k;
+    for (k = 0; k < n; k++) {
+      var a = k / n * 6.283 + R() * 0.3, d = 0.55 + R() * 0.25;
+      palle.push([cx + Math.cos(a) * rx * d * 0.8, cy + Math.sin(a) * ry * d * 0.75, Math.min(rx, ry) * (0.42 + R() * 0.18)]);
+    }
+    palle.push([cx, cy, Math.min(rx, ry) * 0.7]);
+    var resp = 1 + Math.sin(t * 1.7 + cx) * 0.015;
+    /* il bordo scuro, poi il rosa, poi la luce: come una nuvola di fumetto */
+    c.fillStyle = "#8a4466";
+    palle.forEach(function (p) { c.beginPath(); c.arc(p[0], p[1], p[2] * resp + 2, 0, 6.3); c.fill(); });
+    palle.forEach(function (p, i) {
+      var g = c.createRadialGradient(p[0] - p[2] * 0.3, p[1] - p[2] * 0.4, 1, p[0], p[1], p[2] * resp);
+      g.addColorStop(0, i % 4 === 0 ? "#d8ecff" : "#ffe2f0"); g.addColorStop(1, i % 4 === 0 ? "#8ab8e0" : "#e290b8");
+      c.fillStyle = g; c.beginPath(); c.arc(p[0], p[1], p[2] * resp, 0, 6.3); c.fill();
+    });
+    c.strokeStyle = "rgba(255,255,255,0.55)"; c.lineWidth = 1.2;
+    for (k = 0; k < 4; k++) {
+      var sx = cx + (R() - 0.5) * rx, sy = cy + (R() - 0.5) * ry;
+      c.beginPath(); c.arc(sx, sy, 4 + R() * 5, R() * 3, R() * 3 + 3); c.stroke();
+    }
+  }
 
   /* la crepa sul blocco che si sta scavando: 0..1 */
   B.crepa = function (c, X, Y, k) {
