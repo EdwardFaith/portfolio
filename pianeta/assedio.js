@@ -142,12 +142,57 @@
   /* ============================================================
      IL SOLDATO
      ============================================================ */
+  /* le voci dei soldati (una alla volta, non tutti insieme) */
+  var tVoce = 0;
+  var VOCI = {
+    fuoco: ["fuoco!", "mirate agli occhi!", "tenete la linea!", "ricarico!", "copritemi!", "ancora!"],
+    paura: ["indietro!", "è troppo grande!", "via, via!", "le zampe!", "si salvi chi può!"],
+    ritirata: ["ritirata!", "sono ferito!", "al bunker!", "non ce la faccio!"],
+    bloccato: ["di qui non si passa", "aggiriamo!", "tengo la posizione"]
+  };
+  function voce(e, tipo, p) {
+    if (tVoce > P.tempo || Math.random() > (p == null ? 1 : p)) return;
+    if (Math.abs(u.dxPx(e.x, C.x)) > 40 * TS) return;
+    tVoce = P.tempo + 1.6 + Math.random() * 1.5;
+    var L = VOCI[tipo];
+    FX.parla(e, L[Math.floor(Math.random() * L.length)], 1.8);
+  }
+  /* bloccato contro un muro: prima si salta, poi (se si insegue
+     qualcuno) si tiene la posizione e si spara da lì, se no si gira e
+     si prova dall'altra parte */
+  function sblocca(e, dt, vuole) {
+    if (e.aggira > 0) { e.aggira -= dt; return e.aggiraDir; }
+    if (e.tieni > 0) { e.tieni -= dt; return 0; }
+    if (vuole && Math.abs(e.vx) < 12 && !e.aria) e.incaglio = (e.incaglio || 0) + dt; else e.incaglio = Math.max(0, (e.incaglio || 0) - dt * 2);
+    if (e.incaglio > 0.35 && !e.aria) e.vy = -560;
+    if (e.incaglio > 1.6) {
+      e.incaglio = 0;
+      if (e.mira) { e.tieni = 2.5 + Math.random() * 2; voce(e, "bloccato", 0.4); return 0; }
+      e.aggira = 2 + Math.random() * 1.5; e.aggiraDir = -vuole; voce(e, "bloccato", 0.4);
+      return e.aggiraDir;
+    }
+    return vuole;
+  }
   function pensaSoldato(e, dt) {
     if (e.rabbia > 0) e.rabbia -= dt;
     e.cad = (e.cad || 0) - dt; e.lampo = Math.max(0, (e.lampo || 0) - dt); e.tCerca = (e.tCerca || 0) - dt;
     var ox = e.x, oy = e.y - 34, vuole = 0;
-    if (e.tCerca <= 0) { e.tCerca = 0.3 + Math.random() * 0.15; e.mira = bersaglio(e, 26 * TS, ox, oy); }
-    var b = e.mira = aggiorna(e.mira);
+    /* ferito grave: ha paura, torna al bunker (e lì si cura) */
+    if (!e.ritirata && e.vita < e.vitaMax * 0.3) { e.ritirata = 1; e.vaVia = e.casa; e.mira = null; voce(e, "ritirata"); }
+    if (e.tCerca <= 0 && !e.ritirata) { e.tCerca = 0.3 + Math.random() * 0.15; e.mira = bersaglio(e, 26 * TS, ox, oy); }
+    var b = e.mira = e.ritirata ? null : aggiorna(e.mira);
+    /* troppo vicino alle zampe del ragno colossale: si scappa, poi si torna a sparare */
+    var rc = AS.colosso;
+    if (rc && !rc.morto && !e.ritirata && Math.abs(u.dxPx(e.x, rc.x)) < 8 * TS) {
+      e.dir = u.dxPx(rc.x, e.x) >= 0 ? 1 : -1;
+      voce(e, "paura", 0.5);
+      e.vx += (e.dir * e.s.vel * 1.35 - e.vx) * Math.min(1, dt * 8);
+      e.vx = sblocca(e, dt, e.dir) * Math.abs(e.vx);
+      e.ang = b ? Math.atan2(b.y - oy, u.dxPx(e.x, b.x)) : (e.dir > 0 ? 0.15 : Math.PI - 0.15);
+      BE.muovi(e, dt);
+      e.passo = (e.passo || 0) + Math.abs(e.vx) * dt;
+      return;
+    }
     if (e.ruolo === "rinforzo" && !allarme() && !b && e.vaVia == null) e.vaVia = e.casa;
     if (b) {
       var dx = u.dxPx(e.x, b.x), ad = Math.abs(dx);
@@ -158,6 +203,7 @@
       if (e.cad <= 0) {
         spara(ox + Math.cos(e.ang) * 16, oy + Math.sin(e.ang) * 16, b, { vel: 950, tipo: "tracciante", danno: b.player ? 6 : 6, sparpaglia: 0.05, zitto: !b.player });
         e.lampo = 0.06; e.raffica = (e.raffica || 0) + 1;
+        if (e.raffica === 1) voce(e, "fuoco", 0.15);
         if (e.raffica >= 3) { e.raffica = 0; e.cad = 0.8 + Math.random() * 0.7; } else e.cad = 0.12;
       }
     } else {
@@ -166,11 +212,15 @@
       if (AS.colosso && !AS.colosso.morto && !e.vaVia && Math.abs(u.dxPx(e.x, AS.colosso.x)) < 70 * TS) {
         var lato = u.dxPx(AS.colosso.x, e.x) >= 0 ? 1 : -1;
         casa = AS.colosso.x + lato * 15 * TS;
+      } else if (e.ruolo === "rinforzo" && allarme() && e.vaVia == null && inCitta(txC(), 0)) {
+        /* suona la sirena: i rinforzi vengono dove sei tu, a difendere la strada */
+        casa = C.x + (e.seme > 500 ? 1 : -1) * (5 + e.seme % 5) * TS;
       }
       if (e.vaVia != null) {
         var dv = u.dxPx(e.x, e.vaVia);
         if (Math.abs(dv) < 12) { FX.fumo(e.x, e.y - 20, 3); e.morto = true; return; }
         vuole = dv > 0 ? 1 : -1;
+        if (e.ritirata) e.dir = vuole;
       } else {
         var dh = u.dxPx(e.x, casa);
         if (Math.abs(dh) > 5 * TS) vuole = dh > 0 ? 1 : -1;
@@ -183,9 +233,9 @@
       if (vuole) e.dir = vuole;
       e.ang = e.dir > 0 ? 0.15 : Math.PI - 0.15;
     }
-    var vel = e.s.vel * (b ? 0.8 : vuole && Math.abs(u.dxPx(e.x, e.casa)) > 5 * TS ? 1 : 0.4);
+    var vel = e.s.vel * (e.ritirata ? 1.15 : b ? 0.8 : vuole && Math.abs(u.dxPx(e.x, e.casa)) > 5 * TS ? 1 : 0.4);
+    vuole = sblocca(e, dt, vuole);
     e.vx += (vuole * vel - e.vx) * Math.min(1, dt * 8);
-    if (e.muro && !e.aria) e.vy = -560;
     BE.muovi(e, dt);
     e.passo = (e.passo || 0) + Math.abs(e.vx) * dt;
   }
@@ -261,13 +311,41 @@
     if (f[2] === "torretta") { delete ST.rotte[f[3]]; return true; }
     if (W.fg(f[0], f[1])) return true;          /* c'è già qualcosa: lo si lascia */
     if (sopraConiglio(f[0], f[1])) return false;
+    /* non si mura nessuno: se c'è qualcuno (non un operaio) si aspetta */
+    var X0 = f[0] * TS, Y0 = f[1] * TS;
+    for (var i = 0; i < BE.tutti.length; i++) {
+      var q = BE.tutti[i];
+      if (q.specie === "operaio" || q.morto || q.vita <= 0 || q.specie === "colosso") continue;
+      if (u.dxPx(q.x, X0 + TS) > -q.w && u.dxPx(q.x, X0) < q.w && Y0 < q.y && Y0 + TS > q.y - q.h) return false;
+    }
     W.ripara(f[0], f[1], f[2]);
     return true;
+  }
+  /* il mostro più vicino all'operaio (l'operaio non è armato: scappa) */
+  function minaccia(e, R) {
+    var best = null, bd = R;
+    for (var i = 0; i < BE.tutti.length; i++) {
+      var h = BE.tutti[i];
+      if (!ostile(h)) continue;
+      var d = Math.abs(u.dxPx(e.x, h.x)) - (h.specie === "colosso" ? 6 * TS : 0);
+      if (d < bd && Math.abs(centroY(h) - (e.y - 20)) < 8 * TS) { bd = d; best = h; }
+    }
+    return best;
   }
   function pensaOperaio(e, dt) {
     e.tLav = (e.tLav || 0) - dt;
     e.lavora = false;
     var vuole = 0;
+    var mm = minaccia(e, 9 * TS);
+    if (mm) {
+      e.dir = u.dxPx(mm.x, e.x) >= 0 ? 1 : -1;
+      if (!e.scappa) { e.scappa = 1; FX.parla(e, ["aiuto!", "un mostro!", "via!", "soldati!"][Math.floor(Math.random() * 4)], 1.6); }
+      e.vx += (sblocca(e, dt, e.dir) * e.s.vel * 1.4 - e.vx) * Math.min(1, dt * 8);
+      BE.muovi(e, dt);
+      e.passo = (e.passo || 0) + Math.abs(e.vx) * dt;
+      return;
+    }
+    e.scappa = 0;
     if (e.vaVia == null) {
       if (!ST || !ST.ferite.length || allarme()) e.vaVia = e.casa;
       else {
@@ -321,10 +399,34 @@
       if (Math.abs(dv) < 12) { FX.fumo(e.x, e.y - 20, 3); e.morto = true; return; }
       vuole = dv > 0 ? 1 : -1; e.dir = vuole;
     }
+    if (!e.lavora) vuole = sblocca(e, dt, vuole);
     e.vx += (vuole * e.s.vel - e.vx) * Math.min(1, dt * 8);
-    if (e.muro && !e.aria) e.vy = -560;
     BE.muovi(e, dt);
     e.passo = (e.passo || 0) + Math.abs(e.vx) * dt;
+  }
+
+  /* la colonna di strada più vicina (fuori dai palazzi) */
+  function strada(c, tx) {
+    for (var d = 0; d < 40; d++) for (var s = -1; s <= 1; s += 2) {
+      var x = u.giraT(tx + s * d), k = u.dxT(c.x0, x);
+      if (k < 0 || k >= c.b.w || c.edificio[k] < 0) return x;
+    }
+    return tx;
+  }
+  /* il ragno colossale pesta chi non è scappato in tempo */
+  function pesta(e) {
+    if (!P.GE || !P.GE.corpi) return;
+    var cc = P.GE.corpi();
+    for (var i = cc.length - 1; i >= 0; i--) {
+      var q = cc[i];
+      /* in strada sotto le zampe, o dentro il palazzo che crolla */
+      if (q.morto || Math.abs(u.dxPx(e.x, q.x)) > (q.pal >= 0 ? 2.5 : 3.5) * TS) continue;
+      if (q.pal >= 0 && B.solido(W.fg(Math.floor(q.x / TS), Math.floor(q.y / TS))) && W.fg(Math.floor(q.x / TS), Math.floor(q.y / TS) - 3)) continue;
+      cc.splice(i, 1);
+      if (q.p && P.SE && P.SE.portaVia) P.SE.portaVia(q.p.id);
+      FX.sangue(q.x, q.y - 20, 14);
+      if (lontT(Math.floor(q.x / TS)) < 40 && q.p) dici((q.pal >= 0 ? "il palazzo è crollato su " : "il ragno colossale ha schiacciato ") + q.p.nome + (q.p.cognome ? " " + q.p.cognome : "") + ".");
+    }
   }
 
   /* ============================================================
@@ -454,7 +556,7 @@
     e.cy = e.y - 150 + Math.sin(e.t * 2.2) * 5 + (e.sosta > 0 ? 14 : 0);
     passoGambe(e, dt);
     e.tRompi = (e.tRompi || 0) - dt;
-    if (e.tRompi <= 0) { e.tRompi = e.sosta > 0 ? 0.08 : 0.13; demolisci(e); }
+    if (e.tRompi <= 0) { e.tRompi = e.sosta > 0 ? 0.08 : 0.13; demolisci(e); pesta(e); }
     e.tSputo = (e.tSputo == null ? 2 : e.tSputo) - dt;
     if (e.tSputo <= 0) { e.tSputo = 2.4 + Math.random() * 1.2; sputa(e); }
     e.tFigli = (e.tFigli == null ? 6 : e.tFigli) - dt;
@@ -527,7 +629,19 @@
       if (allarme() && conta("rinforzo", i) < 4) { esce("soldato", bk, i, "rinforzo", casaPx); usciti = true; }
       if (ST.fase === "attacco" && !ST.carri[i] && lontT(bk.x) < 70) { ST.carri[i] = 1; esce("carro", bk, i, "carro", casaPx, { ang: -0.3 }); usciti = true; }
     });
-    if (usciti && !ST.annunciRinforzi) { ST.annunciRinforzi = 1; dici("dai bunker escono i soldati"); }
+    /* i bunker sono lontani: i rinforzi arrivano di corsa per la strada,
+       dalla parte del bunker più vicino */
+    if (allarme() && inCitta(txC(), 0)) {
+      var bi = -1, bd = 1e9;
+      c.bunker.forEach(function (bk, i) { var d = lontT(bk.x); if (d < bd) { bd = d; bi = i; } });
+      if (bi >= 0 && bd > 70) {
+        var lato = u.dxT(txC(), c.bunker[bi].x) >= 0 ? 1 : -1;
+        var sx = strada(c, u.giraT(txC() + lato * 34)), dove = { x: sx, y: W.alto[sx] };
+        if (conta("rinforzo") < 6) { esce("soldato", dove, bi, "rinforzo", sx * TS + TS / 2); usciti = true; }
+        if (ST.fase === "attacco" && !ST.carri[bi]) { ST.carri[bi] = 1; esce("carro", dove, bi, "carro", sx * TS + TS / 2, { ang: -0.3 }); usciti = true; }
+      }
+    }
+    if (usciti && !ST.annunciRinforzi) { ST.annunciRinforzi = 1; dici("arrivano i soldati"); }
   }
 
   /* ============================================================
@@ -628,8 +742,9 @@
           BE.tutti.forEach(function (q) { if (q.assalto && q.vita > 0) na++; });
           if (na < 7) {
             var sp = ["cane", "ragno", "cane", "poliziotto", "morto"][Math.floor(Math.random() * 5)];
-            var mx = C.x + ST.da * 32 * TS, mt = u.giraT(Math.floor(mx / TS));
-            BE.nasce(sp, mx, W.alto[mt] * TS - 2, { assalto: 1 });
+            /* nascono in strada, mai dentro un palazzo */
+            var mt = strada(c, u.giraT(Math.floor((C.x + ST.da * 32 * TS) / TS)));
+            BE.nasce(sp, mt * TS + TS / 2, W.alto[mt] * TS - 2, { assalto: 1 });
           }
         }
         /* troppo lontano: l'assalto finisce senza di te */

@@ -55,7 +55,7 @@
     "dimenticare i nomi", "il silenzio quando la radio si spegne", "le campane che suonano da sole",
     "i bambini che cantano per strada, di notte", "gli specchi delle case vuote", "il Bambino. Non lo nomino",
     "che spariscano anche i miei", "l'ascensore, quando si ferma fra due piani", "le scale che scendono e non finiscono",
-    "le case dove non abita più nessuno", "il ragno sotto il deserto", "i treni vuoti", "i lampioni che si spengono uno a uno",
+    "le case dove non abita più nessuno", "Gabriele, il bambino che mangia", "i treni vuoti", "i lampioni che si spengono uno a uno",
     "addormentarmi e non svegliarmi a casa", "il latte che diventa nero", "le voci nei tubi"
   ];
 
@@ -324,6 +324,8 @@
        parte; il giorno delle porte, la sera, tutti in casa */
     if (P.SE) { var se = P.SE.programma(p, oraH, aCasa); if (se !== undefined) return se; }
     var h = (oraH - p.ofs * 0.5 + 24) % 24;
+    /* la sirena, o Gabriele in città: tutti a casa, chiusi dentro */
+    if (rifugio) return aCasa(p, nella(h, 22.5, 6) ? "dorme" : "casa", "rifugio");
     if (p.eta === "bambino") {
       if (nella(h, 21, 7.3)) return aCasa(p, "dorme");
       if (nella(h, 7.3, 8)) return aCasa(p, "mangia");
@@ -469,6 +471,87 @@
   }
 
   /* ============================================================
+     LA PAURA: chi vede un pericolo scappa
+     Il pericolo: Gabriele (primogenito.js), il ragno colossale
+     dell'assedio, lui della notte delle porte, i mostri entrati in
+     città, e tu, se hai appena fatto male a qualcuno.
+     In strada si corre via, lungo il selciato, fino al bordo della
+     città; in casa ci si inginocchia e si trema. Passata la paura, si
+     riprende la strada da dove si è (la rotta si rifà da lì).
+     ============================================================ */
+  var spaventi = [], pericoli = [], tPer = 0, tGrido = 0, rifugio = false;
+  var GRIDA = {
+    Gabriele: ["è Gabriele!", "il bambino nero!", "non guardatelo!", "scappate!", "mangia la gente!", "a casa, presto!"],
+    angelo: ["l'angelo!", "ha le ali!", "gli occhi, sulle ali!", "Dio mio!", "scappate!"],
+    colosso: ["il ragno!", "ai rifugi!", "scappate!", "crolla tutto!", "via, via!"],
+    te: ["è lui!", "non farmi male!", "assassino!", "scappate!", "aiuto!"],
+    mostro: ["un mostro!", "aiuto!", "via di qui!", "chiamate i soldati!"]
+  };
+  GE.spavento = function (x, y, r, sec, segui) { spaventi.push({ x: x, y: y, r: r, t: sec || 10, segui: !!segui }); };
+  GE.pericoli = function () { return pericoli; };
+  function cercaPericoli(dt) {
+    for (var i = spaventi.length - 1; i >= 0; i--) { spaventi[i].t -= dt; if (spaventi[i].t <= 0) spaventi.splice(i, 1); }
+    tPer -= dt;
+    if (tPer > 0) return;
+    tPer = 0.2;
+    pericoli.length = 0;
+    var me = P.C, AS = P.AS, g = P.PG && P.PG.pericolo ? P.PG.pericolo() : null;
+    if (g) pericoli.push({ x: g.x, y: g.y, r: g.r, chi: P.PG.forma && P.PG.forma() >= 0.6 ? "angelo" : "Gabriele" });
+    if (AS && AS.colosso && !AS.colosso.morto) pericoli.push({ x: AS.colosso.x, y: AS.colosso.y, r: 46 * TS, chi: "colosso" });
+    var bb = P.SE && P.SE.vivo ? P.SE.vivo() : null;
+    if (bb && bb.alfa > 0.3) pericoli.push({ x: bb.x, y: bb.y, r: 18 * TS, chi: "mostro" });
+    if (P.BE) P.BE.tutti.forEach(function (q) {
+      var s = q.s;
+      if (q.vita <= 0 || q.morto || s.amico || s.neutro || s.citta || s.innocuo || s.boss) return;
+      if (q.specie === "poliziotto" || q.specie === "primogenito" || q.specie === "colosso") return;
+      pericoli.push({ x: q.x, y: q.y, r: (s.pesante ? 14 : 9) * TS, chi: "mostro" });
+    });
+    spaventi.forEach(function (s) { pericoli.push(s.segui ? { x: me.x, y: me.y, r: s.r, chi: "te" } : { x: s.x, y: s.y, r: s.r, chi: "mostro" }); });
+    if (AS && AS.ira && AS.ira()) pericoli.push({ x: me.x, y: me.y, r: 7 * TS, chi: "te" });
+    /* in casa: la sirena, o Gabriele dentro la città */
+    var dentro = g && Math.abs(u.dxT(Math.floor(g.x / TS), (C.x0 + C.x1) >> 1)) < (C.b.w >> 1) + 12;
+    rifugio = !!((AS && AS.allarme && AS.allarme()) || dentro);
+  }
+  function pericoloPer(e) {
+    var best = null, bd = 1e9;
+    for (var i = 0; i < pericoli.length; i++) {
+      var q = pericoli[i], d = Math.abs(u.dxPx(q.x, e.x));
+      if (d > q.r || Math.abs(q.y - e.y) > 10 * TS + q.r * 0.25) continue;
+      if (d / q.r < bd) { bd = d / q.r; best = q; }
+    }
+    return best;
+  }
+  /* vero se la paura ha deciso cosa fa, adesso (e muovi non serve) */
+  function paura(e, dt) {
+    if (e.posa === "scala" && !(e.paura > 0)) return false;     /* chi è sulla scala finisce la scala */
+    var q = pericoloPer(e);
+    if (q && !(e.posa === "dorme" && Math.abs(u.dxPx(q.x, e.x)) > q.r * 0.4)) {
+      e.paura = 1.6 + Math.random() * 1.2; e.daX = q.x;
+      if (!e.spaventato) {
+        e.spaventato = 1; e.parla = 0;
+        if (tGrido <= 0 && FX.parla) { tGrido = 0.45; FX.parla(e, scegliA(GRIDA[q.chi] || GRIDA.mostro), 1.8); }
+      }
+    }
+    if (!(e.paura > 0)) {
+      if (e.spaventato) { e.spaventato = 0; e.chiave = null; e.rotta = []; }
+      return false;
+    }
+    e.paura -= dt;
+    var via = u.dxPx(e.daX, e.x) >= 0 ? 1 : -1;
+    /* in casa (o in un palazzo): in ginocchio, la faccia al muro */
+    if (e.pal >= 0) { e.posa = "prega"; e.dir = via; return true; }
+    /* in strada: si corre via */
+    var v = e.p.eta === "bambino" ? 118 : e.p.eta === "vecchio" ? 66 : 122;
+    var nx = u.giraPx(e.x + via * v * dt), col = u.giraT(Math.floor(nx / TS)), k = u.dxT(C.x0, col);
+    if (k < 3 || k > C.b.w - 4) { e.posa = "prega"; e.dir = -via; return true; }   /* il bordo: più in là non si va */
+    e.x = nx; e.dir = via; e.posa = "scappa";
+    e.passo += dt * 15;
+    var ya = W.alto[col];
+    e.y += (ya * TS - e.y) * Math.min(1, dt * 12); e.yT = ya; e.pal = -1;
+    return true;
+  }
+
+  /* ============================================================
      IL PASSO: le ore, i corpi, le luci
      ============================================================ */
   GE.passo = function (dt, stato) {
@@ -513,7 +596,12 @@
       } else corpi.length = 0;
     }
     if (!vicino) { bestiole.length = 0; return; }
-    for (var j = 0; j < corpi.length; j++) if (muovi(corpi[j], dt) === false) { corpi.splice(j, 1); j--; }
+    cercaPericoli(dt);
+    tGrido -= dt;
+    for (var j = 0; j < corpi.length; j++) {
+      if (paura(corpi[j], dt)) continue;
+      if (muovi(corpi[j], dt) === false) { corpi.splice(j, 1); j--; }
+    }
     passoBestiole(dt, tx);
     luci();
     /* chi passa vicino dice qualcosa */
@@ -641,7 +729,6 @@
     var st = P.G && P.G.stato ? P.G.stato() : {};
     var am = mem.a[p.id] || 0;
     if (am >= 4) return "Tu almeno ascolti. Qui nessuno ascolta più.";
-    if (st.ragnoVinto) return "Dicono che hai svegliato il ragno sotto il deserto. E che sei tornato. Non so se crederci.";
     if (st.giorno >= 3) return "Sei qui da " + st.giorno + " giorni. Nessuno resta così tanto, se può andare via.";
     var nf = 0; for (var k in (st.fermate || {})) nf++;
     if (nf > 3) return "Ti ho visto scendere in metro. Ci vai come chi non ha paura delle sagome.";
@@ -928,7 +1015,7 @@
     c.save();
     c.translate(X, Y);
     if (posa !== "scala") c.scale(d, 1);
-    var sw = posa === "cammina" ? Math.sin(e.passo) : 0;
+    var sw = posa === "cammina" || posa === "scappa" ? Math.sin(e.passo) : 0;
     var curvo = p.eta === "vecchio" ? 2 : 0;
     var seduto = posa === "seduto";
     var prega = posa === "prega";
@@ -979,6 +1066,8 @@
     var w = Math.sin(t * 6 + e.p.id);
     switch (posa) {
       case "cammina": sc(1 + cu, -34, -sw * 0.5, 13); break;
+      /* chi scappa: le braccia in alto */
+      case "scappa": sc(-2, -35, Math.PI - 0.45 + w * 0.35, 12); sc(3, -35, Math.PI + 0.35 - w * 0.35, 12); break;
       case "scala": sc(-4, -34, Math.PI + Math.sin(e.passo) * 0.4, 12); sc(4, -34, Math.PI - Math.sin(e.passo) * 0.4, 12); break;
       case "seduto": sc(2 + cu, -33, -0.9, 11); break;
       case "prega": sc(1 + cu, -34, -2.5, 10); sc(3 + cu, -34, -2.3, 10); break;

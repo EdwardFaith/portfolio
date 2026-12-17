@@ -20,9 +20,7 @@
    Chi non attacca: le sagome con la valigia (parlano), e l'armaiolo
    della città (cambia le cose con le ossa).
 
-   IL RAGNO GRANDE COME IL SOLE dorme sopra il nido nel bosco: l'altare
-   (tasto E) lo sveglia. Scende col suo filo, sputa tela, butta giù i
-   figli; quando è ferito scende a terra e carica.
+   (Il ragno grande come il sole non c'è più: il nido nel bosco è vuoto.)
 
    Qui stanno anche i colpi in volo (P.PR), le cose cadute per terra
    e le particelle (P.FX).
@@ -83,7 +81,31 @@
     }
     return false;
   }
+  /* dentro un blocco pieno? (le piattaforme non contano) */
+  function pieno(e, x, y) {
+    var x0 = Math.floor((x - e.w) / TS), x1 = Math.floor((x + e.w - 0.01) / TS);
+    var y0 = Math.floor((y - e.h) / TS), y1 = Math.floor((y - 0.01) / TS);
+    for (var ty = y0; ty <= y1; ty++) for (var tx = x0; tx <= x1; tx++) if (B.solido(W.fg(tx, ty))) return true;
+    return false;
+  }
+  /* incastrato in un muro (un blocco rimesso a posto addosso, una
+     maceria, uno nato dentro un palazzo): si esce verso l'alto, se no
+     di lato, verso il lato più vicino che è libero */
+  function disincastra(e) {
+    var k, s;
+    for (k = 1; k <= 6; k++) if (!pieno(e, e.x, e.y - k * TS)) { e.y -= k * TS; e.vy = 0; return true; }
+    for (k = 1; k <= 5; k++) for (s = -1; s <= 1; s += 2) {
+      var nx = e.x + s * k * TS;
+      if (!pieno(e, nx, e.y)) { e.x = u.giraPx(nx); e.vx = 0; return true; }
+    }
+    return false;
+  }
+  BE.disincastra = function (e) { return pieno(e, e.x, e.y) && disincastra(e); };
   function muoviCorpo(e, dt) {
+    if (!e.s.boss && !e.s.scava && e.specie !== "colosso") {
+      e.tIncastro = (e.tIncastro || 0) - dt;
+      if (e.tIncastro <= 0) { e.tIncastro = 0.2; if (pieno(e, e.x, e.y)) disincastra(e); }
+    }
     var g = e.nuota ? 400 : 1650;
     if (!e.vola) { e.vy += g * dt; if (e.vy > 900) e.vy = 900; }
     var dx = e.vx * dt, dy = e.vy * dt;
@@ -323,7 +345,7 @@
     "«non scavare sotto il mare.»",
     "«di notte escono i morti. non guardare la lampada.»",
     "«l'armeria è in città. si paga in ossa.»",
-    "«il ragno dorme sopra il nido. l'altare lo sveglia.»",
+    "«di notte c'è un bambino che si chiama Gabriele. non dargli da mangiare.»",
     "«quello che costruisci resta. anche quando non ci sei.»",
     "«se cammini sempre dritto, torni qui.»",
     "«più giù la roccia ha gli occhi.»",
@@ -570,7 +592,9 @@
      ============================================================ */
   var boss = null;
   BE.boss = function () { return boss && boss.vita > 0 ? boss : null; };
-  BE.svegliaRagno = function (tx, ty) {
+  /* il ragno grande come il sole non c'è più: l'altare è spento */
+  BE.svegliaRagno = function () { };
+  BE.svegliaRagnoVecchio = function (tx, ty) {
     if (BE.boss()) return;
     if (P.G && P.G.statoGioco && P.G.statoGioco().ragnoVinto && !P.G.statoGioco().rivincita) {
       /* il ragno è già morto una volta: l'altare lo fa tornare, ma più debole di quanto ricordi */
@@ -1468,6 +1492,13 @@
         var r = p.tipo === "telaRagno" ? 9 : 6;
         for (var k = 0; k < 6; k++) { var an = k / 6 * 6.28 + p.t * 3; c.beginPath(); c.moveTo(X, Y); c.lineTo(X + Math.cos(an) * r, Y + Math.sin(an) * r); c.stroke(); }
         c.beginPath(); c.arc(X, Y, r * 0.6, 0, 6.3); c.stroke();
+        break;
+      }
+      case "piuma": {
+        /* la piuma d'inchiostro dell'arcangelo: nera, col bordo d'oro */
+        c.translate(X, Y); c.rotate(Math.atan2(p.vy, p.vx));
+        c.fillStyle = "#050307"; c.beginPath(); c.moveTo(-11, 0); c.quadraticCurveTo(0, -5, 10, 0); c.quadraticCurveTo(0, 5, -11, 0); c.fill();
+        c.strokeStyle = "rgba(232,190,90,0.85)"; c.lineWidth = 1; c.beginPath(); c.moveTo(-12, 0); c.lineTo(10, 0); c.stroke();
         break;
       }
       case "lacrima": c.fillStyle = "#8a0c10"; c.beginPath(); c.ellipse(X, Y, 3, 5, 0, 0, 6.3); c.fill(); break;

@@ -548,7 +548,7 @@
       else if (q.npc) { var pq = P.GE.chi(q.gid); nome = pq ? "E · " + pq.nome : ""; qx = pq ? u.dxPx(cam.x, pq.x) * zoom : 0; qy = pq ? (pq.y - 76 - cam.y) * zoom : 0; }
       else {
         var dd = D[q.id];
-        nome = dd.usa === "cassa" ? "E · apri" : dd.usa === "porta" ? (q.id === 28 ? "E · apri la porta" : "E · chiudi la porta") : dd.usa === "metro" ? "E · scendi alla metro" : dd.usa === "altare" ? (BE.boss() ? "" : "E · sveglia il ragno") : dd.usa === "ascensore" ? "E · l'ascensore" : dd.usa === "armadio" ? (C.nascosto ? "E · esci" : "E · nasconditi") : dd.usa === "letto" ? (C.nascosto ? "E · esci" : "E · sotto il letto") : dd.usa === "botola" ? (C.nascosto ? "E · esci" : "E · nella botola") : P.RG ? P.RG.etichetta(dd.usa) : "";
+        nome = dd.usa === "cassa" ? "E · apri" : dd.usa === "porta" ? (q.id === 28 ? "E · apri la porta" : "E · chiudi la porta") : dd.usa === "metro" ? "E · scendi alla metro" : dd.usa === "ascensore" ? "E · l'ascensore" : dd.usa === "armadio" ? (C.nascosto ? "E · esci" : "E · nasconditi") : dd.usa === "letto" ? (C.nascosto ? "E · esci" : "E · sotto il letto") : dd.usa === "botola" ? (C.nascosto ? "E · esci" : "E · nella botola") : P.RG ? P.RG.etichetta(dd.usa) : "";
         qx = (u.dxPx(cam.x, q.tx * TS + TS / 2)) * zoom; qy = (q.ty * TS - 8 - cam.y) * zoom;
       }
       if (nome) {
@@ -667,7 +667,7 @@
       var preso = morteInfo.chi === "bambino";
       c.font = "bold 44px " + FONT; c.fillStyle = "#e9dfcb"; c.fillText(mangiato ? "TI HA MANGIATO" : preso ? "TI HA PRESO" : "SEI MORTO", VW / 2, VH * 0.42);
       c.font = "14px " + FONT; c.fillStyle = "rgba(235,228,209,0.75)";
-      c.fillText(mangiato ? "il primogenito dello Scrittore non muore. Adesso è più grande. A una certa, si scappa." : preso ? "lui non si ferisce. Si scappa, ci si nasconde." : morteInfo.perse ? "le ossa che avevi addosso sono rimaste per terra: " + morteInfo.perse : "ti svegli dove ti sei svegliato la prima volta", VW / 2, VH * 0.42 + 34);
+      c.fillText(mangiato ? "Gabriele ti ha mangiato. Adesso è più grande. A una certa, si scappa." : preso ? "lui non si ferisce. Si scappa, ci si nasconde." : morteInfo.perse ? "le ossa che avevi addosso sono rimaste per terra: " + morteInfo.perse : "ti svegli dove ti sei svegliato la prima volta", VW / 2, VH * 0.42 + 34);
       c.globalAlpha = 1; c.textAlign = "left";
     }
   }
@@ -1234,7 +1234,7 @@
               ["clic", "piccone: scava · blocco: costruisce · arma: colpisce"], ["tasto destro", "lo stesso, nel muro di fondo"],
               ["Z", "inverte davanti e fondo"], ["1…0, rotella", "la barra"], ["E", "casse, porte, armeria, il treno, altare, i banchi"], ["C", "il crafting: con le mani, poi sul tavolo da lavoro e nella fornace"],
               ["I", "zaino"], ["Q", "butta"], ["M", "mappa (due volte: il giro)"], ["R", "radio"]].map(function (r) { return "<kbd>" + r[0] + "</kbd><span>" + r[1] + "</span>"; }).join("") +
-              "</div><h3>il pianeta</h3><p>Gira su sé stesso: chi cammina sempre dritto torna dove è partito. Diciassette posti in fila, dal mare nero alla piana di cenere; nel mezzo, Lucidus City. Sotto, sette strati: le cantine, le fogne, le miniere, la città sepolta, il lago, lo stomaco, la cameretta. All'armeria in città le ossa diventano armi.</p><p>Il ragno grande come il sole dorme sopra il nido, nel bosco. L'altare lo sveglia.</p>";
+              "</div><h3>il pianeta</h3><p>Gira su sé stesso: chi cammina sempre dritto torna dove è partito. Diciassette posti in fila, dal mare nero alla piana di cenere; nel mezzo, Lucidus City. Sotto, sette strati: le cantine, le fogne, le miniere, la città sepolta, il lago, lo stomaco, la cameretta. All'armeria in città le ossa diventano armi.</p><p>Di notte, dove non c'è luce, gira Gabriele, il bambino ombra. Mangia, e ogni volta è più grande. Quando ha mangiato abbastanza, non è più un bambino.</p>";
           }
         },
         { id: "metro", nome: "scendi alla metro", azione: function () { menu.chiudi(); G.vaiStazione(); } },
@@ -1476,7 +1476,7 @@
     /* ---- il disegno ---- */
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = true;
-    CI.disegna(ctx, camX, camY, VW, VH, stato.ora, t, zoom, !stato.ragnoVinto && !BE.boss());
+    CI.disegna(ctx, camX, camY, VW, VH, stato.ora, t, zoom, false);
     if (P.AS) P.AS.disegnaLontano(ctx, camX, camY, VW, VH, t, zoom);
     ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
     /* la fossa dei binari e il treno: dietro i blocchi, davanti al cielo */

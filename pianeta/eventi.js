@@ -26,7 +26,17 @@
     var W = P.W, b = W.BIOMA && (W.BIOMA.citta || W.BIOMI.filter(function (q) { return q.citta; })[0]);
     var f = b && W.fermate && W.fermate[b.i != null ? b.i : W.BIOMI.indexOf(b)];
     if (!f) { dici("non c'è nessuna città su questo pianeta"); return; }
-    G().teletrasporta(f.porta + 6, f.by - 1, poi);
+    /* la fermata è sotto terra: una volta lì (la città adesso c'è), su in piazza */
+    G().teletrasporta(f.porta + 6, f.by - 1, function () {
+      var c = W.citta;
+      if (c && c.pronta && c.piazza) {
+        /* al bordo della piazza: in mezzo c'è la scala che scende alla metro */
+        var x = c.piazza.x0 + 4;
+        P.C.posa(x, W.alto[P.u.giraT(x)] - 3);
+        if (P.C.y > (W.alto[P.u.giraT(x)] + 1) * P.TS) P.C.posa(x = c.piazza.x1 - 4, W.alto[P.u.giraT(x)] - 3);
+      }
+      if (poi) poi();
+    });
   }
   function ora(h) { var s = S(); if (s) s.ora = ((h / 24) % 1 + 1) % 1; }
   /* il primo giorno, da domani in poi, che ha quella fase della settimana */
@@ -62,31 +72,25 @@
       } }
     ] },
     { nome: "le ombre", voci: [
-      { n: "il bambino ombra", d: "si fa notte: arriva dove non c'è luce", fn: function () {
-        var s = S(); if (!s) return;
-        if (!P.CI.notte(s.ora)) ora(23);
-        s.ombra = s.ombra || { cresce: 0, t: 0, visto: 0, giorno: s.giorno };
-        s.ombra.tregua = 0; s.ombra.t = 0; s.ombra.giorno = s.giorno;
-        dici("si è fatto buio. Allontanati dalle luci.");
+      { n: "Gabriele, il bambino ombra", d: "arriva adesso, chino su qualcuno", fn: function () {
+        if (!P.PG || !P.PG.stato()) return;
+        if (P.PG.lui()) { dici("Gabriele è già qui"); return; }
+        P.PG.chiama(); dici("qualcuno sta mangiando, non lontano da qui");
       } },
-      { n: "il primogenito dello Scrittore", d: "arriva adesso", fn: function () {
-        var st = P.PG && P.PG.stato();
-        if (!st) return;
-        if (P.PG.lui()) { dici("il primogenito è già qui"); return; }
-        P.PG.chiama(); dici("qualcuno ti sta cercando");
-      } },
-      { n: "il primogenito, cresciuto", d: "la sua forma peggiore, adesso", fn: function () {
-        var st = P.PG && P.PG.stato();
-        if (!st) return;
-        if (st.cresce < 12) P.PG.cresci(12 - st.cresce);
+      { n: "Gabriele con le ali", d: "a metà strada fra bambino e arcangelo", fn: function () {
+        var st = P.PG && P.PG.stato(); if (!st) return;
+        if (st.cresce < 7) P.PG.cresci(7 - st.cresce);
         if (!P.PG.lui()) P.PG.chiama();
-        dici("il primogenito è cresciuto");
       } },
-      { n: "il ragno grande come il sole", d: "si sveglia sopra di te", fn: function () {
-        if (P.BE.boss()) { dici("il ragno è già sveglio"); return; }
-        var x = tx(), W = P.W;
-        P.BE.svegliaRagno(x, W.alto[P.u.giraT(x)]);
-      } }
+      { n: "Gabriele arcangelo", d: "la trasformazione: ali piene d'occhi, aureola, piume", fn: function () {
+        var st = P.PG && P.PG.stato(); if (!st) return;
+        if (!P.PG.lui()) P.PG.chiama();
+        setTimeout(function () { if (st.cresce < 9.6) P.PG.cresci(9.6 - st.cresce); }, 2500);
+      } },
+      { n: "Gabriele in città", d: "a Lucidus City, fra la gente: guarda come scappano", fn: function () {
+        inCitta(function () { var st = P.PG && P.PG.stato(); if (!st) return; if (!P.PG.lui()) P.PG.chiama(); });
+      } },
+      { n: "Gabriele mangia, lontano", d: "da qualche parte qualcuno non torna a casa", fn: function () { if (P.PG) P.PG.mangiaOra(); } }
     ] },
     { nome: "il tempo", voci: [
       { n: "alba", d: "le 6:00", fn: function () { ora(6); } },

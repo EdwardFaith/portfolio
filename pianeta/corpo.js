@@ -705,8 +705,6 @@
       P.G && P.G.apriCassa && P.G.apriCassa(q.tx, q.ty);
     } else if (d.usa === "metro") {
       P.G && P.G.vaiStazione && P.G.vaiStazione();
-    } else if (d.usa === "altare") {
-      P.BE && P.BE.svegliaRagno && P.BE.svegliaRagno(q.tx, q.ty);
     } else if (d.usa === "ascensore") {
       P.G && P.G.apriAscensore && P.G.apriAscensore(q.tx, q.ty);
     } else if (d.usa === "armadio") {

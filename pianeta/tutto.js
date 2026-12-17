@@ -56,6 +56,8 @@
     if (daX != null && t.tipo !== "sagoma") e.x = u.giraPx(e.x + (u.dxPx(daX, e.x) >= 0 ? 1 : -1) * 6);
     if (e.vita > 0) {
       if (t.tipo === "persona" && FX && FX.parla) FX.parla(e, scegli(["ahi!", "perché?", "basta!", "aiuto!"]), 1.4);
+      /* chi è colpito (e chi guarda) scappa da te */
+      if (t.tipo === "persona" && P.GE && P.GE.spavento) P.GE.spavento(0, 0, 12 * TS, 10, true);
       if (t.tipo === "cane" && FX && FX.parla) FX.parla(e, "kaì!", 1);
       return true;
     }
@@ -80,6 +82,8 @@
         if (Math.abs(u.dxPx(q.x, t.x)) < 14 * TS && FX && FX.parla && Math.random() < 0.7) FX.parla(q, scegli(GRIDA), 2.2);
       });
       if (P.AS && P.AS.provoca) P.AS.provoca(t.x);
+      /* e adesso hanno paura di te: chi ti vede scappa */
+      if (P.GE && P.GE.spavento) P.GE.spavento(0, 0, 18 * TS, 25, true);
     } else if (t.tipo === "cane" || t.tipo === "gatto") {
       togli(P.GE.bestiole(), e);
       if (P.BE && Math.random() < 0.5) P.BE.cadi(t.x, t.y - 8, { id: "osso", n: 1 });

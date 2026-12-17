@@ -879,9 +879,8 @@
       if (R() < 0.6) metti(cx + i, top + 1, 30);
       for (y = top + 2; y < h; y++) if (R() < 0.05) metti(cx + i, y, 30);
     }
-    metti(cx, h - 1, 34);
     metti(cx - 3, h - 1, 24); metti(cx + 3, h - 1, 24);
-    W.luoghi.nido = { x: cx, y: h - 1, nome: "il nido" };
+    W.luoghi.nido = { x: cx, y: h - 1, nome: "il nido vuoto" };
   }
 
   /* ---- LE CANTINE sotto terra ---------------------------------- */
