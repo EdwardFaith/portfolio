@@ -1238,7 +1238,8 @@
         vecchio: { an: analyser, da: dataArray }
       };
       analyser = anV; dataArray = new Uint8Array(anV.frequencyBinCount);
-      if (mediaDest && src) { var gm = audioCtx.createGain(); src.connect(gm); gm.connect(mediaDest); LIVE.gm = gm; }   // il rec registra anche il microfono
+      if (src && window.VoceFx) VoceFx.crea(audioCtx, src, mediaDest);   // la voce passa dagli effetti (megafono, donna, bimbo...) e va nel rec
+      else if (mediaDest && src) { var gm = audioCtx.createGain(); src.connect(gm); gm.connect(mediaDest); LIVE.gm = gm; }   // il rec registra anche il microfono
       M.tempo = function () { return (performance.now() - LIVE.t0) / 1000; };
       costruisci(P); segI = 0; segPrima = -1; trans = null; lampo = -9; cambio = -9; evI = 0; if (EF) EF.dimentica();
       $('vuoto').style.display = 'none'; bPlay.disabled = true; bRec.disabled = false;
@@ -1248,6 +1249,7 @@
   };
   M.fermaLive = function (subito) {
     if (!LIVE) return;
+    try { if (window.VoceFx) VoceFx.chiudi(); } catch (e) { }
     try { if (LIVE.flusso) LIVE.flusso.getTracks().forEach(function (x) { x.stop(); }); if (LIVE.src) LIVE.src.disconnect(); if (padBus) padBus.disconnect(LIVE.guad); if (LIVE.gm) LIVE.gm.disconnect(); } catch (e) { }
     analyser = LIVE.vecchio.an; dataArray = LIVE.vecchio.da;
     LIVE = null; M.tempo = null;
@@ -1628,11 +1630,12 @@
     TIENI = n || null;
     var P = pianoOra();
     if (TIENI) { M.mandaInOnda(TIENI); return TIENI; }
-    // liberata: con una canzone tornano le visual che aveva scelto la regia
-    if (P && !LIVE) {
-      var t = adesso(), cambiate = false;
-      P.forEach(function (x) { if (x.tenuta) { if (x.t0 > t + 0.05) { x.k = x.tenuta.k; if (x.tenuta.n != null) x.n = x.tenuta.n; else delete x.n; cambiate = true; } delete x.tenuta; } });
-      if (cambiate) { costruisci(P); segI = 0; segPrima = -1; trans = null; }
+    // liberata: con una canzone TORNA TUTTO alla regia: sia le visual tenute sia i tagli fatti a mano si rifanno da soli
+    // (il piano e' sempre uguale per lo stesso pezzo; restano solo i pezzi bloccati a mano nella timeline)
+    var tr = M.traccia();
+    if (tr && tr.piano && !LIVE) {
+      tr.piano = ripianifica(tr);
+      costruisci(tr.piano); segI = 0; segPrima = -1; trans = null;
     } else if (LIVE && LIVE.soloRadio) taglioLive(adesso(), 'V', null, 'rit');   // in VOCE: torna la bocca
     avvisa();
     return null;

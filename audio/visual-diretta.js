@@ -11,6 +11,7 @@
   'use strict';
   var M = window.MONTATORE, $ = function (id) { return document.getElementById(id); };
   var G = $('vd-griglia'); if (!M || !G || !M.mandaInOnda) return;
+  function visibile() { var d = $('dt-visual'), p = $('p-musica'); return !!(d && p && p.classList.contains('on') && d.open); }
   var VA = window.VisualAscii, LS = window.LiminalStoria;
   var CHIAVE = 'montatore-anteprime-1', ANTE = {};
   try { ANTE = JSON.parse(localStorage.getItem(CHIAVE) || '{}') || {}; } catch (e) { ANTE = {}; }
@@ -113,11 +114,11 @@
     }
     $('vd-auto').classList.toggle('spento', !ten && !(M.modo() === 'voce' && ora && ora !== 'radio'));
   }
-  setInterval(function () { if ($('p-visual').classList.contains('on')) segna(); }, 300);
+  setInterval(function () { if (visibile()) segna(); }, 300);
 
-  /* ---- tasti: ← → la precedente / la successiva tra quelle visibili (solo con la scheda VISUAL aperta) ---- */
+  /* ---- tasti: ← → la precedente / la successiva tra quelle visibili (solo con la scheda LE VISUAL aperta, in MUSICA) ---- */
   document.addEventListener('keydown', function (e) {
-    if (!$('p-visual').classList.contains('on')) return;
+    if (!visibile()) return;
     if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'checkbox') return;
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     var vis = Array.prototype.filter.call(G.children, function (x) { return !x.hidden; }); if (!vis.length) return;
@@ -164,7 +165,7 @@
   }
   function prossima() {
     if (lavora) return;
-    if (!$('p-visual').classList.contains('on')) return;
+    if (!visibile()) return;
     var n = coda.shift(); if (n == null) return;
     if (ANTE[n] || !carte[n]) { prossima(); return; }
     lavora = true;
@@ -181,9 +182,9 @@
     prossima();
   }
   // quando la scheda si apre (o quando arrivano nuove visual scaricate) si riprende
-  new MutationObserver(function () { if ($('p-visual').classList.contains('on')) { segna(); if (!lavora) riempiCoda(); } })
-    .observe($('p-visual'), { attributes: true, attributeFilter: ['class'] });
-  setInterval(function () { if ($('p-visual').classList.contains('on') && !lavora && !coda.length) riempiCoda(); }, 15000);
+  new MutationObserver(function () { if (visibile()) { segna(); if (!lavora) riempiCoda(); } })
+    .observe($('ins'), { attributes: true, subtree: true, attributeFilter: ['class', 'open'] });
+  setInterval(function () { if (visibile() && !lavora && !coda.length) riempiCoda(); }, 15000);
 
   disegna();
   // la griglia dei disegni di prima (nascosta) resta per chi la usa: quando cambia, si rifanno i pallini

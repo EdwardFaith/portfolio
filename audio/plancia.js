@@ -31,8 +31,8 @@
   function titoloCarta(c) { var t = c.querySelector('h4, summary'); return t ? t.textContent.replace(/\s+/g, ' ').trim().toUpperCase() : ''; }
   function regiaOra() { var b = document.querySelector('#regia2 button.on'); return b ? b.dataset.r : 'musica'; }
   var ORDINE = {
-    musica: ['LA REGIA', 'DA SCARICARE', 'LE INQUADRATURE', 'LO STILE DEL MONTAGGIO', 'LE CANZONI', 'IN CODA', 'GLI EFFETTI DAL VIVO', 'I DISEGNI', 'LE VISUAL IN SIMBOLI', 'GLI EFFETTI AUTOMATICI'],
-    video: ['LA REGIA', 'DA SCARICARE', 'I DISEGNI', 'LE VISUAL IN SIMBOLI', 'LO STILE DEL MONTAGGIO', 'LE CANZONI', 'IN CODA', 'GLI EFFETTI DAL VIVO', 'GLI EFFETTI AUTOMATICI']
+    musica: ['LA REGIA', 'DA SCARICARE', 'LE VISUAL (', 'LE INQUADRATURE', 'LO STILE DEL MONTAGGIO', 'LE CANZONI', 'IN CODA', 'GLI EFFETTI DAL VIVO', 'I DISEGNI', 'LE VISUAL IN SIMBOLI', 'GLI EFFETTI AUTOMATICI'],
+    video: ['LA REGIA', 'LE VISUAL (', 'DA SCARICARE', 'I DISEGNI', 'LE VISUAL IN SIMBOLI', 'LO STILE DEL MONTAGGIO', 'LE CANZONI', 'IN CODA', 'GLI EFFETTI DAL VIVO', 'GLI EFFETTI AUTOMATICI']
   };
   function ordinate(P) {
     if (P.id !== 'p-musica') return P._carte;
@@ -70,8 +70,8 @@
      (la regia e le sue impostazioni, le canzoni; la ripresa e la musica per la voce; la scaletta per gli spot).
      Quello che apri o chiudi tu resta cosi' anche la volta dopo. */
   var APERTE = {
-    'p-musica': ['LA REGIA', 'DA SCARICARE', 'LE INQUADRATURE', 'LE CANZONI', 'IN CODA'].concat(regiaOra() === 'video' ? ['LE VISUAL IN SIMBOLI'] : []),
-    'p-voce': ['LA RIPRESA', 'PREPARA LA MUSICA', 'RADIO KAOSS', 'LA MUSICA DELLA HOST'],
+    'p-musica': ['LA REGIA', 'LE VISUAL (', 'DA SCARICARE', 'LE INQUADRATURE', 'LE CANZONI', 'IN CODA'].concat(regiaOra() === 'video' ? ['LE VISUAL IN SIMBOLI'] : []),
+    'p-voce': ['LA RIPRESA', 'GLI EFFETTI DELLA VOCE', 'PREPARA LA MUSICA', 'RADIO KAOSS', 'LA MUSICA DELLA HOST'],
     'p-video': ['LA RIPRESA', 'IN SCALETTA', 'AGGIUNGI']
   };
   var tend = {}; try { tend = JSON.parse(localStorage.getItem('montatore-tendine') || '{}'); } catch (e) { }

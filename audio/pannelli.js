@@ -391,7 +391,7 @@
     video: [['auto', 'REGIA', 'taglia da sola'], ['solo', 'SOLO IL VIDEO', 'a tutto quadro, senza orchestra'], ['schermo', 'SCHERMO', 'il video con la sala intorno'], ['campo', 'TUTTA LA SALA', 'l\'orchestra intera']]
   };
   var NOTE = {
-    voce: 'Cosa riprende la camera mentre parli. REGIA: il primo piano della bocca quando parli, quando taci stacca sullo schermo e sulla sala. Le visual sullo schermo le scegli in VISUAL.',
+    voce: 'Cosa riprende la camera mentre parli. REGIA: il primo piano della bocca quando parli, quando taci stacca sullo schermo e sulla sala. Le visual sullo schermo le scegli in MUSICA, nella scheda LE VISUAL.',
     video: 'Cosa riprende la camera mentre un video è sullo schermo della sala. REGIA: tiene lo schermo e ogni tanto stacca sulla sala.'
   };
   var blocchi = [];

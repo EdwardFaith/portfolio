@@ -287,7 +287,6 @@
       <button data-p="musica"><i>♪</i>MUSICA<small>le canzoni, la regia</small></button>
       <button data-p="voce"><i>◉</i>VOCE<small>la bocca parla con te</small></button>
       <button data-p="video"><i>▶</i>VIDEO E SPOT<small>link, pubblicità, sponsor</small></button>
-      <button data-p="visual"><i>◈</i>VISUAL<small>scegli cosa va in onda</small></button>
     </nav>
     <div id="sala-sw" title="la sala dell'orchestra (in MUSICA con l'orchestra, in VOCE, coi video sullo schermo della sala)"><span>SALA</span><button data-s="2d"><b>2D</b><small>disegnata</small></button><button data-s="3d"><b>3D</b><small id="sala-sw-3d">teatro</small></button></div>
     <div id="traccia"><div id="tracce"></div><span id="stato">nessuna traccia</span></div>
@@ -345,6 +344,29 @@
         <div class="riga-c"><button class="bt forte" id="vs-scarica">⬇ scarica</button><button class="bt" id="vs-svuota">svuota</button></div>
         <small class="vs-nota">scaricate una volta, restano nel browser: il montatore non le riscarica più. Se ne arrivano di nuove, «aggiorna» prende solo quelle.</small>
       </details>
+      <!-- LE VISUAL: scegli cosa va in onda, o lascia la regia automatica -->
+      <details id="dt-visual" open><summary>LE VISUAL (COSA VA IN ONDA)</summary>
+<div class="vd-testa">
+        <div class="vd-ora"><div class="vd-ora-img" id="vd-ora-img"></div><div><small>IN ONDA ADESSO</small><b id="vd-ora-nome">—</b><span id="vd-ora-stato">la regia sceglie da sola</span></div></div>
+        <div class="vd-com">
+          <button class="bt forte" id="vd-auto" title="la regia torna a scegliere da sola, a tempo di musica">◉ REGIA AUTOMATICA</button>
+          <label class="vd-tieni" title="acceso: la visual che tocchi resta in onda finche' non premi REGIA AUTOMATICA"><input type="checkbox" id="vd-tieni"><span><b>TIENI</b> quella che tocco</span></label>
+        </div>
+      </div>
+      <div class="vd-filtri">
+        <div class="vd-f" id="vd-f"><button data-f="tutte" class="on">TUTTE</button><button data-f="disegni">DISEGNI</button><button data-f="simboli">SIMBOLI</button><button data-f="regia">IN REGIA</button></div>
+        <input class="sc" id="vd-cerca" placeholder="cerca…">
+        <span class="vd-aiuto">tocca: <b>va in onda subito</b> · <b>●</b> nell'angolo: entra o no nella regia automatica · tasti ← → : la precedente / la successiva</span>
+      </div>
+      <div class="vd-griglia" id="vd-griglia"></div>
+      <div class="vd-sotto">
+        <div><div class="vs-titolo">COSA SCEGLIE LA REGIA AUTOMATICA</div>
+          <div class="scelta3" id="vs-mix"><button data-m="disegni"><b>SOLO DISEGNI</b><small>quelli di liminal.exe</small></button><button data-m="tutti"><b>TUTTI E DUE</b><small>disegni e simboli</small></button><button data-m="simboli"><b>SOLO SIMBOLI</b><small>le visual in caratteri</small></button></div>
+          <div class="riga-c"><button class="bt" id="d-tutti">tutte in regia</button><button class="bt" id="d-nessuno">nessun disegno</button></div></div>
+        <div><div class="vs-titolo">I COLORI DEI SIMBOLI</div><div class="scelta3 sei" id="vs-col"></div></div>
+      </div>
+      <div class="griglia-d" id="d-griglia" hidden></div>
+      </details>
       <h4>IN CODA</h4>
       <div class="lista-o" id="coda-m"></div>
       <h4>LE CANZONI</h4>
@@ -382,6 +404,12 @@
       <div class="metri" style="grid-template-columns:1fr;height:14px"><div><i id="l-livello" style="height:100%;width:0;right:auto;transition:width .06s"></i></div></div>
       <div class="riga-c"><select class="sc" id="l-ingresso" style="flex:1"><option value="">ingresso predefinito</option></select></div>
       <div class="fxr" style="grid-template-columns:1fr 120px"><label>SENSIBILITA'<small>quanto forte sente</small></label><input type="range" id="l-gain" min="20" max="400" value="100"></div>
+      <h4>GLI EFFETTI DELLA VOCE</h4>
+      <p class="nota">Il microfono passa da qui prima di uscire: megafono, donna, bimbo, mostro&hellip; Scegli e lo senti subito (usa le <b>cuffie</b>, o le casse lontane dal microfono: altrimenti fischia). Va anche nel rec.</p>
+      <div class="scelta3 sei" id="vfx-lista"></div>
+      <div class="fxr" style="grid-template-columns:1fr 120px"><label>TONO<small>semitoni: <b id="vfx-tono-v">0</b> (&minus; grave, + acuto)</small></label><input type="range" id="vfx-tono" min="-12" max="12" step="1" value="0"></div>
+      <label class="vd-tieni" style="margin-top:6px"><input type="checkbox" id="vfx-ascolta"><span>ascolta la voce con l'effetto</span></label>
+      <small class="vs-nota" id="vfx-stato"></small>
       <h4>PREPARA LA MUSICA</h4>
       <p class="nota">Mentre parli scegli le canzoni che vengono dopo: si scaricano subito, partono quando premi MUSICA.</p>
       <div class="riga-c"><select class="sc" id="coda-sel" style="flex:1"></select><button class="bt" id="coda-agg">+ coda</button></div>
@@ -408,29 +436,6 @@
       <div class="campo"><input id="o-url" placeholder="link di YouTube o di un sito" style="flex:2"><input id="o-nome" placeholder="nome"></div>
       <div class="riga-c"><button class="bt forte" id="o-agg">+ aggiungi il link</button><label class="bt" for="f-video">+ carica un video</label><input id="f-video" class="nascosto" type="file" accept="video/*" multiple></div>
       <div class="riga-c"><button class="bt" id="o-chiudi">chiudi il link aperto</button><button class="bt" id="o-spot">rimetti gli spot del sito</button></div>
-    </div>
-    <!-- ======================= VISUAL (in diretta) ======================= -->
-    <div class="pannello libero" id="p-visual">
-      <div class="vd-testa">
-        <div class="vd-ora"><div class="vd-ora-img" id="vd-ora-img"></div><div><small>IN ONDA ADESSO</small><b id="vd-ora-nome">—</b><span id="vd-ora-stato">la regia sceglie da sola</span></div></div>
-        <div class="vd-com">
-          <button class="bt forte" id="vd-auto" title="la regia torna a scegliere da sola, a tempo di musica">◉ REGIA AUTOMATICA</button>
-          <label class="vd-tieni" title="acceso: la visual che tocchi resta in onda finche' non premi REGIA AUTOMATICA"><input type="checkbox" id="vd-tieni"><span><b>TIENI</b> quella che tocco</span></label>
-        </div>
-      </div>
-      <div class="vd-filtri">
-        <div class="vd-f" id="vd-f"><button data-f="tutte" class="on">TUTTE</button><button data-f="disegni">DISEGNI</button><button data-f="simboli">SIMBOLI</button><button data-f="regia">IN REGIA</button></div>
-        <input class="sc" id="vd-cerca" placeholder="cerca…">
-        <span class="vd-aiuto">tocca: <b>va in onda subito</b> · <b>●</b> nell'angolo: entra o no nella regia automatica · tasti ← → : la precedente / la successiva</span>
-      </div>
-      <div class="vd-griglia" id="vd-griglia"></div>
-      <div class="vd-sotto">
-        <div><div class="vs-titolo">COSA SCEGLIE LA REGIA AUTOMATICA</div>
-          <div class="scelta3" id="vs-mix"><button data-m="disegni"><b>SOLO DISEGNI</b><small>quelli di liminal.exe</small></button><button data-m="tutti"><b>TUTTI E DUE</b><small>disegni e simboli</small></button><button data-m="simboli"><b>SOLO SIMBOLI</b><small>le visual in caratteri</small></button></div>
-          <div class="riga-c"><button class="bt" id="d-tutti">tutte in regia</button><button class="bt" id="d-nessuno">nessun disegno</button></div></div>
-        <div><div class="vs-titolo">I COLORI DEI SIMBOLI</div><div class="scelta3 sei" id="vs-col"></div></div>
-      </div>
-      <div class="griglia-d" id="d-griglia" hidden></div>
     </div>
   </aside>
 
@@ -481,7 +486,8 @@
 <script src="sala3d.js?v=2"></script>
 <script src="visual/indice.js"></script>
 <script src="visual-ascii.js"></script>
-<script src="montatore.js?v=3"></script>
+<script src="voce-fx.js?v=1"></script>
+<script src="montatore.js?v=4"></script>
 <script src="timeline.js"></script>
 <script src="progetto.js"></script>
 <script src="mp4mux.js"></script>
@@ -489,11 +495,11 @@
 <script src="cartella.js"></script>
 <script src="gif.js"></script>
 <script src="interfaccia.js?v=3"></script>
-<script src="pannelli.js?v=4"></script>
-<script src="visual-diretta.js?v=1"></script>
+<script src="pannelli.js?v=5"></script>
+<script src="visual-diretta.js?v=2"></script>
 <script src="lib/qrcode.js"></script>
 <script src="lib/peerjs.min.js"></script>
 <script src="telefono.js"></script>
-<script src="plancia.js?v=3"></script>
+<script src="plancia.js?v=5"></script>
 </body>
 </html>
