@@ -61,8 +61,17 @@
   }
   function tutte() { document.querySelectorAll('.pannello.on').forEach(function (P) { P._n = 0; impagina(P); }); }
   addEventListener('resize', function () { document.querySelectorAll('.pannello.on').forEach(impagina); });
+  /* LE VISUAL stanno dappertutto (MUSICA e VOCE): e' una scheda sola, che si sposta nel pannello che hai aperto */
+  var VIS = (document.getElementById('dt-visual') || {}).closest ? document.getElementById('dt-visual').closest('.carta') : null;
+  function visualQui() {
+    var P = document.querySelector('.pannello.on'); if (!VIS || !P || (P.id !== 'p-musica' && P.id !== 'p-voce') || VIS._in === P) return;
+    ['p-musica', 'p-voce'].forEach(function (id) { var Q = document.getElementById(id); if (Q && Q._carte) Q._carte = Q._carte.filter(function (c) { return c !== VIS; }); });
+    var k = P._carte.findIndex(function (c) { return /^LA RIPRESA/.test(titoloCarta(c)); });
+    P._carte.splice(k + 1, 0, VIS); VIS._in = P; P._n = 0;
+  }
+  var primaP = document.getElementById('p-musica'); if (VIS) VIS._in = primaP;
   // quando cambia la sezione il pannello nuovo si impagina appena si vede
-  new MutationObserver(function () { document.querySelectorAll('.pannello.on').forEach(function (P) { impagina(P); }); })
+  new MutationObserver(function () { visualQui(); document.querySelectorAll('.pannello.on').forEach(function (P) { impagina(P); }); })
     .observe(document.getElementById('ins'), { attributes: true, subtree: true, attributeFilter: ['class'] });
   tutte();
   setTimeout(tutte, 600);   // le schede che si riempiono dopo (le liste) cambiano altezza: si rifa' una volta
@@ -71,7 +80,7 @@
      Quello che apri o chiudi tu resta cosi' anche la volta dopo. */
   var APERTE = {
     'p-musica': ['LA REGIA', 'LE VISUAL (', 'DA SCARICARE', 'LE INQUADRATURE', 'LE CANZONI', 'IN CODA'].concat(regiaOra() === 'video' ? ['LE VISUAL IN SIMBOLI'] : []),
-    'p-voce': ['LA RIPRESA', 'GLI EFFETTI DELLA VOCE', 'PREPARA LA MUSICA', 'RADIO KAOSS', 'LA MUSICA DELLA HOST'],
+    'p-voce': ['LA RIPRESA', 'LE VISUAL (', 'GLI EFFETTI DELLA VOCE', 'PREPARA LA MUSICA', 'RADIO KAOSS', 'LA MUSICA DELLA HOST'],
     'p-video': ['LA RIPRESA', 'IN SCALETTA', 'AGGIUNGI']
   };
   var tend = {}; try { tend = JSON.parse(localStorage.getItem('montatore-tendine') || '{}'); } catch (e) { }

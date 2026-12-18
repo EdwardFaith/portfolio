@@ -11,7 +11,7 @@
   'use strict';
   var M = window.MONTATORE, $ = function (id) { return document.getElementById(id); };
   var G = $('vd-griglia'); if (!M || !G || !M.mandaInOnda) return;
-  function visibile() { var d = $('dt-visual'), p = $('p-musica'); return !!(d && p && p.classList.contains('on') && d.open); }
+  function visibile() { var d = $('dt-visual'), p = d && d.closest('.pannello'); return !!(d && p && p.classList.contains('on') && d.open); }
   var VA = window.VisualAscii, LS = window.LiminalStoria;
   var CHIAVE = 'montatore-anteprime-1', ANTE = {};
   try { ANTE = JSON.parse(localStorage.getItem(CHIAVE) || '{}') || {}; } catch (e) { ANTE = {}; }
