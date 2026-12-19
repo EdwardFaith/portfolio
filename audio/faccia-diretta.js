@@ -25,7 +25,7 @@ function modoVhs(v) { return v === 'nessuno' ? false : v === false || v === 'c' 
     var iv = $('imp-volto'); if (iv) iv.value = v; salva({ stile: v });
     try {
       st.textContent = 'carico la faccia…';
-      if (!D) { var M = await import(new URL('faccia/diretta.js?v=10', location.href).href); D = new M.Diretta(); D.vhs(modoVhs(leggi().vhs)); }
+      if (!D) { var M = await import(new URL('faccia/diretta.js?v=12', location.href).href); D = new M.Diretta(); D.vhs(modoVhs(leggi().vhs)); }
       await D.metti(v);
       if (scelta !== v) return;
       window.FacciaDiretta = D; st.textContent = '';

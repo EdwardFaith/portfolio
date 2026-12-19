@@ -919,9 +919,43 @@ function occhiVeri(f, viso, X) {
         var su = -1, giu = 1; cm.forEach(function (q) { su = Math.max(su, q[1] - ir[1]); giu = Math.min(giu, q[1] - ir[1]); });
         u.su = Math.asin(cl((su + 0.0009) / u.Ro, -1, 1)); u.giu = Math.asin(cl((giu - 0.0013) / u.Ro, -1, 1)); pg.rotation.x = -u.su;
       }
+      // il colore della palpebra: quello del trucco subito sopra l'occhio nella foto (prima era un beige unico: un disco da manichino
+      // sul viso bianco), un poco piu' scuro verso la piega e con la riga delle ciglia sul bordo
+      try {
+        var img = viso.material.map && viso.material.map.image, cont = k ? X.sx : X.dx;
+        if (img && cont && !occhiVeri.tela) { occhiVeri.tela = document.createElement('canvas'); occhiVeri.tela.width = img.width; occhiVeri.tela.height = img.height; occhiVeri.tela.getContext('2d').drawImage(img, 0, 0); }
+        if (img && cont) {
+          // la pelle chiara intorno all'occhio: un anello fuori dalla mandorla; via le ombre della piega, le ciglia e il trucco blu
+          var cx2 = occhiVeri.tela.getContext('2d'), cc = [0, 0], cam2 = [];
+          cont.forEach(function (q) { cc[0] += q[0] / cont.length; cc[1] += q[1] / cont.length; });
+          cont.forEach(function (q) { [1.6, 1.9, 2.2].forEach(function (s2) {
+            var uu = cc[0] + (q[0] - cc[0]) * s2, vv = cc[1] + (q[1] - cc[1]) * s2, d = cx2.getImageData(Math.round(uu * (img.width - 1)), Math.round(vv * (img.height - 1)), 1, 1).data;
+            if (d[2] < d[0]) cam2.push([d[0], d[1], d[2], d[0] * 0.3 + d[1] * 0.59 + d[2] * 0.11]);
+          }); });
+          cam2.sort(function (a2, b2) { return b2[3] - a2[3]; }); cam2 = cam2.slice(0, Math.max(1, Math.ceil(cam2.length * 0.4)));
+          var base = [0, 1, 2].map(function (q) { var s3 = 0; cam2.forEach(function (c3) { s3 += c3[q]; }); return s3 / cam2.length / 255; }), lg = function (x) { return Math.pow(x, 2.2); };
+          occhiVeri.ultimoColore = base;
+          var mm = pg.children[0], pos = mm.geometry.attributes.position, colA = mm.geometry.attributes.color, Ro2 = u.Ro;
+          for (var vi = 0; vi < pos.count; vi++) {
+            var tt = Math.atan2(pos.getY(vi), pos.getZ(vi)), xs = Math.abs(pos.getX(vi)) / (Ro2 * 0.97);
+            var kk2 = tt < 0 ? 0.035 : tt < 0.07 ? 0.16 : tt < 0.14 ? 0.62 : (1 - 0.22 * sm(0.35, 1.2, tt)) * (0.94 + 0.06 * (1 - xs)) * (1 - 0.25 * sm(0.75, 1, xs));
+            colA.setXYZ(vi, lg(base[0]) * kk2 * 0.97, lg(base[1]) * kk2 * 0.95, lg(base[2]) * kk2 * 0.95);
+          }
+          colA.needsUpdate = true; mm.material.roughness = 0.62;
+        }
+      } catch (e) { }
     }
     // l'orbita: dentro una sfera piu' grande si vede solo la meta' di dietro, sempre dietro al bulbo
-    var conca = new THREE.Mesh(new THREE.SphereGeometry(R * 1.4, 32, 20), new THREE.MeshBasicMaterial({ color: 0x24100d, side: THREE.BackSide }));
+    // l'orbita: sotto scura (la profondita' agli angoli), sopra del colore della palpebra in ombra: alzando le sopracciglia la pelle
+    // sale e prima si apriva una fascia nera fra palpebra e sopracciglio
+    var gC = new THREE.SphereGeometry(R * 1.4, 32, 20), pC = gC.attributes.position, cC = new Float32Array(pC.count * 3), bc = occhiVeri.ultimoColore || [0.85, 0.7, 0.65];
+    for (var iC2 = 0; iC2 < pC.count; iC2++) {
+      var yC = pC.getY(iC2) / (R * 1.4), wC = sm(-0.05, 0.45, yC);
+      var buioC = [0x24 / 255, 0x10 / 255, 0x0d / 255];
+      for (var cq = 0; cq < 3; cq++) cC[iC2 * 3 + cq] = Math.pow(buioC[cq] + (bc[cq] * 0.62 - buioC[cq]) * wC, 2.2);
+    }
+    gC.setAttribute('color', new THREE.BufferAttribute(cC, 3));
+    var conca = new THREE.Mesh(gC, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }));
     // l'ombra: palpebra di sopra e angoli, un velo trasparente appena fuori dal bulbo
     var gg = new THREE.SphereGeometry(R * 1.012, 48, 32), p = gg.attributes.position, col = new Float32Array(p.count * 4);
     for (var i = 0; i < p.count; i++) {
@@ -956,10 +990,45 @@ function boccaVera(f, viso, B) {
   // gli angoli della bocca restano chiusi: la bocca vera si apre a ovale, solo nel mezzo (prima si spalancava da un angolo all'altro).
   // Le copie del taglio verso gli angoli prendono lo stesso spostamento (la media di sopra e sotto) in ogni forma.
   var stessi = {}; for (i = 0; i < PA.length / 3; i++) { var ch = Math.round(PA[i * 3] * 5e5) + ',' + Math.round(PA[i * 3 + 1] * 5e5) + ',' + Math.round(PA[i * 3 + 2] * 5e5); (stessi[ch] = stessi[ch] || []).push(i); }
+  // LE FORME LISCE intorno alla bocca: nella scansione certe forme (guance gonfie, labbra arricciate o premute) spostano i vertici
+  // delle labbra a dente di sega e il bordo del rossetto si strappava. Gli spostamenti si lisciano sulla rete (media coi vicini,
+  // qualche passata), pieno vicino alla bocca e a sfumare fuori; poi il taglio si ricuce qui sotto.
+  (function () {
+    var ix = gv.index && gv.index.array, nv = PA.length / 3; if (!ix) return;
+    var peso = new Float32Array(nv), zona = [];
+    for (var q = 0; q < nv; q++) {
+      var dx = Math.abs(PA[q * 3] - xc) / (hw * 1.9), dy = (PA[q * 3 + 1] - (yL - 0.006 * ks)) / (0.032 * ks), dz = zL - 0.03 * ks - PA[q * 3 + 2];
+      var r = Math.hypot(dx, dy); if (r < 1 && dz < 0) { peso[q] = 1 - sm(0.6, 1, r); zona.push(q); }
+    }
+    var vic = new Map(); zona.forEach(function (q) { vic.set(q, []); });
+    for (var a = 0; a < ix.length; a += 3) for (var e = 0; e < 3; e++) { var u0 = ix[a + e], u1 = ix[a + (e + 1) % 3]; if (vic.has(u0)) vic.get(u0).push(u1); if (vic.has(u1)) vic.get(u1).push(u0); }
+    // i vertici doppi (le cuciture della texture) si muovono insieme, se no si aprono crepe; non quelli del taglio della bocca
+    var taglio = new Set(su.concat(giu)), gruppi = {}, zi0 = new Map(); zona.forEach(function (q, zi) { zi0.set(q, zi); var ch = Math.round(PA[q * 3] * 5e5) + ',' + Math.round(PA[q * 3 + 1] * 5e5) + ',' + Math.round(PA[q * 3 + 2] * 5e5); (gruppi[ch] = gruppi[ch] || []).push(zi); });
+    var doppi = []; for (var ch2 in gruppi) { var gq = gruppi[ch2]; if (gq.length > 1 && !gq.some(function (zi) { return taglio.has(zona[zi]); })) doppi.push(gq); }
+    // e i loro vicini si sommano: ogni copia vede tutti i vicini del gruppo
+    doppi.forEach(function (gq) { var tutti = []; gq.forEach(function (zi) { tutti = tutti.concat(vic.get(zona[zi])); }); gq.forEach(function (zi) { vic.set(zona[zi], tutti); }); });
+    var tmp = new Float32Array(zona.length * 3);
+    MPA.forEach(function (at) {
+      var A = at.array;
+      for (var pass = 0; pass < 5; pass++) {
+        zona.forEach(function (q, zi) { var L = vic.get(q), s = [0, 0, 0]; L.forEach(function (w2) { s[0] += A[w2 * 3]; s[1] += A[w2 * 3 + 1]; s[2] += A[w2 * 3 + 2]; }); var l = L.length || 1, wq = peso[q] * 0.6;
+          for (var c = 0; c < 3; c++) tmp[zi * 3 + c] = A[q * 3 + c] + (s[c] / l - A[q * 3 + c]) * wq; });
+        doppi.forEach(function (gq) { for (var c = 0; c < 3; c++) { var m = 0; gq.forEach(function (zi) { m += tmp[zi * 3 + c]; }); m /= gq.length; gq.forEach(function (zi) { tmp[zi * 3 + c] = m; }); } });
+        zona.forEach(function (q, zi) { for (var c = 0; c < 3; c++) A[q * 3 + c] = tmp[zi * 3 + c]; });
+      }
+      at.needsUpdate = true;
+    });
+  })();
+  // Le forme che NON aprono la bocca (guance gonfie, labbra arricciate o premute, bocca di lato, sorriso, broncio...) tengono il taglio
+  // chiuso per tutta la sua lunghezza: prima i due lembi andavano ognuno per conto suo e le labbra si strappavano.
+  // Quelle che aprono (mascella, «o», labbra su e giu', visemi) restano aperte solo nel mezzo, con gli angoli cuciti piu' larghi
+  // (prima negli urli si aprivano cunei neri agli angoli).
+  var nomeDi = []; for (var nm in f.indice) nomeDi[f.indice[nm]] = nm;   // i nomi stanno in f.indice (nel dizionario del glb sono solo numeri)
+  var apre = function (j) { return /^(jawOpen|mouthClose|mouthFunnel|mouthLowerDown|mouthUpperUp|viseme_|x_)/.test(nomeDi[j] || '') && !/viseme_(PP|FF|sil)/.test(nomeDi[j] || ''); };
   S0.forEach(function (p, n) {
-    var z = sm(0.5, 0.9, Math.abs((p.x - xc) / hw)); if (!z) return;
+    var zA = sm(0.32, 0.78, Math.abs((p.x - xc) / hw));
     var cp = stessi[Math.round(p.x * 5e5) + ',' + Math.round(p.y * 5e5) + ',' + Math.round(p.z * 5e5)] || [su[n], giu[n]];
-    MPA.forEach(function (at) { var a = at.array; for (var c = 0; c < 3; c++) { var m = 0; cp.forEach(function (v) { m += a[v * 3 + c]; }); m /= cp.length; cp.forEach(function (v) { a[v * 3 + c] += (m - a[v * 3 + c]) * z; }); } at.needsUpdate = true; });
+    MPA.forEach(function (at, j) { var z = apre(j) ? zA : 1; if (!z) return; var a = at.array; for (var c = 0; c < 3; c++) { var m = 0; cp.forEach(function (v) { m += a[v * 3 + c]; }); m /= cp.length; cp.forEach(function (v) { a[v * 3 + c] += (m - a[v * 3 + c]) * z; }); } at.needsUpdate = true; });
   });
   // la pelle davanti (la z piu' avanti del viso a riposo, in celle di 1 mm): il dentro non deve bucarla
   var CX0 = xa - 0.015, CY0 = yL - 0.035, NC = 100, pelle = new Float32Array(NC * NC).fill(-1);
@@ -1081,6 +1150,7 @@ function boccaVera(f, viso, B) {
   }
   dentatura(true); dentatura(false);
 
+  var lingua = null, iLingua = f.indice.tongueOut;
   /* -- la lingua: un ellissoide schiacciato dietro gli incisivi di sotto, col solco nel mezzo -- */
   (function () {
     var C = new THREE.Vector3(xc, yL - 0.0165 * ks, zL - 0.043 * ks), R = [0.0185 * ks, 0.0068 * ks, 0.025 * ks], pos = [], col = [], ind = [], NU = 32, NV = 18;
@@ -1093,7 +1163,7 @@ function boccaVera(f, viso, B) {
     }
     for (a = 0; a < NV; a++) for (b = 0; b < NU; b++) { var p0 = a * (NU + 1) + b; ind.push(p0, p0 + 1, p0 + NU + 1, p0 + 1, p0 + NU + 2, p0 + NU + 1); }
     var m = mesh(pos, col, ind, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.48, clearcoat: 0.4, clearcoatRoughness: 0.35, side: THREE.DoubleSide }));
-    sotto.add(m);
+    sotto.add(m); lingua = m;
   })();
 
   /* -- la cavita': un ellissoide visto da dentro; la meta' di sotto va con la mascella (vertici aggiornati a ogni posa) -- */
@@ -1102,7 +1172,7 @@ function boccaVera(f, viso, B) {
     var mucosa = lin(112, 24, 30), cielo = lin(120, 32, 40), buco = lin(14, 3, 4);
     for (var a = 0; a <= NV; a++) for (var b = 0; b <= NU; b++) {
       var ph = -Math.PI / 2 + Math.PI * a / NV, th = 2 * Math.PI * b / NU, x = Math.cos(ph) * Math.cos(th), z = Math.cos(ph) * Math.sin(th), y = Math.sin(ph);
-      var X = C.x + x * R[0], Y = C.y + y * R[1], Z = Math.min(C.z + z * R[2], zPelle(C.x + x * R[0], C.y + y * R[1]) - 0.003);
+      var X = C.x + x * R[0], Y = C.y + y * R[1], Z = Math.min(C.z + z * R[2], zPelle(C.x + x * R[0], C.y + y * R[1]) - 0.003 - 0.01 * sm(0.25, 0.85, Math.abs(x)) * (y < 0.1 ? 1 : 0.35));   // ai lati e in basso piu' indietro: col bacio le labbra vanno indietro e il rosso bucava la pelle
       pos.push(X, Y, Z); pj.push(sm(C.y + 0.004 * ks, C.y - 0.01 * ks, Y));
       var dentro = sm(0.006, 0.03, zPelle(X, Y) - Z) * sm(0.004, 0.02, zL - Z), base = y > 0.2 ? cielo : mucosa;
       col.push(mix(base[0], buco[0], dentro), mix(base[1], buco[1], dentro), mix(base[2], buco[2], dentro));
@@ -1148,6 +1218,8 @@ function boccaVera(f, viso, B) {
     jaw.A = 0; jaw.T.set(0, 0, 0);
     for (k = 0; k < infl.length; k++) { var w = infl[k]; if (!w || k >= MA.length) continue; jaw.A += w * MA[k]; jaw.T.x += w * MT[k][0]; jaw.T.z += w * MT[k][2]; }
     perno.rotation.x = jaw.A; perno.position.copy(J).add(jaw.T);
+    // la linguaccia: la lingua esce oltre le labbra e si schiarisce (al buio in fondo alla bocca era quasi nera)
+    if (lingua && iLingua != null) { var wl = infl[iLingua] || 0; lingua.position.set(0, 0.007 * ks * wl, 0.03 * ks * wl); lingua.material.color.setScalar(1 + 1.4 * wl); }
     var cp = cav.m.geometry.attributes.position, ca = cp.array;
     for (i = 0; i < cav.pj.length; i++) {
       var wj = cav.pj[i]; _p.fromArray(cav.riposo, i * 3); if (wj > 0) { mascella(_p, _q); _p.lerp(_q, wj); }
@@ -1170,7 +1242,16 @@ function boccaVera(f, viso, B) {
     });
   }
   var metti0 = f.metti;
-  f.metti = function (pesi) { metti0(pesi); aggiorna(); };
+  // mouthClose ha senso solo con la bocca aperta (le labbra si chiudono mentre la mascella scende): da sola le labbra si
+  // sovrapponevano e si strappavano; mouthRollLower piena faceva spuntare i denti attraverso il labbro
+  var iJ = f.indice.jawOpen, iC = f.indice.mouthClose, iRL = f.indice.mouthRollLower;
+  f.metti = function (pesi) {
+    metti0(pesi);
+    if (iC != null) infl[iC] = Math.min(infl[iC] || 0, iJ != null ? infl[iJ] || 0 : 0);
+    if (iRL != null) infl[iRL] = Math.min(infl[iRL] || 0, 0.45);
+    ['eyeWideLeft', 'eyeWideRight'].forEach(function (n) { var q = f.indice[n]; if (q != null) infl[q] = Math.min(infl[q] || 0, 0.3); });   // sgranati: la pelle saliva oltre la palpebra e scopriva il buio dell'orbita
+    aggiorna();
+  };
   aggiorna();
   f.bocca = { J: J, MA: MA, MT: MT, mento: mento.length, sopra: sopra, sotto: sotto, cav: cav.m, nastri: nastri.map(function (n) { return n.m; }) };
 }
@@ -1278,11 +1359,11 @@ export function animaScansione(f, dati, scena, bin) {
   // le palpebre vere: un guscio sferico sopra ogni occhio che scende ruotando (la pelle della scansione da sola si strappa)
   if (dati.palpebre) {
     f.palpebre = dati.palpebre.map(function (p) {
-      var Ro = p.R * 1.08 + 0.0006, hw = Math.min(p.larg * 0.56, Ro * 0.97), NX = 28, NT = 18, pos = [], col = [], ind = [];
+      var Ro = p.R * 1.1 + 0.0006, hw = Math.min(p.larg * 0.6, Ro * 0.98), NX = 28, NT = 18, pos = [], col = [], ind = [];
       for (var a = 0; a <= NT; a++) for (var b = 0; b <= NX; b++) {
-        var t = 1.7 * Math.pow(a / NT, 1.3), x = -hw + 2 * hw * b / NX, rr = Math.sqrt(Math.max(Ro * Ro - x * x, 1e-8));
+        var t = -0.09 + 1.79 * Math.pow(a / NT, 1.3), x = -hw + 2 * hw * b / NX, rr = Math.sqrt(Math.max(Ro * Ro - x * x, 1e-8));
         pos.push(x, rr * Math.sin(t), rr * Math.cos(t));
-        var k = t < 0.06 ? 0.07 : t < 0.14 ? 0.45 : 1 - 0.3 * sm(0.45, 1.3, t);   // la riga delle ciglia sul bordo; piu' scura verso la piega
+        var k = t < 0 ? 0.04 : t < 0.07 ? 0.18 : t < 0.14 ? 0.6 : 1 - 0.3 * sm(0.45, 1.3, t);   // sotto il bordo una frangia scura: le ciglia (a occhio chiuso la riga delle ciglia)   // la riga delle ciglia sul bordo; piu' scura verso la piega
         col.push(Math.pow(p.col[0] * 0.95, 2.2) * k, Math.pow(p.col[1] * 0.88, 2.2) * k, Math.pow(p.col[2] * 0.85, 2.2) * k);   // il colore e' sRGB: i colori dei vertici vanno lineari
       }
       for (a = 0; a < NT; a++) for (b = 0; b < NX; b++) { var i0 = a * (NX + 1) + b; ind.push(i0, i0 + 1, i0 + NX + 2, i0, i0 + NX + 2, i0 + NX + 1); }

@@ -4,7 +4,7 @@
    La muove solo la webcam (window.MorphFaccia, accesa col tasto ◉ webcam); senza webcam respira e sbatte le ciglia.
    Si carica solo quando si sceglie la faccia. Nessun fotogramma esce dalla macchina.
    ===================================================================================== */
-import { crea, animaScansione, Palco, NOMI, stileGiusto } from './faccia.js?v=11';
+import { crea, animaScansione, Palco, NOMI, stileGiusto } from './faccia.js?v=13';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 var base = new URL('./', import.meta.url).href;   // .../audio/faccia/
