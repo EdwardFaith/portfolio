@@ -87,6 +87,8 @@
   .finestra { position: fixed; min-width: 300px; min-height: 180px; background: var(--win); color: var(--win-ink); border: 1px solid rgba(0,0,0,.35); border-radius: 8px; box-shadow: 0 14px 44px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06); display: flex; flex-direction: column; resize: both; overflow: hidden; animation: apri .14s ease-out; }
   @keyframes apri { from { transform: scale(.96); opacity: 0; } }
   /* il menu rosso non copre i tasti di una finestra a tutto schermo */
+  /* col montatore aperto il menu sparisce: non va sopra i comandi */
+  body:has(.finestra.montatore) .mr-sfera { display: none !important; }
   body:has(.finestra.max) .mr-sfera.mr-fisso { right: 132px; top: 5px; --mr: 26px !important; }
   .finestra.max { left: 0 !important; top: 0 !important; width: 100vw !important; height: calc(100vh - 44px) !important; resize: none; border-radius: 0; }
   body.barra-su .finestra.max { top: 44px !important; }
@@ -768,7 +770,7 @@
       if (node.type === 'out' || node.type === 'tab') { window.open(node.href, '_blank', 'noopener'); return; }
       if (node.type === 'book') return win(node.name + ' – Blocco note', null, (c, w) => { c.innerHTML = '<div class="testo">apro il libro…</div>'; fetch(node.src).then(r => r.text()).then(t => { c.firstChild.textContent = t; }).catch(() => { c.firstChild.textContent = 'il libro non si apre'; }); foot(w, '<a href="' + esc(node.odt) + '" download>scarica .odt</a>'); }, [620, 560], ICON.book);
       if (node.type === 'web') {
-        return win(node.name, null, (c, w) => { c.innerHTML = `<iframe src="${esc(node.href)}" allow="autoplay; fullscreen; camera; microphone; gyroscope; accelerometer" title="${esc(node.name)}"></iframe>`; foot(w, `<a href="${esc(node.href)}" target="_blank" rel="noopener">apri a tutto schermo</a>`); }, [900, 600], ICON.web);
+        return win(node.name, null, (c, w) => { if (/audio\/index\.html/.test(node.href)) { w.classList.add('montatore'); } c.innerHTML = `<iframe src="${esc(node.href)}" allow="autoplay; fullscreen; camera; microphone; gyroscope; accelerometer" title="${esc(node.name)}"></iframe>`; foot(w, `<a href="${esc(node.href)}" target="_blank" rel="noopener">apri a tutto schermo</a>`); }, [900, 600], ICON.web);
       }
     }
     function conta(x) { return x.kids ? x.kids.reduce((a, k) => a + conta(k), 0) : 1; }
