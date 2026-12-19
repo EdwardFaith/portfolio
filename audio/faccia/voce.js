@@ -57,7 +57,7 @@ Webcam.prototype.leggi = function (ora) {
   var testa = null;
   if (r.facialTransformationMatrixes && r.facialTransformationMatrixes.length) {
     var m = r.facialTransformationMatrixes[0].data;   // colonne: m[0..3] = x, m[4..7] = y, m[8..11] = z
-    var yaw = Math.atan2(m[8], m[10]), pitch = Math.asin(Math.max(-1, Math.min(1, -m[9]))), roll = Math.atan2(m[1], m[5]);
+    var yaw = -Math.atan2(m[8], m[10]), pitch = -Math.asin(Math.max(-1, Math.min(1, -m[9]))), roll = Math.atan2(m[1], m[5]);   // su e giu', destra e sinistra: invertiti rispetto alla faccia
     if (!this.fT) this.fT = [new OneEuro(1, 2), new OneEuro(1, 2), new OneEuro(1, 2)];
     testa = { yaw: this.fT[0].filtra(this.specchio ? -yaw : yaw, t), pitch: this.fT[1].filtra(pitch, t), roll: this.fT[2].filtra(this.specchio ? -roll : roll, t) };
     if (this.neutroT === undefined || this.neutroCal) { this.neutroT = { yaw: testa.yaw, pitch: testa.pitch, roll: testa.roll }; this.neutroCal = false; }
