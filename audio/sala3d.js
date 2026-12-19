@@ -29,7 +29,7 @@
   var KB_TOT = FILE.reduce(function (a, f) { return a + (KB[f] || 0); }, 0);
   var MAG = 'montatore-sala3d';
   var haMag = typeof caches !== 'undefined' && location.protocol !== 'file:';
-  var DRACO = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/';
+  var DRACO = QUI + 'lib/three/addons/libs/draco/gltf/';   // in casa (three.js r170, MIT): niente CDN, funziona anche offline
   function url(f) { return BASE + f + '?v=' + VERS; }
 
   /* ======================= IL MAGAZZINO (Cache Storage) ======================= */

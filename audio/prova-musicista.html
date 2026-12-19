@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>prova · il musicista nuovo</title>
+<style>
+  html, body { margin: 0; background: #070505; color: #d8d0c4; font: 12px Consolas, monospace; overflow: hidden; }
+  canvas { display: block; }
+  #pan { position: fixed; left: 10px; top: 10px; background: rgba(10,8,8,.8); padding: 8px 10px; border: 1px solid #3a1512; max-width: 330px; }
+  #pan button { background: #1a0e0d; color: #ddd; border: 1px solid #5a1d18; font: inherit; padding: 3px 7px; margin: 2px; cursor: pointer; }
+  #pan button.on { background: #a3201a; color: #fff; }
+  #pan label { display: block; margin-top: 4px; }
+  #num { position: fixed; right: 10px; top: 10px; background: rgba(0,0,0,.6); padding: 6px 8px; white-space: pre; }
+</style>
+<script type="importmap">{ "imports": { "three": "./lib/three/build/three.module.js", "three/addons/": "./lib/three/addons/" } }</script>
+</head>
+<body>
+<div id="pan">
+  <b>il musicista nuovo</b> · trascina per girare, rotella per avvicinare<br>
+  <div id="chi"></div>
+  <div id="sez"></div>
+  <label>dinamica <input id="dyn" type="range" min="0" max="1" step="0.01" value="0.7"></label>
+  <label>altezza della nota <input id="alt" type="range" min="0" max="1" step="0.01" value="0.5"></label>
+  <label>bpm <input id="bpm" type="range" min="50" max="160" step="1" value="96"> <span id="bpmv">96</span></label>
+  <label><input id="ferma" type="checkbox"> silenzio</label>
+</div>
+<div id="num"></div>
+<script type="module">
+import * as THREE from 'three';
+import { Orchestra } from './orchestra/suona.js';
+var W = innerWidth, H = innerHeight;
+var r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(Math.min(2, devicePixelRatio)); r.setSize(W, H); document.body.appendChild(r.domElement);
+r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NeutralToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.VSMShadowMap;
+var scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b0606); scene.fog = new THREE.FogExp2(0x0b0606, 0.06);
+var cam = new THREE.PerspectiveCamera(32, W / H, 0.02, 60);
+scene.add(new THREE.HemisphereLight(0x8a3a2a, 0x120806, 0.9));
+var key = new THREE.SpotLight(0xffd9b0, 60, 20, 0.6, 0.7, 2); key.position.set(2.2, 3.6, 2.6); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.radius = 4; scene.add(key, key.target);
+var ross = new THREE.SpotLight(0xff2010, 40, 20, 0.7, 0.8, 2); ross.position.set(-2.5, 3, -1.5); scene.add(ross, ross.target);
+var rim = new THREE.PointLight(0x60ff70, 3, 8, 2); rim.position.set(0, 2.2, -2.5); scene.add(rim);
+var pav = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ color: 0x2a1c18, roughness: 0.5 })); pav.rotation.x = -Math.PI / 2; pav.receiveShadow = true; scene.add(pav);
+// la sedia e il leggio (semplici)
+function sedia(x, z, ry) {
+  var g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x18110e, roughness: 0.6, metalness: 0.3 });
+  var s = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.4), m); s.position.set(0, 0.47, -0.03); g.add(s);
+  var sch = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.03), m); sch.position.set(0, 0.75, -0.24); sch.rotation.x = -0.1; g.add(sch);
+  [[-0.19, 0.15], [0.19, 0.15], [-0.19, -0.21], [0.19, -0.21]].forEach(function (p) { var l = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.47), m); l.position.set(p[0], 0.235, p[1]); g.add(l); });
+  g.traverse(function (o) { o.castShadow = o.receiveShadow = true; }); g.position.set(x, 0, z); g.rotation.y = ry || 0; scene.add(g);
+}
+var TIPI = {
+  violino: { tipo: 'violino', root: null, piedi: 0, d: null },
+};
+var D = await (await fetch('sala3d/web/sala.json')).json();
+var qs = new URLSearchParams(location.search), chi = (qs.get('chi') || 'violino').split(',');
+var defs = [], X = 0;
+chi.forEach(function (tp, i) {
+  var d = D.musicisti.filter(function (m) { return m.tipo === tp; })[0]; if (!d) return;
+  d = JSON.parse(JSON.stringify(d));
+  var x = (i - (chi.length - 1) / 2) * 1.3, y = 0, m = new THREE.Matrix4().makeTranslation(x, y, 0);
+  if (d.tipo === 'direttore') m.multiply(new THREE.Matrix4().makeRotationY(0));
+  d.root = m.toArray(); defs.push(d);
+  if (!d.piedi) sedia(x, 0);
+});
+var fermi = {};
+['violoncello', 'contrabbasso'].forEach(function (tp) {
+  fermi[tp] = defs.filter(function (d) { return d.tipo === tp; }).map(function (d) {
+    var orig = D.musicisti.filter(function (m) { return m.nome === d.nome; })[0], R0 = new THREE.Matrix4().fromArray(orig.root), R1 = new THREE.Matrix4().fromArray(d.root);
+    var best = null, bd = 1e9, p0 = new THREE.Vector3().setFromMatrixPosition(R0);
+    D.fermi[tp].forEach(function (a) { var mm = new THREE.Matrix4().fromArray(a), p = new THREE.Vector3().setFromMatrixPosition(mm); if (p.distanceTo(p0) < bd) { bd = p.distanceTo(p0); best = mm; } });
+    return R1.clone().multiply(R0.clone().invert()).multiply(best).toArray();
+  });
+});
+var O = new Orchestra(defs, { scena: scene, fermi: fermi, pezzi: function () { return []; }, materiale: function () { return new THREE.MeshStandardMaterial(); }, schermo: new THREE.Vector3(0, 2, -4), sezioni: { acuti: new THREE.Vector3(0, 1.2, 3), medi: new THREE.Vector3(0, 1.2, 3), basso: new THREE.Vector3(0, 1.2, 3), colpi: new THREE.Vector3(0, 1.2, 3) } });
+O.M.forEach(function (m) { if (m.tipo === 'direttore') O.dir = null; });
+window.ORCH = O;
+// la camera: gira attorno
+var giro = { a: +(qs.get('a') || 0.5), e: +(qs.get('e') || 0.25), d: +(qs.get('d') || 2.2), y: +(qs.get('y') || 1.05) };
+var trascina = null;
+addEventListener('pointerdown', function (e) { if (e.target === r.domElement) trascina = [e.clientX, e.clientY]; });
+addEventListener('pointerup', function () { trascina = null; });
+addEventListener('pointermove', function (e) { if (!trascina) return; giro.a -= (e.clientX - trascina[0]) * 0.008; giro.e = Math.max(-0.4, Math.min(1.3, giro.e + (e.clientY - trascina[1]) * 0.006)); trascina = [e.clientX, e.clientY]; });
+addEventListener('wheel', function (e) { giro.d = Math.max(0.3, Math.min(9, giro.d * (1 + e.deltaY * 0.001))); });
+addEventListener('resize', function () { W = innerWidth; H = innerHeight; r.setSize(W, H); cam.aspect = W / H; cam.updateProjectionMatrix(); });
+var SEZ = ['intro', 'strofa', 'build', 'drop', 'break', 'rit'], tipo = qs.get('sez') || 'strofa';
+var sezEl = document.getElementById('sez');
+SEZ.forEach(function (s) { var b = document.createElement('button'); b.textContent = s; b.onclick = function () { tipo = s; [].forEach.call(sezEl.children, function (x) { x.classList.toggle('on', x.textContent === tipo); }); }; if (s === tipo) b.className = 'on'; sezEl.appendChild(b); });
+document.getElementById('chi').textContent = 'chi: ' + chi.join(', ') + '  (?chi=violino,viola,violoncello,contrabbasso,direttore,tromba,timpani)';
+var $ = function (id) { return document.getElementById(id); };
+if (qs.get('dyn')) $('dyn').value = qs.get('dyn');
+if (qs.get('alt')) $('alt').value = qs.get('alt');
+$('bpm').oninput = function () { $('bpmv').textContent = this.value; };
+// il tempo: quello vero, o finto (?t0=...&passo=... per le foto e i filmati)
+var T0 = performance.now(), finto = qs.get('passo') ? { t: +(qs.get('t0') || 0), passo: +qs.get('passo') } : null, prima = 0, fase = 0;
+var num = $('num'), mis = [];
+window.fotogramma = function () { passo(); };
+function passo() {
+  var t = finto ? (finto.t += finto.passo) : (performance.now() - T0) / 1000, dt = Math.min(0.1, Math.max(0, t - prima)); prima = t;
+  var bpm = +$('bpm').value, beat = 60 / bpm; fase += dt / beat;
+  var dyn = +$('dyn').value, zitto = $('ferma').checked, q = fase % 1;
+  var colpo = Math.exp(-q * 7) * dyn;
+  var inv = { basso: zitto ? 0 : dyn * (0.8 + 0.2 * Math.sin(fase * 0.7)), medi: zitto ? 0 : dyn, acuti: zitto ? 0 : dyn * (0.85 + 0.15 * Math.sin(fase * 0.5)), colpi: zitto ? 0 : colpo, voce: 0 };
+  var S = { t: t, fase: fase, beat: beat, tipo: tipo, suona: !zitto, modo: 'musica', Fx: { altezza: +$('alt').value, cassa: colpo, voce: 0 }, dropInizia: false };
+  var c0 = performance.now();
+  var tri = O.aggiorna(t, dt, S, inv, cam);
+  var c1 = performance.now();
+  var x0 = 0; cam.position.set(x0 + Math.sin(giro.a) * Math.cos(giro.e) * giro.d, giro.y + Math.sin(giro.e) * giro.d, Math.cos(giro.a) * Math.cos(giro.e) * giro.d);
+  cam.lookAt(x0, giro.y, 0.1);
+  key.target.position.set(0, 0.8, 0); ross.target.position.set(0, 1, 0);
+  r.render(scene, cam);
+  mis.push(c1 - c0); if (mis.length > 60) mis.shift();
+  num.textContent = 'cpu orchestra ' + (mis.reduce(function (a, b) { return a + b; }, 0) / mis.length).toFixed(2) + ' ms\ntriangoli ' + (r.info.render.triangles) + '\ndraw ' + r.info.render.calls;
+}
+function giraSempre() { passo(); requestAnimationFrame(giraSempre); }
+if (!finto) giraSempre(); else passo();
+window.pronto = true;
+</script>
+</body>
+</html>
