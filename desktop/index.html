@@ -192,7 +192,7 @@
   <div id="ctx" hidden></div>
   <div id="nero" hidden></div>
 
-  <script src="../menu-rosso.js?v=4"></script>
+  <script src="../menu-rosso.js?v=5"></script>
   <script src="../storia.js"></script>
   <script>window.MUSEO = window.MUSEO || {};</script>
   <script src="../museo/data.js"></script>
@@ -911,7 +911,23 @@
         ],
         prima: 'cose'
       });
-      sf.addEventListener('click', e => { e.stopPropagation(); menuR.aperto ? menuR.chiudi() : menuR.apri(); });
+      sf.addEventListener('click', e => { e.stopPropagation(); if (sf._trascinato) { sf._trascinato = false; return; } menuR.aperto ? menuR.chiudi() : menuR.apri(); });
+      // la sfera si sposta dove vuoi, come le cartelle: clic e trascina (col dito pure); il posto si ricorda
+      const POS = 'desktop-menu-pos', dentroSchermo = (x, y) => [Math.max(4, Math.min(innerWidth - sf.offsetWidth - 4, x)), Math.max(4, Math.min(innerHeight - sf.offsetHeight - 4, y))];
+      const metti = (x, y) => { [x, y] = dentroSchermo(x, y); sf.style.left = x + 'px'; sf.style.top = y + 'px'; sf.style.right = 'auto'; };
+      try { const q = JSON.parse(localStorage.getItem(POS) || 'null'); if (q) metti(q[0] * innerWidth, q[1] * innerHeight); } catch (e) { /* niente */ }
+      sf.style.touchAction = 'none';
+      sf.addEventListener('pointerdown', e => {
+        const r = sf.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top, x0 = e.clientX, y0 = e.clientY; let via = false;
+        sf.setPointerCapture(e.pointerId);
+        const muovi = ev => { if (!via && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 5) via = true; if (via) metti(ev.clientX - dx, ev.clientY - dy); };
+        const lascia = () => {
+          sf.removeEventListener('pointermove', muovi); sf.removeEventListener('pointerup', lascia); sf.removeEventListener('pointercancel', lascia);
+          if (via) { sf._trascinato = true; const q = sf.getBoundingClientRect(); try { localStorage.setItem(POS, JSON.stringify([q.left / innerWidth, q.top / innerHeight])); } catch (er) { /* niente */ } }
+        };
+        sf.addEventListener('pointermove', muovi); sf.addEventListener('pointerup', lascia); sf.addEventListener('pointercancel', lascia);
+      });
+      addEventListener('resize', () => { if (sf.style.left) { const q = sf.getBoundingClientRect(); metti(q.left, q.top); } });
     }
     $('mostra').addEventListener('click', e => { e.stopPropagation(); document.querySelectorAll('.finestra').forEach(w => w._riduci && w._riduci()); });
     const ora = $('ora');

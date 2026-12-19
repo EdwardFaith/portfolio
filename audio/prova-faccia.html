@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>prova · la faccia</title>
+<style>
+  html, body { margin: 0; background: #050404; color: #d8d0c4; font: 12px Consolas, monospace; overflow: hidden; height: 100%; }
+  #tela { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  #pan { position: fixed; right: 0; top: 0; bottom: 0; width: 300px; background: rgba(10,8,8,.88); border-left: 1px solid #3a1512; overflow-y: auto; padding: 8px 10px; box-sizing: border-box; }
+  #pan.via { display: none; }
+  button { background: #1a0e0d; color: #ddd; border: 1px solid #5a1d18; font: inherit; padding: 3px 7px; margin: 2px; cursor: pointer; }
+  button.on { background: #a3201a; color: #fff; }
+  .r { display: flex; align-items: center; gap: 4px; margin: 1px 0; }
+  .r span { width: 128px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+  .r input { flex: 1; min-width: 0; }
+  h3 { margin: 10px 0 3px; font-size: 12px; color: #e04a3a; font-weight: normal; letter-spacing: 1px; }
+  #num { position: fixed; left: 10px; top: 10px; background: rgba(0,0,0,.6); padding: 6px 8px; white-space: pre; }
+  #riga { position: fixed; left: 10px; bottom: 10px; color: #9a8; font-size: 11px; }
+</style>
+<script type="importmap">{ "imports": { "three": "./lib/three/build/three.module.js", "three/addons/": "./lib/three/addons/" } }</script>
+</head>
+<body>
+<canvas id="tela"></canvas>
+<div id="pan">
+  <b>LA FACCIA</b> · trascina per girare, rotella per avvicinare<br>
+  <div id="stili"></div>
+  <h3>VISEMI</h3><div id="vis"></div>
+  <h3>ESPRESSIONI</h3><div id="ext"></div>
+  <div><button id="zero">azzera</button><button id="anima" class="on">vita</button></div>
+  <h3>VOCE</h3>
+  <div><button id="cam">webcam</button><button id="cal">calibra</button><button id="spec">specchio</button></div>
+  <div><button id="mic">microfono</button> <label>canzone <input type="file" id="file" accept="audio/*"></label></div>
+  <div><input id="testo" placeholder="testo (italiano) della canzone" style="width:95%"></div>
+  <audio id="canzone" controls style="width:95%;display:none"></audio>
+  <h3>LE 52 FORME</h3><div id="forme"></div>
+</div>
+<div id="num"></div>
+<div id="riga">tutto resta nel browser: nessun fotogramma esce dalla macchina.</div>
+<script type="module">
+import * as THREE from 'three';
+import { crea, monta, animaScansione, Palco, NOMI, VISEMI, EXTRA, STILI } from './faccia/faccia.js';
+import { Webcam, Musica } from './faccia/voce.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const Q = new URLSearchParams(location.search);
+const tela = document.getElementById('tela');
+if (Q.has('nopan')) document.getElementById('pan').classList.add('via');
+const palco = new Palco(innerWidth, innerHeight, tela);
+let fonte = null;   // chi muove la faccia: la webcam, la musica o nessuno
+const cam = new Webcam('./'), mus = new Musica(), elA = document.getElementById('canzone');
+if (!Q.has('novhs') && IMP.vhs !== false) palco.filtro(true);   // il filtro VHS (bianco e nero, resta solo il rosso); ?novhs per vederlo senza
+addEventListener('keydown', e => { if (e.key === 'v') palco.filtro(!palco.vhs); });
+const IMP = (() => { try { return JSON.parse(localStorage.getItem('faccia-impostazioni') || '{}'); } catch (e) { return {}; } })();
+let f = null, stile = Q.get('stile') || IMP.stile || 'gotica';
+const pesi = {};   // i pesi delle forme che si mettono a mano
+let extraPesi = {};   // viseme_ / x_
+let vita = !Q.has('fermo');
+const CX = +(Q.get('cx') || 0), CY = +(Q.get('cy') || -0.015);
+let yaw = +(Q.get('yaw') || 0), pitch = +(Q.get('pitch') || 0), dist = +(Q.get('d') || 0.62);
+
+const VERE = {};   // le teste generate (clown, gotica) animate con le forme: si caricano una volta
+async function vera(nome) {
+  if (!VERE[nome]) {
+    const prendi = async u => { try { const c = await caches.open('faccia-3d-v1'); const r = await c.match(new URL(u, location.href).href); if (r) return r; } catch (e) {} return fetch(u); };
+    const d = await (await prendi('faccia/modelli/' + nome + '_viso.json')).json(), b = atob(d.pos), u8 = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i);
+    const [gl, bin] = await Promise.all([prendi('faccia/modelli/' + nome + '_scan.glb').then(r => r.arrayBuffer()).then(ab => new GLTFLoader().parseAsync(ab, '')), prendi('faccia/modelli/' + nome + '_forme.bin').then(r => r.arrayBuffer())]);
+    VERE[nome] = { dati: { pos: new Float32Array(u8.buffer), occhi: d.occhi, kOcchi: d.kOcchi, kO: d.kO, palpebre: d.palpebre, forme: d.forme, q: d.q }, scena: gl.scene, bin };
+  }
+  return VERE[nome];
+}
+async function metti(nome) {
+  if (f) { palco.metti(null); }
+  stile = nome; f = crea(nome);
+  if (!Q.has('codice')) { try { const v = await vera(nome); animaScansione(f, v.dati, v.scena, v.bin); } catch (e) { console.warn('faccia vera non trovata, resta quella in codice', e); } }
+  palco.metti(f);
+  if (Q.has('trasp')) { const m = f.mesh.material[0]; m.transparent = true; m.opacity = +Q.get('trasp') || 0.2; m.depthWrite = false; }
+  if (Q.has('nudo')) f.testa.children.forEach(o => { if (o !== f.mesh && f.occhi.indexOf(o) < 0) o.visible = false; });
+  document.querySelectorAll('#stili button').forEach(b => b.classList.toggle('on', b.dataset.s === nome));
+}
+// i bottoni
+const st = document.getElementById('stili');
+Object.keys(STILI).forEach(k => { const b = document.createElement('button'); b.textContent = STILI[k].nome || k; b.dataset.s = k; b.onclick = () => metti(k); st.appendChild(b); });
+function bott(dove, nomi, pref) {
+  const el = document.getElementById(dove);
+  nomi.forEach(k => { const b = document.createElement('button'); b.textContent = k; b.onclick = () => { const on = !b.classList.contains('on'); el.querySelectorAll('button').forEach(x => x.classList.remove('on')); Object.keys(extraPesi).forEach(n => { if (n.startsWith(pref)) delete extraPesi[n]; }); if (on) { b.classList.add('on'); extraPesi[pref + k] = 1; } }; el.appendChild(b); });
+}
+bott('vis', Object.keys(VISEMI), 'viseme_'); bott('ext', Object.keys(EXTRA), 'x_');
+const fo = document.getElementById('forme'), cursori = {};
+NOMI.forEach(n => { const r = document.createElement('div'); r.className = 'r'; r.innerHTML = '<span title="' + n + '">' + n + '</span><input type="range" min="0" max="1" step="0.01" value="0">'; const i = r.querySelector('input'); i.oninput = () => { pesi[n] = +i.value; }; cursori[n] = i; fo.appendChild(r); });
+document.getElementById('zero').onclick = () => { NOMI.forEach(n => { pesi[n] = 0; cursori[n].value = 0; }); extraPesi = {}; document.querySelectorAll('#vis button,#ext button').forEach(b => b.classList.remove('on')); };
+document.getElementById('anima').onclick = e => { vita = !vita; e.target.classList.toggle('on', vita); };
+// ?p=jawOpen:0.5,mouthSmileLeft:1   ?v=aa  ?x=rabbia
+(Q.get('p') || '').split(',').filter(Boolean).forEach(s => { const [n, v] = s.split(':'); if (n.startsWith('viseme_') || n.startsWith('x_')) extraPesi[n] = +v; else { pesi[n] = +v; if (cursori[n]) cursori[n].value = v; } });
+if (Q.get('v')) extraPesi['viseme_' + Q.get('v')] = 1;
+if (Q.get('x')) extraPesi['x_' + Q.get('x')] = 1;
+await metti(stile);
+
+// la voce: webcam o musica (tutto resta nel browser)
+const anteprima = document.createElement('div'); anteprima.style.cssText = 'position:fixed;left:10px;bottom:30px;width:160px;transform:scaleX(-1);display:none;border:1px solid #444';
+document.body.appendChild(anteprima);
+document.getElementById('cam').onclick = async e => {
+  if (fonte === cam) { cam.spegni(); fonte = null; e.target.classList.remove('on'); anteprima.style.display = 'none'; return; }
+  e.target.textContent = 'webcam...'; try { const v = await cam.accendi(); v.style.width = '100%'; anteprima.innerHTML = ''; anteprima.appendChild(v); anteprima.style.display = 'block'; fonte = cam; e.target.classList.add('on'); } catch (er) { alert('webcam non disponibile: ' + er.message); }
+  e.target.textContent = 'webcam';
+};
+document.getElementById('cal').onclick = () => { cam.calibra(); cam.calibraTesta(); };
+document.getElementById('spec').onclick = e => { cam.specchio = !cam.specchio; cam.filtri = {}; e.target.classList.toggle('on', cam.specchio); };
+document.getElementById('mic').onclick = async e => { if (fonte === mus && !mus.el) { mus.spegni(); fonte = null; e.target.classList.remove('on'); return; } await mus.collega('microfono'); fonte = mus; e.target.classList.add('on'); };
+document.getElementById('file').onchange = async e => { const fl = e.target.files[0]; if (!fl) return; elA.src = URL.createObjectURL(fl); elA.style.display = 'block'; await mus.collega(elA); mus.metti_testo(document.getElementById('testo').value); fonte = mus; elA.play(); };
+document.getElementById('testo').onchange = e => mus.metti_testo(e.target.value);
+window.voce = { cam, mus, fonte: () => fonte };
+
+// girare con il mouse
+let tira = null;
+tela.addEventListener('pointerdown', e => { tira = [e.clientX, e.clientY, yaw, pitch]; tela.setPointerCapture(e.pointerId); });
+tela.addEventListener('pointermove', e => { if (!tira) return; yaw = tira[2] + (e.clientX - tira[0]) * 0.006; pitch = Math.max(-0.8, Math.min(0.8, tira[3] + (e.clientY - tira[1]) * 0.004)); });
+tela.addEventListener('pointerup', () => tira = null);
+tela.addEventListener('wheel', e => { dist = Math.max(0.25, Math.min(2, dist * (1 + e.deltaY * 0.001))); e.preventDefault(); }, { passive: false });
+addEventListener('resize', () => palco.misura(innerWidth, innerHeight));
+
+// la vita: respiro, battiti di ciglia, sguardo che vaga (deterministico: dipende solo dal tempo)
+function hh(a) { const v = Math.sin(a * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
+const tutti = {}; NOMI.forEach(n => tutti[n] = 0);
+function aggiorna(t) {
+  for (const n of NOMI) tutti[n] = pesi[n] || 0;
+  const vis = {};
+  if (vita && fonte !== cam) {
+    const k = Math.floor(t / 3.1), tb = t - k * 3.1 - hh(k) * 1.8, bl = tb > 0 && tb < 0.16 ? Math.sin(tb / 0.16 * Math.PI) : 0;
+    tutti.eyeBlinkLeft = Math.max(tutti.eyeBlinkLeft, bl); tutti.eyeBlinkRight = Math.max(tutti.eyeBlinkRight, bl);
+    const ks = Math.floor(t / 1.7), sx = (hh(ks + 9) - 0.5) * 0.5, sy = (hh(ks + 3) - 0.5) * 0.3;
+    if (sx > 0) { tutti.eyeLookOutLeft += sx; tutti.eyeLookInRight += sx; } else { tutti.eyeLookInLeft -= sx; tutti.eyeLookOutRight -= sx; }
+    if (sy > 0) { tutti.eyeLookUpLeft += sy; tutti.eyeLookUpRight += sy; } else { tutti.eyeLookDownLeft -= sy; tutti.eyeLookDownRight -= sy; }
+  }
+  const r = fonte ? fonte.leggi(performance.now()) : null;
+  if (r) { for (const n in r.pesi) tutti[n] = fonte === cam ? r.pesi[n] : Math.max(tutti[n] || 0, r.pesi[n]); }
+  Object.assign(vis, tutti);
+  // i visemi e le espressioni vanno sulle loro forme (gia' combinate)
+  for (const k in f.indice) if (k.startsWith('viseme_') || k.startsWith('x_')) vis[k] = Math.max(extraPesi[k] || 0, r && r.visemi[k] || 0);
+  f.metti(vis);
+  // la testa: un poco di movimento
+  const rr = vita && fonte !== cam ? 1 : 0;
+  f.perno.rotation.set(0.03 * Math.sin(t * 0.7) * rr - (r && r.testa ? r.testa.pitch : 0), 0.05 * Math.sin(t * 0.43) * rr + (r && r.testa ? r.testa.yaw : 0), 0.02 * Math.sin(t * 0.31) * rr + (r && r.testa ? r.testa.roll : 0));
+  const cm = palco.cam; cm.position.set(CX + Math.sin(yaw) * Math.cos(pitch) * dist, CY + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist); cm.lookAt(CX, CY, 0);
+}
+let t = +(Q.get('t0') || 0), ultimo = performance.now(), ms = 0, fps = 0, nf = 0, t0f = performance.now();
+const passo = Q.has('passo') ? +Q.get('passo') : 0;
+function giro() {
+  const a = performance.now();
+  aggiorna(t); palco.disegna(t);
+  ms = ms * 0.9 + (performance.now() - a) * 0.1; nf++;
+  if (a - t0f > 1000) { fps = nf * 1000 / (a - t0f); nf = 0; t0f = a; }
+  const info = palco.r.info.render;
+  document.getElementById('num').textContent = f.S.nome + '\n' + f.forme + ' forme · ' + info.triangles + ' triangoli · ' + info.calls + ' draw\ncpu ' + ms.toFixed(1) + ' ms · ' + fps.toFixed(0) + ' fps';
+}
+window.fotogramma = () => { t += passo || 1 / 30; giro(); };
+window.faccia = () => f;
+window.pronto = true;
+if (!passo) (function ciclo() { const a = performance.now(); t += Math.min(0.05, (a - ultimo) / 1000); ultimo = a; giro(); requestAnimationFrame(ciclo); })();
+else giro();
+</script>
+</body>
+</html>

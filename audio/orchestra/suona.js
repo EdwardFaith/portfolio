@@ -252,8 +252,8 @@ function testa(m, G, O) {
   q[I.occhio].setFromAxisAngle(YA, ey).multiply(_q.setFromAxisAngle(XA, ep));
   // le palpebre seguono l'occhio in su e in giu'; si chiudono con l'apertura; il sopracciglio sale nel forte
   var ap = m.apertura, ch = m.chiude;
-  var su = mix(-0.62, 0.0, cl(ap)) + (ap > 1 ? (ap - 1) * 0.6 : 0) + ep * 0.6, giu = mix(0.42, 0.0, cl(ap)) + (ap > 1 ? -(ap - 1) * 0.3 : 0) + ep * 0.25;
-  if (ch > 0) { su = mix(su, -0.62, ch); giu = mix(giu, 0.36, ch); }
+  var su = mix(-0.7, 0.0, cl(ap)) + (ap > 1 ? (ap - 1) * 0.6 : 0) + ep * 0.6, giu = mix(0.42, 0.0, cl(ap)) + (ap > 1 ? -(ap - 1) * 0.3 : 0) + ep * 0.25;
+  if (ch > 0) { su = mix(su, -0.72, ch); giu = mix(giu, 0.42, ch); }
   // l'espressione: la tristezza alza l'angolo interno, la rabbia abbassa il sopracciglio
   var tri = m.tristezza || 0, rab = m.rabbia || 0;
   q[I.palpS].setFromAxisAngle(XA, -su).multiply(_q.setFromAxisAngle(ZA, tri * 0.12));

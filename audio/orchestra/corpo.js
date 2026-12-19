@@ -342,12 +342,12 @@ export function costruisci(V0, q) {
   /* ---- le palpebre: due gusci sopra il bulbo, che ruotano sul suo centro (non lo bucano mai) ---- */
   var PALPA = mixC(PELLE, [0.55, 0.2, 0.2], 0.25), BORDO = mixC(PELLE, [0.7, 0.25, 0.25], 0.5);
   function guscio(su) {
-    var Nb = hi ? 24 : 10, Na = hi ? 9 : 4, Bm = 1.45, r0 = R * (su ? 1.075 : 1.065), r1 = R * (su ? 1.02 : 1.015), righe = [];
+    var Nb = hi ? 24 : 10, Na = hi ? 9 : 4, Bm = 1.2, r0 = R * (su ? 1.075 : 1.065), r1 = R * (su ? 1.02 : 1.015), righe = [];
     var osso = su ? 'palpS' : 'palpI';
     for (var j = 0; j <= Nb; j++) {
       var bb = (j / Nb * 2 - 1) * Bm, prof = Math.pow(Math.max(0, Math.cos(bb / Bm * Math.PI / 2)), 0.55);
-      var bordo = su ? (0.02 + 0.5 * prof) : -(0.02 + 0.46 * prof);   // il bordo (angolo a) quando e' aperta a riposo
-      var fine = su ? 1.25 + 0.2 * prof : -1.05 - 0.15 * prof;   // dove finisce dietro/sotto
+      var bordo = su ? (0.05 + 0.62 * prof) : -(0.04 + 0.5 * prof);   // il bordo (angolo a) quando e' aperta a riposo
+      var fine = su ? 1.05 + 0.15 * prof : -0.95 - 0.1 * prof;   // dove finisce dietro/sotto
       var w = liscio(0.0, 0.55, prof);   // gli angoli restano fermi, il centro segue l'osso
       var col = [], strato;
       for (strato = 0; strato < 2; strato++) {
@@ -356,7 +356,7 @@ export function costruisci(V0, q) {
           if (strato) rr3 = r1 + (r0 - r1) * liscio(0.6, 1, k / Na);   // dietro i due strati si chiudono
           var x = Math.sin(bb) * rr3, y = Math.cos(bb) * Math.sin(aa) * rr3, z = Math.cos(bb) * Math.cos(aa) * rr3;
           var cc = k === 0 ? BORDO : mixC(PALPA, PELLE, k / Na);
-          col.push(B.v(Tc.x + x, Tc.y + y, Tc.z + z, usura(cc, x * 3, y * 3, z * 3, 0.5), 0.55, 1, [[I[osso], w], [I.testa, 1 - w]]));
+          col.push(B.v(Tc.x + x, Tc.y + y, Tc.z + z, cc, 0.55, 1, [[I[osso], w], [I.testa, 1 - w]]));
         }
       }
       righe.push(col);
@@ -375,8 +375,8 @@ export function costruisci(V0, q) {
     if (q > 0.5) {
       var cil = (V0.ciglia || 1) * (su ? 0.02 : 0.009);
       for (j = 2; j < Nb - 1; j += 1) {
-        var bb2 = (j / Nb * 2 - 1) * Bm, pr2 = Math.pow(Math.max(0, Math.cos(bb2 / Bm * Math.PI / 2)), 0.55); if (pr2 < 0.15) continue;
-        var aa2 = su ? (0.02 + 0.5 * pr2) : -(0.02 + 0.46 * pr2), n = V(Math.sin(bb2), Math.cos(bb2) * Math.sin(aa2), Math.cos(bb2) * Math.cos(aa2));
+        var bb2 = (j / Nb * 2 - 1) * 1.2, pr2 = Math.pow(Math.max(0, Math.cos(bb2 / Bm * Math.PI / 2)), 0.55); if (pr2 < 0.15) continue;
+        var aa2 = su ? (0.05 + 0.62 * pr2) : -(0.04 + 0.5 * pr2), n = V(Math.sin(bb2), Math.cos(bb2) * Math.sin(aa2), Math.cos(bb2) * Math.cos(aa2));
         var e0 = n.clone().multiplyScalar(R * 1.075).add(Tc), e1 = e0.clone().addScaledVector(n, cil).add(V(0, (su ? 1 : -1) * cil * 0.7, 0)), lt = V(Math.cos(bb2), 0, -Math.sin(bb2)).multiplyScalar(0.004);
         var ww = liscio(0, 0.55, pr2), ps = [[I[osso], ww], [I.testa, 1 - ww]];
         var c0 = B.v(e0.x - lt.x, e0.y, e0.z - lt.z, CAPELLI, 0.7, 0, ps), c1 = B.v(e0.x + lt.x, e0.y, e0.z + lt.z, CAPELLI, 0.7, 0, ps), c2 = B.v(e1.x, e1.y, e1.z, CAPELLI, 0.7, 0, ps);

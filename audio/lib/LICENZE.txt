@@ -1,0 +1,17 @@
+LICENZE DI CIO' CHE USA LA FACCIA (audio/faccia, audio/prova-faccia.html)
+
+Librerie distribuite col sito
+- three.js r170 (audio/lib/three) - https://github.com/mrdoob/three.js - MIT (vedi audio/lib/three/LICENSE)
+- MediaPipe Tasks Vision + face_landmarker.task (audio/lib/mediapipe) - https://github.com/google-ai-edge/mediapipe - Apache-2.0 (vedi audio/lib/mediapipe/LICENSE)
+  Gira tutto nel browser: nessun fotogramma della webcam esce dalla macchina.
+
+Le teste (audio/faccia/modelli: *_scan.glb, *_forme.bin, *_viso.json)
+- Partono da tre foto dell'autore del sito (ritocchi digitali di se stesso): uso consentito dall'autore.
+- Generate con ComfyUI (GPL-3.0, usato solo come strumento, non distribuito) e questi modelli:
+  - TRELLIS.2 (Microsoft) - https://github.com/microsoft/TRELLIS - MIT
+  - Pixal3D (condizionamento per TRELLIS.2) - licenza DA VERIFICARE prima della pubblicazione
+  - DINOv3 (Meta, dino_v3_L) - licenza DINOv3 di Meta - DA VERIFICARE se consente la ridistribuzione degli output
+  - MoGe-2 (Microsoft) - https://github.com/microsoft/MoGe - DA VERIFICARE
+  - BiRefNet (scontorno) - https://github.com/ZhengPeng7/BiRefNet - MIT
+  - Qwen-Image-Edit-2511 (pulizia della foto della gotica) - Apache-2.0
+- Movimenti (71 forme), denti, lingua, occhi e palpebre: scritti a mano in audio/faccia/faccia.js.

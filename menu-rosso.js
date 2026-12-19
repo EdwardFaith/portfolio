@@ -35,6 +35,7 @@
     '.mr-sfera::before { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 1px dashed rgba(255,60,50,.55); animation: mrGira 18s linear infinite; pointer-events: none; }',
     '@keyframes mrGira { to { transform: rotate(360deg); } }',
     '.mr-sfera.mr-fisso { position: fixed; z-index: 2147483000; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }',
+    '.mr-sfera.mr-sveglio { transition: opacity .35s, transform .15s, box-shadow .2s; } .mr-sfera.mr-sveglio:not(.mr-desta) { opacity: 0 !important; pointer-events: none; }',
     '.mr-sfera.mr-tenue { opacity: .5; } .mr-sfera.mr-tenue:hover, .mr-sfera.mr-tenue:focus-visible { opacity: 1; }',
     /* le prime volte: pulsa e dice «menu» */
     '.mr-sfera.mr-nuova { animation: mrPulsa 1.8s ease-in-out infinite; opacity: 1; }',
@@ -120,6 +121,17 @@
     b.addEventListener('click', function () { segnaVisto(); });
     (o.dentro || document.body).appendChild(b);
     if (o.tendina) tendina(b, o.tendina);
+    if (o.sveglio) {   // compare solo mentre muovi il cursore o il dito; da fermo sparisce, con la rotellina sparisce subito
+      b.classList.add('mr-sveglio'); var spegni = 0, sopra = false;
+      var aperta = function () { var t = document.getElementById('mrTendina'), m = document.getElementById('menuR'); return (t && t.classList.contains('on')) || (m && m.classList.contains('on')); };
+      var giu = function () { if (sopra || aperta()) { spegni = setTimeout(giu, 600); return; } b.classList.remove('mr-desta'); };
+      var su = function () { b.classList.add('mr-desta'); clearTimeout(spegni); spegni = setTimeout(giu, 1800); };
+      addEventListener('pointermove', function (e) { if (e.movementX || e.movementY || e.pointerType === 'touch') su(); }, { passive: true });
+      addEventListener('touchstart', su, { passive: true }); addEventListener('touchmove', su, { passive: true });
+      addEventListener('wheel', function () { if (sopra || aperta()) return; clearTimeout(spegni); b.classList.remove('mr-desta'); }, { passive: true });
+      b.addEventListener('pointerenter', function () { sopra = true; }); b.addEventListener('pointerleave', function () { sopra = false; });
+      b.addEventListener('focus', su);
+    }
     return b;
   }
 

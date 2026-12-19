@@ -26,11 +26,11 @@ export function materiali() {
       'float rum(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }')
       // la trama: il tessuto (righe fitte e lisi), la pelle (pori e chiazze); tutto attaccato al corpo (coordinate di riposo)
       .replace('#include <color_fragment>', '#include <color_fragment>\n float pel = vMat.y;\n' +
-        ' float tes = 0.5 + 0.5 * sin((vOP.x + vOP.y * 0.7) * 900.0) * sin((vOP.z - vOP.y * 0.7) * 900.0);\n' +
+        ' float tes = rum(vOP * 140.0);\n' +
         ' float liso = rum(vOP * 22.0), mac = rum(vOP * 7.0 + 3.1);\n' +
-        ' diffuseColor.rgb *= mix(0.88 + 0.12 * tes * (0.6 + 0.4 * liso) + 0.25 * smoothstep(0.72, 0.95, liso) , 0.92 + 0.12 * mac - 0.06 * rum(vOP * 160.0), pel);\n')
+        ' diffuseColor.rgb *= mix(0.88 + 0.12 * tes * (0.6 + 0.4 * liso) + 0.25 * smoothstep(0.72, 0.95, liso) , 0.96 + 0.05 * mac - 0.03 * rum(vOP * 90.0), pel);\n')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(vMat.x, 0.18, uSudore * vMat.y) - 0.05 * rum(vOP * 90.0) * vMat.y;')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { float b = (rum(vOP * 240.0) - 0.5) * mix(0.25, 0.6, vMat.y) + (rum(vOP * 60.0) - 0.5) * 0.3; vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); float bx = dFdx(b), by = dFdy(b); vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float det = dot(dx, r1); vec3 g = sign(det) * (bx * r1 + by * r2); normal = normalize(abs(det) * normal - g * 0.9); }');
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { float b = (rum(vOP * 120.0) - 0.5) * mix(0.004, 0.012, vMat.y) + (rum(vOP * 30.0) - 0.5) * 0.01; vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); float bx = dFdx(b), by = dFdy(b); vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float det = dot(dx, r1); vec3 g = sign(det) * (bx * r1 + by * r2); normal = normalize(abs(det) * normal - g); }');
   };
   corpo.customProgramCacheKey = function () { return 'orchestra-corpo-1'; };
   MAT = { corpo: corpo, U: U, occhi: {} };
