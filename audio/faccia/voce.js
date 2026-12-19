@@ -21,7 +21,8 @@ OneEuro.prototype.filtra = function (v, t) {
 /* ======================= WEBCAM ======================= */
 export function Webcam(base) {   // base: la cartella di audio/ (dove sta lib/)
   this.base = new URL(base || './', document.baseURI).href; this.pronta = false; this.filtri = {}; this.neutro = null; this.ultimo = null; this.specchio = false;
-  this.guadagno = { jawOpen: 1.25, mouthSmileLeft: 1.2, mouthSmileRight: 1.2, eyeBlinkLeft: 1.15, eyeBlinkRight: 1.15, browInnerUp: 1.3 };
+  // la bocca molto sensibile: anche un movimento piccolo apre e muove di piu'
+  this.guadagno = { jawOpen: 2.2, mouthFunnel: 1.8, mouthPucker: 1.7, mouthClose: 1.4, mouthLowerDownLeft: 1.9, mouthLowerDownRight: 1.9, mouthUpperUpLeft: 1.7, mouthUpperUpRight: 1.7, mouthStretchLeft: 1.7, mouthStretchRight: 1.7, mouthRollLower: 1.5, mouthRollUpper: 1.5, mouthSmileLeft: 1.6, mouthSmileRight: 1.6, mouthFrownLeft: 1.5, mouthFrownRight: 1.5, eyeBlinkLeft: 1.15, eyeBlinkRight: 1.15, browInnerUp: 1.3 };
 }
 Webcam.prototype.accendi = async function () {
   var mp = await import(this.base + 'lib/mediapipe/vision_bundle.mjs');
@@ -110,21 +111,21 @@ Musica.prototype.leggi = function (ora) {
   var rms = 0; for (var i = 0; i < this.td.length; i++) rms += this.td[i] * this.td[i]; rms = Math.sqrt(rms / this.td.length);
   var hz = this.ctx.sampleRate / this.an.fftSize, banda = function (a, b, fd) { var s = 0, n = 0; for (var k = Math.floor(a / hz); k < Math.min(fd.length, b / hz); k++) { s += Math.pow(10, fd[k] / 10); n++; } return s / Math.max(1, n); };
   var lo = banda(150, 900, this.fd), mi = banda(900, 2600, this.fd), hi = banda(3500, 9000, this.fd), tot = lo + mi + hi + 1e-12;
-  var ap = this.f.ap.filtra(Math.max(0, Math.min(1, (rms - 0.015) * 7)), t);
+  var ap = this.f.ap.filtra(Math.max(0, Math.min(1, (rms - 0.006) * 14)), t);
   var vis = {};
   if (this.sil && this.el && this.el.duration) {   // col testo: la sillaba giusta per il punto della canzone
     var pos = this.el.currentTime / this.el.duration, tot2 = 0; this.sil.forEach(function (s) { s.forEach(function (v) { tot2 += v[1]; }); });
     var acc = 0, cerca = pos * tot2, vv = 'sil';
     outer: for (var a = 0; a < this.sil.length; a++) for (var b = 0; b < this.sil[a].length; b++) { acc += this.sil[a][b][1]; if (acc >= cerca) { vv = this.sil[a][b][0]; break outer; } }
-    if (vv !== 'sil') vis['viseme_' + vv] = Math.min(1, 0.35 + ap);
+    if (vv !== 'sil') vis['viseme_' + vv] = Math.min(1, 0.45 + ap * 1.4);
   } else {   // senza testo: l'audio sceglie la forma (piu' acuti = sibilanti, piu' medi = E/I, piu' bassi = O/U)
-    if (ap > 0.04) {
+    if (ap > 0.02) {
       var rh = hi / tot, rm = mi / tot;
       var v = rh > 0.42 ? 'SS' : rm > 0.5 ? 'E' : rm > 0.35 ? 'aa' : rm > 0.2 ? 'O' : 'U';
       if (v === 'E' && rh > 0.25) v = 'I';
-      vis['viseme_' + v] = Math.min(1, 0.25 + ap * 1.1);
+      vis['viseme_' + v] = Math.min(1, 0.35 + ap * 1.6);
     }
   }
-  return { pesi: { jawOpen: ap * 0.35 }, visemi: vis, testa: { yaw: 0, pitch: -ap * 0.04, roll: 0 } };
+  return { pesi: { jawOpen: Math.min(1, ap * 0.7) }, visemi: vis, testa: { yaw: 0, pitch: -ap * 0.04, roll: 0 } };
 };
 Musica.prototype.spegni = function () { if (this.flusso) this.flusso.getTracks().forEach(function (t) { t.stop(); }); if (this.src) try { this.src.disconnect(); } catch (e) {} this.an = null; };

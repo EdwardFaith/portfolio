@@ -886,6 +886,8 @@
       guardaRipresa();
       SALA.disegna(o, scr, { buco: BUCO, t: performance.now() / 1000, beat: A2.beat, fase: (t - (A2.t0 || 0)) / A2.beat, Fx: Fz, tipo: s ? s.tipo : 'break', modo: MODO, ripresa: ripCtx === 'video' ? 'video' : null, suona: !!suona, parla: Math.max(Fz.voce || 0, Fz.nota || 0) * (suona ? 1 : 0), taglio: taglio, dropInizia: inizioDrop });
     }
+    // LA FACCIA 3D in diretta (audio/faccia-diretta.js): sopra il quadro, sotto il FUORI ONDA e lo stacco
+    if (window.FacciaDiretta) { try { window.FacciaDiretta.disegna(o, W, H, { Fx: Fx, suona: !!suona, modo: MODO }); } catch (e) { console.warn('faccia', e); window.FacciaDiretta = null; } }
     // FUORI ONDA: solo il logo, sul nero, con un filo di neve
     if (OFF) {
       o.globalAlpha = 1; o.fillStyle = '#000'; o.fillRect(0, 0, W, H);

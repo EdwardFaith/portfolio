@@ -47,10 +47,10 @@
   document.body.appendChild(fondo);
   $('imp-x').onclick = function () { fondo.classList.remove('su'); };
   fondo.addEventListener('click', function (e) { if (e.target === fondo) fondo.classList.remove('su'); });
-  // il tasto ⚙ in alto, accanto allo schermo intero
-  var tasto = document.createElement('button'); tasto.className = 'bt icona'; tasto.id = 'imp-apri'; tasto.title = 'impostazioni'; tasto.textContent = '⚙';
+  // il tasto IMPOSTAZIONI in alto, accanto a «secondo schermo»
+  var tasto = document.createElement('button'); tasto.className = 'bt'; tasto.id = 'imp-apri'; tasto.title = 'impostazioni: scarica i 3D, microfono in uscita, la faccia'; tasto.textContent = '⚙ impostazioni';
   tasto.onclick = function () { fondo.classList.add('su'); dispositivi(); statoFaccia(); };
-  var pieno = $('pieno'); if (pieno && pieno.parentNode) pieno.parentNode.insertBefore(tasto, pieno); else { tasto.style.cssText = 'position:fixed;right:10px;top:10px;z-index:9998'; document.body.appendChild(tasto); }
+  var vicino = $('b-uscita') || $('pieno'); if (vicino && vicino.parentNode) vicino.parentNode.insertBefore(tasto, vicino); else { tasto.style.cssText = 'position:fixed;right:10px;top:10px;z-index:9998'; document.body.appendChild(tasto); }
   window.Impostazioni = { apri: tasto.onclick };
 
   /* ---------------- IL VOLTO 3D: i file della faccia nel Cache Storage ---------------- */
@@ -179,8 +179,8 @@
     var p = m.pesi || {}, v = m.visemi || {}, w = function (n) { return p[n] || 0; };
     var APRE = { aa: 0.9, O: 0.7, E: 0.55, I: 0.35, U: 0.4, CH: 0.3, SS: 0.2, DD: 0.3, kk: 0.35, nn: 0.25, RR: 0.3, TH: 0.25, FF: 0.12, PP: 0, sil: 0 }, vis = 0;
     for (var k in v) vis = Math.max(vis, (APRE[k.replace('viseme_', '')] || 0.2) * v[k]);
-    var o = Math.min(1, Math.max(0.03, w('jawOpen') * 1.3 + w('mouthFunnel') * 0.35 + w('mouthLowerDownLeft') * 0.15 + w('mouthLowerDownRight') * 0.15 + vis - w('mouthClose') * 0.4));
-    var kk = 1.1 + 0.75 * (w('mouthSmileLeft') + w('mouthSmileRight')) / 2 - 0.5 * (w('mouthFrownLeft') + w('mouthFrownRight')) / 2 - 0.35 * w('mouthPucker');
+    var o = Math.min(1, Math.max(0.03, w('jawOpen') * 2.2 + w('mouthFunnel') * 0.6 + w('mouthLowerDownLeft') * 0.3 + w('mouthLowerDownRight') * 0.3 + vis * 1.5 - w('mouthClose') * 0.4));
+    var kk = 1.1 + 1.1 * (w('mouthSmileLeft') + w('mouthSmileRight')) / 2 - 0.5 * (w('mouthFrownLeft') + w('mouthFrownRight')) / 2 - 0.35 * w('mouthPucker');
     return { o: o, k: kk };
   }
   function aggancia() {
