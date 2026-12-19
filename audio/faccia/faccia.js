@@ -1,10 +1,9 @@
 /* ============================================================
    LA FACCIA — un volto 3D fatto in codice, con i 52 blendshape di ARKit (quelli che da' il tracker
    della webcam), i 15 visemi del parlato e quattro espressioni in piu' (rabbia, tristezza, paura, ghigno).
-   Tre facce, stesso "rig" di forme (si scambiano tenendo l'animazione):
-     bimbo    il bambino truccato da clown, nel cappuccio nero (il trucco bianco, i triangoli blu, le lacrime, il naso rosso)
-     gotica   la donna pallida dai capelli neri lunghi e gli occhi rossi
-   Stilizzate, non fotografiche: nessuna e' il ritratto di qualcuno.
+   Una faccia sola:
+     charles  Charles, il bambino truccato da clown, nel cappuccio nero (il trucco bianco, i triangoli blu, le lacrime, il naso rosso)
+   La testa in codice da' le forme e la bocca dentro; quella che si vede e' la scansione (animaScansione, piu' sotto).
 
    Come e' fatto: una griglia (longitudine, latitudine) deformata in una testa; la bocca e gli occhi sono
    tagli nella griglia (le labbra e le palpebre sono i due lembi del taglio), le palpebre stanno appoggiate
@@ -47,17 +46,14 @@ export var EXTRA = {
   ghigno: { mouthSmileLeft: 1, mouthSmileRight: 0.1, eyeSquintLeft: 0.5, browDownRight: 0.45, mouthUpperUpLeft: 0.4, cheekSquintLeft: 0.6, browOuterUpLeft: 0.3 }
 };
 
-/* ---------------- le tre facce ---------------- */
+/* ---------------- la faccia: Charles ---------------- */
 export var STILI = {
-  bimbo: {
-    nome: 'il bimbo clown', rx: 0.079, ry: 0.1, rz: 0.091, mento: 0.2, ex: 0.031, ey: 0.018, re: 0.0142, MY: -0.047, mw: 0.021, naso: 0.7, zigomi: 0.6, labbra: 0.8, apre: [0.5, 0.33],
-    pelle: '#f0d6c8', guance: '#e9a49a', iride: '#6f8a45', vene: 0.35, capelli: '#4a2e1c', cappuccio: 1, nasoRosso: 1, trucco: 'clown', collo: 0.04, corpo: '#0b0b0d'
-  },
-  gotica: {
-    nome: 'Madama Morte', rx: 0.073, ry: 0.104, rz: 0.092, mento: 0.27, ex: 0.03, ey: 0.028, re: 0.0132, MY: -0.048, mw: 0.023, naso: 0.85, zigomi: 1.0, labbra: 1.1, apre: [0.44, 0.3],
-    pelle: '#efe2dc', guance: '#e6c4bf', iride: '#c0100e', vene: 0.55, capelli: '#070707', lunghi: 1, rossetto: '#8d3b45', collo: 0.042, corpo: '#060606', ciglia: 1.5, rossi: 1
+  charles: {   // l'iride: il grigio-verde chiaro degli occhi della foto, piu' calda intorno alla pupilla; grande (meta' dell'occhio, come nella foto)
+    nome: 'Charles', rx: 0.079, ry: 0.1, rz: 0.091, mento: 0.2, ex: 0.031, ey: 0.018, re: 0.0142, MY: -0.047, mw: 0.021, naso: 0.7, zigomi: 0.6, labbra: 0.8, apre: [0.5, 0.33],
+    pelle: '#f0d6c8', guance: '#e9a49a', iride: '#7f928f', irideCentro: '#8e8f7c', sclera: ['#eeedeb', '#e7e4e1', '#d9d0cd', '#b8a29d', '#6a4945'], irideAng: 0.6, pupilla: 0.24, vene: 0.12, capelli: '#4a2e1c', cappuccio: 1, nasoRosso: 1, trucco: 'clown', collo: 0.04, corpo: '#0b0b0d'
   }
 };
+export function stileGiusto(nome) { return STILI[nome] ? nome : 'charles'; }   // i nomi vecchi (bimbo, gotica) diventano Charles
 
 function cl(v, a, b) { a = a == null ? 0 : a; b = b == null ? 1 : b; return v < a ? a : v > b ? b : v; }
 function sm(a, b, x) { var t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); }
@@ -66,7 +62,8 @@ function mix(a, b, q) { return a + (b - a) * q; }
 
 /* ======================= LA TESTA ======================= */
 export function crea(nomeStile) {
-  var ST = STILI[nomeStile] || STILI.gotica, S = ST;
+  nomeStile = stileGiusto(nomeStile);
+  var ST = STILI[nomeStile], S = ST;
   var rx = S.rx, ry = S.ry, rz = S.rz, EX = S.ex, EY = S.ey, RE = S.re, MY = S.MY, MW = S.mw;
   var NU = 160, NV = 104, PHI0 = -1.5, PHIN = -0.78;
   // le latitudini: un po' piu' fitte sul viso; due righe esatte per la bocca e per gli occhi
@@ -424,12 +421,13 @@ export function crea(nomeStile) {
   mesh.castShadow = mesh.receiveShadow = true;
 
   /* ---- gli occhi: bulbi veri, girano dentro le palpebre ---- */
-  var texO = new THREE.CanvasTexture(texOcchio(S.iride, S.vene, S.rossi)); texO.colorSpace = THREE.SRGBColorSpace; texO.anisotropy = 8;
-  var matO = new THREE.MeshPhysicalMaterial({ map: texO, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.38 });
+  var ANG = S.irideAng || 0.42;
+  var texO = new THREE.CanvasTexture(texOcchio(S.iride, S.vene, S.rossi, ANG, { centro: S.irideCentro, pupilla: S.pupilla, sclera: S.sclera })); texO.colorSpace = THREE.SRGBColorSpace; texO.anisotropy = 8;
+  var matO = new THREE.MeshPhysicalMaterial({ map: texO, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04, ior: 1.38 });
   var bulbi = occhi.map(function (E) {
-    var gg = new THREE.SphereGeometry(RE, 48, 32), p = gg.attributes.position, uvv = gg.attributes.uv;
+    var gg = new THREE.SphereGeometry(RE, 64, 40), p = gg.attributes.position, uvv = gg.attributes.uv;
     for (var k = 0; k < p.count; k++) {   // la cornea in fuori; le uv centrate sul davanti
-      var x = p.getX(k) / RE, y = p.getY(k) / RE, z = p.getZ(k) / RE, th2 = Math.acos(cl(z, -1, 1)), ph2 = Math.atan2(y, x), bump = th2 < 0.42 ? 1 + 0.045 * Math.pow(Math.cos(th2 / 0.42 * Math.PI / 2), 2) : 1;
+      var x = p.getX(k) / RE, y = p.getY(k) / RE, z = p.getZ(k) / RE, th2 = Math.acos(cl(z, -1, 1)), ph2 = Math.atan2(y, x), bump = th2 < ANG ? 1 + 0.04 * Math.pow(Math.cos(th2 / ANG * Math.PI / 2), 2) : 1;
       p.setXYZ(k, x * RE * bump, y * RE * bump, z * RE * bump); uvv.setXY(k, 0.5 + 0.5 * (th2 / Math.PI) * Math.cos(ph2), 0.5 + 0.5 * (th2 / Math.PI) * Math.sin(ph2));
     }
     gg.computeVertexNormals();
@@ -447,6 +445,7 @@ export function crea(nomeStile) {
   return {
     gruppo: gruppo, perno: perno, testa: testa, mesh: mesh, occhi: bulbi, indice: indice, stile: nomeStile, S: S, U: U, materiali: [pelle, matO],
     tri: I.length / 3, forme: tutte.length, nPelle: nPelle, RE: RE,
+    gira: function (x, y, z) { perno.rotation.set(x, y, z); },   // la testa (la scansione la sostituisce: col cappuccio che si piega)
     dati: function () { return V.map(function (v) { return [v.fw || 0, v.collo || 0, v.inOcchio ? 1 : 0, v.tipo, v.lato || 0]; }); },   // per gli strumenti (Blender): peso del viso, collo, occhio, tipo, lato del taglio
     metti: function (pesi) {   // pesi: {nome: 0..1}; i visemi come 'viseme_aa', le espressioni come 'x_rabbia'
       var inf = mesh.morphTargetInfluences;
@@ -482,7 +481,7 @@ function matStoffa(col) {
   };
   return m;
 }
-/* ---------------- il cappuccio (il bimbo): un guscio intorno alla testa, aperto sul viso ---------------- */
+/* ---------------- il cappuccio (in codice, quando manca la scansione): un guscio intorno alla testa, aperto sul viso ---------------- */
 function cappuccio(S, forma0, corpo) {
   var NU = 72, NV = 40, pos = [], ind = [], dentro = [];
   for (var j = 0; j <= NV; j++) {
@@ -601,29 +600,52 @@ function dipingi(S, forma0) {
 }
 
 /* ---------------- l'occhio: sclera, vene, iride a fibre, pupilla ---------------- */
-export function texOcchio(irideHex, vene, rosso) {
-  var S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+// l'occhio dipinto: uv centrate sul davanti del bulbo (raggio uv 0.5 = il polo dietro); ang = il raggio dell'iride in radianti sul bulbo
+// opz: { centro: il colore intorno alla pupilla, pupilla: (frazione del raggio dell'iride) }
+export function texOcchio(irideHex, vene, rosso, ang, opz) {
+  ang = ang || 0.42; opz = opz || {};
+  var S = 1024, c = document.createElement('canvas'); c.width = c.height = S;
   var x = c.getContext('2d'), cx = S / 2, k = 0, rnd = function () { k++; var v = Math.sin(k * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  // la sclera: bianco (caldo di base, opz.sclera per cambiarlo), che verso i lati (dentro l'orbita) diventa rosato e scuro
   var g2 = x.createRadialGradient(cx, cx, 0, cx, cx, cx);
-  g2.addColorStop(0, '#f6f1ea'); g2.addColorStop(0.35, '#efe6dc'); g2.addColorStop(0.6, rosso ? '#e4b4aa' : '#e6d2c6'); g2.addColorStop(1, '#b46d62');
+  var sc = opz.sclera || ['#e9e0d7', '#e2d5ca', '#d4bcb0', '#b98d82', '#6e3e37'];
+  g2.addColorStop(0, sc[0]); g2.addColorStop(0.3, sc[1]); g2.addColorStop(0.5, rosso ? '#e4b4aa' : sc[2]); g2.addColorStop(0.72, sc[3]); g2.addColorStop(1, sc[4]);
   x.fillStyle = g2; x.fillRect(0, 0, S, S);
   function vena(a, r0, w, n) {
     var r = r0, an = a; x.beginPath(); x.moveTo(cx + Math.cos(an) * r, cx + Math.sin(an) * r);
-    while (r > S * 0.14 && w > 0.2) { r -= 3 + rnd() * 5; an += (rnd() - 0.5) * 0.16; x.lineTo(cx + Math.cos(an) * r, cx + Math.sin(an) * r); if (rnd() < 0.07 && n < 3) { x.strokeStyle = 'rgba(170,30,30,' + (0.25 + 0.35 * rnd()) + ')'; x.lineWidth = w; x.stroke(); vena(an + (rnd() - 0.5) * 0.7, r, w * 0.6, n + 1); x.beginPath(); x.moveTo(cx + Math.cos(an) * r, cx + Math.sin(an) * r); } w *= 0.98; }
-    x.strokeStyle = 'rgba(175,30,32,' + (0.3 + 0.3 * rnd()) + ')'; x.lineWidth = w; x.lineCap = 'round'; x.stroke();
+    while (r > S * 0.2 && w > 0.2) { r -= 5 + rnd() * 9; an += (rnd() - 0.5) * 0.14; x.lineTo(cx + Math.cos(an) * r, cx + Math.sin(an) * r); if (rnd() < 0.07 && n < 3) { x.strokeStyle = 'rgba(170,40,40,' + (0.12 + 0.2 * rnd()) + ')'; x.lineWidth = w; x.stroke(); vena(an + (rnd() - 0.5) * 0.7, r, w * 0.6, n + 1); x.beginPath(); x.moveTo(cx + Math.cos(an) * r, cx + Math.sin(an) * r); } w *= 0.97; }
+    x.strokeStyle = 'rgba(170,40,40,' + (0.15 + 0.2 * rnd()) + ')'; x.lineWidth = w; x.lineCap = 'round'; x.stroke();
   }
-  for (var i = 0; i < 30 * vene; i++) vena(rnd() * 6.283, S * 0.5, 0.8 + rnd() * 1.8, 0);
-  var ri = S * 0.5 * (0.42 / Math.PI) * 1.02, col = new THREE.Color(irideHex);
-  var cs = function (k2, a) { var c2 = col.clone().multiplyScalar(k2); return 'rgba(' + Math.round(255 * Math.min(1, c2.r)) + ',' + Math.round(255 * Math.min(1, c2.g)) + ',' + Math.round(255 * Math.min(1, c2.b)) + ',' + a + ')'; };
-  // un alone scuro intorno all'iride (piu' grande per gli occhi rossi)
-  var gl = x.createRadialGradient(cx, cx, ri * 0.9, cx, cx, ri * (rosso ? 1.45 : 1.15)); gl.addColorStop(0, 'rgba(40,10,10,.5)'); gl.addColorStop(1, 'rgba(40,10,10,0)'); x.fillStyle = gl; x.beginPath(); x.arc(cx, cx, ri * 1.5, 0, 7); x.fill();
-  var gi = x.createRadialGradient(cx, cx, ri * 0.25, cx, cx, ri);
-  gi.addColorStop(0, cs(1.6, 1)); gi.addColorStop(0.45, cs(1.15, 1)); gi.addColorStop(0.85, cs(0.7, 1)); gi.addColorStop(1, cs(0.25, 1));
+  for (var i = 0; i < 30 * vene; i++) vena(rnd() * 6.283, S * 0.5, 0.8 + rnd() * 1.6, 0);
+  var ri = S * 0.5 * (ang / Math.PI), col = new THREE.Color(irideHex), cen = new THREE.Color(opz.centro || irideHex);
+  var cs = function (k2, a, cc) { var c2 = (cc || col).clone().multiplyScalar(k2); return 'rgba(' + Math.round(255 * Math.min(1, c2.r)) + ',' + Math.round(255 * Math.min(1, c2.g)) + ',' + Math.round(255 * Math.min(1, c2.b)) + ',' + a + ')'; };
+  // l'ombra appena fuori dall'iride (il limbo sfuma nella sclera)
+  var gl = x.createRadialGradient(cx, cx, ri * 0.95, cx, cx, ri * (rosso ? 1.45 : 1.18)); gl.addColorStop(0, 'rgba(55,45,40,.45)'); gl.addColorStop(1, 'rgba(55,45,40,0)'); x.fillStyle = gl; x.beginPath(); x.arc(cx, cx, ri * 1.5, 0, 7); x.fill();
+  // l'iride: il colore di fondo, piu' caldo intorno alla pupilla, piu' scuro verso il bordo
+  var gi = x.createRadialGradient(cx, cx, 0, cx, cx, ri);
+  gi.addColorStop(0, cs(0.6, 1, cen)); gi.addColorStop(0.3, cs(1.05, 1, cen)); gi.addColorStop(0.46, cs(1.12, 1)); gi.addColorStop(0.72, cs(1, 1)); gi.addColorStop(0.86, cs(0.78, 1)); gi.addColorStop(0.95, cs(0.42, 1)); gi.addColorStop(1, cs(0.3, 1));
   x.fillStyle = gi; x.beginPath(); x.arc(cx, cx, ri, 0, 7); x.fill();
-  for (i = 0; i < 320; i++) { var a = rnd() * 6.283, r1 = ri * (0.3 + rnd() * 0.15), r2 = ri * (0.75 + rnd() * 0.25); x.strokeStyle = rnd() < 0.5 ? cs(1.9, 0.35) : cs(0.3, 0.4); x.lineWidth = 0.6 + rnd() * 1.3; x.beginPath(); x.moveTo(cx + Math.cos(a) * r1, cx + Math.sin(a) * r1); x.quadraticCurveTo(cx + Math.cos(a + 0.1) * (r1 + r2) / 2, cx + Math.sin(a + 0.1) * (r1 + r2) / 2, cx + Math.cos(a) * r2, cx + Math.sin(a) * r2); x.stroke(); }
-  x.strokeStyle = 'rgba(10,6,4,.8)'; x.lineWidth = ri * 0.1; x.beginPath(); x.arc(cx, cx, ri * 0.96, 0, 7); x.stroke();
-  var gp = x.createRadialGradient(cx, cx, 0, cx, cx, ri * 0.36); gp.addColorStop(0, '#000'); gp.addColorStop(0.85, '#020101'); gp.addColorStop(1, 'rgba(0,0,0,0)');
-  x.fillStyle = gp; x.beginPath(); x.arc(cx, cx, ri * 0.36, 0, 7); x.fill();
+  // le fibre: tante, sottili, poco contrasto (chiare e scure)
+  for (i = 0; i < 1400; i++) {
+    var a = rnd() * 6.283, r1 = ri * (0.28 + rnd() * 0.2), r2 = ri * (0.7 + rnd() * 0.28), cu = (rnd() - 0.5) * 0.12;
+    x.strokeStyle = rnd() < 0.55 ? cs(1.45, 0.08 + rnd() * 0.12) : cs(0.45, 0.1 + rnd() * 0.12); x.lineWidth = 0.5 + rnd() * 1.4;
+    x.beginPath(); x.moveTo(cx + Math.cos(a) * r1, cx + Math.sin(a) * r1); x.quadraticCurveTo(cx + Math.cos(a + cu) * (r1 + r2) / 2, cx + Math.sin(a + cu) * (r1 + r2) / 2, cx + Math.cos(a) * r2, cx + Math.sin(a) * r2); x.stroke();
+  }
+  // le cripte: piccole macchie scure allungate a meta' raggio
+  for (i = 0; i < 55; i++) {
+    var a2 = rnd() * 6.283, rr = ri * (0.45 + rnd() * 0.35); x.save(); x.translate(cx + Math.cos(a2) * rr, cx + Math.sin(a2) * rr); x.rotate(a2);
+    x.fillStyle = cs(0.35, 0.18 + rnd() * 0.15); x.beginPath(); x.ellipse(0, 0, ri * (0.04 + rnd() * 0.06), ri * (0.015 + rnd() * 0.02), 0, 0, 7); x.fill(); x.restore();
+  }
+  // il collaretto: un anello frastagliato chiaro a 0.42 del raggio
+  x.beginPath();
+  for (i = 0; i <= 90; i++) { var a3 = i / 90 * 6.283, r3 = ri * (0.42 + 0.035 * Math.sin(a3 * 11 + 1.3) + 0.02 * (rnd() - 0.5)); if (i) x.lineTo(cx + Math.cos(a3) * r3, cx + Math.sin(a3) * r3); else x.moveTo(cx + Math.cos(a3) * r3, cx + Math.sin(a3) * r3); }
+  x.strokeStyle = cs(1.25, 0.35, cen); x.lineWidth = ri * 0.035; x.stroke();
+  // l'anello scuro del bordo, morbido
+  var gr = x.createRadialGradient(cx, cx, ri * 0.84, cx, cx, ri); gr.addColorStop(0, 'rgba(30,36,30,0)'); gr.addColorStop(0.75, 'rgba(30,36,30,.55)'); gr.addColorStop(1, 'rgba(25,28,24,.75)');
+  x.fillStyle = gr; x.beginPath(); x.arc(cx, cx, ri, 0, 7); x.fill();
+  // la pupilla
+  var rp = ri * (opz.pupilla || 0.3), gp = x.createRadialGradient(cx, cx, 0, cx, cx, rp * 1.12); gp.addColorStop(0, '#030202'); gp.addColorStop(0.85, '#050404'); gp.addColorStop(1, 'rgba(5,4,4,0)');
+  x.fillStyle = gp; x.beginPath(); x.arc(cx, cx, rp * 1.12, 0, 7); x.fill();
   return c;
 }
 
@@ -702,7 +724,7 @@ Palco.prototype.disegna = function (t) {
   return this.r.domElement;
 };
 
-/* ======================= LA FACCIA VERA: la testa in codice adattata a una testa generata (clown, gotica) =======================
+/* ======================= LA FACCIA VERA: la testa in codice adattata a una testa generata =======================
    dati: { pos: Float32Array (le posizioni adattate, nel sistema della testa), occhi: [[x,y,z],[x,y,z]], kOcchi }
    pelle: la texture trasferita (stesse uv della testa); corpo: capelli, cappuccio, spalle della testa generata (Object3D) */
 export function monta(f, dati, pelle, corpo) {
@@ -719,7 +741,356 @@ export function monta(f, dati, pelle, corpo) {
   return f;
 }
 
-/* ======================= LA SCANSIONE ANIMATA: il modello generato (clown, gotica) si muove con le forme della testa in codice =======================
+/* ======================= IL CAPPUCCIO MOBILE =======================
+   Il 'resto' della scansione diventa una mesh con le ossa, tre:
+     corpo    fermo: le spalle, il petto, il fondo del cappuccio che poggia sulle spalle
+     testa    gira col perno del collo, come la faccia: la calotta e il bordo intorno al viso
+     stoffa   va dove va la testa ma in ritardo, con una molla: il volume del cappuccio dietro e ai lati
+   I pesi sfumano dall'uno all'altro (sul collo meta' e meta'), cosi' la stoffa si piega invece di girare tutta.
+   f.gira(x, y, z, dt) mette la testa (in radianti) e muove le ossa: va chiamata a ogni fotogramma. */
+function cappuccioMobile(f, resto) {
+  var g = resto.geometry, P = g.attributes.position, n = P.count, piv = f.perno.position.clone();
+  var si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+  for (var i = 0; i < n; i++) {
+    var x = P.getX(i), y = P.getY(i), z = P.getZ(i), r = Math.hypot(x, z + 0.02);
+    var wT = sm(-0.13, -0.045, y);                                    // sopra il mento: con la testa
+    wT *= 1 - sm(0.11, 0.17, r) * (1 - sm(-0.06, 0.01, y));            // le spalle, e il fondo del cappuccio che ci poggia: fermi
+    if (z > -0.01 && r < 0.115) wT = Math.max(wT, sm(-0.165, -0.1, y));  // il bordo intorno al viso (anche sotto il mento) segue la faccia
+    var k = sm(-0.05, -0.12, z) * sm(0.07, 0.11, r) * 0.6;              // il volume dietro, lontano dal cranio: stoffa, arriva dopo (vicino ai capelli no: ci entrerebbe)
+    si[i * 4] = 0; si[i * 4 + 1] = 1; si[i * 4 + 2] = 2;
+    sw[i * 4] = 1 - wT; sw[i * 4 + 1] = wT * (1 - k); sw[i * 4 + 2] = wT * k;
+  }
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  var corpo = new THREE.Bone(), osT = new THREE.Bone(), osS = new THREE.Bone();
+  osT.position.copy(piv); osS.position.copy(piv); corpo.add(osT); corpo.add(osS);
+  var sk = new THREE.SkinnedMesh(g, resto.material);
+  sk.name = 'cappuccio'; sk.castShadow = resto.castShadow; sk.receiveShadow = resto.receiveShadow; sk.frustumCulled = false;
+  resto.parent.remove(resto); sk.add(corpo); f.gruppo.add(sk);
+  f.gruppo.updateMatrixWorld(true);
+  sk.bind(new THREE.Skeleton([corpo, osT, osS]));
+  f.cappuccio = sk;
+  var mc = [0, 0, 0], mv = [0, 0, 0], K = 70, D = 2 * Math.sqrt(70) * 0.5;   // la molla della stoffa: poco smorzata, ondeggia appena
+  f.gira = function (x, y, z, dt) {
+    f.perno.rotation.set(x, y, z); osT.quaternion.copy(f.perno.quaternion);
+    dt = Math.min(0.05, dt > 0 ? dt : 1 / 60);
+    var m = [x, y, z];
+    for (var a = 0; a < 3; a++) { mv[a] += (K * (m[a] - mc[a]) - D * mv[a]) * dt; mc[a] += mv[a] * dt; }
+    osS.rotation.set(mc[0], mc[1], mc[2]);
+  };
+}
+
+/* ======================= GLI OCCHI DELLA FOTO =======================
+   X = viso.userData.occhi (dal glb, strumenti/charles.py: MediaPipe sulla foto):
+     dx, sx   il contorno delle palpebre, 16 punti in uv del viso (0 angolo esterno, 1-7 sopra, 8 angolo interno, 9-15 sotto)
+     iride    [x, y, raggio] di ogni iride nel modello; pxUv: un pixel della foto in uv
+   - il viso si buca esattamente a mandorla (prima il buco della scansione era frastagliato) e lungo il bordo di sopra
+     si scurisce la riga delle ciglia;
+   - i bulbi vanno dove sono le iridi della foto (a riposo Charles guarda come nella foto);
+   - dietro, l'orbita: una conca scura (gli angoli della mandorla sono piu' larghi del bulbo); davanti al bulbo l'ombra della
+     palpebra di sopra e degli angoli, che non gira col bulbo (l'iride ci scorre sotto). */
+var GLSL_OCCHI = [
+  'uniform vec2 uOcc[32]; uniform vec4 uOccC; uniform float uOccPx;',
+  'float occSeg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }',
+  // x: dentro (1/0), y: distanza dalla palpebra di sopra, z: da quella di sotto (in pixel della foto)
+  'vec3 occUno(vec2 p, int o) { bool dentro = false; float du = 1e3, dl = 1e3;',
+  '  for (int i = 0; i < 16; i++) { vec2 a = uOcc[o * 16 + i], b = uOcc[o * 16 + (i + 1) % 16];',
+  '    if (((a.y > p.y) != (b.y > p.y)) && (p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x)) dentro = !dentro;',
+  '    float d = occSeg(p, a, b); if (i < 8) du = min(du, d); else dl = min(dl, d); }',
+  '  return vec3(dentro ? 1.0 : 0.0, du / uOccPx, dl / uOccPx); }',
+  'vec3 occhi(vec2 p) { vec3 r = vec3(0.0, 1e3, 1e3);',
+  '  if (distance(p, uOccC.xy) < 0.08) r = occUno(p, 0);',
+  '  if (distance(p, uOccC.zw) < 0.08) { vec3 q = occUno(p, 1); r = vec3(max(r.x, q.x), min(r.y, q.y), min(r.z, q.z)); }',
+  '  return r; }'
+].join('\n');
+function occhiVeri(f, viso, X) {
+  var pts = X.dx.concat(X.sx).map(function (p) { return new THREE.Vector2(p[0], p[1]); });
+  var cen = [X.dx, X.sx].map(function (c) { var s = [0, 0]; c.forEach(function (p) { s[0] += p[0] / c.length; s[1] += p[1] / c.length; }); return s; });
+  var U = { uOcc: { value: pts }, uOccC: { value: new THREE.Vector4(cen[0][0], cen[0][1], cen[1][0], cen[1][1]) }, uOccPx: { value: X.pxUv } };
+  var mm = viso.material;
+  mm.onBeforeCompile = function (sh) {
+    Object.assign(sh.uniforms, U);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_OCCHI)
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n vec3 occ = occhi(vMapUv); if (occ.x > 0.5) discard;')
+      // la riga delle ciglia: netta sul bordo di sopra (piu' spessa verso l'esterno non serve: la foto ce l'ha gia'), leggera sotto
+      .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= (1.0 - 0.6 * exp(-pow(occ.y / 2.4, 2.0))) * (1.0 - 0.3 * exp(-pow(occ.z / 1.5, 2.0)));');
+  };
+  mm.customProgramCacheKey = function () { return 'charles-viso-occhi'; };
+  mm.needsUpdate = true;
+  // le forme delle palpebre della scansione, intorno alla mandorla, a zero: la pelle li' si strappava (scalini); chiude il guscio
+  var MP = viso.geometry.morphAttributes.position, VP = viso.geometry.attributes.position;
+  var ell = [X.dxM, X.sxM].map(function (c) {
+    var x0 = 1, x1 = -1, y0 = 1, y1 = -1; c.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
+    return [(x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2];
+  });
+  if (MP && X.dxM) ['eyeBlinkLeft', 'eyeBlinkRight', 'eyeSquintLeft', 'eyeSquintRight', 'eyeWideLeft', 'eyeWideRight'].forEach(function (n) {
+    var k = f.indice[n]; if (k == null || !MP[k]) return; var a = MP[k].array;
+    for (var i = 0; i < VP.count; i++) {
+      var x = VP.getX(i), y = VP.getY(i), q = 9;
+      ell.forEach(function (e) { q = Math.min(q, Math.hypot((x - e[0]) / e[2], (y - e[1]) / (e[3] + 0.004))); });
+      var w = sm(1.15, 1.9, q); if (w < 1) { a[i * 3] *= w; a[i * 3 + 1] *= w; a[i * 3 + 2] *= w; }
+    }
+    MP[k].needsUpdate = true;
+  });
+  f.occhi.forEach(function (o, k) {
+    var ir = X.iride[k], R = f.RE * o.scale.x;
+    o.position.x = ir[0]; o.position.y = ir[1]; o.position.z -= 0.0009;   // un poco piu' dentro: sotto la palpebra di sotto il bulbo bucava la pelle
+    if (f.palpebre) {   // la palpebra: aperta appena sopra la mandorla, chiusa appena sotto (gli angoli dal contorno della foto)
+      var pg = f.palpebre[k], u = pg.userData, cm = k ? X.sxM : X.dxM;
+      pg.position.x = ir[0]; pg.position.y = ir[1];
+      if (cm) {
+        var su = -1, giu = 1; cm.forEach(function (q) { su = Math.max(su, q[1] - ir[1]); giu = Math.min(giu, q[1] - ir[1]); });
+        u.su = Math.asin(cl((su + 0.0009) / u.Ro, -1, 1)); u.giu = Math.asin(cl((giu - 0.0013) / u.Ro, -1, 1)); pg.rotation.x = -u.su;
+      }
+    }
+    // l'orbita: dentro una sfera piu' grande si vede solo la meta' di dietro, sempre dietro al bulbo
+    var conca = new THREE.Mesh(new THREE.SphereGeometry(R * 1.4, 32, 20), new THREE.MeshBasicMaterial({ color: 0x24100d, side: THREE.BackSide }));
+    // l'ombra: palpebra di sopra e angoli, un velo trasparente appena fuori dal bulbo
+    var gg = new THREE.SphereGeometry(R * 1.012, 48, 32), p = gg.attributes.position, col = new Float32Array(p.count * 4);
+    for (var i = 0; i < p.count; i++) {
+      var x = p.getX(i) / R, y = p.getY(i) / R, z = p.getZ(i) / R;
+      var top = sm(-0.3, 0.62, y) * 0.88, ang = sm(0.4, 0.95, Math.abs(x)) * 0.65, sot = sm(-0.5, -0.9, y) * 0.35;
+      var a = 1 - (1 - top) * (1 - ang) * (1 - sot) * 0.94;
+      col[i * 4] = col[i * 4 + 1] = col[i * 4 + 2] = 1; col[i * 4 + 3] = a * sm(-0.1, 0.35, z);
+    }
+    gg.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+    var ombra = new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ color: 0x0e0604, vertexColors: true, transparent: true, depthWrite: false }));
+    ombra.renderOrder = 2;
+    var gr = new THREE.Group(); gr.position.copy(o.position); gr.add(conca, ombra); f.testa.add(gr);
+  });
+}
+
+/* ---- la bocca vera (Charles): il taglio fra le labbra della scansione (extras.bocca: le coppie di vertici sopra/sotto, gia'
+   portate sulla linea delle labbra della foto da charles.py) e, attaccato li', tutto il dentro:
+   - il dentro delle labbra: due nastri che dal bordo girano indietro (su per il labbro di sopra, giu' per quello di sotto);
+     il bordo segue i vertici del taglio in ogni forma, il fondo sta fermo (sopra) o va con la mascella (sotto)
+   - i denti: due arcate di 12 (incisivi a scalpello, canini, molari col piano), smalto con il colletto piu' caldo e il bordo
+     degli incisivi traslucido; le gengive a festoni; la lingua; la cavita' scura
+   - la mascella: dalle forme della scansione (il mento) si ricava per ogni forma l'angolo e lo spostamento; i denti di sotto,
+     la lingua e il fondo della cavita' girano li'.
+   Niente ombre vere qui dentro (facevano i puntini): il buio della bocca e' nei colori dei vertici. */
+function boccaVera(f, viso, B) {
+  var gv = viso.geometry, PA = gv.attributes.position.array, MPA = gv.morphAttributes.position, infl = viso.morphTargetInfluences;
+  var su = B.su, giu = B.giu, N = su.length, i, j, k;
+  var S0 = su.map(function (n) { return new THREE.Vector3(PA[n * 3], PA[n * 3 + 1], PA[n * 3 + 2]); });
+  var xa = S0[0].x, xb = S0[N - 1].x, xc = (xa + xb) / 2, hw = (xb - xa) / 2, ic = 0;
+  S0.forEach(function (p, n) { if (Math.abs(p.x - xc) < Math.abs(S0[ic].x - xc)) ic = n; });
+  var yL = S0[ic].y, zL = S0[ic].z, ks = hw / 0.031;
+  // la pelle davanti (la z piu' avanti del viso a riposo, in celle di 1 mm): il dentro non deve bucarla
+  var CX0 = xa - 0.015, CY0 = yL - 0.035, NC = 100, pelle = new Float32Array(NC * NC).fill(-1);
+  for (i = 0; i < PA.length; i += 3) {
+    var cx = Math.floor((PA[i] - CX0) / 0.001), cy = Math.floor((PA[i + 1] - CY0) / 0.001);
+    if (cx >= 0 && cy >= 0 && cx < NC && cy < NC && PA[i + 2] > pelle[cy * NC + cx]) pelle[cy * NC + cx] = PA[i + 2];
+  }
+  function zPelle(x, y) {
+    var cx = Math.floor((x - CX0) / 0.001), cy = Math.floor((y - CY0) / 0.001), z = -1;
+    for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) { var X = cx + a, Y = cy + b; if (X >= 0 && Y >= 0 && X < NC && Y < NC) z = Math.max(z, pelle[Y * NC + X]); }
+    return z < 0 ? 1 : z;
+  }
+  // la mascella: per ogni forma, l'angolo intorno al perno (sotto l'orecchio) e lo spostamento che fanno meglio il mento
+  var J = new THREE.Vector3(xc, yL + 0.042, zL - 0.11), mento = [];
+  for (i = 0; i < PA.length / 3; i++) { var x = PA[i * 3], y = PA[i * 3 + 1], z = PA[i * 3 + 2]; if (Math.abs(x - xc) < 0.012 * ks && y < yL - 0.022 && y > yL - 0.04 && z > zPelle(x, y) - 0.002) mento.push(i); }
+  var nM = mento.length; for (i = 0; i < N; i++) if (Math.abs(S0[i].x - xc) < hw * 0.4) for (j = 0; j < Math.max(1, nM / 12 | 0); j++) mento.push(giu[i]);   // il labbro di sotto pesa quanto il mento
+  var MA = [], MT = [];
+  MPA.forEach(function (at) {
+    var a = at.array, dx = 0, dy = 0, dz = 0, my = 0, mz = 0;
+    mento.forEach(function (n) { dx += a[n * 3]; dy += a[n * 3 + 1]; dz += a[n * 3 + 2]; my += PA[n * 3 + 1] - J.y; mz += PA[n * 3 + 2] - J.z; });
+    var m = mento.length || 1; dx /= m; dy /= m; dz /= m; my /= m; mz /= m;
+    var an = -dy / mz; MA.push(Math.abs(an) > 0.002 ? an : 0); MT.push(Math.abs(an) > 0.002 || Math.abs(dx) > 0.0005 || Math.abs(dz) > 0.0005 ? [dx, 0, dz - an * my] : [0, 0, 0]);
+  });
+  var jaw = { A: 0, T: new THREE.Vector3() };
+  function mascella(p, out) {   // p a riposo -> dove lo porta la mascella adesso
+    var ry = p.y - J.y, rz = p.z - J.z, c = Math.cos(jaw.A), s = Math.sin(jaw.A);
+    return out.set(p.x + jaw.T.x, J.y + ry * c - rz * s + jaw.T.y, J.z + ry * s + rz * c + jaw.T.z);
+  }
+  var lin = function (r, g, b) { return [Math.pow(r / 255, 2.2), Math.pow(g / 255, 2.2), Math.pow(b / 255, 2.2)]; };
+  var buio = function (z) { return 1 - 0.82 * sm(0.004, 0.045, zL - z); };   // piu' dentro, piu' buio
+  function mesh(pos, col, ind, mat) {
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(ind); g.computeVertexNormals(); var m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = false; m.frustumCulled = false; return m;
+  }
+  var sopra = new THREE.Group(), perno = new THREE.Group(), sotto = new THREE.Group();
+  perno.position.copy(J); sotto.position.copy(J).negate(); perno.add(sotto); f.testa.add(sopra); f.testa.add(perno);
+  var Y0 = new THREE.Vector3();
+
+  /* -- le arcate: la linea davanti dei denti al livello del taglio, punti di controllo (x, profondita') per meta' -- */
+  function arco(ctrl) {
+    var P = [], L = [0], k2, t;
+    var cr = function (p0, p1, p2, p3, t) { var t2 = t * t, t3 = t2 * t; return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3); };
+    var C = [[-ctrl[1][0], ctrl[1][1]]].concat(ctrl, [[2 * ctrl[ctrl.length - 1][0] - ctrl[ctrl.length - 2][0], 2 * ctrl[ctrl.length - 1][1] - ctrl[ctrl.length - 2][1]]]);
+    for (k2 = 1; k2 < C.length - 2; k2++) for (t = 0; t < 1; t += 0.05) P.push([cr(C[k2 - 1][0], C[k2][0], C[k2 + 1][0], C[k2 + 2][0], t), cr(C[k2 - 1][1], C[k2][1], C[k2 + 1][1], C[k2 + 2][1], t)]);
+    P.push(ctrl[ctrl.length - 1]);
+    for (k2 = 1; k2 < P.length; k2++) L.push(L[k2 - 1] + Math.hypot(P[k2][0] - P[k2 - 1][0], P[k2][1] - P[k2 - 1][1]));
+    return function (s) {   // s: lunghezza d'arco dal centro (negativa = a destra di Charles, x piu' piccole)
+      var as = Math.abs(s), n = 1; while (n < P.length - 1 && L[n] < as) n++;
+      var q = (as - L[n - 1]) / (L[n] - L[n - 1] || 1), x = mix(P[n - 1][0], P[n][0], q), d = mix(P[n - 1][1], P[n][1], q);
+      var tx = P[n][0] - P[n - 1][0], td = P[n][1] - P[n - 1][1], tl = Math.hypot(tx, td) || 1; tx /= tl; td /= tl;
+      if (as > L[L.length - 1]) { var e = as - L[L.length - 1]; x = P[P.length - 1][0] + tx * e; d = P[P.length - 1][1] + td * e; }
+      var sg = s < 0 ? -1 : 1;
+      // T: la tangente (in fuori), Nn: la normale verso le labbra; in (x, z) con z = avanti
+      return { x: xc + sg * x * ks, d: d * ks, T: [sg * tx, -td], Nn: [sg * td, tx] };
+    };
+  }
+  var ARCO = [[0, 0], [0.008, 0.001], [0.0145, 0.0036], [0.0192, 0.0078], [0.0222, 0.0128], [0.0246, 0.0195], [0.0265, 0.028], [0.0276, 0.038], [0.0282, 0.047]];
+  // [larghezza, altezza, spessore al colletto, incisivo 0..1, canino 0..1]
+  var DS = [[0.0090, 0.0108, 0.0070, 1, 0], [0.0071, 0.0094, 0.0060, 0.85, 0], [0.0080, 0.0100, 0.0080, 0.3, 1], [0.0072, 0.0080, 0.0088, 0.1, 0], [0.0072, 0.0076, 0.0094, 0, 0], [0.0100, 0.0070, 0.0105, 0, 0]];
+  var DI = [[0.0056, 0.0090, 0.0058, 1, 0], [0.0061, 0.0090, 0.0060, 0.9, 0], [0.0070, 0.0098, 0.0074, 0.3, 1], [0.0074, 0.0080, 0.0082, 0.1, 0], [0.0076, 0.0076, 0.0090, 0, 0], [0.0110, 0.0070, 0.0102, 0, 0]];
+  var matDenti = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.34, clearcoat: 0.4, clearcoatRoughness: 0.22 });
+  var matGengive = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3 });
+  function dentatura(su_) {
+    var tab = su_ ? DS : DI, sg = su_ ? 1 : -1;
+    var zE = zL - (su_ ? 0.0092 : 0.0128) * ks, yE = yL + (su_ ? -0.0034 : -0.0015) * ks;   // il bordo degli incisivi: quelli di sopra coprono un po' quelli di sotto
+    var curva = arco(ARCO.map(function (p) { return [p[0] * (su_ ? 1 : 0.93), p[1]]; }));
+    var pos = [], col = [], ind = [], NU = 18, NV = 14;
+    var smalto = lin(228, 220, 204), colletto = lin(212, 190, 152), traslucido = lin(184, 190, 196);
+    var tieni = [];   // per le gengive: dove sta ogni dente lungo l'arco
+    [-1, 1].forEach(function (lato) {
+      var s0 = 0;
+      tab.forEach(function (dd, n) {
+        var w = dd[0] * ks, h = dd[1] * ks, sp = dd[2] * ks, inc = dd[3], can = dd[4];
+        var sc = s0 + w / 2; s0 += w * 0.955; tieni.push([lato * (s0 - w * 0.955), lato * s0, h, n]);
+        var c = curva(lato * sc), z0 = zE - c.d, spee = (su_ ? 1 : -1) * 0.0011 * ks * sm(1.5, 4.5, n);
+        var base = pos.length / 3;
+        for (var a = 0; a <= NV; a++) {
+          var ph = -Math.PI / 2 + Math.PI * a / NV, sph = Math.sin(ph), cph = Math.cos(ph);
+          var ev = inc > 0.5 ? 0.22 : 0.45, yy = (sph < 0 ? -1 : 1) * Math.pow(Math.abs(sph), ev), cs = Math.pow(Math.abs(cph), inc > 0.5 ? 0.18 : 0.4);
+          var hy = (yy + 1) / 2 * 1.3 - 0.3;   // 0 al colletto, 1 al bordo; sotto 0 e' dentro la gengiva
+          var larg = w / 2 * (0.74 + 0.26 * sm(-0.1, 0.65, hy)) * (1 - 0.42 * can * Math.pow(cl(hy), 3)), spes = sp / 2 * (1 - inc * 0.7 * Math.pow(cl(hy), 1.3));
+          var Y = yE + sg * (1 - hy) * h + spee, inclina = -(1 - hy) * h * (su_ ? 0.16 : 0.24);
+          for (var b = 0; b < NU; b++) {
+            var th = 2 * Math.PI * b / NU, ct = Math.cos(th), st = Math.sin(th);
+            var fx = (ct < 0 ? -1 : 1) * Math.pow(Math.abs(ct), 0.55) * cs, fz = (st < 0 ? -1 : 1) * Math.pow(Math.abs(st), 0.55) * cs;
+            if (!inc && hy > 0.85) Y += 0;   // i molari: il piano
+            var lx = fx * larg, lz = (fz - 1) * spes + inclina;   // lz: 0 sulla faccia davanti
+            var X = c.x + c.T[0] * lx + c.Nn[0] * lz, Z = z0 + c.T[1] * lx + c.Nn[1] * lz;
+            pos.push(X, Y, Z);
+            var cc = [mix(colletto[0], smalto[0], sm(0, 0.45, hy)), mix(colletto[1], smalto[1], sm(0, 0.45, hy)), mix(colletto[2], smalto[2], sm(0, 0.45, hy))];
+            if (inc > 0.5) { var tr = sm(0.82, 1, hy) * 0.7; cc = [mix(cc[0], traslucido[0], tr), mix(cc[1], traslucido[1], tr), mix(cc[2], traslucido[2], tr)]; }
+            var ao = buio(Z) * (1 - 0.2 * sm(0.6, 1, Math.abs(fx))) * (fz < 0 ? 0.6 : 1) * (0.72 + 0.28 * sm(0, 0.5, hy));
+            col.push(cc[0] * ao, cc[1] * ao, cc[2] * ao);
+          }
+        }
+        for (a = 0; a < NV; a++) for (var b2 = 0; b2 < NU; b2++) { var p0 = base + a * NU + b2, p1 = base + a * NU + (b2 + 1) % NU, p2 = p0 + NU, p3 = p1 + NU; ind.push(p0, p2, p1, p1, p2, p3); }
+      });
+    });
+    var denti = mesh(pos, col, ind, matDenti);
+    // le gengive: un nastro davanti, dal colletto (a festoni: la papilla scende fra un dente e l'altro) fino al fondo del labbro
+    var gp = [], gc = [], gi = [], NS = 120, K = 5, Ltot = 0; tab.forEach(function (dd) { Ltot += dd[0] * ks * 0.955; });
+    var bordo = lin(200, 104, 110), fondo = lin(150, 56, 66);
+    for (var kk = 0; kk <= K; kk++) for (var q = 0; q <= NS; q++) {
+      var ss = -Ltot + 2 * Ltot * q / NS, as = Math.abs(ss), n = 0, acc = 0;
+      while (n < tab.length - 1 && as > acc + tab[n][0] * ks * 0.955) { acc += tab[n][0] * ks * 0.955; n++; }
+      var fase = cl((as - acc) / (tab[n][0] * ks * 0.955)), h2 = tab[n][1] * ks, c2 = curva(ss), sp2 = tab[n][2] * ks;
+      var spee2 = (su_ ? 1 : -1) * 0.0011 * ks * sm(1.5, 4.5, n);
+      var marg = yE + sg * (h2 * 0.95 - 0.0024 * ks * (1 - Math.pow(Math.sin(fase * Math.PI), 2))) + spee2;
+      var t2 = kk / K, Y2 = marg + sg * t2 * 0.0075 * ks, out = 0.0007 + 0.0011 * Math.sin(t2 * Math.PI * 0.6);
+      var lz2 = -h2 * (su_ ? 0.16 : 0.24) * (1 + t2 * 0.5) + out, z2 = zE - c2.d;
+      var X2 = c2.x + c2.Nn[0] * lz2, Z2 = z2 + c2.Nn[1] * lz2;
+      gp.push(X2, Y2, Z2);
+      var ao2 = buio(Z2) * (0.85 + 0.15 * (1 - t2)), cb = [mix(bordo[0], fondo[0], t2), mix(bordo[1], fondo[1], t2), mix(bordo[2], fondo[2], t2)];
+      gc.push(cb[0] * ao2, cb[1] * ao2, cb[2] * ao2);
+    }
+    for (kk = 0; kk < K; kk++) for (q = 0; q < NS; q++) { var a0 = kk * (NS + 1) + q, a1 = a0 + 1, a2 = a0 + NS + 1, a3 = a2 + 1; if (su_) gi.push(a0, a1, a2, a1, a3, a2); else gi.push(a0, a2, a1, a1, a2, a3); }
+    var gengive = mesh(gp, gc, gi, matGengive); gengive.material.side = THREE.DoubleSide;
+    (su_ ? sopra : sotto).add(denti, gengive);
+  }
+  dentatura(true); dentatura(false);
+
+  /* -- la lingua: un ellissoide schiacciato dietro gli incisivi di sotto, col solco nel mezzo -- */
+  (function () {
+    var C = new THREE.Vector3(xc, yL - 0.0165 * ks, zL - 0.043 * ks), R = [0.0185 * ks, 0.0068 * ks, 0.025 * ks], pos = [], col = [], ind = [], NU = 32, NV = 18;
+    var rosa = lin(158, 64, 74);
+    for (var a = 0; a <= NV; a++) for (var b = 0; b <= NU; b++) {
+      var ph = -Math.PI / 2 + Math.PI * a / NV, th = 2 * Math.PI * b / NU, x = Math.cos(ph) * Math.cos(th), z = Math.cos(ph) * Math.sin(th), y = Math.sin(ph);
+      var X = C.x + x * R[0] * (1 - 0.25 * sm(0, 1, z)), Y = C.y + y * R[1] * (y < 0 ? 1.5 : 1), Z = C.z + z * R[2];
+      if (y > 0) Y -= 0.0012 * ks * Math.exp(-Math.pow(x * R[0] / (0.004 * ks), 2)) * y;   // il solco
+      pos.push(X, Y, Z); var ao = buio(Z) * (y < 0 ? 0.45 : 0.9) * (1 - 0.5 * sm(0, 1, -z)); col.push(rosa[0] * ao, rosa[1] * ao, rosa[2] * ao);
+    }
+    for (a = 0; a < NV; a++) for (b = 0; b < NU; b++) { var p0 = a * (NU + 1) + b; ind.push(p0, p0 + 1, p0 + NU + 1, p0 + 1, p0 + NU + 2, p0 + NU + 1); }
+    var m = mesh(pos, col, ind, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.48, clearcoat: 0.4, clearcoatRoughness: 0.35, side: THREE.DoubleSide }));
+    sotto.add(m);
+  })();
+
+  /* -- la cavita': un ellissoide visto da dentro; la meta' di sotto va con la mascella (vertici aggiornati a ogni posa) -- */
+  var cav = (function () {
+    var C = new THREE.Vector3(xc, yL - 0.002, zL - 0.03 * ks), R = [hw * 1.32, 0.024 * ks, 0.035 * ks], pos = [], col = [], ind = [], pj = [], NU = 36, NV = 20;
+    var mucosa = lin(112, 24, 30), cielo = lin(120, 32, 40), buco = lin(14, 3, 4);
+    for (var a = 0; a <= NV; a++) for (var b = 0; b <= NU; b++) {
+      var ph = -Math.PI / 2 + Math.PI * a / NV, th = 2 * Math.PI * b / NU, x = Math.cos(ph) * Math.cos(th), z = Math.cos(ph) * Math.sin(th), y = Math.sin(ph);
+      var X = C.x + x * R[0], Y = C.y + y * R[1], Z = Math.min(C.z + z * R[2], zPelle(C.x + x * R[0], C.y + y * R[1]) - 0.003);
+      pos.push(X, Y, Z); pj.push(sm(C.y + 0.004 * ks, C.y - 0.01 * ks, Y));
+      var dentro = sm(0.006, 0.03, zPelle(X, Y) - Z) * sm(0.004, 0.02, zL - Z), base = y > 0.2 ? cielo : mucosa;
+      col.push(mix(base[0], buco[0], dentro), mix(base[1], buco[1], dentro), mix(base[2], buco[2], dentro));
+    }
+    for (a = 0; a < NV; a++) for (b = 0; b < NU; b++) { var p0 = a * (NU + 1) + b; ind.push(p0, p0 + NU + 1, p0 + 1, p0 + 1, p0 + NU + 1, p0 + NU + 2); }
+    var m = mesh(pos, col, ind, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.BackSide }));
+    f.testa.add(m); return { m: m, riposo: pos.slice(), pj: pj };
+  })();
+
+  /* -- il dentro delle labbra: per ogni punto del taglio un profilo a quarto d'ellisse, indietro e poi su (sopra) o giu' (sotto) -- */
+  var R_ = 8;
+  function nastro(su_) {
+    var pos = [], col = [], ind = [], rip = [];
+    var orlo = lin(170, 50, 56), dentro = lin(150, 58, 66), fondo = lin(58, 18, 22);
+    for (var n = 0; n < N; n++) {
+      var p = S0[n], u = (p.x - xc) / hw, tap = Math.max(0.28, Math.sqrt(Math.max(0, 1 - u * u)));
+      var Hy = (su_ ? 0.014 : -0.012) * ks * tap, Dz = (su_ ? 0.0078 : 0.0098) * ks * Math.max(0.45, tap);
+      for (var r = 0; r <= R_; r++) {
+        var s = r / R_, al = s * Math.PI / 2, x = p.x, y = p.y + Hy * (1 - Math.cos(al)), z = p.z - Dz * Math.sin(al);
+        if (r > 0) z = Math.min(z, zPelle(x, y) - 0.0028 * Math.min(1, s * 3));
+        pos.push(x, y, z); rip.push(x, y, z);
+        var cc = r === 0 ? orlo : [mix(dentro[0], fondo[0], sm(0.2, 1, s)), mix(dentro[1], fondo[1], sm(0.2, 1, s)), mix(dentro[2], fondo[2], sm(0.2, 1, s))], ao = buio(z);
+        col.push(cc[0] * ao, cc[1] * ao, cc[2] * ao);
+      }
+    }
+    for (n = 0; n < N - 1; n++) for (r = 0; r < R_; r++) { var a0 = n * (R_ + 1) + r, a1 = a0 + 1, b0 = a0 + R_ + 1, b1 = b0 + 1; ind.push(a0, b0, a1, a1, b0, b1); }
+    var m = mesh(pos, col, ind, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.36, clearcoat: 0.5, clearcoatRoughness: 0.25, side: THREE.DoubleSide }));
+    var tieni = S0.map(function (p) { var u = (p.x - xc) / hw; return sm(0.45, 0.85, Math.sqrt(Math.max(0, 1 - u * u))); });   // agli angoli il nastro va tutto col bordo
+    f.testa.add(m); return { m: m, riposo: rip, idx: su_ ? su : giu, su: su_, tieni: tieni };
+  }
+  var nastri = [nastro(true), nastro(false)];
+
+  // la vecchia bocca dentro della testa in codice: via
+  var gm = f.mesh.geometry; gm.setIndex([]); gm.clearGroups();
+
+  var _p = new THREE.Vector3(), _q = new THREE.Vector3(), _d = new THREE.Vector3();
+  function adesso(n, out) {   // il vertice n del viso nella posa di adesso (le forme sommate a mano: sono pochi vertici)
+    out.set(PA[n * 3], PA[n * 3 + 1], PA[n * 3 + 2]);
+    for (var k2 = 0; k2 < infl.length; k2++) { var w = infl[k2]; if (!w) continue; var a = MPA[k2].array; out.x += w * a[n * 3]; out.y += w * a[n * 3 + 1]; out.z += w * a[n * 3 + 2]; }
+    return out;
+  }
+  function aggiorna() {
+    jaw.A = 0; jaw.T.set(0, 0, 0);
+    for (k = 0; k < infl.length; k++) { var w = infl[k]; if (!w || k >= MA.length) continue; jaw.A += w * MA[k]; jaw.T.x += w * MT[k][0]; jaw.T.z += w * MT[k][2]; }
+    perno.rotation.x = jaw.A; perno.position.copy(J).add(jaw.T);
+    var cp = cav.m.geometry.attributes.position, ca = cp.array;
+    for (i = 0; i < cav.pj.length; i++) {
+      var wj = cav.pj[i]; _p.fromArray(cav.riposo, i * 3); if (wj > 0) { mascella(_p, _q); _p.lerp(_q, wj); }
+      ca[i * 3] = _p.x; ca[i * 3 + 1] = _p.y; ca[i * 3 + 2] = _p.z;
+    }
+    cp.needsUpdate = true;
+    nastri.forEach(function (ns) {
+      var at = ns.m.geometry.attributes.position, a = at.array;
+      for (var n = 0; n < N; n++) {
+        adesso(ns.idx[n], _d).sub(S0[n]);
+        for (var r = 0; r <= R_; r++) {
+          var o = (n * (R_ + 1) + r) * 3, s = r / R_, be = sm(0.15, 1, s) * ns.tieni[n];
+          _p.fromArray(ns.riposo, o);
+          if (ns.su) _p.addScaledVector(_d, 1 - be);
+          else { mascella(_p, _q); _q.sub(_p); _p.addScaledVector(_d, 1 - be).addScaledVector(_q, be); }
+          a[o] = _p.x; a[o + 1] = _p.y; a[o + 2] = _p.z;
+        }
+      }
+      at.needsUpdate = true; ns.m.geometry.computeVertexNormals();
+    });
+  }
+  var metti0 = f.metti;
+  f.metti = function (pesi) { metti0(pesi); aggiorna(); };
+  aggiorna();
+  f.bocca = { J: J, MA: MA, MT: MT, mento: mento.length, sopra: sopra, sotto: sotto, cav: cav.m, nastri: nastri.map(function (n) { return n.m; }) };
+}
+
+/* ======================= LA SCANSIONE ANIMATA: il modello generato (Charles) si muove con le forme della testa in codice =======================
    scena: il glb con due mesh, 'viso' (si muove) e 'resto' (capelli, cappuccio, spalle); bin: gli spostamenti di ogni forma
    (per forma: indici uint32 dei vertici di 'viso', poi spostamenti int16 x,y,z da moltiplicare per dati.q).
    Della testa in codice restano solo la bocca dentro (cavita', denti, gengive, lingua) e gli occhi. */
@@ -729,6 +1100,7 @@ export function animaScansione(f, dati, scena, bin) {
   var tipo = g.attributes.tipo.array, I = g.index.array, tieni = [];
   for (var i = 0; i < f.nPelle; i += 3) { var tp = tipo[I[i]]; if (tp > 0.5 && tp < 4.5) tieni.push(I[i], I[i + 1], I[i + 2]); }
   g.setIndex(tieni); g.clearGroups(); g.addGroup(0, tieni.length, 0); g.computeBoundingSphere(); g.boundingSphere.radius *= 1.5;
+  f.mesh.castShadow = f.mesh.receiveShadow = false;   // la bocca dentro: niente ombre (sui denti facevano i puntini)
   f.occhi.forEach(function (o, k) { o.position.fromArray(dati.occhi[k]); o.scale.setScalar(dati.kO ? dati.kO[k] : (dati.kOcchi || 1)); });
   f.testa.children.forEach(function (o) { if (o !== f.mesh && f.occhi.indexOf(o) < 0) o.visible = false; });
   f.gruppo.children.forEach(function (o) { if (o !== f.perno) o.visible = false; });
@@ -750,11 +1122,20 @@ export function animaScansione(f, dati, scena, bin) {
       var k = f.indice[fm[0]]; if (k == null) return;
       var a = MP[k].array; for (var j = 0; j < n; j++) { var b = ix[j] * 3; a[b] = dv[3 * j] * q; a[b + 1] = dv[3 * j + 1] * q; a[b + 2] = dv[3 * j + 2] * q; }
     });
+    // i vertici in coda (le facce che avevano le uv stirate, rifatte con vertici propri): le forme le copiano dal vertice d'origine
+    var so = gv.attributes._sorgente;
+    if (so) for (i = 0; i < nV; i++) {
+      var s0 = so.getX(i); if (s0 === i) continue;
+      for (var k2 = 0; k2 < nF; k2++) { var a2 = MP[k2].array; a2[i * 3] = a2[s0 * 3]; a2[i * 3 + 1] = a2[s0 * 3 + 1]; a2[i * 3 + 2] = a2[s0 * 3 + 2]; }
+    }
     gv.morphAttributes.position = MP; gv.morphTargetsRelative = true;
     viso.morphTargetInfluences = f.mesh.morphTargetInfluences; viso.morphTargetDictionary = f.mesh.morphTargetDictionary;
     gv.computeBoundingSphere(); gv.boundingSphere.radius *= 1.3; f.viso = viso;
   }
   f.testa.add(scena); f.corpo = scena;
+  // il cappuccio, la felpa, le spalle: non girano tutti con la testa come un blocco (vedi cappuccioMobile)
+  var resto = null; scena.traverse(function (o) { if (o.isMesh && o.name === 'resto') resto = o; });
+  if (resto) cappuccioMobile(f, resto);
   // le palpebre vere: un guscio sferico sopra ogni occhio che scende ruotando (la pelle della scansione da sola si strappa)
   if (dati.palpebre) {
     f.palpebre = dati.palpebre.map(function (p) {
@@ -762,14 +1143,14 @@ export function animaScansione(f, dati, scena, bin) {
       for (var a = 0; a <= NT; a++) for (var b = 0; b <= NX; b++) {
         var t = 1.7 * Math.pow(a / NT, 1.3), x = -hw + 2 * hw * b / NX, rr = Math.sqrt(Math.max(Ro * Ro - x * x, 1e-8));
         pos.push(x, rr * Math.sin(t), rr * Math.cos(t));
-        var k = t < 0.05 ? 0.08 : t < 0.12 ? 0.55 : 1;   // la riga delle ciglia sul bordo
-        col.push(p.col[0] * k, p.col[1] * k, p.col[2] * k);
+        var k = t < 0.06 ? 0.07 : t < 0.14 ? 0.45 : 1 - 0.3 * sm(0.45, 1.3, t);   // la riga delle ciglia sul bordo; piu' scura verso la piega
+        col.push(Math.pow(p.col[0] * 0.95, 2.2) * k, Math.pow(p.col[1] * 0.88, 2.2) * k, Math.pow(p.col[2] * 0.85, 2.2) * k);   // il colore e' sRGB: i colori dei vertici vanno lineari
       }
       for (a = 0; a < NT; a++) for (b = 0; b < NX; b++) { var i0 = a * (NX + 1) + b; ind.push(i0, i0 + 1, i0 + NX + 2, i0, i0 + NX + 2, i0 + NX + 1); }
       var gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); gg.setIndex(ind); gg.computeVertexNormals();
-      var m = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }));
+      var m = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide }));
       var gr = new THREE.Group(); gr.position.fromArray(p.c); gr.add(m); f.testa.add(gr);
-      gr.userData = { su: p.su + 0.12, giu: p.giu - 0.06 }; gr.rotation.x = -gr.userData.su; return gr;
+      gr.userData = { su: p.su + 0.12, giu: p.giu - 0.06, Ro: Ro }; gr.rotation.x = -gr.userData.su; return gr;
     });
     var metti0 = f.metti;
     f.metti = function (pesi) {
@@ -781,5 +1162,7 @@ export function animaScansione(f, dati, scena, bin) {
       });
     };
   }
+  if (viso && viso.userData.occhi && !/[?&]piatto/.test(location.search)) occhiVeri(f, viso, viso.userData.occhi);
+  if (viso && viso.userData.bocca && viso.morphTargetInfluences) boccaVera(f, viso, viso.userData.bocca);
   return f;
 }

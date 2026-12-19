@@ -38,7 +38,7 @@
 <div id="riga">tutto resta nel browser: nessun fotogramma esce dalla macchina.</div>
 <script type="module">
 import * as THREE from 'three';
-import { crea, monta, animaScansione, Palco, NOMI, VISEMI, EXTRA, STILI } from './faccia/faccia.js';
+import { crea, monta, animaScansione, Palco, NOMI, VISEMI, EXTRA, STILI, stileGiusto } from './faccia/faccia.js';
 import { Webcam, Musica } from './faccia/voce.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -46,22 +46,23 @@ const Q = new URLSearchParams(location.search);
 const tela = document.getElementById('tela');
 if (Q.has('nopan')) document.getElementById('pan').classList.add('via');
 const palco = new Palco(innerWidth, innerHeight, tela);
+window.palco = palco;   // per le prove dalla console
 let fonte = null;   // chi muove la faccia: la webcam, la musica o nessuno
 const cam = new Webcam('./'), mus = new Musica(), elA = document.getElementById('canzone');
+const IMP = (() => { try { return JSON.parse(localStorage.getItem('faccia-impostazioni') || '{}'); } catch (e) { return {}; } })();
 if (!Q.has('novhs') && IMP.vhs !== false) palco.filtro(true);   // il filtro VHS (bianco e nero, resta solo il rosso); ?novhs per vederlo senza
 addEventListener('keydown', e => { if (e.key === 'v') palco.filtro(!palco.vhs); });
-const IMP = (() => { try { return JSON.parse(localStorage.getItem('faccia-impostazioni') || '{}'); } catch (e) { return {}; } })();
-let f = null, stile = Q.get('stile') || IMP.stile || 'gotica';
+let f = null, stile = stileGiusto(Q.get('stile') || IMP.stile);
 const pesi = {};   // i pesi delle forme che si mettono a mano
 let extraPesi = {};   // viseme_ / x_
 let vita = !Q.has('fermo');
 const CX = +(Q.get('cx') || 0), CY = +(Q.get('cy') || -0.015);
 let yaw = +(Q.get('yaw') || 0), pitch = +(Q.get('pitch') || 0), dist = +(Q.get('d') || 0.62);
 
-const VERE = {};   // le teste generate (clown, gotica) animate con le forme: si caricano una volta
+const VERE = {};   // la testa generata (Charles) animata con le forme: si carica una volta
 async function vera(nome) {
   if (!VERE[nome]) {
-    const prendi = async u => { try { const c = await caches.open('faccia-3d-v1'); const r = await c.match(new URL(u, location.href).href); if (r) return r; } catch (e) {} return fetch(u); };
+    const prendi = async u => { try { const c = await caches.open('faccia-3d-v3'); const r = await c.match(new URL(u, location.href).href); if (r) return r; } catch (e) {} return fetch(u); };
     const d = await (await prendi('faccia/modelli/' + nome + '_viso.json')).json(), b = atob(d.pos), u8 = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i);
     const [gl, bin] = await Promise.all([prendi('faccia/modelli/' + nome + '_scan.glb').then(r => r.arrayBuffer()).then(ab => new GLTFLoader().parseAsync(ab, '')), prendi('faccia/modelli/' + nome + '_forme.bin').then(r => r.arrayBuffer())]);
     VERE[nome] = { dati: { pos: new Float32Array(u8.buffer), occhi: d.occhi, kOcchi: d.kOcchi, kO: d.kO, palpebre: d.palpebre, forme: d.forme, q: d.q }, scena: gl.scene, bin };
@@ -121,6 +122,7 @@ addEventListener('resize', () => palco.misura(innerWidth, innerHeight));
 // la vita: respiro, battiti di ciglia, sguardo che vaga (deterministico: dipende solo dal tempo)
 function hh(a) { const v = Math.sin(a * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
 const tutti = {}; NOMI.forEach(n => tutti[n] = 0);
+let dtGiro = 1 / 60;
 function aggiorna(t) {
   for (const n of NOMI) tutti[n] = pesi[n] || 0;
   const vis = {};
@@ -139,7 +141,9 @@ function aggiorna(t) {
   f.metti(vis);
   // la testa: un poco di movimento
   const rr = vita && fonte !== cam ? 1 : 0;
-  f.perno.rotation.set(0.03 * Math.sin(t * 0.7) * rr - (r && r.testa ? r.testa.pitch : 0), 0.05 * Math.sin(t * 0.43) * rr + (r && r.testa ? r.testa.yaw : 0), 0.02 * Math.sin(t * 0.31) * rr + (r && r.testa ? r.testa.roll : 0));
+  // la testa: la webcam, o un poco di movimento; ?gira=0.5 la fa girare a destra e sinistra (per vedere il cappuccio), ?testa=0.5 la tiene girata
+  const gq = +(Q.get('gira') || 0), gy = (gq ? gq * Math.sin(t * 1.3) : 0) + +(Q.get('testa') || 0);   // ?testa=0.5: girata e ferma
+  f.gira(0.03 * Math.sin(t * 0.7) * rr - (r && r.testa ? r.testa.pitch : 0), gy + 0.05 * Math.sin(t * 0.43) * rr + (r && r.testa ? r.testa.yaw : 0), 0.02 * Math.sin(t * 0.31) * rr + (r && r.testa ? r.testa.roll : 0), dtGiro);
   const cm = palco.cam; cm.position.set(CX + Math.sin(yaw) * Math.cos(pitch) * dist, CY + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist); cm.lookAt(CX, CY, 0);
 }
 let t = +(Q.get('t0') || 0), ultimo = performance.now(), ms = 0, fps = 0, nf = 0, t0f = performance.now();
@@ -152,10 +156,10 @@ function giro() {
   const info = palco.r.info.render;
   document.getElementById('num').textContent = f.S.nome + '\n' + f.forme + ' forme · ' + info.triangles + ' triangoli · ' + info.calls + ' draw\ncpu ' + ms.toFixed(1) + ' ms · ' + fps.toFixed(0) + ' fps';
 }
-window.fotogramma = () => { t += passo || 1 / 30; giro(); };
+window.fotogramma = () => { dtGiro = passo || 1 / 30; t += dtGiro; giro(); };
 window.faccia = () => f;
 window.pronto = true;
-if (!passo) (function ciclo() { const a = performance.now(); t += Math.min(0.05, (a - ultimo) / 1000); ultimo = a; giro(); requestAnimationFrame(ciclo); })();
+if (!passo) (function ciclo() { const a = performance.now(); dtGiro = Math.min(0.05, (a - ultimo) / 1000); t += dtGiro; ultimo = a; giro(); requestAnimationFrame(ciclo); })();
 else giro();
 </script>
 </body>

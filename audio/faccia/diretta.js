@@ -1,16 +1,17 @@
 /* =====================================================================================
-   LA FACCIA AL POSTO DELLA BOCCA: la faccia 3D (il bimbo clown, Madama Morte) prende il posto della bocca 2D
+   LA FACCIA AL POSTO DELLA BOCCA: Charles, la faccia 3D, prende il posto della bocca 2D
    di Radio KaOsS sullo schermo (la sala, gli effetti, il secondo schermo, la registrazione: tutto come la bocca).
    La muove solo la webcam (window.MorphFaccia, accesa col tasto ◉ webcam); senza webcam respira e sbatte le ciglia.
-   Si carica solo quando si sceglie una faccia. Nessun fotogramma esce dalla macchina.
+   Si carica solo quando si sceglie la faccia. Nessun fotogramma esce dalla macchina.
    ===================================================================================== */
-import { crea, animaScansione, Palco, NOMI } from './faccia.js';
+import { crea, animaScansione, Palco, NOMI, stileGiusto } from './faccia.js?v=6';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 var base = new URL('./', import.meta.url).href;   // .../audio/faccia/
+export var CACHE = 'faccia-3d-v3';
 function prendi(nome) {   // prima dal Cache Storage (se scaricata dalle impostazioni), se no dalla rete
   var u = new URL('modelli/' + nome, base).href;
-  return caches.open('faccia-3d-v1').then(function (c) { return c.match(u); }).catch(function () { return null; }).then(function (r) { return r || fetch(u); });
+  return caches.open(CACHE).then(function (c) { return c.match(u); }).catch(function () { return null; }).then(function (r) { return r || fetch(u); });
 }
 var VERE = {};
 async function vera(nome) {
@@ -29,12 +30,12 @@ export function Diretta() {
   this.tela = document.createElement('canvas'); this.tela.width = 1280; this.tela.height = 720;
   this.palco = new Palco(1280, 720, this.tela);
   this.f = null; this.stile = null; this.caricando = null;
-  this.chi = '';this.t = 0; this.ultimo = performance.now();
+  this.chi = ''; this.t = 0; this.dt = 0; this.ultimo = performance.now();
   this.tutti = {}; var self = this; NOMI.forEach(function (n) { self.tutti[n] = 0; });
-  this.ap = 0; this.vis = 'aa'; this.visT = 0;
 }
 Diretta.prototype.vhs = function (on) { this.palco.filtro(!!on); };
 Diretta.prototype.metti = async function (nome) {
+  nome = stileGiusto(nome);
   if (nome === this.stile && this.f) return;
   this.stile = nome; var mio = this.caricando = nome;
   var v = await vera(nome);
@@ -56,17 +57,17 @@ Diretta.prototype.aggiorna = function (info) {
   }
   // la muove solo la webcam; senza webcam respira e sbatte le ciglia
   if (cam) { r = { pesi: cam.pesi || {}, visemi: cam.visemi || {}, testa: cam.testa }; this.chi = 'webcam'; } else this.chi = '';
-  if (r) for (n in r.pesi) T[n] = cam ? r.pesi[n] : Math.max(T[n] || 0, r.pesi[n]);
+  if (r) for (n in r.pesi) T[n] = r.pesi[n];
   var vis = Object.assign({}, T);
   for (var kk in f.indice) if (kk.indexOf('viseme_') === 0 || kk.indexOf('x_') === 0) vis[kk] = r && r.visemi && r.visemi[kk] || 0;
   f.metti(vis);
   var rr = cam ? 0 : 1, th = r && r.testa || { yaw: 0, pitch: 0, roll: 0 };
-  f.perno.rotation.set(0.03 * Math.sin(t * 0.7) * rr - th.pitch, 0.05 * Math.sin(t * 0.43) * rr + th.yaw, 0.02 * Math.sin(t * 0.31) * rr + th.roll);
+  f.gira(0.03 * Math.sin(t * 0.7) * rr - th.pitch, 0.05 * Math.sin(t * 0.43) * rr + th.yaw, 0.02 * Math.sin(t * 0.31) * rr + th.roll, this.dt);
 };
 // il fotogramma della faccia, grande come il quadro: il montatore lo usa al posto della bocca 2D (stessi effetti, stesso schermo della sala)
 Diretta.prototype.fotogramma = function (W, H, info) {
   if (!this.f) return null;
-  var a = performance.now(); this.t += Math.min(0.05, (a - this.ultimo) / 1000); this.ultimo = a;
+  var a = performance.now(); this.dt = Math.min(0.05, (a - this.ultimo) / 1000); this.t += this.dt; this.ultimo = a;
   if (this.tela.width !== W || this.tela.height !== H) { this.tela.width = W; this.tela.height = H; this.palco.misura(W, H); }
   var cm = this.palco.cam, d = W < H ? 0.95 : W === H ? 0.75 : 0.62;
   cm.position.set(0, -0.015, d); cm.lookAt(0, -0.015, 0);

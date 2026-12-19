@@ -13,7 +13,7 @@ if (-not $ip) { $ip = 'localhost' }
 $scheme = if ($Https) { 'https' } else { 'http' }
 
 $types = @{
-  '.html' = 'text/html; charset=utf-8'; '.js' = 'application/javascript; charset=utf-8'; '.css' = 'text/css; charset=utf-8'
+  '.html' = 'text/html; charset=utf-8'; '.js' = 'application/javascript; charset=utf-8'; '.mjs' = 'application/javascript; charset=utf-8'; '.wasm' = 'application/wasm'; '.css' = 'text/css; charset=utf-8'
   '.png' = 'image/png'; '.jpg' = 'image/jpeg'; '.jpeg' = 'image/jpeg'; '.jfif' = 'image/jpeg'; '.gif' = 'image/gif'; '.webp' = 'image/webp'
   '.svg' = 'image/svg+xml'; '.json' = 'application/json'; '.webmanifest' = 'application/manifest+json'; '.ico' = 'image/x-icon'; '.txt' = 'text/plain; charset=utf-8'
   '.mp3' = 'audio/mpeg'; '.mpeg' = 'audio/mpeg'; '.wav' = 'audio/wav'; '.ogg' = 'audio/ogg'; '.mp4' = 'video/mp4'; '.webm' = 'video/webm'; '.glb' = 'model/gltf-binary'

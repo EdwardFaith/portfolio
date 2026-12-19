@@ -1,6 +1,6 @@
 /* =====================================================================================
    LA BOCCA O LA FACCIA: sotto lo schermo del montatore scegli cosa c'e' sullo schermo al posto della bocca
-   di Radio KaOsS: la bocca 2D, il bimbo clown o Madama Morte (faccia/diretta.js, si carica solo se la scegli).
+   di Radio KaOsS: la bocca 2D o Charles, la faccia 3D (faccia/diretta.js, si carica solo se la scegli).
    Si cambia in diretta. La muove solo la webcam (tasto ◉ webcam).
    ===================================================================================== */
 (function () {
@@ -12,7 +12,7 @@
     '#fd button{padding:3px 8px}#fd button.on{background:#c4211c;color:#fff;border-color:#c4211c}';
   document.head.appendChild(css);
   var box = document.createElement('span'); box.id = 'fd'; box.title = 'cosa c\'e\' sullo schermo al posto della bocca di Radio KaOsS (si cambia in diretta)';
-  box.innerHTML = 'SULLO SCHERMO <button class="bt" data-v="">bocca</button><button class="bt" data-v="bimbo">clown</button><button class="bt" data-v="gotica">Madama Morte</button>' +
+  box.innerHTML = 'SULLO SCHERMO <button class="bt" data-v="">bocca</button><button class="bt" data-v="charles">Charles</button>' +
     '<button class="bt" id="fd-cam" title="la webcam muove la faccia (e la bocca 2D): tutto resta nel browser">◉ webcam</button><span class="st" id="fd-st"></span>';
   var dopo = $('formato'); if (dopo && dopo.parentNode) dopo.parentNode.insertBefore(box, dopo); else document.body.appendChild(box);
   var st = $('fd-st'), D = null, scelta = '';
@@ -23,7 +23,7 @@
     var iv = $('imp-volto'); if (iv) iv.value = v; salva({ stile: v });
     try {
       st.textContent = 'carico la faccia…';
-      if (!D) { var M = await import(new URL('faccia/diretta.js', location.href).href); D = new M.Diretta(); D.vhs(leggi().vhs !== false); }
+      if (!D) { var M = await import(new URL('faccia/diretta.js?v=6', location.href).href); D = new M.Diretta(); D.vhs(leggi().vhs !== false); }
       await D.metti(v);
       if (scelta !== v) return;
       window.FacciaDiretta = D; st.textContent = '';
@@ -38,5 +38,5 @@
     if (D && window.FacciaDiretta && !/carico|non parte/.test(st.textContent)) st.textContent = D.chi ? 'la muove la webcam' : 'accendi la webcam per muoverla';
   }, 500);
   var iv2 = $('imp-vhs'); if (iv2) iv2.addEventListener('change', function () { if (D) D.vhs(this.value === '1'); });
-  var prima = leggi().schermo; bottoni(); if (prima) metti(prima);
+  var prima = leggi().schermo; if (prima) prima = 'charles'; bottoni(); if (prima) metti(prima);   // i nomi vecchi (bimbo, gotica): ora c'e' solo Charles
 })();
