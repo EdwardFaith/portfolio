@@ -50,7 +50,7 @@ export var EXTRA = {
 export var STILI = {
   charles: {   // l'iride: il grigio-verde chiaro degli occhi della foto, piu' calda intorno alla pupilla; grande (meta' dell'occhio, come nella foto)
     nome: 'Charles', rx: 0.079, ry: 0.1, rz: 0.091, mento: 0.2, ex: 0.031, ey: 0.018, re: 0.0142, MY: -0.047, mw: 0.021, naso: 0.7, zigomi: 0.6, labbra: 0.8, apre: [0.5, 0.33],
-    pelle: '#f0d6c8', guance: '#e9a49a', iride: '#7f928f', irideCentro: '#8e8f7c', sclera: ['#eeedeb', '#e7e4e1', '#d9d0cd', '#b8a29d', '#6a4945'], irideAng: 0.6, pupilla: 0.24, vene: 0.12, capelli: '#4a2e1c', cappuccio: 1, nasoRosso: 1, trucco: 'clown', collo: 0.04, corpo: '#0b0b0d'
+    pelle: '#f0d6c8', guance: '#e9a49a', iride: '#e4d81c', irideCentro: '#fbf25a', sclera: ['#eeedeb', '#e7e4e1', '#d9d0cd', '#b8a29d', '#6a4945'], irideAng: 0.6, pupilla: 0.24, vene: 0.12, capelli: '#4a2e1c', cappuccio: 1, nasoRosso: 1, trucco: 'clown', collo: 0.04, corpo: '#0b0b0d'
   }
 };
 export function stileGiusto(nome) { return STILI[nome] ? nome : 'charles'; }   // i nomi vecchi (bimbo, gotica) diventano Charles
@@ -665,9 +665,10 @@ export function Palco(W, H, canvas) {
   scena.add(chiave, riemp, davanti, contro, contro2, basso);
   this.r = r; this.scena = scena; this.cam = cam; this.luci = { chiave: chiave, contro: contro, contro2: contro2, riemp: riemp };
 }
-/* ---- il filtro VHS: bianco e nero, l'unico colore che resta e' il rosso; righe, rumore, sbavature, nastro che trema ---- */
+/* ---- il filtro VHS: bianco e nero, i colori che restano sono il rosso e il giallo (gli occhi); righe, rumore, sbavature, nastro che trema.
+   A colori (uColore = 1): gli stessi difetti del nastro, ma i colori restano (sbavati a destra, un po' spenti) ---- */
 var VHS_FS = [
-  'uniform sampler2D tScena; uniform vec2 uRis; uniform float uTempo, uEsp; varying vec2 vUv;',
+  'uniform sampler2D tScena; uniform vec2 uRis; uniform float uTempo, uEsp, uColore; varying vec2 vUv;',
   'float h1(float n) { return fract(sin(n) * 43758.5453); }',
   'float h2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }',
   'vec3 neutro(vec3 c) { c *= uEsp; float x = min(c.r, min(c.g, c.b)); float o = x < 0.08 ? x - 6.25 * x * x : 0.04; c -= o; float pk = max(c.r, max(c.g, c.b));',
@@ -689,6 +690,9 @@ var VHS_FS = [
   '  float rosso = smoothstep(0.42, 0.62, sat) * smoothstep(0.12, 0.3, cc.r) * (1. - smoothstep(0.15, 0.35, abs(cc.g - cc.b) / max(cc.r, 0.001)));',
   '  Y = smoothstep(0.03, 0.97, Y);',                                                                  // un po' di contrasto
   '  vec3 o = mix(vec3(Y), vec3(max(Y, cc.r) * 1.05, Y * 0.18, Y * 0.16), rosso);',
+  '  float giallo = smoothstep(0.35, 0.6, (min(cc.r, cc.g) - cc.b) / max(max(cc.r, cc.g), 0.001)) * smoothstep(0.2, 0.4, min(cc.r, cc.g)) * (1. - smoothstep(0.25, 0.45, abs(cc.r - cc.g) / max(cc.r, 0.001)));',
+  '  o = mix(o, vec3(max(Y, cc.r) * 1.05, max(Y, cc.g) * 0.95, Y * 0.12), giallo);',   // e il giallo (gli occhi di Charles)
+  '  vec3 cr = vec3(Y) + (cc - vec3(dot(cc, vec3(0.299, 0.587, 0.114)))) * 0.85; o = mix(o, clamp(cr, 0., 1.) * vec3(1.02, 0.99, 0.95), uColore);',   // a colori: la luce nitida, il colore sbavato
   '  o *= 0.88 + 0.12 * sin(vUv.y * uRis.y * 3.14159);',                                                // le righe
   '  o += (h2(vUv * uRis + t * 61.) - 0.5) * 0.09 + bf * h2(vUv * uRis * 0.5 + t) * 0.25;',            // la grana e la fascia
   '  for (int k = 0; k < 2; k++) {',                                                                       // poche onde colorate (viola, verde, giallo)
@@ -703,17 +707,90 @@ var VHS_FS = [
   '  vec2 q = vUv - 0.5; o *= 1. - dot(q, q) * 0.9;',                                                   // la vignetta
   '  gl_FragColor = vec4(clamp(o, 0., 1.), 1.);',
   '}'].join('\n');
-Palco.prototype.filtro = function (acceso) {
-  this.vhs = acceso;
+Palco.prototype.filtro = function (acceso, colore) {   // acceso: il nastro; colore: a colori (se no bianco e nero col rosso)
+  this.vhs = !!acceso; this.vhsColore = !!colore; colore = !!colore;
   // col filtro le luci di contorno diventano bianche: il rosso deve venire solo dalle cose rosse
-  this.luci.contro.color.set(acceso ? 0xffffff : 0xff2a14); this.luci.contro2.color.set(acceso ? 0xffffff : 0x70ff9a);
+  this.luci.contro.color.set(acceso && !colore ? 0xffffff : 0xff2a14); this.luci.contro2.color.set(acceso && !colore ? 0xffffff : 0x70ff9a);
   if (acceso && !this.rt) {
     var s = this.r.getSize(new THREE.Vector2());
     this.rt = new THREE.WebGLRenderTarget(s.x, s.y, { type: THREE.HalfFloatType, samples: 4 });
-    this.mVhs = new THREE.ShaderMaterial({ uniforms: { tScena: { value: this.rt.texture }, uRis: { value: s }, uTempo: { value: 0 }, uEsp: { value: 1.05 } },
+    this.mVhs = new THREE.ShaderMaterial({ uniforms: { tScena: { value: this.rt.texture }, uRis: { value: s }, uTempo: { value: 0 }, uEsp: { value: 1.05 }, uColore: { value: 0 } },
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: VHS_FS, depthTest: false, depthWrite: false });
     this.sVhs = new THREE.Scene(); this.sVhs.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mVhs)); this.cVhs = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   }
+  if (this.mVhs) this.mVhs.uniforms.uColore.value = colore ? 1 : 0;
+};
+/* ---- le mani: sagome nere davanti a tutto, dove sono le tue nella webcam (21 punti per mano, 0..1 nell'immagine).
+   Disegnate su una tela 2D (dita come tratti tondi, il palmo pieno) che sta attaccata davanti alla telecamera: il VHS le prende come il resto ---- */
+var OSSA = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
+Palco.prototype.mani = function (lista) {
+  if (!this.tMani) {
+    if (!lista || !lista.length) return;
+    var c = document.createElement('canvas'); c.width = 640; c.height = 480; this.tMani = c;
+    var tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
+    m.renderOrder = 999; m.frustumCulled = false; this.pMani = m; this.cam.add(m); if (!this.cam.parent) this.scena.add(this.cam);
+  }
+  var c2 = this.tMani, Wv = Math.round(480 * this.cam.aspect);   // la tela ha la forma della vista (cambia: texture nuova, la vecchia non si allarga)
+  if (c2.width !== Wv) { c2.width = Wv; var m0 = this.pMani.material; m0.map.dispose(); m0.map = new THREE.CanvasTexture(c2); m0.map.colorSpace = THREE.SRGBColorSpace; m0.needsUpdate = true; }
+  var x = c2.getContext('2d'), W = c2.width, H = c2.height, vuote = !lista || !lista.length, Wc = H * 4 / 3;   // la webcam (4:3) riempie l'altezza
+  x.clearRect(0, 0, W, H); this.pMani.visible = !vuote;
+  if (vuote) { this.pMani.material.map.needsUpdate = true; return; }
+  // il piano: davanti alla telecamera, grande quanto la vista
+  var d = 0.1, h = 2 * d * Math.tan(this.cam.fov * Math.PI / 360), w = h * this.cam.aspect;
+  this.pMani.position.set(0, 0, -d); this.pMani.scale.set(w, h, 1);
+  // ogni pezzo pieno su una tela a parte (l'unione, senza buchi), poi sulla tela vera con l'alone una volta sola
+  if (!this.tMani2) this.tMani2 = document.createElement('canvas');
+  var t2 = this.tMani2; if (t2.width !== W || t2.height !== H) { t2.width = W; t2.height = H; }
+  var y = t2.getContext('2d'); y.clearRect(0, 0, W, H); y.fillStyle = '#040404';
+  var scala = 0;
+  // a grandezza naturale: le tue mani rispetto ai tuoi occhi diventano mani rispetto agli occhi di Charles
+  var a2p = null, oc = lista.occhi, F = this.f;
+  if (oc && oc.d > 0.01 && F && F.occhi && F.occhi.length === 2) {
+    var cam = this.cam, pr = function (o) { var v = o.getWorldPosition(new THREE.Vector3()).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; };
+    var A = pr(F.occhi[0]), B = pr(F.occhi[1]), Cx = (A[0] + B[0]) / 2, Cy = (A[1] + B[1]) / 2, k = Math.hypot(A[0] - B[0], A[1] - B[1]) / oc.d;
+    a2p = function (q) { return [Cx + (q[0] - oc.x) * 4 / 3 * k, Cy + (q[1] - oc.y) * k]; };
+  }
+  var cerchio = function (p, r) { y.beginPath(); y.arc(p[0], p[1], r, 0, 6.2832); y.fill(); };
+  // un tratto che si assottiglia da a (raggio ra) a b (raggio rb): i due cerchi e le tangenti esterne
+  var tratto = function (a, b, ra, rb) {
+    var dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1e-6; dx /= L; dy /= L;
+    var s = Math.max(-0.99, Math.min(0.99, (ra - rb) / L)), c = Math.sqrt(1 - s * s), nx = -dy, ny = dx;
+    var n1x = nx * c + dx * s, n1y = ny * c + dy * s, n2x = -nx * c + dx * s, n2y = -ny * c + dy * s;
+    y.beginPath(); y.moveTo(a[0] + n1x * ra, a[1] + n1y * ra); y.lineTo(b[0] + n1x * rb, b[1] + n1y * rb); y.lineTo(b[0] + n2x * rb, b[1] + n2y * rb); y.lineTo(a[0] + n2x * ra, a[1] + n2y * ra); y.closePath(); y.fill();
+    cerchio(a, ra); cerchio(b, rb);
+  };
+  var mix2 = function (a, b, q) { return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]; };
+  // le dita: [i punti dalla base alla punta], i raggi (in lunghezze del palmo) alla base, alle nocche, alla punta
+  var DITA = [[[1, 2, 3, 4], [0.15, 0.125, 0.11, 0.092]], [[5, 6, 7, 8], [0.112, 0.104, 0.094, 0.08]], [[9, 10, 11, 12], [0.116, 0.108, 0.098, 0.083]], [[13, 14, 15, 16], [0.11, 0.1, 0.091, 0.077]], [[17, 18, 19, 20], [0.095, 0.086, 0.078, 0.067]]];
+  lista.forEach(function (L) {
+    var P = L.map(a2p || function (q) { return [W / 2 + (q[0] - 0.5) * Wc, q[1] * H]; });
+    var d = function (i, j) { return Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]); };
+    var s = Math.max(d(0, 9), d(5, 17) * 1.25, d(0, 5) * 1.05);   // la lunghezza del palmo (anche di taglio non crolla)
+    scala = Math.max(scala, s);
+    y.beginPath();
+    // il palmo: un poligono morbido dal polso alle nocche, un po' piu' largo dei punti
+    var cx0 = (P[0][0] + P[5][0] + P[9][0] + P[13][0] + P[17][0]) / 5, cy0 = (P[0][1] + P[5][1] + P[9][1] + P[13][1] + P[17][1]) / 5;
+    var fuori = function (p, r) { var dx = p[0] - cx0, dy = p[1] - cy0, l = Math.hypot(dx, dy) || 1; return [p[0] + dx / l * r, p[1] + dy / l * r]; };
+    var polsoA = mix2(P[0], P[1], 0.25), polsoB = mix2(P[0], P[17], 0.18);
+    var bordo = [fuori(polsoA, s * 0.12), fuori(P[1], s * 0.1), fuori(mix2(P[1], P[5], 0.5), s * 0.06), fuori(P[5], s * 0.1), fuori(P[9], s * 0.11), fuori(P[13], s * 0.1), fuori(P[17], s * 0.1), fuori(mix2(P[17], P[0], 0.45), s * 0.13), fuori(polsoB, s * 0.12)];
+    y.moveTo((bordo[0][0] + bordo[bordo.length - 1][0]) / 2, (bordo[0][1] + bordo[bordo.length - 1][1]) / 2);
+    for (var i = 0; i < bordo.length; i++) { var a = bordo[i], b = bordo[(i + 1) % bordo.length]; y.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
+    y.closePath(); y.fill();
+    // le dita, affusolate, con le nocche appena piu' grosse
+    DITA.forEach(function (dd) {
+      var ix = dd[0], r = dd[1];
+      tratto(P[ix[0]], P[ix[1]], r[0] * s, r[1] * s * 1.04); tratto(P[ix[1]], P[ix[2]], r[1] * s * 1.04, r[2] * s * 1.03); tratto(P[ix[2]], P[ix[3]], r[2] * s * 1.03, r[3] * s);
+    });
+    tratto(P[0], P[1], s * 0.2, s * 0.15);   // la base del pollice
+    // il polso e l'avambraccio: escono dal palmo verso il basso dello schermo, si allargano un poco
+    var px0 = P[0][0] - P[9][0], py0 = P[0][1] - P[9][1], lp = Math.hypot(px0, py0) || 1, polso = mix2(polsoA, polsoB, 0.5);
+    var gomito = [polso[0] + px0 / lp * s * 3.2, polso[1] + py0 / lp * s * 3.2 + s * 1.5];
+    tratto(polso, gomito, s * 0.3, s * 0.4);
+  });
+  // un alone chiaro intorno (la luce da dietro): nere sul cappuccio nero se no sparirebbero
+  x.save(); x.shadowColor = 'rgba(225,228,235,0.85)'; x.shadowBlur = Math.max(3, scala * 0.16); x.drawImage(t2, 0, 0); x.shadowColor = 'rgba(255,255,255,0.4)'; x.shadowBlur = Math.max(1.5, scala * 0.04); x.drawImage(t2, 0, 0); x.restore();
+  this.pMani.material.map.needsUpdate = true;
 };
 Palco.prototype.metti = function (f) { if (this.f) this.scena.remove(this.f.gruppo); this.f = f; if (f) this.scena.add(f.gruppo); };
 Palco.prototype.misura = function (W, H) { this.r.setSize(W, H, false); if (this.rt) { this.rt.setSize(W, H); this.mVhs.uniforms.uRis.value.set(W, H); } this.cam.aspect = W / H; this.cam.updateProjectionMatrix(); };
@@ -876,6 +953,14 @@ function boccaVera(f, viso, B) {
   var xa = S0[0].x, xb = S0[N - 1].x, xc = (xa + xb) / 2, hw = (xb - xa) / 2, ic = 0;
   S0.forEach(function (p, n) { if (Math.abs(p.x - xc) < Math.abs(S0[ic].x - xc)) ic = n; });
   var yL = S0[ic].y, zL = S0[ic].z, ks = hw / 0.031;
+  // gli angoli della bocca restano chiusi: la bocca vera si apre a ovale, solo nel mezzo (prima si spalancava da un angolo all'altro).
+  // Le copie del taglio verso gli angoli prendono lo stesso spostamento (la media di sopra e sotto) in ogni forma.
+  var stessi = {}; for (i = 0; i < PA.length / 3; i++) { var ch = Math.round(PA[i * 3] * 5e5) + ',' + Math.round(PA[i * 3 + 1] * 5e5) + ',' + Math.round(PA[i * 3 + 2] * 5e5); (stessi[ch] = stessi[ch] || []).push(i); }
+  S0.forEach(function (p, n) {
+    var z = sm(0.5, 0.9, Math.abs((p.x - xc) / hw)); if (!z) return;
+    var cp = stessi[Math.round(p.x * 5e5) + ',' + Math.round(p.y * 5e5) + ',' + Math.round(p.z * 5e5)] || [su[n], giu[n]];
+    MPA.forEach(function (at) { var a = at.array; for (var c = 0; c < 3; c++) { var m = 0; cp.forEach(function (v) { m += a[v * 3 + c]; }); m /= cp.length; cp.forEach(function (v) { a[v * 3 + c] += (m - a[v * 3 + c]) * z; }); } at.needsUpdate = true; });
+  });
   // la pelle davanti (la z piu' avanti del viso a riposo, in celle di 1 mm): il dentro non deve bucarla
   var CX0 = xa - 0.015, CY0 = yL - 0.035, NC = 100, pelle = new Float32Array(NC * NC).fill(-1);
   for (i = 0; i < PA.length; i += 3) {
@@ -1090,6 +1175,60 @@ function boccaVera(f, viso, B) {
   f.bocca = { J: J, MA: MA, MT: MT, mento: mento.length, sopra: sopra, sotto: sotto, cav: cav.m, nastri: nastri.map(function (n) { return n.m; }) };
 }
 
+/* ---- le sopracciglia (Charles): sotto il trucco bianco non si vedono, si rifanno di peli. Dove stanno: le sopracciglia
+   della foto (MediaPipe, extras.sopracciglia: il bordo di sopra e di sotto, dall'esterno verso il naso). Ogni pelo e'
+   una striscia sottile appoggiata sulla pelle, che nasce dal basso e va verso l'esterno (all'attacco del naso va su).
+   Seguono la pelle: ogni vertice copia le forme del vertice del viso piu' vicino (le forme delle sopracciglia un po' piu' forti). */
+function soprCiglia(f, viso, SC) {
+  var gv = viso.geometry, PA = gv.attributes.position.array, NA = gv.attributes.normal.array, MPA = gv.morphAttributes.position, nV = PA.length / 3;
+  var pos = [], col = [], ind = [], vic = [], k = 0, rnd = function () { k++; var v = Math.sin(k * 91.7 + 17.3) * 43758.5453; return v - Math.floor(v); };
+  // i vertici del viso nella zona delle sopracciglia (davanti), per trovare il piu' vicino
+  var zona = [], xs = [], ys = []; ['dx', 'sx'].forEach(function (l) { SC[l].su.concat(SC[l].giu).forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); });
+  var x0 = Math.min.apply(null, xs) - 0.012, x1 = Math.max.apply(null, xs) + 0.012, y0 = Math.min.apply(null, ys) - 0.012, y1 = Math.max.apply(null, ys) + 0.012;
+  for (var i = 0; i < nV; i++) { var x = PA[i * 3], y = PA[i * 3 + 1]; if (x > x0 && x < x1 && y > y0 && y < y1 && NA[i * 3 + 2] > 0.2) zona.push(i); }
+  function vicino(x, y) {   // il vertice davanti piu' vicino in (x, y)
+    var b = -1, bd = 1e9; for (var j = 0; j < zona.length; j++) { var n = zona[j], dx = PA[n * 3] - x, dy = PA[n * 3 + 1] - y, d = dx * dx + dy * dy - PA[n * 3 + 2] * 1e-3; if (d < bd) { bd = d; b = n; } } return b;
+  }
+  function sulla(x, y, alto) {   // un punto sulla pelle in (x, y), alto metri fuori lungo la normale
+    var n = vicino(x, y), nx = NA[n * 3], ny = NA[n * 3 + 1], nz = NA[n * 3 + 2];
+    var z = PA[n * 3 + 2] - (nx * (x - PA[n * 3]) + ny * (y - PA[n * 3 + 1])) / Math.max(0.2, nz);   // sul piano tangente
+    pos.push(x + nx * alto, y + ny * alto, z + nz * alto); vic.push(n);
+  }
+  var lin = function (r, g, b) { return [Math.pow(r / 255, 2.2), Math.pow(g / 255, 2.2), Math.pow(b / 255, 2.2)]; };
+  var scuro = lin(52, 34, 24), chiaro = lin(96, 66, 44);
+  ['dx', 'sx'].forEach(function (l) {
+    var su = SC[l].su, giu = SC[l].giu, n = su.length, fuori = Math.sign(su[0][0] - su[n - 1][0]);   // fuori: verso l'esterno in x
+    var cur = function (A, t) { var s = t * (n - 1), a = Math.min(n - 2, Math.floor(s)), q = s - a; return [mix(A[a][0], A[a + 1][0], q), mix(A[a][1], A[a + 1][1], q)]; };
+    for (var h = 0; h < 260; h++) {
+      var t = Math.pow(rnd(), 0.85), s = rnd();   // t: 0 fuori .. 1 al naso; s: 0 sotto .. 1 sopra
+      var a = cur(giu, t), b = cur(su, t), spes = 1 - 0.55 * sm(0.55, 0, t) * Math.abs(s - 0.5) * 2;   // la coda e' sottile
+      if (rnd() > spes) continue;
+      var rx = mix(a[0], b[0], s), ry = mix(a[1], b[1], s);
+      // la direzione: verso fuori e un poco su; al naso dritti su
+      var ang = mix(0.25, 1.35, sm(0.7, 1, t)) + (rnd() - 0.5) * 0.35, L = (0.0035 + 0.0025 * rnd()) * mix(1, 0.75, sm(0.8, 1, t)), w = 0.00022 + 0.00012 * rnd();
+      var dx = Math.cos(ang) * fuori, dy = Math.sin(ang), px = -dy, py = dx, base = pos.length / 3;
+      for (var r = 0; r <= 2; r++) {
+        var q = r / 2, cx = rx + dx * L * q, cy = ry + dy * L * q + 0.0006 * Math.sin(q * Math.PI) * 0, ww = w * (1 - 0.8 * q);
+        sulla(cx - px * ww, cy - py * ww, 0.0003 + 0.0005 * q); sulla(cx + px * ww, cy + py * ww, 0.0003 + 0.0005 * q);
+        var c = rnd() < 0.7 ? scuro : chiaro, ao = 0.85 + 0.15 * q; col.push(c[0] * ao, c[1] * ao, c[2] * ao, c[0] * ao, c[1] * ao, c[2] * ao);
+      }
+      for (r = 0; r < 2; r++) { var p0 = base + r * 2; ind.push(p0, p0 + 1, p0 + 2, p0 + 1, p0 + 3, p0 + 2); }
+    }
+  });
+  var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(ind); g.computeVertexNormals();
+  // le forme: copiate dal vertice del viso piu' vicino (quelle delle sopracciglia x1.4: sulla scansione sono deboli)
+  var MP = [], nomi = Object.keys(viso.morphTargetDictionary).sort(function (a, b) { return viso.morphTargetDictionary[a] - viso.morphTargetDictionary[b]; });
+  MPA.forEach(function (at, kk) {
+    var a = at.array, o = new Float32Array(vic.length * 3), forte = /^brow/.test(nomi[kk] || '') ? 1.4 : 1;
+    for (var j = 0; j < vic.length; j++) { o[j * 3] = a[vic[j] * 3] * forte; o[j * 3 + 1] = a[vic[j] * 3 + 1] * forte; o[j * 3 + 2] = a[vic[j] * 3 + 2] * forte; }
+    MP.push(new THREE.Float32BufferAttribute(o, 3));
+  });
+  g.morphAttributes.position = MP; g.morphTargetsRelative = true; g.computeBoundingSphere(); g.boundingSphere.radius *= 1.5;
+  var m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }));
+  m.morphTargetInfluences = viso.morphTargetInfluences; m.morphTargetDictionary = viso.morphTargetDictionary; m.castShadow = false; m.receiveShadow = false;
+  viso.parent.add(m); f.sopracciglia = m;
+}
+
 /* ======================= LA SCANSIONE ANIMATA: il modello generato (Charles) si muove con le forme della testa in codice =======================
    scena: il glb con due mesh, 'viso' (si muove) e 'resto' (capelli, cappuccio, spalle); bin: gli spostamenti di ogni forma
    (per forma: indici uint32 dei vertici di 'viso', poi spostamenti int16 x,y,z da moltiplicare per dati.q).
@@ -1164,5 +1303,6 @@ export function animaScansione(f, dati, scena, bin) {
   }
   if (viso && viso.userData.occhi && !/[?&]piatto/.test(location.search)) occhiVeri(f, viso, viso.userData.occhi);
   if (viso && viso.userData.bocca && viso.morphTargetInfluences) boccaVera(f, viso, viso.userData.bocca);
+  if (viso && viso.userData.sopracciglia && viso.morphTargetInfluences) soprCiglia(f, viso, viso.userData.sopracciglia);
   return f;
 }

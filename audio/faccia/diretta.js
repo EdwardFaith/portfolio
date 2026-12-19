@@ -4,11 +4,11 @@
    La muove solo la webcam (window.MorphFaccia, accesa col tasto ◉ webcam); senza webcam respira e sbatte le ciglia.
    Si carica solo quando si sceglie la faccia. Nessun fotogramma esce dalla macchina.
    ===================================================================================== */
-import { crea, animaScansione, Palco, NOMI, stileGiusto } from './faccia.js?v=6';
+import { crea, animaScansione, Palco, NOMI, stileGiusto } from './faccia.js?v=11';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 var base = new URL('./', import.meta.url).href;   // .../audio/faccia/
-export var CACHE = 'faccia-3d-v3';
+export var CACHE = 'faccia-3d-v4';
 function prendi(nome) {   // prima dal Cache Storage (se scaricata dalle impostazioni), se no dalla rete
   var u = new URL('modelli/' + nome, base).href;
   return caches.open(CACHE).then(function (c) { return c.match(u); }).catch(function () { return null; }).then(function (r) { return r || fetch(u); });
@@ -33,7 +33,7 @@ export function Diretta() {
   this.chi = ''; this.t = 0; this.dt = 0; this.ultimo = performance.now();
   this.tutti = {}; var self = this; NOMI.forEach(function (n) { self.tutti[n] = 0; });
 }
-Diretta.prototype.vhs = function (on) { this.palco.filtro(!!on); };
+Diretta.prototype.vhs = function (on) { this.palco.filtro(!!on, on === 'c'); };   // on: false, true (bianco e nero col rosso) o 'c' (a colori)
 Diretta.prototype.metti = async function (nome) {
   nome = stileGiusto(nome);
   if (nome === this.stile && this.f) return;
@@ -60,7 +60,7 @@ Diretta.prototype.aggiorna = function (info) {
   if (r) for (n in r.pesi) T[n] = r.pesi[n];
   var vis = Object.assign({}, T);
   for (var kk in f.indice) if (kk.indexOf('viseme_') === 0 || kk.indexOf('x_') === 0) vis[kk] = r && r.visemi && r.visemi[kk] || 0;
-  f.metti(vis);
+  f.metti(vis); this.palco.mani(cam && cam.mani);
   var rr = cam ? 0 : 1, th = r && r.testa || { yaw: 0, pitch: 0, roll: 0 };
   f.gira(0.03 * Math.sin(t * 0.7) * rr - th.pitch, 0.05 * Math.sin(t * 0.43) * rr + th.yaw, 0.02 * Math.sin(t * 0.31) * rr + th.roll, this.dt);
 };
@@ -68,6 +68,7 @@ Diretta.prototype.aggiorna = function (info) {
 Diretta.prototype.fotogramma = function (W, H, info) {
   if (!this.f) return null;
   var a = performance.now(); this.dt = Math.min(0.05, (a - this.ultimo) / 1000); this.t += this.dt; this.ultimo = a;
+  var kq = Math.min(1, 960 / Math.max(W, H)); W = Math.round(W * kq); H = Math.round(H * kq);   // si disegna al massimo a 960: il montatore la allarga (e col VHS non si vede), e resta fluida
   if (this.tela.width !== W || this.tela.height !== H) { this.tela.width = W; this.tela.height = H; this.palco.misura(W, H); }
   var cm = this.palco.cam, d = W < H ? 0.95 : W === H ? 0.75 : 0.62;
   cm.position.set(0, -0.015, d); cm.lookAt(0, -0.015, 0);

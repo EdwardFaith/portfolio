@@ -32,23 +32,53 @@ OneEuro.prototype.filtra = function (v, t) {
 var OCCHIO = { Right: [33, 133, 468], Left: [263, 362, 473] };
 function smt(a, b, x) { var q = Math.max(0, Math.min(1, (x - a) / (b - a))); return q * q * (3 - 2 * q); }
 export function Webcam(base) {   // base: la cartella di audio/ (dove sta lib/)
-  this.base = new URL(base || './', document.baseURI).href; this.pronta = false; this.filtri = {}; this.fondo = {}; this.ultimo = null; this.specchio = false;
+  this.base = new URL(base || './', document.baseURI).href; this.pronta = false; this.filtri = {}; this.fondo = {}; this.ultimo = null; this.specchio = true;   // a specchio: chiudi l'occhio di destra e si chiude quello che vedi a destra; giri a destra e gira a destra
   this.sguardo0 = null; this.testa0 = null; this.nTesta = 0; this.tPrima = null; this.nFot = 0;
   // la bocca molto sensibile: anche un movimento piccolo apre e muove di piu'
-  this.guadagno = { jawOpen: 2.2, mouthFunnel: 1.8, mouthPucker: 1.7, mouthClose: 1.4, mouthLowerDownLeft: 1.9, mouthLowerDownRight: 1.9, mouthUpperUpLeft: 1.7, mouthUpperUpRight: 1.7, mouthStretchLeft: 1.7, mouthStretchRight: 1.7, mouthRollLower: 1.5, mouthRollUpper: 1.5, mouthSmileLeft: 1.7, mouthSmileRight: 1.7, mouthFrownLeft: 1.5, mouthFrownRight: 1.5, mouthDimpleLeft: 1.5, mouthDimpleRight: 1.5,
+  this.guadagno = { jawOpen: 1.6, mouthFunnel: 1.8, mouthPucker: 1.7, mouthClose: 1.4, mouthLowerDownLeft: 1.9, mouthLowerDownRight: 1.9, mouthUpperUpLeft: 1.7, mouthUpperUpRight: 1.7, mouthStretchLeft: 1.7, mouthStretchRight: 1.7, mouthRollLower: 1.5, mouthRollUpper: 1.5, mouthSmileLeft: 1.7, mouthSmileRight: 1.7, mouthFrownLeft: 1.5, mouthFrownRight: 1.5, mouthDimpleLeft: 1.5, mouthDimpleRight: 1.5,
     browInnerUp: 1.6, browOuterUpLeft: 1.6, browOuterUpRight: 1.6, browDownLeft: 1.7, browDownRight: 1.7, cheekSquintLeft: 1.6, cheekSquintRight: 1.6, cheekPuff: 1.4, noseSneerLeft: 1.5, noseSneerRight: 1.5, eyeWideLeft: 1.5, eyeWideRight: 1.5, eyeSquintLeft: 1.3, eyeSquintRight: 1.3 };
 }
+/* il riconoscimento gira in un worker (faccia/vedo.js): il disegno non aspetta piu' MediaPipe. Se il worker non parte, qui come prima */
+Webcam.prototype.avviaWorker = function () {
+  var self = this, w = new Worker(this.base + 'faccia/vedo.js?v=1');
+  return new Promise(function (ok, no) {
+    var tempo = setTimeout(function () { w.terminate(); no(new Error('worker lento')); }, 30000);
+    w.onerror = function (e) { clearTimeout(tempo); w.terminate(); no(new Error(e.message || 'worker')); };
+    w.onmessage = function (e) {
+      var d = e.data;
+      if (d.tipo === 'pronto') { clearTimeout(tempo); self.w = w; self.hm = d.mani ? true : null; ok(); }
+      else if (d.tipo === 'errore') { clearTimeout(tempo); w.terminate(); no(new Error(d.msg)); }
+      else if (d.tipo === 'visto') {
+        self.occupato = false; self.msVisto = d.ms;
+        var r = { faceBlendshapes: d.blend ? [{ categories: d.blend.map(function (c) { return { categoryName: c[0], score: c[1] }; }) }] : [], faceLandmarks: [], facialTransformationMatrixes: d.mat ? [{ data: d.mat }] : [], mani: null };
+        if (d.lm) { var L = [], a = d.lm; for (var i = 0; i < a.length; i += 3) L.push({ x: a[i], y: a[i + 1], z: a[i + 2] }); r.faceLandmarks = [L]; }
+        if (d.mani) r.mani = d.mani.map(function (b) { var M = []; for (var j = 0; j < b.length; j += 2) M.push({ x: b[j], y: b[j + 1] }); return M; });
+        self.nuovo = r;
+      }
+    };
+    w.postMessage({ tipo: 'via', base: self.base, mani: !!Webcam.CON_MANI });
+  });
+};
 Webcam.prototype.accendi = async function () {
+  this.w = null;
+  if (typeof Worker === 'function' && typeof createImageBitmap === 'function' && !/[?&]noworker/.test(location.search)) { try { await this.avviaWorker(); } catch (e) { console.warn('faccia: niente worker, il riconoscimento resta qui', e); this.w = null; } }
+  if (!this.w) {
   var mp = await import(this.base + 'lib/mediapipe/vision_bundle.mjs');
   var fs = await mp.FilesetResolver.forVisionTasks(this.base + 'lib/mediapipe/wasm');
   var opz = function (delegate) { return { baseOptions: { modelAssetPath: this.base + 'lib/mediapipe/face_landmarker.task', delegate: delegate }, runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true }; }.bind(this);
   try { this.lm = await mp.FaceLandmarker.createFromOptions(fs, opz('GPU')); } catch (e) { this.lm = await mp.FaceLandmarker.createFromOptions(fs, opz('CPU')); }
+  // le mani (sagome nere sullo schermo): per ora spente (Webcam.CON_MANI = true per riaccenderle); se il modello non c'e' si va avanti senza
+  if (Webcam.CON_MANI) {
+  var opzM = function (delegate) { return { baseOptions: { modelAssetPath: this.base + 'lib/mediapipe/hand_landmarker.task', delegate: delegate }, runningMode: 'VIDEO', numHands: 2 }; }.bind(this);
+  try { this.hm = await mp.HandLandmarker.createFromOptions(fs, opzM('GPU')); } catch (e) { try { this.hm = await mp.HandLandmarker.createFromOptions(fs, opzM('CPU')); } catch (e2) { this.hm = null; } }
+  }
+  }
   this.video = document.createElement('video'); this.video.playsInline = true; this.video.muted = true;
   this.flusso = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false });
   this.video.srcObject = this.flusso; await this.video.play();
   this.pronta = true; return this.video;
 };
-Webcam.prototype.spegni = function () { if (this.flusso) this.flusso.getTracks().forEach(function (t) { t.stop(); }); this.pronta = false; this.ultimo = null; };
+Webcam.prototype.spegni = function () { if (this.w) { this.w.terminate(); this.w = null; } this.occupato = false; this.nuovo = null; if (this.flusso) this.flusso.getTracks().forEach(function (t) { t.stop(); }); this.pronta = false; this.ultimo = null; };
 // calibra: la faccia (e lo sguardo) di adesso diventano lo zero
 Webcam.prototype.calibra = function () { if (this.grezzo) { this.fondo = Object.assign({}, this.grezzo); this.nFot = 45; if (this.sguardo) this.sguardo0 = this.sguardo.slice(); } };
 Webcam.prototype.calibraTesta = function () { this.testa0 = null; this.nTesta = 0; };
@@ -63,12 +93,43 @@ Webcam.prototype.iridi = function (L) {
   }
   return o;
 };
+/* le mani: 21 punti per mano nell'immagine (0..1), a specchio come la faccia, un poco levigati.
+   this.mani = [[ [x, y] x21 ], ...] con this.mani.occhi = { x, y, d }: il punto fra le tue iridi e la loro distanza (in altezze
+   dell'immagine): chi disegna le mani le mette grandi e messe come le tue rispetto alla tua faccia (grandezza naturale) */
+Webcam.CON_MANI = false;   // le mani: spente per ora (true per riaccenderle)
+Webcam.prototype.leggiMani = function (ts, lista, LF) {
+  if (!this.hm || !lista) { this.mani = null; return; }
+  var self = this, prima = this.mani || [], occhi = prima.occhi || null;
+  if (LF && LF.length >= 478) { var a = LF[468], b = LF[473], o = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot((a.x - b.x) * 4 / 3, a.y - b.y) }; if (this.specchio) o.x = 1 - o.x; occhi = occhi ? { x: occhi.x + (o.x - occhi.x) * 0.5, y: occhi.y + (o.y - occhi.y) * 0.5, d: occhi.d + (o.d - occhi.d) * 0.2 } : o; }
+  var mani = lista.map(function (L, k) {
+    var p = L.map(function (q) { return [self.specchio ? 1 - q.x : q.x, q.y]; }), v = prima[k];
+    // levigate col One-Euro (ferme non tremano, veloci non restano indietro); se la mano e' saltata altrove si riparte
+    var fil = v && v.fil && Math.hypot(v[0][0] - p[0][0], v[0][1] - p[0][1]) < 0.15 ? v.fil : p.map(function () { return [new OneEuro(1.2, 6), new OneEuro(1.2, 6)]; });
+    p = p.map(function (q, i) { return [fil[i][0].filtra(q[0], ts / 1000), fil[i][1].filtra(q[1], ts / 1000)]; }); p.fil = fil;
+    return p;
+  });
+  mani.occhi = occhi; this.mani = mani;
+};
 Webcam.prototype.leggi = function (ora) {
   if (!this.pronta || this.video.readyState < 2) return this.ultimo;
-  var t = (ora || performance.now()) / 1000, dt = this.tPrima === null ? 0 : Math.min(0.2, t - this.tPrima);
-  if (this.video.currentTime === this.tVideo) return this.ultimo;   // nessun fotogramma nuovo
-  this.tVideo = this.video.currentTime; this.tPrima = t;
-  var r = this.lm.detectForVideo(this.video, ora || performance.now());
+  ora = ora || performance.now();
+  var r, self0 = this;
+  if (this.w) {
+    // al worker il fotogramma nuovo, appena e' libero; intanto si disegna con l'ultimo risultato
+    if (!this.occupato && this.video.currentTime !== this.tVideo) {
+      this.tVideo = this.video.currentTime; this.occupato = true; var tsF = ora;
+      createImageBitmap(this.video).then(function (b) { if (self0.w) self0.w.postMessage({ tipo: 'foto', bmp: b, ts: tsF }, [b]); else { b.close(); self0.occupato = false; } }, function () { self0.occupato = false; });
+    }
+    if (!this.nuovo) return this.ultimo;
+    r = this.nuovo; this.nuovo = null;
+  } else {
+    if (this.video.currentTime === this.tVideo) return this.ultimo;   // nessun fotogramma nuovo
+    this.tVideo = this.video.currentTime;
+    r = this.lm.detectForVideo(this.video, ora);
+    r.mani = this.hm ? ((this.hm.detectForVideo(this.video, ora) || {}).landmarks || []) : null;
+  }
+  var t = ora / 1000, dt = this.tPrima === null ? 0 : Math.min(0.2, t - this.tPrima); this.tPrima = t;
+  this.leggiMani(ora, r.mani, r.faceLandmarks && r.faceLandmarks[0]);
   if (!r.faceBlendshapes || !r.faceBlendshapes.length) { this.ultimo = null; return null; }
   var grezzo = {}, v = {}, pesi = {}, self = this, n;
   r.faceBlendshapes[0].categories.forEach(function (c) { if (c.categoryName !== '_neutral') grezzo[c.categoryName] = c.score; });
@@ -79,7 +140,7 @@ Webcam.prototype.leggi = function (ora) {
     var g0 = grezzo[n], f0 = this.fondo[n];
     f0 = f0 === undefined ? g0 : f0 + (g0 - f0) * Math.min(1, dt / (inizio ? 0.3 : g0 < f0 ? 6 : 45)); this.fondo[n] = f0;
     // la zona morta: il tremolio intorno allo zero non muove la faccia (la bocca trema di piu')
-    var dz = /^mouth(Stretch|Frown|Left|Right|Press|Roll|Shrug)/.test(n) ? 0.08 : 0.04;
+    var dz = /^mouth(Stretch|Frown|Left|Right|Press|Roll|Shrug)/.test(n) ? 0.05 : /^(mouth|jaw)/.test(n) ? 0.02 : 0.04;
     v[n] = Math.max(0, Math.min(1, (g0 - f0 - dz) / Math.max(0.25, 1 - f0 - dz) * (this.guadagno[n] || 1)));
   }
   // il battito: una curva (gli occhi socchiusi restano aperti, mezza chiusura e' gia' quasi chiuso), e anche dalle palpebre stesse:
@@ -106,6 +167,33 @@ Webcam.prototype.leggi = function (ora) {
       v['eyeLookDown' + L] = Math.max(0, Math.min(1, q)); v['eyeLookUp' + L] = Math.max(0, Math.min(1, -q));
     });
   }
+  // LA BOCCA DAI PUNTI DELLE LABBRA: i blendshape della bocca di MediaPipe sono deboli e lenti, la forma vera si misura
+  // (in larghezze degli occhi): quanto e' aperta (13-14), quanto e' larga (61-291), quanto salgono gli angoli. Il riposo si impara:
+  // la fessura scende in fretta e risale piano, larghezza e angoli si aggiornano a bocca chiusa
+  if (LM && LM.length > 400) {
+    var P2 = function (i) { return [LM[i].x * 4 / 3, LM[i].y]; }, dd = function (a, c) { var A = P2(a), C = P2(c); return Math.hypot(A[0] - C[0], A[1] - C[1]); };
+    var io = dd(33, 263) || 1e-6, gap = dd(13, 14) / io, lar = dd(61, 291) / io;
+    var mid = (LM[13].y + LM[14].y) / 2, cR = (LM[61].y - mid) / io, cL = (LM[291].y - mid) / io;
+    var B0 = this.bocca0, k0 = inizio ? Math.min(1, dt / 0.3) : 0;
+    if (!B0) B0 = this.bocca0 = { gap: gap, lar: lar, cL: cL, cR: cR };
+    B0.gap += (gap - B0.gap) * (inizio ? k0 : Math.min(1, dt / (gap < B0.gap ? 1 : 30)));
+    if (gap < B0.gap + 0.06) { var kl = inizio ? k0 : Math.min(1, dt / 15); B0.lar += (lar - B0.lar) * kl; B0.cL += (cL - B0.cL) * kl; B0.cR += (cR - B0.cR) * kl; }
+    var cl = function (q) { return Math.max(0, Math.min(1, q)); };
+    var jaw = cl((gap - B0.gap - 0.015) / 0.3), rel = lar / Math.max(B0.lar, 1e-6);
+    v.jawOpen = Math.max(v.jawOpen || 0, jaw);
+    var stretto = cl((0.95 - rel) / 0.17);   // le labbra in avanti: «o», «u»
+    v.mouthPucker = Math.max(v.mouthPucker || 0, stretto * (1 - jaw * 0.6)); v.mouthFunnel = Math.max(v.mouthFunnel || 0, cl(stretto * jaw * 2.2));
+    var largo = cl((rel - 1.05) / 0.17);   // la bocca tirata ai lati: «e», «i»
+    [['Left', cL - B0.cL], ['Right', cR - B0.cR]].forEach(function (q) {
+      var su = cl(-q[1] / 0.06), giu = cl(q[1] / 0.06);   // gli angoli salgono: sorriso; scendono: broncio
+      v['mouthSmile' + q[0]] = Math.max(v['mouthSmile' + q[0]] || 0, su);
+      v['mouthFrown' + q[0]] = Math.max(v['mouthFrown' + q[0]] || 0, giu * 0.8);
+      v['mouthStretch' + q[0]] = Math.max(v['mouthStretch' + q[0]] || 0, largo * (1 - su) * 0.8);
+      v['mouthLowerDown' + q[0]] = Math.max(v['mouthLowerDown' + q[0]] || 0, jaw * 0.5 + largo * 0.3);
+      v['mouthUpperUp' + q[0]] = Math.max(v['mouthUpperUp' + q[0]] || 0, largo * 0.35);
+    });
+    if (gap < B0.gap + 0.01 && rel < 1.02) v.mouthClose = Math.max(v.mouthClose || 0, cl((B0.gap - gap) / 0.02));
+  }
   // il sorriso porta su le guance e strizza un poco gli occhi (il modello le da' deboli)
   ['Left', 'Right'].forEach(function (L) {
     var sm0 = v['mouthSmile' + L] || 0;
@@ -114,20 +202,20 @@ Webcam.prototype.leggi = function (ora) {
   });
   for (n in v) {
     var nome = self.specchio ? n.replace(/Left|Right/, function (m) { return m === 'Left' ? 'Right' : 'Left'; }) : n;
-    if (!self.filtri[nome]) self.filtri[nome] = /^eyeBlink/.test(nome) ? new OneEuro(4, 12) : /^eyeLook/.test(nome) ? new OneEuro(2.2, 10) : new OneEuro(1.6, 8);
+    if (!self.filtri[nome]) self.filtri[nome] = /^eyeBlink/.test(nome) ? new OneEuro(4, 12) : /^eyeLook/.test(nome) ? new OneEuro(2.2, 10) : (/^(mouth|jaw)/.test(nome) ? new OneEuro(2.5, 12) : new OneEuro(1.6, 8));
     pesi[nome] = self.filtri[nome].filtra(v[n], t);
   }
   var testa = null;
   if (r.facialTransformationMatrixes && r.facialTransformationMatrixes.length) {
     var m = r.facialTransformationMatrixes[0].data;   // colonne: m[0..3] = x, m[4..7] = y, m[8..11] = z
-    var yaw = Math.atan2(m[8], m[10]), pitch = Math.asin(Math.max(-1, Math.min(1, -m[9]))), roll = Math.atan2(m[1], m[5]);
-    if (!this.fT) this.fT = [new OneEuro(1, 2), new OneEuro(1, 2), new OneEuro(1, 2)];
+    var yaw = Math.atan2(m[8], m[10]), pitch = -Math.asin(Math.max(-1, Math.min(1, -m[9]))), roll = Math.atan2(m[1], m[5]);   // pitch: su e giu' erano invertiti
+    if (!this.fT) this.fT = [new OneEuro(1.5, 20), new OneEuro(1.5, 20), new OneEuro(1.5, 20)];   // la testa: prima (1, 2) era in ritardo di 1/10 di secondo
     testa = { yaw: this.fT[0].filtra(this.specchio ? -yaw : yaw, t), pitch: this.fT[1].filtra(pitch, t), roll: this.fT[2].filtra(this.specchio ? -roll : roll, t) };
     // lo zero della testa: la media del primo secondo (circa 30 fotogrammi), poi resta
     if (this.nTesta < 30) { var w0 = 1 / (this.nTesta + 1); this.testa0 = this.testa0 || { yaw: 0, pitch: 0, roll: 0 }; ['yaw', 'pitch', 'roll'].forEach(function (a) { self.testa0[a] += (testa[a] - self.testa0[a]) * w0; }); this.nTesta++; }
     testa = { yaw: testa.yaw - this.testa0.yaw, pitch: testa.pitch - this.testa0.pitch, roll: testa.roll - this.testa0.roll };
   }
-  this.ultimo = { pesi: pesi, visemi: {}, testa: testa }; return this.ultimo;
+  this.ultimo = { pesi: pesi, visemi: {}, testa: testa, mani: this.mani }; return this.ultimo;
 };
 
 /* ======================= MUSICA / VOCE REGISTRATA ======================= */

@@ -3,6 +3,8 @@
    di Radio KaOsS: la bocca 2D o Charles, la faccia 3D (faccia/diretta.js, si carica solo se la scegli).
    Si cambia in diretta. La muove solo la webcam (tasto ◉ webcam).
    ===================================================================================== */
+// il filtro VHS: true = bianco e nero col rosso, 'c' = a colori, 'nessuno' = pulito (il vecchio false era la versione a colori)
+function modoVhs(v) { return v === 'nessuno' ? false : v === false || v === 'c' ? 'c' : true; }
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   function leggi() { try { return JSON.parse(localStorage.getItem('faccia-impostazioni') || '{}'); } catch (e) { return {}; } }
@@ -23,7 +25,7 @@
     var iv = $('imp-volto'); if (iv) iv.value = v; salva({ stile: v });
     try {
       st.textContent = 'carico la faccia…';
-      if (!D) { var M = await import(new URL('faccia/diretta.js?v=6', location.href).href); D = new M.Diretta(); D.vhs(leggi().vhs !== false); }
+      if (!D) { var M = await import(new URL('faccia/diretta.js?v=10', location.href).href); D = new M.Diretta(); D.vhs(modoVhs(leggi().vhs)); }
       await D.metti(v);
       if (scelta !== v) return;
       window.FacciaDiretta = D; st.textContent = '';
@@ -37,6 +39,6 @@
     $('fd-cam').textContent = on ? '■ webcam' : '◉ webcam';
     if (D && window.FacciaDiretta && !/carico|non parte/.test(st.textContent)) st.textContent = D.chi ? 'la muove la webcam' : 'accendi la webcam per muoverla';
   }, 500);
-  var iv2 = $('imp-vhs'); if (iv2) iv2.addEventListener('change', function () { if (D) D.vhs(this.value === '1'); });
+  var iv2 = $('imp-vhs'); if (iv2) iv2.addEventListener('change', function () { if (D) D.vhs({ '1': true, c: 'c', '0': false }[this.value]); });
   var prima = leggi().schermo; if (prima) prima = 'charles'; bottoni(); if (prima) metti(prima);   // i nomi vecchi (bimbo, gotica): ora c'e' solo Charles
 })();

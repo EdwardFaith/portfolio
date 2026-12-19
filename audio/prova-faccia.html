@@ -50,8 +50,8 @@ window.palco = palco;   // per le prove dalla console
 let fonte = null;   // chi muove la faccia: la webcam, la musica o nessuno
 const cam = new Webcam('./'), mus = new Musica(), elA = document.getElementById('canzone');
 const IMP = (() => { try { return JSON.parse(localStorage.getItem('faccia-impostazioni') || '{}'); } catch (e) { return {}; } })();
-if (!Q.has('novhs') && IMP.vhs !== false) palco.filtro(true);   // il filtro VHS (bianco e nero, resta solo il rosso); ?novhs per vederlo senza
-addEventListener('keydown', e => { if (e.key === 'v') palco.filtro(!palco.vhs); });
+if (!Q.has('novhs') && IMP.vhs !== 'nessuno') palco.filtro(true, Q.has('colori') || IMP.vhs === false || IMP.vhs === 'c');   // il filtro VHS (bianco e nero col rosso, o a colori: ?colori); ?novhs per vederlo senza
+addEventListener('keydown', e => { if (e.key === 'v') { if (!palco.vhs) palco.filtro(true, false); else if (!palco.vhsColore) palco.filtro(true, true); else palco.filtro(false); } });   // v: bianco e nero -> a colori -> senza
 let f = null, stile = stileGiusto(Q.get('stile') || IMP.stile);
 const pesi = {};   // i pesi delle forme che si mettono a mano
 let extraPesi = {};   // viseme_ / x_
@@ -62,7 +62,7 @@ let yaw = +(Q.get('yaw') || 0), pitch = +(Q.get('pitch') || 0), dist = +(Q.get('
 const VERE = {};   // la testa generata (Charles) animata con le forme: si carica una volta
 async function vera(nome) {
   if (!VERE[nome]) {
-    const prendi = async u => { try { const c = await caches.open('faccia-3d-v3'); const r = await c.match(new URL(u, location.href).href); if (r) return r; } catch (e) {} return fetch(u); };
+    const prendi = async u => { try { const c = await caches.open('faccia-3d-v4'); const r = await c.match(new URL(u, location.href).href); if (r) return r; } catch (e) {} return fetch(u); };
     const d = await (await prendi('faccia/modelli/' + nome + '_viso.json')).json(), b = atob(d.pos), u8 = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i);
     const [gl, bin] = await Promise.all([prendi('faccia/modelli/' + nome + '_scan.glb').then(r => r.arrayBuffer()).then(ab => new GLTFLoader().parseAsync(ab, '')), prendi('faccia/modelli/' + nome + '_forme.bin').then(r => r.arrayBuffer())]);
     VERE[nome] = { dati: { pos: new Float32Array(u8.buffer), occhi: d.occhi, kOcchi: d.kOcchi, kO: d.kO, palpebre: d.palpebre, forme: d.forme, q: d.q }, scena: gl.scene, bin };
@@ -105,6 +105,7 @@ document.getElementById('cam').onclick = async e => {
   e.target.textContent = 'webcam';
 };
 document.getElementById('cal').onclick = () => { cam.calibra(); cam.calibraTesta(); };
+document.getElementById('spec').classList.toggle('on', cam.specchio);
 document.getElementById('spec').onclick = e => { cam.specchio = !cam.specchio; cam.filtri = {}; e.target.classList.toggle('on', cam.specchio); };
 document.getElementById('mic').onclick = async e => { if (fonte === mus && !mus.el) { mus.spegni(); fonte = null; e.target.classList.remove('on'); return; } await mus.collega('microfono'); fonte = mus; e.target.classList.add('on'); };
 document.getElementById('file').onchange = async e => { const fl = e.target.files[0]; if (!fl) return; elA.src = URL.createObjectURL(fl); elA.style.display = 'block'; await mus.collega(elA); mus.metti_testo(document.getElementById('testo').value); fonte = mus; elA.play(); };
@@ -138,7 +139,7 @@ function aggiorna(t) {
   Object.assign(vis, tutti);
   // i visemi e le espressioni vanno sulle loro forme (gia' combinate)
   for (const k in f.indice) if (k.startsWith('viseme_') || k.startsWith('x_')) vis[k] = Math.max(extraPesi[k] || 0, r && r.visemi[k] || 0);
-  f.metti(vis);
+  f.metti(vis); palco.mani(r && r.mani);
   // la testa: un poco di movimento
   const rr = vita && fonte !== cam ? 1 : 0;
   // la testa: la webcam, o un poco di movimento; ?gira=0.5 la fa girare a destra e sinistra (per vedere il cappuccio), ?testa=0.5 la tiene girata

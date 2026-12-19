@@ -38,7 +38,7 @@
     '<small>Se le uscite non hanno nome, premi prima il tasto: il browser chiede il permesso del microfono e poi le mostra. Usa le cuffie: microfono e casse insieme fischiano.</small>' +
     '<h3>LA FACCIA</h3>' +
     '<div class="r"><span>IL VOLTO</span><select id="imp-volto"><option value="charles">Charles</option></select></div>' +
-    '<div class="r"><span>FILTRO VHS</span><select id="imp-vhs"><option value="1">acceso (bianco e nero, resta il rosso)</option><option value="0">spento</option></select></div>' +
+    '<div class="r"><span>FILTRO VHS</span><select id="imp-vhs"><option value="1">bianco e nero (resta il rosso)</option><option value="c">a colori</option><option value="0">nessuno</option></select></div>' +
     '<div class="r"><span>LA WEBCAM</span><span><button class="bt forte" id="imp-cam">▶ muovi le facce con la webcam</button> <button class="bt" id="imp-cal">calibra</button></span></div>' +
     '<div class="st" id="imp-cam-st">spenta · muove la faccia 3D e la bocca 2D della VOCE</div>' +
     '<div class="r"><span>PROVA</span><span><a class="bt" href="prova-faccia.html" target="_blank">apri la faccia di prova ↗</a></span></div>' +
@@ -53,13 +53,13 @@
   window.Impostazioni = { apri: tasto.onclick };
 
   /* ---------------- IL VOLTO 3D: i file della faccia nel Cache Storage ---------------- */
-  var CACHE = 'faccia-3d-v3', FILE = [   // v3: la bocca nuova di Charles (v2: la foto sul viso, il cappuccio che si piega); le vecchie si buttano
-    'faccia/faccia.js', 'faccia/voce.js', 'faccia/diretta.js',
+  var CACHE = 'faccia-3d-v4', FILE = [   // v4: Charles piu' leggero, sopracciglia, mani (v3: la bocca nuova; v2: la foto sul viso); le vecchie si buttano
+    'faccia/faccia.js', 'faccia/voce.js', 'faccia/diretta.js', 'faccia/vedo.js',
     'faccia/modelli/charles_scan.glb', 'faccia/modelli/charles_forme.bin', 'faccia/modelli/charles_viso.json',
     'lib/mediapipe/vision_bundle.mjs', 'lib/mediapipe/wasm/vision_wasm_internal.js', 'lib/mediapipe/wasm/vision_wasm_internal.wasm', 'lib/mediapipe/face_landmarker.task',
     'lib/three/build/three.module.js', 'lib/three/addons/loaders/GLTFLoader.js', 'lib/three/addons/utils/BufferGeometryUtils.js'];
   var assoluto = function (u) { return new URL(u, location.href).href; };
-  if (window.caches) ['faccia-3d-v1', 'faccia-3d-v2'].forEach(function (v) { caches['delete'](v)['catch'](function () { }); });
+  if (window.caches) ['faccia-3d-v1', 'faccia-3d-v2', 'faccia-3d-v3'].forEach(function (v) { caches['delete'](v)['catch'](function () { }); });
   function statoFaccia() {
     if (!window.caches) { $('imp-faccia-st').textContent = 'questo browser non tiene file: si scarica quando serve'; return; }
     caches.open(CACHE).then(function (c) { return Promise.all(FILE.map(function (u) { return c.match(assoluto(u)); })); }).then(function (rs) {
@@ -150,9 +150,9 @@
 
   /* ---------------- LA FACCIA ---------------- */
   var F = leggi('faccia-impostazioni', {});
-  $('imp-volto').value = 'charles'; $('imp-vhs').value = F.vhs === false ? '0' : '1'; 
+  $('imp-volto').value = 'charles'; $('imp-vhs').value = F.vhs === 'nessuno' ? '0' : F.vhs === false || F.vhs === 'c' ? 'c' : '1';   // il vecchio 'spento' era la versione a colori: ora e' il VHS a colori 
   ['imp-volto', 'imp-vhs'].forEach(function (id) {
-    $(id).onchange = function () { salva('faccia-impostazioni', { stile: $('imp-volto').value, vhs: $('imp-vhs').value === '1'}); };
+    $(id).onchange = function () { salva('faccia-impostazioni', { stile: $('imp-volto').value, vhs: { '1': true, c: 'c', '0': 'nessuno' }[$('imp-vhs').value] }); };
   });
   /* ---------------- LA WEBCAM: il morph facciale per tutte le facce (la 3D e la bocca 2D della voce) ----------------
      window.MorphFaccia = { pesi: {52 blendshape}, visemi: {}, testa, t }: chi disegna una faccia lo legge */
@@ -162,9 +162,9 @@
     if (cam) { cancelAnimationFrame(giro); cam.spegni(); cam = null; window.MorphFaccia = null; b.textContent = '▶ muovi le facce con la webcam'; b.classList.remove('on'); $('imp-cam-st').textContent = 'spenta'; return; }
     b.disabled = true; $('imp-cam-st').textContent = 'accendo la webcam e il riconoscimento della faccia…';
     try {
-      var V = await import(new URL('faccia/voce.js?v=2', location.href).href);
+      var V = await import(new URL('faccia/voce.js?v=7', location.href).href);
       cam = new V.Webcam(new URL('./', location.href).href); await cam.accendi();
-      (function leggi2() { var r = cam && cam.leggi(performance.now()); if (r) window.MorphFaccia = { pesi: r.pesi, visemi: r.visemi, testa: r.testa, t: performance.now() }; giro = requestAnimationFrame(leggi2); })();
+      (function leggi2() { var r = cam && cam.leggi(performance.now()); if (r) window.MorphFaccia = { pesi: r.pesi, visemi: r.visemi, testa: r.testa, mani: r.mani, t: performance.now() }; giro = requestAnimationFrame(leggi2); })();
       b.textContent = '■ ferma la webcam'; b.classList.add('on'); $('imp-cam-st').textContent = 'accesa: guarda la camera e premi «calibra» con la faccia ferma e neutra';
     } catch (e) { cam = null; $('imp-cam-st').textContent = 'non parte: ' + e.message; }
     b.disabled = false;

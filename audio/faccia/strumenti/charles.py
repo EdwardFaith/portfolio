@@ -10,6 +10,7 @@
 #    2b. i buchi del viso chiusi: i buchini (in fronte si vedeva il nero) e gli occhi (l'apertura a mandorla la fa faccia.js); la bocca resta aperta
 #    2c. la bocca: il taglio fra le labbra (a zig-zag nella scansione) portato sulla linea delle labbra della foto
 #    3. via dal 'resto' il guscio interno che sta dietro al viso e spunta dalle cavita'
+#    3b. il resto alleggerito con Blender (Decimate): ~60k facce invece di ~260k (CHARLES_PIENO=1 per non farlo)
 #    4. le facce del resto con le uv stirate su tutto l'atlante (pescavano colori a caso: puntini neri, chiazze):
 #       vertici propri, in coda, con l'uv del loro vertice meglio cotto
 #    5. resto: la foto proiettata di fronte e cotta nell'atlante (dove si vede da davanti; sui texel condivisi vince
@@ -95,6 +96,43 @@ def zbuffer(meshes, proietta, W, H):
     return Z, C
 
 ALLINEA = (1.186, -82.81, 8.05)   # foto_px = s * render_px + t; render frontale 1000 px = 0.5 m, centro y = -0.05
+
+BLENDER = r'C:/Program Files/Blender Foundation/Blender 5.1/blender.exe'
+def decima(m, quanto):
+    """meno facce con il Decimate di Blender (collapse): i vertici saldati, le uv per angolo (le cuciture restano); torna pos, uv, nor, idx"""
+    import subprocess, tempfile
+    P = m['pos'].astype(np.float64); w = salda(P); rep = np.zeros(w.max() + 1, np.int64); rep[w] = np.arange(len(w)); I = m['idx']
+    d = tempfile.mkdtemp(); fi, fo, sc = os.path.join(d, 'in.obj'), os.path.join(d, 'out.obj'), os.path.join(d, 'dec.py')
+    with open(fi, 'w') as f:
+        f.write(''.join('v %.6f %.6f %.6f\n' % tuple(p) for p in P[rep]))
+        f.write(''.join('vt %.6f %.6f\n' % (u, 1 - v) for u, v in m['uv']))
+        W = w[I] + 1; T = I + 1; f.write(''.join('f %d/%d %d/%d %d/%d\n' % (a[0], b[0], a[1], b[1], a[2], b[2]) for a, b in zip(W, T)))
+    open(sc, 'w').write("""import bpy
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.wm.obj_import(filepath=r'%s')
+o = bpy.context.selected_objects[0]; bpy.context.view_layer.objects.active = o
+md = o.modifiers.new('d', 'DECIMATE'); md.ratio = %f; md.use_collapse_triangulate = True
+bpy.ops.object.modifier_apply(modifier='d')
+bpy.ops.wm.obj_export(filepath=r'%s', export_selected_objects=True, export_uv=True, export_normals=False, export_materials=False, export_triangulated_mesh=True)
+""" % (fi, quanto, fo))
+    subprocess.run([BLENDER, '--background', '--factory-startup', '--python', sc], check=True, capture_output=True)
+    V, VT, F = [], [], []
+    for l in open(fo):
+        if l.startswith('v '): V.append([float(x) for x in l.split()[1:4]])
+        elif l.startswith('vt '): VT.append([float(x) for x in l.split()[1:3]])
+        elif l.startswith('f '): F.append([tuple(int(x) - 1 for x in c.split('/')[:2]) for c in l.split()[1:4]])
+    V = np.array(V); VT = np.array(VT); chiavi = {}; idx = []
+    for f in F:
+        for c in f: idx.append(chiavi.setdefault(c, len(chiavi)))
+    K = np.array(list(chiavi.keys())); pos = V[K[:, 0]].astype(np.float32); uv = VT[K[:, 1]].copy(); uv[:, 1] = 1 - uv[:, 1]
+    idx = np.array(idx, np.int64).reshape(-1, 3)
+    # le normali: dalle facce, sulle posizioni saldate, un poco levigate
+    w2 = salda(pos); nf = np.cross(pos[idx[:, 1]] - pos[idx[:, 0]], pos[idx[:, 2]] - pos[idx[:, 0]]).astype(np.float64); NW = np.zeros((w2.max() + 1, 3))
+    for k in range(3): np.add.at(NW, w2[idx[:, k]], nf)
+    J = w2[idx]; E2 = np.unique(np.sort(np.concatenate([J[:, [0, 1]], J[:, [1, 2]], J[:, [2, 0]]]), 1), axis=0); NW /= np.linalg.norm(NW, axis=1, keepdims=True) + 1e-12
+    for it in range(4):
+        A = NW.copy(); np.add.at(A, E2[:, 0], NW[E2[:, 1]]); np.add.at(A, E2[:, 1], NW[E2[:, 0]]); NW = A / (np.linalg.norm(A, axis=1, keepdims=True) + 1e-12)
+    return dict(pos=pos, uv=uv.astype(np.float32), nor=NW[w2].astype(np.float32), idx=idx)
 
 def main(SCAN, FOTO, OUT, ricalcola=False):
     M, js, TEX = leggi(SCAN); TH, TW = TEX.shape[:2]
@@ -235,6 +273,9 @@ def main(SCAN, FOTO, OUT, ricalcola=False):
     I = M['resto']['idx']; c = M['resto']['pos'][I].mean(1); x, y = FP(c); xi = np.clip(np.round(x).astype(int), 0, FW - 1); yi = np.clip(np.round(y).astype(int), 0, FH - 1)
     via = piena[yi, xi] & (ZV[yi, xi] > -8) & (c[:, 2] > ZV[yi, xi] - 0.05); M['resto']['idx'] = I[~via]
     print('3. via dal resto', int(via.sum()), 'facce del guscio')
+    # ---- 3b. il resto alleggerito con Blender (decimate, le cuciture delle uv restano): da ~260k a ~60k facce
+    if BLENDER and os.path.exists(BLENDER) and not os.environ.get('CHARLES_PIENO'):
+        n0 = len(M['resto']['idx']); M['resto'] = decima(M['resto'], 60000 / n0); print('3b. resto alleggerito: %d -> %d facce' % (n0, len(M['resto']['idx'])))
     # ---- 4. le facce del resto con le uv stirate: vertici propri in coda, con l'uv di un loro vertice (un colore giusto, vicino)
     for nome in ('resto',):
         m = M[nome]; I = m['idx']; UV = m['uv'][I]; e = np.maximum(np.ptp(UV[..., 0], 1), np.ptp(UV[..., 1], 1))
@@ -317,8 +358,11 @@ def main(SCAN, FOTO, OUT, ricalcola=False):
                             'dxM': [modello(q) for q in O['dx']], 'sxM': [modello(q) for q in O['sx']],
                             'iride': [ir(O['irideDx']), ir(O['irideSx'])], 'pxUv': 1 / L}}
         if bocca: extras['bocca'] = bocca
+        if 'sopracciglia' in O: extras['sopracciglia'] = {k: {e: [modello(q) for q in O['sopracciglia'][k][e]] for e in ('su', 'giu')} for k in ('dx', 'sx')}
         print('5c. occhi: iridi', [[round(v, 4) for v in i] for i in extras['occhi']['iride']])
-    scrivi(OUT, M, js, NUOVA, VT, extras); print('6. scritto', OUT)
+    if NUOVA.shape[0] > 2048:   # l'atlante del resto a 2048 (con il VHS non si vede la differenza, e pesa un quarto)
+        NUOVA = np.asarray(Image.fromarray(np.clip(NUOVA, 0, 255).astype(np.uint8)).resize((2048, 2048), Image.LANCZOS)).astype(np.float32)
+    scrivi(OUT, M, js, NUOVA, VT, extras, qualita=88); print('6. scritto', OUT)
 
 if __name__ == '__main__':
     main(*sys.argv[1:4], ricalcola='--allinea' in sys.argv)
