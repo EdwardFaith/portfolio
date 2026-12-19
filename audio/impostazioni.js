@@ -39,7 +39,6 @@
     '<h3>LA FACCIA</h3>' +
     '<div class="r"><span>IL VOLTO</span><select id="imp-volto"><option value="bimbo">il bimbo clown</option><option value="gotica">Madama Morte</option></select></div>' +
     '<div class="r"><span>FILTRO VHS</span><select id="imp-vhs"><option value="1">acceso (bianco e nero, resta il rosso)</option><option value="0">spento</option></select></div>' +
-    '<div class="r"><span>CHI LA MUOVE</span><select id="imp-guida"><option value="musica">la musica (la canzone)</option><option value="webcam">la webcam</option><option value="microfono">il microfono</option><option value="niente">niente (solo la vita: respiro, ciglia)</option></select></div>' +
     '<div class="r"><span>LA WEBCAM</span><span><button class="bt forte" id="imp-cam">▶ muovi le facce con la webcam</button> <button class="bt" id="imp-cal">calibra</button></span></div>' +
     '<div class="st" id="imp-cam-st">spenta · muove la faccia 3D e la bocca 2D della VOCE</div>' +
     '<div class="r"><span>PROVA</span><span><a class="bt" href="prova-faccia.html" target="_blank">apri la faccia di prova ↗</a></span></div>' +
@@ -151,9 +150,9 @@
 
   /* ---------------- LA FACCIA ---------------- */
   var F = leggi('faccia-impostazioni', {});
-  $('imp-volto').value = F.stile || 'gotica'; $('imp-vhs').value = F.vhs === false ? '0' : '1'; $('imp-guida').value = F.guida || 'musica';
-  ['imp-volto', 'imp-vhs', 'imp-guida'].forEach(function (id) {
-    $(id).onchange = function () { salva('faccia-impostazioni', { stile: $('imp-volto').value, vhs: $('imp-vhs').value === '1', guida: $('imp-guida').value }); };
+  $('imp-volto').value = F.stile || 'gotica'; $('imp-vhs').value = F.vhs === false ? '0' : '1'; 
+  ['imp-volto', 'imp-vhs'].forEach(function (id) {
+    $(id).onchange = function () { salva('faccia-impostazioni', { stile: $('imp-volto').value, vhs: $('imp-vhs').value === '1'}); };
   });
   /* ---------------- LA WEBCAM: il morph facciale per tutte le facce (la 3D e la bocca 2D della voce) ----------------
      window.MorphFaccia = { pesi: {52 blendshape}, visemi: {}, testa, t }: chi disegna una faccia lo legge */
@@ -171,7 +170,6 @@
     b.disabled = false;
   };
   $('imp-cal').onclick = function () { if (cam) { cam.calibra(); cam.calibraTesta(); $('imp-cam-st').textContent = 'calibrata'; } };
-  if (F.guida === 'webcam') $('imp-cam-st').textContent = 'spenta · scelta «la webcam»: premi il tasto per accenderla';
 
   /* ---------------- la bocca 2D della VOCE (RadioKaoSs/volto.js) segue il morph facciale ----------------
      volto.js chiede window.__voltoParla() -> {o: apertura, k: sorriso}; se c'e' il morph (fresco) vince lui */

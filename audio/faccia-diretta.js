@@ -1,52 +1,42 @@
 /* =====================================================================================
-   LA FACCIA IN DIRETTA: i comandi sotto lo schermo del montatore (si cambiano mentre va in onda).
-   FACCIA: spenta / il bimbo clown / Madama Morte · DOVE: a tutto schermo / riquadro · LA MUOVE: canzone, webcam, microfono, niente.
-   La faccia 3D (faccia/diretta.js) si carica solo quando ne scegli una.
+   LA BOCCA O LA FACCIA: sotto lo schermo del montatore scegli cosa c'e' sullo schermo al posto della bocca
+   di Radio KaOsS: la bocca 2D, il bimbo clown o Madama Morte (faccia/diretta.js, si carica solo se la scegli).
+   Si cambia in diretta. La muove solo la webcam (tasto ◉ webcam).
    ===================================================================================== */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   function leggi() { try { return JSON.parse(localStorage.getItem('faccia-impostazioni') || '{}'); } catch (e) { return {}; } }
   function salva(p) { try { localStorage.setItem('faccia-impostazioni', JSON.stringify(Object.assign(leggi(), p))); } catch (e) { } }
-  var F = leggi();
   var css = document.createElement('style');
-  css.textContent = '#fd{display:flex;align-items:center;gap:4px;font-size:11px;letter-spacing:.08em;color:#c4211c}#fd select{max-width:130px}#fd .st{color:#999;letter-spacing:0}';
+  css.textContent = '#fd{display:flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.08em;color:#c4211c}#fd .st{color:#999;letter-spacing:0;font-size:11px}' +
+    '#fd button{padding:3px 8px}#fd button.on{background:#c4211c;color:#fff;border-color:#c4211c}';
   document.head.appendChild(css);
-  var box = document.createElement('span'); box.id = 'fd'; box.title = 'la faccia 3D sopra l\'uscita: si cambia in diretta (va anche sul secondo schermo e nella registrazione)';
-  box.innerHTML = 'FACCIA <select class="sc" id="fd-volto"><option value="">spenta</option><option value="bimbo">bimbo clown</option><option value="gotica">Madama Morte</option></select>' +
-    '<select class="sc" id="fd-dove"><option value="pieno">tutto schermo</option><option value="riquadro">riquadro</option></select>' +
-    '<select class="sc" id="fd-guida"><option value="musica">muove: canzone</option><option value="webcam">muove: webcam</option><option value="microfono">muove: microfono</option><option value="niente">solo respiro</option></select>' +
-    '<span class="st" id="fd-st"></span>';
+  var box = document.createElement('span'); box.id = 'fd'; box.title = 'cosa c\'e\' sullo schermo al posto della bocca di Radio KaOsS (si cambia in diretta)';
+  box.innerHTML = 'SULLO SCHERMO <button class="bt" data-v="">bocca</button><button class="bt" data-v="bimbo">clown</button><button class="bt" data-v="gotica">Madama Morte</button>' +
+    '<button class="bt" id="fd-cam" title="la webcam muove la faccia (e la bocca 2D): tutto resta nel browser">◉ webcam</button><span class="st" id="fd-st"></span>';
   var dopo = $('formato'); if (dopo && dopo.parentNode) dopo.parentNode.insertBefore(box, dopo); else document.body.appendChild(box);
-  $('fd-dove').value = F.dove || 'pieno'; $('fd-guida').value = F.guida || 'musica';
-
-  var D = null, st = $('fd-st');
-  async function avvia() {
-    if (!D) {
-      st.textContent = 'carico…';
-      var M = await import(new URL('faccia/diretta.js', location.href).href);
-      D = new M.Diretta(); D.vhs(leggi().vhs !== false);
-    }
-    return D;
-  }
-  async function volto() {
-    var v = $('fd-volto').value;
+  var st = $('fd-st'), D = null, scelta = '';
+  function bottoni() { box.querySelectorAll('[data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === scelta); }); }
+  async function metti(v) {
+    scelta = v; bottoni(); salva({ schermo: v });
     if (!v) { window.FacciaDiretta = null; st.textContent = ''; return; }
-    salva({ stile: v }); var iv = $('imp-volto'); if (iv) iv.value = v;
+    var iv = $('imp-volto'); if (iv) iv.value = v; salva({ stile: v });
     try {
-      var d = await avvia(); st.textContent = 'carico la faccia…';
-      d.dove = $('fd-dove').value; await d.muovi($('fd-guida').value); await d.metti(v);
-      if ($('fd-volto').value !== v) return;
-      window.FacciaDiretta = d; st.textContent = '';
+      st.textContent = 'carico la faccia…';
+      if (!D) { var M = await import(new URL('faccia/diretta.js', location.href).href); D = new M.Diretta(); D.vhs(leggi().vhs !== false); }
+      await D.metti(v);
+      if (scelta !== v) return;
+      window.FacciaDiretta = D; st.textContent = '';
     } catch (e) { st.textContent = 'non parte: ' + e.message; }
   }
-  $('fd-volto').onchange = volto;
-  $('fd-dove').onchange = function () { salva({ dove: this.value }); if (D) D.dove = this.value; };
-  $('fd-guida').onchange = async function () {
-    var g = this.value; salva({ guida: g }); var ig = $('imp-guida'); if (ig) ig.value = g;
-    // la webcam si accende dalle impostazioni (lo stesso morph muove anche la bocca 2D della VOCE)
-    if (g === 'webcam' && !(window.MorphFaccia) && $('imp-cam') && !$('imp-cam').classList.contains('on')) { st.textContent = 'accendo la webcam: poi «calibra» nelle impostazioni'; $('imp-cam').click(); }
-    if (D) { try { await D.muovi(g); } catch (e) { st.textContent = 'microfono: ' + e.message; } }
-  };
-  // se nelle impostazioni cambi il filtro VHS, cambia anche qui
+  box.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { metti(b.dataset.v); }; });
+  // la webcam: la stessa delle impostazioni (muove la faccia 3D e la bocca 2D)
+  $('fd-cam').onclick = function () { var ic = $('imp-cam'); if (ic) ic.click(); };
+  setInterval(function () {
+    var ic = $('imp-cam'), on = !!(ic && ic.classList.contains('on')); $('fd-cam').classList.toggle('on', on);
+    $('fd-cam').textContent = on ? '■ webcam' : '◉ webcam';
+    if (D && window.FacciaDiretta && !/carico|non parte/.test(st.textContent)) st.textContent = D.chi ? 'la muove la webcam' : 'accendi la webcam per muoverla';
+  }, 500);
   var iv2 = $('imp-vhs'); if (iv2) iv2.addEventListener('change', function () { if (D) D.vhs(this.value === '1'); });
+  var prima = leggi().schermo; bottoni(); if (prima) metti(prima);
 })();

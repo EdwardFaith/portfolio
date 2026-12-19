@@ -636,6 +636,12 @@
     for (var i = 0; i < 4; i++) { o.fillStyle = 'rgba(196,33,28,' + (0.25 + 0.75 * mv[i]).toFixed(2) + ')'; o.fillRect(W - 44 - (3 - i) * 0 + i * 5, 26 - 16 * mv[i], 3, 16 * mv[i] + 1); }
     if (REC || Math.floor(t * 1.5) % 2 === 0) { o.fillStyle = '#c4211c'; o.beginPath(); o.arc(W - 14, 19, 4, 0, 7); o.fill(); }
   }
+  // la bocca di Radio KaOsS, o al suo posto la faccia 3D scelta sotto lo schermo (audio/faccia-diretta.js)
+  function voltoOra(W2, H2, Fx2, suona2) {
+    var FD = window.FacciaDiretta;
+    if (FD) { try { var c = FD.fotogramma(W2, H2, { Fx: Fx2, suona: suona2 }); if (c) return c; } catch (e) { console.warn('faccia', e); window.FacciaDiretta = null; } }
+    return $('rk-volto');
+  }
   function resetVolto() { V.trasm.nome = null; V.cam.Z = 1; V.EYE.split = 0; V.EYE.target = 1; V.EYE.tx = V.EYE.ty = V.EYE.px = V.EYE.py = 0; V.salta('canta'); }
   function cueVolto(c) {
     if (c.c === 'fig') { V.passa(V.trasm.nome, c.f, c.eff || 'esplode'); V.fase.dura = 0.6; }
@@ -698,11 +704,11 @@
     var sx = (caso(fi * 1.3) - 0.5) * 14 * Fx.cassa + (caso(fi * 2.1) - 0.5) * 30 * rotto * Fx.rullante, sy = (caso(fi * 3.7) - 0.5) * 10 * Fx.cassa;
     fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over'; if (FILTRO) fx.filter = 'none';
     fx.fillStyle = '#000'; fx.fillRect(0, 0, W, H);
-    var src = sA ? VisualAscii.tela(s.n, t - s.t0, W, H, caso(s.t0 * 3.1 + 0.7)) : s.k === 'S' ? stc : s.k === 'V' ? $('rk-volto') : null;
+    var src = sA ? VisualAscii.tela(s.n, t - s.t0, W, H, caso(s.t0 * 3.1 + 0.7)) : s.k === 'S' ? stc : s.k === 'V' ? voltoOra(W, H, Fx, !zitto) : null;
     if (src && src.width) {
       var dw = W * z, dh = H * z, dx = (W - dw) / 2 + sx, dy = (H - dh) / 2 + sy;
       fx.drawImage(src, dx, dy, dw, dh);
-      if (s.k === 'V') { fx.globalCompositeOperation = 'screen'; fx.globalAlpha = 0.45; fx.drawImage(src, dx, dy, dw, dh); fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over'; }   // la radio un poco piu' accesa
+      if (s.k === 'V' && !window.FacciaDiretta) { fx.globalCompositeOperation = 'screen'; fx.globalAlpha = 0.45; fx.drawImage(src, dx, dy, dw, dh); fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over'; }   // la radio un poco piu' accesa
       if (s.k === 'S' && FILTRO) {   // il bagliore del fosforo, come nel sito
         mz.clearRect(0, 0, W / 2, H / 2); mz.drawImage(src, 0, 0, W / 2, H / 2);
         fx.globalCompositeOperation = 'screen'; fx.globalAlpha = sA ? 0.18 + 0.12 * Fx.bassi : 0.5 + 0.3 * Fx.bassi; fx.filter = sA ? 'blur(2px) brightness(1.4)' : 'blur(3px) brightness(1.8) saturate(1.4)';   // i simboli: bagliore leggero, se no si impastano
@@ -886,8 +892,6 @@
       guardaRipresa();
       SALA.disegna(o, scr, { buco: BUCO, t: performance.now() / 1000, beat: A2.beat, fase: (t - (A2.t0 || 0)) / A2.beat, Fx: Fz, tipo: s ? s.tipo : 'break', modo: MODO, ripresa: ripCtx === 'video' ? 'video' : null, suona: !!suona, parla: Math.max(Fz.voce || 0, Fz.nota || 0) * (suona ? 1 : 0), taglio: taglio, dropInizia: inizioDrop });
     }
-    // LA FACCIA 3D in diretta (audio/faccia-diretta.js): sopra il quadro, sotto il FUORI ONDA e lo stacco
-    if (window.FacciaDiretta) { try { window.FacciaDiretta.disegna(o, W, H, { Fx: Fx, suona: !!suona, modo: MODO }); } catch (e) { console.warn('faccia', e); window.FacciaDiretta = null; } }
     // FUORI ONDA: solo il logo, sul nero, con un filo di neve
     if (OFF) {
       o.globalAlpha = 1; o.fillStyle = '#000'; o.fillRect(0, 0, W, H);
