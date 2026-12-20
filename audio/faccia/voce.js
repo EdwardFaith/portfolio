@@ -36,7 +36,7 @@ export function Webcam(base) {   // base: la cartella di audio/ (dove sta lib/)
   this.sguardo0 = null; this.testa0 = null; this.nTesta = 0; this.tPrima = null; this.nFot = 0;
   // la bocca molto sensibile: anche un movimento piccolo apre e muove di piu'
   // quanto si spinge ogni valore di MediaPipe: quasi al naturale (prima fino a 1.9: ogni smorfia piccola diventava una boccaccia storta)
-  this.guadagno = { jawOpen: 1.25, mouthSmileLeft: 1.3, mouthSmileRight: 1.3, mouthFunnel: 1.3, mouthPucker: 1.3, browInnerUp: 1.3, browOuterUpLeft: 1.3, browOuterUpRight: 1.3,
+  this.guadagno = { jawOpen: 1.25, mouthSmileLeft: 1.05, mouthSmileRight: 1.05, mouthUpperUpLeft: 0.6, mouthUpperUpRight: 0.6, mouthLowerDownLeft: 0.8, mouthLowerDownRight: 0.8, mouthFunnel: 1.3, mouthPucker: 1.3, browInnerUp: 1.3, browOuterUpLeft: 1.3, browOuterUpRight: 1.3,
     browDownLeft: 1.4, browDownRight: 1.4, noseSneerLeft: 1.6, noseSneerRight: 1.6, cheekSquintLeft: 1.3, cheekSquintRight: 1.3, eyeSquintLeft: 1.2, eyeSquintRight: 1.2 };
 }
 /* il riconoscimento gira in un worker (faccia/vedo.js): il disegno non aspetta piu' MediaPipe. Se il worker non parte, qui come prima */
@@ -181,17 +181,20 @@ Webcam.prototype.leggi = function (ora) {
     if (!B0) B0 = this.bocca0 = { gap: gap, lar: lar, cL: cL, cR: cR };
     // il riposo: la bocca piu' chiusa, piu' stretta e con gli angoli piu' bassi vista (subito); verso l'altro lato in 10 minuti
     var piano = function (x0, x, verso) { return x0 + (x - x0) * Math.min(1, dt / ((x - x0) * verso > 0 ? 0.5 : 600)); };
-    B0.gap = piano(B0.gap, gap, -1);
+    // la fessura chiusa: nel parlato le labbra si chiudono per un decimo di secondo (m, p, b), quindi qui lo zero scende subito
+    B0.gap = B0.gap + (gap - B0.gap) * Math.min(1, dt / (gap < B0.gap ? 0.08 : 600));
     if (gap < B0.gap + 0.06) { B0.lar = piano(B0.lar, lar, -1); B0.cL = piano(B0.cL, cL, 1); B0.cR = piano(B0.cR, cR, 1); }
     var cl = function (q) { return Math.max(0, Math.min(1, q)); };
-    var jaw = cl((gap - B0.gap - 0.015) / 0.3), rel = lar / Math.max(B0.lar, 1e-6);
+    var jaw = cl((gap - B0.gap - 0.008) / 0.32), rel = lar / Math.max(B0.lar, 1e-6);
     v.jawOpen = Math.max(v.jawOpen || 0, jaw);
     // le labbra in avanti («u», bacio): MediaPipe le legge debolissime; si misura quanto la bocca si stringe rispetto alla sua
     // larghezza normale (media lenta a bocca chiusa e senza sorriso). Sorriso e broncio restano quelli di MediaPipe
     if (B0.larM === undefined) B0.larM = lar;
     if (gap < B0.gap + 0.08 && (grezzo.mouthSmileLeft || 0) < 0.3 && (grezzo.mouthSmileRight || 0) < 0.3) B0.larM += (lar - B0.larM) * Math.min(1, dt / 8);
     var stretto = cl((0.92 - lar / Math.max(B0.larM, 1e-6)) / 0.16);
-    v.mouthPucker = Math.max(v.mouthPucker || 0, stretto * (1 - jaw * 0.5)); v.mouthFunnel = Math.max(v.mouthFunnel || 0, cl(stretto * jaw * 2));
+    // labbra strette e un poco aperte = «o» (funnel, si vede il buco), strette e chiuse = «u», bacio (pucker)
+    var aperta = cl((gap - B0.gap - 0.01) / 0.05);
+    v.mouthPucker = Math.max(v.mouthPucker || 0, stretto * (1 - aperta)); v.mouthFunnel = Math.max(v.mouthFunnel || 0, stretto * aperta);
   }
   // il sorriso porta su le guance e strizza un poco gli occhi (il modello le da' deboli)
   ['Left', 'Right'].forEach(function (L) {

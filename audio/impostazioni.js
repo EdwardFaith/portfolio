@@ -174,7 +174,7 @@
     if (cam) { cancelAnimationFrame(giro); cam.spegni(); cam = null; window.MorphFaccia = null; b.textContent = '▶ muovi le facce con la webcam'; b.classList.remove('on'); $('imp-cam-st').textContent = 'spenta'; return; }
     b.disabled = true; $('imp-cam-st').textContent = 'accendo la webcam e il riconoscimento della faccia…';
     try {
-      var V = await import(new URL('faccia/voce.js?v=8', location.href).href);
+      var V = await import(new URL('faccia/voce.js?v=9', location.href).href);
       cam = new V.Webcam(new URL('./', location.href).href); await cam.accendi();
       (function leggi2() { var r = cam && cam.leggi(performance.now()); if (r) window.MorphFaccia = { pesi: r.pesi, visemi: r.visemi, testa: r.testa, mani: r.mani, t: performance.now() }; giro = requestAnimationFrame(leggi2); })();
       b.textContent = '■ ferma la webcam'; b.classList.add('on'); $('imp-cam-st').textContent = 'accesa: guarda la camera e premi «calibra» con la faccia ferma e neutra';
