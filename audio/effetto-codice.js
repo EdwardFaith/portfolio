@@ -4,7 +4,7 @@
    piu' «a colori» (ogni carattere col colore di quel punto: restano il rosso e gli occhi gialli).
    Si sceglie nelle impostazioni (EFFETTO CODICE: su chi; COLORI DEL CODICE).
 
-     EffettoCodice.su('charles' | 'orchestra')   e' acceso per quello?
+     EffettoCodice.su('charles' | 'orchestra' | 'video')   e' acceso per quello?
      EffettoCodice.applica(src, W, H)            una tela W x H con src fatta di caratteri
      EffettoCodice.scelta([nuova])               { dove: 'nessuno'|'charles'|'orchestra'|'tutti', colori, fitto }
    ============================================================ */
@@ -17,10 +17,17 @@
     rosso: ['#e8231c'], bianco: ['#efe9e2'], grigio: ['#8f8a86'],
     'bianco e nero': ['#4a4745', '#a29d98', '#ffffff'], 'rosso e bianco': ['#e8231c', '#f4eee8']
   };
-  function leggi() { try { return Object.assign({ dove: 'tutti', colori: 'veri', fitto: 2 }, JSON.parse(localStorage.getItem(CHIAVE) || '{}')); } catch (e) { return { dove: 'tutti', colori: 'veri', fitto: 2 }; } }
+  // su chi: Charles, l'orchestra (la sala), i video e gli spot; ognuno acceso o spento (prima c'era una tendina «dove»)
+  var BASE = { charles: true, orchestra: true, video: true, colori: 'veri', fitto: 2 };
+  function leggi() {
+    var s; try { s = JSON.parse(localStorage.getItem(CHIAVE) || '{}') || {}; } catch (e) { s = {}; }
+    if (s.dove && s.charles === undefined) { s.charles = s.dove === 'tutti' || s.dove === 'charles'; s.orchestra = s.dove === 'tutti' || s.dove === 'orchestra'; s.video = s.dove !== 'nessuno'; }
+    delete s.dove;
+    return Object.assign({}, BASE, s);
+  }
   var S = leggi();
   function scelta(n) { if (n) { S = Object.assign(S, n); try { localStorage.setItem(CHIAVE, JSON.stringify(S)); } catch (e) { } } return S; }
-  function su(chi) { return S.dove === 'tutti' || S.dove === chi; }
+  function su(chi) { return !!S[chi]; }
 
   function ordina() {
     var c = document.createElement('canvas'); c.width = 24; c.height = 32; var x = c.getContext('2d');
@@ -34,10 +41,11 @@
   var piccola = document.createElement('canvas'), px = piccola.getContext('2d', { willReadFrequently: true }), tele = {};
   var griglia = document.createElement('canvas'), gx = griglia.getContext('2d'), gdati = null;
   function rgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
-  function applica(src, W, H) {
+  function applica(src, W, H, chi) {
     if (!ORD) ORD = ordina();
     W = Math.round(W); H = Math.round(H);
-    var c = tele[W + 'x' + H]; if (!c) { c = tele[W + 'x' + H] = document.createElement('canvas'); c.width = W; c.height = H; }
+    var kc = (chi || '') + W + 'x' + H;   // una tela per chi la chiede (Charles, la sala, il video): nello stesso fotogramma non si pestano
+    var c = tele[kc]; if (!c) { c = tele[kc] = document.createElement('canvas'); c.width = W; c.height = H; }
     var x = c.getContext('2d');
     // le celle: circa 150 colonne su 1280 px (FITTO le cambia), un carattere e' alto 1/0.6 della sua larghezza
     var cols = Math.max(40, Math.round(W / 8.5 * (S.fitto || 1))), cw = W / cols, fs = cw / 0.6, rows = Math.max(10, Math.floor(H / fs));

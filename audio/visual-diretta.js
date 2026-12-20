@@ -72,20 +72,21 @@
   $('vd-cerca').addEventListener('input', function () { cerca = this.value.trim().toLowerCase(); filtra(); });
 
   /* ---- in onda ---- */
+  // DUE MODI SOLI: REGIA AUTOMATICA (sceglie e cambia da sola) oppure TIENI (quella che tocchi resta in onda finche'
+  // non premi REGIA AUTOMATICA). Toccare una visual = tenerla. Si parte sempre dalla regia automatica.
   var tieni = $('vd-tieni');
-  try { tieni.checked = localStorage.getItem('montatore-tieni') === 'si'; } catch (e) { }
+  try { localStorage.removeItem('montatore-tieni'); } catch (e) { }
   tieni.onchange = function () {
-    try { localStorage.setItem('montatore-tieni', tieni.checked ? 'si' : 'no'); } catch (e) { }
-    if (!tieni.checked && M.tieni()) M.tieni(null);
-    else if (tieni.checked) { var n = M.visualOra(); if (n) M.tieni(n); }
+    if (!tieni.checked) M.tieni(null);
+    else { var n = M.visualOra(); if (n) M.tieni(n); else tieni.checked = false; }
     segna();
   };
   function manda(n) {
-    var ok = tieni.checked ? M.tieni(n) : M.mandaInOnda(n);
+    var ok = M.tieni(n);
     if (!ok && !M.traccia()) avviso('Niente in onda: carica una canzone in MUSICA (o apri la VOCE, o il live) e poi scegli la visual.');
     segna();
   }
-  $('vd-auto').onclick = function () { M.tieni(null); tieni.checked = false; try { localStorage.setItem('montatore-tieni', 'no'); } catch (e) { } segna(); };
+  $('vd-auto').onclick = function () { M.tieni(null); tieni.checked = false; segna(); };
   var stato = $('vd-ora-stato'), avvisoFino = 0;
   function avviso(t) { stato.textContent = t; stato.classList.add('avviso'); avvisoFino = performance.now() + 4000; }
   var primaOra = null, primaTenuta = null;
@@ -107,11 +108,11 @@
     if (performance.now() > avvisoFino) {
       stato.classList.remove('avviso');
       var voceFissa = M.modo() === 'voce' && ora && ora !== 'radio';
-      stato.textContent = ten ? 'TENUTA a mano: la regia non cambia visual'
-        : voceFissa ? 'in VOCE resta sullo schermo finché premi REGIA AUTOMATICA (torna la bocca)'
-        : !M.traccia() ? 'niente in onda (carica una canzone, o apri voce / live)' : 'la regia sceglie da sola · tocca una visual per mandarla in onda';
+      stato.textContent = ten ? 'TIENI: resta questa finché premi REGIA AUTOMATICA'
+        : !M.traccia() ? 'niente in onda (carica una canzone, o apri voce / live)' : M.modo() === 'voce' ? 'REGIA AUTOMATICA: in VOCE sullo schermo c\'è chi parla · tocca una visual per tenerla' : 'REGIA AUTOMATICA: cambia da sola a tempo · tocca una visual per tenerla';
     }
-    $('vd-auto').classList.toggle('spento', !ten && !(M.modo() === 'voce' && ora && ora !== 'radio'));
+    tieni.checked = !!ten;
+    $('vd-auto').classList.toggle('on', !ten); $('vd-auto').classList.remove('spento');
   }
   setInterval(function () { if ($('p-visual').classList.contains('on')) segna(); }, 300);
 

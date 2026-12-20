@@ -76,6 +76,6 @@ Diretta.prototype.fotogramma = function (W, H, info) {
   this.palco.disegna(this.t);
   // l'effetto codice su Charles (effetto-codice.js); se la sala e' in vista e anche lei e' a codice, lo fa la sala (una volta sola)
   var EC = window.EffettoCodice;
-  if (EC && EC.su('charles') && !(EC.su('orchestra') && performance.now() - (window.SALA_IN_VISTA || 0) < 300)) return EC.applica(this.tela, this.tela.width, this.tela.height);
+  if (EC && EC.su('charles') && !(EC.su('orchestra') && performance.now() - (window.SALA_IN_VISTA || 0) < 300)) return EC.applica(this.tela, this.tela.width, this.tela.height, 'charles');
   return this.tela;
 };

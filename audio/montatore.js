@@ -852,6 +852,7 @@
   try { MODO = localStorage.getItem('montatore-modo') || 'video'; } catch (e) { }
   if (['video', 'musica', 'voce'].indexOf(MODO) < 0 || MODO === 'voce') MODO = MODO === 'voce' ? 'musica' : 'video';   // la voce si riaccende a mano (serve il microfono)
   var SALA = null, salaSeg = -1, salaLampo = -9;
+  var tSpot = null;   // la sala com'era, per rimettere pulito lo spot sullo schermo quando la sala e' a codice
   // la sala 3D (se scaricata e scelta nella scheda LA SALA 3D) o quella disegnata
   function sala() {
     if (!SALA) {
@@ -875,9 +876,10 @@
       o.globalAlpha = gq.a; contieni(o, gq.c, gq.c.width, gq.c.height); o.globalAlpha = 1;
     } else if (sp && (SPOT.dove === 'pieno' || MODO === 'video' || soloSchermo())) {
       contieni(o, sp, sp.videoWidth || 16, sp.videoHeight || 9);
+      if (window.EffettoCodice && EffettoCodice.su('video')) o.drawImage(EffettoCodice.applica(o.canvas, o.canvas.width, o.canvas.height, 'video'), 0, 0);   // l'effetto codice anche sul video / spot
     } else if (MODO !== 'video' && !soloSchermo() && sala()) {
       scx.setTransform(1, 0, 0, 1, 0, 0); scx.globalAlpha = 1;
-      if (sp) contieni(scx, sp, sp.videoWidth || 16, sp.videoHeight || 9);
+      if (sp) { contieni(scx, sp, sp.videoWidth || 16, sp.videoHeight || 9); if (window.EffettoCodice && EffettoCodice.su('video') && !EffettoCodice.su('orchestra')) scx.drawImage(EffettoCodice.applica(scr, scr.width, scr.height, 'video'), 0, 0); }   // lo spot sullo schermo della sala, a codice (se la sala e' a codice lo fa lei con tutto)
       else { scx.globalCompositeOperation = 'copy'; scx.drawImage(out, 0, 0); scx.globalCompositeOperation = 'source-over'; }
       if (gq) {   // la gif sullo schermo della sala: entra con uno strappo, poi si vede pulita
         var gw = gq.c.width, gh = gq.c.height, rr = Math.min(W / gw, H / gh), dw = gw * rr, dh = gh * rr;
@@ -892,7 +894,23 @@
       guardaRipresa();
       SALA.disegna(o, scr, { buco: BUCO, t: performance.now() / 1000, beat: A2.beat, fase: (t - (A2.t0 || 0)) / A2.beat, Fx: Fz, tipo: s ? s.tipo : 'break', modo: MODO, ripresa: ripCtx === 'video' ? 'video' : null, suona: !!suona, parla: Math.max(Fz.voce || 0, Fz.nota || 0) * (suona ? 1 : 0), taglio: taglio, dropInizia: inizioDrop });
       window.SALA_IN_VISTA = performance.now();
-      if (window.EffettoCodice && EffettoCodice.su('orchestra')) { o.save(); o.setTransform(1, 0, 0, 1, 0, 0); o.globalAlpha = 1; o.globalCompositeOperation = 'source-over'; o.drawImage(EffettoCodice.applica(o.canvas, o.canvas.width, o.canvas.height), 0, 0); o.restore(); }   // l'effetto codice sulla sala con l'orchestra
+      if (window.EffettoCodice && EffettoCodice.su('orchestra')) {
+        // la sala a codice; lo spot sullo schermo resta pulito se «video e spot» non e' a codice (si rimette com'era dentro lo schermo)
+        var spotPulito = sp && !EffettoCodice.su('video');
+        if (spotPulito) { if (!tSpot || tSpot.width !== W || tSpot.height !== H) { tSpot = document.createElement('canvas'); tSpot.width = W; tSpot.height = H; } tSpot.getContext('2d').drawImage(o.canvas, 0, 0); }
+        o.save(); o.setTransform(1, 0, 0, 1, 0, 0); o.globalAlpha = 1; o.globalCompositeOperation = BUCO ? 'source-atop' : 'source-over'; o.drawImage(EffettoCodice.applica(o.canvas, o.canvas.width, o.canvas.height, 'sala'), 0, 0); o.restore();
+        if (spotPulito) {
+          var Q = SALA.quadSchermo ? SALA.quadSchermo() : null, R = SALA.rettSchermo ? SALA.rettSchermo() : null;
+          if (!Q && R) Q = [[R[0], R[1]], [R[2], R[1]], [R[2], R[3]], [R[0], R[3]]];
+          if (Q) {
+            var mx = 0, my = 0; Q.forEach(function (p) { mx += p[0] / Q.length; my += p[1] / Q.length; });
+            Q = Q.slice().sort(function (p, q) { return Math.atan2(p[1] - my, p[0] - mx) - Math.atan2(q[1] - my, q[0] - mx); });
+            o.save(); o.setTransform(1, 0, 0, 1, 0, 0); o.globalAlpha = 1; o.globalCompositeOperation = 'source-over';
+            o.beginPath(); Q.forEach(function (p, k) { if (k) o.lineTo(p[0], p[1]); else o.moveTo(p[0], p[1]); }); o.closePath(); o.clip();
+            o.drawImage(tSpot, 0, 0); o.restore();
+          }
+        }
+      }
     }
     // FUORI ONDA: solo il logo, sul nero, con un filo di neve
     if (OFF) {
@@ -1331,7 +1349,13 @@
       sacchettoLive = oA.length && oD.length ? oD.concat(oA.sort(function () { return Math.random() - 0.5; }).slice(0, Math.max(oD.length, 1))) : ok.slice();
       sacchettoLive.sort(function () { return Math.random() - 0.5; });
     }
-    var n = sacchettoLive.pop(); n = ok.indexOf(n) >= 0 ? n : ok[0];
+    // si pesca dal sacchetto saltando quella in onda (o una spenta): prima si ripiegava sempre sulla prima della lista, e tornava sempre la stessa
+    var n = null;
+    for (var g = 0; g < 2 && n === null; g++) {
+      while (sacchettoLive.length) { var q = sacchettoLive.pop(); if (ok.indexOf(q) >= 0) { n = q; break; } }
+      if (n === null && g === 0) { sacchettoLive = ok.slice().sort(function () { return Math.random() - 0.5; }); }
+    }
+    if (n === null) n = ok[Math.floor(Math.random() * ok.length)];
     if (asc(n)) VisualAscii.prepara(n);
     // dal vivo si pesca il prossimo gia' adesso: cosi' la visual in simboli e' scaricata quando arriva il suo turno
     if (sacchettoLive.length && asc(sacchettoLive[sacchettoLive.length - 1])) VisualAscii.prepara(sacchettoLive[sacchettoLive.length - 1]);

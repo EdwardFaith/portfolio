@@ -40,10 +40,10 @@
     '<div class="r"><span>IL VOLTO</span><select id="imp-volto"><option value="charles">Charles</option></select></div>' +
     '<div class="r"><span>FILTRO VHS</span><select id="imp-vhs"><option value="1">bianco e nero (resta il rosso)</option><option value="c">a colori</option><option value="0">nessuno</option></select></div>' +
     '<h3>EFFETTO CODICE</h3>' +
-    '<div class="r"><span>SU CHI</span><select id="imp-cod"><option value="nessuno">nessuno</option><option value="charles">Charles</option><option value="orchestra">l\'orchestra (la sala)</option><option value="tutti">Charles e l\'orchestra</option></select></div>' +
+    '<div class="r"><span>SU CHI</span><span><label><input type="checkbox" id="imp-cod-ch"> Charles</label> &nbsp; <label><input type="checkbox" id="imp-cod-or"> l\'orchestra (la sala)</label> &nbsp; <label><input type="checkbox" id="imp-cod-vi"> video e spot</label></span></div>' +
     '<div class="r"><span>COLORI</span><select id="imp-cod-col"><option value="veri">a colori (resta il rosso, occhi gialli)</option><option value="rosso">rosso</option><option value="bianco">bianco</option><option value="grigio">grigio</option><option value="bianco e nero">bianco e nero</option><option value="rosso e bianco">rosso e bianco</option></select></div>' +
     '<div class="r"><span>CARATTERI</span><select id="imp-cod-fit"><option value="2">dettagliatissimo</option><option value="1.4">fitti (dettagliato)</option><option value="1">medi</option><option value="0.7">grossi</option></select></div>' +
-    '<small>Charles e la sala con l\'orchestra fatti di caratteri, come le visual in simboli. Si cambia in diretta.</small>' +
+    '<small>Charles, la sala con l\'orchestra e i video / spot fatti di caratteri, come le visual in simboli. Si cambia in diretta. I video di YouTube non si possono trasformare.</small>' +
     '<h3>LA WEBCAM</h3>' +
     '<div class="r"><span>LA WEBCAM</span><span><button class="bt forte" id="imp-cam">▶ muovi le facce con la webcam</button> <button class="bt" id="imp-cal">calibra</button></span></div>' +
     '<div class="st" id="imp-cam-st">spenta · muove la faccia 3D e la bocca 2D della VOCE</div>' +
@@ -160,9 +160,9 @@
   $('imp-volto').value = 'charles'; $('imp-vhs').value = F.vhs === 'nessuno' ? '0' : F.vhs === false || F.vhs === 'c' ? 'c' : '1';   // il vecchio 'spento' era la versione a colori: ora e' il VHS a colori 
   // l'effetto codice (effetto-codice.js): su chi, i colori, quanto e' fitto
   if (window.EffettoCodice) {
-    var EC = EffettoCodice.scelta(); $('imp-cod').value = EC.dove; $('imp-cod-col').value = EC.colori; $('imp-cod-fit').value = String(EC.fitto);
+    var EC = EffettoCodice.scelta(); $('imp-cod-ch').checked = !!EC.charles; $('imp-cod-or').checked = !!EC.orchestra; $('imp-cod-vi').checked = !!EC.video; $('imp-cod-col').value = EC.colori; $('imp-cod-fit').value = String(EC.fitto);
     if (!$('imp-cod-fit').value) $('imp-cod-fit').value = '2';
-    ['imp-cod', 'imp-cod-col', 'imp-cod-fit'].forEach(function (id) { $(id).onchange = function () { EffettoCodice.scelta({ dove: $('imp-cod').value, colori: $('imp-cod-col').value, fitto: +$('imp-cod-fit').value }); }; });
+    ['imp-cod-ch', 'imp-cod-or', 'imp-cod-vi', 'imp-cod-col', 'imp-cod-fit'].forEach(function (id) { $(id).onchange = function () { EffettoCodice.scelta({ charles: $('imp-cod-ch').checked, orchestra: $('imp-cod-or').checked, video: $('imp-cod-vi').checked, colori: $('imp-cod-col').value, fitto: +$('imp-cod-fit').value }); }; });
   }
   ['imp-volto', 'imp-vhs'].forEach(function (id) {
     $(id).onchange = function () { salva('faccia-impostazioni', { stile: $('imp-volto').value, vhs: { '1': true, c: 'c', '0': 'nessuno' }[$('imp-vhs').value] }); };

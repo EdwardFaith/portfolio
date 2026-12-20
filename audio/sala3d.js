@@ -825,6 +825,8 @@
       angoli.forEach(function (a) { _a.copy(a).project(camera); var x = (_a.x + 1) / 2 * v.W, y = (1 - _a.y) / 2 * v.H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
       return [x0, y0, x1, y1];
     };
+    // i quattro angoli dello schermo sull'immagine (non il rettangolo che li contiene: lo schermo visto di sbieco e' storto)
+    E.quadSchermo = function () { var v = E.vista; if (!v) return null; return angoli.map(function (a) { _a.copy(a).project(camera); return [(_a.x + 1) / 2 * v.W, (1 - _a.y) / 2 * v.H]; }); };
     function lin(c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
     E.disegna = function (o, scr, S) {
       var W = o.canvas.width, H = o.canvas.height;
@@ -935,6 +937,7 @@
     E.automatica = function () { var s = ora(); return s ? s.automatica() : true; };
     E.inquadraturaOra = function () { var s = ora(); return s ? s.inquadraturaOra() : null; };
     E.rettSchermo = function () { var s = ora(); return s ? s.rettSchermo() : null; };
+    E.quadSchermo = function () { var s = ora(); return s && s.quadSchermo ? s.quadSchermo() : null; };
     E.disegna = function (o, scr, S) { var s = ora(); if (s) { s.disegna(o, scr, S); E.vista = s.vista; } };
     E.tre = function () { return !!tre; };
     E.libera = function () { morta = true; if (tre) tre.libera(); tre = null; };
