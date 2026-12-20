@@ -157,6 +157,8 @@
      Il numero in rosso, il nome nel font di liminal (sottile, da computer), una riga sottile sotto; passandoci sopra il nome scivola,
      prende la frangia rossa del nastro e una sagoma nera attraversa la riga. Icone in osso e rosso. */
   var CSS_PORTE = '' +
+    '#liminal .lm-porte .descr{max-width:min(560px,92vw);margin:0;font:11px/1.75 Consolas,"Lucida Console",monospace;letter-spacing:.04em;color:#a39a92;text-align:center}' +
+    '#liminal .lm-porte .descr i{display:block;margin-top:8px;font-style:normal;letter-spacing:.2em;color:#c4211c}' +
     '#liminal .lm-porte .sotto{font:11px Consolas,"Lucida Console",monospace;letter-spacing:.3em}' +
     '#liminal .lm-porte .scelte{display:block;width:min(760px,100%);border-top:1px solid rgba(255,255,255,.08)}' +
     '#liminal .lm-porte .scelta{display:grid;grid-template-columns:52px 44px 1fr 28px;align-items:center;gap:0 16px;width:100%;padding:20px 6px;text-align:left;' +
@@ -552,9 +554,9 @@
     ];
     var TELAI = 16, telai = '';
     for (var t = 0; t < TELAI; t++) telai += '<div class="telaio"></div>';
-    var titolo = 'Come vuoi entrare?'.split('').map(function (ch, k) {
-      return ch === ' ' ? ' ' : '<span style="animation-delay:' + (k * 0.37 % 7).toFixed(2) + 's">' + ch + '</span>';
-    }).join('');
+    /* sopra le porte, al posto di «Come vuoi entrare?» (lo dice gia' il menu): la descrizione di servizio, in piccolo */
+    var DESCR = 'Benvenuto utente, buona ricerca. Visto che il mondo \u00e8 pigro, noi di liminal.exe, corporativa di Emanuele Baccigalupi, abbiamo pensato a una visione divisa e diversa per coloro che hanno bisogni diversi. Clicca l\u2019occhio per saperne di pi\u00f9.';
+    var FIRMA = 'Cordiali saluti, liminal.exe';
 
     L.classList.add('scorre');
     L.setAttribute('tabindex', '-1');
@@ -571,7 +573,7 @@
       '<div class="giu lm-giu" aria-hidden="true">clicca dove vuoi per scegliere<b>\u2193</b></div>' +
       '</div>' +
       '<div class="lm-porte">' +
-      '<h1 class="titolo">' + titolo + '</h1><div class="sotto">non tutte le porte riportano qui</div>' +
+      '<p class="descr">' + DESCR + '<i>' + FIRMA + '</i></p><div class="sotto">non tutte le porte riportano qui</div>' +
       '<div class="scelte">' + PORTE.map(porta).join('') + '</div>' +
       '<div class="piccolo">liminal.exe · motore liminal</div>' +
       '</div>' +
