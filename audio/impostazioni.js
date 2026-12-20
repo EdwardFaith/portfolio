@@ -130,9 +130,9 @@
     var out = sOut.value;
     if (mic.ctx.setSinkId) {   // la strada corta (Chrome 110+): il contesto audio esce direttamente dall'uscita scelta
       if (out) await mic.ctx.setSinkId(out);
-      mic.gain.connect(mic.ctx.destination);
+      mic.ev = window.EffettiVoce ? EffettiVoce.attacca(mic.ctx, mic.gain, mic.ctx.destination) : (mic.gain.connect(mic.ctx.destination), null);   // con gli effetti della voce (pannello VOCE)
     } else {   // se no: un <audio> con setSinkId
-      var dest = mic.ctx.createMediaStreamDestination(); mic.gain.connect(dest);
+      var dest = mic.ctx.createMediaStreamDestination(); mic.ev = window.EffettiVoce ? EffettiVoce.attacca(mic.ctx, mic.gain, dest) : (mic.gain.connect(dest), null);
       mic.el = new Audio(); mic.el.srcObject = dest.stream;
       if (out && mic.el.setSinkId) await mic.el.setSinkId(out);
       await mic.el.play();
@@ -144,6 +144,7 @@
   }
   function spegni() {
     if (mic.flusso) mic.flusso.getTracks().forEach(function (t) { t.stop(); });
+    if (mic.ev) { mic.ev.stacca(); mic.ev = null; }
     if (mic.el) { mic.el.pause(); mic.el.srcObject = null; }
     if (mic.ctx) mic.ctx.close();
     mic.flusso = mic.ctx = mic.el = mic.gain = null;

@@ -1246,7 +1246,7 @@
         vecchio: { an: analyser, da: dataArray }
       };
       analyser = anV; dataArray = new Uint8Array(anV.frequencyBinCount);
-      if (mediaDest && src) { var gm = audioCtx.createGain(); src.connect(gm); gm.connect(mediaDest); LIVE.gm = gm; }   // il rec registra anche il microfono
+      if (mediaDest && src) { var gm = audioCtx.createGain(); src.connect(gm); if (window.EffettiVoce) LIVE.ev = EffettiVoce.attacca(audioCtx, gm, mediaDest); else gm.connect(mediaDest); LIVE.gm = gm; }   // il rec registra anche il microfono (con gli effetti della voce)
       M.tempo = function () { return (performance.now() - LIVE.t0) / 1000; };
       costruisci(P); segI = 0; segPrima = -1; trans = null; lampo = -9; cambio = -9; evI = 0; if (EF) EF.dimentica();
       $('vuoto').style.display = 'none'; bPlay.disabled = true; bRec.disabled = false;
@@ -1256,7 +1256,7 @@
   };
   M.fermaLive = function (subito) {
     if (!LIVE) return;
-    try { if (LIVE.flusso) LIVE.flusso.getTracks().forEach(function (x) { x.stop(); }); if (LIVE.src) LIVE.src.disconnect(); if (padBus) padBus.disconnect(LIVE.guad); if (LIVE.gm) LIVE.gm.disconnect(); } catch (e) { }
+    try { if (LIVE.flusso) LIVE.flusso.getTracks().forEach(function (x) { x.stop(); }); if (LIVE.src) LIVE.src.disconnect(); if (padBus) padBus.disconnect(LIVE.guad); if (LIVE.ev) LIVE.ev.stacca(); if (LIVE.gm) LIVE.gm.disconnect(); } catch (e) { }
     analyser = LIVE.vecchio.an; dataArray = LIVE.vecchio.da;
     LIVE = null; M.tempo = null;
     if (subito) return;

@@ -382,6 +382,11 @@
       <div class="metri" style="grid-template-columns:1fr;height:14px"><div><i id="l-livello" style="height:100%;width:0;right:auto;transition:width .06s"></i></div></div>
       <div class="riga-c"><select class="sc" id="l-ingresso" style="flex:1"><option value="">ingresso predefinito</option></select></div>
       <div class="fxr" style="grid-template-columns:1fr 120px"><label>SENSIBILITA'<small>quanto forte sente</small></label><input type="range" id="l-gain" min="20" max="400" value="100"></div>
+      <h4>GLI EFFETTI DELLA VOCE</h4>
+      <p class="nota">Il microfono con gli effetti: si sentono nell'uscita (il tasto qui sotto, l'uscita si sceglie nelle impostazioni) e nel ● rec. Anche piu' insieme. La bocca segue sempre la voce vera.</p>
+      <div class="gif3" id="ev-pad"></div>
+      <div class="riga-c"><button class="bt" id="ev-senti">● senti la voce con gli effetti</button><button class="bt" id="ev-via">togli tutti</button></div>
+      <p class="nota" id="ev-st"></p>
       <h4>PREPARA LA MUSICA</h4>
       <p class="nota">Mentre parli scegli le canzoni che vengono dopo: si scaricano subito, partono quando premi MUSICA.</p>
       <div class="riga-c"><select class="sc" id="coda-sel" style="flex:1"></select><button class="bt" id="coda-agg">+ coda</button></div>
@@ -481,7 +486,8 @@
 <script src="sala3d.js?v=2"></script>
 <script src="visual/indice.js"></script>
 <script src="visual-ascii.js"></script>
-<script src="montatore.js?v=6"></script>
+<script src="effetti-voce.js?v=3"></script>
+<script src="montatore.js?v=7"></script>
 <script src="timeline.js"></script>
 <script src="progetto.js"></script>
 <script src="mp4mux.js"></script>
@@ -491,7 +497,7 @@
 <script src="interfaccia.js?v=3"></script>
 <script src="pannelli.js?v=4"></script>
 <script src="effetto-codice.js?v=7"></script>
-<script src="impostazioni.js?v=17"></script>
+<script src="impostazioni.js?v=18"></script>
 <script src="faccia-diretta.js?v=13"></script>
 <script src="visual-diretta.js?v=1"></script>
 <script src="lib/qrcode.js"></script>
