@@ -891,6 +891,8 @@
       var inizioDrop = lampo !== salaLampo && Math.abs(t - lampo) < 0.1; salaLampo = lampo;
       guardaRipresa();
       SALA.disegna(o, scr, { buco: BUCO, t: performance.now() / 1000, beat: A2.beat, fase: (t - (A2.t0 || 0)) / A2.beat, Fx: Fz, tipo: s ? s.tipo : 'break', modo: MODO, ripresa: ripCtx === 'video' ? 'video' : null, suona: !!suona, parla: Math.max(Fz.voce || 0, Fz.nota || 0) * (suona ? 1 : 0), taglio: taglio, dropInizia: inizioDrop });
+      window.SALA_IN_VISTA = performance.now();
+      if (window.EffettoCodice && EffettoCodice.su('orchestra')) { o.save(); o.setTransform(1, 0, 0, 1, 0, 0); o.globalAlpha = 1; o.globalCompositeOperation = 'source-over'; o.drawImage(EffettoCodice.applica(o.canvas, o.canvas.width, o.canvas.height), 0, 0); o.restore(); }   // l'effetto codice sulla sala con l'orchestra
     }
     // FUORI ONDA: solo il logo, sul nero, con un filo di neve
     if (OFF) {

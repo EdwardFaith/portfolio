@@ -39,6 +39,12 @@
     '<h3>LA FACCIA</h3>' +
     '<div class="r"><span>IL VOLTO</span><select id="imp-volto"><option value="charles">Charles</option></select></div>' +
     '<div class="r"><span>FILTRO VHS</span><select id="imp-vhs"><option value="1">bianco e nero (resta il rosso)</option><option value="c">a colori</option><option value="0">nessuno</option></select></div>' +
+    '<h3>EFFETTO CODICE</h3>' +
+    '<div class="r"><span>SU CHI</span><select id="imp-cod"><option value="nessuno">nessuno</option><option value="charles">Charles</option><option value="orchestra">l\'orchestra (la sala)</option><option value="tutti">Charles e l\'orchestra</option></select></div>' +
+    '<div class="r"><span>COLORI</span><select id="imp-cod-col"><option value="veri">a colori (resta il rosso, occhi gialli)</option><option value="rosso">rosso</option><option value="bianco">bianco</option><option value="grigio">grigio</option><option value="bianco e nero">bianco e nero</option><option value="rosso e bianco">rosso e bianco</option></select></div>' +
+    '<div class="r"><span>CARATTERI</span><select id="imp-cod-fit"><option value="2">dettagliatissimo</option><option value="1.4">fitti (dettagliato)</option><option value="1">medi</option><option value="0.7">grossi</option></select></div>' +
+    '<small>Charles e la sala con l\'orchestra fatti di caratteri, come le visual in simboli. Si cambia in diretta.</small>' +
+    '<h3>LA WEBCAM</h3>' +
     '<div class="r"><span>LA WEBCAM</span><span><button class="bt forte" id="imp-cam">▶ muovi le facce con la webcam</button> <button class="bt" id="imp-cal">calibra</button></span></div>' +
     '<div class="st" id="imp-cam-st">spenta · muove la faccia 3D e la bocca 2D della VOCE</div>' +
     '<div class="r"><span>PROVA</span><span><a class="bt" href="prova-faccia.html" target="_blank">apri la faccia di prova ↗</a></span></div>' +
@@ -151,6 +157,12 @@
   /* ---------------- LA FACCIA ---------------- */
   var F = leggi('faccia-impostazioni', {});
   $('imp-volto').value = 'charles'; $('imp-vhs').value = F.vhs === 'nessuno' ? '0' : F.vhs === false || F.vhs === 'c' ? 'c' : '1';   // il vecchio 'spento' era la versione a colori: ora e' il VHS a colori 
+  // l'effetto codice (effetto-codice.js): su chi, i colori, quanto e' fitto
+  if (window.EffettoCodice) {
+    var EC = EffettoCodice.scelta(); $('imp-cod').value = EC.dove; $('imp-cod-col').value = EC.colori; $('imp-cod-fit').value = String(EC.fitto);
+    if (!$('imp-cod-fit').value) $('imp-cod-fit').value = '2';
+    ['imp-cod', 'imp-cod-col', 'imp-cod-fit'].forEach(function (id) { $(id).onchange = function () { EffettoCodice.scelta({ dove: $('imp-cod').value, colori: $('imp-cod-col').value, fitto: +$('imp-cod-fit').value }); }; });
+  }
   ['imp-volto', 'imp-vhs'].forEach(function (id) {
     $(id).onchange = function () { salva('faccia-impostazioni', { stile: $('imp-volto').value, vhs: { '1': true, c: 'c', '0': 'nessuno' }[$('imp-vhs').value] }); };
   });
@@ -162,7 +174,7 @@
     if (cam) { cancelAnimationFrame(giro); cam.spegni(); cam = null; window.MorphFaccia = null; b.textContent = '▶ muovi le facce con la webcam'; b.classList.remove('on'); $('imp-cam-st').textContent = 'spenta'; return; }
     b.disabled = true; $('imp-cam-st').textContent = 'accendo la webcam e il riconoscimento della faccia…';
     try {
-      var V = await import(new URL('faccia/voce.js?v=7', location.href).href);
+      var V = await import(new URL('faccia/voce.js?v=8', location.href).href);
       cam = new V.Webcam(new URL('./', location.href).href); await cam.accendi();
       (function leggi2() { var r = cam && cam.leggi(performance.now()); if (r) window.MorphFaccia = { pesi: r.pesi, visemi: r.visemi, testa: r.testa, mani: r.mani, t: performance.now() }; giro = requestAnimationFrame(leggi2); })();
       b.textContent = '■ ferma la webcam'; b.classList.add('on'); $('imp-cam-st').textContent = 'accesa: guarda la camera e premi «calibra» con la faccia ferma e neutra';
