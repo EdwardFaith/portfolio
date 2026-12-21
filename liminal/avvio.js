@@ -555,7 +555,7 @@
     var TELAI = 16, telai = '';
     for (var t = 0; t < TELAI; t++) telai += '<div class="telaio"></div>';
     /* sopra le porte, al posto di «Come vuoi entrare?» (lo dice gia' il menu): la descrizione di servizio, in piccolo */
-    var DESCR = 'Benvenuto utente, buona ricerca. Visto che il mondo \u00e8 pigro, noi di liminal.exe, corporativa di Emanuele Baccigalupi, abbiamo pensato a una visione divisa e diversa per coloro che hanno bisogni diversi. Clicca l\u2019occhio per saperne di pi\u00f9.';
+    var DESCR = 'Benvenuto utente. Visto che il mondo \u00e8 pigro, noi di liminal.exe, corporativa di Emanuele Baccigalupi, abbiamo pensato a una visione divisa e diversa per coloro che hanno bisogni diversi. Clicca l\u2019occhio per saperne di pi\u00f9.';
     var FIRMA = 'Cordiali saluti, liminal.exe';
 
     L.classList.add('scorre');
