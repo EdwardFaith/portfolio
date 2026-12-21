@@ -380,6 +380,7 @@ export async function buildCucina(scene, ctx) {
   /* ---------------- l'uscita: una porticina a misura tua, nel battiscopa ---------------- */
   const porta = portaLive('ATRIO');
   porta.position.set(-8, 0, Z1 - 0.02); porta.rotation.y = Math.PI; g.add(porta);
+  { const cer = porta.userData.cerniera; cer.rotation.y = 0; const [, buio, fondo] = porta.userData.pezzi; buio.visible = false; fondo.visible = false; }   // chiusa, come nell'hotel
   const nPorta = { id: 'porta', label: 'la porticina', view: view(at(-8, 1.6, Z1 - 2), at(-8, 1.2, Z1)) }; nodes.push(nPorta);
   porta.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porticina · torna nell\'atrio', view: nPorta.view, action: () => ctx.alCorridoio && ctx.alCorridoio('chi') }); });
   const nTavolo = { id: 'tavolo', label: 'sotto il tavolo', view: view(at(tx, 1.6, tz + 3.5), at(tx, 2.5, tz - 4)) }; nodes.push(nTavolo);

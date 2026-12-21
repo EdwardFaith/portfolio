@@ -17,15 +17,11 @@ const FRASI = [
   'le macchine vecchie non si buttano. si ammucchiano.',
 ];
 // cx, cz, quanto esce dal muro (rx), quanto è lungo sul muro (rz), alto, forma, specchiato
-const CUMULI = [
-  [9.0, -11.0, 2.6, 1.75, 3.2, 'A', 1],   // a sinistra, tra Chi sono e Visual, niente: lì ci sono i televisori
-  [-9.0, -19.0, 2.8, 1.7, 4.0, 'A', 1], [9.0, -19.0, 2.7, 1.7, 3.7, 'A', 0],
-  [-9.1, -2.75, 2.3, 1.3, 2.7, 'B', 0], [9.1, -2.75, 2.3, 1.3, 2.5, 'B', 1],
-  [-9.1, -26.9, 2.3, 1.2, 2.7, 'B', 1], [9.1, -26.9, 2.3, 1.2, 2.9, 'B', 0],
-  [-8.9, -33.5, 2.8, 1.7, 2.5, 'C', 0], [8.9, -33.5, 2.8, 1.7, 2.3, 'C', 1],
-  [-9.1, 3.3, 2.0, 1.4, 2.4, 'B', 1], [9.1, 3.3, 2.0, 1.4, 2.3, 'B', 0],
+const CUMULI = [   // tre, ai posti belli: due che incorniciano il muro degli schermi, uno grande tra la Radio e il Cosmo
+  [9.0, -11.0, 2.7, 1.75, 3.4, 'A', 1],
+  [-8.9, -33.3, 2.5, 1.7, 2.9, 'A', 0], [8.9, -33.3, 2.5, 1.7, 2.7, 'A', 1],
 ];
-const FORME = { A: [1.75, 2.7, 3.2], B: [1.3, 2.3, 2.5], C: [1.7, 2.8, 2.2] };   // come in blender/cumuli.py
+const FORME = { A: [1.75, 2.7, 3.2] };   // come in blender/cumuli.py
 const lin = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace);
 const COLORI = {
   ferro: [[0.09, 0.085, 0.08], 0.85, 0.5, true], acciaio: [[0.58, 0.59, 0.61], 1.0, 0.3, true], ottone: [[0.72, 0.56, 0.3], 1.0, 0.35],

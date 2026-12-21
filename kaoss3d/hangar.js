@@ -19,13 +19,13 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
 import { panel, scrawl, spray } from '../stanza/graffiti.js';
 import { schermiVideo } from './schermi.js?v=6';
-import { caricaCumuli } from './cumuli.js?v=2';
+import { caricaCumuli } from './cumuli.js?v=3';
 import { decoroAnte, dipinto, foglio, onAir, zerbino } from './porte.js?v=1';
 
 export const Y = -80;
 // la pianta (uguale a blender/hangar.py): x da -10 a 10, z da +4 (la stazione) a -34 (il muro degli schermi)
 const X0 = -10, X1 = 10, ZF = 4, ZB = -34, ZS = -15, PX = 3.6, ZT = 2.3;
-const CARTELLA = new URL('./hangar/', import.meta.url).href, VER = '?v=5';
+const CARTELLA = new URL('./hangar/', import.meta.url).href, VER = '?v=6';
 
 /* frasi dal libro «anche i conigli hanno le ali» */
 const FRASI = [
@@ -515,13 +515,22 @@ export async function buildHangar(scene, ctx) {
     const R = H * 0.3, cx = H * 0.55, cy = H * 0.45;
     f.fillStyle = '#d82018'; f.beginPath(); f.arc(cx, cy, R, 0, 7); f.fill();
     f.fillStyle = '#fff'; f.font = `900 ${R * 1.3}px Arial Black, Arial, sans-serif`; f.textAlign = 'center'; f.textBaseline = 'middle'; f.fillText('M', cx, cy + R * 0.06);
-    f.textAlign = 'left'; f.fillStyle = '#eef3f4'; f.font = `900 ${H * 0.42}px Arial Black, Arial, sans-serif`;
-    if ('letterSpacing' in f) f.letterSpacing = (H * 0.04) + 'px';
-    f.fillText('LIMINAL', H * 1.05, H * 0.47);
-    if ('letterSpacing' in f) f.letterSpacing = '0px';
-    f.font = `${H * 0.13}px Arial, sans-serif`; f.fillStyle = '#9fb0b4'; f.textAlign = 'right';
-    f.fillText('METROPOLITANA · TUTTE LE STANZE', W - H * 0.25, H * 0.36);
-    f.fillStyle = '#eef3f4'; f.font = `bold ${H * 0.15}px Arial, sans-serif`; f.fillText('↓  binari  ·  scendi le scale', W - H * 0.25, H * 0.62);
+    // le scritte si misurano e si stringono finché ci stanno: senza Arial Black (sul telefono) il carattere che la sostituisce è più largo
+    const adatta = (testo, peso, px, fam, largo) => { f.font = `${peso} ${px}px ${fam}`; const w = f.measureText(testo).width; if (w > largo) { px *= largo / w; f.font = `${peso} ${px}px ${fam}`; } return px; };
+    const destra = W - H * 0.25, colonna = W * 0.36;   // le due righe piccole stanno nell'ultimo terzo
+    f.textAlign = 'right'; f.fillStyle = '#9fb0b4';
+    adatta('METROPOLITANA · TUTTE LE STANZE', '', H * 0.13, 'Arial, sans-serif', colonna);
+    const w1 = f.measureText('METROPOLITANA · TUTTE LE STANZE').width; f.fillText('METROPOLITANA · TUTTE LE STANZE', destra, H * 0.36);
+    f.fillStyle = '#eef3f4'; adatta('↓  binari  ·  scendi le scale', 'bold', H * 0.15, 'Arial, sans-serif', colonna);
+    const w2 = f.measureText('↓  binari  ·  scendi le scale').width; f.fillText('↓  binari  ·  scendi le scale', destra, H * 0.62);
+    const x0 = H * 1.05, spazio = destra - Math.max(w1, w2) - H * 0.3 - x0;   // LIMINAL: dal tondo fino a un po' prima delle righe piccole
+    f.textAlign = 'left'; f.fillStyle = '#eef3f4';
+    const sp = 'letterSpacing' in f;
+    if (sp) f.letterSpacing = (H * 0.04) + 'px';
+    const px = adatta('LIMINAL', '900', H * 0.42, 'Arial Black, Arial, sans-serif', spazio);
+    if (sp) f.letterSpacing = (px * 0.095) + 'px';
+    f.fillText('LIMINAL', x0, H * 0.47);
+    if (sp) f.letterSpacing = '0px';
     const m = new THREE.Mesh(new THREE.PlaneGeometry(8.0, 8.0 * H / W), new THREE.MeshBasicMaterial({ map: toTex(c), toneMapped: false, color: 0xcfd6d8 }));
     m.position.set(tp.x, tp.y, ZF - 0.62); m.rotation.y = Math.PI; g.add(m);   // davanti al traliccio
     interact.push({ mesh: m, label: 'la metro · scendi le scale', view: null, action: () => say('dietro i tornelli le scale scendono alla metro: il treno porta in tutte le stanze.') });
@@ -533,7 +542,7 @@ export async function buildHangar(scene, ctx) {
   const SXW = X0 + 0.2, DXW = X1 - 0.2, RS = Math.PI / 2, RD = -Math.PI / 2;   // il davanti delle targhe dei muri
   const grande = (w, h, x, y, z, ry, seed, col = '#c4180e', testo = 'anche i conigli hanno le ali') => scritta(w, h, x, y, z, ry, (c, cw, ch) => spray(c, testo, cw / 2, ch * 0.62, Math.min(ch * 0.5, cw * 0.92 / (testo.length * 0.56)), col, seed, { align: 'center' }));
   grande(4.0, 1.0, SXW, 2.5, -30.3, RS, 1);
-  grande(6.4, 1.2, 0, 8.55, ZF - 0.08, Math.PI, 2, '#a8120a');
+  grande(6.4, 1.2, 0, 9.05, ZF - 0.08, Math.PI, 2, '#a8120a');   // sopra il telaio dell'insegna, non dietro
   scritta(3.8, 1.25, DXW, 2.5, 0.3, RD, (c, cw, ch, ppm) => scrawl(c, ['QUESTO È IL MUSEO', 'DI EMANUELE BACCIGALUPI.', 'ogni porta è una stanza,', 'ogni stanza è un lavoro.', 'la II è la radio. dietro di te, la metro.'], cw * 0.04, ch * 0.2, 0.11 * ppm, 0.11 * ppm * 1.35, 11, '#d6d2c4', '#e0281c', ['stanza', 'radio', 'metro']));
   [[SXW, 0.3, RS, 0], [DXW, -30.3, RD, 2], [-6.0, ZF - 0.12, Math.PI, 1], [6.0, ZF - 0.12, Math.PI, 5]].forEach(([x, z, ry, k], i) => {
     const fr = FRASI[k], lung = Math.max(...fr.map(s => s.length)), w = Math.min(3.6, 0.4 + lung * 0.085), h = 0.35 + fr.length * 0.3;

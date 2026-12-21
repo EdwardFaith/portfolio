@@ -25,9 +25,7 @@ TAU = 2 * math.pi
 MURO = 1.0
 
 FORME = {   # semiasse lungo il muro (x), semiasse verso l'hangar (y), altezza, seme
-    'A': (1.75, 2.7, 3.2, 11),
-    'B': (1.3, 2.3, 2.5, 22),
-    'C': (1.7, 2.8, 2.2, 33),
+    'A': (1.75, 2.7, 3.2, 11),   # una forma sola: i cumuli sono tre, cumuli.js la gira e la specchia
 }
 
 M = dict(

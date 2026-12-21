@@ -863,22 +863,23 @@ il resto (materiali, luci, scritte, mappa, animazioni) è in JavaScript.
 - **Restano** le scritte («anche i conigli hanno le ali» e le frasi del libro) e la mappa della
   metro sul muro di destra.
 - **I cumuli** (`blender/cumuli.py` → `hangar/cumuli.glb`, sul telefono `hangar/cumuli_lo.glb`; in JS
-  `kaoss3d/cumuli.js`): undici cumuli **tecnologici**, alti 2,2–3,7 m, lungo i muri tra le porte, negli
-  angoli e accanto al muro degli schermi; il centro resta libero. Sono cupole fitte di **cavi** neri,
-  rossi, gialli, blu (fasci che avvolgono il cumulo da un lato del muro all'altro, distribuiti in
-  altezza perché coprano tutto, le matasse alla base, qualcuno che scende e si arriccia per terra),
-  guaine corrugate, fascette imbullonate, raccordi d'ottone ai capi, e in mezzo **viti, bulloni, dadi,
-  rondelle** e piastre imbullonate (anche rotolati per terra attorno), morsetti, alette, scatole,
-  ingranaggi, gomiti, molle, e gli **occhi**: palpebre di ferro rivettate a mandorla col vetro. Blender
-  fa tre forme (A, B, C: ~80k, 60k, 80k triangoli; sul telefono un terzo) con l'occlusione cotta nei
-  colori dei vertici; `cumuli.js` le ripete, ruotate, scalate e specchiate. Qualche occhio è **acceso**:
-  ronza, ogni tanto sfarfalla, uno su quattro sta morendo; sul computer quattro luci vere li seguono.
-  Si caricano dopo l'hangar (non lo fanno aspettare); pesano ~2,4 MB (telefono ~1,1 MB).
+  `kaoss3d/cumuli.js`): **tre** cumuli **tecnologici**, nei posti belli: due negli angoli in fondo,
+  che incorniciano il muro degli schermi, e uno grande sul muro di destra tra la Radio e il Cosmo,
+  che si vede appena arrivi. Sono cupole fitte di **cavi** neri, rossi, gialli, blu (fasci che
+  avvolgono il cumulo da un lato del muro all'altro, distribuiti in altezza perché coprano tutto, le
+  matasse alla base, qualcuno che scende e si arriccia per terra), guaine corrugate, fascette
+  imbullonate, raccordi d'ottone ai capi, e in mezzo **viti, bulloni, dadi, rondelle** e piastre
+  imbullonate (anche rotolati per terra attorno), morsetti, alette, scatole, ingranaggi, gomiti, molle,
+  e gli **occhi**: palpebre di ferro rivettate a mandorla col vetro. Per il peso Blender fa **una forma
+  sola** (~80k triangoli; sul telefono un terzo) con l'occlusione cotta nei colori dei vertici;
+  `cumuli.js` la ripete, girata, scalata e specchiata. Qualche occhio è **acceso**: ronza, ogni tanto
+  sfarfalla, uno su quattro sta morendo; sul computer quattro luci vere li seguono. Si caricano dopo
+  l'hangar (non lo fanno aspettare); pesano ~0,9 MB (telefono ~0,43 MB).
   Toccare un cumulo fa parlare; non ci si cammina dentro.
 - **Le texture** che si ripetono (metallo, carbonio, lamiera, cemento) le fa `blender/texture.py`.
 - **I .glb sono compressi** (meshopt): dopo aver rifatto un modello, `bash kaoss3d/blender/comprimi.sh <nome>`
   (ragno, lumaca e statua vengono prima semplificati a metà triangoli: da usare solo su un .glb appena
-  uscito da Blender). Il peso è tenuto d'occhio: tutto l'atrio scarica ~11 MB sul computer, ~10 MB sul telefono.
+  uscito da Blender). Il peso è tenuto d'occhio: tutto l'atrio scarica ~10 MB sul computer, ~9,4 MB sul telefono.
   La compressione sposta l'origine dei pezzi senza figli: per questo `hangar.js` ruota dei perni
   suoi (caviglie, occhi), non i pezzi.
 - `kaoss3d/corridoio.js` (il vecchio atrio) resta solo perché cucina e gioco1 usano `muroCurato`.
