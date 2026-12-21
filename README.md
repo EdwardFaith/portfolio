@@ -833,7 +833,7 @@ il resto (materiali, luci, scritte, mappa, animazioni) è in JavaScript.
 
 - **L'hangar** (`blender/hangar.py` → `hangar/hangar.glb`): 20 × 38 m, muri di 9 m e capriate ad arco
   fino a 12,8 m. Pilastri, croci di Sant'Andrea, la passerella in alto, le strisce di luce fredda,
-  grate e lamiera mandorlata per terra, AO cotta in Blender (4096 sul computer, 2048 sul telefono).
+  grate e lamiera mandorlata per terra, AO cotta in Blender (cotta a 4096, pubblicata a 2048).
 - **Le porte** I–VI sono porte stagne con le ante che scorrono quando entri; sopra, l'EXIT rosso
   e il simbolo al neon. La V (Codice) è in fondo, sotto il muro degli schermi.
 - **Il muro degli schermi**: 17 schermi con l'alone rosso. I tre grandi passano i video del muro
@@ -848,8 +848,22 @@ il resto (materiali, luci, scritte, mappa, animazioni) è in JavaScript.
   al centro, mobili ai lati) che scendono alla metro: arrivato in cima, scendi.
 - **Restano** le scritte («anche i conigli hanno le ali» e le frasi del libro) e la mappa della
   metro sul muro di destra.
+- **I mucchi** (`blender/pile.py` → `hangar/pile.glb` + `hangar/pile.json`, in JS `kaoss3d/pile.js`):
+  dodici cumuli di **denti da latte e lampadine a incandescenza bruciate**, alti 2,3–4 m, lungo i
+  muri tra le porte, negli angoli e accanto al muro degli schermi; il centro resta libero (si
+  cammina, e ci girano il ragno e la lumaca). Blender modella i pezzi (incisivi, canini, molari, puliti
+  o col sangue secco e qualche carie; lampadine intere, fumé, rotte, spaccate, a globo, le schegge)
+  e li ammucchia: ~9200 pezzi, posati sul nucleo di ogni cumulo quasi tutti adagiati sul pendio, più
+  quelli rotolati giù e qualcuno sparso per terra (mai davanti alle porte). `pile.json` dice dove sta
+  ogni pezzo; `pile.js` ne fa degli InstancedMesh (~30 chiamate di disegno per tutti). Due lampadine
+  per cumulo sono **ancora accese**: ronzano, ogni tanto sfarfallano, qualcuna sta morendo; sul
+  computer quattro luci calde vere le seguono. Sul telefono restano i pezzi in superficie, poco più
+  di un terzo. Si caricano dopo l'hangar (non lo fanno aspettare); pesano ~250 KB + ~165 KB (gzip).
+  Toccare un mucchio fa parlare; non ci si cammina dentro.
 - **Le texture** che si ripetono (metallo, carbonio, lamiera, cemento) le fa `blender/texture.py`.
-- **I .glb sono compressi** (meshopt): dopo aver rifatto un modello, `bash kaoss3d/blender/comprimi.sh`.
+- **I .glb sono compressi** (meshopt): dopo aver rifatto un modello, `bash kaoss3d/blender/comprimi.sh <nome>`
+  (ragno, lumaca e statua vengono prima semplificati a metà triangoli: da usare solo su un .glb appena
+  uscito da Blender). Il peso è tenuto d'occhio: tutto l'atrio scarica ~9,5 MB.
   La compressione sposta l'origine dei pezzi senza figli: per questo `hangar.js` ruota dei perni
   suoi (caviglie, occhi), non i pezzi.
 - `kaoss3d/corridoio.js` (il vecchio atrio) resta solo perché cucina e gioco1 usano `muroCurato`.

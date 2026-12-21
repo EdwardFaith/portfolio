@@ -19,11 +19,12 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
 import { panel, scrawl, spray } from '../stanza/graffiti.js';
 import { schermiVideo } from './schermi.js?v=5';
+import { caricaPile } from './pile.js?v=1';
 
 export const Y = -80;
 // la pianta (uguale a blender/hangar.py): x da -10 a 10, z da +4 (la stazione) a -34 (il muro degli schermi)
 const X0 = -10, X1 = 10, ZF = 4, ZB = -34, ZS = -15, PX = 3.6, ZT = 2.3;
-const CARTELLA = new URL('./hangar/', import.meta.url).href, VER = '?v=2';
+const CARTELLA = new URL('./hangar/', import.meta.url).href, VER = '?v=3';
 
 /* frasi dal libro «anche i conigli hanno le ali» */
 const FRASI = [
@@ -260,6 +261,8 @@ export async function buildHangar(scene, ctx) {
   ['metallo', 'carbonio', 'lamiera', 'cemento'].forEach(n => { TEX[n] = { col: imm('tex/' + n + '_col', true), orm: imm('tex/' + n + '_orm', false), nor: imm('tex/' + n + '_nor', false) }; });
   const ao = n => { const t = imm(n + '_ao', false, false); t.channel = 1; return t; };
   const tuttiMat = [];
+  let envMappa = null;   // i riflessi: arrivano al primo fotogramma; chi nasce dopo li prende subito
+  const registra = m => { tuttiMat.push(m); if (envMappa) { m.envMap = envMappa; m.envMapIntensity = 0.9; m.needsUpdate = true; } };
   const materiale = (nome, aoMap) => {
     const k = nome.replace(/\.\d+$/, '');
     let m;
@@ -295,7 +298,7 @@ export async function buildHangar(scene, ctx) {
 
   /* ================= L'ARCHITETTURA ================= */
   if (hangar) {
-    prepara(hangar, ao(hi ? 'hangar' : 'hangar_2k'), false);
+    prepara(hangar, ao('hangar_2k'), false);
     g.add(hangar);
   } else {   // se il modello non arriva: almeno il pavimento e i muri, così si cammina
     const pav = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, ZF - ZB), new THREE.MeshStandardMaterial({ color: 0x24282a, roughness: 0.8 }));
@@ -480,7 +483,7 @@ export async function buildHangar(scene, ctx) {
   /* ================= LE MACCHINE CHE GIRANO: il ragno e la lumaca ================= */
   const vivi = [];
   // dove possono andare: il pavimento davanti, lontano dalla scultura, dalle porte, dai tornelli
-  const AX0 = -6.6, AX1 = 6.6, AZ0 = -31, AZ1 = -2.5;
+  const AX0 = -5.3, AX1 = 5.3, AZ0 = -31, AZ1 = -2.5;   // ai lati ci sono i mucchi
   const metaNuova = (r, lontanoDa) => {
     for (let k = 0; k < 30; k++) {
       const x = AX0 + r() * (AX1 - AX0), z = AZ0 + r() * (AZ1 - AZ0);
@@ -524,6 +527,9 @@ export async function buildHangar(scene, ctx) {
     toccaVivo(lumacaS, 'la lumaca · una macchina', ['la lumaca: un guscio di acciaio e ottone, due telecamere sugli steli.', 'va piano. ha tutto il tempo del mondo.', 'ti ha visto. ti guarda con tutte e due le telecamere.']);
   }
 
+  /* ================= I MUCCHI: denti da latte e lampadine bruciate (pile.js; arrivano dopo, senza far aspettare) ================= */
+  const pile = caricaPile({ g, loader, cartella: CARTELLA, ver: VER, hi, registra, interact, say });
+
   /* la polvere nella luce: punti che galleggiano */
   const NP = hi ? 420 : 160, pp = new Float32Array(NP * 3), rpo = rng(17);
   for (let i = 0; i < NP; i++) { pp[i * 3] = (rpo() - 0.5) * 18; pp[i * 3 + 1] = rpo() * 9; pp[i * 3 + 2] = ZF - rpo() * (ZF - ZB); }
@@ -538,6 +544,7 @@ export async function buildHangar(scene, ctx) {
     if (z > ZF - 0.4) return Math.abs(x) < PX - 0.4 && z < 7.0;   // il pianerottolo delle scale: un passo avanti e si scende
     if (x < X0 + 1.05 || x > X1 - 1.05 || z < ZB + 0.9) return false;
     if (Math.hypot(x, z - ZS) < 2.15) return false;   // la scultura
+    if (!pile.libero(x, z)) return false;              // i mucchi
     return !colliders.some(c => Math.abs(x - c.x) < c.w / 2 + 0.18 && Math.abs(z - c.z) < c.d / 2 + 0.18);
   };
 
@@ -548,7 +555,7 @@ export async function buildHangar(scene, ctx) {
   const nebbia = new THREE.FogExp2(0x0b0f10, 0.017);
   const mettiRiflessi = renderer => {
     if (envFatto || !renderer) return; envFatto = true;
-    try { const env = riflessi(renderer); tuttiMat.forEach(m => { m.envMap = env; m.envMapIntensity = 0.9; m.needsUpdate = true; }); } catch (e) { console.warn('hangar: riflessi', e); }
+    try { const env = envMappa = riflessi(renderer); tuttiMat.forEach(m => { m.envMap = env; m.envMapIntensity = 0.9; m.needsUpdate = true; }); } catch (e) { console.warn('hangar: riflessi', e); }
   };
 
   /* il passo di una macchina: va verso la sua meta, gira intorno alla scultura, si ferma davanti a te */
@@ -681,6 +688,7 @@ export async function buildHangar(scene, ctx) {
         }
       });
       vivi.forEach(a => (a.tipo === 'ragno' ? animaRagno : animaLumaca)(a, t, dt));
+      pile.update(t, dt);
       const pa = polvereG.attributes.position; for (let i = 0; i < NP; i++) { let y = pa.getY(i) + dt * 0.04; if (y > 9) y = 0; pa.setY(i, y); pa.setX(i, pa.getX(i) + Math.sin(t * 0.3 + i) * dt * 0.02); } pa.needsUpdate = true;
     }
   };

@@ -61,7 +61,7 @@ def normale(h, forza):
     return np.stack([(-dx / l) * 0.5 + 0.5, (dy / l) * 0.5 + 0.5, nz / l * 0.5 + 0.5], -1)
 
 
-def salva(nome, a, q=88):
+def salva(nome, a, q=80):
     a = np.clip(a, 0, 1)
     if a.ndim == 2: a = np.stack([a] * 3, -1)
     Image.fromarray((a * 255).astype(np.uint8)).save(OUT / f'{nome}.webp', quality=q, method=6)
