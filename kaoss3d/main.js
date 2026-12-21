@@ -17,6 +17,7 @@ import { KAOSS } from '../stanza/dati.js';
 import { buildNotte, SUN_FROM } from './notte.js';
 import { buildSala } from './sala.js?v=2';
 import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=3';
+import { buildLive3D } from './live3d.js?v=1';
 import { buildHangar, Y as CORR_Y } from './hangar.js?v=9';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js';
@@ -65,7 +66,7 @@ async function build() {
   /* la versione delle texture di una stanza: quando una stanza cambia i suoi canvas (ne aggiunge, li
      riordina), le immagini cotte prima non valgono piu'. Si alza il numero: il vecchio manifest per
      quella stanza non si usa (si disegna dal vivo, giusto) finche' non la si cuoce di nuovo. */
-  const VERSIONE_TEX = { fuori: 3, gioco2: 2, corridoio: 7, live: 2 }, chiaveTex = z => VERSIONE_TEX[z] ? z + 'v' + VERSIONE_TEX[z] : z;
+  const VERSIONE_TEX = { fuori: 3, gioco2: 2, corridoio: 7, live: 3 }, chiaveTex = z => VERSIONE_TEX[z] ? z + 'v' + VERSIONE_TEX[z] : z;
   if (COTTURA) registraCottura((ZONE_PARTE[PARTE] || []).map(chiaveTex));
   if ((!COTTURA || PARTE !== 'base') && !/[?&]senzacache\b/.test(location.search)) {
     status('le immagini…');
@@ -110,7 +111,10 @@ async function build() {
   ctx.limitaLuci = limitaLuci;
   const suoni = creaSuoni(listener); ctx.suoni = suoni;   // il sound design: ambienti, passi, porte
   ambito(chiaveTex('live'));
-  const cantina = buildCantina(scene, ctx);
+  // la stanza fatta in Blender (luce e ombre cotte); se non arriva, quella di prima disegnata qui
+  let cantina;
+  try { cantina = await buildLive3D(scene, ctx); }
+  catch (e) { console.warn('stanza del live in Blender non caricata:', e); cantina = buildCantina(scene, ctx); }
   limitaLuci(cantina.group, 6);
   interact.push(...cantina.interact);
   /* la porta della stanza del live: sul muro di destra, tra gli spot e le canzoni */

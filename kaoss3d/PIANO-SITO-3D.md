@@ -53,6 +53,12 @@ Dietro, la porta per tornare a liminal.exe. La porta della sala riporta qui.
 - **la stanza del live** (dalla porta LIVE tra gli spot e le canzoni): lumache, conigli, casse, lampadina,
   schermo di Radio KaOsS live → `RadioKaoSs/index.html` e il gioco (`museo.html?stanza=kaoss`)
 - da fare: un audio della stanza (ronzio della lampadina, bassi dalle casse)
+- **rifatta in Blender (ramo sito3d-blender)**: `kaoss3d/live3d/blender/stanza.py` costruisce la stanza col ferro
+  dell'hangar (pilastri a H chiodati, travi, croci di Sant'Andrea, lamiera ondulata, strisce di luce fredda, neon ON AIR),
+  cuoce luce e ombre in `guscio.webp` + `cose.webp` ed esporta `live.glb`; `kaoss3d/live3d.js` la mostra gia' illuminata
+  e ci rimette sopra proiezione, monitor, casse, conigli, lumache, porta. Se non si carica, torna `cantina.js`.
+  Rifare: `blender --background --factory-startup --python kaoss3d/live3d/blender/stanza.py -- --esporta kaoss3d/live3d`
+  (circa 8 minuti; `--anteprima foto.png --camera ref,ingresso,sinistra` per le foto di prova).
 
 ### Blocco 3 — IV · Memorie del Cosmo (FATTO: la cameretta cyberpunk, `kaoss3d/cameretta.js`)
 La cameretta di un bambino in un mondo cyberpunk: schermi col codice, neon rossi, un faro che passa,

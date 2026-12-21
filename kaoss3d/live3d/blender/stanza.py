@@ -18,6 +18,8 @@ QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 sys.modules.pop('attrezzi', None)
 from attrezzi import *
+from attrezzi import _bm_ob
+from mathutils import Vector, Euler
 
 X0, X1, Z0, Z1, H = -7.0, 7.0, -5.0, 5.0, 4.3
 TELO = dict(x=-0.65, z=-4.45, w=4.7, h=3.15, y0=0.45)   # il telo verde: centro x, z, larghezza, altezza, bordo basso
@@ -88,9 +90,188 @@ def guscio():
     A.bsdf.inputs['Base Color'].default_value = (0, 0, 0, 1)
     A.unisci(em, A.bsdf.inputs['Emission Color']); A.bsdf.inputs['Emission Strength'].default_value = 1.6
     piano('fuori', c, m, 3.6, 2.8, (X0 - 0.9, 2.05, -2.5), rs)
-    # le travi del soffitto
+    # (le travi del soffitto ora sono di ferro: ferro())
+
+
+# ================================================================== il ferro (l'estetica dell'hangar)
+# Come l'atrio del sito: pilastri d'acciaio a H, travi chiodate, croci di Sant'Andrea, lamiera
+# ondulata, strisce di luce fredda, il neon rosso. Il blu che si scrosta resta sopra la lamiera.
+PIL_X = (-5.4, 5.2)            # i pilastri sul muro di fondo
+PIL_XF = (-3.6, 2.8)           # sul muro davanti (la porta e' a x 4.6)
+PIL_Z = (-0.4, 2.4)            # sui due muri di lato (e le travi trasversali del soffitto)
+
+
+def mat_acciaio(nome='acciaio', c1=(0.045, 0.05, 0.05), ruggine=0.35):
+    """Acciaio scuro verniciato: graffi chiari sugli spigoli, la ruggine che cola dal basso."""
+    m = bpy.data.materials.get(nome)
+    if m:
+        return m
+    m = bpy.data.materials.new(nome); A = Albero(m); p = A.pos()
+    v = A.rampa(A.rumore(p, 9, 8), [(0.3, (0.7, 0.7, 0.7)), (0.75, (1.25, 1.25, 1.25))])
+    c = A.mescola(c1, v, 1.0, 'MULTIPLY')
+    sep = A.nodo('ShaderNodeSeparateXYZ'); A.unisci(p, sep.inputs['Vector'])
+    basso = A.rampa(sep.outputs['Z'], [(0.0, (1, 1, 1)), (1.0, (0, 0, 0))])
+    rug = A.rampa(A.rumore(p, 4, 10, 0.6, 0.0, stira=(1, 1, 0.25)), [(0.45, (0, 0, 0)), (0.7, (ruggine, ruggine, ruggine))])
+    rug = A.mescola(rug, basso, 1.0, 'MULTIPLY')
+    A.colore(A.mescola(c, (0.16, 0.06, 0.025), rug))
+    A.bsdf.inputs['Roughness'].default_value = 0.5
+    return m
+
+
+def trave_h(nome, coll, mat, a, b, alt=0.3, lar=0.2, sp=0.025, ruota=0.0):
+    """Una trave a H (o I) da a a b: due ali e l'anima. ruota: gira il profilo attorno al suo asse."""
+    a, b = Vector(a), Vector(b)
+    L = (b - a).length
+    bm = bmesh.new()
+    for (w, h, oy) in ((lar, sp, alt / 2 - sp / 2), (lar, sp, -alt / 2 + sp / 2), (sp, alt - 2 * sp, 0)):
+        g = bmesh.ops.create_cube(bm, size=1.0)
+        bmesh.ops.scale(bm, vec=(w, h, L), verts=g['verts'])
+        bmesh.ops.translate(bm, vec=(0, oy, L / 2), verts=g['verts'])
+    ob = _bm_ob(nome, bm, mat, coll, (0, 0, 0), (0, 0, 0))
+    # il profilo sta su z (lunghezza), x (larghezza), y (altezza): lo si porta da a verso b
+    d = (P(*b) - P(*a)).normalized()
+    q = d.to_track_quat('Z', 'Y')
+    ob.rotation_mode = 'QUATERNION'
+    ob.rotation_quaternion = q @ Euler((0, 0, ruota)).to_quaternion()
+    ob.location = P(*a)
+    return ob
+
+
+def chiodi(nome, coll, mat, punti, r=0.018):
+    """Teste di chiodo (rivetti): mezze sfere schiacciate, tutte in un oggetto."""
+    bm = bmesh.new()
+    for i, (pos, normale) in enumerate(punti):
+        g = bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=4, radius=r)
+        vs = g['verts']
+        bmesh.ops.scale(bm, vec=(1, 1, 0.45), verts=vs)
+        n = P(*normale).normalized()
+        rot = n.to_track_quat('Z', 'Y').to_matrix().to_4x4()
+        bmesh.ops.transform(bm, matrix=rot, verts=vs)
+        bmesh.ops.translate(bm, vec=P(*pos), verts=vs)
+    return _bm_ob(nome, bm, mat, coll, (0, 0, 0), (0, 0, 0), liscio=True)
+
+
+def lamiera(nome, coll, mat, L, h, pos, yaw, passo=0.076, amp=0.018, salta=None):
+    """Lamiera ondulata lunga L (lungo x locale), alta h, appoggiata a terra; onde verticali.
+    salta: (da, a) in x locale dove non c'e' (la porta)."""
+    bm = bmesh.new()
+    n = max(2, int(L / passo * 4))
+    righe = []
+    for j in (0, 1):
+        riga = []
+        for i in range(n + 1):
+            x = -L / 2 + L * i / n
+            z = amp * math.sin(x / passo * 2 * math.pi)
+            riga.append(bm.verts.new((x, z, j * h)))
+        righe.append(riga)
+    for i in range(n):
+        x = -L / 2 + L * (i + 0.5) / n
+        if salta and salta[0] < x < salta[1]:
+            continue
+        bm.faces.new((righe[0][i], righe[0][i + 1], righe[1][i + 1], righe[1][i]))
+    # il bordo di sopra, ripiegato
+    ob = _bm_ob(nome, bm, mat, coll, P(*pos), (0, 0, yaw), liscio=True)
+    return ob
+
+
+def ferro():
+    c = G['cose']; gs = G['guscio']
+    ac = mat_acciaio()
+    ac2 = mat_acciaio('acciaio_chiaro', (0.075, 0.08, 0.08), 0.45)
+    la = mat_acciaio('lamiera', (0.06, 0.07, 0.075), 0.6)
+    W, D = X1 - X0, Z1 - Z0
+    ch = []   # i chiodi
+    # ---- i pilastri: a H, contro i muri, con la piastra a terra e la mensola in alto
+    pil = []
+    for x in PIL_X:
+        pil.append(((x, 0, Z0 + 0.13), (0, 0, 1), 0.0))
+    for x in PIL_XF:
+        pil.append(((x, 0, Z1 - 0.13), (0, 0, -1), 0.0))
+    for z in PIL_Z:
+        pil.append(((X0 + 0.13, 0, z), (1, 0, 0), math.pi / 2))
+        pil.append(((X1 - 0.13, 0, z), (-1, 0, 0), math.pi / 2))
+    for i, ((x, _, z), n, r) in enumerate(pil):
+        trave_h(f'pilastro_{i}', c, ac, (x, 0, z), (x, H, z), alt=0.26, lar=0.24, ruota=r)
+        scatola(f'pilastro_piastra_{i}', c, ac2, (0.42, 0.03, 0.42), (x, 0.015, z), smusso=0.004)
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                ch.append(((x + sx * 0.16, 0.03, z + sz * 0.16), (0, 1, 0)))
+        # i chiodi lungo l'ala davanti, a coppie, ogni 40 cm
+        ox, oz = n[0] * 0.135, n[2] * 0.135
+        tx, tz = (n[2], n[0])   # di lato
+        for k in range(1, 11):
+            y = k * 0.4
+            for s in (-1, 1):
+                ch.append(((x + ox + tx * s * 0.07, y, z + oz + tz * s * 0.07), n))
+    # ---- le travi del soffitto: due lunghe (lungo z) e le trasversali sopra i pilastri di lato
     for i, x in enumerate((-2.6, 2.6)):
-        scatola(f'trave_{i}', c, so, (0.42, 0.5, D), (x, H - 0.25, 0))
+        trave_h(f'trave_{i}', c, ac, (x, H - 0.2, Z0), (x, H - 0.2, Z1), alt=0.4, lar=0.22)
+    for i, z in enumerate(PIL_Z):
+        trave_h(f'traversa_{i}', c, ac, (X0, H - 0.2, z), (X1, H - 0.2, z), alt=0.4, lar=0.22, ruota=0)
+        # le mensole a squadra tra pilastro e trave
+        for s, xw in ((1, X0 + 0.25), (-1, X1 - 0.25)):
+            asta(f'squadra_{i}_{s}', c, ac2, (xw, H - 1.1, z), (xw + s * 0.8, H - 0.4, z), 0.035)
+    for x in (-2.6, 2.6):
+        for z in PIL_Z:
+            for dx in (-0.08, 0.08):
+                for dz in (-0.08, 0.08):
+                    ch.append(((x + dx, H - 0.405, z + dz), (0, -1, 0)))
+    # ---- le croci di Sant'Andrea sui muri di lato (in alto, sopra le casse), con il corrente
+    for lato, xw in ((-1, X0 + 0.05), (1, X1 - 0.05)):
+        za, zb = PIL_Z
+        scatola(f'corrente_{lato}', c, ac, (0.06, 0.16, zb - za), (xw, 2.15, (za + zb) / 2))
+        for k, (y1, y2) in enumerate(((2.25, H - 0.45), (H - 0.45, 2.25))):
+            asta(f'croce_{lato}_{k}', c, ac2, (xw, y1, za + 0.15), (xw, y2, zb - 0.15), 0.022)
+        cilindro(f'croce_nodo_{lato}', c, ac2, 0.07, 0.03, (xw, (2.25 + H - 0.45) / 2, (za + zb) / 2), asse='x', seg=12)
+        # e una croce piu' corta tra il pilastro e l'angolo di fondo
+        asta(f'croce_fondo_{lato}', c, ac2, (xw, 2.25, Z0 + 0.3), (xw, H - 0.45, za - 0.15), 0.02)
+    # ---- il corrente sul muro di fondo e davanti, sopra il telo
+    scatola('corrente_fondo', c, ac, (W - 0.3, 0.14, 0.06), (0, H - 0.65, Z0 + 0.05))
+    scatola('corrente_davanti', c, ac, (W - 0.3, 0.14, 0.06), (0, H - 0.65, Z1 - 0.05))
+    # ---- la lamiera ondulata in basso su tutti i muri (sopra resta l'intonaco blu che si spella)
+    hl = 1.15
+    lamiera('lamiera_fondo', gs, la, W, hl, (0, 0, Z0 + 0.03), 0)
+    lamiera('lamiera_davanti', gs, la, W, hl, (0, 0, Z1 - 0.03), math.pi, salta=(-5.3, -3.9))   # da dentro la porta e' a x 4.6
+    lamiera('lamiera_dx', gs, la, D, hl, (X1 - 0.03, 0, 0), math.pi / 2)
+    lamiera('lamiera_sx', gs, la, D, hl, (X0 + 0.03, 0, 0), -math.pi / 2)
+    for nome, dim, pos in (('fondo', (W, 0.05, 0.06), (0, hl, Z0 + 0.04)), ('davanti', (W, 0.05, 0.06), (0, hl, Z1 - 0.04)),
+                           ('dx', (0.06, 0.05, D), (X1 - 0.04, hl, 0)), ('sx', (0.06, 0.05, D), (X0 + 0.04, hl, 0))):
+        scatola(f'lamiera_bordo_{nome}', c, ac2, dim, pos)
+    # ---- la pedana di lamiera striata davanti al telo
+    st = mat_acciaio('striata', (0.09, 0.095, 0.1), 0.25)
+    scatola('pedana', c, st, (TELO['w'] + 1.4, 0.05, 1.6), (TELO['x'], 0.025, TELO['z'] + 0.55), smusso=0.006)
+    for k in range(9):
+        x = TELO['x'] - (TELO['w'] + 1.2) / 2 + k * (TELO['w'] + 1.2) / 8
+        ch.append(((x, 0.05, TELO['z'] - 0.2), (0, 1, 0)))
+        ch.append(((x, 0.05, TELO['z'] + 1.3), (0, 1, 0)))
+    chiodi('chiodi', c, ac2, ch)
+    # ---- le strisce di luce fredda sotto le travi (una e' rotta: spenta)
+    fredda = materiale('luce_fredda', (0.8, 0.9, 1.0), 0.3, (0.75, 0.88, 1.0), 9.0)
+    rotta = materiale('luce_rotta', (0.2, 0.22, 0.24), 0.4)
+    for i, x in enumerate((-2.6, 2.6)):
+        for k, (za, zb) in enumerate(((-4.2, -1.4), (0.6, 3.6))):
+            m = rotta if (i, k) == (0, 1) else fredda
+            scatola(f'striscia_{i}_{k}', c, m, (0.07, 0.03, zb - za), (x, H - 0.415, (za + zb) / 2))
+            scatola(f'striscia_guscio_{i}_{k}', c, ac2, (0.12, 0.04, zb - za + 0.1), (x, H - 0.395, (za + zb) / 2))
+    # ---- il neon rosso: ON AIR sul muro di destra, sopra la regia; EXIT sopra la porta
+    neon = materiale('neon_rosso', (0.6, 0.03, 0.02), 0.3, (1.0, 0.06, 0.03), 14.0)
+    tub = materiale('neon_spento', (0.08, 0.02, 0.02), 0.4)
+    testo('neon_onair', c, neon, 'ON AIR', 0.42, (X1 - 0.06, 3.15, -1.6), (math.pi / 2, 0, -math.pi / 2), 0.02)
+    scatola('neon_onair_fondo', c, ac, (0.04, 0.62, 1.95), (X1 - 0.03, 3.15, -1.6))
+    testo('neon_exit', c, neon, 'EXIT', 0.22, (4.6, 2.72, Z1 - 0.08), (math.pi / 2, 0, math.pi), 0.015)
+    scatola('neon_exit_scatola', c, tub, (0.72, 0.3, 0.06), (4.6, 2.72, Z1 - 0.035), smusso=0.005)
+    segno('neon_onair', (X1 - 0.3, 3.15, -1.6))
+    segno('neon_exit', (4.6, 2.72, Z1 - 0.3))
+    # ---- le gabbie delle lampade industriali appese alle traverse (la luce la cuoce Blender)
+    for i, (x, z) in enumerate(((-4.6, PIL_Z[1]), (4.0, PIL_Z[0]))):
+        y = H - 0.95
+        asta(f'gabbia_filo_{i}', c, ac2, (x, H - 0.4, z), (x, y + 0.2, z), 0.008)
+        cilindro(f'gabbia_piatto_{i}', c, ac, 0.26, 0.04, (x, y + 0.18, z), r2=0.08, seg=24)
+        for k in range(6):
+            a = k * math.pi / 3
+            asta(f'gabbia_{i}_{k}', c, ac2, (x + math.cos(a) * 0.2, y + 0.16, z + math.sin(a) * 0.2), (x + math.cos(a) * 0.07, y - 0.12, z + math.sin(a) * 0.07), 0.005)
+        sfera(f'gabbia_bulbo_{i}', c, materiale('bulbo_caldo', (1, 0.8, 0.5), 0.2, (1.0, 0.62, 0.3), 25.0), 0.055, (x, y, z))
+    G['ferro_luci'] = [((-2.6, H - 0.45, (-4.2 - 1.4) / 2), 2.8), ((2.6, H - 0.45, (-4.2 - 1.4) / 2), 2.8), ((2.6, H - 0.45, 2.1), 3.0)]
 
 
 # ================================================================== le cose
@@ -481,6 +662,15 @@ def luci():
     area('riempimento', (0, H - 0.05, 1.0), (0, 0, 1.0), (0.35, 0.5, 0.9), 60, 9, 6)
     # la luce dal muro di destra in fondo (dietro la regia)
     area('fondo_dx', (6.6, 3.2, -4.6), (3.0, 1.0, -1.0), (0.4, 0.55, 1.0), 90, 0.8, 0.8)
+    # il ferro: le strisce di luce fredda sotto le travi (lunghe e strette, verso il basso)
+    for i, (pos, L) in enumerate(G.get('ferro_luci', [])):
+        area(f'striscia_luce_{i}', pos, (pos[0], 0, pos[2]), (0.72, 0.86, 1.0), 140, 0.08, L)
+    # le gabbie delle lampade industriali: calde, basse
+    punto('gabbia_luce_0', (-4.6, H - 1.0, PIL_Z[1]), (1.0, 0.6, 0.3), 35, 0.05)
+    punto('gabbia_luce_1', (4.0, H - 1.0, PIL_Z[0]), (1.0, 0.6, 0.3), 30, 0.05)
+    # il riverbero rosso dei neon
+    punto('neon_onair_luce', (X1 - 0.35, 3.1, -1.6), (1.0, 0.08, 0.04), 22, 0.4)
+    punto('neon_exit_luce', (4.6, 2.65, Z1 - 0.3), (1.0, 0.08, 0.04), 8, 0.2)
 
 
 def anteprima(a):
@@ -505,6 +695,7 @@ def costruisci():
     for k in ('guscio', 'cose', 'vivi', 'segni', 'luci'):
         G[k] = collezione(k.upper())
     guscio()
+    ferro()
     telo(); proiettore(); scrivania(); regia_dj(); telecamera(); sgabello(); cassette(); soffitto(); casse_alte()
     for i, (x, z, yaw, n) in enumerate(((-6.55, 0.4, math.pi / 2, 3), (-6.55, 1.5, math.pi / 2, 2), (-6.55, 3.2, math.pi / 2, 3),
                                         (6.55, 0.6, -math.pi / 2, 2), (6.55, 1.8, -math.pi / 2, 3), (-5.6, -4.5, 0.2, 2))):
