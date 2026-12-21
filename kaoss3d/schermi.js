@@ -13,6 +13,8 @@
    Gli schermi sono muti, tranne con opt.audio (l'atrio): li' il suono
    esce SOLO dallo schermo piu' vicino (due insieme farebbero l'eco),
    leggero, e sale man mano che ti avvicini (opt.volume = il massimo).
+   Con opt.voce = n il suono esce sempre dallo schermo n (e lui fa da
+   orologio per gli altri): un solo audio, che non salta.
 
    IL GIRO (opt.giro = [id, id, ...]): tutti gli schermi mostrano la
    STESSA pubblicita' nello stesso momento; quando finisce passano
@@ -54,8 +56,8 @@ export function schermiVideo(ctx, opt = {}) {
   });
 
   /* uno schermo: la mesh (un piano, centrato, che guarda +z), la sua misura, il video, il materiale quando non c'e' il video */
-  function aggiungi(mesh, w, h, id, mat, titolo = '') {
-    const W = 480, H = Math.round(W * h / w);
+  function aggiungi(mesh, w, h, id, mat, titolo = '', px = 480) {
+    const W = px, H = Math.round(W * h / w);
     const div = document.createElement('div'); div.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0;pointer-events:none;display:none;overflow:hidden;background:#05040a;filter:contrast(1.15) saturate(.85) sepia(.15)`; strato.appendChild(div);
     const S = { mesh, w, h, W, H, id, mat: mat || mesh.material, titolo, div, ifr: null, pronto: false, rotto: false, vol: -1, d: 99, vis: false, ang: [[-w / 2, h / 2], [w / 2, h / 2], [w / 2, -h / 2], [-w / 2, -h / 2]].map(([x, y]) => new THREE.Vector3(x, y, 0.002)) };
     lista.push(S); if (acceso) carica(S); return S;
@@ -133,11 +135,14 @@ export function schermiVideo(ctx, opt = {}) {
     volT -= 0.15; const ripeti = volT <= 0; if (ripeti) volT = 2;   // ogni due secondi si ripete tutto: un video nuovo del giro puo' ripartire muto
     let vic = null;
     for (const S of lista) if (S.pronto && !S.rotto && S.ifr && (!vic || S.d < vic.d)) vic = S;
+    // opt.voce: il suono viene sempre da quello schermo (un solo audio, niente salti); il volume segue lo schermo piu' vicino
+    const dist = vic ? vic.d : 99, voce = opt.voce != null ? lista[opt.voce] : null;
+    if (voce && voce.pronto && !voce.rotto && voce.ifr) vic = voce;
     const max = Math.round(100 * (opt.volume != null ? opt.volume : 0.3));
     for (const S of lista) {
       if (!S.pronto || S.rotto || !S.ifr) continue;
       let v = 0;
-      if (S === vic && gesto && !document.hidden) { const k = Math.min(1, Math.max(0, 1 - (S.d - VICINO) / (LONTANO - VICINO))); v = Math.round(max * k * k / 2) * 2; }
+      if (S === vic && gesto && !document.hidden) { const k = Math.min(1, Math.max(0, 1 - ((voce ? dist : S.d) - VICINO) / (LONTANO - VICINO))); v = Math.round(max * k * k / 2) * 2; }
       if (v === S.vol && !ripeti) continue;
       if (v <= 0) comanda(S, 'mute'); else { comanda(S, 'unMute'); comanda(S, 'setVolume', [v]); }
       S.vol = v;
@@ -148,7 +153,8 @@ export function schermiVideo(ctx, opt = {}) {
   function sincronizza(dt) {
     sincT -= dt; if (sincT > 0) return; sincT = 1;
     const vivi = lista.filter(S => S.pronto && !S.rotto && S.ifr);
-    const capo = vivi.find(S => S.idx != null && S.tempo != null); if (!capo) return;
+    const v0 = opt.voce != null ? lista[opt.voce] : null;   // l'orologio e' lo schermo che suona: il suono non salta mai
+    const capo = (v0 && vivi.includes(v0) && v0.idx != null && v0.tempo != null) ? v0 : vivi.find(S => S.idx != null && S.tempo != null); if (!capo) return;
     const ora = capo.tempo + (performance.now() - capo.tempoA) / 1000;
     for (const S of vivi) {
       if (S === capo) continue;

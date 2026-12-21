@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Comprime i .glb dell'hangar per il sito (meshopt + quantizzazione: ~3 volte più piccoli)
 # e fa la versione 2048 della AO dell'hangar.
-# Uso, dopo aver rifatto un modello con Blender:  bash kaoss3d/blender/comprimi.sh [ragno lumaca statua hangar pile]
+# Uso, dopo aver rifatto un modello con Blender:  bash kaoss3d/blender/comprimi.sh [ragno lumaca statua hangar cumuli cumuli_lo porte]
 # Serve Node (npx scarica @gltf-transform/cli la prima volta) e Python con Pillow.
 set -e
 cd "$(dirname "$0")/../hangar"
-modelli=${@:-ragno lumaca statua hangar pile}
+modelli=${@:-ragno lumaca statua hangar cumuli cumuli_lo porte}
 for m in $modelli; do
   # ragno, lumaca e statua: prima una semplificazione leggera (metà triangoli, errore 0,08%), poi meshopt
   case $m in ragno|lumaca|statua) npx -y @gltf-transform/cli@4 simplify "$m.glb" "$m.glb" --ratio 0.5 --error 0.0008 ;; esac

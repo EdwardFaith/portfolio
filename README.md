@@ -834,10 +834,20 @@ il resto (materiali, luci, scritte, mappa, animazioni) è in JavaScript.
 - **L'hangar** (`blender/hangar.py` → `hangar/hangar.glb`): 20 × 38 m, muri di 9 m e capriate ad arco
   fino a 12,8 m. Pilastri, croci di Sant'Andrea, la passerella in alto, le strisce di luce fredda,
   grate e lamiera mandorlata per terra, AO cotta in Blender (cotta a 4096, pubblicata a 2048).
-- **Le porte** I–VI sono porte stagne con le ante che scorrono quando entri; sopra, l'EXIT rosso
-  e il simbolo al neon. La V (Codice) è in fondo, sotto il muro degli schermi.
-- **Il muro degli schermi**: 17 schermi con l'alone rosso. I tre grandi passano i video del muro
-  dei tubi (sul telefono solo quello centrale), gli altri la neve o la scritta rossa che scorre.
+- **Le porte** I–VI sono porte stagne con le ante che scorrono quando entri; sopra, l'EXIT, la barra
+  di luce e il simbolo al neon, **tutti rossi**. La V è in fondo, sotto il muro degli schermi, e porta
+  alla hall dell'hotel: sopra ha solo il neon **HOTEL** (niente EXIT, niente simbolo).
+  Ogni porta fa capire cosa c'è dentro: le ante sono dipinte (`kaoss3d/porte.js`, canvas: il profilo
+  col punto di domanda, la radio ON AIR, l'occhio a pixel REC, la luna e il pianeta, la chiave
+  dell'hotel con «NON DISTURBARE», il coniglio con le ali) e attorno ci sono oggetti fatti in Blender
+  (`blender/porte.py` → `hangar/porte.glb`, ~230 KB): l'attaccapanni e lo specchio per Chi sono, le
+  casse, l'antenna e il microfono per la radio, la pila di TV con la neve e la cinepresa per Visual,
+  il telescopio e il pianeta appeso che gira per il Cosmo, il carrello dei bagagli, il campanello e il
+  tappeto rosso per l'hotel, il cavalletto, la matita gigante e i barattoli per le Illustrazioni.
+  Toccarli è come toccare la porta.
+- **Il muro degli schermi**: 17 schermi con l'alone rosso, **tutti con lo stesso video** del muro
+  dei tubi (anche sul telefono), sincronizzati, con **un solo audio**: viene dallo schermo grande al
+  centro, il volume va con la distanza dallo schermo più vicino; gli altri sono muti.
 - **La scultura** (`blender/statua.py`): un fascio di cavi intrecciati che sale dal basamento e si
   apre in un sole con l'occhio. Immobile, al centro, sotto un faro con l'ombra.
 - **Il ragno e la lumaca** (`blender/ragno.py`, `blender/lumaca.py`) girano per il pavimento,
@@ -848,22 +858,23 @@ il resto (materiali, luci, scritte, mappa, animazioni) è in JavaScript.
   al centro, mobili ai lati) che scendono alla metro: arrivato in cima, scendi.
 - **Restano** le scritte («anche i conigli hanno le ali» e le frasi del libro) e la mappa della
   metro sul muro di destra.
-- **I mucchi** (`blender/pile.py` → `hangar/pile.glb` + `hangar/pile.json`, in JS `kaoss3d/pile.js`):
-  dodici cumuli di **denti da latte e lampadine a incandescenza bruciate**, alti 2,3–4 m, lungo i
-  muri tra le porte, negli angoli e accanto al muro degli schermi; il centro resta libero (si
-  cammina, e ci girano il ragno e la lumaca). Blender modella i pezzi (incisivi, canini, molari, puliti
-  o col sangue secco e qualche carie; lampadine intere, fumé, rotte, spaccate, a globo, le schegge)
-  e li ammucchia: ~9200 pezzi, posati sul nucleo di ogni cumulo quasi tutti adagiati sul pendio, più
-  quelli rotolati giù e qualcuno sparso per terra (mai davanti alle porte). `pile.json` dice dove sta
-  ogni pezzo; `pile.js` ne fa degli InstancedMesh (~30 chiamate di disegno per tutti). Due lampadine
-  per cumulo sono **ancora accese**: ronzano, ogni tanto sfarfallano, qualcuna sta morendo; sul
-  computer quattro luci calde vere le seguono. Sul telefono restano i pezzi in superficie, poco più
-  di un terzo. Si caricano dopo l'hangar (non lo fanno aspettare); pesano ~250 KB + ~165 KB (gzip).
-  Toccare un mucchio fa parlare; non ci si cammina dentro.
+- **I cumuli** (`blender/cumuli.py` → `hangar/cumuli.glb`, sul telefono `hangar/cumuli_lo.glb`; in JS
+  `kaoss3d/cumuli.js`): dodici cumuli **tecnologici**, alti 2,2–3,7 m, lungo i muri tra le porte, negli
+  angoli e accanto al muro degli schermi; il centro resta libero. Sono cupole fitte di **cavi** neri,
+  rossi, gialli, blu (fasci che avvolgono il cumulo da un lato del muro all'altro, distribuiti in
+  altezza perché coprano tutto, le matasse alla base, qualcuno che scende e si arriccia per terra),
+  guaine corrugate, fascette imbullonate, raccordi d'ottone ai capi, e in mezzo **viti, bulloni, dadi,
+  rondelle** e piastre imbullonate (anche rotolati per terra attorno), morsetti, alette, scatole,
+  ingranaggi, gomiti, molle, e gli **occhi**: palpebre di ferro rivettate a mandorla col vetro. Blender
+  fa tre forme (A, B, C: ~80k, 60k, 80k triangoli; sul telefono un terzo) con l'occlusione cotta nei
+  colori dei vertici; `cumuli.js` le ripete, ruotate, scalate e specchiate. Qualche occhio è **acceso**:
+  ronza, ogni tanto sfarfalla, uno su quattro sta morendo; sul computer quattro luci vere li seguono.
+  Si caricano dopo l'hangar (non lo fanno aspettare); pesano ~2,4 MB (telefono ~1,1 MB).
+  Toccare un cumulo fa parlare; non ci si cammina dentro.
 - **Le texture** che si ripetono (metallo, carbonio, lamiera, cemento) le fa `blender/texture.py`.
 - **I .glb sono compressi** (meshopt): dopo aver rifatto un modello, `bash kaoss3d/blender/comprimi.sh <nome>`
   (ragno, lumaca e statua vengono prima semplificati a metà triangoli: da usare solo su un .glb appena
-  uscito da Blender). Il peso è tenuto d'occhio: tutto l'atrio scarica ~9,5 MB.
+  uscito da Blender). Il peso è tenuto d'occhio: tutto l'atrio scarica ~11 MB sul computer, ~10 MB sul telefono.
   La compressione sposta l'origine dei pezzi senza figli: per questo `hangar.js` ruota dei perni
   suoi (caviglie, occhi), non i pezzi.
 - `kaoss3d/corridoio.js` (il vecchio atrio) resta solo perché cucina e gioco1 usano `muroCurato`.
