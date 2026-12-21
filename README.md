@@ -834,6 +834,10 @@ il resto (materiali, luci, scritte, mappa, animazioni) è in JavaScript.
 - **L'hangar** (`blender/hangar.py` → `hangar/hangar.glb`): 20 × 38 m, muri di 9 m e capriate ad arco
   fino a 12,8 m. Pilastri, croci di Sant'Andrea, la passerella in alto, le strisce di luce fredda,
   grate e lamiera mandorlata per terra, AO cotta in Blender (cotta a 4096, pubblicata a 2048).
+- **Il pavimento è a scacchi**: piastrelle bianche e nere da 50 cm, vecchie (bianco ingiallito, fughe
+  sporche, crepe, angoli scheggiati, qualcuna che manca, aloni d'acqua e d'olio, polvere), un po'
+  lucide: ci si specchiano i neon rossi. Le disegna `hangar.js` su un canvas (2048 sul computer,
+  1024 sul telefono): niente da scaricare.
 - **Le porte** I–VI sono porte stagne con le ante che scorrono quando entri; sopra, l'EXIT, la barra
   di luce e il simbolo al neon, **tutti rossi**. La V è in fondo, sotto il muro degli schermi, e porta
   alla hall dell'hotel: sopra ha solo il neon **HOTEL** (niente EXIT, niente simbolo).

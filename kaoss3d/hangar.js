@@ -197,6 +197,57 @@ function simbolo(id) {
   return new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.56), new THREE.MeshBasicMaterial({ map: toTex(c), transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
 }
 /* la macchia di luce rossa dietro un'insegna o uno schermo (finta: le luci vere sul telefono costano) */
+/* il pavimento a scacchi: piastrelle bianche e nere da 50 cm, vecchie. Il bianco è ingiallito,
+   il nero opaco; le fughe sporche, qualche piastrella crepata, scheggiata o che manca (sotto il
+   cemento), aloni d'acqua e d'olio, il nero dei passi. Una tela per 16 × 16 piastrelle (8 m). */
+function piastrelle(px) {
+  const c = document.createElement('canvas'); c.width = c.height = px;
+  const f = c.getContext('2d'), N = 16, L = px / N, R = rng(4242), fuga = Math.max(1, L * 0.035);
+  f.fillStyle = '#2a2826'; f.fillRect(0, 0, px, px);   // la malta
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = i * L, y = j * L, bianca = (i + j) % 2 === 0, r = R();
+    if (r < 0.025) {   // manca: il cemento sotto, coi bordi rotti
+      f.fillStyle = '#3b3935'; f.fillRect(x + fuga, y + fuga, L - 2 * fuga, L - 2 * fuga);
+      for (let k = 0; k < 40; k++) { f.fillStyle = `rgba(${R() < 0.5 ? '20,19,18' : '90,86,80'},${0.2 + R() * 0.3})`; f.fillRect(x + R() * L, y + R() * L, 1 + R() * L * 0.06, 1 + R() * L * 0.06); }
+      continue;
+    }
+    const v = bianca ? 196 + R() * 22 : 16 + R() * 10;
+    f.fillStyle = bianca ? `rgb(${v},${v * 0.975},${v * 0.92})` : `rgb(${v},${v},${v * 1.04})`;
+    f.fillRect(x + fuga, y + fuga, L - 2 * fuga, L - 2 * fuga);
+    // la patina: più sporca verso i bordi
+    const g = f.createRadialGradient(x + L / 2, y + L / 2, L * 0.15, x + L / 2, y + L / 2, L * 0.75);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, bianca ? 'rgba(60,50,35,.28)' : 'rgba(80,80,80,.1)');
+    f.fillStyle = g; f.fillRect(x + fuga, y + fuga, L - 2 * fuga, L - 2 * fuga);
+    if (R() < 0.12) {   // la crepa
+      f.strokeStyle = bianca ? 'rgba(40,36,30,.75)' : 'rgba(110,110,110,.45)'; f.lineWidth = Math.max(1, L * 0.008);
+      f.beginPath(); let cx = x + R() * L, cy = y + (R() < 0.5 ? fuga : L - fuga); f.moveTo(cx, cy);
+      for (let k = 0; k < 6; k++) { cx += (R() - 0.5) * L * 0.35; cy += (cy < y + L / 2 ? 1 : -1) * L * 0.16; f.lineTo(cx, cy); }
+      f.stroke();
+    }
+    if (R() < 0.08) {   // l'angolo scheggiato
+      const ax = x + (R() < 0.5 ? fuga : L - fuga), ay = y + (R() < 0.5 ? fuga : L - fuga), s = L * (0.08 + R() * 0.12);
+      f.fillStyle = '#2f2d2a'; f.beginPath(); f.moveTo(ax, ay); f.lineTo(ax + (ax < x + L / 2 ? s : -s), ay); f.lineTo(ax, ay + (ay < y + L / 2 ? s : -s)); f.fill();
+    }
+  }
+  // gli aloni: acqua, olio, ruggine, e il grigio dei passi
+  for (let k = 0; k < 26; k++) {
+    const x = R() * px, y = R() * px, r = L * (0.4 + R() * 2.2), tipo = R();
+    const col = tipo < 0.45 ? '30,26,20' : tipo < 0.7 ? '10,10,12' : tipo < 0.85 ? '90,45,20' : '120,115,105';
+    const g = f.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(${col},${0.12 + R() * 0.2})`); g.addColorStop(0.7, `rgba(${col},${0.05 + R() * 0.08})`); g.addColorStop(1, `rgba(${col},0)`);
+    f.fillStyle = g; f.fillRect(x - r, y - r, 2 * r, 2 * r);
+    // il bordo dell'alone d'acqua, secco
+    if (tipo < 0.45 && R() < 0.6) { f.strokeStyle = `rgba(${col},.18)`; f.lineWidth = Math.max(1, L * 0.01); f.beginPath(); f.arc(x, y, r * 0.72, 0, Math.PI * 2); f.stroke(); }
+  }
+  for (let k = 0; k < px * 3; k++) {   // la polvere
+    f.fillStyle = R() < 0.6 ? `rgba(0,0,0,${R() * 0.18})` : `rgba(255,250,240,${R() * 0.08})`;
+    f.fillRect(R() * px, R() * px, 1 + R() * 1.5, 1 + R() * 1.5);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(0.25, 0.25);   // gli UV del pavimento vanno a 2 m: la tela (8 m) ogni 4 unità
+  return t;
+}
+
 function alone(forte = 0.55) {
   const c = canvas(128, 128), f = c.getContext('2d'), gr = f.createRadialGradient(64, 64, 2, 64, 64, 64);
   gr.addColorStop(0, `rgba(255,40,20,${forte})`); gr.addColorStop(0.55, `rgba(200,20,10,${forte * 0.3})`); gr.addColorStop(1, 'rgba(200,20,10,0)'); f.fillStyle = gr; f.fillRect(0, 0, 128, 128);
@@ -285,6 +336,10 @@ export async function buildHangar(scene, ctx) {
       m = new THREE.MeshStandardMaterial({ color: lin(...c), metalness: met, roughness: tx ? ru / 0.55 : ru });
       if (tx) { const T = TEX[tx]; m.map = T.col; m.roughnessMap = T.orm; m.normalMap = T.nor; m.normalScale.set(0.8, 0.8); }
       if (aoMap) { m.aoMap = aoMap; m.aoMapIntensity = 1; }
+      if (k === 'pavimento') {   // le piastrelle a scacchi, lucide quel tanto che basta a specchiare i neon
+        m.map = piastrelle(hi ? 2048 : 1024); m.map.anisotropy = hi ? 8 : 2;
+        m.color.setRGB(0.4, 0.4, 0.4); m.roughness = 0.42; m.normalScale.set(0.35, 0.35);
+      }
     }
     m.name = k; tuttiMat.push(m); return m;
   };
