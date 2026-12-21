@@ -863,7 +863,7 @@ il resto (materiali, luci, scritte, mappa, animazioni) è in JavaScript.
 - **Restano** le scritte («anche i conigli hanno le ali» e le frasi del libro) e la mappa della
   metro sul muro di destra.
 - **I cumuli** (`blender/cumuli.py` → `hangar/cumuli.glb`, sul telefono `hangar/cumuli_lo.glb`; in JS
-  `kaoss3d/cumuli.js`): dodici cumuli **tecnologici**, alti 2,2–3,7 m, lungo i muri tra le porte, negli
+  `kaoss3d/cumuli.js`): undici cumuli **tecnologici**, alti 2,2–3,7 m, lungo i muri tra le porte, negli
   angoli e accanto al muro degli schermi; il centro resta libero. Sono cupole fitte di **cavi** neri,
   rossi, gialli, blu (fasci che avvolgono il cumulo da un lato del muro all'altro, distribuiti in
   altezza perché coprano tutto, le matasse alla base, qualcuno che scende e si arriccia per terra),

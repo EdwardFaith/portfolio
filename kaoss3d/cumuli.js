@@ -18,7 +18,7 @@ const FRASI = [
 ];
 // cx, cz, quanto esce dal muro (rx), quanto è lungo sul muro (rz), alto, forma, specchiato
 const CUMULI = [
-  [-9.0, -11.0, 2.7, 1.75, 3.5, 'A', 0], [9.0, -11.0, 2.6, 1.75, 3.2, 'A', 1],
+  [9.0, -11.0, 2.6, 1.75, 3.2, 'A', 1],   // a sinistra, tra Chi sono e Visual, niente: lì ci sono i televisori
   [-9.0, -19.0, 2.8, 1.7, 4.0, 'A', 1], [9.0, -19.0, 2.7, 1.7, 3.7, 'A', 0],
   [-9.1, -2.75, 2.3, 1.3, 2.7, 'B', 0], [9.1, -2.75, 2.3, 1.3, 2.5, 'B', 1],
   [-9.1, -26.9, 2.3, 1.2, 2.7, 'B', 1], [9.1, -26.9, 2.3, 1.2, 2.9, 'B', 0],
