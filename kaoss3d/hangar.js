@@ -25,7 +25,7 @@ import { decoroAnte, dipinto, foglio, onAir, zerbino } from './porte.js?v=1';
 export const Y = -80;
 // la pianta (uguale a blender/hangar.py): x da -10 a 10, z da +4 (la stazione) a -34 (il muro degli schermi)
 const X0 = -10, X1 = 10, ZF = 4, ZB = -34, ZS = -15, PX = 3.6, ZT = 2.3;
-const CARTELLA = new URL('./hangar/', import.meta.url).href, VER = '?v=4';
+const CARTELLA = new URL('./hangar/', import.meta.url).href, VER = '?v=5';
 
 /* frasi dal libro «anche i conigli hanno le ali» */
 const FRASI = [
@@ -475,7 +475,7 @@ export async function buildHangar(scene, ctx) {
     }
     // dove non si passa: gli oggetti ai lati della porta (e il microfono della radio)
     const ostacolo = (lx, lz, lw, ld) => { const v = new THREE.Vector3(lx, 0, lz).applyAxisAngle(Y_AX, ry).add(pos); const lato = Math.abs(Math.sin(ry)) > 0.5; colliders.push({ x: v.x, z: v.z, w: lato ? ld : lw, d: lato ? lw : ld }); };
-    if (tema) { ostacolo(-2.3, 0.7, 1.3, 1.4); ostacolo(2.3, 0.7, 1.3, 1.4); }
+    if (tema) { ostacolo(-2.3, 0.7, 1.3, 1.4); if (p.id !== 'chi') ostacolo(2.3, 0.7, 1.3, 1.4); }   // a destra di Chi sono non c'è più niente
     if (tema && p.id === 'kaoss') ostacolo(-1.35, 1.25, 0.5, 0.5);
     if (tema && p.id === 'illustrazioni') ostacolo(-1.35, 0.85, 0.7, 0.8);
   });

@@ -5,7 +5,7 @@ centro della soglia, x lungo la porta, -y verso l'hangar, z in su; in three.js i
 dentro il 'quadro' della porta e si allinea da solo). Dentro, un pezzo per materiale:
 'tema_<id>_<materiale>'. Le cose che si muovono o si dipingono in JS hanno un nome loro.
 
-  I    chi           l'attaccapanni col cappotto e il cappello, lo specchio, lo zerbino
+  I    chi           l'attaccapanni col cappotto e il cappello, lo zerbino
   II   kaoss         le casse (due torri), il microfono sull'asta, l'antenna, i cavi, la scatola ON AIR
   III  visual        la pila di televisori a tubo (lo schermo: 'tv_schermo'), la cinepresa sul treppiede
   IV   cosmo         il telescopio puntato in alto, il pianeta con l'anello appeso ('pianeta_cosmo')
@@ -104,19 +104,6 @@ def chi():
     o.append(cilindro('cappello', 0.12, 0.13, (x + 0.12, y - 0.02, 2.01), (0.25, 0, 0), M['scuro'], 14, r2=0.105))
     o.append(cilindro('falda', 0.2, 0.012, (x + 0.12, y - 0.015, 1.945), (0.25, 0, 0), M['scuro'], 18))
     metti(i, *o)
-    # lo specchio ovale in piedi, a destra, girato un po' verso chi arriva
-    x, y = 2.15, -0.35
-    s = [toro('cornice', 1.0, 0.045, (0, 0, 0), (math.pi / 2, 0, 0), M['ottone'], 36, 8)]
-    s[0].scale = (0.36, 0.62, 0.36)   # ovale (dopo la rotazione: x e z)
-    lastra = cilindro('lastra', 1.0, 0.01, (0, 0.006, 0), (math.pi / 2, 0, 0), M['specchio'], 32); lastra.scale = (0.35, 0.6, 1)
-    s.append(lastra)
-    retro = cilindro('retro', 1.0, 0.02, (0, 0.025, 0), (math.pi / 2, 0, 0), M['legno'], 32); retro.scale = (0.37, 0.63, 1); s.append(retro)
-    for o2 in s: o2.location.z += 1.25; o2.location.x += x; o2.location.y += y
-    for sx in (-1, 1):
-        s.append(tubo('gamba', [(x + sx * 0.38, y, 1.3), (x + sx * 0.4, y - 0.05, 0.6), (x + sx * 0.42, y - 0.22, 0.0)], 0.022, M['legno'], 6, 3))
-        s.append(cilindro('perno', 0.03, 0.05, (x + sx * 0.38, y, 1.25), (0, math.pi / 2, 0), M['ottone'], 10))
-    s.append(tubo('traverso', [(x - 0.41, y - 0.12, 0.3), (x + 0.41, y - 0.12, 0.3)], 0.015, M['legno'], 6, 1))
-    gira(s, 0.35, (x, y, 0)); metti(i, *s)
     # lo zerbino davanti
     metti(i, cubo('zerbino', (1.7, 0.85, 0.025), (0, -0.85, 0.0125), mat=M['gomma'], smusso=0.008))
 

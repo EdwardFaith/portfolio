@@ -844,7 +844,7 @@ il resto (materiali, luci, scritte, mappa, animazioni) è in JavaScript.
   Ogni porta fa capire cosa c'è dentro: le ante sono dipinte (`kaoss3d/porte.js`, canvas: il profilo
   col punto di domanda, la radio ON AIR, l'occhio a pixel REC, la luna e il pianeta, la chiave
   dell'hotel con «NON DISTURBARE», il coniglio con le ali) e attorno ci sono oggetti fatti in Blender
-  (`blender/porte.py` → `hangar/porte.glb`, ~230 KB): l'attaccapanni e lo specchio per Chi sono, le
+  (`blender/porte.py` → `hangar/porte.glb`, ~230 KB): l'attaccapanni col cappotto per Chi sono, le
   casse, l'antenna e il microfono per la radio, la pila di TV con la neve e la cinepresa per Visual,
   il telescopio e il pianeta appeso che gira per il Cosmo, il carrello dei bagagli, il campanello e il
   tappeto rosso per l'hotel, il cavalletto, la matita gigante e i barattoli per le Illustrazioni.
