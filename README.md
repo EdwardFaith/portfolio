@@ -825,9 +825,38 @@ rimescola e si continua.
 
 
 
-### L'atrio del museo: da qui parte il sito 3D
+### L'hangar: il nuovo atrio, da qui parte il sito 3D
 
-Il sito 3D (`radio-kaoss.html`) ora comincia nell'**atrio** (`kaoss3d/corridoio.js`),
+L'atrio ora è un **hangar** (`kaoss3d/hangar.js`). I modelli sono fatti in Blender, con script Python
+in `kaoss3d/blender/` (si rifanno con `blender -b -P <file>.py`, `-- --foto` fa anche un'anteprima);
+il resto (materiali, luci, scritte, mappa, animazioni) è in JavaScript.
+
+- **L'hangar** (`blender/hangar.py` → `hangar/hangar.glb`): 20 × 38 m, muri di 9 m e capriate ad arco
+  fino a 12,8 m. Pilastri, croci di Sant'Andrea, la passerella in alto, le strisce di luce fredda,
+  grate e lamiera mandorlata per terra, AO cotta in Blender (4096 sul computer, 2048 sul telefono).
+- **Le porte** I–VI sono porte stagne con le ante che scorrono quando entri; sopra, l'EXIT rosso
+  e il simbolo al neon. La V (Codice) è in fondo, sotto il muro degli schermi.
+- **Il muro degli schermi**: 17 schermi con l'alone rosso. I tre grandi passano i video del muro
+  dei tubi (sul telefono solo quello centrale), gli altri la neve o la scritta rossa che scorre.
+- **La scultura** (`blender/statua.py`): un fascio di cavi intrecciati che sale dal basamento e si
+  apre in un sole con l'occhio. Immobile, al centro, sotto un faro con l'ombra.
+- **Il ragno e la lumaca** (`blender/ragno.py`, `blender/lumaca.py`) girano per il pavimento,
+  lontani dalla scultura e da te. Il ragno cammina a gruppi di quattro zampe (IK a due ossa in
+  JS: i piedi restano fermi per terra); se ti avvicini si ferma e ti guarda. La lumaca va piano,
+  il corpo pulsa, le telecamere sugli steli ti seguono e, troppo vicino, gli steli si ritirano.
+- **Alle spalle di chi arriva**: i tornelli, il portale con l'insegna LIMINAL e le scale (fissa
+  al centro, mobili ai lati) che scendono alla metro: arrivato in cima, scendi.
+- **Restano** le scritte («anche i conigli hanno le ali» e le frasi del libro) e la mappa della
+  metro sul muro di destra.
+- **Le texture** che si ripetono (metallo, carbonio, lamiera, cemento) le fa `blender/texture.py`.
+- **I .glb sono compressi** (meshopt): dopo aver rifatto un modello, `bash kaoss3d/blender/comprimi.sh`.
+  La compressione sposta l'origine dei pezzi senza figli: per questo `hangar.js` ruota dei perni
+  suoi (caviglie, occhi), non i pezzi.
+- `kaoss3d/corridoio.js` (il vecchio atrio) resta solo perché cucina e gioco1 usano `muroCurato`.
+
+### L'atrio di prima (corridoio.js)
+
+Il sito 3D (`radio-kaoss.html`) comincia nell'**atrio** (prima `kaoss3d/corridoio.js`, ora l'hangar sopra),
 non più nella sala di Radio KaOsS. È l'ingresso di una stazione della metro
 abbandonata diventata museo dell'orrore: tornelli e il cartello MUSEO DELLE STANZE,
 piastrelle, volta a botte con le costole di ferro, colonne, cavi.

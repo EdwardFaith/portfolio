@@ -17,7 +17,7 @@ import { KAOSS } from '../stanza/dati.js';
 import { buildNotte, SUN_FROM } from './notte.js';
 import { buildSala } from './sala.js?v=2';
 import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=3';
-import { buildCorridoio, Y as CORR_Y } from './corridoio.js?v=12';
+import { buildHangar, Y as CORR_Y } from './hangar.js?v=1';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js';
 import { createSentinella } from './sentinella.js';
@@ -65,7 +65,7 @@ async function build() {
   /* la versione delle texture di una stanza: quando una stanza cambia i suoi canvas (ne aggiunge, li
      riordina), le immagini cotte prima non valgono piu'. Si alza il numero: il vecchio manifest per
      quella stanza non si usa (si disegna dal vivo, giusto) finche' non la si cuoce di nuovo. */
-  const VERSIONE_TEX = { fuori: 3, gioco2: 2, corridoio: 6, live: 2 }, chiaveTex = z => VERSIONE_TEX[z] ? z + 'v' + VERSIONE_TEX[z] : z;
+  const VERSIONE_TEX = { fuori: 3, gioco2: 2, corridoio: 7, live: 2 }, chiaveTex = z => VERSIONE_TEX[z] ? z + 'v' + VERSIONE_TEX[z] : z;
   if (COTTURA) registraCottura((ZONE_PARTE[PARTE] || []).map(chiaveTex));
   if ((!COTTURA || PARTE !== 'base') && !/[?&]senzacache\b/.test(location.search)) {
     status('le immagini…');
@@ -129,9 +129,9 @@ async function build() {
   ctx.salire = () => conCaricamento('sala', 'radio kaoss', davantiPorta, 'di nuovo nella sala');
   ctx.alLive = scendi;   // la mappa della metropolitana del corridoio porta anche qui
   /* il corridoio: l'hub del sito 3D. La porta della sala torna lì. */
-  status('il corridoio…'); await tick();
+  status('l\'hangar…'); await tick();
   ambito(chiaveTex('corridoio'));
-  const corridoio = buildCorridoio(scene, ctx);
+  const corridoio = await buildHangar(scene, ctx);   // l'atrio: l'hangar (i modelli di Blender in kaoss3d/hangar/)
   limitaLuci(corridoio.group, 7);
   interact.push(...corridoio.interact);
   if (door) { door.label = 'la porta · torna nell\'atrio del museo'; door.action = () => viaggio.go(corridoio.porta.kaoss.view, () => say('l\'atrio del museo')); }
@@ -483,7 +483,7 @@ async function build() {
   $('istruzioni').innerHTML = touch
     ? 'muovi il telefono o trascina il dito per guardarti intorno<br>cammina con la levetta · tocca le cose da vicino'
     : 'clicca per prendere il mouse: muovi il mouse per guardarti intorno · W A S D o le frecce per camminare<br>clic su quello che hai al centro per usarlo · Esc libera il mouse';
-  const benvenuto = { live: 'La stanza del live. Sulla parete c\'è lo schermo di Radio KaOsS live.', corridoio: 'L\'atrio del museo. Ogni porta è una stanza del sito; alle tue spalle, all\'ingresso, le scale scendono alla metro; in fondo la porta dell\'hotel.', sala: 'La sala di Radio KaOsS. Al bancone c\'è chi trasmette: vai a sentirlo.' };
+  const benvenuto = { live: 'La stanza del live. Sulla parete c\'è lo schermo di Radio KaOsS live.', corridoio: 'L\'hangar, l\'atrio del museo. Ogni porta è una stanza del sito; alle tue spalle, oltre i tornelli, le scale scendono alla metro; in fondo, sotto gli schermi, la porta dell\'hotel.', sala: 'La sala di Radio KaOsS. Al bancone c\'è chi trasmette: vai a sentirlo.' };
   /* le cose che il browser concede solo dopo un gesto (schermo intero, giroscopio
      sugli iPhone, l'audio): si chiedono al primo tocco, una volta sola */
   let gestoFatto = false;

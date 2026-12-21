@@ -35,6 +35,7 @@ const MIME = {
   ".png": "image/png",
   ".gif": "image/gif",
   ".webp": "image/webp",
+  ".glb": "model/gltf-binary",
   ".avif": "image/avif",
   ".svg": "image/svg+xml",
   ".ico": "image/x-icon",
