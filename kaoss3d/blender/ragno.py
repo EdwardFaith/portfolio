@@ -235,7 +235,7 @@ for lato in (1, -1):
         anca = coxa(f'anca_{nome}')
         yaw = math.radians(IMBARDATA[i]) * lato
         # la zampa punta lungo +X locale; di qua (lato -1) giro di 180 gradi
-        rz = (-yaw) if lato > 0 else math.pi + yaw
+        rz = (-yaw) if lato > 0 else math.pi - yaw   # a sinistra lo specchio della destra (yaw ha già il segno del lato)
         anca.location = hip; anca.rotation_euler = (0, 0, rz); anca.parent = radice
         d = [1.12, 1.18, 1.16, 1.12][i]
         a1, a2 = ik2(d, (LP * 0.92 - 0.03) - hip.z, LF, LT)

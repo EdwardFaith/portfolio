@@ -23,7 +23,7 @@ import { schermiVideo } from './schermi.js?v=5';
 export const Y = -80;
 // la pianta (uguale a blender/hangar.py): x da -10 a 10, z da +4 (la stazione) a -34 (il muro degli schermi)
 const X0 = -10, X1 = 10, ZF = 4, ZB = -34, ZS = -15, PX = 3.6, ZT = 2.3;
-const CARTELLA = new URL('./hangar/', import.meta.url).href, VER = '?v=1';
+const CARTELLA = new URL('./hangar/', import.meta.url).href, VER = '?v=2';
 
 /* frasi dal libro «anche i conigli hanno le ali» */
 const FRASI = [
@@ -108,6 +108,7 @@ function zampe(root) {
       const pp = perno(piede, v);   // il perno della caviglia (senza rotazione propria: la dà l'IK)
       root.worldToLocal(v);
       const casa = new THREE.Vector3(v.x, CAVIGLIA, v.z);
+      if (lato === 'S') { const d = gambe.find(q => q.anca.name === 'anca_D' + i); if (d) casa.set(-d.casa.x, CAVIGLIA, d.casa.z); }   // a sinistra: lo specchio della destra
       gambe.push({ anca, femore, tibia, piede: pp, casa, gruppo: (i + li) % 2, piedeW: new THREE.Vector3(), da: new THREE.Vector3(), a: new THREE.Vector3(), passo: -1 });
     }
   });
@@ -117,7 +118,7 @@ const _t = new THREE.Vector3(), _h = new THREE.Vector3();
 function ik(g, pW) {
   _t.copy(pW); g.anca.parent.worldToLocal(_t);
   const dx = _t.x - g.anca.position.x, dz = _t.z - g.anca.position.z, dy = _t.y - g.anca.position.y;
-  g.anca.rotation.y = Math.atan2(-dz, dx);
+  g.anca.rotation.set(0, Math.atan2(-dz, dx), 0);   // tutta la rotazione: un'anca girata di più di 90° nel .glb arriva come (π, y, π)
   const d = Math.hypot(dx, dz), L = Math.min(LF + LT - 0.01, Math.max(0.35, Math.hypot(d, dy)));
   const th = Math.atan2(dy, d);
   const a = Math.acos(Math.min(1, Math.max(-1, (LF * LF + L * L - LT * LT) / (2 * LF * L))));
