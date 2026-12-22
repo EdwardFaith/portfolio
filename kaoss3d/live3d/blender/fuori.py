@@ -37,6 +37,7 @@ CAMERE = {
     'sotto': ((0.6, 1.6, 50.6), (0.0, 3.2, 53.6), 14),
     'schermo': ((-6.0, 1.7, 4.0), (21.0, 24.0, 0.0), 16),
     'torre': ((10.0, 1.7, 9.0), (21.3, 22.0, 15.0), 18),
+    'via': ((0.8, 1.6, 21.5), (-0.2, 7.5, 35.0), 20),
 }
 
 
@@ -181,6 +182,51 @@ def traliccio():
     f.fai('passerella_telaio', ac)
 
 
+# ================================================================== le passerelle sopra la via dei manifesti
+VX = 2.6   # le facciate della via, a x +-2.6 (da z 21.2 a 43; la rientranza buia a est fra z 29.4 e 32.6)
+PASSERELLE = ((27.2, 7.4, 0.0), (33.6, 10.6, 0.05), (41.0, 6.8, -0.03))   # z, altezza, quanto pende
+
+
+def passerelle():
+    ac = mat_acciaio('acciaio_passerelle', (0.075, 0.068, 0.06), 0.8)
+    gr = mat_acciaio('grigliato_passerelle', (0.035, 0.034, 0.033), 0.5)
+    ch = []
+    for i, (zc, y0, pend) in enumerate(PASSERELLE):
+        f = Fasci(); d = Fasci(); xa, xb = -VX - 0.15, VX + 0.15
+        yy = lambda x: y0 + pend * (x - xa) / (xb - xa) * 2   # un po' storta: s'e' assestata male
+        for s in (-1, 1):   # le due travi reticolari ai lati
+            z = zc + s * 0.62
+            f.barra((xa, yy(xa), z), (xb, yy(xb), z), 0.1, 0.12)
+            f.barra((xa, yy(xa) + 1.1, z), (xb, yy(xb) + 1.1, z), 0.08, 0.1)
+            n = 8
+            for k in range(n + 1):
+                x = xa + (xb - xa) * k / n
+                f.barra((x, yy(x), z), (x, yy(x) + 1.1, z), 0.05)
+                if k < n:
+                    x2 = xa + (xb - xa) * (k + 1) / n
+                    a, b = ((x, yy(x), z), (x2, yy(x2) + 1.1, z)) if k % 2 == 0 else ((x, yy(x) + 1.1, z), (x2, yy(x2), z))
+                    f.barra(a, b, 0.04)
+                if 0 < k < n:
+                    ch.append(((x, yy(x) - 0.01, z + s * 0.065), (0, 0, s)))
+            for xw in (-VX, VX):   # le piastre nel muro
+                xp = xw + (0.02 if xw < 0 else -0.02)
+                f.scatola((0.04, 1.6, 0.5), (xp, yy(xw) + 0.55, z))
+                for dy in (0.05, 1.05):
+                    for dz in (-0.15, 0.15):
+                        ch.append(((xp + (0.025 if xw < 0 else -0.025), yy(xw) + dy, z + dz), (1 if xw < 0 else -1, 0, 0)))
+        for k in range(6):   # i traversi sotto il piano
+            x = xa + 0.3 + (xb - xa - 0.6) * k / 5
+            f.barra((x, yy(x) - 0.08, zc - 0.62), (x, yy(x) - 0.08, zc + 0.62), 0.06)
+        f.fai(f'passerella_via_{i}', ac)
+        bm = bmesh.new()   # il grigliato, inclinato con la passerella
+        g = bmesh.ops.create_cube(bm, size=1.0)
+        bmesh.ops.scale(bm, vec=(xb - xa, 1.2, 0.03), verts=g['verts'])
+        bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=Matrix.Rotation(math.atan2(pend * 2, xb - xa), 3, 'Y').inverted(), verts=g['verts'])
+        bmesh.ops.translate(bm, vec=P(0, y0 + pend + 0.02, zc), verts=g['verts'])
+        _bm_ob(f'passerella_via_piano_{i}', bm, gr, G['guscio'], (0, 0, 0), (0, 0, 0))
+    chiodi('chiodi_passerelle', G['semplici'], ac, ch, r=0.016)
+
+
 # ================================================================== quel che fa ombra (non si esporta)
 def ombre():
     c = collezione('OMBRE'); m = materiale('cemento_ombra', (0.25, 0.24, 0.22), 0.9)
@@ -189,6 +235,8 @@ def ombre():
     scatola('casotto_tetto', c, m, (6.6, 0.3, 4.6), (0, 3.5, CZ))
     scatola('palazzo_schermo', c, m, (13, 42, 38), (28.5, 21, 0))
     scatola('cornice_schermo', c, m, (0.6, SH + 0.9, SW + 0.9), (SX + 0.36, SYc, 0))
+    for x in (-7.3, 7.3):   # i due fronti della via dei manifesti
+        scatola(f'via_{x}', c, m, (9.4, 16, 21.8), (x, 8, 32.1))
     scatola('schermo', c, materiale('schermo', (0.01, 0.01, 0.015), 0.3), (0.02, SH, SW), (SX, SYc, 0))
 
 
@@ -213,6 +261,7 @@ def costruisci():
         G[k] = collezione(k.upper())
     tettoia()
     traliccio()
+    passerelle()
     ombre()
     luci()
     print('OGGETTI', len(bpy.data.objects), flush=True)
@@ -221,6 +270,8 @@ def costruisci():
 def pesi(mn):
     if mn.startswith('lamiera') or mn == 'acciaio_fuori' or mn == 'acciaio_fuori_chiaro':
         return 2.2   # la tettoia si vede da vicino
+    if mn.endswith('passerelle'):
+        return 1.3
     return 0.8
 
 
