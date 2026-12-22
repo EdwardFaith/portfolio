@@ -261,7 +261,7 @@ export async function buildCinema(scene, ctx, opt = {}) {
 
   /* lo schermo: il video scelto, la grana, lo squarcio */
   let cur = 0, cambio = 0;
-  const pollici = VIDEO.map(v => { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = `https://i.ytimg.com/vi/${v.yt}/hqdefault.jpg`; return im; });
+  const pollici = VIDEO.map(v => { const im = new Image(); im.crossOrigin = 'anonymous'; if (window.videoEsterni) im.src = `https://i.ytimg.com/vi/${v.yt}/hqdefault.jpg`; return im; });
   function disegnaSchermo(t) {
     const f = sf, w = 1024, h = 490, v = VIDEO[cur], im = pollici[cur];
     f.fillStyle = '#0b0a0c'; f.fillRect(0, 0, w, h);

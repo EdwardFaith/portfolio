@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
+  <script src="../preferenze.js?v=3" data-video></script>
   <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
   <script src="../audio-spento.js?v=1"></script>
   <!-- la musica di sottofondo: qui no. Se il desktop e' aperto dentro liminal.exe, la musica di fuori sfuma e aspetta; quando torni riparte da dov'era -->
@@ -194,7 +195,7 @@
   <div id="ctx" hidden></div>
   <div id="nero" hidden></div>
 
-  <script src="../menu-rosso.js?v=5"></script>
+  <script src="../menu-rosso.js?v=6"></script>
   <script src="../storia.js"></script>
   <script>window.MUSEO = window.MUSEO || {};</script>
   <script src="../museo/data.js"></script>
@@ -908,6 +909,7 @@
           } },
           { id: 'siti', nome: 'gli altri siti', pagina: el => { el.innerHTML = '<h2>Gli altri siti</h2><p>Lo stesso artista, in modi diversi di entrarci.</p>' + MR.htmlSiti('../', 'desktop'); } },
           'sep',
+          { id: 'consenso', nome: 'schermi e cookie', azione: () => { menuR.chiudi(); window.Consenso?.apri(); } },
           { id: 'riprendi', nome: 'torna al desktop', tasto: 'Esc', azione: () => menuR.chiudi() },
           { id: 'esci', nome: 'torna a liminal.exe', azione: () => { menuR.chiudi(); esciLiminal(); } }
         ],

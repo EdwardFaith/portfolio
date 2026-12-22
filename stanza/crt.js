@@ -81,7 +81,7 @@ const noise = canvas(192, 144);
 export function drawIdle(tv, t) {
   const f = tv.canvas.getContext('2d'), W = tv.canvas.width, H = tv.canvas.height;
   // l'immagine di riferimento: la copertina del video, presa da YouTube
-  if (tv.yt && !tv.thumb) { tv.thumb = new Image(); tv.thumb.crossOrigin = 'anonymous'; tv.thumb.src = `https://i.ytimg.com/vi/${tv.yt}/hqdefault.jpg`; }
+  if (window.videoEsterni && tv.yt && !tv.thumb) { tv.thumb = new Image(); tv.thumb.crossOrigin = 'anonymous'; tv.thumb.src = `https://i.ytimg.com/vi/${tv.yt}/hqdefault.jpg`; }
   const th = tv.thumb && tv.thumb.complete && tv.thumb.naturalWidth ? tv.thumb : null;
   if (th) {
     f.drawImage(th, 0, 45, 480, 270, 0, 0, W, H);   // senza le bande nere della copertina

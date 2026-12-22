@@ -343,7 +343,7 @@
 
   /* 1 · l'accensione (chi l'ha già vista in questa visita va dritto alla scelta) */
   var apri = (q.match(/[?&]apri=(classico|desktop)\b/) || [])[1];
-  if (giaAcceso) { scegli(); if (apri) apriDentro(apri, 'sostituisci'); return; }
+  if (giaAcceso) { scegli(); if (apri) apriDentro(apri, 'sostituisci'); consenso(); return; }
   if (apri) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* niente */ } }
   var righe = [
     'liminal bios 0.9 · memoria ok',
@@ -368,7 +368,7 @@
       }
       return;
     }
-    clearInterval(tl); setTimeout(accesso, 450);
+    clearInterval(tl); setTimeout(function () { accesso(); consenso(); }, 450);
   }, 280);
 
   /* ---- la presentazione: partito l'accesso, il video a tutto schermo (liminal/presentazione.mp4, 4 MB).
@@ -466,6 +466,9 @@
     sottofondo();
     if (window.LiminalBocca) window.LiminalBocca.avvio(L, scegli); else scegli();
   }
+
+  /* il consenso (preferenze.js): una striscia piccola in basso, non ferma l'ingresso. Chi ha gia' scelto non la rivede */
+  function consenso() { if (window.Consenso) window.Consenso.chiedi(); }
 
   /* 2 · l'accesso: la bocca di codice (liminal/bocca.js). Basta un click, o Invio:
      la bocca sorride, spalanca le fauci, dentro si apre un occhio e nella pupilla c'e' il video */

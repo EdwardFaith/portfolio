@@ -90,9 +90,17 @@ export function createViaggio(camera, dom, { onTap, onHover, veil, canStand = ()
   }
   const here = view => camera.position.distanceTo(new THREE.Vector3(...view.pos)) < 0.3;
 
+  let passo = 0;
+  function ferma() {
+    passo = 0; st.drag = null;
+    for (const k in st.keys) st.keys[k] = false;
+    st.joy.x = st.joy.y = 0;
+  }
+  addEventListener('blur', ferma);
   function update(dt) {
     const tr = st.trip;
     if (tr) {
+      passo = 0;
       tr.t += dt / tr.dur; const k = Math.min(1, tr.t), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
       if (tr.blink) {   // lontano: ci si chiude e ci si riapre già lì
         veil(Math.sin(k * Math.PI));
@@ -110,22 +118,23 @@ export function createViaggio(camera, dom, { onTap, onHover, veil, canStand = ()
       const s = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0) + (J ? st.joy.x : 0);
       if (K.KeyQ) st.yaw += dt * 1.6; if (K.KeyE) st.yaw -= dt * 1.6;
       if (f || s) {
-        const sp = (K.ShiftLeft || K.ShiftRight ? 2.6 : J ? 0.6 + 1.6 * Math.min(1, jm) : 1.5) * dt;
+        passo += (1 - passo) * (1 - Math.exp(-24 * dt));
+        const sp = (K.ShiftLeft || K.ShiftRight ? 2.6 : J ? 0.6 + 1.6 * Math.min(1, jm) : 1.5) * dt * passo / Math.max(1, Math.hypot(f, s));
         const nx = camera.position.x + (-Math.sin(st.yaw) * f + Math.cos(st.yaw) * s) * sp;
         const nz = camera.position.z + (-Math.cos(st.yaw) * f - Math.sin(st.yaw) * s) * sp;
         // se il punto dove sei non e' "libero" (un arrivo finito dentro un mobile, una porta che si e' chiusa) non si resta bloccati: ci si puo' muovere per uscirne
         if (canStand(nx, nz) || !canStand(camera.position.x, camera.position.z)) { camera.position.x = nx; camera.position.z = nz; }
         else if (canStand(nx, camera.position.z)) camera.position.x = nx;
         else if (canStand(camera.position.x, nz)) camera.position.z = nz;
-      }
+      } else passo = 0;
     }
     camera.rotation.set(st.pitch, st.yaw, 0);
   }
 
   return {
     st, update, go, here, align, enableGyro, disableGyro, riaccendiGyro,
-    place(pos, yaw, pitch = 0) { camera.position.set(...pos); st.yaw = yaw; st.pitch = pitch; camera.rotation.set(pitch, yaw, 0); },
-    enable(v = true) { st.enabled = v; },
+    place(pos, yaw, pitch = 0) { passo = 0; camera.position.set(...pos); st.yaw = yaw; st.pitch = pitch; camera.rotation.set(pitch, yaw, 0); },
+    enable(v = true) { if (!v) ferma(); st.enabled = v; },
     get moving() { return !!st.trip; }
   };
 }

@@ -12,7 +12,7 @@
   c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:0';
   L.insertBefore(c, L.firstChild);
   var f = c.getContext('2d'), W = 0, H = 0, FS = 13, LH = 16;
-  var dim = function () { var d = Math.min(devicePixelRatio || 1, 1.5); W = c.width = innerWidth * d; H = c.height = innerHeight * d; FS = Math.round((innerWidth < 700 ? 10 : 13) * d); LH = Math.round(FS * 1.3); };
+  var dim = function () { var d = Math.min(devicePixelRatio || 1, 1); W = c.width = innerWidth * d; H = c.height = innerHeight * d; FS = Math.round((innerWidth < 700 ? 10 : 13) * d); LH = Math.round(FS * 1.3); };
   dim(); addEventListener('resize', dim);
 
   // il codice: quello vero del motore; finche' non arriva, quello inventato
@@ -20,7 +20,8 @@
     'import * as THREE from \'three\';', 'const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });', 'export async function buildCorridoio(scene, ctx) {',
     '  const porte = PORTE.map(p => porta(p));   // ogni porta e\' una stanza', '  for (let i = 0; i < 7; i++) lampadina(i).accendi();', '  // il corridoio e\' piu\' lungo di ieri', 'if (occhio.guarda(te)) allarme();', '}'
   ];
-  ['kaoss3d/main.js', 'kaoss3d/corridoio.js', 'kaoss3d/fuori.js'].forEach(function (u) { fetch(u).then(function (r) { return r.text(); }).then(function (t) { var nuove = t.split('\n').filter(function (x) { return x.trim().length > 2; }).map(function (x) { return x.length > 170 ? x.slice(0, 170) + ' …' : x; }); righe = righe.concat(nuove); }).catch(function () { }); });
+  // Nessuna richiesta extra per il fondale: lascia la banda ai modelli 3D.
+  righe.push('camera.position.copy(ingresso);', 'const piano = ascensore.scelta;', 'if (vicino) lampada.accendi();', 'passo += dt * velocita;', 'scene.add(hangar);', 'renderer.render(scene, camera);');
 
   var KEY = /\b(const|let|var|function|return|if|else|for|while|new|import|export|from|async|await|true|false|null|this|class)\b/g;
   var scorre = [], y0 = 0, idx = 0, vel = 0, log = [], tPrima = performance.now(), scatto = 0;
@@ -44,6 +45,7 @@
 
   function ciclo(now) {
     if (!document.body.contains(L) || L.hidden || getComputedStyle(L).display === 'none') return;   // finito il caricamento si ferma
+    if(now-tPrima<40) { requestAnimationFrame(ciclo); return; }
     var dt = Math.min(0.05, (now - tPrima) / 1000); tPrima = now;
     vel += ((30 + Math.random() * 40) - vel) * dt * 2;   // righe al secondo, a strappi
     y0 -= vel * LH * dt;

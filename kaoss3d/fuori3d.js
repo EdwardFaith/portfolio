@@ -17,14 +17,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { buildFuori as fuoriVecchio } from './fuori.js?v=4';
-export * from './fuori.js?v=4';
+import { buildFuori as fuoriVecchio } from './fuori.js?v=6';
+export * from './fuori.js?v=6';
 
 const CARTELLA = new URL('./fuori3d/', import.meta.url).href, VER = '?v=5';
 const SEMPLICI = { chiodi: { color: 0x26262a, roughness: 0.5, metalness: 0.45 }, vetro: { basic: 0xffd8a0 } };
 
 function carica(quality) {
-  const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+  const draco = new DRACOLoader().setDecoderPath(new URL('../vendor/three/examples/jsm/libs/draco/gltf/', import.meta.url).href);
   const loader = new GLTFLoader().setDRACOLoader(draco);
   const colore = new Promise((ok, no) => new THREE.TextureLoader().load(CARTELLA + (quality.high ? 'fuori-colore' : 'fuori-colore-2k') + '.webp' + VER, t => {
     t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = quality.high ? 8 : 2; ok(t);

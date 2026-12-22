@@ -52,6 +52,7 @@
         { id: "siti", nome: en() ? "the other sites" : "gli altri siti", pagina: function (el) {
           el.innerHTML = "<h2>" + (en() ? "The other sites" : "Gli altri siti") + "</h2><p>" + (en() ? "The same artist, different ways in." : "Lo stesso artista, in modi diversi di entrarci.") + "</p>" + MR.htmlSiti("", "2d");
         } },
+        { id: "consenso", nome: en() ? "screens and cookies" : "schermi e cookie", azione: function () { menu.chiudi(); if (window.Consenso) window.Consenso.apri(); } },
         { id: "esci", nome: en() ? "exit · back to liminal.exe" : "esci · torna a liminal.exe", azione: function () { menu.chiudi(); if (G().exit) G().exit(); else location.href = "index.html"; } }
       ];
     }

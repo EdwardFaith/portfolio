@@ -76,6 +76,7 @@
       if (role === 'controller') ping();
     }
 
+    if (!confirm('Collegare tablet e proiezione tramite i broker pubblici EMQX e HiveMQ? Il codice di sessione e le parole selezionate passano su canali pubblici. Annulla per restare in modalità locale senza sincronizzazione.')) return { send() {} };
     startMqtt();
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
     window.addEventListener('online', wake);

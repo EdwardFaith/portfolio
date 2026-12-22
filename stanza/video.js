@@ -12,6 +12,7 @@ let cur = null;
 const v = new THREE.Vector3();
 
 export function playOn(tv, yt, onStop) {
+  if (!window.videoEsterni) return window.preferenzeVideo?.();
   openOn(tv, `https://www.youtube.com/embed/${yt}?autoplay=1&rel=0&modestbranding=1&playsinline=1`, onStop);
 }
 /* una pagina qualunque dentro lo schermo (il cabinato del Mondo del Foglio) */
@@ -39,6 +40,7 @@ export function playing() { return cur ? cur.tv : null; }
 const pv = document.createElement('div'); pv.className = 'tv-anteprima'; pv.hidden = true; document.body.appendChild(pv);
 let pcur = null;
 export function preview(tv) {
+  if (!window.videoEsterni) return;
   if (pcur && pcur.tv === tv) return;
   previewOff();
   if (!tv || !tv.yt) return;

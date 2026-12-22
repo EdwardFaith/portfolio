@@ -33,7 +33,7 @@ const X0 = -7, X1 = 7, Z0 = -5, Z1 = 5, H = 4.3;
 const TELO = { x: -0.65, z: -4.45, w: 4.7, h: 3.15, y0: 0.45 };
 
 function carica(quality) {
-  const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+  const draco = new DRACOLoader().setDecoderPath(new URL('../vendor/three/examples/jsm/libs/draco/gltf/', import.meta.url).href);
   const loader = new GLTFLoader().setDRACOLoader(draco);
   const tl = new THREE.TextureLoader();
   const lato = quality.high ? '' : '-2k';

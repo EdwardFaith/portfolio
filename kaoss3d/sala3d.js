@@ -25,7 +25,7 @@ const CARTELLA = new URL('./sala3d/', import.meta.url).href, VER = '?v=1';
 const RIMBALZO = 0.75;   // quanto conta la luce che rimbalza (cotta) rispetto alle luci vere
 
 function carica(quality) {
-  const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+  const draco = new DRACOLoader().setDecoderPath(new URL('../vendor/three/examples/jsm/libs/draco/gltf/', import.meta.url).href);
   const loader = new GLTFLoader().setDRACOLoader(draco);
   const tl = new THREE.TextureLoader();
   const img = n => new Promise((ok, no) => tl.load(CARTELLA + n + '.webp' + VER, t => {

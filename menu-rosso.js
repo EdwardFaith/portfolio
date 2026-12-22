@@ -181,10 +181,12 @@
     var extra = '';
     if (t.menu) extra += '<button class="mt-voce" role="menuitem" data-menu="1">' + esc(t.menuNome || 'menu') + '<small>' + esc(t.menuTasto || 'Esc') + '</small></button>';
     if (t.qui !== 'liminal') extra += '<button class="mt-voce" role="menuitem" data-href="' + esc(base + 'index.html') + '">\u2190 liminal.exe</button>';
+    if (window.Consenso) extra += '<button class="mt-voce" role="menuitem" data-consenso="1">schermi e cookie</button>';
     $t.innerHTML = h + (extra ? '<div class="mt-sep"></div>' + extra : '');
     $t.querySelectorAll('.mt-voce').forEach(function (v) {
       v.addEventListener('click', function (e) {
         e.stopPropagation(); chiudiTendina();
+        if (v.dataset.consenso) { window.Consenso.apri(); return; }
         if (v.dataset.menu) { if (t.menu) t.menu(); return; }
         var href = v.dataset.href;
         if (t.vai) t.vai(href); else location.href = href;

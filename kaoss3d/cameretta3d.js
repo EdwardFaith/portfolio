@@ -18,7 +18,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { buildCameretta as camerettaVecchia, Y } from './cameretta.js?v=4';
+import { buildCameretta as camerettaVecchia, Y } from './cameretta.js?v=5';
 export { Y };
 
 const CARTELLA = new URL('./cameretta3d/', import.meta.url).href, VER = '?v=1';
@@ -26,7 +26,7 @@ const RIMBALZO = 0.75;
 const SEMPLICI = { chiodi: 0x2a2a2a, cavo: 0x0c0c0c };
 
 function carica(quality) {
-  const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+  const draco = new DRACOLoader().setDecoderPath(new URL('../vendor/three/examples/jsm/libs/draco/gltf/', import.meta.url).href);
   const loader = new GLTFLoader().setDRACOLoader(draco);
   const tl = new THREE.TextureLoader();
   const img = n => new Promise((ok, no) => tl.load(CARTELLA + n + '.webp' + VER, t => {

@@ -2,6 +2,7 @@
 <html lang="it">
 
 <head>
+  <script src="preferenze.js?v=3" data-video></script>
   <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
   <script src="audio-spento.js?v=1"></script>
   <!-- la musica di sottofondo, bassa: si fa da parte quando suona altro -->
@@ -59,10 +60,10 @@
     </script>
 
     <!-- Resource Hints & Preconnect for Fast Google Loading -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="dns-prefetch" href="https://img.youtube.com">
-    <link rel="dns-prefetch" href="https://www.youtube.com">
+    
+    
+    
+    
 
     <!-- React & ReactDOM (Production Minified for Speed) -->
     <!-- defer: la pagina non aspetta React per cominciare a disegnarsi (parte prima di sito/app.js, che e' defer anche lui) -->
@@ -105,9 +106,8 @@
             Promise.all([document.fonts.load("1em Consolas, Inconsolata"),document.fonts.load("1em Inconsolata")]).then(function(){caratteri=true;prova()},function(){caratteri=true;prova()})})})();</script>
 
     <!-- Google Fonts -->
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;700&display=block">
-    <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;700&display=block"
-        rel="stylesheet">
+    
+    
 
     <!-- la radio del museo, anche qui: il ◉ in alto a destra e la sua
          schermata (la stessa scaletta, lo stesso motore) -->
@@ -530,6 +530,7 @@
             display: none;
         }
     </style>
+<style>@font-face{font-family:Inconsolata;font-weight:200 900;font-display:swap;src:url("vendor/font/Inconsolata.woff") format("woff")}</style>
 </head>
 
 <body>
@@ -560,7 +561,7 @@
     <!-- il codice del sito, gia' tradotto (sorgente: sito/app.jsx, si prepara con node tools/build-sito.mjs).
          defer: parte quando la pagina e' letta, come faceva prima Babel -->
     <script src="sito/sigillo.js?v=5"></script>
-    <script src="sito/app.js?v=38" defer></script>
+    <script src="sito/app.js?v=40" defer></script>
     <script src="sito/teatro.js?v=14" defer></script>
 </body>
 

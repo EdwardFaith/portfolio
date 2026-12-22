@@ -1196,6 +1196,7 @@
                messo la GIF di sfondo a scaricarsi: nessun download in più.
                Finché non si sa, i video aspettano. */
             const [netOk, setNetOk] = useState(() => {
+                if (!window.videoEsterni) return false;
                 const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
                 if (!c) return null;
                 if (c.saveData) return false;
@@ -2860,7 +2861,7 @@
                                 <div className="bio-soglia mb-10 flex flex-row items-center gap-6 sm:gap-10">
                                     <a href="https://www.ebmaker.it" target="_blank" rel="noopener noreferrer" className="shrink-0 p-1.5 sm:p-2 bg-white rounded-md w-20 h-20 sm:w-24 sm:h-24 hover:scale-105 transition-transform duration-300 shadow-lg shadow-red-900/20">
                                         <img
-                                            src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https://www.ebmaker.it"
+                                            src="sito/qr.svg"
                                             loading="lazy" decoding="async"
                                             alt="QR Code www.ebmaker.it"
                                             className="w-full h-full object-contain"
@@ -2943,6 +2944,7 @@
                 <div className="max-w-7xl mx-auto px-6"><PalcoFine /></div>
                 <div className="max-w-7xl mx-auto px-6 mt-16 pt-8 border-t border-neutral-900 flex justify-between text-neutral-600 text-sm">
                     <p>&copy; {new Date().getFullYear()} Emanuele Baccigalupi.</p>
+                    <button type="button" className="hover:text-white transition-colors" onClick={() => window.Consenso && window.Consenso.apri()}>schermi e cookie</button>
                     <p>Carrara, Italy.</p>
                 </div>
             </footer>

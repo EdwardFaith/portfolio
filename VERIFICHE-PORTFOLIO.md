@@ -1,0 +1,29 @@
+# Verifiche prima della pubblicazione
+
+Revisione del 22 dicembre 2026 sul codice di EdwardFaith/portfolio, base 1db8576. Ambito Italia e UE, da confermare in base a chi gestisce il sito, al pubblico e all’eventuale attività commerciale. Questa verifica tecnica non certifica la conformità.
+
+## Cosa verificare con il gestore
+
+1. **Informativa in bozza.** Confermare che Emanuele Baccigalupi sia il titolare e che la casella indicata nel portfolio riceva le richieste. Indicare il titolare effettivo, i recapiti pertinenti, il fornitore di hosting effettivo e gli eventuali intermediari. Il CNAME indica www.ebmaker.it ma da solo non identifica chi conserva i log. Verificare anche analytics o cookie aggiunti fuori dal repository, posta, tempi o criteri di conservazione, destinatari, basi giuridiche per finalità, eventuali trasferimenti e garanzie. Integrare privacy.html prima della pubblicazione. Documentare la valutazione del legittimo interesse ove usato e verificare la necessità di accordi con i responsabili.
+2. **Diritti sulle opere.** Nel repository non è dimostrata la titolarità di tutte le musiche, fotografie, GIF, font, video, scansioni e modelli. Registrare per ogni risorsa autore, provenienza, versione, prova della licenza, attribuzione, diritto di modifica e diffusione in rete. Verificare le liberatorie delle persone riconoscibili, specie per minori. Controllare anche materiali scaricabili direttamente, archivi, sorgenti e vecchie versioni. Per le radio e per gli schermi YouTube verificare termini di incorporamento, riproduzione automatica, ritagli e sovrapposizioni. Tenere disabilitati i contenuti privi di permesso. Conservare le licenze incluse in vendor.
+3. **Contenuti e pubblico.** Lucidus simula un negozio. Verificare su desktop e telefono che la simulazione sia chiara anche durante tutorial, carrello e ordini. Se si vendono realmente prodotti o servizi, riesaminare dati professionali, obblighi fiscali e informativi, contratti, diritti dei consumatori e applicabilità dei requisiti di accessibilità. Verificare il pubblico previsto prima di rivolgersi a minori. Valutare rischi di lampeggi, volume, violenza e contenuti sensibili all’ingresso di ogni opera.
+4. **Dati nelle installazioni.** Verificare se il riconoscimento di pose, mani e volti serve esclusivamente a controllare le opere e quali dati possano uscire dal dispositivo. Valutare se sia necessaria una valutazione d’impatto, soprattutto per riprese sistematiche o in pubblico. Documentare registrazioni, uso della voce, eventuali servizi di trascrizione del browser e condivisione. Evitare dati personali sui broker MQTT pubblici. In un evento pubblico verificare accessi e destinatari prima di abilitare telecomando o sincronizzazione.
+5. **Servizi ancora esterni.** Il controllo Video riguarda YouTube. Altre opere usano ancora librerie, font, modelli, flussi radio o immagini esterni, tra cui jsDelivr, unpkg, Google, Cloudflare, Wikimedia, Picsum e SomaFM. Censire le richieste reali per opera, incluse pagine raggiungibili direttamente e iframe. Ospitare localmente i file consentiti, rimuovere chiamate superflue e bloccare in anticipo gli eventuali tracciamenti non tecnici. Verificare la prova e la revoca del consenso e il comportamento con più schede. La sola preferenza di sessione non documenta il trattamento di ciascun fornitore.
+
+## Collaudo tecnico
+
+Eseguire `node tools/verifica-3d.mjs` con Node 24 dalla radice. Il test usa il decoder Meshopt e il GLTFLoader della pagina. Copre i sette GLB, il peso delle varianti, il limite dei pixel, lo stato iniziale delle preferenze e la rimozione dei campi di pagamento. Le texture mobili sono derivate dalle dieci mappe omonime in kaoss3d/hangar, dimezzando entrambi i lati con filtro Lanczos ed esportando in WebP qualità 82. Gli originali rimangono disponibili. Three.js è la versione r160 già usata dalla pagina. Inconsolata proviene da google/fonts, ofl/inconsolata, in formato WOFF con sottoinsieme latino.
+
+Il collaudo nel browser e sul dominio pubblico è ancora da effettuare. Prima della pubblicazione:
+
+- Confrontare main e il ramo su Safari iOS, Chrome Android e un desktop con GPU integrata, con cache vuota e calda. Registrare byte trasferiti, primo fotogramma utilizzabile, fluidità, memoria e stabilità dopo diversi cambi di stanza. Provare rete lenta, rotazione, risparmio dati, cambio scheda e perdita del contesto WebGL.
+- Provare ingresso, camera e movimento, menu, qualità manuale e automatica, mappa, ritorno dalla sala radio, live, corridoio e collegamenti diretti alle stanze. Con risparmio dati attivo ragno e lumaca decorativi non vengono scaricati. Verificare che gli schermi senza video mostrino il materiale di riserva.
+- Su una sessione pulita controllare Rete e Archiviazione prima della scelta, dopo attivazione, revoca, ricarica e cronologia. Verificare assenza di richieste YouTube e ytimg prima della scelta, che il rifiuto non blocchi la navigazione e che l’attivazione mostri i filmati. Controllare i flussi con memoria disabilitata e i servizi terzi nelle pagine autonome.
+- Provare rifiuto e concessione dei sensori, chiusura delle riprese, traduzione locale, modalità senza sincronizzazione e telecomando. Testare tastiera, focus, lettore di schermo, ingrandimento, contrasto, sottotitoli e percorsi alternativi. La disponibilità del portfolio classico non dimostra conformità WCAG.
+
+## Riferimenti
+
+- [Regolamento UE 2016/679, in particolare artt. 5–9, 12–14, 28, 35 e 44–49](https://eur-lex.europa.eu/legal-content/IT/TXT/?uri=CELEX:32016R0679)
+- [Garante per la protezione dei dati personali, FAQ cookie e strumenti di tracciamento](https://www.garanteprivacy.it/faq/Cookie)
+- [Legge 633/1941, protezione del diritto d’autore](https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:1941-04-22;633)
+- [AgID, accessibilità digitale](https://accessibilita.agid.gov.it/)

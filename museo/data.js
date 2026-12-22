@@ -436,7 +436,7 @@
           }
         },
         {
-          kind: "image", img: "lucidus/copertina-2.gif", href: "lucidus/index.html", icon: "⌀",
+          kind: "image", img: "lucidus/copertina-2.webp", href: "lucidus/index.html", icon: "⌀",
           title: "Lucidus", sub: { it: "lampade · denti da latte", en: "lamps · milk teeth" },
           desc: { it: "un sito di lampade promosso da lucidus, converti i tuoi soldi in denti da latte.", en: "a lamp site promoted by lucidus, turn your money into milk teeth." }
         },
