@@ -1556,6 +1556,7 @@ export async function buildFuori(scene, ctx) {
   const taglia = (S, asp) => { S.h = Math.round(S.w / asp); S.div.style.height = S.h + 'px'; if (!S.ifr) return; let w0 = S.h * 16 / 9, h0 = S.h; if (w0 < S.w) { w0 = S.w; h0 = S.w * 9 / 16; } w0 *= 1.14; h0 *= 1.14; Object.assign(S.ifr.style, { width: w0 + 'px', height: h0 + 'px', left: (S.w - w0) / 2 + 'px', top: (S.h - h0) / 2 + 'px' }); };
   const assegna = (S, sc) => { if (S.schermo === sc) return; if (S.schermo) S.schermo.mesh.material = S.schermo.mat; S.schermo = sc; if (sc) { taglia(S, sc.asp); sc.mesh.material = CHIAVE; } else S.div.style.display = 'none'; };
   const accendi = si => {
+    if (!window.videoEsterni) return;
     if (si && !acceso) {
       acceso = true;
       tuttiSlot.forEach((S, i) => { S.div.innerHTML = `<iframe src="${ytSrc()}" allow="autoplay; encrypted-media" style="position:absolute;border:0" tabindex="-1" title="Memorie del Cosmo"></iframe><div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 2px,transparent 2px 4px)"></div><div class="kaoss-ballate" style="font-size:${Math.round(S.w * 0.12)}px"><span>BALLATE</span><span>MARGHERITE</span></div>`; S.ifr = S.div.querySelector('iframe'); S.info = null; taglia(S, S.schermo ? S.schermo.asp : 16 / 9); S.ifr.addEventListener('load', () => { const asc = () => S.ifr && S.ifr.contentWindow && S.ifr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'f' + i, channel: 'widget' }), '*'); asc(); setTimeout(asc, 800); setTimeout(asc, 2500); }); });

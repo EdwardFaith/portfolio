@@ -257,8 +257,8 @@
     console.log('[?] link tablet:', ctrlUrl);
 
     window.Drawing.init($('drawCanvas'));
-    // la telecamera si accende subito (il browser chiede il permesso la prima volta) e resta accesa
-    if (window.Camera) window.Camera.start();
+    // Proiezione anche senza telecamera.
+    if (window.Camera && confirm('Usare la fotocamera per le figure della proiezione? Annulla per continuare senza.')) window.Camera.start();
 
     function applyLayout() {
       stage.classList.toggle('layout-drawing', layout === 'drawing');

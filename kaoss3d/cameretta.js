@@ -138,7 +138,7 @@ function apriMontaggio(ctx) {
   document.head.appendChild(st);
   const d = document.createElement('div'); d.id = 'montaggio';
   d.innerHTML = `<div class="barra"><b>MONTAGGIO</b><span>memorie_del_cosmo.prj · sequenza 01 · 25 fps</span><button class="x" type="button">chiudi ✕</button></div>
-    <div class="bin"><h4>Progetto · ${CLIP.length} clip</h4>${CLIP.map((c, i) => `<div class="clip" data-i="${i}"><img src="https://i.ytimg.com/vi/${c.yt}/mqdefault.jpg" alt=""><div><b>${c.file}</b><small>${c.title}</small></div></div>`).join('')}</div>
+    <div class="bin"><h4>Progetto · ${CLIP.length} clip</h4>${CLIP.map((c, i) => `<div class="clip" data-i="${i}">${window.videoEsterni ? `<img src="https://i.ytimg.com/vi/${c.yt}/mqdefault.jpg" alt="">` : ''}<div><b>${c.file}</b><small>${c.title}</small></div></div>`).join('')}</div>
     <div class="prog"><h4>Programma</h4><div class="monitor"><span style="opacity:.5">scegli una clip</span></div><div class="tc"><span class="nome"></span><span class="tempo">00:00:00:00</span></div></div>
     <div class="tl"><div class="righello"></div>
       <div class="traccia" data-n="V2">${CLIP.slice(2).map((c, i) => `<div class="pezzo" data-i="${i + 2}" style="background:${c.col};width:${90 + i * 40}px;margin-left:${i ? 30 : 160}px">${c.file}</div>`).join('')}</div>
@@ -381,7 +381,7 @@ export async function buildCameretta(scene, ctx) {
   const tast = box(0.2, 0.025, 0.48, new THREE.MeshStandardMaterial({ color: 0xbab2a0, roughness: 0.6 }), sx0 - 0.17, 0.785, sz0); tast.rotation.y = 0;
   box(0.45, 0.42, 0.2, crtM, sx0 + 0.15, 0.21, sz0 + 0.5);   // il case sotto la scrivania
   const lattina = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.12, 14), new THREE.MeshStandardMaterial({ color: 0xc41a1a, metalness: 0.7, roughness: 0.3 })); lattina.position.set(sx0 - 0.1, 0.83, sz0 + 0.5); g.add(lattina);
-  const pollice = new Image(); pollice.crossOrigin = 'anonymous'; pollice.src = `https://i.ytimg.com/vi/${CLIP[0].yt}/mqdefault.jpg`;
+  const pollice = new Image(); pollice.crossOrigin = 'anonymous'; if (window.videoEsterni) pollice.src = `https://i.ytimg.com/vi/${CLIP[0].yt}/mqdefault.jpg`;
   function disegnaMontaggio(t) {
     const f = mf, w = 512, h = 384;
     f.fillStyle = '#16171b'; f.fillRect(0, 0, w, h);

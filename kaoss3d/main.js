@@ -10,20 +10,16 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Q, cacheTexture, ambito, registraCottura, registro } from '../stanza/tex.js';
-import { buildRoom, animateCurtain } from '../stanza/room.js';
-import { buildLights } from '../stanza/luce.js';
 import { fontsReady } from '../stanza/graffiti.js';
 import { KAOSS } from '../stanza/dati.js';
-import { buildNotte, SUN_FROM } from './notte.js';
-import { buildSala } from './sala.js?v=2';
 import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=3';
-import { buildHangar, Y as CORR_Y } from './hangar.js?v=10';
+import { buildHangar, Y as CORR_Y } from './hangar.js?v=11';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js?v=2';
 import { createSentinella } from './sentinella.js';
 import { creaSuoni } from './suoni.js?v=3';
 import { creaMix } from './mix.js';
-import { creaMenu } from './menu.js?v=4';
+import { creaMenu } from './menu.js?v=5';
 import { creaCorpo } from './corpo.js';
 
 const $ = id => document.getElementById(id);
@@ -33,15 +29,27 @@ const mobile = COTTURA ? COTTURA === 'telefono' : (matchMedia('(pointer: coarse)
 // i tasti a schermo (levetta, sparo, ricarica): solo dove si gioca col dito. Su un computer, anche con la finestra stretta, mai
 const touch = COTTURA ? COTTURA === 'telefono' : (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || matchMedia('(hover: none)').matches || (navigator.maxTouchPoints > 1 && matchMedia('(pointer: coarse)').matches));   // telefoni e tablet: anche quelli che dicono di avere un puntatore fine
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const quality = { high: !mobile };
+const risparmio = !COTTURA && (navigator.connection?.saveData || /^(slow-)?2g$/.test(navigator.connection?.effectiveType) || navigator.deviceMemory <= 2);
+const leggero = mobile || risparmio;
+const quality = { high: !leggero };
+function densita() {
+  const budget = risparmio ? 550000 : mobile ? 900000 : 2400000;
+  return Math.min(devicePixelRatio, leggero ? 1 : 1.5, Math.sqrt(budget / Math.max(1, innerWidth * innerHeight)));
+}
 Q.ppm = quality.high ? 170 : 72; Q.aniso = quality.high ? 8 : 2;
 const status = t => { $('loading-step').textContent = t; if (window.Attesa && window.Attesa.aperta) window.Attesa.stato(t); };
 const tick = () => new Promise(r => { requestAnimationFrame(() => r()); setTimeout(r, 60); });
 
-const renderer = new THREE.WebGLRenderer({ antialias: quality.high, powerPreference: 'high-performance', alpha: true });   // alpha: gli schermi della citta' bucano la scena e dietro c'e' il video vero
-renderer.setPixelRatio(Math.min(devicePixelRatio, quality.high ? 1.5 : 1.1));
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: leggero ? 'default' : 'high-performance', alpha: true });   // alpha: gli schermi della citta' bucano la scena e dietro c'e' il video vero
+} catch (errore) {
+  window.alternativa3D();
+  throw errore;
+}
+renderer.setPixelRatio(densita());
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = !risparmio; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = mobile ? 1.6 : 1.35;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 $('scena').appendChild(renderer.domElement);
@@ -73,7 +81,7 @@ async function build() {
   }
   scene.fog = new THREE.FogExp2(0x120305, 0.012);
   const interact = [], blockers = [{ x: -3.5, z: 5.3, w: 1.2, d: 0.6 }];
-  let room, lights, notte, sala, cantina, aperturaRadio;
+  let room, lights, notte, animateCurtain, sala, cantina, aperturaRadio;
   await fontsReady();
 
   const stops = {};
@@ -101,9 +109,13 @@ async function build() {
   // Il gruppo della radio nasce soltanto al primo ingresso. Non cambia la nebbia della stanza attiva.
   function preparaRadio() {
     if (!aperturaRadio) aperturaRadio = (async () => {
+      const [stanza, { buildLights }, { buildNotte, SUN_FROM }, { buildSala }] = await Promise.all([
+        import('../stanza/room.js'), import('../stanza/luce.js'), import('./notte.js'), import('./sala.js?v=2')
+      ]);
+      animateCurtain = stanza.animateCurtain;
       const radio = new THREE.Group();
       ambito('sala');
-      room = buildRoom(radio);
+      room = stanza.buildRoom(radio);
       const trap = room.interact.find(i => /botola/.test(i.label));
       if (trap) trap.mesh.parent.visible = false;
       const oggetti = room.interact.filter(i => i !== trap);
@@ -158,16 +170,16 @@ async function build() {
      porta nel corridoio (import dinamico): il sito 3D resta leggero. */
   const STANZE = { sala: { Y: 0, obj: null }, live: { Y: CANTINA_Y, obj: cantina }, corridoio: { Y: CORR_Y, obj: corridoio } };
   const MODULI = {
-    visual: { zona: 'cinema', file: './cinema.js?v=4', fn: 'buildCinema', nome: 'il cinema' },
+    visual: { zona: 'cinema', file: './cinema.js?v=5', fn: 'buildCinema', nome: 'il cinema' },
     chi: { zona: 'cucina', file: './cucina.js?v=5', fn: 'buildCucina', nome: 'la cucina' },
-    cosmo: { zona: 'cameretta', file: './cameretta.js?v=3', fn: 'buildCameretta', nome: 'la cameretta' },
+    cosmo: { zona: 'cameretta', file: './cameretta.js?v=4', fn: 'buildCameretta', nome: 'la cameretta' },
     codice: { zona: 'hotel', file: './hotel.js?v=8', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js?v=2', fn: 'buildAscensore', nome: 'l\'ascensore' },
     gioco1: { zona: 'gioco1', file: './gioco1.js?v=4', fn: 'buildGioco1', nome: 'il fanciullo' },
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=6', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
     bunker: { zona: 'bunker', file: './bunker.js?v=2', fn: 'buildBunker', nome: 'il bunker' },   // dietro il vault della hall
     illustrazioni: { zona: 'mostra', file: './mostra.js?v=2', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
-    fuori: { zona: 'fuori', file: './fuori.js?v=3', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
+    fuori: { zona: 'fuori', file: './fuori.js?v=4', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
     metro: { zona: 'metro', file: './metro.js?v=7', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
   };
   const zona = () => {
@@ -435,8 +447,16 @@ async function build() {
   /* ---------- post-produzione, misurata ---------- */
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.28, 0.45, 0.82);
-  composer.addPass(bloom);
+  // EffectComposer ridimensiona anche i pass disattivati. Su mobile non allocare la catena bloom finché non viene richiesta.
+  let bloom;
+  function bagliore(si) {
+    if (si && !bloom) {
+      bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.4, 0.45, 0.82);
+      composer.insertPass(bloom, 1);
+    }
+    if (!si && bloom) { composer.removePass(bloom); bloom.dispose(); bloom = null; }
+  }
+  bagliore(!leggero);
   /* ---------- IL FILTRO VHS ROSSO, su tutto il sito 3D ----------
      Uno solo, sempre acceso, leggero: il nastro rosso. Niente scelta, è il colore del posto.
      Sta DOPO il film (che buca il magenta degli schermi) e ne rispetta la trasparenza. */
@@ -480,7 +500,7 @@ async function build() {
       }`
   });
   { const u = vhs.uniforms; ['split', 'grade', 'scan', 'track', 'blocchi', 'curva', 'alone'].forEach(k => { u[k].value = VHS[k]; }); u.ca.value.set(...VHS.a); u.cb.value.set(...VHS.b); u.cc.value.set(...VHS.c); }
-  bloom.strength = 0.4;
+
   ctx.filtroZona = () => { dispatchEvent(new CustomEvent('kaoss-filtro', { detail: { neon: 1 } })); };
   const film = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, t: { value: 0 }, res: { value: new THREE.Vector2(innerWidth, innerHeight) }, amount: { value: reduced ? 0.01 : 0.018 }, chiave: { value: 0 }, distopia: { value: 0 } },
@@ -499,7 +519,7 @@ async function build() {
   composer.addPass(film); composer.addPass(vhs); composer.addPass(new OutputPass());
   ctx.chiave = si => { film.uniforms.chiave.value = si ? 1 : 0; };
   ctx.distopia = si => { film.uniforms.distopia.value = si ? 1 : 0; };
-  addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); film.uniforms.res.value.set(innerWidth, innerHeight); vhs.uniforms.res.value.set(innerWidth, innerHeight); });
+  addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); applicaLivello(true); film.uniforms.res.value.set(innerWidth, innerHeight); vhs.uniforms.res.value.set(innerWidth, innerHeight); });
 
   let muted = false;
   $('suono').addEventListener('click', () => { muted = !muted; listener.setMasterVolume(muted ? 0 : 1); $('suono').textContent = muted ? 'suono: no' : 'suono: sì'; });
@@ -511,7 +531,7 @@ async function build() {
   const qp0 = new URLSearchParams(location.search);
   const diretta = !!qp0.get('stanza') || navTipo === 'back_forward' || navTipo === 'reload';   // non e' la prima volta: il benvenuto senza i comandi
   $('istruzioni').innerHTML = touch
-    ? 'muovi il telefono o trascina il dito per guardarti intorno<br>cammina con la levetta · tocca le cose da vicino'
+    ? 'trascina il dito per guardarti intorno<br>cammina con la levetta · tocca le cose da vicino'
     : 'clicca per prendere il mouse: muovi il mouse per guardarti intorno · W A S D o le frecce per camminare<br>clic su quello che hai al centro per usarlo · Esc libera il mouse';
   const benvenuto = { live: 'La stanza del live. Sulla parete c\'è lo schermo di Radio KaOsS live.', corridoio: 'L\'hangar, l\'atrio del museo. Ogni porta è una stanza del sito; alle tue spalle, oltre i tornelli, le scale scendono alla metro; in fondo, sotto gli schermi, la porta dell\'hotel.', sala: 'La sala di Radio KaOsS. Al bancone c\'è chi trasmette: vai a sentirlo.' };
   /* le cose che il browser concede solo dopo un gesto (schermo intero, giroscopio
@@ -519,7 +539,7 @@ async function build() {
   let gestoFatto = false;
   async function dopoIlGesto() {
     if (gestoFatto) return; gestoFatto = true;
-    await viaggio.enableGyro();   // lo schermo intero lo chiede schermo-intero.js, una volta sola per tocco
+    if (touch && ctx.opz?.giro) await viaggio.enableGyro();   // lo schermo intero lo chiede schermo-intero.js, una volta sola per tocco
     try { await listener.context.resume(); } catch (e) { }
   }
   $('entra-btn').addEventListener('click', async () => {
@@ -532,7 +552,7 @@ async function build() {
   function entraDaSolo() {
     $('entra').hidden = true; $('loading').hidden = true;
     viaggio.enable(true);
-    if (touch) viaggio.enableGyro();   // su Android il sensore parte subito; sugli iPhone al primo tocco
+    if (touch && ctx.opz?.giro) viaggio.enableGyro();   // su Android il sensore parte subito; sugli iPhone al primo tocco
     const primo = () => { removeEventListener('pointerdown', primo, true); dopoIlGesto(); };
     addEventListener('pointerdown', primo, true);
     // la prima volta il benvenuto dice anche come ci si muove (prima lo diceva la schermata «entra»)
@@ -581,13 +601,15 @@ async function build() {
     } catch (er) { console.error(er); daStoria = false; }
   });
   let frames = 0, fpsT = 0, livello = 0;
-  const pr0 = renderer.getPixelRatio();
-  const LIVELLI = mobile ? [{ pr: pr0 }, { pr: 1 }, { pr: 0.85, bloom: false }, { pr: 0.7, bloom: false, ombre: false }] : [{ pr: pr0 }, { pr: 1 }, { pr: 1, bloom: false }, { pr: 0.85, bloom: false, ombre: false }];
-  function applicaLivello() {
+  const pr0 = Infinity; // densita() ricalcola il limite anche dopo la rotazione
+  const LIVELLI = leggero ? [{ pr: pr0 }, { pr: 0.85 }, { pr: 0.72, bloom: false }, { pr: 0.6, bloom: false, ombre: false }] : [{ pr: pr0 }, { pr: 1 }, { pr: 1, bloom: false }, { pr: 0.85, bloom: false, ombre: false }];
+  function applicaLivello(resize = false) {
     const L = LIVELLI[livello];
-    renderer.setPixelRatio(Math.min(pr0, L.pr)); composer.setPixelRatio && composer.setPixelRatio(Math.min(pr0, L.pr)); composer.setSize(innerWidth, innerHeight);
-    bloom.enabled = L.bloom !== false;
-    const ombre = L.ombre !== false;   // tornando su (dal menu) le ombre si riaccendono
+    const pr = Math.min(densita(), L.pr);
+    if (pr !== renderer.getPixelRatio()) { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); }
+    if (resize) { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); }
+    bagliore(L.bloom !== false && (!leggero || modoQ === 'alta'));
+    const ombre = L.ombre !== false && (!risparmio || modoQ === 'alta');   // tornando su (dal menu) le ombre si riaccendono
     if (ombre !== renderer.shadowMap.enabled) { renderer.shadowMap.enabled = ombre; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
   }
   /* la qualita' scelta nel menu: auto (si adatta, come sempre), oppure ferma su alta, media, bassa */
@@ -633,7 +655,7 @@ async function build() {
     if (ingressoInCorso) { clock.getDelta(); return; }
     if (document.hidden || ctx.caricando > 0) { clock.getDelta(); return; }   // sotto la schermata d'attesa non si disegna niente: la costruzione va a tutta velocita'
     if (ctx.pausa) { clock.getDelta(); return; }   // dentro un cabinato (kaoss3d/cabinato.js): il 3D dietro non si disegna
-    let dt = Math.min(0.05, clock.getDelta()); const t = clock.elapsedTime;
+    const reale = clock.getDelta(); let dt = Math.min(0.05, reale); const t = clock.elapsedTime;
     if (ctx.fermo > 0) { ctx.fermo -= dt; dt *= 0.07; }   // il colpo d'arresto (mischia.js): un istante quasi fermo, e il colpo pesa
     if (corpo) corpo.prima();   // la telecamera torna dov'e' davvero: il gioco ragiona senza l'ondeggiamento del passo
     viaggio.update(dt);
@@ -683,10 +705,10 @@ async function build() {
     if (corpo) corpo.dopo(t, dt, { yaw: viaggio.st.yaw, pitch: viaggio.st.pitch, viaggio: !!viaggio.st.trip });   // il corpo e il passo (kaoss3d/corpo.js)
     film.uniforms.t.value = t; vhs.uniforms.t.value = t;
     composer.render();
-    frames++; fpsT += dt;
-    /* la qualita' si adatta sempre (non una volta sola): sotto i 30 fps meno pixel, poi via il bagliore e le ombre;
-       sul telefono si scende fino a 0,7 pixel per punto. Cosi' il sito non si impalla */
-    if (fpsT > 3) {
+    frames++; fpsT += Math.min(0.25, reale);
+    /* la qualita' si adatta sempre (non una volta sola): sotto i 30 fps meno pixel, poi via le ombre;
+       sul telefono si scende fino a 0,6 pixel per punto. Cosi' il sito non si impalla */
+    if (fpsT > 2) {
       const fps = frames / fpsT; frames = 0; fpsT = 0;
       // il primo gradino (solo meno pixel: il bagliore e le ombre restano) scatta gia' sotto i 50: si punta ai 60, non ai 30
       if (modoQ === 'auto' && (fps < 30 || (fps < 50 && livello === 0)) && livello < LIVELLI.length - 1) { livello++; applicaLivello(); }
@@ -803,4 +825,4 @@ async function build() {
 }
 
 $('testo-muri').innerHTML = `<h1>Radio KaOsS</h1><p>${KAOSS.motto}</p>` + KAOSS.concept.map(p => `<p>${p}</p>`).join('');
-build().catch(e => { console.error(e); status('qualcosa si è rotto: ' + e.message); });
+build().catch(e => { console.error(e); window.alternativa3D(); });

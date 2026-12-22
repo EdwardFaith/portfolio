@@ -89,6 +89,7 @@ export function schermiVideo(ctx, opt = {}) {
   }
   function spegni(S) { ricorda(S); S.div.innerHTML = ''; S.div.style.display = 'none'; S.ifr = null; S.pronto = false; S.vis = false; if (S.mesh.material === CHIAVE) S.mesh.material = S.mat; }
   function accendi(si) {
+    if (!window.videoEsterni) return;
     if (si === acceso) return; acceso = si;
     strato.style.display = si ? 'block' : 'none';
     if (si) { lista.forEach(carica); ctx.chiave && ctx.chiave(true); }

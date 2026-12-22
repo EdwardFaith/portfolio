@@ -2,6 +2,7 @@
 <html lang="it">
 
 <head>
+  <script src="../preferenze.js" data-video></script>
   <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
   <script src="../audio-spento.js?v=1"></script>
     <meta charset="UTF-8">
@@ -25,24 +26,16 @@
 <body>
 
     <!-- Cookie Banner -->
-    <div id="cookie-banner" class="hidden">
-        <p>Attenzione: Questo sito utilizza i cookie per migliorare l'esperienza di navigazione. Accetti?</p>
-        <button id="accept-cookies">Accetto</button>
-    </div>
-
-    <!-- Login Modal -->
+    <div style="background:#181818;color:white;padding:12px;text-align:center">Lucidus è un gioco. Negozio, ordini e pagamenti sono simulati. <a style="color:white" href="../privacy.html">Privacy del sito</a></div>
+<!-- Login Modal -->
     <div id="login-modal" class="modal hidden">
         <div class="modal-content login-box">
             <span class="close-modal">&times;</span>
             <h2 id="login-title">Accesso al Regno</h2>
-            <p id="login-desc">Inserisci i tuoi dati per procedere.</p>
-
-            <input type="text" id="baptism-name" placeholder="Nome di Battesimo"
-                style="padding:10px; margin-bottom:10px; width:100%;">
-
-            <div class="checkbox-container">
+            <p id="login-desc">Entra come personaggio del gioco. Non servono dati personali.</p>
+<div class="checkbox-container">
                 <input type="checkbox" id="no-baptism-check">
-                <label for="no-baptism-check">Non sono battezzato (Sconto 15%)</label>
+                <label for="no-baptism-check">Usa il sigillo del regno (sconto di gioco 15%)</label>
             </div>
 
             <button id="login-btn" class="cta-btn">Entra</button>
@@ -79,34 +72,8 @@
                         </div>
 
                         <div id="card-form-container" class="credit-card-form hidden">
-                            <h4 style="margin-bottom:15px;">Paga con Carta</h4>
-
-                            <div class="card-visual">
-                                <div class="chip"></div>
-                                <div class="card-number-display">#### #### #### ####</div>
-                                <div class="card-name-display">NOME COGNOME</div>
-                                <div class="card-expiry-display">MM/YY</div>
-                                <div class="card-logo"><i class="fab fa-cc-mastercard"></i></div>
-                            </div>
-
-                            <label>Numero Carta</label>
-                            <input type="text" id="card-number" placeholder="0000 0000 0000 0000" maxlength="19">
-
-                            <label>Titolare Carta</label>
-                            <input type="text" id="card-name" placeholder="Nome Cognome">
-
-                            <div class="row">
-                                <div class="col">
-                                    <label>Scadenza</label>
-                                    <input type="text" id="card-expiry" placeholder="MM/YY" maxlength="5">
-                                </div>
-                                <div class="col">
-                                    <label>CVC</label>
-                                    <input type="text" id="card-cvc" placeholder="123" maxlength="3">
-                                </div>
-                            </div>
-
-                            <button id="checkout-card-btn" class="cta-btn full-width">Paga con Carta</button>
+                            <p>Pagamento immaginario. Nessun addebito e nessuna spedizione.</p>
+<button id="checkout-card-btn" class="cta-btn full-width">Simula il pagamento</button>
                         </div>
                     </div>
                 </div>
@@ -294,9 +261,9 @@
             </div>
             <div class="legal-col">
                 <h4 id="footer-legal">Patti e Condizioni</h4>
-                <a href="terms.html" target="_blank" id="link-terms">Termini e Condizioni</a>
-                <a href="privacy.html" target="_blank" id="link-privacy">Privacy Policy</a>
-                <a href="cookies.html" target="_blank" id="link-cookies">Cookie Policy</a>
+                <a href="terms.html" target="_blank" id="link-terms">Patto immaginario</a>
+                <a href="privacy.html" target="_blank" id="link-privacy">Privacy immaginaria</a>
+                <a href="cookies.html" target="_blank" id="link-cookies">Cookie immaginari</a>
             </div>
             <div class="legal-col">
                 <h4 id="footer-payment">Pagamenti Accettati</h4>
@@ -313,7 +280,7 @@
     <div id="activity-feed"></div>
 
 
-    <script src="script.js"></script>
+    <script src="script.js?v=2"></script>
 </body>
 
 

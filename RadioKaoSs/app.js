@@ -530,7 +530,7 @@ const startGame = (mode) => {
     guiElements.vhsContainer.style.display = 'block';
     initQueue(mode);
     initAudio();
-    initTracking();
+    if (document.getElementById('usa-camera')?.checked) initTracking();
     playNext();
     buildMenu();
 };

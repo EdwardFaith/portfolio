@@ -311,7 +311,8 @@ export async function buildHangar(scene, ctx) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const tl = new THREE.TextureLoader();
   const imm = (nome, colore, ripeti = true) => {
-    const t = tl.load(CARTELLA + nome + '.webp' + VER);
+    const variante = !hi && !nome.startsWith('tex/carbonio') ? 'mobile/' : '';
+    const t = tl.load(CARTELLA + variante + nome + '.webp' + VER);
     t.flipY = false; if (colore) t.colorSpace = THREE.SRGBColorSpace;
     if (ripeti) t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = hi ? 8 : 2; return t;
@@ -494,7 +495,7 @@ export async function buildHangar(scene, ctx) {
   if (hangar) hangar.traverse(o => { if (/^schermo_\d+$/.test(o.name)) schermi.push(o); });
   schermi.sort((a, b) => +a.name.split('_')[1] - +b.name.split('_')[1]);
   schermi.forEach((o, i) => {
-    const u = o.userData || {}, w = u.w || 1, h = u.h || 0.6, conVideo = true;
+    const u = o.userData || {}, w = u.w || 1, h = u.h || 0.6, conVideo = !!window.videoEsterni;
     const pos = g.worldToLocal(centro(o)); o.visible = false;
     const sc = new THREE.Mesh(new THREE.PlaneGeometry(w, h), conVideo ? neveM : (i % 3 === 1 ? scorreM : neveM));
     sc.position.copy(pos).setZ(pos.z + 0.012); g.add(sc);
@@ -657,7 +658,7 @@ export async function buildHangar(scene, ctx) {
   }
   let popolato = false;
   function avviaMacchine() {
-    if (popolato) return;
+    if (popolato || navigator.connection?.saveData) return;
     popolato = true;
     const avvia = async () => {
       await popola('ragno');

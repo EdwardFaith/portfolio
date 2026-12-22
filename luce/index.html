@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
+  <script src="../preferenze.js" data-video></script>
   <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
   <script src="../audio-spento.js?v=1"></script>
   <meta charset="UTF-8" />
@@ -3480,7 +3481,14 @@
          ======================================================================== */
       tutte(BIANCO);
       aggiornaCaos();
-      avviaWebcam();
+      stato.autoSenzaCamera = true;
+      stato.cameraStato = 'modalità autonoma';
+      forseAuto();
+      const usaCam = document.createElement('button');
+      usaCam.textContent = 'Attiva webcam per il movimento';
+      usaCam.style.cssText = 'position:fixed;top:8px;left:8px;z-index:99999;padding:10px;pointer-events:auto';
+      usaCam.onclick = () => { usaCam.remove(); avviaWebcam(); };
+      document.body.append(usaCam);
       alimentaArchivi();
       root.setInterval(alimentaArchivi, 22000);
       loopSensore();

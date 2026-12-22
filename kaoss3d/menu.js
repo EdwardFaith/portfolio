@@ -18,7 +18,7 @@ const SALVA = 'kaoss/opzioni';
 
 export function creaMenu(ctx, D) {
   const { viaggio, camera, mix, dom, touch, zona, nomeZona, qualita, vaiCorridoio, schermataSu, mete, vai } = D;
-  const BASE = { volume: 100, muto: false, sens: 1, invY: false, fov: Math.round(camera.fov), ondeggia: true, qualita: 'auto', giro: true };
+  const BASE = { volume: 100, muto: false, sens: 1, invY: false, fov: Math.round(camera.fov), ondeggia: true, qualita: 'auto', giro: false };
   const O = Object.assign({}, BASE);
   try { Object.assign(O, JSON.parse(localStorage.getItem(SALVA) || '{}')); } catch (e) { }
   const salva = () => { try { localStorage.setItem(SALVA, JSON.stringify(O)); } catch (e) { } };

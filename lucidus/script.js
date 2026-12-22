@@ -22,12 +22,17 @@ const initialState = {
 };
 
 // 2. STATE RESTORATION
-let state = JSON.parse(sessionStorage.getItem('lucidusState'));
+let state;
+try { state = JSON.parse(sessionStorage.getItem('lucidusState')); } catch {}
 
 if (!state) {
     state = initialState;
 }
 
+state.baptismName = 'Ospite';
+state.shippingAddress = null;
+for (const ordine of state.orders || []) ordine.shippingAddress = null;
+try { sessionStorage.setItem('lucidusState', JSON.stringify(state)); } catch {}
 // Polyfill for old states
 if (typeof state.teethPurchaseCount === 'undefined') state.teethPurchaseCount = 0;
 if (typeof state.tutorials === 'undefined') state.tutorials = { intro: false, cart: false, evil: false };
@@ -129,16 +134,6 @@ const currencyModal = getEl('currency-modal');
 
 function init() {
     console.log("Initializing Lucidus...");
-
-    // Cookie Banner
-    const banner = getEl('cookie-banner');
-    if (banner) {
-        if (!localStorage.getItem('cookiesAccepted')) {
-            banner.classList.remove('hidden');
-        } else {
-            banner.classList.add('hidden');
-        }
-    }
 
     // Apply Corruption Level (Visuals)
     applyCorruption(state.teethPurchaseCount);
@@ -273,7 +268,7 @@ function startActivityFeed() {
 }
 
 function saveState() {
-    sessionStorage.setItem('lucidusState', JSON.stringify(state));
+    try { sessionStorage.setItem('lucidusState', JSON.stringify(state)); } catch {}
 }
 
 // ==========================================
@@ -356,7 +351,7 @@ function applyCorruption(level) {
         if (cvb && cvb.classList.contains('hidden')) {
             cvb.classList.remove('hidden');
             const frame = cvb.querySelector('iframe');
-            if (frame && !frame.src) frame.src = frame.getAttribute('data-src') + "?autoplay=1&mute=0";
+            if (window.videoEsterni && frame && !frame.src) frame.src = frame.getAttribute('data-src') + "?autoplay=1&mute=0";
         }
     }
 
@@ -366,7 +361,7 @@ function applyCorruption(level) {
         if (pvb && pvb.classList.contains('hidden')) {
             pvb.classList.remove('hidden');
             const frame = pvb.querySelector('iframe');
-            if (frame && !frame.src) frame.src = frame.getAttribute('data-src') + "?autoplay=1&mute=0";
+            if (window.videoEsterni && frame && !frame.src) frame.src = frame.getAttribute('data-src') + "?autoplay=1&mute=0";
         }
     }
 
@@ -742,21 +737,7 @@ if (getEl('sign-contract-btn')) {
     });
 }
 
-// Card Form
-if (getEl('checkout-card-btn')) {
-    getEl('checkout-card-btn').addEventListener('click', () => {
-        const num = getEl('card-number').value;
-        if (num.length < 10) { alert("Carta non valida"); return; }
-        checkout('card');
-    });
-}
-// Input Format
-const cNum = getEl('card-number');
-if (cNum) cNum.addEventListener('input', e => {
-    e.target.value = e.target.value.replace(/\W/gi, '').replace(/(.{4})/g, '$1 ').trim();
-    getSel('.card-number-display').textContent = e.target.value || '####...';
-});
-
+getEl('checkout-card-btn')?.addEventListener('click', () => checkout('card'));
 
 // ORDERS
 function openOrdersModal() {
@@ -786,7 +767,7 @@ function renderOrders() {
 
         const shippingInfo = order.shippingAddress
             ? `${order.shippingAddress.address}, ${order.shippingAddress.city}${order.shippingAddress.zip ? ' ' + order.shippingAddress.zip : ''}`
-            : 'Indirizzo non disponibile';
+            : 'Spedizione simulata';
 
         div.innerHTML = `
             <div style="display:flex; align-items:center; margin-bottom:10px;">
@@ -898,14 +879,10 @@ function setupEventListeners() {
         const newBtn = lBtn.cloneNode(true);
         lBtn.parentNode.replaceChild(newBtn, lBtn);
         newBtn.addEventListener('click', () => {
-            const name = getEl('baptism-name').value;
-            // Checkbox
-            const notBapt = getEl('no-baptism-check').checked;
-            if (!name && !notBapt) { alert("Inserisci dati!"); return; }
-
+            const sconto = getEl('no-baptism-check').checked;
             state.isLoggedIn = true;
-            state.baptismName = name;
-            state.hasDiscount = notBapt;
+            state.baptismName = 'Ospite';
+            state.hasDiscount = sconto;
             // No bonus, balance stays 0
             if (state.purchaseCount === 0 && state.balance === 0) state.balance = 0;
 
@@ -954,12 +931,6 @@ function setupEventListeners() {
             e.target.classList.add('active');
             renderProducts();
         });
-    });
-
-    // Cookie
-    getEl('accept-cookies')?.addEventListener('click', () => {
-        localStorage.setItem('cookiesAccepted', 'true');
-        getEl('cookie-banner').classList.add('hidden');
     });
 
     // Global Modal Close
@@ -1073,7 +1044,7 @@ function checkEvilTrigger() {
 // Add fadeIn animation (Removed old injection, used CSS class instead)
 // OLD CODE REMOVAL:
 // const styleSheet = document.createElement("style"); ...
-window.reset = function () { sessionStorage.clear(); localStorage.clear(); location.reload(); };
+window.reset = function () { sessionStorage.removeItem('lucidusState'); location.reload(); };
 
 // LAUNCH
 try {

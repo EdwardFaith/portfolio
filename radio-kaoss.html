@@ -1,21 +1,22 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <script src="preferenze.js" data-video></script>
+  
   <link rel="preload" as="fetch" href="kaoss3d/hangar/hangar.glb?v=6" crossorigin>
   <link rel="preload" as="fetch" href="kaoss3d/hangar/porte.glb?v=6" crossorigin>
   <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
   <script src="audio-spento.js?v=1"></script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>liminal.exe · sito 3D</title>
 <meta name="description" content="La sala di Radio KaOsS del museo di Emanuele Baccigalupi, in uno spazio 3D da esplorare a 360 gradi.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;700&display=swap" rel="stylesheet">
+
+
+
 <style>
   :root { --ink: #ebe4d1; --red: #c4211c; }
   * { box-sizing: border-box; }
@@ -93,13 +94,15 @@
 </style>
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  "three": "./vendor/three/build/three.module.min.js",
+  "three/addons/": "./vendor/three/examples/jsm/"
 } }
 </script>
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin>
+  <link rel="modulepreload" href="./vendor/three/build/three.module.min.js" crossorigin>
+<style>@font-face{font-family:Inconsolata;font-weight:200 900;font-display:swap;src:url("vendor/font/Inconsolata.woff") format("woff")}</style>
 </head>
 <body>
+  <noscript><a style="color:white;position:fixed;z-index:9999" href="privacy.html">Privacy e contatti</a></noscript>
   <div id="scena"></div>
   <div id="velo"></div>
   <div id="punto" aria-hidden="true"></div>
@@ -109,7 +112,7 @@
 
   <div id="loading">
     <h1>radio kaoss</h1>
-    <p id="loading-step">si accende la luce…</p>
+    <p id="loading-step" role="status">si accende la luce…</p>
   </div>
   <div id="entra" hidden>
     <h1>radio kaoss</h1>
@@ -147,6 +150,21 @@
   <script src="schermo-intero.js?v=4" data-sempre></script>
   <script src="orizzontale.js?v=1"></script>
   <script src="museo/radio-fila.js"></script>
-  <script type="module" src="kaoss3d/main.js?v=42"></script>
+  <script>
+    window.alternativa3D = function () {
+      try { window.Attesa?.chiudi?.(); } catch {}
+      document.getElementById('loading').hidden = true;
+      const box = document.getElementById('errore3d');
+      if (!box.open) box.showModal();
+    };
+    document.addEventListener('webglcontextlost', window.alternativa3D, true);
+    window.addEventListener('error', e => {
+      if (e.filename?.includes('/kaoss3d/main.js') && !window.__kaoss) window.alternativa3D();
+    });
+  </script>
+  <dialog id="errore3d"><p>Il 3D non è disponibile o si è interrotto.</p>
+    <a href="sito.html">Apri il portfolio classico</a> · <button onclick="location.reload()">Riprova</button>
+  </dialog>
+  <script type="module" onerror="alternativa3D()" src="kaoss3d/main.js?v=43"></script>
 </body>
 </html>

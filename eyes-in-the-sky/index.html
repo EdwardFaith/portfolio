@@ -2,6 +2,7 @@
 <html lang="it">
 
 <head>
+  <script src="../preferenze.js"></script>
   <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
   <script src="../audio-spento.js?v=1"></script>
     <meta charset="UTF-8">
@@ -611,7 +612,7 @@
             log("Avvio gioco...");
 
             // Fire and forget camera start
-            camera.start().then(() => {
+            if (confirm('Attivare la fotocamera per riconoscere i movimenti delle mani?')) camera.start().then(() => {
                 log("Fotocamera attiva.");
             }).catch(e => {
                 log("Errore fotocamera: " + e);
