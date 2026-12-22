@@ -152,7 +152,7 @@ async function build() {
   const STANZE = { sala: { Y: 0, obj: null }, live: { Y: CANTINA_Y, obj: cantina }, corridoio: { Y: CORR_Y, obj: corridoio } };
   const MODULI = {
     visual: { zona: 'cinema', file: './cinema.js?v=4', fn: 'buildCinema', nome: 'il cinema' },
-    chi: { zona: 'cucina', file: './cucina.js?v=5', fn: 'buildCucina', nome: 'la cucina' },
+    chi: { zona: 'cucina', file: './cucina3d.js?v=1', fn: 'buildCucina', nome: 'la cucina' },
     cosmo: { zona: 'cameretta', file: './cameretta.js?v=3', fn: 'buildCameretta', nome: 'la cameretta' },
     codice: { zona: 'hotel', file: './hotel.js?v=8', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js', fn: 'buildAscensore', nome: 'l\'ascensore' },

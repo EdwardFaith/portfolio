@@ -67,6 +67,14 @@ Dietro, la porta per tornare a liminal.exe. La porta della sala riporta qui.
   per vetri, tenda, porta e botola; se non arriva, torna la sala di prima. Rifare (mezzo minuto):
   `blender --background --factory-startup --python kaoss3d/live3d/blender/sala.py -- --esporta kaoss3d/sala3d`.
   Attenzione: `room.js` salta le sue texture con `salta()` per non spostare i numeri delle immagini cotte.
+- **la cucina (Chi sono), rifatta in Blender come la sala**: `kaoss3d/live3d/blender/cucina.py` fa muri, piastrelle,
+  soffitto, mobili giganti, pensili, frigo, tavolo e sedie con le immagini `cucina-*.webp`, piu' il ferro a misura di
+  casa gigante (pilastri a H, tre travi, corrente, lamiera al posto del battiscopa, tubi fino alle tre luci).
+  `kaoss3d/cucina3d.js` carica `kaoss3d/cucina3d/` e chiama `buildCucina(scene, ctx, { guscio3d })`: cucina.js salta
+  quei pezzi (con `salta()`) e tiene ante, tana del topo, inchiostro, ossa, scritte, ragni, porticina e luci. Le
+  scritte non vedono il guscio come ostacolo: le zone dei mobili e del ferro sono `vietate` a mano in cucina.js.
+  Rifare (meno di un minuto): `blender --background --factory-startup --python kaoss3d/live3d/blender/cucina.py -- --esporta kaoss3d/cucina3d --campioni 384`.
+  Le scritte sono cambiate di posto: da lì in poi (`cucina` n. 61) si disegnano dal vivo finche' non si ricuoce la cache delle texture.
 
 ### Blocco 3 — IV · Memorie del Cosmo (FATTO: la cameretta cyberpunk, `kaoss3d/cameretta.js`)
 La cameretta di un bambino in un mondo cyberpunk: schermi col codice, neon rossi, un faro che passa,

@@ -14,7 +14,7 @@
    la foto, la biografia, i biglietti coi link. Il topo ne è il custode.
    ========================================================= */
 import * as THREE from 'three';
-import { canvas, toTex, rng, torn, ceilingTextures } from '../stanza/tex.js';
+import { canvas, toTex, rng, torn, ceilingTextures, salta } from '../stanza/tex.js';
 import { panel, scrawl, spray, FONT } from '../stanza/graffiti.js';
 import { portaLive } from './cantina.js?v=3';
 import { muroCurato } from './corridoio.js?v=10';
@@ -75,14 +75,17 @@ function colatura(seed, w, h) {
   return toTex(c);
 }
 
-export async function buildCucina(scene, ctx) {
+export async function buildCucina(scene, ctx, opt = {}) {
   const { quality, view, say } = ctx;
   const hi = quality.high;
   const g = new THREE.Group(); g.position.y = Y; scene.add(g);
+  // opt.guscio3d: muri, pavimento, soffitto, mobili, tavolo, sedie e frigo li ha fatti Blender (cucina3d.js)
+  const pieno = !opt.guscio3d;
+  if (!pieno) { opt.guscio3d.traverse(o => { o.userData.muro = true; }); g.add(opt.guscio3d); }
   const interact = [], colliders = [], nodes = [];
   const at = (x, y, z) => [x, Y + y, z];
   const tick = () => new Promise(r => setTimeout(r, 0));
-  const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+  const box = (w, h, d, mat, x, y, z) => { if (!mat) return null; const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
 
   /* ---------------- i muri gialli, con l'inchiostro ---------------- */
   const GIALLO = ['#a8862a', '#b8963a', '#cfae52'];
@@ -90,29 +93,33 @@ export async function buildCucina(scene, ctx) {
     { L: X1 - X0, x: 0, z: Z0, ry: 0, seed: 801 }, { L: X1 - X0, x: 0, z: Z1, ry: Math.PI, seed: 802 },
     { L: Z1 - Z0, x: X0, z: 0, ry: Math.PI / 2, seed: 803 }, { L: Z1 - Z0, x: X1, z: 0, ry: -Math.PI / 2, seed: 804 }
   ];
-  for (const m of muri) {
+  if (!pieno) salta(36);
+  else for (const m of muri) {
     const mat = muroCurato(m.seed, m.L / 3, H / 3, 1, GIALLO);   // la carta da parati è tre volte più grande: tu sei piccolo
     const p = new THREE.Mesh(new THREE.PlaneGeometry(m.L, H), mat); p.position.set(m.x, H / 2, m.z); p.rotation.y = m.ry; p.receiveShadow = true; g.add(p);
     await tick();
   }
   // il battiscopa, alto quanto te
-  const bsM = new THREE.MeshStandardMaterial({ color: 0x3a2c14, roughness: 0.6 });
+  const bsM = pieno ? new THREE.MeshStandardMaterial({ color: 0x3a2c14, roughness: 0.6 }) : null;   // in Blender: la lamiera
   box(X1 - X0, 0.6, 0.12, bsM, 0, 0.3, Z0 + 0.06); box(X1 - X0, 0.6, 0.12, bsM, 0, 0.3, Z1 - 0.06);
   box(0.12, 0.6, Z1 - Z0, bsM, X0 + 0.06, 0.3, 0); box(0.12, 0.6, Z1 - Z0, bsM, X1 - 0.06, 0.3, 0);
 
   /* ---------------- pavimento e soffitto ---------------- */
+  if (!pieno) salta(3);
+  else {
   const pt = piastrelle(810); pt.repeat.set((X1 - X0) / 14.4, (Z1 - Z0) / 14.4);
   const pav = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), new THREE.MeshStandardMaterial({ map: pt, roughness: 0.55, metalness: 0.05 }));
   pav.rotation.x = -Math.PI / 2; pav.receiveShadow = true; g.add(pav);
   const ct = ceilingTextures(811, 9, 8); [ct.map, ct.bump].forEach(x => { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(1, 1); });
   const sof = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), new THREE.MeshStandardMaterial({ map: ct.map, bumpMap: ct.bump, color: 0xb0a070, roughness: 0.95 }));
   sof.rotation.x = Math.PI / 2; sof.position.y = H; g.add(sof);
+  }
   await tick();
 
   /* ---------------- i mobili, giganti ---------------- */
   const lacca = new THREE.MeshStandardMaterial({ map: laccato(820, '#d8c890'), roughness: 0.5 });
-  const lacca2 = new THREE.MeshStandardMaterial({ map: laccato(821, '#c9b26a'), roughness: 0.55 });
-  const piano = new THREE.MeshStandardMaterial({ color: 0x6a5a3a, roughness: 0.35 });
+  const lacca2 = pieno ? new THREE.MeshStandardMaterial({ map: laccato(821, '#c9b26a'), roughness: 0.55 }) : (salta(1), null);
+  const piano = pieno ? new THREE.MeshStandardMaterial({ color: 0x6a5a3a, roughness: 0.35 }) : null;
   const metallo = new THREE.MeshStandardMaterial({ color: 0x9a9690, metalness: 0.85, roughness: 0.3 });
   const scuro = new THREE.MeshStandardMaterial({ color: 0x0b0a08, roughness: 0.9 });
   const D = 0.6 * S, HB = 0.88 * S;   // profondità e altezza dei mobili bassi
@@ -120,7 +127,7 @@ export async function buildCucina(scene, ctx) {
   const TX0 = -4.45, TX1 = -1.45;    // lo scomparto sotto il lavello, quello con lo sportello aperto: è vuoto, ci si entra
   [[xa, TX0], [TX1, xb]].forEach(([a, b]) => {
     box(b - a, HB - 0.6, D - 0.3, lacca2, (a + b) / 2, (HB - 0.6) / 2 + 0.6, Z0 + (D - 0.3) / 2);   // il corpo
-    box(b - a, 0.6, D - 0.9, scuro, (a + b) / 2, 0.3, Z0 + (D - 0.9) / 2);                           // lo zoccolo rientrato
+    box(b - a, 0.6, D - 0.9, pieno && scuro, (a + b) / 2, 0.3, Z0 + (D - 0.9) / 2);                           // lo zoccolo rientrato
     colliders.push({ x: (a + b) / 2, z: Z0 + D / 2, w: b - a, d: D + 0.4 });
   });
   box(xb - xa + 0.3, 0.25, D + 0.2, piano, (xa + xb) / 2, HB + 0.125, Z0 + (D + 0.2) / 2);          // il piano di lavoro
@@ -136,7 +143,7 @@ export async function buildCucina(scene, ctx) {
   }
   // il lavello: la vasca nera e il rubinetto, da cui cola l'inchiostro
   const lx = -3.5;
-  box(4.2, 0.1, 2.6, scuro, lx, HB + 0.26, Z0 + 1.9);
+  box(4.2, 0.1, 2.6, pieno && scuro, lx, HB + 0.26, Z0 + 1.9);
   const rub = new THREE.Group(); rub.position.set(lx, HB + 0.25, Z0 + 0.5); g.add(rub);
   const c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 2.2, 16), metallo); c1.position.y = 1.1; rub.add(c1);
   const c2 = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.13, 10, 20, Math.PI), metallo); c2.position.set(0, 2.2, 0.7); c2.rotation.y = Math.PI / 2; rub.add(c2);
@@ -147,7 +154,7 @@ export async function buildCucina(scene, ctx) {
   // i pensili
   const yP = 1.45 * S, hP = 0.7 * S, dP = 0.35 * S;
   box(xb - xa, hP, dP, lacca2, (xa + xb) / 2, yP + hP / 2, Z0 + dP / 2);
-  for (let x = xa + 0.1; x < xb - 2; x += 3.0) { const a = box(2.85, hP - 0.3, 0.12, lacca, x + 1.425, yP + hP / 2, Z0 + dP + 0.06); a.rotation.z = (Math.random() - 0.5) * 0.02; }
+  if (pieno) for (let x = xa + 0.1; x < xb - 2; x += 3.0) { const a = box(2.85, hP - 0.3, 0.12, lacca, x + 1.425, yP + hP / 2, Z0 + dP + 0.06); a.rotation.z = (Math.random() - 0.5) * 0.02; }
   const inkM = new THREE.MeshStandardMaterial({ color: 0x040405, roughness: 0.03, metalness: 0.4 });
   const pozzaM = new THREE.MeshStandardMaterial({ color: 0x030304, roughness: 0.03, metalness: 0.4, transparent: true, opacity: 0.96, depthWrite: false });
   const ri = rng(840);
@@ -258,8 +265,8 @@ export async function buildCucina(scene, ctx) {
   };
 
   // il frigo, una torre
-  const fr = box(0.72 * S, 1.8 * S, 0.66 * S, new THREE.MeshStandardMaterial({ color: 0xd9d2b8, roughness: 0.4, metalness: 0.1 }), 9.5, 0.9 * S, Z0 + 0.33 * S + 0.1);
-  box(0.12, 1.6, 0.25, metallo, 9.5 - 0.36 * S + 0.6, 0.9 * S + 1.5, Z0 + 0.66 * S + 0.2);
+  if (pieno) box(0.72 * S, 1.8 * S, 0.66 * S, new THREE.MeshStandardMaterial({ color: 0xd9d2b8, roughness: 0.4, metalness: 0.1 }), 9.5, 0.9 * S, Z0 + 0.33 * S + 0.1);
+  box(0.12, 1.6, 0.25, pieno && metallo, 9.5 - 0.36 * S + 0.6, 0.9 * S + 1.5, Z0 + 0.66 * S + 0.2);
   colliders.push({ x: 9.5, z: Z0 + 0.33 * S, w: 0.72 * S + 0.4, d: 0.66 * S + 0.6 });
   // un calendario sul frigo, fermo a un giorno che nessuno ricorda
   const cal = canvas(256, 320), cf = cal.getContext('2d'); cf.fillStyle = '#efe6cc'; cf.fillRect(0, 0, 256, 320); cf.fillStyle = '#7a0a06'; cf.font = `bold 34px ${FONT}`; cf.textAlign = 'center'; cf.fillText('12/21/312', 128, 60);
@@ -268,7 +275,7 @@ export async function buildCucina(scene, ctx) {
   await tick();
 
   /* ---------------- il tavolo e le sedie: ci si cammina sotto ---------------- */
-  const legnoT = new THREE.MeshStandardMaterial({ map: laccato(830, '#8a6a3a'), roughness: 0.6 });
+  const legnoT = pieno ? new THREE.MeshStandardMaterial({ map: laccato(830, '#8a6a3a'), roughness: 0.6 }) : (salta(1), null);
   const tx = -1, tz = 3, TW = 1.2 * S, TD = 0.8 * S, TH = 0.75 * S;
   box(TW, 0.35, TD, legnoT, tx, TH, tz);
   // la tovaglia cerata, a quadretti, che pende da un lato
@@ -280,6 +287,7 @@ export async function buildCucina(scene, ctx) {
   const tovaglia = new THREE.Mesh(tg, tovM); tovaglia.rotation.x = -Math.PI / 2; tovaglia.position.set(tx + 0.5, TH + 0.19, tz + 0.1); tovaglia.castShadow = true; g.add(tovaglia);
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { box(0.42, TH, 0.42, legnoT, tx + a * (TW / 2 - 0.5), TH / 2, tz + b * (TD / 2 - 0.5)); colliders.push({ x: tx + a * (TW / 2 - 0.5), z: tz + b * (TD / 2 - 0.5), w: 0.5, d: 0.5 }); });
   const sedia = (x, z, ry, caduta) => {
+    if (!pieno) { colliders.push({ x, z, w: 0.45 * S + 0.2, d: 0.45 * S + 0.2 }); return; }
     const s = new THREE.Group(); s.position.set(x, 0, z); s.rotation.y = ry; g.add(s);
     const SH = 0.45 * S, SW = 0.45 * S;
     const seduta = new THREE.Mesh(new THREE.BoxGeometry(SW, 0.25, SW), legnoT); seduta.position.y = SH; s.add(seduta);
@@ -357,11 +365,15 @@ export async function buildCucina(scene, ctx) {
     p.rotation.z = (r() - 0.5) * 0.06;
     return { w, h, mesh: p };
   };
+  // col guscio di Blender il muro e' un pezzo solo (non fa da ostacolo): i mobili, il frigo e il ferro
+  // (pilastri, piastre delle travi, il quadro elettrico) si tengono liberi a mano
+  const V = (...z) => pieno ? [] : z.map(([u0, u1, y0, y1]) => ({ u0, u1, y0, y1 }));
+  const travi = [6, 12, 18].map(u => [u - 0.9, u + 0.9, H - 2.1, H]);
   piazzaScritte(g, [
-    { o: [X0, 0, Z0], u: [1, 0, 0], n: [0, 0, 1], L: X1 - X0, y0: HB + 0.6, y1: H - 0.8, yp: HB + 6, quante: 9 },
-    { o: [X1, 0, Z1], u: [-1, 0, 0], n: [0, 0, -1], L: X1 - X0, y0: 1.2, y1: H - 0.8, yp: 7, quante: 9, vietate: [{ u0: X1 - 8.3, u1: X1 + 8.3, y0: 10, y1: 13 }] },
-    { o: [X0, 0, Z1], u: [0, 0, -1], n: [1, 0, 0], L: Z1 - Z0, y0: 1.2, y1: H - 0.8, yp: 7, quante: 8 },
-    { o: [X1, 0, Z0], u: [0, 0, 1], n: [-1, 0, 0], L: Z1 - Z0, y0: 1.2, y1: H - 0.8, yp: 7, quante: 8 }
+    { o: [X0, 0, Z0], u: [1, 0, 0], n: [0, 0, 1], L: X1 - X0, y0: HB + 0.6, y1: H - 0.8, yp: HB + 6, quante: 9, vietate: V([0, 18.2, 8.5, 13.1], [20.5, 25.4, 0, 11], [25.8, 27, 0, H]) },
+    { o: [X1, 0, Z1], u: [-1, 0, 0], n: [0, 0, -1], L: X1 - X0, y0: 1.2, y1: H - 0.8, yp: 7, quante: 9, vietate: [{ u0: X1 - 8.3, u1: X1 + 8.3, y0: 10, y1: 13 }, ...V([0, 1.2, 0, H], [25.8, 27, 0, H])] },
+    { o: [X0, 0, Z1], u: [0, 0, -1], n: [1, 0, 0], L: Z1 - Z0, y0: 1.2, y1: H - 0.8, yp: 7, quante: 8, vietate: V([0, 1.2, 0, H], [11.2, 12.8, 0, H], [20.2, 24, 0, 13.1], ...travi) },
+    { o: [X1, 0, Z0], u: [0, 0, 1], n: [-1, 0, 0], L: Z1 - Z0, y0: 1.2, y1: H - 0.8, yp: 7, quante: 8, vietate: V([0, 4.4, 0, 11], [11.2, 12.8, 0, H], [22.8, 24, 0, H], [14.2, 15.8, 4.5, H], ...travi) }
   ], scritta, { seed: 860, distanza: 3, margine: 0.3 });
   // il titolo del libro, enorme, sul muro davanti
   const titolo = panel(16, 2.6, 60, (c, cw, ch, ppm) => scrawl(c, ['anche i conigli hanno le ali'], cw * 0.03, ch * 0.7, 1.6 * ppm, 1.6 * ppm, 899, '#050403', '#8a0a06', ['ali']));

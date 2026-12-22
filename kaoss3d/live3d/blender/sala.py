@@ -56,14 +56,15 @@ def lin(hexc):
 
 
 # ================================================================== i materiali con le immagini del sito
-def mat_img(nome, colore, rilievo=None, forza=0.35):
+def mat_img(nome, colore, rilievo=None, forza=0.35, tinta=None):
     m = bpy.data.materials.get(nome)
     if m:
         return m
     m = bpy.data.materials.new(nome); A = Albero(m)
     uv = A.nodo('ShaderNodeUVMap'); uv.uv_map = 'tex'
     t = A.nodo('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(TEX, colore)); t.interpolation = 'Cubic'
-    A.unisci(uv.outputs['UV'], t.inputs['Vector']); A.colore(t.outputs['Color'])
+    A.unisci(uv.outputs['UV'], t.inputs['Vector'])
+    A.colore(A.mescola(t.outputs['Color'], tinta, 1.0, 'MULTIPLY') if tinta else t.outputs['Color'])
     if rilievo:
         h = A.nodo('ShaderNodeTexImage'); h.image = bpy.data.images.load(os.path.join(TEX, rilievo))
         h.image.colorspace_settings.name = 'Non-Color'
@@ -303,7 +304,8 @@ def luci():
     o = bpy.data.objects.new('faro', l); c.objects.link(o); o.location = P(0.4, 0.06, 3.8); o.rotation_euler = guarda(P(0.4, 0.06, 3.8), P(0.35, 2.0, 5))
 
 
-def anteprima(a):
+def anteprima(a, camere=None):
+    camere = camere or CAMERE
     sc = bpy.context.scene
     tipo = gpu(sc)
     sc.cycles.samples = a.campioni; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 6
@@ -313,7 +315,7 @@ def anteprima(a):
     radice, est = os.path.splitext(os.path.abspath(a.anteprima))
     nomi = a.camera.split(',')
     for nome in nomi:
-        da, verso, mm = CAMERE[nome]
+        da, verso, mm = camere[nome]
         co.location = P(*da); co.rotation_euler = guarda(P(*da), P(*verso)); cam.lens = mm
         sc.render.filepath = radice + ('-' + nome if len(nomi) > 1 else '') + est
         bpy.ops.render.render(write_still=True)
@@ -348,7 +350,8 @@ def _srgb(a):
     return np.where(a <= 0.0031308, a * 12.92, 1.055 * np.power(a, 1 / 2.4) - 0.055)
 
 
-def esporta(cartella, lato, campioni):
+def esporta(cartella, lato, campioni, nome='sala', pesi=None, lato_luce=2048):
+    """pesi(nome_materiale) -> quanto spazio nell'atlante (1 = muri)."""
     import numpy as np, time
     sys.modules.pop('cuoci', None)
     import cuoci
@@ -394,11 +397,11 @@ def esporta(cartella, lato, campioni):
             for i in range(1, len(us) - 1):
                 auv += abs((us[i] - us[0]).cross(us[i + 1] - us[0])) / 2
         mn = o.material_slots[0].material.name if o.material_slots and o.material_slots[0].material else ''
-        peso = 1.0 if mn.startswith(('muro_', 'pavimento', 'soffitto')) else 0.45 if mn.startswith('lamiera') else 0.55
+        peso = pesi(mn) if pesi else 1.0 if mn.startswith(('muro_', 'pavimento', 'soffitto')) else 0.45 if mn.startswith('lamiera') else 0.55
         k = math.sqrt(a3 / auv) * peso if auv > 0 else 1.0
         for d in lu.data:
             d.uv = (d.uv.x * k, d.uv.y * k)
-    g = cuoci._unisci(obs, 'sala')
+    g = cuoci._unisci(obs, nome)
     print('FACCE', len(g.data.polygons), flush=True)
     me = g.data
     luce = me.uv_layers['luce']; me.uv_layers.active = luce; luce.active_render = True
@@ -438,19 +441,19 @@ def esporta(cartella, lato, campioni):
     aol = np.repeat(np.repeat(ao[:, :, 0], 2, 0), 2, 1)
     col[:, :, :3] *= (0.45 + 0.55 * aol)[:, :, None]
     out = col.copy(); out[:, :, :3] = _srgb(col[:, :, :3]); out[:, :, 3] = 1
-    p = os.path.join(cartella, 'sala-colore.webp')
+    p = os.path.join(cartella, nome + '-colore.webp')
     im = _scrivi(out, lato, p)
     m2 = out.reshape(lato // 2, 2, lato // 2, 2, 4).mean(axis=(1, 3))
-    _scrivi(m2, lato // 2, os.path.join(cartella, 'sala-colore-2k.webp'), 82)
+    _scrivi(m2, lato // 2, os.path.join(cartella, nome + '-colore-2k.webp'), 82)
     # la luce che rimbalza (sole rosso + lampadina): per la lightMap
-    lt = 2048
+    lt = lato_luce
     img, lu = cuoci_in('luce', lt, 'DIFFUSE', {'INDIRECT'}, campioni)
     cuoci._pulisci(img)
     px = np.empty(lt * lt * 4, dtype=np.float32); img.pixels.foreach_get(px); lu = px.reshape(lt, lt, 4)
     picco = float(np.percentile(lu[:, :, :3].max(axis=2), 99.7)) or 1.0
     guad = 0.92 / picco
     out = lu.copy(); out[:, :, :3] = _srgb(lu[:, :, :3] * guad); out[:, :, 3] = 1
-    _scrivi(out, lt, os.path.join(cartella, 'sala-luce.webp'), 80)
+    _scrivi(out, lt, os.path.join(cartella, nome + '-luce.webp'), 80)
     print('GUADAGNO LUCE', guad, 'picco', picco, flush=True)
     # l'esportazione: la mesh con le normali e la sola UV 'luce'
     me.uv_layers.remove(me.uv_layers['tex'])
@@ -463,7 +466,7 @@ def esporta(cartella, lato, campioni):
         if o != g and o not in semplici:
             bpy.data.objects.remove(o)
     cuoci._sel([g] + semplici, g)
-    p = os.path.join(cartella, 'sala.glb')
+    p = os.path.join(cartella, nome + '.glb')
     bpy.ops.export_scene.gltf(filepath=p, export_format='GLB', use_selection=True, export_apply=True,
                               export_materials='NONE', export_normals=True, export_texcoords=True, export_extras=True,
                               export_yup=True, export_lights=False, export_cameras=False,
