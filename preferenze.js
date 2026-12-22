@@ -52,7 +52,7 @@
   const TESTI = {
     youtube: ['gli schermi', 'I video partono da YouTube, anche da soli e in loop. Google riceve il tuo indirizzo IP e può usare cookie.'],
     telecomando: ['il telecomando', 'Il montatore si comanda dal telefono. Computer e telefono si trovano tramite PeerJS, un servizio esterno.'],
-    immagini: ['le immagini da fuori', 'Radio KaOsS live e Luce pescano figure da Picsum e Wikimedia, che ricevono il tuo indirizzo IP.']
+    immagini: ['le immagini da fuori', 'Radio KaOsS live, Luce e Glitch Brain pescano figure da Picsum e Wikimedia, che ricevono il tuo indirizzo IP.']
   };
   const STILE = `
     *{box-sizing:border-box}

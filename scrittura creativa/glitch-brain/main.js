@@ -22,7 +22,11 @@ const nodes        = [];
 const nodeElements = [];
 
 // Images
-const getSurrealImage = (id) => `https://picsum.photos/seed/${id}/400/300`;
+// da Picsum solo se il visitatore ha accettato le immagini da fuori; altrimenti le illustrazioni del sito
+const ILLUSTRAZIONI = ['11.jpeg', '12.jpeg', '14.jpg', '15.jpg', '3.jpeg', '5.jpg', '6.jpg', 'impegno.jpeg', 'pasaggio.jpeg', 'simboli.jpeg', 'whisky.jpeg'];
+const getSurrealImage = (id) => window.Consenso && window.Consenso.si('immagini')
+    ? `https://picsum.photos/seed/${id}/400/300`
+    : '../../illustrazioni/' + ILLUSTRAZIONI[[...String(id)].reduce((n, c) => n + c.charCodeAt(0), 0) % ILLUSTRAZIONI.length];
 
 // -----------------------------------------------------------------------
 //  SIZING CONSTANTS
