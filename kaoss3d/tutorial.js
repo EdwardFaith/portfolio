@@ -58,20 +58,15 @@
       ['il portellone', 'in fondo, dopo la camera: si esce fuori', 'in fondo, dopo la camera: si esce fuori']
     ],
     fuori: [
-      ['le teste', 'chi cade lascia una testa di margherita: passaci sopra, è la moneta', 'chi cade lascia una testa di margherita: passaci sopra, è la moneta'],
-      ['il negozio', 'il robot gentile della piazza: [F] vicino a lui', 'tocca il robot gentile della piazza'],
-      ['le difese', '[B] cambia · [V] mette davanti a te', 'METTI: tocca = metti, tieni premuto = cambia', 'testo:METTI'],
-      ['la strada', '[M] la mappa · [T] i tombini · [N] la canzone, quando sei nei guai', 'la canzone ♪ ha il suo tasto · i tombini portano lontano']
+      ['muoviti', '[Shift] corri · [Spazio] salta, anche due volte · [Q] scatto: mentre scatti non ti colpiscono', 'levetta fino in fondo: corri · SALTA due volte · SCATTO: mentre scatti non ti colpiscono'],
+      ['il gancio', 'guarda un aggancio azzurro sui tetti e premi [E]', 'guarda in alto verso i tetti: quando si accende GANCIO, toccalo'],
+      ['i ripetitori', 'dove è rosso comanda l\'occhio. raggiungi il rombo, premi [F] e resisti: il quartiere torna vivo', 'dove è rosso comanda l\'occhio. raggiungi il rombo, tocca USA e resisti: il quartiere torna vivo'],
+      ['le teste', 'chi cade ti lascia teste di margherita: dal robot gentile diventano armi. [M] apre la mappa', 'chi cade ti lascia teste di margherita: dal robot gentile diventano armi. tocca la mappa per aprirla']
     ],
     /* le cose dentro le zone: la prima volta che si aprono */
     'negozio-lucidus': [
       ["l'uomo lanterna", 'tocca una cosa per comprarla · in alto le lampade che hai', 'tocca una cosa per comprarla · in alto le lampade che hai'],
       ['le difese', 'sacchi, mattoni, torrette, trappole: nel labirinto le metti con [B] e [V]', 'sacchi, mattoni, torrette, trappole: nel labirinto COSTRUISCI e METTI'],
-      ['chiudi', '[Esc] o la ✕ · si torna a giocare', 'la ✕ · si torna a giocare']
-    ],
-    'negozio-fuori': [
-      ['il robot gentile', 'si paga con le teste di margherita', 'si paga con le teste di margherita'],
-      ['cosa vende', 'torrette, sacchi, droni, robot, armi, cure · e la canzone', 'torrette, sacchi, droni, robot, armi, cure · e la canzone'],
       ['chiudi', '[Esc] o la ✕ · si torna a giocare', 'la ✕ · si torna a giocare']
     ],
     'casa-fanciullo': [

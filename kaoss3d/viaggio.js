@@ -116,6 +116,7 @@ export function createViaggio(camera, dom, { onTap, onHover, veil, canStand = ()
       const jm = Math.hypot(st.joy.x, st.joy.y), J = jm > 0.12;
       const f = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) + (J ? -st.joy.y : 0);
       const s = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0) + (J ? st.joy.x : 0);
+      if (st.motore) { st.motore(dt, f, s); camera.rotation.set(st.pitch, st.yaw, 0); return; }   // fuori (notte04): corsa, salto, scatto e gancio li fa giocatore.js
       if (K.KeyQ) st.yaw += dt * 1.6; if (K.KeyE) st.yaw -= dt * 1.6;
       if (f || s) {
         passo += (1 - passo) * (1 - Math.exp(-24 * dt));

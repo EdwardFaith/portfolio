@@ -167,6 +167,7 @@ export function creaSuoni(listener) {
   let corrente = null, ultimoPos = null, strada = 0, ultimaZona = null;
 
   function passo(tipo) {
+    if (tipo === 'muto') return;   // la stanza fa i passi da sola (notte04)
     const v = 0.7 + Math.random() * 0.3;
     if (tipo === 'legno') { colpo({ tipo: 'lowpass', f: 900, dur: 0.09, vol: 0.16 * v }); tono({ f0: 110 + Math.random() * 20, f1: 70, dur: 0.1, vol: 0.07 * v }); if (Math.random() < 0.15) tono({ tipo: 'sawtooth', f0: 300, f1: 180, dur: 0.25, vol: 0.006, att: 0.05 }); }
     else if (tipo === 'piastrelle') { colpo({ tipo: 'highpass', f: 2500, dur: 0.04, vol: 0.12 * v }); colpo({ tipo: 'lowpass', f: 500, dur: 0.07, vol: 0.1 * v }); }

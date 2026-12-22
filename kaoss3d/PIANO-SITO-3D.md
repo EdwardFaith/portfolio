@@ -11,6 +11,25 @@ Radio KaOsS.
 
 ---
 
+
+## IL MONDO FUORI È STATO RIFATTO DA ZERO: «NOTTE 04» (`kaoss3d/notte04/`)
+
+Quello che più sotto si legge su `fuori.js`, `fuori3d.js`, `giganti.js`, `mondo.js`, `rovine.js`, `abbellimenti.js` riguarda il mondo
+di prima: è in `cestino/mondo-esterno-vecchio/`, scollegato.
+
+- **Cos'è**: una città di notte sotto la pioggia, in prima persona. Cinque quartieri comandati dall'occhio: si va al ripetitore, lo si forza,
+  si resiste a tre ondate; il quartiere cambia luce, torna la gente, e lì restano torretta, negozio e viaggio rapido. Presi tutti e
+  cinque si apre la valle (Edward, il capo). Dopo: la notte infinita in piazza, col record. Moneta: teste di margherita. 8 casse nascoste.
+- **Niente modelli scaricati**: tutto è costruito dal codice. Le luci non sono luci vere: sono in una mappa vista dall'alto (`luce.js`).
+- **File**: `notte.js` (la stanza, riflesso, passanti) · `citta.js` (palazzi, collisioni, strada dei nemici) · `luce.js` (shader, cielo, pioggia) ·
+  `insegne.js` · `gente.js` (folla ed effetti) · `giocatore.js` (corsa, doppio salto, scatto, gancio) · `nemici.js` · `partita.js`
+  (assalti, negozio, mappa, schermo, salvataggio `kaoss/notte04`) · `musica.js`.
+- **Agganci nel sito**: `viaggio.js` usa `st.motore` se c'è (solo fuori); `st.fuori` dice a `main.js` che sei ancora in città anche sui
+  tetti più alti del bunker. Per le prove: `window.__kaoss.ctx.__notte04`.
+- **Cambiando un file di `notte04/`** alzare il suo `?v=` in chi lo importa, poi quello di `notte.js` in `main.js`, poi `main.js` in `radio-kaoss.html`.
+- **Misure** (stessa macchina senza scheda video, stesso viewport): desktop 262-909 → 63-124 disegni per fotogramma; telefono 195-319 → 67-81.
+  I fotogrammi al secondo su un telefono vero non sono ancora stati misurati.
+
 ## Le regole del 3D (valgono per ogni stanza)
 
 | | computer | telefono |

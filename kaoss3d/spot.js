@@ -17,6 +17,7 @@ const VICINO = 2.5, LONTANO = 15;        // il suono: come schermi.js
 const PAZIENZA = 20;                     // secondi di neve davanti agli schermi, poi si passa a YouTube
 
 export function spotOcchio(opt = {}) {
+  const entra = opt.entra || ENTRA, esce = opt.esce || ESCE, lontano = Math.max(LONTANO, esce);
   const schermi = [], p = new THREE.Vector3();
   let v = null, tex = null, mat = null, vicino = false, visibile = false, finito = false, attivo = false, gesto = false, senzaSuono = false, inPlay = false, attesa = 0, volT = 0;
   const alGesto = () => { gesto = true; senzaSuono = false; };
@@ -60,7 +61,7 @@ export function spotOcchio(opt = {}) {
     if (finito || !attivo || !schermi.length) return;
     let d = Infinity;
     for (const S of schermi) d = Math.min(d, S.mesh.getWorldPosition(p).distanceTo(cam.position));
-    const ora = d < (vicino ? ESCE : ENTRA);
+    const ora = d < (vicino ? esce : entra);
     if (ora !== vicino) { vicino = ora; if (!ora) { mostra(false); if (v) v.pause(); } }
     if (!vicino) return;
     if (!v) carica();
@@ -69,7 +70,7 @@ export function spotOcchio(opt = {}) {
     if (pronto) { mostra(true); attesa = 0; }
     else if ((attesa += dt) > PAZIENZA) { chiudi(); return; }
     if ((volT -= dt) > 0) return; volT = 0.1;
-    const k = Math.min(1, Math.max(0, 1 - (d - VICINO) / (LONTANO - VICINO)));
+    const k = Math.min(1, Math.max(0, 1 - (d - VICINO) / (lontano - VICINO)));
     v.volume = (opt.volume != null ? opt.volume : 0.3) * k * k;
     if (gesto && !senzaSuono && v.muted) v.muted = false;
   }

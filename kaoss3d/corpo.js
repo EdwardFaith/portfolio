@@ -175,7 +175,7 @@ export function creaCorpo(camera, { ombre = false, opz = () => ({}) } = {}) {
     S.yawGambe = yawG;
 
     // la fase del passo: un passo e' circa 0,7 metri camminando, 0,95 correndo
-    const corre = S.v > 2.1, passo = corre ? 0.95 : 0.7;
+    const corre = S.v > 2.1, passo = esterno ? Math.max(0.72, S.v * 0.34) : corre ? 0.95 : 0.7;   // fuori si corre a sette metri al secondo: il passo si allunga
     const passetti = S.giro > 0 ? 6 : 0;
     S.fase += (S.v / passo * Math.PI + passetti) * dt * (S.avanti < 0 ? -1 : 1);
     const amp = THREE.MathUtils.clamp(S.v / 1.5, 0, corre ? 1.5 : 1) + (S.giro > 0 ? 0.35 : 0);

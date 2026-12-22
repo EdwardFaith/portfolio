@@ -13,14 +13,14 @@ import { Q, cacheTexture, ambito, registraCottura, registro } from '../stanza/te
 import { fontsReady } from '../stanza/graffiti.js';
 import { KAOSS } from '../stanza/dati.js';
 import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=3';
-import { buildHangar, Y as CORR_Y } from './hangar.js?v=15';
+import { buildHangar, Y as CORR_Y } from './hangar.js?v=16';
 import { openWindow, closeWindow } from '../stanza/video.js';
-import { createViaggio } from './viaggio.js?v=2';
+import { createViaggio } from './viaggio.js?v=3';
 import { createSentinella } from './sentinella.js';
-import { creaSuoni } from './suoni.js?v=3';
+import { creaSuoni } from './suoni.js?v=4';
 import { creaMix } from './mix.js';
-import { creaMenu } from './menu.js?v=6';
-import { creaCorpo } from './corpo.js?v=2';
+import { creaMenu } from './menu.js?v=7';
+import { creaCorpo } from './corpo.js?v=3';
 
 const $ = id => document.getElementById(id);
 // ?cuoci=desktop|telefono: si cuociono le texture (vedi tools/cuoci-server.js)
@@ -194,7 +194,7 @@ async function build() {
   }
   if(COTTURA||direttaIniziale!=='fuori'){
     status('l’hangar…');await tick();await preparaAtrio();
-  }else import('./fuori3d.js?v=8').catch(()=>{});
+  }else import('./notte04/notte.js?v=1').catch(()=>{});
   const MODULI = {
     visual: { zona: 'cinema', file: './cinema3d.js?v=2', fn: 'buildCinema', nome: 'il cinema' },
     chi: { zona: 'cucina', file: './cucina3d.js?v=2', fn: 'buildCucina', nome: 'la cucina' },
@@ -205,10 +205,11 @@ async function build() {
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=9', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
     bunker: { zona: 'bunker', file: './bunker.js?v=2', fn: 'buildBunker', nome: 'il bunker' },   // dietro il vault della hall
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=2', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
-    fuori: { zona: 'fuori', file: './fuori3d.js?v=8', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
+    fuori: { zona: 'fuori', file: './notte04/notte.js?v=1', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
     metro: { zona: 'metro', file: './metro3d.js?v=2', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
   };
   const zona = () => {
+    if (viaggio.st.fuori && viaggio.st.fuori()) return 'fuori';   // sui tetti della citta' si sale fino all'altezza del bunker: finche' non ti porta via una porta, sei fuori
     const y = camera.position.y - 1.6; let best = 'sala', bd = 1e9;
     for (const id in STANZE) { const d = Math.abs(y - STANZE[id].Y); if (d < bd) { bd = d; best = id; } }
     return best;
@@ -669,11 +670,11 @@ async function build() {
     const L = LIVELLI[livello];
     const fiaba = zonaOra === 'gioco1' && modoQ !== 'alta';
     const strada=zonaOra==='fuori'&&modoQ!=='alta';
-    const limite = strada ? Math.sqrt((leggero ? 350000 : 930000)/Math.max(1,innerWidth*innerHeight)) : fiaba ? Math.sqrt((leggero ? 560000 : 1450000) / Math.max(1, innerWidth*innerHeight)) : Infinity;
+    const limite = strada ? Math.sqrt((leggero ? 430000 : 1500000)/Math.max(1,innerWidth*innerHeight)) : fiaba ? Math.sqrt((leggero ? 560000 : 1450000) / Math.max(1, innerWidth*innerHeight)) : Infinity;
     const pr = Math.min(densita(), L.pr, limite);
     if (pr !== renderer.getPixelRatio()) { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); }
     if (resize) { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); }
-    bagliore(!strada && !fiaba && L.bloom !== false && (!leggero || modoQ === 'alta'));
+    bagliore(!fiaba && L.bloom !== false && (!leggero || modoQ === 'alta'));
     const ombre = !(strada && leggero) && L.ombre !== false && (!risparmio || modoQ === 'alta');   // tornando su (dal menu) le ombre si riaccendono
     if (ombre !== renderer.shadowMap.enabled) { renderer.shadowMap.enabled = ombre; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
   }

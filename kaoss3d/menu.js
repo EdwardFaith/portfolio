@@ -230,12 +230,12 @@ export function creaMenu(ctx, D) {
     if (touch) {
       h += '<h3>muoversi</h3>' + tasti([['levetta', 'camminare (spingi di più: corri)'], ['dito', 'guardarti intorno'], ['telefono', 'guardarti intorno col giroscopio (si spegne nelle opzioni)'], ['tocco', 'usare le cose da vicino'], ['❚❚', 'questo menu']]);
       if (armi) h += '<h3>combattere</h3>' + tasti([['tocco', 'sparare dove tocchi'], ['mirino', 'mirare'], ['mano', 'pugno · tenuto: afferra'], ['↻', 'ricaricare']]);
-      if (z === 'fuori') h += '<h3>il mondo fuori</h3>' + tasti([['METTI', 'mettere torrette e sacchi (tieni premuto: cambia)'], ['♪', 'la canzone, quando sei nei guai'], ['mappa', 'tocca la mappa in alto per ingrandirla']]);
+      if (z === 'fuori') h += '<h3>il mondo fuori</h3>' + tasti([['SALTA', 'saltare · due volte: più in alto'], ['SCATTO', 'scansarsi: mentre scatti non ti colpiscono'], ['GANCIO', 'compare quando guardi un aggancio: ti tira sui tetti'], ['USA', 'ripetitori, casse, negozio, porte'], ['TORRETTA', 'mettere quella che hai comprato o trovato'], ['mappa', 'tocca la mappa: da lì torni nei posti che hai liberato']]);
       return h;
     }
-    h += '<h3>muoversi</h3>' + tasti([['mouse', 'guardarti intorno'], ['W A S D / frecce', 'camminare'], ['Shift', 'correre'], ['Q / E', 'girarti'], ['clic', 'usare quello che hai al centro'], ['Esc', 'questo menu']]);
+    h += '<h3>muoversi</h3>' + tasti([['mouse', 'guardarti intorno'], ['W A S D / frecce', 'camminare'], ['Shift', 'correre'], [z === 'fuori' ? 'frecce' : 'Q / E', z === 'fuori' ? 'camminare anche così' : 'girarti'], ['clic', 'usare quello che hai al centro'], ['Esc', 'questo menu']]);
     if (armi || z === 'fuori' || z === 'gioco2' || z === 'bunker') h += '<h3>combattere</h3>' + tasti([['clic', 'sparare · colpire'], ['tasto destro / C', 'mirare'], ['R', 'ricaricare'], ['1 – 9 / rotella', 'cambiare arma'], ['G', 'pugno (tre di fila: la spinta) · tenuto: afferra'], ['G guardando giù', 'pestone · con uno in mano: lo schianti'], ['clic con uno in mano', 'lo strappi in due']]);
-    if (z === 'fuori') h += '<h3>il mondo fuori</h3>' + tasti([['Spazio', 'saltare'], ['F', 'parlare · usare · il negozio del robot'], ['V', 'mettere una torretta o i sacchi'], ['B', 'cambiare cosa metti'], ['N', 'la canzone (le margherite ballano)'], ['M', 'la mappa grande'], ['T', 'viaggiare: dentro un tombino aperto']]);
+    if (z === 'fuori') h += '<h3>il mondo fuori</h3>' + tasti([['Spazio', 'saltare · due volte: più in alto · contro un bordo: ci si tira su'], ['Q', 'scatto: mentre scatti non ti colpiscono'], ['E', 'il gancio, quando guardi un aggancio azzurro'], ['F', 'ripetitori, casse, negozio, porte'], ['B', 'mettere una torretta'], ['M', 'la mappa: da lì torni nei posti che hai liberato']]);
     if (z === 'gioco2') h += '<h3>lucidus</h3>' + tasti([['Spazio', 'salire, scavalcare'], ['F', 'il negozio dell\'uomo lanterna'], ['B', 'costruire'], ['V', 'mettere'], ['M', 'la mappa'], ['T', 'la torcia']]);
     if (z === 'gioco1') h += '<h3>il fanciullo</h3>' + tasti([['Spazio / F', 'il fendente']]);
     return h;
