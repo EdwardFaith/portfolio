@@ -17,8 +17,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { buildFuori as fuoriVecchio } from './fuori.js?v=6';
-export * from './fuori.js?v=6';
+import { buildFuori as fuoriVecchio } from './fuori.js?v=7';
+export * from './fuori.js?v=7';
 
 const CARTELLA = new URL('./fuori3d/', import.meta.url).href, VER = '?v=5';
 const SEMPLICI = { chiodi: { color: 0x26262a, roughness: 0.5, metalness: 0.45 }, vetro: { basic: 0xffd8a0 } };

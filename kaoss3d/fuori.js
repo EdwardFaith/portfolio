@@ -1214,16 +1214,25 @@ export async function buildFuori(scene, ctx) {
      triangolo, tutte disegnate appena una era in vista). Ora i vertici sono condivisi (stessa forma, due volte e mezzo
      meno vertici) e da lontano, dove non si vedono, niente dita e costole: ogni tanto si guarda chi e' vicino e chi no */
   const mortiLod = [];
+  // Mantieni posa e proporzioni a distanza usando un solido per osso.
+  const ombraCorpi=new THREE.MeshStandardMaterial({color:0x211c23,roughness:.88});
+  function sagomaCorpo(o){
+    const ge=o.geometry;
+    if(!ge.boundingBox)ge.computeBoundingBox();
+    const centro=ge.boundingBox.getCenter(new THREE.Vector3()),d=ge.boundingBox.getSize(new THREE.Vector3());
+    return new THREE.IcosahedronGeometry(1,0).scale(d.x*.51,d.y*.51,d.z*.51)
+      .translate(centro.x,centro.y,centro.z).applyMatrix4(o.matrixWorld);
+  }
   const fondi = geos => { const indice = geos.every(q => q.index); const pr = geos.map(q => { if (!indice) return pulisci(q); for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') q.deleteAttribute(k); q.morphAttributes = {}; q.clearGroups(); return q; }); const m2 = mergeGeometries(pr); pr.forEach(q => q.dispose()); return m2; };
   Object.keys(morti).forEach((posa, pi) => {
     const lista = morti[posa]; if (!lista.length) return;
     const n = cadavere(9900 + pi, posa, { ombre: false }); n.g.updateMatrixWorld(true);
     const piccoli = new Set(n.dettagli || []), per = new Map();
-    n.g.traverse(o => { if (o.isMesh && o.visible) { const k2 = o.material.uuid; if (!per.has(k2)) per.set(k2, { mat: o.material, tutti: [], senza: [] }); const e = per.get(k2), q = o.geometry.clone().applyMatrix4(o.matrixWorld); e.tutti.push(q); if (!piccoli.has(o)) e.senza.push(q.clone()); } });
+    n.g.traverse(o => { if (o.isMesh && o.visible) { const k2 = o.material.uuid; if (!per.has(k2)) per.set(k2, { mat: o.material, tutti: [], senza: [] }); const e = per.get(k2), q = o.geometry.clone().applyMatrix4(o.matrixWorld); e.tutti.push(q); if (!piccoli.has(o)) e.senza.push(sagomaCorpo(o)); } });
     const pos = lista.map(m2 => new THREE.Vector3().setFromMatrixPosition(m2));
     per.forEach(e => {
-      const fai = geos => { if (!geos.length) return null; const im = new THREE.InstancedMesh(fondi(geos), e.mat, lista.length); im.castShadow = hi; im.receiveShadow = true; im.count = 0; im.visible = false; g.add(im); return im; };
-      mortiLod.push({ lista, pos, vicino: fai(e.tutti), lontano: fai(e.senza) });
+      const fai = (geos,mat) => { if (!geos.length) return null; const im = new THREE.InstancedMesh(fondi(geos), mat, lista.length); im.castShadow = hi && mat!==ombraCorpi; im.receiveShadow = true; im.count = 0; im.visible = false; g.add(im); return im; };
+      mortiLod.push({ lista, pos, vicino: fai(e.tutti,e.mat), lontano: fai(e.senza,ombraCorpi) });
     });
   });
   const mortiT = { t: 0, x: 1e9, z: 1e9 };
@@ -1231,7 +1240,11 @@ export async function buildFuori(scene, ctx) {
     if (!subito && Math.abs(cam.x - mortiT.x) < 2 && Math.abs(cam.z - mortiT.z) < 2) return; mortiT.x = cam.x; mortiT.z = cam.z;
     for (const L of mortiLod) {
       let nv = 0, nl = 0;
-      L.lista.forEach((m2, i) => { const vicino = !L.lontano || Math.hypot(L.pos[i].x - cam.x, L.pos[i].z - cam.z) < 20; if (vicino) L.vicino.setMatrixAt(nv++, m2); else L.lontano.setMatrixAt(nl++, m2); });
+      L.lista.forEach((m2, i) => { const d=Math.hypot(L.pos[i].x-cam.x,L.pos[i].z-cam.z);
+        if(d>(hi?56:36))return;
+        const vicino=d<(hi?10:7);
+        if(!vicino&&!L.lontano)return;
+        if (vicino) L.vicino.setMatrixAt(nv++, m2); else L.lontano.setMatrixAt(nl++, m2); });
       for (const [im, c] of [[L.vicino, nv], [L.lontano, nl]]) { if (!im) continue; im.count = c; im.visible = c > 0; im.instanceMatrix.needsUpdate = true; if (c) im.computeBoundingSphere(); }
     }
   };
@@ -1314,11 +1327,11 @@ export async function buildFuori(scene, ctx) {
   /* ======================= LA LUCE ======================= */
   const emi = new THREE.HemisphereLight(0x8a8a98, 0x3a2e26, 0.8); g.add(emi);
   const sole = new THREE.DirectionalLight(0xffa060, 2); g.add(sole, sole.target);
-  if (hi) { sole.castShadow = true; sole.shadow.mapSize.set(2048, 2048); const c2 = sole.shadow.camera; c2.left = -28; c2.right = 28; c2.top = 28; c2.bottom = -28; c2.near = 5; c2.far = 220; sole.shadow.bias = -0.0004; sole.shadow.normalBias = 0.04; }
+  if (hi) { sole.castShadow = true; sole.shadow.mapSize.set(1024, 1024); const c2 = sole.shadow.camera; c2.left = -28; c2.right = 28; c2.top = 28; c2.bottom = -28; c2.near = 5; c2.far = 220; sole.shadow.bias = -0.0004; sole.shadow.normalBias = 0.04; }
   // le ombre ferme: il centro dell'ombra va a passi di un pixel della sua mappa (sul piano visto dal sole), cosi' camminando i bordi non tremano
   const ombraX = new THREE.Vector3(), ombraY = new THREE.Vector3(), ombraP = new THREE.Vector3();
-  const ombraPasso = hi ? 56 / 2048 : 0;
-  const nebbia = new THREE.FogExp2(0x6a5a4e, hi ? 0.0052 : 0.0068);   // l'aria: le cose lontane si sciolgono nella foschia, come nella realta'
+  const ombraPasso = hi ? 56 / 1024 : 0;
+  const nebbia = new THREE.FogExp2(0x6a5a4e, hi ? .0095 : .0135);   // l'aria: le cose lontane si sciolgono nella foschia, come nella realta'
   // l'occhio ti illumina: un cono di luce pallida che ti segue
   const sguardo = new THREE.SpotLight(0xffe4cc, 3, 0, 0.07, 0.85, 0); g.add(sguardo, sguardo.target);
   // i lampioni: gialli, qualcuno rosso, qualcuno sfarfalla, qualcuno morto; le luci vere vanno ai piu' vicini
@@ -1339,6 +1352,28 @@ export async function buildFuori(scene, ctx) {
   lampione(-36, 16, false, 'sfarfalla'); lampione(-40, 33, false, 'fermo'); lampione(-50, 12, true, 'fermo'); lampione(-54, 34, false, 'morto'); lampione(-44, 26.6, false, 'fermo'); lampione(-31.6, 46.5, true, 'sfarfalla'); lampione(-57.4, 39, false, 'fermo');   // il mercato
   // il quartiere dei neon
   [[12, 47.6, 0, 1], [24, 52.4, 0, 0], [34, 47.6, 1, 0], [46, 52.4, 0, 2], [55, 47.6, 0, 0], [22, 28.6, 0, 0], [33, 32.4, 0, 1], [48, 28.6, 1, 0], [36.6, 40, 0, 0], [40.4, 58, 0, 1], [36.6, 66, 0, 0], [61.4, 38, 0, 2], [57.6, 52, 1, 0], [61.4, 66, 0, 0], [45, 74.4, 0, 1], [53, 69.6, 0, 0], [19, 16, 0, 0], [16, 38, 0, 1]].forEach(([x, z, ro, u]) => lampione(x, z, !!ro, ["fermo", "sfarfalla", "morto"][u]));
+  // Un'unica passata per i riflessi spezzati dei lampioni sull'asfalto bagnato.
+  const pozzaLampade=document.createElement('canvas');pozzaLampade.width=96;pozzaLampade.height=192;
+  const pennLampade=pozzaLampade.getContext('2d'), granaLampade=rng(970);
+  pennLampade.scale(1,2);
+  const rifLampade=pennLampade.createRadialGradient(48,48,1,48,48,46);
+  rifLampade.addColorStop(0,'#ffffffc0');rifLampade.addColorStop(.24,'#ffffff52');rifLampade.addColorStop(1,'#ffffff00');
+  pennLampade.fillStyle=rifLampade;pennLampade.fillRect(0,0,96,96);
+  pennLampade.globalCompositeOperation='destination-out';
+  for(let i=0;i<320;i++){
+    pennLampade.fillStyle='rgba(0,0,0,'+granaLampade()*.92+')';
+    pennLampade.fillRect(granaLampade()*94,granaLampade()*96,2+granaLampade()*60,.25+granaLampade());
+  }
+  const aloni=new THREE.InstancedMesh(new THREE.PlaneGeometry(2.4,6.2).rotateX(-Math.PI/2),
+    new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(pozzaLampade),transparent:true,opacity:.57,depthWrite:false,blending:THREE.AdditiveBlending}),lampioni.length);
+  const posAlone=new THREE.Object3D();
+  lampioni.forEach((l,i)=>{
+    const {x,z}=l.pos;
+    posAlone.position.set(x,terra(x,z)+.045,z);
+    posAlone.rotation.y=Math.abs(z)>42&&x>10?Math.PI/2:0;posAlone.updateMatrix();
+    aloni.setMatrixAt(i,posAlone.matrix);aloni.setColorAt(i,l.colore);
+  });
+  aloni.raycast=()=>{};g.add(aloni);
   const NL = hi ? 4 : 2, luciL = Array.from({ length: NL }, () => { const l = new THREE.PointLight(0xffa848, 0, 15, 1.4); g.add(l); return l; });
   // il fuoco: i bidoni che bruciano
   const fiammaM = new THREE.SpriteMaterial({ map: T.fiamma, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
@@ -1366,7 +1401,7 @@ export async function buildFuori(scene, ctx) {
   const NN = hi ? 4 : 2, luciN = Array.from({ length: NN }, () => { const l = new THREE.PointLight(0xff2a3a, 0, 11, 1.6); g.add(l); return l; });
   let assegnaN = 0, insegneVicine = [];
   /* LA PIOGGIA: righe sottili che cadono intorno a te, un po' storte dal vento; il suo fruscio */
-  const NR = hi ? 2600 : 1000, pioP = new Float32Array(NR * 6), pioV = new Float32Array(NR);
+  const NR = hi ? 1450 : 520, pioP = new Float32Array(NR * 6), pioV = new Float32Array(NR);
   for (let i = 0; i < NR; i++) { const x = (r() - 0.5) * 44, y = r() * 22, z = (r() - 0.5) * 44; pioP.set([x, y, z, x + 0.06, y + 0.55, z + 0.02], i * 6); pioV[i] = 15 + r() * 6; }
   const pioG = new THREE.BufferGeometry(); pioG.setAttribute('position', new THREE.BufferAttribute(pioP, 3));
   const pioggia = new THREE.LineSegments(pioG, new THREE.LineBasicMaterial({ color: 0xa8b0c8, transparent: true, opacity: 0.32, depthWrite: false })); pioggia.frustumCulled = false; pioggia.raycast = () => { }; g.add(pioggia);
@@ -1612,7 +1647,7 @@ export async function buildFuori(scene, ctx) {
   /* ======================= LE MARGHERITE E LE MACCHINE ======================= */
   const postoPiazza = () => { for (let k = 0; k < 40; k++) { const a = r() * Math.PI * 2, d = r() * 18; const x = Math.cos(a) * d, z = Math.sin(a) * d; if (libero(x, z)) return { x, z }; } return { x: 0, z: 5 }; };
   let morteO = null;   // chi vuole saperlo quando muore una margherita (le teste)
-  const O = orda(g, E, A, { hi, libero, terra, posto: postoPiazza, ombre: false, lontano: 70, morte: (n, p) => { if (morteO) morteO(n, p); }, griglie: [{ x0: -66, x1: 64, z0: -42, z1: 77, S: 1 }, { x0: -192, x1: -64, z0: -48, z1: 48, S: 1 }, { x0: FX - 56, x1: FX + 8, z0: -12, z1: 46, S: 0.5 }], altri: () => M.robot.filter(s2 => !s2.morto).map(s2 => [s2.g.position.x, s2.g.position.z, 0.75]) });
+  const O = orda(g, E, A, { hi, libero, terra, posto: postoPiazza, ombre: false, lontano: hi ? 60 : 46, morte: (n, p) => { if (morteO) morteO(n, p); }, griglie: [{ x0: -66, x1: 64, z0: -42, z1: 77, S: 1 }, { x0: -192, x1: -64, z0: -48, z1: 48, S: 1 }, { x0: FX - 56, x1: FX + 8, z0: -12, z1: 46, S: 0.5 }], altri: () => M.robot.filter(s2 => !s2.morto).map(s2 => [s2.g.position.x, s2.g.position.z, 0.75]) });
   let semi = 7400;
   // davanti allo schermo, in piedi, lo guardano
   for (let i = 0, messe = []; i < (hi ? 7 : 4); i++) { const x = 9 + r() * 7, z = (r() - 0.5) * 11; if (messe.some(([a2, b2]) => Math.hypot(a2 - x, b2 - z) < 1.1)) continue; messe.push([x, z]); if (libero(x, z)) O.nuova(semi++, { x, z, ry: Math.PI / 2 + (r() - 0.5) * 0.3 }, 'immobile', { guardaSu: true }); }
@@ -2771,13 +2806,13 @@ export async function buildFuori(scene, ctx) {
   // A PEZZI: quello che e' solo sfondo si costruisce dopo che sei entrato, un pezzo per fotogramma
   setTimeout(async () => { for (const f of DOPO) { await new Promise(res => requestAnimationFrame(() => res())); try { await f(); } catch (e) { console.error(e); } } }, 1500);
   const AB = abbellisci({ g, hi, impronte, dentro, libero, terra, quotaSuolo, colliders, ostacoli, vista, CITTA, MERCATO, EDWARD, YE, TOMBINI, FX, PX, cantiere, scatola, cilindro, sposta, pulisci, MAT, T, nebbia, scene, porte: PORTE });
-  const LP = luciVere(g, hi ? 10 : 5);
+  const LP = luciVere(g, hi ? 6 : 3);
   /* I ROBOT DA LONTANO: erano sempre disegnati tutti, anche i 28 che dormono nei covi dei palazzi a 700 m (≈1300 chiamate
      di disegno per niente). Ora: i pezzi piccoli (dita, tasche, lacci, viti) solo da vicino, dove si vedono; quelli dei
      covi solo quando sei nei palazzi; quelli in strada fin dove la nebbia li lascia vedere. Non cambia quello che vedi. */
   const lodB = { t: 0 };
   // un pezzo di raggio r sparisce quando, a schermo pieno su un monitor alto 1080 px, sarebbe meno di 2 px (d > 690 r)
-  const LOD_R = [0.05, 0.075, 0.11], LOD_D = [35, 52, 76];
+  const LOD_R = [0.05, 0.075, 0.11], LOD_D = hi ? [19,32,49] : [12,22,34];
   const pezziPiccoli = b => {
     if (b.lod0) return b.lod0;
     const tieni = new Set([b.sch, b.nucleo, ...(b.saccaParti || [])]), L = { liste: [[], [], []], liv: 0 };
@@ -2790,7 +2825,7 @@ export async function buildFuori(scene, ctx) {
     for (const b of banditi) {
       if (!b.g.parent) continue;
       const d = Math.hypot(b.g.position.x - cam.x, b.g.position.z - cam.z);
-      b.g.visible = b.covo && !b.fuori ? d < 60 : d < fd;
+      b.g.visible = b.covo && !b.fuori ? d < 45 : d < Math.min(fd,hi?95:72);
       const L = pezziPiccoli(b), liv = LOD_D.filter(x => d > x).length;   // 0: tutto; 1: via i pezzi sotto i 10 cm; 2: sotto i 15; 3: sotto i 22
       if (liv !== L.liv) { L.liv = liv; L.liste.forEach((l, k) => l.forEach(me => { me.visible = k >= liv; })); }
     }
@@ -2819,13 +2854,30 @@ export async function buildFuori(scene, ctx) {
     }
     zonaOra = null;
   };
+  // Escludi i blocchi oltre la foschia. Non toccare l'IA né i collider.
+  const distanze=new Map();
+  let ultimoX=Infinity,ultimoZ=Infinity;
+  function visibilitaStrada(cam){
+    if(zonaOra!=='strada'||Math.hypot(cam.x-ultimoX,cam.z-ultimoZ)<3)return;
+    ultimoX=cam.x;ultimoZ=cam.z;
+    for(const o of zone.strada){
+      let b=distanze.get(o);
+      if(!b){
+        o.geometry.computeBoundingBox();
+        b=o.geometry.boundingBox.clone().applyMatrix4(o.matrix);distanze.set(o,b);
+      }
+      const dx=Math.max(0,b.min.x-cam.x,cam.x-b.max.x), dz=Math.max(0,b.min.z-cam.z,cam.z-b.max.z);
+      const limite=o.userData.lontano?240:hi?155:106;
+      if(dx*dx+dz*dz>limite*limite)o.layers.disable(0);else o.layers.enable(0);
+    }
+  }
   const zonaVista = luogo => {
-    if (luogo === zonaOra) return; zonaOra = luogo;
+    if (luogo === zonaOra) return; zonaOra = luogo; ultimoX=Infinity;
     for (const z in zone) zone[z].forEach(o => { if (z === luogo) o.layers.enable(0); else o.layers.disable(0); });
   };
   /* LE IMMAGINI IN ANTICIPO: la scheda video riceve un'immagine solo la prima volta che la vedi, e quel fotogramma scatta
      (girando l'angolo, entrando in una via nuova). Finito di costruire, le si manda tutte, due per fotogramma, mentre cammini */
-  let daCaricare = [], ombraT = false;
+  let daCaricare = [], ombraT = 0;
   const preparaImmagini = () => {
     const viste = new Set(), K = ['map', 'emissiveMap', 'bumpMap', 'roughnessMap', 'alphaMap', 'normalMap', 'metalnessMap', 'aoMap', 'lightMap'];
     const altrove = new Set([...zone.fogna, ...zone.casa]);   // le fogne e i palazzi no: sul telefono la memoria conta, e li' magari non ci vai
@@ -2876,12 +2928,12 @@ export async function buildFuori(scene, ctx) {
       ombraP.set(cam.x, 0, cam.z);
       if (ombraPasso) { ombraX.set(SOLE.z, 0, -SOLE.x).normalize(); ombraY.crossVectors(SOLE, ombraX); const u = Math.round(ombraP.dot(ombraX) / ombraPasso) * ombraPasso, v = Math.round(ombraP.dot(ombraY) / ombraPasso) * ombraPasso, w = ombraP.dot(SOLE); ombraP.copy(ombraX).multiplyScalar(u).addScaledVector(ombraY, v).addScaledVector(SOLE, w); }
       sole.target.position.copy(ombraP); sole.position.copy(ombraP).addScaledVector(SOLE, 90); sole.target.updateMatrixWorld();
-      sole.color.copy(col1.setHex(0xff6a2a).lerp(col2.setHex(0xffc890), k)); // quando suona tg0 si fa notte: piano, in qualche secondo, e piano torna il tramonto
+      sole.color.copy(col1.setHex(0xff753d).lerp(col2.setHex(0xffd5ab), k)); // quando suona tg0 si fa notte: piano, in qualche secondo, e piano torna il tramonto
       notteK += ((disco ? 1 : 0) - notteK) * Math.min(1, dt * 0.5); cieloU.notte.value = notteK;
       sole.intensity = (1.3 + 1.5 * k) * (1 - 0.88 * notteK);
-      emi.intensity = (0.55 + 0.4 * k) * (1 - 0.55 * notteK) + lampo * 2.5; nebbia.color.setRGB(0.30, 0.27, 0.30).lerp(col2.setRGB(0.95, 0.52, 0.22), 0.26 + 0.1 * (1 - k)).multiplyScalar(0.92).lerp(col2.setRGB(0.05, 0.035, 0.07), notteK);
+      emi.intensity = (0.55 + 0.4 * k) * (1 - 0.55 * notteK) + lampo * 2.5; nebbia.color.setRGB(0.135, 0.22, 0.34).lerp(col2.setRGB(0.84, 0.39, 0.21), 0.17 + 0.1 * (1 - k)).multiplyScalar(0.92).lerp(col2.setRGB(0.05, 0.035, 0.07), notteK);
       veloM.color.copy(nebbia.color).multiplyScalar(1.15);   // il colore dell'orizzonte del cielo: cosi' le sagome lontane non sembrano ritagliate
-      { const inF = !!(FE && FE.dentro(cam.x, cam.z)); inFab += ((inF ? 1 : 0) - inFab) * Math.min(1, dt * 3); emi.color.setHex(0x8a8a98).lerp(colFabC, inFab); emi.groundColor.setHex(0x3a2e26).lerp(colFabT, inFab); if (inFab > 0.01) { emi.intensity += (1.05 - emi.intensity) * inFab; sole.intensity *= 1 - 0.7 * inFab; } veloM.opacity = 0.38 * (1 - inFab); if (eraFogna === 'strada') scene.fog = inFab > 0.5 ? nebbiaE : nebbia; }   // nella fabbrica: buio, l'aria ferma
+      { const inF = !!(FE && FE.dentro(cam.x, cam.z)); inFab += ((inF ? 1 : 0) - inFab) * Math.min(1, dt * 3); emi.color.setHex(0x91abcd).lerp(colFabC, inFab); emi.groundColor.setHex(0x53404a).lerp(colFabT, inFab); if (inFab > 0.01) { emi.intensity += (1.05 - emi.intensity) * inFab; sole.intensity *= 1 - 0.7 * inFab; } veloM.opacity = 0.38 * (1 - inFab); if (eraFogna === 'strada') scene.fog = inFab > 0.5 ? nebbiaE : nebbia; }   // nella fabbrica: buio, l'aria ferma
       AB.update(t, dt, cam, Math.max(1 - k, notteK));   // gli abbellimenti: il vento, le pozze, le finestre, la nebbia per zona
       // i lampi: due o tre colpi di luce nelle nuvole, poi il tuono
       lampoT -= dt; if (lampoT <= 0) { lampoT = 25 + Math.random() * 40; lampoSeq = 2 + (Math.random() * 2 | 0); tuono(0.2, 1 + Math.random() * 2); }
@@ -2976,9 +3028,16 @@ export async function buildFuori(scene, ctx) {
       insegneVicine.forEach((s2, i) => { luciN[i].intensity = (s2.g && guasto ? 0.5 : 7) * (0.95 + Math.sin(t * 60 + i) * 0.05); });
       mappaT -= dt; if (mappaT <= 0) { mappaT = 0.1; disegnaHud(cam, false); if (mappaAperta) disegnaHud(cam, true); }
       // le ombre del sole: un fotogramma si' e uno no (la mappa resta ferma nel mondo, il sole gira in dieci minuti: non si vede, e costava un terzo della scheda video)
-      if (renderer) { const sm = renderer.shadowMap; sm.autoUpdate = false; ombraT = !ombraT; if (ombraT) sm.needsUpdate = true; }
+      if (renderer) { const sm = renderer.shadowMap; sm.autoUpdate = false; ombraT-=dt; if(ombraT<=0){sm.needsUpdate=true;ombraT=.085;} }
       if (daCaricare.length && renderer && renderer.initTexture) for (let i = 0; i < 2 && daCaricare.length; i++) { try { renderer.initTexture(daCaricare.pop()); } catch (e) { } }
+      visibilitaStrada(cam);
       aggiornaMorti(cam); lodBanditi(dt, cam); zonaVista(cam.x > FX - 100 ? 'fogna' : cam.x < PX + 200 ? 'casa' : 'strada');
+      if(aloni.visible && zonaOra==='strada'){
+        for(let i=0;i<lampioni.length;i++){
+          const l=lampioni[i];aloni.setColorAt(i,col1.copy(l.colore).multiplyScalar(Math.min(1,l.lv)));
+        }
+        aloni.instanceColor.needsUpdate=true;
+      }
       LP.update(dt, cam, camera);   // per ultime: le luci vere prendono quello che il gioco ha appena deciso
     }
   };
