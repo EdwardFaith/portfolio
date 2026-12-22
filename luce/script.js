@@ -268,7 +268,7 @@
     { url: "../RadioKaoSs/giff/1.gif", titolo: "insetto 1", categoria: "insetto", peso: 1, grande: true },
     { url: "../RadioKaoSs/giff/2.gif", titolo: "insetto 2", categoria: "insetto", peso: 1, grande: true },
     { url: "../RadioKaoSs/giff/3.gif", titolo: "insetto 3", categoria: "insetto", peso: 1, grande: true },
-    { url: "../lucidus/copertina-2.gif", titolo: "lucidus", categoria: "creatura", peso: 1, grande: true },
+    { url: "../lucidus/copertina-2.webp", titolo: "lucidus", categoria: "creatura", peso: 1, grande: true },
     { url: "../simbolo/player.gif/player.gif", titolo: "player", categoria: "creatura", peso: 1, grande: true }
   ];
 

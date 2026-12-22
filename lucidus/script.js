@@ -23,16 +23,12 @@ const initialState = {
 
 // 2. STATE RESTORATION
 let state;
-try { state = JSON.parse(sessionStorage.getItem('lucidusState')); } catch {}
+try { state = JSON.parse(sessionStorage.getItem('lucidusState')); } catch (e) { /* niente */ }
 
 if (!state) {
     state = initialState;
 }
 
-state.baptismName = 'Ospite';
-state.shippingAddress = null;
-for (const ordine of state.orders || []) ordine.shippingAddress = null;
-try { sessionStorage.setItem('lucidusState', JSON.stringify(state)); } catch {}
 // Polyfill for old states
 if (typeof state.teethPurchaseCount === 'undefined') state.teethPurchaseCount = 0;
 if (typeof state.tutorials === 'undefined') state.tutorials = { intro: false, cart: false, evil: false };
@@ -43,15 +39,15 @@ if (typeof state.orders === 'undefined') state.orders = [];
 // ==========================================
 
 const productsBase = [
-    { id: 1, name: "Goccia di Luce", type: "lampade", price: 20, desc: "Una lacrima di luce pura intrappolata nel vetro.", img: "assets/images/1.png" },
-    { id: 2, name: "Il Serpente", type: "lampade", price: 25, desc: "Sinuosa come un serpente, questa lampada avvolge i tuoi sogni.,", img: "assets/images/2.png" },
-    { id: 3, name: "Rami Intrecciati", type: "lampade", price: 30, desc: "La natura si fa luce in questo intreccio luminoso.", img: "assets/images/3.png" },
-    { id: 4, name: "Foglia Notturna", type: "comodino", price: 15, desc: "Perfetta per il comodino, una foglia che non cade mai.", img: "assets/images/4.png" },
-    { id: 5, name: "Fiore Eterno", type: "comodino", price: 18, desc: "Un fiore che sboccia solo al buio.", img: "assets/images/5.png" },
-    { id: 6, name: "Mela proibita", type: "comodino", price: 22, desc: "La tentazione della conoscenza in una forma luminosa.", img: "assets/images/6.png" },
-    { id: 7, name: "Rami del Cielo", type: "lampadari", price: 45, desc: "Un lampadario che porta il bosco sul soffitto.", img: "assets/images/7.png" },
-    { id: 8, name: "Pioggia di Luce", type: "lampadari", price: 50, desc: "Gocce di cristallo che illuminano la stanza.", img: "assets/images/8.png" },
-    { id: 9, name: "Il Sole Nero", type: "lampadari", price: 60, desc: "Un sole che non brucia, ma illumina l'anima.", img: "assets/images/9.png" }
+    { id: 1, name: "Goccia di Luce", type: "lampade", price: 20, desc: "Una lacrima di luce pura intrappolata nel vetro.", img: "assets/images/1.webp" },
+    { id: 2, name: "Il Serpente", type: "lampade", price: 25, desc: "Sinuosa come un serpente, questa lampada avvolge i tuoi sogni.,", img: "assets/images/2.webp" },
+    { id: 3, name: "Rami Intrecciati", type: "lampade", price: 30, desc: "La natura si fa luce in questo intreccio luminoso.", img: "assets/images/3.webp" },
+    { id: 4, name: "Foglia Notturna", type: "comodino", price: 15, desc: "Perfetta per il comodino, una foglia che non cade mai.", img: "assets/images/4.webp" },
+    { id: 5, name: "Fiore Eterno", type: "comodino", price: 18, desc: "Un fiore che sboccia solo al buio.", img: "assets/images/5.webp" },
+    { id: 6, name: "Mela proibita", type: "comodino", price: 22, desc: "La tentazione della conoscenza in una forma luminosa.", img: "assets/images/6.webp" },
+    { id: 7, name: "Rami del Cielo", type: "lampadari", price: 45, desc: "Un lampadario che porta il bosco sul soffitto.", img: "assets/images/7.webp" },
+    { id: 8, name: "Pioggia di Luce", type: "lampadari", price: 50, desc: "Gocce di cristallo che illuminano la stanza.", img: "assets/images/8.webp" },
+    { id: 9, name: "Il Sole Nero", type: "lampadari", price: 60, desc: "Un sole che non brucia, ma illumina l'anima.", img: "assets/images/9.webp" }
 ];
 
 const latinProducts = [
@@ -134,6 +130,16 @@ const currencyModal = getEl('currency-modal');
 
 function init() {
     console.log("Initializing Lucidus...");
+
+    // Cookie Banner
+    const banner = getEl('cookie-banner');
+    if (banner) {
+        if (!localStorage.getItem('cookiesAccepted')) {
+            banner.classList.remove('hidden');
+        } else {
+            banner.classList.add('hidden');
+        }
+    }
 
     // Apply Corruption Level (Visuals)
     applyCorruption(state.teethPurchaseCount);
@@ -268,7 +274,7 @@ function startActivityFeed() {
 }
 
 function saveState() {
-    try { sessionStorage.setItem('lucidusState', JSON.stringify(state)); } catch {}
+    try { sessionStorage.setItem('lucidusState', JSON.stringify(state)); } catch (e) { /* niente */ }
 }
 
 // ==========================================
@@ -293,7 +299,7 @@ function applyCorruption(level) {
         if (videoBox) videoBox.classList.add('hidden');
 
         if (hero) {
-            hero.style.backgroundImage = "radial-gradient(circle at center, rgba(0,0,0,0.2) 0%, #000 100%), url('assets/images/0.png')";
+            hero.style.backgroundImage = "radial-gradient(circle at center, rgba(0,0,0,0.2) 0%, #000 100%), url('assets/images/0.webp')";
             hero.style.backgroundSize = "cover";
             hero.style.border = "none";
         }
@@ -368,7 +374,7 @@ function applyCorruption(level) {
     if (level >= 6) {
         body.classList.add('latin-mode');
         if (hero) {
-            hero.style.backgroundImage = "linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.9)), url('assets/images/19.png')";
+            hero.style.backgroundImage = "linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.9)), url('assets/images/19.webp')";
         }
         state.isEvilMode = true;
     }
@@ -456,7 +462,7 @@ function renderProducts() {
             // ...
 
             if (i === 0) { // Lamp 1
-                pImg = `assets/images/${p.id + 9}.png`;
+                pImg = `assets/images/${p.id + 9}.webp`;
             } else {
                 // Other lamps evolve with purchases
                 // FIX: Requires more purchased than index. 
@@ -464,7 +470,7 @@ function renderProducts() {
                 // So we need purchaseCount > index.
 
                 if (state.purchaseCount > i) {
-                    pImg = `assets/images/${p.id + 9}.png`;
+                    pImg = `assets/images/${p.id + 9}.webp`;
                 }
             }
 
@@ -737,7 +743,34 @@ if (getEl('sign-contract-btn')) {
     });
 }
 
-getEl('checkout-card-btn')?.addEventListener('click', () => checkout('card'));
+// Card Form
+// La carta e' finta e si scrive da sola: basta toccarla. Nei campi non si puo' scrivere,
+// cosi' nessuno ci mette quella vera.
+const CARTA = { 'card-number': '6660 0333 0000 0013', 'card-name': 'NESSUNO', 'card-expiry': '33/33', 'card-cvc': '666' };
+const CARTA_VISTA = { 'card-number': '.card-number-display', 'card-name': '.card-name-display', 'card-expiry': '.card-expiry-display' };
+let cartaScritta = null;
+function scriviCarta() {
+    if (cartaScritta) return cartaScritta;
+    cartaScritta = (async () => {
+        for (const id in CARTA) {
+            const campo = getEl(id), vista = CARTA_VISTA[id] && getSel(CARTA_VISTA[id]);
+            for (let i = 1; i <= CARTA[id].length; i++) {
+                campo.value = CARTA[id].slice(0, i);
+                if (vista) vista.textContent = campo.value;
+                await new Promise(r => setTimeout(r, 38));
+            }
+        }
+    })();
+    return cartaScritta;
+}
+Object.keys(CARTA).forEach(id => getEl(id)?.addEventListener('focus', scriviCarta));
+getEl('checkout-card-btn')?.addEventListener('click', async e => {
+    const tasto = e.currentTarget;
+    if (tasto.disabled) return;
+    tasto.disabled = true;
+    try { await scriviCarta(); checkout('card'); } finally { tasto.disabled = false; }
+});
+
 
 // ORDERS
 function openOrdersModal() {
@@ -767,7 +800,7 @@ function renderOrders() {
 
         const shippingInfo = order.shippingAddress
             ? `${order.shippingAddress.address}, ${order.shippingAddress.city}${order.shippingAddress.zip ? ' ' + order.shippingAddress.zip : ''}`
-            : 'Spedizione simulata';
+            : 'Indirizzo non disponibile';
 
         div.innerHTML = `
             <div style="display:flex; align-items:center; margin-bottom:10px;">
@@ -879,10 +912,14 @@ function setupEventListeners() {
         const newBtn = lBtn.cloneNode(true);
         lBtn.parentNode.replaceChild(newBtn, lBtn);
         newBtn.addEventListener('click', () => {
-            const sconto = getEl('no-baptism-check').checked;
+            const name = getEl('baptism-name').value;
+            // Checkbox
+            const notBapt = getEl('no-baptism-check').checked;
+            if (!name && !notBapt) { alert("Inserisci dati!"); return; }
+
             state.isLoggedIn = true;
-            state.baptismName = 'Ospite';
-            state.hasDiscount = sconto;
+            state.baptismName = name;
+            state.hasDiscount = notBapt;
             // No bonus, balance stays 0
             if (state.purchaseCount === 0 && state.balance === 0) state.balance = 0;
 
@@ -931,6 +968,12 @@ function setupEventListeners() {
             e.target.classList.add('active');
             renderProducts();
         });
+    });
+
+    // Cookie
+    getEl('accept-cookies')?.addEventListener('click', () => {
+        localStorage.setItem('cookiesAccepted', 'true');
+        getEl('cookie-banner').classList.add('hidden');
     });
 
     // Global Modal Close
@@ -1044,7 +1087,7 @@ function checkEvilTrigger() {
 // Add fadeIn animation (Removed old injection, used CSS class instead)
 // OLD CODE REMOVAL:
 // const styleSheet = document.createElement("style"); ...
-window.reset = function () { sessionStorage.removeItem('lucidusState'); location.reload(); };
+window.reset = function () { sessionStorage.removeItem('lucidusState'); localStorage.removeItem('cookiesAccepted'); location.reload(); };
 
 // LAUNCH
 try {

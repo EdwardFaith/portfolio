@@ -287,6 +287,7 @@ export function creaMenu(ctx, D) {
     if (mete && vai) V.push(['vai', 'vai a…', '']);
     else if (z !== 'corridoio') V.push(['corridoio', 'torna nell\'atrio', '']);
     V.push(['siti', 'gli altri siti', '']);
+    if (window.Consenso) V.push(['consenso', 'schermi e cookie', '']);
     V.push(['esci', 'esci · torna a liminal.exe', '']);
     $v.innerHTML = V.map(([id, n, k]) => id === 'sep' ? '<div class="mk-sep"></div>' : `<button class="mk-voce${pagina === id ? ' on' : ''}" data-v="${id}">${esc(n)}${k ? `<small>${k}</small>` : ''}</button>`).join('');
     $v.querySelectorAll('.mk-voce').forEach(b => {
@@ -294,6 +295,7 @@ export function creaMenu(ctx, D) {
         const id = b.dataset.v;
         if (id === 'qui') { if (pagina === 'qui') chiudi(true); else mostra('qui'); return; }
         if (id === 'corridoio') { chiudi(false); vaiCorridoio(); return; }
+        if (id === 'consenso') { window.Consenso.apri(); return; }
         if (id === 'esci') { location.href = 'index.html'; return; }   // a liminal.exe, alla scelta
         mostra(id);
       });

@@ -41,15 +41,15 @@
     var s = document.createElement('section'); s.className = 'telefono';
     s.innerHTML = '<h4>DAL TELEFONO</h4>' +
       '<div class="tel-riga"><canvas class="tel-qr" width="176" height="176"></canvas>' +
-      '<div class="tel-testo"><p>Attiva la connessione tramite PeerJS e inquadra il QR solo con un telefono fidato. Chi ha il codice può controllare il pannello. si aprono tutti i comandi del pannello che hai aperto (e del secondo schermo). Il telefono deve avere internet, anche su un\'altra rete.</p>' +
+      '<div class="tel-testo"><p>Inquadra il QR con la fotocamera del telefono: si aprono tutti i comandi del pannello che hai aperto (e del secondo schermo). Il telefono deve avere internet, anche su un\'altra rete.</p>' +
       '<p class="tel-stato">●&nbsp;disattivato</p>' +
       '<p class="tel-cod">codice <b>' + cod.toUpperCase() + '</b></p>' +
       '<div class="tel-tasti"><button class="bt tel-avvia">attiva telecomando</button><button class="bt tel-copia">copia il link</button><button class="bt tel-nuovo" title="un QR nuovo: chi aveva il vecchio non comanda piu\'">cambia codice</button></div></div></div>';
     P.appendChild(s);
     disegnaQR(s.querySelector('.tel-qr'));
     s.querySelector('.tel-avvia').onclick = function () {
-      schede.forEach(function (el) { el.querySelector('.tel-avvia').hidden = true; });
-      accendi();
+      if (window.Consenso) window.Consenso.accetta('telecomando');   // vale anche per le prossime volte (parte dall'evento)
+      parti();
     };
     s.querySelector('.tel-copia').onclick = function () { try { navigator.clipboard.writeText(URL_TEL); this.textContent = 'copiato'; } catch (e) { prompt('il link', URL_TEL); } };
     s.querySelector('.tel-nuovo').onclick = function () { if (!confirm('Cambio il codice? Il telefono collegato si scollega e serve il QR nuovo.')) return; try { localStorage.removeItem('montatore-telefono'); } catch (e) { } location.reload(); };
@@ -225,7 +225,16 @@
   }
   setInterval(function () { manda(); }, 500);
   // parte quando la pagina e' pronta (non blocca niente se il centralino non risponde)
-  // Connessione solo dopo il comando esplicito.
+  // solo se il telecomando e' stato accettato nel consenso (preferenze.js), o col tasto «attiva telecomando»
+  var partito = false;
+  function parti() {
+    if (partito) return; partito = true;
+    schede.forEach(function (el) { el.querySelector('.tel-avvia').hidden = true; });
+    accendi();
+  }
+  function seSi() { if (window.Consenso && window.Consenso.si('telecomando')) parti(); }
+  setTimeout(seSi, 800);
+  addEventListener('consenso', seSi);
   addEventListener('beforeunload', function () { try { peer && peer.destroy(); } catch (e) { } });
   M.telefono = { url: URL_TEL, codice: cod, menu: menu, premi: premi, metti: metti };
 })();

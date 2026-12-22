@@ -1,77 +1,189 @@
-// Eseguito in head prima delle risorse facoltative. Se lo storage è bloccato resta la modalità locale.
+/* ============================================================
+   IL CONSENSO — uno solo per tutto il sito, con la faccia di liminal.exe.
+   Si carica in <head>, prima di tutto il resto.
+
+   Tre voci: youtube (schermi, cinema, copertine), telecomando (PeerJS, nel
+   montatore), immagini (Picsum e Wikimedia). Finche' non si sceglie sono spente.
+   La scelta sta in localStorage ('eb.consenso.v1') e vale sei mesi.
+
+   Sull'ingresso la domanda la fa liminal/avvio.js, tra l'accensione e la bocca.
+   Se si entra da un'altra pagina la fa la pagina stessa.
+     data-video      la pagina incorpora YouTube
+     data-immagini   la pagina usa immagini da fuori
+     (senza niente)  la pagina non chiama nessuno: non chiede da sola
+
+   window.videoEsterni        i video YouTube sono accettati
+   Consenso.si('telecomando') una voce e' accettata
+   Consenso.chiedi(poi)       chiede solo se serve, poi chiama poi()
+   Consenso.apri()            riapre la scelta
+   evento 'consenso' su window: la scelta e' cambiata senza ricaricare
+   ============================================================ */
 (() => {
-  const chiave = 'eb.youtube.v1';
-  const base = new URL('.', document.currentScript.src);
-  const video = document.currentScript.hasAttribute('data-video');
-  function scelta() {
-    try { return sessionStorage.getItem(chiave) === 'si'; } catch { return false; }
+  const CHIAVE = 'eb.consenso.v1', DURATA = 183 * 864e5, VOCI = ['youtube', 'telecomando', 'immagini'];
+  const io = document.currentScript, base = new URL('.', io.src);
+  const video = io.hasAttribute('data-video'), figure = video || io.hasAttribute('data-immagini');
+  const NIENTE = { youtube: false, telecomando: false, immagini: false };
+
+  function leggi() {
+    try {
+      const v = JSON.parse(localStorage.getItem(CHIAVE));
+      if (!v || !(Date.now() - v.quando < DURATA)) return null;
+      return { youtube: v.youtube === true, telecomando: v.telecomando === true, immagini: v.immagini === true };
+    } catch { return null; }
   }
-  window.videoEsterni = scelta();
-  if (video && !window.videoEsterni) {
+  let scelta = leggi();
+  const si = k => !!(scelta && scelta[k]);
+  window.videoEsterni = si('youtube');
+  const partito = { ...NIENTE, ...scelta };
+
+  // quello che non e' stato accettato non parte nemmeno per sbaglio
+  const senzaVideo = video && !si('youtube'), senzaFigure = figure && !si('immagini');
+  if (senzaVideo || senzaFigure) {
+    const img = ["'self'", 'blob:', 'data:'];
+    if (si('youtube')) img.push('https://i.ytimg.com', 'https://img.youtube.com');
+    if (si('immagini')) img.push('https://upload.wikimedia.org', 'https://commons.wikimedia.org', 'https://picsum.photos', 'https://fastly.picsum.photos');
     const meta = document.createElement('meta');
     meta.httpEquiv = 'Content-Security-Policy';
-    meta.content = "frame-src 'self' blob: data:; img-src 'self' blob: data: https://upload.wikimedia.org https://commons.wikimedia.org https://picsum.photos https://fastly.picsum.photos";
+    meta.content = (senzaVideo ? "frame-src 'self' blob: data:; " : '') + 'img-src ' + img.join(' ');
     document.head.append(meta);
   }
-  addEventListener('pageshow', e => {
-    if (e.persisted && scelta() !== window.videoEsterni) location.reload();
-  });
+
+  /* ---------- la finestra ---------- */
+  const TESTI = {
+    youtube: ['gli schermi', 'I video partono da YouTube, anche da soli e in loop. Google riceve il tuo indirizzo IP e può usare cookie.'],
+    telecomando: ['il telecomando', 'Il montatore si comanda dal telefono. Computer e telefono si trovano tramite PeerJS, un servizio esterno.'],
+    immagini: ['le immagini da fuori', 'Radio KaOsS live e Luce pescano figure da Picsum e Wikimedia, che ricevono il tuo indirizzo IP.']
+  };
+  const STILE = `
+    *{box-sizing:border-box}
+    dialog{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:18px;overflow:auto;display:none;background:rgba(3,3,3,.94);color:#cfcac2;font:13px/1.6 Consolas,"Lucida Console",monospace;letter-spacing:.02em;text-align:left;text-transform:none;user-select:none;-webkit-user-select:none}
+    dialog[open]{display:flex;animation:su .5s ease-out}
+    dialog::before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.75) 100%)}
+    @keyframes su{from{opacity:0;filter:blur(6px)}}
+    .f{position:relative;margin:auto;width:min(600px,100%);background:rgba(8,6,6,.96);border:1px solid rgba(255,255,255,.14);box-shadow:0 30px 80px #000,0 0 60px rgba(196,33,28,.10)}
+    .t{display:flex;justify-content:space-between;gap:10px;padding:9px 16px;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:#9a948a;border-bottom:1px solid rgba(196,33,28,.5)}
+    .t b{font-weight:400;color:#e0402f}
+    .c{padding:22px 24px 20px}
+    svg{display:block;width:54px;height:32px;margin:0 0 12px}
+    .pal{transform-origin:27px 16px;animation:batte 5.5s infinite}
+    @keyframes batte{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.06)}}
+    h2{margin:0 0 8px;font:200 clamp(26px,6vw,38px)/1.08 "Segoe UI",system-ui,sans-serif;letter-spacing:.01em;color:#f1ece4;outline:none}
+    p{margin:0 0 12px}
+    p.s{color:#9a948a;font-size:12px;margin:14px 0 0}
+    i{font-style:normal;color:#e0402f}
+    a{color:#e9b2ac;text-underline-offset:3px}
+    ul{list-style:none;margin:0 0 16px;padding:0;border-top:1px solid rgba(255,255,255,.1)}
+    li{border-bottom:1px solid rgba(255,255,255,.1)}
+    label,.r{display:grid;grid-template-columns:22px 1fr;gap:2px 8px;padding:9px 0}
+    label{cursor:pointer}
+    li b{font-weight:400;color:#f1ece4}
+    li span{grid-column:2;color:#a39d93;font-size:12px;line-height:1.5}
+    li em{font-style:normal;color:#e0402f}
+    input{appearance:none;-webkit-appearance:none;width:15px;height:15px;margin:3px 0 0;border:1px solid #8d867c;background:#000;cursor:pointer}
+    input:checked{background:#c4211c;box-shadow:inset 0 0 0 3px #000;border-color:#e0402f}
+    .b{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    button{font:14px/1.3 "Segoe UI",system-ui,sans-serif;letter-spacing:.06em;color:#fff;cursor:pointer;background:rgba(196,33,28,.20);border:1px solid rgba(224,64,47,.75);border-radius:2px;padding:12px 10px;min-height:46px}
+    button:hover{background:rgba(196,33,28,.5)}
+    button small{display:block;font:11px/1.4 Consolas,monospace;letter-spacing:.02em;color:#d8c4be}
+    button.p{grid-column:1/-1;min-height:40px;padding:8px;background:transparent;border-color:rgba(255,255,255,.22);font-size:13px;color:#cfcac2}
+    button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+    .err{color:#ff8d7e;margin:10px 0 0}.err:empty{display:none}
+    @media(max-width:480px){.c{padding:16px 15px}dialog{padding:10px}svg{display:none}}
+    @media(prefers-reduced-motion:reduce){dialog[open],.pal{animation:none}}`;
+  const OCCHIO = '<svg viewBox="0 0 54 32" aria-hidden="true"><g class="pal"><path d="M2 16C12 2 42 2 52 16C42 30 12 30 2 16Z" fill="#e9e2d6"/><circle cx="27" cy="16" r="8.5" fill="#8f1512"/><circle cx="27" cy="16" r="4" fill="#000"/></g></svg>';
+
+  let host, box, code = [];
+  function monta() {
+    host = document.createElement('div');
+    host.id = 'eb-consenso';
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = `<style>${STILE}</style><dialog aria-labelledby="tit"><div class="f">
+      <div class="t"><span>liminal.exe · <b>consenso</b></span><span>cookie</span></div><div class="c"></div></div></dialog>`;
+    box = root.querySelector('dialog');
+    // i tasti e i tocchi qui dentro non arrivano al gioco sotto
+    for (const ev of ['click', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'wheel', 'keydown', 'keyup']) host.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+    box.addEventListener('cancel', e => { e.preventDefault(); if (scelta) chiudi(); else salva(NIENTE); });
+    document.body.append(host);
+  }
+  function disegna(aScelta) {
+    const c = box.querySelector('.c');
+    c.innerHTML = `${OCCHIO}<h2 id="tit" tabindex="-1">Prima di entrare.</h2>
+      <p><i>&gt;</i> Qui dentro ci sono schermi che si accendono da soli. Per accenderli devo chiamare qualcuno fuori. <i>Decidi tu chi può guardare.</i></p>
+      <ul>${VOCI.map(k => aScelta
+        ? `<li><label><input type="checkbox" value="${k}"${si(k) ? ' checked' : ''}><b>${TESTI[k][0]}</b><span>${TESTI[k][1]}</span></label></li>`
+        : `<li><div class="r"><em aria-hidden="true">&gt;</em><b>${TESTI[k][0]}</b><span>${TESTI[k][1]}</span></div></li>`).join('')}</ul>
+      <div class="b">${aScelta
+        ? '<button data-a="scelte">Salva la scelta</button><button data-a="no">Rifiuta tutto</button><button class="p" data-a="indietro">indietro</button>'
+        : '<button data-a="si">Accetta<small>gli schermi si accendono</small></button><button data-a="no">Rifiuta<small>entri lo stesso, schermi spenti</small></button><button class="p" data-a="scegli">scegli voce per voce</button>'}</div>
+      <p class="s">Il sito non ha pubblicità né statistiche. Ricorda solo i tuoi progressi, sul tuo dispositivo. La webcam si accende solo se la accendi tu. <i>Lucidus è un gioco:</i> negozio, ordini e pagamenti sono finti, niente è reale. Puoi cambiare idea dal menu o da <a target="_blank" rel="noopener" href="${new URL('privacy.html', base)}">privacy e cookie</a>.</p>
+      <p class="err" role="status"></p>`;
+    c.querySelectorAll('button').forEach(b => b.onclick = () => {
+      const a = b.dataset.a;
+      if (a === 'scegli' || a === 'indietro') { disegna(a === 'scegli'); return; }
+      const n = {};
+      for (const k of VOCI) n[k] = a === 'si' || (a === 'scelte' && c.querySelector(`input[value="${k}"]`).checked);
+      salva(n);
+    });
+    c.querySelector('h2').focus({ preventScroll: true });
+    box.scrollTop = 0;
+  }
+  function salva(n) {
+    let scritto = true;
+    try { localStorage.setItem(CHIAVE, JSON.stringify({ ...n, quando: Date.now() })); } catch { scritto = false; }
+    // gli schermi e le figure si decidono al caricamento: se qui cambiano, la pagina riparte
+    const riparte = (video && n.youtube !== partito.youtube) || (figure && n.immagini !== partito.immagini);
+    if (riparte && scritto) { location.reload(); return; }
+    if (riparte) { if (box) box.querySelector('.err').textContent = 'Il browser non mi lascia ricordare la scelta: gli schermi restano spenti.'; if (scelta) return; n = NIENTE; }
+    scelta = { ...n };
+    if (!video) window.videoEsterni = si('youtube');
+    chiudi();
+    window.dispatchEvent(new Event('consenso'));
+  }
+  function chiudi() { if (box && box.open) box.close(); const c = code; code = []; c.forEach(f => f()); }
+
+  // in una finestrella (un video in una finestra del desktop) la domanda la fa la pagina grande
+  function grande() {
+    try { return top !== self && top.Consenso && innerWidth < top.innerWidth - 4 ? top.Consenso : null; } catch { return null; }
+  }
+  function apri() {
+    const g = grande(); if (g) { g.apri(); return; }
+    if (document.pointerLockElement) document.exitPointerLock();
+    if (!host) monta();
+    disegna(!!scelta);
+    if (!box.open) box.showModal();
+    box.querySelector('h2').focus({ preventScroll: true });
+  }
+  window.Consenso = {
+    si, apri,
+    get scelto() { return !!scelta; },
+    chiedi(poi) { if (scelta) { if (poi) poi(); return; } if (poi) code.push(poi); apri(); },
+    accetta(k) { salva({ ...NIENTE, ...scelta, [k]: true }); }
+  };
+  window.preferenzeVideo = apri;
+
+  // la scelta fatta in un'altra scheda, o tornando indietro
+  function riallinea() {
+    const n = leggi() || NIENTE;
+    if ((video && n.youtube !== partito.youtube) || (figure && n.immagini !== partito.immagini)) location.reload();
+    else { scelta = leggi() || scelta; if (!video) window.videoEsterni = si('youtube'); if (scelta && box && box.open) chiudi(); }
+  }
+  addEventListener('pageshow', e => { if (e.persisted) riallinea(); });
   document.addEventListener('DOMContentLoaded', () => {
-    const incorporata = top !== self;
-    if (incorporata) {
-      try { window.preferenzeVideo = () => top.preferenzeVideo?.(); } catch {}
-    }
-    const host = document.createElement('div');
-    host.style.cssText = 'position:fixed;bottom:max(5px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:2147483647;pointer-events:auto;display:block';
-    const root = host.attachShadow({mode:'open'});
-    root.innerHTML = `<style>
-      *{box-sizing:border-box;font:15px/1.45 system-ui,sans-serif;letter-spacing:normal;text-transform:none;text-align:left}
-      button,dialog{background:#171719;color:#fff;border:1px solid #888;border-radius:6px;padding:10px 14px}
-      button{cursor:pointer;text-align:center}button:hover,button:focus-visible{outline:2px solid #f98}
-      #open{font:13px/1.3 system-ui;white-space:nowrap;padding:7px 12px;background:#141417ee}
-      dialog{position:fixed;inset:0;margin:auto;padding:20px;max-width:min(420px,94vw);max-height:88dvh;overflow:auto;touch-action:pan-y}
-      dialog::backdrop{background:#000b}h2{font-size:21px;margin:0}a{color:#ffbda8}
-      section{display:flex;flex-wrap:wrap;gap:8px}section button{flex:1}
-    </style>
-    <button id="open" aria-haspopup="dialog">Privacy · Video ${window.videoEsterni?'on':'off'}</button>
-    <dialog aria-labelledby="tit"><h2 id="tit">Video e anteprime YouTube</h2>
-      <p>Se li attivi, anche gli schermi animati possono collegarsi automaticamente a Google e YouTube. Riceveranno indirizzo IP, dati del browser e richieste dei video. Possono usare cookie e altri identificatori, anche fuori dallo SEE.</p>
-      <p>La scelta vale in questa scheda. Puoi cambiarla qui. Cambiare modalità ricarica la pagina e può interrompere la partita. Puoi continuare senza video.</p>
-      <p><a target="_blank" rel="noopener" href="${new URL('privacy.html',base)}">Privacy, cookie e contatti</a></p>
-      <section><button id="no">Disattiva</button><button id="yes">Attiva</button></section>
-      <p role="status"></p><button id="close">Chiudi</button>
-    </dialog>`;
-    const box = root.querySelector('dialog');
-    const apri = () => { document.exitPointerLock?.(); if (!box.open) box.showModal(); };
-    if (!incorporata) window.preferenzeVideo = apri;
-    root.querySelector('#open').onclick = apri;
-    root.querySelector('#close').onclick = () => box.close();
-    for (const evento of ['click','pointerdown','pointerup','keydown','touchstart']) host.addEventListener(evento, e => e.stopPropagation());
-    for (const id of ['yes','no']) root.querySelector('#'+id).onclick = () => {
-      const si = id === 'yes';
-      if (si === window.videoEsterni) return box.close();
-      try {
-        if (si) sessionStorage.setItem(chiave,'si'); else sessionStorage.removeItem(chiave);
-        location.reload();
-      } catch { root.querySelector('[role=status]').textContent = 'Preferenza non salvata. Verifica le impostazioni del browser.'; }
+    let dentro = true; try { dentro = top !== self; } catch {}
+    if (figure && !dentro && !scelta) apri();
+    if (!senzaVideo) return;
+    // chi ha rifiutato e preme su un video trova la domanda, non un rettangolo nero
+    const spento = el => {
+      if (el.tagName !== 'IFRAME' || el.hasAttribute('srcdoc') || !/youtube(-nocookie)?\.com\/embed\//.test(el.src)) return;
+      el.title = 'schermo spento';
+      el.srcdoc = '<!doctype html><html lang="it"><body style="margin:0;background:#050303;display:grid;place-items:center;height:100vh"><button style="font:13px/1.6 Consolas,monospace;letter-spacing:.08em;color:#f1ece4;background:rgba(196,33,28,.2);border:1px solid #c4211c;padding:12px 18px;cursor:pointer" onclick="parent.Consenso.apri()">schermo spento<br>&gt; accendilo</button></body></html>';
     };
-    if (!incorporata) document.body.append(host);
-    if (!window.videoEsterni && video) {
-      // Un player esplicitamente aperto deve offrire un comando, non un rettangolo vuoto.
-      const aggiorna = el => {
-        if (el.tagName !== 'IFRAME' || !el.matches('iframe[src*="youtube.com/embed/"],iframe[src*="youtube-nocookie.com/embed/"]')) return;
-        if (el.hasAttribute('srcdoc')) return;
-        el.title = 'Preferenze YouTube';
-        el.srcdoc = '<!doctype html><html lang="it"><body style="margin:0;background:#171719;color:white;display:grid;place-items:center;height:100vh"><button style="padding:12px;cursor:pointer" onclick="parent.preferenzeVideo()">Video YouTube disattivato · Preferenze</button></body></html>';
-      };
-      document.querySelectorAll('iframe').forEach(aggiorna);
-      new MutationObserver(list => {
-        for (const m of list) if (m.type === 'attributes') aggiorna(m.target);
-        for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1) {
-          if (n.tagName === 'IFRAME') aggiorna(n);
-          else if (n.firstElementChild) n.querySelectorAll('iframe').forEach(aggiorna);
-        }
-      }).observe(document.body,{subtree:true,childList:true,attributeFilter:["src"]});
-    }
+    document.querySelectorAll('iframe').forEach(spento);
+    new MutationObserver(l => {
+      for (const m of l) {
+        if (m.type === 'attributes') spento(m.target);
+        for (const n of m.addedNodes) if (n.nodeType === 1) { spento(n); if (n.firstElementChild) n.querySelectorAll('iframe').forEach(spento); }
+      }
+    }).observe(document.body, { subtree: true, childList: true, attributeFilter: ['src'] });
   });
 })();

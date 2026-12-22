@@ -36,13 +36,15 @@ for(const [innerWidth,innerHeight,mobile,risparmio,max] of [[390,844,true,false,
   const d=runInNewContext(misura+';densita()',{innerWidth,innerHeight,devicePixelRatio:3,mobile,risparmio,leggero:mobile||risparmio});
   assert(d>0 && innerWidth*innerHeight*d*d<=max+1);
 }
-for (const valore of [null,'si','errore']) {
+for (const valore of [null,'si','scaduto','errore']) {
   const window={}, metas=[];
   const document={currentScript:{src:'https://example.org/preferenze.js',hasAttribute:()=>true},createElement:()=>({}),head:{append:x=>metas.push(x)},addEventListener(){}};
-  const sessionStorage={getItem(){if(valore==='errore')throw Error();return valore}};
-  runInNewContext(leggi('preferenze.js'),{window,document,URL,sessionStorage,addEventListener(){}});
+  const quando=valore==='scaduto'?0:Date.now();
+  const localStorage={getItem(){if(valore==='errore')throw Error();return valore&&JSON.stringify({youtube:true,telecomando:true,immagini:true,quando})}};
+  runInNewContext(leggi('preferenze.js'),{window,document,URL,localStorage,addEventListener(){}});
   assert.equal(window.videoEsterni,valore==='si');
   assert.equal(metas.length,valore==='si'?0:1);
 }
-assert(!/id="(card-number|card-cvc|card-expiry|card-name|baptism-name)"/.test(leggi('lucidus/index.html')));
+// la carta di Lucidus e' finta: nei campi non si deve poter scrivere
+assert.equal(leggi('lucidus/index.html').match(/id="card-(number|name|expiry|cvc)" readonly/g).length,4);
 console.log('OK');

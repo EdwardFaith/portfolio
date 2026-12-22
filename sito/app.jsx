@@ -2944,6 +2944,7 @@
                 <div className="max-w-7xl mx-auto px-6"><PalcoFine /></div>
                 <div className="max-w-7xl mx-auto px-6 mt-16 pt-8 border-t border-neutral-900 flex justify-between text-neutral-600 text-sm">
                     <p>&copy; {new Date().getFullYear()} Emanuele Baccigalupi.</p>
+                    <button type="button" className="hover:text-white transition-colors" onClick={() => window.Consenso && window.Consenso.apri()}>schermi e cookie</button>
                     <p>Carrara, Italy.</p>
                 </div>
             </footer>
