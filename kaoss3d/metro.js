@@ -370,7 +370,7 @@ function sagoma(nera, seduta, alta = 1) {
 }
 
 /* ================================================================= LA STAZIONE ==== */
-export async function buildMetro(scene, ctx) {
+export async function buildMetro(scene, ctx, opt = {}) {
   const { view, say, quality } = ctx;
   const hi = quality.high, ppm = hi ? 64 : 32, S = hi ? 1024 : 512;
   const g = new THREE.Group(); g.position.y = Y; scene.add(g);
@@ -379,6 +379,15 @@ export async function buildMetro(scene, ctx) {
   const interact = [], nodes = [];
   const at = (x, y, z) => [x, Y + y, z];
   const st = { stato: 'vuota', t: 0, dest: null, conto: -1, biglietto: false, s: 0, v: 0, zTreno: -120, porte: 0, aspetta: 0, saliti: false };
+  // opt.guscio3d (metro3d.js): le forme della stazione e il ferro dell'hangar fatti in Blender, con la luce che rimbalza.
+  // Le piastrelle, il cemento e la graniglia restano questi, ripetuti come prima (le forme hanno le stesse UV).
+  const G3 = opt.guscio3d || null;
+  const pezzo = n => G3 && G3.pezzi[n];
+  const cotta = mat => { if (G3) { mat.lightMap = G3.luce; mat.lightMapIntensity = G3.forza; } return mat; };
+  const forma = (nome, crea, mat, posa, padre = stazione) => {   // la forma di Blender se c'e' (gia' al suo posto), se no quella di prima
+    const p = pezzo(nome), m = new THREE.Mesh(p ? p.geometry : crea(), p ? cotta(mat) : mat);
+    if (!p) posa(m); m.name = nome; padre.add(m); return m;
+  };
 
   /* ---- le superfici ---- */
   const pT = piastrelle(5801, S);
@@ -394,32 +403,32 @@ export async function buildMetro(scene, ctx) {
   {
     const parti = [[VANO1, PZ], [-PZ, VANO0]];
     parti.forEach(([z0, z1], i) => {
-      const l = z1 - z0, m = new THREE.Mesh(new THREE.PlaneGeometry(l, HM), muroM(l, HM)); m.position.set(PX1, HM / 2, (z0 + z1) / 2); m.rotation.y = -Math.PI / 2; m.receiveShadow = true; stazione.add(m);
-      sopra(m, sporcoMuro(5810 + i, l, HM, hi ? 40 : 22, Math.round(l / 6)));
+      const l = z1 - z0, m = forma('fondo_' + i, () => new THREE.PlaneGeometry(l, HM), muroM(l, HM), m => { m.position.set(PX1, HM / 2, (z0 + z1) / 2); m.rotation.y = -Math.PI / 2; }); m.receiveShadow = true;
+      cotta(sopra(m, sporcoMuro(5810 + i, l, HM, hi ? 40 : 22, Math.round(l / 6))).material);
     });
-    const arch = new THREE.Mesh(new THREE.PlaneGeometry(VANO1 - VANO0, HM - VANOH), muroM(VANO1 - VANO0, HM - VANOH)); arch.position.set(PX1, (HM + VANOH) / 2, (VANO0 + VANO1) / 2); arch.rotation.y = -Math.PI / 2; stazione.add(arch);
+    forma('fondo_arco', () => new THREE.PlaneGeometry(VANO1 - VANO0, HM - VANOH), muroM(VANO1 - VANO0, HM - VANOH), a => { a.position.set(PX1, (HM + VANOH) / 2, (VANO0 + VANO1) / 2); a.rotation.y = -Math.PI / 2; });
   }
   // il muro di fronte, oltre il binario
   {
-    const h = HM - FONDO, m = new THREE.Mesh(new THREE.PlaneGeometry(L, h), muroM(L, h)); m.position.set(XW, FONDO + h / 2, 0); m.rotation.y = Math.PI / 2; m.receiveShadow = true; stazione.add(m);
-    sopra(m, sporcoMuro(5820, L, h, hi ? 40 : 22, 12));
+    const h = HM - FONDO, m = forma('fronte', () => new THREE.PlaneGeometry(L, h), muroM(L, h), m => { m.position.set(XW, FONDO + h / 2, 0); m.rotation.y = Math.PI / 2; }); m.receiveShadow = true;
+    cotta(sopra(m, sporcoMuro(5820, L, h, hi ? 40 : 22, 12)).material);
   }
   // la volta
   const cemT = cemento(5830, S / 2, '#4a4640'); cemT.wrapS = cemT.wrapT = THREE.RepeatWrapping;
-  { const v = new THREE.Mesh(volta(XW, PX1, HM, VB, L, 28), new THREE.MeshStandardMaterial({ map: cemT, roughness: 0.95, side: THREE.DoubleSide, color: 0x8a847a })); stazione.add(v); }
+  forma('volta', () => volta(XW, PX1, HM, VB, L, 28), new THREE.MeshStandardMaterial({ map: cemT, roughness: 0.95, side: THREE.DoubleSide, color: 0x8a847a }), () => { });
   // le testate, con la bocca della galleria
   [PZ, -PZ].forEach(z => {
     const t = pianoT(pT.map, 1 / 2.4, 1 / 1.2), b = pianoT(pT.bump, 1 / 2.4, 1 / 1.2);
-    const m = new THREE.Mesh(testata(), new THREE.MeshStandardMaterial({ map: t, bumpMap: b, bumpScale: 1.6, roughness: 0.35, color: 0xcfcac0, side: THREE.DoubleSide })); m.position.z = z; stazione.add(m);
+    forma(z > 0 ? 'testata_n' : 'testata_s', testata, new THREE.MeshStandardMaterial({ map: t, bumpMap: b, bumpScale: 1.6, roughness: 0.35, color: 0xcfcac0, side: THREE.DoubleSide }), m => { m.position.z = z; });
     // la ghiera di cemento intorno alla bocca
     const gh = new THREE.Mesh(new THREE.TorusGeometry(RG + 0.12, 0.14, 6, 24, Math.PI), new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: 0.9 })); gh.position.set(TX, YG, z); stazione.add(gh);
   });
   // la banchina: il pavimento, il bordo, la linea gialla, la faccia verso il binario
   const gT = graniglia(5840, S); gT.wrapS = gT.wrapT = THREE.RepeatWrapping; gT.repeat.set(PX1 / 3, L / 3);
-  { const p = new THREE.Mesh(new THREE.PlaneGeometry(PX1, L), new THREE.MeshStandardMaterial({ map: gT, roughness: 0.55, metalness: 0.05 })); p.rotation.x = -Math.PI / 2; p.position.set(PX1 / 2, 0, 0); p.receiveShadow = true; stazione.add(p); }
+  forma('banchina', () => new THREE.PlaneGeometry(PX1, L), new THREE.MeshStandardMaterial({ map: gT, roughness: 0.55, metalness: 0.05 }), p => { p.rotation.x = -Math.PI / 2; p.position.set(PX1 / 2, 0, 0); }).receiveShadow = true;
   { const b = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, L), new THREE.MeshStandardMaterial({ color: 0xb8b2a4, roughness: 0.6 })); b.position.set(0.17, -0.02, 0); stazione.add(b); }
   { const yt = lineaGialla(S); yt.wrapS = yt.wrapT = THREE.RepeatWrapping; yt.repeat.set(L / 4, 1); const y = new THREE.Mesh(new THREE.PlaneGeometry(L, 0.18), new THREE.MeshStandardMaterial({ map: yt, roughness: 0.7 })); y.rotation.set(-Math.PI / 2, 0, Math.PI / 2); y.position.set(0.56, 0.004, 0); stazione.add(y); }
-  { const t = cemT.clone(); t.repeat.set(L / 3, 0.4); t.needsUpdate = true; const f = new THREE.Mesh(new THREE.PlaneGeometry(L, -FONDO), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, color: 0x6a6258 })); f.position.set(0, FONDO / 2, 0); f.rotation.y = -Math.PI / 2; stazione.add(f); }
+  { const t = cemT.clone(); t.repeat.set(L / 3, 0.4); t.needsUpdate = true; forma('faccia', () => new THREE.PlaneGeometry(L, -FONDO), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, color: 0x6a6258 }), f => { f.position.set(0, FONDO / 2, 0); f.rotation.y = -Math.PI / 2; }); }
   // le pozze: nere, lucide, ci si specchiano i neon
   { const pm = new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.03, metalness: 0.4, transparent: true, opacity: 0.9, depthWrite: false }), rp = rng(5850);
     for (let i = 0; i < 9; i++) { const p = new THREE.Mesh(new THREE.CircleGeometry(0.2 + rp() * 0.5, 20), pm); p.rotation.x = -Math.PI / 2; p.scale.y = 0.5 + rp() * 0.6; p.position.set(1 + rp() * 4.4, 0.005, -26 + rp() * 52); stazione.add(p); } }
@@ -544,11 +553,13 @@ export async function buildMetro(scene, ctx) {
   });
   // le colonne d'acciaio, coi rivetti
   const colM = new THREE.MeshStandardMaterial({ color: 0x2e4a3a, metalness: 0.55, roughness: 0.55 });
+  if (G3) G3.ferro.forEach(m => stazione.add(m));   // le colonne chiodate, la trave lunga, i costoloni, le lesene: Blender
   [-20, -8, 4, 16, 26].forEach(z => {
+    colliders.push({ x: 4.3, z, w: 0.5, d: 0.5 });
+    if (G3) return;
     const c = new THREE.Group(); c.position.set(4.3, 0, z); stazione.add(c);
     const an = new THREE.Mesh(new THREE.BoxGeometry(0.06, HM + 1.2, 0.3), colM); an.position.y = (HM + 1.2) / 2; c.add(an);
     [-0.14, 0.14].forEach(dz => { const al = new THREE.Mesh(new THREE.BoxGeometry(0.3, HM + 1.2, 0.03), colM); al.position.set(0, (HM + 1.2) / 2, dz); c.add(al); });
-    colliders.push({ x: 4.3, z, w: 0.5, d: 0.5 });
   });
 
   /* ---- il controllore: alto, il berretto, il fanale rosso ---- */
@@ -585,9 +596,11 @@ export async function buildMetro(scene, ctx) {
   {
     const sc = new THREE.Group(); sc.position.set(PX1, 0, (VANO0 + VANO1) / 2); stazione.add(sc);
     const w = VANO1 - VANO0, gradM = new THREE.MeshStandardMaterial({ map: gT, roughness: 0.6 });
-    for (let i = 0; i < 14; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.17, w), gradM); s.position.set(0.16 + i * 0.3, 0.085 + i * 0.17, 0); sc.add(s); }
-    [-1, 1].forEach(sd => { const m = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.8), muroM(4.6, 4.8)); m.position.set(2.3, 2.4, sd * w / 2); m.rotation.y = sd > 0 ? Math.PI : 0; sc.add(m); });
-    const cie = new THREE.Mesh(new THREE.PlaneGeometry(4.6, w), new THREE.MeshStandardMaterial({ map: cemT, roughness: 0.95, color: 0x6a645a })); cie.rotation.x = Math.PI / 2; cie.position.set(2.3, 4.8, 0); sc.add(cie);
+    const via = m => { if (pezzo(m.userData.nome)) m.position.set(-PX1, 0, -(VANO0 + VANO1) / 2); };   // le forme di Blender sono gia' al loro posto nella stazione
+    if (pezzo('gradini')) via(Object.assign(forma('gradini', null, gradM, null, sc), { userData: { nome: 'gradini' } }));
+    else for (let i = 0; i < 14; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.17, w), gradM); s.position.set(0.16 + i * 0.3, 0.085 + i * 0.17, 0); sc.add(s); }
+    [-1, 1].forEach(sd => { const n = 'scala_muro_' + (sd > 0 ? 1 : 0); via(Object.assign(forma(n, () => new THREE.PlaneGeometry(4.6, 4.8), muroM(4.6, 4.8), m => { m.position.set(2.3, 2.4, sd * w / 2); m.rotation.y = sd > 0 ? Math.PI : 0; }, sc), { userData: { nome: n } })); });
+    via(Object.assign(forma('scala_cielo', () => new THREE.PlaneGeometry(4.6, w), new THREE.MeshStandardMaterial({ map: cemT, roughness: 0.95, color: 0x6a645a }), cie => { cie.rotation.x = Math.PI / 2; cie.position.set(2.3, 4.8, 0); }, sc), { userData: { nome: 'scala_cielo' } }));
     const luceSu = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.6), new THREE.MeshBasicMaterial({ color: 0xffe8c0, toneMapped: false })); luceSu.position.set(4.5, 3.9, 0); luceSu.rotation.y = -Math.PI / 2; sc.add(luceSu);
     const l = new THREE.PointLight(0xffd8a0, 4, 7, 1.5); l.position.set(3.4, 3.4, 0); sc.add(l);
     const cart = canvas(512, 128), cf = cart.getContext('2d'); cf.fillStyle = '#0e5a2a'; cf.fillRect(0, 0, 512, 128); cf.fillStyle = '#f0f0e8'; cf.font = 'bold 44px Arial, sans-serif'; cf.textBaseline = 'middle'; cf.fillText('↑ USCITA', 24, 46); cf.font = '28px Arial, sans-serif'; cf.fillText('il corridoio · le porte', 24, 98);

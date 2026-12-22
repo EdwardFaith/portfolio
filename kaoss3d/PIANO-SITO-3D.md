@@ -97,6 +97,14 @@ Dietro, la porta per tornare a liminal.exe. La porta della sala riporta qui.
   solo il lato dentro. `kaoss3d/mostra3d.js` chiama `buildMostra(scene, ctx, { guscio3d })`; in mostra.js le forme dei buchi
   si fanno lo stesso (consumano r() come prima), cosi' macerie, pannelli e conigli restano dove stavano.
   Rifare: `blender --background --factory-startup --python kaoss3d/live3d/blender/mostra.py -- --esporta kaoss3d/mostra3d --lato 3072 --campioni 1024`.
+- **la metropolitana, rifatta in Blender in un altro modo**: la stazione e' lunga 60 m e un colore cotto sarebbe sfocato.
+  `kaoss3d/live3d/blender/metro.py` fa le forme (muri, volta, testate con la bocca della galleria, banchina, scale) con le
+  stesse UV di metro.js (prima UV) e una seconda UV per la luce che rimbalza (`metro-luce.webp`); le piastrelle, il cemento,
+  la graniglia e lo sporco restano quelli disegnati da metro.js. Il ferro (colonne verdi chiodate, trave lunga, costoloni
+  sotto la volta, lesene sul muro di fronte, mensole) ha il colore cotto in `metro-ferro.webp` sulla seconda UV.
+  Le forme lunghe sono tagliate a pezzi di 6 m, se no l'atlante resta vuoto. Il glTF gira la prima UV: metro3d.js la rigira.
+  Le texture di metro.js salvate dal sito (per l'anteprima e per il colore della luce) sono in `live3d/blender/tex-metro/`.
+  Rifare: `blender --background --factory-startup --python kaoss3d/live3d/blender/metro.py -- --esporta kaoss3d/metro3d --lato 2048 --campioni 1024`.
 
 ### Blocco 3 — IV · Memorie del Cosmo (FATTO: la cameretta cyberpunk, `kaoss3d/cameretta.js`)
 La cameretta di un bambino in un mondo cyberpunk: schermi col codice, neon rossi, un faro che passa,
