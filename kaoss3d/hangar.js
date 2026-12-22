@@ -357,7 +357,9 @@ export async function buildHangar(scene, ctx) {
     });
     return root;
   };
-  const carica = n => loader.loadAsync(CARTELLA + n + '.glb' + VER).then(r => r.scene).catch(e => { console.warn('hangar: non arriva', n, e); return null; });
+  // sul telefono ragno, lumaca e statua arrivano semplificati (*_lo.glb, circa un terzo dei triangoli: blender/comprimi.sh)
+  const LEGGERI = ['ragno', 'lumaca', 'statua'];
+  const carica = n => loader.loadAsync(CARTELLA + (!hi && LEGGERI.includes(n) ? n + '_lo' : n) + '.glb' + VER).then(r => r.scene).catch(e => { console.warn('hangar: non arriva', n, e); return null; });
   const [hangar, statua, porteS] = await Promise.all(['hangar', 'statua', 'porte'].map(carica));
 
   /* ================= L'ARCHITETTURA ================= */

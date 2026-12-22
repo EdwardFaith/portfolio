@@ -10,6 +10,11 @@ for m in $modelli; do
   # ragno, lumaca e statua: prima una semplificazione leggera (metà triangoli, errore 0,08%), poi meshopt
   case $m in ragno|lumaca|statua) npx -y @gltf-transform/cli@4 simplify "$m.glb" "$m.glb" --ratio 0.5 --error 0.0008 ;; esac
   npx -y @gltf-transform/cli@4 meshopt "$m.glb" "$m.glb"
+  # e la versione per il telefono: ancora meno triangoli (hangar.js la usa quando la qualita' e' bassa)
+  case $m in ragno|lumaca|statua)
+    npx -y @gltf-transform/cli@4 simplify "$m.glb" "${m}_lo.glb" --ratio 0.35 --error 0.01
+    npx -y @gltf-transform/cli@4 meshopt "${m}_lo.glb" "${m}_lo.glb" ;;
+  esac
 done
 # la AO dell'hangar: Blender la cuoce a 4096, il sito usa la 2048 (pesa la metà; la 4096 non si pubblica)
 if [ -f hangar_ao.webp ]; then
