@@ -36,7 +36,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
 import { armeria, effetti, COLORI } from './guerra.js';
-import { nastri, partitura } from './segnale.js?v=1';
+import { nastri, partitura } from './segnale.js?v=2';
 import { leggiConto, scriviConto } from './missioni.js';   // il conto Lucidus: le lampade che restano fra una partita e l'altra (e lo sportello in citta')
 
 export const Y = -520;
@@ -619,8 +619,11 @@ export async function buildGioco2(scene, ctx) {
       else if (tipo === 'colpoMuro') { rumore(t0, 0.25, 'lowpass', 600, 1, 0.7 * v, 150); tono(t0, 80, 0.15, 0.3 * v, 'sine', 40); }
       else if (tipo === 'urlo') { const n = AC.createBufferSource(); n.buffer = rumoreB; const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; const f0 = 900 + Math.random() * 1200; bp.frequency.setValueAtTime(f0, t0); bp.frequency.linearRampToValueAtTime(f0 * 0.5, t0 + 0.9); bp.Q.value = 9; const gn = AC.createGain(); gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(0.35 * v, t0 + 0.06); gn.gain.exponentialRampToValueAtTime(0.001, t0 + 1.0); const tr = AC.createOscillator(); tr.frequency.value = 30 + Math.random() * 20; const tg = AC.createGain(); tg.gain.value = 0.3 * v; tr.connect(tg).connect(gn.gain); tr.start(t0); tr.stop(t0 + 1.0); n.connect(bp).connect(gn).connect(uscita); n.start(t0); n.stop(t0 + 1.05); tono(t0, 60 + Math.random() * 30, 0.8, 0.08 * v, 'sawtooth', 40); }
       else if (tipo === 'ruggito') { rumore(t0, 1.2, 'lowpass', 500, 2, 0.6 * v, 90); tono(t0, 55, 1.1, 0.3 * v, 'sawtooth', 32); tono(t0, 82, 1.0, 0.15 * v, 'square', 40); }
-      else if (tipo === 'onda') { [[0, 523], [0.28, 415], [0.56, 311], [0.84, 207]].forEach(([d, f]) => { tono(t0 + d, f, 0.9, 0.12 * v, 'triangle'); tono(t0 + d, f * 1.007, 0.9, 0.06 * v, 'sawtooth'); }); rumore(t0, 1.6, 'bandpass', 300, 0.6, 0.15 * v, 80); }
-      else if (tipo === 'fine') { [[0, 311], [0.5, 233], [1.0, 155]].forEach(([d, f]) => tono(t0 + d, f, 1.2, 0.12 * v, 'triangle')); }
+      else if(tipo==='onda'){
+        rumore(t0,.86,'bandpass',400,.8,.33*v,75);
+        for(const d of [0,.34]){tono(t0+d,125,.53,.21*v,'sine',39);tono(t0+d,294,.6,.057*v,'sine',285);}
+      }
+      else if(tipo==='fine'){for(const [d,f] of [[0,196],[.24,147],[.72,98]])tono(t0+d,f,1.3,.105*v,'sine');}
       else if (tipo === 'passo') { rumore(t0, 0.07, 'lowpass', 500 + Math.random() * 300, 1, 0.25 * v); }
       else if (tipo === 'tonfo') { rumore(t0, 0.3, 'lowpass', 300, 1, 0.7 * v, 80); tono(t0, 70, 0.25, 0.3 * v, 'sine', 35); }
       else if (tipo === 'tink') { const f = 1800 + Math.random() * 600; tono(t0, f, 0.25, 0.09 * v, 'sine'); tono(t0 + 0.05, f * 1.5, 0.3, 0.06 * v, 'sine'); }
@@ -2537,9 +2540,9 @@ export async function buildGioco2(scene, ctx) {
   }
   // nelle basi accese i nemici bruciano piano e camminano male; il ronzio dei generatori
   let ronzioB = null;
-  function ronzioBase(si) { try { if (si && !ronzioB) { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 98; const o2 = AC.createOscillator(); o2.type = 'sine'; o2.frequency.value = 196.5; const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420; const gn = AC.createGain(); gn.gain.value = 0; o.connect(lp); o2.connect(lp); lp.connect(gn).connect(uscita); o.start(); o2.start(); ronzioB = { o, o2, gn }; } if (!si && ronzioB) { ronzioB.o.stop(); ronzioB.o2.stop(); ronzioB = null; } } catch (e) { } }
+  function ronzioBase(si) { try { if (si && !ronzioB) { const o = AC.createOscillator(); o.type = 'sine'; o.frequency.value = 73.5; const o2 = AC.createOscillator(); o2.type = 'sine'; o2.frequency.value = 196.5; const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420; const gn = AC.createGain(); gn.gain.value = 0; o.connect(lp); o2.connect(lp); lp.connect(gn).connect(uscita); o.start(); o2.start(); ronzioB = { o, o2, gn }; } if (!si && ronzioB) { ronzioB.o.stop(); ronzioB.o2.stop(); ronzioB = null; } } catch (e) { } }
   function aggiornaBasi(dt, vivi, t) {
-    if (ronzioB) { let d = 99; for (const b of basi) if (!b.principale) for (const q of b.gens) if (!q.rotto) d = Math.min(d, Math.hypot(q.x - camL.x, q.z - camL.z)); ronzioB.gn.gain.setTargetAtTime(0.05 * Math.max(0, 1 - d / 9), AC.currentTime, 0.1); }
+    if (ronzioB) { let d = 99; for (const b of basi) if (!b.principale) for (const q of b.gens) if (!q.rotto) d = Math.min(d, Math.hypot(q.x - camL.x, q.z - camL.z)); ronzioB.gn.gain.setTargetAtTime(0.022 * Math.max(0, 1 - d / 9), AC.currentTime, 0.1); }
     basiT -= dt; if (basiT > 0 || basi.length < 2) return; basiT = 0.25;
     for (const n of vivi) {
       if (n.morto) continue; const b = baseDi(n.g.position.x, n.g.position.z); if (!b || b.principale || !b.attiva) continue;

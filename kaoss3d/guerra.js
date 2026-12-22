@@ -20,7 +20,7 @@
 import * as THREE from 'three';
 import { crash } from './glitch.js';
 import { mani } from './mischia.js?v=2';
-import { presaArma } from './guanto.js?v=1';
+import { presaArma } from './guanto.js?v=2';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
@@ -305,7 +305,7 @@ export function armeria(ctx) {
     for (let i = 0; i < 60; i++) { cf.fillStyle = `rgba(200,190,170,${cr() * 0.08})`; cf.beginPath(); cf.arc(cr() * 256, cr() * 256, 3 + cr() * 10, 0, 7); cf.fill(); }
   }
   const cuoioT = toTex(cuoioC); cuoioT.wrapS = cuoioT.wrapT = THREE.RepeatWrapping;
-  const guantoM = new THREE.MeshStandardMaterial({ color: 0x52433b, map: cuoioT, bumpMap: cuoioT, bumpScale: 0.09, roughness: 0.5, metalness: 0.05 });
+  const guantoM = new THREE.MeshStandardMaterial({ color: 0x756257, emissive: 0x140e0b, map: cuoioT, bumpMap: cuoioT, bumpScale: 0.006, roughness: 0.5, metalness: 0.05 });
 
   /* ---- il fucile a pompa ---- */
   function fucile() {
@@ -508,17 +508,17 @@ export function armeria(ctx) {
   for(const [nome,x,y,z,angolo] of [
     ['pistola',0,-.071,.005,.28],['revolver',0,-.052,-.003,.42],
     ['mitra',0,-.073,.013,.32],['carabina',0,-.065,.024,.45],
-    ['lanciagranate',0,-.10,.032,.35],['fucile',0,-.068,.125,0],
+    ['lanciagranate',0,-.10,.032,.35],['fucile',0,-.069,.108,.38],
     ['katana',0,-.055,0,0],['piccone',0,-.10,0,0],['mazza',0,-.12,0,0]
   ]){
     const mano=presaArma(modelli[nome],x,y,z,['katana','piccone','mazza'].includes(nome)?'stretta':'grilletto',1,guantoM);
     mano.rotation.x=angolo;
+    if(nome==='fucile')mano.scale.set(1.23,1.04,1.19);
     prese[nome]=mano;
   }
-  for(const [nome,y,z] of [['fucile',-.023,0],['mitra',-.039,-.24],['carabina',-.022,-.36],['lanciagranate',-.063,-.3]]){
+  for(const [nome,y,z] of [['fucile',0,0],['mitra',-.018,-.24],['carabina',0,-.36],['lanciagranate',-.045,-.3]]){
     const base=modelli[nome].userData.pompa || modelli[nome];
-    const mano=presaArma(base,0,y,z,'stretta',-1,guantoM);
-    mano.rotation.x=-Math.PI/2;
+    const mano=presaArma(base,0,y,z,'appoggio',1,guantoM);
     appoggi[nome]=mano;
   }
   const BASE = { fucile: new THREE.Vector3(0.155, -0.175, -0.36), pistola: new THREE.Vector3(0.13, -0.15, -0.32), katana: new THREE.Vector3(0.2, -0.2, -0.36), revolver: new THREE.Vector3(0.13, -0.15, -0.3), piccone: new THREE.Vector3(0.22, -0.3, -0.42), mitra: new THREE.Vector3(0.14, -0.16, -0.3), carabina: new THREE.Vector3(0.15, -0.175, -0.34), mazza: new THREE.Vector3(0.24, -0.34, -0.44), lanciagranate: new THREE.Vector3(0.15, -0.19, -0.32) };
@@ -858,7 +858,7 @@ export function armeria(ctx) {
       if (a === 'fucile') {
         if (A.stato === 'rinculo' && A.t > 0.14) { A.stato = s.colpi > 0 ? 'pompa' : 'ricarica'; A.t = 0; A.inseriti = 0; A.pompato = false; A.espulso = false; A.hud(); }
         if (A.stato === 'pompa') {
-          const k = Math.min(1, A.t / 0.55), sn = Math.sin(k * Math.PI);
+          const k = Math.min(1, A.t / 0.55), sn = THREE.MathUtils.smoothstep(k,0,.39)-THREE.MathUtils.smoothstep(k,.5,.95);
           pumpZ = sn * 0.11; rotZ = sn * 0.1; rotX = sn * 0.06; M.userData.otturatore.position.z = -0.045 + sn * 0.07;
           if (k > 0.35 && !A.espulso) { A.espulso = true; A.suono('pompa'); espelli(false); }
           if (k >= 1) { A.stato = 'pronta'; M.userData.otturatore.position.z = -0.045; }
@@ -876,6 +876,15 @@ export function armeria(ctx) {
           if (k > 2.1) { A.stato = 'pronta'; ricaricato(s); cartuccia.visible = false; M.userData.otturatore.position.z = -0.045; A.hud(); }
         }
         M.userData.pompa.position.z = -0.37 + pumpZ;
+        const mano=appoggi.fucile, t=A.stato==='ricarica'?A.t:0;
+        const sfilo=THREE.MathUtils.smoothstep(t,.03,.39)-THREE.MathUtils.smoothstep(t,1.3,1.59);
+        const arco=Math.sin(Math.PI*sfilo);
+        // Richiama il polso gradualmente anche tra le due cartucce.
+        const ritorno=t<.95 ? .82 : 1.37;
+        const residuo=t>=ritorno ? 1-THREE.MathUtils.smoothstep(t,ritorno,ritorno+.13) : 0;
+        const quota=cartuccia.visible?cartuccia.position.y:-.16+.125*residuo;
+        mano.position.set(-.046*arco-.012*sfilo,quota*sfilo-.09*arco,sfilo*(.37+(cartuccia.visible?cartuccia.position.z:.03-.09*residuo)));
+        mano.rotation.set(.24*arco,-.23*sfilo,-.32*arco);
       } else if (a === 'pistola') {
         const car = M.userData.carrello;
         if (A.stato === 'rinculo') { car.position.z = Math.sin(Math.min(1, A.t / 0.08) * Math.PI) * 0.035; if (A.t > 0.04 && !A.espulso) { A.espulso = true; espelli(true); } if (A.t > 0.09) { A.stato = s.colpi > 0 ? 'pronta' : 'ricarica'; A.t = 0; A.espulso = false; car.position.z = s.colpi > 0 ? 0 : 0.035; A.hud(); } }
@@ -947,7 +956,7 @@ export function armeria(ctx) {
       prese[a].userData.premi(rc);
       const proporzione=Math.min(1,ctx.camera.aspect*1.42);
       vm.position.set(cX*proporzione + (Math.sin(A.bob) * bA - lagX * 0.08) * (1 - mm * 0.7) + avX, cY + (Math.abs(Math.cos(A.bob)) * bA * 0.8 - lagY * 0.06) * (1 - mm * 0.7) + giu, B.z - .16*(1-proporzione) + mm * (a === 'carabina' ? 0.1 : 0.06) + rc * 0.1 * kR);
-      vm.rotation.set(rc * (a === 'fucile' || a === 'carabina' ? 0.24 : a === 'mitra' ? 0.08 : 0.35) + rotX + lagY * 0.3, rotY + lagX * 0.4, rotZ + Math.sin(A.bob * 0.5) * bA * 2);
+      vm.rotation.set(rc * (a === 'fucile' || a === 'carabina' ? 0.24 : a === 'mitra' ? 0.08 : 0.35) + rotX + lagY * 0.3, rotY + lagX * 0.4 + (a==='fucile'?.145*(1-mm)*proporzione:0), rotZ + Math.sin(A.bob * 0.5) * bA * 2);
       if(vm.visible){
         prese[a].userData.segui(ctx.camera);
         appoggi[a]?.userData.segui(ctx.camera);
@@ -1364,7 +1373,7 @@ export function orda(g, E, A, opt) {
     // le lontane non si animano (e non si vedono): cosi' il mondo grande regge
     Gora = cam ? grigliaDi(cam.x, cam.z) || null : null;
     if (Gora && nemici.some(n => !n.morto && !n.lontana && (n.stato === 'insegue' || n.stato === 'striscia' || n.stato === 'scatto'))) { prepara(Gora); onda(Gora, cam, t); }
-    nemici.forEach(n => { const d = Math.hypot(cam.x - n.g.position.x, cam.z - n.g.position.z); n.lontana = d > (opt.lontano || 90); n.g.visible = d < (opt.lontano || 90) + 40; const lod = d > 16; if (n.dettagli && n.lod !== lod) { n.lod = lod; n.dettagli.forEach(m => { m.visible = !lod; }); } if (n.preso || n.volo) return; if (!n.lontana || (n.morto && n.sparisci > 0)) anima(n, t, dt, cam, vicino); });
+    nemici.forEach(n => { const d = Math.hypot(cam.x - n.g.position.x, cam.z - n.g.position.z); n.lontana = d > (opt.lontano || 90); n.g.visible = !!(n.preso || n.volo) || d < (opt.lontano || 90) + (opt.lontano ? 8 : 40); const lod = d > (opt.lontano ? 11 : 16); if (n.dettagli && n.lod !== lod) { n.lod = lod; n.dettagli.forEach(m => { m.visible = !lod; }); } if (n.preso || n.volo) return; if (!n.lontana || (n.morto && n.sparisci > 0)) anima(n, t, dt, cam, vicino); });
     const C = nemici.map(corpi);
     for (let i = 0; i < nemici.length; i++) for (let j = i + 1; j < nemici.length; j++) {
       const a = nemici[i], b = nemici[j], fa = fermo(a), fb = fermo(b); if ((fa && fb && a.stato !== 'immobile' && b.stato !== 'immobile') || a.lontana || b.lontana || a.preso || b.preso || a.volo || b.volo) continue;   // anche due ferme in piedi non stanno una dentro l'altra
