@@ -852,12 +852,13 @@ il resto (materiali, luci, scritte, mappa, animazioni) è in JavaScript.
 - **Il muro degli schermi**: 17 schermi con l'alone rosso, **tutti con lo stesso video** del muro
   dei tubi (anche sul telefono), sincronizzati, con **un solo audio**: viene dallo schermo grande al
   centro, il volume va con la distanza dallo schermo più vicino; gli altri sono muti.
+  Da lontano fanno solo la neve. A 12 m parte **lo spot dell'occhio** di liminal.exe
+  (`liminal/presentazione.mp4`, in `kaoss3d/spot.js`): un solo `<video>` e una sola texture per tutti.
+  Se ti allontani torna la neve e lo spot riprende da dov'era; quando finisce partono i video di YouTube.
 - **La scultura** (`blender/statua.py`): un fascio di cavi intrecciati che sale dal basamento e si
   apre in un sole con l'occhio. Immobile, al centro, sotto un faro con l'ombra.
-- **Il ragno e la lumaca** (`blender/ragno.py`, `blender/lumaca.py`) girano per il pavimento,
-  lontani dalla scultura e da te. Il ragno cammina a gruppi di quattro zampe (IK a due ossa in
-  JS: i piedi restano fermi per terra); se ti avvicini si ferma e ti guarda. La lumaca va piano,
-  il corpo pulsa, le telecamere sugli steli ti seguono e, troppo vicino, gli steli si ritirano.
+- **Il ragno e la lumaca** non ci sono più: modelli, script di Blender e codice stanno in
+  `cestino/ragno-e-lumaca-hangar/`.
 - **Alle spalle di chi arriva**: i tornelli, il portale con l'insegna LIMINAL e le scale (fissa
   al centro, mobili ai lati) che scendono alla metro: arrivato in cima, scendi.
 - **Restano** le scritte («anche i conigli hanno le ali» e le frasi del libro) e la mappa della
@@ -878,7 +879,7 @@ il resto (materiali, luci, scritte, mappa, animazioni) è in JavaScript.
   Toccare un cumulo fa parlare; non ci si cammina dentro.
 - **Le texture** che si ripetono (metallo, carbonio, lamiera, cemento) le fa `blender/texture.py`.
 - **I .glb sono compressi** (meshopt): dopo aver rifatto un modello, `bash kaoss3d/blender/comprimi.sh <nome>`
-  (ragno, lumaca e statua vengono prima semplificati a metà triangoli: da usare solo su un .glb appena
+  (la statua viene prima semplificata a metà triangoli: da usare solo su un .glb appena
   uscito da Blender). Il peso è tenuto d'occhio: tutto l'atrio scarica ~10 MB sul computer, ~9,4 MB sul telefono.
   La compressione sposta l'origine dei pezzi senza figli: per questo `hangar.js` ruota dei perni
   suoi (caviglie, occhi), non i pezzi.

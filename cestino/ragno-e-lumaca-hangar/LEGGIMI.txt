@@ -1,0 +1,10 @@
+IL RAGNO E LA LUMACA DELL'HANGAR (tolti dal sito 3D)
+
+ragno.glb, lumaca.glb          i modelli del sito (compressi meshopt)
+ragno_lo.glb, lumaca_lo.glb    le versioni leggere per il telefono
+*_ao.webp, mobile/             le ombre cotte
+blender/                       gli script che li rifanno (vogliono kaoss3d/blender/comune.py)
+macchine-codice.txt            il codice che li faceva camminare
+
+Per rimetterli: i modelli in kaoss3d/hangar/, gli script in kaoss3d/blender/,
+il codice in kaoss3d/hangar.js.

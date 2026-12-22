@@ -4,11 +4,10 @@
    passerella in alto, le capriate ad arco con le strisce di luce
    fredda. In mezzo, su un cerchio di lamiera, la scultura: un fascio
    di cavi che sale e si apre in un sole con un occhio. Immobile.
-   Per terra girano due macchine: un ragno e una lumaca di metallo.
    In fondo il muro degli schermi (passano i video del sito) con la
    porta V; sui lati le porte stagne delle stanze, con l'EXIT rosso.
    Alle spalle di chi arriva: i tornelli e le scale della metro.
-   I modelli (l'architettura, la scultura, il ragno, la lumaca) sono
+   I modelli (l'architettura, la scultura, gli oggetti) sono
    fatti in Blender: kaoss3d/blender/*.py → kaoss3d/hangar/*.glb.
    Qui: i materiali, le luci, le scritte, la mappa, le animazioni.
    Sta sotto terra (Y): main.js disegna solo la stanza dove si è.
@@ -19,6 +18,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
 import { panel, scrawl, spray } from '../stanza/graffiti.js';
 import { schermiVideo } from './schermi.js?v=7';
+import { spotOcchio } from './spot.js?v=1';
 import { caricaCumuli } from './cumuli.js?v=4';
 import { decoroAnte, dipinto, foglio, onAir, zerbino } from './porte.js?v=1';
 
@@ -88,13 +88,6 @@ const LUCE = {
 };
 const lin = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace);
 
-/* ---------------------------------------------------------
-   IL RAGNO: otto zampe, ognuna anca (gira), femore, tibia, piede.
-   Le zampe si muovono a gruppi di quattro (D0 S1 D2 S3 / S0 D1 S2 D3):
-   i piedi restano fermi per terra finché il corpo non li lascia
-   indietro, poi fanno il passo. Gli angoli li trova l'IK a due ossa.
-   --------------------------------------------------------- */
-const LF = 0.72, LT = 0.95, CAVIGLIA = 0.154;
 /* un perno nuovo in `puntoW` (mondo) dentro il genitore di `o`, e `o` appeso al perno senza muoversi.
    Serve perché la compressione dei .glb (meshopt) sposta l'origine dei pezzi senza figli: si ruota il perno, non il pezzo */
 function perno(o, puntoW) {
@@ -103,55 +96,6 @@ function perno(o, puntoW) {
   p.attach(o); return p;
 }
 const centro = o => new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
-function zampe(root) {
-  const gambe = [], v = new THREE.Vector3();
-  root.updateMatrixWorld(true);
-  ['D', 'S'].forEach((lato, li) => {
-    for (let i = 0; i < 4; i++) {
-      const anca = root.getObjectByName(`anca_${lato}${i}`); if (!anca) continue;
-      const femore = root.getObjectByName(`femore_${lato}${i}`), tibia = root.getObjectByName(`tibia_${lato}${i}`), piede = root.getObjectByName(`piede_${lato}${i}`);
-      tibia.localToWorld(v.set(LT, 0, 0));
-      const pp = perno(piede, v);   // il perno della caviglia (senza rotazione propria: la dà l'IK)
-      root.worldToLocal(v);
-      const casa = new THREE.Vector3(v.x, CAVIGLIA, v.z);
-      if (lato === 'S') { const d = gambe.find(q => q.anca.name === 'anca_D' + i); if (d) casa.set(-d.casa.x, CAVIGLIA, d.casa.z); }   // a sinistra: lo specchio della destra
-      gambe.push({ anca, femore, tibia, piede: pp, casa, gruppo: (i + li) % 2, piedeW: new THREE.Vector3(), da: new THREE.Vector3(), a: new THREE.Vector3(), passo: -1 });
-    }
-  });
-  return gambe;
-}
-const _t = new THREE.Vector3(), _h = new THREE.Vector3();
-function ik(g, pW) {
-  _t.copy(pW); g.anca.parent.worldToLocal(_t);
-  const dx = _t.x - g.anca.position.x, dz = _t.z - g.anca.position.z, dy = _t.y - g.anca.position.y;
-  g.anca.rotation.set(0, Math.atan2(-dz, dx), 0);   // tutta la rotazione: un'anca girata di più di 90° nel .glb arriva come (π, y, π)
-  const d = Math.hypot(dx, dz), L = Math.min(LF + LT - 0.01, Math.max(0.35, Math.hypot(d, dy)));
-  const th = Math.atan2(dy, d);
-  const a = Math.acos(Math.min(1, Math.max(-1, (LF * LF + L * L - LT * LT) / (2 * LF * L))));
-  const c = Math.acos(Math.min(1, Math.max(-1, (LF * LF + LT * LT - L * L) / (2 * LF * LT))));
-  const al = th + a, be = -(Math.PI - c);
-  g.femore.rotation.z = al; g.tibia.rotation.z = be; g.piede.rotation.z = -Math.PI / 2 - al - be;
-}
-
-/* l'occhio che segue: ruota (al massimo `max`) dalla posizione di riposo verso il punto */
-function occhio(o, dirLocale) {
-  return { o, riposo: o.quaternion.clone(), dir: dirLocale.clone(), q: new THREE.Quaternion() };
-}
-const _pq = new THREE.Quaternion(), _rq = new THREE.Quaternion(), _d0 = new THREE.Vector3(), _d1 = new THREE.Vector3(), _ow = new THREE.Vector3(), _dq = new THREE.Quaternion();
-function guarda(e, puntoW, k, max) {
-  e.o.parent.getWorldQuaternion(_pq);
-  _rq.copy(_pq).multiply(e.riposo);
-  _d0.copy(e.dir).applyQuaternion(_rq);
-  e.o.getWorldPosition(_ow); _d1.copy(puntoW).sub(_ow).normalize();
-  const ang = _d0.angleTo(_d1);
-  if (ang > max) _d1.lerp(_d0, 1 - max / ang).normalize();
-  _dq.setFromUnitVectors(_d0, _d1);
-  const q = _dq.multiply(_rq);   // nel mondo
-  q.premultiply(_pq.invert());   // nel genitore
-  e.q.slerp(q, k);
-  e.o.quaternion.copy(e.q);
-}
-
 /* l'insegna sopra la porta: EXIT, rossa, come quelle d'emergenza. Sotto, piccolo, dove porta */
 const ROSSO = '#ff1e14';
 function neon(nome, solo) {
@@ -357,8 +301,8 @@ export async function buildHangar(scene, ctx) {
     });
     return root;
   };
-  // sul telefono ragno, lumaca e statua arrivano semplificati (*_lo.glb, circa un terzo dei triangoli: blender/comprimi.sh)
-  const LEGGERI = ['ragno', 'lumaca', 'statua'];
+  // sul telefono la statua arriva semplificata (*_lo.glb, circa un terzo dei triangoli: blender/comprimi.sh)
+  const LEGGERI = ['statua'];
   const carica = n => loader.loadAsync(CARTELLA + (!hi && LEGGERI.includes(n) ? n + '_lo' : n) + '.glb' + VER).then(r => r.scene).catch(e => { console.warn('hangar: non arriva', n, e); return null; });
   const [hangar, statua, porteS] = await Promise.all(['hangar', 'statua', 'porte'].map(carica));
 
@@ -491,6 +435,8 @@ export async function buildHangar(scene, ctx) {
   // tutti gli schermi passano lo stesso video, insieme; il suono è uno solo, quello dello schermo grande al centro (leggero: sale avvicinandosi al muro)
   const video = schermiVideo(ctx, { coperture, audio: true, volume: 0.3, giro: VIDEO_MURO, voce: 0 });
   let attivo = false;
+  // prima di YouTube passa lo spot dell'occhio di liminal.exe: un video solo per tutti, si accende quando ti avvicini (spot.js)
+  const spot = spotOcchio({ volume: 0.3, fine: () => { if (attivo) video.accendi(true); } });
   (ctx.alMenu = ctx.alMenu || new Set()).add(si => { if (attivo && video.acceso) video.pausa(si); });
   const aloniTv = [], aloneTv = alone(0.42);
   const schermi = [];
@@ -502,9 +448,12 @@ export async function buildHangar(scene, ctx) {
     const sc = new THREE.Mesh(new THREE.PlaneGeometry(w, h), conVideo ? neveM : (i % 3 === 1 ? scorreM : neveM));
     sc.position.copy(pos).setZ(pos.z + 0.012); g.add(sc);
     const al = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.55, h * 1.8), aloneTv.clone()); al.position.copy(sc.position).setZ(ZB + 0.33); g.add(al); aloniTv.push(al.material);
+    spot.aggiungi(sc, w, h);
     if (conVideo) video.aggiungi(sc, w, h, VIDEO_MURO[0], neveM, 'il muro dei tubi', w >= 2.5 ? (hi ? 480 : 360) : (hi ? 260 : 200));   // i piccoli: un riquadro piccolo, YouTube manda il video leggero
-    interact.push({ mesh: sc, label: 'lo schermo · il muro dei tubi', view: null, action: () => say('tutti gli schermi passano lo stesso video del sito. il suono viene da quello grande, al centro.') });
+    interact.push({ mesh: sc, label: 'lo schermo · il muro dei tubi', view: null, action: () => say(!spot.finito ? 'prima c\'è solo la neve. poi, se ti avvicini, si apre l\'occhio di liminal.' : 'tutti gli schermi passano lo stesso video del sito. il suono viene da quello grande, al centro.') });
   });
+
+  if (navigator.connection?.saveData) spot.chiudi();   // chi risparmia traffico: niente spot
 
   /* ================= LA STAZIONE: l'insegna sopra il portale ================= */
   {
@@ -603,73 +552,6 @@ export async function buildHangar(scene, ctx) {
     puntoQui = qui;
   }
 
-  /* ================= LE MACCHINE CHE GIRANO: il ragno e la lumaca ================= */
-  const vivi = [];
-  // dove possono andare: il pavimento davanti, lontano dalla scultura, dalle porte, dai tornelli
-  const AX0 = -5.3, AX1 = 5.3, AZ0 = -31, AZ1 = -2.5;   // ai lati ci sono i cumuli
-  const metaNuova = (r, lontanoDa) => {
-    for (let k = 0; k < 30; k++) {
-      const x = AX0 + r() * (AX1 - AX0), z = AZ0 + r() * (AZ1 - AZ0);
-      if (Math.hypot(x, z - ZS) < 4.6) continue;
-      if (lontanoDa && Math.hypot(x - lontanoDa.x, z - lontanoDa.z) < 6) continue;
-      return new THREE.Vector2(x, z);
-    }
-    return new THREE.Vector2(0, -6);
-  };
-  const toccaVivo = (root, label, frasi) => { let k = 0; root.traverse(o => { if (o.isMesh) interact.push({ mesh: o, label, view: null, action: () => say(frasi[k++ % frasi.length]) }); }); };
-  async function popola(nome) {
-    const modello = await carica(nome);
-    if (!modello) return;
-    const prima = interact.length;
-    const ragnoS = nome === 'ragno' ? modello : null, lumacaS = nome === 'lumaca' ? modello : null;
-  if (ragnoS) {
-    prepara(ragnoS, ao('ragno'), true);
-    ragnoS.position.set(0, 0, 0); ragnoS.rotation.set(0, 0, 0); ragnoS.updateMatrixWorld(true);
-    const gambe = zampe(ragnoS), corpo = ragnoS.getObjectByName('ragno');   // il nodo radice: col corpo salgono e scendono anche le anche (l'IK tiene i piedi per terra)
-    const r = rng(808), meta = metaNuova(r);
-    ragnoS.position.set(-4.5, 0, -8); ragnoS.rotation.y = 0.6; g.add(ragnoS); ragnoS.updateMatrixWorld(true);
-    gambe.forEach(z => { z.piedeW.copy(z.casa); ragnoS.localToWorld(z.piedeW); });
-    const y0 = corpo ? corpo.position.y : 0;
-    vivi.push({ tipo: 'ragno', root: ragnoS, gambe, corpo, y0, r, meta, v: 0, vMax: 0.95, giro: 1.8, pausa: 1.5, raggio: 1.6, fase: 0, vel: new THREE.Vector3(), prima: new THREE.Vector3().copy(ragnoS.position), allerta: 0 });
-    toccaVivo(ragnoS, 'il ragno · una macchina', ['il ragno: otto zampe di carbonio e rame. non morde. forse.', 'gira per l\'hangar da solo. nessuno sa chi l\'ha acceso.', 'se ti avvicini troppo si ferma e ti guarda.']);
-  }
-  if (lumacaS) {
-    prepara(lumacaS, ao('lumaca'), true);
-    const testa = lumacaS.getObjectByName('lumaca_testa'), corpo = lumacaS.getObjectByName('lumaca_corpo');
-    const steli = ['S', 'D'].map(l => lumacaS.getObjectByName('stelo_' + l)).filter(Boolean);
-    lumacaS.position.set(0, 0, 0); lumacaS.rotation.set(0, 0, 0); lumacaS.updateMatrixWorld(true);
-    // il corpo pulsa intorno al suo centro, appoggiato per terra
-    let corpoP = null;
-    if (corpo) { const c = centro(corpo); c.y = 0; corpoP = perno(corpo, c); }
-    // gli occhi: a riposo guardano avanti (+z) e un po' in basso
-    const occhi = ['S', 'D'].map(l => lumacaS.getObjectByName('occhio_' + l)).filter(Boolean).map(o0 => {
-      const o = perno(o0, centro(o0)), q = new THREE.Quaternion(); o.getWorldQuaternion(q);
-      return occhio(o, new THREE.Vector3(0, -0.15, 1).normalize().applyQuaternion(q.invert()));
-    });
-    const r = rng(909);
-    lumacaS.position.set(4.8, 0, -24); lumacaS.rotation.y = 2.6; g.add(lumacaS);
-    vivi.push({
-      tipo: 'lumaca', root: lumacaS, testa, corpo: corpoP, steli, occhi, r, meta: metaNuova(r), v: 0, vMax: 0.26, giro: 0.45, pausa: 3, raggio: 1.5, fase: 0, allerta: 0,
-      testa0: testa ? testa.rotation.clone() : null, steli0: steli.map(s => s.rotation.clone()), scala0: steli.map(s => s.scale.clone())
-    });
-    toccaVivo(lumacaS, 'la lumaca · una macchina', ['la lumaca: un guscio di acciaio e ottone, due telecamere sugli steli.', 'va piano. ha tutto il tempo del mondo.', 'ti ha visto. ti guarda con tutte e due le telecamere.']);
-  }
-
-    // main ha gia' copiato l'elenco iniziale delle interazioni.
-    if (ctx.interact) ctx.interact.push(...interact.slice(prima));
-  }
-  let popolato = false;
-  function avviaMacchine() {
-    if (popolato || navigator.connection?.saveData) return;
-    popolato = true;
-    const avvia = async () => {
-      await popola('ragno');
-      await popola('lumaca');
-    };
-    if (window.requestIdleCallback) window.requestIdleCallback(avvia, { timeout: 1300 });
-    else setTimeout(avvia, 200);
-  }
-
   /* ================= I CUMULI: grovigli di cavi e macchine (cumuli.js; arrivano dopo, senza far aspettare) ================= */
   const cumuli = caricaCumuli({ g, loader, cartella: CARTELLA, ver: VER, hi, registra, interact, say, metallo: TEX.metallo });
 
@@ -693,7 +575,7 @@ export async function buildHangar(scene, ctx) {
 
   const entry = view(at(0, 1.6, 0.6), at(0, 1.45, -12));
   const daMetro = view(at(0, 1.6, 5.0), at(0, 1.45, -10));
-  const camL = new THREE.Vector3(), camW = new THREE.Vector3(), tmp = new THREE.Vector3();
+  const camL = new THREE.Vector3();
   let nebbiaPrima = null, scesa = false, nevT = 0, envFatto = false;
   const nebbia = new THREE.FogExp2(0x0b0f10, 0.017);
   const mettiRiflessi = renderer => {
@@ -701,96 +583,12 @@ export async function buildHangar(scene, ctx) {
     try { const env = envMappa = riflessi(renderer); tuttiMat.forEach(m => { m.envMap = env; m.envMapIntensity = 0.9; m.needsUpdate = true; }); } catch (e) { console.warn('hangar: riflessi', e); }
   };
 
-  /* il passo di una macchina: va verso la sua meta, gira intorno alla scultura, si ferma davanti a te */
-  const muovi = (a, t, dt) => {
-    const R = a.root, p = R.position;
-    const dCam = Math.hypot(camL.x - p.x, camL.z - p.z);
-    a.allerta = Math.max(0, a.allerta - dt);
-    if (dCam < (a.tipo === 'ragno' ? 3.2 : 2.6)) a.allerta = 2.5;
-    let vuole = 0, dir = R.rotation.y;
-    if (a.pausa > 0) { a.pausa -= dt; if (a.pausa <= 0) a.meta = metaNuova(a.r, p); }
-    else {
-      const dx = a.meta.x - p.x, dz = a.meta.y - p.z, dist = Math.hypot(dx, dz);
-      if (dist < 0.6) { a.pausa = (a.tipo === 'ragno' ? 1 : 3) + a.r() * 4; }
-      else {
-        let sx = dx / dist, sz = dz / dist;
-        // via dalla scultura, dall'altra macchina e da te
-        const spingi = (cx, cz, rag, k) => { const ex = p.x - cx, ez = p.z - cz, e = Math.hypot(ex, ez); if (e < rag && e > 0.01) { const f = k * (rag - e) / rag; sx += ex / e * f; sz += ez / e * f; } };
-        spingi(0, ZS, 4.8, 2.2);
-        vivi.forEach(b => { if (b !== a) spingi(b.root.position.x, b.root.position.z, 4, 1.6); });
-        spingi(camL.x, camL.z, 3.5, 1.2);
-        dir = Math.atan2(sx, sz); vuole = a.vMax * Math.min(1, dist / 1.5 + 0.3);
-      }
-    }
-    if (a.allerta > 0) { vuole = 0; dir = Math.atan2(camL.x - p.x, camL.z - p.z); }   // ti guarda
-    // girarsi piano verso dove vuole andare (e rallentare se deve girare tanto)
-    let dd = dir - R.rotation.y; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
-    const giro = Math.max(-a.giro * dt, Math.min(a.giro * dt, dd)); R.rotation.y += giro;
-    vuole *= Math.max(0, Math.cos(dd));
-    a.v += (vuole - a.v) * Math.min(1, dt * 2.5);
-    const fx = Math.sin(R.rotation.y), fz = Math.cos(R.rotation.y);
-    let nx = p.x + fx * a.v * dt, nz = p.z + fz * a.v * dt;
-    if (nx < AX0 - 0.6 || nx > AX1 + 0.6 || nz < AZ0 - 0.6 || nz > AZ1 + 0.8 || Math.hypot(nx, nz - ZS) < 3.4) { nx = p.x; nz = p.z; a.v = 0; a.meta = metaNuova(a.r, p); }
-    p.x = nx; p.z = nz;
-    return giro / Math.max(dt, 1e-4);
-  };
-
-  const animaRagno = (a, t, dt) => {
-    const R = a.root;
-    const prima = tmp.copy(R.position);
-    const om = muovi(a, t, dt);
-    a.vel.subVectors(R.position, prima).divideScalar(Math.max(dt, 1e-4));
-    R.updateMatrixWorld(true);
-    // il corpo: ondeggia col passo, si abbassa quando ti guarda
-    a.fase += dt * (2 + a.v * 9);
-    if (a.corpo) { a.corpo.position.y = a.y0 + Math.sin(a.fase * 2) * 0.025 * Math.min(1, a.v * 2) - (a.allerta > 0 ? 0.08 : 0) + Math.sin(t * 1.7) * 0.01; a.corpo.rotation.z = -om * 0.04; a.corpo.updateMatrixWorld(true); }
-    // le zampe: ognuna sa dov'è il suo piede; quando resta troppo indietro fa il passo
-    const muovendo = a.v > 0.05 || Math.abs(om) > 0.15, soglia = muovendo ? 0.3 : 0.1, durata = 0.26;
-    const inVolo = a.gambe.some(z => z.passo >= 0);
-    const casaW = z => _h.copy(z.casa).applyMatrix4(R.matrixWorld).addScaledVector(a.vel, durata * 0.9).setY(Y + CAVIGLIA);
-    if (!inVolo) {
-      let peggio = -1, bisogno = [0, 0];
-      a.gambe.forEach(z => { const d = Math.hypot(z.piedeW.x - casaW(z).x, z.piedeW.z - _h.z); bisogno[z.gruppo] += d; if (d > soglia) peggio = Math.max(peggio, z.gruppo === 0 ? 0 : 1); });
-      if (peggio >= 0) {
-        const gr = bisogno[0] >= bisogno[1] ? 0 : 1;
-        a.gambe.forEach(z => { if (z.gruppo === gr) { z.passo = 0; z.da.copy(z.piedeW); z.a.copy(casaW(z)); } });
-      }
-    }
-    a.gambe.forEach(z => {
-      if (z.passo >= 0) {
-        z.passo = Math.min(1, z.passo + dt / durata);
-        const k = z.passo * z.passo * (3 - 2 * z.passo);
-        z.piedeW.lerpVectors(z.da, z.a, k); z.piedeW.y = Y + CAVIGLIA + Math.sin(Math.PI * z.passo) * 0.2;
-        if (z.passo >= 1) { z.passo = -1; z.piedeW.y = Y + CAVIGLIA; }
-      }
-      ik(z, z.piedeW);
-    });
-  };
-
-  const animaLumaca = (a, t, dt) => {
-    const om = muovi(a, t, dt);
-    a.fase += dt * (0.6 + a.v * 6);
-    if (a.corpo) { a.corpo.scale.z = 1 + Math.sin(a.fase * 3) * 0.025 * Math.min(1, a.v * 4 + 0.2); a.corpo.position.y = Math.sin(a.fase * 3 + 1) * 0.008; }
-    if (a.testa && a.testa0) { a.testa.rotation.x = a.testa0.x + Math.sin(a.fase * 1.3) * 0.05; a.testa.rotation.y = a.testa0.y + Math.max(-0.35, Math.min(0.35, om * 0.6)) + Math.sin(t * 0.4) * 0.08; }
-    // gli steli: ondeggiano; se ti avvicini troppo si ritirano un po'
-    const ritira = a.allerta > 0 && Math.hypot(camL.x - a.root.position.x, camL.z - a.root.position.z) < 1.8;
-    a.steli.forEach((s, i) => {
-      s.rotation.x = a.steli0[i].x + Math.sin(t * 1.1 + i * 2) * 0.08; s.rotation.z = a.steli0[i].z + Math.sin(t * 0.8 + i) * 0.07;
-      const k = ritira ? 0.55 : 1; s.scale.lerp(tmp.copy(a.scala0[i]).multiplyScalar(k), Math.min(1, dt * 3));
-    });
-    // le telecamere: guardano te se sei vicino, altrimenti dove va
-    a.root.updateMatrixWorld(true);
-    const vicino = Math.hypot(camL.x - a.root.position.x, camL.z - a.root.position.z) < 9;
-    const punto = vicino ? camW : tmp.set(Math.sin(a.root.rotation.y) * 5, 0.3, Math.cos(a.root.rotation.y) * 5).add(a.root.position).add(g.position);
-    a.occhi.forEach((e, i) => guarda(e, vicino ? punto : tmp.clone().add(new THREE.Vector3(Math.sin(t * 0.5 + i * 3) * 2, 0, 0)), Math.min(1, dt * 4), 1.1));
-  };
-
   return {
     group: g, interact, nodes, entry, porta: nodoPorta, daMetro, libero,
     bounds: { x0: X0 + 1.05, x1: X1 - 1.05, z0: ZB + 0.9, z1: 7.0 },
     colliders,
     attiva(si) {
-      attivo = si; video.accendi(si);
+      attivo = si; spot.attiva(si); if (!si || spot.finito) video.accendi(si);
       if (si) { mettiRiflessi(ctx.renderer); nebbiaPrima = scene.fog; scene.fog = nebbia; }
       else { if (scene.fog === nebbia) scene.fog = nebbiaPrima; scesa = false; porte.forEach(d => { d.verso = 0; d.aperta = 0; d.ante.forEach((an, i) => { an.position.x = d.x0[i]; }); if (d.deco) d.deco.forEach(m => { m.position.x = m.userData.x0; }); }); }
     },
@@ -798,10 +596,11 @@ export async function buildHangar(scene, ctx) {
       if (!g.visible) return;
       dt = Math.min(dt, 0.1);
       if (renderer && !envFatto) mettiRiflessi(renderer);
-      if (cam) { camW.copy(cam.position); camL.copy(cam.position); g.worldToLocal(camL); }
+      if (cam) { camL.copy(cam.position); g.worldToLocal(camL); }
       // le scale: chi passa i tornelli e arriva in cima scende alla metro
       if (camL.z > 6.2 && Math.abs(camL.x) < PX && !scesa) { scesa = true; say('scendi le scale… la metro'); ctx.metro && ctx.metro(null); }
       if (camL.z < 5.5) scesa = false;
+      if (cam) spot.aggiorna(cam, dt);
       if (cam && renderer) video.aggiorna(cam, renderer, dt);
       nevT -= dt; if (nevT <= 0) { nevT = 0.09; neve.disegna(t); scorre.disegna(t); }
       // le luci: ferme, ogni tanto una sfarfalla
@@ -831,8 +630,6 @@ export async function buildHangar(scene, ctx) {
           if (d.deco) d.deco.forEach((m, i) => { m.position.x = m.userData.x0 + (d.ante[i].position.x - d.x0[i]); });   // il disegno si spacca con le ante
         }
       });
-      avviaMacchine();
-      vivi.forEach(a => (a.tipo === 'ragno' ? animaRagno : animaLumaca)(a, t, dt));
       cumuli.update(t, dt);
       if (pianeta) pianeta.rotation.y += dt * 0.12;   // il pianeta della porta del Cosmo gira piano sul suo filo
       const pa = polvereG.attributes.position; for (let i = 0; i < NP; i++) { let y = pa.getY(i) + dt * 0.04; if (y > 9) y = 0; pa.setY(i, y); pa.setX(i, pa.getX(i) + Math.sin(t * 0.3 + i) * dt * 0.02); } pa.needsUpdate = true;
