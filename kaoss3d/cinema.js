@@ -15,7 +15,7 @@
    ========================================================= */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { canvas, toTex, rng, torn, wallTextures, ceilingTextures, libera } from '../stanza/tex.js';
+import { canvas, toTex, rng, torn, wallTextures, ceilingTextures, libera, salta } from '../stanza/tex.js';
 import { panel, scrawl, FONT } from '../stanza/graffiti.js';
 import { piazzaScritte, larghezza } from './scritte.js';
 import { portaLive } from './cantina.js?v=3';
@@ -149,23 +149,30 @@ function ballerina() {
 const lerp = (a, b, k) => a + (b - a) * k;
 const liscio = k => k * k * (3 - 2 * k);
 
-export async function buildCinema(scene, ctx) {
+export async function buildCinema(scene, ctx, opt = {}) {
   const { quality, view, say } = ctx;
   const hi = quality.high;
   const g = new THREE.Group(); g.position.y = Y; scene.add(g);
   const interact = [], colliders = [], nodes = [];
   const at = (x, y, z) => [x, Y + y, z];
   const tick = () => new Promise(r => setTimeout(r, 0));
+  // opt.guscio3d: muri sfondati, moquette, soffitto, palco, cornice e il ferro li ha fatti Blender (cinema3d.js)
+  const pieno = !opt.guscio3d;
+  if (!pieno) { opt.guscio3d.traverse(o => { o.userData.muro = true; }); g.add(opt.guscio3d); }
 
   /* ---------------- i muri, sfondati ---------------- */
+  // i buchi si fanno sempre: dallo stesso rng escono poi i calcinacci (e Blender li rifa' uguali)
   const rb = rng(501);
-  const sinistra = muro(Z1 - Z0, [buco(rb, 4.2, 2.6, 1.5, 1.7), buco(rb, 12.6, 3.4, 1.9, 1.5)], 9, 511);
-  sinistra.rotation.y = Math.PI / 2; sinistra.position.set(X0 - T, 0, Z1); g.add(sinistra);
-  const destra = muro(Z1 - Z0, [buco(rb, 7.5, 2.9, 2.2, 1.9)], 9, 512);
-  destra.rotation.y = -Math.PI / 2; destra.position.set(X1 + T, 0, Z0); g.add(destra);
-  const fondo = muro(X1 - X0, [buco(rb, 11.2, 5.3, 1.1, 0.8)], 7, 513);
-  fondo.rotation.y = Math.PI; fondo.position.set(X1, 0, Z1 + T); g.add(fondo);
-  const fronte = muro(X1 - X0, [], 7, 514); fronte.position.set(X0, 0, Z0 - T); g.add(fronte);
+  const bSx = [buco(rb, 4.2, 2.6, 1.5, 1.7), buco(rb, 12.6, 3.4, 1.9, 1.5)], bDx = [buco(rb, 7.5, 2.9, 2.2, 1.9)], bFondo = [buco(rb, 11.2, 5.3, 1.1, 0.8)];
+  if (pieno) {
+    const sinistra = muro(Z1 - Z0, bSx, 9, 511);
+    sinistra.rotation.y = Math.PI / 2; sinistra.position.set(X0 - T, 0, Z1); g.add(sinistra);
+    const destra = muro(Z1 - Z0, bDx, 9, 512);
+    destra.rotation.y = -Math.PI / 2; destra.position.set(X1 + T, 0, Z0); g.add(destra);
+    const fondo = muro(X1 - X0, bFondo, 7, 513);
+    fondo.rotation.y = Math.PI; fondo.position.set(X1, 0, Z1 + T); g.add(fondo);
+    const fronte = muro(X1 - X0, [], 7, 514); fronte.position.set(X0, 0, Z0 - T); g.add(fronte);
+  } else salta(32);   // le carte dei quattro muri (in Blender)
   await tick();
   // i mattoni caduti sotto i buchi
   const mattM = new THREE.MeshStandardMaterial({ color: 0x6e2e22, roughness: 0.95 });
@@ -174,12 +181,14 @@ export async function buildCinema(scene, ctx) {
   calcinacci(X0 + 0.6, Z1 - 4.2, 26, 1.6); calcinacci(X0 + 0.6, Z1 - 12.6, 30, 1.8); calcinacci(X1 - 0.6, Z0 + 7.5, 34, 2);
 
   /* ---------------- pavimento e soffitto ---------------- */
-  const mq = moquette(520); mq.repeat.set((X1 - X0) / 3, (Z1 - Z0) / 3);
-  const pav = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), new THREE.MeshStandardMaterial({ map: mq, roughness: 0.97 }));
-  pav.rotation.x = -Math.PI / 2; pav.receiveShadow = true; g.add(pav);
-  const ct = ceilingTextures(521, 7, 9); [ct.map, ct.bump].forEach(x => { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(2, 2); });
-  const sof = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), new THREE.MeshStandardMaterial({ map: ct.map, bumpMap: ct.bump, color: 0x6a5a58, roughness: 0.95 }));
-  sof.rotation.x = Math.PI / 2; sof.position.y = H; g.add(sof);
+  if (pieno) {
+    const mq = moquette(520); mq.repeat.set((X1 - X0) / 3, (Z1 - Z0) / 3);
+    const pav = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), new THREE.MeshStandardMaterial({ map: mq, roughness: 0.97 }));
+    pav.rotation.x = -Math.PI / 2; pav.receiveShadow = true; g.add(pav);
+    const ct = ceilingTextures(521, 7, 9); [ct.map, ct.bump].forEach(x => { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(2, 2); });
+    const sof = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), new THREE.MeshStandardMaterial({ map: ct.map, bumpMap: ct.bump, color: 0x6a5a58, roughness: 0.95 }));
+    sof.rotation.x = Math.PI / 2; sof.position.y = H; g.add(sof);
+  } else salta(3);   // la moquette e il soffitto (in Blender)
 
   /* ---------------- fuori: la notte rossa, i palazzi neri ---------------- */
   const fuori = new THREE.Group(); g.add(fuori);
@@ -214,13 +223,13 @@ export async function buildCinema(scene, ctx) {
 
   /* ---------------- il palco, il sipario, lo schermo ---------------- */
   const legno = new THREE.MeshStandardMaterial({ color: 0x2a1810, roughness: 0.75 });
-  const palco = new THREE.Mesh(new THREE.BoxGeometry(X1 - X0 - 0.4, 0.7, 2.3), legno); palco.position.set(0, 0.35, Z0 + 1.15); palco.castShadow = palco.receiveShadow = true; g.add(palco);
+  if (pieno) { const palco = new THREE.Mesh(new THREE.BoxGeometry(X1 - X0 - 0.4, 0.7, 2.3), legno); palco.position.set(0, 0.35, Z0 + 1.15); palco.castShadow = palco.receiveShadow = true; g.add(palco); }
   colliders.push({ x: 0, z: Z0 + 1.15, w: X1 - X0, d: 2.5 });
   const SW = 9, SH = 4.3, SY = 3.75;
   const sc = canvas(1024, 490), sf = sc.getContext('2d'), sTex = toTex(sc);
   const schermoM = new THREE.MeshStandardMaterial({ map: sTex, emissive: 0xffffff, emissiveMap: sTex, emissiveIntensity: 0.75, roughness: 0.9 });
   const schermo = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), schermoM); schermo.position.set(0, SY, Z0 + 0.06); g.add(schermo);
-  const cornice = new THREE.Mesh(new THREE.BoxGeometry(SW + 0.3, SH + 0.3, 0.05), new THREE.MeshStandardMaterial({ color: 0x050303, roughness: 0.8 })); cornice.position.set(0, SY, Z0 + 0.02); g.add(cornice);
+  if (pieno) { const cornice = new THREE.Mesh(new THREE.BoxGeometry(SW + 0.3, SH + 0.3, 0.05), new THREE.MeshStandardMaterial({ color: 0x050303, roughness: 0.8 })); cornice.position.set(0, SY, Z0 + 0.02); g.add(cornice); }
   // il sipario strappato, che si muove appena
   const vel = velluto(540, '#5a0a0c');
   const sipari = [];
@@ -459,11 +468,14 @@ export async function buildCinema(scene, ctx) {
     return { w, h, mesh: p };
   };
   const vietaBuco = (u, y, ru, ry) => ({ u0: u - ru, u1: u + ru, y0: y - ry, y1: y + ry });
+  // il ferro di Blender (un pezzo solo, che le scritte non vedono): i pilastri e le mensole delle capriate
+  const pil = us => pieno ? [] : us.map(u => ({ u0: u - 0.45, u1: u + 0.45, y0: 0, y1: H }));
+  const mens = u => pieno ? [] : [{ u0: u - 0.45, u1: u + 0.45, y0: 5.0, y1: H }];
   piazzaScritte(g, [
     // muro di sinistra (dalla porta verso lo schermo): due buchi
-    { o: [X0, 0, Z1], u: [0, 0, -1], n: [1, 0, 0], L: Z1 - Z0, y0: 1.2, y1: H - 0.9, yp: 3.6, quante: 5, vietate: [vietaBuco(4.2, 2.6, 1.9, 2.1), vietaBuco(12.6, 3.4, 2.3, 1.9)] },
+    { o: [X0, 0, Z1], u: [0, 0, -1], n: [1, 0, 0], L: Z1 - Z0, y0: 1.2, y1: H - 0.9, yp: 3.6, quante: 5, vietate: [vietaBuco(4.2, 2.6, 1.9, 2.1), vietaBuco(12.6, 3.4, 2.3, 1.9), ...pil([15.5, 6.4, 1.6]), ...mens(11)] },
     // muro di destra: un buco
-    { o: [X1, 0, Z0], u: [0, 0, 1], n: [-1, 0, 0], L: Z1 - Z0, y0: 1.2, y1: H - 0.9, yp: 3.6, quante: 5, vietate: [vietaBuco(7.5, 2.9, 2.6, 2.3)] },
+    { o: [X1, 0, Z0], u: [0, 0, 1], n: [-1, 0, 0], L: Z1 - Z0, y0: 1.2, y1: H - 0.9, yp: 3.6, quante: 5, vietate: [vietaBuco(7.5, 2.9, 2.6, 2.3), ...pil([2.5, 11.6, 16.4]), ...mens(7)] },
     // il muro in fondo, quello della porta
     { o: [X1, 0, Z1], u: [-1, 0, 0], n: [0, 0, -1], L: X1 - X0, y0: 1.2, y1: H - 0.9, yp: 3.6, quante: 4, vietate: [{ u0: 10.6, u1: 13.4, y0: 0, y1: 3 }] }
   ], scrittaC, { seed: 590, distanza: 0.9, margine: 0.22, tentativi: 50 });

@@ -151,7 +151,7 @@ async function build() {
      porta nel corridoio (import dinamico): il sito 3D resta leggero. */
   const STANZE = { sala: { Y: 0, obj: null }, live: { Y: CANTINA_Y, obj: cantina }, corridoio: { Y: CORR_Y, obj: corridoio } };
   const MODULI = {
-    visual: { zona: 'cinema', file: './cinema.js?v=4', fn: 'buildCinema', nome: 'il cinema' },
+    visual: { zona: 'cinema', file: './cinema3d.js?v=1', fn: 'buildCinema', nome: 'il cinema' },
     chi: { zona: 'cucina', file: './cucina3d.js?v=1', fn: 'buildCucina', nome: 'la cucina' },
     cosmo: { zona: 'cameretta', file: './cameretta3d.js?v=1', fn: 'buildCameretta', nome: 'la cameretta' },
     codice: { zona: 'hotel', file: './hotel.js?v=8', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
