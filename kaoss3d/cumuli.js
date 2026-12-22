@@ -17,8 +17,7 @@ const FRASI = [
   'le macchine vecchie non si buttano. si ammucchiano.',
 ];
 // cx, cz, quanto esce dal muro (rx), quanto è lungo sul muro (rz), alto, forma, specchiato
-const CUMULI = [   // tre, ai posti belli: due che incorniciano il muro degli schermi, uno grande tra la Radio e il Cosmo
-  [9.0, -11.0, 2.7, 1.75, 3.4, 'A', 1],
+const CUMULI = [   // solo i due ai lati del muro degli schermi
   [-8.9, -33.3, 2.5, 1.7, 2.9, 'A', 0], [8.9, -33.3, 2.5, 1.7, 2.7, 'A', 1],
 ];
 const FORME = { A: [1.75, 2.7, 3.2] };   // come in blender/cumuli.py
@@ -70,7 +69,8 @@ export function caricaCumuli({ g, loader, cartella, ver, hi, registra, interact,
       forme[nome] = r;
     }
     const tex = alone(), V = new THREE.Vector3();
-    CUMULI.forEach(([cx, cz, rx, rz, h, f, sp], k) => {
+    CUMULI.forEach(([cx, cz, rx, rz, h, f, sp], indice) => {
+      const k = indice + 1; // conserva orientamento e ritmo dei due cumuli rimasti
       const src = forme[f]; if (!src) return;
       const [ax, ay, h0] = FORME[f];
       const c = src.clone(true);
