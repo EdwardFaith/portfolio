@@ -18,7 +18,8 @@
    Consenso.si('telecomando') una voce e' accettata
    Consenso.chiedi()          mostra la striscia, se non si e' ancora scelto
    Consenso.apri()            apre la finestra con le voci
-   evento 'consenso' su window: la scelta e' cambiata senza ricaricare
+   evento 'consenso' su window: la scelta e' cambiata senza ricaricare (arriva dentro il clic:
+     chi lo ascolta puo' far partire il suono, come fa liminal/avvio.js con la musica)
    ============================================================ */
 (() => {
   const CHIAVE = 'eb.consenso.v1', DURATA = 183 * 864e5, VOCI = ['youtube', 'telecomando', 'immagini'];
@@ -145,7 +146,11 @@
     try { localStorage.setItem(CHIAVE, JSON.stringify({ ...n, quando: Date.now() })); } catch { scritto = false; }
     // gli schermi e le figure si decidono al caricamento: se qui cambiano, la pagina riparte
     const riparte = (video && n.youtube !== partito.youtube) || (figure && n.immagini !== partito.immagini);
-    if (riparte && scritto) { location.reload(); return; }
+    if (riparte && scritto) {
+      // chi accetta lo fa con un clic: dopo il ricaricamento il suono prova a partire da solo (kaoss3d/main.js)
+      if (VOCI.some(k => n[k])) try { sessionStorage.setItem('eb.consenso.suona', '1'); } catch { }
+      location.reload(); return;
+    }
     if (riparte) { if (box) box.querySelector('.err').textContent = 'Il browser non mi lascia ricordare la scelta: gli schermi restano spenti.'; if (scelta) return; n = NIENTE; }
     scelta = { ...n };
     if (!video) window.videoEsterni = si('youtube');

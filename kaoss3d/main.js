@@ -566,6 +566,10 @@ async function build() {
     if (touch && ctx.opz?.giro) viaggio.enableGyro();   // su Android il sensore parte subito; sugli iPhone al primo tocco
     const primo = () => { removeEventListener('pointerdown', primo, true); dopoIlGesto(); };
     addEventListener('pointerdown', primo, true);
+    // appena accettati i cookie la pagina si e' ricaricata (preferenze.js): il clic su «Accetta» vale come gesto,
+    // il suono prova a partire subito; se il browser non lo lascia, parte al primo tocco come sempre
+    let suona = false; try { suona = sessionStorage.getItem('eb.consenso.suona') === '1'; sessionStorage.removeItem('eb.consenso.suona'); } catch (e) { }
+    if (suona) listener.context.resume().catch(() => { });
     // la prima volta il benvenuto dice anche come ci si muove (prima lo diceva la schermata «entra»)
     const comandi = touch ? (diretta ? '' : ' Trascina il dito per guardarti intorno, la levetta per camminare.') : diretta ? ' Clicca per guardarti intorno col mouse.' : ' Clicca per guardarti intorno col mouse · W A S D per camminare · Esc il menu.';
     setTimeout(() => { const m = Object.values(MODULI).find(q => q.zona === zona()); say(((benvenuto[zona()] || (m ? m.nome + '.' : '')) + comandi).trim()); }, 700);

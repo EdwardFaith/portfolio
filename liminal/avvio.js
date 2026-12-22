@@ -492,6 +492,12 @@
       bocca.apri({ iride: function () { return null; }, fine: function () { sottofondo(); scegli(); } });
     }
     bocca.accedi.addEventListener('click', entra);   // solo ACCEDI: il resto dello schermo muove la bocca
+    // la prima volta la striscia dei cookie e' qui sotto: chi accetta, con quel clic fa partire anche la musica
+    addEventListener('consenso', function () {
+      var C = window.Consenso; if (fatto || !C || !(C.si('youtube') || C.si('telecomando') || C.si('immagini'))) return;
+      if (window.Sottofondo) window.Sottofondo.sblocca();
+      sottofondo();
+    });
     function tasto(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); entra(); } }
     addEventListener('keydown', tasto);
     if (matchMedia('(pointer:fine)').matches) setTimeout(function () { try { bocca.accedi.focus({ preventScroll: true }); } catch (e) { /* niente */ } }, 50);
