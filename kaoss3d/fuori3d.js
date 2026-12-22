@@ -8,7 +8,9 @@
      sbalzo, tiranti, lamiera ondulata arrugginita, lampada da hangar);
    · il traliccio dello schermo gigante (due torri, la trave reticolare
      in cima coi fari, la passerella grigliata sotto lo schermo);
-   · le tre passerelle reticolari sopra la via dei manifesti.
+   · le tre passerelle reticolari sopra la via dei manifesti;
+   · nella chiesa sventrata: le colonne sul muro crollato, le centine
+     d'acciaio fra gli archi di pietra, le catene coi capochiave.
    Il modello lo fa Blender: kaoss3d/live3d/blender/fuori.py ->
    kaoss3d/fuori3d/. Se non arriva, il mondo e' quello di prima.
    ========================================================= */
@@ -18,7 +20,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { buildFuori as fuoriVecchio } from './fuori.js?v=4';
 export * from './fuori.js?v=4';
 
-const CARTELLA = new URL('./fuori3d/', import.meta.url).href, VER = '?v=4';
+const CARTELLA = new URL('./fuori3d/', import.meta.url).href, VER = '?v=5';
 const SEMPLICI = { chiodi: { color: 0x26262a, roughness: 0.5, metalness: 0.45 }, vetro: { basic: 0xffd8a0 } };
 
 function carica(quality) {

@@ -38,6 +38,8 @@ CAMERE = {
     'schermo': ((-6.0, 1.7, 4.0), (21.0, 24.0, 0.0), 16),
     'torre': ((10.0, 1.7, 9.0), (21.3, 22.0, 15.0), 18),
     'via': ((0.8, 1.6, 21.5), (-0.2, 7.5, 35.0), 20),
+    'navata': ((-2.5, 1.6, -18.5), (3.5, 10.0, -30.0), 20),
+    'muro': ((15.0, 1.7, -19.0), (7.0, 9.0, -28.0), 20),
 }
 
 
@@ -227,6 +229,56 @@ def passerelle():
     chiodi('chiodi_passerelle', G['semplici'], ac, ch, r=0.016)
 
 
+# ================================================================== la chiesa sventrata: il ferro che la tiene su
+# fuori.js: navata x -6.5..6.5, muri spessi 1 (ovest x -7.5..-6.5, est 6.5..7.5) da z -16.6 a -40, alti 12;
+# il muro est e' crollato fra z -21 e -35 (il profilo qui sotto); gli archi di pietra (r 6.9, centro y 12) a z -19.5, -24.5, -29.5, -34.5
+ROTTO = ((-16.6, 12), (-21, 12), (-23, 7.5), (-26, 9), (-29, 4.5), (-32, 7), (-35, 11.5), (-40, 12))
+CENTINE = (-22.0, -27.0, -32.0)
+
+
+def muro_est(z):
+    for (u0, v0), (u1, v1) in zip(ROTTO, ROTTO[1:]):
+        if u1 <= z <= u0:
+            return v0 + (v1 - v0) * (u0 - z) / (u0 - u1)
+    return 12.0
+
+
+def chiesa():
+    ac = mat_acciaio('acciaio_chiesa', (0.06, 0.055, 0.05), 0.9)
+    ch = []
+    # le colonne sul moncone del muro est, la trave che rifa' il bordo del muro, le croci fra le colonne
+    f = Fasci(); xe = 7.0; zs = (-21.3,) + CENTINE + (-34.7,)
+    for z in zs:
+        y0 = muro_est(z) - 0.1
+        f.barra((xe, y0, z), (xe, 12.1, z), 0.26, 0.22)
+        f.scatola((0.7, 0.04, 0.6), (xe, y0 + 0.02, z))
+        for dy in (0.3, 11.7 - y0):
+            ch.append(((xe - 0.135, y0 + dy, z), (-1, 0, 0)))
+    f.barra((xe, 12.2, -20.6), (xe, 12.2, -35.4), 0.3, 0.36)
+    for a, b in zip(zs, zs[1:]):
+        ya, yb = muro_est(a) + 0.3, muro_est(b) + 0.3
+        f.barra((xe, ya, a), (xe, 11.8, b), 0.06); f.barra((xe, yb, b), (xe, 11.8, a), 0.06)
+    f.fai('chiesa_colonne', ac)
+    # le centine reticolari fra gli archi di pietra, le catene di ferro con le piastre fuori dai muri
+    f = Fasci(); n = 22
+    for z in CENTINE:
+        pt = lambda r, a: (math.cos(a) * r, 12.2 + math.sin(a) * r, z)
+        for k in range(n):
+            a0, a1 = math.pi * k / n, math.pi * (k + 1) / n
+            f.barra(pt(6.7, a0), pt(6.7, a1), 0.12, 0.14); f.barra(pt(7.25, a0), pt(7.25, a1), 0.12, 0.14)
+            f.barra(pt(6.7, a0), pt(7.25, a1) if k % 2 == 0 else pt(7.25, a0), 0.05)
+            f.barra(pt(6.7, a1), pt(7.25, a1), 0.05)
+        f.barra((-7.65, 12.05, z), (7.65, 12.05, z), 0.045)          # la catena
+        f.barra((0, 12.05, z), (0, 18.9, z), 0.04)                   # il monaco, appeso in chiave
+        for x in (-7.53, 7.53):
+            f.scatola((0.04, 0.5, 0.5), (x if x < 0 else 7.2, 12.05, z))   # i capochiave
+    for a in (math.pi * 0.22, math.pi * 0.5, math.pi * 0.78):          # gli arcarecci, da un arco di pietra all'altro
+        x, y = math.cos(a) * 7.25, 12.2 + math.sin(a) * 7.25
+        f.barra((x, y + 0.1, -19.4), (x, y + 0.1, -34.6), 0.1, 0.14)
+    f.fai('chiesa_centine', ac)
+    chiodi('chiodi_chiesa', G['semplici'], ac, ch, r=0.02)
+
+
 # ================================================================== quel che fa ombra (non si esporta)
 def ombre():
     c = collezione('OMBRE'); m = materiale('cemento_ombra', (0.25, 0.24, 0.22), 0.9)
@@ -237,6 +289,10 @@ def ombre():
     scatola('cornice_schermo', c, m, (0.6, SH + 0.9, SW + 0.9), (SX + 0.36, SYc, 0))
     for x in (-7.3, 7.3):   # i due fronti della via dei manifesti
         scatola(f'via_{x}', c, m, (9.4, 16, 21.8), (x, 8, 32.1))
+    scatola('chiesa_ovest', c, m, (1, 12, 23.4), (-7.0, 6, -28.3))
+    for (u0, v0), (u1, v1) in zip(ROTTO, ROTTO[1:]):   # il muro est, a gradini col suo profilo rotto
+        h = min(v0, v1); scatola(f'chiesa_est_{u0}', c, m, (1, h, u0 - u1), (7.0, h / 2, (u0 + u1) / 2))
+    scatola('chiesa_facciata', c, m, (14, 13, 1.2), (0, 6.5, -16.0))
     scatola('schermo', c, materiale('schermo', (0.01, 0.01, 0.015), 0.3), (0.02, SH, SW), (SX, SYc, 0))
 
 
@@ -262,6 +318,7 @@ def costruisci():
     tettoia()
     traliccio()
     passerelle()
+    chiesa()
     ombre()
     luci()
     print('OGGETTI', len(bpy.data.objects), flush=True)
@@ -270,7 +327,7 @@ def costruisci():
 def pesi(mn):
     if mn.startswith('lamiera') or mn == 'acciaio_fuori' or mn == 'acciaio_fuori_chiaro':
         return 2.2   # la tettoia si vede da vicino
-    if mn.endswith('passerelle'):
+    if mn.endswith('passerelle') or mn.endswith('chiesa'):
         return 1.3
     return 0.8
 

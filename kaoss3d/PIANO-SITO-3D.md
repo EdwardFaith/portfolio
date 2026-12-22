@@ -112,7 +112,8 @@ Dietro, la porta per tornare a liminal.exe. La porta della sala riporta qui.
   reticolare coi fari, passerella grigliata). Non toccano dove si cammina: niente collisioni nuove.
   Le ombre del sole ora vanno a passi di un pixel della loro mappa (non tremano camminando) e sono piu' strette (+-28 m).
   Pezzo 2 (fatto): tre passerelle reticolari sopra la via dei manifesti (z 27.2, 33.6, 41; alte 7-11 m), una un po' storta.
-  Prossimo pezzo possibile: le centine nella chiesa sventrata.
+  Pezzo 3 (fatto): la chiesa sventrata. Colonne d'acciaio sul moncone del muro est crollato con la trave che rifa' il bordo,
+  tre centine reticolari fra gli archi di pietra, arcarecci, catene coi capochiave. Tutto in alto o nel muro: niente collisioni.
   Rifare: `blender --background --factory-startup --python kaoss3d/live3d/blender/fuori.py -- --esporta kaoss3d/fuori3d --lato 2048 --campioni 8`
   (poi togliere `fuori3d/fuori-luce.webp`: non serve).
 
