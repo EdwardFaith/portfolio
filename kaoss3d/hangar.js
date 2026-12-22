@@ -317,7 +317,7 @@ export async function buildHangar(scene, ctx) {
     t.anisotropy = hi ? 8 : 2; return t;
   };
   const TEX = {};
-  ['metallo', 'carbonio', 'lamiera', 'cemento'].forEach(n => { TEX[n] = { col: imm('tex/' + n + '_col', true), orm: imm('tex/' + n + '_orm', false), nor: imm('tex/' + n + '_nor', false) }; });
+  ['metallo', 'carbonio', 'lamiera', 'cemento'].forEach(n => { TEX[n] = { col: imm('tex/' + n + '_col', true), orm: imm('tex/' + n + '_orm', false), nor: hi ? imm('tex/' + n + '_nor', false) : null }; });
   const ao = n => { const t = imm(n + '_ao', false, false); t.channel = 1; return t; };
   const tuttiMat = [];
   let envMappa = null;   // i riflessi: arrivano al primo fotogramma; chi nasce dopo li prende subito
@@ -341,7 +341,7 @@ export async function buildHangar(scene, ctx) {
         m.color.setRGB(0.4, 0.4, 0.4); m.roughness = 0.42; m.normalScale.set(0.35, 0.35);
       }
     }
-    m.name = k; tuttiMat.push(m); return m;
+    m.name = k; registra(m); return m;
   };
   // ogni modello coi suoi materiali (la sua AO cotta in Blender)
   const prepara = (root, aoMap, ombre) => {
@@ -357,7 +357,7 @@ export async function buildHangar(scene, ctx) {
     return root;
   };
   const carica = n => loader.loadAsync(CARTELLA + n + '.glb' + VER).then(r => r.scene).catch(e => { console.warn('hangar: non arriva', n, e); return null; });
-  const [hangar, statua, ragnoS, lumacaS, porteS] = await Promise.all(['hangar', 'statua', 'ragno', 'lumaca', 'porte'].map(carica));
+  const [hangar, statua, porteS] = await Promise.all(['hangar', 'statua', 'porte'].map(carica));
 
   /* ================= L'ARCHITETTURA ================= */
   if (hangar) {
@@ -614,6 +614,11 @@ export async function buildHangar(scene, ctx) {
     return new THREE.Vector2(0, -6);
   };
   const toccaVivo = (root, label, frasi) => { let k = 0; root.traverse(o => { if (o.isMesh) interact.push({ mesh: o, label, view: null, action: () => say(frasi[k++ % frasi.length]) }); }); };
+  async function popola(nome) {
+    const modello = await carica(nome);
+    if (!modello) return;
+    const prima = interact.length;
+    const ragnoS = nome === 'ragno' ? modello : null, lumacaS = nome === 'lumaca' ? modello : null;
   if (ragnoS) {
     prepara(ragnoS, ao('ragno'), true);
     ragnoS.position.set(0, 0, 0); ragnoS.rotation.set(0, 0, 0); ragnoS.updateMatrixWorld(true);
@@ -645,6 +650,21 @@ export async function buildHangar(scene, ctx) {
       testa0: testa ? testa.rotation.clone() : null, steli0: steli.map(s => s.rotation.clone()), scala0: steli.map(s => s.scale.clone())
     });
     toccaVivo(lumacaS, 'la lumaca · una macchina', ['la lumaca: un guscio di acciaio e ottone, due telecamere sugli steli.', 'va piano. ha tutto il tempo del mondo.', 'ti ha visto. ti guarda con tutte e due le telecamere.']);
+  }
+
+    // main ha gia' copiato l'elenco iniziale delle interazioni.
+    if (ctx.interact) ctx.interact.push(...interact.slice(prima));
+  }
+  let popolato = false;
+  function avviaMacchine() {
+    if (popolato) return;
+    popolato = true;
+    const avvia = async () => {
+      await popola('ragno');
+      await popola('lumaca');
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(avvia, { timeout: 1300 });
+    else setTimeout(avvia, 200);
   }
 
   /* ================= I CUMULI: grovigli di cavi e macchine (cumuli.js; arrivano dopo, senza far aspettare) ================= */
@@ -808,6 +828,7 @@ export async function buildHangar(scene, ctx) {
           if (d.deco) d.deco.forEach((m, i) => { m.position.x = m.userData.x0 + (d.ante[i].position.x - d.x0[i]); });   // il disegno si spacca con le ante
         }
       });
+      avviaMacchine();
       vivi.forEach(a => (a.tipo === 'ragno' ? animaRagno : animaLumaca)(a, t, dt));
       cumuli.update(t, dt);
       if (pianeta) pianeta.rotation.y += dt * 0.12;   // il pianeta della porta del Cosmo gira piano sul suo filo

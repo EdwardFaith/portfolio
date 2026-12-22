@@ -110,6 +110,50 @@ export async function buildAscensore(scene, ctx) {
   });
   interact.push({ mesh: targhe, label: 'i giochi', view: nPannello.view, action: () => say('scegli un bottone: ogni bottone è un gioco') });
 
+  const consolePiani = document.createElement('nav');
+  consolePiani.setAttribute('aria-label','Selezione giochi');
+  consolePiani.id = 'rk-piani';
+  consolePiani.hidden = true;
+  consolePiani.innerHTML = `
+    <style>
+    #rk-piani{position:fixed;z-index:16;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(490px,68vw);color:#e4e6d9;font:11px/1.2 Consolas,monospace;letter-spacing:2px;pointer-events:none}
+    #rk-piani header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:#0b0e11ec;border-top:1px solid #9aaba9}
+    #rk-piani output{color:#ffd590;letter-spacing:1px}
+    #rk-piani section{display:flex;gap:2px}
+    #rk-piani button{flex:1;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;text-align:left;align-items:center;background:linear-gradient(115deg,#231619fa,#0a0c10ef);color:#f5efdd;padding:10px 12px;border:0;border-bottom:2px solid var(--ink);cursor:pointer;pointer-events:auto;touch-action:manipulation;transition:background .2s}
+    #rk-piani button+button{background:linear-gradient(115deg,#202018fa,#0a0c10ef)}
+    #rk-piani button:is(:hover,:focus-visible,[aria-pressed=true]){background:#343435;outline:1px solid var(--ink)}
+    #rk-piani button:disabled{opacity:.55;cursor:default}
+    #rk-piani button[aria-pressed=true]{opacity:1}
+    #rk-piani strong{font:600 clamp(14px,2.4vw,20px)/1.1 Georgia,serif}
+    #rk-piani svg{grid-row:span 2;width:32px;color:var(--ink)}
+    #rk-piani small{font:10px monospace;letter-spacing:1px;color:var(--ink)}
+    #rk-piani i{display:block;background:#ffca87;height:2px;transform-origin:left;transform:scaleX(0)}
+    @media(max-width:650px){#rk-piani{top:calc(52px + env(safe-area-inset-top));width:94vw}#rk-piani button{padding:7px;gap:3px 6px}#rk-piani small{letter-spacing:0}}
+    @media(max-height:480px) and (min-width:651px){#rk-piani button{padding:6px 10px}#rk-piani{top:calc(4px + env(safe-area-inset-top))}}
+    </style>
+    <header>HOTEL / V <output>SELEZIONA IL PIANO</output></header>
+    <section>
+      <button style="--ink:#ff9482"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 0v12M14 18L6 10 5 4M14 21L4 18 1 11M14 24L4 26 1 34M16 27L9 33 9 39M26 18L34 10 35 4M26 21L36 18 39 11M26 24L36 26 39 34M24 27L31 33 31 39"/><ellipse cx="20" cy="21" rx="6" ry="9"/><circle cx="20" cy="21" r="2" fill="currentColor"/></svg><strong>Il Fanciullo</strong><small>01 / FUGA</small></button>
+      <button style="--ink:#ffcd72"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 28C15 22 9 21 9 14a11 11 0 1 1 22 0c0 7-6 8-6 14ZM15 32h10m-8 4h6M18 28l-3-13 5 4 5-4-3 13M2 14h4m28 0h4M4 3l4 4m24 0 4-4"/></svg><strong>Lucidus</strong><small>02 / DIFESA</small></button>
+    </section><i></i>`;
+  document.body.append(consolePiani);
+  const tastiPiano = [...consolePiani.querySelectorAll('button')], barraPiani = consolePiani.querySelector('i'), indicatore = consolePiani.querySelector('output');
+  function seleziona(i) {
+    if (consolePiani.hidden || ctx.pausa || viaggio || uscita || ctx.caricando) return;
+    const {gi,m,b} = bottoni[i]; premi(gi,m,b);
+  }
+  tastiPiano.forEach((btn,i) => btn.onclick = () => seleziona(i));
+  for (const tipo of ['pointerdown','mousedown','touchstart','click']) consolePiani.addEventListener(tipo,e=>e.stopPropagation());
+  addEventListener('keydown', e => {
+    if (!e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey && /^(Digit|Numpad)[12]$/.test(e.code)) seleziona(Number(e.code.slice(-1))-1);
+  });
+  function resetPiani() {
+    if (viaggio) viaggio.m.emissiveIntensity = 0.6;
+    viaggio = null; piano_ = 'V'; cabina.position.set(0,0,0);
+    tastiPiano.forEach(btn=>{btn.disabled=false;btn.removeAttribute('aria-pressed');});
+    indicatore.textContent = 'SELEZIONA IL PIANO'; barraPiani.style.transform='scaleX(0)';
+  }
   let viaggio = null;   // la corsa in corso
   const blocca = nome => {
     let w = document.getElementById('corr-lavori');
@@ -124,6 +168,8 @@ export async function buildAscensore(scene, ctx) {
     m.emissiveIntensity = 1.6;
     say(gi.url ? 'si scende · ' + gi.nome : 'si scende');
     viaggio = { t: 0, gi, m };
+    ctx.anticipa?.(gi.modulo);
+    tastiPiano.forEach((btn,i)=>{ btn.disabled=true; btn.setAttribute('aria-pressed',String(i===gi.n-1)); });
   }
   /* un gioco 2D (lucidus) a tutta vista sopra la cabina: «esci ✕», Esc o «indietro» e si torna qui */
   let finestra = null;
@@ -167,7 +213,7 @@ export async function buildAscensore(scene, ctx) {
     Y, group: g, interact, nodes, entry, colliders: [],
     benvenuto: 'l\'ascensore. ogni bottone è un gioco',
     bounds: { x0: X0 + 0.3, x1: X1 - 0.3, z0: Z0 + 0.3, z1: Z1 - 0.3 },
-    attiva(si) { if (si) aperteFinoA = tOra + 2.2; else chiudiGioco(); },
+    attiva(si) { consolePiani.hidden = !si; resetPiani(); if (si) aperteFinoA = tOra + 2.2; else chiudiGioco(); },
     update(t, dt) {
       tOra = t;
       if (!g.visible) return;
@@ -177,11 +223,18 @@ export async function buildAscensore(scene, ctx) {
       if (viaggio) {
         if (viaggio.t0 == null) viaggio.t0 = t;   // il tempo vero: la corsa dura uguale anche su un telefono lento
         const vt = t - viaggio.t0;
+        barraPiani.style.transform = 'scaleX('+ Math.min(1,vt/4.6) +')';
+        const testo = viaggio.gi.nome.toUpperCase()+' ↓ '+piano_;
+        if (indicatore.textContent!==testo) indicatore.textContent=testo;
         apertura = Math.max(0, 1 - vt / 0.9);                                      // le porte si chiudono
-        if (vt > 1.0 && vt < 4.4) { cabina.position.x = (Math.random() - 0.5) * 0.012; cabina.position.y = (Math.random() - 0.5) * 0.01; piano_ = PIANI[Math.min(PIANI.length - 1, Math.floor((vt - 1.0) / 3.4 * PIANI.length))]; }
+        if (vt > 1.0 && vt < 4.4) { const peso = Math.sin(Math.PI*(vt-1)/3.4);
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            cabina.position.x = Math.sin(vt*13)*0.004*peso;
+            cabina.position.y = 0.028*Math.sin((vt-1)*Math.PI*2/3.4)*peso;
+          } piano_ = PIANI[Math.min(PIANI.length - 1, Math.floor((vt - 1.0) / 3.4 * PIANI.length))]; }
         else cabina.position.set(0, 0, 0);
         if (vt > 4.6 && !viaggio.via) { viaggio.via = true; piano_ = '∞'; if (viaggio.gi.url) apriGioco(viaggio.gi); else ctx.entra && ctx.entra(viaggio.gi.modulo); }
-        if (vt > 6.5) { viaggio.m.emissiveIntensity = 0.6; viaggio = null; piano_ = 'V'; }
+        if (vt > 6.5) resetPiani();
       } else { const vuole = t < aperteFinoA ? 1 : 0; apertura += Math.sign(vuole - apertura) * Math.min(Math.abs(vuole - apertura), dt * 1.2); }
       ante.forEach(({ a, k }) => { a.position.x = k * (0.31 + apertura * 0.6); });
       if ((fr++ & 3) === 0) disegnaDisplay(t);

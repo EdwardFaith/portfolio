@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preload" as="fetch" href="kaoss3d/hangar/hangar.glb?v=6" crossorigin>
+  <link rel="preload" as="fetch" href="kaoss3d/hangar/porte.glb?v=6" crossorigin>
   <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
   <script src="audio-spento.js?v=1"></script>
 <meta charset="utf-8">
@@ -27,6 +30,11 @@
   #etichetta.on { opacity: 1; }
   #sottotitolo { position: fixed; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 11; width: max-content; max-width: min(86vw, 760px); text-align: center; font-size: 22px; line-height: 1.3; color: #f3eee2; text-shadow: 0 0 8px #000, 0 0 2px #000; opacity: 0; transition: opacity .6s; pointer-events: none; }
   #sottotitolo.on { opacity: 1; }
+  body[data-rk-gioco] #eb-fs { left:calc(env(safe-area-inset-left,0px) + 22px)!important; }
+  @media(max-height:500px){
+    body[data-rk-gioco] #sottotitolo { font:14px/1.3 Georgia,serif; bottom:max(10px,env(safe-area-inset-bottom)); max-width:52vw; background:#0b0c11bf; padding:5px 9px; }
+    body[data-rk-gioco="gioco2"] [data-k="costr"] { bottom:auto!important; top:calc(32px + env(safe-area-inset-top)); background:#0b0e0cca; padding:5px; max-width:22vw!important; }
+  }
   /* sul telefono: piu' piccolo, e sopra i tasti del pollice (il joystick, la mano e ARMA stanno in basso) */
   @media (max-width: 600px) { #sottotitolo { font-size: 16px; line-height: 1.35; max-width: 88vw; bottom: max(268px, calc(env(safe-area-inset-bottom) + 268px)); } }
   #loading, #entra { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: radial-gradient(ellipse at center, #1a1513 0%, #050404 75%); padding: 24px; transition: opacity .9s; }
@@ -89,6 +97,7 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin>
 </head>
 <body>
   <div id="scena"></div>
@@ -123,7 +132,7 @@
     })();
   </script>
   <script src="menu-rosso.js?v=4"></script>
-  <script src="kaoss3d/caricamento.js"></script>
+  <script src="kaoss3d/caricamento.js?v=2"></script>
   <script src="kaoss3d/attesa.js?v=6"></script>
   <script src="kaoss3d/tutorial.js?v=5"></script>
   <section id="testo-muri" class="sr" aria-label="I testi scritti sui muri"></section>
@@ -138,6 +147,6 @@
   <script src="schermo-intero.js?v=4" data-sempre></script>
   <script src="orizzontale.js?v=1"></script>
   <script src="museo/radio-fila.js"></script>
-  <script type="module" src="kaoss3d/main.js?v=40"></script>
+  <script type="module" src="kaoss3d/main.js?v=41"></script>
 </body>
 </html>

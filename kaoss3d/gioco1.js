@@ -548,7 +548,10 @@ export async function buildGioco1(scene, ctx) {
   const nAsc = { id: 'ascensore', label: 'l\'ascensore', view: view(at(0, 1.6, RZ - 1.4), at(0, 1.2, RZ)) }; nodes.push(nAsc);
   const torna = () => { chiudiDialogo(); ctx.esciDalGioco ? ctx.esciDalGioco('lift') : ctx.entra && ctx.entra('lift'); };
   [...anteA.map(q => q.a), cabinaLuce].forEach(m => interact.push({ mesh: m, label: 'l\'ascensore · torna su', view: nAsc.view, action: torna }));
-  const fioca = new THREE.HemisphereLight(0x4a5878, 0x0a0806, 2.6); landa.add(fioca);
+  const fioca = new THREE.HemisphereLight(0x697ca1, 0x36211c, 2.9); landa.add(fioca);
+  const riflesso = new THREE.PointLight(0xffcf99, 14, 7, 1.65);
+  riflesso.position.set(BX-1.6,2.4,BZ+1.9); riflesso.userData.prio=2;
+  landa.add(riflesso);
   await tick();
 
   /* ---------- il dialogo col fanciullo ---------- */
@@ -618,7 +621,60 @@ export async function buildGioco1(scene, ctx) {
     materasso: st(0xd8d0c0, 0.95), coperta: st(0x2a3a6a, 0.95), cuscino: st(0xe8e0d0, 1), armadio: st(0x4a3020, 0.6) };
   const tanaM = new THREE.MeshBasicMaterial({ color: 0x000000 });
   // il HUD delle stanze
-  const hud = document.createElement('div'); hud.style.cssText = 'position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:12;font:16px Consolas,monospace;color:#e8e0cc;background:rgba(0,0,0,.55);padding:4px 14px;border-left:2px solid #c4211c;display:none;pointer-events:none';
+  const hud = document.createElement('div');
+  hud.id = 'rk-filo'; hud.style.display = 'none';
+  hud.innerHTML = `<style>
+    #rk-filo{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:12;pointer-events:none;color:#f8ecd9;background:linear-gradient(100deg,#191211f5,#0b0c12e8);padding:10px 15px;border-left:3px solid #fc9b75;width:min(340px,59vw);font:11px/1.4 Consolas,monospace;letter-spacing:1px;box-shadow:0 6px 25px #0006}
+    #rk-filo header,#rk-filo footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
+    #rk-filo strong{font:italic 20px/1.2 Georgia,serif}
+    #rk-filo b{color:#ffd18b;letter-spacing:2px;white-space:nowrap}
+    #rk-filo i{display:block;height:3px;background:#a5eaff;transform-origin:left;box-shadow:0 0 8px #61d0ff;margin:8px 0}
+    #rk-filo[data-caccia="1"]{border-color:#ff503b;background:linear-gradient(100deg,#561914ed,#130e12e8)}
+    #rk-filo[data-caccia="1"] output{color:#ffb39c}
+    @media(max-width:620px){#rk-filo{top:calc(50px + env(safe-area-inset-top));width:82vw;font-size:10px}}
+    @media(max-height:500px){#rk-filo{padding:6px 10px;top:calc(5px + env(safe-area-inset-top));width:53vw;font-size:10px}#rk-filo strong{font-size:16px}#rk-filo i{margin:5px 0}}
+  </style><header><strong></strong><span></span></header><i></i><footer><output></output><b></b></footer>`;
+  const titoloF = hud.querySelector('strong'), recordF = hud.querySelector('span'), statoF = hud.querySelector('output'), segniF = hud.querySelector('b'), acquaF = hud.querySelector('i');
+  const frammenti = [];
+  let scudo = false, tregua = 0, raccolti = 0, prossimoHud = 0;
+  const oro = new THREE.MeshBasicMaterial({color:0xffcc75});
+  const aureola = new THREE.MeshBasicMaterial({color:0xffba57, transparent:true, opacity:0.68});
+  function semina() {
+    frammenti.length=0; raccolti=0; prossimoHud=0;
+    for (const fascia of [9,0,-9]) {
+      let x=0,z=fascia, trovato=false;
+      for(let tentativo=0;tentativo<120;tentativo++) {
+        x=(Math.random()-.5)*21; z=fascia+(Math.random()-.5)*6;
+        if(liberoCasa(CX+x,z,.75)) { trovato=true; break; }
+      }
+      if(!trovato) continue;
+      const gemma=new THREE.Mesh(new THREE.OctahedronGeometry(.22),oro);
+      gemma.scale.y=1.6;
+      gemma.add(new THREE.Mesh(new THREE.TorusGeometry(.35,.014,5,24),aureola));
+      gemma.position.set(x,1,z); stanza.add(gemma); frammenti.push(gemma);
+    }
+  }
+  function filo(t,dt) {
+    tregua=Math.max(0,tregua-dt);
+    for(const gemma of frammenti) {
+      if(!gemma.visible) continue;
+      gemma.rotation.y=t*1.7; gemma.position.y=1+.14*Math.sin(t*2.7+gemma.position.z);
+      if(arm.trap || passaggio || Math.hypot(camL.x-CX-gemma.position.x,camL.z-gemma.position.z)>1.05) continue;
+      gemma.visible=false; raccolti++; arm.acqua=1; arm.vuota=false;
+      if(raccolti===frammenti.length) {scudo=true; say('Filo d’oro completo · sei protetto da una cattura');}
+      else say('Frammento '+raccolti+'/'+frammenti.length+' · acqua ripristinata');
+      prossimoHud=0;
+    }
+    prossimoHud-=dt; if(prossimoHud>0) return; prossimoHud=.1;
+    const pericolo=ragniC.some(q=>q.stato==='caccia'||q.stato==='allerta');
+    hud.dataset.caccia=arm.trap||pericolo?'1':'0';
+    acquaF.style.transform='scaleX('+arm.acqua+')';
+    const dx=CX+stanza.userData.tx-camL.x, dz=-hd+.2-camL.z;
+    const ang=Math.atan2(-dx,-dz)-ctx.viaggio.st.yaw;
+    const dir=Math.cos(ang)<-.8?'↓':Math.abs(Math.sin(ang))<.2?'↑':Math.sin(ang)>0?'←':'→';
+    statoF.textContent=arm.trap?'TELA · '+arm.trap.t.toFixed(1)+' s':tregua>0?'AL SICURO':(pericolo?'FUGGI · ':'')+'TANA '+dir+' '+Math.round(Math.hypot(dx,dz))+' m';
+    segniF.textContent=scudo?'◆ SCUDO':('◆'.repeat(raccolti)+'◇'.repeat(frammenti.length-raccolti))+' · '+Math.round(arm.acqua*100)+'%';
+  }
   document.body.appendChild(hud);
   const flash = document.createElement('div'); flash.style.cssText = 'position:fixed;inset:0;z-index:25;background:#8a0000;opacity:0;pointer-events:none;transition:opacity .4s'; document.body.appendChild(flash);
 
@@ -657,6 +713,10 @@ export async function buildGioco1(scene, ctx) {
   guida.innerHTML = telefono
     ? 'levetta: cammina · trascina: guarda · <b>acqua</b> spaventa i ragni · <b>spada</b> quando il cerchio è verde<br>la tana in fondo: avanti · torna indietro: dal fanciullo'
     : 'W A S D cammina · mouse guarda · <b>tieni premuto il clic</b>: acqua · <b>clic destro</b> o <b>spazio</b>: spada, quando il cerchio è verde<br>la tana in fondo: avanti · torna indietro (la tana alle tue spalle): dal fanciullo';
+  if (telefono) {
+    guida.style.cssText += ';top:calc(118px + env(safe-area-inset-top));max-width:60vw;font-size:11px;transition:opacity .4s';
+    guida.innerHTML='ACQUA · allontana i ragni<br>SPADA · taglia la tela quando il cerchio è verde';
+  }
   document.body.appendChild(guida);
   const attivo = () => inCasa && g.visible;
   tAcqua.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); arm.spruzzo = true; tAcqua.style.background = 'rgba(110,180,255,.35)'; });
@@ -690,11 +750,15 @@ export async function buildGioco1(scene, ctx) {
     if (arm.trap) { arm.trap.t = 3; return; }
     arm.trap = { t: 3, x: ctx.camera.position.x, z: ctx.camera.position.z }; arm.spruzzo = false;
     suono('colpo'); try { navigator.vibrate && navigator.vibrate([200, 80, 200]); } catch (e) { }
-    addosso.style.display = 'block'; hud.dataset.prima = hud.textContent; hud.textContent = 'intrappolato';
+    addosso.style.display = 'block'; prossimoHud = 0;
   }
-  function libera() { if (!arm.trap) return; arm.trap = null; addosso.style.display = 'none'; if (hud.dataset.prima) hud.textContent = hud.dataset.prima; }
+  function libera() { if (!arm.trap) return; arm.trap = null; addosso.style.display = 'none'; prossimoHud = 0; }
   function pulisciTele() { tele.forEach(w => { g.remove(w.m); w.m.material.dispose(); w.m.geometry.dispose(); }); tele.length = 0; }
   function armi(si) {
+    if (telefono) {
+      clearTimeout(guida._via); guida.style.opacity='1';
+      if (si) guida._via=setTimeout(()=>{guida.style.opacity='0';},6000);
+    }
     mano.visible = si; gocce.visible = si; tasti.style.display = si && telefono ? 'flex' : 'none'; guida.style.display = si ? 'block' : 'none';
     if (!si) { arm.spruzzo = false; libera(); pulisciTele(); anello.style.display = bersaglio.style.display = 'none'; gPos.fill(-999); gGeo.attributes.position.needsUpdate = true; }
     arm.acqua = 1; arm.vuota = false;
@@ -735,8 +799,10 @@ export async function buildGioco1(scene, ctx) {
     // la tana: il buco nel battiscopa in fondo, la porta per la stanza dopo
     let tx = 0; for (let i = 0; i < 20; i++) { tx = (r() - 0.5) * (W - 6); if (liberoCasa(CX + tx, -hd + 2.2, 0.6)) break; }
     const tanaSh = new THREE.Shape(); tanaSh.moveTo(-0.7, 0); tanaSh.lineTo(-0.7, 0.9); tanaSh.absarc(0, 0.9, 0.7, Math.PI, 0, true); tanaSh.lineTo(0.7, 0); tanaSh.lineTo(-0.7, 0);
+    const traccia = new THREE.Mesh(new THREE.ShapeGeometry(tanaSh,16), new THREE.MeshBasicMaterial({color:0xff693b}));
+    traccia.position.set(tx,0.005,-hd+0.12); traccia.scale.set(1.09,1.05,1); stanza.add(traccia);
     const tana = new THREE.Mesh(new THREE.ShapeGeometry(tanaSh, 16), tanaM); tana.position.set(tx, 0.005, -hd + 0.14); stanza.add(tana);
-    const bagliore = new THREE.PointLight(0xff3a2a, 3, 4, 1.6); bagliore.position.set(tx, 0.6, -hd + 1); stanza.add(bagliore);
+    const bagliore = new THREE.PointLight(0xff492b, 6, 5, 1.6); bagliore.position.set(tx, 0.6, -hd + 1); stanza.add(bagliore);
     uscitaIt = { mesh: tana, label: 'la tana · la stanza dopo', view: { pos: [CX + tx, Y + 1.6, -hd + 1.6], look: [CX + tx, Y + 0.6, -hd] }, action: () => avanti() };
     ctx.interact.push(uscitaIt);
     stanza.userData.tx = tx;
@@ -756,17 +822,20 @@ export async function buildGioco1(scene, ctx) {
       ragniC.push({ s, stato: 'vaga', dir: r() * 6.28, meta: null, pausa: r() * 2, allerta: 0, perso: 0, vel: Math.min(3.3, 2.0 + livello * 0.12), sup: null, u: 0, v: 0, tela: 1.2 + r() * 2, ferma: 0, calmo: 0, paura: 0, bagnato: 0 });
     }
     ctx.limitaLuci && ctx.limitaLuci(stanza, 6);
-    hud.textContent = `stanza ${livello} · ${NOMI[tipo]} · record ${+(localStorage.getItem(RECORD) || 0)}`;
+    semina();
+    titoloF.textContent = String(livello).padStart(2,'0')+' / '+NOMI[tipo];
+    recordF.textContent = 'RECORD '+(Number(localStorage.getItem(RECORD))||0);
     return { tipo };
   }
   const velo = document.getElementById('velo');
-  function battito(fn) { if (velo) { velo.style.transition = 'opacity .35s'; velo.style.opacity = '1'; } setTimeout(() => { fn(); if (velo) velo.style.opacity = '0'; setTimeout(() => { if (velo) velo.style.transition = ''; }, 400); }, 380); }
+  let transizione;
+  function battito(fn) { clearTimeout(transizione); if (velo) { velo.style.transition = 'opacity .35s'; velo.style.opacity = '1'; } transizione = setTimeout(() => { fn(); if (velo) velo.style.opacity = '0'; setTimeout(() => { if (velo) velo.style.transition = ''; }, 400); }, 380); }
   function piazza() { ctx.viaggio.place([CX, Y + 1.6, hd - 2.5], 0, -0.05); }
   function inizia() {
-    battito(() => { livello = 0; inCasa = true; casa.visible = true; landa.visible = false; const s = nuovaStanza(); piazza(); hud.style.display = 'block'; armi(true); say(`${NOMI[s.tipo]}. trova la tana in fondo. non farti prendere dai ragni`); });
+    battito(() => { livello = 0; scudo=false; tregua=0; inCasa = true; casa.visible = true; landa.visible = false; const s = nuovaStanza(); piazza(); hud.style.display = 'block'; armi(true); say(`${NOMI[s.tipo]}. cerca la tana oppure raccogli i diamanti per uno scudo`); });
   }
   function avanti() {
-    if (passaggio) return; passaggio = true;
+    if (!inCasa || passaggio || arm.trap) return; passaggio = true;
     battito(() => { const s = nuovaStanza(); piazza(); say(`stanza ${livello} · ${NOMI[s.tipo]}`); passaggio = false; });
   }
   // tornare indietro: dalla tana alle spalle si torna dal fanciullo (il record resta)
@@ -821,7 +890,7 @@ export async function buildGioco1(scene, ctx) {
   let aperturaT = 0;
   let nebbia = null;
   // per le prove: lo stato dei ragni e la stanza (window.__stanze)
-  window.__stanze = { get ragni() { return ragniC.map(q => ({ stato: q.stato, x: +(q.s.g.position.x + CX).toFixed(1), z: +q.s.g.position.z.toFixed(1), dir: +q.dir.toFixed(2) })); }, get livello() { return livello; }, get inCasa() { return inCasa; }, muori: () => preso(), get arm() { return arm; }, get tele() { return tele.length; }, fendente: () => fendente(), provaTela: () => { const v = ctx.camera.getWorldDirection(new THREE.Vector3()); spara(null, camL.clone().addScaledVector(v, 8)); }, calma: () => ragniC.forEach(q => { q.calmo = 999; q.stato = 'vaga'; }), get ragniMuro() { return ragniC.filter(q => q.sup !== null).length; }, inizia: () => inizia(), avanti: () => avanti() };
+  window.__stanze = { get frammenti() {return frammenti.map(o=>[CX+o.position.x,o.position.z]);}, get scudo(){return scudo;}, get ragni() { return ragniC.map(q => ({ stato: q.stato, x: +(q.s.g.position.x + CX).toFixed(1), z: +q.s.g.position.z.toFixed(1), dir: +q.dir.toFixed(2) })); }, get livello() { return livello; }, get inCasa() { return inCasa; }, muori: () => preso(), get arm() { return arm; }, get tele() { return tele.length; }, fendente: () => fendente(), provaTela: () => { const v = ctx.camera.getWorldDirection(new THREE.Vector3()); spara(null, camL.clone().addScaledVector(v, 8)); }, calma: () => ragniC.forEach(q => { q.calmo = 999; q.stato = 'vaga'; }), get ragniMuro() { return ragniC.filter(q => q.sup !== null).length; }, inizia: () => inizia(), avanti: () => avanti() };
   const obj = {
     Y, group: g, interact, nodes, entry,
     benvenuto: 'il fanciullo',
@@ -839,7 +908,7 @@ export async function buildGioco1(scene, ctx) {
     attiva(si) {
       // la nebbia della landa è nera, non rossa; il dialogo e il HUD vivono solo qui
       if (si) { if (scene.fog) { nebbia = { c: scene.fog.color.getHex(), d: scene.fog.density }; scene.fog.color.set(0x000000); scene.fog.density = 0.0016; } aperturaT = 0; }
-      else { if (nebbia && scene.fog) { scene.fog.color.setHex(nebbia.c); scene.fog.density = nebbia.d; } chiudiDialogo(); hud.style.display = 'none'; clearInterval(glitchT); nero.style.display = 'none'; armi(false); if (inCasa) { inCasa = false; casa.visible = false; landa.visible = true; } }
+      else { if (nebbia && scene.fog) { scene.fog.color.setHex(nebbia.c); scene.fog.density = nebbia.d; } clearTimeout(transizione); passaggio = false; chiudiDialogo(); hud.style.display = 'none'; clearInterval(glitchT); nero.style.display = 'none'; armi(false); if (inCasa) { inCasa = false; casa.visible = false; landa.visible = true; } }
     },
     update(t, dt, cam) {
       if (!g.visible) return;
@@ -859,6 +928,7 @@ export async function buildGioco1(scene, ctx) {
         // le porte dell'ascensore si aprono alle tue spalle
         if (aperturaT < 2) { aperturaT += dt; const o = Math.min(1, Math.max(0, aperturaT - 0.3) / 1.3), e = 1 - Math.pow(1 - o, 3); anteA.forEach(q => { q.a.position.x = q.k * (0.34 + 0.7 * e); }); }
         // il fanciullo respira, ti guarda, accarezza il coniglio
+        riflesso.intensity = 14 + Math.sin(t*2.2)*1.4;
         B.busto.scale.y = 1 + Math.sin(t * 2.2) * 0.012;
         { const k = 0.85 + Math.sin(t * 1.7) * 0.15; B.occhi.forEach((o, i) => { if (i % 2) o.scale.setScalar(0.06 * k); }); }
         const want = Math.atan2(camL.x - BX, camL.z - BZ); let d = want - B.g.rotation.y; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
@@ -871,6 +941,7 @@ export async function buildGioco1(scene, ctx) {
         if (dialogo && Math.hypot(camL.x - BX, camL.z - BZ) > 7) chiudiDialogo();
         return;
       }
+      filo(t,dt);
       // ---- la casa: le tane si attraversano camminandoci dentro ----
       if (!passaggio && !arm.trap) {
         if (Math.hypot(camL.x - CX, camL.z - (hd - 0.2)) < 1.1) { ritorno(); return; }
@@ -1003,7 +1074,14 @@ export async function buildGioco1(scene, ctx) {
         } else {   // caccia
           if (q.sup === null) {
             q.dir = gira(q.dir, versoMe, dt * 4); passo(q, q.vel, dt, t);
-            if (dh < 0.85 + q.s.s * 1.5) preso();
+            if (dh < 0.85 + q.s.s * 1.5 && !passaggio && tregua<=0 && inCasa) {
+              if (!scudo) preso();
+              else {
+                scudo=false; tregua=3; libera(); pulisciTele();
+                ragniC.forEach(a=>{a.stato='paura'; a.paura=3; a.ferma=0;});
+                say('Il filo si è spezzato · corri alla tana');
+              }
+            }
           } else {
             // scende dal muro dritto verso di te
             const w = MW[q.sup], up = (px - CX - w.b[0]) * w.t[0] + (pz - w.b[2]) * w.t[2];

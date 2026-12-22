@@ -17,9 +17,9 @@ import { KAOSS } from '../stanza/dati.js';
 import { buildNotte, SUN_FROM } from './notte.js';
 import { buildSala } from './sala.js?v=2';
 import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=3';
-import { buildHangar, Y as CORR_Y } from './hangar.js?v=9';
+import { buildHangar, Y as CORR_Y } from './hangar.js?v=10';
 import { openWindow, closeWindow } from '../stanza/video.js';
-import { createViaggio } from './viaggio.js';
+import { createViaggio } from './viaggio.js?v=2';
 import { createSentinella } from './sentinella.js';
 import { creaSuoni } from './suoni.js?v=3';
 import { creaMix } from './mix.js';
@@ -39,7 +39,7 @@ const status = t => { $('loading-step').textContent = t; if (window.Attesa && wi
 const tick = () => new Promise(r => { requestAnimationFrame(() => r()); setTimeout(r, 60); });
 
 const renderer = new THREE.WebGLRenderer({ antialias: quality.high, powerPreference: 'high-performance', alpha: true });   // alpha: gli schermi della citta' bucano la scena e dietro c'e' il video vero
-renderer.setPixelRatio(Math.min(devicePixelRatio, quality.high ? 1.75 : 1.25));
+renderer.setPixelRatio(Math.min(devicePixelRatio, quality.high ? 1.5 : 1.1));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = mobile ? 1.6 : 1.35;
@@ -71,19 +71,10 @@ async function build() {
     status('le immagini…');
     try { const r = await fetch(`kaoss3d/tex/${modoTex}/manifest.json`, { cache: 'no-cache' }); if (r.ok) cacheTexture(await r.json(), `kaoss3d/tex/${modoTex}/`); } catch (e) { }
   }
-  ambito('sala');
-  status('i muri…'); await tick();
-  const room = buildRoom(scene);
-  // la botola non c'è: alla stanza del live si va dalla porta tra gli spot e le canzoni
-  const trap = room.interact.find(i => /botola/.test(i.label)); if (trap) trap.mesh.parent.visible = false;
-  const interact = room.interact.filter(i => i !== trap);
-  const door = interact.find(i => /porta/.test(i.label));
-  status('la luce…'); await tick();
-  const lights = buildLights(scene, quality, { sunFrom: SUN_FROM, sunColor: 0xff3a1a, sunIntensity: 2.8, rayColor: 0xff4a2a });
-  lights.hemi.color.set(0x5a1a1a); lights.hemi.groundColor.set(0x120405); lights.hemi.intensity = 0.35;
-  status('la notte fuori…'); await tick();
-  const notte = buildNotte(scene, quality);
-  status('le scritte sui muri…'); await fontsReady(); await tick();
+  scene.fog = new THREE.FogExp2(0x120305, 0.012);
+  const interact = [], blockers = [{ x: -3.5, z: 5.3, w: 1.2, d: 0.6 }];
+  let room, lights, notte, sala, cantina, aperturaRadio;
+  await fontsReady();
 
   const stops = {};
   const audio = { register(n, f) { stops[n] = f; }, claim(n) { Object.keys(stops).forEach(k => { if (k !== n) stops[k](); }); } };
@@ -93,10 +84,7 @@ async function build() {
     onWindowOpen: () => { viaggio.enable(false); label.classList.remove('on'); },
     onWindowClose: () => viaggio.enable(true)
   };
-  status('la sala…'); await tick();
-  const sala = await buildSala(scene, ctx);
-  interact.push(...sala.interact);
-  status('la stanza del live…'); await tick();
+
   /* sul telefono: al massimo `max` luci per stanza (le più forti). Oltre un certo
      numero di luci molti telefoni non riescono a compilare lo shader e il 3D non parte. */
   function limitaLuci(group, max) {
@@ -109,14 +97,44 @@ async function build() {
   }
   ctx.limitaLuci = limitaLuci;
   const suoni = creaSuoni(listener); ctx.suoni = suoni;   // il sound design: ambienti, passi, porte
-  ambito(chiaveTex('live'));
-  const cantina = buildCantina(scene, ctx);
-  limitaLuci(cantina.group, 6);
-  interact.push(...cantina.interact);
-  /* la porta della stanza del live: sul muro di destra, tra gli spot e le canzoni */
-  const portaL = portaRadio('LIVE');
-  portaL.position.set(6 - 0.02, 0, -0.95); portaL.rotation.y = -Math.PI / 2; scene.add(portaL);
   const davantiPorta = { pos: [4.5, 1.6, -0.95], look: [6, 1.35, -0.95] };
+  // Il gruppo della radio nasce soltanto al primo ingresso. Non cambia la nebbia della stanza attiva.
+  function preparaRadio() {
+    if (!aperturaRadio) aperturaRadio = (async () => {
+      const radio = new THREE.Group();
+      ambito('sala');
+      room = buildRoom(radio);
+      const trap = room.interact.find(i => /botola/.test(i.label));
+      if (trap) trap.mesh.parent.visible = false;
+      const oggetti = room.interact.filter(i => i !== trap);
+      const door = oggetti.find(i => /porta/.test(i.label));
+      lights = buildLights(radio, quality, { sunFrom: SUN_FROM, sunColor: 0xff3a1a, sunIntensity: 2.8, rayColor: 0xff4a2a });
+  lights.hemi.color.set(0x5a1a1a); lights.hemi.groundColor.set(0x120405); lights.hemi.intensity = 0.35;
+      notte = buildNotte(radio, quality);
+      sala = await buildSala(radio, ctx);
+      blockers.push(...sala.colliders);
+      interact.push(...oggetti, ...sala.interact);
+      if (door) { door.label = 'la porta · torna nell\'atrio del museo'; door.action = () => viaggio.go(corridoio.porta.kaoss.view, () => say('l\'atrio del museo')); }
+      const portaL = portaRadio('LIVE');
+      portaL.position.set(6 - 0.02, 0, -0.95); portaL.rotation.y = -Math.PI / 2; radio.add(portaL);
+      portaL.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · la stanza del live', view: davantiPorta, action: scendi }); });
+      radio.visible = false; radio.userData._vis = true;
+      scene.add(radio);
+      return sala;
+    })().catch(e => { aperturaRadio = null; throw e; });
+    return aperturaRadio;
+  }
+  function preparaLive() {
+    if (!cantina) {
+      ambito(chiaveTex('live'));
+      cantina = buildCantina(scene, ctx);
+      cantina.group.visible = false;
+      limitaLuci(cantina.group, 6);
+      interact.push(...cantina.interact);
+      STANZE.live.obj = cantina;
+    }
+    return cantina;
+  }
   /* la porta del live e' una porta come le altre: si apre con la schermata d'attesa (attesa.js), e si arriva gia' dentro */
   const conCaricamento = async (luogo, nome, dove, benvenuto) => {
     if (!window.Attesa) { viaggio.go(dove, () => say(benvenuto)); return; }
@@ -124,9 +142,8 @@ async function build() {
     try { await conAttesa({ luogo, nome, stato: 'si apre la porta… ' + nome }, async () => { arriva(dove); }); await chiudiA(); say(benvenuto); }
     catch (e) { console.error(e); window.Attesa.chiudi(); }
   };
-  const scendi = () => conCaricamento('live', 'radio kaoss live', cantina.entry, 'la stanza del live. Sul telo verde c\'è Radio KaOsS live: toccalo per entrare');
-  portaL.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · la stanza del live', view: davantiPorta, action: scendi }); });
-  ctx.salire = () => conCaricamento('sala', 'radio kaoss', davantiPorta, 'di nuovo nella sala');
+  const scendi = () => conCaricamento('live', 'radio kaoss live', preparaLive().entry, 'la stanza del live. Sul telo verde c\'è Radio KaOsS live: toccalo per entrare');
+  ctx.salire = async () => { await preparaRadio(); return conCaricamento('sala', 'radio kaoss', davantiPorta, 'di nuovo nella sala'); };
   ctx.alLive = scendi;   // la mappa della metropolitana del corridoio porta anche qui
   /* il corridoio: l'hub del sito 3D. La porta della sala torna lì. */
   status('l\'hangar…'); await tick();
@@ -134,7 +151,6 @@ async function build() {
   const corridoio = await buildHangar(scene, ctx);   // l'atrio: l'hangar (i modelli di Blender in kaoss3d/hangar/)
   limitaLuci(corridoio.group, 7);
   interact.push(...corridoio.interact);
-  if (door) { door.label = 'la porta · torna nell\'atrio del museo'; door.action = () => viaggio.go(corridoio.porta.kaoss.view, () => say('l\'atrio del museo')); }
 
   /* ---------- le stanze: ognuna sta a un suo piano (Y) ----------
      La sala è a 0; la stanza del live e il corridoio si costruiscono
@@ -146,9 +162,9 @@ async function build() {
     chi: { zona: 'cucina', file: './cucina.js?v=5', fn: 'buildCucina', nome: 'la cucina' },
     cosmo: { zona: 'cameretta', file: './cameretta.js?v=3', fn: 'buildCameretta', nome: 'la cameretta' },
     codice: { zona: 'hotel', file: './hotel.js?v=8', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
-    lift: { zona: 'ascensore', file: './ascensore.js', fn: 'buildAscensore', nome: 'l\'ascensore' },
-    gioco1: { zona: 'gioco1', file: './gioco1.js?v=2', fn: 'buildGioco1', nome: 'il fanciullo' },
-    gioco2: { zona: 'gioco2', file: './gioco2.js?v=5', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
+    lift: { zona: 'ascensore', file: './ascensore.js?v=2', fn: 'buildAscensore', nome: 'l\'ascensore' },
+    gioco1: { zona: 'gioco1', file: './gioco1.js?v=3', fn: 'buildGioco1', nome: 'il fanciullo' },
+    gioco2: { zona: 'gioco2', file: './gioco2.js?v=6', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
     bunker: { zona: 'bunker', file: './bunker.js?v=2', fn: 'buildBunker', nome: 'il bunker' },   // dietro il vault della hall
     illustrazioni: { zona: 'mostra', file: './mostra.js?v=2', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
     fuori: { zona: 'fuori', file: './fuori.js?v=3', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
@@ -159,6 +175,10 @@ async function build() {
     for (const id in STANZE) { const d = Math.abs(y - STANZE[id].Y); if (d < bd) { bd = d; best = id; } }
     return best;
   };
+  const direttaIniziale = new URLSearchParams(location.search).get('stanza');
+  if (COTTURA || direttaIniziale === 'sala') await preparaRadio();
+  if (COTTURA || direttaIniziale === 'live') preparaLive();
+  ctx.anticipa = id => { if (MODULI[id] && !STANZE[MODULI[id].zona]) import(MODULI[id].file).catch(() => {}); };
   const caricando = {};
   async function caricaStanza(id) {
     const m = MODULI[id];
@@ -173,7 +193,7 @@ async function build() {
       STANZE[m.zona] = { Y: obj.Y, obj };
       return obj;
     })();
-    return caricando[id];
+    try { return await caricando[id]; } finally { delete caricando[id]; }
   }
   /* LA SCHERMATA D'ATTESA (attesa.js): copre il lavoro, resta almeno il tempo di leggerla,
      e si chiude solo dopo che la stanza nuova e' stata disegnata un paio di volte (sotto, coperta) */
@@ -186,7 +206,7 @@ async function build() {
       await A.apri(opz);
       ctx.caricando = (ctx.caricando || 0) + 1;
       let out; try { out = await lavoro(); } finally { ctx.caricando--; }
-      const resto = (opz.min || 2600) - (performance.now() - t0); if (resto > 0) await new Promise(r => setTimeout(r, resto));
+      const resto = (opz.min ?? 480) - (performance.now() - t0); if (resto > 0) await new Promise(r => setTimeout(r, resto));
       return out;
     } finally { viaggio.enable(en); }
   }
@@ -198,7 +218,17 @@ async function build() {
   ctx.entra = async id => {
     /* Radio KaOsS e' una stanza del museo come le altre: dal corridoio ci si entra col caricamento */
     if (id === 'kaoss') {
-      const v = sala.nodes[0].view;
+      if (!sala && window.Attesa) {
+        try {
+          await conAttesa({ luogo:'sala',nome:'radio kaoss',stato:'si apre la porta… radio kaoss' }, async () => {
+            const v = (await preparaRadio()).nodes[0].view;
+            viaggio.place(v.pos,0,-0.05); viaggio.align();
+          });
+          await chiudiA(); say('la sala di Radio KaOsS');
+        } catch(e) { console.error(e); window.Attesa.chiudi(); say('riprova ad aprire la sala'); }
+        return;
+      }
+      const v = (await preparaRadio()).nodes[0].view;
       if (zona() === 'sala' || !window.Attesa) { viaggio.go(v, () => say('la sala di Radio KaOsS')); return; }
       say('si apre la porta… radio kaoss');
       try { await conAttesa({ luogo: 'sala', nome: 'radio kaoss', stato: 'si apre la porta… radio kaoss' }, async () => { viaggio.place(v.pos, 0, -0.05); viaggio.align(); }); await chiudiA(); say('la sala di Radio KaOsS. Al bancone c\'è chi trasmette'); }
@@ -285,7 +315,7 @@ async function build() {
     const vivo = id === 'live', nome = vivo ? 'la stanza del live' : MODULI[id] ? MODULI[id].nome : null; if (!nome) return;
     corr.va = true;
     try {
-      const o = await caricamentoC('si apre la porta… ' + nome + ' · corrotta', () => vivo ? STANZE.live.obj : caricaStanza(id), nome + ' · corrotta');
+      const o = await caricamentoC('si apre la porta… ' + nome + ' · corrotta', () => vivo ? preparaLive() : caricaStanza(id), nome + ' · corrotta');
       corr.on = corrompi(o, vivo ? 'live' : MODULI[id].zona); corr.on.ritorno = ritorno;
       const e = o.entry, d = new THREE.Vector3(...e.look).sub(new THREE.Vector3(...e.pos));
       viaggio.place(e.pos, Math.atan2(-d.x, -d.z), 0);
@@ -311,7 +341,7 @@ async function build() {
   /* ---------- puntare e toccare ---------- */
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   // dove si può stare in piedi: dentro la stanza, fuori dai mobili
-  const blockers = [...sala.colliders, { x: -3.5, z: 5.3, w: 1.2, d: 0.6 }];
+
   function freeSpot(x, z) {
     const st = STANZE[zona()].obj;
     if (st && st.libero) return st.libero(x, z);   // le stanze con una forma loro (il bunker, il mondo fuori)
@@ -329,7 +359,7 @@ async function build() {
     ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1);
     ray.setFromCamera(ndc, camera);
     const visibile = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
-    for (const h of ray.intersectObjects(scene.children, true)) {
+    for (const h of ray.intersectObjects(scene.children.filter(o => o.visible && o !== camera), true)) {
       if (!visibile(h.object)) continue;   // le cose nascoste non fermano il dito
       if (h.object.isPoints || h.object.isSprite || h.object.isLine || (h.object.material && h.object.material.blending === THREE.AdditiveBlending)) continue;
       const it = interact.find(i => i.mesh === h.object);
@@ -533,6 +563,8 @@ async function build() {
     if (z === zonaOra) return;
     daStoria = z !== zonaOra; clearTimeout(tStoria); tStoria = setTimeout(() => { daStoria = false; }, 9000);
     try {
+      if (z === 'sala') await preparaRadio();
+      if (z === 'live') preparaLive();
       if (st.pos) {
         const id = moduloDi(z), yaw = st.yaw || 0;
         if (id && !STANZE[z]) {   // la stanza non c'e' ancora: si costruisce dietro la schermata d'attesa
@@ -576,7 +608,8 @@ async function build() {
     const prima = renderer.getRenderTarget();
     try {
       renderer.setRenderTarget(composer.renderTarget1);
-      if (renderer.compileAsync) renderer.compileAsync(scene, camera).catch(() => { }); else renderer.compile(scene, camera);
+      const gruppo = STANZE[zona()]?.obj?.group || scene;
+      if (renderer.compileAsync) renderer.compileAsync(gruppo, camera, scene).catch(() => { }); else renderer.compile(gruppo, camera, scene);
     } catch (e) { }
     renderer.setRenderTarget(prima);
   }
@@ -594,21 +627,38 @@ async function build() {
   // IL CORPO (kaoss3d/corpo.js): guardando giu' ci sei, e il passo muove la testa
   const corpo = COTTURA ? null : creaCorpo(camera, { ombre: quality.high, opz: () => ctx.opz || {} });
   ctx.corpo = corpo;
+  // Un accesso diretto non deve compilare l'hangar nel fotogramma precedente al gioco.
+  let ingressoInCorso = !COTTURA && Object.values(MODULI).some(m=>m.zona===direttaIniziale);
   renderer.setAnimationLoop(() => {
-    if (ctx.caricando > 0) { clock.getDelta(); return; }   // sotto la schermata d'attesa non si disegna niente: la costruzione va a tutta velocita'
+    if (ingressoInCorso) { clock.getDelta(); return; }
+    if (document.hidden || ctx.caricando > 0) { clock.getDelta(); return; }   // sotto la schermata d'attesa non si disegna niente: la costruzione va a tutta velocita'
     if (ctx.pausa) { clock.getDelta(); return; }   // dentro un cabinato (kaoss3d/cabinato.js): il 3D dietro non si disegna
     let dt = Math.min(0.05, clock.getDelta()); const t = clock.elapsedTime;
     if (ctx.fermo > 0) { ctx.fermo -= dt; dt *= 0.07; }   // il colpo d'arresto (mischia.js): un istante quasi fermo, e il colpo pesa
     if (corpo) corpo.prima();   // la telecamera torna dov'e' davvero: il gioco ragiona senza l'ondeggiamento del passo
     viaggio.update(dt);
-    lights.update(t, dt, reduced);
-    notte(t, dt, camera);
-    animateCurtain(room.curtain, t);
+    if (sala && zona() === 'sala') {
+      lights.update(t, dt, reduced);
+      notte(t, dt, camera);
+      animateCurtain(room.curtain, t);
+    }
     // si disegna solo la stanza dove si è: la sala (con la notte fuori) o una delle altre
     const z = zona();
     campT -= dt; if (campT <= 0 && zonaOra) { campT = 0.5; campioni.push({ z: zonaOra, pos: camera.position.toArray(), yaw: viaggio.st.yaw }); if (campioni.length > 8) campioni.shift(); }
     if (z !== zonaOra) {
       const prima = zonaOra; zonaOra = z; segnaPassaggio(prima, z);
+      if (['gioco1','gioco2','ascensore'].includes(z)) document.body.dataset.rkGioco=z;
+      else delete document.body.dataset.rkGioco;
+      // Due nastri diversi, senza passaggi grafici extra. Le altre stanze mantengono il proprio filtro.
+      if (/^gioco[12]$/.test(z) || /^gioco[12]$/.test(prima)) {
+        const u=vhs.uniforms, casa=z==='gioco1', difesa=z==='gioco2';
+        u.ca.value.set(...(casa?[0.018,0.011,0.047]:difesa?[0.008,0.03,0.028]:VHS.a));
+        u.cb.value.set(...(casa?[0.69,0.19,0.16]:difesa?[0.72,0.49,0.12]:VHS.b));
+        u.cc.value.set(...(casa?[1,0.84,0.68]:difesa?[1,0.92,0.68]:VHS.c));
+        u.split.value = casa||difesa ? 0.0007 : VHS.split;
+        u.blocchi.value = casa||difesa ? 0 : VHS.blocchi;
+        u.track.value = casa||difesa ? 0.05 : VHS.track;
+      }
       const gruppi = Object.values(STANZE).filter(s => s.obj).map(s => s.obj.group);
       scene.children.forEach(o => {
         if (gruppi.includes(o) || o === camera) return;
@@ -626,7 +676,7 @@ async function build() {
       if (!COTTURA && window.Tutorial3D) window.Tutorial3D.zona(z, touch, ctx);   // la prima volta in un posto: due o tre cartelli, poi si gioca (kaoss3d/tutorial.js)
     }
     const qui = STANZE[z].obj;
-    if (qui) qui.update(t, dt, camera, renderer); else sala.update(t, dt, camera, renderer);
+    if (qui) qui.update(t, dt, camera, renderer); else sala?.update(t, dt, camera, renderer);
     tremaC(t, dt);
     if (!COTTURA) suoni.update(dt, (qui && qui.ambiente) || z, qui && qui.suono, camera, !!viaggio.st.trip);
     if (sentinella) sentinella.update(t, dt);
@@ -642,7 +692,7 @@ async function build() {
       if (modoQ === 'auto' && (fps < 30 || (fps < 50 && livello === 0)) && livello < LIVELLI.length - 1) { livello++; applicaLivello(); }
     }
   });
-  window.__kaoss = { scene, camera, viaggio, interact, sala, freeSpot, composer, renderer, get armeria() { return ctx.__armeria; }, get ctx() { return ctx; } };
+  window.__kaoss = { scene, camera, viaggio, interact, get sala() { return sala; }, freeSpot, composer, renderer, get armeria() { return ctx.__armeria; }, get ctx() { return ctx; } };
 
   if (COTTURA) { cuoci(COTTURA).catch(e => { console.error(e); status('cottura fallita: ' + e.message); }); return; }
 
@@ -731,7 +781,7 @@ async function build() {
   // per le prove: ?auto entra da solo; &cam=x,y,z,yaw,pitch
   const qp = new URLSearchParams(location.search);
   // ?stanza=live: si entra direttamente nella stanza del live
-  const entrata = { live: cantina.entry, corridoio: corridoio.entry }[qp.get('stanza')];
+  const entrata = { live: cantina?.entry, corridoio: corridoio.entry }[qp.get('stanza')];
   if (entrata) { const e = entrata; viaggio.place(e.pos, Math.atan2(-(e.look[0] - e.pos[0]), -(e.look[2] - e.pos[2])), -0.05); }
   if (qp.get('stanza') === 'sala') viaggio.place(sala.nodes[0].view.pos, 0, -0.05);   // ricaricando dentro Radio KaOsS si resta li'
   // ?stanza=<zona> di una stanza che si carica al momento (cinema, cucina, cameretta, ascensore, gioco1)
@@ -740,6 +790,7 @@ async function build() {
     status('si apre ' + MODULI[modDiretto].nome + '…');
     try { const o = await caricaStanza(modDiretto); const e = o.entry; viaggio.place(e.pos, Math.atan2(-(e.look[0] - e.pos[0]), -(e.look[2] - e.pos[2])), -0.05); }
     catch (er) { console.error(er); }   // la stanza non si apre: si resta nella sala, ma senza schermata bloccata
+    ingressoInCorso = false;
     if (!qp.has('auto')) entraDaSolo();
   }
   else if ((entrata || qp.get('stanza') === 'sala') && !qp.has('auto')) entraDaSolo();

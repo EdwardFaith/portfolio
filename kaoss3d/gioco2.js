@@ -1232,6 +1232,19 @@ export async function buildGioco2(scene, ctx) {
 
   /* ---------------- LA PARTITA: lo stato ---------------- */
   let stato = 'attesa', onda = 0, daFare = 0, fatti = 0, uccisi = 0, uccisiTot = 0, lampadeN = 0, pausaT = 0, avvioT = 60, spawnT = 0, record = { onda: 0, uccisi: 0 }, prossimaT = 0;
+  let serieLuce = 0, caricaSerie = 0, miglioreSerie = 0;
+  function catena() {
+    if (stato !== 'ondata' || A.morto) return;
+    serieLuce = caricaSerie>0 ? serieLuce+1 : 1;
+    caricaSerie = 6;
+    miglioreSerie = Math.max(miglioreSerie, serieLuce);
+    if (serieLuce%3===0) {
+      const premio = Math.min(5, 1+serieLuce/3);
+      lampadeN += premio; batteria = Math.min(100,batteria+12);
+      guadagno('SERIE ×'+serieLuce+'  /  +'+premio+' lampade  /  +12% torcia');
+      suono('tink',0.85);
+    }
+  }
   const OGNI = 120;   // un'ondata ogni due minuti
   let mappaSi = false, torciaGrande = false, negAperto = false;
   let obiettivoB = null, cedeDetto = false, basiT = 0;   // la base che l'ondata vuole prendere
@@ -1471,7 +1484,7 @@ export async function buildGioco2(scene, ctx) {
     if (n.morto) return; n.morto = true; n.cade = 0.001; n.velCade = 0;
     if (n.boss) direttoreSpento(n);
     n.dirCade = dir ? (Math.sign(dir.x * Math.sin(n.g.rotation.y) + dir.z * Math.cos(n.g.rotation.y)) || -1) : -1;
-    uccisi++; uccisiTot++;
+    uccisi++; uccisiTot++; catena();
     if (n.T.divide) for (let b = 0; b < 2; b++) { const bx = n.g.position.x + (b ? 0.5 : -0.5), bz = n.g.position.z + (r() - 0.5) * 0.6; if (!solido(bx, bz, 0.22)) { const fi = nuovoNemico('strisciante', bx, bz); fi.stordito = 0.6; } }   // l'idra si apre
     const p = n.g.position;
     lasciaLampade(p.x, 1.0, p.z, n.T.lamp + (testa ? 1 : 0) + (pot.raccolto || 0) + (n.elite ? 3 : 0));
@@ -1780,11 +1793,48 @@ export async function buildGioco2(scene, ctx) {
     <div data-k="annuncio" style="position:absolute;top:34%;left:50%;transform:translate(-50%,-50%);text-align:center;opacity:0;transition:opacity .6s;text-shadow:0 0 18px #000"><div data-k="annT" style="font:900 clamp(40px,8vw,92px)/1 'Arial Black',Impact,Inconsolata,sans-serif;letter-spacing:.1em;color:#c4211c"></div><div data-k="annS" style="font-size:14px;letter-spacing:.4em;margin-top:8px;opacity:.85"></div></div>
     <div data-k="costr" style="position:absolute;left:max(14px,env(safe-area-inset-left));bottom:${telefono0 ? 'max(300px,calc(env(safe-area-inset-bottom) + 300px))' : 'max(150px,calc(env(safe-area-inset-bottom) + 150px))'};max-width:30vw;font-size:12px;letter-spacing:.05em;text-shadow:0 0 4px #000;line-height:1.5;color:#e8f0d8"></div>
     <div data-k="punto" style="position:absolute;left:50%;top:58%;transform:translateX(-50%);font-size:14px;color:#ffd890;opacity:0;transition:opacity .4s, top .6s"></div>`;
+  hud.id='rk-lucidus';
+  hud.insertAdjacentHTML('beforeend',`<style>
+    #rk-lucidus .g2-titolo,#rk-lucidus .g2-conti{box-sizing:border-box;background:linear-gradient(120deg,#121510f7,#0b0f0cce);padding:11px 16px;color:#f5efd7;border-top:2px solid #ffc76f;box-shadow:0 6px 16px #0005}
+    #rk-lucidus .g2-titolo{width:min(390px,44vw);top:calc(10px + env(safe-area-inset-top))!important}
+    #rk-lucidus .g2-conti{border-color:#9ddfa1;top:calc(52px + env(safe-area-inset-top))!important;border-right:1px solid #9ddfa148}
+    #rk-lucidus [data-k=ondaN]{font:900 clamp(15px,2vw,21px)/1 Arial,sans-serif!important;letter-spacing:.13em!important}
+    #rk-lucidus [data-k=ondaW]{font-size:10px!important;opacity:1!important;letter-spacing:1.5px!important;color:#ffce85;margin-top:5px}
+    #rk-lucidus [data-k=restano]{opacity:.94!important;letter-spacing:.04em!important;line-height:1.3}
+    #rk-lucidus [data-k=rec]{opacity:.78!important}
+    #rk-lucidus [data-k=annT]{color:#ffdc94}
+    #rk-lucidus [data-k=via]{cursor:pointer;pointer-events:auto;font:700 11px monospace;letter-spacing:1px;padding:8px 14px;margin-top:7px;color:#1b1307;background:#ffcd7a;border:0;touch-action:manipulation}
+    #rk-lucidus [data-k=via]:hover{background:#ffefb9}
+    #rk-lucidus [data-k=progresso]{display:block;background:repeating-linear-gradient(90deg,#ffcd7a 0 7px,transparent 7px 9px);height:4px;transform-origin:left;margin-top:6px;transition:transform .25s}
+    #rk-lucidus [data-k=serie]{display:block;color:#a6f1af;font:bold 12px monospace}
+    @media(max-height:500px),(max-width:760px){
+      #rk-lucidus .g2-titolo,#rk-lucidus .g2-conti{padding:6px 9px}
+      #rk-lucidus [data-k=lamp]{font-size:14px!important}
+      #rk-lucidus [data-k=rec],#rk-lucidus [data-k=ondaW]{display:none}
+      #rk-lucidus .g2-conti{font-size:10px!important;right:max(8px,env(safe-area-inset-right))!important;max-width:25vw!important}
+      #rk-lucidus [data-k=via]{margin-top:4px;padding:8px 10px}
+      #rk-lucidus [data-k=costr]{max-width:32vw!important;font-size:10px!important}
+    }
+    @media(max-width:550px){
+      #rk-lucidus .g2-titolo{top:calc(48px + env(safe-area-inset-top))!important;left:45%!important;width:42vw}
+      #rk-lucidus .g2-conti{max-width:30vw!important}
+      #rk-lucidus [data-k=batt]{flex-wrap:wrap}
+      #rk-lucidus [data-k=lamp]{font-size:12px!important}
+    }
+    </style>`);
+  hud.querySelector('.g2-titolo').insertAdjacentHTML('beforeend','<i data-k="progresso"></i><output data-k="serie"></output><button type="button" data-k="via">INIZIA ORA</button>');
   document.body.appendChild(hud);
   const $ = k => hud.querySelector(`[data-k="${k}"]`);
   ['pointerdown', 'touchstart', 'mousedown'].forEach(tp => $('batt').addEventListener(tp, e => e.stopPropagation()));
   $('batt').addEventListener('click', e => { e.stopPropagation(); cambiaTorcia(); });
   const telefono = ctx.touch != null ? ctx.touch : matchMedia('(hover: none)').matches;
+  const anticipaOnda = () => {
+    if (!attiva_ || ctx.pausa || negAperto || potAperto || A.morto || mappaGrande || stato!=='attesa') return;
+    avvioT=Math.min(avvioT,3); aggiornaHud();
+  };
+  $('via').textContent=telefono?'INIZIA ORA':'[N] INIZIA ORA';
+  for(const tp of ['pointerdown','mousedown','touchstart']) $('via').addEventListener(tp,e=>e.stopPropagation());
+  $('via').onclick=e=>{e.stopPropagation();anticipaOnda();};
   // la mappa: piccola in alto a sinistra; M (o un tocco) la apre grande
   const mini = document.createElement('canvas'); mini.width = mini.height = telefono ? 220 : 300;
   mini.style.cssText = `position:fixed;left:max(14px,env(safe-area-inset-left));top:max(48px,calc(env(safe-area-inset-top) + 40px));width:${telefono ? 110 : 150}px;height:${telefono ? 110 : 150}px;z-index:14;display:none;border:1px solid rgba(160,255,170,.35);background:rgba(4,10,5,.6);pointer-events:auto;touch-action:manipulation`;
@@ -2005,6 +2055,7 @@ export async function buildGioco2(scene, ctx) {
     if (!attiva_) return;
     if (potAperto) { const k = { Digit1: 0, Digit2: 1, Digit3: 2 }[e.code]; if (k != null && potScelte[k]) prendiPotenziamento(potScelte[k]); return; }
     if (negAperto) { if (e.code === 'KeyF' || e.code === 'Escape' || e.code === 'KeyE') chiudiNegozio(); return; }
+    if (e.code === 'KeyN' && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey) anticipaOnda();
     if (e.code === 'KeyT') cambiaTorcia();
     if (e.code === 'KeyF' && vicinoCommesso) apriNegozio();
     if (e.code === "KeyE" && !e.repeat) { const c = cassaDavanti(); if (c) apriCassa(c); }
@@ -2017,7 +2068,7 @@ export async function buildGioco2(scene, ctx) {
   /* ---------------- la luce in mano ---------------- */
   const torcia = new THREE.SpotLight(0xfff0d8, 0, 14, 0.5, 0.85, 1.6); torcia.position.set(0.22, -0.18, 0.1); torcia.target.position.set(0.05, -0.1, -4);
   if (hi) { torcia.castShadow = true; torcia.shadow.mapSize.set(1024, 1024); torcia.shadow.bias = -0.0008; torcia.shadow.camera.near = 0.2; torcia.shadow.camera.far = 20; }
-  const emi = new THREE.HemisphereLight(0x3a3e48, 0x0c0a08, hi ? 0.3 : 0.42); g.add(emi);
+  const emi = new THREE.HemisphereLight(0x435f68, 0x251407, hi ? 0.48 : 0.62); g.add(emi);
   // la polvere nell'aria, intorno a te
   const NPOL = hi ? 420 : 160, polP = new Float32Array(NPOL * 3);
   for (let i = 0; i < NPOL; i++) { polP[i * 3] = (r() - 0.5) * 14; polP[i * 3 + 1] = r() * HC; polP[i * 3 + 2] = (r() - 0.5) * 14; }
@@ -2751,7 +2802,7 @@ export async function buildGioco2(scene, ctx) {
   }
   // i tasti del telefono: COSTRUISCI e METTI, a sinistra sopra la levetta
   const tastiD = document.createElement('div'); tastiD.style.cssText = 'position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(188px,calc(env(safe-area-inset-bottom) + 188px));z-index:14;display:none;flex-direction:column;gap:10px';
-  const tastoD = txt => { const b = document.createElement('div'); b.textContent = txt; b.style.cssText = 'padding:10px 12px;border-radius:10px;font:600 12px Inconsolata,Consolas,monospace;color:#e8ffe0;background:rgba(40,120,30,.3);border:1.5px solid rgba(160,255,140,.55);touch-action:none;user-select:none;-webkit-user-select:none;text-align:center'; tastiD.appendChild(b); return b; };
+  const tastoD = txt => { const b = document.createElement('div'); b.textContent = txt; b.style.cssText = 'padding:12px;border-radius:3px;font:700 12px Inconsolata,Consolas,monospace;color:#e8ffe0;background:#0d1915e0;border:1px solid #9ddfa1;touch-action:none;user-select:none;-webkit-user-select:none;text-align:center'; tastiD.appendChild(b); return b; };
   const tCostr = tastoD('COSTRUISCI'), tMetti = tastoD('METTI');
   tCostr.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); cicla(); });
   tMetti.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); premiInizio(); });
@@ -2762,7 +2813,10 @@ export async function buildGioco2(scene, ctx) {
   const totale = n => Math.round(6 + n * 3 + n * n * 0.25);
   const maxVivi = n => Math.min(hi ? 14 : 9, 4 + n * 1.5);
   function aggiornaHud() {
-    $('ondaN').textContent = onda ? 'ONDATA ' + onda : 'LUCIDUS'; $('ondaW').textContent = onda ? 'WAVE ' + onda : 'ILLUMINA ANCHE L\'INFERNO';
+    $('ondaN').textContent = onda ? 'ONDATA ' + onda : 'LUCIDUS'; $('ondaW').textContent = stato==='attesa'?'PREPARAZIONE':stato==='pausa'?'RIFORNIMENTO':onda%5===0?'IL DIRETTORE':'DIFENDI IL SETTORE';
+    $('via').hidden = stato!=='attesa' || avvioT<=3;
+    $('progresso').style.transform='scaleX('+ Math.min(1,Math.max(0,stato==='ondata'?uccisi/Math.max(1,daFare):stato==='attesa'?avvioT/60:prossimaT/OGNI)) +')';
+    $('serie').textContent = caricaSerie>0 ? '×'+serieLuce+'  /  '+caricaSerie.toFixed(1)+' s  ·  '+(3-serieLuce%3)+' al bonus' : '';
     $('restano').textContent = stato === 'ondata' ? `restano ${Math.max(0, daFare - uccisi)} · la prossima fra ${mmss(prossimaT)}` : stato === 'pausa' ? `la prossima ondata fra ${mmss(prossimaT)} · compra, costruisci` : stato === 'attesa' ? `la prima ondata fra ${mmss(avvioT)}` + (A.arma ? '' : ' · compra la pistola') : '';
     const inm = ORDINE_D.filter(k => inv[k] > 0).map(k => NOMI_D[k].split(' ')[0] + ' ' + inv[k]).join(' · ');
     const tastiPc = telefono ? '' : '<br><span style="opacity:.45">F negozio · B costruisci · V metti · G pugni (tieni: afferra) · spazio sali · M mappa · T torcia</span>';
@@ -2775,6 +2829,7 @@ export async function buildGioco2(scene, ctx) {
   function guadagno(testo) { const el = $('punto'); el.textContent = testo; el.style.transition = 'none'; el.style.opacity = 1; el.style.top = '58%'; requestAnimationFrame(() => { el.style.transition = 'opacity .9s, top .9s'; el.style.opacity = 0; el.style.top = '54%'; }); }
   function nuovaOnda() {
     const resto = stato === 'ondata' ? Math.max(0, daFare - fatti) : 0;   // quelli che non sono ancora arrivati si sommano ai nuovi
+    serieLuce = caricaSerie = 0;
     onda++; daFare = totale(onda) + resto; fatti = 0; uccisi = 0; stato = 'ondata'; spawnT = 2.5; prossimaT = OGNI;
     annuncia('ONDATA ' + onda, 'WAVE ' + onda); suono('onda'); parla(onda === 1 ? 'Lucidus illumina anche l\'inferno. Ondata uno.' : 'ondata ' + onda);
     const nuovi = Object.values(TIPI).filter(t => t.dal === onda); if (nuovi.length && onda > 1) setTimeout(() => say('arriva ' + nuovi[0].nome), 2500);
@@ -2785,7 +2840,7 @@ export async function buildGioco2(scene, ctx) {
     if (onda > 1) { const rotto = tvs.find(o => o.video && o.rotto); if (rotto && tvs.filter(o => o.video && !o.rotto).length < 2) { const [id, titolo] = SPOT[spotN++ % SPOT.length]; rotto.rotto = false; rotto.fumo = 0; rotto.titolo = titolo; rotto.mat = identM; video.ripara(rotto.video, id, identM); } }
     aggiornaHud();
   }
-  function fineOnda() { stato = 'pausa'; obiettivoB = null; pausaT = 16; annuncia('ONDATA ' + onda, 'superata · la prossima arriva fra ' + mmss(prossimaT), 3); suono('fine', 0.8); lampadeN += onda * 2; guadagno('+' + onda * 2 + ' lampade · ondata superata'); aggiornaHud(); setTimeout(sussurraFilamento, 4500); setTimeout(() => { if (attiva_ && stato === 'pausa' && !A.morto) apriPotenziamenti(); }, 1800); }
+  function fineOnda() { serieLuce = caricaSerie = 0; stato = 'pausa'; obiettivoB = null; pausaT = 16; annuncia('ONDATA ' + onda, 'superata · la prossima arriva fra ' + mmss(prossimaT), 3); suono('fine', 0.8); lampadeN += onda * 2; guadagno('+' + onda * 2 + ' lampade · ondata superata'); aggiornaHud(); setTimeout(sussurraFilamento, 4500); setTimeout(() => { if (attiva_ && stato === 'pausa' && !A.morto) apriPotenziamenti(); }, 1800); }
   // il labirinto del giorno: lo stesso per tutti, oggi; ha il suo record
   let delGiorno = false;
   const oggi = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -2811,6 +2866,7 @@ export async function buildGioco2(scene, ctx) {
     const L = hub.luce; if (L && L.rotta) { L.rotta = false; L.m.visible = true; luci.push(L); ostacoli.push(L.m); }
   }
   function nuovaPartita() {
+    serieLuce = caricaSerie = miglioreSerie = 0;
     nemici.forEach(n => g.remove(n.g)); nemici.length = 0;
     lampade.forEach(o => g.remove(o.gr)); lampade.length = 0; lasciate.forEach(o => g.remove(o.gr)); lasciate.length = 0; proiettili.forEach(o => g.remove(o.m)); proiettili.length = 0;
     // un labirinto nuovo
@@ -3131,7 +3187,7 @@ export async function buildGioco2(scene, ctx) {
     morte: () => {
       salvaRecord(); suono('fine');
       const q = versa();   // meta' di quello che hai guadagnato, piu' le ondate, va sul conto: la prossima partita parte da li'
-      annuncia('TI HANNO SPENTO', `ondata ${onda} · ${uccisiTot} spenti` + (q ? ` · +${q} sul conto` : ''), 4.5);
+      annuncia('TI HANNO SPENTO', `ondata ${onda} · ${uccisiTot} spenti · serie migliore ×${miglioreSerie}` + (q ? ` · +${q} sul conto` : ''), 4.5);
       nuovaPartita();
       const e = entry; ctx.viaggio.place(e.pos, Math.atan2(-(e.look[0] - e.pos[0]), -(e.look[2] - e.pos[2])), -0.05);
     },
@@ -3156,7 +3212,7 @@ export async function buildGioco2(scene, ctx) {
     attiva(v) {
       attiva_ = v;
       if (v) {
-        this._nebbia = scene.fog; scene.fog = new THREE.FogExp2(0x050403, 0.075);
+        this._nebbia = scene.fog; scene.fog = new THREE.FogExp2(0x080e0f, 0.066);
         A.stanza = stanza;
         this._armi = JSON.parse(JSON.stringify(A.armi)); this._arma = A.arma;
         A.mostra(true); hud.style.display = 'block'; ctx.camera.add(torcia, torcia.target);
@@ -3178,6 +3234,9 @@ export async function buildGioco2(scene, ctx) {
       dt = Math.min(dt, 0.05);
       const cam = P0.copy(camera.position); g.worldToLocal(cam); camL.copy(cam);
       if (!negAperto) A.update(t, dt);
+      // Il negozio passa dall'illuminazione di servizio all'allarme senza luci aggiuntive.
+      const allarme = stato==='ondata' ? Math.min(1, (OGNI-prossimaT)*.75) : 0;
+      emi.color.setRGB(.056+allarme*.085,.114-allarme*.035,.138-allarme*.06);
       organoM.emissiveIntensity = 0.5 + 0.6 * Math.max(0, Math.sin(t * 2.4)) * Math.max(0, Math.sin(t * 2.4 + 0.6));   // la carne batte come un cuore
       tastiD.style.display = telefono && !negAperto ? 'flex' : 'none';
       aggiornaFantasma(); animaMercato(t, dt, cam);
@@ -3240,6 +3299,10 @@ export async function buildGioco2(scene, ctx) {
       salta = false;
       { const vuole = sopra ? altezzaD(sopra) : 0; if (inAlto !== vuole) { inAlto += (vuole - inAlto) * Math.min(1, dt * (vuole > inAlto ? 5 : 10)); if (Math.abs(vuole - inAlto) < 0.004) inAlto = vuole; camera.position.y = Y + 1.6 + inAlto; cam.y = camL.y = 1.6 + inAlto; } }
 
+      if (caricaSerie>0) {
+        caricaSerie=Math.max(0,caricaSerie-dt);
+        if (!caricaSerie) { serieLuce=0; hudT=0; }
+      }
       // ---- la partita ----
       if (stato === 'attesa') { avvioT -= dt; if (avvioT <= 0) nuovaOnda(); }
       else { prossimaT -= dt; if (prossimaT <= 0) nuovaOnda(); }   // ogni due minuti, anche se la prima non e' finita
