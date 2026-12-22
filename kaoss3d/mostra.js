@@ -92,12 +92,15 @@ function uscitaVerde() { const c = cv(256, 96), f = c.getContext('2d'); f.fillSt
 const sposta = (geo, x, y, z, rx = 0, ry = 0, rz = 0) => { geo.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1))); return geo; };
 function uvMondo(geo, s) { const p = geo.attributes.position, n = geo.attributes.normal, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), nx = Math.abs(n.getX(i)), ny = Math.abs(n.getY(i)), nz = Math.abs(n.getZ(i)); if (ny > nx && ny > nz) { uv[i * 2] = x * s; uv[i * 2 + 1] = z * s; } else if (nx > nz) { uv[i * 2] = z * s; uv[i * 2 + 1] = y * s; } else { uv[i * 2] = x * s; uv[i * 2 + 1] = y * s; } } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return geo; }
 
-export async function buildMostra(scene, ctx) {
+export async function buildMostra(scene, ctx, opt = {}) {
   const { quality, view, say } = ctx;
   const hi = quality.high; SC = hi ? 1 : 0.5;
   const tick = () => new Promise(res => { requestAnimationFrame(() => res()); setTimeout(res, 60); });
   const g = new THREE.Group(); g.position.y = Y; scene.add(g);
   const interact = [], nodes = [], colliders = [];
+  // opt.guscio3d: muri, battiscopa, cornicioni, stipiti, marmo, controsoffitti, binari e i portali d'acciaio li ha fatti Blender (mostra3d.js)
+  const pieno = !opt.guscio3d;
+  if (!pieno) { opt.guscio3d.traverse(o => { o.userData.muro = true; }); g.add(opt.guscio3d); }
   const at = (x, y, z) => [x, Y + y, z];
   const r = rng(8800);
   const T = { muro: intonaco(8810), pav: marmo(8811), soff: pannelli(8812), legno: legnoScuro(8813), cor: cornice(8814), cielo: cieloGrigio(), alone: alone(), uscita: uscitaVerde(), scritta: scrittaMostra(), sotto: sottoScritta(), polvere: polvere(), fascio: fascio() };
@@ -130,6 +133,7 @@ export async function buildMostra(scene, ctx) {
       else { h.moveTo(c - f.w / 2, f.y0); h.lineTo(c - f.w / 2, f.y1); h.lineTo(c + f.w / 2, f.y1); h.lineTo(c + f.w / 2, f.y0); h.lineTo(c - f.w / 2, f.y0); }
       sh.holes.push(h);
     });
+    if (!pieno) return;   // la forma si fa lo stesso: i numeri di r() che usa servono poi a tutto il resto
     const eg = new THREE.ExtrudeGeometry(sh, { depth: 0.3, bevelEnabled: false, curveSegments: 4 }); eg.translate(0, 0, -0.15); eg.rotateY(-Math.atan2(uz, ux)); eg.translate(x0, 0, z0);
     mesh(uvMondo(eg, 1 / 3), M.muro);
     // il battiscopa: si interrompe dove c'e' una porta
@@ -145,11 +149,11 @@ export async function buildMostra(scene, ctx) {
   parete(-6, -18, 6, -18, [PORTA]);
   parete(-6, -18, -6, -30); parete(6, -18, 6, -30, [{ w: 2.4, y0: 2.3, y1: 3.8, rotto: true }]); parete(-6, -30, 6, -30);
   // le cornici delle porte, in legno
-  [[0, -6], [0, -18]].forEach(([x, z]) => { [-1, 1].forEach(k => box(0.14, 3.0, 0.42, x + k * 1.37, 1.5, z, M.legno)); box(2.88, 0.16, 0.42, x, 3.06, z, M.legno); });
+  if (pieno) [[0, -6], [0, -18]].forEach(([x, z]) => { [-1, 1].forEach(k => box(0.14, 3.0, 0.42, x + k * 1.37, 1.5, z, M.legno)); box(2.88, 0.16, 0.42, x, 3.06, z, M.legno); });
   // il pavimento e i soffitti; nella sala della carta il soffitto e' sfondato
-  { const p = new THREE.PlaneGeometry(12, 30); p.rotateX(-Math.PI / 2); p.translate(0, 0, -15); mesh(uvMondo(p, 1 / 3), M.pav, false); }
+  if (pieno) { const p = new THREE.PlaneGeometry(12, 30); p.rotateX(-Math.PI / 2); p.translate(0, 0, -15); mesh(uvMondo(p, 1 / 3), M.pav, false); }
   const BUCO = { x: 0.4, z: -12, R: 2.5 };
-  const soffitto = (x0, x1, z0, z1, buco) => { const sh = new THREE.Shape(); sh.moveTo(x0, z0); sh.lineTo(x1, z0); sh.lineTo(x1, z1); sh.lineTo(x0, z1); sh.lineTo(x0, z0); if (buco) { const h = new THREE.Path(), n = 22; for (let i = 0; i <= n; i++) { const a = -i / n * Math.PI * 2, rr2 = buco.R * (1 + (r() - 0.5) * 0.35); const x = buco.x + Math.cos(a) * rr2 * 1.2, z = buco.z + Math.sin(a) * rr2; i ? h.lineTo(x, z) : h.moveTo(x, z); } sh.holes.push(h); } const sg = new THREE.ShapeGeometry(sh); sg.rotateX(Math.PI / 2); sg.translate(0, HS, 0); mesh(uvMondo(sg, 1 / 2.4), M.soff, false); };
+  const soffitto = (x0, x1, z0, z1, buco) => { const sh = new THREE.Shape(); sh.moveTo(x0, z0); sh.lineTo(x1, z0); sh.lineTo(x1, z1); sh.lineTo(x0, z1); sh.lineTo(x0, z0); if (buco) { const h = new THREE.Path(), n = 22; for (let i = 0; i <= n; i++) { const a = -i / n * Math.PI * 2, rr2 = buco.R * (1 + (r() - 0.5) * 0.35); const x = buco.x + Math.cos(a) * rr2 * 1.2, z = buco.z + Math.sin(a) * rr2; i ? h.lineTo(x, z) : h.moveTo(x, z); } sh.holes.push(h); } if (!pieno) return; const sg = new THREE.ShapeGeometry(sh); sg.rotateX(Math.PI / 2); sg.translate(0, HS, 0); mesh(uvMondo(sg, 1 / 2.4), M.soff, false); };
   soffitto(-4, 4, -6, 0); soffitto(-6, 6, -18, -6, BUCO); soffitto(-6, 6, -30, -18);
   // il bordo del buco: i pannelli che pendono, i profilati storti, i ferri
   for (let k = 0; k < 5; k++) { const a = r() * Math.PI * 2; box(0.6, 0.02, 0.6, BUCO.x + Math.cos(a) * BUCO.R * 1.15, HS - 0.35 - r() * 0.4, BUCO.z + Math.sin(a) * BUCO.R * 0.95, M.soff, a, 0.5 + r() * 0.6, 0); }
@@ -196,7 +200,7 @@ export async function buildMostra(scene, ctx) {
   { const sc2 = new THREE.Group(); sc2.position.set(-5.5, 0, -29.3); sc2.rotation.set(0, 0.5, -0.32); g.add(sc2); [-0.25, 0.25].forEach(o => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 3, 0.04), M.legno); l.position.set(o, 1.5, 0); sc2.add(l); }); for (let k = 0; k < 7; k++) { const st2 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.04), M.legno); st2.position.set(0, 0.3 + k * 0.38, 0); sc2.add(st2); } colliders.push({ x: -5.3, z: -29.2, w: 0.8, d: 0.8 }); }
   { const cg = new THREE.Group(); cg.position.set(4.2, 0.05, -17); cg.rotation.set(-Math.PI / 2 + 0.05, 0, 0.3); g.add(cg); [[0, 0.62, 1.3, 0.1], [0, -0.62, 1.3, 0.1], [0.6, 0, 0.1, 1.34], [-0.6, 0, 0.1, 1.34]].forEach(([cx, cy, w, h]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), M.cor); b.position.set(cx, cy, 0); cg.add(b); }); }
   // i binari delle luci, coi faretti: qualcuno penzola dal filo
-  [-9, -15, -21, -27].forEach(z => { box(10, 0.05, 0.07, 0, HS - 0.3, z, M.ferro); for (let k = 0; k < 4; k++) { const x = -3.9 + k * 2.6, pende = (z === -15 && k === 1) || (z === -27 && k === 3); const f2 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.2, 10), M.ferro); f2.position.set(x, pende ? HS - 1.4 : HS - 0.42, z); f2.rotation.x = pende ? 0.2 : 0.6; g.add(f2); if (pende) { const fil = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 1.0, 4), M.ferro); fil.position.set(x, HS - 0.82, z); g.add(fil); } } });
+  [-9, -15, -21, -27].forEach(z => { if (pieno) box(10, 0.05, 0.07, 0, HS - 0.3, z, M.ferro); for (let k = 0; k < 4; k++) { const x = -3.9 + k * 2.6, pende = (z === -15 && k === 1) || (z === -27 && k === 3); const f2 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.2, 10), M.ferro); f2.position.set(x, pende ? HS - 1.4 : HS - 0.42, z); f2.rotation.x = pende ? 0.2 : 0.6; g.add(f2); if (pende) { const fil = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 1.0, 4), M.ferro); fil.position.set(x, HS - 0.82, z); g.add(fil); } } });
   await tick();
 
   /* ======================= I QUADRI ======================= */

@@ -90,6 +90,13 @@ Dietro, la porta per tornare a liminal.exe. La porta della sala riporta qui.
   `kaoss3d/cinema3d/` e chiama `buildCinema(scene, ctx, { guscio3d })`; pilastri e mensole sono `vietate` per le scritte.
   Rifare: `blender --background --factory-startup --python kaoss3d/live3d/blender/cinema.py -- --esporta kaoss3d/cinema3d --campioni 1024`.
   Le scritte sono cambiate di posto: da lì in poi (`cinema` n. 62) si disegnano dal vivo finche' non si ricuoce la cache.
+- **la mostra devastata (Illustrazioni), rifatta in Blender come la sala**: `kaoss3d/live3d/blender/mostra.py` fa le tre sale
+  (muri coi vani, la finestra rotta, battiscopa, cornicioni, stipiti, il marmo, i controsoffitti col buco, i binari) con le
+  immagini `mostra-*.webp` proiettate dal mondo come prima; la finestra e il buco escono dallo stesso `rng(8800)` di mostra.js.
+  Il ferro: quattro portali d'acciaio chiodati (z -7.4, -16.6, -19.2, -28.6, tra i quadri). Dei muri di perimetro si cuoce
+  solo il lato dentro. `kaoss3d/mostra3d.js` chiama `buildMostra(scene, ctx, { guscio3d })`; in mostra.js le forme dei buchi
+  si fanno lo stesso (consumano r() come prima), cosi' macerie, pannelli e conigli restano dove stavano.
+  Rifare: `blender --background --factory-startup --python kaoss3d/live3d/blender/mostra.py -- --esporta kaoss3d/mostra3d --lato 3072 --campioni 1024`.
 
 ### Blocco 3 — IV · Memorie del Cosmo (FATTO: la cameretta cyberpunk, `kaoss3d/cameretta.js`)
 La cameretta di un bambino in un mondo cyberpunk: schermi col codice, neon rossi, un faro che passa,
