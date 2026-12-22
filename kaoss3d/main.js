@@ -20,7 +20,7 @@ import { createSentinella } from './sentinella.js';
 import { creaSuoni } from './suoni.js?v=3';
 import { creaMix } from './mix.js';
 import { creaMenu } from './menu.js?v=6';
-import { creaCorpo } from './corpo.js';
+import { creaCorpo } from './corpo.js?v=2';
 
 const $ = id => document.getElementById(id);
 // ?cuoci=desktop|telefono: si cuociono le texture (vedi tools/cuoci-server.js)
@@ -130,7 +130,7 @@ async function build() {
       sala = await buildSala(radio, ctx);
       blockers.push(...sala.colliders);
       interact.push(...oggetti, ...sala.interact);
-      if (door) { door.label = 'la porta · torna nell\'atrio del museo'; door.action = () => viaggio.go(corridoio.porta.kaoss.view, () => say('l\'atrio del museo')); }
+      if (door) { door.label = 'la porta · torna nell\'atrio del museo'; door.action = () => tornaAtrio('kaoss'); }
       const portaL = portaRadio('LIVE');
       portaL.position.set(6 - 0.02, 0, -0.95); portaL.rotation.y = -Math.PI / 2; radio.add(portaL);
       portaL.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · la stanza del live', view: davantiPorta, action: scendi }); });
@@ -166,18 +166,35 @@ async function build() {
   const scendi = async () => conCaricamento('live', 'radio kaoss live', (await preparaLive()).entry, 'la stanza del live. Sul telo verde c\'è Radio KaOsS live: toccalo per entrare');
   ctx.salire = async () => { await preparaRadio(); return conCaricamento('sala', 'radio kaoss', davantiPorta, 'di nuovo nella sala'); };
   ctx.alLive = scendi;   // la mappa della metropolitana del corridoio porta anche qui
-  /* il corridoio: l'hub del sito 3D. La porta della sala torna lì. */
-  status('l\'hangar…'); await tick();
-  ambito(chiaveTex('corridoio'));
-  const corridoio = await buildHangar(scene, ctx);   // l'atrio: l'hangar (i modelli di Blender in kaoss3d/hangar/)
-  limitaLuci(corridoio.group, 7);
-  interact.push(...corridoio.interact);
-
-  /* ---------- le stanze: ognuna sta a un suo piano (Y) ----------
-     La sala è a 0; la stanza del live e il corridoio si costruiscono
-     subito; le altre stanze si caricano solo quando si apre la loro
-     porta nel corridoio (import dinamico): il sito 3D resta leggero. */
-  const STANZE = { sala: { Y: 0, obj: null }, live: { Y: CANTINA_Y, obj: cantina }, corridoio: { Y: CORR_Y, obj: corridoio } };
+  // Un link diretto alla strada non ha bisogno dei modelli dell'atrio.
+  const direttaIniziale = new URLSearchParams(location.search).get('stanza');
+  let corridoio=null, aperturaAtrio=null;
+  const STANZE = { sala: { Y: 0, obj: null }, live: { Y: CANTINA_Y, obj: cantina }, corridoio: { Y: CORR_Y, obj: null } };
+  async function preparaAtrio(){
+    if(corridoio)return corridoio;
+    if(!aperturaAtrio)aperturaAtrio=(async()=>{
+      ambito(chiaveTex('corridoio'));
+      const o=await buildHangar(scene,ctx);
+      limitaLuci(o.group,7);
+      interact.push(...o.interact);
+      o.group.visible=false;
+      STANZE.corridoio.obj=corridoio=o;
+      return o;
+    })().finally(()=>{aperturaAtrio=null});
+    return aperturaAtrio;
+  }
+  async function tornaAtrio(id,metro=false){
+    try{
+      const carica=!corridoio;
+      if(carica)await conAttesa({luogo:'corridoio',nome:'hangar',stato:'si apre l’atrio…'},preparaAtrio);
+      const e=id?corridoio.porta[id].view:metro&&corridoio.daMetro||corridoio.entry;
+      if(carica){arriva(e);await chiudiA();say('l’atrio del museo')}
+      else viaggio.go(e,()=>say('l’atrio del museo'));
+    }catch(err){console.error(err);window.Attesa?.chiudi();say('Riprova ad aprire l’atrio')}
+  }
+  if(COTTURA||direttaIniziale!=='fuori'){
+    status('l’hangar…');await tick();await preparaAtrio();
+  }else import('./fuori3d.js?v=8').catch(()=>{});
   const MODULI = {
     visual: { zona: 'cinema', file: './cinema3d.js?v=2', fn: 'buildCinema', nome: 'il cinema' },
     chi: { zona: 'cucina', file: './cucina3d.js?v=2', fn: 'buildCucina', nome: 'la cucina' },
@@ -188,7 +205,7 @@ async function build() {
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=9', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
     bunker: { zona: 'bunker', file: './bunker.js?v=2', fn: 'buildBunker', nome: 'il bunker' },   // dietro il vault della hall
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=2', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
-    fuori: { zona: 'fuori', file: './fuori3d.js?v=7', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
+    fuori: { zona: 'fuori', file: './fuori3d.js?v=8', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
     metro: { zona: 'metro', file: './metro3d.js?v=2', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
   };
   const zona = () => {
@@ -196,7 +213,7 @@ async function build() {
     for (const id in STANZE) { const d = Math.abs(y - STANZE[id].Y); if (d < bd) { bd = d; best = id; } }
     return best;
   };
-  const direttaIniziale = new URLSearchParams(location.search).get('stanza');
+
   if (COTTURA || direttaIniziale === 'sala') await preparaRadio();
   if (COTTURA || direttaIniziale === 'live') await preparaLive();
   ctx.anticipa = id => { if (MODULI[id] && !STANZE[MODULI[id].zona]) import(MODULI[id].file).catch(() => {}); };
@@ -349,8 +366,8 @@ async function build() {
     await conAttesa({ luogo: 'fuori', nome: 'fuori', stato: 'si torna fuori…' }, async () => { viaggio.place(s.ritorno.pos, s.ritorno.yaw, s.ritorno.pitch); ripristina(s); });
     corr.on = null; corr.va = false; chiudiC(); say('fuori. la porta alle spalle si è richiusa');
   };
-  ctx.alCorridoio = id => viaggio.go(corridoio.porta[id].view, () => say('l\'atrio del museo'));
-  ctx.vaiCorridoio = () => viaggio.go(corridoio.daMetro || corridoio.entry, () => say('l\'atrio del museo'));   // dalla metro si risale in cima alle scale
+  ctx.alCorridoio = id => tornaAtrio(id);
+  ctx.vaiCorridoio = () => tornaAtrio(null,true);   // dalla metro si risale in cima alle scale
   /* LA METROPOLITANA (metro.js): la mappa del corridoio porta in stazione, con la fermata gia' scelta */
   ctx.metro = id => {
     if (zona() === 'metro' && STANZE.metro) { STANZE.metro.obj.chiama(id); return; }
@@ -448,7 +465,7 @@ async function build() {
     }, 200);
   }
   // si parte nel corridoio, l'atrio del museo: Radio KaOsS e' una delle sue stanze
-  const start = corridoio.entry;
+  const start = corridoio?.entry || {pos:[0,CORR_Y+1.6,.6],look:[0,CORR_Y+1.45,-12]};
   viaggio.place(start.pos, Math.atan2(-(start.look[0] - start.pos[0]), -(start.look[2] - start.pos[2])), -0.05);
 
   const sentinella = null;   // niente fotocamera dietro: dal telefono si guarda solo la stanza
@@ -525,8 +542,37 @@ async function build() {
           c *= 1.0 - smoothstep(0.15, 0.65, r2) * (0.2 + 0.04 * sin(t * 0.7)); c += (rand(floor(gl_FragCoord.xy / 3.0) + mod(floor(t * 12.0), 977.0)) - 0.5) * 0.008 * (0.03 + l); }
         c *= 1.0 - smoothstep(0.2, 0.8, r2) * 0.5; c += (rand(gl_FragCoord.xy + fract(t * 3.1) * 97.0) - 0.5) * amount * (0.03 + dot(c, vec3(0.33))); gl_FragColor = vec4(max(c, vec3(0.0)), 1.0); }`   // la grana non porta mai sotto lo zero
   });
-  composer.addPass(film); composer.addPass(vhs); composer.addPass(new OutputPass());
-  ctx.chiave = si => { film.uniforms.chiave.value = si ? 1 : 0; };
+  const uscitaVideo=new OutputPass();
+  composer.addPass(film); composer.addPass(vhs); composer.addPass(uscitaVideo);
+  // All'esterno una lettura sola per controluce, ombre blu e schermi in trasparenza.
+  const ottica=new ShaderPass({
+    uniforms:{tDiffuse:{value:null},chiave:{value:0}},
+    vertexShader:'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:`varying vec2 vUv;
+    uniform sampler2D tDiffuse;
+    uniform float chiave;
+    void main(){
+      vec4 px=texture2D(tDiffuse,vUv);
+      vec3 c=max(px.rgb,0.);
+      float m=min(c.r,c.b);
+      if(chiave>.5 && m-c.g>.2 && c.g<.6*m){
+        float a=clamp((m-c.g)*1.15,0.,1.);
+        px.a=a>.75?0.:1.-a;
+        c=max(c-vec3(a,0.,a),0.)*.6;
+      }
+      vec2 d=vUv-.5;
+      float y=dot(c,vec3(.2126,.7152,.0722));
+      float luce=smoothstep(.04,.66,y);
+      c*=mix(vec3(.79,1.04,1.23),vec3(1.09,1.02,.92),luce);
+      c+=vec3(.001,.0035,.006)*(1.-luce);
+      c*=1.-.24*smoothstep(.095,.49,dot(d,d));
+      gl_FragColor=vec4(c,px.a);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`
+  });
+  ottica.enabled=false;composer.addPass(ottica);
+  ctx.chiave = si => { ottica.uniforms.chiave.value = film.uniforms.chiave.value = si ? 1 : 0; };
   ctx.distopia = si => { film.uniforms.distopia.value = si ? 1 : 0; };
   // lo schermo intero avvisa piu' volte con la stessa misura: rifare ogni volta tutte le tele costa memoria
   let misura = innerWidth + 'x' + innerHeight;
@@ -600,6 +646,7 @@ async function build() {
     try {
       if (z === 'sala') await preparaRadio();
       if (z === 'live') await preparaLive();
+      if(z==='corridoio'&&st.pos&&!corridoio)await preparaAtrio();
       if (st.pos) {
         const id = moduloDi(z), yaw = st.yaw || 0;
         if (id && !STANZE[z]) {   // la stanza non c'e' ancora: si costruisce dietro la schermata d'attesa
@@ -611,7 +658,7 @@ async function build() {
       }
       if (z === 'sala') ctx.entra('kaoss');
       else if (z === 'live') scendi();
-      else if (z === 'corridoio') viaggio.go(corridoio.entry, () => say('l\'atrio del museo'));
+      else if (z === 'corridoio') tornaAtrio();
       else if (moduloDi(z)) ctx.entra(moduloDi(z));
     } catch (er) { console.error(er); daStoria = false; }
   });
@@ -622,12 +669,12 @@ async function build() {
     const L = LIVELLI[livello];
     const fiaba = zonaOra === 'gioco1' && modoQ !== 'alta';
     const strada=zonaOra==='fuori'&&modoQ!=='alta';
-    const limite = strada ? Math.sqrt((leggero ? 420000 : 1150000)/Math.max(1,innerWidth*innerHeight)) : fiaba ? Math.sqrt((leggero ? 560000 : 1450000) / Math.max(1, innerWidth*innerHeight)) : Infinity;
+    const limite = strada ? Math.sqrt((leggero ? 350000 : 930000)/Math.max(1,innerWidth*innerHeight)) : fiaba ? Math.sqrt((leggero ? 560000 : 1450000) / Math.max(1, innerWidth*innerHeight)) : Infinity;
     const pr = Math.min(densita(), L.pr, limite);
     if (pr !== renderer.getPixelRatio()) { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); }
     if (resize) { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); }
     bagliore(!strada && !fiaba && L.bloom !== false && (!leggero || modoQ === 'alta'));
-    const ombre = L.ombre !== false && (!risparmio || modoQ === 'alta');   // tornando su (dal menu) le ombre si riaccendono
+    const ombre = !(strada && leggero) && L.ombre !== false && (!risparmio || modoQ === 'alta');   // tornando su (dal menu) le ombre si riaccendono
     if (ombre !== renderer.shadowMap.enabled) { renderer.shadowMap.enabled = ombre; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
   }
   /* la qualita' scelta nel menu: auto (si adatta, come sempre), oppure ferma su alta, media, bassa */
@@ -686,7 +733,9 @@ async function build() {
     const z = zona();
     campT -= dt; if (campT <= 0 && zonaOra) { campT = 0.5; campioni.push({ z: zonaOra, pos: camera.position.toArray(), yaw: viaggio.st.yaw }); if (campioni.length > 8) campioni.shift(); }
     if (z !== zonaOra) {
-      const prima = zonaOra; zonaOra = z; segnaPassaggio(prima, z);
+      const prima = zonaOra; zonaOra = z;
+      ottica.enabled=z==='fuori';
+      film.enabled=vhs.enabled=uscitaVideo.enabled=!ottica.enabled; segnaPassaggio(prima, z);
       if (['gioco1','gioco2','ascensore'].includes(z)) document.body.dataset.rkGioco=z;
       else delete document.body.dataset.rkGioco;
       // Due nastri diversi, senza passaggi grafici extra. Le altre stanze mantengono il proprio filtro.
@@ -721,9 +770,11 @@ async function build() {
     tremaC(t, dt);
     if (!COTTURA) suoni.update(dt, (qui && qui.ambiente) || z, qui && qui.suono, camera, !!viaggio.st.trip);
     if (sentinella) sentinella.update(t, dt);
-    if (corpo) corpo.dopo(t, dt, { yaw: viaggio.st.yaw, pitch: viaggio.st.pitch, viaggio: !!viaggio.st.trip });   // il corpo e il passo (kaoss3d/corpo.js)
+    if (corpo) corpo.dopo(t, dt, { yaw: viaggio.st.yaw, pitch: viaggio.st.pitch, esterno:z==="fuori"&&!reduced, mira:ctx.__armeria?.mira||0, viaggio: !!viaggio.st.trip });   // il corpo e il passo (kaoss3d/corpo.js)
     film.uniforms.t.value = t; vhs.uniforms.t.value = t;
-    composer.render();
+    if(qui?.primaDisegno){
+      try{qui.primaDisegno(camera);composer.render()}finally{qui.dopoDisegno()}
+    }else composer.render();
     frames++; fpsT += Math.min(0.25, reale);
     /* la qualita' si adatta sempre (non una volta sola): sotto i 30 fps meno pixel, poi via le ombre;
        sul telefono si scende fino a 0,6 pixel per punto. Cosi' il sito non si impalla */
@@ -752,7 +803,7 @@ async function build() {
     nomeZona: z => NOMI_Z[z] || (Object.values(MODULI).find(m => m.zona === z) || {}).nome || z,
     consiglio: z => CONSIGLI[z] || 'Guardati intorno: le cose si usano da vicino.',
     qualita: m => ctx.qualita(m),
-    vaiCorridoio: () => viaggio.go(corridoio.entry, () => say('l\'atrio del museo')),
+    vaiCorridoio: () => tornaAtrio(),
     /* il teletrasporto rapido: l'atrio, Radio KaOsS, le porte del museo, la metro */
     mete: () => [
       { id: 'corridoio', nome: 'l\'atrio del museo', dove: 'la partenza', zone: ['corridoio'] },
@@ -765,7 +816,7 @@ async function build() {
       { id: 'metro', n: 'M', nome: 'la metro', dove: 'stazione LIMINAL', zone: ['metro'] }
     ],
     vai: id => {
-      if (id === 'corridoio') { if (zona() === 'corridoio') return; viaggio.go(corridoio.entry, () => say('l\'atrio del museo')); return; }
+      if (id === 'corridoio') { if (zona() === 'corridoio') return; tornaAtrio(); return; }
       if (id === 'metro') { ctx.metro(null); return; }
       ctx.entra(id);
     },
@@ -822,7 +873,7 @@ async function build() {
   // per le prove: ?auto entra da solo; &cam=x,y,z,yaw,pitch
   const qp = new URLSearchParams(location.search);
   // ?stanza=live: si entra direttamente nella stanza del live
-  const entrata = { live: cantina?.entry, corridoio: corridoio.entry }[qp.get('stanza')];
+  const entrata = { live: cantina?.entry, corridoio: corridoio?.entry }[qp.get('stanza')];
   if (entrata) { const e = entrata; viaggio.place(e.pos, Math.atan2(-(e.look[0] - e.pos[0]), -(e.look[2] - e.pos[2])), -0.05); }
   if (qp.get('stanza') === 'sala') viaggio.place(sala.nodes[0].view.pos, 0, -0.05);   // ricaricando dentro Radio KaOsS si resta li'
   // ?stanza=<zona> di una stanza che si carica al momento (cinema, cucina, cameretta, ascensore, gioco1)
@@ -830,7 +881,7 @@ async function build() {
   if (modDiretto) {
     status('si apre ' + MODULI[modDiretto].nome + '…');
     try { const o = await caricaStanza(modDiretto); const e = o.entry; viaggio.place(e.pos, Math.atan2(-(e.look[0] - e.pos[0]), -(e.look[2] - e.pos[2])), -0.05); }
-    catch (er) { console.error(er); }   // la stanza non si apre: si resta nella sala, ma senza schermata bloccata
+    catch (er) { console.error(er); if(!corridoio){await preparaAtrio();arriva(corridoio.entry)} }
     ingressoInCorso = false;
     if (!qp.has('auto')) entraDaSolo();
   }

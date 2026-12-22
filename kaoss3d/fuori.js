@@ -1,3 +1,4 @@
+import { indicizza, creaVista, segnaletica, folla } from './strada.js?v=1';
 /* =========================================================
    FUORI — il mondo esterno. Piccolo, raccontato.
 
@@ -413,11 +414,11 @@ function uvMondo(geo, s) {   // la texture continua da un pezzo all'altro, in me
 const scatola = (w, h, d, x, y, z, ry = 0, rx = 0, rz = 0, s = 0) => { const g = pulisci(sposta(new THREE.BoxGeometry(w, h, d), x, y, z, rx, ry, rz)); return s ? uvMondo(g, s) : g; };
 const cilindro = (r0, r1, h, x, y, z, seg = 12, rx = 0, ry = 0, rz = 0) => pulisci(sposta(new THREE.CylinderGeometry(r0, r1, h, seg), x, y, z, rx, ry, rz));
 const tubo = (punti, r, seg = 24, rs = 6) => pulisci(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(punti), seg, r, rs, false));
-function cantiere(T = 64) {   // raccoglie i pezzi per materiale e per tessera, poi li fonde: poche chiamate di disegno (tessere da 64 m: con 32 erano il doppio delle chiamate, e i vertici sono pochi)
+function cantiere(T = 64, filtra=false) {   // raccoglie i pezzi per materiale e per tessera, poi li fonde: poche chiamate di disegno (tessere da 64 m: con 32 erano il doppio delle chiamate, e i vertici sono pochi)
   const m = new Map(), cc = new THREE.Vector3();
   return {
     add(geo, mat, lontano) { geo.computeBoundingBox(); geo.boundingBox.getCenter(cc); const TT = lontano ? T * 4 : T, tx = Math.floor(cc.x / TT), tz = Math.floor(cc.z / TT), key = mat.uuid + '|' + tx + '|' + tz + (lontano ? 'L' : ''); let e = m.get(key); if (!e) { e = { mat, geos: [], lontano }; m.set(key, e); } e.geos.push(geo); },
-    chiudi(grp, ombre) { const out = []; m.forEach(e => { const g = mergeGeometries(e.geos, false); if (!g) return; g.computeBoundingSphere(); const mesh = new THREE.Mesh(g, e.mat); mesh.castShadow = !!ombre && !e.lontano && !e.mat.transparent; mesh.receiveShadow = !e.lontano && !e.mat.transparent; mesh.userData.lontano = !!e.lontano; mesh.matrixAutoUpdate = false; mesh.updateMatrix(); grp.add(mesh); out.push(mesh); e.geos.forEach(q => q.dispose()); }); m.clear(); return out; }
+    chiudi(grp, ombre) { const out = []; m.forEach(e => { const g = mergeGeometries(e.geos, false); if (!g) return; g.computeBoundingSphere(); const mesh = new THREE.Mesh(g, e.mat); mesh.castShadow = !!ombre && !e.lontano && !e.mat.transparent; mesh.receiveShadow = !e.lontano && !e.mat.transparent; mesh.userData.lontano = !!e.lontano; mesh.matrixAutoUpdate = false; mesh.updateMatrix(); grp.add(mesh); if(filtra)indicizza(mesh,e.geos); out.push(mesh); e.geos.forEach(q => q.dispose()); }); m.clear(); return out; }
   };
 }
 /* LE LUCI VERE: il mondo fuori ha una trentina di luci puntiformi (lampioni, fuochi, insegne, la Edward, gli spari...)
@@ -515,14 +516,14 @@ export async function buildFuori(scene, ctx) {
     met: metallo(7140, '#3a3c38'), metR: metallo(7141, '#5a2a1c'), sporco: cemento(7142, '#1c1a18'), luci: finestreAccese(7144)
   };
   // il rilievo leggero: troppo forte, da lontano, faceva il "disturbo" sui muri
-  const mat = (t, o = {}) => new THREE.MeshStandardMaterial({ map: t, bumpMap: hi ? t : null, bumpScale: 0.6, roughness: 0.95, ...o });
+  const mat = (t, o = {}) => new THREE.MeshStandardMaterial({ map: t, bumpMap: null, bumpScale: 0.24, roughness: 0.95, ...o });
   const ACC = { vicolo: finestreLuce(7160, 'vicolo'), blocco: finestreLuce(7161, 'blocco'), cyber: finestreLuce(7162, 'cyber') };
   const conLuci = tipo => ({ emissive: 0xffffff, emissiveMap: ACC[tipo], emissiveIntensity: 0.95, bumpMap: null });   // niente rilievo sulle facciate: da lontano sfarfallava
   const BAGNATO = bagnato(7130);
   const MAT = {
     vicolo: mat(T.vicolo, conLuci('vicolo')), blocco: mat(T.blocco, conLuci('blocco')), cyber: mat(T.cyber, { roughness: 0.8, ...conLuci('cyber') }), fabbrica: mat(T.fabbrica),
     cem: mat(T.cem), cem2: mat(T.cem2), pietra: mat(T.pietra), osso: mat(T.osso, { roughness: 0.85 }), rug: mat(T.rug, { metalness: 0.45, roughness: 0.7 }), legno: mat(T.legno),
-    sel: mat(T.sel, { roughness: 1, roughnessMap: BAGNATO, metalness: 0, bumpScale: 0.5 }), asf: mat(T.asf, { roughness: 1, roughnessMap: BAGNATO, metalness: 0, bumpScale: 0.45 }),   // bagnati a chiazze: dove e' liscio ci si specchiano le luci, dove e' asciutto no
+    sel: mat(T.sel, { roughness: 1, roughnessMap: BAGNATO, metalness: 0, bumpScale: 0.5 }), asf: mat(T.asf, { bumpMap: hi?T.asf:null, roughness: 1, roughnessMap: BAGNATO, metalness: 0, bumpScale: 0.45 }),   // bagnati a chiazze: dove e' liscio ci si specchiano le luci, dove e' asciutto no
     ferro: mat(T.met, { metalness: 0.55, roughness: 0.6 }), ferroR: mat(T.metR, { metalness: 0.5, roughness: 0.65 }),
     buio: mat(T.sporco, { color: 0x3a3632, roughness: 1 }),
     sagoma: new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.72 }),
@@ -532,7 +533,7 @@ export async function buildFuori(scene, ctx) {
     man: T.man.map(t => new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.05, roughness: 0.95, side: THREE.DoubleSide })),
     cart: T.cart.map(t => new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.05, roughness: 0.9, side: THREE.DoubleSide }))
   };
-  const C = cantiere(), detriti = [];
+  const C = cantiere(64,true), detriti = [];
   const candCase = [], impronte = [];   // i palazzi col piano terra visitabile (le case dove si entra); le impronte di tutti
   let DY = 0;   // quando si costruisce nella valle (la Edward): tutto 14 m piu' giu'
   const add = (geo, m, lontano) => { if (DY) geo.translate(0, DY, 0); return C.add(geo, m, lontano); };
@@ -678,7 +679,7 @@ export async function buildFuori(scene, ctx) {
   for (let k = 0; k < 6; k++) pozza((r() - 0.5) * 3, 21 + r() * 22, 0.5 + r() * 0.9);
   for (let k = 0; k < 10; k++) add(scatola(0.7, 0.5, 0.45, (r() < 0.5 ? -1 : 1) * 2.75, 3 + r() * 10, 22 + r() * 20), MAT.cem2);   // i condizionatori
   // il cortile: un mucchio, un'auto bruciata, il bidone che brucia, il primo manifesto
-  mucchio(-4.5, 46.5, 6); manif(-5.2, 2.3, 43.03, 0, 0, 1.6); manif(5.4, 2.2, 43.03, 0, 2, 1.4); manif(-6.6, 1.9, 43.03, 0, 3, 1.0);
+  mucchio(-4.5, 46.5, 6); manif(-3.87, 1.87, 43.04, 0, 0, .96); manif(3.88, 1.87, 43.04, 0, 2, .96); manif(-4.9, 1.89, 43.04, 0, 3, .58);
   // le auto abbandonate: la scocca verniciata (scrostata, coi riflessi), i vetri scuri, i fanali, le gomme; qualcuna e' solo ruggine
   const vernici = [0x6a1e1a, 0x22324a, 0xa8a090, 0x2e3a26, 0x4a2a3a], verniceM = new THREE.MeshStandardMaterial({ map: T.metR, color: 0xffffff, metalness: 0.5, roughness: 0.4, envMap: envT, envMapIntensity: 0.7 });
   const vetroA = new THREE.MeshStandardMaterial({ color: 0x08090c, metalness: 0.9, roughness: 0.06, envMap: envT, envMapIntensity: 1.1 });
@@ -1108,7 +1109,7 @@ export async function buildFuori(scene, ctx) {
   // tutte le macerie si urtano: non ci si passa attraverso
   detriti.forEach(([x, z, s2]) => { if (s2 >= 0.45 && dentro(x, z)) colliders.push({ x, z, w: s2 * 1.5, d: s2 * 1.5 }); });
   // le lampadine: tutte in un disegno solo
-  { const bm = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055, 8, 6), bm, Math.max(1, lampadine.length)), m4 = new THREE.Matrix4(), cc = new THREE.Color();
+  { const bm = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), im = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.073,0), bm, Math.max(1, lampadine.length)), m4 = new THREE.Matrix4(), cc = new THREE.Color();
     lampadine.forEach(([x, y, z], i) => { m4.makeTranslation(x, y, z); im.setMatrixAt(i, m4); const v = r(); cc.setHex(v < 0.72 ? 0xffc47a : v < 0.84 ? 0xff4a3a : v < 0.93 ? 0x5ae0ff : 0xff5ad0).multiplyScalar(2.2); im.setColorAt(i, cc); });
     im.count = lampadine.length; im.raycast = () => { }; g.add(im); }
   /* ======================= LE PORTE DELLE CASE: le stanze corrotte =======================
@@ -1208,6 +1209,7 @@ export async function buildFuori(scene, ctx) {
     window.__autoF = n;
   }
   const tessere = C.chiudi(g, hi);
+  const vistaCitta=creaVista(tessere,hi);
   tessere.forEach(m => { ostacoli.push(m); if (!m.material.transparent && !m.userData.lontano) vista.push(m); });
   const ist = (geo, m2, lista, conv, ombra) => { if (!lista.length) return null; const im = new THREE.InstancedMesh(geo, m2, lista.length); lista.forEach((x, i) => im.setMatrixAt(i, conv(x))); im.castShadow = hi && ombra; im.receiveShadow = true; im.computeBoundingSphere(); g.add(im); return im; };
   /* LE MARGHERITE MORTE: erano il 75% dei triangoli di ogni fotogramma (12 mila l'una, coi vertici ripetuti per ogni
@@ -1237,19 +1239,19 @@ export async function buildFuori(scene, ctx) {
   });
   const mortiT = { t: 0, x: 1e9, z: 1e9 };
   const aggiornaMorti = (cam, subito) => {
-    if (!subito && Math.abs(cam.x - mortiT.x) < 2 && Math.abs(cam.z - mortiT.z) < 2) return; mortiT.x = cam.x; mortiT.z = cam.z;
+    if (!subito && Math.abs(cam.x - mortiT.x) < .85 && Math.abs(cam.z - mortiT.z) < .85) return; mortiT.x = cam.x; mortiT.z = cam.z;
     for (const L of mortiLod) {
       let nv = 0, nl = 0;
       L.lista.forEach((m2, i) => { const d=Math.hypot(L.pos[i].x-cam.x,L.pos[i].z-cam.z);
-        if(d>(hi?56:36))return;
-        const vicino=d<(hi?10:7);
+        if(d>(hi?42:30))return;
+        const vicino=d<(hi?5.3:3.6);
         if(!vicino&&!L.lontano)return;
         if (vicino) L.vicino.setMatrixAt(nv++, m2); else L.lontano.setMatrixAt(nl++, m2); });
       for (const [im, c] of [[L.vicino, nv], [L.lontano, nl]]) { if (!im) continue; im.count = c; im.visible = c > 0; im.instanceMatrix.needsUpdate = true; if (c) im.computeBoundingSphere(); }
     }
   };
   aggiornaMorti({ x: 0, z: 50 }, true);
-  ist(new THREE.DodecahedronGeometry(1, 0), MAT.cem2, detriti.flatMap(([x, z, s2]) => Array.from({ length: 4 }, () => [x + (r() - 0.5) * s2 * 2, z + (r() - 0.5) * s2 * 2, s2 * (0.25 + r() * 0.5)])), ([x, z, s2]) => new THREE.Matrix4().compose(new THREE.Vector3(x, terra(x, z) + s2 * 0.25, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 3, r() * 3, r() * 3)), new THREE.Vector3(s2 * (1 + r()), s2 * (0.45 + r() * 0.45), s2 * (1 + r()))), true);
+  ist(new THREE.IcosahedronGeometry(1, 0), MAT.cem2, detriti.flatMap(([x, z, s2]) => Array.from({ length: 4 }, () => [x + (r() - 0.5) * s2 * 2, z + (r() - 0.5) * s2 * 2, s2 * (0.25 + r() * 0.5)])), ([x, z, s2]) => new THREE.Matrix4().compose(new THREE.Vector3(x, terra(x, z) + s2 * 0.25, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 3, r() * 3, r() * 3)), new THREE.Vector3(s2 * (1 + r()), s2 * (0.45 + r() * 0.45), s2 * (1 + r()))), true);
   await tick();
 
   /* ======================= IL CIELO: nuvole vive, il tramonto, l'Occhio ======================= */
@@ -1331,7 +1333,7 @@ export async function buildFuori(scene, ctx) {
   // le ombre ferme: il centro dell'ombra va a passi di un pixel della sua mappa (sul piano visto dal sole), cosi' camminando i bordi non tremano
   const ombraX = new THREE.Vector3(), ombraY = new THREE.Vector3(), ombraP = new THREE.Vector3();
   const ombraPasso = hi ? 56 / 1024 : 0;
-  const nebbia = new THREE.FogExp2(0x6a5a4e, hi ? .0095 : .0135);   // l'aria: le cose lontane si sciolgono nella foschia, come nella realta'
+  const nebbia = new THREE.FogExp2(0x6a5a4e, hi ? .016 : .021);   // l'aria: le cose lontane si sciolgono nella foschia, come nella realta'
   // l'occhio ti illumina: un cono di luce pallida che ti segue
   const sguardo = new THREE.SpotLight(0xffe4cc, 3, 0, 0.07, 0.85, 0); g.add(sguardo, sguardo.target);
   // i lampioni: gialli, qualcuno rosso, qualcuno sfarfalla, qualcuno morto; le luci vere vanno ai piu' vicini
@@ -1374,6 +1376,18 @@ export async function buildFuori(scene, ctx) {
     aloni.setMatrixAt(i,posAlone.matrix);aloni.setColorAt(i,l.colore);
   });
   aloni.raycast=()=>{};g.add(aloni);
+  const atmosfera=segnaletica(g,terra,aloni.material.map,T.fumo,sibilo);
+  // Un solo ramo del suono della pioggia, filtrato e orientato verso la grata più vicina.
+  let sfiato=null;
+  function sibilo(t,dx,dz,d){
+    if(!sfiato||AC.state!=='running')return;
+    const a=AC.currentTime;
+    if(a<sfiato.prossimo)return;
+    sfiato.prossimo=a+.06;
+    const y=yawCam(), lato=(dx*Math.cos(y)-dz*Math.sin(y))/Math.max(1,d);
+    sfiato.pan.pan.setTargetAtTime(Math.max(-.9,Math.min(.9,lato)),a,.055);
+    sfiato.vol.gain.setTargetAtTime(.034*(1-d/8)**2*(.76+.24*Math.sin(t*1.52)),a,.13);
+  }
   const NL = hi ? 4 : 2, luciL = Array.from({ length: NL }, () => { const l = new THREE.PointLight(0xffa848, 0, 15, 1.4); g.add(l); return l; });
   // il fuoco: i bidoni che bruciano
   const fiammaM = new THREE.SpriteMaterial({ map: T.fiamma, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
@@ -1409,8 +1423,15 @@ export async function buildFuori(scene, ctx) {
   const suonoPioggia = on => {
     try {
       if (on && !rumoreP) rumoreP = creaRumoreP();
-      if (on && !pioSuono && rumoreP) { const n = AC.createBufferSource(); n.buffer = rumoreP; n.loop = true; const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900; const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000; const gn = AC.createGain(); gn.gain.value = 0; n.connect(hp).connect(lp).connect(gn).connect((ctx.listener.getInput ? ctx.listener.getInput() : AC.destination)); n.start(); gn.gain.linearRampToValueAtTime(0.012, AC.currentTime + 2.5); pioSuono = { n, gn, lp }; }
-      else if (!on && pioSuono) { const s2 = pioSuono; pioSuono = null; s2.gn.gain.linearRampToValueAtTime(0, AC.currentTime + 0.6); setTimeout(() => { try { s2.n.stop(); } catch (e) { } }, 800); }
+      if (on && !pioSuono && rumoreP) { const n = AC.createBufferSource(); n.buffer = rumoreP; n.loop = true; const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900; const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000; const gn = AC.createGain(); gn.gain.value = 0; n.connect(hp).connect(lp).connect(gn).connect((ctx.listener.getInput ? ctx.listener.getInput() : AC.destination)); n.start(); gn.gain.linearRampToValueAtTime(0.012, AC.currentTime + 2.5); pioSuono = { n, gn, lp };
+        if(AC.createStereoPanner){
+          const pan=AC.createStereoPanner(),vol=AC.createGain(),filtro=AC.createBiquadFilter();
+          filtro.type='bandpass';filtro.frequency.value=1830;filtro.Q.value=.85;vol.gain.value=0;
+          n.connect(filtro).connect(pan).connect(vol).connect(ctx.listener.getInput());
+          sfiato={pan,vol,prossimo:0};
+        }
+      }
+      else if (!on && pioSuono) { const s2 = pioSuono; pioSuono = null; if(sfiato){sfiato.vol.gain.setTargetAtTime(0,AC.currentTime,.045);sfiato=null} s2.gn.gain.linearRampToValueAtTime(0, AC.currentTime + 0.6); setTimeout(() => { try { s2.n.stop(); } catch (e) { } }, 800); }
     } catch (e) { }
   };
   let rumoreP = null; const creaRumoreP = () => { try { const b = AC.createBuffer(1, AC.sampleRate * 4, AC.sampleRate), d = b.getChannelData(0); let v = 0; for (let i = 0; i < d.length; i++) { v = v * 0.6 + (Math.random() * 2 - 1) * 0.4; d[i] = v * (Math.random() < 0.0015 ? 4 : 1); } return b; } catch (e) { return null; } };
@@ -2738,11 +2759,17 @@ export async function buildFuori(scene, ctx) {
   const NOMI = [['il cortile · il bunker', 0, 50], ['via dei manifesti', 0, 31], ['la piazza dello schermo', -2, 2], ['la chiesa', 0, -28], ['via delle ossa', -40, 0], ['il belvedere', -61, -9], ['il mercato', -45, 43], ['quartiere dei neon', 49, 61], ['via del cortile', 38, 50.5], ['via bassa', 46, 31], ['la rampa', -83, 8], ['EDWARD INDUSTRIES', -175, -18], ['viale Edward', -140, 9], ['via delle presse', -125, -40], ['via dei forni', -150, 40], ...STANZE_E];
   const hudM = document.createElement('canvas'); hudM.width = hudM.height = 184; hudM.style.cssText = 'position:fixed;right:14px;top:44px;width:184px;height:184px;z-index:11;pointer-events:none;display:none;border-radius:50%;box-shadow:0 0 0 2px rgba(255,40,30,.55),0 0 18px rgba(255,30,20,.35)';
   const grandeM = document.createElement('canvas'); grandeM.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;pointer-events:none;display:none;max-width:92vw;max-height:86vh;box-shadow:0 0 0 2px rgba(255,40,30,.6),0 0 40px rgba(0,0,0,.8)';
+  hudM.style.boxShadow='0 0 0 1px #91e5eb88,0 6px 25px #0007';
+  hudM.style.width=hudM.style.height='clamp(108px,16vh,152px)';
+  hudM.style.opacity='.79';
   document.body.appendChild(hudM); document.body.appendChild(grandeM);
   let mappaAperta = false, mappaT = 0;
+  const quartiere=document.createElement('div');
+  quartiere.style.cssText='position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(50px + clamp(108px,16vh,152px));padding:4px 8px;color:#d4ffff;background:#061925bb;border-right:2px solid #6be8f6;letter-spacing:1px;font:600 11px Inconsolata,monospace;pointer-events:none;z-index:11;display:none';
+  document.body.appendChild(quartiere);
   // sul telefono non c'e' la M: si tocca la mappina per aprire quella grande, e la grande per chiuderla (e la mappina e' piu' piccola: lo schermo e' stretto)
   if (telefonoF) {
-    hudM.style.width = hudM.style.height = '132px'; hudM.style.top = 'calc(66px + env(safe-area-inset-top, 0px))'; hudM.style.pointerEvents = 'auto'; hudM.style.touchAction = 'manipulation';
+    hudM.style.width = hudM.style.height = 'clamp(78px,11vh,98px)'; hudM.style.top = 'calc(56px + env(safe-area-inset-top, 0px))'; hudM.style.pointerEvents = 'auto'; hudM.style.touchAction = 'manipulation';
     grandeM.style.pointerEvents = 'auto'; grandeM.style.touchAction = 'manipulation';
     ['pointerdown', 'mousedown', 'touchstart'].forEach(t => {
       hudM.addEventListener(t, e => { e.stopPropagation(); if (t === 'pointerdown') { mappaAperta = !mappaAperta; grandeM.style.display = mappaAperta ? 'block' : 'none'; } });
@@ -2755,6 +2782,13 @@ export async function buildFuori(scene, ctx) {
     const x0 = sotto ? FX0 : MX0, z0 = sotto ? FZ0 : MZ0, s = sotto ? FS : MS, yaw = yawCam();
     const vivi = O.nemici.filter(n => !n.morto && !n.lontana);
     if (!grande) {
+      if(!telefonoF){
+        let distanza=Infinity,nome='';
+        for(const [via,x,z] of NOMI){const d=(cam.x-x)**2+(cam.z-z)**2;if(d<distanza){distanza=d;nome=via}}
+        const testo=sotto?'FOGNE':nome.toUpperCase();
+        if(quartiere.textContent!==testo)quartiere.textContent=testo;
+        quartiere.style.display=hudM.style.display;
+      }
       const f = hudM.getContext('2d'), R = 92, zoom = sotto ? 1.4 : 2.2;
       f.clearRect(0, 0, 184, 184); f.save(); f.beginPath(); f.arc(R, R, R - 1, 0, 7); f.clip(); f.fillStyle = '#080406'; f.fillRect(0, 0, 184, 184);
       f.translate(R, R); f.rotate(yaw); f.scale(zoom / s, zoom / s); f.translate(-(cam.x - x0) * s, -(cam.z - z0) * s); f.globalAlpha = 0.92; f.drawImage(P, 0, 0); f.globalAlpha = 1;
@@ -2762,13 +2796,11 @@ export async function buildFuori(scene, ctx) {
       f.fillStyle = '#ffd24a'; TOMBINI.forEach(([tx, tz]) => { const X = ((sotto ? FX + tx : tx) - x0) * s, Z = (tz - z0) * s; f.beginPath(); f.arc(X, Z, 1.2 * s, 0, 7); f.fill(); });
       f.fillStyle = '#ff2a1a'; vivi.forEach(n => { const p = n.g.position; f.beginPath(); f.arc((p.x - x0) * s, (p.z - z0) * s, 0.9 * s, 0, 7); f.fill(); });
       LV && LV.segni(f, x0, z0, s, sotto, false);   // il lavoro: un rombo verde
-      // i nomi delle vie vicine, sempre dritti
-      if (!sotto) { f.font = 'italic 11px Georgia,serif'; f.textAlign = 'center'; f.textBaseline = 'middle'; NOMI.forEach(([tn, x, z]) => { if (Math.hypot(x - cam.x, z - cam.z) > 46) return; f.save(); f.translate((x - x0) * s, (z - z0) * s); f.scale(s / zoom, s / zoom); f.rotate(-yaw); f.fillStyle = 'rgba(0,0,0,.75)'; f.fillText(tn, 1, 1); f.fillStyle = '#f4e8dc'; f.fillText(tn, 0, 0); f.restore(); }); }
       f.restore();
       // chi gioca: la freccia, sempre in su
       f.fillStyle = '#fff'; f.strokeStyle = '#ff2a1a'; f.lineWidth = 2; f.beginPath(); f.moveTo(R, R - 9); f.lineTo(R + 6, R + 7); f.lineTo(R, R + 3); f.lineTo(R - 6, R + 7); f.closePath(); f.fill(); f.stroke();
       // il nord: dove sta l'occhio
-      f.fillStyle = '#ff5a4a'; f.font = 'bold 13px Consolas,monospace'; f.textAlign = 'center'; f.textBaseline = 'middle'; f.fillText('N', R + Math.sin(yaw) * (R - 12), R - Math.cos(yaw) * (R - 12));
+      f.fillStyle = '#98faff'; f.font = 'bold 19px Consolas,monospace'; f.textAlign = 'center'; f.textBaseline = 'middle'; f.fillText('N', R + Math.sin(yaw) * (R - 12), R - Math.cos(yaw) * (R - 12));
       return;
     }
     const W = P.width, H = P.height, f = grandeM.getContext('2d'), GZ = 2; if (grandeM.width !== (W + 40) * GZ || grandeM.height !== (H + 70) * GZ) { grandeM.width = (W + 40) * GZ; grandeM.height = (H + 70) * GZ; grandeM.style.width = 'min(92vw, calc(84vh * ' + ((W + 40) / (H + 70)).toFixed(3) + '))'; } f.setTransform(GZ, 0, 0, GZ, 0, 0);
@@ -2806,13 +2838,13 @@ export async function buildFuori(scene, ctx) {
   // A PEZZI: quello che e' solo sfondo si costruisce dopo che sei entrato, un pezzo per fotogramma
   setTimeout(async () => { for (const f of DOPO) { await new Promise(res => requestAnimationFrame(() => res())); try { await f(); } catch (e) { console.error(e); } } }, 1500);
   const AB = abbellisci({ g, hi, impronte, dentro, libero, terra, quotaSuolo, colliders, ostacoli, vista, CITTA, MERCATO, EDWARD, YE, TOMBINI, FX, PX, cantiere, scatola, cilindro, sposta, pulisci, MAT, T, nebbia, scene, porte: PORTE });
-  const LP = luciVere(g, hi ? 6 : 3);
+  const LP = luciVere(g, hi ? 4 : 2);
   /* I ROBOT DA LONTANO: erano sempre disegnati tutti, anche i 28 che dormono nei covi dei palazzi a 700 m (≈1300 chiamate
      di disegno per niente). Ora: i pezzi piccoli (dita, tasche, lacci, viti) solo da vicino, dove si vedono; quelli dei
      covi solo quando sei nei palazzi; quelli in strada fin dove la nebbia li lascia vedere. Non cambia quello che vedi. */
   const lodB = { t: 0 };
   // un pezzo di raggio r sparisce quando, a schermo pieno su un monitor alto 1080 px, sarebbe meno di 2 px (d > 690 r)
-  const LOD_R = [0.05, 0.075, 0.11], LOD_D = hi ? [19,32,49] : [12,22,34];
+  const LOD_R = [0.05, 0.075, 0.11], LOD_D = hi ? [11,21,34] : [8,15,24];
   const pezziPiccoli = b => {
     if (b.lod0) return b.lod0;
     const tieni = new Set([b.sch, b.nucleo, ...(b.saccaParti || [])]), L = { liste: [[], [], []], liv: 0 };
@@ -2825,7 +2857,7 @@ export async function buildFuori(scene, ctx) {
     for (const b of banditi) {
       if (!b.g.parent) continue;
       const d = Math.hypot(b.g.position.x - cam.x, b.g.position.z - cam.z);
-      b.g.visible = b.covo && !b.fuori ? d < 45 : d < Math.min(fd,hi?95:72);
+      b.g.visible = b.covo && !b.fuori ? d < 45 : d < Math.min(fd,hi?70:55);
       const L = pezziPiccoli(b), liv = LOD_D.filter(x => d > x).length;   // 0: tutto; 1: via i pezzi sotto i 10 cm; 2: sotto i 15; 3: sotto i 22
       if (liv !== L.liv) { L.liv = liv; L.liste.forEach((l, k) => l.forEach(me => { me.visible = k >= liv; })); }
     }
@@ -2867,7 +2899,7 @@ export async function buildFuori(scene, ctx) {
         b=o.geometry.boundingBox.clone().applyMatrix4(o.matrix);distanze.set(o,b);
       }
       const dx=Math.max(0,b.min.x-cam.x,cam.x-b.max.x), dz=Math.max(0,b.min.z-cam.z,cam.z-b.max.z);
-      const limite=o.userData.lontano?240:hi?155:106;
+      const limite=o.userData.lontano?172:hi?118:87;
       if(dx*dx+dz*dz>limite*limite)o.layers.disable(0);else o.layers.enable(0);
     }
   }
@@ -2877,6 +2909,9 @@ export async function buildFuori(scene, ctx) {
   };
   /* LE IMMAGINI IN ANTICIPO: la scheda video riceve un'immagine solo la prima volta che la vedi, e quel fotogramma scatta
      (girando l'angolo, entrando in una via nuova). Finito di costruire, le si manda tutte, due per fotogramma, mentre cammini */
+  const comparse=folla(g,hi);
+  const armaVista=ctx.camera.children.find(c=>c.name==='arma');
+  let riparo=0;
   let daCaricare = [], ombraT = 0;
   const preparaImmagini = () => {
     const viste = new Set(), K = ['map', 'emissiveMap', 'bumpMap', 'roughnessMap', 'alphaMap', 'normalMap', 'metalnessMap', 'aoMap', 'lightMap'];
@@ -2887,6 +2922,8 @@ export async function buildFuori(scene, ctx) {
   // finito di costruire a pezzi: le luci e le zone si contano, e i materiali nuovi passano subito dalla scheda video (non al primo sguardo, a scatti)
   DOPO.push(() => { LP.cerca(); classifica(); preparaImmagini(); if (g.visible && ctx.precompila) ctx.precompila(); });
   return {
+    primaDisegno(camera){comparse.prima(camera,qui,O.nemici,banditi)},
+    dopoDisegno:comparse.dopo,
     Y, group: g, interact, nodes, colliders, entry, libero: (x, z) => { const ok = liberoP(x, z); if (!ok && !liberoP(qui.x, qui.z) && dentro(x, z)) return true; return ok; },   // se per caso si e' gia' dentro qualcosa, si puo' uscire
     benvenuto: 'fuori. la guerra contro Dio è finita, e nessuno ha vinto. l\'occhio è a nord: non guardarlo troppo.',
     bounds: { x0: -195, x1: 66, z0: -50, z1: 80 },
@@ -2902,7 +2939,7 @@ export async function buildFuori(scene, ctx) {
         if (!Object.values(A.armi).some(s2 => s2.presa)) setTimeout(() => { if (A.stanza === stanza && !A.arma) A.prendi('pistola'); }, 2200);
         say && setTimeout(() => say(telefonoF ? 'tocca dove vuoi sparare · ARMA cambia · PRESA afferra · la mano usa · tocca la mappa per aprirla' : 'tasto sinistro spara · tasto destro (o C) mira · R ricarica · 1 2 3 le armi · spazio salta · F usa · M la mappa · i tombini portano nelle fogne'), 6000);
       }
-      else { if (ctx.renderer) ctx.renderer.shadowMap.autoUpdate = true; MV.attiva(false); LV.attiva(false); spegniEl.style.display = 'none'; assEl.style.display = 'none'; rumoreEl.style.display = 'none'; if (disco) fermaDisco(); scene.fog = nebbiaPrima; if (A.stanza === stanza) A.stanza = null; A.mostra(false); if (fovPrima) { cam0.fov = fovPrima; if (nearPrima) cam0.near = nearPrima; cam0.updateProjectionMatrix(); } ventoSuono(false); accendi(false); M.attiva(false); occhioHud.style.display = 'none'; suonoPioggia(false); hudM.style.display = 'none'; grandeM.style.display = 'none'; mappaAperta = false; luciFo.forEach(l => { l.intensity = 0; }); try { speechSynthesis.cancel(); } catch (e) { } }
+      else { quartiere.style.display='none'; if (ctx.renderer) ctx.renderer.shadowMap.autoUpdate = true; MV.attiva(false); LV.attiva(false); spegniEl.style.display = 'none'; assEl.style.display = 'none'; rumoreEl.style.display = 'none'; if (disco) fermaDisco(); scene.fog = nebbiaPrima; if (A.stanza === stanza) A.stanza = null; A.mostra(false); if (fovPrima) { cam0.fov = fovPrima; if (nearPrima) cam0.near = nearPrima; cam0.updateProjectionMatrix(); } ventoSuono(false); accendi(false); M.attiva(false); occhioHud.style.display = 'none'; suonoPioggia(false); hudM.style.display = 'none'; grandeM.style.display = 'none'; mappaAperta = false; luciFo.forEach(l => { l.intensity = 0; }); try { speechSynthesis.cancel(); } catch (e) { } }
     },
     update(t, dt, camera, renderer) {
       if (!g.visible) { if (renderer) renderer.shadowMap.autoUpdate = true; return; }
@@ -2913,6 +2950,16 @@ export async function buildFuori(scene, ctx) {
       const yTerra = Y + 1.6 + terra(cam.x, cam.z);
       camera.position.y = saltoY > 0 ? yTerra + saltoY : camera.position.y + (yTerra - camera.position.y) * Math.min(1, dt * 10);
       A.update(t, dt); E.update(dt);
+      if(armaVista?.visible){
+        const y=yawCam(), distanza=/fucile|carabina|mitra|lanciagranate/.test(A.arma)?.84:.51;
+        const vicino=!libero(cam.x-Math.sin(y)*distanza,cam.z-Math.cos(y)*distanza);
+        const vuole=vicino && !A.miraSu && A.stato==='pronta'?1:0;
+        riparo+=(vuole-riparo)*(1-Math.exp(-dt*14));
+        armaVista.rotation.x+=riparo*.59;
+        armaVista.rotation.z+=riparo*.19;
+        armaVista.position.z+=riparo*.045;
+        armaVista.position.y-=riparo*.044;
+      }else riparo=0;
       O.update(t, dt, cam, true);
       MV.update(t, dt, cam);
       LV.update(t, dt, cam);
@@ -2928,12 +2975,12 @@ export async function buildFuori(scene, ctx) {
       ombraP.set(cam.x, 0, cam.z);
       if (ombraPasso) { ombraX.set(SOLE.z, 0, -SOLE.x).normalize(); ombraY.crossVectors(SOLE, ombraX); const u = Math.round(ombraP.dot(ombraX) / ombraPasso) * ombraPasso, v = Math.round(ombraP.dot(ombraY) / ombraPasso) * ombraPasso, w = ombraP.dot(SOLE); ombraP.copy(ombraX).multiplyScalar(u).addScaledVector(ombraY, v).addScaledVector(SOLE, w); }
       sole.target.position.copy(ombraP); sole.position.copy(ombraP).addScaledVector(SOLE, 90); sole.target.updateMatrixWorld();
-      sole.color.copy(col1.setHex(0xff753d).lerp(col2.setHex(0xffd5ab), k)); // quando suona tg0 si fa notte: piano, in qualche secondo, e piano torna il tramonto
+      sole.color.copy(col1.setHex(0xff753d).lerp(col2.setHex(0xffbf89), k)); // quando suona tg0 si fa notte: piano, in qualche secondo, e piano torna il tramonto
       notteK += ((disco ? 1 : 0) - notteK) * Math.min(1, dt * 0.5); cieloU.notte.value = notteK;
       sole.intensity = (1.3 + 1.5 * k) * (1 - 0.88 * notteK);
-      emi.intensity = (0.55 + 0.4 * k) * (1 - 0.55 * notteK) + lampo * 2.5; nebbia.color.setRGB(0.135, 0.22, 0.34).lerp(col2.setRGB(0.84, 0.39, 0.21), 0.17 + 0.1 * (1 - k)).multiplyScalar(0.92).lerp(col2.setRGB(0.05, 0.035, 0.07), notteK);
+      emi.intensity = (0.55 + 0.4 * k) * (1 - 0.55 * notteK) + lampo * 2.5; nebbia.color.setRGB(0.048, 0.164, 0.243).lerp(col2.setRGB(0.84, 0.39, 0.21), 0.06 + 0.12 * (1 - k)).multiplyScalar(0.92).lerp(col2.setRGB(0.05, 0.035, 0.07), notteK);
       veloM.color.copy(nebbia.color).multiplyScalar(1.15);   // il colore dell'orizzonte del cielo: cosi' le sagome lontane non sembrano ritagliate
-      { const inF = !!(FE && FE.dentro(cam.x, cam.z)); inFab += ((inF ? 1 : 0) - inFab) * Math.min(1, dt * 3); emi.color.setHex(0x91abcd).lerp(colFabC, inFab); emi.groundColor.setHex(0x53404a).lerp(colFabT, inFab); if (inFab > 0.01) { emi.intensity += (1.05 - emi.intensity) * inFab; sole.intensity *= 1 - 0.7 * inFab; } veloM.opacity = 0.38 * (1 - inFab); if (eraFogna === 'strada') scene.fog = inFab > 0.5 ? nebbiaE : nebbia; }   // nella fabbrica: buio, l'aria ferma
+      { const inF = !!(FE && FE.dentro(cam.x, cam.z)); inFab += ((inF ? 1 : 0) - inFab) * Math.min(1, dt * 3); emi.color.setHex(0x88c4ee).lerp(colFabC, inFab); emi.groundColor.setHex(0x48516a).lerp(colFabT, inFab); if (inFab > 0.01) { emi.intensity += (1.05 - emi.intensity) * inFab; sole.intensity *= 1 - 0.7 * inFab; } veloM.opacity = 0.38 * (1 - inFab); if (eraFogna === 'strada') scene.fog = inFab > 0.5 ? nebbiaE : nebbia; }   // nella fabbrica: buio, l'aria ferma
       AB.update(t, dt, cam, Math.max(1 - k, notteK));   // gli abbellimenti: il vento, le pozze, le finestre, la nebbia per zona
       // i lampi: due o tre colpi di luce nelle nuvole, poi il tuono
       lampoT -= dt; if (lampoT <= 0) { lampoT = 25 + Math.random() * 40; lampoSeq = 2 + (Math.random() * 2 | 0); tuono(0.2, 1 + Math.random() * 2); }
@@ -2982,7 +3029,12 @@ export async function buildFuori(scene, ctx) {
       luceTV.intensity = 6 + Math.random() * 3;
       fumi.forEach(s2 => { const u = s2.userData; u.t = (u.t + dt * 0.03) % 1; s2.position.set(u.p.x + u.t * 20 + Math.sin(u.t * 5 + u.k) * 2, u.p.y + u.t * 32, u.p.z + u.t * 6); const sc = 5 + u.t * 18; s2.scale.set(sc, sc, 1); });
       { const a = pulv.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 3) { a[i] += (Math.sin(t * 0.3 + i) * 0.15 + 0.25) * dt; a[i + 1] += Math.sin(t * 0.5 + i * 0.7) * 0.05 * dt - 0.03 * dt; if (Math.abs(a[i] - cam.x) > 25 || Math.abs(a[i + 2] - cam.z) > 25 || a[i + 1] < 0) { a[i] = cam.x + (Math.random() - 0.5) * 50; a[i + 1] = Math.random() * 14; a[i + 2] = cam.z + (Math.random() - 0.5) * 50; } } pulv.geometry.attributes.position.needsUpdate = true; }
-      if (vento) vento.gn.gain.value += ((cam.x < -55 ? 0.08 : 0.045) - vento.gn.gain.value) * dt;   // al belvedere il vento e' piu' forte
+      if(vento){
+        const chiuso=cam.x>FX-100||cam.x<PX+200||!!casaQui||inFab>.5;
+        const vicolo=Math.abs(cam.x)<3&&cam.z>19&&cam.z<43;
+        vento.gn.gain.value+=((chiuso?.006:vicolo?.023:cam.x< -55?.075:.043)-vento.gn.gain.value)*dt*2;
+        vento.f.frequency.value+=((chiuso?130:vicolo?275:475)-vento.f.frequency.value)*dt*2;
+      }   // al belvedere il vento e' piu' forte
 
       /* il video: lo schermo grande sempre; gli altri video vanno agli schermi che vedi meglio (cartelloni, facciate, televisori) */
       if (renderer && acceso) {
@@ -3026,13 +3078,17 @@ export async function buildFuori(scene, ctx) {
       if (assegnaN <= 0) { assegnaN = 0.4; insegneVicine = sottoT ? [] : insegne.filter(s2 => Math.abs(s2.p.x - cam.x) < 26 && Math.abs(s2.p.z - cam.z) < 26).sort((a2, b2) => a2.p.distanceToSquared(cam) - b2.p.distanceToSquared(cam)).slice(0, NN); luciN.forEach((l, i) => { const s2 = insegneVicine[i]; if (s2) { l.position.copy(s2.p); l.color.copy(s2.col); } else l.intensity = 0; }); }
       const guasto = Math.sin(t * 2.3) > 0.85 || Math.random() < 0.03; neonG.opacity = guasto ? 0.12 + Math.random() * 0.25 : 1;
       insegneVicine.forEach((s2, i) => { luciN[i].intensity = (s2.g && guasto ? 0.5 : 7) * (0.95 + Math.sin(t * 60 + i) * 0.05); });
-      mappaT -= dt; if (mappaT <= 0) { mappaT = 0.1; disegnaHud(cam, false); if (mappaAperta) disegnaHud(cam, true); }
+      mappaT -= dt; if (mappaT <= 0) { mappaT = 0.14; disegnaHud(cam, false); if (mappaAperta) disegnaHud(cam, true); }
       // le ombre del sole: un fotogramma si' e uno no (la mappa resta ferma nel mondo, il sole gira in dieci minuti: non si vede, e costava un terzo della scheda video)
-      if (renderer) { const sm = renderer.shadowMap; sm.autoUpdate = false; ombraT-=dt; if(ombraT<=0){sm.needsUpdate=true;ombraT=.085;} }
+      if (renderer) { const sm = renderer.shadowMap; sm.autoUpdate = false; ombraT-=dt; if(ombraT<=0){sm.needsUpdate=true;ombraT=.16;} }
       if (daCaricare.length && renderer && renderer.initTexture) for (let i = 0; i < 2 && daCaricare.length; i++) { try { renderer.initTexture(daCaricare.pop()); } catch (e) { } }
-      visibilitaStrada(cam);
+
       aggiornaMorti(cam); lodBanditi(dt, cam); zonaVista(cam.x > FX - 100 ? 'fogna' : cam.x < PX + 200 ? 'casa' : 'strada');
-      if(aloni.visible && zonaOra==='strada'){
+      visibilitaStrada(cam);
+      if(zonaOra!=='strada'&&sfiato)sibilo(t,0,0,8);
+      if(zonaOra==='strada'){
+        vistaCitta(cam,camera,g);
+        atmosfera(t,cam,camera);
         for(let i=0;i<lampioni.length;i++){
           const l=lampioni[i];aloni.setColorAt(i,col1.copy(l.colore).multiplyScalar(Math.min(1,l.lv)));
         }

@@ -127,6 +127,7 @@ export function creaCorpo(camera, { ombre = false, opz = () => ({}) } = {}) {
   const tutti = []; corpo.traverse(o => { if (o.isMesh) { tutti.push(o); o.castShadow = !!ombre; o.receiveShadow = false; o.raycast = () => { }; } });
 
   /* ---------------- il movimento ---------------- */
+  let piega=0, frenata=0, lunghezza=0;
   const S = { fase: 0, v: 0, vs: 0, avanti: 1, yawGambe: null, giro: 0, aria: 0, vy: 0, atterra: 0, dip: 0, dipV: 0, bobX: 0, bobY: 0, roll: 0, ampiezza: 0, yPrima: null, pPrima: V(), primo: true, resp: 0 };
   const off = V(), dx = V();
   const qRad = new THREE.Quaternion(), eP = new THREE.Euler();
@@ -139,7 +140,7 @@ export function creaCorpo(camera, { ombre = false, opz = () => ({}) } = {}) {
   }
 
   // alla fine: si guarda come ti sei mosso, si anima il corpo, si mette l'ondeggiamento
-  function dopo(t, dt, { yaw, pitch, attivo = true, viaggio = false } = {}) {
+  function dopo(t, dt, { yaw, pitch, esterno=false, mira=0, attivo = true, viaggio = false } = {}) {
     const p = camera.position;
     if (S.primo || viaggio || !(dt > 1e-4)) { S.pPrima.copy(p); S.yPrima = p.y; S.primo = false; S.yawGambe = yaw; S.v = 0; corpo.visible = !viaggio; return; }   // il primo fotogramma (dt nullo) e il teletrasporto: niente conti
     if (!Number.isFinite(S.v + S.fase + S.dip + S.dipV + S.vy + S.ampiezza)) Object.assign(S, { fase: 0, v: 0, vy: 0, dip: 0, dipV: 0, ampiezza: 0, aria: 0, vyMin: 0, atterra: 0 });   // per sicurezza: mai un NaN nella telecamera
@@ -213,7 +214,7 @@ export function creaCorpo(camera, { ombre = false, opz = () => ({}) } = {}) {
 
     // LA VISUALE: l'ondeggiamento del passo e la molla dell'atterraggio
     const ondeggia = opz().ondeggia !== false;
-    const kb = ondeggia ? 1 : 0, am = A * (corre ? 1.25 : 1);
+    const kb = ondeggia ? (esterno?1-.83*mira:1) : 0, am = A * (corre ? 1.25 : 1);
     const bY = (Math.cos(S.fase * 2) * -0.5 - 0.5) * 0.034 * am * kb + Math.sin(S.resp * 1.7) * 0.0025 * kb;
     const bX = Math.sin(S.fase) * 0.016 * am * kb;
     S.dipV += (-S.dip * 140 - S.dipV * 16) * dt; S.dip += S.dipV * dt;   // una molla smorzata
@@ -223,6 +224,19 @@ export function creaCorpo(camera, { ombre = false, opz = () => ({}) } = {}) {
     off.set(Math.cos(yaw) * bX, bY + dip, -Math.sin(yaw) * bX);
     // la scossa (un'esplosione, il passo di un gigante): un tremito che si spegne da solo
     if (S.scossa > 0.002) { const k = S.scossa * S.scossa * (ondeggia ? 1 : 0.4); off.x += (Math.random() - 0.5) * 0.09 * k; off.y += (Math.random() - 0.5) * 0.11 * k; off.z += (Math.random() - 0.5) * 0.09 * k; S.roll += (Math.random() - 0.5) * 0.03 * k; S.scossa = Math.max(0, S.scossa - dt * 1.6); }
+    if(esterno && kb && vel>0 && dt<.12){
+      const vx=(dx.x*Math.cos(yaw)-dx.z*Math.sin(yaw))/dt;
+      const vz=(-dx.x*Math.sin(yaw)-dx.z*Math.cos(yaw))/dt;
+      const k=1-Math.exp(-dt*9);
+      piega+=(-THREE.MathUtils.clamp(vx,-5,5)*.004-piega)*k;
+      frenata+=(THREE.MathUtils.clamp(vz-lunghezza,-3,3)*.008-frenata)*k;
+      lunghezza+=(vz-lunghezza)*k;
+    }else{
+      const k=esterno?Math.exp(-dt*10):0;
+      piega*=k;frenata*=k;lunghezza*=k;
+    }
+    S.roll+=piega*kb;
+    off.y-=frenata*kb;
     camera.position.add(off); S.applicato = true;
     camera.rotation.z = S.roll;
 

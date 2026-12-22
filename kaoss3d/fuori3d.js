@@ -17,8 +17,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { buildFuori as fuoriVecchio } from './fuori.js?v=7';
-export * from './fuori.js?v=7';
+import { buildFuori as fuoriVecchio } from './fuori.js?v=8';
+export * from './fuori.js?v=8';
 
 const CARTELLA = new URL('./fuori3d/', import.meta.url).href, VER = '?v=5';
 const SEMPLICI = { chiodi: { color: 0x26262a, roughness: 0.5, metalness: 0.45 }, vetro: { basic: 0xffd8a0 } };
@@ -26,8 +26,8 @@ const SEMPLICI = { chiodi: { color: 0x26262a, roughness: 0.5, metalness: 0.45 },
 function carica(quality) {
   const draco = new DRACOLoader().setDecoderPath(new URL('../vendor/three/examples/jsm/libs/draco/gltf/', import.meta.url).href);
   const loader = new GLTFLoader().setDRACOLoader(draco);
-  const colore = new Promise((ok, no) => new THREE.TextureLoader().load(CARTELLA + (quality.high ? 'fuori-colore' : 'fuori-colore-2k') + '.webp' + VER, t => {
-    t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = quality.high ? 8 : 2; ok(t);
+  const colore = new Promise((ok, no) => new THREE.TextureLoader().load(CARTELLA + ('fuori-colore-2k') + '.webp' + VER, t => {
+    t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = quality.high ? 4 : 2; ok(t);
   }, undefined, no));
   return Promise.all([loader.loadAsync(CARTELLA + 'fuori.glb' + VER), colore]).finally(() => draco.dispose());
 }
@@ -43,7 +43,7 @@ export async function buildFuori(scene, ctx) {
   meshes.forEach(o => {
     const tipo = Object.keys(SEMPLICI).find(k => o.name.startsWith(k));
     if (tipo) { const d = SEMPLICI[tipo]; o.material = semplici[tipo] = semplici[tipo] || (d.basic ? new THREE.MeshBasicMaterial({ color: d.basic, toneMapped: false }) : new THREE.MeshStandardMaterial(d)); }
-    else { o.material = mat; o.castShadow = hi; o.receiveShadow = true; }
+    else { o.material = mat; o.castShadow = hi && !o.name.startsWith("chiodi"); o.receiveShadow = true; }
     o.raycast = () => { };   // si guarda attraverso: non copre le cose da toccare
     o.removeFromParent(); o.updateMatrix(); o.matrixAutoUpdate = false; stanza.group.add(o);
   });

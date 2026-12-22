@@ -3,8 +3,15 @@
 <head>
   <script src="preferenze.js?v=4" data-video></script>
   
-  <link rel="preload" as="fetch" href="kaoss3d/hangar/hangar.glb?v=6" crossorigin>
-  <link rel="preload" as="fetch" href="kaoss3d/hangar/porte.glb?v=6" crossorigin>
+  <script>
+    if(new URLSearchParams(location.search).get('stanza')!=='fuori'){
+      for(const file of ['hangar','porte']){
+        const link=document.createElement('link');
+        link.rel='preload';link.as='fetch';link.crossOrigin='anonymous';
+        link.href='kaoss3d/hangar/'+file+'.glb?v=6';document.head.appendChild(link);
+      }
+    }
+  </script>
   <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
   <script src="audio-spento.js?v=1"></script>
 <meta charset="utf-8">
@@ -191,6 +198,6 @@
   <dialog id="errore3d"><b>liminal.exe · segnale</b><p></p>
     <div><button onclick="riprova3D()">Riprova leggero</button><a href="sito.html">Sito classico</a></div>
   </dialog>
-  <script type="module" onerror="alternativa3D()" src="kaoss3d/main.js?v=58"></script>
+  <script type="module" onerror="alternativa3D()" src="kaoss3d/main.js?v=59"></script>
 </body>
 </html>
