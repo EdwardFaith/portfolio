@@ -18,6 +18,7 @@ import { buildNotte, SUN_FROM } from './notte.js';
 import { buildSala } from './sala.js?v=2';
 import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=3';
 import { buildLive3D } from './live3d.js?v=1';
+import { buildRoom3D } from './sala3d.js?v=1';
 import { buildHangar, Y as CORR_Y } from './hangar.js?v=9';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js';
@@ -74,7 +75,11 @@ async function build() {
   }
   ambito('sala');
   status('i muri…'); await tick();
-  const room = buildRoom(scene);
+  /* il guscio della sala fatto in Blender (con la luce che rimbalza cotta); se non arriva, quello di prima.
+     In cottura delle texture (?cuoci) si fa quello di prima: le sue immagini si contano per numero */
+  let room = null;
+  if (!COTTURA) try { room = await buildRoom3D(scene, quality); } catch (e) { console.warn('sala in Blender non caricata:', e); }
+  if (!room) room = buildRoom(scene);
   // la botola non c'è: alla stanza del live si va dalla porta tra gli spot e le canzoni
   const trap = room.interact.find(i => /botola/.test(i.label)); if (trap) trap.mesh.parent.visible = false;
   const interact = room.interact.filter(i => i !== trap);

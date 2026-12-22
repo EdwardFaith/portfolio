@@ -59,6 +59,14 @@ Dietro, la porta per tornare a liminal.exe. La porta della sala riporta qui.
   e ci rimette sopra proiezione, monitor, casse, conigli, lumache, porta. Se non si carica, torna `cantina.js`.
   Rifare: `blender --background --factory-startup --python kaoss3d/live3d/blender/stanza.py -- --esporta kaoss3d/live3d`
   (circa 8 minuti; `--anteprima foto.png --camera ref,ingresso,sinistra` per le foto di prova).
+- **la sala, il guscio rifatto in Blender**: `kaoss3d/live3d/blender/sala.py` rifa' muri, pavimento e soffitto di
+  `stanza/room.js` con le stesse immagini (`kaoss3d/tex/desktop/sala-*.webp`) e ci mette il ferro (pilastri a H, travi
+  d'acciaio, corrente, lamiera in basso, finestre e porta di ferro, tubo della lampadina). Qui le luci vere restano
+  (lampadina che oscilla, sole rosso con le ombre): Blender cuoce solo il colore (`sala-colore.webp`) e la luce che
+  rimbalza (`sala-luce.webp`, lightMap). `kaoss3d/sala3d.js` la carica e chiama `buildRoom(scene, { guscio: false })`
+  per vetri, tenda, porta e botola; se non arriva, torna la sala di prima. Rifare (mezzo minuto):
+  `blender --background --factory-startup --python kaoss3d/live3d/blender/sala.py -- --esporta kaoss3d/sala3d`.
+  Attenzione: `room.js` salta le sue texture con `salta()` per non spostare i numeri delle immagini cotte.
 
 ### Blocco 3 — IV · Memorie del Cosmo (FATTO: la cameretta cyberpunk, `kaoss3d/cameretta.js`)
 La cameretta di un bambino in un mondo cyberpunk: schermi col codice, neon rossi, un faro che passa,

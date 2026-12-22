@@ -7,7 +7,7 @@
    Muro davanti (z 5): la porta socchiusa (→ il museo).
    ========================================================= */
 import * as THREE from 'three';
-import { wallTextures, floorTextures, ceilingTextures, woodTexture, rng, canvas, toTex, torn, grain } from './tex.js';
+import { wallTextures, floorTextures, ceilingTextures, woodTexture, rng, canvas, toTex, torn, grain, salta } from './tex.js';
 
 export const ROOM = { L: 12, D: 10, H: 4.2, T: 0.25 };
 export const WINDOWS = [
@@ -27,10 +27,18 @@ function wall(L, H, holes, tex, mat) {
   return m;
 }
 
-export function buildRoom(scene) {
+/* opt.guscio === false: muri, pavimento, soffitto, travi, battiscopa, telai delle finestre, telaio della
+   porta e calcinacci non si fanno (arrivano da Blender: kaoss3d/sala3d.js); restano vetri, schegge, tenda,
+   porta, corridoio e botola. Le texture saltate si contano lo stesso (salta): le immagini gia' cotte
+   (kaoss3d/tex) sono in fila per numero, e quelle dopo devono restare al loro posto. */
+export function buildRoom(scene, opt = {}) {
   const { L, D, H, T } = ROOM;
   const colliders = [], interact = [];
   const group = new THREE.Group(); scene.add(group);
+  const pieno = opt.guscio !== false;
+  const hx = -L / 2 + L * 0.72, hz = -D / 2 + D * 0.3;
+  let frameMat;
+  if (pieno) {
 
   const wallMat = t => new THREE.MeshStandardMaterial({ map: t.map, bumpMap: t.bump, bumpScale: 1.3, roughness: 0.93, metalness: 0 });
 
@@ -74,7 +82,6 @@ export function buildRoom(scene) {
   });
   // listelli che pendono dal buco del soffitto
   const lath = new THREE.MeshStandardMaterial({ map: beamWood, roughness: 0.95 });
-  const hx = -L / 2 + L * 0.72, hz = -D / 2 + D * 0.3;
   for (let i = 0; i < 5; i++) {
     const s = new THREE.Mesh(new THREE.BoxGeometry(0.9 - i * 0.1, 0.012, 0.035), lath);
     s.position.set(hx + (i - 2) * 0.12, H - 0.15 - i * 0.08, hz + (i % 2) * 0.2); s.rotation.set(0.2 * i, 0.4 * i, 0.5 + i * 0.25); s.castShadow = true; group.add(s);
@@ -99,13 +106,16 @@ export function buildRoom(scene) {
   });
 
   // finestre: cornici, vetri rotti, schegge, davanzali
-  const frameMat = new THREE.MeshStandardMaterial({ map: woodTexture(5, [70, 66, 58]), roughness: 0.8 });
+  frameMat = new THREE.MeshStandardMaterial({ map: woodTexture(5, [70, 66, 58]), roughness: 0.8 });
+  } else salta(39);   // 4 muri x 8, pavimento 2, soffitto 2, travi, battiscopa, cornici
   const glassTex = crackedGlass(91);
   WINDOWS.forEach((w, wi) => {
     const z = -D / 2 - T / 2, cx = w.x, cy = (w.y0 + w.y1) / 2, ww = w.w, hh = w.y1 - w.y0;
-    const bar = (bw, bh, x, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.08), frameMat); m.position.set(x, y, z + 0.06); m.castShadow = true; group.add(m); };
-    bar(ww, 0.07, cx, w.y0 + 0.035); bar(ww, 0.07, cx, w.y1 - 0.035); bar(0.07, hh, cx - ww / 2 + 0.035, cy); bar(0.07, hh, cx + ww / 2 - 0.035, cy);
-    bar(0.05, hh, cx, cy); bar(ww, 0.05, cx, cy + hh * 0.08);
+    if (pieno) {
+      const bar = (bw, bh, x, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.08), frameMat); m.position.set(x, y, z + 0.06); m.castShadow = true; group.add(m); };
+      bar(ww, 0.07, cx, w.y0 + 0.035); bar(ww, 0.07, cx, w.y1 - 0.035); bar(0.07, hh, cx - ww / 2 + 0.035, cy); bar(0.07, hh, cx + ww / 2 - 0.035, cy);
+      bar(0.05, hh, cx, cy); bar(ww, 0.05, cx, cy + hh * 0.08);
+    }
     // vetri: quattro riquadri, alcuni rotti o mancanti
     const panes = [[-1, 1], [1, 1], [-1, -1], [1, -1]];
     panes.forEach(([sx, sy], pi) => {
@@ -120,8 +130,10 @@ export function buildRoom(scene) {
       group.add(g);
     });
     // davanzale
-    const sill = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.2, 0.05, 0.32), frameMat);
-    sill.position.set(cx, w.y0 - 0.025, -D / 2 + 0.05); sill.castShadow = true; sill.receiveShadow = true; group.add(sill);
+    if (pieno) {
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.2, 0.05, 0.32), frameMat);
+      sill.position.set(cx, w.y0 - 0.025, -D / 2 + 0.05); sill.castShadow = true; sill.receiveShadow = true; group.add(sill);
+    }
     // schegge sul davanzale e per terra
     const shardMat = new THREE.MeshPhysicalMaterial({ color: 0xaab8b4, roughness: 0.1, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
     const sr = rng(300 + wi);
@@ -152,10 +164,12 @@ export function buildRoom(scene) {
   doorG.position.set(DOOR.x - DOOR.w / 2, 0, D / 2 - 0.03); doorG.rotation.y = -0.55; group.add(doorG);
   const corridor = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.6, 3), new THREE.MeshStandardMaterial({ color: 0x0b0a09, roughness: 1, side: THREE.BackSide }));
   corridor.position.set(DOOR.x, 1.3, D / 2 + T + 1.5); group.add(corridor);
-  const frame = new THREE.MeshStandardMaterial({ map: woodTexture(14, [52, 38, 28]), roughness: 0.8 });
-  [[DOOR.w + 0.16, 0.08, DOOR.x, DOOR.h + 0.04], [0.08, DOOR.h, DOOR.x - DOOR.w / 2 - 0.04, DOOR.h / 2], [0.08, DOOR.h, DOOR.x + DOOR.w / 2 + 0.04, DOOR.h / 2]].forEach(([w, h, x, y]) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), frame); m.position.set(x, y, D / 2 - 0.03); group.add(m);
-  });
+  if (pieno) {
+    const frame = new THREE.MeshStandardMaterial({ map: woodTexture(14, [52, 38, 28]), roughness: 0.8 });
+    [[DOOR.w + 0.16, 0.08, DOOR.x, DOOR.h + 0.04], [0.08, DOOR.h, DOOR.x - DOOR.w / 2 - 0.04, DOOR.h / 2], [0.08, DOOR.h, DOOR.x + DOOR.w / 2 + 0.04, DOOR.h / 2]].forEach(([w, h, x, y]) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), frame); m.position.set(x, y, D / 2 - 0.03); group.add(m);
+    });
+  } else salta(1);
   interact.push({ mesh: leaf, label: 'la porta · il museo', view: { pos: [DOOR.x + 0.3, 1.6, D / 2 - 1.8], look: [DOOR.x, 1.3, D / 2] }, action: () => window.open('museo.html', '_self') });
 
   // la botola
@@ -168,6 +182,7 @@ export function buildRoom(scene) {
   interact.push({ mesh: lid, label: 'la botola · il subconscio', view: { pos: [2.4, 1.6, 3.6], look: [2.4, 0, 2.2] }, action: () => window.open('subconscio/subconscio.html', '_self') });
 
   // calcinacci e polvere lungo i muri
+  if (pieno) {
   const rubMat = new THREE.MeshStandardMaterial({ color: 0x7d7468, roughness: 1 });
   const rr = rng(55);
   for (let i = 0; i < 70; i++) {
@@ -179,6 +194,7 @@ export function buildRoom(scene) {
     else if (side < 0.8) { x = (rr() - 0.5) * L; z = -D / 2 + 0.1 + rr() * 0.5; }
     else { x = hx + (rr() - 0.5) * 1.2; z = hz + (rr() - 0.5) * 1.2; }   // sotto il buco del soffitto
     m.position.set(x, 0.01, z); m.scale.y = 0.5; m.rotation.set(rr() * 3, rr() * 3, rr() * 3); m.castShadow = true; m.receiveShadow = true; group.add(m);
+  }
   }
 
   // i muri (per le collisioni): la stanza intera meno un margine

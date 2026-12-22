@@ -31,6 +31,7 @@ if (typeof window !== 'undefined') window.__texCache = CACHE;   // per le prove:
 export function ambito(nome) { CACHE.amb = nome; CACHE.n = 0; CACHE.ok = true; }
 export function registraCottura(ambiti) { CACHE.reg = ambiti ? {} : null; CACHE.quali = ambiti; }   // ambiti: quelli da cuocere
 export function registro() { return CACHE.reg; }
+export function salta(n) { CACHE.n += n; }   // texture che una stanza non fa piu' (le fa Blender): il posto in fila resta
 
 // il contesto finto: accetta tutto e non disegna niente
 const statoFinto = {};
