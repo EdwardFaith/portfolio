@@ -151,20 +151,27 @@
   <script src="orizzontale.js?v=1"></script>
   <script src="museo/radio-fila.js"></script>
   <script>
-    window.alternativa3D = function () {
+    window.riprovaLeggero = function () {
+      const url = new URL(location.href);
+      url.searchParams.set('leggero', '1');
+      location.replace(url.href);
+    };
+    window.alternativa3D = function (messaggio, causa = 'avvio') {
       try { window.Attesa?.chiudi?.(); } catch {}
       document.getElementById('loading').hidden = true;
       const box = document.getElementById('errore3d');
+      if (box.open && causa === 'grafica' && box.dataset.causa !== 'grafica') return;
+      box.dataset.causa = causa;
+      if (messaggio) box.querySelector('p').textContent = messaggio;
       if (!box.open) box.showModal();
     };
-    document.addEventListener('webglcontextlost', window.alternativa3D, true);
     window.addEventListener('error', e => {
       if (e.filename?.includes('/kaoss3d/main.js') && !window.__kaoss) window.alternativa3D();
     });
   </script>
   <dialog id="errore3d"><p>Il 3D non è disponibile o si è interrotto.</p>
-    <a href="sito.html">Apri il portfolio classico</a> · <button onclick="location.reload()">Riprova</button>
+    <a href="sito.html">Apri il portfolio classico</a> · <button onclick="location.reload()">Riprova</button> <button onclick="riprovaLeggero()">Riprova in modalità leggera</button>
   </dialog>
-  <script type="module" onerror="alternativa3D()" src="kaoss3d/main.js?v=44"></script>
+  <script type="module" onerror="alternativa3D()" src="kaoss3d/main.js?v=45"></script>
 </body>
 </html>

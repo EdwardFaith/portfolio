@@ -13,7 +13,7 @@ import { Q, cacheTexture, ambito, registraCottura, registro } from '../stanza/te
 import { fontsReady } from '../stanza/graffiti.js';
 import { KAOSS } from '../stanza/dati.js';
 import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=3';
-import { buildHangar, Y as CORR_Y } from './hangar.js?v=11';
+import { buildHangar, Y as CORR_Y } from './hangar.js?v=12';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js?v=2';
 import { createSentinella } from './sentinella.js';
@@ -29,7 +29,8 @@ const mobile = COTTURA ? COTTURA === 'telefono' : (matchMedia('(pointer: coarse)
 // i tasti a schermo (levetta, sparo, ricarica): solo dove si gioca col dito. Su un computer, anche con la finestra stretta, mai
 const touch = COTTURA ? COTTURA === 'telefono' : (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || matchMedia('(hover: none)').matches || (navigator.maxTouchPoints > 1 && matchMedia('(pointer: coarse)').matches));   // telefoni e tablet: anche quelli che dicono di avere un puntatore fine
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const risparmio = !COTTURA && (navigator.connection?.saveData || /^(slow-)?2g$/.test(navigator.connection?.effectiveType) || navigator.deviceMemory <= 2);
+const recupero = !COTTURA && new URLSearchParams(location.search).get('leggero') === '1';
+const risparmio = recupero || !COTTURA && (navigator.connection?.saveData || /^(slow-)?2g$/.test(navigator.connection?.effectiveType) || navigator.deviceMemory <= 2);
 const leggero = mobile || risparmio;
 const quality = { high: !leggero };
 function densita() {
@@ -44,9 +45,25 @@ let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: leggero ? 'default' : 'high-performance', alpha: true });   // alpha: gli schermi della citta' bucano la scena e dietro c'e' il video vero
 } catch (errore) {
-  window.alternativa3D();
+  window.alternativa3D('Il browser non riesce ad avviare WebGL. Prova a riaprire la pagina in un browser con accelerazione grafica attiva.');
   throw errore;
 }
+// Solo il canvas principale può interrompere la visita.
+let graficaPersa = false, attesaGrafica;
+renderer.domElement.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  graficaPersa = true;
+  clearTimeout(attesaGrafica);
+  attesaGrafica = setTimeout(() => {
+    if (graficaPersa) window.alternativa3D('Il browser ha interrotto la grafica 3D. Chiudi le altre schede e riprova.', 'grafica');
+  }, 8000);
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  clearTimeout(attesaGrafica);
+  graficaPersa = false;
+  const box = $('errore3d');
+  if (box.open && box.dataset.causa === 'grafica') box.close();
+});
 renderer.setPixelRatio(densita());
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = !risparmio; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -608,8 +625,8 @@ async function build() {
     const pr = Math.min(densita(), L.pr);
     if (pr !== renderer.getPixelRatio()) { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); }
     if (resize) { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); }
-    bagliore(L.bloom !== false && (!leggero || modoQ === 'alta'));
-    const ombre = L.ombre !== false && (!risparmio || modoQ === 'alta');   // tornando su (dal menu) le ombre si riaccendono
+    bagliore(L.bloom !== false && (!leggero || (!recupero && modoQ === 'alta')));
+    const ombre = L.ombre !== false && (!risparmio || (!recupero && modoQ === 'alta'));   // tornando su (dal menu) le ombre si riaccendono
     if (ombre !== renderer.shadowMap.enabled) { renderer.shadowMap.enabled = ombre; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
   }
   /* la qualita' scelta nel menu: auto (si adatta, come sempre), oppure ferma su alta, media, bassa */
@@ -652,7 +669,7 @@ async function build() {
   // Un accesso diretto non deve compilare l'hangar nel fotogramma precedente al gioco.
   let ingressoInCorso = !COTTURA && Object.values(MODULI).some(m=>m.zona===direttaIniziale);
   renderer.setAnimationLoop(() => {
-    if (ingressoInCorso) { clock.getDelta(); return; }
+    if (graficaPersa || ingressoInCorso) { clock.getDelta(); return; }
     if (document.hidden || ctx.caricando > 0) { clock.getDelta(); return; }   // sotto la schermata d'attesa non si disegna niente: la costruzione va a tutta velocita'
     if (ctx.pausa) { clock.getDelta(); return; }   // dentro un cabinato (kaoss3d/cabinato.js): il 3D dietro non si disegna
     const reale = clock.getDelta(); let dt = Math.min(0.05, reale); const t = clock.elapsedTime;
@@ -825,4 +842,4 @@ async function build() {
 }
 
 $('testo-muri').innerHTML = `<h1>Radio KaOsS</h1><p>${KAOSS.motto}</p>` + KAOSS.concept.map(p => `<p>${p}</p>`).join('');
-build().catch(e => { console.error(e); window.alternativa3D(); });
+build().catch(e => { console.error(e); window.alternativa3D('Errore durante il caricamento della scena 3D. Riprova in modalità leggera.'); });
