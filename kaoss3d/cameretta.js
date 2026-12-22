@@ -12,7 +12,7 @@
      essere punita.
    ========================================================= */
 import * as THREE from 'three';
-import { canvas, toTex, rng, torn, wallTextures, ceilingTextures, floorTextures } from '../stanza/tex.js';
+import { canvas, toTex, rng, torn, wallTextures, ceilingTextures, floorTextures, salta } from '../stanza/tex.js';
 import { FONT } from '../stanza/graffiti.js';
 import { portaLive } from './cantina.js?v=3';
 import { uomoMargherita } from './margherita.js';
@@ -165,36 +165,43 @@ function apriMontaggio(ctx) {
   d.querySelector('.x').addEventListener('click', chiudi);
 }
 
-export async function buildCameretta(scene, ctx) {
+export async function buildCameretta(scene, ctx, opt = {}) {
   const { quality, view, say } = ctx;
   const hi = quality.high;
   const g = new THREE.Group(); g.position.y = Y; scene.add(g);
   const interact = [], colliders = [], nodes = [];
   const at = (x, y, z) => [x, Y + y, z];
   const tick = () => new Promise(r => setTimeout(r, 0));
+  // opt.guscio3d: muri, pavimento, soffitto, telai delle finestre, letto, scrivania, comodino, mensole e il ferro li ha fatti Blender (cameretta3d.js)
+  const pieno = !opt.guscio3d;
+  if (!pieno) { opt.guscio3d.traverse(o => { o.userData.muro = true; }); g.add(opt.guscio3d); }
   const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
 
   /* ---------------- muri, finestre, pavimento, soffitto ---------------- */
   const FIN = [{ x0: 0.7, x1: 1.9, y0: 0.95, y1: 2.15 }, { x0: 3.5, x1: 4.7, y0: 0.95, y1: 2.15 }];
-  const fondo = muroFinestre(X1 - X0, FIN, 901); fondo.position.set(X0, 0, Z0 - T); g.add(fondo);
-  const davanti = muroPieno(X1 - X0, 902); davanti.position.set(0, H / 2, Z1); davanti.rotation.y = Math.PI; g.add(davanti);
-  const sx = muroPieno(Z1 - Z0, 903); sx.position.set(X0, H / 2, 0); sx.rotation.y = Math.PI / 2; g.add(sx);
-  const dx = muroPieno(Z1 - Z0, 904); dx.position.set(X1, H / 2, 0); dx.rotation.y = -Math.PI / 2; g.add(dx);
+  if (pieno) {
+    const fondo = muroFinestre(X1 - X0, FIN, 901); fondo.position.set(X0, 0, Z0 - T); g.add(fondo);
+    const davanti = muroPieno(X1 - X0, 902); davanti.position.set(0, H / 2, Z1); davanti.rotation.y = Math.PI; g.add(davanti);
+    const sx = muroPieno(Z1 - Z0, 903); sx.position.set(X0, H / 2, 0); sx.rotation.y = Math.PI / 2; g.add(sx);
+    const dx = muroPieno(Z1 - Z0, 904); dx.position.set(X1, H / 2, 0); dx.rotation.y = -Math.PI / 2; g.add(dx);
+  } else salta(36);   // le carte dei quattro muri, il pavimento e il soffitto (in Blender)
   // i telai delle finestre, coi vetri sporchi e la croce
   const telaioM = new THREE.MeshStandardMaterial({ color: 0x1a1a1e, roughness: 0.6, metalness: 0.3 });
   const vetroM = new THREE.MeshStandardMaterial({ color: 0x223040, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.18, depthWrite: false });
   FIN.forEach(f => {
     const cx = X0 + (f.x0 + f.x1) / 2, cy = (f.y0 + f.y1) / 2, w = f.x1 - f.x0, h = f.y1 - f.y0;
-    [[w + 0.1, 0.06, 0, h / 2], [w + 0.1, 0.06, 0, -h / 2], [0.06, h, -w / 2, 0], [0.06, h, w / 2, 0], [w, 0.04, 0, 0], [0.04, h, 0, 0]].forEach(([bw, bh, ox, oy]) => box(bw, bh, 0.08, telaioM, cx + ox, cy + oy, Z0 - T / 2));
+    if (pieno) [[w + 0.1, 0.06, 0, h / 2], [w + 0.1, 0.06, 0, -h / 2], [0.06, h, -w / 2, 0], [0.06, h, w / 2, 0], [w, 0.04, 0, 0], [0.04, h, 0, 0]].forEach(([bw, bh, ox, oy]) => box(bw, bh, 0.08, telaioM, cx + ox, cy + oy, Z0 - T / 2));
     const v = new THREE.Mesh(new THREE.PlaneGeometry(w, h), vetroM); v.position.set(cx, cy, Z0 - T / 2 + 0.01); g.add(v);
-    box(w + 0.2, 0.05, 0.25, telaioM, cx, f.y0 - 0.02, Z0 + 0.05);   // il davanzale
+    if (pieno) box(w + 0.2, 0.05, 0.25, telaioM, cx, f.y0 - 0.02, Z0 + 0.05);   // il davanzale
   });
-  const ft = floorTextures(905, X1 - X0, Z1 - Z0);
-  const pav = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), new THREE.MeshStandardMaterial({ map: ft.map, bumpMap: ft.bump, bumpScale: 1, roughness: 0.7, color: 0x8a7a6a }));
-  pav.rotation.x = -Math.PI / 2; pav.receiveShadow = true; g.add(pav);
-  const ct = ceilingTextures(906, X1 - X0, Z1 - Z0);
-  const sof = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), new THREE.MeshStandardMaterial({ map: ct.map, bumpMap: ct.bump, color: 0x4a4a5a, roughness: 0.95 }));
-  sof.rotation.x = Math.PI / 2; sof.position.y = H; g.add(sof);
+  if (pieno) {
+    const ft = floorTextures(905, X1 - X0, Z1 - Z0);
+    const pav = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), new THREE.MeshStandardMaterial({ map: ft.map, bumpMap: ft.bump, bumpScale: 1, roughness: 0.7, color: 0x8a7a6a }));
+    pav.rotation.x = -Math.PI / 2; pav.receiveShadow = true; g.add(pav);
+    const ct = ceilingTextures(906, X1 - X0, Z1 - Z0);
+    const sof = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), new THREE.MeshStandardMaterial({ map: ct.map, bumpMap: ct.bump, color: 0x4a4a5a, roughness: 0.95 }));
+    sof.rotation.x = Math.PI / 2; sof.position.y = H; g.add(sof);
+  }
   // le stelle fluorescenti attaccate al soffitto
   const stellaGeo = (() => { const s = new THREE.Shape(); for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI * 2 - Math.PI / 2, rr = i % 2 ? 0.025 : 0.06; i ? s.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : s.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } return new THREE.ShapeGeometry(s); })();
   const stellaM = new THREE.MeshBasicMaterial({ color: 0x9affc0, transparent: true, opacity: 0.75 });
@@ -349,9 +356,11 @@ export async function buildCameretta(scene, ctx) {
 
   /* ---------------- il letto, col coniglio di peluche ---------------- */
   const legno = new THREE.MeshStandardMaterial({ color: 0x2a1c14, roughness: 0.7 });
-  const lx = X0 + 0.5, lz = Z0 + 1.08;   // contro il muro di sinistra, sotto la finestra: la testata guarda il vetro
-  box(0.95, 0.3, 2.0, legno, lx, 0.15, lz); box(0.95, 0.75, 0.06, legno, lx, 0.375, lz - 1.0); box(0.95, 0.5, 0.06, legno, lx, 0.25, lz + 1.0);
-  box(0.88, 0.16, 1.9, new THREE.MeshStandardMaterial({ color: 0xbab0a0, roughness: 0.95 }), lx, 0.38, lz);
+  const lx = X0 + 0.5, lz = Z0 + 1.22;   // contro il muro di sinistra, sotto la finestra: la testata guarda il vetro (staccata dal pilastro nell'angolo)
+  if (pieno) {
+    box(0.95, 0.3, 2.0, legno, lx, 0.15, lz); box(0.95, 0.75, 0.06, legno, lx, 0.375, lz - 1.0); box(0.95, 0.5, 0.06, legno, lx, 0.25, lz + 1.0);
+    box(0.88, 0.16, 1.9, new THREE.MeshStandardMaterial({ color: 0xbab0a0, roughness: 0.95 }), lx, 0.38, lz);
+  }
   // la coperta disfatta, coi pianeti stampati
   const cop = canvas(256, 512), cpf = cop.getContext('2d'); cpf.fillStyle = '#1a2a5a'; cpf.fillRect(0, 0, 256, 512);
   for (let i = 0; i < 20; i++) { cpf.fillStyle = ['#c43a2a', '#e8c04a', '#3ac4c4', '#e8e0d0'][i % 4]; cpf.beginPath(); cpf.arc(Math.random() * 256, Math.random() * 512, 6 + Math.random() * 16, 0, 7); cpf.fill(); if (i % 3 === 0) { cpf.strokeStyle = '#e8e0d0'; cpf.lineWidth = 2; cpf.beginPath(); cpf.ellipse(Math.random() * 256, Math.random() * 512, 24, 6, 0.3, 0, 7); cpf.stroke(); } }
@@ -359,15 +368,17 @@ export async function buildCameretta(scene, ctx) {
   for (let i = 0; i < cpp.count; i++) { const x = cpp.getX(i), y = cpp.getY(i); let z = Math.sin(x * 9 + y * 4) * 0.03 + Math.sin(y * 13) * 0.02; if (x > 0.44) z -= (x - 0.44) * 1.6; if (x < -0.44) z -= (-0.44 - x) * 1.6; cpp.setZ(i, z); }
   cg2.computeVertexNormals();
   const coperta = new THREE.Mesh(cg2, new THREE.MeshStandardMaterial({ map: toTex(cop), roughness: 0.95, side: THREE.DoubleSide })); coperta.rotation.x = -Math.PI / 2; coperta.position.set(lx, 0.48, lz + 0.2); coperta.rotation.z = Math.PI; coperta.castShadow = coperta.receiveShadow = true; g.add(coperta);
-  const cusc = box(0.6, 0.12, 0.35, new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: 1 }), lx, 0.52, lz - 0.75); cusc.rotation.z = 0.08;
+  if (pieno) { const cusc = box(0.6, 0.12, 0.35, new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: 1 }), lx, 0.52, lz - 0.75); cusc.rotation.z = 0.08; }
   const pel = coniglio(980, 'bianco', 0.9); pel.g.position.set(lx + 0.05, 0.58, lz - 0.62); pel.g.rotation.y = 0.45; pel.g.userData.persona = false; g.add(pel.g);
   colliders.push({ x: lx, z: lz, w: 1.0, d: 2.1 });
   await tick();
 
   /* ---------------- la scrivania, il computer col montaggio ---------------- */
   const sx0 = X1 - 0.38, sz0 = -0.6;
-  box(0.7, 0.04, 1.4, legno, sx0, 0.75, sz0);
-  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(0.04, 0.75, 0.04, legno, sx0 + a * 0.31, 0.375, sz0 + b * 0.66));
+  if (pieno) {
+    box(0.7, 0.04, 1.4, legno, sx0, 0.75, sz0);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(0.04, 0.75, 0.04, legno, sx0 + a * 0.31, 0.375, sz0 + b * 0.66));
+  }
   colliders.push({ x: sx0, z: sz0, w: 0.8, d: 1.5 });
   // il monitor CRT, girato verso la stanza
   const crtM = new THREE.MeshStandardMaterial({ color: 0xcfc6b0, roughness: 0.6 });
@@ -379,7 +390,7 @@ export async function buildCameretta(scene, ctx) {
   vetroCrt.position.set(0, 0.25, 0.135); crt.add(vetroCrt);
   [scocca, retro].forEach(m => { m.castShadow = true; });
   const tast = box(0.2, 0.025, 0.48, new THREE.MeshStandardMaterial({ color: 0xbab2a0, roughness: 0.6 }), sx0 - 0.17, 0.785, sz0); tast.rotation.y = 0;
-  box(0.45, 0.42, 0.2, crtM, sx0 + 0.15, 0.21, sz0 + 0.5);   // il case sotto la scrivania
+  if (pieno) box(0.45, 0.42, 0.2, crtM, sx0 + 0.15, 0.21, sz0 + 0.5);   // il case sotto la scrivania
   const lattina = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.12, 14), new THREE.MeshStandardMaterial({ color: 0xc41a1a, metalness: 0.7, roughness: 0.3 })); lattina.position.set(sx0 - 0.1, 0.83, sz0 + 0.5); g.add(lattina);
   const pollice = new Image(); pollice.crossOrigin = 'anonymous'; pollice.src = `https://i.ytimg.com/vi/${CLIP[0].yt}/mqdefault.jpg`;
   function disegnaMontaggio(t) {
@@ -436,7 +447,7 @@ export async function buildCameretta(scene, ctx) {
     schermi.push(sc);
   };
   // una pila di schermi nell'angolo, uno sul muro sopra la scrivania, uno sopra la porta
-  box(0.7, 0.5, 0.5, legno, X0 + 0.45, 0.25, Z1 - 0.5);
+  if (pieno) box(0.7, 0.5, 0.5, legno, X0 + 0.45, 0.25, Z1 - 0.5);
   tv(X0 + 0.45, 0.7, Z1 - 0.48, Math.PI * 0.75, 0.38, 0.29, '#3aff6a', 921);
   tv(X0 + 0.42, 1.08, Z1 - 0.5, Math.PI * 0.72, 0.32, 0.25, '#3affd6', 922);
   tv(X0 + 0.48, 1.4, Z1 - 0.45, Math.PI * 0.8, 0.26, 0.2, '#ff3a5a', 923);
@@ -455,8 +466,8 @@ export async function buildCameretta(scene, ctx) {
     const l = new THREE.PointLight(col, 4, 4.5, 1.4); l.position.set(x, y - 0.15, z); g.add(l);
     neons.push({ m, l, f, base: 4 });
   };
-  neonTubo(0, H - 0.08, Z0 + 0.08, 4.6, 0, 0xff1a2a, 1);
-  neonTubo(X0 + 0.08, H - 0.08, 0, 4.0, Math.PI / 2, 0xff1a2a, 2.7);
+  neonTubo(0, H - 0.25, Z0 + 0.08, 4.6, 0, 0xff1a2a, 1);   // appena sotto le travi
+  neonTubo(X0 + 0.08, H - 0.25, 0, 4.0, Math.PI / 2, 0xff1a2a, 2.7);
   neonTubo(X1 - 0.08, 0.2, 1.2, 1.6, Math.PI / 2, 0xff2a5a, 5);
   // un'insegna al neon sul muro: B-E-P-E
   const ins = canvas(512, 160), inf = ins.getContext('2d'); inf.font = `bold 96px ${FONT}`; inf.textAlign = 'center'; inf.textBaseline = 'middle'; inf.shadowColor = '#ff1a2a'; inf.shadowBlur = 30; inf.fillStyle = '#ff1a2a'; inf.fillText('B-E-P-E', 256, 84); inf.fillText('B-E-P-E', 256, 84); inf.shadowBlur = 0; inf.fillStyle = 'rgba(255,230,230,.7)'; inf.fillText('B-E-P-E', 256, 84);
@@ -478,7 +489,7 @@ export async function buildCameretta(scene, ctx) {
   await tick();
 
   /* ---------------- i giocattoli ---------------- */
-  const mensola = box(0.9, 0.03, 0.22, legno, -0.5, 1.45, Z0 + 0.11);
+  if (pieno) box(0.9, 0.03, 0.22, legno, -0.5, 1.45, Z0 + 0.11);   // la mensola
   const razzo = new THREE.Group(); razzo.position.set(-0.75, 1.47, Z0 + 0.12); g.add(razzo);
   const fus = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.22, 14), new THREE.MeshStandardMaterial({ color: 0xe8e0d0, roughness: 0.4 })); fus.position.y = 0.13; razzo.add(fus);
   const punta = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.09, 14), new THREE.MeshStandardMaterial({ color: 0xc41a1a })); punta.position.y = 0.285; razzo.add(punta);
@@ -494,8 +505,10 @@ export async function buildCameretta(scene, ctx) {
   /* ---------------- i dettagli della cameretta ---------------- */
   // il comodino sotto la finestra, con la lampada lava
   const ncx = X0 + 1.3, ncz = Z0 + 0.3;
-  box(0.42, 0.5, 0.36, legno, ncx, 0.25, ncz);
-  box(0.36, 0.02, 0.01, new THREE.MeshStandardMaterial({ color: 0x8a8e99, metalness: 0.8, roughness: 0.3 }), ncx, 0.33, ncz + 0.185);
+  if (pieno) {
+    box(0.42, 0.5, 0.36, legno, ncx, 0.25, ncz);
+    box(0.36, 0.02, 0.01, new THREE.MeshStandardMaterial({ color: 0x8a8e99, metalness: 0.8, roughness: 0.3 }), ncx, 0.33, ncz + 0.185);
+  }
   colliders.push({ x: ncx, z: ncz, w: 0.5, d: 0.45 });
   const lava = new THREE.Group(); lava.position.set(ncx, 0.5, ncz); g.add(lava);
   const cromoL = new THREE.MeshStandardMaterial({ color: 0xb8bcc8, metalness: 0.85, roughness: 0.25 });
@@ -535,7 +548,7 @@ export async function buildCameretta(scene, ctx) {
   const COLLIBRI = [0x8a1a1a, 0x1a3a6a, 0xe8c04a, 0x2a6a3a, 0x5a2a6a, 0xd8d0c0, 0x1a1a1a, 0xc4561a];
   const libri = (x0, x1, y, z, seed) => { const r = rng(seed); let x = x0; while (x < x1) { const w = 0.025 + r() * 0.03, h = 0.14 + r() * 0.08, inc = r() < 0.12 ? 0.25 : 0; const b = box(w, h, 0.15, new THREE.MeshStandardMaterial({ color: COLLIBRI[r() * COLLIBRI.length | 0], roughness: 0.8 }), x + w / 2, y + h / 2, z); b.rotation.z = inc; x += w + 0.004; } };
   libri(-0.62, -0.36, 1.465, Z0 + 0.11, 940);
-  box(1.0, 0.03, 0.22, legno, -0.3, 1.92, Z0 + 0.11);
+  if (pieno) box(1.0, 0.03, 0.22, legno, -0.3, 1.92, Z0 + 0.11);
   libri(-0.78, 0.15, 1.935, Z0 + 0.11, 941);
   // i fumetti per terra
   const fumetto = (seed, titolo, col) => { const c = canvas(128, 180), f = c.getContext('2d'); f.fillStyle = col; f.fillRect(0, 0, 128, 180); f.fillStyle = '#fff'; f.fillRect(6, 6, 116, 34); f.fillStyle = '#111'; f.font = `bold 22px ${FONT}`; f.fillText(titolo, 12, 32); f.fillStyle = 'rgba(0,0,0,.35)'; f.beginPath(); f.arc(64, 110, 40, 0, 7); f.fill(); f.fillStyle = '#ffe04a'; f.beginPath(); f.arc(70, 104, 22, 0, 7); f.fill(); return new THREE.MeshStandardMaterial({ map: toTex(c), roughness: 0.7 }); };
