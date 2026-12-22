@@ -105,6 +105,15 @@ Dietro, la porta per tornare a liminal.exe. La porta della sala riporta qui.
   Le forme lunghe sono tagliate a pezzi di 6 m, se no l'atlante resta vuoto. Il glTF gira la prima UV: metro3d.js la rigira.
   Le texture di metro.js salvate dal sito (per l'anteprima e per il colore della luce) sono in `live3d/blender/tex-metro/`.
   Rifare: `blender --background --factory-startup --python kaoss3d/live3d/blender/metro.py -- --esporta kaoss3d/metro3d --lato 2048 --campioni 1024`.
+- **il mondo fuori, a pezzi (scelta: "prima strada")**: la citta' resta quella di fuori.js (i palazzi si rompono, il sole si
+  muove: niente luce cotta). Da Blender (`kaoss3d/live3d/blender/fuori.py`) arrivano pezzi di ferro dell'hangar col colore e
+  le ombre di contatto cotti (`fuori3d/fuori-colore.webp`), aggiunti da `kaoss3d/fuori3d.js` dopo il mondo di prima.
+  Pezzo 1 (fatto): la tettoia d'acciaio sulla botola del bunker e il traliccio dello schermo gigante (due torri, trave
+  reticolare coi fari, passerella grigliata). Non toccano dove si cammina: niente collisioni nuove.
+  Le ombre del sole ora vanno a passi di un pixel della loro mappa (non tremano camminando) e sono piu' strette (+-28 m).
+  Prossimi pezzi possibili: le passerelle sopra la via dei manifesti, le centine nella chiesa sventrata.
+  Rifare: `blender --background --factory-startup --python kaoss3d/live3d/blender/fuori.py -- --esporta kaoss3d/fuori3d --lato 2048 --campioni 8`
+  (poi togliere `fuori3d/fuori-luce.webp`: non serve).
 
 ### Blocco 3 — IV · Memorie del Cosmo (FATTO: la cameretta cyberpunk, `kaoss3d/cameretta.js`)
 La cameretta di un bambino in un mondo cyberpunk: schermi col codice, neon rossi, un faro che passa,

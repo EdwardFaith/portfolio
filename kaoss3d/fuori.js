@@ -1314,7 +1314,10 @@ export async function buildFuori(scene, ctx) {
   /* ======================= LA LUCE ======================= */
   const emi = new THREE.HemisphereLight(0x8a8a98, 0x3a2e26, 0.8); g.add(emi);
   const sole = new THREE.DirectionalLight(0xffa060, 2); g.add(sole, sole.target);
-  if (hi) { sole.castShadow = true; sole.shadow.mapSize.set(2048, 2048); const c2 = sole.shadow.camera; c2.left = -34; c2.right = 34; c2.top = 34; c2.bottom = -34; c2.near = 5; c2.far = 220; sole.shadow.bias = -0.0004; sole.shadow.normalBias = 0.04; }
+  if (hi) { sole.castShadow = true; sole.shadow.mapSize.set(2048, 2048); const c2 = sole.shadow.camera; c2.left = -28; c2.right = 28; c2.top = 28; c2.bottom = -28; c2.near = 5; c2.far = 220; sole.shadow.bias = -0.0004; sole.shadow.normalBias = 0.04; }
+  // le ombre ferme: il centro dell'ombra va a passi di un pixel della sua mappa (sul piano visto dal sole), cosi' camminando i bordi non tremano
+  const ombraX = new THREE.Vector3(), ombraY = new THREE.Vector3(), ombraP = new THREE.Vector3();
+  const ombraPasso = hi ? 56 / 2048 : 0;
   const nebbia = new THREE.FogExp2(0x6a5a4e, hi ? 0.0052 : 0.0068);   // l'aria: le cose lontane si sciolgono nella foschia, come nella realta'
   // l'occhio ti illumina: un cono di luce pallida che ti segue
   const sguardo = new THREE.SpotLight(0xffe4cc, 3, 0, 0.07, 0.85, 0); g.add(sguardo, sguardo.target);
@@ -2869,7 +2872,9 @@ export async function buildFuori(scene, ctx) {
       /* il sole: scende e risale piano, in dieci minuti; la luce cambia colore e forza */
       const k = 0.5 + 0.5 * Math.cos(t * Math.PI * 2 / 600), el = 0.06 + 0.13 * k;
       SOLE.set(-0.93 * Math.cos(el), Math.sin(el), 0.35 * Math.cos(el)).normalize(); cieloU.sunDir.value.copy(SOLE);
-      sole.position.set(cam.x + SOLE.x * 90, SOLE.y * 90, cam.z + SOLE.z * 90); sole.target.position.set(cam.x, 0, cam.z); sole.target.updateMatrixWorld();
+      ombraP.set(cam.x, 0, cam.z);
+      if (ombraPasso) { ombraX.set(SOLE.z, 0, -SOLE.x).normalize(); ombraY.crossVectors(SOLE, ombraX); const u = Math.round(ombraP.dot(ombraX) / ombraPasso) * ombraPasso, v = Math.round(ombraP.dot(ombraY) / ombraPasso) * ombraPasso, w = ombraP.dot(SOLE); ombraP.copy(ombraX).multiplyScalar(u).addScaledVector(ombraY, v).addScaledVector(SOLE, w); }
+      sole.target.position.copy(ombraP); sole.position.copy(ombraP).addScaledVector(SOLE, 90); sole.target.updateMatrixWorld();
       sole.color.copy(col1.setHex(0xff6a2a).lerp(col2.setHex(0xffc890), k)); // quando suona tg0 si fa notte: piano, in qualche secondo, e piano torna il tramonto
       notteK += ((disco ? 1 : 0) - notteK) * Math.min(1, dt * 0.5); cieloU.notte.value = notteK;
       sole.intensity = (1.3 + 1.5 * k) * (1 - 0.88 * notteK);
