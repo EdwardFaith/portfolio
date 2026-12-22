@@ -35,7 +35,7 @@ export function mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI }) {
   /* ---- le braccia: la spalla (fuori campo), l'omero, il gomito, l'avambraccio nella manica, il guanto nero dell'armeria.
      La mano va dove dice la posa; il gomito lo trova un IK a due ossa (in basso e in fuori): cosi' il braccio parte
      sempre dal corpo. Un pugno nasce dalla spalla, una presa tira con tutte e due le braccia ---- */
-  const mv = new THREE.Group(); cam.add(mv); mv.visible = false;
+  const mv = new THREE.Group(); mv.name="braccia"; cam.add(mv); mv.visible = false;
   // le maniche del cappotto (lo stesso di corpo.js): lana marrone scuro, la trama e le cuciture (si vede la forma del braccio, non un tubo nero)
   const telaC = document.createElement('canvas'); telaC.width = telaC.height = 128;
   {
@@ -137,7 +137,7 @@ export function mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI }) {
     mv.position.set(corpo.x, corpo.y, corpo.z); mv.rotation.set(0, corpo.ry, corpo.rz);
     MANI.forEach((h, i) => {
       h.polso.position.copy(h.p); h.polso.rotation.set(h.r.x, h.r.y, h.r.z);
-      h.dita.forEach((f, j) => { f.d.rotation.x = h.c * (0.85 + j * 0.05); f.j1.rotation.x = h.c * 1.05; f.j2.rotation.x = h.c * 0.75; });
+      h.dita.forEach((f, j) => { f.d.rotation.x = h.c * (0.85 + j * 0.05) * (M.stato==="tiene" ? .75+.25*Math.min(1,Math.max(0,M.t*9-j*.18)) : 1); f.j1.rotation.x = h.c * 1.05; f.j2.rotation.x = h.c * 0.75; });
       h.pj.rotation.x = h.c * 0.45; h.pj2.rotation.x = h.c * 0.55;
       { const ch = Math.max(0, Math.min(1, -h.c / 1.6)), L = h.lato, pol = h.pol;   /* il pollice: aperto di lato; nel pugno scende sotto le dita (non resta su a uncino) */
         pol.rotation.set(-0.9 * ch, L * (0.75 - 0.4 * ch), L * (0.4 + 0.5 * ch)); pol.position.set(-L * (0.046 - 0.006 * ch), -0.008 - 0.014 * ch, -0.03 - 0.015 * ch); }
@@ -426,6 +426,16 @@ export function mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI }) {
   let cerca = 0, vicino = null, primaOk = false;
   const prima = V();
   const liscia = x => x * x * (3 - 2 * x);
+  M.riponi = () => {
+    clearTimeout(gT); clearTimeout(ditoM?.t); if(tP!=='fatto') clearTimeout(tP);
+    gT=null; tP=null; ditoM=null; accendiP(false);
+    if(M.chi) molla(false);
+    vai('libere'); M.resta=0; M.coda=false; M.scudo=0; M.S=null;
+    mv.visible=false; presaEl.style.display='none'; scrivi('');
+    if(telefono)tastoP.style.display='none';
+    lenteO=0; lente.style.opacity=0; voli.length=0; primaOk=false; vicino=null;
+    MANI.forEach(h=>verso(h,'giu',1));
+  };
   M.update = (t, dt) => {
     mostraP();
     if (!pronte() || (M.S && A.stanza !== M.S)) {
@@ -503,7 +513,16 @@ export function mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI }) {
       if (M.t > 0.16 && !M.fatto) { M.fatto = true; pestone(); }
       if (M.t > 0.46) { vai('libere'); M.resta = 0.2; }
     } else if (M.stato === 'presa') {
-      MANI.forEach(h => verso(h, M.t < 0.14 ? 'afferra' : 'guardia', kV));
+      // Leggera anticipazione della destra, poi convergenza al contatto.
+      const allungo = liscia(Math.min(1,M.t/.135));
+      const ritorno = liscia(Math.min(1,Math.max(0,(M.t-.17)/.19)));
+      corpoT.z=-.048*allungo*(1-ritorno); corpoT.ry=.056*Math.sin(Math.PI*allungo);
+      for(const h of MANI){
+        const fase=liscia(THREE.MathUtils.clamp((M.t-(h.lato<0?.024:0))/.12,0,1));
+        const arco=Math.sin(fase*Math.PI);
+        verso(h,M.t<.17?'afferra':'guardia',1-Math.exp(-dt*30),h.lato*(.05*arco-.047*fase),.08*arco,.14*(1-fase));
+        h.c-=.52*fase*(1-ritorno);
+      }
       if (M.t > 0.13 && !M.fatto) {
         M.fatto = true; const b = bersaglio(2.0);
         if (b && b.P.afferra(b.chi)) {
@@ -519,8 +538,14 @@ export function mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI }) {
       const scuote = M.stato === 'tiene' ? Math.min(1, M.t / 3 + M.scudo) : 0;
       if (M.scudo > 0) M.scudo = Math.max(0, M.scudo - dt);
       if (M.stato === 'tiene') {
-        MANI.forEach((h, i) => verso(h, 'tiene', k, Math.sin(t * 31 + i * 2) * 0.012 * (0.4 + scuote), Math.sin(t * 23 + i) * 0.014 * (0.4 + scuote) - M.scudo * 0.05, M.scudo * 0.06));
-        st().yaw += Math.sin(t * 13) * 0.0016 * (0.5 + scuote);   // si dimena: lo senti
+        const stringi=liscia(Math.min(1,M.t/.19)), respiro=Math.sin(t*3.4);
+        for(const h of MANI){
+          const L=h.lato;
+          verso(h,'tiene',1-Math.exp(-dt*21),L*(.012-.024*stringi),.025*L+.009*respiro-M.scudo*.05,.046*stringi+.017*L);
+          h.r.z+=L*.045*Math.sin(t*7)*dt*8;
+        }
+        corpoT.z=.028*Math.sin(Math.PI*stringi)+M.scudo*.045;
+        corpoT.rz=.014*scuote*Math.sin(t*8);
         if (M.t > M.durata) {
           // ti scappa, e ti graffia
           molla(true); A.suono('urlo', 0.6); vai('libere');
@@ -556,7 +581,11 @@ export function mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI }) {
         }
         if (M.t > 1.0) { vai('libere'); M.resta = 0.2; }
       } else if (M.stato === 'lancio') {
-        dz = M.t < 0.09 ? 0.1 * M.t / 0.09 : 0;
+        const carica=liscia(Math.min(1,M.t/.09));
+        const spinta=liscia(THREE.MathUtils.clamp((M.t-.09)/.14,0,1));
+        dz=.10*carica*(1-spinta);
+        corpoT.z=dz*.45-.06*Math.sin(Math.PI*spinta);
+        corpoT.ry=.08*Math.sin(Math.PI*spinta);
         MANI.forEach(h => verso(h, M.t < 0.09 ? 'tiene' : 'lancia', kV, 0, 0, dz));
         if (M.t >= 0.09 && !M.fatto && M.chi) {
           M.fatto = true;

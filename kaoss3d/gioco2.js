@@ -36,12 +36,10 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
 import { armeria, effetti, COLORI } from './guerra.js';
-import { schermiVideo } from './schermi.js?v=7';
+import { nastri, partitura } from './segnale.js?v=1';
 import { leggiConto, scriviConto } from './missioni.js';   // il conto Lucidus: le lampade che restano fra una partita e l'altra (e lo sportello in citta')
 
 export const Y = -520;
-// gli spot della radio, dal sito (museo/data.js · SPOT & SPONSOR)
-const SPOT = [['pSX-55V5WDs', 'Latte Materno'], ['gooO59AD_rs', 'Purify'], ['JssRfsHdp7E', 'Clinica Uccidi il Ricordo'], ['sTxUuiy72gg', 'Spedizione su Venere'], ['3wkQ1VnV9MQ', 'Bici Interattiva'], ['idShNGihgTo', 'lucidus'], ['HazCE6VEUZg', 'lucidus news']];
 const RECORD = 'kaoss/lucidus-record';
 const STENCIL = '"Arial Black", "Helvetica Neue", Arial, sans-serif';
 const H = 3.6, HC = 3.2, T = 0.3;   // l'altezza dei muri, il controsoffitto, lo spessore
@@ -639,29 +637,17 @@ export async function buildGioco2(scene, ctx) {
       else if (tipo === 'strascico') { rumore(t0, 0.24, 'bandpass', 260 + Math.random() * 120, 3, 0.35 * v, 180); rumore(t0, 0.2, 'highpass', 1800, 1, 0.08 * v); }
     } catch (e) { }
   }
-  let ronzioN = null;
-  const ronzio = si => { try { if (si && !ronzioN) { const o1 = AC.createOscillator(); o1.frequency.value = 50; o1.type = 'sawtooth'; const o2 = AC.createBufferSource(); o2.buffer = rumoreB; o2.loop = true; const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 160; bp.Q.value = 0.8; const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 200; const gn = AC.createGain(); gn.gain.value = 0.035; o1.connect(lp).connect(gn); o2.connect(bp).connect(gn); gn.connect(AC.destination); o1.start(); o2.start(); ronzioN = { o1, o2, gn }; } if (!si && ronzioN) { ronzioN.o1.stop(); ronzioN.o2.stop(); ronzioN = null; } } catch (e) { } };
-  function parla(testo, pitch = 0.45, rate = 0.82) { try { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(testo); u.lang = 'it-IT'; u.rate = rate; u.pitch = pitch; u.volume = 0.8; speechSynthesis.speak(u); } catch (e) { } }
-
-  /* ---------------- I TELEVISORI ---------------- */
-  const iC = tela(320, 240), iT = texDi(iC); const identM = new THREE.MeshBasicMaterial({ map: iT, toneMapped: false });
-  const nC = tela(160, 120), nT = texDi(nC); const neveM = new THREE.MeshBasicMaterial({ map: nT, toneMapped: false });
-  const SLOGAN = ['LUCIDUS ILLUMINA ANCHE L\'INFERNO', 'LAMPADE GRATIS', 'UNA LUCE CHE TI È AMICA', 'NON SPEGNERE MAI LA LUCE', 'LUCIDUS TI VEDE'];
-  const disegnaIdent = t => {
-    if (iC.__finto) return; const f = iC.getContext('2d'); const gr = f.createRadialGradient(160, 110, 10, 160, 120, 220); gr.addColorStop(0, '#5a5e64'); gr.addColorStop(1, '#0e1012'); f.fillStyle = gr; f.fillRect(0, 0, 320, 240);
-    const fase = Math.floor(t / 3.2) % SLOGAN.length;
-    marchio(f, 138, 92, 52, '#f0eee8'); f.fillStyle = '#f0eee8'; f.textAlign = 'center'; f.font = `900 38px ${STENCIL}`; f.fillText('LUCIDUS', 160, 132); f.font = '600 15px Arial, sans-serif'; f.fillText('C O M P A N Y', 160, 152);
-    f.font = `900 15px ${STENCIL}`; f.fillText(SLOGAN[fase], 160, 192);
-    for (let k = 0; k < 5; k++) { const y = Math.random() * 236 | 0, hh = 2 + (Math.random() * 6 | 0); f.drawImage(iC, 0, y, 320, hh, (Math.random() - 0.5) * 30, y, 320, hh); }
-    f.fillStyle = 'rgba(0,0,0,.3)'; for (let y = (t * 40 | 0) % 3; y < 240; y += 3) f.fillRect(0, y, 320, 1);
-    f.fillStyle = 'rgba(255,255,255,.07)'; f.fillRect(0, (t * 60) % 300 - 30, 320, 22);
-    iT.needsUpdate = true;
-  };
-  const disegnaNeve = () => { if (nC.__finto) return; const nF = nC.getContext('2d'), id = nF.createImageData(160, 120), d = id.data; for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } nF.putImageData(id, 0, 0); if (Math.random() < 0.15) { nF.fillStyle = 'rgba(10,10,10,.7)'; nF.font = `900 28px ${STENCIL}`; nF.textAlign = 'center'; nF.fillText('LUCIDUS', 80, 70); } nT.needsUpdate = true; };
+  const musica = partitura(AC,uscita,rumoreB);
+  (ctx.alMenu = ctx.alMenu || new Set()).add(si=>{ if(attiva_) musica.pausa(si); });
+  // Mantieni gli indici delle successive texture precalcolate.
+  tela(320,240); tela(160,120);
+  const nastriTV=nastri(), identM=nastriTV.a, neveM=nastriTV.b;
+  function riparaTV(o){
+    o.rotto=false; o.fumo=0; o.hp=2;
+    o.sc.material=o.mat=o.nastro;
+  }
   const rottiM = [0, 1, 2].map(i => new THREE.MeshBasicMaterial({ map: texDi(rottoTex(5400 + i)), color: 0x9a9a9a }));
   const casseM = [new THREE.MeshStandardMaterial({ color: 0x2a2622, roughness: 0.5 }), new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 0.45 }), new THREE.MeshStandardMaterial({ color: 0x8a8478, roughness: 0.5 })];
-  const video = schermiVideo(ctx, { coperture, volume: 0.75, giro: SPOT.map(s => s[0]) });   // una pubblicita' sola per tutti gli schermi, e via alla prossima, in giro
-  (ctx.alMenu = ctx.alMenu || new Set()).add(si => { if (attiva_ && video.acceso) video.pausa(si); });   // il menu (Esc) ferma anche le pubblicita'
   const tvs = [];
   const tvGeo = {};
   const tvG = sz => tvGeo[sz] || (tvGeo[sz] = { cassa: cond(new RoundedBoxGeometry(sz * 1.32, sz, sz * 0.95, 3, sz * 0.06)), cornice: cond(new THREE.BoxGeometry(sz * 1.2, sz * 0.88, 0.02)), sc: cond(new THREE.PlaneGeometry(sz, sz * 0.75)) });
@@ -672,7 +658,7 @@ export async function buildGioco2(scene, ctx) {
     const cassa = new THREE.Mesh(G.cassa, casseM[opt.cassa != null ? opt.cassa : (r() * 3) | 0]); cassa.castShadow = hi; corpo.add(cassa);
     const cornice = new THREE.Mesh(G.cornice, plasticaM); cornice.position.z = sz * 0.475 - 0.004; corpo.add(cornice);
     const sc = new THREE.Mesh(G.sc, opt.mat || identM); sc.position.set(-sz * 0.08, 0, sz * 0.475 + 0.012); corpo.add(sc);
-    const o = { gr, corpo, cassa, sc, cornice, w: sz, h: sz * 0.75, hp: 2, rotto: false, appeso: !!opt.appeso, fase: r() * 6, video: null, mat: opt.mat || identM, y0: y };
+    const o = { gr, corpo, cassa, sc, cornice, w: sz, h: sz * 0.75, hp: 2, rotto: false, appeso: !!opt.appeso, fase: r() * 6, atrio: false, nastro: sc.material, mat: sc.material, y0: y };
     if (opt.appeso) { for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, HC - y - sz / 2, 4), ferroM); c.position.set(s * sz * 0.45, sz / 2 + (HC - y - sz / 2) / 2, 0); c.raycast = () => { }; corpo.add(c); } }
     [cassa, sc, cornice].forEach(m => { m.userData.tv = o; ostacoli.push(m); });
     tvs.push(o); return o;
@@ -681,7 +667,7 @@ export async function buildGioco2(scene, ctx) {
   function rompiTV(o, dir) {
     if (o.rotto) return; o.rotto = true;
     const mat = rottiM[(r() * 3) | 0];
-    if (o.video) { video.rompi(o.video, mat); if (o.titolo) say('«' + o.titolo + '» tace'); } else o.sc.material = mat;
+    o.sc.material = mat;
     o.mat = mat; o.fumo = 4;
     o.sc.getWorldPosition(tmp); g.worldToLocal(tmp);
     E.emetti(tmp, dir || V3(0, 0.4, 0), 24, 2.4, VETRO, 1.2); E.emetti(tmp, V3(0, 0.8, 0), 14, 3.2, COLORI.SCINTILLA, 1.6);
@@ -1750,7 +1736,7 @@ export async function buildGioco2(scene, ctx) {
     else { c.br[1].sp.rotation.x = -0.72; c.br[1].sp.rotation.z = 0.1; c.br[1].gom.rotation.x = -0.55; }
   }
 
-  // i televisori dell'atrio: le pubblicita' vere della radio
+  // i televisori dell'atrio
   const spotTV = [
     tv(0.62, 1.4, 2.45, -1.8, 0, 3, { appeso: true, cassa: 0 }),
     tv(0.62, -1.0, 2.45, 1.7, 2, 0, { appeso: true, cassa: 2 }),
@@ -1758,9 +1744,9 @@ export async function buildGioco2(scene, ctx) {
     hi ? tv(0.5, -2.6, 1.43, -1.25, 2, -1.25, { cassa: 2 }) : null
   ].filter(Boolean);
   { const P = [scatola(0.9, 0.06, 0.8, 3.3, 0.82, -2.9), scatola(0.9, 0.06, 0.8, 3.3, 0.2, -2.9)]; for (const sx of [-1, 1]) for (const sz of [-1, 1]) P.push(scatola(0.04, 0.8, 0.04, 3.3 + sx * 0.4, 0.45, -2.9 + sz * 0.35)); const m = new THREE.Mesh(mergeGeometries(P.map(q => q.toNonIndexed()), false), ferroM); g.add(m); ostacoli.push(m); hub.col.push({ x: 3.3, z: -2.9, w: 0.9, d: 0.85 }); }
-  let spotN = 0;
-  spotTV.forEach(o => { const [id, titolo] = SPOT[spotN++ % SPOT.length]; o.video = video.aggiungi(o.sc, o.w, o.h, id, identM, titolo); o.titolo = titolo; });
-
+  spotTV.forEach((o,i)=>{
+    o.atrio=true; o.sc.material=o.mat=o.nastro=i%2?neveM:identM;
+  });
   // le armi per terra: il fucile sul tavolo, il revolver sul bancone, il piccone; la sacca
   const raccolte = [];
   function raccogli(o) { if (o.via) return; o.via = true; o.gr.visible = false; o.prendi(); }
@@ -2831,13 +2817,15 @@ export async function buildGioco2(scene, ctx) {
     const resto = stato === 'ondata' ? Math.max(0, daFare - fatti) : 0;   // quelli che non sono ancora arrivati si sommano ai nuovi
     serieLuce = caricaSerie = 0;
     onda++; daFare = totale(onda) + resto; fatti = 0; uccisi = 0; stato = 'ondata'; spawnT = 2.5; prossimaT = OGNI;
-    annuncia('ONDATA ' + onda, 'WAVE ' + onda); suono('onda'); parla(onda === 1 ? 'Lucidus illumina anche l\'inferno. Ondata uno.' : 'ondata ' + onda);
+    annuncia('ONDATA ' + onda, 'WAVE ' + onda); suono('onda');
     const nuovi = Object.values(TIPI).filter(t => t.dal === onda); if (nuovi.length && onda > 1) setTimeout(() => say('arriva ' + nuovi[0].nome), 2500);
     obiettivoB = null; cedeDetto = false;
     { const cand = basi.filter(b => !b.principale && b.attiva); if (cand.length && onda >= 2 && r() < 0.65) { obiettivoB = cand[(r() * cand.length) | 0]; const nm = obiettivoB.nome.replace(/^il /, 'al '); setTimeout(() => { if (attiva_ && obiettivoB) { annuncia('ATTACCO', 'stanno andando ' + nm, 3.5); say('stanno andando ' + nm + '. difendilo'); } }, 3600); } }
     if (onda % 5 === 0) { bossT = 7; setTimeout(() => { if (attiva_) say('un passo pesante, dietro i muri. la Lucidus manda il direttore'); }, 3200); }   // ogni cinque ondate, il capo
     sacca.via = false; sacca.gr.visible = true;
-    if (onda > 1) { const rotto = tvs.find(o => o.video && o.rotto); if (rotto && tvs.filter(o => o.video && !o.rotto).length < 2) { const [id, titolo] = SPOT[spotN++ % SPOT.length]; rotto.rotto = false; rotto.fumo = 0; rotto.titolo = titolo; rotto.mat = identM; video.ripara(rotto.video, id, identM); } }
+    if(onda>1 && spotTV.filter(o=>!o.rotto).length<2){
+      const guasto=spotTV.find(o=>o.rotto); if(guasto)riparaTV(guasto);
+    }
     aggiornaHud();
   }
   function fineOnda() { serieLuce = caricaSerie = 0; stato = 'pausa'; obiettivoB = null; pausaT = 16; annuncia('ONDATA ' + onda, 'superata · la prossima arriva fra ' + mmss(prossimaT), 3); suono('fine', 0.8); lampadeN += onda * 2; guadagno('+' + onda * 2 + ' lampade · ondata superata'); aggiornaHud(); setTimeout(sussurraFilamento, 4500); setTimeout(() => { if (attiva_ && stato === 'pausa' && !A.morto) apriPotenziamenti(); }, 1800); }
@@ -2884,7 +2872,7 @@ export async function buildGioco2(scene, ctx) {
     nelGioco.fucile.scorta = 16; nelGioco.revolver.scorta = 12;
     lampadeN = 8;   // si parte a mani vuote, con le lampade giuste per la pistola (8): il resto si compra
     raccolte.forEach(o => { o.via = false; o.gr.visible = true; });
-    tvs.forEach(o => { if (o.video && o.rotto) { o.rotto = false; o.fumo = 0; o.mat = identM; const [id, titolo] = SPOT[spotN++ % SPOT.length]; o.titolo = titolo; video.ripara(o.video, id, identM); } });
+    spotTV.forEach(o=>{if(o.rotto)riparaTV(o);});
     pcI = 0; pcJ = 0; visti.add(KC(0, 0)); centraCampo();
     bossT = -1; bossN = null; bossVita = null; barraD.style.display = 'none'; versato = false; obiettivoB = null;
     applicaSblocchi(); nuovoReliquiario(true);
@@ -3056,7 +3044,7 @@ export async function buildGioco2(scene, ctx) {
     const n = spawna('direttore'); if (!n) { bossT = 1.5; return; }   // nessun posto buono adesso: riprova fra poco
     bossN = n; bossT = -1; daFare++; fatti++;   // conta come uno dell'ondata: finche' c'e' lui, l'ondata non finisce
     if (bossVita) { n.vita = Math.min(n.vitaMax, bossVita[0]); n.testaHp = Math.min(n.testaMax, bossVita[1]); if (n.testaHp < n.testaMax) n.crepa.visible = true; bossVita = null; }
-    else { annuncia('IL DIRETTORE', 'la Lucidus manda il capo', 3.5); parla('il direttore', 0.3, 0.7); flash(0.45); scuoti(1); }
+    else { annuncia('IL DIRETTORE', 'la Lucidus manda il capo', 3.5); suono('onda',.6); flash(0.45); scuoti(1); }
     barraD.style.display = 'block'; suono('ruggito', 1); suono('muro', 0.8);
   }
   function aggiornaDirettore(n, dt, dP, cam, t) {
@@ -3202,7 +3190,7 @@ export async function buildGioco2(scene, ctx) {
     return !solido(x, z, 0.3);
   };
   const P0 = V3();
-  let identT = 0, distT = 0, mappaT = 0, polT = 0, hudT = 0;
+  let distT = 0, mappaT = 0, polT = 0, hudT = 0;
   window.__lucidus = { pot, apriPotenziamenti, prendiPotenziamento, get potScelte() { return potScelte; }, forseElite, get batteria() { return batteria; }, set batteria(v) { batteria = v; }, get torciaOn() { return torciaOn; }, cambiaLabirinto, get delGiorno() { return delGiorno; }, get seme() { return SEME; }, inv, difese, metti, ripara, cicla, usa, get scelta() { return scelta; }, set scelta(v) { scelta = v; }, get prossimaT() { return prossimaT; }, set avvio(v) { avvioT = v; }, nemici, celle, lati, tvs, A, solido, spawna, nuovoNemico, get stato() { return stato; }, nuovaOnda, set onda(v) { onda = v; }, get onda() { return onda; }, dai: n => { lampadeN += n; aggiornaHud(); }, set uccisi(v) { uccisiTot = v; }, apriNegozio, chiudiNegozio, esplosione, schiera, voragine, colpoPavimento, lampade, get sopra() { return sopra; }, get inAlto() { return inAlto; }, sali, direttore: spawnaDirettore, get boss() { return bossN; }, RQ, prendiReliquiario, versa, rompiMobile, basi, ricalcolaBasi, rompiGeneratore, aggiornaSorvegliante, get obiettivoB() { return obiettivoB; }, spawnaPerBase, colpoMobile, rompiPorta, colpoPorta, portaDavanti, spingi, rompiNeon, ostacoloIn, impatto, hub };
 
   const obj = {
@@ -3217,14 +3205,14 @@ export async function buildGioco2(scene, ctx) {
         this._armi = JSON.parse(JSON.stringify(A.armi)); this._arma = A.arma;
         A.mostra(true); hud.style.display = 'block'; ctx.camera.add(torcia, torcia.target);
         g.traverse(o => { if (o.isLight) o.visible = true; });
-        video.accendi(true); ronzio(true); ronzioBase(true); nuovaPartita();
+        musica.avvia(true); ronzioBase(true); nuovaPartita();
         setTimeout(() => { if (attiva_) say('il labirinto non finisce, e più vai lontano più è carne. le ondate arrivano ogni due minuti: compra, costruisci, chiudi le porte coi mattoni'); }, 6000);
       } else {
         chiudiNegozio(); apriMappa(false); mini.style.display = 'none'; tastiD.style.display = 'none'; vitaD.style.display = 'none'; premi = null; scelta = null; aggiornaFantasma();
         scene.fog = this._nebbia || null; if (A.stanza === stanza) A.stanza = null;
         salvaRecord(); versa(); lampoEl.style.opacity = '0';
         A.mostra(false); hud.style.display = 'none'; ctx.camera.remove(torcia, torcia.target);
-        video.accendi(false); ronzio(false); ronzioBase(false); try { speechSynthesis.cancel(); } catch (e) { }
+        musica.avvia(false); ronzioBase(false);
         if (this._armi) { Object.keys(this._armi).forEach(k => { A.armi[k] = this._armi[k]; }); Object.values(A.armi).forEach(s => { delete s.scorta; }); A.arma = null; if (this._arma && A.armi[this._arma] && A.armi[this._arma].presa) A.impugna(this._arma); }
         nemici.forEach(n => g.remove(n.g)); nemici.length = 0; stato = 'attesa';
       }
@@ -3268,7 +3256,7 @@ export async function buildGioco2(scene, ctx) {
       vicinoCommesso = dC < 2.6 && Math.abs(cam.z) < 2.6;
       const aiuto = $('aiuto'); aiuto.style.display = vicinoCommesso && !negAperto ? 'block' : 'none'; aiuto.textContent = telefono ? 'tocca l\'uomo lanterna: il negozio' : 'F · il negozio dell\'uomo lanterna';
       if (!vicinoCommesso && !negAperto) { const cv = cassaDavanti(); if (cv) { aiuto.style.display = 'block'; aiuto.textContent = telefono ? (cv.tipo === 'armadio' ? 'tocca l\'armadietto: aprilo' : 'tocca la cassa: aprila') : (cv.tipo === 'armadio' ? 'E · apri l\'armadietto' : 'E · apri la cassa'); } }
-      video.aggiorna(camera, renderer, dt);
+      nastriTV.aggiorna(t); musica.aggiorna(stato,onda,A.vita);
       if (negAperto) return;
 
       // ---- spingere le cose sciolte (casse, armadietti, carrelli); la spallata alle porte chiuse ----
@@ -3487,7 +3475,6 @@ export async function buildGioco2(scene, ctx) {
       raccolte.forEach(o => { if (!o.via && Math.hypot(cam.x - o.x, cam.z - o.z) < 0.85) raccogli(o); });
 
       // ---- i televisori ----
-      identT -= dt; if (identT <= 0) { identT = 0.08; disegnaIdent(t); disegnaNeve(); }
       tvs.forEach(o => {
         if (o.appeso && !o.cade) { o.corpo.rotation.z = Math.sin(t * 0.9 + o.fase) * 0.035; o.corpo.rotation.x = Math.sin(t * 0.7 + o.fase * 2) * 0.02; }
         if (o.cade) { o.corpo.rotation.z += dt * 0.6; if (o.gr.position.y > 0.35) { o.vy = (o.vy || 0) - 9.8 * dt; o.gr.position.y += o.vy * dt; if (o.gr.position.y <= 0.35) { o.gr.position.y = 0.35; o.cade = 0; o.appeso = false; E.emetti(o.gr.position, V3(0, 0.5, 0), 20, 1.5, COLORI.POLVERE, 1.4); suono('tonfo'); } } }

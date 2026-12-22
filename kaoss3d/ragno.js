@@ -80,6 +80,32 @@ export function ragno(seed, size = 0.08, mantello = null) {
     zampe.push({ anca, fem, gin, base, k, i, fase: ((i + (k > 0 ? 0 : 1)) % 2) * Math.PI });
   }
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  // In casa gli otto arti condividono tre disegni. Restano le articolazioni originali.
+  const serie = [];
+  if(mantello){
+    for(const osso of [femG,tibG,tarG]){
+      const nodi=[];
+      corpo.traverse(o=>{if(o.geometry===osso)nodi.push(o.parent)});
+      for(const nodo of nodi) nodo.remove(nodo.children.find(c=>c.geometry===osso));
+      const batch=new THREE.InstancedMesh(osso,zampaM,nodi.length);
+      batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      batch.frustumCulled=false; corpo.add(batch);
+      serie.push({batch,nodi});
+    }
+  }
+  function articola(){
+    for(const {batch,nodi} of serie){
+      for(let i=0;i<nodi.length;i++){
+        const nodo=nodi[i]; nodo.updateMatrix();
+        const m=matrice.copy(nodo.matrix);
+        for(let q=nodo.parent;q!==corpo;q=q.parent){ q.updateMatrix(); m.premultiply(q.matrix); }
+        batch.setMatrixAt(i,m);
+      }
+      batch.instanceMatrix.needsUpdate=true;
+    }
+  }
+  const matrice=new THREE.Matrix4();
+  articola();
   let passo = r() * 10;
   return {
     g, dir, s,
@@ -92,6 +118,7 @@ export function ragno(seed, size = 0.08, mantello = null) {
         z.fem.rotation.z = 0.75 + su * 0.35 * moving + Math.sin(t * 3 + z.i) * 0.02;
         z.gin.rotation.z = -1.75 - su * 0.2 * moving;
       });
+      articola();
       corpo.position.y = s * 1.05 + Math.sin(passo * 2) * s * 0.03 * moving;
       addome.scale.y = 0.75 * (1 + Math.sin(t * 2.2 + seed) * 0.03);
     }

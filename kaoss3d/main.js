@@ -184,8 +184,8 @@ async function build() {
     cosmo: { zona: 'cameretta', file: './cameretta3d.js?v=2', fn: 'buildCameretta', nome: 'la cameretta' },
     codice: { zona: 'hotel', file: './hotel.js?v=8', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js?v=2', fn: 'buildAscensore', nome: 'l\'ascensore' },
-    gioco1: { zona: 'gioco1', file: './gioco1.js?v=4', fn: 'buildGioco1', nome: 'il fanciullo' },
-    gioco2: { zona: 'gioco2', file: './gioco2.js?v=7', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
+    gioco1: { zona: 'gioco1', file: './gioco1.js?v=5', fn: 'buildGioco1', nome: 'il fanciullo' },
+    gioco2: { zona: 'gioco2', file: './gioco2.js?v=8', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
     bunker: { zona: 'bunker', file: './bunker.js?v=2', fn: 'buildBunker', nome: 'il bunker' },   // dietro il vault della hall
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=2', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
     fuori: { zona: 'fuori', file: './fuori3d.js?v=6', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
@@ -620,10 +620,12 @@ async function build() {
   const LIVELLI = leggero ? [{ pr: pr0 }, { pr: 0.85 }, { pr: 0.72, bloom: false }, { pr: 0.6, bloom: false, ombre: false }] : [{ pr: pr0 }, { pr: 1 }, { pr: 1, bloom: false }, { pr: 0.85, bloom: false, ombre: false }];
   function applicaLivello(resize = false) {
     const L = LIVELLI[livello];
-    const pr = Math.min(densita(), L.pr);
+    const fiaba = zonaOra === 'gioco1' && modoQ !== 'alta';
+    const limite = fiaba ? Math.sqrt((leggero ? 560000 : 1450000) / Math.max(1, innerWidth*innerHeight)) : Infinity;
+    const pr = Math.min(densita(), L.pr, limite);
     if (pr !== renderer.getPixelRatio()) { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); }
     if (resize) { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); }
-    bagliore(L.bloom !== false && (!leggero || modoQ === 'alta'));
+    bagliore(!fiaba && L.bloom !== false && (!leggero || modoQ === 'alta'));
     const ombre = L.ombre !== false && (!risparmio || modoQ === 'alta');   // tornando su (dal menu) le ombre si riaccendono
     if (ombre !== renderer.shadowMap.enabled) { renderer.shadowMap.enabled = ombre; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
   }
@@ -696,6 +698,7 @@ async function build() {
         u.blocchi.value = casa||difesa ? 0 : VHS.blocchi;
         u.track.value = casa||difesa ? 0.05 : VHS.track;
       }
+      if(z==='gioco1'||prima==='gioco1') applicaLivello();
       const gruppi = Object.values(STANZE).filter(s => s.obj).map(s => s.obj.group);
       scene.children.forEach(o => {
         if (gruppi.includes(o) || o === camera) return;

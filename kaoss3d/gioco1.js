@@ -1,3 +1,4 @@
+import { presaArma } from './guanto.js?v=1';
 /* =========================================================
    GIOCO 1 — IL FANCIULLO (bottone 1 dell'ascensore).
    Due posti nello stesso modulo, lontani tra loro (si accende solo
@@ -27,9 +28,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn, ceilingTextures, floorTextures, wallTextures } from '../stanza/tex.js';
 import { panel, scrawl, FONT } from '../stanza/graffiti.js';
 import { muroCurato } from './corridoio.js?v=10';
-import { ragno, mantelloCasa } from './ragno.js?v=2';
+import { ragno, mantelloCasa } from './ragno.js?v=3';
 import { coniglio } from './coniglio.js';
-import { teatro, scenografia } from './filo-oro.js?v=1';
+import { teatro, scenografia } from './filo-oro.js?v=2';
 
 export const Y = -280;
 const CX = 600;          // dove sta la casa, lontano dalla landa
@@ -168,12 +169,10 @@ function pistolaAcqua() {
   const tappo = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.022, 12), giallo); tappo.position.set(0, 0.155, 0.025); g.add(tappo);
   const acqua = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.027, 0.088, 20), acquaM); acqua.geometry.translate(0, 0.044, 0); acqua.position.set(0, 0.031, 0.025); g.add(acqua);
   const attacco = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.012, 20), arancio); attacco.position.set(0, 0.028, 0.025); g.add(attacco);
-  // la mano che la tiene: le dita attorno all'impugnatura
-  const pelleM = new THREE.MeshStandardMaterial({ color: 0xc8a48a, roughness: 0.6 });
-  const pugno = new THREE.Mesh(new THREE.SphereGeometry(0.04, 14, 10), pelleM); pugno.scale.set(0.9, 1.1, 1.05); pugno.position.set(0.006, -0.085, 0.075); g.add(pugno);
-  const manica = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.09, 12), new THREE.MeshStandardMaterial({ color: 0x23232a, roughness: 0.9 })); manica.position.set(0.012, -0.12, 0.12); manica.rotation.x = -0.9; g.add(manica);
+  const guanto=presaArma(g,0,-.079,.073,'grilletto');
+  guanto.rotation.x=-.28;
   g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.renderOrder = 10; } });
-  return { g, ugello, livello(k) { acqua.scale.y = Math.max(0.02, k); } };
+  return { g, ugello, guanto, livello(k) { acqua.scale.y = Math.max(0.02, k); } };
 }
 
 /* LA SPADA: lama d'acciaio con lo sguscio, la guardia a croce,
@@ -195,9 +194,7 @@ function spada() {
   const imp = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.13, 12), cuoio); imp.position.y = 0.02; g.add(imp);
   for (let i = 0; i < 7; i++) { const f2 = new THREE.Mesh(new THREE.TorusGeometry(0.0175, 0.003, 5, 14), cuoio); f2.rotation.x = Math.PI / 2; f2.position.y = -0.035 + i * 0.018; g.add(f2); }
   const pomolo = new THREE.Mesh(new THREE.SphereGeometry(0.024, 14, 10), ottone); pomolo.position.y = -0.055; g.add(pomolo);
-  const pelleM = new THREE.MeshStandardMaterial({ color: 0xc8a48a, roughness: 0.6 });
-  const pugno = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 10), pelleM); pugno.scale.set(1.15, 1.1, 0.9); pugno.position.set(0, 0.02, 0.01); g.add(pugno);
-  const manica = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.09, 12), new THREE.MeshStandardMaterial({ color: 0x23232a, roughness: 0.9 })); manica.position.set(0, -0.02, 0.07); manica.rotation.x = Math.PI / 2 - 0.3; g.add(manica);
+  g.userData.guanto=presaArma(g,0,.022,0,'stretta',-1);
   g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.renderOrder = 10; } });
   return g;
 }
@@ -468,23 +465,34 @@ export async function buildGioco1(scene, ctx) {
   sof.rotation.x = Math.PI / 2; sof.position.y = RH; landa.add(sof);
   // le macerie: calcinacci e travi cadute sotto il crollo
   const maceria = new THREE.MeshStandardMaterial({ color: 0x5a5248, roughness: 1 }), mattone = new THREE.MeshStandardMaterial({ color: 0x6e2e22, roughness: 0.95 }), trave = new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.85 });
-  const rm = rng(2113);
-  for (let i = 0; i < (hi ? 70 : 40); i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.12 + rm() * 0.3, 0.06 + rm() * 0.12, 0.1 + rm() * 0.2), rm() < 0.5 ? mattone : maceria); const nearBack = rm() < 0.7; m.position.set((rm() - 0.5) * (nearBack ? 11 : 13), 0.05, nearBack ? -RZ + 0.3 + rm() * 1.6 : (rm() - 0.5) * 11); m.rotation.set(rm() * 0.5, rm() * 6.28, rm() * 0.5); m.castShadow = m.receiveShadow = true; landa.add(m); }
+  const rm = rng(2113), rovine = new THREE.Group();
+  for (let i = 0; i < (hi ? 70 : 40); i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.12 + rm() * 0.3, 0.06 + rm() * 0.12, 0.1 + rm() * 0.2), rm() < 0.5 ? mattone : maceria); const nearBack = rm() < 0.7; m.position.set((rm() - 0.5) * (nearBack ? 11 : 13), 0.05, nearBack ? -RZ + 0.3 + rm() * 1.6 : (rm() - 0.5) * 11); m.rotation.set(rm() * 0.5, rm() * 6.28, rm() * 0.5); m.castShadow = m.receiveShadow = true; rovine.add(m); }
+  landa.add(unisci(rovine));
   [[-3.5, 0.25, -4.8, 0.4, 0.9], [2.6, 0.6, -4.4, -0.6, 0.35]].forEach(([x, y, z, ry, rz]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.22, 0.26), trave); m.position.set(x, y, z); m.rotation.set(0, ry, rz); m.castShadow = true; landa.add(m); });
   await tick();
 
-  /* ---- fuori dal muro crollato: il cielo cieco, il mare, e il ragno immenso ---- */
-  const cieloC = canvas(16, 512), cf = cieloC.getContext('2d'), cg = cf.createLinearGradient(0, 0, 0, 512);
-  cg.addColorStop(0, '#000000'); cg.addColorStop(0.45, '#010103'); cg.addColorStop(0.485, '#070a14'); cg.addColorStop(0.493, '#0e1426'); cg.addColorStop(0.5, '#1a2238'); cg.addColorStop(0.504, '#05070c'); cg.addColorStop(0.53, '#000000'); cg.addColorStop(1, '#000000');
-  cf.fillStyle = cg; cf.fillRect(0, 0, 16, 512);
-  const cielo = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 24), new THREE.MeshBasicMaterial({ map: toTex(cieloC), side: THREE.BackSide, fog: false, depthWrite: false })); landa.add(cielo);
-  const NS = hi ? 2600 : 1200, sp = new Float32Array(NS * 3), sc2 = new Float32Array(NS * 3);
+  /* ---- fuori dal muro crollato: il cielo e il mare ---- */
+  canvas(16,512); // Riserva lo stesso indice nella cache del museo.
+  const cielo = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 24), new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, depthWrite: false })); landa.add(cielo);
+  const NS = hi ? 1350 : 620, sp = new Float32Array(NS * 3), sc2 = new Float32Array(NS * 3);
   for (let i = 0; i < NS; i++) { const u = rr(), a = rr() * Math.PI * 2, y = 0.06 + u * 0.94, rad = Math.sqrt(1 - y * y); sp.set([Math.cos(a) * rad * 850, y * 850, Math.sin(a) * rad * 850], i * 3); const b = 0.35 + rr() * 0.65; sc2.set([b, b, b], i * 3); }
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('color', new THREE.BufferAttribute(sc2, 3));
   const stelle = new THREE.Points(sg, new THREE.PointsMaterial({ size: hi ? 2.2 : 3, vertexColors: true, fog: false, transparent: true, opacity: 0.9 })); landa.add(stelle);
-  const mgeo = new THREE.PlaneGeometry(2400, 900, hi ? 80 : 40, hi ? 30 : 16); mgeo.rotateX(-Math.PI / 2); mgeo.translate(0, -9, -460);
-  const mare = new THREE.Mesh(mgeo, new THREE.MeshStandardMaterial({ color: 0x02040a, roughness: 0.12, metalness: 0.85 })); landa.add(mare);
-  const mBase = mgeo.attributes.position.array.slice();
+  // Un orizzonte di foschia, senza cartelloni. I riflessi si calcolano una sola volta.
+  const aria = document.createElement('canvas'); aria.width=2; aria.height=256;
+  const pennello=aria.getContext('2d'), notte=pennello.createLinearGradient(0,0,0,256);
+  for(const [h,c] of [[0,'#020512'],[.38,'#0e1a31'],[.47,'#335369'],[.5,'#91a7ae'],[.54,'#111f37'],[1,'#020408']]) notte.addColorStop(h,c);
+  pennello.fillStyle=notte;pennello.fillRect(0,0,2,256);
+  cielo.material.map=new THREE.CanvasTexture(aria);
+  cielo.material.map.colorSpace=THREE.SRGBColorSpace;
+  const acquaScura=document.createElement('canvas'); acquaScura.width=512; acquaScura.height=256;
+  const mareF=acquaScura.getContext('2d'), mareR=rng(613), grad=mareF.createLinearGradient(0,0,0,256);
+  grad.addColorStop(0,'#486479');grad.addColorStop(1,'#08101f');mareF.fillStyle=grad;mareF.fillRect(0,0,512,256);
+  for(let i=0;i<850;i++){mareF.fillStyle=i%2?'#c9e6fa33':'#080e1844';mareF.fillRect(mareR()*512,mareR()*256,2+mareR()*41,1);}
+  const mareT=new THREE.CanvasTexture(acquaScura);mareT.colorSpace=THREE.SRGBColorSpace;
+  mareT.wrapS=THREE.RepeatWrapping;mareT.repeat.x=6;
+  const mare = new THREE.Mesh(new THREE.PlaneGeometry(1250,800),new THREE.MeshBasicMaterial({map:mareT,fog:false}));
+  mare.rotation.x=-Math.PI/2; mare.position.set(0,-9,-400); landa.add(mare);
   const scogliera = new THREE.Mesh(new THREE.BoxGeometry(60, 9, 8), new THREE.MeshStandardMaterial({ color: 0x0c0a08, roughness: 1 })); scogliera.position.set(0, -4.5, -RZ - 4.3); landa.add(scogliera);
   const orizzonte = new THREE.DirectionalLight(0x4a5a8a, 1.2); orizzonte.position.set(0, 4, -30); landa.add(orizzonte);
   await tick();
@@ -499,7 +507,7 @@ export async function buildGioco1(scene, ctx) {
   const vetroSpento = new THREE.MeshStandardMaterial({ color: 0x3a3830, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.65 });
   const portalampadaM = new THREE.MeshStandardMaterial({ color: 0x1a1816, metalness: 0.5, roughness: 0.5 });
   const lampadine = [];
-  const NL = hi ? 16 : 11;
+  const NL = hi ? 10 : 7;
   for (let i = 0; i < NL; i++) {
     const a = i / NL * Math.PI * 2 + rr() * 0.3, R = 1.8 + rr() * 3.6;
     let x = BX + Math.cos(a) * R, z = BZ + Math.sin(a) * R * 0.9; x = Math.max(-RX + 0.5, Math.min(RX - 0.5, x)); z = Math.max(-RZ + 0.6, Math.min(RZ - 1.2, z));
@@ -518,11 +526,11 @@ export async function buildGioco1(scene, ctx) {
 
   /* ---- gli scheletri di coniglio e i denti (instanced: tanti, leggeri) ---- */
   const ossoM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
-  const NSC = hi ? 24 : 12, scheletri = new THREE.InstancedMesh(scheletroConiglio(), ossoM, NSC), o3 = new THREE.Object3D();
+  const NSC = hi ? 10 : 5, scheletri = new THREE.InstancedMesh(scheletroConiglio(), ossoM, NSC), o3 = new THREE.Object3D();
   const libero = (x, z, m) => Math.hypot(x - BX, z - BZ) > m && Math.abs(x) < RX - 0.4 && z > -RZ + 0.4 && z < RZ - 0.4 && !(Math.abs(x) < 1 && z > RZ - 1.8);
   for (let i = 0; i < NSC; i++) { let x, z, k = 0; do { x = (rr() - 0.5) * (RX * 2 - 1); z = (rr() - 0.5) * (RZ * 2 - 1); k++; } while (k < 30 && !libero(x, z, 0.9)); o3.position.set(x, 0, z); o3.rotation.set(0, rr() * 6.28, 0); const s = 0.9 + rr() * 0.5; o3.scale.set(s, s, s); o3.updateMatrix(); scheletri.setMatrixAt(i, o3.matrix); }
   scheletri.castShadow = true; scheletri.receiveShadow = true; landa.add(scheletri);
-  const ND = hi ? 520 : 260, denti = new THREE.InstancedMesh(dente(), ossoM, ND);
+  const ND = hi ? 230 : 105, denti = new THREE.InstancedMesh(dente(), ossoM, ND);
   for (let i = 0; i < ND; i++) {
     const mucchio = i < ND * 0.35;   // un terzo ammucchiato ai piedi del bambino
     let x, z; if (mucchio) { const a = rr() * 6.28, d = 0.3 + rr() * 0.9; x = BX + Math.cos(a) * d; z = BZ + 0.3 + Math.sin(a) * d * 0.7; } else { x = (rr() - 0.5) * (RX * 2 - 1); z = (rr() - 0.5) * (RZ * 2 - 1); }
@@ -802,7 +810,7 @@ export async function buildGioco1(scene, ctx) {
   const liberoCasa = (x, z, m = 0.35) => x > CX - hw + 0.6 && x < CX + hw - 0.6 && z > -hd + 0.6 && z < hd - 0.6 && !colliderCasa.some(c => Math.abs(x - c.x) < c.w / 2 + m && Math.abs(z - c.z) < c.d / 2 + m);
   function nuovaStanza() {
     // via la stanza vecchia (le geometrie; i materiali restano)
-    if (stanza) { casa.remove(stanza); stanza.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); }); }
+    if (stanza) { casa.remove(stanza); stanza.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry&&!o.isSprite) o.geometry.dispose(); if (o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); }); }
     if (uscitaIt) { const i = ctx.interact.indexOf(uscitaIt); if (i >= 0) ctx.interact.splice(i, 1); }
     livello++;
     const r = rng(1800 + livello * 7 + Math.floor(Math.random() * 1000)), tipo = livello === 1 ? 'camera' : TIPI[Math.floor(r() * 4)];
@@ -816,7 +824,7 @@ export async function buildGioco1(scene, ctx) {
     const M = mobili(tipo, MAT, r, W, D); stanza.add(M.g);
     colliderCasa = M.col.map(c => ({ x: c.x + CX, z: c.z, w: c.w, d: c.d }));
     // la luce della stanza: un lampadario, a volte rotto
-    const lampada = new THREE.PointLight(tipo === 'bagno' ? 0xe0f0ff : 0xffd8a0, 120, 55, 1.2); lampada.position.set((r() - 0.5) * 6, H - 3, (r() - 0.5) * 6); if (hi) { lampada.castShadow = true; lampada.shadow.mapSize.set(1024, 1024); lampada.shadow.bias = -0.002; } stanza.add(lampada);
+    const lampada = new THREE.PointLight(tipo === 'bagno' ? 0xe0f0ff : 0xffd8a0, 120, 55, 1.2); lampada.position.set((r() - 0.5) * 6, H - 3, (r() - 0.5) * 6);  stanza.add(lampada);
     const bulbo = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), new THREE.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffd8a0, emissiveIntensity: 1.6 })); bulbo.position.copy(lampada.position); stanza.add(bulbo);
     const filoL = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3, 6), st(0x0a0a0a)); filoL.position.set(lampada.position.x, H - 1.5, lampada.position.z); stanza.add(filoL);
     stanza.add(new THREE.HemisphereLight(0xabccef, 0xae7665, 0.6));
@@ -940,9 +948,7 @@ export async function buildGioco1(scene, ctx) {
       if (!g.visible) return;
       if (cam) { camL.copy(cam.position); g.worldToLocal(camL); }
       if (!inCasa) {
-        // il mare respira, laggiù
-        const p = mgeo.attributes.position;
-        if ((Math.floor(t * 30) & 1) === 0) { for (let i = 0; i < p.count; i++) { const x = mBase[i * 3], z = mBase[i * 3 + 2]; p.setY(i, mBase[i * 3 + 1] + Math.sin(x * 0.03 + t * 0.6) * 0.9 + Math.sin(z * 0.05 - t * 0.9) * 0.7); } p.needsUpdate = true; mgeo.computeVertexNormals(); }
+        mareT.offset.x=t*.004;
         stelle.material.opacity = 0.8 + Math.sin(t * 2.3) * 0.1;
         // le lampadine accese: a scatti
         lampadine.forEach(q => {
@@ -1007,6 +1013,7 @@ export async function buildGioco1(scene, ctx) {
         });
       } else { arm.acqua = Math.min(1, arm.acqua + dt * 0.13); gAcc = 0; }
       PIS.livello(arm.acqua);
+      PIS.guanto.userData.premi(spruzza?1:0);
       PIS.g.position.z = -0.42 + (spruzza ? Math.sin(t * 70) * 0.004 + 0.01 : 0);
       for (let i = 0; i < NG; i++) {
         if (gVita[i] <= 0) continue;
@@ -1033,6 +1040,8 @@ export async function buildGioco1(scene, ctx) {
         spadaBase.position.set((-0.3 + 0.46 * a) * kx, -0.3 + 0.12 * Math.sin(a * Math.PI), -0.44 - 0.08 * a);
         SPA.rotation.set(-0.95 - 0.35 * a, 0.2 * a, -0.32 - 1.5 * a);
       }
+      PIS.guanto.userData.segui(ctx.camera);
+      SPA.userData.guanto.userData.segui(ctx.camera);
       // ---- le tele in volo ----
       let vicina = 99;
       for (let i = tele.length - 1; i >= 0; i--) {

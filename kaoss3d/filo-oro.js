@@ -43,58 +43,9 @@ function filo(root,punti,raggio,materiale) {
   const tubo=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(punti),24,raggio,5,false),materiale);
   root.add(tubo);
 }
-function eclisse(f,w,h) {
-  const r=rng(1411);
-  const gr=f.createLinearGradient(0,0,0,h);
-  ['#040713','#0b2335','#41778a','#e39268','#241621'].forEach((col,i)=>gr.addColorStop([0,.31,.52,.65,1][i],col));
-  f.fillStyle=gr; f.fillRect(0,0,w,h);
-  const x=w*.515,y=h*.46,R=h*.112;
-  for(let i=0;i<800;i++) disco(f,r()*w,r()*h*.56,r()*1.4,'#c7e7ec9e');
-  sfuma(f,x,y,R*3.1,'#ffb758fa','#ff976200');
-  sfuma(f,x,y,R*1.6,'#fff4b7','#ffd39500');
-  for(let i=0;i<350;i++){
-    const a=r()*tau;f.strokeStyle='#ffcb8226';f.lineWidth=r()*2;
-    f.beginPath();f.moveTo(x+Math.cos(a)*R,y+Math.sin(a)*R);
-    const l=R*(1.02+r()**4*.45);
-    f.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);f.stroke();
-  }
-  disco(f,x,y,R,'#fff2c9'); disco(f,x-2,y-3,R*.93,'#140f19');
-  sfuma(f,x,y+R*.81,R*1.17,'#d056322e','#d0563200');
-  for(let i=0;i<210;i++){
-    const a=r()*w,b=h*(.47+r()*.19);
-    f.save();f.translate(a,b);f.scale(1,.018+r()*.063);
-    sfuma(f,0,0,20+r()*210,i%3?'#1a24364a':'#ffe6c82d','#18243900'); f.restore();
-  }
-  // Isole e finestre sulla linea del mare.
-  for(let i=0;i<480;i++){
-    const a=r()*w,b=2+r()**3*29;
-    f.fillStyle='#122235';f.fillRect(a,h*.576-b,4+r()*22,b+5);
-    if(i%4===0)f.fillStyle='#ffce86',f.fillRect(a+2,h*.58-b,2,2);
-  }
-  f.fillStyle='#0c2032';f.fillRect(0,h*.58,w,h*.42);
-  for(let i=0;i<4000;i++){
-    const v=r()**2,a=r()*w;
-    f.fillStyle=Math.abs(a-x)<(24+v*130)*r()?'#ffc68b95':'#789baa40';
-    f.fillRect(a,h*(.58+.42*v),2+r()*40,1+v*2);
-  }
-  trama(f,w,h,71);
-}
 export function teatro(landa,B,hi) {
   const r=rng(453), ombra=new T.MeshBasicMaterial({color:0x100e19});
   const lume=disegno(128,128,(f)=>sfuma(f,64,64,64,'#ffffff','#ffffff00'));
-  const alba=disegno(1536,768,eclisse);
-  piano(landa,96,48,new T.MeshBasicMaterial({map:alba,fog:false}),0,1.15,-46);
-  // Un burattino di profilo. Le zampe si muovono a coppie mentre il mare sale.
-  const gigante=new T.Group(); landa.add(gigante);
-  const ventre=new T.Mesh(new T.SphereGeometry(1,16,10),ombra);
-  ventre.scale.set(2.4,1.42,1.35);gigante.add(ventre);
-  const arti=[];
-  for(const lato of [-1,1]) for(let i=0;i<4;i++){
-    const a=lato*(3+i*1.23);
-    const punti=[[0,0,0],[a*.67,1+i*.36,i-2],[a,1.45+i*.36,i-2],[a*1.62,-6.8,i-1]].map(p=>new T.Vector3(...p));
-    const gamba=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(punti),16,.105,5,false),ombra);
-    gigante.add(gamba);arti.push(gamba);
-  }
   const lampo=new T.SpriteMaterial({map:lume,color:0xff9a42,blending:T.AdditiveBlending,opacity:.48,depthWrite:false});
   const rame=new T.MeshStandardMaterial({color:0x462e1c,metalness:.43,roughness:.43});
   const ambra=new T.MeshBasicMaterial({color:new T.Color(3,1.35,.35)});
@@ -106,7 +57,7 @@ export function teatro(landa,B,hi) {
       punti.push(new T.Vector3(lato*(.74+5.9*v),3.42-Math.sin(v*Math.PI)*1.27,-4.25+v*4.85));
     }
     filo(landa,punti,.012,rame);
-    for(let i=1;i<8;i++){
+    for(let i=1;i<8;i+=hi?1:2){
       const p=punti[i],altezza=.14+r()*.65;
       const nodo=new T.Group(); nodo.position.copy(p); landa.add(nodo);luci.push(nodo);
       const cavo=new T.Mesh(new T.CylinderGeometry(.009,.009,altezza,5),rame);
@@ -130,8 +81,6 @@ export function teatro(landa,B,hi) {
   nastro.position.set(0,.085,.023);nastro.rotation.x=Math.PI/2;B.con.add(nastro);
   B.g.scale.setScalar(1.65);
   return t=>{
-    gigante.position.set(-11+Math.sin(t*.09)*6,.05+.25*Math.sin(t*1.8),-32);
-    arti.forEach((g,i)=>g.rotation.z=Math.sin(t*1.8+i*2.7)*.09);
     luci.forEach((q,i)=>q.rotation.z=.068*Math.sin(t*1.2+i*.74));
     B.con.rotation.z=.055*Math.sin(t*1.9);
     const chiudi=Math.max(.08,Math.min(1,Math.abs((t%5.3)-2.5)*12));
