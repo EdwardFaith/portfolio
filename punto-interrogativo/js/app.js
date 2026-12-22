@@ -258,7 +258,7 @@
 
     window.Drawing.init($('drawCanvas'));
     // Proiezione anche senza telecamera.
-    if (window.Camera && confirm('Usare la fotocamera per le figure della proiezione? Annulla per continuare senza.')) window.Camera.start();
+    if (window.Camera && confirm('Usare la fotocamera per le figure della proiezione? Le immagini restano sul dispositivo; il modello che riconosce le pose si scarica da Google. Annulla per continuare senza.')) window.Camera.start();
 
     function applyLayout() {
       stage.classList.toggle('layout-drawing', layout === 'drawing');

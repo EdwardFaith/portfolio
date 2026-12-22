@@ -11,7 +11,7 @@
    Funziona solo da indirizzo sicuro: https (sito online) o localhost.
    ========================================================= */
 (function () {
-  const TV = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  const TV = new URL('../../audio/lib/mediapipe', document.currentScript.src).href;
   const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
   const FRAME_W = 640;   // larghezza del fotogramma analizzato: basta, ed è veloce
 

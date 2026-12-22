@@ -16,7 +16,8 @@
         /* --- VHS AESTHETICS --- */
         @font-face {
             font-family: 'VCR';
-            src: url('https://db.onlinewebfonts.com/t/2c206f3630da962c64b6e51240398686.woff2') format('woff2');
+            src: url('../vendor/font/vt323-latin-400-normal.woff2') format('woff2');
+            size-adjust: 120%;
             font-weight: normal;
             font-style: normal;
         }
@@ -511,10 +512,10 @@
 
     <!-- Scripts -->
     <video id="input-video" playsinline></video>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js"
+    <script src="../vendor/mediapipe/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="../vendor/mediapipe/control_utils.js"
         crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <script src="../vendor/mediapipe/hands/hands.js" crossorigin="anonymous"></script>
 
     <script>
         const videoElement = document.getElementById('input-video');
@@ -567,7 +568,7 @@
 
 
         // --- HANDS SETUP ---
-        const hands = new Hands({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}` });
+        const hands = new Hands({ locateFile: (file) => `../vendor/mediapipe/hands/${file}` });
         hands.setOptions({ maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
 
         hands.onResults(results => {

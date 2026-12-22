@@ -1355,6 +1355,7 @@
 
       async function alimentaArchivi() {
         if (archivio.inCorso || stato.caduta) return;
+        if (!window.Consenso || !window.Consenso.si('immagini')) return;   // le figure da Wikimedia solo se accettate
         archivio.inCorso = true;
         const cats = ["conigli", "aracnidi", "lumache", "hikikomori"];
         for (let i = 0; i < cats.length; i++) {

@@ -922,8 +922,7 @@
      ============================================================ */
 
   var FACE_WEIGHTS = [
-    "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model",
-    "https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights"
+    "../vendor/face-api"
   ];
 
   function avviaVolti() {
