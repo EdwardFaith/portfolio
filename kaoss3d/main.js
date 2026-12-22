@@ -19,7 +19,7 @@ import { buildSala } from './sala.js?v=2';
 import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=3';
 import { buildLive3D } from './live3d.js?v=1';
 import { buildRoom3D } from './sala3d.js?v=1';
-import { buildHangar, Y as CORR_Y } from './hangar.js?v=9';
+import { buildHangar, Y as CORR_Y } from './hangar.js?v=10';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js';
 import { createSentinella } from './sentinella.js';
