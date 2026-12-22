@@ -13,7 +13,7 @@ import { Q, cacheTexture, ambito, registraCottura, registro } from '../stanza/te
 import { fontsReady } from '../stanza/graffiti.js';
 import { KAOSS } from '../stanza/dati.js';
 import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=3';
-import { buildHangar, Y as CORR_Y } from './hangar.js?v=11';
+import { buildHangar, Y as CORR_Y } from './hangar.js?v=12';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js?v=2';
 import { createSentinella } from './sentinella.js';
@@ -29,7 +29,7 @@ const mobile = COTTURA ? COTTURA === 'telefono' : (matchMedia('(pointer: coarse)
 // i tasti a schermo (levetta, sparo, ricarica): solo dove si gioca col dito. Su un computer, anche con la finestra stretta, mai
 const touch = COTTURA ? COTTURA === 'telefono' : (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || matchMedia('(hover: none)').matches || (navigator.maxTouchPoints > 1 && matchMedia('(pointer: coarse)').matches));   // telefoni e tablet: anche quelli che dicono di avere un puntatore fine
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const risparmio = !COTTURA && (navigator.connection?.saveData || /^(slow-)?2g$/.test(navigator.connection?.effectiveType) || navigator.deviceMemory <= 2);
+const risparmio = !COTTURA && (window.leggero3D || navigator.connection?.saveData || /^(slow-)?2g$/.test(navigator.connection?.effectiveType) || navigator.deviceMemory <= 2);
 const leggero = mobile || risparmio;
 const quality = { high: !leggero };
 function densita() {
@@ -176,10 +176,10 @@ async function build() {
     codice: { zona: 'hotel', file: './hotel.js?v=8', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js?v=2', fn: 'buildAscensore', nome: 'l\'ascensore' },
     gioco1: { zona: 'gioco1', file: './gioco1.js?v=4', fn: 'buildGioco1', nome: 'il fanciullo' },
-    gioco2: { zona: 'gioco2', file: './gioco2.js?v=6', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
+    gioco2: { zona: 'gioco2', file: './gioco2.js?v=7', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
     bunker: { zona: 'bunker', file: './bunker.js?v=2', fn: 'buildBunker', nome: 'il bunker' },   // dietro il vault della hall
     illustrazioni: { zona: 'mostra', file: './mostra.js?v=2', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
-    fuori: { zona: 'fuori', file: './fuori.js?v=4', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
+    fuori: { zona: 'fuori', file: './fuori.js?v=5', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
     metro: { zona: 'metro', file: './metro.js?v=7', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
   };
   const zona = () => {
@@ -519,7 +519,9 @@ async function build() {
   composer.addPass(film); composer.addPass(vhs); composer.addPass(new OutputPass());
   ctx.chiave = si => { film.uniforms.chiave.value = si ? 1 : 0; };
   ctx.distopia = si => { film.uniforms.distopia.value = si ? 1 : 0; };
-  addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); applicaLivello(true); film.uniforms.res.value.set(innerWidth, innerHeight); vhs.uniforms.res.value.set(innerWidth, innerHeight); });
+  // lo schermo intero avvisa piu' volte con la stessa misura: rifare ogni volta tutte le tele costa memoria
+  let misura = innerWidth + 'x' + innerHeight;
+  addEventListener('resize', () => { const m = innerWidth + 'x' + innerHeight; if (m === misura) return; misura = m; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); applicaLivello(true); film.uniforms.res.value.set(innerWidth, innerHeight); vhs.uniforms.res.value.set(innerWidth, innerHeight); });
 
   let muted = false;
   $('suono').addEventListener('click', () => { muted = !muted; listener.setMasterVolume(muted ? 0 : 1); $('suono').textContent = muted ? 'suono: no' : 'suono: sì'; });

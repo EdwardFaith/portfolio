@@ -1467,7 +1467,7 @@ export async function buildFuori(scene, ctx) {
   if (!document.getElementById('kaoss-ballate')) { const st = document.createElement('style'); st.id = 'kaoss-ballate'; st.textContent = '@keyframes kaossBallate{0%{color:#ff2a6a;text-shadow:0 0 .3em #ff2a6a}25%{color:#3af0ff;text-shadow:0 0 .3em #3af0ff}50%{color:#ffe04a;text-shadow:0 0 .3em #ffe04a}75%{color:#b04aff;text-shadow:0 0 .3em #b04aff}100%{color:#ff2a6a;text-shadow:0 0 .3em #ff2a6a}}.kaoss-ballate{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(6,3,10,.72);font-family:Impact,"Arial Black",sans-serif;letter-spacing:.06em;line-height:1;animation:kaossBallate .9s steps(4) infinite}'; document.head.appendChild(st); }
   const slot = (w, h, filtro) => { const div = document.createElement('div'); div.style.cssText = `position:absolute;left:0;top:0;width:${w}px;height:${h}px;transform-origin:0 0;pointer-events:none;display:none;overflow:hidden;background:#05040a url(${riserva}) center/cover;filter:${filtro}`; strato.appendChild(div); return { div, w, h, ifr: null, info: null, schermo: null, dist: 0 }; };
   const capo = slot(1280, 720, 'contrast(1.08) saturate(.92)');
-  const piccoli = Array.from({ length: hi ? 4 : 2 }, () => slot(640, 360, 'contrast(1.2) saturate(.78) sepia(.12)'));
+  const piccoli = Array.from({ length: hi ? 4 : 1 }, () => slot(640, 360, 'contrast(1.2) saturate(.78) sepia(.12)'));
   const tuttiSlot = [capo, ...piccoli];
   let acceso = false;
   const comanda = (S, func, args = []) => { if (S.ifr && S.ifr.contentWindow) S.ifr.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*'); };

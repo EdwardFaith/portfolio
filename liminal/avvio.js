@@ -368,7 +368,7 @@
       }
       return;
     }
-    clearInterval(tl); setTimeout(function () { consenso(accesso); }, 450);
+    clearInterval(tl); setTimeout(function () { accesso(); consenso(); }, 450);
   }, 280);
 
   /* ---- la presentazione: partito l'accesso, il video a tutto schermo (liminal/presentazione.mp4, 4 MB).
@@ -467,8 +467,8 @@
     if (window.LiminalBocca) window.LiminalBocca.avvio(L, scegli); else scegli();
   }
 
-  /* il consenso (preferenze.js): chi accende gli schermi. Chi ha gia' scelto non lo rivede */
-  function consenso(poi) { if (window.Consenso) window.Consenso.chiedi(poi); else if (poi) poi(); }
+  /* il consenso (preferenze.js): una striscia piccola in basso, non ferma l'ingresso. Chi ha gia' scelto non la rivede */
+  function consenso() { if (window.Consenso) window.Consenso.chiedi(); }
 
   /* 2 · l'accesso: la bocca di codice (liminal/bocca.js). Basta un click, o Invio:
      la bocca sorride, spalanca le fauci, dentro si apre un occhio e nella pupilla c'e' il video */

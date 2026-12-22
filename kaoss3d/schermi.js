@@ -39,6 +39,27 @@ export function schermiVideo(ctx, opt = {}) {
   const coperture = opt.coperture || [];   // le cose che coprono uno schermo (i muri)
   const va = new THREE.Vector3(), vc = new THREE.Vector3(), ray = new THREE.Raycaster();
   let acceso = false, gesto = false, volT = 0;
+  /* QUANTI VIDEO INSIEME. Ogni riquadro e' un lettore YouTube intero: 17 insieme fanno finire la memoria grafica
+     del telefono, e il 3D si spegne. Sul telefono se ne accendono due (uno solo dopo un crollo): quelli che vedi
+     piu' grandi. Gli altri fanno la neve, e prendono il video quando ti avvicini */
+  const MAX = window.leggero3D ? 1 : matchMedia('(pointer: coarse)').matches ? 2 : Infinity;
+  let postiT = 0;
+  function posti(camera, dt) {
+    if (MAX === Infinity || (postiT -= dt) > 0) return; postiT = 0.6;
+    for (const S of lista) {
+      S.punti = 0; if (S.rotto || !S.mesh.visible) continue;
+      S.mesh.updateWorldMatrix(true, false); S.mesh.getWorldPosition(centro); normale.set(0, 0, 1).transformDirection(S.mesh.matrixWorld);
+      vc.copy(centro).sub(camera.position); const d = Math.max(0.5, vc.length()), fac = -vc.dot(normale) / d; if (fac < 0.05) continue;
+      va.copy(centro).project(camera); if (va.z > 1 || Math.abs(va.x) > 1.2 || Math.abs(va.y) > 1.2) continue;
+      if (coperture.length) { ray.set(camera.position, vc.normalize()); ray.near = 0; ray.far = Math.max(0.05, d - 0.12); if (ray.intersectObjects(coperture, false).length) continue; }
+      S.punti = S.w * S.h * fac / (d * d);
+    }
+    const accesi = lista.filter(S => S.ifr), nuovo = lista.filter(S => !S.ifr && !S.rotto && S.punti > 0).sort((a, b) => b.punti - a.punti)[0];
+    if (!nuovo) return;   // uno alla volta: mai due lettori che nascono insieme
+    if (accesi.length < MAX) { carica(nuovo); return; }
+    const peggio = accesi.sort((a, b) => a.punti - b.punti)[0];
+    if (nuovo.punti > peggio.punti * 2.5) { spegni(peggio); carica(nuovo); }
+  }
   addEventListener('pointerdown', () => { gesto = true; }, true); addEventListener('keydown', () => { gesto = true; }, true);
 
   const comanda = (S, func, args = []) => { try { if (S.ifr && S.ifr.contentWindow) S.ifr.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*'); } catch (e) { } };
@@ -60,7 +81,7 @@ export function schermiVideo(ctx, opt = {}) {
     const W = px, H = Math.round(W * h / w);
     const div = document.createElement('div'); div.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0;pointer-events:none;display:none;overflow:hidden;background:#05040a;filter:contrast(1.15) saturate(.85) sepia(.15)`; strato.appendChild(div);
     const S = { mesh, w, h, W, H, id, mat: mat || mesh.material, titolo, div, ifr: null, pronto: false, rotto: false, vol: -1, d: 99, vis: false, ang: [[-w / 2, h / 2], [w / 2, h / 2], [w / 2, -h / 2], [-w / 2, -h / 2]].map(([x, y]) => new THREE.Vector3(x, y, 0.002)) };
-    lista.push(S); if (acceso) carica(S); return S;
+    lista.push(S); if (acceso && MAX === Infinity) carica(S); return S;
   }
   function carica(S) {
     if (S.rotto || S.ifr) return;
@@ -92,13 +113,13 @@ export function schermiVideo(ctx, opt = {}) {
     if (!window.videoEsterni) return;
     if (si === acceso) return; acceso = si;
     strato.style.display = si ? 'block' : 'none';
-    if (si) { lista.forEach(carica); ctx.chiave && ctx.chiave(true); }
+    if (si) { postiT = 0.8; if (MAX === Infinity) lista.forEach(carica); ctx.chiave && ctx.chiave(true); }
     else { lista.forEach(spegni); ctx.chiave && ctx.chiave(false); }
   }
   // lo schermo rotto: il video si ferma e se ne va, resta il vetro spaccato
   function rompi(S, matRotto) { if (S.rotto) return; S.rotto = true; comanda(S, 'stopVideo'); spegni(S); S.mat = matRotto || S.mat; S.mesh.material = S.mat; }
   // lo schermo che si riaccende (con un altro video)
-  function ripara(S, id, mat) { S.rotto = false; if (id) S.id = id; if (mat) S.mat = mat; S.mesh.material = S.mat; if (acceso) carica(S); }
+  function ripara(S, id, mat) { S.rotto = false; if (id) S.id = id; if (mat) S.mat = mat; S.mesh.material = S.mat; if (acceso && MAX === Infinity) carica(S); }
 
   function posa(S, camera, rect) {
     const q2 = [];
@@ -108,6 +129,7 @@ export function schermiVideo(ctx, opt = {}) {
   const normale = new THREE.Vector3(), centro = new THREE.Vector3();
   function aggiorna(camera, renderer, dt) {
     if (!acceso) return;
+    posti(camera, dt || 0.016);
     const rect = renderer.domElement.getBoundingClientRect(), cp = camera.position, visti = [];
     for (const S of lista) {
       if (S.rotto || !S.ifr) continue;

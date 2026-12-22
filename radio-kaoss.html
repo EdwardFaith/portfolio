@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <script src="preferenze.js" data-video></script>
+  <script src="preferenze.js?v=3" data-video></script>
   
   <link rel="preload" as="fetch" href="kaoss3d/hangar/hangar.glb?v=6" crossorigin>
   <link rel="preload" as="fetch" href="kaoss3d/hangar/porte.glb?v=6" crossorigin>
@@ -151,20 +151,45 @@
   <script src="orizzontale.js?v=1"></script>
   <script src="museo/radio-fila.js"></script>
   <script>
-    window.alternativa3D = function () {
-      try { window.Attesa?.chiudi?.(); } catch {}
-      document.getElementById('loading').hidden = true;
-      const box = document.getElementById('errore3d');
-      if (!box.open) box.showModal();
-    };
-    document.addEventListener('webglcontextlost', window.alternativa3D, true);
-    window.addEventListener('error', e => {
-      if (e.filename?.includes('/kaoss3d/main.js') && !window.__kaoss) window.alternativa3D();
-    });
+    /* quando il telefono spegne il 3D (memoria grafica finita) la pagina riparte da sola, in versione leggera:
+       un video alla volta, niente ombre, meno pixel. Solo se cade di nuovo subito si chiede cosa fare */
+    window.leggero3D = false;
+    (function () {
+      var L = 'eb3d.leggero', Q = 'eb3d.caduta';
+      try { window.leggero3D = sessionStorage.getItem(L) === '1'; } catch (e) { }
+      function mostra(testo, scelta) {
+        try { if (window.Attesa && window.Attesa.chiudi) window.Attesa.chiudi(); } catch (e) { }
+        document.getElementById('loading').hidden = true;
+        var box = document.getElementById('errore3d');
+        box.querySelector('p').textContent = testo; box.querySelector('div').hidden = !scelta;
+        if (!box.open) box.showModal();
+      }
+      window.alternativa3D = function () { mostra('Il 3D non è disponibile su questo schermo, o si è interrotto.', true); };
+      window.riprova3D = function () { try { sessionStorage.removeItem(Q); sessionStorage.setItem(L, '1'); } catch (e) { } location.reload(); };
+      function caduto() {
+        var ora = Date.now(), prima = ora, ricorda = false;
+        try { prima = +sessionStorage.getItem(Q) || 0; sessionStorage.setItem(Q, ora); sessionStorage.setItem(L, '1'); ricorda = true; } catch (e) { }
+        if (!ricorda || (ora - prima < 60000)) { window.alternativa3D(); return; }
+        mostra('Segnale perso. Riaggancio…', false);
+        document.querySelectorAll('iframe').forEach(function (f) { f.remove(); });
+        var via = function () { if (document.hidden) { document.addEventListener('visibilitychange', via, { once: true }); return; } setTimeout(function () { location.reload(); }, 900); };
+        via();
+      }
+      document.addEventListener('webglcontextlost', function (e) { if (e.target.closest && e.target.closest('#scena')) caduto(); }, true);
+      window.addEventListener('error', function (e) { if (e.filename && e.filename.indexOf('/kaoss3d/main.js') >= 0 && !window.__kaoss) window.alternativa3D(); });
+    })();
   </script>
-  <dialog id="errore3d"><p>Il 3D non è disponibile o si è interrotto.</p>
-    <a href="sito.html">Apri il portfolio classico</a> · <button onclick="location.reload()">Riprova</button>
+  <style>
+    #errore3d { width: min(440px, 90vw); padding: 0; border: 1px solid rgba(255,255,255,.16); background: #080606; color: #cfcac2; font: 14px/1.6 Inconsolata, Consolas, monospace; box-shadow: 0 30px 80px #000; }
+    #errore3d::backdrop { background: rgba(3,3,3,.96); }
+    #errore3d b { display: block; padding: 8px 16px; font-size: 11px; font-weight: 400; letter-spacing: .24em; text-transform: uppercase; color: #e0402f; border-bottom: 1px solid rgba(196,33,28,.5); }
+    #errore3d p { margin: 0; padding: 18px 18px 16px; font-size: 16px; color: #f1ece4; }
+    #errore3d div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 18px 18px; } #errore3d div[hidden] { display: none; }
+    #errore3d a, #errore3d button { font: inherit; text-align: center; text-decoration: none; color: #fff; background: rgba(196,33,28,.2); border: 1px solid rgba(224,64,47,.75); padding: 10px; cursor: pointer; }
+  </style>
+  <dialog id="errore3d"><b>liminal.exe · segnale</b><p></p>
+    <div><button onclick="riprova3D()">Riprova leggero</button><a href="sito.html">Sito classico</a></div>
   </dialog>
-  <script type="module" onerror="alternativa3D()" src="kaoss3d/main.js?v=44"></script>
+  <script type="module" onerror="alternativa3D()" src="kaoss3d/main.js?v=45"></script>
 </body>
 </html>

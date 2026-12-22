@@ -6,16 +6,18 @@
    montatore), immagini (Picsum e Wikimedia). Finche' non si sceglie sono spente.
    La scelta sta in localStorage ('eb.consenso.v1') e vale sei mesi.
 
-   Sull'ingresso la domanda la fa liminal/avvio.js, tra l'accensione e la bocca.
-   Se si entra da un'altra pagina la fa la pagina stessa.
+   La domanda e' una striscia piccola in basso: non ferma niente, il sito parte
+   e si spiega come sempre. «approfondisci» apre la finestra con le tre voci.
+   All'ingresso la mostra liminal/avvio.js insieme alla bocca; se si entra da
+   un'altra pagina la mostra la pagina stessa.
      data-video      la pagina incorpora YouTube
      data-immagini   la pagina usa immagini da fuori
      (senza niente)  la pagina non chiama nessuno: non chiede da sola
 
    window.videoEsterni        i video YouTube sono accettati
    Consenso.si('telecomando') una voce e' accettata
-   Consenso.chiedi(poi)       chiede solo se serve, poi chiama poi()
-   Consenso.apri()            riapre la scelta
+   Consenso.chiedi()          mostra la striscia, se non si e' ancora scelto
+   Consenso.apri()            apre la finestra con le voci
    evento 'consenso' su window: la scelta e' cambiata senza ricaricare
    ============================================================ */
 (() => {
@@ -56,6 +58,15 @@
   };
   const STILE = `
     *{box-sizing:border-box}
+    .s0{position:fixed;z-index:2147483600;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(560px,calc(100vw - 20px));display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:center;padding:10px 12px 10px 14px;background:rgba(8,6,6,.94);border:1px solid rgba(255,255,255,.14);border-left:2px solid #c4211c;color:#cfcac2;font:12px/1.45 Consolas,"Lucida Console",monospace;text-align:left;box-shadow:0 10px 30px rgba(0,0,0,.6);animation:sale .5s ease-out}
+    .s0[hidden]{display:none}
+    @keyframes sale{from{opacity:0;transform:translate(-50%,14px)}}
+    .s0 p{margin:0}
+    .s0 button{min-height:36px;padding:6px 14px;font-size:13px}
+    .s0 .bb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .s0 .piu{min-height:0;padding:0;border:0;background:none;font:inherit;letter-spacing:inherit;color:#e9b2ac;text-decoration:underline;text-underline-offset:3px}
+    @media(max-width:480px){.s0{grid-template-columns:1fr}}
+    @media(max-height:480px) and (min-width:600px){.s0{width:min(460px,50vw);font-size:11px;bottom:8px}}
     dialog{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:18px;overflow:auto;display:none;background:rgba(3,3,3,.94);color:#cfcac2;font:13px/1.6 Consolas,"Lucida Console",monospace;letter-spacing:.02em;text-align:left;text-transform:none;user-select:none;-webkit-user-select:none}
     dialog[open]{display:flex;animation:su .5s ease-out}
     dialog::before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.75) 100%)}
@@ -84,42 +95,44 @@
     .b{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     button{font:14px/1.3 "Segoe UI",system-ui,sans-serif;letter-spacing:.06em;color:#fff;cursor:pointer;background:rgba(196,33,28,.20);border:1px solid rgba(224,64,47,.75);border-radius:2px;padding:12px 10px;min-height:46px}
     button:hover{background:rgba(196,33,28,.5)}
-    button small{display:block;font:11px/1.4 Consolas,monospace;letter-spacing:.02em;color:#d8c4be}
-    button.p{grid-column:1/-1;min-height:40px;padding:8px;background:transparent;border-color:rgba(255,255,255,.22);font-size:13px;color:#cfcac2}
+    .b [data-a=scelte],.b [data-a=chiudi]{min-height:40px;padding:8px;background:transparent;border-color:rgba(255,255,255,.28);font-size:13px;color:#cfcac2}
     button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
     .err{color:#ff8d7e;margin:10px 0 0}.err:empty{display:none}
     @media(max-width:480px){.c{padding:16px 15px}dialog{padding:10px}svg{display:none}}
-    @media(prefers-reduced-motion:reduce){dialog[open],.pal{animation:none}}`;
+    @media(prefers-reduced-motion:reduce){dialog[open],.pal,.s0{animation:none}}`;
   const OCCHIO = '<svg viewBox="0 0 54 32" aria-hidden="true"><g class="pal"><path d="M2 16C12 2 42 2 52 16C42 30 12 30 2 16Z" fill="#e9e2d6"/><circle cx="27" cy="16" r="8.5" fill="#8f1512"/><circle cx="27" cy="16" r="4" fill="#000"/></g></svg>';
 
-  let host, box, code = [];
+  let host, box, striscia;
   function monta() {
     host = document.createElement('div');
     host.id = 'eb-consenso';
     const root = host.attachShadow({ mode: 'open' });
     root.innerHTML = `<style>${STILE}</style><dialog aria-labelledby="tit"><div class="f">
-      <div class="t"><span>liminal.exe · <b>consenso</b></span><span>cookie</span></div><div class="c"></div></div></dialog>`;
+      <div class="t"><span>liminal.exe · <b>consenso</b></span><span>cookie</span></div><div class="c"></div></div></dialog>
+      <div class="s0" role="region" aria-label="cookie" hidden><p><i>&gt;</i> Video, telecomando e alcune immagini chiamano servizi esterni, come YouTube: vedono il tuo IP e possono usare cookie. <button class="piu" data-a="piu">approfondisci</button></p>
+      <div class="bb"><button data-a="si">Accetta</button><button data-a="no">Rifiuta</button></div></div>`;
+    striscia = root.querySelector('.s0');
+    striscia.querySelectorAll('button').forEach(b => b.onclick = () => {
+      if (b.dataset.a === 'piu') { apri(); return; }
+      const n = {}; for (const k of VOCI) n[k] = b.dataset.a === 'si'; salva(n);
+    });
     box = root.querySelector('dialog');
     // i tasti e i tocchi qui dentro non arrivano al gioco sotto
     for (const ev of ['click', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'wheel', 'keydown', 'keyup']) host.addEventListener(ev, e => e.stopPropagation(), { passive: true });
-    box.addEventListener('cancel', e => { e.preventDefault(); if (scelta) chiudi(); else salva(NIENTE); });
+    box.addEventListener('cancel', e => { e.preventDefault(); box.close(); });   // chiudere non e' scegliere: resta la striscia
     document.body.append(host);
   }
-  function disegna(aScelta) {
+  function disegna() {
     const c = box.querySelector('.c');
-    c.innerHTML = `${OCCHIO}<h2 id="tit" tabindex="-1">Prima di entrare.</h2>
-      <p><i>&gt;</i> Qui dentro ci sono schermi che si accendono da soli. Per accenderli devo chiamare qualcuno fuori. <i>Decidi tu chi può guardare.</i></p>
-      <ul>${VOCI.map(k => aScelta
-        ? `<li><label><input type="checkbox" value="${k}"${si(k) ? ' checked' : ''}><b>${TESTI[k][0]}</b><span>${TESTI[k][1]}</span></label></li>`
-        : `<li><div class="r"><em aria-hidden="true">&gt;</em><b>${TESTI[k][0]}</b><span>${TESTI[k][1]}</span></div></li>`).join('')}</ul>
-      <div class="b">${aScelta
-        ? '<button data-a="scelte">Salva la scelta</button><button data-a="no">Rifiuta tutto</button><button class="p" data-a="indietro">indietro</button>'
-        : '<button data-a="si">Accetta<small>gli schermi si accendono</small></button><button data-a="no">Rifiuta<small>entri lo stesso, schermi spenti</small></button><button class="p" data-a="scegli">scegli voce per voce</button>'}</div>
+    c.innerHTML = `${OCCHIO}<h2 id="tit" tabindex="-1">Chi può guardare.</h2>
+      <p><i>&gt;</i> Alcune cose qui dentro si accendono chiamando qualcuno fuori. <i>Decidi tu.</i></p>
+      <ul>${VOCI.map(k => `<li><label><input type="checkbox" value="${k}"${si(k) ? ' checked' : ''}><b>${TESTI[k][0]}</b><span>${TESTI[k][1]}</span></label></li>`).join('')}</ul>
+      <div class="b"><button data-a="si">Accetta tutto</button><button data-a="no">Rifiuta tutto</button><button data-a="scelte">Salva la scelta</button><button data-a="chiudi">Chiudi</button></div>
       <p class="s">Il sito non ha pubblicità né statistiche. Ricorda solo i tuoi progressi, sul tuo dispositivo. La webcam si accende solo se la accendi tu. <i>Lucidus è un gioco:</i> negozio, ordini e pagamenti sono finti, niente è reale. Puoi cambiare idea dal menu o da <a target="_blank" rel="noopener" href="${new URL('privacy.html', base)}">privacy e cookie</a>.</p>
       <p class="err" role="status"></p>`;
     c.querySelectorAll('button').forEach(b => b.onclick = () => {
       const a = b.dataset.a;
-      if (a === 'scegli' || a === 'indietro') { disegna(a === 'scegli'); return; }
+      if (a === 'chiudi') { box.close(); return; }
       const n = {};
       for (const k of VOCI) n[k] = a === 'si' || (a === 'scelte' && c.querySelector(`input[value="${k}"]`).checked);
       salva(n);
@@ -139,7 +152,7 @@
     chiudi();
     window.dispatchEvent(new Event('consenso'));
   }
-  function chiudi() { if (box && box.open) box.close(); const c = code; code = []; c.forEach(f => f()); }
+  function chiudi() { if (box && box.open) box.close(); if (striscia) striscia.hidden = true; }
 
   // in una finestrella (un video in una finestra del desktop) la domanda la fa la pagina grande
   function grande() {
@@ -149,14 +162,14 @@
     const g = grande(); if (g) { g.apri(); return; }
     if (document.pointerLockElement) document.exitPointerLock();
     if (!host) monta();
-    disegna(!!scelta);
+    disegna();
     if (!box.open) box.showModal();
     box.querySelector('h2').focus({ preventScroll: true });
   }
   window.Consenso = {
     si, apri,
     get scelto() { return !!scelta; },
-    chiedi(poi) { if (scelta) { if (poi) poi(); return; } if (poi) code.push(poi); apri(); },
+    chiedi() { if (scelta) return; if (!host) monta(); striscia.hidden = false; },
     accetta(k) { salva({ ...NIENTE, ...scelta, [k]: true }); }
   };
   window.preferenzeVideo = apri;
@@ -165,12 +178,13 @@
   function riallinea() {
     const n = leggi() || NIENTE;
     if ((video && n.youtube !== partito.youtube) || (figure && n.immagini !== partito.immagini)) location.reload();
-    else { scelta = leggi() || scelta; if (!video) window.videoEsterni = si('youtube'); if (scelta && box && box.open) chiudi(); }
+    else { scelta = leggi() || scelta; if (!video) window.videoEsterni = si('youtube'); if (scelta) chiudi(); }
   }
+  addEventListener('storage', e => { if (e.key === CHIAVE) riallinea(); });
   addEventListener('pageshow', e => { if (e.persisted) riallinea(); });
   document.addEventListener('DOMContentLoaded', () => {
     let dentro = true; try { dentro = top !== self; } catch {}
-    if (figure && !dentro && !scelta) apri();
+    if (figure && !dentro) window.Consenso.chiedi();
     if (!senzaVideo) return;
     // chi ha rifiutato e preme su un video trova la domanda, non un rettangolo nero
     const spento = el => {

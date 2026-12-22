@@ -18,7 +18,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
 import { panel, scrawl, spray } from '../stanza/graffiti.js';
-import { schermiVideo } from './schermi.js?v=6';
+import { schermiVideo } from './schermi.js?v=7';
 import { caricaCumuli } from './cumuli.js?v=3';
 import { decoroAnte, dipinto, foglio, onAir, zerbino } from './porte.js?v=1';
 
