@@ -19,7 +19,8 @@
    ========================================================= */
 import * as THREE from 'three';
 import { crash } from './glitch.js';
-import { mani } from './mischia.js';
+import { mani } from './mischia.js?v=2';
+import { presaArma } from './guanto.js?v=1';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
@@ -294,7 +295,8 @@ export function armeria(ctx) {
   const legnoC = cv(256, 64), lf = legnoC.getContext('2d'); lf.fillStyle = '#4a240e'; lf.fillRect(0, 0, 256, 64); { const lr = rng(55); for (let i = 0; i < 40; i++) { lf.strokeStyle = `rgba(${90 + lr() * 40 | 0},${40 + lr() * 20 | 0},16,.5)`; lf.lineWidth = 1 + lr() * 2; lf.beginPath(); const y = lr() * 64; lf.moveTo(0, y); lf.bezierCurveTo(80, y + (lr() - 0.5) * 10, 170, y + (lr() - 0.5) * 10, 256, y); lf.stroke(); } }
   const legno = new THREE.MeshStandardMaterial({ map: toTex(legnoC), roughness: 0.42 });
   // il guanto: cuoio nero consumato, con la grana, le pieghe e le cuciture (la luce disegna le dita e le nocche)
-  const cuoioC = cv(256, 256), cf = cuoioC.getContext('2d');
+  const cuoioC = Object.assign(document.createElement('canvas'),{width:256*SC,height:256*SC}), cf = cuoioC.getContext('2d');
+  cf.scale(SC,SC);
   {
     const cr = rng(912); cf.fillStyle = '#3a3330'; cf.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 2600; i++) { const v = 40 + cr() * 34 | 0; cf.fillStyle = `rgba(${v},${v - 6},${v - 10},.5)`; cf.fillRect(cr() * 256, cr() * 256, 1 + cr() * 2, 1 + cr() * 2); }
@@ -303,14 +305,7 @@ export function armeria(ctx) {
     for (let i = 0; i < 60; i++) { cf.fillStyle = `rgba(200,190,170,${cr() * 0.08})`; cf.beginPath(); cf.arc(cr() * 256, cr() * 256, 3 + cr() * 10, 0, 7); cf.fill(); }
   }
   const cuoioT = toTex(cuoioC); cuoioT.wrapS = cuoioT.wrapT = THREE.RepeatWrapping;
-  const guantoM = new THREE.MeshStandardMaterial({ color: 0x8a7e74, map: cuoioT, bumpMap: cuoioT, bumpScale: 0.9, roughness: 0.5, metalness: 0.05 });
-  // l'avambraccio dietro la mano che impugna: la manica del cappotto e il polsino rosso della camicia (la mano non galleggia piu')
-  const manicaA = new THREE.MeshStandardMaterial({ color: 0x2a231d, roughness: 0.92 }), polsinoA = new THREE.MeshStandardMaterial({ color: 0x5a1512, roughness: 0.85 });
-  const avambraccio = (mano, x, y, z, dx, dy, dz) => {
-    const d = new THREE.Vector3(dx, dy, dz).normalize(), q0 = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.05, 0.34, 12, 1, true).translate(0, 0.17, 0), manicaA); m.position.set(x, y, z); m.quaternion.copy(q0); mano.add(m);
-    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.036, 0.03, 12).translate(0, -0.005, 0), polsinoA); c.position.set(x, y, z); c.quaternion.copy(q0); mano.add(c);
-  };
+  const guantoM = new THREE.MeshStandardMaterial({ color: 0x52433b, map: cuoioT, bumpMap: cuoioT, bumpScale: 0.09, roughness: 0.5, metalness: 0.05 });
 
   /* ---- il fucile a pompa ---- */
   function fucile() {
@@ -355,12 +350,6 @@ export function armeria(ctx) {
     const fondello = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.012, 0.042), brunito); fondello.position.set(0, -0.113, 0); imp.add(fondello);
     const guard = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.004, 6, 14, Math.PI), acc); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -0.02, -0.025); gr.add(guard);
     const cane = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.016, 0.01), brunito); cane.position.set(0, 0.04, 0.035); cane.rotation.x = -0.4; gr.add(cane);
-    // la mano sull'impugnatura
-    const mano = new THREE.Group(); mano.position.set(0, -0.06, 0.03); imp.add(mano);
-    const palmo = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), guantoM); palmo.scale.set(1.1, 1.45, 1.1); palmo.position.set(0.006, 0, 0.012); mano.add(palmo);
-    for (let i = 0; i < 3; i++) { const d = new THREE.Mesh(new THREE.CapsuleGeometry(0.0095, 0.028, 3, 6), guantoM); d.rotation.x = Math.PI / 2; d.position.set(-0.005, 0.03 - i * 0.022, -0.03); mano.add(d); }
-    const pol = new THREE.Mesh(new THREE.CapsuleGeometry(0.01, 0.035, 3, 6), guantoM); pol.rotation.set(0.5, 0, 0.3); pol.position.set(-0.024, 0.045, -0.01); mano.add(pol);
-    avambraccio(mano, 0.008, -0.035, 0.045, 0.12, -0.55, 1);
     gr.userData = { carrello, caric, bocca: new THREE.Vector3(0, 0.03, -0.18) };
     return gr;
   }
@@ -380,9 +369,6 @@ export function armeria(ctx) {
     const tc = cv(64, 256), tf = tc.getContext('2d'); tf.fillStyle = '#e8e0d0'; tf.fillRect(0, 0, 64, 256); tf.fillStyle = '#141414'; for (let y = -32; y < 256; y += 32) { tf.beginPath(); tf.moveTo(0, y); tf.lineTo(32, y + 16); tf.lineTo(64, y); tf.lineTo(64, y + 14); tf.lineTo(32, y + 30); tf.lineTo(0, y + 14); tf.fill(); }
     const tsuka = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.017, 0.26, 12), new THREE.MeshStandardMaterial({ map: toTex(tc), roughness: 0.8 })); tsuka.scale.z = 0.75; tsuka.position.y = -0.1; gr.add(tsuka);
     const kashira = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), new THREE.MeshStandardMaterial({ color: 0x1a1a18, metalness: 0.8 })); kashira.scale.set(1, 0.6, 0.75); kashira.position.y = -0.235; gr.add(kashira);
-    const mano = new THREE.Group(); mano.position.y = -0.05; gr.add(mano);
-    const palmo = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), guantoM); palmo.scale.set(1.25, 1.5, 1.15); palmo.position.set(0.012, 0, 0); mano.add(palmo);
-    for (let i = 0; i < 4; i++) { const d = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.03, 3, 6), guantoM); d.rotation.z = Math.PI / 2; d.position.set(-0.02, 0.03 - i * 0.02, 0.012); mano.add(d); }
     // la scia del fendente
     const sciaC = cv(256, 64), sf = sciaC.getContext('2d'); const sg = sf.createLinearGradient(0, 0, 256, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(1, 'rgba(230,240,255,.55)'); sf.fillStyle = sg; sf.fillRect(0, 0, 256, 64);
     gr.userData = { lama, sciaT: toTex(sciaC), punta: new THREE.Vector3(0, 0.78, 0) };
@@ -402,10 +388,6 @@ export function armeria(ctx) {
     const guard = new THREE.Mesh(new THREE.TorusGeometry(0.017, 0.0035, 6, 14, Math.PI), acc); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -0.006, -0.03); gr.add(guard);
     const imp = new THREE.Group(); imp.position.set(0, -0.004, 0.018); imp.rotation.x = 0.42; gr.add(imp);
     const impM = new THREE.Mesh(new RoundedBoxGeometry(0.028, 0.105, 0.042, 3, 0.012), legno); impM.position.y = -0.05; imp.add(impM);
-    const mano = new THREE.Group(); mano.position.set(0, -0.055, 0.025); imp.add(mano);
-    const palmo = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), guantoM); palmo.scale.set(1.1, 1.45, 1.1); palmo.position.set(0.006, 0, 0.012); mano.add(palmo);
-    for (let i = 0; i < 3; i++) { const d = new THREE.Mesh(new THREE.CapsuleGeometry(0.0095, 0.028, 3, 6), guantoM); d.rotation.x = Math.PI / 2; d.position.set(-0.005, 0.03 - i * 0.022, -0.03); mano.add(d); }
-    avambraccio(mano, 0.008, -0.035, 0.045, 0.12, -0.55, 1);
     gr.userData = { tamburo, cane, bocca: new THREE.Vector3(0, 0.034, -0.26) };
     return gr;
   }
@@ -433,14 +415,9 @@ export function armeria(ctx) {
       const punta = new THREE.Mesh(new THREE.ConeGeometry(piatta ? 0.012 : 0.006, 0.03, 6), taglioM); const fine = curva.getPointAt(1), tg = curva.getTangentAt(1); punta.position.copy(fine).addScaledVector(tg, 0.012); punta.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tg); if (piatta) punta.scale.set(2.4, 1, 0.5); testa.add(punta);
     };
     ramo(1, 0.27, false); ramo(-1, 0.2, true);
-    const mano = new THREE.Group(); mano.position.y = -0.1; gr.add(mano);
-    const palmo = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), guantoM); palmo.scale.set(1.25, 1.5, 1.15); palmo.position.set(0.012, 0, 0); mano.add(palmo);
-    for (let i = 0; i < 4; i++) { const d = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.03, 3, 6), guantoM); d.rotation.z = Math.PI / 2; d.position.set(-0.02, 0.03 - i * 0.02, 0.012); mano.add(d); }
     gr.userData = { punta: new THREE.Vector3(0.3, 0.55, 0) };
     return gr;
   }
-  // la mano col guanto: palmo e quattro dita chiuse (per le armi nuove)
-  const manoG = (dita = 4, giro = 'x') => { const mano = new THREE.Group(); const palmo = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), guantoM); palmo.scale.set(1.1, 1.45, 1.1); palmo.position.set(0.006, 0, 0.012); mano.add(palmo); for (let i = 0; i < dita; i++) { const d = new THREE.Mesh(new THREE.CapsuleGeometry(0.0095, 0.028, 3, 6), guantoM); if (giro === 'x') d.rotation.x = Math.PI / 2; else d.rotation.z = Math.PI / 2; d.position.set(giro === 'x' ? -0.005 : -0.02, 0.03 - i * 0.021, giro === 'x' ? -0.03 : 0.012); mano.add(d); } return mano; };
   const plasticaN = new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.55 });
   /* ---- il mitra: corpo squadrato, caricatore lungo, calcio di filo, la maniglia d'armamento ---- */
   function mitra() {
@@ -455,10 +432,8 @@ export function armeria(ctx) {
     const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.1, 0.045), acc); c2.position.set(0, -0.15, -0.012); c2.rotation.x = 0.22; caric.add(c2);
     const imp = new THREE.Group(); imp.position.set(0, -0.022, 0.03); imp.rotation.x = 0.32; gr.add(imp);
     const impM = new THREE.Mesh(new RoundedBoxGeometry(0.032, 0.11, 0.045, 3, 0.01), plasticaN); impM.position.y = -0.05; imp.add(impM);
-    const m1 = manoG(); m1.position.set(0, -0.055, 0.025); imp.add(m1);
     const guard = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.0035, 6, 14, Math.PI), acc); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -0.026, -0.015); gr.add(guard);
     const anter = new THREE.Mesh(new RoundedBoxGeometry(0.03, 0.075, 0.035, 2, 0.008), plasticaN); anter.position.set(0, -0.05, -0.24); gr.add(anter);
-    const m2 = manoG(4, 'z'); m2.position.set(-0.012, -0.06, -0.24); m2.rotation.y = Math.PI / 2; gr.add(m2);
     for (const s of [-1, 1]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.24, 6), acc); f.rotation.x = Math.PI / 2; f.position.set(s * 0.016, 0.0, 0.17); gr.add(f); }
     const piastra = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.07, 0.012), acc); piastra.position.set(0, -0.02, 0.29); gr.add(piastra);
     const otturatore = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.03), new THREE.MeshStandardMaterial({ color: 0xa8a8a8, metalness: 1, roughness: 0.2 })); otturatore.position.set(0.03, 0.03, -0.06); gr.add(otturatore);
@@ -477,7 +452,6 @@ export function armeria(ctx) {
     const calcio = new THREE.Mesh(new RoundedBoxGeometry(0.048, 0.12, 0.34, 4, 0.02), legno); calcio.position.set(0, -0.04, 0.2); calcio.rotation.x = 0.1; gr.add(calcio);
     const calcioP = new THREE.Mesh(new RoundedBoxGeometry(0.052, 0.13, 0.024, 2, 0.008), plasticaN); calcioP.position.set(0, -0.058, 0.37); calcioP.rotation.x = 0.1; gr.add(calcioP);
     const imp = new THREE.Group(); imp.position.set(0, -0.03, 0.04); imp.rotation.x = 0.45; gr.add(imp);
-    const m1 = manoG(); m1.position.set(0, -0.035, 0.02); imp.add(m1);
     const guard = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0035, 6, 14, Math.PI), acc); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -0.012, -0.03); gr.add(guard);
     // il cannocchiale
     const tubo = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.24, 16), plasticaN); tubo.rotation.x = Math.PI / 2; tubo.position.set(0, 0.085, -0.08); gr.add(tubo);
@@ -488,7 +462,6 @@ export function armeria(ctx) {
     const otturatore = new THREE.Group(); otturatore.position.set(0.024, 0.035, -0.02); gr.add(otturatore);
     const ob = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.05, 8), new THREE.MeshStandardMaterial({ color: 0xa8a8a8, metalness: 1, roughness: 0.2 })); ob.rotation.z = Math.PI / 2; ob.position.x = 0.022; otturatore.add(ob);
     const pomo = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 8), acc); pomo.position.x = 0.046; otturatore.add(pomo);
-    const m2 = manoG(4, 'z'); m2.position.set(-0.014, -0.03, -0.36); m2.rotation.y = Math.PI / 2; gr.add(m2);
     gr.userData = { otturatore, ot0: -0.02, bocca: new THREE.Vector3(0, 0.03, -0.83) };
     return gr;
   }
@@ -500,7 +473,6 @@ export function armeria(ctx) {
     const testa = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.1, 0.1, 3, 0.012), testaM); testa.position.y = 0.68; gr.add(testa);
     for (const k of [-1, 1]) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.105, 0.105), new THREE.MeshStandardMaterial({ color: 0x8a8a8e, metalness: 1, roughness: 0.25 })); f.position.set(k * 0.15, 0.68, 0); gr.add(f); }
     const fascia = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.12, 10), new THREE.MeshStandardMaterial({ color: 0x8a1410, roughness: 0.8 })); fascia.position.y = -0.12; gr.add(fascia);
-    const m1 = manoG(4, 'z'); m1.position.y = -0.12; gr.add(m1);
     gr.userData = { punta: new THREE.Vector3(0.15, 0.68, 0) };
     return gr;
   }
@@ -516,9 +488,7 @@ export function armeria(ctx) {
     const telaio = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.02, 0.3), acc); telaio.position.set(0, -0.055, -0.14); gr.add(telaio);
     const imp = new THREE.Group(); imp.position.set(0, -0.05, 0.05); imp.rotation.x = 0.35; gr.add(imp);
     const impM = new THREE.Mesh(new RoundedBoxGeometry(0.034, 0.11, 0.05, 3, 0.01), plasticaN); impM.position.y = -0.05; imp.add(impM);
-    const m1 = manoG(); m1.position.set(0, -0.055, 0.025); imp.add(m1);
     const anter = new THREE.Mesh(new RoundedBoxGeometry(0.03, 0.09, 0.04, 2, 0.008), plasticaN); anter.position.set(0, -0.06, -0.3); gr.add(anter);
-    const m2 = manoG(4, 'z'); m2.position.set(-0.012, -0.075, -0.3); m2.rotation.y = Math.PI / 2; gr.add(m2);
     const calcio = new THREE.Mesh(new RoundedBoxGeometry(0.045, 0.09, 0.26, 3, 0.02), plasticaN); calcio.position.set(0, -0.02, 0.2); gr.add(calcio);
     const mir = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.004), acc); mir.position.set(0, 0.09, -0.2); gr.add(mir);
     gr.userData = { tamburo, bocca: new THREE.Vector3(0, 0.04, -0.55) };
@@ -531,15 +501,31 @@ export function armeria(ctx) {
   // le armi nuove: quanto dura il rinculo, il giro dell'otturatore, la ricarica
   const GEN = { mitra: { cad: 0.078, ric: 1.6, auto: true }, carabina: { cad: 0.14, ciclo: 0.8, ric: 2.3 }, lanciagranate: { cad: 0.4, ric: 2.7 } };
 
-  const vm = new THREE.Group(); ctx.camera.add(vm); vm.visible = false;
+  const vm = new THREE.Group(); vm.name="arma"; ctx.camera.add(vm); vm.visible = false;
   const modelli = { fucile: fucile(), pistola: pistola(), katana: katana(), revolver: revolver(), piccone: piccone(), mitra: mitra(), carabina: carabina(), mazza: mazza(), lanciagranate: lanciagranate() };
+  // Le copie sul muro e a terra non ricevono mai braccia.
+  const prese = {}, appoggi = {};
+  for(const [nome,x,y,z,angolo] of [
+    ['pistola',0,-.071,.005,.28],['revolver',0,-.052,-.003,.42],
+    ['mitra',0,-.073,.013,.32],['carabina',0,-.065,.024,.45],
+    ['lanciagranate',0,-.10,.032,.35],['fucile',0,-.068,.125,0],
+    ['katana',0,-.055,0,0],['piccone',0,-.10,0,0],['mazza',0,-.12,0,0]
+  ]){
+    const mano=presaArma(modelli[nome],x,y,z,['katana','piccone','mazza'].includes(nome)?'stretta':'grilletto',1,guantoM);
+    mano.rotation.x=angolo;
+    prese[nome]=mano;
+  }
+  for(const [nome,y,z] of [['fucile',-.023,0],['mitra',-.039,-.24],['carabina',-.022,-.36],['lanciagranate',-.063,-.3]]){
+    const base=modelli[nome].userData.pompa || modelli[nome];
+    const mano=presaArma(base,0,y,z,'stretta',-1,guantoM);
+    mano.rotation.x=-Math.PI/2;
+    appoggi[nome]=mano;
+  }
   const BASE = { fucile: new THREE.Vector3(0.155, -0.175, -0.36), pistola: new THREE.Vector3(0.13, -0.15, -0.32), katana: new THREE.Vector3(0.2, -0.2, -0.36), revolver: new THREE.Vector3(0.13, -0.15, -0.3), piccone: new THREE.Vector3(0.22, -0.3, -0.42), mitra: new THREE.Vector3(0.14, -0.16, -0.3), carabina: new THREE.Vector3(0.15, -0.175, -0.34), mazza: new THREE.Vector3(0.24, -0.34, -0.44), lanciagranate: new THREE.Vector3(0.15, -0.19, -0.32) };
   const MIRA_Y = { pistola: 0.075, revolver: 0.075, fucile: 0.085, mitra: 0.09, carabina: 0.098, lanciagranate: 0.1 };
   modelli.piccone.rotation.set(-0.25, 0.2, -0.35); modelli.mazza.rotation.set(-0.3, 0.2, -0.4);
   Object.entries(modelli).forEach(([k, m]) => { m.visible = false; vm.add(m); });
   modelli.katana.rotation.set(-0.35, 0.25, -0.45);
-  // la mano sulla pompa del fucile (una sola)
-  { const mano = new THREE.Group(); modelli.fucile.userData.pompa.add(mano); const p = new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 10), guantoM); p.scale.set(0.85, 0.75, 1.35); p.position.set(-0.024, -0.034, 0); mano.add(p); for (let i = 0; i < 4; i++) { const d = new THREE.Mesh(new THREE.CapsuleGeometry(0.0095, 0.04, 3, 6), guantoM); d.rotation.z = Math.PI / 2 - 0.35; d.position.set(0.022, -0.018, -0.045 + i * 0.026); mano.add(d); } }
   // la cartuccia che entra nella ricarica, il caricatore nuovo della pistola
   const cartuccia = new THREE.Group(); { const c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.0115, 0.0115, 0.068, 12), new THREE.MeshStandardMaterial({ color: 0xa8140f, roughness: 0.5 })); cartuccia.add(c1); const c2 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.018, 12), new THREE.MeshStandardMaterial({ color: 0xc8a040, metalness: 0.9, roughness: 0.25 })); c2.position.y = -0.034; cartuccia.add(c2); }
   cartuccia.rotation.x = Math.PI / 2; cartuccia.visible = false; modelli.fucile.add(cartuccia);
@@ -672,7 +658,10 @@ export function armeria(ctx) {
     $('armi').innerHTML = NOMI.map((n, i) => A.armi[n].presa ? `<span style="padding:2px 6px;border:1px solid ${n === a ? '#c4211c' : 'rgba(235,228,209,.3)'};background:${n === a ? 'rgba(196,33,28,.25)' : 'rgba(0,0,0,.35)'}">${i + 1} ${n}</span>` : '').join('');
     $('vita').firstElementChild.style.width = Math.max(0, A.vita) + '%';
   };
-  A.mostra = si => { A.visibile = si; hud.style.display = si ? 'block' : 'none'; if (!si) { tastiT.style.display = 'none'; vm.visible = false; A.miraSu = false; A.mira = 0; if (A.fov0 != null) { ctx.camera.fov = A.fov0; ctx.camera.updateProjectionMatrix(); A.fov0 = null; } if (ctx.viaggio) ctx.viaggio.st.sens = 1; } };
+  A.mostra = si => { A.visibile = si; hud.style.display = si ? 'block' : 'none'; if (!si) {
+    A.mani?.riponi(); A.grilletto=false; luceSparo.intensity=0; lampo.visible=false;
+    mirinoC.style.display='none'; lagX=lagY=0;
+    tastiT.style.display = 'none'; vm.visible = false; A.miraSu = false; A.mira = 0; if (A.fov0 != null) { ctx.camera.fov = A.fov0; ctx.camera.updateProjectionMatrix(); A.fov0 = null; } if (ctx.viaggio) ctx.viaggio.st.sens = 1; } };
   const attivo = () => A.visibile && A.arma && A.stanza;
   addEventListener('mousedown', e => { if (!attivo() || !document.pointerLockElement) return; if (e.button === 0) { A.grilletto = true; A.spara(); } else if (e.button === 2) A.miraSu = true; });
   addEventListener('mouseup', e => { if (e.button === 2) A.miraSu = false; if (e.button === 0) A.grilletto = false; });
@@ -863,7 +852,9 @@ export function armeria(ctx) {
       const rc = Math.sin(Math.min(1, A.rinculo) * Math.PI * 0.5);
       let pumpZ = 0, giu = 0, rotZ = 0, rotX = 0, rotY = 0, avX = 0;
       A.t += dt;
-      if (A.stato === 'cambio') { const k = Math.min(1, A.t / 0.35); giu = -0.18 * (1 - k * k * (3 - 2 * k)); if (k >= 1) A.stato = 'pronta'; }
+      if (A.stato === 'cambio') { const k = Math.min(1, A.t / 0.35); const curva=1-k*k*(3-2*k);
+        giu=-.28*curva+.014*Math.sin(k*Math.PI*2)*k;
+        avX=.09*curva; rotZ=-.45*curva; rotX=-.48*curva; if (k >= 1) A.stato = 'pronta'; }
       if (a === 'fucile') {
         if (A.stato === 'rinculo' && A.t > 0.14) { A.stato = s.colpi > 0 ? 'pompa' : 'ricarica'; A.t = 0; A.inseriti = 0; A.pompato = false; A.espulso = false; A.hud(); }
         if (A.stato === 'pompa') {
@@ -953,8 +944,14 @@ export function armeria(ctx) {
       const mm = A.mira, cX = B.x * (1 - mm * 0.97), cY = B.y + mm * (MIRA_Y[a] || 0.085);
       $('mirino').style.transform = `scale(${(0.55 + (1 - mm) * 0.45 + (mv > 0.1 ? 0.35 : 0) + (A.apri || 0) * 0.6).toFixed(3)})`;
       const kR = a === 'fucile' || a === 'carabina' ? 1 : a === 'mitra' ? 0.35 : a === 'lanciagranate' ? 0.8 : 0.5;
-      vm.position.set(cX + (Math.sin(A.bob) * bA - lagX * 0.08) * (1 - mm * 0.7) + avX, cY + (Math.abs(Math.cos(A.bob)) * bA * 0.8 - lagY * 0.06) * (1 - mm * 0.7) + giu, B.z + mm * (a === 'carabina' ? 0.1 : 0.06) + rc * 0.1 * kR);
+      prese[a].userData.premi(rc);
+      const proporzione=Math.min(1,ctx.camera.aspect*1.42);
+      vm.position.set(cX*proporzione + (Math.sin(A.bob) * bA - lagX * 0.08) * (1 - mm * 0.7) + avX, cY + (Math.abs(Math.cos(A.bob)) * bA * 0.8 - lagY * 0.06) * (1 - mm * 0.7) + giu, B.z - .16*(1-proporzione) + mm * (a === 'carabina' ? 0.1 : 0.06) + rc * 0.1 * kR);
       vm.rotation.set(rc * (a === 'fucile' || a === 'carabina' ? 0.24 : a === 'mitra' ? 0.08 : 0.35) + rotX + lagY * 0.3, rotY + lagX * 0.4, rotZ + Math.sin(A.bob * 0.5) * bA * 2);
+      if(vm.visible){
+        prese[a].userData.segui(ctx.camera);
+        appoggi[a]?.userData.segui(ctx.camera);
+      }
       if (a === 'carabina') { const cieco = mm > 0.85; M.visible = !cieco; $('mirino').style.display = cieco ? 'none' : 'block'; mirinoC.style.display = cieco ? 'block' : 'none'; } else mirinoC.style.display = 'none';
       lampo.visible = A.rinculo > 0.85 && !MISCHIA[a]; luceSparo.intensity *= 0.55;
       const S = A.stanza;
