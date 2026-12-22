@@ -163,7 +163,7 @@ async function build() {
     cosmo: { zona: 'cameretta', file: './cameretta.js?v=3', fn: 'buildCameretta', nome: 'la cameretta' },
     codice: { zona: 'hotel', file: './hotel.js?v=8', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js?v=2', fn: 'buildAscensore', nome: 'l\'ascensore' },
-    gioco1: { zona: 'gioco1', file: './gioco1.js?v=3', fn: 'buildGioco1', nome: 'il fanciullo' },
+    gioco1: { zona: 'gioco1', file: './gioco1.js?v=4', fn: 'buildGioco1', nome: 'il fanciullo' },
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=6', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
     bunker: { zona: 'bunker', file: './bunker.js?v=2', fn: 'buildBunker', nome: 'il bunker' },   // dietro il vault della hall
     illustrazioni: { zona: 'mostra', file: './mostra.js?v=2', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro

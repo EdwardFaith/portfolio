@@ -27,9 +27,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn, ceilingTextures, floorTextures, wallTextures } from '../stanza/tex.js';
 import { panel, scrawl, FONT } from '../stanza/graffiti.js';
 import { muroCurato } from './corridoio.js?v=10';
-import { ragno } from './ragno.js';
+import { ragno, mantelloCasa } from './ragno.js?v=2';
 import { coniglio } from './coniglio.js';
-import { buildLumache } from './lumache.js?v=2';
+import { teatro, scenografia } from './filo-oro.js?v=1';
 
 export const Y = -280;
 const CX = 600;          // dove sta la casa, lontano dalla landa
@@ -70,7 +70,7 @@ function foglioTex(seed, righe) {
    Nient'altro: niente fili, niente prese, niente capelli a punta. */
 function bambino() {
   const g = new THREE.Group();
-  const nero = new THREE.MeshStandardMaterial({ color: 0x020202, roughness: 0.95, metalness: 0 });
+  const nero = new THREE.MeshStandardMaterial({ color: 0x161424, roughness: 0.95, metalness: 0 });
   const SU = new THREE.Vector3(0, 1, 0), V = (x, y, z) => new THREE.Vector3(x, y, z);
   const palla = (r, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), nero); m.scale.set(sx, sy, sz); return m; };
   // un pezzo morbido (capsula) tra due punti: gambe e braccia senza giunture che si vedono
@@ -90,7 +90,7 @@ function bambino() {
   const tornio = new THREE.Mesh(new THREE.LatheGeometry([[0.1, 0], [0.118, 0.08], [0.12, 0.18], [0.108, 0.26], [0.07, 0.305], [0.03, 0.32], [0, 0.322]].map(([x, y]) => new THREE.Vector2(x, y)), 28), nero); tornio.scale.z = 0.74; busto.add(tornio);
   const collo = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.042, 0.07, 14), nero); collo.position.y = 0.34; busto.add(collo);
   // la testa: grande, tonda, china sul coniglio
-  const testa = new THREE.Group(); testa.position.y = 0.44; testa.rotation.x = 0.3; busto.add(testa);
+  const testa = new THREE.Group(); testa.position.y = 0.44; testa.rotation.x = 0.045; busto.add(testa);
   testa.add(palla(0.112, 0.95, 1.03, 0.98));
   [[-0.05, 0.08, -0.02, 0.045], [0.04, 0.09, 0.01, 0.04], [0, 0.1, -0.05, 0.05], [0.07, 0.04, -0.05, 0.035]].forEach(([x, y, z, r]) => { const c = palla(r); c.position.set(x, y, z); testa.add(c); });   // i capelli: ciuffi morbidi
   // gli occhi rossi: accesi, con un alone
@@ -104,7 +104,7 @@ function bambino() {
     occhi.push(o, s);
   });
   // il coniglio, stretto al petto: una sagoma nera, le orecchie lunghe (una piegata)
-  const con = new THREE.Group(); con.position.set(0, 0.15, 0.12); con.rotation.x = -0.2; busto.add(con);
+  const con = new THREE.Group(); con.position.set(0, 0.13, 0.12); con.rotation.x = -0.2; busto.add(con);
   con.add(palla(0.095, 0.95, 1.15, 0.8));
   const cTesta = palla(0.062, 1, 0.95, 1); cTesta.position.set(0, 0.13, 0.03); con.add(cTesta);
   const or1 = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.12, 4, 10), nero); or1.scale.z = 0.5; or1.position.set(-0.025, 0.24, 0.0); or1.rotation.z = 0.2; con.add(or1);
@@ -123,7 +123,7 @@ function bambino() {
     return { s, go };
   });
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  return { g, busto, testa, braccia, occhi };
+  return { g, busto, testa, braccia, occhi, con };
 }
 
 /* la ragnatela che sparano i ragni: raggi, spirale, fili appiccicosi */
@@ -143,9 +143,9 @@ function telaCanvas(seed, S = 256, vero = false) {
    sopra con l'acqua che cala mentre spari, la pompa sotto la canna. */
 function pistolaAcqua() {
   const g = new THREE.Group();
-  const verde = new THREE.MeshStandardMaterial({ color: 0x2fae4a, roughness: 0.35 });
-  const arancio = new THREE.MeshStandardMaterial({ color: 0xf07a18, roughness: 0.4 });
-  const giallo = new THREE.MeshStandardMaterial({ color: 0xf2c21a, roughness: 0.4 });
+  const verde = new THREE.MeshStandardMaterial({ color: 0x168181, roughness: 0.35 });
+  const arancio = new THREE.MeshStandardMaterial({ color: 0xd67234, roughness: 0.4 });
+  const giallo = new THREE.MeshStandardMaterial({ color: 0xd5a257, roughness: 0.4 });
   const vetro = new THREE.MeshStandardMaterial({ color: 0xcfe8f0, roughness: 0.05, transparent: true, opacity: 0.35, depthWrite: false });
   const acquaM = new THREE.MeshStandardMaterial({ color: 0x3a9ade, roughness: 0.1, transparent: true, opacity: 0.8, emissive: 0x0a2a4a });
   // la canna: una capsula lunga, il davanti più stretto
@@ -252,6 +252,13 @@ function mobili(tipo, MAT, r, W, D) {
   } else {   // camera da letto
     const bz = -hd + 7;
     box(13, 2.6, 14.5, MAT.legno, 0, 1.3, bz); box(12.4, 1.6, 13.8, MAT.materasso, 0, 3.4, bz); box(13, 6, 0.8, MAT.legno, 0, 3, -hd + 0.4);
+    // Frontali incassati e maniglie del letto.
+    for(const x of [-4.2,0,4.2]){
+      box(4.09,2.25,.12,MAT.armadio,x,1.3,-2.66);
+      box(3.82,1.98,.12,MAT.legno,x,1.3,-2.58);
+      box(1.05,.14,.24,MAT.maniglia,x,1.45,-2.43);
+      for(const lato of [-1,1])box(.13,.25,.2,MAT.maniglia,x+.46*lato,1.53,-2.47);
+    }
     const cop = box(12.8, 0.5, 9.5, MAT.coperta, 0, 4.4, bz + 2.4); cop.rotation.z = 0.02;
     [-3, 3].forEach(x => { const c = box(4.6, 1.2, 2.6, MAT.cuscino, x, 4.6, -hd + 2.6); c.rotation.x = -0.2; });
     blocca(0, bz, 13.4, 15);
@@ -297,7 +304,7 @@ function dettagli(tipo, MAT, r, W, D, box, cil, blocca) {
   // le cose cadute per terra, enormi: una moneta, un bottone, una matita, briciole
   const moneta = cil(2.2, 2.2, 0.25, ottone, 4 + r() * 4, 0.13, hd - 9 + r() * 3, 28); void moneta;
   const bott = cil(1.4, 1.4, 0.35, M2('bottone', 0x8a1a1a, 0.4), -6 + r() * 3, 0.18, hd - 6, 24); void bott; blocca(-6, hd - 6, 2.4, 2.4);
-  const mx = -2 + r() * 6, mz = 4 + r() * 4; const mat = cil(0.45, 0.45, 12, M2('matita', 0xf0c030, 0.5), mx, 0.45, mz, 6); mat.rotation.set(Math.PI / 2, 0, 0.6); const pt = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.6, 6), M2('legnoChiaro', 0xe0c8a0, 0.7)); pt.position.set(mx + Math.sin(0.6) * 6.8, 0.45, mz + Math.cos(0.6) * 6.8); pt.rotation.set(Math.PI / 2, 0, 0.6); mat.parent.add(pt);
+  const mx = -6 + r() * 2, mz = 3 + r() * 2; const mat = cil(0.45, 0.45, 12, M2('matita', 0xf0c030, 0.5), mx, 0.45, mz, 6); mat.rotation.set(Math.PI / 2, 0, -0.6); const pt = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.6, 6), M2('legnoChiaro', 0xe0c8a0, 0.7)); pt.position.set(mx + Math.sin(0.6) * 6.8, 0.45, mz + Math.cos(0.6) * 6.8); pt.rotation.set(Math.PI / 2, 0, -0.6); mat.parent.add(pt);
   for (let k = 0; k < 14; k++) box(0.2 + r() * 0.5, 0.15 + r() * 0.3, 0.2 + r() * 0.5, M2('briciola', 0xc8a060, 0.9), (r() - 0.5) * (W - 6), 0.12, (r() - 0.5) * (D - 6), r() * 3);
   if (tipo === 'bagno') {
     // le piastrelle a meta' muro, la tenda della doccia, l'asciugamano, il bicchiere con gli spazzolini
@@ -324,7 +331,10 @@ function dettagli(tipo, MAT, r, W, D, box, cil, blocca) {
     box(4, 0.6, 3.4, MAT.legno, -hw + 2, 3.7, 4, Math.PI / 2);
   } else {
     // la camera del bambino: i disegni attaccati al muro, la mensola coi giocattoli, i cubi, la palla, le pantofole
-    for (let k = 0; k < 5; k++) { const dx = -8 + k * 3.6, dy = 8 + (k % 2) * 1.5; box(2.6, 2, 0.08, M2('disegno' + k, [0xf8f4e8, 0xf0e8d0, 0xf8f0f0][k % 3], 0.9), dx, dy, -hd + 0.9, 0); box(1.2, 0.9, 0.1, M2('pastello' + k, [0xd83a3a, 0x3a8ad8, 0x3ad86a, 0xf0c030, 0xa83ad8][k], 0.9), dx + (r() - 0.5), dy + (r() - 0.5) * 0.5, -hd + 0.95, (r() - 0.5) * 0.4); }
+    for(let k=0;k<5;k++){
+      const quadro=box(2.6,2,.08,MAT['disegno'+k],(k-2)*3.6,8+(k%2)*1.5,-hd+.9);
+      quadro.rotation.z=(r()-.5)*.24;
+    }
     box(10, 0.4, 2.4, MAT.legno, -hw + 6, 9, hd - 1.4); for (let k = 0; k < 5; k++) box(1.2, 1.2 + r(), 1.2, M2('giocattolo' + k, [0xd83a3a, 0x3a8ad8, 0x3ad86a, 0xf0c030, 0xa83ad8][k], 0.5), -hw + 2.5 + k * 1.8, 9.8, hd - 1.4, r());
     for (let k = 0; k < 4; k++) { const cx2 = 6 + (k % 2) * 2.4, cz2 = 8 + Math.floor(k / 2) * 2.4; box(2.2, 2.2, 2.2, M2('cubo' + k, [0xd83a3a, 0x3a8ad8, 0x3ad86a, 0xf0c030][k], 0.5), cx2, k > 1 ? 3.3 : 1.1, k > 1 ? 8.6 : cz2, r()); }
     blocca(7.2, 9.2, 5, 5);
@@ -481,6 +491,7 @@ export async function buildGioco1(scene, ctx) {
 
   /* ---- il bambino, col coniglio, legato ai fili ---- */
   const B = bambino(); B.g.position.set(BX, 0, BZ); landa.add(B.g);
+  const animaTeatro = teatro(landa,B,hi);
   const C = coniglio(1610, 'bianco', 0.75);   // costruito ma non messo: il coniglio adesso e' la sagoma nera che abbraccia (cosi' le texture gia' cotte della stanza restano valide)
   const nB = { id: 'bambino', label: 'il bambino', view: view(at(BX, 1.6, BZ + 2.4), at(BX, 0.5, BZ)) }; nodes.push(nB);
   // i fili: partono da lui, strisciano per terra e finiscono nelle lampadine
@@ -492,6 +503,7 @@ export async function buildGioco1(scene, ctx) {
   for (let i = 0; i < NL; i++) {
     const a = i / NL * Math.PI * 2 + rr() * 0.3, R = 1.8 + rr() * 3.6;
     let x = BX + Math.cos(a) * R, z = BZ + Math.sin(a) * R * 0.9; x = Math.max(-RX + 0.5, Math.min(RX - 0.5, x)); z = Math.max(-RZ + 0.6, Math.min(RZ - 1.2, z));
+    if (Math.abs(x)<.9) x = x<0 ? -.9 : .9;
     const p0 = new THREE.Vector3(BX + (rr() - 0.5) * 0.1, 0.22 + rr() * 0.18, BZ - 0.1);   // dalle prese nella schiena
     const curva = new THREE.CatmullRomCurve3([p0, new THREE.Vector3(BX + Math.cos(a) * 0.35, 0.03, BZ + Math.sin(a) * 0.35), new THREE.Vector3((BX + x) / 2 + (rr() - 0.5) * 0.8, 0.02, (BZ + z) / 2 + (rr() - 0.5) * 0.8), new THREE.Vector3(x, 0.06, z)]);
     void curva;   // i fili non ci sono piu': il fanciullo e' solo una sagoma col coniglio
@@ -575,7 +587,7 @@ export async function buildGioco1(scene, ctx) {
         if (scelte && scelte.length) { try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { } let fatto = false; dlg._scelte = scelte.map(([etichetta, fn]) => { const via = () => { if (fatto || mio !== gen) return; fatto = true; dlg._scelte = null; fn(); }; const b = document.createElement('button'); b.textContent = etichetta; b.style.cssText = 'font:inherit;color:#fff;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.6);padding:12px 34px;cursor:pointer;touch-action:manipulation;pointer-events:auto'; ['pointerdown', 'mousedown', 'touchstart'].forEach(tp => b.addEventListener(tp, e => e.stopPropagation())); b.addEventListener('pointerup', e => { e.stopPropagation(); e.preventDefault(); via(); }); b.addEventListener('click', e => { e.stopPropagation(); via(); }); sEl.appendChild(b); return via; }); }
         if (poi) setTimeout(() => { if (mio === gen) poi(); }, 1300);
       }
-    }, 55);
+    }, 34);
   }
   function chiudiDialogo() { gen++; clearInterval(dlg._t); dlg.style.display = 'none'; dialogo = null; dlg._scelte = null; }
   // con la tastiera: S / N (o 1 / 2, Invio = sì)
@@ -619,6 +631,7 @@ export async function buildGioco1(scene, ctx) {
   const MAT = { ceramica: st(0xe8e6e0, 0.25), ceramicaB: st(0xf4f2ec, 0.2), acqua: st(0x0a1418, 0.05, 0.4), cromo: st(0xc8ccd0, 0.2, 0.95), specchio: st(0x8a9aa8, 0.02, 1), tappetino: st(0x5a7a8a, 1), carta: st(0xf0ece4, 0.9),
     mobile: st(0xd0c490, 0.5), piano: st(0x5a4a32, 0.4), anta: st(0xe0d4a0, 0.45), frigo: st(0xdcd6c0, 0.4, 0.1), legno: st(0x5a3a22, 0.6), stoffa: st(0x5a3048, 0.95), stoffaB: st(0x6a3a58, 0.95), tappeto: st(0x3a1a1a, 1), nero: st(0x0a0a0a, 0.4), schermo: st(0x101820, 0.1, 0.3), paralume: new THREE.MeshStandardMaterial({ color: 0xe8d8b0, emissive: 0x8a6a30, emissiveIntensity: 0.6, side: THREE.DoubleSide }),
     materasso: st(0xd8d0c0, 0.95), coperta: st(0x2a3a6a, 0.95), cuscino: st(0xe8e0d0, 1), armadio: st(0x4a3020, 0.6) };
+  let allestisci, mantello;
   const tanaM = new THREE.MeshBasicMaterial({ color: 0x000000 });
   // il HUD delle stanze
   const hud = document.createElement('div');
@@ -631,6 +644,19 @@ export async function buildGioco1(scene, ctx) {
     #rk-filo i{display:block;height:3px;background:#a5eaff;transform-origin:left;box-shadow:0 0 8px #61d0ff;margin:8px 0}
     #rk-filo[data-caccia="1"]{border-color:#ff503b;background:linear-gradient(100deg,#561914ed,#130e12e8)}
     #rk-filo[data-caccia="1"] output{color:#ffb39c}
+
+    #rk-filo{background:linear-gradient(110deg,#081621f7,#121722e6);border:1px solid #cca97885;border-radius:4px;box-shadow:0 6px 22px #0007,inset 0 0 0 3px #101823}
+    #rk-filo strong{color:#ffe0ad}
+    #rk-filo i{border-radius:8px;background:linear-gradient(90deg,#4a929e,#c0ffff)}
+    #filo-azioni div{background-image:radial-gradient(#15273ddd,#070e19bc)!important;border-color:#ffc57c!important;color:#ffe8bc!important;box-shadow:inset 0 0 0 4px #0f1721,inset 0 0 0 5px #efc69066,0 6px 15px #0006;font:italic 17px Georgia,serif!important}
+    #filo-azioni div:last-child{color:#bcf5ff!important;border-color:#93e5ef!important}
+    #filo-azioni div:active{transform:scale(.91);filter:brightness(1.7)}
+    #bambino-dlg{box-sizing:border-box;background:linear-gradient(125deg,#0b1720f5,#140f19f5)!important;border:1px solid #d5ac71ab!important;border-radius:5px;box-shadow:0 12px 40px #0009,inset 0 0 0 4px #14141c;color:#fff4db!important;font:italic clamp(18px,2vw,23px)/1.32 Georgia,serif!important}
+    #bambino-dlg::before{content:'✦   IL FANCIULLO   ✦';display:block;color:#ffcd83;font:11px Georgia,serif;letter-spacing:4px;margin-bottom:10px}
+    #bambino-dlg .s:empty{display:none!important}
+    #bambino-dlg button{border:1px solid #d4ae76!important;color:#ffdaa4!important;border-radius:3px}
+    #bambino-dlg button:hover,#bambino-dlg button:focus-visible{background:#ffdfaa!important;color:#181720!important}
+    @media(max-height:500px){#bambino-dlg{bottom:8px!important;padding:9px 14px!important}#bambino-dlg button{padding:7px 25px!important}}
     @media(max-width:620px){#rk-filo{top:calc(50px + env(safe-area-inset-top));width:82vw;font-size:10px}}
     @media(max-height:500px){#rk-filo{padding:6px 10px;top:calc(5px + env(safe-area-inset-top));width:53vw;font-size:10px}#rk-filo strong{font-size:16px}#rk-filo i{margin:5px 0}}
   </style><header><strong></strong><span></span></header><i></i><footer><output></output><b></b></footer>`;
@@ -680,10 +706,11 @@ export async function buildGioco1(scene, ctx) {
 
   /* ---------- le armi: la pistola ad acqua (spaventa i ragni) e la spada (taglia le tele) ---------- */
   const telefono = matchMedia('(pointer: coarse)').matches || innerWidth < 820;
+  let ultimoX=0, ultimoZ=0, faseMani=0, moto=0;
   const mano = new THREE.Group(); mano.visible = false; ctx.camera.add(mano);
   const PIS = pistolaAcqua(); PIS.g.position.set(0.19, -0.2, -0.42); PIS.g.rotation.set(0.05, 0.1, 0); mano.add(PIS.g);
-  const spadaBase = new THREE.Group(); spadaBase.position.set(-0.24, -0.3, -0.44); spadaBase.scale.setScalar(0.78); mano.add(spadaBase);
-  const SPA = spada(); spadaBase.add(SPA); SPA.rotation.set(-0.95, 0, -0.62);
+  const spadaBase = new THREE.Group(); spadaBase.position.set(-0.24, -0.3, -0.44); spadaBase.scale.setScalar(0.70); mano.add(spadaBase);
+  const SPA = spada(); spadaBase.add(SPA); SPA.rotation.set(-0.95, 0, -0.32);
   // le gocce: un pugno di punti che volano e cadono
   const NG = hi ? 260 : 160, gPos = new Float32Array(NG * 3).fill(-999), gVel = new Float32Array(NG * 3), gVita = new Float32Array(NG);
   const gGeo = new THREE.BufferGeometry(); gGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
@@ -706,17 +733,14 @@ export async function buildGioco1(scene, ctx) {
   const tasti = document.createElement('div'); tasti.style.cssText = 'position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));z-index:14;display:none;flex-direction:column;align-items:center;gap:14px';
   const tasto = (txt, size) => { const b = document.createElement('div'); b.textContent = txt; b.style.cssText = `width:${size}px;height:${size}px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 14px Consolas,monospace;color:#f0ead8;background:rgba(255,255,255,.08);border:1.5px solid rgba(235,228,209,.5);touch-action:none;user-select:none;-webkit-user-select:none`; tasti.appendChild(b); return b; };
   const tSpada = tasto('spada', 72), tAcqua = tasto('acqua', 88);
+  tasti.id='filo-azioni';
   document.body.appendChild(tasti);
   // i tasti fondamentali, scritti piccoli: in basso sul computer, in alto sul telefono (sotto ci sono levetta e tasti)
   const guida = document.createElement('div');
   guida.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);z-index:13;pointer-events:none;display:none;font:12px Consolas,monospace;color:rgba(240,234,216,.78);background:rgba(0,0,0,.45);padding:5px 12px;border-radius:3px;text-align:center;letter-spacing:.02em;width:max-content;max-width:94vw;line-height:1.5;' + (telefono ? 'top:max(52px,calc(env(safe-area-inset-top) + 44px))' : 'bottom:max(14px,env(safe-area-inset-bottom))');
-  guida.innerHTML = telefono
-    ? 'levetta: cammina · trascina: guarda · <b>acqua</b> spaventa i ragni · <b>spada</b> quando il cerchio è verde<br>la tana in fondo: avanti · torna indietro: dal fanciullo'
-    : 'W A S D cammina · mouse guarda · <b>tieni premuto il clic</b>: acqua · <b>clic destro</b> o <b>spazio</b>: spada, quando il cerchio è verde<br>la tana in fondo: avanti · torna indietro (la tana alle tue spalle): dal fanciullo';
-  if (telefono) {
-    guida.style.cssText += ';top:calc(118px + env(safe-area-inset-top));max-width:60vw;font-size:11px;transition:opacity .4s';
-    guida.innerHTML='ACQUA · allontana i ragni<br>SPADA · taglia la tela quando il cerchio è verde';
-  }
+  guida.style.cssText += ';font:13px/1.5 Georgia,serif;color:#ffe9c2;background:linear-gradient(90deg,transparent,#08101bf5 12% 88%,transparent);padding:6px 26px;transition:opacity .4s';
+  guida.innerHTML = telefono ? 'Acqua per i ragni · Spada per le tele' : 'WASD per muoverti　·　Clic per spruzzare　·　Spazio per tagliare sul verde';
+  if (telefono) guida.style.top = innerHeight<500 ? '70px' : 'calc(135px + env(safe-area-inset-top))';
   document.body.appendChild(guida);
   const attivo = () => inCasa && g.visible;
   tAcqua.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); arm.spruzzo = true; tAcqua.style.background = 'rgba(110,180,255,.35)'; });
@@ -755,9 +779,9 @@ export async function buildGioco1(scene, ctx) {
   function libera() { if (!arm.trap) return; arm.trap = null; addosso.style.display = 'none'; prossimoHud = 0; }
   function pulisciTele() { tele.forEach(w => { g.remove(w.m); w.m.material.dispose(); w.m.geometry.dispose(); }); tele.length = 0; }
   function armi(si) {
-    if (telefono) {
+    {
       clearTimeout(guida._via); guida.style.opacity='1';
-      if (si) guida._via=setTimeout(()=>{guida.style.opacity='0';},6000);
+      if (si) guida._via=setTimeout(()=>{guida.style.opacity='0';},4800);
     }
     mano.visible = si; gocce.visible = si; tasti.style.display = si && telefono ? 'flex' : 'none'; guida.style.display = si ? 'block' : 'none';
     if (!si) { arm.spruzzo = false; libera(); pulisciTele(); anello.style.display = bersaglio.style.display = 'none'; gPos.fill(-999); gGeo.attributes.position.needsUpdate = true; }
@@ -788,13 +812,14 @@ export async function buildGioco1(scene, ctx) {
     piano(W, D, PAV[tipo], 0, 0, 0, -Math.PI / 2, 0); piano(W, D, SOFF, 0, H, 0, Math.PI / 2, 0);
     piano(W, H, MURI[tipo], 0, H / 2, -hd, 0, 0); piano(W, H, MURI[tipo], 0, H / 2, hd, 0, Math.PI); piano(D, H, MURI[tipo], -hw, H / 2, 0, 0, Math.PI / 2); piano(D, H, MURI[tipo], hw, H / 2, 0, 0, -Math.PI / 2);
     const bs = st(0x2a2018, 0.6); [[0, -hd + 0.06, W, 0.12], [0, hd - 0.06, W, 0.12], [-hw + 0.06, 0, 0.12, D], [hw - 0.06, 0, 0.12, D]].forEach(([x, z, w, d]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.6, d), bs); b.position.set(x, 0.3, z); stanza.add(b); });
+    allestisci ??= scenografia(MAT,hi);
     const M = mobili(tipo, MAT, r, W, D); stanza.add(M.g);
     colliderCasa = M.col.map(c => ({ x: c.x + CX, z: c.z, w: c.w, d: c.d }));
     // la luce della stanza: un lampadario, a volte rotto
     const lampada = new THREE.PointLight(tipo === 'bagno' ? 0xe0f0ff : 0xffd8a0, 120, 55, 1.2); lampada.position.set((r() - 0.5) * 6, H - 3, (r() - 0.5) * 6); if (hi) { lampada.castShadow = true; lampada.shadow.mapSize.set(1024, 1024); lampada.shadow.bias = -0.002; } stanza.add(lampada);
     const bulbo = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), new THREE.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffd8a0, emissiveIntensity: 1.6 })); bulbo.position.copy(lampada.position); stanza.add(bulbo);
     const filoL = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3, 6), st(0x0a0a0a)); filoL.position.set(lampada.position.x, H - 1.5, lampada.position.z); stanza.add(filoL);
-    stanza.add(new THREE.HemisphereLight(0xd8d0c0, 0x2a2018, 0.35));
+    stanza.add(new THREE.HemisphereLight(0xabccef, 0xae7665, 0.6));
     stanza.userData = { lampada, rotta: r() < 0.35 };
     // la tana: il buco nel battiscopa in fondo, la porta per la stanza dopo
     let tx = 0; for (let i = 0; i < 20; i++) { tx = (r() - 0.5) * (W - 6); if (liberoCasa(CX + tx, -hd + 2.2, 0.6)) break; }
@@ -816,13 +841,14 @@ export async function buildGioco1(scene, ctx) {
     ragniC.forEach(q => casa.remove(q.s.g)); ragniC = []; pulisciTele(); libera();
     const n = Math.min(hi ? 10 : 6, 2 + Math.floor(livello * 0.8));
     for (let i = 0; i < n; i++) {
-      const s = ragno(1900 + livello * 13 + i, 0.32 + r() * 0.26);
+      const s = ragno(1900 + livello * 13 + i, 0.32 + r() * 0.26, mantello ??= mantelloCasa());
       let x, z, k = 0; do { x = CX + (r() - 0.5) * (W - 4); z = -hd + 2 + r() * (D - 12); k++; } while (k < 40 && !liberoCasa(x, z, 0.8));
       s.g.position.set(x - CX, 0, z); stanza.add(s.g);
       ragniC.push({ s, stato: 'vaga', dir: r() * 6.28, meta: null, pausa: r() * 2, allerta: 0, perso: 0, vel: Math.min(3.3, 2.0 + livello * 0.12), sup: null, u: 0, v: 0, tela: 1.2 + r() * 2, ferma: 0, calmo: 0, paura: 0, bagnato: 0 });
     }
-    ctx.limitaLuci && ctx.limitaLuci(stanza, 6);
     semina();
+    stanza.userData.animaOro = allestisci(stanza,tipo,M.col,tx,frammenti);
+    ctx.limitaLuci && ctx.limitaLuci(stanza, 6);
     titoloF.textContent = String(livello).padStart(2,'0')+' / '+NOMI[tipo];
     recordF.textContent = 'RECORD '+(Number(localStorage.getItem(RECORD))||0);
     return { tipo };
@@ -832,7 +858,7 @@ export async function buildGioco1(scene, ctx) {
   function battito(fn) { clearTimeout(transizione); if (velo) { velo.style.transition = 'opacity .35s'; velo.style.opacity = '1'; } transizione = setTimeout(() => { fn(); if (velo) velo.style.opacity = '0'; setTimeout(() => { if (velo) velo.style.transition = ''; }, 400); }, 380); }
   function piazza() { ctx.viaggio.place([CX, Y + 1.6, hd - 2.5], 0, -0.05); }
   function inizia() {
-    battito(() => { livello = 0; scudo=false; tregua=0; inCasa = true; casa.visible = true; landa.visible = false; const s = nuovaStanza(); piazza(); hud.style.display = 'block'; armi(true); say(`${NOMI[s.tipo]}. cerca la tana oppure raccogli i diamanti per uno scudo`); });
+    battito(() => { livello = 0; scudo=false; tregua=0; inCasa = true; casa.visible = true; landa.visible = false; nuovaStanza(); piazza(); hud.style.display = 'block'; armi(true); say('Trova la tana  ·  Tre diamanti per uno scudo'); });
   }
   function avanti() {
     if (!inCasa || passaggio || arm.trap) return; passaggio = true;
@@ -883,7 +909,7 @@ export async function buildGioco1(scene, ctx) {
   }
 
 
-  const entry = view(at(0, 1.6, RZ - 1.2), at(BX, 0.6, BZ));   // esci dall'ascensore: lui è lì in mezzo
+  const entry = view(at(0, 1.6, 2.25), at(BX, 1.04, BZ));   // esci dall'ascensore: lui è lì in mezzo
   const camL = new THREE.Vector3();
   const boundsLanda = { x0: -RX + 0.4, x1: RX - 0.4, z0: -RZ + 0.45, z1: RZ - 0.45 }, boundsCasa = { x0: CX - hw + 0.5, x1: CX + hw - 0.5, z0: -hd + 0.5, z1: hd - 0.5 };
   const collLanda = [{ x: BX, z: BZ, w: 0.8, d: 0.8 }];
@@ -928,19 +954,20 @@ export async function buildGioco1(scene, ctx) {
         // le porte dell'ascensore si aprono alle tue spalle
         if (aperturaT < 2) { aperturaT += dt; const o = Math.min(1, Math.max(0, aperturaT - 0.3) / 1.3), e = 1 - Math.pow(1 - o, 3); anteA.forEach(q => { q.a.position.x = q.k * (0.34 + 0.7 * e); }); }
         // il fanciullo respira, ti guarda, accarezza il coniglio
-        riflesso.intensity = 14 + Math.sin(t*2.2)*1.4;
+        riflesso.intensity = 7 + Math.sin(t*2.2)*1.4;
         B.busto.scale.y = 1 + Math.sin(t * 2.2) * 0.012;
         { const k = 0.85 + Math.sin(t * 1.7) * 0.15; B.occhi.forEach((o, i) => { if (i % 2) o.scale.setScalar(0.06 * k); }); }
         const want = Math.atan2(camL.x - BX, camL.z - BZ); let d = want - B.g.rotation.y; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
         B.testa.rotation.y += (THREE.MathUtils.clamp(d, -0.7, 0.7) - B.testa.rotation.y) * Math.min(1, dt * 1.5); B.testa.rotation.z = Math.sin(t * 0.4) * 0.12;
         B.braccia[1].go.rotation.y = Math.sin(t * 1.3) * 0.15;
-        C.anima(t, dt, null);
+        animaTeatro(t);
         // ti avvicini: ti parla
         if (dopoNo > 0) dopoNo -= dt;
         if (!dialogo && dopoNo <= 0 && Math.hypot(camL.x - BX, camL.z - BZ) < 3.6) parla();
         if (dialogo && Math.hypot(camL.x - BX, camL.z - BZ) > 7) chiudiDialogo();
         return;
       }
+      stanza.userData.animaOro(t);
       filo(t,dt);
       // ---- la casa: le tane si attraversano camminandoci dentro ----
       if (!passaggio && !arm.trap) {
@@ -950,7 +977,7 @@ export async function buildGioco1(scene, ctx) {
       // ---- la casa: la lampada, i ragni ----
       if (dialogo || dlg.style.display !== 'none') chiudiDialogo();
       const u = stanza.userData;
-      u.lampada.intensity = 120 * (u.rotta && (Math.sin(t * 9) > 0.7 || Math.random() < 0.03) ? 0.15 : 0.95 + Math.sin(t * 40) * 0.03);
+      u.lampada.intensity = 87 * (u.rotta && (Math.sin(t * 9) > 0.7 || Math.random() < 0.03) ? 0.15 : 0.95 + Math.sin(t * 40) * 0.03);
       const px = camL.x, pz = camL.z, py = camL.y;
       const avanti3 = ctx.camera.getWorldDirection(new THREE.Vector3());
       // ---- intrappolato: fermo dove sei, la tela addosso che trema ----
@@ -992,12 +1019,19 @@ export async function buildGioco1(scene, ctx) {
       arm.spadaCd = Math.max(0, arm.spadaCd - dt);
       // schermo stretto (telefono in verticale): le mani vengono verso il centro
       const kx = Math.min(1, ctx.camera.aspect * 0.85);
-      mano.position.set(0, -0.2 * (1 - kx), -0.62 * (1 - kx));   // più lontane = più piccole PIS.g.position.x = 0.19 * kx; if (arm.spadaT >= 1) spadaBase.position.x = -0.24 * kx;
+      const distanza = Math.hypot(camL.x-ultimoX,camL.z-ultimoZ);
+      ultimoX=camL.x; ultimoZ=camL.z;
+      const cammina = distanza<1 ? Math.min(1,distanza/Math.max(.001,dt*3)) : 0;
+      moto += (cammina-moto)*Math.min(1,dt*9);
+      faseMani += dt*8*moto;
+      mano.position.set(.01*moto*Math.sin(faseMani), -.115*(1-kx)+.003*Math.sin(t*2)+.008*moto*Math.sin(faseMani*2), -.39*(1-kx));
+      PIS.g.position.x = .23*kx;
+      if (arm.spadaT >= 1) spadaBase.position.x = -.3*kx;
       if (arm.spadaT < 1) {
         arm.spadaT = Math.min(1, arm.spadaT + dt / 0.42);
         const k = arm.spadaT, a = k < 0.4 ? THREE.MathUtils.smootherstep(k / 0.4, 0, 1) : 1 - THREE.MathUtils.smoothstep((k - 0.4) / 0.6, 0, 1);
-        spadaBase.position.set((-0.24 + 0.4 * a) * kx, -0.3 + 0.12 * Math.sin(a * Math.PI), -0.44 - 0.08 * a);
-        SPA.rotation.set(-0.95 - 0.35 * a, 0.2 * a, -0.62 - 1.2 * a);
+        spadaBase.position.set((-0.3 + 0.46 * a) * kx, -0.3 + 0.12 * Math.sin(a * Math.PI), -0.44 - 0.08 * a);
+        SPA.rotation.set(-0.95 - 0.35 * a, 0.2 * a, -0.32 - 1.5 * a);
       }
       // ---- le tele in volo ----
       let vicina = 99;

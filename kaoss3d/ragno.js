@@ -13,8 +13,8 @@
 import * as THREE from 'three';
 import { canvas, toTex, rng } from '../stanza/tex.js';
 
-function pelle(seed) {
-  const r = rng(seed), c = canvas(256, 256), f = c.getContext('2d');
+function pelle(seed, crea = canvas) {
+  const r = rng(seed), c = crea(256, 256), f = c.getContext('2d');
   f.fillStyle = '#0d0a08'; f.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 2500; i++) { const v = 20 + r() * 40 | 0; f.strokeStyle = `rgba(${v},${v - 6},${v - 10},${0.4 + r() * 0.4})`; f.lineWidth = 1; const x = r() * 256, y = r() * 256; f.beginPath(); f.moveTo(x, y); f.lineTo(x + (r() - 0.5) * 4, y + 3 + r() * 5); f.stroke(); }
   // il disegno sul dorso dell'addome: una clessidra rossa e due file di macchie
@@ -24,19 +24,25 @@ function pelle(seed) {
   for (let i = 0; i < 5; i++) { f.fillStyle = 'rgba(190,170,140,0.5)'; f.beginPath(); f.arc(92 - i * 3, 90 + i * 22, 4, 0, 7); f.fill(); f.beginPath(); f.arc(164 + i * 3, 90 + i * 22, 4, 0, 7); f.fill(); }
   const t = toTex(c); return t;
 }
-function peli(seed) {
-  const r = rng(seed), c = canvas(128, 128), f = c.getContext('2d');
+function peli(seed, crea = canvas) {
+  const r = rng(seed), c = crea(128, 128), f = c.getContext('2d');
   f.fillStyle = 'rgb(128,128,128)'; f.fillRect(0, 0, 128, 128);
   for (let i = 0; i < 1500; i++) { f.fillStyle = r() > 0.5 ? 'rgb(200,200,200)' : 'rgb(40,40,40)'; f.fillRect(r() * 128, r() * 128, 1, 2 + r() * 3); }
   return toTex(c, false);
 }
 
-export function ragno(seed, size = 0.08) {
+// Le ondate nella casa sono dinamiche e non fanno parte delle texture precalcolate.
+export function mantelloCasa() {
+  const tela = (width,height) => Object.assign(document.createElement('canvas'), {width,height});
+  return { pelle: pelle(1913,tela), corpo: peli(1914,tela), zampe: peli(1915,tela) };
+}
+
+export function ragno(seed, size = 0.08, mantello = null) {
   const r = rng(seed), s = size * (0.8 + r() * 0.5);
   const g = new THREE.Group(), dir = new THREE.Group(); g.add(dir);
-  const skin = new THREE.MeshStandardMaterial({ map: pelle(seed), bumpMap: peli(seed + 1), bumpScale: 0.6, roughness: 0.55, metalness: 0.05 });
+  const skin = new THREE.MeshStandardMaterial({ map: mantello?.pelle ?? pelle(seed), bumpMap: mantello?.corpo ?? peli(seed + 1), bumpScale: 0.6, roughness: 0.55, metalness: 0.05 });
   const chit = new THREE.MeshStandardMaterial({ color: 0x120d0a, roughness: 0.35, metalness: 0.1 });
-  const zampaM = new THREE.MeshStandardMaterial({ color: 0x15100c, bumpMap: peli(seed + 2), bumpScale: 0.5, roughness: 0.5 });
+  const zampaM = new THREE.MeshStandardMaterial({ color: 0x15100c, bumpMap: mantello?.zampe ?? peli(seed + 2), bumpScale: 0.5, roughness: 0.5 });
   // il corpo, sollevato da terra quanto il ginocchio lo permette
   const corpo = new THREE.Group(); corpo.position.y = s * 1.05; dir.add(corpo);
   const addome = new THREE.Mesh(new THREE.SphereGeometry(s, 20, 16), skin); addome.scale.set(0.95, 0.75, 1.25); addome.position.set(0, s * 0.15, -s * 1.15); addome.rotation.x = -0.25; corpo.add(addome);
