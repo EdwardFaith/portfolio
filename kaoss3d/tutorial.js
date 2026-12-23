@@ -20,7 +20,7 @@
      «dove» (facoltativo) e' la cosa vera sullo schermo da indicare: un selettore CSS, o 'testo:ARMA'
      (l'elemento visibile con quella scritta). Il cartello la illumina e la cerchia: si vede dove sta. */
   var PASSI = {
-    sala: [['radio kaoss', 'al bancone c\'è chi trasmette: vai a sentirlo · la porta in fondo torna nell\'atrio', 'al bancone c\'è chi trasmette: vai a sentirlo · la porta in fondo torna nell\'atrio']],
+    sala: [['radio kaoss', 'al bancone c\'è chi trasmette · la porta in fondo torna nell\'atrio', 'al bancone c\'è chi trasmette · la porta in fondo torna nell\'atrio']],
     live: [['la stanza del live', 'qui suona la radio · la porta alle spalle torna in sala', 'qui suona la radio · la porta alle spalle torna in sala']],
     corridoio: [
       ['muoviti', '[W][A][S][D] cammini · il mouse guarda · [Shift] corri · [spazio] salti', 'la levetta qui in basso a sinistra: cammini · trascina il dito sul resto: guardi', '#levetta'],
@@ -59,8 +59,9 @@
     ],
     fuori: [
       ['muoviti', '[Shift] corri · [Spazio] salta, anche due volte · [Q] scatto: mentre scatti non ti colpiscono', 'levetta fino in fondo: corri · SALTA due volte · SCATTO: mentre scatti non ti colpiscono'],
+      ['l\'antenna', 'la città è ancora tranquilla. segui il rombo fino alla piazza, sotto l\'occhio, e attacca l\'antenna con [F]', 'la città è ancora tranquilla. segui il rombo fino alla piazza, sotto l\'occhio, e attacca l\'antenna con USA'],
       ['il gancio', 'guarda un aggancio azzurro sui tetti e premi [E]', 'guarda in alto verso i tetti: quando si accende GANCIO, toccalo'],
-      ['i ripetitori', 'dove è rosso comanda l\'occhio. raggiungi il rombo, premi [F] e resisti: il quartiere torna vivo', 'dove è rosso comanda l\'occhio. raggiungi il rombo, tocca USA e resisti: il quartiere torna vivo'],
+      ['dopo la festa', 'arrivano a ondate. dove è rosso comanda l\'occhio: raggiungi il rombo, premi [F] e resisti', 'arrivano a ondate. dove è rosso comanda l\'occhio: raggiungi il rombo, tocca USA e resisti'],
       ['le teste', 'chi cade ti lascia teste di margherita: dal robot gentile diventano armi. [M] apre la mappa', 'chi cade ti lascia teste di margherita: dal robot gentile diventano armi. tocca la mappa per aprirla']
     ],
     /* le cose dentro le zone: la prima volta che si aprono */

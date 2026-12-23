@@ -19,16 +19,32 @@ di prima: è in `cestino/mondo-esterno-vecchio/`, scollegato.
 
 - **Cos'è**: una città di notte sotto la pioggia, in prima persona. Cinque quartieri comandati dall'occhio: si va al ripetitore, lo si forza,
   si resiste a tre ondate; il quartiere cambia luce, torna la gente, e lì restano torretta, negozio e viaggio rapido. Presi tutti e
-  cinque si apre la valle (Edward, il capo). Dopo: la notte infinita in piazza, col record. Moneta: teste di margherita. 8 casse nascoste.
+  cinque si apre la valle (Edward, il capo). Dopo: la notte infinita in piazza, col record. Moneta: teste di margherita. 14 casse nascoste.
 - **Niente modelli scaricati**: tutto è costruito dal codice. Le luci non sono luci vere: sono in una mappa vista dall'alto (`luce.js`).
 - **File**: `notte.js` (la stanza, riflesso, passanti) · `citta.js` (palazzi, collisioni, strada dei nemici) · `luce.js` (shader, cielo, pioggia) ·
   `insegne.js` · `gente.js` (folla ed effetti) · `giocatore.js` (corsa, doppio salto, scatto, gancio) · `nemici.js` · `partita.js`
-  (assalti, negozio, mappa, schermo, salvataggio `kaoss/notte04`) · `musica.js`.
+  (assalti, negozio, mappa, schermo, salvataggio `kaoss/notte04b`) · `musica.js`.
 - **Agganci nel sito**: `viaggio.js` usa `st.motore` se c'è (solo fuori); `st.fuori` dice a `main.js` che sei ancora in città anche sui
   tetti più alti del bunker. Per le prove: `window.__kaoss.ctx.__notte04`.
 - **Cambiando un file di `notte04/`** alzare il suo `?v=` in chi lo importa, poi quello di `notte.js` in `main.js`, poi `main.js` in `radio-kaoss.html`.
+- **Post-atomica, dicembre 2026**: notte di luna, palazzi crollati coperti di verde, case dove si entra, luna park, scalo, bosco, cratere,
+  sfasciacarrozze. La luna fa ombre precalcolate (`luce.js`, `ombre()` in `citta.js`). La città si costruisce a rate: `citta.lavori`, `citta.pronta`,
+  prima gli isolati vicini a chi gioca.
+- **L'inizio** (`festa.js`): civili e nessuna margherita, niente armi → in piazza si attacca l'antenna → l'occhio diventa palla da discoteca, parte
+  `tg0.mpeg` dal secondo 80, tutti ballano e fioriscono → 15 secondi di silenzio → le ondate. Fasi: `quiete, sale, ballo, guarda, gioco`.
+  Per rivederlo da capo: cancellare `kaoss/notte04b` dal localStorage.
 - **Misure** (stessa macchina senza scheda video, stesso viewport): desktop 262-909 → 63-124 disegni per fotogramma; telefono 195-319 → 67-81.
   I fotogrammi al secondo su un telefono vero non sono ancora stati misurati.
+
+## Le braccia del personaggio (`guanto.js`)
+
+Un modello solo per tutte le armi (fuori, bunker, Lucidus, fanciullo): le dita girano davvero attorno all'impugnatura, che va descritta con mezza
+larghezza e mezza profondità; l'indice va al punto del grilletto; braccio con spalla e gomito. Le prese di ogni arma sono in `guerra.js`, dopo `const prese`.
+`guerra.js` prende il numero di versione dall'importmap in `radio-kaoss.html`: si alza lì.
+
+## La scritta bianca in basso non c'è più
+
+`ctx.say` esiste ancora ma tace: basta il tutorial. In `main.js` resta `avviso()`, solo per i guasti veri.
 
 ## Le regole del 3D (valgono per ogni stanza)
 

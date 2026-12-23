@@ -60,7 +60,10 @@ const mix = creaMix(listener);   // tutti i suoni passano da un mix solo: volume
 
 const label = $('etichetta'), sub = $('sottotitolo'), velo = $('velo');
 let subTimer = 0;
-function say(text) { sub.textContent = text; sub.classList.add('on'); clearTimeout(subTimer); subTimer = setTimeout(() => sub.classList.remove('on'), 4600); }
+// la scritta in basso non c'e' piu' (basta il tutorial): le stanze continuano a chiamare ctx.say, che tace.
+// Resta solo l'avviso quando qualcosa si rompe davvero.
+function avviso(text) { sub.textContent = text; sub.classList.add('on'); clearTimeout(subTimer); subTimer = setTimeout(() => sub.classList.remove('on'), 4600); }
+function say() { }
 const view = (pos, look) => ({ pos, look });
 
 async function build() {
@@ -190,22 +193,22 @@ async function build() {
       const e=id?corridoio.porta[id].view:metro&&corridoio.daMetro||corridoio.entry;
       if(carica){arriva(e);await chiudiA();say('l’atrio del museo')}
       else viaggio.go(e,()=>say('l’atrio del museo'));
-    }catch(err){console.error(err);window.Attesa?.chiudi();say('Riprova ad aprire l’atrio')}
+    }catch(err){console.error(err);window.Attesa?.chiudi();avviso('Riprova ad aprire l’atrio')}
   }
   if(COTTURA||direttaIniziale!=='fuori'){
     status('l’hangar…');await tick();await preparaAtrio();
-  }else import('./notte04/notte.js?v=1').catch(()=>{});
+  }else import('./notte04/notte.js?v=2').catch(()=>{});
   const MODULI = {
     visual: { zona: 'cinema', file: './cinema3d.js?v=2', fn: 'buildCinema', nome: 'il cinema' },
     chi: { zona: 'cucina', file: './cucina3d.js?v=2', fn: 'buildCucina', nome: 'la cucina' },
     cosmo: { zona: 'cameretta', file: './cameretta3d.js?v=2', fn: 'buildCameretta', nome: 'la cameretta' },
     codice: { zona: 'hotel', file: './hotel.js?v=8', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js?v=2', fn: 'buildAscensore', nome: 'l\'ascensore' },
-    gioco1: { zona: 'gioco1', file: './gioco1.js?v=6', fn: 'buildGioco1', nome: 'il fanciullo' },
+    gioco1: { zona: 'gioco1', file: './gioco1.js?v=7', fn: 'buildGioco1', nome: 'il fanciullo' },
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=9', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
     bunker: { zona: 'bunker', file: './bunker.js?v=2', fn: 'buildBunker', nome: 'il bunker' },   // dietro il vault della hall
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=2', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
-    fuori: { zona: 'fuori', file: './notte04/notte.js?v=1', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
+    fuori: { zona: 'fuori', file: './notte04/notte.js?v=2', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
     metro: { zona: 'metro', file: './metro3d.js?v=2', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
   };
   const zona = () => {
@@ -264,7 +267,7 @@ async function build() {
             viaggio.place(v.pos,0,-0.05); viaggio.align();
           });
           await chiudiA(); say('la sala di Radio KaOsS');
-        } catch(e) { console.error(e); window.Attesa.chiudi(); say('riprova ad aprire la sala'); }
+        } catch(e) { console.error(e); window.Attesa.chiudi(); avviso('riprova ad aprire la sala'); }
         return;
       }
       const v = (await preparaRadio()).nodes[0].view;
@@ -283,7 +286,7 @@ async function build() {
       try {
         const o = await conAttesa({ luogo: MODULI[id].zona, nome: MODULI[id].nome, stato: 'si apre la porta… ' + MODULI[id].nome }, () => caricaStanza(id));
         arriva(o.entry); await chiudiA(); say(o.benvenuto || MODULI[id].nome);
-      } catch (e) { console.error(e); window.Attesa.chiudi(); say('la porta non si apre: ' + e.message); }
+      } catch (e) { console.error(e); window.Attesa.chiudi(); avviso('la porta non si apre: ' + e.message); }
       return;
     }
     velo.style.transition = 'opacity .4s'; velo.style.opacity = '0.85';
@@ -291,7 +294,7 @@ async function build() {
       const o = await caricaStanza(id);
       velo.style.opacity = '0'; setTimeout(() => { velo.style.transition = ''; }, 450);
       viaggio.go(o.entry, () => say(o.benvenuto || MODULI[id].nome));
-    } catch (e) { console.error(e); velo.style.opacity = '0'; say('la porta non si apre: ' + e.message); }
+    } catch (e) { console.error(e); velo.style.opacity = '0'; avviso('la porta non si apre: ' + e.message); }
   };
   ctx.esciDalGioco = (riserva = 'lift') => {
     const p = ctx.provenienza;
@@ -359,7 +362,7 @@ async function build() {
       const e = o.entry, d = new THREE.Vector3(...e.look).sub(new THREE.Vector3(...e.pos));
       viaggio.place(e.pos, Math.atan2(-d.x, -d.z), 0);
       corr.on.msg = nome + '. ma non è la stessa: è vuota, non c\'è nessuno. la porta rossa alle spalle riporta fuori'; corr.on.msgT = 0.9;
-    } catch (err) { console.error(err); say('la porta non si apre: ' + err.message); }
+    } catch (err) { console.error(err); avviso('la porta non si apre: ' + err.message); }
     corr.va = false; chiudiC();
   };
   ctx.esciCorrotta = async () => {

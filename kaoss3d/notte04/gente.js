@@ -6,7 +6,8 @@
    disegni, non settecento.
    Per ogni corpo:  aP  x y z verso · aQ  fase del passo, quanto corre,
    attacco (0-1), caduta (0-1) · aT  scala, lampo del colpo, testa
-   (1 c'e', 0 no), seme · aK  colore proprio + luce
+   (1 c'e', 0 no), seme · aK  colore proprio + luce · aB  (solo i
+   civili) quanto balla, quanto e' seduto, quanto e' gia' margherita
    ========================================================= */
 import * as T from 'three';
 
@@ -14,7 +15,7 @@ import * as T from 'three';
 function corpo() {
   const p = [], n = [], c = [], o = [], idx = [];
   const add = (geo, m, col, osso, em = 0) => {
-    const g = geo.index ? geo.toNonIndexed() : geo; g.applyMatrix4(m); g.computeVertexNormals(); const P = g.attributes.position, N = g.attributes.normal, b = p.length / 3;
+    const g = geo.index ? geo.toNonIndexed() : geo; g.applyMatrix4(m); const P = g.attributes.position, N = g.attributes.normal, b = p.length / 3;
     for (let i = 0; i < P.count; i++) { p.push(P.getX(i), P.getY(i), P.getZ(i)); n.push(N.getX(i), N.getY(i), N.getZ(i)); c.push((col[0] / 255) ** 2, (col[1] / 255) ** 2, (col[2] / 255) ** 2, em); o.push(osso); idx.push(b + i); }
   };
   const M = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
@@ -26,7 +27,7 @@ function corpo() {
     fine() { const G = new T.InstancedBufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(p, 3)); G.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); G.setAttribute('aC', new T.Float32BufferAttribute(c, 4)); G.setAttribute('aO', new T.Float32BufferAttribute(o, 1)); return G; }
   };
 }
-/* ossa: 0 busto · 1 testa · 2/3 braccio sx/dx · 4/5 avambraccio · 6/7 coscia · 8/9 stinco · 10 cosa in mano (dx) · 11 niente ossa · 12 petali */
+/* ossa: 13 il fiore dei civili (cresce) · 14 la testa dei civili (sparisce) · 0 busto · 1 testa · 2/3 braccio sx/dx · 4/5 avambraccio · 6/7 coscia · 8/9 stinco · 10 cosa in mano (dx) · 11 niente ossa · 12 petali */
 const NERO = [30, 30, 34], PELLE = [38, 37, 42];
 function fMargherita(hi) {
   const B = corpo(), q = hi ? 9 : 6;
@@ -47,12 +48,33 @@ function fGuardia(hi) {
   for (const k of [-1, 1]) { const a = k < 0 ? 0 : 1; B.box(k * .36, 1.52, 0, .2, .2, .26, A, 2 + a, 0); B.box(k * .35, 1.28, 0, .12, .36, .14, S, 2 + a, 0); B.box(k * .35, .94, 0, .14, .38, .16, A, 4 + a, 0); B.box(k * .13, .74, 0, .17, .44, .2, S, 6 + a, 0); B.box(k * .13, .3, .01, .18, .42, .2, A, 8 + a, 0); B.box(k * .13, .05, .05, .18, .1, .32, S, 8 + a, 0); }
   B.box(.35, .74, .22, .08, .13, .72, NERO, 5, 0); B.box(.35, .77, .58, .035, .035, .12, R, 5, 1); return B.fine();
 }
-function fPassante() {
-  const B = corpo(), S = [120, 120, 128];
-  B.tubo(0, .98, 0, .17, .3, .86, S, 0, 0, 8); B.sfera(0, 1.44, 0, .19, S, 0, 0, [1.15, .5, .8], 7); B.sfera(0, 1.64, -.02, .15, S, 1, 0, [1, 1.15, 1.05], 8); B.sfera(0, 1.62, .06, .105, [60, 46, 42], 1, 0, [1, 1.1, .8], 7);
-  for (const k of [-1, 1]) { const a = k < 0 ? 0 : 1; B.tubo(k * .22, 1.24, 0, .062, .055, .42, S, 2 + a, 0, 6); B.tubo(k * .22, .9, 0, .052, .045, .36, S, 4 + a, 0, 6); B.tubo(k * .09, .7, 0, .08, .06, .46, NERO, 6 + a, 0, 6); B.tubo(k * .09, .27, 0, .058, .05, .46, NERO, 8 + a, 0, 6); B.box(k * .09, .04, .04, .1, .08, .25, NERO, 8 + a, 0); }
-  // l'ombrello: la cupola accesa
-  B.tubo(.2, 1.72, .2, .012, .012, 1.05, NERO, 10, 0, 4); B.geo(new T.ConeGeometry(.72, .28, 9, 1, true), B.M(.2, 2.32, .2), [255, 255, 255], 10, .42); B.geo(new T.ConeGeometry(.70, .26, 9, 1, true).rotateX(Math.PI).translate(0, 0, 0), B.M(.2, 2.3, .2, Math.PI, 0, 0), [200, 200, 200], 10, .2); return B.fine();
+/* i civili: chi e' rimasto. Una forma sola con dentro tutti i guardaroba: ognuno mostra il suo (il decimale dell'osso dice quale pezzo e').
+   em -1 = pelle, -2 = capelli, -3 = pantaloni: il colore lo sceglie lo shader dal seme. Dentro la testa dorme gia' il fiore. */
+function fPassante(hi, lon = false) {   // lon: la forma di chi sta lontano (e nel riflesso), un terzo dei triangoli
+  const B = corpo(), S = [120, 120, 128], q = lon ? 5 : hi ? 10 : 7, w8 = lon ? 4 : 8, PE = [180, 150, 130], g = n => n * .05, X = [100, 100, 100];
+  // il busto: giacca chiusa, spalle, colletto, bottoni, cintura
+  B.tubo(0, 1.06, 0, .165, .175, .22, S, 0, 0, q); B.geo(new T.CylinderGeometry(.2, .165, .34, q), B.M(0, 1.33, 0, 0, 0, 0, 1.05, 1, .72), S, 0, 0); B.sfera(0, 1.485, 0, .2, S, 0, 0, [1.06, .42, .66], q); B.tubo(0, 1.55, 0, .062, .075, .1, PE, 0, -1, lon ? 4 : 7);
+  B.geo(new T.TorusGeometry(.085, .03, lon ? 3 : 5, q), B.M(0, 1.525, .005, Math.PI / 2 - .15), S, 0, 0); B.box(0, 1.26, .135, .035, .42, .02, [70, 66, 62], 0, 0, [-.05, 0, 0]); B.geo(new T.TorusGeometry(.172, .018, 4, q), B.M(0, .97, 0, Math.PI / 2), [62, 44, 32], 0, 0); B.box(0, .97, .175, .05, .04, .015, [170, 150, 100], 0, 0);
+  for (const k of [-1, 1]) { B.box(k * .1, 1.1, .15, .1, .1, .03, S, 0, 0, [-.05, k * .25, 0]); B.box(k * .1, 1.155, .165, .105, .03, .025, [92, 90, 94], 0, 0, [-.05, k * .25, 0]); }
+  // 6: la gonna del cappotto lungo · 4: lo zaino con la coperta arrotolata · 7: la sciarpa
+  B.geo(new T.CylinderGeometry(.18, .27, .46, q, 1, true), B.M(0, .76, 0, 0, 0, 0, 1, 1, .8), S, g(6), 0);
+  B.box(0, 1.28, -.22, .3, .4, .18, [98, 92, 66], g(4), 0); B.box(0, 1.2, -.33, .2, .2, .07, [84, 78, 56], g(4), 0); B.tubo(0, 1.53, -.22, .075, .075, .42, [140, 74, 52], g(4), 0, 7, [0, 0, Math.PI / 2]); for (const k of [-1, 1]) B.box(k * .12, 1.36, .1, .045, .42, .02, [70, 60, 44], g(4), 0, [-.1, 0, k * .1]);
+  B.geo(new T.TorusGeometry(.1, .048, 6, q), B.M(0, 1.55, .01, Math.PI / 2 - .2), [168, 66, 48], g(7), 0); B.box(.05, 1.36, .15, .09, .34, .03, [168, 66, 48], g(7), 0, [-.05, 0, .1]);
+  // la testa: cranio, mascella, naso, occhi, sopracciglia, orecchie
+  B.sfera(0, 1.71, -.005, .108, PE, 14, -1, [.92, 1.12, 1.02], q); B.sfera(0, 1.645, .025, .078, PE, 14, -1, [.92, .85, .95], 7); B.box(0, 1.69, .11, .026, .05, .035, PE, 14, -1, [-.3, 0, 0]); B.box(0, 1.635, .097, .05, .012, .012, [120, 62, 56], 14, 0);
+  if (!lon) for (const k of [-1, 1]) { B.sfera(k * .038, 1.715, .092, .0145, [236, 230, 220], 14, .05, [1.15, .8, .6], 6); B.sfera(k * .038, 1.715, .101, .0075, [28, 22, 20], 14, 0, [1, 1, .6], 5); B.box(k * .04, 1.745, .1, .042, .01, .014, X, 14, -2, [0, 0, k * -.12]); B.sfera(k * .1, 1.7, 0, .022, PE, 14, -1, [.4, 1.2, .8], 5); }
+  // 1: capelli corti · 2: il cappuccio · 3: capelli lunghi · 5: il berretto di lana · la maschera antigas sulla fronte = 8
+  B.sfera(0, 1.745, -.022, .117, X, 14 + g(1), -2, [.95, .95, 1], q); B.sfera(0, 1.75, -.025, .12, X, 14 + g(3), -2, [.98, .98, 1], q); B.box(0, 1.6, -.085, .19, .3, .07, X, 14 + g(3), -2);
+  B.geo(new T.SphereGeometry(.142, q, 7, 0, 6.2832, 0, 1.95), B.M(0, 1.7, -.02, -.55), S, 14 + g(2), 0); B.sfera(0, 1.775, -.01, .118, [150, 74, 48], 14 + g(5), 0, [1, .78, 1.02], q); B.geo(new T.TorusGeometry(.108, .022, 5, q), B.M(0, 1.745, -.005, Math.PI / 2 + .12), [170, 92, 60], 14 + g(5), 0); B.sfera(0, 1.875, -.01, .032, [200, 180, 150], 14 + g(5), 0, [1, 1, 1], 6);
+  B.box(0, 1.8, .1, .15, .075, .05, [58, 60, 52], 14 + g(8), 0, [-.4, 0, 0]); for (const k of [-1, 1]) B.tubo(k * .04, 1.805, .13, .028, .028, .03, [150, 170, 160], 14 + g(8), .06, 8, [Math.PI / 2 - .4, 0, 0]);
+  for (const k of [-1, 1]) {
+    const a = k < 0 ? 0 : 1; B.tubo(k * .235, 1.32, 0, .07, .057, .34, S, 2 + a, 0, lon ? 4 : 7); B.sfera(k * .225, 1.47, 0, .076, S, 2 + a, 0, [1, 1, 1], lon ? 4 : 7); B.tubo(k * .24, 1.02, 0, .056, .05, .28, S, 4 + a, 0, lon ? 4 : 7); B.tubo(k * .24, .9, 0, .058, .058, .05, [84, 82, 86], 4 + a, 0, lon ? 4 : 7);
+    B.sfera(k * .24, .83, .008, .045, PE, 4 + a, -1, [.6, 1.2, .95], 7); if (!lon) for (let i = 0; i < 4; i++) B.tubo(k * .24, .765 - (i % 3 ? .006 : 0), -.024 + i * .018, .0085, .0075, .075, PE, 4 + a, -1, 4); B.tubo(k * .225, .81, .045, .01, .009, .065, PE, 4 + a, -1, 4, [-.5, 0, 0]);
+    B.tubo(k * .095, .74, 0, .098, .073, .46, X, 6 + a, -3, w8); B.sfera(k * .095, .5, .005, .074, X, 8 + a, -3, [1, 1, 1], lon ? 4 : 7); B.tubo(k * .095, .32, 0, .072, .06, .36, X, 8 + a, -3, w8); B.tubo(k * .095, .15, 0, .066, .064, .16, [62, 46, 36], 8 + a, 0, w8); B.geo(new T.SphereGeometry(.07, 8, 6), B.M(k * .095, .06, .07, 0, 0, 0, .8, .75, 1.6), [62, 46, 36], 8 + a, 0); B.box(k * .095, .015, .045, .115, .03, .27, [30, 27, 25], 8 + a, 0);
+  }
+  // il fiore: lo stelo, due giri di petali, il cuore
+  B.tubo(0, 1.6, 0, .022, .038, .26, [44, 70, 36], 13, 0, 6); const n = lon ? 9 : hi ? 15 : 10; for (let u = 0; u < 2; u++) for (let i = 0; i < n; i++) { const a = (i + u * .5) / n * 6.2832, G = new T.PlaneGeometry(.1, .3, 1, lon ? 1 : 2); G.translate(0, .25, 0); const P = G.attributes.position; for (let j = 0; j < P.count; j++) { const y = P.getY(j); P.setZ(j, (y - .1) * (y - .1) * (u ? .7 : .25)); if (y > .35) P.setX(j, P.getX(j) * .5); } B.geo(G, B.M(0, 1.86, .02 - u * .02, 0, 0, a), [236, 232, 222], 13, .09); }
+  B.geo(new T.SphereGeometry(.125, lon ? 6 : 10, lon ? 4 : 6), B.M(0, 1.86, .03, 0, 0, 0, 1, 1, .5), [226, 158, 36], 13, .3); return B.fine();
 }
 function fDrone(hi) {
   const B = corpo(), S = [52, 55, 64], q = hi ? 16 : 10;
@@ -78,34 +100,55 @@ function fGigante() {   // Edward: sette metri di acciaio e panno, un occhio sol
 
 export function creaGente(g, L, hi, MAX) {
   const VS = /* glsl */`
-    uniform float uT; attribute vec4 aC; attribute float aO; attribute vec4 aP,aQ,aT,aK; varying vec3 vP,vN; varying vec4 vC; varying vec2 vX;
+    uniform float uT,uBat; attribute vec4 aC; attribute float aO; attribute vec4 aP,aQ,aT,aK,aB; varying vec3 vP,vN; varying vec4 vC; varying vec2 vX;
     void gx(inout vec3 p,inout vec3 n,float a,vec3 k){float c=cos(a),s=sin(a);p-=k;p.yz=mat2(c,s,-s,c)*p.yz;p+=k;n.yz=mat2(c,s,-s,c)*n.yz;}
     void gz(inout vec3 p,inout vec3 n,float a,vec3 k){float c=cos(a),s=sin(a);p-=k;p.xy=mat2(c,s,-s,c)*p.xy;p+=k;n.xy=mat2(c,s,-s,c)*n.xy;}
     void gy(inout vec3 p,inout vec3 n,float a){float c=cos(a),s=sin(a);p.xz=mat2(c,-s,s,c)*p.xz;n.xz=mat2(c,-s,s,c)*n.xz;}
     void main(){
-      vec3 p=position,n=normal;float f=aQ.x,v=aQ.y,at=aQ.z,ca=aQ.w,o=floor(aO+.5);vC=aC;
+      vec3 p=position,n=normal;float f=aQ.x,v=aQ.y,at=aQ.z,ca=aQ.w,o=floor(aO+.01),pz=floor((aO-o)*20.+.5),se=aT.w,ba=aB.x,sd=aB.y;vC=aC;
+      if(pz>.5){float si=1.,t=fract(se*5.13);                                             // il guardaroba: ognuno mostra il suo
+        if(pz<1.5)si=step(t,.34);else if(pz<2.5)si=step(.72,t);else if(pz<3.5)si=step(.34,t)*step(t,.56);else if(pz<4.5)si=step(.55,fract(se*11.7));else if(pz<5.5)si=step(.56,t)*step(t,.72);else if(pz<6.5)si=step(.42,fract(se*7.9))*(1.-sd);else if(pz<7.5)si=step(.6,fract(se*17.3));else si=step(.8,fract(se*23.9))*step(t,.72);
+        if(si<.5){gl_Position=vec4(2.,2.,2.,1.);return;}}
+      if(o==14.){p=mix(p,vec3(0.,1.56,0.),smoothstep(.0,.35,aB.z));if(aB.z>.35){gl_Position=vec4(2.,2.,2.,1.);return;}}
+      if(o==13.){float k=smoothstep(.2,1.,aB.z);if(k<.01){gl_Position=vec4(2.,2.,2.,1.);return;}p=mix(vec3(0.,1.52,0.),p,k*(1.+.35*sin(k*3.14159)));gz(p,n,(1.-k)*3.,vec3(0.,1.86,0.));}
+      float md=0.,bt=uBat*3.14159,st=0.;if(ba>.001)st=floor(fract(se*3.71+floor(uBat/16.)*.37)*4.);
       if(o==11.)p.y+=.0;
       else{
         float k=(o==3.||o==5.||o==7.||o==9.||o==10.)?1.:-1.,s=sin(f)*k,c=cos(f)*k;
-        if(o==1.||o==12.){                                                               // la testa: ciondola, si volta, senza petali se e' saltata
+        if(o==1.||o==12.||o>12.5){                                                               // la testa: ciondola, si volta, senza petali se e' saltata
           gx(p,n,.10*sin(f*2.+1.)*v-.25*at,vec3(0.,1.52,0.));gz(p,n,.13*sin(uT*1.3+aT.w*30.),vec3(0.,1.52,0.));
           p=mix(vec3(0.,1.5,0.),p,aT.z);
+          if(ba>.001){gx(p,n,.20*sin(bt*2.)*ba,vec3(0.,1.5,0.));gz(p,n,.22*sin(bt)*ba,vec3(0.,1.5,0.));}
+          if(sd>.01)gx(p,n,.18*sd+.06*sin(uT*.7+se*20.)*sd,vec3(0.,1.5,0.));
+        }
+        // seduti
+        if(sd>.01){if(o==8.||o==9.)gx(p,n,1.45*sd,vec3(0.,.5,0.));if(o>=6.&&o<=9.){gz(p,n,k*.10*sd,vec3(0.,.95,0.));gx(p,n,-1.5*sd,vec3(0.,.95,0.));}if(o==4.||o==5.)gx(p,n,-.75*sd,vec3(0.,1.12,0.));}
+        // il ballo: quattro modi, ognuno il suo, e ogni otto battute si cambia
+        if(ba>.001){
+          float w=sin(bt),u=abs(sin(bt)),mv=k*w;
+          if(o==8.||o==9.)gx(p,n,(.25+.95*max(0.,mv))*ba,vec3(0.,.5,0.));
+          if(o>=6.&&o<=9.){gx(p,n,-(.12+.75*max(0.,mv))*ba,vec3(0.,.95,0.));gz(p,n,k*(.10+.06*u)*ba,vec3(0.,.95,0.));}
+          if(o==4.||o==5.){float g=st<.5?-.5-.3*u:st<1.5?(k>0.?-.15:-1.5):st<2.5?-1.9+.5*w*k:-1.5;gx(p,n,g*ba,vec3(0.,1.13,0.));}
+          if(o>=2.&&o<=5.){float a=st<.5?-2.75+.25*w:st<1.5?(k>0.?mix(-.5,-2.7,step(0.,w)):-.35):st<2.5?-.9-.5*k*w:-.6-.4*w;float b=st<.5?.35+.4*w*k:st<1.5?(k>0.?mix(-.6,.55,step(0.,w)):.5):st<2.5?.25:.9+.3*w*k;gx(p,n,a*ba,vec3(0.,1.46,0.));gz(p,n,k*b*ba,vec3(k*.2,1.46,0.));}
+          if(o<6.||o>10.){gz(p,n,.13*w*ba,vec3(0.,.95,0.));gx(p,n,.10*u*ba,vec3(0.,.95,0.));gy(p,n,.35*sin(bt*.5)*ba);}
+          md=(.13*u*(st==2.?1.7:1.)-.05)*ba;p.x+=.09*w*ba;
         }
         if(o==8.||o==9.)gx(p,n,.10+max(0.,-c)*1.15*v+ca*.5,vec3(0.,.5,0.));
         if(o>=6.&&o<=9.)gx(p,n,-s*.75*min(v,1.3)-ca*.25*k,vec3(0.,.95,0.));
         if(o==4.||o==5.)gx(p,n,-(.30+.55*v)*(1.-at)-at*(k>0.?.15:.5),vec3(0.,1.08,0.));
         if(o>=2.&&o<=5.){gz(p,n,k*(.10+.35*ca*sin(uT*9.+k)),vec3(k*.25,1.46,0.));gx(p,n,mix(s*.8*v-aK.w*1.15,-1.45-.25*sin(uT*30.)*aK.w,at),vec3(0.,1.46,0.));}
         if(o==10.)gz(p,n,.05*sin(uT+aT.w*9.),vec3(.2,1.2,.2));
-        if(o<6.||o==12.||o==10.){gx(p,n,.05+.17*v+.18*at+ca*.35,vec3(0.,.95,0.));if(o<6.||o==12.)gy(p,n,.12*sin(f)*v);}
-        p.y+=abs(cos(f))*.045*v-.03*v;
+        if(o<6.||o>9.5){gx(p,n,.05+.17*v+.18*at+ca*.35,vec3(0.,.95,0.));if(o<6.||o>11.5)gy(p,n,.12*sin(f)*v);}
+        p.y+=abs(cos(f))*.045*v-.03*v+md-.46*sd;
       }
       // la caduta: ruota sui piedi, all'indietro o in avanti
       gx(p,n,-ca*1.5*(fract(aT.w*7.)>.5?1.:-.98),vec3(0.));p.y+=ca*.13;
       p*=aT.x;gy(p,n,aP.w);p+=aP.xyz;
       vP=p;vN=n;vX=vec2(aT.y,ca);
-      vec3 K=aK.rgb;if(aO==10.||aC.r==aC.g&&aC.r>.15&&aC.r<.3)vC.rgb*=K;
-      if(K.r>2.&&(aO<1.5||aO>11.5)&&min(aC.r,aC.g)>.6){vC.rgb=vec3(.80,.05,.04);vC.a*=.35;}                    // la rossa si riconosce da lontano: e' lei che scoppia
-      if(aO>11.5||aO<1.5&&aC.a>.5)vC.a*=1.+aK.w*1.6;                                     // arrabbiati: l'occhio brucia
+      vec3 K=aK.rgb;if(aC.a<-.5){vec3 pk=fract(se*vec3(31.7,31.7,31.7)).x<.5?vec3(.62,.36,.24):fract(se*31.7)<.8?vec3(.40,.21,.13):vec3(.20,.10,.06);vec3 hr=fract(se*13.3)<.4?vec3(.035,.026,.02):fract(se*13.3)<.7?vec3(.12,.06,.03):fract(se*13.3)<.85?vec3(.34,.32,.30):vec3(.36,.20,.07);vec3 pt=fract(se*19.1)<.35?vec3(.05,.06,.09):fract(se*19.1)<.7?vec3(.13,.10,.07):vec3(.10,.105,.085);vC.rgb*=aC.a>-1.5?pk*3.2:aC.a>-2.5?hr*7.:pt*6.6;vC.a=aC.a>-1.5?.03:0.;}
+      else if(aO==10.||aC.r==aC.g&&aC.r>.15&&aC.r<.3&&aC.b>aC.r)vC.rgb*=K;
+      if(K.r>2.&&(aO<1.5||aO>11.5&&aO<12.5)&&min(aC.r,aC.g)>.6){vC.rgb=vec3(.80,.05,.04);vC.a*=.35;}                    // la rossa si riconosce da lontano: e' lei che scoppia
+      if(aO>11.5&&aO<12.5||aO<1.5&&aC.a>.5)vC.a*=1.+aK.w*1.6;                                     // arrabbiati: l'occhio brucia
       gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
     }`;
   const FS = /* glsl */`
@@ -114,24 +157,24 @@ export function creaGente(g, L, hi, MAX) {
       vec3 V=normalize(vP-uCam),n=normalize(vN);if(dot(n,V)>0.)n=-n;
       vec3 lu=neon(vP,n)*(.5+.5*max(0.,n.y+.3))+cielo(n)*1.6;vec3 c=vC.rgb*lu*1.9;
       float r=pow(1.-max(0.,-dot(V,n)),2.6);vec3 lato=normalize(vec3(-V.z,.35,V.x));
-      c+=(luceQui(vP.xz+n.xz*3.5).rgb*1.5+coloreAria(n)*2.2)*r*(.45+.4*max(0.,dot(n,lato)));      // il controluce: stacca le sagome dal buio
+      c+=(luceQui(vP.xz+n.xz*3.5).rgb*1.5+coloreAria(n)*2.2)*r*(.45+.4*max(0.,dot(n,lato)))*mix(.3,1.,uNotte);      // il controluce: stacca le sagome dal buio
       c+=vC.rgb*vC.a*3.4*(1.-vX.y*.8);
       c=mix(c,vec3(2.4,1.7,1.4),vX.x*.7);
       gl_FragColor=vec4(aria(c,vP),1.);
     }`;
   const mat = L.mat('gente', VS, FS, { side: T.DoubleSide });
   function folla(geo, max, riflette) {
-    const at = {}; for (const k of ['aP', 'aQ', 'aT', 'aK']) { at[k] = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); at[k].setUsage(T.DynamicDrawUsage); geo.setAttribute(k, at[k]); }
+    const at = {}; for (const k of ['aP', 'aQ', 'aT', 'aK', 'aB']) { at[k] = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); at[k].setUsage(T.DynamicDrawUsage); geo.setAttribute(k, at[k]); }
     geo.instanceCount = 0; const m = new T.Mesh(geo, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.raycast = () => { }; m.visible = false; m.renderOrder = -1; if (riflette) m.layers.enable(1); g.add(m); let n = 0;
     return {
       m, azzera() { n = 0; },
-      metti(x, y, z, yaw, fase, corsa, att, cade, sc, lampo, testa, seme, r = 1, gg = 1, b = 1, ira = 0) {
-        if (n >= max) return; const i = n++ * 4; let a = at.aP.array; a[i] = x; a[i + 1] = y; a[i + 2] = z; a[i + 3] = yaw; a = at.aQ.array; a[i] = fase; a[i + 1] = corsa; a[i + 2] = att; a[i + 3] = cade; a = at.aT.array; a[i] = sc; a[i + 1] = lampo; a[i + 2] = testa; a[i + 3] = seme; a = at.aK.array; a[i] = r; a[i + 1] = gg; a[i + 2] = b; a[i + 3] = ira;
+      metti(x, y, z, yaw, fase, corsa, att, cade, sc, lampo, testa, seme, r = 1, gg = 1, b = 1, ira = 0, balla = 0, siede = 0, fiore = 0) {
+        if (n >= max) return; const i = n++ * 4; let a = at.aP.array; a[i] = x; a[i + 1] = y; a[i + 2] = z; a[i + 3] = yaw; a = at.aQ.array; a[i] = fase; a[i + 1] = corsa; a[i + 2] = att; a[i + 3] = cade; a = at.aT.array; a[i] = sc; a[i + 1] = lampo; a[i + 2] = testa; a[i + 3] = seme; a = at.aK.array; a[i] = r; a[i + 1] = gg; a[i + 2] = b; a[i + 3] = ira; a = at.aB.array; a[i] = balla; a[i + 1] = siede; a[i + 2] = fiore;
       },
       invia() { geo.instanceCount = n; m.visible = n > 0; if (n) for (const k in at) { at[k].clearUpdateRanges(); at[k].addUpdateRange(0, n * 4); at[k].needsUpdate = true; } }
     };
   }
-  return { margherite: folla(fMargherita(hi), MAX.nemici, hi), guardie: folla(fGuardia(hi), MAX.nemici, hi), passanti: folla(fPassante(), MAX.passanti, true), droni: folla(fDrone(hi), MAX.nemici, hi), torrette: folla(fTorretta(), 16, false), gigante: folla(fGigante(), 1, true) };
+  return { margherite: folla(fMargherita(hi), MAX.nemici, hi), guardie: folla(fGuardia(hi), MAX.nemici, hi), passanti: folla(fPassante(hi), hi ? 26 : 9, false), lontani: folla(fPassante(hi, true), MAX.passanti, true), droni: folla(fDrone(hi), MAX.nemici, hi), torrette: folla(fTorretta(), 16, false), gigante: folla(fGigante(), 1, true) };
 }
 
 /* =========================================================
@@ -223,7 +266,7 @@ export function creaCielo(g, L, hi, R) {
         float s=smoothstep(-.10,0.,d);vec2 q=vec2(t*26.,y*7.);q.x+=mod(floor(q.y),2.)*.5;float sq=smoothstep(.5,.42,length(fract(q)-.5))*step(.32,t)*step(t,.86);
         float oc=smoothstep(.05,.03,length(vec2(t-.92,(y-.15)*.35)));float mk=step(.52,texture2D(uGrana,vec2(t*.6+vI,y*.12)).r);
         vec3 k=mix(vec3(1.,.95,.9),vec3(1.5,.22,.10),mk);vec3 c=k*(.16+.42*s+.22*sq)+vec3(.2,.9,1.)*s*.35;c*=.7+.3*sin(vP.y*42.-uT*4.);c+=oc;
-        float dist=distance(vP,uCam);gl_FragColor=vec4(contagia(c,malato(vec2(-90.,49.)))*smoothstep(1.,5.,dist)*exp(-dist*.011),1.);}`, { transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+        float dist=distance(vP,uCam);gl_FragColor=vec4(contagia(c,malato(vec2(-90.,49.)))*smoothstep(1.,5.,dist)*exp(-dist*.011)*mix(.25,1.,uNotte),1.);}`, { transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
     m.frustumCulled = false; m.matrixAutoUpdate = false; m.raycast = () => { }; m.renderOrder = 6; m.layers.enable(1); g.add(m); fuori.push(m);
   }
   {
@@ -233,7 +276,7 @@ export function creaCielo(g, L, hi, R) {
       varying vec2 vU; varying vec3 vP; varying float vG;
       void main(){float x=abs(vU.x-.5)*2.,b=smoothstep(.8,1.,x)+smoothstep(.93,1.,vU.y);float ne=smoothstep(.06,.0,abs(fract(vU.x*4.)-.5)-.44);vec3 k=mix(vec3(.55,1.05,1.15),vec3(1.2,.5,.95),vG*.7);k=mix(vec3(1.4,.9,.25),k,smoothstep(0.,.35,vU.y));
         float sc=.62+.38*sin(vP.y*30.-uT*5.);float gl=step(.985,h1(floor(uT*7.)+floor(vP.y*2.)));float d=distance(vP,uCam);
-        gl_FragColor=vec4(contagia(k,malato(vec2(0.,-18.)))*(.10+.42*b+.10*ne+gl*.6)*sc*exp(-d*.0075),1.);}`, { transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+        gl_FragColor=vec4(contagia(k,malato(vec2(0.,-18.)))*(.10+.42*b+.10*ne+gl*.6)*sc*exp(-d*.0075)*uNotte*(1.-uFesta),1.);}`, { transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
     m.frustumCulled = false; m.matrixAutoUpdate = false; m.raycast = () => { }; m.renderOrder = 6; m.layers.enable(1); g.add(m); fuori.push(m);
   }
   return fuori;
