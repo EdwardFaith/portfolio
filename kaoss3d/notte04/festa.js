@@ -4,9 +4,11 @@
    attorno ai bidoni accesi, chiacchiera, aspetta in piazza.
    Poi qualcuno attacca l'antenna:
      sale     la corrente sale nell'antenna, un raggio va all'occhio
-     ballo    parte la canzone, DALL'INIZIO. Al primo colpo di batteria
-              ballano tutti; a uno a uno gli spuntano i petali e i
-              vestiti si anneriscono
+     ballo    parte la canzone, DALL'INIZIO, e ballano TUTTI, subito e
+              a pieno, ancora persone: mezzo minuto di festa (PETALI).
+              Solo dopo, a uno a uno, gli spuntano i petali e i vestiti
+              si anneriscono; chi e' gia' margherita continua a ballare
+              fino alla fine (BALLO). Il ballo non va accorciato
      guarda   si sono trasformati tutti. La musica va sott'acqua, si
               fermano, e guardano te: due secondi e mezzo
      gioco    la canzone riesplode e ti vengono addosso TUTTI: nessuno
@@ -18,28 +20,29 @@
    camminano solo margherite, sempre di piu' a ogni ripetitore preso, e
    appena ti vedono diventano nemici.
    QUANTI: si parte in pochi e si aumenta solo se la macchina ce la fa
-   (S.quota): prima deve andare liscio, poi si riempie la citta'.
+   (S.quota): prima deve andare liscio, poi si riempie la citta'. Non
+   vale per la folla della piazza: alla festa ci sono tutti.
    Poi comincia il gioco (partita.js). I tempi vanno coi secondi del
    gioco: in pausa si ferma tutto, canzone compresa (menu.js).
    ========================================================= */
 import * as T from 'three';
 import { NODI, quartiere } from './citta.js?v=3';
 
-const SALE = 5.2, GUARDA = 2.6, BATTE = 11.6, BALLO = 46, BPM = 98.2, FASE = .309, QUIETE = .9;   // tg0: la batteria entra a undici secondi e mezzo; a quarantasei sono tutte margherite
+const SALE = 5.2, GUARDA = 2.6, PETALI = 30, BALLO = 64, BPM = 98.2, FASE = .309, QUIETE = .9;   // secondi della canzone (tg0): fino a PETALI ballano e basta, poi fioriscono uno alla volta; gli ultimi sei secondi ballano tutte margherite
 /* le canzoni dei ripetitori, nell'ordine in cui li prendi: file e secondi */
 export const CANZONI = [['RadioKaoSs/tg%20del%20cosmo/tg0.mpeg', 156.3], ['RadioKaoSs/canzoni/corre%20il%20coniglio.mpeg', 117.1], ['RadioKaoSs/canzoni/margehrita.MP3', 134.6], ['RadioKaoSs/canzoni/dio.mpeg', 147.7], ['RadioKaoSs/canzoni/satan.MP3', 178.1]];
 
 export function creaFesta({ C, F, P, A, N, E, L, g, ctx, hi, suono, R, armato, finita }) {
   const U = L.U, fr = { x: 0, z: 0 }, v = new T.Vector3(), su = new T.Vector3(0, 1, 0), S = { fase: 'quiete', t: 0, k: 0, notte: QUIETE }, pz = NODI[0];
   const STOFFE = [[.50, .44, .34], [.34, .40, .36], [.62, .30, .20], [.30, .36, .46], [.66, .50, .26], [.42, .34, .30], [.56, .54, .50], [.40, .24, .26], [.26, .32, .24]];
-  const persona = q => { const c = STOFFE[(R() * STOFFE.length) | 0], k = .95 + R() * .95; return Object.assign(q, { c: c.map(x => x * k), seme: R(), f: R() * 6, corre: 0, ba: 0, sd: q.fa === 'siede' ? 1 : 0, fi: 0, rit: R() * 2.6, petalo: R() * .86, sc: .93 + R() * .13, via: 0 }); };
+  const persona = q => { const c = STOFFE[(R() * STOFFE.length) | 0], k = .95 + R() * .95; return Object.assign(q, { c: c.map(x => x * k), seme: R(), f: R() * 6, corre: 0, ba: 0, sd: q.fa === 'siede' ? 1 : 0, fi: 0, rit: R() * 1.4, petalo: R() * .86, sc: .93 + R() * .13, via: 0 }); };
 
   /* ---- chi cammina: gira attorno agli isolati ---- */
   const cammina = [], { xs, zs } = C.isolati; for (let i = 0; i < (hi ? 120 : 46); i++) { const a = 1 + ((R() * 5) | 0), b = i % 3 ? (R() * 5) | 0 : 1 + ((R() * 2) | 0), aa = i % 3 ? a : 2 + ((R() * 2) | 0); if ((b === 3 || b === 5 || b === 0) && (aa === 2 || aa === 3)) continue; const x0 = xs[aa * 2] + 1.3, x1 = xs[aa * 2 + 1] - 1.3, z1 = zs[b * 2] - 1.3, z0 = zs[b * 2 + 1] + 1.3; cammina.push(persona({ x0, x1, z0, z1, giro: 2 * (x1 - x0 + z1 - z0), s: R() * 400, v: (R() < .5 ? -1 : 1) * (.85 + R() * .5), of: (R() - .5) * .9, yaw: 0, x: 0, z: 0, y: 0 })); }
   /* ---- chi sta fermo: i posti li mette la citta' man mano che si costruisce ---- */
   const fermi = []; let nS = 0; const posti = () => { for (; nS < C.scene.length; nS++) { const s = C.scene[nS]; fermi.push(persona({ ...s, yaw0: s.yaw })); } };
-  /* ---- la folla della piazza: in cerchio attorno all'antenna ---- */
-  const folla = []; for (let i = 0, k = 0; i < (hi ? 40 : 16) && k < 900; k++) { const a = R() * 6.283, r = 6.4 + Math.sqrt(R()) * 17, x = pz.x + Math.cos(a) * r, z = pz.z + Math.sin(a) * r; if (Math.abs(x) < 1.6 && z > pz.z || C.ostacolo(x, z, .3, 1.6, .5) || folla.some(q => Math.hypot(q.x - x, q.z - z) < 1.15)) continue; i++; folla.push(persona({ x, z, y: C.altezza(x, z, 1.4, .3, .05), yaw: Math.atan2(pz.x - x, pz.z - z) + (R() - .5) * 1.7, fa: 'parla', folla: 1 })); folla[folla.length - 1].yaw0 = folla[folla.length - 1].yaw; }
+  /* ---- la folla della piazza: in cerchio attorno all'antenna. E' chi balla alla festa: c'e' sempre tutta, la quota non la tocca ---- */
+  const folla = []; for (let i = 0, k = 0; i < (hi ? 56 : 26) && k < 1400; k++) { const a = R() * 6.283, r = 6.4 + Math.sqrt(R()) * 17, x = pz.x + Math.cos(a) * r, z = pz.z + Math.sin(a) * r; if (Math.abs(x) < 1.6 && z > pz.z || C.ostacolo(x, z, .3, 1.6, .5) || folla.some(q => Math.hypot(q.x - x, q.z - z) < 1.15)) continue; i++; folla.push(persona({ x, z, y: C.altezza(x, z, 1.4, .3, .05), yaw: Math.atan2(pz.x - x, pz.z - z) + (R() - .5) * 1.7, fa: 'parla', folla: 1 })); folla[folla.length - 1].yaw0 = folla[folla.length - 1].yaw; }
 
   /* ---- i fasci: dalla palla alla citta', e quello dell'antenna ---- */
   const nF = hi ? 14 : 8; { const G = new T.InstancedBufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); G.setIndex([0, 1, 2, 0, 2, 3]); const a = new Float32Array(nF); for (let i = 0; i < nF; i++) a[i] = i; G.setAttribute('aI', new T.InstancedBufferAttribute(a, 1)); G.instanceCount = nF; const m = new T.Mesh(G, L.mat('fasciFesta', /* glsl */`
@@ -100,14 +103,14 @@ export function creaFesta({ C, F, P, A, N, E, L, g, ctx, hi, suono, R, armato, f
     const balla = S.fase === 'ballo', guarda = S.fase === 'guarda', festa = balla || guarda, m = (u, x, k) => { u.value += (x - u.value) * Math.min(1, dt * k); };
     m(U.uFesta, balla ? 1 : 0, balla ? 2.4 : 1.6); if (U.uFesta.value < .004 && !balla) U.uFesta.value = 0; m(U.uNotte, S.notte, .9); m(U.uCorr, S.fase === 'sale' ? S.corrente : balla ? .8 : 0, 3); U.uPioggia.value = S.fase === 'gioco' && S.notte > .5 ? 1 : 0; S.fasci.visible = U.uFesta.value > .01 || U.uCorr.value > .01;
     /* tutti in scena */
-    F.passanti.azzera(); F.lontani.azzera(); const max = hi ? 82 : 46, caccia = N.inCaccia > 0, sano = S.fase !== 'gioco', prog = balla ? (S.t - BATTE - 1.5) / (BALLO - BATTE - 3.5) : guarda ? 1 : -1;
+    F.passanti.azzera(); F.lontani.azzera(); const max = hi ? 82 : 46, caccia = N.inCaccia > 0, sano = S.fase !== 'gioco', prog = balla ? (S.t - PETALI) / (BALLO - PETALI) : guarda ? 1 : -1;
     const stato = (q, d) => {
-      const b = balla && S.t > q.rit ? (S.t < BATTE ? .3 : 1) : 0; q.ba += (b - q.ba) * Math.min(1, dt * (b ? 3 : 7)); const sd = q.fa === 'siede' && !festa ? 1 : 0; q.sd += (sd - q.sd) * Math.min(1, dt * 2.5);
+      const b = balla && S.t > q.rit ? 1 : 0; q.ba += (b - q.ba) * Math.min(1, dt * (b ? 3 : 7)); const sd = q.fa === 'siede' && !festa ? 1 : 0; q.sd += (sd - q.sd) * Math.min(1, dt * 2.5);
       const f = festa && prog > q.petalo ? 1 : 0; if (f && q.fi < .02 && d < 26) { E.petali(v.set(q.x, q.y + 1.85, q.z), su, 7); if (d < 14) suono('salto2', .5); } q.fi += (f - q.fi) * Math.min(1, dt * 2.6); if (guarda) guardaTe(q, dt, 2.2);
     };
     let vicini = 0; const metti = (q, corsa, gesto = 0) => { const dx = q.x - P.x, dz = q.z - P.z, d2 = dx * dx + dz * dz, vic = d2 < (hi ? 196 : 64) && vicini < (hi ? 26 : 9); if (d2 > 9 && dx * -Math.sin(ctx.viaggio.st.yaw) + dz * -Math.cos(ctx.viaggio.st.yaw) < -2) return; /* alle spalle: non si disegna */ if (vic) vicini++; (vic ? F.passanti : F.lontani).metti(q.x, q.y, q.z, q.yaw, q.f, corsa, 0, 0, q.sc, 0, 1, q.seme, q.c[0], q.c[1], q.c[2], gesto, q.ba, q.sd, q.fi); };
     /* chi c'e' davvero (la quota): uno nuovo compare solo dove non lo stai guardando */
-    const ce = (q, i, n) => { if (q.ok) return true; if (i >= n * S.quota && !q.nem) return false; const dx = q.x - P.x, dz = q.z - P.z; if (S.nato && dx * dx + dz * dz < 900 && dx * -Math.sin(ctx.viaggio.st.yaw) + dz * -Math.cos(ctx.viaggio.st.yaw) > 0) return false; q.ok = 1; return true; };
+    const ce = (q, i, n) => { if (q.ok || q.folla) return true; if (i >= n * S.quota && !q.nem) return false; const dx = q.x - P.x, dz = q.z - P.z; if (S.nato && dx * dx + dz * dz < 900 && dx * -Math.sin(ctx.viaggio.st.yaw) + dz * -Math.cos(ctx.viaggio.st.yaw) > 0) return false; q.ok = 1; return true; };
     for (const lista of [folla, fermi]) for (let i = 0; i < lista.length; i++) { const q = lista[i];
       if (q.via || !sano && !q.nem || !ce(q, i, lista.length)) continue; const d = Math.hypot(q.x - P.x, q.z - P.z);
       if (q.nem) {   // e' gia' una di loro: ti viene incontro
@@ -129,6 +132,6 @@ export function creaFesta({ C, F, P, A, N, E, L, g, ctx, hi, suono, R, armato, f
     }
     S.nato = 1; F.passanti.invia(); F.lontani.invia();
   };
-  S.folla = folla; S.fermi = fermi; S.tempi = { SALE, BALLO, GUARDA }; S.quartiere = quartiere;
+  S.folla = folla; S.fermi = fermi; S.tempi = { SALE, PETALI, BALLO, GUARDA }; S.quartiere = quartiere;
   return S;
 }

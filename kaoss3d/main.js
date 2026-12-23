@@ -13,7 +13,7 @@ import { Q, cacheTexture, ambito, registraCottura, registro } from '../stanza/te
 import { fontsReady } from '../stanza/graffiti.js';
 import { KAOSS } from '../stanza/dati.js';
 import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=3';
-import { buildHangar, Y as CORR_Y } from './hangar.js?v=18';
+import { buildHangar, Y as CORR_Y } from './hangar.js?v=19';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js?v=4';
 import { creaComandi } from './comandi.js?v=1';
@@ -198,7 +198,7 @@ async function build() {
   }
   if(COTTURA||direttaIniziale!=='fuori'){
     status('l’hangar…');await tick();await preparaAtrio();
-  }else import('./notte04/notte.js?v=4').catch(()=>{});
+  }else import('./notte04/notte.js?v=5').catch(()=>{});
   const MODULI = {
     visual: { zona: 'cinema', file: './cinema3d.js?v=2', fn: 'buildCinema', nome: 'il cinema' },
     chi: { zona: 'cucina', file: './cucina3d.js?v=2', fn: 'buildCucina', nome: 'la cucina' },
@@ -209,7 +209,7 @@ async function build() {
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=10', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
     bunker: { zona: 'bunker', file: './bunker.js?v=4', fn: 'buildBunker', nome: 'il bunker' },   // dietro il vault della hall
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=2', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
-    fuori: { zona: 'fuori', file: './notte04/notte.js?v=4', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
+    fuori: { zona: 'fuori', file: './notte04/notte.js?v=5', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
     metro: { zona: 'metro', file: './metro3d.js?v=2', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
   };
   const zona = () => {

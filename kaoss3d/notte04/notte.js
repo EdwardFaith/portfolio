@@ -14,9 +14,9 @@ import { atlante } from './insegne.js?v=2';
 import { creaGente, creaEffetti, creaCielo } from './gente.js?v=5';
 import { creaGiocatore } from './giocatore.js?v=3';
 import { creaNemici } from './nemici.js?v=5';
-import { creaPartita, TRE } from './partita.js?v=5';
+import { creaPartita, TRE } from './partita.js?v=6';
 import { creaSuono } from './musica.js?v=3';
-import { creaFesta } from './festa.js?v=4';
+import { creaFesta } from './festa.js?v=5';
 import { creaRovina } from './rovina.js?v=1';
 import { creaIstanze, creaAntenne } from './antenna.js?v=1';
 
@@ -26,7 +26,7 @@ export async function buildFuori(scene, ctx) {
   const respiro = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
   const L = creaLuce(hi), U = L.U; U.uAtl.value = atlante(hi); await respiro();
   const C = await creaCitta(g, L, hi, respiro); let s = 9; const R = () => ((s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296);
-  const F = creaGente(g, L, hi, { nemici: hi ? 40 : 24, passanti: hi ? 72 : 30 }); creaCielo(g, L, hi, R); await respiro();
+  const F = creaGente(g, L, hi, { nemici: hi ? 40 : 24, passanti: hi ? 90 : 42 }); creaCielo(g, L, hi, R); await respiro();
   const volta = new T.Mesh(new T.SphereGeometry(500, 32, 20), L.volta); volta.frustumCulled = false; volta.raycast = () => { }; volta.renderOrder = 2; volta.layers.enable(1); g.add(volta);
   { const n = hi ? 1300 : 460, G = new T.InstancedBufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute([-1, -.5, 0, 1, -.5, 0, 1, .5, 0, -1, .5, 0], 3)); G.setIndex([0, 1, 2, 0, 2, 3]); const a = new Float32Array(n * 4); for (let i = 0; i < a.length; i++) a[i] = Math.random(); G.setAttribute('aP', new T.InstancedBufferAttribute(a, 4)); G.instanceCount = n; const m = new T.Mesh(G, L.pioggia); m.frustumCulled = false; m.raycast = () => { }; m.renderOrder = 9; m.material.side = T.DoubleSide; g.add(m); }
 

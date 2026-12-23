@@ -134,12 +134,12 @@ export function creaPartita({ C, N, E, L, A, P, ctx, hi, suono, Y, sbarra, trans
   /* quanti insieme: pochi all'inizio, di piu' man mano che la canzone va avanti e i ripetitori presi crescono */
   const tetto = a => Math.min(N.MAX, Math.round((hi ? 7 : 5) + presi() * (hi ? 2.6 : 1.4) + a.prog * (hi ? 9 : 5)));
   function sforna(q, x, z, dt, max, duro = 1) { q.t -= dt; if (q.t > 0 || !q.coda.length || N.vivi >= max) return; q.t = .34; const s = N.postoNascosto(x, z, 17, 34); if (s) N.nasce(q.coda.shift(), s, duro); }
-  const QUANDO = [.012, .22, .42, .63, .845], minuti = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;   // le ondate, in frazioni di canzone
+  const QUANDO = [.012, .22, .42, .63, .845], PRIMA = [.012, .22, .53, .7, .87], minuti = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;   // le ondate, in frazioni di canzone (PRIMA: il primo ripetitore, dove la canzone e' gia' avanti di tutto il ballo)
   function aggiornaAssalto(dt) {
     const a = S.assalto, n = NODI[a.i], liv = presi(), Q = FS.canzone, d = Math.hypot(P.x - n.x, P.z - n.z), dentro = d < 24; a.fuori = dentro ? Math.max(0, a.fuori - dt * 2) : a.fuori + dt; a.prog = Math.min(1, Q.t / Q.dur); Q.sotto(!dentro);
     if (a.fuori > 14) return perso('troppo lontano: il ripetitore si è riacceso.'); if (Q.finita) { a.prog = 1; return preso(a.i); }
     FS.tetto = tetto(a); const folla = FS.restano(); a.calma = a.coda.length || N.inCaccia > 1 + liv || folla ? 0 : a.calma + dt;
-    if (a.onda < 5 && a.prog >= QUANDO[a.onda]) { a.onda++; if (a.prima && a.onda <= 2) { /* bastano quelli della festa */ } else { a.coda.push(...coda(liv, a.prima ? 1 + a.onda * .3 : 1 + a.onda * .4)); suono('allarme', .6); if (a.onda === 5) grande('ancora poco', 'NON MOLLARE ADESSO', 2.6); } }
+    if (a.onda < 5 && a.prog >= (a.prima ? PRIMA : QUANDO)[a.onda]) { a.onda++; if (a.prima && a.onda <= 2) { /* bastano quelli della festa */ } else { a.coda.push(...coda(liv, a.prima ? 1 + a.onda * .3 : 1 + a.onda * .4)); suono('allarme', .6); if (a.onda === 5) grande('ancora poco', 'NON MOLLARE ADESSO', 2.6); } }
     else if (a.calma > 3.5 && a.prog < .97) { a.calma = 0; a.coda.push(...['margherita', 'margherita', liv ? 'rossa' : 'margherita', liv > 1 ? 'guardia' : 'margherita', 'margherita'].slice(0, 3 + (liv > 1 ? 2 : liv))); }
     sforna(a, n.x, n.z, dt, FS.tetto);
     mostra($('.ass'), !!S.assalto); scrivi($('.ass b'), n.nome); $('.ass .bar i').style.width = a.prog * 100 + '%'; scrivi($('.ass span'), dentro ? `la canzone finisce fra ${minuti(Q.dur - Q.t)} · ${N.inCaccia + folla} addosso` : `TORNA AL RIPETITORE · ${Math.ceil(14 - a.fuori)}`);

@@ -18,7 +18,7 @@ const FRASI = [
 ];
 // cx, cz, quanto esce dal muro (rx), quanto è lungo sul muro (rz), alto, forma, specchiato
 const CUMULI = [   // due, solo in fondo ai lati: incorniciano il muro degli schermi (quello a meta' sala, davanti a dove si entra, e' stato tolto)
-  [-8.9, -33.3, 2.5, 1.7, 2.9, 'A', 0], [8.9, -33.3, 2.5, 1.7, 2.7, 'A', 1],
+  [-7.5, -28.3, 2.1, 1.5, 2.6, 'A', 0], [7.5, -28.3, 2.1, 1.5, 2.4, 'A', 1],
 ];
 const FORME = { A: [1.75, 2.7, 3.2] };   // come in blender/cumuli.py
 const lin = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace);

@@ -847,7 +847,7 @@ L'atrio ora è un **hangar** (`kaoss3d/hangar.js`). I modelli sono fatti in Blen
 in `kaoss3d/blender/` (si rifanno con `blender -b -P <file>.py`, `-- --foto` fa anche un'anteprima);
 il resto (materiali, luci, scritte, mappa, animazioni) è in JavaScript.
 
-- **L'hangar** (`blender/hangar.py` → `hangar/hangar.glb`): 20 × 38 m, muri di 9 m e capriate ad arco
+- **L'hangar** (`blender/hangar.py` → `hangar/hangar.glb`): 17 × 33 m, muri di 9 m e capriate ad arco
   fino a 12,8 m. Pilastri, croci di Sant'Andrea, la passerella in alto, le strisce di luce fredda,
   grate e lamiera mandorlata per terra, AO cotta in Blender (cotta a 4096, pubblicata a 2048).
 - **Il pavimento è a scacchi**: piastrelle bianche e nere da 50 cm, vecchie (bianco ingiallito, fughe

@@ -19,14 +19,14 @@ import { canvas, toTex, rng, torn } from '../stanza/tex.js';
 import { panel, scrawl, spray } from '../stanza/graffiti.js';
 import { schermiVideo } from './schermi.js?v=8';
 import { spotOcchio } from './spot.js?v=2';
-import { caricaCumuli } from './cumuli.js?v=4';
-import { creaBranco } from './branco.js?v=2';
+import { caricaCumuli } from './cumuli.js?v=5';
+import { creaBranco } from './branco.js?v=3';
 import { decoroAnte, dipinto, foglio, onAir, zerbino } from './porte.js?v=1';
 
 export const Y = -80;
-// la pianta (uguale a blender/hangar.py): x da -10 a 10, z da +4 (la stazione) a -34 (il muro degli schermi)
-const X0 = -10, X1 = 10, ZF = 4, ZB = -34, ZS = -15, PX = 3.6, ZT = 2.3;
-const CARTELLA = new URL('./hangar/', import.meta.url).href, VER = '?v=6';
+// la pianta (uguale a blender/hangar.py): x da -8.5 a 8.5, z da +4 (la stazione) a -29 (il muro degli schermi); tetto a 11 m
+const X0 = -8.5, X1 = 8.5, ZF = 4, ZB = -29, ZS = -12.8, CAMPATE = [0.5, -6, -12.8, -19.6, -25.8], PX = 3.6, ZT = 2.3;
+const CARTELLA = new URL('./hangar/', import.meta.url).href, VER = '?v=7';
 
 /* frasi dal libro «anche i conigli hanno le ali» */
 const FRASI = [
@@ -233,11 +233,11 @@ function scorreTv() {
 function riflessi(renderer) {
   const s = new THREE.Scene(), b = (w, h, d, x, y, z, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: c, side: THREE.BackSide })); m.position.set(x, y, z); s.add(m); return m; };
   const p = (w, h, x, y, z, ry, rx, c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); s.add(m); };
-  b(20, 13, 38, 0, 4.9, -3, lin(0.018, 0.022, 0.022));
-  [-5.2, 0, 5.2].forEach(x => p(0.4, 30, x, 9.8, -3, 0, Math.PI / 2, lin(4, 4.4, 5)));
-  p(6, 3.2, 0, 4.4, -18.9, 0, 0, lin(2.4, 0.25, 0.12));
-  p(7, 5, 0, 1, 18.9, 0, 0, lin(0.6, 0.66, 0.7));
-  [-9.9, 9.9].forEach(x => p(30, 0.3, x, 2.6, -3, Math.PI / 2, 0, lin(0.9, 0.08, 0.05)));
+  b(17, 11, 33, 0, 3.9, -3, lin(0.018, 0.022, 0.022));
+  [-4.5, 0, 4.5].forEach(x => p(0.4, 26, x, 8.6, -3, 0, Math.PI / 2, lin(4, 4.4, 5)));
+  p(6, 3.2, 0, 4.4, -16.4, 0, 0, lin(2.4, 0.25, 0.12));
+  p(7, 5, 0, 1, 13.4, 0, 0, lin(0.6, 0.66, 0.7));
+  [-8.4, 8.4].forEach(x => p(26, 0.3, x, 2.6, -3, Math.PI / 2, 0, lin(0.9, 0.08, 0.05)));
   const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(s, 0.035, 0.1, 60);
   pm.dispose(); s.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
   return rt.texture;
@@ -333,16 +333,16 @@ export async function buildHangar(scene, ctx) {
   const emi = new THREE.HemisphereLight(0x9fb2b8, 0x1a1d1b, 0.75); g.add(emi);
   const lampade = [];
   const lampada = (x, y, z, forza, col = 0xdcecff, dist = 0) => { const l = new THREE.PointLight(col, forza, dist, 2); l.position.set(x, y, z); g.add(l); lampade.push({ l, int: forza, fase: Math.random() * 10 }); return l; };
-  lampada(0, 9.5, -4, 150); lampada(0, 9.5, -27, 150);
+  lampada(0, 8.3, -3.4, 115, 0xffe9d0); lampada(0, 8.3, -22.5, 115, 0xffe9d0);   // un po' calde: e' casa
   lampada(0, 4.2, ZB + 3, 26, 0xff3a24, 16).userData.rossa = true;
   lampada(0, 3.6, ZF + 2.2, 34, 0xe6f2ff, 14);
   lampada(0, 2.8, ZF - 3.5, 16, 0xcfe0ff, 10);
   // la scultura: un faro dall'alto, l'unica luce con le ombre
-  const faro = new THREE.SpotLight(0xeaf3ff, 650, 0, 0.42, 0.65, 2);
-  faro.position.set(0, 11.6, ZS + 2.5); faro.target.position.set(0, 3.2, ZS); g.add(faro); g.add(faro.target);
+  const faro = new THREE.SpotLight(0xeaf3ff, 460, 0, 0.42, 0.65, 2);
+  faro.position.set(0, 10.1, ZS + 2.5); faro.target.position.set(0, 3.2, ZS); g.add(faro); g.add(faro.target);
   faro.userData.prio = 1;
   if (hi) { faro.castShadow = true; faro.shadow.mapSize.set(1024, 1024); faro.shadow.bias = -0.0004; faro.shadow.normalBias = 0.03; faro.shadow.camera.near = 3; faro.shadow.camera.far = 20; }
-  lampade.push({ l: faro, int: 650, fase: 3 });
+  lampade.push({ l: faro, int: 460, fase: 3 });
 
   /* ================= LE PORTE: stagne, con le ante che scorrono, l'EXIT e il simbolo ================= */
   const nodoPorta = {}, porte = [], neons = [];
@@ -354,7 +354,7 @@ export async function buildHangar(scene, ctx) {
   let pianeta = null;
   PORTE.forEach(p => {
     const nodo = hangar && hangar.getObjectByName('porta_' + p.id);
-    const pos = nodo ? posLocale(nodo) : new THREE.Vector3(p.id === 'codice' ? 0 : 9.75, 0, -7);
+    const pos = nodo ? posLocale(nodo) : new THREE.Vector3(p.id === 'codice' ? 0 : X1 - 0.25, 0, CAMPATE[1]);
     const fondo = p.id === 'codice', sx = Math.sign(pos.x) || 1;
     const dentro = fondo ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(-sx, 0, 0);   // verso l'hangar
     const ry = Math.atan2(dentro.x, dentro.z);
@@ -419,7 +419,7 @@ export async function buildHangar(scene, ctx) {
       const cav = new THREE.Group(); cav.position.set(2.1, 0, 0.75); cav.rotation.y = 0.45; quadro.add(cav);
       const tl = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.0), new THREE.MeshStandardMaterial({ map: toTex(dipinto()), roughness: 0.8 }));
       tl.position.set(0, 1.3, 0.087); tl.rotation.x = -0.08; cav.add(tl);
-      [[-2.45, 3.25, 0.12], [-3.0, 2.35, -0.08], [2.45, 3.3, -0.1], [3.0, 2.4, 0.06]].forEach(([x, y, rz], k) => piano(0.42, 0.56, foglio(k), x, y, 0.2, 0, 0, rz));
+      [[-2.45, 3.25, 0.12], [-2.72, 2.35, -0.08], [2.45, 3.3, -0.1], [2.72, 2.4, 0.06]].forEach(([x, y, rz], k) => piano(0.42, 0.56, foglio(k), x, y, 0.2, 0, 0, rz));
     }
     // dove non si passa: gli oggetti ai lati della porta (e il microfono della radio)
     const ostacolo = (lx, lz, lw, ld) => { const v = new THREE.Vector3(lx, 0, lz).applyAxisAngle(Y_AX, ry).add(pos); const lato = Math.abs(Math.sin(ry)) > 0.5; colliders.push({ x: v.x, z: v.z, w: lato ? ld : lw, d: lato ? lw : ld }); };
@@ -494,10 +494,10 @@ export async function buildHangar(scene, ctx) {
   const scritta = (w, h, x, y, z, ry, draw) => { const p = panel(w, h, pxm, draw); p.position.set(x, y, z); p.rotation.y = ry; g.add(p); return p; };
   const SXW = X0 + 0.2, DXW = X1 - 0.2, RS = Math.PI / 2, RD = -Math.PI / 2;   // il davanti delle targhe dei muri
   const grande = (w, h, x, y, z, ry, seed, col = '#c4180e', testo = 'anche i conigli hanno le ali') => scritta(w, h, x, y, z, ry, (c, cw, ch) => spray(c, testo, cw / 2, ch * 0.62, Math.min(ch * 0.5, cw * 0.92 / (testo.length * 0.56)), col, seed, { align: 'center' }));
-  grande(4.0, 1.0, SXW, 2.5, -30.3, RS, 1);
+  grande(4.0, 1.0, SXW, 2.5, CAMPATE[4], RS, 1);
   grande(6.4, 1.2, 0, 9.05, ZF - 0.08, Math.PI, 2, '#a8120a');   // sopra il telaio dell'insegna, non dietro
-  scritta(3.8, 1.25, DXW, 2.5, 0.3, RD, (c, cw, ch, ppm) => scrawl(c, ['QUESTO È IL MUSEO', 'DI EMANUELE BACCIGALUPI.', 'ogni porta è una stanza,', 'ogni stanza è un lavoro.', 'la II è la radio. dietro di te, la metro.'], cw * 0.04, ch * 0.2, 0.11 * ppm, 0.11 * ppm * 1.35, 11, '#d6d2c4', '#e0281c', ['stanza', 'radio', 'metro']));
-  [[SXW, 0.3, RS, 0], [DXW, -30.3, RD, 2], [-6.0, ZF - 0.12, Math.PI, 1], [6.0, ZF - 0.12, Math.PI, 5]].forEach(([x, z, ry, k], i) => {
+  scritta(3.8, 1.25, DXW, 2.5, CAMPATE[0], RD, (c, cw, ch, ppm) => scrawl(c, ['QUESTO È IL MUSEO', 'DI EMANUELE BACCIGALUPI.', 'ogni porta è una stanza,', 'ogni stanza è un lavoro.', 'la II è la radio. dietro di te, la metro.'], cw * 0.04, ch * 0.2, 0.11 * ppm, 0.11 * ppm * 1.35, 11, '#d6d2c4', '#e0281c', ['stanza', 'radio', 'metro']));
+  [[SXW, CAMPATE[0], RS, 0], [DXW, CAMPATE[4], RD, 2], [-6.0, ZF - 0.12, Math.PI, 1], [6.0, ZF - 0.12, Math.PI, 5]].forEach(([x, z, ry, k], i) => {
     const fr = FRASI[k], lung = Math.max(...fr.map(s => s.length)), w = Math.min(3.6, 0.4 + lung * 0.085), h = 0.35 + fr.length * 0.3;
     scritta(w, h, x, i < 2 ? 2.5 : 2.3, z, ry, (c, cw, ch, ppm) => scrawl(c, fr, cw * 0.04, ch * 0.26, 0.15 * ppm, 0.15 * ppm * 1.35, 20 + i, '#d6d2c4', '#e0281c', ['conigli', 'coniglio', 'ED', 'perdono', 'trasparente', 'rumore']));
   });
@@ -509,7 +509,7 @@ export async function buildHangar(scene, ctx) {
   let puntoQui = null;
   /* LA MAPPA DELLA METROPOLITANA: sul muro di destra, nella campata senza porta. Si tocca una fermata e si scende in stazione */
   {
-    const MW = 3.2, MH = 2.0, mz = -23;
+    const MW = 3.2, MH = 2.0, mz = CAMPATE[3];
     const FERMATE = [
       ['sala', 'Radio KaOsS', 150, 330], ['live', 'la stanza del live', 150, 470], ['corridoio', 'l\'hangar · l\'atrio', 400, 330],
       ['chi', 'I · la cucina', 400, 140], ['visual', 'III · il cinema', 560, 180], ['cosmo', 'IV · la cameretta', 600, 470],
@@ -558,7 +558,7 @@ export async function buildHangar(scene, ctx) {
 
   /* la polvere nella luce: punti che galleggiano */
   const NP = hi ? 420 : 160, pp = new Float32Array(NP * 3), rpo = rng(17);
-  for (let i = 0; i < NP; i++) { pp[i * 3] = (rpo() - 0.5) * 18; pp[i * 3 + 1] = rpo() * 9; pp[i * 3 + 2] = ZF - rpo() * (ZF - ZB); }
+  for (let i = 0; i < NP; i++) { pp[i * 3] = (rpo() - 0.5) * 15; pp[i * 3 + 1] = rpo() * 9; pp[i * 3 + 2] = ZF - rpo() * (ZF - ZB); }
   const polvereG = new THREE.BufferGeometry(); polvereG.setAttribute('position', new THREE.BufferAttribute(pp, 3));
   const polvere = new THREE.Points(polvereG, new THREE.PointsMaterial({ color: 0xcfe2ea, size: 0.022, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending }));
   g.add(polvere);

@@ -18,7 +18,7 @@ import { ragno, mantelloCasa } from './ragno.js';
 import { coniglio } from './coniglio.js';
 import { snail } from './lumache.js?v=3';
 import { schiera, passo } from './margherite-vive.js?v=2';
-import { quota } from './hangar-muri.js?v=1';
+import { quota } from './hangar-muri.js?v=2';
 
 export function creaBranco({ g, hi, libero, area }) {
   const tutti = [], murali = [], N = hi ? { margherita: 3, coniglio: 2, ragno: 5, lumaca: 3 } : { margherita: 2, coniglio: 2, ragno: 4, lumaca: 2 }, V = hi ? 60 : 19;
@@ -34,7 +34,7 @@ export function creaBranco({ g, hi, libero, area }) {
   let ioU = { x: 0, z: .6 };   // dov'eri tu l'ultima volta: nessuno compare addosso a te
   function posto(r) { for (let i = 0; i < 160; i++) { const x = area.x0 + Math.random() * (area.x1 - area.x0), z = area.z0 + Math.random() * (area.z1 - area.z0); if (sta(x, z, r) && !altro(x, z, r, null, .5) && Math.hypot(x, z - .6) > 2.4 && Math.hypot(x - ioU.x, z - ioU.z) > 3) return { x, z }; } return null; }
   /* sul muro: un ragno largo r ci sta se la lamiera li' attorno e' tutta alla stessa quota (niente porte, travi, cartelli) */
-  const suMuro = (q, z, y) => { if (y < 1.05 || y > 4.3 || z < area.z0 - .9 || z > area.z1) return false; const d = quota(q.lato, z, y), R = q.r + .06; if (d < 9.6) return false; for (let i = 0; i < 8; i++) { const a = i * .7854, e = quota(q.lato, z + Math.cos(a) * R, y + Math.sin(a) * R); if (Math.abs(e - d) > .13) return false; } return !murali.some(o => o !== q && o.lato === q.lato && (o.z - z) ** 2 + (o.y - y) ** 2 < (o.r + q.r + .08) ** 2); };
+  const suMuro = (q, z, y) => { if (y < 1.05 || y > 4.3 || z < area.z0 - .9 || z > area.z1) return false; const d = quota(q.lato, z, y), R = q.r + .06; if (d < 8.1) return false; for (let i = 0; i < 8; i++) { const a = i * .7854, e = quota(q.lato, z + Math.cos(a) * R, y + Math.sin(a) * R); if (Math.abs(e - d) > .13) return false; } return !murali.some(o => o !== q && o.lato === q.lato && (o.z - z) ** 2 + (o.y - y) ** 2 < (o.r + q.r + .08) ** 2); };
   const angolo = a => Math.atan2(Math.sin(a), Math.cos(a));
 
   /* ---- chi nasce ---- */

@@ -1,7 +1,8 @@
 """L'HANGAR: l'atrio del sito 3D (kaoss3d/hangar.js). Uso: blender -b -P hangar.py [-- --foto]
 Le misure sono scritte come in three.js (x a destra, y in alto, z verso chi entra): B() le gira per Blender.
-Pianta: x da -10 a 10, z da +4 (la stazione, alle spalle di chi arriva) a -34 (il muro degli schermi).
-Muri alti 9 m, poi le capriate ad arco fino a 12.8 m.
+Pianta: x da -8.5 a 8.5, z da +4 (la stazione, alle spalle di chi arriva) a -29 (il muro degli schermi).
+Muri alti 9 m, poi le capriate ad arco fino a 11 m. (Prima era 20 x 38, alto 12.8: troppo vasto, non sembrava casa.)
+Se cambiano le misure: anche X0, X1, ZB, ZS e CAMPATE in hangar.js, CUMULI in cumuli.js, e i muri dei ragni (hangar-muri.js).
 Nel .glb: 'hangar_<materiale>' (tutto unito per materiale), le porte 'porta_<id>' con le ante
 'anta_<id>_S'/'anta_<id>_D', gli schermi 'schermo_<n>' (piani 1×1, userData: w, h, video)."""
 import sys, os, math, random
@@ -28,7 +29,7 @@ M = dict(
     cornice=materiale('cornice_schermo', (0.04, 0.045, 0.05), 0.8, 0.35),
     schermo=materiale('schermo', (0.1, 0.9, 0.2), 0.0, 0.3, tex=None, emissione=(0.1, 1.0, 0.2), forza=4),
 )
-X0, X1, ZF, ZB, HM, HC = -10.0, 10.0, 4.0, -34.0, 9.0, 12.8
+X0, X1, ZF, ZB, HM, HC = -8.5, 8.5, 4.0, -29.0, 9.0, 11.0
 
 
 def B(x, y, z):
@@ -80,12 +81,12 @@ def grata(cx, cz, w, d, ruota=False):
         if not ruota: scatola((cx + t * w, 0.02, cz), (0.025, 0.02, d - 0.04), 'scuro')
         else: scatola((cx, 0.02, cz + t * d), (w - 0.04, 0.02, 0.025), 'scuro')
 for s in (-1, 1):
-    for z0 in (-2, -10, -18, -26):
-        grata(s * 8.3, z0 - 1.5, 1.4, 3.0, True)
-for (gx, gz, gw, gd) in [(-4.5, -30.5, 3.0, 1.2), (4.5, -30.5, 3.0, 1.2), (-6, -12, 1.2, 2.4), (6, -18, 1.2, 2.4)]:
+    for z0 in (-6.0, -12.8, -19.6, -25.4):
+        grata(s * (X1 - 1.7), z0, 1.4, 3.0, True)
+for (gx, gz, gw, gd) in [(-4.5, ZB + 3.5, 3.0, 1.2), (4.5, ZB + 3.5, 3.0, 1.2), (-5.2, -9.4, 1.2, 2.4), (5.2, -16.2, 1.2, 2.4)]:
     grata(gx, gz, gw, gd)
 # il cerchio al centro, dove sta la scultura: lamiera mandorlata e due anelli d'acciaio
-ZS = -15.0
+ZS = -12.8
 anello_l = cilindro('cerchio', 4.0, 0.03, B(0, 0.012, ZS), (0, 0, 0), M['lamiera'], 96); metti(anello_l, 'lamiera')
 for R_, r_ in ((4.05, 0.05), (3.55, 0.03), (2.2, 0.03)):
     t = toro('anello', R_, r_, B(0, 0.025, ZS), (0, 0, 0), M['acciaio'], 128, 6); t.scale = (1, 1, 0.5); metti(t, 'acciaio')
@@ -97,9 +98,9 @@ for k in range(12):
     scatola((-3.3 + k * 0.6, 0.004, 1.2), (0.3, 0.006, 0.12), 'rosso')
 
 # ================================================================ I MURI LUNGHI
-COLONNE = [3.6, -3.0, -11.0, -19.0, -27.0, -33.6]
+COLONNE = [3.6, -2.6, -9.4, -16.2, -23.0, -28.6]
 BAIE = [(COLONNE[i], COLONNE[i + 1]) for i in range(len(COLONNE) - 1)]
-PORTE = {-7.0: ('chi', 'kaoss'), -15.0: ('visual', 'cosmo'), -23.0: ('illustrazioni', None)}
+PORTE = {-6.0: ('chi', 'kaoss'), -12.8: ('visual', 'cosmo'), -19.6: ('illustrazioni', None)}   # al centro delle campate
 for s in (-1, 1):
     xm = s * X1   # il filo del muro
     # il fondo del muro: lamiera continua
@@ -134,7 +135,7 @@ for s in (-1, 1):
         for k in range(3):
             scatola((xm - s * 0.04, 8.15, zc - L / 3 + k * L / 3), (0.06, 1.2, L / 3 - 0.15), 'pannello', 0.01)
         # in basso: le lastre con la fuga; la targa vuota dove non c'è la porta
-        porta = PORTE.get(zc)
+        porta = PORTE.get(round(zc, 2))
         ha_porta = porta and porta[0 if s < 0 else 1]
         for k in range(4):
             zz = zc - L / 2 + (k + 0.5) * L / 4
@@ -204,7 +205,7 @@ for zc, (sin, des) in PORTE.items():
 
 # ================================================================ IL MURO DI FONDO: gli schermi e la porta V
 scatola((0, HC / 2, ZB - 0.15), (X1 - X0, HC, 0.3), 'pannello')
-for x in (-9.0, -7.6, 7.6, 9.0):
+for x in (-7.95, 7.95):
     scatola((x, HM / 2, ZB + 0.4), (0.8, HM, 0.6), 'struttura', 0.03)
 scatola((0, 8.9, ZB + 0.35), (X1 - X0, 0.5, 0.5), 'struttura', 0.03)
 scatola((0, 9.6, ZB + 0.3), (X1 - X0, 0.12, 0.4), 'scuro')
@@ -253,7 +254,7 @@ for k in range(9):
     trave((x, 5.85, ZF - 0.5), (x + 1.25 * (1 if k % 2 else -1) * 0.0 + 0.6, 8.15, ZF - 0.5), 0.12, 0.12, 'struttura')
 for x in (-5.0, 5.0): scatola((x, 7.0, ZF - 0.4), (0.35, 2.6, 0.35), 'struttura', 0.02)
 for x in range(-9, 10, 3):
-    if abs(x) < 5.5: continue
+    if abs(x) < 5.5 or abs(x) > X1 - 1: continue
     scatola((x, 2.0, ZF - 0.05), (2.6, 3.6, 0.08), 'pannello', 0.01)
 
 # i tornelli davanti al portale
@@ -332,9 +333,9 @@ for sx in (-1, 1):
         cil_t((bx, 0.55, Z_PIANO - 1.75), 0.09, 1.1, 'acciaio', 'y', 16, 0.02)
 
 # ================================================================ IL TETTO: capriate ad arco, la spina, le luci
-YC = -1.226; RA = 14.026   # il cerchio che passa per (±9.6, 9) e (0, 12.8)
+XA = X1 - 0.4; RA = (XA ** 2 + (HC - HM) ** 2) / (2 * (HC - HM)); YC = HC - RA   # il cerchio che passa per (±XA, HM) e (0, HC)
 def arco(r, n=24):
-    a0 = math.asin(9.6 / RA)
+    a0 = math.asin(XA / RA)
     return [(r * math.sin(-a0 + 2 * a0 * k / n), YC + r * math.cos(-a0 + 2 * a0 * k / n)) for k in range(n + 1)]
 for zc in COLONNE:
     sup, inf = arco(RA), arco(RA - 0.9)
@@ -344,9 +345,9 @@ for zc in COLONNE:
         a, b = (sup[k], inf[k + 1]) if k % 2 else (inf[k], sup[k + 1])
         trave((a[0], a[1], zc), (b[0], b[1], zc), 0.12, 0.12, 'struttura')
     for sx in (-1, 1):   # il mensolone che porta la capriata sul pilastro
-        trave((sx * 9.3, 7.4, zc), (sx * 8.1, inf[0 if sx < 0 else -1][1] + 0.6, zc), 0.3, 0.3, 'struttura')
+        trave((sx * (X1 - 0.7), 7.4, zc), (sx * (X1 - 1.9), inf[0 if sx < 0 else -1][1] + 0.6, zc), 0.3, 0.3, 'struttura')
 # il manto del tetto, sopra le capriate, e gli arcarecci
-n = 36; a0 = math.asin(10 / (RA + 0.35))
+n = 36; a0 = math.asin(X1 / (RA + 0.35))
 for k in range(n):
     ta, tb = -a0 + 2 * a0 * k / n, -a0 + 2 * a0 * (k + 1) / n
     pa = ((RA + 0.35) * math.sin(ta), YC + (RA + 0.35) * math.cos(ta)); pb = ((RA + 0.35) * math.sin(tb), YC + (RA + 0.35) * math.cos(tb))
@@ -355,22 +356,22 @@ for k in range(n):
     if k % 3 == 0: trave((pa[0], pa[1] - 0.15, ZF), (pa[0], pa[1] - 0.15, ZB), 0.2, 0.25, 'struttura')
 # la spina centrale: una trave reticolare lungo tutto l'hangar, con la passerella
 for x in (-0.6, 0.6):
-    for y in (11.1, 12.1): trave((x, y, ZF), (x, y, ZB), 0.16, 0.16, 'struttura')
+    for y in (HC - 1.7, HC - 0.7): trave((x, y, ZF), (x, y, ZB), 0.16, 0.16, 'struttura')
 for k in range(int(ZF - ZB) * 1):
     z = ZF - k
-    for x in (-0.6, 0.6): trave((x, 11.1, z), (x, 12.1, z - 0.5), 0.07, 0.07, 'struttura')
-scatola((0, 11.05, (ZF + ZB) / 2), (1.1, 0.06, ZF - ZB), 'grata')
+    for x in (-0.6, 0.6): trave((x, HC - 1.7, z), (x, HC - 0.7, z - 0.5), 0.07, 0.07, 'struttura')
+scatola((0, HC - 1.75, (ZF + ZB) / 2), (1.1, 0.06, ZF - ZB), 'grata')
 # le file di luci: due linee lungo il tetto e le plafoniere sotto la spina
-for x in (-5.2, 5.2):
+for x in (-4.5, 4.5):
     y = YC + math.sqrt(RA ** 2 - x ** 2) - 1.2
-    for zc in [z - 4 for z in COLONNE[:-1]]:
+    for zc in [(a + b) / 2 for a, b in BAIE]:
         scatola((x, y, zc), (0.3, 0.12, 3.6), 'scuro', 0.02)
         scatola((x, y - 0.07, zc), (0.2, 0.03, 3.5), 'neon')
         for dz in (-1.6, 1.6): trave((x, y, zc + dz), (x, y + 1.0, zc + dz), 0.02, 0.02, 'scuro')
-for zc in [z - 4 for z in COLONNE[:-1]]:
+for zc in [(a + b) / 2 for a, b in BAIE]:
     for x in (-0.35, 0.35):
-        scatola((x, 10.95, zc), (0.22, 0.1, 3.0), 'scuro', 0.02)
-        scatola((x, 10.89, zc), (0.14, 0.03, 2.9), 'neon')
+        scatola((x, HC - 1.85, zc), (0.22, 0.1, 3.0), 'scuro', 0.02)
+        scatola((x, HC - 1.91, zc), (0.14, 0.03, 2.9), 'neon')
 
 # ================================================================ unisco per materiale e cuocio
 pezzi_finali = []
@@ -404,4 +405,4 @@ if FOTO:
     for x in (-5, 5):
         for z in (-6, -16, -26):
             ld = bpy.data.lights.new('l', 'AREA'); ld.energy = 2500; ld.size = 3; lo = bpy.data.objects.new('l', ld); collega(lo); lo.location = B(x, 10, z)
-    fotografa('/tmp/claude-0/s/816593007653/scratchpad/hangar.png')
+    fotografa(os.path.join(os.environ.get('FOTO_DIR', '/tmp'), 'hangar.png'))

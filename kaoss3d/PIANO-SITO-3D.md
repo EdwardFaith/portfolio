@@ -31,10 +31,20 @@ di prima: è in `cestino/mondo-esterno-vecchio/`, scollegato.
   sfasciacarrozze. La luna fa ombre precalcolate (`luce.js`, `ombre()` in `citta.js`). La città si costruisce a rate: `citta.lavori`, `citta.pronta`,
   prima gli isolati vicini a chi gioca.
 - **L'inizio** (`festa.js`): civili e nessuna margherita, niente armi → in piazza si attacca l'antenna → l'occhio diventa palla da discoteca, parte
-  `tg0.mpeg` dal secondo 80, tutti ballano e fioriscono → 15 secondi di silenzio → le ondate. Fasi: `quiete, sale, ballo, guarda, gioco`.
+  `tg0.mpeg` dall'inizio, tutti ballano e poi fioriscono → due secondi e mezzo di sguardo → le ondate. Fasi: `quiete, sale, ballo, guarda, gioco`.
   Per rivederlo da capo: cancellare `kaoss/notte04b` dal localStorage.
 - **Misure** (stessa macchina senza scheda video, stesso viewport): desktop 262-909 → 63-124 disegni per fotogramma; telefono 195-319 → 67-81.
   I fotogrammi al secondo su un telefono vero non sono ancora stati misurati.
+
+- **Il ballo non si accorcia** (23 dicembre 2026): alla festa la folla della piazza balla tutta e a pieno dal primo secondo della canzone, trenta
+  secondi ancora da persone (`PETALI`), poi fiorisce uno alla volta continuando a ballare fino a 64 (`BALLO`). La folla della piazza non dipende dalla
+  quota: c'è sempre tutta. Le ondate del primo ripetitore hanno i loro tempi (`PRIMA` in `partita.js`), perché il ballo si mangia un pezzo di canzone.
+
+## L'hangar è più raccolto (23 dicembre 2026)
+
+Da 20 × 38 m, alto 12,8, a **17 × 33 m, alto 11**, con le luci dall'alto un po' più calde: deve sembrare casa. Porte, statua e schermi hanno la stessa
+grandezza di prima. Le misure stanno in `blender/hangar.py` (`X0…HC`, `COLONNE`) e in `hangar.js` (`X0…ZS`, `CAMPATE`): vanno cambiate insieme, poi si
+rifà il modello, si comprime (`comprimi.sh hangar`), si rimisurano i muri dei ragni (`hangar-muri.js`) e si spostano i `CUMULI`.
 
 ## Le braccia del personaggio (`guanto.js`)
 
