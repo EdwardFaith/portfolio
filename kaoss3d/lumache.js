@@ -66,7 +66,7 @@ function bodyGeometry(s) {
   geo.computeVertexNormals(); return geo;
 }
 
-function snail(seed) {
+export function snail(seed) {
   const g = new THREE.Group(), r = rng(seed);
   const s = 0.09 + r() * 0.05;
   const tinta = new THREE.Color().setHSL(0.07 + r() * 0.03, 0.18 + r() * 0.1, 0.24 + r() * 0.07);

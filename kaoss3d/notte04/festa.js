@@ -8,11 +8,14 @@
               ballano tutti; a uno a uno gli spuntano i petali
      guarda   la musica finisce. Quindici secondi: sono margherite,
               ferme, e guardano te
-   e poi comincia il gioco (partita.js). I tempi vanno coi secondi del
+   Succede una volta sola. Da li' in poi la gente non c'e' piu': per strada
+   camminano le margherite che erano loro, sempre di piu' a ogni ripetitore
+   preso, e se ti vedono da vicino ti vengono addosso (diventano nemici).
+   Poi comincia il gioco (partita.js). I tempi vanno coi secondi del
    gioco: in pausa si ferma tutto, canzone compresa (menu.js).
    ========================================================= */
 import * as T from 'three';
-import { NODI, quartiere } from './citta.js?v=2';
+import { NODI, quartiere } from './citta.js?v=3';
 
 const SALE = 5.2, GUARDA = 15, DA = 80.32, BALLO = 74.5, BPM = 98.2, FASE = .309, QUIETE = .9;   // la canzone (tg0) dal secondo 80: li' sale, e finisce davvero
 
@@ -33,9 +36,9 @@ export function creaFesta({ C, F, P, N, E, L, g, ctx, hi, suono, R, armato, fini
     attribute float aI; uniform float uT,uBat,uFesta,uCorr; uniform vec3 uCam; varying vec2 vQ; varying vec3 vC2; varying float vK;
     void main(){vec3 a=uCam+normalize(vec3(0.,.60,-1.))*300.,b;float w0=2.5,w1=3.4;vK=uFesta;
       if(aI<.5){b=vec3(${pz.x.toFixed(1)},${(pz.y + 9.2).toFixed(1)},${pz.z.toFixed(1)});w0=9.;w1=.35;vC2=mix(vec3(.4,1.5,1.7),vec3(1.7,.6,1.4),uFesta);vK=uCorr;}
-      else{float q=aI*2.399+uT*.23*(mod(aI,2.)*2.-1.),r=10.+20.*(.5+.5*sin(uT*.31+aI*1.7));b=vec3(cos(q)*r,0.,-18.+sin(q)*r);vC2=.5+.5*cos(6.283*(aI*.37+vec3(0.,.33,.67))+floor(uBat*.5)*2.1);vK*=.45+.55*pow(1.-fract(uBat),2.);}
+      else{float q=aI*2.399+uT*.23*(mod(aI,2.)*2.-1.),r=10.+20.*(.5+.5*sin(uT*.31+aI*1.7));b=vec3(cos(q)*r,0.,-18.+sin(q)*r);vC2=.5+.5*cos(6.283*(aI*.37+vec3(0.,.33,.67))+floor(uBat*.5)*2.1);vK*=.45+.55*pw(1.-fract(uBat),2.);}
       vec3 p=mix(b,a,position.y),d=normalize(a-b),s=normalize(cross(d,p-uCam));p+=s*position.x*mix(w1,w0,position.y);vQ=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`, /* glsl */`
-    varying vec2 vQ; varying vec3 vC2; varying float vK;void main(){float a=pow(1.-abs(vQ.x),2.);gl_FragColor=vec4(vC2*a*vK*mix(.34,.12,vQ.y),1.);}`, { transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); m.frustumCulled = false; m.matrixAutoUpdate = false; m.raycast = () => { }; m.renderOrder = 8; m.visible = false; g.add(m); S.fasci = m; }
+    varying vec2 vQ; varying vec3 vC2; varying float vK;void main(){float a=pw(1.-abs(vQ.x),2.);gl_FragColor=vec4(vC2*a*vK*mix(.34,.12,vQ.y),1.);}`, { transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); m.frustumCulled = false; m.matrixAutoUpdate = false; m.raycast = () => { }; m.renderOrder = 8; m.visible = false; g.add(m); S.fasci = m; }
 
   /* ---- la canzone ---- */
   let canzone = null, gain = null; function prepara() { if (canzone) return; canzone = new Audio('RadioKaoSs/tg%20del%20cosmo/tg0.mpeg'); canzone.preload = 'auto'; try { const AC = ctx.listener.context; gain = AC.createGain(); gain.gain.value = 0; AC.createMediaElementSource(canzone).connect(gain); gain.connect(ctx.listener.getInput()); } catch (e) { gain = null; } }
@@ -83,19 +86,22 @@ export function creaFesta({ C, F, P, N, E, L, g, ctx, hi, suono, R, armato, fini
     let vicini = 0; const metti = (q, corsa, gesto = 0) => { const dx = q.x - P.x, dz = q.z - P.z, d2 = dx * dx + dz * dz, vic = d2 < (hi ? 196 : 64) && vicini < (hi ? 26 : 9); if (d2 > 9 && dx * -Math.sin(ctx.viaggio.st.yaw) + dz * -Math.cos(ctx.viaggio.st.yaw) < -2) return; /* alle spalle: non si disegna */ if (vic) vicini++; (vic ? F.passanti : F.lontani).metti(q.x, q.y, q.z, q.yaw, q.f, corsa, 0, 0, q.sc, 0, 1, q.seme, q.c[0], q.c[1], q.c[2], gesto, q.ba, q.sd, q.fi); };
     for (const lista of [folla, fermi]) for (const q of lista) {
       if (q.via) continue; const d = Math.hypot(q.x - P.x, q.z - P.z); if (d > max && !q.fuga) { if (balla && prog > q.petalo) q.fi = 1; continue; }
-      if (!sano && !q.fuga) { if (S.malato(q.x, q.z) || caccia && d < 30) { q.vis = 0; continue; } q.fi = 0; q.ba = 0; }
+      if (!sano && !q.fuga) continue;   // nessuno torna
       if (q.fuga) { q.dir += (R() - .5) * dt; const x = q.x + Math.sin(q.dir) * 5.4 * dt, z = q.z + Math.cos(q.dir) * 5.4 * dt; q.fuga += dt; if (C.ostacolo(x, z, .3, 1.5, .3)) q.dir += 1.1; else { q.x = x; q.z = z; } q.yaw = q.dir; q.f += dt * 12; if (q.fuga > 3 && d > 24 || q.fuga > 9) { q.fuga = 0; q.fi = 0; const s = q.casa; if (s) { q.x = s[0]; q.z = s[1]; q.yaw = q.yaw0; } } else { metti(q, 1.2); continue; } }
       if (!q.casa) q.casa = [q.x, q.z]; stato(q, d); if (!festa) { let y = q.yaw0; if (d < 4.2) y = Math.atan2(P.x - q.x, P.z - q.z); q.yaw += Math.atan2(Math.sin(y - q.yaw), Math.cos(y - q.yaw)) * dt * 2; }
       const g2 = q.fa === 'parla' && !festa ? Math.max(0, Math.sin(U.uT.value * .9 + q.seme * 40)) * .55 : 0; metti(q, 0, g2);
     }
+    let nC = 0; const quante = cammina.length * (.22 + .78 * U.uRov.value);
     for (const q of cammina) {
+      if (!sano) { if (nC++ > quante) continue; if (q.via > 0) { q.via -= dt; continue; } }
       const cx = Math.max(q.x0, Math.min(q.x1, P.x)), cz = Math.max(q.z0, Math.min(q.z1, P.z)); if (Math.abs(cx - P.x) > max || Math.abs(cz - P.z) > max) continue;
       let s1 = ((q.s % q.giro) + q.giro) % q.giro, dx = 0, dz = 0; const w = q.x1 - q.x0, h = q.z1 - q.z0; if (s1 < w) { q.x = q.x0 + s1; q.z = q.z0 + q.of; dx = 1; } else if ((s1 -= w) < h) { q.x = q.x1 + q.of; q.z = q.z0 + s1; dz = 1; } else if ((s1 -= h) < w) { q.x = q.x1 - s1; q.z = q.z1 + q.of; dx = -1; } else { s1 -= w; q.x = q.x0 + q.of; q.z = q.z1 - s1; dz = -1; }
-      const d = Math.hypot(q.x - P.x, q.z - P.z), via = !sano && S.malato(q.x, q.z); if (d > max || via) { q.s += q.v * dt; if (!festa) q.fi = 0; continue; }
-      q.y = C.altezza(q.x, q.z, .4, .4, .05); if (sano) stato(q, d); else { q.ba = 0; q.fi = 0; } q.corre += (((!sano && caccia && d < 34) ? 1 : 0) - q.corre) * Math.min(1, dt * 2); const fermo = festa || (d < 1.1 && !q.corre), vv = fermo ? 0 : q.v * (1 + q.corre * 2.6); q.s += vv * dt; q.f += Math.abs(vv) * dt * 4.2; if (!guarda) { const a = Math.atan2(dx * Math.sign(q.v), dz * Math.sign(q.v)); q.yaw += Math.atan2(Math.sin(a - q.yaw), Math.cos(a - q.yaw)) * Math.min(1, dt * 6); } metti(q, Math.min(1, Math.abs(vv) / 2.6 + (fermo ? 0 : .12)));
+      const d = Math.hypot(q.x - P.x, q.z - P.z), fermaTe = !sano && d < 17; if (d > max) { q.s += q.v * dt; if (!festa) q.fi = sano ? 0 : 1; continue; }
+      if (!sano && !S.pace && d < 21 && d > 6 && U.uNotte.value > .5 && N.vivi < N.MAX * (.35 + .4 * U.uRov.value)) { if ((q.conta = (q.conta || 0) + dt) > .4 + q.seme * 5) { const m = N.nuovo('margherita', q.x, C.altezza(q.x, q.z, .4, .4, .05), q.z); if (m) { m.yaw = q.yaw; m.fase = q.f; q.via = 26 + q.seme * 30; q.conta = 0; continue; } } }
+      q.y = C.altezza(q.x, q.z, .4, .4, .05); if (sano) stato(q, d); else { q.ba = 0; q.fi = 1; if (fermaTe) guardaTe(q, dt, 1.6); } const passo = sano ? 1 : .42 + .5 * Math.max(0, Math.sin(q.f * .5 + q.seme * 9)), fermo = festa || fermaTe || d < 1.1, vv = fermo ? 0 : q.v * passo; q.s += vv * dt; q.f += Math.abs(vv) * dt * 4.2; if (!guarda && !fermaTe) { const a = Math.atan2(dx * Math.sign(q.v), dz * Math.sign(q.v)); q.yaw += Math.atan2(Math.sin(a - q.yaw), Math.cos(a - q.yaw)) * Math.min(1, dt * 6); } metti(q, Math.min(1, Math.abs(vv) / 2.6 + (fermo ? 0 : .12)));
     }
     F.passanti.invia(); F.lontani.invia();
   };
-  S.libera = () => { for (const q of folla) q.via = 0; }; S.folla = folla; S.fermi = fermi; S.tempi = { SALE, BALLO, GUARDA }; S.quartiere = quartiere;
+  S.folla = folla; S.fermi = fermi; S.tempi = { SALE, BALLO, GUARDA }; S.quartiere = quartiere;
   return S;
 }

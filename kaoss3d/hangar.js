@@ -17,9 +17,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
 import { panel, scrawl, spray } from '../stanza/graffiti.js';
-import { schermiVideo } from './schermi.js?v=7';
+import { schermiVideo } from './schermi.js?v=8';
 import { spotOcchio } from './spot.js?v=2';
 import { caricaCumuli } from './cumuli.js?v=4';
+import { creaBranco } from './branco.js?v=1';
 import { decoroAnte, dipinto, foglio, onAir, zerbino } from './porte.js?v=1';
 
 export const Y = -80;
@@ -565,7 +566,7 @@ export async function buildHangar(scene, ctx) {
   /* ================= DOVE SI PUÒ STARE ================= */
   for (let k = 0; k < 7; k++) colliders.push({ x: -PX + k * (2 * PX / 6), z: ZT, w: 0.3, d: 1.3 });   // i tornelli
   [-1, 1].forEach(s => colliders.push({ x: s * (PX + 1.6), z: ZT, w: 2.5, d: 0.12 }));             // le transenne
-  const libero = (x, z) => {
+  const liberoMuri = (x, z) => {
     if (z > ZF - 0.4) return Math.abs(x) < PX - 0.4 && z < 7.0;   // il pianerottolo delle scale: un passo avanti e si scende
     if (x < X0 + 1.05 || x > X1 - 1.05 || z < ZB + 0.9) return false;
     if (Math.hypot(x, z - ZS) < 2.15) return false;   // la scultura
@@ -573,6 +574,9 @@ export async function buildHangar(scene, ctx) {
     return !colliders.some(c => Math.abs(x - c.x) < c.w / 2 + 0.18 && Math.abs(z - c.z) < c.d / 2 + 0.18);
   };
 
+  /* ================= CHI CI VIVE: conigli, ragni, lumache e le sagome delle margherite (branco.js) ================= */
+  const branco = /[?&]cuoci/.test(location.search) ? null : creaBranco({ g, hi, libero: liberoMuri, area: { x0: X0 + 1.1, x1: X1 - 1.1, z0: ZB + 1.6, z1: ZT - 1.1 } });
+  const libero = (x, z) => liberoMuri(x, z) && !(branco && branco.occupa(x, z));
   const entry = view(at(0, 1.6, 0.6), at(0, 1.45, -12));
   const daMetro = view(at(0, 1.6, 5.0), at(0, 1.45, -10));
   const camL = new THREE.Vector3();
@@ -631,6 +635,7 @@ export async function buildHangar(scene, ctx) {
         }
       });
       cumuli.update(t, dt);
+      if (branco) branco.update(t, dt, camL);
       if (pianeta) pianeta.rotation.y += dt * 0.12;   // il pianeta della porta del Cosmo gira piano sul suo filo
       const pa = polvereG.attributes.position; for (let i = 0; i < NP; i++) { let y = pa.getY(i) + dt * 0.04; if (y > 9) y = 0; pa.setY(i, y); pa.setX(i, pa.getX(i) + Math.sin(t * 0.3 + i) * dt * 0.02); } pa.needsUpdate = true;
     }

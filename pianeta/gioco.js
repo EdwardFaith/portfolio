@@ -51,9 +51,20 @@
     var inPiedi = VH > VW * 1.2;
     /* si vede più mondo, e il coniglio resta piccolo: in orizzontale
        44 blocchi in altezza, in piedi (telefono) 54 */
-    zoom = inPiedi ? Math.max(0.42, Math.min(VH / (54 * TS), VW / (36 * TS))) : Math.max(0.5, Math.min(VH / (44 * TS), VW / (30 * TS)));
+    var col = P.TC && P.TC.on;   /* col dito: più da vicino, se no i blocchi sono più piccoli del polpastrello */
+    zoom = col ? (inPiedi ? Math.max(0.5, Math.min(VH / (42 * TS), VW / (24 * TS))) : Math.max(0.55, Math.min(VH / (26.5 * TS), VW / (28 * TS)))) : inPiedi ? Math.max(0.42, Math.min(VH / (54 * TS), VW / (36 * TS))) : Math.max(0.5, Math.min(VH / (44 * TS), VW / (30 * TS)));
+    zoom0 = zoom;
     B.scala(zoom * dpr);
   }
+  /* il primo piano: quando il bambino smette di piangere la camera va piano da lui (primogenito.js) */
+  var zoom0 = 1, piano = 0;
+  P.vista = function () { return { cam: cam, zoom: zoom, VW: VW, VH: VH }; };   /* per il dito (tocco.js) */
+  /* quello che il dito deve sapere: cosa c'è di aperto, cosa sta sotto un punto, chiudere tutto */
+  G.pannelloAperto = function () { return !!(ui.mappa || ui.aiuto || morteInfo); };
+  G.sopra = function (x, y) { for (var i = hot.length - 1; i >= 0; i--) { var h = hot[i]; if (x >= h.x - 3 && x < h.x + h.w + 3 && y >= h.y - 3 && y < h.y + h.h + 3) return true; } return false; };
+  G.chiudiFinestre = function () { if (ui.linea) restaQui(); chiudiTutto(); ui.mappa = 0; ui.aiuto = false; };
+  G.sopraBarra = function () { return sopraBarra(); };
+  if (P.TC) P.TC.monta(cv);
   misura();
   root.addEventListener("resize", misura);
   P.montaMouse(cv);
@@ -421,10 +432,12 @@
      orizzontale è più piccola, sta in fondo al centro, e i tasti tondi
      le stanno accanto */
   function barraTocco() {
-    var gap = 3, s = Math.floor(Math.min(VH < 460 ? 34 : 42, (VW - 16 - gap * 9) / 10));
-    var w = s * 10 + gap * 9, x0 = Math.round(VW / 2 - w / 2);
-    var sopraRadio = x0 < 60;
-    return { s: s, x0: x0, w: w, y0: VH - s - (sopraRadio ? 52 : 10), accanto: x0 + w < VW - 150 };
+    var gap = 3, piedi = VH > VW * 1.05, S = Math.max(0.84, Math.min(1.2, piedi ? VW / 400 : VH / 380));
+    var sin = piedi ? 8 : 150 * S, des = piedi ? 8 : 212 * S, posto = VW - sin - des;
+    var s = Math.floor(Math.min(piedi ? 42 : 36, (posto - gap * 9) / 10)), accanto = !piedi && s >= 24;
+    if (!piedi && !accanto) { sin = des = 8; s = Math.floor(Math.min(36, (VW - 16 - gap * 9) / 10)); }
+    var w = s * 10 + gap * 9, x0 = Math.round(sin + (VW - sin - des - w) / 2);
+    return { s: s, x0: x0, w: w, y0: VH - s - 10, accanto: accanto };
   }
   function sopraBarra() {
     var b = barraTocco();
@@ -487,7 +500,7 @@
       var x = x0 + i * (s + (tocco ? 3 : 4));
       var y1 = y0;
       casella(c, x, y1, s, O.zaino[i], i === O.sel, t);
-      c.font = "9px " + FONT; c.fillStyle = "rgba(235,228,209,0.4)"; c.fillText(String((i + 1) % 10), x + 3, y1 + 10);
+      if (!tocco) { c.font = "9px " + FONT; c.fillStyle = "rgba(235,228,209,0.4)"; c.fillText(String((i + 1) % 10), x + 3, y1 + 10); }
       zona(x, y1, s, s, cliccaCasella, { lista: O.zaino, i: i, barra: true });
     }
     /* il nome di quello che hai in mano */
@@ -531,14 +544,15 @@
 
     /* ---- la porta aperta del treno ---- */
     var pt = MT && !G.uiAperta() ? MT.portaVicina() : null;
-    if (pt) {
+    G.usaNome = "";
+    if (pt && tocco) G.usaNome = "sali sul treno";
+    else if (pt) {
       var px2 = u.dxPx(cam.x, pt.x) * zoom, py2 = (pt.y - 8 - cam.y) * zoom;
       c.font = "12px " + FONT; c.textAlign = "center";
       var tw2 = c.measureText("E · sali").width + 14;
       c.fillStyle = "rgba(236,229,212,0.92)"; c.fillRect(px2 - tw2 / 2, py2 - 18, tw2, 18);
       c.fillStyle = "#1a1614"; c.fillText("E · sali", px2, py2 - 5);
       c.textAlign = "left";
-      if (tocco) zona(px2 - tw2 / 2, py2 - 18, tw2, 18, function () { P.premuto.usa = true; });
     }
     /* ---- quello che si può usare (E) ---- */
     else if (C.usaVicino && !G.uiAperta() && C.morto <= 0) {
@@ -551,13 +565,13 @@
         nome = dd.usa === "cassa" ? "E · apri" : dd.usa === "porta" ? (q.id === 28 ? "E · apri la porta" : "E · chiudi la porta") : dd.usa === "metro" ? "E · scendi alla metro" : dd.usa === "ascensore" ? "E · l'ascensore" : dd.usa === "armadio" ? (C.nascosto ? "E · esci" : "E · nasconditi") : dd.usa === "letto" ? (C.nascosto ? "E · esci" : "E · sotto il letto") : dd.usa === "botola" ? (C.nascosto ? "E · esci" : "E · nella botola") : P.RG ? P.RG.etichetta(dd.usa) : "";
         qx = (u.dxPx(cam.x, q.tx * TS + TS / 2)) * zoom; qy = (q.ty * TS - 8 - cam.y) * zoom;
       }
-      if (nome) {
+      if (tocco) G.usaNome = nome.replace(/^E · /, "");
+      else if (nome) {
         c.font = "12px " + FONT; c.textAlign = "center";
         var tw = c.measureText(nome).width + 14;
         c.fillStyle = "rgba(236,229,212,0.92)"; c.fillRect(qx - tw / 2, qy - 18, tw, 18);
         c.fillStyle = "#1a1614"; c.fillText(nome, qx, qy - 5);
         c.textAlign = "left";
-        if (tocco) zona(qx - tw / 2, qy - 18, tw, 18, function () { P.premuto.usa = true; });
       }
     }
 
@@ -582,7 +596,7 @@
       if (al2 <= 0) continue;
       c.fillStyle = r.rar ? O.COL_RAR[r.rar] : "rgba(235,228,209," + al2 + ")";
       c.globalAlpha = al2;
-      c.fillText(r.testo, 18, VH - (tocco ? 220 : (stato.nuovo && P.tempo < 45 ? 130 : 90)) - (raccolti.length - k) * 16);
+      c.fillText(r.testo, 18, VH - (tocco ? 190 : (stato.nuovo && P.tempo < 45 ? 130 : 90)) - (raccolti.length - k) * 16);
       c.globalAlpha = 1;
     }
     raccolti = raccolti.filter(function (r) { return r.t < 3; });
@@ -665,9 +679,13 @@
       c.fillStyle = morteInfo.chi === "bambino" || mangiato ? "rgba(0,0,0," + (0.9 * mk) + ")" : "rgba(40,0,2," + (0.55 * mk) + ")"; c.fillRect(0, 0, VW, VH);
       c.textAlign = "center"; c.globalAlpha = mk;
       var preso = morteInfo.chi === "bambino";
-      c.font = "bold 44px " + FONT; c.fillStyle = "#e9dfcb"; c.fillText(mangiato ? "TI HA MANGIATO" : preso ? "TI HA PRESO" : "SEI MORTO", VW / 2, VH * 0.42);
+      if (mangiato) {   /* lui non lascia scritto niente: due occhi nel buio */
+        var oq = Math.floor(morteInfo.t * 12), os = Math.max(5, VW * 0.012), ox = Math.sin(oq * 91.7) > 0.86 ? 14 : 0; c.fillStyle = "#efe9dc"; c.fillRect(VW / 2 - VW * 0.055 - os + ox, VH * 0.45, os * 2, os * 2); c.fillRect(VW / 2 + VW * 0.05 - os * 0.8 + ox, VH * 0.45 - 2, os * 1.6, os * 1.6);
+        c.globalAlpha = 1; c.textAlign = "left"; return;
+      }
+      c.font = "bold 44px " + FONT; c.fillStyle = "#e9dfcb"; c.fillText(preso ? "TI HA PRESO" : "SEI MORTO", VW / 2, VH * 0.42);
       c.font = "14px " + FONT; c.fillStyle = "rgba(235,228,209,0.75)";
-      c.fillText(mangiato ? "Gabriele ti ha mangiato. Adesso è più grande. A una certa, si scappa." : preso ? "lui non si ferisce. Si scappa, ci si nasconde." : morteInfo.perse ? "le ossa che avevi addosso sono rimaste per terra: " + morteInfo.perse : "ti svegli dove ti sei svegliato la prima volta", VW / 2, VH * 0.42 + 34);
+      c.fillText(preso ? "lui non si ferisce. Si scappa, ci si nasconde." : morteInfo.perse ? "le ossa che avevi addosso sono rimaste per terra: " + morteInfo.perse : "ti svegli dove ti sei svegliato la prima volta", VW / 2, VH * 0.42 + 34);
       c.globalAlpha = 1; c.textAlign = "left";
     }
   }
@@ -840,7 +858,7 @@
     var i, e;
     for (i = 0; i < BE.tutti.length; i++) {
       e = BE.tutti[i];
-      if (e.vita <= 0 || (e.alfa != null && e.alfa < 0.3)) continue;
+      if (e.vita <= 0 || (e.alfa != null && e.alfa < 0.3) || (e.specie === "primogenito" && P.PG.stadio() < 4)) continue;   /* il bambino non ha un nome finché non è completo */
       if (Math.abs(u.dxPx(e.x, p.x)) < e.w + 5 && p.y < e.y + 3 && p.y > e.y - e.h - 5)
         return { nome: e.s.nome || e.specie, col: e.s.amico ? "#9affc8" : e.s.neutro ? (e.rabbia > 0 ? "#ff8a70" : "#e8d8a8") : "#ff8a70",
           sotto: e.s.amico ? "" : (e.s.neutro ? (e.rabbia > 0 ? "ce l'ha con te · " : "della città · non ti attacca · ") : "") + (e.specie === "primogenito" ? "vita " + Math.max(0, Math.ceil(e.res)) + " / " + e.resMax : "vita " + Math.max(0, Math.ceil(e.vita)) + " / " + Math.ceil(e.vitaMax)) };
@@ -1139,8 +1157,10 @@
     zona(ix, iy, iw, ih, function () { }, { pannello: true });
   }
 
+  var AIUTO_DITO = [["levetta", "cammina · in fondo: corre · giù: scende · su: le scale"], ["salta", "più lo tieni, più sali"], ["il disco", "trascina verso dove: usa quello che hai in mano"], ["", "piccone: scava · blocco: costruisce · arma: colpisce"], ["tenuto fermo", "sceglie lui: il nemico più vicino, o davanti a te"],
+    ["il mondo", "tocca un blocco, un mostro, una porta"], ["i due quadri", "davanti, o nel muro di fondo"], ["la barra", "tocca quello che vuoi in mano"], ["usa", "compare quando c'è qualcosa da usare"], ["le tre icone", "zaino · crea · mappa (due volte: il giro)"]];
   function disegnaAiuto(c) {
-    var righe = [
+    var righe = P.TOCCO_ATTIVO ? AIUTO_DITO : [
       ["A D  ← →", "cammina (SHIFT: corre)"],
       ["SPAZIO  W", "salta: più lo tieni, più sali"],
       ["S", "giù dalle passerelle e dalle scale"],
@@ -1156,13 +1176,18 @@
       ["R", "la radio"],
       ["Esc", "il menu"]
     ];
-    var w = Math.min(600, VW - 30), h = righe.length * 22 + 70;
+    var stretto = VW < 560, col = stretto ? 100 : 170, corpo = stretto ? 11.5 : 13;
+    var w = Math.min(600, VW - (stretto ? 12 : 30)), righeH = [], tot = 0;
+    c.font = corpo + "px " + FONT;
+    righe.forEach(function (r) { var L = [], riga = ""; r[1].split(" ").forEach(function (p) { var q = riga ? riga + " " + p : p; if (riga && c.measureText(q).width > w - col - 14) { L.push(riga); riga = p; } else riga = q; }); L.push(riga); righeH.push({ L: L, y: tot }); tot += 6 + L.length * 16; });
+    var h = tot + 62;
     var x0 = VW / 2 - w / 2, y0 = VH / 2 - h / 2;
     pannello(c, x0, y0, w, h, "COMANDI");
-    c.font = "13px " + FONT;
+    c.font = corpo + "px " + FONT;
     righe.forEach(function (r, i) {
-      c.fillStyle = "#ff6a52"; c.fillText(r[0], x0 + 20, y0 + 50 + i * 22);
-      c.fillStyle = "rgba(235,228,209,0.85)"; c.fillText(r[1], x0 + 170, y0 + 50 + i * 22);
+      var q = righeH[i], y = y0 + 50 + q.y;
+      c.fillStyle = "#ff6a52"; c.fillText(r[0], x0 + (stretto ? 12 : 20), y);
+      c.fillStyle = "rgba(235,228,209,0.85)"; q.L.forEach(function (s, j) { c.fillText(s, x0 + col, y + j * 16); });
     });
   }
 
@@ -1230,11 +1255,11 @@
         {
           id: "comandi", nome: "i comandi", pagina: function (el) {
             el.innerHTML = '<h2>I comandi</h2><div class="mr-tasti">' +
-              [["A D", "cammina"], ["Shift", "corre"], ["Spazio / W", "salta (tenuto: più in alto)"], ["S", "giù dalle passerelle"],
+              (P.TOCCO_ATTIVO ? AIUTO_DITO.filter(function (r) { return r[0]; }) : [["A D", "cammina"], ["Shift", "corre"], ["Spazio / W", "salta (tenuto: più in alto)"], ["S", "giù dalle passerelle"],
               ["clic", "piccone: scava · blocco: costruisce · arma: colpisce"], ["tasto destro", "lo stesso, nel muro di fondo"],
               ["Z", "inverte davanti e fondo"], ["1…0, rotella", "la barra"], ["E", "casse, porte, armeria, il treno, altare, i banchi"], ["C", "il crafting: con le mani, poi sul tavolo da lavoro e nella fornace"],
-              ["I", "zaino"], ["Q", "butta"], ["M", "mappa (due volte: il giro)"], ["R", "radio"]].map(function (r) { return "<kbd>" + r[0] + "</kbd><span>" + r[1] + "</span>"; }).join("") +
-              "</div><h3>il pianeta</h3><p>Gira su sé stesso: chi cammina sempre dritto torna dove è partito. Diciassette posti in fila, dal mare nero alla piana di cenere; nel mezzo, Lucidus City. Sotto, sette strati: le cantine, le fogne, le miniere, la città sepolta, il lago, lo stomaco, la cameretta. All'armeria in città le ossa diventano armi.</p><p>Di notte, dove non c'è luce, gira Gabriele, il bambino ombra. Mangia, e ogni volta è più grande. Quando ha mangiato abbastanza, non è più un bambino.</p>";
+              ["I", "zaino"], ["Q", "butta"], ["M", "mappa (due volte: il giro)"], ["R", "radio"]]).map(function (r) { return "<kbd>" + r[0] + "</kbd><span>" + r[1] + "</span>"; }).join("") +
+              "</div><h3>il pianeta</h3><p>Gira su sé stesso: chi cammina sempre dritto torna dove è partito. Diciassette posti in fila, dal mare nero alla piana di cenere; nel mezzo, Lucidus City. Sotto, sette strati: le cantine, le fogne, le miniere, la città sepolta, il lago, lo stomaco, la cameretta. All'armeria in città le ossa diventano armi.</p>";
           }
         },
         { id: "metro", nome: "scendi alla metro", azione: function () { menu.chiudi(); G.vaiStazione(); } },
@@ -1267,54 +1292,9 @@
   /* ============================================================
      I COMANDI DEL TELEFONO
      ============================================================ */
-  P.TOCCO = { fuoco: false, fuocoP: false, x: 0, y: 0 };
-  function montaTocco() {
-    var CT = root.ComandiTouch;
-    if (!CT || !CT.touch) return;
-    P.TOCCO_ATTIVO = true;
-    doc.documentElement.classList.add("ct-pianeta");
-    CT.monta({
-      attivo: function () { return !inPausa; },
-      /* dove il gioco ha disegnato qualcosa da toccare (la barra, le
-         finestre), il dito tocca e basta: niente levetta. Con una
-         finestra aperta, tutto lo schermo è la finestra */
-      ui: function (x, y) {
-        if (G.uiAperta() || ui.mappa || ui.aiuto || morteInfo) return true;
-        for (var i = 0; i < hot.length; i++) {
-          var h = hot[i];
-          if (x >= h.x - 4 && x < h.x + h.w + 4 && y >= h.y - 4 && y < h.y + h.h + 4) return true;
-        }
-        return false;
-      },
-      /* i tasti tondi attorno al pollice destro, sopra la barra */
-      arco: true,
-      muovi: { sinistra: "KeyA", destra: "KeyD", corsa: "ShiftLeft", salto: "Space", giu: "KeyS", lato: true },
-      mira: {
-        modo: "funzione",
-        fn: function (x, y, on) {
-          var prima = P.TOCCO.fuoco;
-          P.TOCCO.fuoco = on; P.TOCCO.x = x; P.TOCCO.y = y;
-          if (on && !prima) P.TOCCO.fuocoP = true;
-        },
-        tap: function (x, y) {
-          /* un tocco breve: prima l'interfaccia, poi E */
-          P.mouse.x = x; P.mouse.y = y; P.mouse.sinP = true;
-          toccoBreve = true;
-        }
-      },
-      /* niente ruota delle armi: la barra in fondo si tocca */
-      tasti: [
-        { id: "usa", icona: "◉", nome: "usa", tasto: "KeyE", classe: "grande", pos: function () { return [14, sopraBarra() + 6]; } },
-        { id: "zaino", icona: "▦", nome: "zaino", tasto: "KeyI", pos: function () { return [86, sopraBarra()]; } },
-        { id: "fondo", icona: "◧", nome: "fondo", tasto: "KeyZ", pos: function () { return [78, sopraBarra() + 58]; } },
-        { id: "mappa", icona: "◎", nome: "mappa", tasto: "KeyM", pos: function () { return [20, sopraBarra() + 76]; } },
-        /* il salto ha il suo tasto (lo scatto in su della levetta resta), e il crafting */
-        { id: "salto", icona: "⤒", nome: "salta", tasto: "Space", classe: "grande", pos: function () { return [150, sopraBarra() + 6]; } },
-        { id: "lavoro", icona: "⚒", nome: "crea", tasto: "KeyC", pos: function () { return [142, sopraBarra() + 74]; } }
-      ]
-    });
-  }
-  var toccoBreve = false;
+  /* stanno in tocco.js (P.TC): la levetta, il disco con quello che hai
+     in mano, il tocco sul mondo, USA. Qui si chiede solo dove si punta */
+  P.TOCCO = P.TOCCO || { fuoco: false, fuocoP: false };
 
   /* ============================================================
      IL VETRO — lo stesso tubo del museo e delle terre
@@ -1340,7 +1320,7 @@
     try {
       M.GL.resize(cv.width, cv.height);
       M.GL.upload(VETRO.tex, cv);
-      M.FX.composite(VETRO.tex, { time: t, damage: 0.38, scan: 1, grain: 0.03, vig: 0.32, desat: 0.12, zoom: 0 });
+      M.FX.composite(VETRO.tex, { time: t, damage: 0.38 + (P.PG && P.PG.disturbo ? P.PG.disturbo() * 0.5 : 0), scan: 1, grain: 0.03, vig: 0.32, desat: 0.12, zoom: 0 });
       doc.body.classList.add("vetro");
     } catch (e) {
       VETRO.on = false;
@@ -1375,6 +1355,9 @@
   }
 
   function fotogramma(dt, t) {
+    var ppv = P.PG && P.PG.primoPiano && !G.uiAperta() ? P.PG.primoPiano() : 0;
+    piano += (ppv - piano) * Math.min(1, dt * (ppv > piano ? 1.1 : 3.5)); if (piano < 0.002 && !ppv) piano = 0;
+    zoom = zoom0 * (1 + 0.75 * piano);
     var vw = VW / zoom, vh = VH / zoom;
     var pr = P.premuto, m = P.mouse;
 
@@ -1395,18 +1378,11 @@
 
     /* dove punta il mouse, nel mondo */
     var mira;
-    if (P.TOCCO_ATTIVO && (P.TOCCO.fuoco || P.TOCCO.x || P.TOCCO.y)) {
-      var lx = P.TOCCO.x, ly = P.TOCCO.y, ln = Math.sqrt(lx * lx + ly * ly) || 1;
-      mira = { x: u.giraPx(C.x + lx / ln * 4.2 * TS), y: C.y - 26 + ly / ln * 4.2 * TS };
+    if (P.TC && P.TC.on) { P.TC.passo(dt); mira = P.TC.mira(C);
     } else mira = { x: u.giraPx(cam.x + m.x / zoom), y: cam.y + m.y / zoom };
     P.mira = mira;
 
     interfaccia();
-    if (toccoBreve) {
-      toccoBreve = false;
-      if (!m.sopraUI && m.sinP) { m.sinP = false; pr.usa = true; }
-    }
-
     if (!inPausa && !sipario) {
       P.tempo += dt;
       stato.ora += dt / CI.GIORNO;
@@ -1459,6 +1435,7 @@
     var guardaX = P.TOCCO_ATTIVO ? 0 : u.fra(u.dxPx(C.x, mira.x) * 0.18, -90, 90);
     var guardaY = P.TOCCO_ATTIVO ? 0 : u.fra((mira.y - C.y) * 0.15, -60, 60);
     var tx2 = C.x - vw / 2 + guardaX, ty2 = C.y - 30 - vh / 2 + guardaY;
+    if (piano > 0 && P.PG.lui()) { var lg = P.PG.lui(); tx2 = u.giraPx(tx2 + u.dxPx(C.x, lg.x) * 0.5 * piano); }
     var dxc = u.dxPx(cam.x, tx2);
     if (Math.abs(dxc) > vw * 2) cam.x = tx2; else cam.x += dxc * Math.min(1, dt * 7);
     cam.y += (ty2 - cam.y) * Math.min(1, dt * 7);
@@ -1579,7 +1556,7 @@
   }
 
   function disegnaMirino(c, camX, camY, mira) {
-    if (P.mouse.sopraUI || C.morto > 0) return;
+    if (P.mouse.sopraUI || C.morto > 0 || (P.TC && P.TC.on && !P.TOCCO.fuoco)) return;
     var mano = O.inMano();
     var d = mano && mano.id !== "arma" ? O.def[mano.id] : null;
     if (!d || (d.tipo !== "piccone" && d.tipo !== "blocco")) {
@@ -1625,7 +1602,6 @@
   biomaQui = W.bioma(Math.floor(C.x / TS));
   cam.x = C.x - VW / zoom / 2; cam.y = C.y - VH / zoom / 2;
   montaMenu();
-  montaTocco();
   salva();
 
   /* il suono: il simbolo in alto */

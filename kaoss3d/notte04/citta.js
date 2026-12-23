@@ -13,7 +13,7 @@
    Nord = -z (la torre e l'occhio), sud = +z (il bunker).
    ========================================================= */
 import * as T from 'three';
-import { MAPPA } from './luce.js?v=2';
+import { MAPPA } from './luce.js?v=3';
 import { CELLE, uvCella } from './insegne.js?v=2';
 
 export const CONFINI = { x0: -149, x1: 149, z0: -164, z1: 164 };
@@ -42,9 +42,10 @@ export function quartiere(x, z) {
   for (const n of NODI) if (n.id !== 'piazza' && Math.hypot(x - n.x, z - n.z) < 40) return n.id;
   if (Math.abs(x) < 30) return 'viale'; return 'citta';
 }
-export const NOMI = { valle: 'VALLE EDWARD', cortile: 'CORTILE DEL BUNKER', canale: 'IL BELVEDERE', piazza: 'PIAZZA DEL GIUDIZIO', mercato: 'IL MERCATO', neon: 'QUARTIERE NEON', chiesa: 'LA CHIESA APERTA', ossa: 'LA VIA DELLE OSSA', viale: 'VIA DEI MANIFESTI', citta: 'CITTÀ BASSA' };
+export const NOMI = { valle: 'EDWARD INDUSTRIES', cortile: 'CORTILE DEL BUNKER', canale: 'IL BELVEDERE', piazza: 'PIAZZA DEL GIUDIZIO', mercato: 'IL MERCATO', neon: 'QUARTIERE NEON', chiesa: 'LA CHIESA APERTA', ossa: 'LA VIA DELLE OSSA', viale: 'VIA DEI MANIFESTI', citta: 'CITTÀ BASSA' };
 
-export async function creaCitta(g, L, hi, respiro0 = async () => { }) {
+/* opt.fetta: costruisce solo certi isolati e basta (la vista dal corridoio del bunker); opt.dentro: con gli stessi attrezzi ci si aggiunge altro */
+export async function creaCitta(g, L, hi, respiro0 = async () => { }, opt = {}) {
   /* si lavora a pezzetti: all'inizio svelti, poi (mentre si gioca) solo qualche millesimo a fotogramma */
   let tR = performance.now(), piano = false; const respiro = async () => { const ora = performance.now(); if (ora - tR < (piano ? 5 : 24)) return; if (piano) await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); else await respiro0(); tR = performance.now(); };
   let seme = 40417; const R = () => ((seme = Math.imul(seme, 1664525) + 1013904223 >>> 0) / 4294967296), Rr = (a, b) => a + R() * (b - a), scegli = a => a[(R() * a.length) | 0];
@@ -114,7 +115,7 @@ export async function creaCitta(g, L, hi, respiro0 = async () => { }) {
   }
 
   /* ================= i palazzi ================= */
-  const palazzi = [], agganci = [], casse = [], porte = [];
+  const palazzi = [], agganci = [], casse = [], porte = [], presse = [];
   function parete(S, x0, z0, x1, z1, y0, H, seed, stile, acc, base, v0 = 0) {
     const W = Math.hypot(x1 - x0, z1 - z0), i = S.p.length / 3, nx = -(z1 - z0) / W, nz = (x1 - x0) / W;
     [[x0, y0, z0, 0, v0], [x1, y0, z1, W, v0], [x1, y0 + H, z1, W, v0 + H], [x0, y0 + H, z0, 0, v0 + H]].forEach(q => { S.p.push(q[0], q[1], q[2]); S.n.push(nx, 0, nz); S.u.push(q[3], q[4]); S.s.push(seed, stile, W, v0 + H); S.a.push(...acc); S.c.push(...base); });
@@ -516,15 +517,36 @@ export async function creaCitta(g, L, hi, respiro0 = async () => { }) {
     barca(-148 - j * 3, z0 + 20, .4 + j); erbaccia(-133, (z0 + z1) / 2, 6, 16, 9); if (j === 2) { falo(-131, z0 + 12); siede(-132.8, z0 + 12.4, 1.6); siede(-130, z0 + 13.8, -2.6); tenda(-128, z0 + 15, .2); albero(-130, z1 - 9, 7, 1); }
   }
 
-  /* ---------------- la valle Edward: il cancello, l'arena, la torre fuori dal mondo ---------------- */
+  /* ---------------- LA EDWARD INDUSTRIES: il capannone dove fanno le margherite, sotto la torre. Si entra dal portone nel
+     muro di fondo della citta'. Dentro: le vasche, il nastro delle teste, le presse, le fornaci, e il pozzo da cui esce lui ---------------- */
+  const vasche = [];
   function valle() {
-    const x0 = -57.5, x1 = 55, z0 = -165, z1 = -117; suolo(x0, z0, x1, z1, .16, 2, null, 0, 0, -142); muro(x0, z0, x1, z1, -1, .16, 'suolo'); box((x0 + x1) / 2, 0, z1, x1 - x0, .17, .3, C.bianco, { muro: false });
-    const G = [48, 50, 58]; for (const [a, b] of [[-57.5, -9], [9, 55]]) { box((a + b) / 2, .16, -118.4, b - a, 7, 1.6, G); box((a + b) / 2, 7.2, -118.4, b - a, .16, .3, TINTE.rosso, { em: .8, muro: false }); }
-    for (const k of [-1, 1]) { box(k * 9.6, .16, -118.4, 2.4, 13, 3, G); box(k * 8.5, .4, -116.8, .16, 12, .16, TINTE.rosso, { em: .9, muro: false }); luce(k * 7, -114, 9, TINTE.rosso, .9); alone(k * 9, 12, -116.6, 4, TINTE.rosso, .5); }
-    insegna(0, 11.4, -117.2, 0, 1, 15, 3.75, CELLE.o[0], TINTE.rosso, .7); box(0, 9.3, -118.4, 17, 4.2, 1.4, G, { muro: false });
-    box(-56.6, .16, -142, 1.6, 12, 46, G); box(54, .16, -142, 1.6, 12, 46, G);
-    for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283 + .5, x = Math.cos(a) * 19, z = -142 + Math.sin(a) * 14; box(x, .16, z, 3.2, 1.9, 3.2, G); box(x, 2.06, z, 3.3, .08, 3.3, TINTE.rosso, { em: .5, muro: false }); luce(x, z, 6, TINTE.rosso, .5); }
-    for (const x of [-46, 44]) for (const z of [-128, -156]) lampione(x, z, 'rosso', 10); macerie(-40, -124, 4, 1.8); macerie(38, -150, 4.4, 2); macerie(-34, -158, 4, 2.4); erbaccia(0, -140, 40, 40, 22); carro(-30, -134, .7); carro(27, -128, 2.6);
+    const x0 = -57.5, x1 = 55, z0 = -165, z1 = -117, xm = (x0 + x1) / 2, AL = 24; suolo(x0, z0, x1, z1, .16, 2, null, 0, 0, -142); muro(x0, z0, x1, z1, -1, .16, 'suolo'); box(xm, 0, z1, x1 - x0, .17, .3, C.bianco, { muro: false });
+    const G = [48, 50, 58], G2 = [34, 35, 42], FU = [255, 104, 30], VE = [150, 255, 170];
+    // la facciata: alta, cieca, con le feritoie accese
+    for (const [a, b] of [[-57.5, -9], [9, 55]]) { box((a + b) / 2, .16, -118.4, b - a, AL, 1.6, G); box((a + b) / 2, 7.2, -117.5, b - a, .16, .3, TINTE.rosso, { em: .42, muro: false }); for (let x = a + 4; x < b - 2; x += 7.6) { box(x + 3.8, .16, -117.3, .9, AL, .8, G2, { muro: false }); for (const y of [11.4, 17.2]) if (R() < .8) box(x, y, -117.55, 4.4, 1.3, .1, R() < .3 ? FU : TINTE.rosso, { em: .12 + R() * .14, muro: false }); } }
+    for (const k of [-1, 1]) { box(k * 9.6, .16, -118.4, 2.4, AL + 1.4, 3, G); box(k * 8.5, .4, -116.8,   .16, 12, .16, TINTE.rosso, { em: .5, muro: false }); luce(k * 7, -114, 9, TINTE.rosso, .9); alone(k * 9, 12, -116.6, 4, TINTE.rosso, .5); }
+    box(0, 9.3, -118.4, 17, AL - 9.1, 1.4, G, { muro: false }); muro(-9, -119.1, 9, -117.7, 9.3, AL + .2, 'palazzo'); insegna(0, 13.8, -117.2, 0, 1, 16.4, 4.1, CELLE.o[0], TINTE.rosso, .42); insegna(0, 20, -117.2, 0, 1, 5.4, 5.4, CELLE.s[1], TINTE.rosso, .5);
+    // i muri, le costole, il tetto con le capriate
+    box(-56.6, .16, -142, 1.6, AL, 46, G); box(54, .16, -142, 1.6, AL, 46, G); box(xm, .16, -164.6, x1 - x0, AL, 1, G); box(xm, AL + .1, -142, x1 - x0, .7, 48, G2, { muro: true });
+    for (let z = -162; z <= -121; z += 8.2) for (const k of [-1, 1]) { const x = k < 0 ? -55.4 : 52.8; box(x, .16, z, 1, AL, 1.1, G2, { muro: false }); }
+    for (let x = -50; x <= 48; x += 14) { asta([x, AL - .4, -164], [x, AL - .4, -119], .28, G2); for (let z = -163; z < -121; z += 6) { asta([x, AL - .4, z], [x, AL - 3.2, z + 3], .1, G2); asta([x, AL - 3.2, z + 3], [x, AL - .4, z + 6], .1, G2); } asta([x, AL - 3.2, -161], [x, AL - 3.2, -121], .16, G2); }
+    for (let x = -43; x <= 41; x += 14) for (const z of [-151, -133]) { asta([x, AL, z], [x, AL - 5, z], .04, C.nero, 0, .04, false); box(x, AL - 5.5, z, 2.6, .24, .7, [230, 220, 190], { em: .75, muro: false }); alone(x, AL - 5.7, z, 3, [255, 224, 180], .28); luce(x, z, 15, [255, 214, 168], .6); }
+    // le vasche: dentro, le margherite che non sono ancora nate (gente.js · campioni)
+    for (let i = 0; i < 6; i++) for (const k of [-1, 1]) { const x = k < 0 ? -50.4 : 47.9, z = -160 + i * 7; cil(x, .16, z, 1.9, .8, G2, { n: 12 }); cil(x, 5.7, z, 1.9, 1, G2, { n: 12, muro: false }); for (let q = 0; q < 4; q++) { const a = q * 1.571 + .785; asta([x + Math.cos(a) * 1.72, .9, z + Math.sin(a) * 1.72], [x + Math.cos(a) * 1.72, 5.8, z + Math.sin(a) * 1.72], .07, C.ferro, 0, .07, false); } cil(x, .96, z, 1.6, .06, VE, { em: .3, n: 12, muro: false }); cil(x, 5.62, z, 1.6, .06, VE, { em: .3, n: 12, muro: false }); luce(x - k * 1.6, z, 8, VE, .4); alone(x, 3.2, z, 3.8, VE, .2); asta([x, 6.7, z], [x, 13, z + 1], .14, C.rame, 0, .14, false); asta([x, 13, z + 1], [x + k * 5, 13.6, z + 1], .14, C.rame, 0, .14, false); vasche.push({ x, z, y: .98, k }); }
+    // le fornaci, in fondo
+    for (const x of [-34, 0, 32]) { box(x, .16, -163, 15, 12.5, 3, G2); for (let q = 0; q < 6; q++) box(x, 1.4 + q * 1.34, -161.35, 10.6, 1.36, .3, [255, 150 - q * 17, 60 - q * 8], { em: .56 - q * .07, muro: false }); for (let i = -4; i <= 4; i++) box(x + i * 1.25, 1.2, -161, .2, 8.4, .2, C.nero, { muro: false }); box(x, 5.2, -161, 11, .24, .24, C.nero, { muro: false }); luce(x, -156, 22, FU, 1); luce(x, -146, 26, FU, .5); alone(x, 5, -159.6, 9, FU, .5); fiamma(x - 3, 1.2, -160.6, 1.5); fiamma(x + 3, 1.2, -160.6, 1.7); box(x, 12.6, -163, 4, AL - 12.4, 2.6, C.ruggine, { muro: false }); }
+    insegna(0, 17.6, -160.9, 0, 1, 26, 6.5, CELLE.o[0], TINTE.rosso, .42);
+    // le presse: il telaio qui, la testa che batte la muove notte.js
+    for (const k of [-1, 1]) { const x = k * 22 - 1.2; for (const q of [-1, 1]) box(x + q * 3.6, .16, -153, 1.2, 12, 1.6, C.ferro); box(x, 11, -153, 9.4, 1.8, 2.4, C.ferro, { muro: false }); box(x, .16, -153, 6, 1.1, 3.4, G2); box(x, 1.28, -153, 5.4, .06, 2.8, FU, { em: .5, muro: false }); luce(x, -150, 6, FU, .5); presse.push({ x, z: -153 }); }
+    // il pozzo: strisce gialle e nere attorno al posto da cui sale
+    for (let k = 0; k < 28; k++) { const a = k / 28 * 6.283; box(Math.cos(a) * 6.4, .165, -150 + Math.sin(a) * 5, 1.1, .03, .7, k % 2 ? [220, 170, 40] : C.nero, { ry: -a, muro: false, em: k % 2 ? .12 : 0 }); }
+    // i ripari: macchine ferme, in cerchio
+    for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283, x = Math.cos(a) * 19, z = -140 + Math.sin(a) * 11.5; box(x, .16, z, 3.2, 2, 3.2, G); box(x, 2.16, z, 3.3, .08, 3.3, TINTE.rosso, { em: .3, muro: false }); box(x, 2.24, z, 1.4, .7, 1.4, G2, { muro: false }); cavo([x, 2.6, z], [x * 1.4, 9, z], 1.4); luce(x, z, 6, TINTE.rosso, .5); }
+    // le passerelle sui lati lunghi, con le scale: dall'alto si spara meglio
+    for (const k of [-1, 1]) { const x = k < 0 ? -44.4 : 41.9; box(x, 6.2, -141, 3, .3, 30, C.ferro, { muro: true }); for (const q of [-1, 1]) { box(x + q * 1.45, 7.1, -141, .07, .07, 30, C.ferro, { muro: false }); for (let z = -155; z <= -127; z += 3.5) box(x + q * 1.45, 6.5, z, .06, .7, .06, C.ferro, { muro: false }); } for (let s = 0; s < 20; s++) box(x, .16, -120.8 - s * .28 - .0, 2.6, .3 * (s + 1), .3, C.ferro, { muro: true, senzaSotto: true }); box(x, 5.86, -126.4, 2.6, .34, 1.2, C.ferro, { muro: true }); for (let z = -150; z <= -130; z += 10) box(x, .16, z, .4, 6, .4, C.ferro); agganci.push({ x, y: 6.9, z: -140 }); }
+    for (const z of [-128, -156]) asta([-55, 14.4, z], [52, 14.4, z], .13, C.ferro, 0, .13, false);   // il binario delle teste
+    for (const [x, y] of [[-20, 8.6], [20, 8.6]]) { box(x, y, -120, 5, 3, .3, C.nero, { muro: false }); insegna(x, y + 1.5, -120.25, 0, -1, 4.6, 2.7, CELLE.s[1], TINTE.rosso, .4); }
     // la torre: gradoni di vetro e acciaio, piu' alta delle nuvole
     let w = 62, y = 0; for (const h of [22, 28, 26, 20, 13]) { corpoLontano(0, -206, w, w * .8, y, h, 1, TINTE.rosso, [52, 54, 62]); for (const k of [-1, 1]) for (const q of [-1, 1]) boxL(k * w * .5, y, -206 + q * w * .4, 2.2, h, 2.2, [40, 42, 48]); boxL(0, y + h - .5, -206, w + 2.4, 1.2, w * .8 + 2.4, [60, 20, 20], .0); boxL(0, y + h - .1, -206 + w * .4 + 1.3, w + 2, .5, .3, TINTE.rosso, .9); y += h; w *= .76; }
     boxL(0, y, -206, 2.4, 22, 2.4, [60, 62, 70]); for (let i = 0; i < 3; i++) alone(0, y + 7 + i * 7, -206, 9 - i * 2, TINTE.rosso, .7); insegna(0, 36, -186.6, 0, 1, 34, 8.5, CELLE.o[0], TINTE.rosso, .8); insegna(0, 11.5, -180.8, 0, 1, 17, 17, CELLE.s[1], TINTE.rosso, .6);
@@ -691,9 +713,15 @@ export async function creaCitta(g, L, hi, respiro0 = async () => { }) {
     lotti(x0 + 2.8, z0 + 2.8, x1 - 2.8, z1 - 2.8, alt);
   }
   const passi1 = [[2, 0], [3, 0], [2, 1], [3, 1], [2, 2], [3, 2]], passi2 = [[1, 1], [4, 1], [1, 2], [4, 2], [1, 0], [4, 0], [1, 3], [4, 3], [2, 4], [3, 4], [1, 4], [4, 4], [0, 1], [0, 2], [0, 3], [0, 4], [0, 0], [5, 0], [5, 1], [5, 2], [5, 3], [5, 4], [0, 5], [1, 5], [4, 5], [5, 5]];
-  const citta = { mesh, muro, scatole, palazzi, agganci, casse, porte, scene, VX, VZ, isolati: { xs, zs }, altezza, ostacolo, raggio, RN, vede, luceA, campo, freccia, aperto, passi, TINTE, versione: 0, pronta: false, quota: 0,
+  const citta = { mesh, muro, scatole, palazzi, agganci, casse, porte, scene, vasche, presse, VX, VZ, isolati: { xs, zs }, altezza, ostacolo, raggio, RN, vede, luceA, campo, freccia, aperto, passi, TINTE, versione: 0, pronta: false, quota: 0,
     /* le cose piccole solo da vicino (chiamata a ogni fotogramma, costa niente) */
     guarda(x, y, z) { for (const m of mesh) { const q = m.userData.max, b = m.geometry.boundingBox, dx = Math.max(b.min.x - x, 0, x - b.max.x), dz = Math.max(b.min.z - z, 0, z - b.max.z), d = dx * dx + dz * dz; if (q < 1e8) m.visible = d < q * q; if (m.userData.rif) { if (d < LR) m.layers.enable(1); else m.layers.disable(1); } } } };
+  if (opt.fetta) {
+    semeDi(900); orizzonte(); await respiro(); semeDi(901); viadotto(); await respiro(); semeDi(902); piazza(); await respiro();
+    for (const [i, j] of opt.fetta) { semeDi(i * 7 + j); isolato(i, j); await respiro(); }
+    semeDi(906); opt.dentro && opt.dentro({ box, cil, asta, cavo, quad, sacco, insegna, bandiera, luce, alone, suolo, muro, CELLE, TINTE, C, R, Rr, scegli, vapore });
+    await chiudi([-70, -70, 125, 80]); citta.quota = 1; citta.pronta = true; citta.versione++; return citta;
+  }
   semeDi(900); orizzonte(); await respiro(); semeDi(901); viadotto(); await respiro(); semeDi(902); piazza(); await respiro(); semeDi(903); valle(); await chiudi([-160, -175, 160, 175]);
   for (const [i, j] of passi1) { semeDi(i * 7 + j); isolato(i, j); await respiro(); } semeDi(904); await arredo(); sfiati(); await chiudi([-60, 24, 58, 166]);
   /* il resto della citta', piano piano */

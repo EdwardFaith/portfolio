@@ -149,6 +149,13 @@
     return t;
   };
 
+  /* i caratteri dei monitor si guardano da lontano: servono anche rimpiccioliti */
+  GL.mip = function (t) {
+    gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    return t;
+  };
+
   GL.upload = function (t, src) {
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);

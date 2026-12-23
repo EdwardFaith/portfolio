@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { canvas, toTex, rng, torn, wallTextures, ceilingTextures, floorTextures, salta } from '../stanza/tex.js';
 import { FONT } from '../stanza/graffiti.js';
 import { portaLive } from './cantina.js?v=3';
-import { uomoMargherita } from './margherita.js';
+import { schiera, passo } from './margherite-vive.js?v=1';
 import { coniglio } from './coniglio.js';
 
 export const Y = -200;
@@ -342,12 +342,13 @@ export async function buildCameretta(scene, ctx, opt = {}) {
   // le luci della città riflesse sull'asfalto bagnato
   if (hi) [[-10, -14, -20, 0xff2a4a], [12, -14, -30, 0x2affd6], [0, -14, -12, 0xff2aa8]].forEach(([x, y, z, c]) => { const l = new THREE.PointLight(c, 30, 30, 1.2); l.position.set(x, y, z); fuori.add(l); });
   // le margherite che vagano per le strade e sui tetti
-  const passanti = [];
-  for (let i = 0; i < (hi ? 14 : 8); i++) {
-    const u = uomoMargherita(950 + i, 1.15);
+  // (la margherita nuova, la stessa della citta': margherite-vive.js. Un disegno solo per tutte)
+  salta(2);   // le due tele della margherita di prima: il posto in fila resta (stanza/tex.js)
+  const passanti = [], gruppoM = schiera(hi ? 22 : 12, { hi, luce: 1.3 }); fuori.add(gruppoM.mesh);
+  for (let i = 0; i < (hi ? 22 : 12); i++) {
     const x = -26 + rc() * 52, z = -10 - rc() * 28;
-    u.g.position.set(x, -16, z); u.g.rotation.y = rc() < 0.5 ? Math.PI / 2 : -Math.PI / 2; fuori.add(u.g);
-    passanti.push({ u, v: 0.6 + rc() * 0.7, dir: u.g.rotation.y > 0 ? 1 : -1, ferma: 0 });
+    const dir = rc() < 0.5 ? 1 : -1;
+    passanti.push({ x, y: -16, z, yaw: dir * Math.PI / 2, sc: 1.1 + rc() * 0.2, seme: rc(), v: 0.6 + rc() * 0.7, dir, ferma: 0 });
   }
   // il faro che passa sulla città ed entra dalle finestre
   const faro = new THREE.SpotLight(0xe0e8ff, 260, 60, 0.18, 0.5, 1.2); faro.position.set(-18, 14, -30); g.add(faro); g.add(faro.target);
@@ -557,10 +558,11 @@ export async function buildCameretta(scene, ctx, opt = {}) {
   const luceFin = new THREE.PointLight(0x5a8aff, 3, 5, 1.4); luceFin.position.set(0, 1.7, Z0 + 0.5); g.add(luceFin);
 
   /* ---------------- un uomo margherita, fermo nell'angolo ---------------- */
-  const ospite = uomoMargherita(990, 1.0); ospite.g.position.set(X1 - 0.45, 0, Z1 - 0.5); ospite.g.rotation.y = -Math.PI * 0.8; g.add(ospite.g);
+  const ospiteM = schiera(1, { hi, luce: 1 }), ospite = { x: X1 - 0.45, y: 0, z: Z1 - 0.5, yaw: -Math.PI * 0.8, sc: 1.02, seme: 0.37 }; ospiteM.mat.color.setScalar(0.55); g.add(ospiteM.mesh);
+  const ospiteT = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.05, 0.6), new THREE.MeshBasicMaterial({ visible: false })); ospiteT.position.set(ospite.x, 1.02, ospite.z); g.add(ospiteT);   // dove si tocca
   colliders.push({ x: X1 - 0.45, z: Z1 - 0.5, w: 0.6, d: 0.6 });
   const nOspite = { id: 'ospite', label: 'l\'uomo margherita', view: view(at(X1 - 1.6, 1.6, Z1 - 1.5), at(X1 - 0.45, 1.6, Z1 - 0.5)) }; nodes.push(nOspite);
-  ospite.g.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'l\'uomo margherita', view: nOspite.view, action: () => say('non ballava. adesso fiorisce') }); });
+  interact.push({ mesh: ospiteT, label: 'l\'uomo margherita', view: nOspite.view, action: () => say('non ballava. adesso fiorisce') });
 
   /* ---------------- la porta per tornare nel corridoio ---------------- */
   const porta = portaLive('ATRIO');
@@ -602,14 +604,15 @@ export async function buildCameretta(scene, ctx, opt = {}) {
       // le insegne di fuori: qualcuna salta
       neonFuori.forEach(n => { n.m.opacity = (Math.sin(t * 3 + n.f) > 0.92 && Math.random() < 0.6) ? 0.15 : 1; });
       // le margherite: camminano per la strada, si fermano, si girano verso la finestra
+      gruppoM.azzera(t);
       passanti.forEach(p => {
-        if (p.ferma > 0) { p.ferma -= dt; p.u.update(t, dt, 0, camL); return; }
-        p.u.g.position.x += p.dir * p.v * dt;
-        if (Math.abs(p.u.g.position.x) > 30) { p.dir *= -1; p.u.g.rotation.y = p.dir > 0 ? Math.PI / 2 : -Math.PI / 2; }
-        if (Math.random() < dt * 0.06) p.ferma = 2 + Math.random() * 5;
-        p.u.update(t, dt, p.v, null);
-      });
-      ospite.update(t, dt, 0, camL);
+        let v = 0;
+        if (p.ferma > 0) p.ferma -= dt;
+        else { v = p.v; p.x += p.dir * v * dt; if (Math.abs(p.x) > 30) p.dir = p.x > 0 ? -1 : 1; if (Math.random() < dt * 0.06) p.ferma = 2 + Math.random() * 5; }
+        const a = p.dir * Math.PI / 2 - p.yaw; p.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 2.5);
+        passo(p, dt, v, v ? null : camL); gruppoM.metti(p);
+      }); gruppoM.invia();
+      passo(ospite, dt, 0, camL); ospiteM.azzera(t); ospiteM.metti(ospite); ospiteM.invia();
       // fuori: le auto volanti, la pioggia, l'ologramma, le luci sulle antenne
       auto.forEach(q => { q.a.position.x += q.dir * q.v * dt; if (q.a.position.x > 70) q.a.position.x = -70; else if (q.a.position.x < -70) q.a.position.x = 70; q.a.position.y += Math.sin(t * 0.7 + q.f) * dt * 0.3; });
       { const pp = pioggiaG.attributes.position.array; for (let i = 0; i < NP; i++) { const k = i * 6; pp[k + 1] -= dt * 16; pp[k + 4] -= dt * 16; if (pp[k + 1] < -16) { pp[k + 1] += 32; pp[k + 4] += 32; } } pioggiaG.attributes.position.needsUpdate = true; }

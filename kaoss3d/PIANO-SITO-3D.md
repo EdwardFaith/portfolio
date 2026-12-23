@@ -445,3 +445,16 @@ Aspetta «cottura finita». Le cartelle `kaoss3d/tex/` vanno pubblicate col sito
 - Il menu (`missioni.js`) spiega le porte e i giganti.
 - **Schermata d'attesa** (`attesa.js`, immagini in `kaoss3d/attesa/`): ogni caricamento mostra un'illustrazione dell'archivio con il suo nome, un racconto breve, un consiglio per il posto dove si va e l'occhio che gira in basso a destra. Vale per l'apertura della pagina (sopra il codice che scorre), per le porte che aprono una stanza ancora da costruire (`ctx.entra`, `popstate`) e per le stanze corrotte (in versione malata, con le lettere guaste). Resta su almeno 2,6 s e si chiude solo dopo che la stanza nuova è stata disegnata sotto. Se l'attesa dura, l'illustrazione cambia ogni 14 s. Le immagini sono copie da 1100 px (50–265 KB); la 7 e la 12 non ci sono. I testi stanno in cima ad `attesa.js`.
 - Limiti: le zampe dei boss possono compenetrare i palazzi. Gli fps sul telefono vanno misurati su un telefono vero, perché il pannello di prova non fa testo. Niente commit.
+
+## Telefono, città che marcisce, corridoio e bestie (dicembre 2026)
+- **Comandi del telefono** (`comandi.js`): una sola interfaccia per tutto il 3D. Due modi, si sceglie dal menu: *classico* (levetta a sinistra, si trascina a destra per guardare, tasto di fuoco grande) o *giroscopio* (si guarda muovendo il telefono e si spara toccando lo schermo).
+- **Il braccio** (`guanto.js`, `guerra.js`): manica e polso rifatti; la mano resta nell'inquadratura anche con lo schermo largo.
+- **Lo schermo in piazza**: manda i video di Memorie del Cosmo, non quelli di liminal.
+- **La presa nella città** (`mischia.js` + `prese` in `notte04/nemici.js`): afferrare, usare come scudo, lanciare, strappare in due.
+- **La festa succede una volta sola**: dopo, in giro ci sono solo margherite. Ogni ripetitore preso fa salire `S.livello` (vita e velocità dei nemici, ondate, meno cure) e la rovina (`notte04/rovina.js`, uniform `uRov` in `luce.js`: luci che saltano, muffa, edera, radici, occhi, margherite giganti).
+- **Il finale**: con tutti i ripetitori si apre la Edward Industries (`valle()` in `citta.js`, `fabbrica()` in `partita.js`): vasche, presse, tre turni, poi Edward.
+- **Il corridoio del bunker** (`bunker-corridoio.js`): una passerella sopra la piazza, fatta con lo stesso motore della città. Dietro il vetro c'è la città com'è nella tua partita. Niente armi, niente stomaco, niente margherita che si alza; il cabinato resta.
+- **L'hangar** (`branco.js`): conigli, ragni, lumache e sagome di margherita. Ognuno ha un raggio e gli altri lo aggirano: 6000 passi di prova, zero compenetrazioni.
+- **La margherita nuova** (`margherite-vive.js`, `schiera()`): la stessa della città, in un disegno solo; sta nell'hangar e nella cameretta.
+- **Trappola**: `pow()` con una base appena negativa dà NaN, e l'alone fa diventare nero tutto lo schermo. Negli shader si usa `pw()` di `luce.js`.
+- **Trappola**: le texture cotte sono contate per stanza. Se si toglie o si aggiunge un `canvas()` serve `salta(n)` oppure si alza `VERSIONE_TEX`.

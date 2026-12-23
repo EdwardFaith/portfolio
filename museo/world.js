@@ -768,10 +768,12 @@
 
   /* dove sta la porta numero i */
   function hubDoorX(i) { return HUB_DOOR0 + i * HUB_GAP; }
+  W.hubDoorX = hubDoorX;
 
   /* la stessa cosa, dall'altra parte del giro: tutto quello che sta
      in piedi sulla prima metà ha un gemello specchiato sulla seconda */
   function hubMirror(x, w) { return HUB_LOOP - x - (w || 0); }
+  W.hubMirror = hubMirror;
 
   /* le frasi delle sagome nere: non spiegano, non chiedono, non
      rispondono. Chi le legge non ha capito, e va bene così. */
@@ -1567,8 +1569,8 @@
          e tre con la stessa faccia dentro. */
       var ph = gdPhoto(room);
       var phm = ph ? mediaOf({ kind: "image", img: ph }) : null;
-      prop("crtstack", 620, f - 470, 420, 230, { seed: s + 5, n: 3, photo: ph, media: phm, front: false });
-      prop("crtstack", 1150, f - 250, 150, 122, { seed: s + 6, n: 1, photo: ph, media: phm, front: true });
+      /* sopra e intorno alla scrivania ci sono i monitor di Charles
+         (monitor.js): di questi vecchi resta quello per terra */
       prop("crtstack", 1480, f - 152, 128, 150, { seed: s + 8, n: 1, photo: ph, media: phm, front: true });
       /* le scrivanie vuote, in fila: nessuno ci lavora più */
       var dxs = [1700, 2150];
@@ -1576,8 +1578,8 @@
         prop("ldesk", dxs[i], f - 118, 420, 118, { seed: s + i * 4 });
         solid(dxs[i], f - 118, 420, 118, true);
       }
-      prop("shelfH", 1420, f - 420, 340, 420);
-      prop("clock", 2500, 200, 90, 90);
+      prop(M.BELLE ? "scaffale" : "shelfH", 1420, f - 400, 340, 400, { vuoti: [null, null, [20, 200], [20, 220]] });
+      prop("clock", 2476, 200, 90, 90);
       /* la televisione in corto circuito, e la donna che la guarda:
          in fondo, di fianco alla porta, dove il muro è libero */
       prop("glitchtv", 2620, f - 210, 160, 210, { seed: s + 11, front: true });
@@ -2398,6 +2400,9 @@
       if (room.id === "cosmo" && !(M.COSMO && M.COSMO.paint) && M.ARSENAL && M.ARSENAL.paintWall) {
         M.ARSENAL.paintWall(ctx, room, t, x0, x1);
       }
+    } else if (M.BELLE && (room.arch === "board" || room.id === "interattivo" || room.id === "codec")) {
+      M.BELLE.codice(ctx, room, t, cam);
+      if (M.SOFFITTA && M.SOFFITTA.paintLadder) M.SOFFITTA.paintLadder(ctx, room, t, cam);
     } else if (room.arch === "board" || room.id === "interattivo" || room.id === "codec") {
       S2.wall(ctx, { x: x0 - 200, y: -80, w: cam.w + 400, h: room.floorY + 80 }, pal, "legno", t);
       S2.traces(ctx, room.minX, 200, room.maxX - room.minX, room.floorY - 200, pal, room.seed, t);
@@ -2428,6 +2433,10 @@
       officeRoom(ctx, room, t, cam);
     } else if (room.arch === "gallery") {
       galleryRoom(ctx, room, t, cam);
+    } else if (M.BELLE && room.arch === "warehouse") {
+      M.BELLE.magazzino(ctx, room, t, cam);
+    } else if (M.BELLE && room.arch === "brutalist") {
+      M.BELLE.cemento(ctx, room, t, cam);
     } else {
       S2.wall(ctx, { x: x0 - 200, y: -60, w: cam.w + 400, h: room.floorY + 60 }, pal, room.kind, t);
       S2.floor(ctx, { x: x0 - 200, y: room.floorY, w: cam.w + 400, h: H - room.floorY + 120 }, pal, t, room.kind);
@@ -2480,6 +2489,9 @@
         }
       }
     }
+
+    /* ---- i monitor di Charles: la cassa e i cavi (il vetro è FX.codice) */
+    if (M.MONITOR) M.MONITOR.paint(ctx, room, t, cam);
 
     /* ---- le opere: la cornice la pittura, il vetro lo shader --- */
     for (i = 0; i < room.items.length; i++) {
@@ -3592,11 +3604,13 @@
   /* ---- la galleria: intonaco, faretti, quadri ----------------- */
   function galleryRoom(ctx, room, t, cam) {
     var S2 = scene(), pal = room.pal, x0 = cam.x, x1 = cam.x + cam.w, i, k;
-    S2.wall(ctx, { x: x0 - 200, y: -60, w: cam.w + 400, h: room.floorY + 60 }, pal, "intonaco", t);
-    S2.floor(ctx, { x: x0 - 200, y: room.floorY, w: cam.w + 400, h: 220 }, pal, t, "cemento");
-
-    ctx.fillStyle = S2.rgba("#000000", 0.35);
-    ctx.fillRect(x0 - 200, 40, cam.w + 400, 34);
+    if (M.BELLE) M.BELLE.galleria(ctx, room, t, cam);
+    else {
+      S2.wall(ctx, { x: x0 - 200, y: -60, w: cam.w + 400, h: room.floorY + 60 }, pal, "intonaco", t);
+      S2.floor(ctx, { x: x0 - 200, y: room.floorY, w: cam.w + 400, h: 220 }, pal, t, "cemento");
+      ctx.fillStyle = S2.rgba("#000000", 0.35);
+      ctx.fillRect(x0 - 200, 40, cam.w + 400, 34);
+    }
     for (i = Math.floor(x0 / 620) * 620; i < x1 + 620; i += 620) {
       ctx.strokeStyle = S2.rgba("#151515", 0.9);
       ctx.lineWidth = 2;
@@ -3609,6 +3623,7 @@
       ctx.fillStyle = S2.rgba("#f0e2b8", 0.7 * fl);
       ctx.fillRect(i - 10, 128, 20, 5);
     }
+    if (M.BELLE) return;
     /* il nastro di pericolo, ai piedi del muro */
     ctx.fillStyle = S2.rgba("#d4a017", 0.35);
     for (k = 0; k < 40; k++) {
@@ -3626,10 +3641,11 @@
   function cinemaRoom(ctx, room, t, cam) {
     var S2 = scene(), pal = room.pal, x0 = cam.x, x1 = cam.x + cam.w;
 
-    S2.wall(ctx, { x: x0 - 200, y: -60, w: cam.w + 400, h: room.floorY + 60 }, pal, "legno", t);
+    if (M.BELLE) M.BELLE.cinema(ctx, room, t, cam);
+    else S2.wall(ctx, { x: x0 - 200, y: -60, w: cam.w + 400, h: room.floorY + 60 }, pal, "legno", t);
 
     var i, per = 1800;
-    for (i = Math.floor(x0 / per) * per; i < x1 + per; i += per) {
+    if (!M.BELLE) for (i = Math.floor(x0 / per) * per; i < x1 + per; i += per) {
       S2.curtain(ctx, i - 40, 60, 150, room.floorY - 60, pal, i);
       S2.curtain(ctx, i + per - 120, 60, 150, room.floorY - 60, pal, i + 7);
       ctx.fillStyle = S2.rgba("#c9a227", 0.20);
@@ -3638,12 +3654,12 @@
       ctx.fillRect(i, 54, per, 4);
     }
 
-    S2.floor(ctx, { x: x0 - 200, y: room.floorY, w: cam.w + 400, h: 220 }, pal, t, "legno");
+    if (!M.BELLE) S2.floor(ctx, { x: x0 - 200, y: room.floorY, w: cam.w + 400, h: 220 }, pal, t, "legno");
     var cg = ctx.createLinearGradient(0, room.floorY, 0, 1000);
     cg.addColorStop(0, S2.rgba(pal.curtain, 0.35));
     cg.addColorStop(1, S2.rgba("#000000", 0.2));
     ctx.fillStyle = cg;
-    ctx.fillRect(x0 - 200, room.floorY, cam.w + 400, 200);
+    if (!M.BELLE) ctx.fillRect(x0 - 200, room.floorY, cam.w + 400, 200);
 
     /* il fascio del proiettore: dal fondo verso lo schermo */
     var px = cam.x + cam.w * 0.86, py = 120;
@@ -3860,6 +3876,8 @@
     var S2 = scene(), pal = room.pal;
     var x0 = cam.x - 200, x1 = cam.x + cam.w + 200;
     var f = room.floorY;
+    /* rifatto: il fondale sta in belle.js (questo sotto resta per chi non ce l'ha) */
+    if (M.BELLE) { M.BELLE.ufficio(ctx, room, t, cam); return; }
 
     S2.wall(ctx, { x: x0, y: -60, w: x1 - x0, h: f + 60 }, pal, room.kind, t);
 
@@ -4455,6 +4473,7 @@
          girata, il cassetto aperto, e sopra c'è la polvere di chi non
          è più tornato a timbrare. */
       case "ldesk": {
+        if (M.BELLE) { M.BELLE.scrivania(ctx, p); break; }
         var lx2 = p.x, ly2 = p.y, lw = p.w, lh = p.h;
         ctx.fillStyle = "#2b241c";
         ctx.fillRect(lx2, ly2, lw, 12);
@@ -6164,6 +6183,9 @@
         ctx.ellipse(p.x + p.w * 0.6, p.y - 2, 10, 6, 0, 0, 6.3);
         ctx.fill();
         break;
+      case "scaffale":
+        M.BELLE.scaffale(ctx, p);
+        break;
       case "shelfH":
         ctx.fillStyle = S2.shade(pal.wood || "#3d2c20", 0.8);
         ctx.fillRect(p.x, p.y, p.w, p.h);
@@ -6600,6 +6622,8 @@
     W.rooms = rooms;
     W.byId = {};
     for (i = 0; i < rooms.length; i++) W.byId[rooms[i].id] = rooms[i];
+    /* i monitor con la faccia di Charles: chi sono, il codice, il corridoio */
+    if (M.MONITOR) for (i = 0; i < rooms.length; i++) M.MONITOR.metti(rooms[i]);
     if (W.byId["interattivo"]) W.byId["codec"] = W.byId["interattivo"];
     if (W.byId["codec"]) W.byId["interattivo"] = W.byId["codec"];
     return rooms;

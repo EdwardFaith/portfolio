@@ -13,13 +13,14 @@ import { Q, cacheTexture, ambito, registraCottura, registro } from '../stanza/te
 import { fontsReady } from '../stanza/graffiti.js';
 import { KAOSS } from '../stanza/dati.js';
 import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=3';
-import { buildHangar, Y as CORR_Y } from './hangar.js?v=16';
+import { buildHangar, Y as CORR_Y } from './hangar.js?v=17';
 import { openWindow, closeWindow } from '../stanza/video.js';
-import { createViaggio } from './viaggio.js?v=3';
+import { createViaggio } from './viaggio.js?v=4';
+import { creaComandi } from './comandi.js?v=1';
 import { createSentinella } from './sentinella.js';
 import { creaSuoni } from './suoni.js?v=4';
 import { creaMix } from './mix.js';
-import { creaMenu } from './menu.js?v=7';
+import { creaMenu } from './menu.js?v=8';
 import { creaCorpo } from './corpo.js?v=3';
 
 const $ = id => document.getElementById(id);
@@ -76,7 +77,7 @@ async function build() {
   /* la versione delle texture di una stanza: quando una stanza cambia i suoi canvas (ne aggiunge, li
      riordina), le immagini cotte prima non valgono piu'. Si alza il numero: il vecchio manifest per
      quella stanza non si usa (si disegna dal vivo, giusto) finche' non la si cuoce di nuovo. */
-  const VERSIONE_TEX = { fuori: 3, gioco2: 2, corridoio: 7, live: 2 }, chiaveTex = z => VERSIONE_TEX[z] ? z + 'v' + VERSIONE_TEX[z] : z;
+  const VERSIONE_TEX = { fuori: 3, bunker: 2, gioco2: 2, corridoio: 7, live: 2 }, chiaveTex = z => VERSIONE_TEX[z] ? z + 'v' + VERSIONE_TEX[z] : z;
   if (COTTURA) registraCottura((ZONE_PARTE[PARTE] || []).map(chiaveTex));
   if ((!COTTURA || PARTE !== 'base') && !/[?&]senzacache\b/.test(location.search)) {
     status('le immagini…');
@@ -197,18 +198,18 @@ async function build() {
   }
   if(COTTURA||direttaIniziale!=='fuori'){
     status('l’hangar…');await tick();await preparaAtrio();
-  }else import('./notte04/notte.js?v=2').catch(()=>{});
+  }else import('./notte04/notte.js?v=3').catch(()=>{});
   const MODULI = {
     visual: { zona: 'cinema', file: './cinema3d.js?v=2', fn: 'buildCinema', nome: 'il cinema' },
     chi: { zona: 'cucina', file: './cucina3d.js?v=2', fn: 'buildCucina', nome: 'la cucina' },
-    cosmo: { zona: 'cameretta', file: './cameretta3d.js?v=2', fn: 'buildCameretta', nome: 'la cameretta' },
+    cosmo: { zona: 'cameretta', file: './cameretta3d.js?v=3', fn: 'buildCameretta', nome: 'la cameretta' },
     codice: { zona: 'hotel', file: './hotel.js?v=8', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js?v=2', fn: 'buildAscensore', nome: 'l\'ascensore' },
-    gioco1: { zona: 'gioco1', file: './gioco1.js?v=7', fn: 'buildGioco1', nome: 'il fanciullo' },
-    gioco2: { zona: 'gioco2', file: './gioco2.js?v=9', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
-    bunker: { zona: 'bunker', file: './bunker.js?v=2', fn: 'buildBunker', nome: 'il bunker' },   // dietro il vault della hall
+    gioco1: { zona: 'gioco1', file: './gioco1.js?v=8', fn: 'buildGioco1', nome: 'il fanciullo' },
+    gioco2: { zona: 'gioco2', file: './gioco2.js?v=10', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
+    bunker: { zona: 'bunker', file: './bunker.js?v=3', fn: 'buildBunker', nome: 'il bunker' },   // dietro il vault della hall
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=2', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
-    fuori: { zona: 'fuori', file: './notte04/notte.js?v=2', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
+    fuori: { zona: 'fuori', file: './notte04/notte.js?v=3', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
     metro: { zona: 'metro', file: './metro3d.js?v=2', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
   };
   const zona = () => {
@@ -437,37 +438,28 @@ async function build() {
     }
   });
   ctx.viaggio = viaggio; ctx.camera = camera; ctx.renderer = renderer; ctx.touch = touch;
-  /* LA LEVETTA (solo telefono): in basso a sinistra, si trascina il pomello */
-  if (touch) {
-    const base = document.createElement('div'), pomo = document.createElement('div');
-    base.id = 'levetta';
-    base.style.cssText = 'position:fixed;left:max(22px,env(safe-area-inset-left));bottom:max(30px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1.5px solid rgba(235,228,209,.35);z-index:14;touch-action:none;display:none';
-    pomo.style.cssText = 'position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(235,228,209,.28);border:1.5px solid rgba(235,228,209,.6);box-shadow:0 0 12px rgba(0,0,0,.5)';
-    base.appendChild(pomo); document.body.appendChild(base);
-    let dito = null;
-    const muovi = e => { const r = base.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width / 2 - 14; let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; } pomo.style.transform = `translate(${dx}px,${dy}px)`; viaggio.st.joy.x = dx / R; viaggio.st.joy.y = dy / R; };
-    const lascia = () => { dito = null; pomo.style.transform = ''; viaggio.st.joy.x = 0; viaggio.st.joy.y = 0; };
-    /* il centro si misura quando il dito si appoggia, non a ogni passo:
-       così la levetta va in tutte le direzioni anche se il layout si
-       sposta (barra degli indirizzi, schermo intero) */
-    let cx0 = 0, cy0 = 0;
-    const muovi2 = e => { const R = base.offsetWidth / 2 - 14; let dx = e.clientX - cx0, dy = e.clientY - cy0; const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; } pomo.style.transform = `translate(${dx}px,${dy}px)`; viaggio.st.joy.x = dx / R; viaggio.st.joy.y = dy / R; };
-    base.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); dito = e.pointerId; try { base.setPointerCapture(dito); } catch (er) { } const r = base.getBoundingClientRect(); cx0 = r.left + r.width / 2; cy0 = r.top + r.height / 2; muovi2(e); });
-    base.addEventListener('pointermove', e => { if (e.pointerId === dito) { e.stopPropagation(); e.preventDefault(); muovi2(e); } });
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => base.addEventListener(t, e => { if (e.pointerId === dito) lascia(); }));
-    addEventListener('touchend', e => { if (dito !== null && e.touches.length === 0) lascia(); }, true);
-    addEventListener('blur', lascia);
-    /* i comandi spariscono se non si tocca lo schermo: tornano al primo tocco */
-    let ultimoTocco = performance.now();
-    addEventListener('pointerdown', () => { ultimoTocco = performance.now(); }, true);
-    addEventListener('pointermove', () => { if (dito !== null) ultimoTocco = performance.now(); }, true);
-    base.style.transition = 'opacity .5s';
-    // si vede solo quando si è dentro (non sopra le schermate di caricamento o d'ingresso)
-    setInterval(() => {
-      base.style.display = viaggio.st.enabled && $('entra').hidden && $('loading').hidden ? 'block' : 'none';
-      base.style.opacity = (dito !== null || performance.now() - ultimoTocco < 3500) ? '1' : '0';
-    }, 200);
+  /* I COMANDI DEL TELEFONO (kaoss3d/comandi.js): la levetta, lo sguardo, il fuoco, i tasti; classico o giroscopio */
+  /* la cosa da usare che hai davanti: la piu' vicina al centro dello sguardo, a portata di mano. Si guardano le sfere
+     delle cose toccabili, non tutti i triangoli della stanza: costa niente, si puo' rifare di continuo */
+  const cS = new THREE.Vector3(), oS = new THREE.Vector3(), dS = new THREE.Vector3(), sfere = new WeakMap();
+  function davanti() {
+    camera.getWorldPosition(oS); camera.getWorldDirection(dS); let best = null, bs = 0.2;
+    for (const it of interact) {
+      const m = it.mesh; if (!m || !m.geometry || !it.label) continue; let s = sfere.get(m);
+      if (!s) { m.geometry.boundingSphere || m.geometry.computeBoundingSphere(); m.updateWorldMatrix(true, false); s = { r: m.geometry.boundingSphere.radius * m.matrixWorld.getMaxScaleOnAxis() }; sfere.set(m, s); }
+      cS.copy(m.geometry.boundingSphere.center).applyMatrix4(m.matrixWorld).sub(oS); const d = cS.length(); if (d - s.r > 3.6) continue;
+      const t = cS.dot(dS); if (t < 0.05 && d > s.r) continue; const fuori = Math.sqrt(Math.max(0, d * d - t * t)) - Math.min(s.r, 1.1) * 0.75, q = Math.max(0, fuori) / Math.max(0.6, t) + Math.max(0, d - s.r) * 0.012; if (q >= bs) continue;
+      let v = m; while (v && v.visible) v = v.parent; if (v) continue; bs = q; best = it;
+    }
+    return best;
   }
+  const usaCosa = it => { suoni.evento('tocco'); const f = it.action || it.onArrive; if (f) f(); };
+  ctx.avviso = avviso;
+  if (touch) creaComandi(ctx, {
+    viaggio, dom: renderer.domElement, camera, zona, davanti, usa: usaCosa,
+    coperto: () => !$('entra').hidden || !$('loading').hidden || !!(window.Attesa && window.Attesa.aperta),
+    tocca: (x, y) => { const p = zonaOra === 'fuori' ? null : pick(x, y); if (!p || !p.it) return false; if (!p.it.view || camera.position.distanceTo(p.punto) < 4) { usaCosa(p.it); return true; } return false; }
+  });
   // si parte nel corridoio, l'atrio del museo: Radio KaOsS e' una delle sue stanze
   const start = corridoio?.entry || {pos:[0,CORR_Y+1.6,.6],look:[0,CORR_Y+1.45,-12]};
   viaggio.place(start.pos, Math.atan2(-(start.look[0] - start.pos[0]), -(start.look[2] - start.pos[2])), -0.05);
@@ -550,14 +542,31 @@ async function build() {
   composer.addPass(film); composer.addPass(vhs); composer.addPass(uscitaVideo);
   // All'esterno una lettura sola per controluce, ombre blu e schermi in trasparenza.
   const ottica=new ShaderPass({
-    uniforms:{tDiffuse:{value:null},chiave:{value:0}},
+    uniforms:{tDiffuse:{value:null},chiave:{value:0},passo:{value:new THREE.Vector2(1/800,1/400)}},
     vertexShader:'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader:`varying vec2 vUv;
     uniform sampler2D tDiffuse;
     uniform float chiave;
+    uniform vec2 passo;
+    // i bordi lisci (FXAA, la versione corta): senza, sul telefono ogni spigolo e' una scaletta
+    float lu(vec2 p){vec3 q=max(texture2D(tDiffuse,p).rgb,0.);float l=dot(q,vec3(.299,.587,.114));return l/(.25+l);}
+    vec3 liscia(vec3 c0){
+      float M0=dot(c0,vec3(.299,.587,.114));M0=M0/(.25+M0);
+      float a=lu(vUv+vec2(-.5,-.5)*passo),b=lu(vUv+vec2(.5,-.5)*passo),e=lu(vUv+vec2(-.5,.5)*passo),f=lu(vUv+vec2(.5,.5)*passo);
+      float mn=min(M0,min(min(a,b),min(e,f))),mx=max(M0,max(max(a,b),max(e,f)));
+      if(mx-mn<max(.03,mx*.11))return c0;
+      vec2 v=vec2(-((a+b)-(e+f)),(a+e)-(b+f));
+      float r=1./(min(abs(v.x),abs(v.y))+max((a+b+e+f)*.03125,.0078));
+      v=clamp(v*r,-6.,6.)*passo;
+      vec3 A=.5*(texture2D(tDiffuse,vUv+v*(1./3.-.5)).rgb+texture2D(tDiffuse,vUv+v*(2./3.-.5)).rgb);
+      vec3 B=A*.5+.25*(texture2D(tDiffuse,vUv-v*.5).rgb+texture2D(tDiffuse,vUv+v*.5).rgb);
+      float lb=dot(max(B,0.),vec3(.299,.587,.114));lb=lb/(.25+lb);
+      return (lb<mn||lb>mx)?A:B;
+    }
     void main(){
       vec4 px=texture2D(tDiffuse,vUv);
       vec3 c=max(px.rgb,0.);
+      if(!(chiave>.5 && min(c.r,c.b)-c.g>.06)) c=max(liscia(c),0.);
       float m=min(c.r,c.b);
       if(chiave>.5 && m-c.g>.2 && c.g<.6*m){
         float a=clamp((m-c.g)*1.15,0.,1.);
@@ -600,7 +609,7 @@ async function build() {
   let gestoFatto = false;
   async function dopoIlGesto() {
     if (gestoFatto) return; gestoFatto = true;
-    if (touch && ctx.opz?.giro) await viaggio.enableGyro();   // lo schermo intero lo chiede schermo-intero.js, una volta sola per tocco
+    if (touch && ctx.opz?.comandi === 'giro') await viaggio.enableGyro();   // lo schermo intero lo chiede schermo-intero.js, una volta sola per tocco
     try { await listener.context.resume(); } catch (e) { }
   }
   $('entra-btn').addEventListener('click', async () => {
@@ -613,7 +622,7 @@ async function build() {
   function entraDaSolo() {
     $('entra').hidden = true; $('loading').hidden = true;
     viaggio.enable(true);
-    if (touch && ctx.opz?.giro) viaggio.enableGyro();   // su Android il sensore parte subito; sugli iPhone al primo tocco
+    if (touch && ctx.opz?.comandi === 'giro') viaggio.enableGyro();   // su Android il sensore parte subito; sugli iPhone al primo tocco
     const primo = () => { removeEventListener('pointerdown', primo, true); dopoIlGesto(); };
     addEventListener('pointerdown', primo, true);
     // appena accettati i cookie la pagina si e' ricaricata (preferenze.js): il clic su «Accetta» vale come gesto,
@@ -626,7 +635,7 @@ async function build() {
   }
 
   const clock = new THREE.Clock();
-  let zonaOra = null;
+  let zonaOra = null, comandiChiesti = false;
   /* LA STORIA DEL BROWSER: ogni passaggio da una stanza all'altra si ricorda.
      «indietro» non ti rimanda all'inizio del sito: ti riporta nella stanza di prima, davanti alla
      porta da cui eri uscito. E l'indirizzo dice dove sei (?stanza=...), cosi' ricaricando resti li'. */
@@ -666,17 +675,18 @@ async function build() {
       else if (moduloDi(z)) ctx.entra(moduloDi(z));
     } catch (er) { console.error(er); daStoria = false; }
   });
-  let frames = 0, fpsT = 0, livello = 0;
+  let frames = 0, fpsT = 0, livello = 0, lisci = 0, salite = 0, entratoA = 0;
   const pr0 = Infinity; // densita() ricalcola il limite anche dopo la rotazione
   const LIVELLI = leggero ? [{ pr: pr0 }, { pr: 0.85 }, { pr: 0.72, bloom: false }, { pr: 0.6, bloom: false, ombre: false }] : [{ pr: pr0 }, { pr: 1 }, { pr: 1, bloom: false }, { pr: 0.85, bloom: false, ombre: false }];
   function applicaLivello(resize = false) {
     const L = LIVELLI[livello];
     const fiaba = zonaOra === 'gioco1' && modoQ !== 'alta';
-    const strada=zonaOra==='fuori'&&modoQ!=='alta';
+    const strada=(zonaOra==='fuori'||zonaOra==='bunker')&&modoQ!=='alta';
     const limite = strada ? Math.sqrt((leggero ? 430000 : 1500000)/Math.max(1,innerWidth*innerHeight)) : fiaba ? Math.sqrt((leggero ? 560000 : 1450000) / Math.max(1, innerWidth*innerHeight)) : Infinity;
     const pr = Math.min(densita(), L.pr, limite);
     if (pr !== renderer.getPixelRatio()) { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); }
     if (resize) { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); }
+    ottica.uniforms.passo.value.set(1 / Math.max(1, innerWidth * pr), 1 / Math.max(1, innerHeight * pr));
     bagliore(!fiaba && L.bloom !== false && (!leggero || modoQ === 'alta'));
     const ombre = !(strada && leggero) && L.ombre !== false && (!risparmio || modoQ === 'alta');   // tornando su (dal menu) le ombre si riaccendono
     if (ombre !== renderer.shadowMap.enabled) { renderer.shadowMap.enabled = ombre; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
@@ -727,7 +737,7 @@ async function build() {
     const reale = clock.getDelta(); let dt = Math.min(0.05, reale); const t = clock.elapsedTime;
     if (ctx.fermo > 0) { ctx.fermo -= dt; dt *= 0.07; }   // il colpo d'arresto (mischia.js): un istante quasi fermo, e il colpo pesa
     if (corpo) corpo.prima();   // la telecamera torna dov'e' davvero: il gioco ragiona senza l'ondeggiamento del passo
-    viaggio.update(dt);
+    viaggio.update(dt); if (ctx.comandi) ctx.comandi.aggiorna(dt);
     if (sala && zona() === 'sala') {
       lights.update(t, dt, reduced);
       notte(t, dt, camera);
@@ -737,8 +747,8 @@ async function build() {
     const z = zona();
     campT -= dt; if (campT <= 0 && zonaOra) { campT = 0.5; campioni.push({ z: zonaOra, pos: camera.position.toArray(), yaw: viaggio.st.yaw }); if (campioni.length > 8) campioni.shift(); }
     if (z !== zonaOra) {
-      const prima = zonaOra; zonaOra = z;
-      ottica.enabled=z==='fuori';
+      const prima = zonaOra; zonaOra = z; entratoA = performance.now();
+      ottica.enabled=z==='fuori'||z==='bunker';   // la citta' e il corridoio che la guarda: stessa ottica
       film.enabled=vhs.enabled=uscitaVideo.enabled=!ottica.enabled; segnaPassaggio(prima, z);
       if (['gioco1','gioco2','ascensore'].includes(z)) document.body.dataset.rkGioco=z;
       else delete document.body.dataset.rkGioco;
@@ -752,7 +762,7 @@ async function build() {
         u.blocchi.value = casa||difesa ? 0 : VHS.blocchi;
         u.track.value = casa||difesa ? 0.05 : VHS.track;
       }
-      if(z==='gioco1'||prima==='gioco1'||z==='fuori'||prima==='fuori') applicaLivello();
+      if(z==='gioco1'||prima==='gioco1'||z==='fuori'||prima==='fuori'||z==='bunker'||prima==='bunker') applicaLivello();
       const gruppi = Object.values(STANZE).filter(s => s.obj).map(s => s.obj.group);
       scene.children.forEach(o => {
         if (gruppi.includes(o) || o === camera) return;
@@ -767,6 +777,7 @@ async function build() {
       if (z === 'fuori' && mobile && !COTTURA) liberaAltrove(STANZE[z].obj.group);
       mix.aria({ metro: 0.32, fuori: 0.22, fogne: 0.34, bunker: 0.3, cinema: 0.26, mostra: 0.24, corridoio: 0.2, hotel: 0.2, cucina: 0.1, ascensore: 0.08, gioco2: 0.12 }[z] ?? 0.15);
       ctx.filtroZona && ctx.filtroZona(z);
+      if (!COTTURA && ctx.comandi && !comandiChiesti && ctx.opz && !ctx.opz.comandi && !/[?&]auto\b/.test(location.search)) { comandiChiesti = true; const chiedi = () => { if (!$('loading').hidden || (window.Attesa && window.Attesa.aperta)) { setTimeout(chiedi, 250); return; } ctx.comandi.scegli(t => { ctx.opz.comandi = t; ctx.opz.giro = t === 'giro'; ctx.opzSalva(); }); }; setTimeout(chiedi, 500); }
       if (!COTTURA && window.Tutorial3D) window.Tutorial3D.zona(z, touch, ctx);   // la prima volta in un posto: due o tre cartelli, poi si gioca (kaoss3d/tutorial.js)
     }
     const qui = STANZE[z].obj;
@@ -779,13 +790,17 @@ async function build() {
     if(qui?.primaDisegno){
       try{qui.primaDisegno(camera);composer.render()}finally{qui.dopoDisegno()}
     }else composer.render();
+    /* la qualita' si adatta: sotto i 30 fps meno pixel, poi via le ombre; sul telefono si scende fino a 0,6 pixel per punto.
+       I primi secondi in un posto non contano (la citta' si sta ancora costruendo: e' lenta lei, non il telefono): prima
+       bastavano quelli per restare sgranati tutta la partita. E se poi va liscia si risale, due volte al massimo */
+    if ((qui && qui.citta && !qui.citta.pronta) || performance.now() - entratoA < 5000) { frames = 0; fpsT = 0; return; }
     frames++; fpsT += Math.min(0.25, reale);
-    /* la qualita' si adatta sempre (non una volta sola): sotto i 30 fps meno pixel, poi via le ombre;
-       sul telefono si scende fino a 0,6 pixel per punto. Cosi' il sito non si impalla */
     if (fpsT > 2) {
       const fps = frames / fpsT; frames = 0; fpsT = 0;
       // il primo gradino (solo meno pixel: il bagliore e le ombre restano) scatta gia' sotto i 50: si punta ai 60, non ai 30
-      if (modoQ === 'auto' && (fps < 30 || (fps < 50 && livello === 0)) && livello < LIVELLI.length - 1) { livello++; applicaLivello(); }
+      if (modoQ === 'auto' && (fps < 30 || (fps < 48 && livello === 0)) && livello < LIVELLI.length - 1) { livello++; lisci = 0; if (salite) salite = 2; applicaLivello(); }
+      else if (fps > 55) { if (modoQ === 'auto' && livello > 0 && salite < 2 && ++lisci > 4) { livello--; salite++; lisci = 0; applicaLivello(); } }
+      else lisci = 0;
     }
   });
   window.__kaoss = { scene, camera, viaggio, interact, get sala() { return sala; }, freeSpot, composer, renderer, get armeria() { return ctx.__armeria; }, get ctx() { return ctx; } };
@@ -800,7 +815,7 @@ async function build() {
     corridoio: 'L\'atrio del museo: ogni porta è una stanza del sito (la II è Radio KaOsS). In fondo le scale scendono alla metro; la mappa è sul muro di destra.',
     metro: 'Fai il biglietto alla macchinetta vicino alle scale, poi tocca una fermata sulla mappa grande: il treno arriva. Entra dalla porta aperta.',
     ascensore: 'Il bottone 1 è il fanciullo, il bottone 2 è Lucidus.',
-    bunker: 'Le armi sono sulla parete. Il portellone in fondo porta fuori.'
+    bunker: 'Dal vetro si vede la città. Il portellone in fondo ci porta.'
   };
   creaMenu(ctx, {
     viaggio, camera, mix, dom: renderer.domElement, touch, zona,

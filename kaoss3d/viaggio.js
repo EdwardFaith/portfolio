@@ -1,5 +1,7 @@
 /* =========================================================
    MUOVERSI A TELETRASPORTO — punta e clicca, a 360 gradi.
+   Sul telefono le dita le segue comandi.js (st.comandi); qui restano il
+   mouse, i tasti e il sensore.
    Sei una telecamera ferma in un punto. Ti guardi intorno:
    · computer: trascini col mouse (o frecce)
    · telefono: muovi il telefono (su, giù, destra, sinistra);
@@ -10,7 +12,7 @@
 import * as THREE from 'three';
 
 export function createViaggio(camera, dom, { onTap, onHover, veil, canStand = () => true }) {
-  const st = { yaw: 0, pitch: 0, gyro: false, off: 0, drag: null, enabled: false, trip: null, keys: {}, joy: { x: 0, y: 0 }, offP: 0 };   // joy: la levetta del telefono
+  const st = { yaw: 0, pitch: 0, gyro: false, drag: null, enabled: false, trip: null, keys: {}, joy: { x: 0, y: 0 }, comandi: false };   // joy: la levetta del telefono
   camera.rotation.order = 'YXZ';
 
   /* il sensore del telefono */
@@ -21,8 +23,16 @@ export function createViaggio(camera, dom, { onTap, onHover, veil, canStand = ()
     eu.set(d(o.b), d(o.a), -d(o.g), 'YXZ'); q.setFromEuler(eu); q.multiply(q1); q.multiply(q0.setFromAxisAngle(Z, -d(so)));
     const e = new THREE.Euler().setFromQuaternion(q, 'YXZ'); return { yaw: e.y, pitch: e.x };
   }
-  function onOrient(e) { if (e.alpha == null) return; o = { a: e.alpha, b: e.beta, g: e.gamma }; if (!st.gyro) { st.gyro = true; align(); } }
-  function align() { if (o) { st.off = st.yaw - angles().yaw; st.offP = 0; } }   // il telefono «guarda» dove guarda adesso la telecamera
+  /* conta DI QUANTO si muove il telefono, non come lo si tiene: si gioca anche sdraiati, e il dito e il giroscopio si sommano */
+  let prima = null;
+  function onOrient(e) { if (e.alpha == null) return; o = { a: e.alpha, b: e.beta, g: e.gamma }; if (!st.gyro) { st.gyro = true; prima = null; } }
+  function align() { prima = null; }   // dopo un viaggio (una porta) si riparte da come e' adesso
+  function muoviGyro() {
+    const a = angles(); if (prima) {
+      let dy = a.yaw - prima.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const dp = a.pitch - prima.pitch, k = (st.sensG || 1.4) * (st.sens || 1);
+      if (Math.abs(dy) < 0.6 && Math.abs(dp) < 0.6) { st.yaw += dy * k; st.pitch = THREE.MathUtils.clamp(st.pitch + dp * k * (st.invY ? -1 : 1), -1.35, 1.35); }   // un salto cosi' grande in un fotogramma e' il sensore che si e' perso
+    } prima = a;
+  }
   async function enableGyro() {
     try {
       if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
@@ -33,8 +43,8 @@ export function createViaggio(camera, dom, { onTap, onHover, veil, canStand = ()
     } catch (e) { return false; }
   }
   let spento = false;
-  function disableGyro() { spento = true; removeEventListener('deviceorientation', onOrient, true); if (st.gyro) { st.gyro = false; st.off = 0; st.offP = 0; } o = null; }
-  function riaccendiGyro() { if (!spento) return; spento = false; enableGyro(); }
+  function disableGyro() { spento = true; removeEventListener('deviceorientation', onOrient, true); st.gyro = false; prima = null; o = null; }
+  function riaccendiGyro() { spento = false; return enableGyro(); }
 
   /* dal computer: come in un gioco. Un clic cattura il mouse, poi la
      visuale segue il mouse (senza trascinare); il clic agisce su quello
@@ -61,7 +71,7 @@ export function createViaggio(camera, dom, { onTap, onHover, veil, canStand = ()
   });
   document.addEventListener('pointerlockchange', () => { document.body.classList.toggle('mirino', locked()); });
   /* mouse e dita */
-  dom.addEventListener('pointerdown', e => { if (!st.enabled || e.pointerType === 'mouse') return; dom.setPointerCapture(e.pointerId); st.drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, id: e.pointerId, type: e.pointerType }; });
+  dom.addEventListener('pointerdown', e => { if (!st.enabled || e.pointerType === 'mouse' || st.comandi) return; dom.setPointerCapture(e.pointerId); st.drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, id: e.pointerId, type: e.pointerType }; });
   dom.addEventListener('pointermove', e => {
     if (!st.enabled) return;
     const d = st.drag;
@@ -69,9 +79,7 @@ export function createViaggio(camera, dom, { onTap, onHover, veil, canStand = ()
       if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 7) d.moved = true;
       if (d.moved && !st.trip) {
         const k = (d.type === 'mouse' ? 0.0034 : 0.0062) * (st.sensU || 1), kv = k * (st.invY ? -1 : 1);
-        // col giroscopio acceso il dito sposta lo "zero" del telefono: si gira lo stesso
-        if (st.gyro && d.type !== 'mouse') { st.off += (e.clientX - d.x) * k; st.offP = THREE.MathUtils.clamp(st.offP + (e.clientY - d.y) * kv, -1.2, 1.2); }
-        else { st.yaw += (e.clientX - d.x) * k; st.pitch = THREE.MathUtils.clamp(st.pitch + (e.clientY - d.y) * kv, -1.35, 1.35); }
+        st.yaw += (e.clientX - d.x) * k; st.pitch = THREE.MathUtils.clamp(st.pitch + (e.clientY - d.y) * kv, -1.35, 1.35);
       }
       d.x = e.clientX; d.y = e.clientY;
     } else if (e.pointerType === 'mouse') { if (locked()) { const r = dom.getBoundingClientRect(); onHover(r.left + r.width / 2, r.top + r.height / 2); } else onHover(e.clientX, e.clientY); }
@@ -109,7 +117,7 @@ export function createViaggio(camera, dom, { onTap, onHover, veil, canStand = ()
       st.yaw = THREE.MathUtils.lerp(tr.yaw0, tr.yaw1, e); st.pitch = THREE.MathUtils.lerp(tr.p0, tr.p1, e);
       if (k >= 1) { st.trip = null; veil(0); align(); if (tr.done) tr.done(); }
     } else if (st.enabled) {
-      if (st.gyro && o) { const a = angles(); st.yaw = a.yaw + st.off; st.pitch = THREE.MathUtils.clamp(a.pitch + st.offP, -1.45, 1.45); }
+      if (st.gyro && o) muoviGyro();
       // dal computer si cammina coi tasti: W A S D o le frecce; Q ed E per girarsi
       const K = st.keys;
       // la levetta del telefono vale come i tasti: avanti/indietro e di lato, più spinta = più veloce

@@ -97,6 +97,7 @@
     painted.height = ph;
     overlay.width = pw;
     overlay.height = ph;
+    if (M.BELLE) M.BELLE.svuota();
     if (M.GL.ok) {
       sceneTex = M.GL.fromCanvas(painted) || sceneTex;
       scrT = M.GL.fitTarget(scrT, pw, ph);
@@ -815,6 +816,7 @@
     pctx.fillStyle = "#05060a";
     pctx.fillRect(0, 0, painted.width, painted.height);
     pctx.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k);
+    if (M.MONITOR) M.MONITOR.passo(room, time, rabbit);
     var flick = M.WORLD.paint(pctx, room, time, { x: cam.x, w: cam.w, zoom: cam.zoom }, look);
 
     /* ---- 1b. il foglio in fondo a Radio Kaoss -------------------
@@ -910,6 +912,7 @@
       sctx.setTransform(1, 0, 0, 1, 0, 0);
       sctx.drawImage(painted, 0, 0, stage.width, stage.height);
       drawScreens2D(k);
+      if (M.MONITOR) { try { M.MONITOR.vetri2D(sctx, room, cam, k, time); } catch (e) { note(e, "charles2d"); } }
       sctx.drawImage(overlay, 0, 0, stage.width, stage.height);
       return;
     }
@@ -930,13 +933,22 @@
       });
     }
 
+    /* ---- 7b. Charles, scritto a caratteri ---------------------- */
+    var txC = M.MONITOR ? M.MONITOR.texture() : null;
+    if (txC) {
+      var facce = M.MONITOR.vetri(room, cam, k, time);
+      for (i = 0; i < facce.length; i++) M.FX.codice(facce[i], txC, time);
+    }
+
     /* ---- 8. impasta: scena + vetri + nebbia + luci ------------- */
+    var pasta = M.BELLE ? M.BELLE.pasta(room) : { lucido: 0, alone: 0.5 };
     M.GL.upload(sceneTex, painted);
     M.FX.merge(mixT, sceneTex, scrT.tex, {
       time: time,
       fog: M.SCENE.hex01(room.fog),
       fogAmt: room.fogAmt,
       flick: flick,
+      luce: pasta.luce == null ? 1 : pasta.luce,
       lights: lightsUV(k)
     });
 
@@ -945,8 +957,14 @@
     else M.GL.upload(overTex, overlay);
     if (overTex) M.FX.overlay(mixT, overTex);
 
-    /* ---- 9. il velo: VHS, grana, vignetta --------------------- */
+    /* ---- 9. l'alone, il pavimento bagnato, il velo ------------- */
+    var dp = cam.x - (giroPrec == null ? cam.x : giroPrec); giroPrec = cam.x;
+    if (room.loop && Math.abs(dp) > room.loop / 2) dp -= Math.sign(dp) * room.loop;
+    passo += dp;
     M.FX.composite(mixT.tex, {
+      alone: M.FX.alone(mixT.tex), bloom: pasta.alone,
+      suolo: 1 - (room.floorY - cam.y) * k / M.GL.h, lucido: pasta.lucido, passo: passo * k / M.GL.w,
+      ombra: pasta.ombra, chiaro: pasta.chiaro,
       time: time,
       damage: look.luce === "soft" ? 0.24 : look.luce === "dark" ? 0.52 : 0.38,
       scan: 1,
@@ -1066,10 +1084,13 @@
   }
 
   /* ---- le luci, in coordinate uv per lo shader ---------------- */
+  var passo = 0, giroPrec = null;   /* quanto ha camminato la camera: le pozze stanno ferme per terra */
   function lightsUV(k) {
     var out = [], i, L;
-    for (i = 0; i < room.lights.length && out.length < 8; i++) {
-      L = room.lights[i];
+    /* i monitor di Charles illuminano per primi, poi le lampade */
+    var tutte = M.MONITOR ? M.MONITOR.luci(room, cam).concat(room.lights) : room.lights;
+    for (i = 0; i < tutte.length && out.length < 8; i++) {
+      L = tutte[i];
       var sx = (L.x - cam.x) * k / M.GL.w;
       var sy = 1 - (L.y - cam.y) * k / M.GL.h;
       if (sx < -0.4 || sx > 1.4) continue;

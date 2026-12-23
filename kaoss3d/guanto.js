@@ -93,27 +93,43 @@ function forma(tipo, opz) {
   const f = { mano, indice, perno, W, dir }; forme.set(k, f); return f;
 }
 
-/* ---- la manica: lunga 1 lungo y, coi segni delle pieghe ---- */
+/* ---- la manica: lunga 1 lungo y. Non e' un tubo: la stoffa si ammucchia sopra il polso, gira in diagonale attorno al
+   braccio e si tende al gomito; nelle pieghe sta il buio (il colore si scurisce dove la stoffa rientra). Sopra il polsino
+   della camicia, l'orlo del cappotto col cinturino e il bottone; a meta' una fascia di tela stretta con la corda ---- */
 let MAN = null;
+const BENDA = [.150, .128, .096], BENDA2 = [.074, .060, .044], CORDA = [.034, .024, .017], mescola = (a, b, k) => a.map((q, i) => q + (b[i] - q) * Math.max(0, Math.min(1, k)));
 function maniche() {
-  if (MAN) return MAN; const fa = (L, n) => { const B = sacco(); const an = L.map(([y, r, col, pie = 0]) => ({ c: V(0, y, 0), u: V(r, 0, 0), v: V(0, 0, r * .92), col, f: t => 1 + pie * Math.sin(t * 2 + y * 17) * .5 + pie * Math.sin(t * 3 - y * 29) * .4 })); B.pelle(an, n, false); return B.fine(); };
-  const pieghe = (y0, y1, r0, r1, n, amp) => Array.from({ length: n }, (_, i) => { const t = i / (n - 1), y = y0 + (y1 - y0) * t, o = Math.sin(t * n * 1.75) * .3 + Math.sin(t * 23 + 1.3) * .45 + Math.sin(t * 9.1) * .45; return [y, (r0 + (r1 - r0) * t) * (1 + amp * o), LANA.map((q, j) => q + (LANA2[j] - q) * Math.max(0, Math.min(1, -o))), .075]; });
-  MAN = {
-    avambraccio: fa([[-.02, .0275, ROSSO], [.0, .0315, ROSSO], [.045, .0325, ROSSO], [.05, .030, LANA2], [.055, .0395, LANA2], [.06, .0425, LANA], [.115, .0435, LANA], [.12, .0405, LANA2], [.135, .0410, LANA], ...pieghe(.16, 1, .0415, .0575, 24, .038)], 20),
-    omero: fa([...pieghe(0, 1, .060, .080, 14, .03)], 18), gomito: (() => { const B = sacco(); B.palla(V(), V(.0605, 0, 0), V(0, 0, .0585), V(0, .0600, 0), LANA, 16); return B.fine(); })()
-  }; return MAN;
+  if (MAN) return MAN;
+  /* una piega: cresta tonda, solco stretto. Torna 0 (solco) .. 1 (cresta) */
+  const piega = u => 1 - Math.pow(Math.abs(Math.sin(u)), .55), chiude = (y, a, b) => { const t = Math.max(0, Math.min(1, (y - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const stoffa = (y, t, fitte) => {   // quanto rientra la stoffa in quel punto: 0 liscia, 1 in fondo al solco
+    const a = piega(y * 25 + Math.sin(t + .6) * 1.25 + Math.sin(t * 2 + y * 6) * .5) * fitte, d = piega(y * 10.5 - t * .5 + Math.sin(t * 2 - y * 9) * .55) * .62, e = piega(y * 7 + t * 1.0 + 1.7) * .34; return Math.min(1, a * .75 + d + e);
+  };
+  const manica = (y0, y1, n, lati, raggio, fitte, amp) => { const B = sacco(), an = []; for (let i = 0; i <= n; i++) { const y = y0 + (y1 - y0) * i / n, r = raggio(y), k = fitte(y); an.push({ c: V(0, y, 0), u: V(r, 0, 0), v: V(0, 0, r * .93), f: t => 1 + amp * (.42 - stoffa(y, t, k)) + .018 * Math.sin(t * 3 + y * 11), colf: t => mescola(LANA, LANA2, stoffa(y, t, k) * 1.25 - .12) }); } B.pelle(an, lati, false); return B; };
+  const A = manica(.150, 1, 58, 26, y => .0390 + .0095 * chiude(y, .12, .75) + .0045 * Math.exp(-Math.pow((y - .24) * 9, 2)), y => 1.15 - .75 * chiude(y, .2, .8), .150);
+  const giro = (L, n = 22, f) => A.pelle(L.map(([y, r, col, z = 0]) => ({ c: V(0, y, z), u: V(r, 0, 0), v: V(0, 0, r * .93), col, f })), n, false);
+  giro([[-.03, .0268, ROSSO], [-.026, .0312, ROSSO], [.012, .0322, ROSSO], [.030, .0318, mescola(ROSSO, LANA2, .5)], [.034, .0290, LANA2]]);   // il polsino della camicia
+  giro([[.030, .0330, LANA2], [.032, .0402, LANA2], [.040, .0418, LANA], [.112, .0424, LANA], [.119, .0410, LANA2], [.122, .0388, LANA2], [.128, .0402, LANA2], [.152, .0398, LANA]]);   // l'orlo del cappotto, risvoltato
+  giro([[.062, .0420, CUOIO2], [.064, .0446, CUOIO2], [.092, .0448, CUOIO2], [.094, .0420, CUOIO2]]); A.palla(V(.0395, .078, .021), V(.005, 0, .009), V(0, .0088, 0), V(.004, 0, -.002), FERRO, 9);   // il cinturino, e il bottone di ferro
+  for (let i = 0; i < 5; i++) { const y = .405 + i * .034, r = .0482 + .0016 * Math.sin(i * 2.3); const o = i * .9; A.pelle([-.021, -.017, .015, .020].map((q, j) => ({ c: V(0, y + q, 0), u: V(r * (j % 3 ? 1 : .955), 0, 0), v: V(0, 0, r * .93 * (j % 3 ? 1 : .955)), f: t => 1 + .012 * Math.sin(t * 5 + o * 3), colf: t => mescola(BENDA, BENDA2, (j % 3 ? 0 : 1) + .55 * Math.max(0, Math.sin(t * 2 + o * 2.1)) - .1) })), 22, false); }   // la fascia, un giro sull'altro
+  giro([[.443, .0496, CORDA], [.446, .0518, CORDA], [.452, .0518, CORDA], [.455, .0496, CORDA]]); giro([[.502, .0496, CORDA], [.505, .0516, CORDA], [.511, .0516, CORDA], [.514, .0496, CORDA]]);   // la corda che la tiene
+  const O = manica(0, 1, 30, 22, y => .0500 + .0150 * y, () => .55, .11), G = sacco(); G.palla(V(), V(.0512, 0, 0), V(0, 0, .0492), V(0, .0505, 0), LANA, 18);
+  MAN = { avambraccio: A.fine(), omero: O.fine(), gomito: G.fine() }; return MAN;
 }
 
+/* dove nascono le braccia, visti dagli occhi (metri: x a destra, y in alto, z indietro). Quello sinistro sta piu' avanti e piu' in basso:
+   cosi' l'avambraccio entra dal bordo di sotto e arriva alla canna, invece di partire dalla faccia e coprire mezzo schermo */
+const SPALLA_S = [-.150, -.520, -.390], SPALLA_D = [.270, -.470, .040], POLO_S = [-.80, -1.00, .10], POLO_D = [.85, -1.10, .20];
 const Y = V(0, 1, 0), s = V(), w = V(), e = V(), d = V(), pol = V(), q0 = new T.Quaternion(), q1 = new T.Quaternion();
 export function presaArma(parent, x, y, z, tipo = 'stretta', lato = 1, _materiale, opz = {}) {
   const M = pelleGuanto(), f = forma(tipo, opz), man = maniche(), sinistra = tipo === 'appoggio' ? lato > 0 : lato < 0, g = new T.Group(); g.position.set(x, y, z); g.scale.x = lato; parent.add(g); g.name = 'impugnatura in prima persona';
   const mano = new T.Mesh(f.mano, M); g.add(mano); let indice = null; if (f.indice) { indice = new T.Mesh(f.indice, M); indice.position.copy(f.perno); g.add(indice); }
   const av = new T.Mesh(man.avambraccio, M), om = new T.Mesh(man.omero, M), go = new T.Mesh(man.gomito, M); g.add(av, om, go);
   /* due ossa: la spalla sta nel corpo, il gomito in basso e in fuori. Se l'arma e' lontana il braccio si allunga un po' e basta */
-  const BA = .30, BB = .275, k = sinistra ? -1 : 1, dirP = f.dir.clone().negate();
+  const BA = .30, BB = .275, dirP = f.dir.clone().negate();
   g.userData.segui = camera => {
-    s.set(k * .215, -.30, .10); camera.localToWorld(s); g.worldToLocal(s); w.copy(f.W); d.subVectors(s, w); const L = Math.max(.05, d.length()), al = Math.max(1, L / ((BA + BB) * .985)), a = BB * al, b = BA * al; d.divideScalar(L);
-    pol.set(k * .75, -1.25, .25); camera.localToWorld(pol); e.set(0, 0, 0); camera.localToWorld(e); g.worldToLocal(pol); g.worldToLocal(e); pol.sub(e); pol.addScaledVector(d, -pol.dot(d)).normalize();
+    s.set(...(sinistra ? SPALLA_S : SPALLA_D)); camera.localToWorld(s); g.worldToLocal(s); w.copy(f.W); d.subVectors(s, w); const L = Math.max(.05, d.length()), al = Math.max(1, L / ((BA + BB) * .985)), a = BB * al, b = BA * al; d.divideScalar(L);
+    pol.set(...(sinistra ? POLO_S : POLO_D)); camera.localToWorld(pol); e.set(0, 0, 0); camera.localToWorld(e); g.worldToLocal(pol); g.worldToLocal(e); pol.sub(e); pol.addScaledVector(d, -pol.dot(d)).normalize();
     const c = Math.max(-1, Math.min(1, (a * a + L * L - b * b) / (2 * a * L))), h = Math.sqrt(1 - c * c); e.copy(w).addScaledVector(d, a * c).addScaledVector(pol, a * h);
     // l'avambraccio parte dal polso; il primo tratto segue la mano
     d.subVectors(e, w); av.position.copy(w).addScaledVector(dirP, .002); av.scale.set(1, d.length(), 1); q0.setFromUnitVectors(Y, d.normalize()); av.quaternion.copy(q0); go.position.copy(e); d.subVectors(s, e); om.position.copy(e); om.scale.set(1, d.length(), 1); om.quaternion.copy(q1.setFromUnitVectors(Y, d.normalize()));

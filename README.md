@@ -683,6 +683,19 @@ fitti quanto più va forte). Dei giochi a blocchi si sono prese solo le tecniche
 per far sentire la profondità (i piani uno dietro l'altro, le luci che vengono
 dalle cose, i pezzi che si incastrano); il disegno è quello delle terre.
 
+### I monitor di Charles, e le stanze più belle
+In «Chi sono», nel Codice e nel corridoio ci sono dei tubi catodici con dentro la faccia di Charles, la stessa testa 3D di *montatore.exe*, scritta in caratteri. Gli occhi seguono il coniglio e ogni tanto si chiudono.
+
+- `museo/monitor.js`: dove stanno i monitor (`metti`), la cassa dipinta, lo sguardo e le palpebre. Per aggiungerne uno basta una riga in `metti`.
+- `museo/volti-charles.webp`: la testa 3D non si carica nel museo. È fotografata una volta (9 sguardi × 3 altezze × 3 palpebre, 200 KB) da `audio/prova-faccia.html`.
+- `FX.codice` in `museo/fx.js`: riscrive il fotogramma in lettere sulla scheda video. Senza WebGL lo fa `vetri2D`, a mano.
+- `museo/belle.js`: i fondali di «Chi sono», Codice, Archivio, Visual, Illustrazioni e Zona larga. Si dipingono a pezzi una volta sola e poi si incollano. `PASTA` dice, stanza per stanza, quanto è bagnato il pavimento, quanto sbordano le luci e il colore di ombre e luci.
+- L'alone, il rilievo e il pavimento bagnato valgono solo per il museo: pianeta, spiaggia e terza porta usano lo stesso `fx.js` ma restano com'erano.
+
+### Il pianeta sul telefono, e Gabriele
+- `pianeta/tocco.js`: levetta, disco con l'oggetto in mano, salto, zaino, mappa; si scava e si costruisce toccando il mondo.
+- `pianeta/primogenito.js`: il bambino ombra. Si incontra dal secondo giorno, solo nelle terre dell'orrore mai viste, che piange. Muta col passare del gioco; non ha bocca e non ci sono scritte: il nome compare solo quando è completo.
+
 ### Il vetro: un solo tubo per tutto il sito
 
 Le sezioni giocabili — le terre, la spiaggia onirica, la terza porta e il cosmo —

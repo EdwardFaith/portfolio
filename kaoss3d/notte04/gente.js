@@ -29,7 +29,7 @@ function corpo() {
 }
 /* ossa: 13 il fiore dei civili (cresce) · 14 la testa dei civili (sparisce) · 0 busto · 1 testa · 2/3 braccio sx/dx · 4/5 avambraccio · 6/7 coscia · 8/9 stinco · 10 cosa in mano (dx) · 11 niente ossa · 12 petali */
 const NERO = [30, 30, 34], PELLE = [38, 37, 42];
-function fMargherita(hi) {
+export function fMargherita(hi) {
   const B = corpo(), q = hi ? 9 : 6;
   B.sfera(0, .98, 0, .16, PELLE, 0, 0, [1.1, .85, .85], q); B.tubo(0, 1.24, 0, .2, .13, .5, PELLE, 0, 0, q); B.sfera(0, 1.46, 0, .2, PELLE, 0, 0, [1.05, .5, .75], q);
   for (const k of [-1, 1]) {
@@ -106,6 +106,7 @@ export function creaGente(g, L, hi, MAX) {
     void gy(inout vec3 p,inout vec3 n,float a){float c=cos(a),s=sin(a);p.xz=mat2(c,-s,s,c)*p.xz;n.xz=mat2(c,-s,s,c)*n.xz;}
     void main(){
       vec3 p=position,n=normal;float f=aQ.x,v=aQ.y,at=aQ.z,ca=aQ.w,o=floor(aO+.01),pz=floor((aO-o)*20.+.5),se=aT.w,ba=aB.x,sd=aB.y;vC=aC;
+      if(aB.z>1.5){if((aB.z<2.5)==(o>=6.&&o<=9.)){gl_Position=vec4(2.,2.,2.,1.);return;}}         // strappato in due: 2 il sopra, 3 le gambe
       if(pz>.5){float si=1.,t=fract(se*5.13);                                             // il guardaroba: ognuno mostra il suo
         if(pz<1.5)si=step(t,.34);else if(pz<2.5)si=step(.72,t);else if(pz<3.5)si=step(.34,t)*step(t,.56);else if(pz<4.5)si=step(.55,fract(se*11.7));else if(pz<5.5)si=step(.56,t)*step(t,.72);else if(pz<6.5)si=step(.42,fract(se*7.9))*(1.-sd);else if(pz<7.5)si=step(.6,fract(se*17.3));else si=step(.8,fract(se*23.9))*step(t,.72);
         if(si<.5){gl_Position=vec4(2.,2.,2.,1.);return;}}
@@ -143,6 +144,7 @@ export function creaGente(g, L, hi, MAX) {
       }
       // la caduta: ruota sui piedi, all'indietro o in avanti
       gx(p,n,-ca*1.5*(fract(aT.w*7.)>.5?1.:-.98),vec3(0.));p.y+=ca*.13;
+      if(abs(aB.w)>.001)gx(p,n,aB.w,vec3(0.));                                                  // in mano a qualcuno, o per aria: si piega di quanto lo tengono
       p*=aT.x;gy(p,n,aP.w);p+=aP.xyz;
       vP=p;vN=n;vX=vec2(aT.y,ca);
       vec3 K=aK.rgb;if(aC.a<-.5){vec3 pk=fract(se*vec3(31.7,31.7,31.7)).x<.5?vec3(.62,.36,.24):fract(se*31.7)<.8?vec3(.40,.21,.13):vec3(.20,.10,.06);vec3 hr=fract(se*13.3)<.4?vec3(.035,.026,.02):fract(se*13.3)<.7?vec3(.12,.06,.03):fract(se*13.3)<.85?vec3(.34,.32,.30):vec3(.36,.20,.07);vec3 pt=fract(se*19.1)<.35?vec3(.05,.06,.09):fract(se*19.1)<.7?vec3(.13,.10,.07):vec3(.10,.105,.085);vC.rgb*=aC.a>-1.5?pk*3.2:aC.a>-2.5?hr*7.:pt*6.6;vC.a=aC.a>-1.5?.03:0.;}
@@ -156,7 +158,7 @@ export function creaGente(g, L, hi, MAX) {
     void main(){
       vec3 V=normalize(vP-uCam),n=normalize(vN);if(dot(n,V)>0.)n=-n;
       vec3 lu=neon(vP,n)*(.5+.5*max(0.,n.y+.3))+cielo(n)*1.6;vec3 c=vC.rgb*lu*1.9;
-      float r=pow(1.-max(0.,-dot(V,n)),2.6);vec3 lato=normalize(vec3(-V.z,.35,V.x));
+      float r=pw(1.-max(0.,-dot(V,n)),2.6);vec3 lato=normalize(vec3(-V.z,.35,V.x));
       c+=(luceQui(vP.xz+n.xz*3.5).rgb*1.5+coloreAria(n)*2.2)*r*(.45+.4*max(0.,dot(n,lato)))*mix(.3,1.,uNotte);      // il controluce: stacca le sagome dal buio
       c+=vC.rgb*vC.a*3.4*(1.-vX.y*.8);
       c=mix(c,vec3(2.4,1.7,1.4),vX.x*.7);
@@ -168,13 +170,14 @@ export function creaGente(g, L, hi, MAX) {
     geo.instanceCount = 0; const m = new T.Mesh(geo, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.raycast = () => { }; m.visible = false; m.renderOrder = -1; if (riflette) m.layers.enable(1); g.add(m); let n = 0;
     return {
       m, azzera() { n = 0; },
-      metti(x, y, z, yaw, fase, corsa, att, cade, sc, lampo, testa, seme, r = 1, gg = 1, b = 1, ira = 0, balla = 0, siede = 0, fiore = 0) {
-        if (n >= max) return; const i = n++ * 4; let a = at.aP.array; a[i] = x; a[i + 1] = y; a[i + 2] = z; a[i + 3] = yaw; a = at.aQ.array; a[i] = fase; a[i + 1] = corsa; a[i + 2] = att; a[i + 3] = cade; a = at.aT.array; a[i] = sc; a[i + 1] = lampo; a[i + 2] = testa; a[i + 3] = seme; a = at.aK.array; a[i] = r; a[i + 1] = gg; a[i + 2] = b; a[i + 3] = ira; a = at.aB.array; a[i] = balla; a[i + 1] = siede; a[i + 2] = fiore;
+      metti(x, y, z, yaw, fase, corsa, att, cade, sc, lampo, testa, seme, r = 1, gg = 1, b = 1, ira = 0, balla = 0, siede = 0, fiore = 0, piega = 0) {
+        if (n >= max) return; const i = n++ * 4; let a = at.aP.array; a[i] = x; a[i + 1] = y; a[i + 2] = z; a[i + 3] = yaw; a = at.aQ.array; a[i] = fase; a[i + 1] = corsa; a[i + 2] = att; a[i + 3] = cade; a = at.aT.array; a[i] = sc; a[i + 1] = lampo; a[i + 2] = testa; a[i + 3] = seme; a = at.aK.array; a[i] = r; a[i + 1] = gg; a[i + 2] = b; a[i + 3] = ira; a = at.aB.array; a[i] = balla; a[i + 1] = siede; a[i + 2] = fiore; a[i + 3] = piega;
       },
       invia() { geo.instanceCount = n; m.visible = n > 0; if (n) for (const k in at) { at[k].clearUpdateRanges(); at[k].addUpdateRange(0, n * 4); at[k].needsUpdate = true; } }
     };
   }
-  return { margherite: folla(fMargherita(hi), MAX.nemici, hi), guardie: folla(fGuardia(hi), MAX.nemici, hi), passanti: folla(fPassante(hi), hi ? 26 : 9, false), lontani: folla(fPassante(hi, true), MAX.passanti, true), droni: folla(fDrone(hi), MAX.nemici, hi), torrette: folla(fTorretta(), 16, false), gigante: folla(fGigante(), 1, true) };
+  return { margherite: folla(fMargherita(hi), MAX.nemici, hi), guardie: folla(fGuardia(hi), MAX.nemici, hi), passanti: folla(fPassante(hi), hi ? 26 : 9, false), lontani: folla(fPassante(hi, true), MAX.passanti, true), droni: folla(fDrone(hi), MAX.nemici, hi), torrette: folla(fTorretta(), 16, false), gigante: folla(fGigante(), 1, true),
+    campioni: folla(fMargherita(false), 12, false), incompiuti: folla(fGigante(), 2, false) };   // nella Edward Industries: chi sta nelle vasche, e i giganti mai finiti
 }
 
 /* =========================================================
@@ -212,7 +215,7 @@ export function creaEffetti(g, L, hi, terra) {
       if(aV.z>.5&&aV.z<1.5){p+=vec3(position.x,0.,position.y)*aV.x*k;mv=modelViewMatrix*vec4(p,1.);}else{mv=modelViewMatrix*vec4(p,1.);mv.xy+=position.xy*aV.x*(aV.z>1.5?1.:.45+.55*sqrt(clamp(k,0.,1.)));}
       gl_Position=projectionMatrix*mv;if(k>1.||k<0.)gl_Position=vec4(2.,2.,2.,1.);}`, /* glsl */`
     varying vec2 vQ; varying vec4 vC; varying vec2 vK;
-    void main(){float r=length(vQ);if(r>1.)discard;float a;if(vK.y>.5&&vK.y<1.5)a=smoothstep(.72,.95,r)*smoothstep(1.,.96,r)*(1.-vK.x)*1.6;else{float g=texture2D(uGrana,vQ*.35+vC.a).r;a=pow(1.-r,1.6)*(1.-vK.x)*(.5+g);if(vK.y<.5)a+=smoothstep(.12,0.,abs(r-vK.x*.95))*(1.-vK.x)*.5*g;}
+    void main(){float r=length(vQ);if(r>1.)discard;float a;if(vK.y>.5&&vK.y<1.5)a=smoothstep(.72,.95,r)*smoothstep(1.,.96,r)*(1.-vK.x)*1.6;else{float g=texture2D(uGrana,vQ*.35+vC.a).r;a=pw(1.-r,1.6)*(1.-vK.x)*(.5+g);if(vK.y<.5)a+=smoothstep(.12,0.,abs(r-vK.x*.95))*(1.-vK.x)*.5*g;}
       gl_FragColor=vec4(vC.rgb*a*2.2,1.);}`, { transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }), 8);
   /* i tratti: scie dei colpi, raggi. da aN a aV in un istante; aK colore, w durata */
   const tratti = serie(64, ['aN', 'aV', 'aK'], L.mat('tratti', /* glsl */`
@@ -224,7 +227,7 @@ export function creaEffetti(g, L, hi, terra) {
     attribute vec4 aN,aV; uniform float uT; varying vec2 vQ,vS; varying vec3 vP;
     void main(){float t=uT-aN.w,s=aV.x*sqrt(clamp(t*1.4,0.,1.)),c=cos(aV.y),i=sin(aV.y);vQ=position.xy;vS=vec2(aV.z,aV.y);vec2 q=mat2(c,i,-i,c)*position.xy*s;vP=aN.xyz+vec3(q.x,.015+.012*fract(aV.y*3.),q.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(vP,1.);if(t<0.||t>80.)gl_Position=vec4(2.,2.,2.,1.);}`, /* glsl */`
     varying vec2 vQ,vS; varying vec3 vP;
-    void main(){float g=texture2D(uGrana,vQ*.22+vS.y).r,r=length(vQ)+(.55-g)*1.1;float a=smoothstep(.72,.6,r);if(a<.02)discard;vec3 V=normalize(vP-uCam);vec3 c=vS.x>.5?vec3(.006):vec3(.09,.002,.003)*(neon(vP,vec3(0.,1.,0.))*1.4+.12);c+=luceQui(vP.xz-V.xz*-4.).rgb*.18*pow(1.-max(0.,-V.y),2.)*(1.-vS.x);gl_FragColor=vec4(aria(c,vP),a*(vS.x>.5?.7:.92));}`, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: T.DoubleSide }), 2);
+    void main(){float g=texture2D(uGrana,vQ*.22+vS.y).r,r=length(vQ)+(.55-g)*1.1;float a=smoothstep(.72,.6,r);if(a<.02)discard;vec3 V=normalize(vP-uCam);vec3 c=vS.x>.5?vec3(.006):vec3(.09,.002,.003)*(neon(vP,vec3(0.,1.,0.))*1.4+.12);c+=luceQui(vP.xz-V.xz*-4.).rgb*.18*pw(1.-max(0.,-V.y),2.)*(1.-vS.x);gl_FragColor=vec4(aria(c,vP),a*(vS.x>.5?.7:.92));}`, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: T.DoubleSide }), 2);
 
   const lanciati = [], E = {};
   E.terra = () => { };

@@ -18,11 +18,11 @@ const SALVA = 'kaoss/opzioni';
 
 export function creaMenu(ctx, D) {
   const { viaggio, camera, mix, dom, touch, zona, nomeZona, qualita, vaiCorridoio, schermataSu, mete, vai } = D;
-  const BASE = { volume: 100, muto: false, sens: 1, invY: false, fov: Math.round(camera.fov), ondeggia: true, qualita: 'auto', giro: false };
+  const BASE = { volume: 100, muto: false, sens: 1, invY: false, fov: Math.round(camera.fov), ondeggia: true, qualita: 'auto', giro: false, comandi: '', tasti: 1, assist: true, sensG: 1.4 };   // comandi: '' finche' non si sceglie (comandi.js)
   const O = Object.assign({}, BASE);
   try { Object.assign(O, JSON.parse(localStorage.getItem(SALVA) || '{}')); } catch (e) { }
   const salva = () => { try { localStorage.setItem(SALVA, JSON.stringify(O)); } catch (e) { } };
-  ctx.opz = O;
+  ctx.opz = O; ctx.opzSalva = () => salva();
   ctx.menuZona = ctx.menuZona || {};   // le stanze aggiungono le loro pagine: ctx.menuZona[zona] = [{ id, nome, disegna(el) }]
 
   /* ---------------- applicare le opzioni ---------------- */
@@ -70,7 +70,8 @@ export function creaMenu(ctx, D) {
     volume();
     viaggio.st.sensU = O.sens; viaggio.st.invY = O.invY;
     fov(); qualita(O.qualita);
-    if (touch && !O.giro) viaggio.disableGyro();   // riacceso solo dal menu (un tocco: sugli iPhone il permesso vuole un gesto)
+    viaggio.st.sensG = O.sensG; O.giro = O.comandi === 'giro';
+    if (touch && ctx.comandi) { ctx.comandi.tipo = O.giro ? 'giro' : 'classico'; ctx.comandi.misura(); if (!O.giro) viaggio.disableGyro(); }   // riacceso solo dal menu (un tocco: sugli iPhone il permesso vuole un gesto)
     const b = document.getElementById('suono'); if (b) b.textContent = O.muto ? 'suono: no' : 'suono: sì';
   }
 
@@ -228,13 +229,15 @@ export function creaMenu(ctx, D) {
     const z = zona(), A = ctx.__armeria, armi = A && A.visibile;
     let h = '<h2>Comandi</h2>';
     if (touch) {
-      h += '<h3>muoversi</h3>' + tasti([['levetta', 'camminare (spingi di più: corri)'], ['dito', 'guardarti intorno'], ['telefono', 'guardarti intorno col giroscopio (si spegne nelle opzioni)'], ['tocco', 'usare le cose da vicino'], ['❚❚', 'questo menu']]);
-      if (armi) h += '<h3>combattere</h3>' + tasti([['tocco', 'sparare dove tocchi'], ['mirino', 'mirare'], ['mano', 'pugno · tenuto: afferra'], ['↻', 'ricaricare']]);
-      if (z === 'fuori') h += '<h3>il mondo fuori</h3>' + tasti([['SALTA', 'saltare · due volte: più in alto'], ['SCATTO', 'scansarsi: mentre scatti non ti colpiscono'], ['GANCIO', 'compare quando guardi un aggancio: ti tira sui tetti'], ['USA', 'ripetitori, casse, negozio, porte'], ['TORRETTA', 'mettere quella che hai comprato o trovato'], ['mappa', 'tocca la mappa: da lì torni nei posti che hai liberato']]);
+      const G = O.comandi === 'giro';
+      h += '<h3>muoversi</h3>' + tasti([['levetta', 'camminare · in fondo: corri · spinta fino al lucchetto resta a correre da sola'], G ? ['telefono', 'muovilo per guardarti intorno'] : ['trascina', 'a destra, ovunque: ti guardi intorno'], ...(G ? [['strisciata', 'gira la visuale di colpo']] : []), ['USA', 'compare davanti alle cose da usare, e dice quali'], ['☰', 'questo menu']]);
+      if (armi) h += '<h3>combattere</h3>' + tasti([G ? ['tocco', 'spari dove hai toccato · dito giù: a ripetizione'] : ['FUOCO', 'il tasto grande · tenuto: a ripetizione · trascinalo: tieni la mira'], ['MIRA', 'mirare · di nuovo: smetti'], ['RICARICA', 'compare quando manca qualche colpo'], ['l\'arma', 'in basso: tocco la prossima · tenuta: scegli'], ['AFFERRA', 'prendi chi hai davanti · poi: lancialo · tenuto: strappalo']]);
+      if (z === 'fuori') h += '<h3>il mondo fuori</h3>' + tasti([['SALTA', 'saltare · due volte: più in alto'], ['SCATTO', 'scansarsi: mentre scatti non ti colpiscono'], ['GANCIO', 'compare quando guardi un aggancio: ti tira sui tetti'], ['TORRETTA', 'mettere quella che hai comprato o trovato'], ['mappa', 'tocca la mappa: da lì torni nei posti che hai liberato']]);
+      h += '<p style="font-size:14px;opacity:.6">classico o giroscopio, e la grandezza dei tasti: nelle opzioni.</p>';
       return h;
     }
     h += '<h3>muoversi</h3>' + tasti([['mouse', 'guardarti intorno'], ['W A S D / frecce', 'camminare'], ['Shift', 'correre'], [z === 'fuori' ? 'frecce' : 'Q / E', z === 'fuori' ? 'camminare anche così' : 'girarti'], ['clic', 'usare quello che hai al centro'], ['Esc', 'questo menu']]);
-    if (armi || z === 'fuori' || z === 'gioco2' || z === 'bunker') h += '<h3>combattere</h3>' + tasti([['clic', 'sparare · colpire'], ['tasto destro / C', 'mirare'], ['R', 'ricaricare'], ['1 – 9 / rotella', 'cambiare arma'], ['G', 'pugno (tre di fila: la spinta) · tenuto: afferra'], ['G guardando giù', 'pestone · con uno in mano: lo schianti'], ['clic con uno in mano', 'lo strappi in due']]);
+    if (armi || z === 'fuori' || z === 'gioco2') h += '<h3>combattere</h3>' + tasti([['clic', 'sparare · colpire'], ['tasto destro / C', 'mirare'], ['R', 'ricaricare'], ['1 – 9 / rotella', 'cambiare arma'], ['G', 'pugno (tre di fila: la spinta) · tenuto: afferra'], ['G guardando giù', 'pestone · con uno in mano: lo schianti'], ['clic con uno in mano', 'lo strappi in due']]);
     if (z === 'fuori') h += '<h3>il mondo fuori</h3>' + tasti([['Spazio', 'saltare · due volte: più in alto · contro un bordo: ci si tira su'], ['Q', 'scatto: mentre scatti non ti colpiscono'], ['E', 'il gancio, quando guardi un aggancio azzurro'], ['F', 'ripetitori, casse, negozio, porte'], ['B', 'mettere una torretta'], ['M', 'la mappa: da lì torni nei posti che hai liberato']]);
     if (z === 'gioco2') h += '<h3>lucidus</h3>' + tasti([['Spazio', 'salire, scavalcare'], ['F', 'il negozio dell\'uomo lanterna'], ['B', 'costruire'], ['V', 'mettere'], ['M', 'la mappa'], ['T', 'la torcia']]);
     if (z === 'gioco1') h += '<h3>il fanciullo</h3>' + tasti([['Spazio / F', 'il fendente']]);
@@ -245,7 +248,15 @@ export function creaMenu(ctx, D) {
     const sl = (id, min, max, step, v, fmt) => `<input type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-o="${id}" aria-label="${id}"><output>${fmt(v)}</output>`;
     const sn = (id, v) => `<button class="mk-sino${v ? ' si' : ''}" data-o="${id}" role="switch" aria-checked="${v}"></button>`;
     const q = ['auto', 'alta', 'media', 'bassa'];
-    let h = '<h2>Opzioni</h2><h3>suono</h3>';
+    let h = '<h2>Opzioni</h2>';
+    if (touch) {
+      h += '<h3>comandi</h3>' + r('comandi', 'come si gioca', `<div class="mk-scelte">${[['classico', 'classico'], ['giro', 'giroscopio']].map(([k, n]) => `<button data-c="${k}" class="${(O.comandi || 'classico') === k ? 'si' : ''}">${n}</button>`).join('')}</div>`);
+      h += `<p style="font-size:14px;opacity:.6">${O.comandi === 'giro' ? 'muovi il telefono per guardare; tocchi, e spari dove hai toccato.' : 'levetta a sinistra, trascini a destra per guardare, tasto per sparare. niente giroscopio.'}</p>`;
+      h += r('tasti', 'grandezza dei tasti', sl('tasti', 0.8, 1.35, 0.05, O.tasti, v => Math.round(v * 100) + '%'));
+      if (O.comandi === 'giro') h += r('sensG', 'quanto gira il giroscopio', sl('sensG', 0.6, 3, 0.1, O.sensG, v => (+v).toFixed(1)));
+      else h += r('assist', 'la mira aiuta un poco', sn('assist', O.assist));
+    }
+    h += '<h3>suono</h3>';
     h += r('volume', 'volume', sl('volume', 0, 150, 5, O.volume, v => v + '%'));
     h += r('muto', 'muto', sn('muto', O.muto));
     h += '<h3>visuale</h3>';
@@ -253,7 +264,6 @@ export function creaMenu(ctx, D) {
     h += r('invY', 'inverti su e giù', sn('invY', O.invY));
     h += r('fov', 'campo visivo', sl('fov', 55, 100, 1, O.fov, v => v + '°'));
     h += r('ondeggia', 'il passo muove la visuale', sn('ondeggia', O.ondeggia));
-    if (touch) h += r('giro', 'giroscopio (muovi il telefono per guardare)', sn('giro', O.giro));
     h += '<h3>grafica</h3>';
     h += r('qualita', 'qualità', `<div class="mk-scelte">${q.map(x => `<button data-q="${x}" class="${O.qualita === x ? 'si' : ''}">${x}</button>`).join('')}</div>`);
     h += '<p style="font-size:14px;opacity:.5">auto: si abbassa da sola se il gioco rallenta.</p>';
@@ -264,12 +274,13 @@ export function creaMenu(ctx, D) {
     $p.querySelectorAll('input[type=range]').forEach(i => {
       const out = i.nextElementSibling, k = i.dataset.o;
       const pinta = () => i.style.setProperty('--k', ((i.value - i.min) / (i.max - i.min) * 100) + '%'); pinta();
-      i.addEventListener('input', () => { O[k] = +i.value; out.textContent = k === 'volume' ? i.value + '%' : k === 'fov' ? i.value + '°' : (+i.value).toFixed(2); pinta(); if (k === 'volume') volume(); else applica(); salva(); });
+      i.addEventListener('input', () => { O[k] = +i.value; out.textContent = k === 'volume' ? i.value + '%' : k === 'tasti' ? Math.round(i.value * 100) + '%' : k === 'fov' ? i.value + '°' : (+i.value).toFixed(2); pinta(); if (k === 'volume') volume(); else applica(); salva(); });
       i.addEventListener('change', () => { if (k === 'volume') volume(); });
     });
-    $p.querySelectorAll('.mk-sino').forEach(b => b.addEventListener('click', () => { const k = b.dataset.o; O[k] = !O[k]; b.classList.toggle('si', O[k]); b.setAttribute('aria-checked', O[k]); if (k === 'giro' && O.giro) viaggio.riaccendiGyro(); applica(); salva(); }));
-    $p.querySelectorAll('.mk-scelte button').forEach(b => b.addEventListener('click', () => { O.qualita = b.dataset.q; $p.querySelectorAll('.mk-scelte button').forEach(x => x.classList.toggle('si', x === b)); applica(); salva(); }));
-    const rip = $p.querySelector('[data-ripristina]'); if (rip) rip.addEventListener('click', () => { Object.assign(O, BASE); applica(); salva(); mostra('opzioni'); });
+    $p.querySelectorAll('.mk-sino').forEach(b => b.addEventListener('click', () => { const k = b.dataset.o; O[k] = !O[k]; b.classList.toggle('si', O[k]); b.setAttribute('aria-checked', O[k]); applica(); salva(); }));
+    $p.querySelectorAll('.mk-scelte button[data-c]').forEach(b => b.addEventListener('click', () => { O.comandi = b.dataset.c; applica(); salva(); ctx.comandi && ctx.comandi.usaTipo(O.comandi, true); mostra('opzioni'); }));
+    $p.querySelectorAll('.mk-scelte button[data-q]').forEach(b => b.addEventListener('click', () => { O.qualita = b.dataset.q; $p.querySelectorAll('.mk-scelte button[data-q]').forEach(x => x.classList.toggle('si', x === b)); applica(); salva(); }));
+    const rip = $p.querySelector('[data-ripristina]'); if (rip) rip.addEventListener('click', () => { Object.assign(O, BASE, { comandi: O.comandi }); applica(); salva(); mostra('opzioni'); });
   }
   function qui() {
     const z = zona(), extra = (ctx.menuZona[z] || []).find(p => p.riassunto);

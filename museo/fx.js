@@ -6,7 +6,12 @@
      MERGE    scenografia + schermi + nebbia volumetrica fbm +
               coni di luce additivi.
      COMPOSIT il velo VHS su tutto: aberrazione radiale, scanline,
-              grana, polvere, strappi, vignetta.
+              grana, polvere, strappi, vignetta — e il pavimento
+              bagnato, che restituisce la stanza a rovescio.
+     CODICE   la faccia di Charles riscritta in caratteri: un
+              rettangolo per monitor (vedi monitor.js).
+     ALONE    il chiarore attorno alle luci: un quarto di schermo,
+              due sfocature, e si somma.
    Le luci sono un array di 8: (x, y, raggio, intensità) in uv.
    ============================================================ */
 (function (root) {
@@ -25,7 +30,9 @@ float fbm(vec2 p){
   float v = 0.0, a = 0.5;
   for (int i = 0; i < 5; i++){ v += a * vnoise(p); p *= 2.02; a *= 0.5; }
   return v;
-}`;
+}
+/* la stessa nebbia con tre strati: a occhio è uguale, e costa la metà */
+float fbm3(vec2 p){ return 0.52 * vnoise(p) + 0.27 * vnoise(p * 2.02) + 0.17 * vnoise(p * 4.08); }`;
 
   /* ---- CRT: il vetro del monitor ------------------------------ */
   var CRT = `#version 300 es
@@ -80,7 +87,7 @@ precision highp float;
 in vec2 vUV; out vec4 o;
 uniform sampler2D uScene, uScreens;
 uniform vec2 uRes; uniform float uTime;
-uniform vec3 uFogCol; uniform float uFog, uFlick;
+uniform vec3 uFogCol; uniform float uFog, uFlick, uLuce;
 uniform vec4 uLights[8]; uniform vec3 uLightCol[8]; uniform int uLightN;
 ${HASH}
 void main(){
@@ -90,12 +97,23 @@ void main(){
 
   // coni di luce: alone additivo, come fari nella polvere
   vec3 glow = vec3(0.0);
+  /* il rilievo: la pendenza del disegno fa da forma, e le luci la
+     accendono di lato — muro, cavi e cornici smettono di essere piatti */
+  vec2 e1 = 1.6 / uRes;
+  vec3 kl = vec3(0.35, 0.45, 0.20);
+  vec2 slope = vec2(dot(texture(uScene, uv + vec2(e1.x, 0.0)).rgb - texture(uScene, uv - vec2(e1.x, 0.0)).rgb, kl),
+                    dot(texture(uScene, uv + vec2(0.0, e1.y)).rgb - texture(uScene, uv - vec2(0.0, e1.y)).rgb, kl));
+  vec3 nrm = normalize(vec3(-slope * 5.0, 1.0));
+  vec3 lit = vec3(0.0);
   for (int i = 0; i < 8; i++){
     if (i >= uLightN) break;
     vec4 L = uLights[i];
     vec2 d = (uv - L.xy) * vec2(uRes.x / max(uRes.y, 1.0), 1.0);
     float f = pow(clamp(1.0 - length(d) / max(L.z, 0.001), 0.0, 1.0), 2.4);
     glow += uLightCol[i] * f * L.w;
+    vec3 ld = normalize(vec3(-d, 0.22));
+    float f2 = pow(clamp(1.0 - length(d) / max(L.z * 1.35, 0.001), 0.0, 1.0), 1.5);
+    lit += uLightCol[i] * f2 * L.w * max(dot(nrm, ld), 0.0);
   }
   /* niente latte: l'additivo si comprime sui mezzi toni invece di
      sommarsi fino al bianco quando le luci si sovrappongono */
@@ -103,13 +121,18 @@ void main(){
   vec3 add = g / (1.0 + g);
 
   // nebbia volumetrica: due strati di fbm che scorrono, più densa in basso
-  float fogN = fbm(vec2(uv.x * 2.6 + uTime * 0.02, uv.y * 1.7 - uTime * 0.035));
-  float drift = fbm(vec2(uv.x * 6.0 - uTime * 0.06, uv.y * 4.0 + uTime * 0.01));
+  float fogN = fbm3(vec2(uv.x * 2.6 + uTime * 0.02, uv.y * 1.7 - uTime * 0.035));
+  float drift = vnoise(vec2(uv.x * 6.0 - uTime * 0.06, uv.y * 4.0 + uTime * 0.01));
   float dens = uFog * (0.55 + 0.45 * fogN) * (0.5 + 0.6 * (1.0 - uv.y));
   vec3 fogc = uFogCol * (0.6 + 0.4 * drift);
 
   /* la foschia è nell'aria, non dentro al vetro: i monitor la
      prendono solo per un quinto, altrimenti si leggeva il nulla */
+  if (uLuce >= 0.0) {
+    vec3 ql = lit * 3.4 * uLuce;
+    scene *= 0.86 + ql / (1.0 + ql * 0.62);
+    add *= mix(1.0, uLuce, 0.8);
+  }
   scene = mix(scene, fogc, clamp(dens, 0.0, 0.64)) + add;
   vec3 glass = mix(scr.rgb, fogc, clamp(dens * 0.2, 0.0, 0.18)) + add * 0.55;
 
@@ -127,7 +150,9 @@ void main(){
 precision highp float;
 in vec2 vUV; out vec4 o;
 uniform sampler2D uTex;
-uniform vec2 uRes; uniform float uTime, uDamage, uScan, uGrain, uVig, uDesat, uZoom;
+uniform sampler2D uAlone;
+uniform vec2 uRes; uniform float uTime, uDamage, uScan, uGrain, uVig, uDesat, uZoom, uBloom, uSuolo, uLucido, uPasso;
+uniform vec3 uOmbra, uChiaro;
 ${HASH}
 void main(){
   vec2 uv = vUV;
@@ -151,10 +176,29 @@ void main(){
   c.g = texture(uTex, uv).g;
   c.b = texture(uTex, uv - dir * ab).b;
 
-  // un filo di bloom
+  /* il pavimento bagnato: sotto la riga del suolo si vede la stanza a
+     testa in giù, mossa, sfocata sempre di più, e più forte vicino al
+     muro. Il disegno del pavimento la rompe: dove è chiaro specchia */
+  if (uLucido > 0.0 && uv.y < uSuolo){
+    float dg = uSuolo - uv.y;
+    float on = vnoise(vec2(uv.x * 34.0 + uPasso * 34.0, dg * 190.0)) - 0.5;
+    float on2 = vnoise(vec2(uv.x * 9.0 + uPasso * 9.0, dg * 26.0 - uTime * 0.12)) - 0.5;
+    vec2 mu = vec2(uv.x + on * (0.002 + dg * 0.05) + on2 * 0.006, uSuolo + dg * 1.25);
+    float sf = 0.002 + dg * 0.085;
+    vec3 rif = texture(uTex, mu).rgb * 0.40 + texture(uTex, mu + vec2(0.0, sf)).rgb * 0.24
+             + texture(uTex, mu - vec2(0.0, min(sf, dg))).rgb * 0.20 + texture(uAlone, mu).rgb * 1.1;
+    float pozza = smoothstep(0.30, 0.72, fbm3(vec2(uv.x * 3.2 + uPasso * 3.2, dg * 9.0)));
+    c = c * (1.0 - 0.18 * uLucido) + rif * uLucido * (0.34 + 0.66 * pozza) * exp(-dg * 6.5);
+  }
+  // l'alone delle luci
+  c += texture(uAlone, uv).rgb * uBloom;
+
+  // un filo di bloom, per chi non ha l'alone (il pianeta, la spiaggia, la terza porta)
+  if (uBloom <= 0.0) {
   vec3 bl = texture(uTex, uv + vec2(0.004, 0.0)).rgb + texture(uTex, uv - vec2(0.004, 0.0)).rgb
           + texture(uTex, uv + vec2(0.0, 0.004)).rgb + texture(uTex, uv - vec2(0.0, 0.004)).rgb;
   c += max(bl * 0.25 - 0.20, 0.0) * 0.55;
+  }
 
   // scanline interlacciate e flicker di quadro
   c *= mix(1.0, 0.90 + 0.10 * sin(uv.y * uRes.y * 1.5708 + uTime * 2.0), uScan);
@@ -165,10 +209,19 @@ void main(){
   float dust = step(0.99965, h(floor(uv * uRes * 0.6) + floor(uTime * 3.0)));
   c = mix(c, vec3(0.86, 0.84, 0.78), dust * 0.5 * uDamage);
 
+  // la pasta della pellicola: ombre di un colore, luci di un altro
+  if (uBloom > 0.0) {
+  float lm = dot(c, vec3(0.299, 0.587, 0.114));
+  c *= mix(uOmbra, uChiaro, smoothstep(0.02, 0.55, lm));
+  c = mix(c, c * c * (3.0 - 2.0 * min(c, vec3(1.0))), 0.22);
+
+  c -= max(c - 0.80, 0.0) * 0.45;      // la spalla: i bianchi non bruciano
+  }
+
   // vignetta, neri alzati, un filo di desaturazione
   vec2 q = uv * (1.0 - uv.yx);
   float vig = pow(clamp(q.x * q.y * 16.0, 0.0, 1.0), uVig);
-  c *= 0.35 + 0.85 * vig;
+  c *= uBloom > 0.0 ? 0.42 + 0.78 * vig : 0.35 + 0.85 * vig;
   c = mix(c, vec3(dot(c, vec3(0.299, 0.587, 0.114))), uDesat);
   c = max(c, vec3(0.012, 0.012, 0.016));
 
@@ -185,10 +238,115 @@ uniform sampler2D uTex;
 void main(){
   vec4 c = texture(uTex, vUV);
   if (c.a < 0.004) discard;
-  o = vec4(c.rgb, c.a);
+  o = vec4(c.rgb * 0.80, c.a);   // un filo sotto: così la spalla del composito non gli mangia il muso
 }`;
 
-  var pCrt = null, pMerge = null, pComp = null, pOver = null;
+  /* ---- CODICE: un volto, scritto a caratteri -------------------
+     uVolti: 9 colonne (dove guarda) × 9 righe (3 altezze × 3 palpebre).
+     uFont: una fila di lettere, dalla più vuota alla più piena. */
+  var CODICE = `#version 300 es
+precision highp float;
+in vec2 vUV; out vec4 o;
+uniform sampler2D uVolti, uFont;
+uniform vec2 uRes, uGuarda, uSposta;
+uniform float uTime, uPower, uLid, uCols, uZoom, uSeme, uGlifi;
+${HASH}
+vec3 foto(vec2 q, float c, float r){
+  vec2 a = (vec2(c, r * 3.0 + uLid) + clamp(q, 0.012, 0.988)) / 9.0;
+  return texture(uVolti, vec2(a.x, 1.0 - a.y)).rgb;
+}
+/* fra uno sguardo e l'altro si passa sfumando: gli occhi scorrono */
+vec3 volto(vec2 q){
+  float c = clamp(uGuarda.x * 0.5 + 0.5, 0.0, 1.0) * 8.0, r = clamp(uGuarda.y * 0.5 + 0.5, 0.0, 1.0) * 2.0;
+  float c0 = min(floor(c), 7.0), r0 = min(floor(r), 1.0);
+  float fc = smoothstep(0.25, 0.75, c - c0), fr = smoothstep(0.3, 0.7, r - r0);
+  return mix(mix(foto(q, c0, r0), foto(q, c0 + 1.0, r0), fc), mix(foto(q, c0, r0 + 1.0), foto(q, c0 + 1.0, r0 + 1.0), fc), fr);
+}
+void main(){
+  vec2 p = vec2(vUV.x, 1.0 - vUV.y);
+  // il vetro bombato, con gli angoli tondi
+  vec2 cv = p * 2.0 - 1.0; cv += cv * (cv.yx * cv.yx) * vec2(0.035, 0.05);
+  vec2 px = abs(p * 2.0 - 1.0) * uRes * 0.5, ang = uRes * 0.5 - min(uRes.x, uRes.y) * 0.13;
+  float bordo = length(max(px - ang, 0.0)) - min(uRes.x, uRes.y) * 0.13;
+  float dentro = 1.0 - smoothstep(-1.5, 0.5, bordo);
+  if (dentro <= 0.0) discard;
+  p = cv * 0.5 + 0.5;
+  // si accende da una riga
+  float ap = clamp(uPower * 1.5, 0.0, 1.0);
+  p.y = 0.5 + (p.y - 0.5) / max(ap * ap, 0.004);
+  float fuori = step(0.0, p.y) * step(p.y, 1.0);
+  // il nastro: ogni tanto una fascia di righe scivola di lato
+  float fs = floor(uTime * 7.0 + uSeme * 13.0), fascia = floor(p.y * 9.0);
+  float gl = step(0.93, h(vec2(fs * 0.37, uSeme))) * step(0.6, h(vec2(fascia, fs)));
+  p.x += gl * (h(vec2(fs, fascia + 3.0)) - 0.5) * 0.22;
+
+  float A = uRes.x / uRes.y;
+  vec2 cel = vec2(uCols, max(6.0, floor(uCols * 0.6 / A)));
+  vec2 id = floor(p * cel), in1 = fract(p * cel), mz = (id + 0.5) / cel;
+  vec2 q = 0.5 + (mz - 0.5) * vec2(A, 1.0) / uZoom + uSposta;
+  vec3 col = volto(q);
+  float lato = smoothstep(0.0, 0.07, q.x) * smoothstep(0.0, 0.07, 1.0 - q.x) * smoothstep(-0.01, 0.04, q.y) * smoothstep(-0.01, 0.03, 1.0 - q.y);
+  col *= lato;
+  float l = dot(col, vec3(0.30, 0.59, 0.11));
+  float v = pow(clamp((l - 0.07) / 0.80, 0.0, 1.0), 0.85);
+  float mx = max(max(col.r, col.g), max(col.b, 0.004));
+  vec3 tinta = col / mx * (0.34 + 0.66 * v);
+  tinta = max(mix(vec3(dot(tinta, vec3(0.30, 0.59, 0.11))), tinta, 1.45), 0.0);   // il trucco resta trucco, gli occhi restano gialli
+  // dove la faccia non c'è piove codice
+  float vc = 0.25 + 0.5 * h(vec2(id.x, uSeme)), sc = fract(h(vec2(id.x, uSeme + 5.0)) - (id.y / cel.y) * 0.8 + uTime * vc * 0.55);
+  float pio = pow(sc, 7.0) * (1.0 - smoothstep(0.03, 0.18, l));
+  tinta = mix(tinta, vec3(0.86, 0.10, 0.06), step(v, 0.02 + pio * 0.4) * step(0.02, pio));
+  float caso = h(id + floor(uTime * (4.0 + 5.0 * h(id * 1.7))) * 0.13 + uSeme);
+  float n = floor(v * (uGlifi - 1.0) + 0.5);
+  n = mix(n, floor(4.0 + caso * (uGlifi - 5.0)), step(v, 0.02 + pio * 0.4) * step(0.02, pio));
+  n += step(0.965, caso) * step(2.0, n) * (floor(h(id + 9.0) * 7.0) - 3.0);       // qualche lettera si sbaglia
+  n = clamp(n, 0.0, uGlifi - 1.0);
+  float lod = max(0.0, log2(32.0 * cel.y / uRes.y));
+  vec2 gu = vec2((n + 0.06 + in1.x * 0.88) / uGlifi, 1.0 - in1.y);
+  float g = textureLod(uFont, gu, min(lod, 3.0)).r * step(0.5, n);
+  g = clamp(g * (1.25 + 0.35 * min(lod, 2.0)), 0.0, 1.0);
+  float forza = max(v * 0.25 + 0.75, pio);
+  vec3 c = tinta * g * forza * (0.22 + 0.62 * max(v * v, pio));
+  c += col * col * 0.20;                                  // il fosforo sotto alle lettere
+  // righe, banda che scorre, neve
+  c *= 0.86 + 0.14 * sin(vUV.y * uRes.y * 1.5708);
+  c *= 0.93 + 0.12 * smoothstep(0.0, 0.16, abs(fract(vUV.y * 0.6 - uTime * 0.11 + uSeme) - 0.5));
+  c += (h(vUV * uRes + fract(uTime) * 60.0) - 0.5) * (0.05 + gl * 0.12);
+  c *= fuori;
+  c += vec3(1.0, 0.86, 0.78) * (1.0 - smoothstep(0.0, 0.5, uPower)) * exp(-abs(vUV.y - 0.5) * 60.0) * step(0.01, uPower);
+  // il vetro: ombra ai bordi, un riflesso in alto
+  vec2 qv = vUV * (1.0 - vUV); c *= 0.55 + 0.62 * pow(clamp(qv.x * qv.y * 17.0, 0.0, 1.0), 0.28);
+  float rfl = smoothstep(0.62, 0.98, vUV.y + (vUV.x - 0.5) * 0.35) * 0.055;
+  c += rfl * vec3(0.8, 0.9, 1.0);
+  o = vec4(max(c, vec3(0.006)), dentro);
+}`;
+
+  /* ---- ALONE: prima si tengono solo le luci, poi si sfoca ------- */
+  var SOGLIA = `#version 300 es
+precision mediump float;
+in vec2 vUV; out vec4 o;
+uniform sampler2D uTex; uniform vec2 uPx;
+void main(){
+  vec3 c = texture(uTex, vUV + uPx * vec2(1.0, 1.0)).rgb + texture(uTex, vUV + uPx * vec2(-1.0, 1.0)).rgb
+         + texture(uTex, vUV + uPx * vec2(1.0, -1.0)).rgb + texture(uTex, vUV + uPx * vec2(-1.0, -1.0)).rgb;
+  c *= 0.25;
+  float m = max(c.r, max(c.g, c.b));
+  o = vec4(c * smoothstep(0.34, 0.86, m), 1.0);
+}`;
+  var SFOCA = `#version 300 es
+precision mediump float;
+in vec2 vUV; out vec4 o;
+uniform sampler2D uTex; uniform vec2 uPx;
+void main(){
+  vec3 c = texture(uTex, vUV).rgb * 0.20;
+  c += (texture(uTex, vUV + uPx * 1.4).rgb + texture(uTex, vUV - uPx * 1.4).rgb) * 0.17;
+  c += (texture(uTex, vUV + uPx * 3.4).rgb + texture(uTex, vUV - uPx * 3.4).rgb) * 0.12;
+  c += (texture(uTex, vUV + uPx * 6.0).rgb + texture(uTex, vUV - uPx * 6.0).rgb) * 0.075;
+  c += (texture(uTex, vUV + uPx * 9.5).rgb + texture(uTex, vUV - uPx * 9.5).rgb) * 0.035;
+  o = vec4(c, 1.0);
+}`;
+
+  var pCrt = null, pMerge = null, pComp = null, pOver = null, pCod = null, pSog = null, pSfo = null, al1 = null, al2 = null;
 
   FX.init = function () {
     if (!M.GL || !M.GL.ok) return false;
@@ -196,13 +354,16 @@ void main(){
     pMerge = M.GL.program("merge", MERGE);
     pComp = M.GL.program("comp", COMP);
     pOver = M.GL.program("over", OVER);
+    pCod = M.GL.program("codice", CODICE);
+    pSog = M.GL.program("soglia", SOGLIA);
+    pSfo = M.GL.program("sfoca", SFOCA);
     FX.ok = !!(pCrt && pMerge && pComp && pOver);
     return FX.ok;
   };
 
   /* quali shader sono stati compilati davvero (per la diagnosi) */
   FX.progs = function () {
-    return { crt: !!pCrt, merge: !!pMerge, comp: !!pComp, over: !!pOver };
+    return { crt: !!pCrt, merge: !!pMerge, comp: !!pComp, over: !!pOver, codice: !!pCod, alone: !!(pSog && pSfo) };
   };
 
   /* ---- mergia: scena + schermi + foschia ---------------------- */
@@ -220,6 +381,7 @@ void main(){
     GL.u3f(p, "uFogCol", opt.fog[0], opt.fog[1], opt.fog[2]);
     GL.u1f(p, "uFog", opt.fogAmt);
     GL.u1f(p, "uFlick", opt.flick || 0);
+    GL.u1f(p, "uLuce", opt.luce == null ? -1 : opt.luce);
     var n = Math.min(8, (opt.lights || []).length), i;
     for (i = 0; i < n; i++) {
       var L = opt.lights[i];
@@ -232,14 +394,54 @@ void main(){
     GL.blit();
   };
 
+  /* ---- l'alone: un quarto di schermo, due passate di sfocatura -- */
+  FX.alone = function (inputTex) {
+    if (!pSog || !pSfo) return null;
+    var GL = M.GL, w = GL.w / 4, h = GL.h / 4;
+    al1 = GL.fitTarget(al1, w, h); al2 = GL.fitTarget(al2, w, h);
+    GL.blendOff();
+    GL.use(pSog); GL.bind(al1); GL.u1i(pSog, "uTex", 0); GL.texture(0, inputTex); GL.u2f(pSog, "uPx", 1 / GL.w, 1 / GL.h); GL.blit();
+    GL.use(pSfo); GL.u1i(pSfo, "uTex", 0);
+    var i, r = Math.max(1, al1.h / 200);
+    for (i = 0; i < 2; i++) {
+      GL.bind(al2); GL.texture(0, al1.tex); GL.u2f(pSfo, "uPx", r * (i ? 2 : 1) / al1.w, 0); GL.blit();
+      GL.bind(al1); GL.texture(0, al2.tex); GL.u2f(pSfo, "uPx", 0, r * (i ? 2 : 1) / al1.h); GL.blit();
+    }
+    return al1.tex;
+  };
+
+  /* ---- un monitor di Charles (x, y, w, h in pixel) -------------- */
+  FX.codice = function (s, tx, time) {
+    if (!pCod) return;
+    var GL = M.GL, p = pCod;
+    GL.use(p); GL.blendOff();
+    GL.u1i(p, "uVolti", 0); GL.texture(0, tx.volti);
+    GL.u1i(p, "uFont", 1); GL.texture(1, tx.font);
+    GL.u2f(p, "uRes", s.w, s.h);
+    GL.u2f(p, "uGuarda", s.u, s.v);
+    GL.u2f(p, "uSposta", s.ox, s.oy);
+    GL.u1f(p, "uTime", time); GL.u1f(p, "uPower", s.on); GL.u1f(p, "uLid", s.lid);
+    GL.u1f(p, "uCols", Math.round(Math.max(22, Math.min(110, s.w / 4.7))));
+    GL.u1f(p, "uZoom", s.zoom); GL.u1f(p, "uSeme", (s.seme * 0.6180339) % 1); GL.u1f(p, "uGlifi", tx.glifi);
+    GL.rect(s.x, s.y, s.w, s.h);
+    GL.texture(0, tx.volti);
+  };
+
   /* ---- composito finale --------------------------------------- */
   FX.composite = function (inputTex, opt) {
     var GL = M.GL, p = pComp;
     GL.use(p);
     GL.bind(null);
+    GL.u1i(p, "uAlone", 1); GL.texture(1, opt.alone || inputTex);
     GL.u1i(p, "uTex", 0); GL.texture(0, inputTex);
     GL.u2f(p, "uRes", GL.w, GL.h);
     GL.u1f(p, "uTime", opt.time || 0);
+    GL.u1f(p, "uBloom", opt.alone ? (opt.bloom == null ? 0.6 : opt.bloom) : 0);
+    GL.u1f(p, "uSuolo", opt.suolo || 0);
+    GL.u1f(p, "uLucido", opt.alone ? (opt.lucido || 0) : 0);
+    GL.u1f(p, "uPasso", opt.passo || 0);
+    var om = opt.ombra || [1, 1, 1], ch = opt.chiaro || [1, 1, 1];
+    GL.u3f(p, "uOmbra", om[0], om[1], om[2]); GL.u3f(p, "uChiaro", ch[0], ch[1], ch[2]);
     GL.u1f(p, "uDamage", opt.damage == null ? 0.5 : opt.damage);
     GL.u1f(p, "uScan", opt.scan == null ? 1 : opt.scan);
     GL.u1f(p, "uGrain", opt.grain == null ? 0.045 : opt.grain);

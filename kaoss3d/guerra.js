@@ -19,8 +19,8 @@
    ========================================================= */
 import * as THREE from 'three';
 import { crash } from './glitch.js';
-import { mani } from './mischia.js?v=2';
-import { presaArma } from './guanto.js?v=3';
+import { mani } from './mischia.js?v=3';
+import { presaArma } from './guanto.js?v=4';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
@@ -512,7 +512,11 @@ export function armeria(ctx) {
   // le armi nuove: quanto dura il rinculo, il giro dell'otturatore, la ricarica
   const GEN = { mitra: { cad: 0.078, ric: 1.6, auto: true }, carabina: { cad: 0.14, ciclo: 0.8, ric: 2.3 }, lanciagranate: { cad: 0.4, ric: 2.7 } };
 
-  const vm = new THREE.Group(); vm.name="arma"; ctx.camera.add(vm); vm.visible = false;
+  /* LA LENTE DELL'ARMA: il mondo si guarda largo (fino a 80 gradi e piu'), e con lo stesso obiettivo le cose vicine si
+     stirano: il braccio diventava un tubo lungo mezzo schermo. Come in tutti gli sparatutto, l'arma e le braccia hanno il
+     loro obiettivo (FV gradi): si allargano x e y di quanto l'obiettivo del mondo e' piu' largo, ed e' lo stesso disegno */
+  const FV = 50, lenteA = new THREE.Group(); lenteA.name = 'lente dell\'arma'; ctx.camera.add(lenteA);
+  const vm = new THREE.Group(); vm.name="arma"; lenteA.add(vm); vm.visible = false;
   const modelli = { fucile: fucile(), pistola: pistola(), katana: katana(), revolver: revolver(), piccone: piccone(), mitra: mitra(), carabina: carabina(), mazza: mazza(), lanciagranate: lanciagranate() };
   // Le copie sul muro e a terra non ricevono mai braccia.
   const prese = {}, appoggi = {};
@@ -532,8 +536,10 @@ export function armeria(ctx) {
   for (const [nome, y, z, rx, rz] of [['mitra', -.062, -.24, .0165, .019], ['lanciagranate', -.066, -.3, .0165, .0215], ['katana', -.150, 0, .0175, .0145], ['piccone', .06, 0, .0195, .0195], ['mazza', .04, 0, .021, .021]]) appoggi[nome] = presaArma(modelli[nome], 0, y, z, 'stretta', -1, null, { rx, rz });
   for (const [nome, y, z, a, rx, rz] of [['pistola', -.074, .002, .28, .034, .042], ['revolver', -.064, -.008, .42, .033, .040]]) { appoggi[nome] = presaArma(modelli[nome], .001, y, z, 'coppa', -1, null, { rx, rz }); appoggi[nome].rotation.x = a; }
   for (const k in appoggi) appoggi[k].userData.p0 = appoggi[k].position.clone();
-  const BASE = { fucile: new THREE.Vector3(0.145, -0.158, -0.47), pistola: new THREE.Vector3(0.105, -0.135, -0.43), katana: new THREE.Vector3(0.2, -0.2, -0.42), revolver: new THREE.Vector3(0.105, -0.135, -0.41), piccone: new THREE.Vector3(0.22, -0.3, -0.42), mitra: new THREE.Vector3(0.13, -0.148, -0.38), carabina: new THREE.Vector3(0.14, -0.165, -0.42), mazza: new THREE.Vector3(0.24, -0.34, -0.44), lanciagranate: new THREE.Vector3(0.15, -0.18, -0.38) };
-  const MIRA_Y = { pistola: 0.075, revolver: 0.075, fucile: 0.085, mitra: 0.09, carabina: 0.098, lanciagranate: 0.1 };
+  /* dove sta l'arma, visti dagli occhi. MIRINO: a che altezza va quando si mira (la tacca al centro dello schermo) */
+  const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const BASE = { fucile: v3(.150, -.172, -.545), pistola: v3(.128, -.148, -.560), katana: v3(.215, -.205, -.540), revolver: v3(.128, -.148, -.545), piccone: v3(.235, -.290, -.560), mitra: v3(.150, -.168, -.520), carabina: v3(.148, -.176, -.520), mazza: v3(.250, -.330, -.580), lanciagranate: v3(.165, -.190, -.520) };
+  const MIRINO = { pistola: -.060, revolver: -.060, fucile: -.073, mitra: -.058, carabina: -.067, lanciagranate: -.080 };
   modelli.piccone.rotation.set(-0.25, 0.2, -0.35); modelli.mazza.rotation.set(-0.3, 0.2, -0.4);
   Object.entries(modelli).forEach(([k, m]) => { m.visible = false; vm.add(m); });
   modelli.katana.rotation.set(-0.35, 0.25, -0.45);
@@ -611,8 +617,9 @@ export function armeria(ctx) {
      tenendo premuto si spara a raffica; trascinando ci si guarda intorno. La ricarica e' automatica. */
   tRic.style.display = 'none'; tMira.style.display = 'none'; tSpara.style.display = 'none';
   tArma.style.fontSize = '13px'; tArma.textContent = 'ARMA ⟳';
-  const tela3D = ctx.renderer && ctx.renderer.domElement;
-  const puntoDa = (x, y) => { const rc = tela3D.getBoundingClientRect(); return { x: (x - rc.left) / rc.width * 2 - 1, y: -((y - rc.top) / rc.height) * 2 + 1 }; };
+  const nuovi = telefono && !!ctx.comandi;   // i comandi del telefono stanno in comandi.js: qui niente tasti, niente dita
+  const tela3D = !nuovi && ctx.renderer && ctx.renderer.domElement;
+  const puntoDa = (x, y) => { const rc = ctx.renderer.domElement.getBoundingClientRect(); return { x: (x - rc.left) / rc.width * 2 - 1, y: -((y - rc.top) / rc.height) * 2 + 1 }; };
   /* il dito punta: la visuale si gira dove hai toccato (in un attimo), poi spara li' */
   const rayT = new THREE.Raycaster(), ndcT = new THREE.Vector2();
   function verso(x, y) {
@@ -620,7 +627,7 @@ export function armeria(ctx) {
     let dy = Math.atan2(-d.x, -d.z) - st.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     return { dy, dp: Math.asin(THREE.MathUtils.clamp(d.y, -1, 1)) - st.pitch };
   }
-  const gira = (dy, dp) => { const st = ctx.viaggio.st; if (st.gyro) { st.off += dy; st.offP = THREE.MathUtils.clamp(st.offP + dp, -1.2, 1.2); } else { st.yaw += dy; st.pitch = THREE.MathUtils.clamp(st.pitch + dp, -1.35, 1.35); } };
+  const gira = (dy, dp) => { const st = ctx.viaggio.st; st.yaw += dy; st.pitch = THREE.MathUtils.clamp(st.pitch + dp, -1.35, 1.35); };
   let tween = 0;
   function puntaVerso(x, y, poi) {
     const { dy, dp } = verso(x, y), t0 = performance.now(), D = 90, id = ++tween; let fatto = 0;
@@ -655,7 +662,9 @@ export function armeria(ctx) {
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => tSpara.addEventListener(t, () => { A.grilletto = false; }));
   tRic.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); A.ricarica(); });
   tArma.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); A.prossima(); });
-  const NOMI = ['fucile', 'pistola', 'katana', 'revolver', 'piccone', 'mitra', 'carabina', 'mazza', 'lanciagranate'];
+  const NOMI = A.NOMI = ['fucile', 'pistola', 'katana', 'revolver', 'piccone', 'mitra', 'carabina', 'mazza', 'lanciagranate'];
+  if (nuovi) { $('vita').style.top = 'calc(33px + env(safe-area-inset-top,0px))'; $('vita').style.width = '160px'; }   // sotto al tasto dello schermo intero, che sta in cima al centro
+  if (nuovi) { $('armi').style.visibility = $('colpi').style.visibility = 'hidden'; }   // l'arma e i colpi stanno nella scheda in basso al centro (comandi.js)
   const scorta = s => s.scorta != null ? `<span style="margin-left:10px;opacity:.85">+${s.scorta}</span>` : '';
   A.hud = () => {
     const a = A.arma, s = a && A.armi[a];
@@ -696,13 +705,16 @@ export function armeria(ctx) {
   A.prendi = (nome = 'fucile') => {
     if (A.armi[nome].presa) { A.impugna(nome); return; }
     A.armi[nome].presa = true;
-    // sul telefono niente tasti da tastiera: si tocca dove si vuole colpire, ARMA cambia, la ricarica va da sola
+    // sul telefono niente tasti da tastiera (comandi.js)
     if (telefono) ctx.say && ctx.say({ fucile: 'il fucile a pompa. tocca dove vuoi colpire · ARMA per cambiare', pistola: 'la pistola. tocca dove vuoi sparare · ARMA per cambiare', katana: 'la katana. taglia gli arti di netto · tocca per colpire', revolver: 'il revolver. sei colpi pesanti: uno in testa basta', piccone: 'il piccone. spacca teste, muri, televisori', mitra: 'il mitra. tieni il dito giù: trenta colpi a raffica', carabina: 'la carabina. un colpo trapassa più corpi', mazza: 'la mazza. lenta, pesantissima: sfonda i muri in un colpo', lanciagranate: 'il lanciagranate. scoppiano dove toccano. non tirarle ai piedi' }[nome]);
     else ctx.say && ctx.say({ fucile: 'il fucile a pompa. due colpi, una pompata fra l\'uno e l\'altro, poi si ricarica (R). 1 2 3 per cambiare arma', pistola: 'la pistola. otto colpi, poi il caricatore (R). 1 2 3 per cambiare arma', katana: 'la katana. taglia gli arti di netto. 1 2 3 per cambiare arma', revolver: 'il revolver. sei colpi, pesanti: uno in testa basta. R per ricaricare, 4 per prenderlo', piccone: 'il piccone. spacca teste, muri, televisori. 5 per prenderlo', mitra: 'il mitra. tieni premuto: trenta colpi a raffica. 6 per prenderlo', carabina: 'la carabina col cannocchiale. un colpo trapassa più corpi; mira (tasto destro) per vedere lontano. 7 per prenderla', mazza: 'la mazza. lenta, pesantissima: sfonda i muri in un colpo. 8 per prenderla', lanciagranate: 'il lanciagranate. sei granate: scoppiano dove toccano e aprono i muri. non tirarle ai piedi. 9 per prenderlo' }[nome]);
     A.arma = null; A.impugna(nome);
   };
   const segno = () => { const h = $('hit'); h.style.opacity = 1; clearTimeout(h._t); h._t = setTimeout(() => { h.style.opacity = 0; }, 140); };
   const ray = new THREE.Raycaster();
+  /* dove va il colpo: al centro dello sguardo o, col giroscopio, dove ha toccato il dito (A.punta) */
+  const scarto = v => { const tf = Math.tan(THREE.MathUtils.degToRad(ctx.camera.fov) / 2); return v.set(A.punta ? A.punta.x * tf * ctx.camera.aspect : 0, A.punta ? A.punta.y * tf : 0, -1); };
+  A.direzione = v => { ctx.camera.getWorldQuaternion(q); return scarto(v).normalize().applyQuaternion(q); };
   function raggi(n, sx, sy, far, forzaBase, pen = 1) {
     const S = A.stanza, bersagli = S.bersagli(), colpiti = new Map();
     ctx.camera.getWorldPosition(orig); ctx.camera.getWorldQuaternion(q);
@@ -778,7 +790,7 @@ export function armeria(ctx) {
     let colpo = false;
     for (let k = 0; k < 11; k++) {
       const a = (k / 10 - 0.5) * (pic ? 0.7 : 1.3) * A.verso;
-      avanti.set(Math.sin(a), -a * 0.35, -Math.cos(a)).normalize().applyQuaternion(q);
+      avanti.set(Math.sin(a), -a * 0.35, -Math.cos(a)); if (A.punta) { scarto(tmp); avanti.x += tmp.x * .8; avanti.y += tmp.y * .8; } avanti.normalize().applyQuaternion(q);
       ray.set(orig, avanti); ray.far = pic ? 2.0 : 2.3; ray.camera = ctx.camera;
       const h = ray.intersectObjects(bersagli, false)[0];
       if (h && !fatti.has(h.object.uuid)) { fatti.add(h.object.uuid); S.colpisci(h.object, h.point.clone(), avanti.clone(), maz ? 7 : pic ? 4.5 : 3, !pic); colpo = true; }
@@ -800,7 +812,7 @@ export function armeria(ctx) {
   function lanciaGranata() {
     const S = A.stanza; if (!S) return;
     ctx.camera.getWorldPosition(orig); ctx.camera.getWorldQuaternion(q);
-    avanti.set(0, 0.035, -1).normalize().applyQuaternion(q);
+    scarto(avanti); avanti.y += 0.035; avanti.normalize().applyQuaternion(q);
     const m = new THREE.Mesh(granataGeo, granataM); m.raycast = () => { }; S.g.add(m);
     const p = orig.clone().addScaledVector(avanti, 0.6); p.y -= 0.08;
     granate.push({ m, p, v: avanti.clone().multiplyScalar(26), t: 0, S });
@@ -850,7 +862,7 @@ export function armeria(ctx) {
     if (A.mani) A.mani.update(t, dt);
     if (!A.visibile) return;
     const a = A.arma;
-    vm.visible = !!a && !A.morto && !(A.mani && A.mani.occupate); tastiT.style.display = a && telefono ? 'flex' : 'none';
+    vm.visible = !!a && !A.morto && !(A.mani && A.mani.occupate); tastiT.style.display = a && telefono && !nuovi ? 'flex' : 'none';
     $('mirino').style.display = a && !MISCHIA[a] ? 'block' : 'none'; $('colpi').style.display = a ? 'flex' : 'none';
     if (a) {
       const st = ctx.viaggio.st, K = st.keys, M = modelli[a], s = A.armi[a];
@@ -961,17 +973,22 @@ export function armeria(ctx) {
       const fov = A.fov0 - (A.fov0 - (a === 'pistola' || a === 'revolver' ? 46 : a === 'carabina' ? 22 : 52)) * A.mira; if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
       st.sens = 1 - (a === 'carabina' ? 0.72 : 0.5) * A.mira;
       A.apri = Math.max(0, (A.apri || 0) - dt * 2.2);
-      const mm = A.mira, cX = B.x * (1 - mm * 0.97), cY = B.y + mm * (MIRA_Y[a] || 0.085);
+      const mm = A.mira, cX = B.x * (1 - mm * 0.97), cY = B.y + mm * ((MIRINO[a] ?? B.y + .085) - B.y);
       $('mirino').style.transform = `scale(${(0.55 + (1 - mm) * 0.45 + (mv > 0.1 ? 0.35 : 0) + (A.apri || 0) * 0.6).toFixed(3)})`;
       const kR = a === 'fucile' || a === 'carabina' ? 1 : a === 'mitra' ? 0.35 : a === 'lanciagranate' ? 0.8 : 0.5;
       prese[a].userData.premi(rc);
       if (a !== 'fucile' && appoggi[a]) { const ap = appoggi[a], D = a === 'pistola' ? 1.35 : a === 'revolver' ? 1.75 : GEN[a] ? GEN[a].ric : 0, sm = THREE.MathUtils.smoothstep, k = A.stato === 'ricarica' && D ? sm(A.t, D * .08, D * .30) - sm(A.t, D * .62, D * .86) : A.stato === 'ciclo' ? 0 : 0; ap.position.copy(ap.userData.p0); ap.position.y -= .20 * k; ap.position.z += .05 * k; ap.position.x -= .04 * k; }   // la sinistra va a prendere il caricatore e torna
       const proporzione=Math.min(1,ctx.camera.aspect*1.42);
-      vm.position.set(cX*proporzione + (Math.sin(A.bob) * bA - lagX * 0.08) * (1 - mm * 0.7) + avX, cY + (Math.abs(Math.cos(A.bob)) * bA * 0.8 - lagY * 0.06) * (1 - mm * 0.7) + giu, B.z - .16*(1-proporzione) + mm * (a === 'carabina' ? 0.1 : 0.06) + rc * 0.1 * kR);
+      vm.position.set(cX*proporzione + (Math.sin(A.bob) * bA - lagX * 0.08) * (1 - mm * 0.7) + avX, cY + (Math.abs(Math.cos(A.bob)) * bA * 0.8 - lagY * 0.06) * (1 - mm * 0.7) + giu, B.z - .16*(1-proporzione) + mm * (a === 'carabina' ? 0.1 : a === 'pistola' || a === 'revolver' ? -0.05 : -0.12) + rc * 0.1 * kR);
       vm.rotation.set(rc * (a === 'fucile' || a === 'carabina' ? 0.24 : a === 'mitra' ? 0.08 : 0.35) + rotX + lagY * 0.3, rotY + lagX * 0.4 + (a==='fucile'?.145*(1-mm)*proporzione:0), rotZ + Math.sin(A.bob * 0.5) * bA * 2);
+      if (nuovi) {   // l'arma si gira verso il punto toccato, e poi torna
+        const p = A.punta, k = Math.min(1, dt * (p ? 26 : 7)); A.pX = (A.pX || 0) + ((p ? p.x : 0) - (A.pX || 0)) * k; A.pY = (A.pY || 0) + ((p ? p.y : 0) - (A.pY || 0)) * k;
+        if (Math.abs(A.pX) + Math.abs(A.pY) > .004) { vm.rotation.y -= A.pX * .55; vm.rotation.x += A.pY * .34; vm.position.x += A.pX * .05; vm.position.y += A.pY * .03; }
+      }
+      const kL = Math.max(1, Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) / Math.tan(THREE.MathUtils.degToRad(FV) / 2)); lenteA.scale.set(kL, kL, 1); lenteA.updateMatrixWorld(true);
       if(vm.visible){
-        prese[a].userData.segui(ctx.camera);
-        appoggi[a]?.userData.segui(ctx.camera);
+        prese[a].userData.segui(lenteA);
+        appoggi[a]?.userData.segui(lenteA);
       }
       if (a === 'carabina') { const cieco = mm > 0.85; M.visible = !cieco; $('mirino').style.display = cieco ? 'none' : 'block'; mirinoC.style.display = cieco ? 'block' : 'none'; } else mirinoC.style.display = 'none';
       lampo.visible = A.rinculo > 0.85 && !MISCHIA[a]; luceSparo.intensity *= 0.55;

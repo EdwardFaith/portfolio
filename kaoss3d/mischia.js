@@ -309,7 +309,8 @@ export function mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI }) {
      e con un'arma in mano il dito spara (guerra.js). Trascinare resta guardarsi intorno. */
   const tela = ctx.renderer && ctx.renderer.domElement;
   let ditoM = null;
-  if (telefono && tela) {
+  const nuovi = telefono && !!ctx.comandi;   // i tasti e le dita stanno in comandi.js
+  if (telefono && tela && !nuovi) {
     tela.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse') return;
       M.lungo = false;
@@ -339,7 +340,7 @@ export function mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI }) {
   const tastoP = document.createElement('div');
   tastoP.textContent = 'PRESA';
   tastoP.style.cssText = 'position:fixed;right:calc(max(18px,env(safe-area-inset-right)) + 3px);bottom:max(113px,calc(env(safe-area-inset-bottom) + 113px));z-index:14;width:58px;height:58px;border-radius:50%;display:none;align-items:center;justify-content:center;font:600 12px Consolas,monospace;color:#f0ead8;background:rgba(160,20,15,.25);border:1.5px solid rgba(235,228,209,.55);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
-  if (telefono) document.body.appendChild(tastoP);
+  if (telefono && !nuovi) document.body.appendChild(tastoP);
   let tP = null;
   const accendiP = on => { tastoP.style.background = on ? 'rgba(220,40,30,.5)' : 'rgba(160,20,15,.25)'; };
   tastoP.addEventListener('pointerdown', e => {
@@ -355,7 +356,7 @@ export function mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI }) {
   };
   tastoP.addEventListener('pointerup', lasciaP); tastoP.addEventListener('pointercancel', e => { e.stopPropagation(); accendiP(false); if (tP && tP !== 'fatto') clearTimeout(tP); tP = null; });
   const mostraP = () => {
-    if (!telefono) return;
+    if (!telefono || nuovi) return;
     const si = pronte() && ctx.viaggio.st.enabled;
     tastoP.style.display = si ? 'flex' : 'none'; if (!si) return;
     // accanto al tasto ARMA, a sinistra (sopra c'e' la mappa); senza arma prende il suo posto
@@ -629,5 +630,6 @@ export function mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI }) {
     aggiornaGocce(dt);
     applica(dt);
   };
+  M.pronte = pronte; Object.defineProperty(M, 'vicino', { get: () => M.stato === 'libere' && !!vicino });
   return M;
 }

@@ -55,7 +55,7 @@
     "dimenticare i nomi", "il silenzio quando la radio si spegne", "le campane che suonano da sole",
     "i bambini che cantano per strada, di notte", "gli specchi delle case vuote", "il Bambino. Non lo nomino",
     "che spariscano anche i miei", "l'ascensore, quando si ferma fra due piani", "le scale che scendono e non finiscono",
-    "le case dove non abita più nessuno", "Gabriele, il bambino che mangia", "i treni vuoti", "i lampioni che si spengono uno a uno",
+    "le case dove non abita più nessuno", "il bambino che piange dove non va nessuno", "i treni vuoti", "i lampioni che si spengono uno a uno",
     "addormentarmi e non svegliarmi a casa", "il latte che diventa nero", "le voci nei tubi"
   ];
 

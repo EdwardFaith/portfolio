@@ -2796,7 +2796,13 @@ export async function buildGioco2(scene, ctx) {
   tCostr.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); cicla(); });
   tMetti.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); premiInizio(); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => tMetti.addEventListener(t, e => { e.stopPropagation(); premiFine(); }));
-  document.body.appendChild(tastiD);
+  if (!ctx.comandi) document.body.appendChild(tastiD);
+  else {   // coi comandi nuovi stanno attorno al pollice destro
+    const c = ctx.comandi, z = 'gioco2';
+    c.metti('costruisci', { zona: z, nome: 'costruisci', posto: 'extra1', su: () => cicla(), mostra: () => !negAperto && ORDINE_D.some(k => inv[k] > 0) });
+    c.metti('metti', { zona: z, nome: 'metti', posto: 'extra2', su: () => premiInizio(), giu: () => premiFine(), mostra: () => !negAperto && !!scelta });
+    c.metti('sali', { zona: z, nome: 'sali', icona: 'salta', posto: 'salta', su: () => { salta = true; } });
+  }
 
   /* ---------------- la partita ---------------- */
   const totale = n => Math.round(6 + n * 3 + n * n * 0.25);

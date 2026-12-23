@@ -23,9 +23,9 @@
     sala: [['radio kaoss', 'al bancone c\'è chi trasmette · la porta in fondo torna nell\'atrio', 'al bancone c\'è chi trasmette · la porta in fondo torna nell\'atrio']],
     live: [['la stanza del live', 'qui suona la radio · la porta alle spalle torna in sala', 'qui suona la radio · la porta alle spalle torna in sala']],
     corridoio: [
-      ['muoviti', '[W][A][S][D] cammini · il mouse guarda · [Shift] corri · [spazio] salti', 'la levetta qui in basso a sinistra: cammini · trascina il dito sul resto: guardi', '#levetta'],
-      ['usa le cose', 'guarda una cosa da vicino: compare il suo nome · premi [F] (o clic)', 'guarda una cosa da vicino: compare il suo nome · toccala'],
-      ['il museo', 'ogni porta è una stanza del sito (la II è Radio KaOsS): avvicinati e [F]', 'ogni porta è una stanza del sito (la II è Radio KaOsS): avvicinati e toccala'],
+      ['muoviti', '[W][A][S][D] cammini · il mouse guarda · [Shift] corri · [spazio] salti', ['la levetta in basso a sinistra: cammini, in fondo corri · trascina a destra, ovunque: ti guardi intorno', 'la levetta in basso a sinistra: cammini, in fondo corri · muovi il telefono: ti guardi intorno'], '#levetta'],
+      ['usa le cose', 'guarda una cosa da vicino: compare il suo nome · premi [F] (o clic)', 'davanti a una cosa da usare compare USA, col suo nome: toccalo'],
+      ['il museo', 'ogni porta è una stanza del sito (la II è Radio KaOsS): avvicinati e [F]', 'ogni porta è una stanza del sito (la II è Radio KaOsS): avvicinati e USA'],
       ['la metro', 'alle tue spalle, all\'ingresso, le scale scendono alla metro · la mappa sul muro di destra porta dritto a una fermata', 'alle tue spalle, all\'ingresso, le scale scendono alla metro · la mappa sul muro di destra porta dritto a una fermata'],
       ['il menu', '[Esc] ferma tutto: comandi, «vai a…» per saltare in una stanza, esci per tornare a liminal.exe', 'questo tasto ferma tutto: comandi, «vai a…» per saltare in una stanza, esci per tornare a liminal.exe', '#menuBtn']
     ],
@@ -48,20 +48,20 @@
     gioco2: [
       ['le lampade', 'chi abbatti lascia lampade: sono i soldi', 'chi abbatti lascia lampade: sono i soldi'],
       ['il negozio', "l'uomo lanterna al bancone vende armi e difese: [F] vicino a lui", "tocca l'uomo lanterna al bancone: armi e difese"],
-      ['le difese', '[B] scegli cosa costruire · [V] lo metti · [V] tenuto ripara', 'COSTRUISCI sceglie · METTI lo mette · METTI tenuto ripara', 'testo:METTI'],
-      ['le ondate', 'arrivano ogni 2 minuti, sempre di più · [R] ricarica · [M] mappa · [T] torcia', 'arrivano ogni 2 minuti, sempre di più · tocca dove vuoi colpire']
+      ['le difese', '[B] scegli cosa costruire · [V] lo metti · [V] tenuto ripara', 'COSTRUISCI sceglie · METTI lo mette · METTI tenuto ripara', '#cmd [data-c=metti]'],
+      ['le ondate', 'arrivano ogni 2 minuti, sempre di più · [R] ricarica · [M] mappa · [T] torcia', ['arrivano ogni 2 minuti, sempre di più · il tasto rosso colpisce', 'arrivano ogni 2 minuti, sempre di più · tocca dove vuoi colpire']]
     ],
     bunker: [
-      ['le armi', 'sulla rastrelliera: [F] per prenderle · [1][2][3] cambiano arma', 'sulla rastrelliera: toccale per prenderle'],
-      ['sparare', 'clic spara · tasto destro (o [C]) mira · [R] ricarica', 'tocca dove vuoi colpire · tieni premuto: raffica · la ricarica è da sola'],
-      ['cambiare arma', '[1][2][3] o la rotella', 'questo tasto cambia arma', 'testo:ARMA'],
-      ['il portellone', 'in fondo, dopo la camera: si esce fuori', 'in fondo, dopo la camera: si esce fuori']
+      ['la passerella', 'dietro il vetro c\'è la città, com\'è adesso: cambia con quello che fai là fuori', 'dietro il vetro c\'è la città, com\'è adesso: cambia con quello che fai là fuori'],
+      ['il cabinato', 'nella sala degli schermi, a destra: GODKILLER, si gioca', 'nella sala degli schermi, a destra: GODKILLER, si gioca'],
+      ['il portellone', 'in fondo alla sala: gira il volante e sei fuori', 'in fondo alla sala: tocca il volante e sei fuori']
     ],
     fuori: [
-      ['muoviti', '[Shift] corri · [Spazio] salta, anche due volte · [Q] scatto: mentre scatti non ti colpiscono', 'levetta fino in fondo: corri · SALTA due volte · SCATTO: mentre scatti non ti colpiscono'],
+      ['muoviti', '[Shift] corri · [Spazio] salta, anche due volte · [Q] scatto: mentre scatti non ti colpiscono', ['levetta in fondo: corri · trascina a destra: guardi · SALTA, anche due volte · SCATTO: mentre scatti non ti colpiscono', 'levetta in fondo: corri · muovi il telefono: guardi · SALTA, anche due volte · SCATTO: mentre scatti non ti colpiscono']],
       ['l\'antenna', 'la città è ancora tranquilla. segui il rombo fino alla piazza, sotto l\'occhio, e attacca l\'antenna con [F]', 'la città è ancora tranquilla. segui il rombo fino alla piazza, sotto l\'occhio, e attacca l\'antenna con USA'],
       ['il gancio', 'guarda un aggancio azzurro sui tetti e premi [E]', 'guarda in alto verso i tetti: quando si accende GANCIO, toccalo'],
       ['dopo la festa', 'arrivano a ondate. dove è rosso comanda l\'occhio: raggiungi il rombo, premi [F] e resisti', 'arrivano a ondate. dove è rosso comanda l\'occhio: raggiungi il rombo, tocca USA e resisti'],
+      ['le mani', '[G] pugni · tieni premuto [G]: afferri chi hai davanti, e ti fa da scudo · poi [G] lo lanci, clic lo strappi', 'AFFERRA prende chi hai davanti, e ti fa da scudo · poi LANCIA lo tira addosso agli altri; tenuto premuto, lo strappi'],
       ['le teste', 'chi cade ti lascia teste di margherita: dal robot gentile diventano armi. [M] apre la mappa', 'chi cade ti lascia teste di margherita: dal robot gentile diventano armi. tocca la mappa per aprirla']
     ],
     /* le cose dentro le zone: la prima volta che si aprono */
@@ -114,7 +114,7 @@
     function disegna() {
       var p = passi[i];
       d.innerHTML = '<div class="tc"><div class="tz"><span>come si gioca</span><span class="pt">' + passi.map(function (_, k) { return '<i' + (k === i ? ' class="su"' : '') + '></i>'; }).join('') + '</span></div>' +
-        '<div class="tt">' + esc(p[0]) + '</div><div>' + tasti(touch ? p[2] : p[1]) + '</div>' +
+        '<div class="tt">' + esc(p[0]) + '</div><div>' + tasti(touch ? (Array.isArray(p[2]) ? p[2][ctx.comandi && ctx.comandi.tipo === 'giro' ? 1 : 0] : p[2]) : p[1]) + '</div>' +
         '<div class="tp"><span>' + (touch ? 'tocca' : 'clic o un tasto') + (i < passi.length - 1 ? ' · avanti' : ' · si gioca') + '</span><button type="button" class="salta">salta</button></div></div>';
       var r = trova(p[3]);   // la cosa vera, illuminata: si vede dove sta
       if (r) {
@@ -155,7 +155,7 @@
       // aspetta che la schermata d'attesa si chiuda, e un attimo per guardarsi intorno
       var prova = function () {
         var L = document.getElementById('loading'), lv = L && getComputedStyle(L).display !== 'none' && +getComputedStyle(L).opacity > 0.05 && L.offsetWidth > 0;
-        if ((window.Attesa && window.Attesa.aperta) || lv) { setTimeout(prova, 300); return; }
+        if ((window.Attesa && window.Attesa.aperta) || lv || document.getElementById('sceltaC') || (touch && ctx.opz && !ctx.opz.comandi && ctx.comandi && !/[?&]auto\b/.test(location.search))) { setTimeout(prova, 300); return; }
         setTimeout(function () { if (!visti[z] && !aperto) mostra(z, touch, ctx); }, 900);
       };
       prova();

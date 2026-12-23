@@ -25,17 +25,21 @@ export function creaLuce(hi) {
     uFesta: { value: 0 }, uOnda: { value: new T.Vector4(0, 0, -1, 0) },
     uRif: { value: null }, uRifM: { value: new T.Matrix4() }, uRifOk: { value: 0 },
     uOcchio: { value: new T.Vector4(0, 0, 0, 1) },   // dove guarda (x,y), la palpebra (z: 0 aperto, 1 chiuso), quanto e' rosso (w)
-    uAlba: { value: 0 }, uNotte: { value: 0 }, uBat: { value: 0 }, uCorr: { value: 0 }, uOmbra: { value: null }, uVerde: { value: verde() }
+    uAlba: { value: 0 }, uNotte: { value: 0 }, uRov: { value: 0 },   // quanto e' andata a male la citta': 0 com'era, 1 presi tutti i ripetitori
+    uBat: { value: 0 }, uCorr: { value: 0 }, uOmbra: { value: null }, uVerde: { value: verde() }
   };
 
   const COMUNE = /* glsl */`
-    uniform float uT,uLampo,uFesta,uAlba,uNotte; uniform vec3 uCam; uniform sampler2D uLuce,uGrana,uOmbra; uniform vec4 uNodi[${NN}],uOnda;
+    uniform float uT,uLampo,uFesta,uAlba,uNotte,uRov; uniform vec3 uCam; uniform sampler2D uLuce,uGrana,uOmbra; uniform vec4 uNodi[${NN}],uOnda;
     const vec3 SOLE=vec3(-.640,.424,.640);const vec3 COLSOLE=vec3(4.6,2.35,.95);
+    float pw(float a,float b){return pow(max(a,0.),b);}   // mai un numero negativo dentro pow: basta un pixel guasto e il bagliore annerisce tutto lo schermo
     float h1(float n){return fract(sin(n*127.13)*43758.5453);}
     float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     vec4 luceQui(vec2 p){return texture2D(uLuce,(p-vec2(${MAPPA.x}.,${MAPPA.z}.))/vec2(${MAPPA.w}.,${MAPPA.d}.));}
     // il contagio dell'occhio: attorno ai ripetitori non presi la luce e' rossa e malata
     float malato(vec2 p){float m=0.;for(int i=0;i<${NN};i++){vec4 n=uNodi[i];m=max(m,(1.-n.w)*(1.-smoothstep(n.z*.45,n.z,distance(p,n.xy))));}return m;}
+    // i pezzi di citta' rimasti senza corrente: sempre di piu', e tremano prima di spegnersi
+    float spento(vec2 p){if(uRov<.01)return 0.;float g=texture2D(uGrana,p*.0067+.21).g,s=smoothstep(g-.05,g+.05,mix(.24,.66,uRov));return s*(.86+.14*step(.55,h1(floor(uT*8.)+floor(g*30.))));}
     vec3 contagia(vec3 c,float m){float y=dot(c,vec3(.4,.4,.2));return mix(c,vec3(1.25,.07,.045)*y*(.8+.2*sin(uT*3.1)),m);}
     // sole o ombra: la mappa dice fin dove sale l'ombra dei palazzi in quel punto
     float sole(vec3 p,vec3 n){vec2 q=p.xz+n.xz*1.5+SOLE.xz*.9;float h=texture2D(uOmbra,(q-vec2(${MAPPA.x}.,${MAPPA.z}.))/vec2(${MAPPA.w}.,${MAPPA.d}.)).r*120.;return smoothstep(-1.3,-.2,p.y-h);}
@@ -46,7 +50,8 @@ export function creaLuce(hi) {
       float s=max(0.,dot(d,SOLE));
       vec3 g=mix(vec3(.46,.27,.155),vec3(.115,.135,.155),smoothstep(-.02,.52,a));                    // la polvere: sabbia in basso, piombo in alto
       g=mix(g,vec3(.30,.215,.20),nord*.55*(1.-a));g+=vec3(.95,.46,.15)*(pow(s,5.)*.42+pow(s,40.)*.8);
-      b+=vec3(.10,.13,.17)*(pow(s,6.)*.55+pow(s,60.)*.9);                                              // la luna nella polvere
+      b=mix(b,b*vec3(.95,.34,.30)+vec3(.022,.004,.003)*(1.-a),uRov*.9);
+      b+=vec3(.10,.13,.17)*(1.-uRov*.6)*(pow(s,6.)*.55+pow(s,60.)*.9);                                              // la luna nella polvere
       b=mix(g,b,uNotte);
       return b+vec3(.14,.17,.24)*uLampo*(.4+.6*(1.-a));
     }
@@ -54,7 +59,7 @@ export function creaLuce(hi) {
     vec3 pellicola(vec3 c){float g=dot(c,vec3(.30,.59,.11));vec3 q=mix(vec3(g),c,mix(.60,1.,uFesta));return mix(q,q*mix(vec3(.90,1.,1.10),vec3(1.06,1.,.93),smoothstep(.05,.6,g)),1.-uFesta);}
     vec3 aria(vec3 c,vec3 p){
       vec3 v=p-uCam;float d=length(v);v/=d;
-      float f=(1.-exp(-pow(d*mix(.0056,.0072,uNotte),1.4)))*mix(.95,mix(.80,.68,uNotte),smoothstep(0.,90.,p.y));
+      float f=(1.-exp(-pow(d*mix(.0056,.0072,uNotte)*(1.+.75*uRov),1.4)))*mix(.95,mix(.80,.68,uNotte),smoothstep(0.,90.,p.y));
       vec3 a=coloreAria(v);
       // il neon che si scioglie nella pioggia: si legge a meta' strada
       vec4 m=luceQui(mix(uCam.xz,p.xz,.6));
@@ -64,7 +69,7 @@ export function creaLuce(hi) {
     vec3 cielo(vec3 n){vec3 g=mix(vec3(.205,.135,.09),vec3(.235,.26,.30),n.y*.5+.5)+vec3(.16,.09,.04)*max(0.,dot(n,normalize(vec3(-.7,.1,.7))));return mix(g,mix(vec3(.030,.022,.036),vec3(.044,.062,.096),n.y*.5+.5),uNotte)+uLampo*vec3(.12,.15,.2)*(n.y*.5+.5);}
     vec3 neon(vec3 p,vec3 n){
       vec4 l=luceQui(p.xz+n.xz*1.3);
-      vec3 c=contagia(l.rgb*2.4,malato(p.xz)*.8);
+      vec3 c=contagia(l.rgb*2.4,malato(p.xz)*.8)*(1.-.80*spento(p.xz));
       float o=uOnda.z<0.?0.:exp(-pow((distance(p.xz,uOnda.xy)-uOnda.z)*.35,2.));   // l'onda di luce quando un ripetitore e' tuo
       vec3 z=c*mix(.42,1.,uNotte)*exp(-max(0.,p.y)*.105)*(.72+.28*n.y*.5+.14)+o*vec3(.4,1.5,1.4);
       z+=mix(COLSOLE,vec3(.66,.80,1.)*(1.-uAlba*.4),uNotte)*(max(0.,dot(n,SOLE))*.9+.10)*sole(p,n);                      // di giorno il sole, di notte la luna: stesse ombre
@@ -74,7 +79,7 @@ export function creaLuce(hi) {
       return z;
     }`;
   const mat = (nome, vertexShader, fragmentShader, opt = {}) => {
-    const m = new T.ShaderMaterial({ uniforms: U, vertexShader, fragmentShader: COMUNE + fragmentShader, ...opt });
+    const m = new T.ShaderMaterial({ uniforms: U, vertexShader: /pw\(/.test(vertexShader) ? 'float pw(float a,float b){return pow(max(a,0.),b);}\n' + vertexShader : vertexShader, fragmentShader: COMUNE + fragmentShader, ...opt });
     m.name = nome; m.toneMapped = false; return m;
   };
 
@@ -138,6 +143,8 @@ export function creaLuce(hi) {
       float al1=(ce-.47)*60.*step(.35,fract(seed*9.1)),al2=(texture2D(uGrana,vec2(vh.x*.061,seed*7.+.4)).g-.56)*46.;
       float ed=max(smoothstep(-.6,.8,al1-vU.y+(fo-.5)*7.),smoothstep(-.6,.8,al2-(H-vU.y)+(fo-.5)*7.))*step(.40,fo);
       vec3 foglia=mix(vec3(.030,.048,.014),vec3(.14,.165,.045),smoothstep(.4,.75,fo))*mix(1.,.7,pel);
+      foglia=mix(foglia,vec3(.105,.016,.018)*(.4+fo),uRov*.8);
+      if(uRov>.01){float mu=smoothstep(0.,.35,uRov*2.1*(texture2D(uGrana,vec2(vh.x*.043,vh.y*.010)).r*1.8-.34)-vU.y*.040*(1.6-uRov));al=mix(al,vec3(.022,.013,.016)*(.4+g3),mu*.88);}   // la muffa nera sale da terra
       vec3 lu=neon(vP,n)+cielo(n);float base=smoothstep(0.,2.6,vU.y)*.35+.65;
       // l'ombra del davanzale e della cornice, dal lato del sole
       float inc=sez>.5?1.:1.-.45*(smoothstep(0.,-.10,fi.y)*smoothstep(-.42,-.1,fi.y)*step(abs(fi.x-.5),.56));
@@ -146,11 +153,13 @@ export function creaLuce(hi) {
       float accesa=giu?step(.86,cod):step(mix(.93,.86,uNotte),cod);accesa*=1.-m*.65*step(.4,c3);if(sez>.5)accesa=step(.95,cod);
       if(c2>.93)accesa*=step(.35,h1(floor(uT*9.)+cod*99.));
       vec3 lc=contagia(giu?mix(vec3(1.,.62,.28),vA*1.3,.35):mix(vec3(1.,.55,.22),vec3(1.,.8,.5),c3),m*.75)*mix(1.5,1.,uNotte);
+      accesa*=1.-.85*spento(vP.xz);
+      if(uRov>.05&&!giu&&sez<.5){float oc=step(1.-.13*uRov,fract(cod*31.7));accesa=max(accesa,oc*(.55+.45*sin(uT*1.1+cod*40.)));lc=mix(lc,vec3(1.9,.10,.05),oc);}   // dietro alcune finestre c'e' qualcuno, e guarda
       float lon=smoothstep(.22,.6,max(w.x,w.y));
       vec3 vetro=vec3(0.),giorno=cielo(n)*1.5+vec3(.9,.5,.24)*max(0.,dot(n,SOLE))*sole(vP,n)*(1.-uNotte);
       if(win>.001){
         vec3 r=vec3(dot(V,t),V.y,-dot(V,n));
-        vec3 rf=reflect(V,n);float fr=.07+.65*pow(1.-max(0.,-dot(V,n)),4.);
+        vec3 rf=reflect(V,n);float fr=.07+.65*pw(1.-max(0.,-dot(V,n)),4.);
         vec3 spec=(coloreAria(rf)*1.3+luceQui(vP.xz+rf.xz*9.).rgb*.5*uNotte*exp(-vP.y*.05))*(.55+.45*g3);
         float asse=sez>.5?0.:step(cod,giu?.30:.22);                                                     // sprangata con le assi
         vec3 dentro=dist<${hi ? '80.' : '40.'}?stanza(clamp(fi,0.,1.),vec3(D.x*(sez>.5?.93:.86),D.y*(sez>.5?.9:.8),giu?5.:4.),r,cod*311.,giorno*(sez>.5?1.25:.8),lc*accesa*1.6,giu?1.:0.):giorno*.075+lc*accesa*.4*(.6+fi.y);
@@ -173,7 +182,7 @@ export function creaLuce(hi) {
       // i tubi al neon rimasti: pochi, malati, si vedono di notte
       float q=fract(seed*7.31),tubo=0.;
       if(q>.80&&sez<.5){float x=min(vU.x,W-vU.x);tubo+=exp(-pow((x-.22)*13.,2.))*step(T0,vU.y)*step(vU.y,H-2.)*step(.3,h1(floor(vU.y*.4)+seed*31.));tubo+=.06*exp(-abs(x-.22)*1.4)*step(T0,vU.y);}
-      c+=contagia(vA,m)*tubo*step(.16,h1(floor(uT*11.)+seed*77.))*2.*uNotte;
+      c+=contagia(vA,m)*tubo*step(.16,h1(floor(uT*11.)+seed*77.))*2.*uNotte*(1.-spento(vP.xz));
       gl_FragColor=vec4(aria(c,vP),1.);
     }`);
 
@@ -213,14 +222,19 @@ export function creaLuce(hi) {
         al=mix(vec3(.19,.165,.135),vec3(.075,.078,.09),uNotte*.85)*(.6+.55*g3);
         float rg=abs(fract(r*.25)-.5);al*=mix(1.,.55+.45*smoothstep(.0,.04,rg),fine);
         float ra=abs(fract(a*7.6394)-.5)*r;if(r>6.&&r<30.)al*=.5+.5*smoothstep(.0,.12,ra);
-        float ner=smoothstep(.12,.0,abs(r-30.))+smoothstep(.1,0.,abs(r-6.));al=mix(al,mix(vec3(.25,.18,.115),vec3(.08,.095,.035),smoothstep(.5,.62,g2))*(.7+.5*g3),smoothstep(.52,.62,g1*.8+g3*.18));
-        al+=contagia(vec3(.2,1.1,1.2),malato(p))*ner*(1.2+.5*sin(uT*1.4-r*.2))*max(uNotte,uFesta);poz*=.55;
+        float ner=smoothstep(.12,.0,abs(r-30.))+smoothstep(.1,0.,abs(r-6.));al=mix(al,mix(vec3(.25,.18,.115),vec3(.08,.095,.035),smoothstep(.5,.62,g2))*(.7+.5*g3),smoothstep(.52,.62,g1*.8+g3*.18)*step(-117.,p.y));al*=p.y<-117.?.62:1.;
+        al+=contagia(vec3(.2,1.1,1.2),max(malato(p),step(p.y,-113.)*.9))*ner*(1.2+.5*sin(uT*1.4-r*.2))*max(uNotte,uFesta);poz*=.55;
         if(uFesta>.01&&r<30.){vec2 t=floor(p/2.),tf=abs(fract(p/2.)-.5);float b=floor(uBat),h=h2(t+floor(b*.5)*3.7);                                     // la pista: le lastre si accendono a tempo
-          al+=(.5+.5*cos(6.283*(h*2.+vec3(0.,.33,.67))))*step(.45,h)*smoothstep(.49,.44,max(tf.x,tf.y))*(.12+.55*pow(1.-fract(uBat),2.))*uFesta*smoothstep(30.,16.,r)*1.4;}
+          al+=(.5+.5*cos(6.283*(h*2.+vec3(0.,.33,.67))))*step(.45,h)*smoothstep(.49,.44,max(tf.x,tf.y))*(.12+.55*pw(1.-fract(uBat),2.))*uFesta*smoothstep(30.,16.,r)*1.4;}
       }else if(tipo<3.5){al=vec3(.004,.010,.014);poz=1.;}
       else if(tipo<4.5){al=mix(mix(vec3(.23,.165,.10),vec3(.13,.10,.065),g1),vec3(.075,.092,.03),smoothstep(.42,.60,g2*.7+g1*.35))*(.55+.75*g3);poz*=.5;}       // terra e sterpaglia
       else{al=vec3(.02,.05,.01);poz=1.;}
       float acqua=step(2.5,tipo)*step(tipo,3.5);
+      if(uRov>.01&&acqua<.5&&tipo<4.5){                                                             // le radici nere sotto l'asfalto, e i petali
+        float ve=abs(texture2D(uGrana,p*.021+.7).g-.5)-.004,v2=abs(texture2D(uGrana,p*.063+.2).r-.5);al=mix(al,vec3(.012,.007,.009),clamp(smoothstep(.030*uRov,.0,ve)+smoothstep(.016*uRov,.0,v2)*.8,0.,1.)*min(1.,uRov*1.4));
+        if(dist<70.&&p.y>-117.){vec2 q=p*2.9,i=floor(q);float h=h2(i),an=h*6.283,k=cos(an),j=sin(an);vec2 o=mat2(k,-j,j,k)*(fract(q)-.5-(vec2(h2(i+3.),h2(i+8.))-.5)*.4);float pe=smoothstep(.30,.22,length(o*vec2(1.,3.1+1.6*o.x)))*step(h,uRov*.95)*smoothstep(.70-.42*uRov,.80-.42*uRov,texture2D(uGrana,p*.031).b+.2);
+          al=mix(al,mix(vec3(.60,.56,.50),vec3(.36,.05,.045),step(.78,fract(h*7.3)))*(.55+.6*g3),pe*fine);poz*=1.-pe*.8;}
+      }
       vec4 L=luceQui(p);float m=malato(p);
       vec3 lu=neon(vP,vec3(0.,1.,0.))*(.35+.65*L.a)+cielo(vec3(0.,1.,0.))*L.a;
       vec3 c=al*lu*2.;
@@ -228,7 +242,7 @@ export function creaLuce(hi) {
       if(dist<26.)rn=gocce(p)*uPioggia*(.35+.65*poz)*(1.-dist/26.);
       if(acqua>.5){rn+=vec2(sin(p.x*.8+uT*1.1+g1*9.),sin(p.y*1.3-uT*.9+g2*7.))*.35+vec2(g3-.5,g4-.5)*.6;}
       float ng=(g3-.5)*(1.-poz)*.6;
-      float fr=.04+.96*pow(1.-max(0.,-v.y),5.);
+      float fr=.04+.96*pw(1.-max(0.,-v.y),5.);
       float for0=mix(.36*max(uPioggia,.12),.95,poz)*mix(.32+.68*fr*1.2,1.,.25*uNotte)*L.a;if(uNotte<1.)for0*=mix(.75,1.,uNotte);
       vec3 rif;
       if(uRifOk>.5){
@@ -257,7 +271,7 @@ export function creaLuce(hi) {
       al=mix(al,mix(vec3(.26,.19,.12),vec3(.075,.092,.03),smoothstep(.42,.6,gm))*(.5+.8*g),smoothstep(.55,.9,n.y)*smoothstep(.34,.58,g*.6+gm*.45)*step(em,.1)*.8);   // polvere e muschio sopra
       vec3 lu=neon(vP,n)*(.75+.25*max(0.,n.y+.4))+cielo(n);
       vec3 c=al*lu*1.5;
-      vec3 r=reflect(V,n);float fr=pow(1.-max(0.,-dot(V,n)),4.);                    // bagnato: i bordi e le cose piatte prendono il neon
+      vec3 r=reflect(V,n);float fr=pw(1.-max(0.,-dot(V,n)),4.);                    // bagnato: i bordi e le cose piatte prendono il neon
       c+=(contagia(luceQui(vP.xz+r.xz*5.).rgb,m)*exp(-vP.y*.08)+coloreAria(r)*.8)*(fr*.55+.10*max(0.,n.y))*g*mix(.28,1.,uNotte);
       c+=contagia(vC.rgb,m*.85)*em*mix(.8,1.,uNotte)*(.92+.08*sin(uT*2.3+vP.x+vP.z));
       gl_FragColor=vec4(aria(c,vP),1.);
@@ -279,7 +293,7 @@ export function creaLuce(hi) {
         float nuc=t.r;                                                                    // r: il tubo, g: il pannello, b: la seconda tinta
         c=(col*(nuc*2.6)+vec3(1.)*pow(nuc,4.)*.55+col*t.g*.16+mix(col.gbr,vec3(1.),.3)*t.b*1.5)*f*vC.a*2.;
         if(!gl_FrontFacing&&vF.y<.5)c*=.12;
-        float morta=step(.42,fract(vF.x*29.3));vec3 lu=neon(vP,vN)+cielo(vN);float gr=texture2D(uGrana,vP.xz*.2+vP.y*.23).r;
+        f*=mix(1.,step(.35+.3*uRov,h1(floor(uT*7.)+vF.x*31.)),uRov*.7);float morta=step(mix(.42,.14,uRov),fract(vF.x*29.3));vec3 lu=neon(vP,vN)+cielo(vN);float gr=texture2D(uGrana,vP.xz*.2+vP.y*.23).r;
         vec3 ver=mix(vec3(.10,.085,.07),mix(vC.rgb*vC.rgb,vec3(.42,.38,.3),.45),clamp(nuc+t.b*.6,0.,1.))*(.45+.8*gr);ver=mix(ver,vec3(.17,.07,.035),smoothstep(.5,.62,gr));
         c=c*mix(.55,1.,uNotte)*(1.-morta)+ver*lu;
       }
@@ -288,18 +302,18 @@ export function creaLuce(hi) {
 
   /* ---------- GLI ALONI: la luce che si vede nell'aria ---------- */
   const alone = mat('alone', /* glsl */`
-    attribute vec4 aP; attribute vec4 aC; varying vec2 vQ; varying vec4 vC; varying float vK;
+    attribute vec4 aP; attribute vec4 aC; varying vec2 vQ,vZ; varying vec4 vC; varying float vK;
     uniform vec3 uCam; uniform float uT,uNotte; uniform vec4 uNodi[${NN}];
     void main(){
-      vQ=position.xy;vec3 p=aP.xyz;vec4 mv=modelViewMatrix*vec4(p,1.);float d=-mv.z;
+      vQ=position.xy;vec3 p=aP.xyz;vZ=p.xz;vec4 mv=modelViewMatrix*vec4(p,1.);float d=-mv.z;
       mv.xy+=position.xy*aP.w;vC=aC;
       vK=smoothstep(1.5,7.,d)*exp(-d*.0085)*(.93+.07*sin(uT*3.+p.x*5.))*mix(.45,1.,uNotte);
       float m=0.;for(int i=0;i<${NN};i++)m=max(m,(1.-uNodi[i].w)*(1.-smoothstep(uNodi[i].z*.45,uNodi[i].z,distance(p.xz,uNodi[i].xy))));
       float y=dot(vC.rgb,vec3(.4,.4,.2));vC.rgb=mix(vC.rgb,vec3(1.25,.07,.045)*y,m*.85);
       gl_Position=projectionMatrix*mv;if(vK*aC.a<.006)gl_Position=vec4(2.,2.,2.,1.);
     }`, /* glsl */`
-    varying vec2 vQ; varying vec4 vC; varying float vK;
-    void main(){float r=length(vQ);if(r>1.)discard;float a=pow(1.-r,2.6);gl_FragColor=vec4(vC.rgb*(a*.55+.5*pow(1.-r,12.))*vK*vC.a,1.);}`,
+    varying vec2 vQ,vZ; varying vec4 vC; varying float vK;
+    void main(){float r=length(vQ);if(r>1.)discard;float a=pw(1.-r,2.6);gl_FragColor=vec4(vC.rgb*(a*.55+.5*pw(1.-r,12.))*vK*vC.a*(1.-.85*spento(vZ)),1.);}`,
     { transparent: true, blending: T.AdditiveBlending, depthWrite: false });
 
   /* ---------- IL CIELO: nuvole basse illuminate dalla citta', e a nord l'occhio ---------- */
@@ -313,6 +327,7 @@ export function creaLuce(hi) {
       float n1=nuv(q*.045+uT*vec2(.0011,.0006)),n2=nuv(q*.09-uT*vec2(.0014,-.0009)+n1*.22);
       float nu=smoothstep(.36,.74,n1*.55+n2*.55);
       vec3 sotto=mix(vec3(.034,.030,.050),vec3(.022,.046,.058),smoothstep(-.6,.6,d.x+n1-.5))+vec3(.10,.016,.014)*pow(max(0.,-d.z),2.);
+      sotto+=vec3(.085,.010,.008)*uRov*(.5+n1);
       sotto=mix(sotto,vec3(.17,.17,.20)+vec3(.35,.16,.06)*max(0.,-d.z),uAlba*.7);
       vec3 notte=mix(c,sotto*(.25+1.2*nu*n2),smoothstep(.0,.3,d.y)*.85);
       float so=max(0.,dot(d,SOLE));notte+=vec3(.16,.20,.26)*nu*n2*pow(so,5.)*1.6;float lu0=smoothstep(.9986,.9990,so);notte=mix(notte,vec3(1.5,1.6,1.7)*(.55+.6*nuv(d.xy*3.1)),lu0*(1.-nu*.55))+vec3(.25,.31,.40)*pow(so,220.)*(1.-nu*.4);vec3 nub=mix(vec3(.13,.115,.12),mix(vec3(.62,.36,.21),vec3(1.5,.78,.32),so*so),smoothstep(.62,.30,n2+n1*.25));   // nuvole di cenere, accese di sotto
@@ -328,8 +343,8 @@ export function creaLuce(hi) {
         float al=hh*max(0.,l),lid=l>0.?smoothstep(al+.012,al-.012,abs(e.y)*(1.+.18*sign(e.y))):0.;
         vec2 i=e-uOcchio.xy*vec2(.13,.07);float r=length(i),an=atan(i.y,i.x);
         float fib=texture2D(uGrana,vec2(an*.95,r*.7)).r*.7+texture2D(uGrana,vec2(an*2.6,r*.35+uT*.004)).g*.5;
-        float iri=smoothstep(.178,.166,r),pup=smoothstep(.058+.008*sin(uT*.9),.050,r);
-        vec3 bi=vec3(.15,.10,.095)*(.6+.6*n2),sang=vec3(.8,.05,.03)*pow(fib,3.)*smoothstep(.15,.5,length(e));
+        float iri=smoothstep(.178,.166,r),pr=.058+.008*sin(uT*.9)-.022*uRov,pup=smoothstep(pr,pr-.008,r);
+        vec3 bi=vec3(.15,.10,.095)*(.6+.6*n2),sang=vec3(.8,.05,.03)*pow(fib,3.-1.6*uRov)*smoothstep(.15,.5,length(e))*(1.+1.2*uRov);
         vec3 ir=mix(vec3(1.7,.10,.03),vec3(1.9,.75,.16),smoothstep(.15,.06,r))*(.30+1.1*fib*fib);
         ir=mix(ir,ir.bgr*vec3(.7,1.1,1.),1.-uOcchio.w);
         vec3 oc=mix(bi+sang,ir,iri);oc*=1.-pup;oc*=.55+.45*smoothstep(al,al*.2,abs(e.y));
@@ -362,7 +377,7 @@ export function creaLuce(hi) {
       vA*=step(0.,p.y);vC=ce;vQ=p.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
     }`, /* glsl */`
     varying float vA,vC; varying vec2 vQ; void main(){if(vC>.5){float s=sole(vec3(vQ.x,uCam.y,vQ.y),vec3(0.));gl_FragColor=vec4((vec3(.10,.085,.07)+vec3(.8,.42,.16)*s)*vA,1.);}
-      else{vec3 l=luceQui(uCam.xz).rgb;gl_FragColor=vec4((vec3(.10,.13,.17)+l*.45+uLampo*.4)*vA*.55,1.);}}`,
+      else{vec3 l=luceQui(uCam.xz).rgb;gl_FragColor=vec4((mix(vec3(.10,.13,.17),vec3(.20,.055,.045),uRov*.8)+l*.45+uLampo*.4)*vA*.55,1.);}}`,
     { transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
 
   /* ---------- IL VAPORE dai tombini ---------- */

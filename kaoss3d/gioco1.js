@@ -1,5 +1,5 @@
 import { ingombri, pianta } from './percorso.js?v=1';
-import { presaArma } from './guanto.js?v=3';
+import { presaArma } from './guanto.js?v=4';
 /* =========================================================
    GIOCO 1 — IL FANCIULLO (bottone 1 dell'ascensore).
    Due posti nello stesso modulo, lontani tra loro (si accende solo
@@ -755,7 +755,7 @@ export async function buildGioco1(scene, ctx) {
   const tasto = (txt, size) => { const b = document.createElement('div'); b.textContent = txt; b.style.cssText = `width:${size}px;height:${size}px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 14px Consolas,monospace;color:#f0ead8;background:rgba(255,255,255,.08);border:1.5px solid rgba(235,228,209,.5);touch-action:none;user-select:none;-webkit-user-select:none`; tasti.appendChild(b); return b; };
   const tSpada = tasto('spada', 72), tAcqua = tasto('acqua', 88);
   tasti.id='filo-azioni';
-  document.body.appendChild(tasti);
+  if (!ctx.comandi) document.body.appendChild(tasti);
   // i tasti fondamentali, scritti piccoli: in basso sul computer, in alto sul telefono (sotto ci sono levetta e tasti)
   const guida = document.createElement('div');
   guida.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);z-index:13;pointer-events:none;display:none;font:12px Consolas,monospace;color:rgba(240,234,216,.78);background:rgba(0,0,0,.45);padding:5px 12px;border-radius:3px;text-align:center;letter-spacing:.02em;width:max-content;max-width:94vw;line-height:1.5;' + (telefono ? 'top:max(52px,calc(env(safe-area-inset-top) + 44px))' : 'bottom:max(14px,env(safe-area-inset-bottom))');
@@ -767,6 +767,10 @@ export async function buildGioco1(scene, ctx) {
   tAcqua.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); arm.spruzzo = true; tAcqua.style.background = 'rgba(110,180,255,.35)'; });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(tp => tAcqua.addEventListener(tp, e => { e.stopPropagation(); arm.spruzzo = false; tAcqua.style.background = 'rgba(255,255,255,.08)'; }));
   tSpada.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); fendente(); tSpada.style.background = 'rgba(255,255,255,.3)'; setTimeout(() => { tSpada.style.background = 'rgba(255,255,255,.08)'; }, 150); });
+  if (ctx.comandi) {   // sul telefono: il tasto grande spruzza (tenuto, e trascinandolo si mira), quello accanto taglia
+    ctx.comandi.metti('acqua', { zona: 'gioco1', nome: 'acqua', posto: 'grande', guarda: true, classe: 'azzurro', su: () => { arm.spruzzo = true; }, giu: () => { arm.spruzzo = false; }, mostra: attivo, carica: () => arm.vuota ? 1 - arm.acqua : 0 });
+    ctx.comandi.metti('spada', { zona: 'gioco1', nome: 'spada', icona: 'lama', posto: 'accanto', su: () => fendente(), mostra: attivo });
+  }
   // sul computer: il tasto sinistro (tenuto) spruzza, il destro o lo spazio danno il fendente
   addEventListener('mousedown', e => { if (!attivo() || !document.pointerLockElement) return; if (e.button === 0) arm.spruzzo = true; if (e.button === 2) fendente(); });
   addEventListener('mouseup', e => { if (e.button === 0) arm.spruzzo = false; });

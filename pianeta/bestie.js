@@ -345,7 +345,7 @@
     "«non scavare sotto il mare.»",
     "«di notte escono i morti. non guardare la lampada.»",
     "«l'armeria è in città. si paga in ossa.»",
-    "«di notte c'è un bambino che si chiama Gabriele. non dargli da mangiare.»",
+    "«se dove non va nessuno senti piangere un bambino, torna indietro.»",
     "«quello che costruisci resta. anche quando non ci sei.»",
     "«se cammini sempre dritto, torni qui.»",
     "«più giù la roccia ha gli occhi.»",

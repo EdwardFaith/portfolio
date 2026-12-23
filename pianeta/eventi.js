@@ -72,23 +72,15 @@
       } }
     ] },
     { nome: "le ombre", voci: [
-      { n: "Gabriele, il bambino ombra", d: "arriva adesso, chino su qualcuno", fn: function () {
+      { n: "Gabriele piange", d: "un bambino seduto, appena fuori dallo schermo: vai a vedere", fn: function () {
         if (!P.PG || !P.PG.stato()) return;
         if (P.PG.lui()) { dici("Gabriele è già qui"); return; }
-        P.PG.chiama(); dici("qualcuno sta mangiando, non lontano da qui");
+        P.PG.chiama(); dici("qualcuno piange, non lontano da qui");
       } },
-      { n: "Gabriele con le ali", d: "a metà strada fra bambino e arcangelo", fn: function () {
-        var st = P.PG && P.PG.stato(); if (!st) return;
-        if (st.cresce < 7) P.PG.cresci(7 - st.cresce);
-        if (!P.PG.lui()) P.PG.chiama();
-      } },
-      { n: "Gabriele arcangelo", d: "la trasformazione: ali piene d'occhi, aureola, piume", fn: function () {
-        var st = P.PG && P.PG.stato(); if (!st) return;
-        if (!P.PG.lui()) P.PG.chiama();
-        setTimeout(function () { if (st.cresce < 9.6) P.PG.cresci(9.6 - st.cresce); }, 2500);
-      } },
-      { n: "Gabriele in città", d: "a Lucidus City, fra la gente: guarda come scappano", fn: function () {
-        inCitta(function () { var st = P.PG && P.PG.stato(); if (!st) return; if (!P.PG.lui()) P.PG.chiama(); });
+      { n: "la prossima mutazione", d: "l'occhio sulla schiena, le altre mani, le ali, l'arcangelo", fn: function () {
+        if (!P.PG || !P.PG.stato()) return;
+        P.PG.muta(); if (!P.PG.lui()) P.PG.chiama();
+        dici("Gabriele: " + ["un bambino", "ha un occhio sulla schiena", "ha altre mani", "ha le ali", "l'arcangelo"][P.PG.stadio()]);
       } },
       { n: "Gabriele mangia, lontano", d: "da qualche parte qualcuno non torna a casa", fn: function () { if (P.PG) P.PG.mangiaOra(); } }
     ] },
