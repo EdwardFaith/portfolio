@@ -953,14 +953,14 @@
        monitor e' su un banco, in una cattedrale di server che brucia. Inquadratura ferma:
        niente 3D, niente giroscopio. Si carica dopo, a parte ---- */
     if (!calmo) {
-      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=15';
+      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=17';
       si.onload = function () {
         if (!window.LiminalInferno || !document.body.contains(L)) return;
         inferno = LiminalInferno.avvia({ L: L, sezione: L.querySelector('section.entra'), base: BASE, daCapo: function () { daCapo(); } });
         if (inferno) inferno.scorri(L.scrollTop, C);
       };
       // prima chi scrive (liminal/codice.js), poi l'inferno: se non arriva, l'inferno parte lo stesso, disegnato
-      var sc = document.createElement('script'); sc.src = BASE + 'liminal/codice.js?v=1';
+      var sc = document.createElement('script'); sc.src = BASE + 'liminal/codice.js?v=3';
       sc.onload = sc.onerror = function () { document.head.appendChild(si); };
       document.head.appendChild(sc);
     }

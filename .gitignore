@@ -33,3 +33,8 @@ audio/sala3d/anteprime/
 audio/sala3d/*.blend
 audio/sala3d/*.blend1
 audio/sala3d/blender/__pycache__/
+
+# l'inferno di liminal.exe: si rifanno dagli script in liminal/stanza3d
+liminal/stanza3d/*.blend
+liminal/stanza3d/*.blend1
+liminal/stanza3d/__pycache__/

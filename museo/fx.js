@@ -8,8 +8,8 @@
      COMPOSIT il velo VHS su tutto: aberrazione radiale, scanline,
               grana, polvere, strappi, vignetta — e il pavimento
               bagnato, che restituisce la stanza a rovescio.
-     CODICE   la faccia di Charles riscritta in caratteri: un
-              rettangolo per monitor (vedi monitor.js).
+     CODICE   la faccia di Charles, o un disegno animato, riscritti
+              in caratteri: un rettangolo per monitor (monitor.js).
      ALONE    il chiarore attorno alle luci: un quarto di schermo,
               due sfocature, e si somma.
    Le luci sono un array di 8: (x, y, raggio, intensità) in uv.
@@ -241,14 +241,16 @@ void main(){
   o = vec4(c.rgb * 0.80, c.a);   // un filo sotto: così la spalla del composito non gli mangia il muso
 }`;
 
-  /* ---- CODICE: un volto, scritto a caratteri -------------------
-     uVolti: 9 colonne (dove guarda) × 9 righe (3 altezze × 3 palpebre).
+  /* ---- CODICE: un volto o un disegno, scritto a caratteri -------
+     uVolti: 9 colonne (dove guarda) × 9 righe (3 altezze × 3 palpebre);
+     oppure i disegni, 16 fotogrammi × 5 righe: uDisegno = (fotogramma, riga),
+     con la riga sotto zero è Charles.
      uFont: una fila di lettere, dalla più vuota alla più piena. */
   var CODICE = `#version 300 es
 precision highp float;
 in vec2 vUV; out vec4 o;
 uniform sampler2D uVolti, uFont;
-uniform vec2 uRes, uGuarda, uSposta;
+uniform vec2 uRes, uGuarda, uSposta, uDisegno;
 uniform float uTime, uPower, uLid, uCols, uZoom, uSeme, uGlifi;
 ${HASH}
 vec3 foto(vec2 q, float c, float r){
@@ -262,7 +264,12 @@ vec3 volto(vec2 q){
   float fc = smoothstep(0.25, 0.75, c - c0), fr = smoothstep(0.3, 0.7, r - r0);
   return mix(mix(foto(q, c0, r0), foto(q, c0 + 1.0, r0), fc), mix(foto(q, c0, r0 + 1.0), foto(q, c0 + 1.0, r0 + 1.0), fc), fr);
 }
+vec3 disegno(vec2 q){
+  vec2 a = (uDisegno + clamp(q, 0.006, 0.994)) / vec2(16.0, 5.0);
+  return texture(uVolti, vec2(a.x, 1.0 - a.y)).rgb;
+}
 void main(){
+  bool dis = uDisegno.y >= 0.0;
   vec2 p = vec2(vUV.x, 1.0 - vUV.y);
   // il vetro bombato, con gli angoli tondi
   vec2 cv = p * 2.0 - 1.0; cv += cv * (cv.yx * cv.yx) * vec2(0.035, 0.05);
@@ -284,17 +291,18 @@ void main(){
   vec2 cel = vec2(uCols, max(6.0, floor(uCols * 0.6 / A)));
   vec2 id = floor(p * cel), in1 = fract(p * cel), mz = (id + 0.5) / cel;
   vec2 q = 0.5 + (mz - 0.5) * vec2(A, 1.0) / uZoom + uSposta;
-  vec3 col = volto(q);
+  vec3 col = dis ? disegno(mz) : volto(q);
   float lato = smoothstep(0.0, 0.07, q.x) * smoothstep(0.0, 0.07, 1.0 - q.x) * smoothstep(-0.01, 0.04, q.y) * smoothstep(-0.01, 0.03, 1.0 - q.y);
-  col *= lato;
+  if (!dis) col *= lato;
   float l = dot(col, vec3(0.30, 0.59, 0.11));
+  if (dis) l = mix(l, max(col.r, max(col.g, col.b)), 0.45);   // il rosso dei disegni conta: a occhio nudo e' chiaro
   float v = pow(clamp((l - 0.07) / 0.80, 0.0, 1.0), 0.85);
   float mx = max(max(col.r, col.g), max(col.b, 0.004));
   vec3 tinta = col / mx * (0.34 + 0.66 * v);
   tinta = max(mix(vec3(dot(tinta, vec3(0.30, 0.59, 0.11))), tinta, 1.45), 0.0);   // il trucco resta trucco, gli occhi restano gialli
   // dove la faccia non c'è piove codice
   float vc = 0.25 + 0.5 * h(vec2(id.x, uSeme)), sc = fract(h(vec2(id.x, uSeme + 5.0)) - (id.y / cel.y) * 0.8 + uTime * vc * 0.55);
-  float pio = pow(sc, 7.0) * (1.0 - smoothstep(0.03, 0.18, l));
+  float pio = pow(sc, 7.0) * (1.0 - smoothstep(0.03, 0.18, l)) * (dis ? 0.45 : 1.0);
   tinta = mix(tinta, vec3(0.86, 0.10, 0.06), step(v, 0.02 + pio * 0.4) * step(0.02, pio));
   float caso = h(id + floor(uTime * (4.0 + 5.0 * h(id * 1.7))) * 0.13 + uSeme);
   float n = floor(v * (uGlifi - 1.0) + 0.5);
@@ -307,7 +315,7 @@ void main(){
   g = clamp(g * (1.25 + 0.35 * min(lod, 2.0)), 0.0, 1.0);
   float forza = max(v * 0.25 + 0.75, pio);
   vec3 c = tinta * g * forza * (0.22 + 0.62 * max(v * v, pio));
-  c += col * col * 0.20;                                  // il fosforo sotto alle lettere
+  c += dis ? disegno(p) * 0.17 : col * col * 0.20;        // il fosforo sotto alle lettere
   // righe, banda che scorre, neve
   c *= 0.86 + 0.14 * sin(vUV.y * uRes.y * 1.5708);
   c *= 0.93 + 0.12 * smoothstep(0.0, 0.16, abs(fract(vUV.y * 0.6 - uTime * 0.11 + uSeme) - 0.5));
@@ -410,18 +418,20 @@ void main(){
     return al1.tex;
   };
 
-  /* ---- un monitor di Charles (x, y, w, h in pixel) -------------- */
+  /* ---- un monitor, Charles o un disegno (x, y, w, h in pixel) --- */
   FX.codice = function (s, tx, time) {
     if (!pCod) return;
     var GL = M.GL, p = pCod;
     GL.use(p); GL.blendOff();
-    GL.u1i(p, "uVolti", 0); GL.texture(0, tx.volti);
+    var dis = tx.disegni && s.dis >= 0;
+    GL.u1i(p, "uVolti", 0); GL.texture(0, dis ? tx.disegni : tx.volti);
+    GL.u2f(p, "uDisegno", dis ? s.foto : 0, dis ? s.dis : -1);
     GL.u1i(p, "uFont", 1); GL.texture(1, tx.font);
     GL.u2f(p, "uRes", s.w, s.h);
     GL.u2f(p, "uGuarda", s.u, s.v);
     GL.u2f(p, "uSposta", s.ox, s.oy);
     GL.u1f(p, "uTime", time); GL.u1f(p, "uPower", s.on); GL.u1f(p, "uLid", s.lid);
-    GL.u1f(p, "uCols", Math.round(Math.max(22, Math.min(110, s.w / 4.7))));
+    GL.u1f(p, "uCols", Math.round(Math.max(dis ? 34 : 22, Math.min(110, s.w / 4.7))));
     GL.u1f(p, "uZoom", s.zoom); GL.u1f(p, "uSeme", (s.seme * 0.6180339) % 1); GL.u1f(p, "uGlifi", tx.glifi);
     GL.rect(s.x, s.y, s.w, s.h);
     GL.texture(0, tx.volti);
