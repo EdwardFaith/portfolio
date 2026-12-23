@@ -3,17 +3,19 @@
    La scelta («Come vuoi entrare?») e' solo un monitor acceso su un
    banco. Dopo un momento la camera si allontana e si vede dov'e':
    un teatro di sagome nere in controluce davanti a una fornace
-   magenta e rossa, come nei disegni di EB. La cattedrale dei server,
-   i cavi che pendono, la lava nelle crepe. Il Cerbero di ferro con
-   tre televisori al posto delle teste, nutrito da flebo di latte
-   materno; dai televisori e dai monitor appesi guarda la faccia di
-   Charles (la stessa di montatore.exe, dall'atlante del museo).
+   magenta e rossa, come nei disegni di EB. La stanza e' costruita in
+   Blender (liminal/stanza3d): la cattedrale dei server, il rosone, il
+   canale del latte, il banco, i televisori. Qui arrivano le immagini,
+   a strati. Il Cerbero di ferro con tre televisori al posto delle
+   teste, nutrito da flebo di latte materno; nei televisori e nei
+   monitor appesi girano i disegni animati (museo/disegni.webp): chi
+   corre, la lumaca, il ragno, il carro armato, la fuga.
    Tutta la scena poi si riscrive in lettere (liminal/codice.js): qui
    si disegna, quello che si vede e' codice. Omini neri che camminano sulle passerelle e per
    terra, lampadine appese che oscillano, biberon lasciati in giro,
    lumache, e lontano, sulla cresta delle macerie, le margherite
-   che ballano. Tutto disegnato qui, in un canvas, a strati
-   (parallasse). Un clic, un tocco o un tasto: si rientra nello
+   che ballano: quello che si muove e' disegnato qui, in un canvas.
+   Se le immagini della stanza non arrivano, si disegna anche quella. Un clic, un tocco o un tasto: si rientra nello
    schermo e si sceglie. Il suono e' fatto a mano col WebAudio.
    Lo usa avvio.js:  LiminalInferno.avvia({ L, sezione, base })
    ============================================================ */
@@ -38,6 +40,19 @@
   function easeIO(p) { return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; }
   function easeO(p) { return 1 - Math.pow(1 - p, 3); }
 
+  /* ---------------- la stanza di Blender ----------------
+     Due formati (largo e alto), quattro strati l'uno: lontano, medio, vicino (trasparenti gli ultimi due) e la lava, che
+     si somma e pulsa. FORMATI dice quanto si vede intorno al centro del rosone, in raggi del rosone: sinistra, destra,
+     sopra, sotto. Sono gli stessi numeri di stanza3d/stanza.py. I pezzi staccati valgono per tutti e due */
+  var FORMATI = { largo: [9.2, 6.0, 2.9, 4.0], alto: [2.8, 2.2, 3.2, 8.7] };
+  var STRATI3 = ['lontano', 'medio', 'vicino', 'lava'], PEZZI = ['banco', 'cornice', 'tv', 'gomito', 'seduto', 'passerella'], foto = {};
+  function nomi(fmt) { return STRATI3.map(function (s) { return fmt + '-' + s; }).concat(PEZZI); }
+  function carica(base, fmt, fatto) {
+    nomi(fmt).forEach(function (n) { if (foto[n]) return; var im = foto[n] = new Image(); im.onload = fatto; im.src = base + 'liminal/stanza3d/' + n + '.webp?v=1'; });
+  }
+  function pronta(fmt) { return nomi(fmt).every(function (n) { return foto[n] && foto[n].complete && foto[n].naturalWidth; }); }
+  function stendi(c, G, nome) { var f = FORMATI[G.fmt], k = G.rosa; c.drawImage(foto[G.fmt + '-' + nome], G.gx - f[0] * k, G.gy - f[2] * k, (f[0] + f[1]) * k, (f[2] + f[3]) * k); }
+
   /* ---------------- dove sta ogni cosa, a inquadratura larga ---------------- */
   var NERO = '#050103', VINO = '#170309', ORLO = 'rgba(255,70,140,.6)', ORLO2 = 'rgba(255,60,90,.42)';
   function geometria() {
@@ -48,19 +63,19 @@
     G.sw = W * G.f; G.sh = H * G.f;
     var giu = G.cy1 + G.sh / 2 + G.sw * 0.32; if (giu > H * 0.97) G.cy1 -= giu - H * 0.97;   // il banco deve starci
     G.x0 = G.cx1 - G.sw / 2; G.y0 = G.cy1 - G.sh / 2;
-    G.alto = asp < 0.85;
+    G.alto = asp < 0.85; G.fmt = G.alto ? 'alto' : 'largo';
     G.hs = Math.min(H * 0.075, W * 0.06);   // l'altezza di una sagoma, sulle passerelle
     if (G.alto) {
-      G.gx = W * 0.56; G.gy = H * 0.27; G.rosa = W * 0.2; G.yR = G.gy + G.rosa * 1.5; G.yF = Math.max(G.yR + H * 0.02, G.y0 + G.sh * 0.12); G.navata = W * 0.75;
+      G.gx = W * 0.56; G.gy = H * 0.27; G.rosa = Math.max(W * 0.2, H * 0.0845); G.yR = G.gy + G.rosa * 1.45; G.yF = Math.max(G.yR + H * 0.02, G.y0 + G.sh * 0.12); G.navata = W * 0.75;
       G.ax = W * 0.7; G.ay = G.yF + W * 0.02; G.q = W * 0.4;
       G.pass = [[0, W * 0.42, H * 0.17], [W * 0.7, W, H * 0.24]];
-      G.pareti = [[W * 0.05, H * 0.05, W * 0.24], [W * 0.72, H * 0.07, W * 0.2]];
+      G.pareti = [[W * 0.05, H * 0.045, W * 0.30], [W * 0.70, H * 0.06, W * 0.24]];
       G.ridge = [W * 0.3, W * 0.82];
     } else {
-      G.gx = W * 0.62; G.gy = H * 0.4; G.rosa = Math.min(H * 0.165, W * 0.11); G.yR = G.gy + G.rosa * 1.45; G.yF = H * 0.73; G.navata = W * 0.5;
+      G.gx = W * 0.62; G.gy = H * 0.4; G.rosa = Math.max(Math.min(H * 0.165, W * 0.11), H * 0.151, W * 0.0675); G.yR = G.gy + G.rosa * 1.45; G.yF = H * 0.73; G.navata = W * 0.5;
       G.ax = W * 0.75; G.ay = H * 0.8; G.q = Math.min(H * 0.42, W * 0.27);
       G.pass = [[0, W * 0.3, H * 0.37], [W * 0.86, W, H * 0.44]];
-      G.pareti = [[W * 0.07, H * 0.12, W * 0.1], [W * 0.5, H * 0.08, W * 0.085], [W * 0.92, H * 0.16, W * 0.065]];
+      G.pareti = [[W * 0.045, H * 0.10, W * 0.145], [W * 0.415, H * 0.06, W * 0.105], [W * 0.865, H * 0.13, W * 0.095]];
       G.ridge = [W * 0.5, W * 0.76];
     }
     G.gr = Math.max(W, H) * 0.78;
@@ -270,6 +285,11 @@
   function schermoParete(c, p) {   // un monitor appeso: la cornice e i cavi (dentro, i disegni: si muovono)
     var x = p[0], y = p[1], w = p[2], h = w * 0.75;
     c.strokeStyle = NERO; c.lineWidth = Math.max(1, w * 0.012);
+    if (foto.tv && foto.tv.naturalWidth) {   // le catene fino alla volta, e il cavo molle
+      var cy = y - w * 0.13; c.strokeStyle = '#0a0206'; c.lineWidth = Math.max(2, w * 0.022); c.beginPath(); c.moveTo(x + w * 0.06, -5); c.lineTo(x + w * 0.1, cy); c.moveTo(x + w * 0.94, -5); c.lineTo(x + w * 0.9, cy); c.stroke();
+      c.strokeStyle = 'rgba(255,110,150,.5)'; c.lineWidth = Math.max(0.7, w * 0.007); c.setLineDash([w * 0.03, w * 0.022]); c.beginPath(); c.moveTo(x + w * 0.055, -5); c.lineTo(x + w * 0.095, cy); c.moveTo(x + w * 0.935, -5); c.lineTo(x + w * 0.895, cy); c.stroke(); c.setLineDash([]);
+      c.strokeStyle = '#0a0206'; c.lineWidth = Math.max(1.5, w * 0.018); c.beginPath(); c.moveTo(x + w * 0.62, -5); c.bezierCurveTo(x + w * 1.25, y * 0.4, x + w * 0.2, y * 0.6, x + w * 0.5, cy); c.stroke(); return;
+    }
     c.beginPath(); c.moveTo(x + w * 0.15, 0); c.lineTo(x + w * 0.2, y); c.moveTo(x + w * 0.85, 0); c.lineTo(x + w * 0.8, y); c.stroke();
     controluce(c, 2, ORLO, function (col) { c.fillStyle = col; rr(c, x - w * 0.06, y - w * 0.06, w * 1.12, h + w * 0.16, w * 0.03); c.fill(); });
   }
@@ -339,6 +359,10 @@
 
   function passerella(c, G, x0, x1, y) {
     var h = G.hs * 0.45, r = rng(55 + (x0 | 0));
+    if (pronta(G.fmt)) {
+      controluce(c, 1.2, ORLO2, function (col) { r = rng(55 + (x0 | 0)); c.strokeStyle = col === NERO ? '#10030a' : col; c.lineWidth = Math.max(2, h * 0.12); for (var x = x0 + h; x < x1; x += h * (3 + r() * 2)) { c.beginPath(); c.moveTo(x, y + h * 0.4); c.lineTo(x + (r() - 0.5) * h, G.yF + h); c.stroke(); } });
+      c.save(); c.beginPath(); c.rect(x0, y - h * 2, x1 - x0, h * 4); c.clip(); for (var xx = x0; xx < x1; xx += h * 3.2) c.drawImage(foto.passerella, xx, y - h * 1.1, h * 3.2 + 0.5, h * 1.85); c.restore(); return;
+    }
     controluce(c, 1.5, ORLO, function (col) {
       c.fillStyle = col; c.strokeStyle = col; c.fillRect(x0, y, x1 - x0, h * 0.22);
       c.lineWidth = Math.max(1.5, h * 0.06);
@@ -358,6 +382,11 @@
 
   function pavimento(c, lava, G) {
     var W = G.W, H = G.H, yF = G.yF, r = rng(91), i;
+    if (pronta(G.fmt)) {
+      var lx = lava.getContext('2d'), ls = lava.width / W; lx.setTransform(ls, 0, 0, ls, 0, 0); lx.globalCompositeOperation = 'source-over'; lx.fillStyle = '#000'; lx.fillRect(0, 0, W, H); stendi(lx, G, 'lava');
+      var sv = G.hs * 0.45; [[W * 0.18, yF + (H - yF) * 0.3, 0.7], [W * 0.93, yF + (H - yF) * 0.45, 0.9]].forEach(function (b) { biberon(c, b[0], b[1], sv * (1 + (b[1] - yF) / (H - yF) * 1.5), b[2], false); });
+      return;
+    }
     pavimentoNavata(c, G, yF, 1);
     // le crepe: la lava, magenta e rossa, su un foglio a parte (cosi' pulsa)
     var lc = lava.getContext('2d'), sc = lava.width / W; lc.setTransform(sc, 0, 0, sc, 0, 0); lc.clearRect(0, 0, W, H);
@@ -387,6 +416,15 @@
     // la luce dello schermo, sul banco e intorno
     var gl = c.createRadialGradient(G.cx1, G.cy1, sw * 0.2, G.cx1, G.cy1 + sh * 0.4, sw * 1.3); gl.addColorStop(0, 'rgba(255,225,235,.13)'); gl.addColorStop(1, 'rgba(255,225,235,0)');
     c.fillStyle = gl; c.fillRect(G.cx1 - sw * 1.5, G.cy1 - sw, sw * 3, sw * 2.5);
+    if (pronta(G.fmt)) {
+      c.drawImage(foto.banco, G.cx1 - sw * 1.12, front - sw * 0.6, sw * 2.24, sw * 1.55);
+      c.fillStyle = '#020102'; c.fillRect(x0 - 1, y0 - 1, sw + 2, sh + 2);
+      // la cornice si allunga solo in altezza: sopra e sotto restano com'erano
+      var fc = foto.cornice, iw = fc.naturalWidth, ih = fc.naturalHeight, u = iw / 1.1, a1 = 0.09, a2 = 0.10;
+      c.drawImage(fc, 0, a1 * u, iw, ih - (a1 + a2) * u, bx, by + a1 * sw - 0.5, bw, bh - (a1 + a2) * sw + 1);
+      c.drawImage(fc, 0, 0, iw, a1 * u, bx, by, bw, a1 * sw); c.drawImage(fc, 0, ih - a2 * u, iw, a2 * u, bx, by + bh - a2 * sw, bw, a2 * sw);
+      return;
+    }
     controluce(c, 2, ORLO, function (col) {
       c.fillStyle = col;
       c.fillRect(L1 + sw * 0.04, front, sw * 0.12, H - front + 5); c.fillRect(R1 - sw * 0.16, front, sw * 0.12, H - front + 5); c.fillRect(R1 - sw * 0.62, front, sw * 0.42, H - front + 5);
@@ -424,6 +462,13 @@
 
   function davanti(c, G) {
     var W = G.W, H = G.H, r = rng(5), t = Math.min(W, H), w = t * 0.09;
+    if (pronta(G.fmt)) {
+      c.drawImage(foto.gomito, W * 0.07 - w * 3, H * 0.8 - w, w * 4, w * 8);
+      c.save(); c.translate(W * 0.9, 0); c.scale(-1, 1); c.drawImage(foto.gomito, -w * 2.4, H * 0.72 - w * 0.8, w * 3.2, w * 6.4); c.restore();
+      var ks = t * 0.34; c.drawImage(foto.seduto, W * (G.alto ? 0.16 : 0.13) - ks * 0.5, H - ks * 0.97, ks, ks);
+      c.strokeStyle = NERO; for (var q = 0; q < 6; q++) { c.lineWidth = 3 + r() * 6; var aa = r() * W * 0.35, yy = H * (0.1 + r() * 0.25) * 0.55; c.beginPath(); c.moveTo(aa - W * 0.1, -20); c.bezierCurveTo(aa, yy, aa + W * 0.1, yy, aa + W * 0.18, -20); c.stroke(); }
+      return;
+    }
     controluce(c, 3, ORLO, function (col) {
       c.strokeStyle = col; c.fillStyle = col; c.lineCap = 'butt'; c.lineJoin = 'round';
       c.lineWidth = w; c.beginPath(); c.moveTo(-w, H * 0.8); c.lineTo(W * 0.07, H * 0.8); c.lineTo(W * 0.07, H + w); c.stroke();
@@ -774,13 +819,21 @@
   }
 
   /* dove e' finito questo schermo sulla tela, adesso: centro, mezze misure, angolo (lo legge codice.js) */
-  function dove(c, sch, x, y, w, h) { var m = c.getTransform(), k = Math.hypot(m.a, m.b); sch.__tv = { x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f, w: w * k, h: h * k, a: Math.atan2(m.b, m.a) }; }
+  var nTv = 0;   // l'ordine in cui si dipingono: l'ultimo sta davanti
+  function dove(c, sch, x, y, w, h) { var m = c.getTransform(), k = Math.hypot(m.a, m.b); sch.__tv = { x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f, w: w * k, h: h * k, a: Math.atan2(m.b, m.a), n: ++nTv }; }
+
+  /* la cassa del televisore, sopra lo schermo (centro x, y; schermo w per h): il buco della foto e' 1 x 0.75 */
+  function cassa(c, x, y, w, h) { var ky = h / 0.75; c.drawImage(foto.tv, x - w * 0.68, y - ky * 0.54, w * 1.36, ky * 1.16); }
+
+  /* lo schermo, per ultimo: cosi' il chiarore resta sulla cassa e i neri del disegno restano neri */
+  function vetro(c, sch, x, y, w, h) { c.save(); rr(c, x - w * 0.493, y - h * 0.493, w * 0.986, h * 0.986, w * 0.11); c.clip(); c.drawImage(sch, x - w / 2, y - h / 2, w, h); c.restore(); dove(c, sch, x, y, w / 2, h / 2); }
 
   function tv(c, h, t, i, sch, rabbia, ant) {
     sch.__x = h.x; sch.__y = h.y;
     var s = h.s, a = h.rot + Math.sin(t * 0.7 + i * 2) * 0.05 + (rabbia ? Math.sin(t * 40 + i) * 0.04 * rabbia : 0);
     c.save(); c.translate(h.x + Math.sin(t * 0.5 + i) * s * 0.04, h.y + Math.cos(t * 0.6 + i * 1.3) * s * 0.03); c.rotate(a);
-    controluce(c, Math.max(1.5, s * 0.03), ORLO, function (col) { c.fillStyle = col; c.beginPath(); c.moveTo(-s * 0.4, -s * 0.36); c.lineTo(s * 0.4, -s * 0.36); c.lineTo(s * 0.3, s * 0.5); c.lineTo(-s * 0.3, s * 0.5); c.closePath(); c.fill(); rr(c, -s * 0.62, -s * 0.46, s * 1.24, s * 0.92, s * 0.08); c.fill(); });
+    var vera = foto.tv && foto.tv.naturalWidth;
+    if (!vera) controluce(c, Math.max(1.5, s * 0.03), ORLO, function (col) { c.fillStyle = col; c.beginPath(); c.moveTo(-s * 0.4, -s * 0.36); c.lineTo(s * 0.4, -s * 0.36); c.lineTo(s * 0.3, s * 0.5); c.lineTo(-s * 0.3, s * 0.5); c.closePath(); c.fill(); rr(c, -s * 0.62, -s * 0.46, s * 1.24, s * 0.92, s * 0.08); c.fill(); });
     if (ant) controluce(c, Math.max(1, s * 0.02), ORLO, function (col) {   // le antenne a orecchie di coniglio
       c.strokeStyle = col; c.fillStyle = col; c.lineCap = 'round'; c.lineWidth = Math.max(1, s * 0.025);
       var e = Math.sin(t * 1.7 + i) * s * 0.04;
@@ -789,20 +842,21 @@
       c.beginPath(); c.ellipse(0, -s * 0.47, s * 0.14, s * 0.05, 0, Math.PI, 0); c.fill();
     });
     var w = s * 0.94, hh = s * 0.68;
-    c.save(); rr(c, -w / 2, -hh / 2 - s * 0.04, w, hh, s * 0.1); c.clip(); c.drawImage(sch, -w / 2, -hh / 2 - s * 0.04, w, hh); dove(c, sch, 0, -s * 0.04, w / 2, hh / 2); c.restore();
+    if (vera) cassa(c, 0, -s * 0.04, w, hh);
     c.globalCompositeOperation = 'lighter';
     var g = c.createRadialGradient(0, 0, s * 0.2, 0, 0, s * 1.3); g.addColorStop(0, 'rgba(255,200,220,' + (0.14 + rabbia * 0.2) + ')'); g.addColorStop(1, 'rgba(255,200,220,0)');
     c.fillStyle = g; c.fillRect(-s * 1.4, -s * 1.4, s * 2.8, s * 2.8);
+    c.globalCompositeOperation = 'source-over'; vetro(c, sch, 0, -s * 0.04, w, hh);
     c.restore();
   }
 
-  function schermoDentro(c, p, sch) {   // Charles nei monitor appesi
+  function schermoDentro(c, p, sch) {   // i disegni nei monitor appesi
     var x = p[0], y = p[1], w = p[2], h = w * 0.75; sch.__x = x + w / 2; sch.__y = y + h / 2;
-    c.drawImage(sch, x, y, w, h); dove(c, sch, x + w / 2, y + h / 2, w / 2, h / 2);
+    if (foto.tv && foto.tv.naturalWidth) cassa(c, x + w / 2, y + h / 2, w, h);
     c.globalCompositeOperation = 'lighter';
     var g = c.createRadialGradient(x + w / 2, y + h / 2, w * 0.1, x + w / 2, y + h / 2, w * 1.1); g.addColorStop(0, 'rgba(255,190,215,.12)'); g.addColorStop(1, 'rgba(255,190,215,0)');
     c.fillStyle = g; c.fillRect(x - w * 0.6, y - w * 0.6, w * 2.2, h + w * 1.2);
-    c.globalCompositeOperation = 'source-over';
+    c.globalCompositeOperation = 'source-over'; vetro(c, sch, x + w / 2, y + h / 2, w, h);
   }
 
   /* ---------------- il suono ---------------- */
@@ -875,36 +929,37 @@
     var memoria = L.querySelector('.memoria');
 
     var G, strati = {}, DPR = 1;
-    /* CHARLES sui televisori e sui monitor appesi: 9 sguardi per 3 altezze per 3 palpebre, fotografati una volta sola
-       (museo/monitor.js dice come). Guarda il cursore, o il dito; se stai fermo si guarda intorno. Sbatte le palpebre.
-       taglio: quanto e' vicino (1 = tutta la testa) e dove sta il centro, in frazioni del fotogramma */
-    var volti = new Image(); volti.src = BASE + 'museo/volti-charles.webp?v=1';
-    var TAGLI = [[1.14, 0.5, 0.5], [1.5, 0.5, 0.45], [1.1, 0.5, 0.5], [1.12, 0.5, 0.5], [1.4, 0.5, 0.47], [1.7, 0.5, 0.43]];
-    var schermi = [0, 1, 2, 3, 4, 5].map(function (i) { var c = tela(160, 120); return { c: c, x: c.getContext('2d'), im: null, quale: i, cambio: -10, u: 0, v: 0, batti: 1 + i * 0.9, lid: 0 }; });
-    var occhiVerso = null;   // dove guardano, in pixel della finestra
+    /* I DISEGNI ANIMATI sui televisori e sui monitor appesi (tools/disegni-animati.py): cinque cicli di 16 fotogrammi,
+       tutti in un'immagine. Una riga per ciclo: 0 chi corre, 1 la lumaca, 2 il ragno, 3 il carro armato, 4 la fuga */
+    var disegni = new Image(); disegni.src = BASE + 'museo/disegni.webp?v=1';
+    var CICLI = 5, FOTO = 16, FW = 160, FH = 120;
+    var schermi = [0, 2, 3, 3, 1, 4].map(function (q, i) { var c = tela(FW, FH); return { c: c, x: c.getContext('2d'), im: null, quale: q, cambio: -[0, 5, 2.5, 7, 1, 4][i] }; });
     var braci = [], nebbie = [];
-    /* la scena riscritta in codice. Senza WebGL2 resta il disegno (con Charles nei televisori lo stesso) */
+    /* la scena riscritta in codice. Senza WebGL2 resta il disegno (con i disegni nei televisori lo stesso) */
     var COD = null;
     try { COD = window.LiminalCodice ? LiminalCodice.crea(cv, [cattedraleCodice(), String(cerberoVivo), String(carro), String(avvia)].join(' ')) : null; } catch (e) { COD = null; }
     if (COD) { COD.tela.className = 'inferno'; COD.tela.setAttribute('aria-hidden', 'true'); L.insertBefore(COD.tela, cv.nextSibling); cv.style.visibility = 'hidden'; }
     function cattedraleCodice() { return [navata, tinta, rosone, pilastroArco, cerbero, flebo, margherita, lumaca].map(String).join(' '); }
     // la grana della pellicola: un quadretto di rumore, ripetuto
     var grana = (function () { var g = tela(160, 160), gc = g.getContext('2d'), im = gc.createImageData(160, 160), d = im.data; for (var k = 0; k < d.length; k += 4) { var v = Math.random() * 255 | 0; d[k] = v; d[k + 1] = v * 0.9; d[k + 2] = v * 0.95; d[k + 3] = 255; } gc.putImageData(im, 0, 0); return X.createPattern(g, 'repeat'); })();
+    var viva3 = false;   // la stanza di Blender e' arrivata tutta
+    function arrivata() { if (viva3 || !G || !pronta(G.fmt)) return; prepara(); if (z > 0) ultimoDisegno = 0; }
     function prepara() {
-      G = geometria();
+      G = geometria(); viva3 = pronta(G.fmt);
       DPR = COD ? (touch ? Math.min(window.devicePixelRatio || 1, 1.25) : 1) : Math.min(window.devicePixelRatio || 1, touch ? 1.25 : 1.5);   // sotto alle lettere basta un disegno piu' piccolo: si legge a caselle
       if (COD) COD.misura();
       cv.width = Math.round(G.W * DPR); cv.height = Math.round(G.H * DPR);
       // gli strati fermi: a piu' di due milioni di pixel l'uno non servono (sono bui e sgranati)
       var sc = Math.min(1, Math.sqrt(2100000 / (G.W * G.H)));
-      ['fondo', 'cresta', 'medi', 'pavimento', 'banco', 'davanti'].forEach(function (k) {
+      var tre = pronta(G.fmt); if (!tre) carica(BASE, G.fmt, arrivata);
+      ['fondo', 'cresta', 'vicino', 'medi', 'pavimento', 'banco', 'davanti'].forEach(function (k) {
         var c = strati[k] || tela(1, 1); c.width = Math.round(G.W * sc); c.height = Math.round(G.H * sc);
         var x = c.getContext('2d'); x.setTransform(sc, 0, 0, sc, 0, 0); x.clearRect(0, 0, G.W, G.H); strati[k] = c;
       });
       strati.lava = strati.lava || tela(1, 1); strati.lava.width = Math.round(G.W * sc * 0.5); strati.lava.height = Math.round(G.H * sc * 0.5);
-      fondo(strati.fondo.getContext('2d'), G);
-      cresta(strati.cresta.getContext('2d'), G);
-      G.pareti.forEach(function (p) { schermoParete(strati.cresta.getContext('2d'), p); });
+      if (tre) { stendi(strati.fondo.getContext('2d'), G, 'lontano'); stendi(strati.cresta.getContext('2d'), G, 'medio'); stendi(strati.vicino.getContext('2d'), G, 'vicino'); }
+      else { fondo(strati.fondo.getContext('2d'), G); cresta(strati.cresta.getContext('2d'), G); }
+      G.pareti.forEach(function (p) { schermoParete(strati.vicino.getContext('2d'), p); });
       medi(strati.medi.getContext('2d'), G);
       pavimento(strati.pavimento.getContext('2d'), strati.lava, G);
       banco(strati.banco.getContext('2d'), G);
@@ -919,36 +974,25 @@
     }
     prepara();
 
-    /* gli schermi: la faccia, che ogni tanto si rompe e torna piu' vicina o piu' lontana */
+    /* gli schermi: un disegno che si muove; ogni tanto si rompe e diventa il prossimo */
     var rabbia = 0;
     function neve(t) {
-      var pronta = volti.complete && volti.naturalWidth, F9 = pronta ? volti.naturalWidth / 9 : 1, insieme = (t % 17) < 0.24;   // ogni tanto li chiudono tutti insieme
+      var ok = disegni.complete && disegni.naturalWidth;
       schermi.forEach(function (s, i) {
-        var c = s.x, W2 = 160, H2 = 120;
-        if (t - s.cambio > 9 + i * 1.7) { s.cambio = t; if (i % 2) s.quale = (s.quale + 1) % TAGLI.length; }
+        var c = s.x;
+        if (t - s.cambio > 9 + i * 1.7) { s.cambio = t; s.quale = (s.quale + 1 + i % 2) % CICLI; }
         var guasto = t - s.cambio < 0.3 || rabbia > 0.6 && Math.random() < 0.35;
-        if (guasto || !pronta) {
-          if (!s.im) s.im = c.createImageData(W2, H2);
+        if (guasto || !ok) {
+          if (!s.im) s.im = c.createImageData(FW, FH);
           var d = s.im.data; for (var k = 0; k < d.length; k += 4) { var v = Math.random() * 230 | 0; d[k] = v; d[k + 1] = v * 0.86; d[k + 2] = v * 0.92; d[k + 3] = 255; }
           c.putImageData(s.im, 0, 0);
         } else {
-          // lo sguardo: arriva a scatti, ognuno col suo ritardo
-          var x = s.c.__x || G.W / 2, y = s.c.__y || G.H / 2, tu, tv2;
-          if (occhiVerso && performance.now() - occhiVerso[2] < 5000) { tu = (occhiVerso[0] - x) / (G.W * 0.34); tv2 = (occhiVerso[1] - y) / (G.H * 0.5); }
-          else { var q = Math.floor(t / (1.9 + i * 0.37) + i * 3.1), r1 = Math.sin(q * 12.9898 + i) * 43758.5453, r2 = Math.sin(q * 78.233 + i) * 24634.6345; tu = (r1 - Math.floor(r1)) * 1.8 - 0.9; tv2 = (r2 - Math.floor(r2)) * 1.3 - 0.4; }
-          tu = Math.max(-1, Math.min(1, tu)); tv2 = Math.max(-1, Math.min(1, tv2));
-          var vel = 0.45 + 0.08 * i; s.u += (tu - s.u) * vel; s.v += (tv2 - s.v) * vel;
-          if (t > s.batti + 0.26) s.batti = t + (Math.random() < 0.2 ? 0.15 : 1.4 + Math.random() * 4.2);
-          var b = insieme ? (t % 17) / 0.24 : (t - s.batti) / 0.26, lid = b >= 0 && b < 1 ? (b < 0.3 || b > 0.72 ? 1 : 2) : 0;
-          var col = Math.round((s.u * 0.5 + 0.5) * 8), riga = Math.round((s.v * 0.5 + 0.5) * 2) * 3 + lid, T = TAGLI[s.quale], lw = F9 / T[0], lh = lw * 0.75;
-          var sx = Math.max(0, Math.min(F9 - lw, F9 * T[1] - lw / 2)), sy = Math.max(0, Math.min(F9 - lh, F9 * T[2] - lh / 2));
-          c.globalCompositeOperation = 'source-over'; c.fillStyle = '#060103'; c.fillRect(0, 0, W2, H2);
-          c.drawImage(volti, col * F9 + sx, riga * F9 + sy, lw, lh, 0, 0, W2, H2);
+          c.drawImage(disegni, (Math.floor(t * 11 + i * 5) % FOTO) * FW, s.quale * FH, FW, FH, 0, 0, FW, FH);
           // le righe che scappano di lato
-          for (var j = 0; j < 2; j++) if (Math.random() < 0.16 + rabbia * 0.6) { var yy0 = Math.random() * H2 | 0, hh = 2 + Math.random() * 8 | 0; c.drawImage(s.c, 0, yy0, W2, hh, (Math.random() - 0.5) * 18, yy0, W2, hh); }
-          c.fillStyle = 'rgba(255,40,110,' + (0.03 + Math.random() * 0.03 + rabbia * 0.12) + ')'; c.fillRect(0, 0, W2, H2);
+          for (var j = 0; j < 2; j++) if (Math.random() < 0.10 + rabbia * 0.6) { var y0 = Math.random() * FH | 0, hh = 2 + Math.random() * 8 | 0; c.drawImage(s.c, 0, y0, FW, hh, (Math.random() - 0.5) * 18, y0, FW, hh); }
+          if (rabbia > 0.05) { c.fillStyle = 'rgba(255,40,110,' + (rabbia * 0.14) + ')'; c.fillRect(0, 0, FW, FH); }
         }
-        if (!COD) { c.fillStyle = 'rgba(0,0,0,.3)'; for (var yy = 0; yy < H2; yy += 3) c.fillRect(0, yy, W2, 1); }
+        if (!COD) { c.fillStyle = 'rgba(0,0,0,.3)'; for (var yy = 0; yy < FH; yy += 3) c.fillRect(0, yy, FW, 1); }
       });
     }
 
@@ -959,9 +1003,19 @@
       var u = G.f < 1 ? (1 - S) / (1 - G.f) : 0;
       cx = G.W / 2 + (G.cx1 - G.W / 2) * u; cy = G.H / 2 + (G.cy1 - G.H / 2) * u;
     }
-    function strato(k) {
-      var Lk = Math.pow(S / G.f, k);
-      X.setTransform(Lk * DPR, 0, 0, Lk * DPR, (cx - G.cx1 * Lk) * DPR, (cy - G.cy1 * Lk) * DPR);
+    function strato(k, c, d) {
+      var Lk = Math.pow(S / G.f, k); d = d || DPR;
+      (c || X).setTransform(Lk * d, 0, 0, Lk * d, (cx - G.cx1 * Lk) * d, (cy - G.cy1 * Lk) * d);
+    }
+    /* quello che passa davanti alle teste del Cerbero (pilastri, banco, tubi), in piccolo: li' le lettere tornano */
+    var ombra = tela(1, 1), ox = ombra.getContext('2d');
+    function copre() {
+      var W = G.W, H = G.H, d;
+      if (!schermi.some(function (s, i) { var q = s.c.__tv; return i < 3 && q && q.x > -q.w && q.x < cv.width + q.w; })) return null;
+      if (ombra.width !== Math.ceil(cv.width / 3) || ombra.height !== Math.ceil(cv.height / 3)) { ombra.width = Math.ceil(cv.width / 3); ombra.height = Math.ceil(cv.height / 3); }
+      ox.setTransform(1, 0, 0, 1, 0, 0); ox.clearRect(0, 0, ombra.width, ombra.height); d = DPR * ombra.width / cv.width;
+      [['vicino', 0.7], ['banco', 1], ['davanti', 1.3]].forEach(function (s) { strato(s[1], ox, d); ox.drawImage(strati[s[0]], 0, 0, W, H); });
+      return ombra;
     }
     function applica() {
       camera();
@@ -990,7 +1044,7 @@
       if (anim) { var p = lim((ora - zT0) / zDur); z = zDa + (zA - zDa) * (zA > zDa ? easeIO(p) : easeO(p)); if (p >= 1) { z = zA; anim = false; } applica(); }
       if (z > 0) {
         // fermo sull'inquadratura larga basta mezza velocita'
-        if (anim || ora - ultimoDisegno > 31) { ultimoDisegno = ora; disegna((ora - tAvvio) / 1000, ora); if (COD) COD.stampa((ora - tAvvio) / 1000, schermi.map(function (s) { return s.c.__tv; }).filter(Boolean)); }
+        if (anim || ora - ultimoDisegno > 31) { ultimoDisegno = ora; disegna((ora - tAvvio) / 1000, ora); if (COD) COD.stampa((ora - tAvvio) / 1000, schermi.map(function (s, i) { var q = s.c.__tv; if (q) q.dietro = i < 3; return q; }).filter(Boolean).sort(function (a, b) { return a.n - b.n; }), copre()); }
         giro();
       } else if (anim) giro();
     }
@@ -1001,6 +1055,7 @@
       controluce(X, Math.max(1, o.h * 0.025), ORLO, function (col) { omino(X, x, o.y, o.h, fase, dir, col); });
       if (o.occhi && Math.sin(t * 0.8 + o.u * 9) > -0.9) { X.fillStyle = o.occhi; X.fillRect(x + dir * o.h * 0.06, o.y - o.h * 0.935, Math.max(1, o.h * 0.022), Math.max(1, o.h * 0.014)); }
     }
+    function lava(t, W, H) { if (viva3) strato(0.25); X.globalCompositeOperation = 'lighter'; X.globalAlpha = lim((viva3 ? 0.62 : 0.3) + 0.25 * Math.sin(t * 1.3) + 0.15 * Math.sin(t * 3.7 + 1) + rabbia * 0.2); X.drawImage(strati.lava, 0, 0, W, H); X.globalAlpha = 1; X.globalCompositeOperation = 'source-over'; if (viva3) strato(0.42); }
     function disegna(t, ora) {
       if (ora - ultimaNeve > 85) { ultimaNeve = ora; neve(t); }
       if (t > prossimoRingh) { prossimoRingh = t + 15 + Math.random() * 15; rabbia = 1; if (suono && suonoSi) suono.ringhio(); }
@@ -1015,7 +1070,7 @@
       X.globalAlpha = 1; X.globalCompositeOperation = 'source-over';
       strato(0.42); X.drawImage(strati.cresta, 0, 0, W, H);
       for (i = 0; i < G.margherite.length; i++) margherita(X, G.margherite[i].x, G.yR + 1, G.margherite[i].h, t, G.margherite[i]);
-      for (i = 0; i < G.pareti.length; i++) schermoDentro(X, G.pareti[i], schermi[3 + i].c);
+      if (viva3) lava(t, W, H);   // le crepe stanno sul pavimento della stanza
       for (i = 0; i < G.lampade.length; i++) if (G.lampade[i].piano === 'lontano') lampada(X, G.lampade[i], t, -5);
       // la nebbia fra il fondo e la bestia: vela le cose lontane, non quelle vicine
       strato(0.5);
@@ -1024,7 +1079,7 @@
       for (i = 0; i < G.omini.length; i++) if (G.omini[i].piano === 'medio') cammina(G.omini[i], t);
       for (i = 0; i < G.lampade.length; i++) if (G.lampade[i].piano === 'medio') lampada(X, G.lampade[i], t, -5);
       strato(0.8); X.drawImage(strati.pavimento, 0, 0, W, H);
-      X.globalCompositeOperation = 'lighter'; X.globalAlpha = 0.3 + 0.25 * Math.sin(t * 1.3) + 0.15 * Math.sin(t * 3.7 + 1) + rabbia * 0.2; X.drawImage(strati.lava, 0, 0, W, H); X.globalAlpha = 1; X.globalCompositeOperation = 'source-over';
+      if (!viva3) lava(t, W, H);
       for (i = 0; i < G.omini.length; i++) if (G.omini[i].piano === 'terra') cammina(G.omini[i], t);
       G.lumache.forEach(function (l, k) { var x = ((l.x / W + l.dir * l.v * t) % 1.2 + 1.2) % 1.2 * W - W * 0.1; lumaca(X, x, l.y, l.s, l.dir, t + k); });
       // il Cerbero che cammina, e dietro di lui il carro armato con la lumaca (sul pavimento, prima del banco: ci passano dietro)
@@ -1032,6 +1087,9 @@
       var cop = copione(G, t);
       cerberoVivo(X, G, t, cop, [schermi[0].c, schermi[1].c, schermi[2].c], rabbia, G.ay);
       if (cop.carro) { var yc = G.ay + G.q * 0.1, ag = carro(X, G, t, cop.carro, yc); lumacone(X, G, t, cop.carro.x + G.q * 0.92 * 0.66 + G.q * 0.42 + G.q * 0.8 * 0.62, yc, ag); }
+      // i pilastri vicini: la processione ci passa dietro. Davanti pendono i monitor
+      strato(0.7); X.drawImage(strati.vicino, 0, 0, W, H);
+      for (i = 0; i < G.pareti.length; i++) schermoDentro(X, G.pareti[i], schermi[3 + i].c);
       // la bruma bassa, per terra: non sale sulle sagome
       strato(0.8);
       var gbr = X.createLinearGradient(0, G.yF - H * 0.04, 0, G.yF + H * 0.12); gbr.addColorStop(0, 'rgba(150,25,70,0)'); gbr.addColorStop(0.45, 'rgba(150,25,70,' + (0.16 + 0.05 * Math.sin(t * 0.7)) + ')'); gbr.addColorStop(1, 'rgba(150,25,70,0)');
@@ -1098,7 +1156,7 @@
     }, { capture: true, passive: true });
     ascolta(window, 'touchend', function () { pinza = null; }, { capture: true, passive: true });
     ascolta(L, 'wheel', function (e) { if (e.ctrlKey) return; azione(); if (z > 0.05) { e.preventDefault(); rientra(); } }, { passive: false });   // Ctrl + rotella (o la pizzicata sul trackpad) e' lo zoom del browser
-    ascolta(L, 'pointermove', function (e) { ultimoMoto = performance.now(); occhiVerso = [e.clientX, e.clientY, ultimoMoto]; });
+    ascolta(L, 'pointermove', function () { ultimoMoto = performance.now(); });
     ascolta(bt, 'click', function (e) {
       e.stopPropagation(); suonoSi = !suonoSi; scriviBt();
       if (window.Sottofondo) window.Sottofondo.muto(!suonoSi);   // anche la musica di sottofondo
@@ -1124,7 +1182,10 @@
     ascolta(window, 'resize', function () { ridim = performance.now(); if (!tR) tR = requestAnimationFrame(rifai); });
 
     // dopo un momento la camera si allontana; e se resti fermo a lungo davanti alla scelta, si riallontana
-    var tPrimo = setTimeout(function () { if (!ultimaAzione && L.scrollTop < 4) vaiA(1, 5600); }, 1700);
+    var tPrimo = setTimeout(function via() {
+      if (!viva3 && performance.now() - tAvvio < 7000) { tPrimo = setTimeout(via, 200); return; }   // prima arriva la stanza (al massimo sette secondi)
+      if (!ultimaAzione && L.scrollTop < 4) vaiA(1, 5600);
+    }, 1700);
     var tOzio = setInterval(function () {
       if (anim || z > 0 || document.hidden || L.scrollTop > 4) return;
       if (performance.now() - Math.max(ultimaAzione, ultimoMoto) > 40000) vaiA(1, 6500);

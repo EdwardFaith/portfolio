@@ -12,15 +12,16 @@
    Dove invece la scena e' liscia (i muri, il buio) scorre il codice
    vero di questa pagina, riga per riga, col colore che c'e' li'.
 
-   Dentro i televisori (la faccia di Charles) le caselle sono piu'
-   fitte, e la lettera la sceglie solo la luce, dalla piu' vuota alla
-   piu' piena: cosi' la faccia si riconosce anche piccola.
+   Dentro i televisori niente lettere: i disegni animati passano
+   puliti, e sono l'unica cosa della stanza che non e' codice. Chi
+   ci passa davanti (un'altra cassa, un pilastro) torna in lettere.
 
    Due passate: la prima lavora sulle caselle (una tela minuscola, un
    pixel per lettera), la seconda le stampa. Costa meno del disegno.
 
-   LiminalCodice.crea(tela, testo) -> { tela, misura(), stampa(t, tv) } o null
-   tv: [{ x, y, w, h, a }] centro, mezze misure e angolo, in pixel della tela di partenza
+   LiminalCodice.crea(tela, testo) -> { tela, misura(), stampa(t, tv, ombra) } o null
+   tv: [{ x, y, w, h, a, dietro }] dal piu' lontano al piu' vicino: centro, mezze misure e angolo, in pixel della tela
+   di partenza. ombra: una tela con quello che copre i televisori 'dietro' (dove e' piena, si torna alle lettere)
    ============================================================ */
 (function () {
   'use strict';
@@ -34,7 +35,7 @@
 
   /* prima passata: un pixel per casella. o0 = colore della lettera e quale; */
   var CASELLE = '#version 300 es\nprecision highp float;precision highp sampler2D;in vec2 u;out vec4 o;' +
-    'uniform sampler2D uS,uForma,uTesto;uniform vec2 uGr;uniform float uT,uDenso;' +
+    'uniform sampler2D uS,uForma,uTesto;uniform vec2 uGr;uniform float uT;' +
     'float h(vec2 q){q=fract(q*vec2(123.34,456.21));q+=dot(q,q+45.32);return fract(q.x*q.y);}' +
     'const vec3 K=vec3(.34,.50,.16);' +
     'void main(){' +
@@ -45,9 +46,6 @@
     'vec3 a=(texture(uS,b+d).rgb+texture(uS,b-d).rgb+texture(uS,b+vec2(d.x,-d.y)).rgb+texture(uS,b+vec2(-d.x,d.y)).rgb)*.25;' +
     'float l=dot(a,K);s[j]=l;col+=a;me+=l;if(l>mx){mx=l;chiaro=a;}mn=min(mn,l);}' +
     'col/=6.;me/=6.;' +
-    // i televisori: la rampa. La luce sceglie la lettera, il trucco resta colorato
-    'if(uDenso>.5){float v=pow(clamp((me-.05)/.72,0.,1.),.85);float q=floor(v*31.+.5);q+=step(.96,h(id+floor(uT*6.)*.31))*2.;' +
-    '  vec4 R=texelFetch(uForma,ivec2(int(clamp(q,0.,31.)),2),0);float m=max(max(col.r,col.g),max(col.b,.01));vec3 t=col/m*(.30+.70*v);t=max(mix(vec3(dot(t,K)),t,1.35),0.);o=vec4(min(t*step(.012,me),vec3(1.)),R.x);return;}' +
     // il contorno: quanto cambia la luce dentro la casella, rispetto a quanta ce n'e'
     'float con=(mx-mn)/(mx+.040);float g;vec3 inch;' +
     'if(con>.17){' +
@@ -70,12 +68,12 @@
 
   /* seconda passata: si stampa. Sotto le lettere resta la scena, scura, cosi' le forme tengono */
   var STAMPA = '#version 300 es\nprecision highp float;in vec2 u;out vec4 o;' +
-    'uniform sampler2D uS,uC,uF,uD;uniform vec2 uGr,uTela;uniform float uLod,uNg,uFitto;uniform vec4 uTv[6];uniform float uTa[6];' +
+    'uniform sampler2D uS,uC,uF,uOmbra;uniform vec2 uGr,uTela;uniform float uLod,uNg;uniform vec4 uTv[6];uniform float uTa[6];' +
     'void main(){' +
-    'vec2 pp=vec2(u.x,1.-u.y)*uTela;bool tv=false;for(int i=0;i<6;i++){if(uTv[i].z<=0.)continue;vec2 d=pp-uTv[i].xy;float s=sin(uTa[i]),k=cos(uTa[i]);d=abs(vec2(d.x*k+d.y*s,d.y*k-d.x*s));if(d.x<uTv[i].z&&d.y<uTv[i].w)tv=true;}' +
-    'if(tv){vec2 g=u*uGr*uFitto,id=floor(g),f=fract(g);vec4 c=texelFetch(uD,ivec2(id),0);float q=floor(c.a*255.+.5);' +
-    '  float ink=clamp(textureLod(uF,vec2((q+.04+f.x*.92)/uNg,f.y),uLod+log2(uFitto)).r*(1.3+.35*uLod),0.,1.);vec3 b=texture(uS,u).rgb;' +
-    '  o=vec4(c.rgb*ink*.76+b*b*.30+b*.12,1.);return;}' +
+    'vec2 pp=vec2(u.x,1.-u.y)*uTela;bool tv=false;for(int i=0;i<6;i++){if(uTv[i].z<=0.)continue;vec2 d=pp-uTv[i].xy;float s=sin(uTa[i]),k=cos(uTa[i]);d=vec2(d.x*k+d.y*s,d.y*k-d.x*s)/vec2(uTv[i].z,abs(uTv[i].w));' +
+    // la cassa copre gli schermi che ha dietro; un'altezza negativa vuol dire: guarda anche l'ombra
+    'if(abs(d.x)<1.26&&d.y>-1.27&&d.y<1.56)tv=false;if(length(max(abs(d)*vec2(1.,.75)-vec2(.766,.52),0.))<.22)tv=uTv[i].w>0.||textureLod(uOmbra,u,0.).a<.5;}' +
+    'if(tv){o=vec4(texture(uS,u).rgb,1.);return;}' +
     'vec2 g=u*uGr,id=floor(g),f=fract(g);vec4 c=texelFetch(uC,ivec2(id),0);float q=floor(c.a*255.+.5);' +
     'vec2 a=vec2((q+.04+f.x*.92)/uNg,f.y);float ink=clamp(textureLod(uF,a,uLod).r*(1.18+.30*uLod),0.,1.);' +
     // la scena sotto, resa piu' incisa: le linee sottili (il rosone, gli archi, i cavi) restano anche fra le lettere
@@ -98,8 +96,7 @@
       var U = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (var k = 0; k < n; k++) { var a = gl.getActiveUniform(p, k); U[a.name] = gl.getUniformLocation(p, a.name); }
       return { p: p, U: U };
     }
-    var FITTO = 1.4;   // quanto sono piu' fitte le caselle nei televisori (misura() lo decide sullo schermo)
-    var P1 = null, P2 = null, tS, tF, tG, tT, tC, tD, fb, fb2, TV = new Float32Array(24), TA = new Float32Array(6), GW = 0, GH = 0, vivo = true, uso = false;
+    var P1 = null, P2 = null, tS, tO, tF, tG, tT, tC, fb, TV = new Float32Array(24), TA = new Float32Array(6), GW = 0, GH = 0, vivo = true, uso = false;
 
     function tex(filtro) {
       var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -118,14 +115,10 @@
         for (b = 0; b < ch / 3; b++) for (a = 0; a < cw / 2; a++) s += d[((y0 + b) * c.width + x0 + a) * 4];
         F[k * 6 + j] = s / (255 * cw / 2 * ch / 3); M[j] = Math.max(M[j], F[k * 6 + j]);
       }
-      var mm = Math.max.apply(null, M), T = new Uint8Array(N * 3 * 4), INK = [];
+      var mm = Math.max.apply(null, M), T = new Uint8Array(N * 2 * 4);
       for (k = 0; k < N; k++) for (j = 0; j < 6; j++) T[(j < 4 ? 0 : N * 4) + k * 4 + (j < 4 ? j : j - 4)] = Math.round(255 * Math.min(1, F[k * 6 + j] / (mm * 0.92)));
-      // la rampa dei televisori: 32 lettere, dalla piu' vuota alla piu' piena (terza riga della tabella)
-      for (k = 0; k < N; k++) { for (a = 0, j = 0; j < 6; j++) a += F[k * 6 + j]; INK.push([a, k]); }
-      INK.sort(function (p, q) { return p[0] - q[0]; });
-      for (k = 0; k < 32; k++) T[N * 8 + k * 4] = INK[Math.round(k * (N - 1) / 31)][1];
       tF = tex(gl.LINEAR_MIPMAP_LINEAR); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      tG = tex(gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, N, 3, 0, gl.RGBA, gl.UNSIGNED_BYTE, T);
+      tG = tex(gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, N, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, T);
     }
     /* il codice che scorre sui muri: le righe vere, una dietro l'altra */
     function righe() {
@@ -137,7 +130,7 @@
     function monta() {
       P1 = pro(CASELLE); P2 = pro(STAMPA); if (!P1 || !P2) return false;
       var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      lettere(); righe(); tS = tex(gl.LINEAR); tC = tex(gl.NEAREST); tD = tex(gl.NEAREST); fb = gl.createFramebuffer(); fb2 = gl.createFramebuffer(); GW = GH = 0; uso = false; return gl.getError() === 0;
+      lettere(); righe(); tS = tex(gl.LINEAR); tO = tex(gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); tC = tex(gl.NEAREST); fb = gl.createFramebuffer(); GW = GH = 0; uso = false; return gl.getError() === 0;
     }
     if (!monta()) return null;
     tela.addEventListener('webglcontextlost', function (e) { e.preventDefault(); vivo = false; });
@@ -149,35 +142,27 @@
       /* la casella: sui telefoni e gli schermi fitti e' piu' piccola in pixel di pagina, e resta nitida */
       misura: function () {
         var D = Math.min(window.devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight;
-        var cw = D >= 1.5 ? Math.round(3.6 * D) : 5, ch = Math.round(cw * 1.7); FITTO = D >= 1.5 ? cw / 4 : 1.4;
+        var cw = D >= 1.5 ? Math.round(3.6 * D) : 5, ch = Math.round(cw * 1.7);
         tela.width = Math.round(W * D); tela.height = Math.round(H * D);
         GW = Math.ceil(tela.width / cw); GH = Math.ceil(tela.height / ch); O.cw = cw / D; O.ch = ch / D;
         O.gx = tela.width / cw; O.gy = tela.height / ch; O.lod = Math.max(0, Math.log(36 / ch) / Math.LN2);
         if (!vivo) return;
         gl.bindTexture(gl.TEXTURE_2D, tC); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, GW, GH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tC, 0);
-        gl.bindTexture(gl.TEXTURE_2D, tD); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, Math.ceil(O.gx * FITTO), Math.ceil(O.gy * FITTO), 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, fb2); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tD, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tC, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       },
-      stampa: function (t, tv) {
+      stampa: function (t, tv, ombra) {
         if (!vivo || !GW) return;
         gl.disable(gl.BLEND);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tS); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sorgente); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tG); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tT);
         gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, GW, GH); gl.useProgram(P1.p);
-        gl.uniform1i(P1.U.uS, 0); gl.uniform1i(P1.U.uForma, 1); gl.uniform1i(P1.U.uTesto, 2); gl.uniform2f(P1.U.uGr, O.gx, O.gy); gl.uniform1f(P1.U.uT, t); gl.uniform1f(P1.U.uDenso, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
-        var n = Math.min(6, tv ? tv.length : 0), sx = GW && O.gx * FITTO / sorgente.width, sy = O.gy * FITTO / sorgente.height, fw = Math.ceil(O.gx * FITTO), fh = Math.ceil(O.gy * FITTO); TV.fill(0);
-        if (n) {   // solo dove ci sono i televisori
-          gl.bindFramebuffer(gl.FRAMEBUFFER, fb2); gl.viewport(0, 0, fw, fh); gl.uniform1f(P1.U.uDenso, 1); gl.uniform2f(P1.U.uGr, O.gx * FITTO, O.gy * FITTO); gl.enable(gl.SCISSOR_TEST);
-          for (var j = 0; j < n; j++) {
-            var q = tv[j], r = Math.hypot(q.w, q.h) + 6; TV[j * 4] = q.x; TV[j * 4 + 1] = q.y; TV[j * 4 + 2] = q.w; TV[j * 4 + 3] = q.h; TA[j] = q.a;
-            var x0 = Math.floor((q.x - r) * sx), y0 = Math.floor(fh - (q.y + r) * sy); gl.scissor(Math.max(0, x0), Math.max(0, y0), Math.ceil(2 * r * sx) + 2, Math.ceil(2 * r * sy) + 2); gl.drawArrays(gl.TRIANGLES, 0, 3);
-          }
-          gl.disable(gl.SCISSOR_TEST);
-        }
+        gl.uniform1i(P1.U.uS, 0); gl.uniform1i(P1.U.uForma, 1); gl.uniform1i(P1.U.uTesto, 2); gl.uniform2f(P1.U.uGr, O.gx, O.gy); gl.uniform1f(P1.U.uT, t); gl.drawArrays(gl.TRIANGLES, 0, 3);
+        TV.fill(0); for (var j = 0, n = Math.min(6, tv ? tv.length : 0); j < n; j++) { var q = tv[j]; TV[j * 4] = q.x; TV[j * 4 + 1] = q.y; TV[j * 4 + 2] = q.w; TV[j * 4 + 3] = q.dietro && ombra ? -q.h : q.h; TA[j] = q.a; }
         gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, tela.width, tela.height); gl.useProgram(P2.p);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tC); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tF);
-        gl.uniform1i(P2.U.uS, 0); gl.uniform1i(P2.U.uC, 1); gl.uniform1i(P2.U.uF, 2); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, tD); gl.uniform1i(P2.U.uD, 3); gl.uniform2f(P2.U.uTela, sorgente.width, sorgente.height); gl.uniform1f(P2.U.uFitto, FITTO); gl.uniform4fv(P2.U['uTv[0]'], TV); gl.uniform1fv(P2.U['uTa[0]'], TA); gl.uniform2f(P2.U.uGr, O.gx, O.gy); gl.uniform1f(P2.U.uNg, N); gl.uniform1f(P2.U.uLod, O.lod); gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.uniform1i(P2.U.uS, 0); gl.uniform1i(P2.U.uC, 1); gl.uniform1i(P2.U.uF, 2); gl.uniform1i(P2.U.uOmbra, 3); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, tO);
+        if (ombra) { gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ombra); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); }
+        gl.uniform2f(P2.U.uTela, sorgente.width, sorgente.height); gl.uniform4fv(P2.U['uTv[0]'], TV); gl.uniform1fv(P2.U['uTa[0]'], TA); gl.uniform2f(P2.U.uGr, O.gx, O.gy); gl.uniform1f(P2.U.uNg, N); gl.uniform1f(P2.U.uLod, O.lod); gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
     };
     O.misura();

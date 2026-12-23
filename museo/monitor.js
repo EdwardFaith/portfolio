@@ -1,14 +1,18 @@
 /* ============================================================
-   I MONITOR DI CHARLES
-   Tubi catodici appesi, impilati, attaccati al muro. Dentro c'è la
-   faccia di Charles — la stessa testa 3D di montatore.exe — fatta di
-   caratteri: guarda il coniglio e sbatte le palpebre, e non fa altro.
+   I MONITOR DI CHARLES, E DEI DISEGNI
+   Tubi catodici appesi, impilati, attaccati al muro. Un po' c'è la
+   faccia di Charles — la stessa testa 3D di montatore.exe — che
+   guarda il coniglio e sbatte le palpebre; un po' ci sono i disegni
+   animati: chi corre, la lumaca che striscia, il ragno e il carro
+   armato che avanzano, la fuga. Ogni monitor cambia canale per conto
+   suo, e tutto è fatto di caratteri.
 
    Come mai non pesa: la testa 3D non si carica. È stata fotografata
    una volta sola (9 sguardi per 3 altezze per 3 palpebre) e sta tutta
    in volti-charles.webp. Lo shader FX.codice prende il fotogramma
    giusto e lo riscrive in lettere sulla scheda video: un monitor costa
-   un rettangolo.
+   un rettangolo. I disegni sono un atlante anche loro (disegni.webp,
+   lo fa tools/disegni-animati.py): 5 righe da 16 fotogrammi.
 
    Dove stanno lo dice M.MONITOR.metti(room), una volta per sala:
      room.volti = [{ x, y, w, h, tipo, seme, zoom, ox, oy }]
@@ -22,17 +26,21 @@
 
   var NX = 9, NY = 3, NP = 3;
   V.griglia = { nx: NX, ny: NY, np: NP };
+  var CICLI = 5, FOTO = 16;   /* i disegni: 0 chi corre, 1 la lumaca, 2 il ragno, 3 il carro armato, 4 la fuga */
 
   function hash(n) { var v = Math.sin(n * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); }
   function fra(v, a, b) { return v < a ? a : (v > b ? b : v); }
 
   /* ---- l'atlante: si chiede la prima volta che serve ----------- */
-  var img = null, pronta = false, tex = null, font = null;
+  var img = null, pronta = false, tex = null, font = null, dis = null, disPronti = false, texDis = null;
   function chiedi() {
     if (img) return;
     img = new Image();
     img.onload = function () { pronta = true; };
     img.src = "museo/volti-charles.webp?v=1";
+    dis = new Image();
+    dis.onload = function () { disPronti = true; };
+    dis.src = "museo/disegni.webp?v=1";
   }
   V.pronta = function () { return pronta; };
 
@@ -74,7 +82,8 @@
   V.texture = function () {
     if (!pronta || !M.GL || !M.GL.ok) return null;
     if (!tex) { tex = M.GL.fromCanvas(img); font = M.GL.mip(M.GL.fromCanvas(strisciaCaratteri())); }
-    return { volti: tex, font: font, glifi: GLIFI };
+    if (!texDis && disPronti) texDis = M.GL.fromCanvas(dis);
+    return { volti: tex, disegni: texDis, font: font, glifi: GLIFI };
   };
 
   /* ============================================================
@@ -139,7 +148,12 @@
         L.push(un(mir(q[0], q[2]), q[1], q[2], q[3], q[4], q[5] + 100, q[6]));
       }
     }
-    for (i = 0; i < L.length; i++) L[i].batti = 1 + hash(L[i].seme) * 5;
+    for (i = 0; i < L.length; i++) {
+      L[i].batti = 1 + hash(L[i].seme) * 5;
+      /* uno sì e uno no: Charles, un disegno, Charles... (nel corridoio il gemello di là fa il contrario) */
+      var n = room.id === "hub" ? (i >> 1) + (i & 1) : i;
+      L[i].giro = n >> 1; L[i].dis = n % 2 ? L[i].giro++ % CICLI : -1;
+    }
     room.volti = L;
     return L;
   };
@@ -295,6 +309,8 @@
      LO SGUARDO E LE PALPEBRE
      ============================================================ */
   function acceso(m) { return m.on == null ? 0 : m.on; }
+  function canale(m) { return disPronti && m.dis != null ? m.dis : -1; }   /* -1 è Charles */
+  function fotogramma(m, t) { return Math.floor(t * 12 + m.seme * 3) % FOTO; }
   var ultimo = 0, chiama = 0;   /* ogni tanto li sbattono tutti insieme */
 
   V.passo = function (room, t, coniglio) {
@@ -321,6 +337,14 @@
       if (t > m.batti + 0.2) { m.batti = t + (hash(m.seme + Math.floor(t * 3)) < 0.18 ? 0.12 : 1.6 + hash(m.seme * 7 + Math.floor(t)) * 4.6); }
       var b = insieme >= 0 ? insieme : (t - m.batti) / 0.2;
       m.lid = b >= 0 && b < 1 ? (b < 0.22 || b > 0.78 ? 1 : 2) : 0;
+      /* il canale: Charles, un disegno, Charles, il disegno dopo. Si spegne e si riaccende dalla riga */
+      if (m.cambia == null) m.cambia = t + 5 + hash(m.seme * 11) * 12;
+      if (t > m.cambia && disPronti) {
+        m.cambia = t + 9 + hash(m.seme * 5 + Math.floor(t)) * 9;
+        m.dis = m.dis < 0 ? m.giro++ % CICLI : -1;
+        m.on = 0.02;
+      }
+      if (canale(m) >= 0) m.lid = 0;
     }
   };
 
@@ -333,7 +357,8 @@
       if (acceso(m) <= 0) return;
       OUT.push({
         x: (m.x + off + dondolo(m, t) - cam.x) * k, y: (m.y - cam.y) * k, w: m.w * k, h: m.h * k,
-        u: m.u, v: m.v, lid: m.lid, on: m.on, seme: m.seme, zoom: m.zoom, ox: m.ox, oy: m.oy
+        u: m.u, v: m.v, lid: m.lid, on: m.on, seme: m.seme, zoom: m.zoom, ox: m.ox, oy: m.oy,
+        dis: canale(m), foto: fotogramma(m, t)
       });
     });
     return OUT;
@@ -362,7 +387,8 @@
       var F = img.width / NX, col = Math.round((s.u * 0.5 + 0.5) * (NX - 1)), rig = Math.round((s.v * 0.5 + 0.5) * (NY - 1)) * NP + s.lid;
       var lw = F / s.zoom, lh = lw * (s.h / s.w); if (lh > F) { lw *= F / lh; lh = F; }
       pic.width = cols; pic.height = rows;
-      px.drawImage(img, fra(F * (0.5 + s.ox) - lw / 2, 0, F - lw) + col * F, fra(F * (0.5 + s.oy) - lh / 2, 0, F - lh) + rig * F, lw, lh, 0, 0, cols, rows);
+      if (s.dis >= 0) px.drawImage(dis, s.foto * dis.width / FOTO, s.dis * dis.height / CICLI, dis.width / FOTO, dis.height / CICLI, 0, 0, cols, rows);
+      else px.drawImage(img, fra(F * (0.5 + s.ox) - lw / 2, 0, F - lw) + col * F, fra(F * (0.5 + s.oy) - lh / 2, 0, F - lh) + rig * F, lw, lh, 0, 0, cols, rows);
       var D = px.getImageData(0, 0, cols, rows).data;
       ctx.fillStyle = "#050303"; ctx.fillRect(s.x, s.y, s.w, s.h);
       ctx.font = "700 " + ch.toFixed(1) + "px " + FONT; ctx.textBaseline = "top"; ctx.textAlign = "left";
