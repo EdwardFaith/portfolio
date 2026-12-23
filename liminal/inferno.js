@@ -10,8 +10,8 @@
    teste, nutrito da flebo di latte materno; nei televisori e nei
    monitor appesi girano i disegni animati (museo/disegni.webp): chi
    corre, la lumaca, il ragno, il carro armato, la fuga.
-   Tutta la scena poi si riscrive in lettere (liminal/codice.js): qui
-   si disegna, quello che si vede e' codice. Omini neri che camminano sulle passerelle e per
+   La stanza resta pulita; in lettere (liminal/codice.js) sono solo i
+   disegni dentro gli schermi. Omini neri che camminano sulle passerelle e per
    terra, lampadine appese che oscillano, biberon lasciati in giro,
    lumache, e lontano, sulla cresta delle macerie, le margherite
    che ballano: quello che si muove e' disegnato qui, in un canvas.
@@ -818,15 +818,12 @@
     for (var k = 0; k < n; k++) { var s = k / n, x = cx0 + (cx1 - cx0) * s, y = cy0 + (cy1 - cy0) * s + Math.sin(Math.PI * s) * q * 0.06; c.beginPath(); c.ellipse(x, y, q * 0.022, q * (k % 2 ? 0.008 : 0.014), 0, 0, 7); c.stroke(); }
   }
 
-  /* dove e' finito questo schermo sulla tela, adesso: centro, mezze misure, angolo (lo legge codice.js) */
-  var nTv = 0;   // l'ordine in cui si dipingono: l'ultimo sta davanti
-  function dove(c, sch, x, y, w, h) { var m = c.getTransform(), k = Math.hypot(m.a, m.b); sch.__tv = { x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f, w: w * k, h: h * k, a: Math.atan2(m.b, m.a), n: ++nTv }; }
-
   /* la cassa del televisore, sopra lo schermo (centro x, y; schermo w per h): il buco della foto e' 1 x 0.75 */
   function cassa(c, x, y, w, h) { var ky = h / 0.75; c.drawImage(foto.tv, x - w * 0.68, y - ky * 0.54, w * 1.36, ky * 1.16); }
 
-  /* lo schermo, per ultimo: cosi' il chiarore resta sulla cassa e i neri del disegno restano neri */
-  function vetro(c, sch, x, y, w, h) { c.save(); rr(c, x - w * 0.493, y - h * 0.493, w * 0.986, h * 0.986, w * 0.11); c.clip(); c.drawImage(sch, x - w / 2, y - h / 2, w, h); c.restore(); dove(c, sch, x, y, w / 2, h / 2); }
+  /* lo schermo, per ultimo: cosi' il chiarore resta sulla cassa e i neri del disegno restano neri.
+     Se c'e' il disegno scritto in lettere (codice.js) si incolla quello */
+  function vetro(c, sch, x, y, w, h) { c.save(); rr(c, x - w * 0.493, y - h * 0.493, w * 0.986, h * 0.986, w * 0.11); c.clip(); var q = sch.__scritto && sch.__scritto(); if (q) c.drawImage(q.tela, q.x, q.y, q.w, q.h, x - w / 2, y - h / 2, w, h); else c.drawImage(sch, x - w / 2, y - h / 2, w, h); c.restore(); }
 
   function tv(c, h, t, i, sch, rabbia, ant) {
     sch.__x = h.x; sch.__y = h.y;
@@ -935,10 +932,20 @@
     var CICLI = 5, FOTO = 16, FW = 160, FH = 120;
     var schermi = [0, 2, 3, 3, 1, 4].map(function (q, i) { var c = tela(FW, FH); return { c: c, x: c.getContext('2d'), im: null, quale: q, cambio: -[0, 5, 2.5, 7, 1, 4][i] }; });
     var braci = [], nebbie = [];
-    /* la scena riscritta in codice. Senza WebGL2 resta il disegno (con i disegni nei televisori lo stesso) */
-    var COD = null;
-    try { COD = window.LiminalCodice ? LiminalCodice.crea(cv, [cattedraleCodice(), String(cerberoVivo), String(carro), String(avvia)].join(' ')) : null; } catch (e) { COD = null; }
-    if (COD) { COD.tela.className = 'inferno'; COD.tela.setAttribute('aria-hidden', 'true'); L.insertBefore(COD.tela, cv.nextSibling); cv.style.visibility = 'hidden'; }
+    /* I DISEGNI SCRITTI IN CODICE: i sei schermi stanno su un foglio, tre per due, e codice.js lo riscrive in lettere.
+       Senza WebGL2 restano i disegni con le righe del tubo */
+    var COD = null, foglio = tela(FW * 3, FH * 2), fx = foglio.getContext('2d');
+    try { COD = window.LiminalCodice ? LiminalCodice.crea(foglio, [cattedraleCodice(), String(cerberoVivo), String(carro), String(avvia)].join(' ')) : null; } catch (e) { COD = null; }
+    schermi.forEach(function (s, i) {
+      s.c.__scritto = function () { if (!COD || !COD.vivo) return null; var w = COD.tela.width / 3, h = COD.tela.height / 2; return { tela: COD.tela, x: (i % 3) * w, y: (i / 3 | 0) * h, w: w, h: h }; };
+    });
+    /* quante lettere: le stesse in ogni schermo, grandi abbastanza da leggersi ma non meno di quante ne servono al disegno */
+    function misuraLettere() {
+      if (!COD) return;
+      var w = Math.max.apply(null, G.pareti.map(function (p) { return p[2]; })), d = Math.min(window.devicePixelRatio || 1, 2);
+      var col = Math.round(Math.max(40, Math.min(56, w / 5))), rig = Math.round(col * 0.75 / 1.7), cw = Math.max(5, Math.round(w * d / col));
+      COD.misura(cw * col * 3, Math.round(cw * 1.7) * rig * 2, col * 3, rig * 2);
+    }
     function cattedraleCodice() { return [navata, tinta, rosone, pilastroArco, cerbero, flebo, margherita, lumaca].map(String).join(' '); }
     // la grana della pellicola: un quadretto di rumore, ripetuto
     var grana = (function () { var g = tela(160, 160), gc = g.getContext('2d'), im = gc.createImageData(160, 160), d = im.data; for (var k = 0; k < d.length; k += 4) { var v = Math.random() * 255 | 0; d[k] = v; d[k + 1] = v * 0.9; d[k + 2] = v * 0.95; d[k + 3] = 255; } gc.putImageData(im, 0, 0); return X.createPattern(g, 'repeat'); })();
@@ -946,8 +953,8 @@
     function arrivata() { if (viva3 || !G || !pronta(G.fmt)) return; prepara(); if (z > 0) ultimoDisegno = 0; }
     function prepara() {
       G = geometria(); viva3 = pronta(G.fmt);
-      DPR = COD ? (touch ? Math.min(window.devicePixelRatio || 1, 1.25) : 1) : Math.min(window.devicePixelRatio || 1, touch ? 1.25 : 1.5);   // sotto alle lettere basta un disegno piu' piccolo: si legge a caselle
-      if (COD) COD.misura();
+      DPR = Math.min(window.devicePixelRatio || 1, touch ? 1.25 : 1.5);
+      misuraLettere();
       cv.width = Math.round(G.W * DPR); cv.height = Math.round(G.H * DPR);
       // gli strati fermi: a piu' di due milioni di pixel l'uno non servono (sono bui e sgranati)
       var sc = Math.min(1, Math.sqrt(2100000 / (G.W * G.H)));
@@ -992,8 +999,10 @@
           for (var j = 0; j < 2; j++) if (Math.random() < 0.10 + rabbia * 0.6) { var y0 = Math.random() * FH | 0, hh = 2 + Math.random() * 8 | 0; c.drawImage(s.c, 0, y0, FW, hh, (Math.random() - 0.5) * 18, y0, FW, hh); }
           if (rabbia > 0.05) { c.fillStyle = 'rgba(255,40,110,' + (rabbia * 0.14) + ')'; c.fillRect(0, 0, FW, FH); }
         }
-        if (!COD) { c.fillStyle = 'rgba(0,0,0,.3)'; for (var yy = 0; yy < FH; yy += 3) c.fillRect(0, yy, FW, 1); }
+        if (COD && COD.vivo) fx.drawImage(s.c, (i % 3) * FW, (i / 3 | 0) * FH);
+        else { c.fillStyle = 'rgba(0,0,0,.3)'; for (var yy = 0; yy < FH; yy += 3) c.fillRect(0, yy, FW, 1); }
       });
+      if (COD) COD.stampa(t);
     }
 
     var z = 0, zDa = 0, zA = 0, zT0 = 0, zDur = 1, anim = false;
@@ -1003,25 +1012,15 @@
       var u = G.f < 1 ? (1 - S) / (1 - G.f) : 0;
       cx = G.W / 2 + (G.cx1 - G.W / 2) * u; cy = G.H / 2 + (G.cy1 - G.H / 2) * u;
     }
-    function strato(k, c, d) {
-      var Lk = Math.pow(S / G.f, k); d = d || DPR;
-      (c || X).setTransform(Lk * d, 0, 0, Lk * d, (cx - G.cx1 * Lk) * d, (cy - G.cy1 * Lk) * d);
-    }
-    /* quello che passa davanti alle teste del Cerbero (pilastri, banco, tubi), in piccolo: li' le lettere tornano */
-    var ombra = tela(1, 1), ox = ombra.getContext('2d');
-    function copre() {
-      var W = G.W, H = G.H, d;
-      if (!schermi.some(function (s, i) { var q = s.c.__tv; return i < 3 && q && q.x > -q.w && q.x < cv.width + q.w; })) return null;
-      if (ombra.width !== Math.ceil(cv.width / 3) || ombra.height !== Math.ceil(cv.height / 3)) { ombra.width = Math.ceil(cv.width / 3); ombra.height = Math.ceil(cv.height / 3); }
-      ox.setTransform(1, 0, 0, 1, 0, 0); ox.clearRect(0, 0, ombra.width, ombra.height); d = DPR * ombra.width / cv.width;
-      [['vicino', 0.7], ['banco', 1], ['davanti', 1.3]].forEach(function (s) { strato(s[1], ox, d); ox.drawImage(strati[s[0]], 0, 0, W, H); });
-      return ombra;
+    function strato(k) {
+      var Lk = Math.pow(S / G.f, k);
+      X.setTransform(Lk * DPR, 0, 0, Lk * DPR, (cx - G.cx1 * Lk) * DPR, (cy - G.cy1 * Lk) * DPR);
     }
     function applica() {
       camera();
       if (z <= 0.0005) {
         sez.style.transform = ''; sez.style.transformOrigin = ''; sez.style.clipPath = ''; sez.style.backgroundColor = ''; sez.style.willChange = '';
-        cv.style.display = 'none'; if (COD) COD.tela.style.display = 'none'; hint.style.opacity = '0'; if (memoria) memoria.style.opacity = '';
+        cv.style.display = 'none'; hint.style.opacity = '0'; if (memoria) memoria.style.opacity = '';
         L.classList.remove('lm-fuori');
       } else {
         var alto = sez.offsetHeight, extra = Math.max(0, alto - G.H);
@@ -1029,12 +1028,13 @@
         sez.style.transform = 'translate(' + (cx - S * G.W / 2).toFixed(2) + 'px,' + (cy - S * G.H / 2).toFixed(2) + 'px) scale(' + S.toFixed(5) + ')';
         sez.style.clipPath = extra ? 'inset(0 0 ' + extra + 'px 0)' : '';
         sez.style.backgroundColor = '#060505'; sez.style.willChange = anim ? 'transform' : '';
-        cv.style.display = 'block'; if (COD) { COD.tela.style.display = COD.vivo ? 'block' : 'none'; cv.style.visibility = COD.vivo ? 'hidden' : ''; } hint.style.opacity = z > 0.97 ? '1' : '0'; if (memoria) memoria.style.opacity = String(1 - z);
+        cv.style.display = 'block'; hint.style.opacity = z > 0.97 ? '1' : '0'; if (memoria) memoria.style.opacity = String(1 - z);
         L.classList.add('lm-fuori');   // quello che sta sopra lo schermo (errori, scie, rumore) non sta nell'inquadratura
       }
       if (suono) suono.volume(suonoSi ? 0.09 * (0.3 + 0.7 * z) * (1 - 0.75 * Cora) : 0);   // un fondo appena sentito: l'ambiente non deve coprire niente
     }
-    function vaiA(t, ms) { if (calmo) return; zDa = z; zA = t; zT0 = performance.now(); zDur = ms; anim = true; giro(); }
+    var vista = false;   // l'inferno si e' gia' visto almeno una volta
+    function vaiA(t, ms) { if (calmo) return; if (t === 1) vista = true; zDa = z; zA = t; zT0 = performance.now(); zDur = ms; anim = true; giro(); }
 
     var tAvvio = performance.now(), ultimoDisegno = 0, ultimaNeve = 0, prossimoRingh = 9 + Math.random() * 8, inGiro = false;
     function giro() { if (!inGiro) { inGiro = true; requestAnimationFrame(passo); } }
@@ -1044,7 +1044,7 @@
       if (anim) { var p = lim((ora - zT0) / zDur); z = zDa + (zA - zDa) * (zA > zDa ? easeIO(p) : easeO(p)); if (p >= 1) { z = zA; anim = false; } applica(); }
       if (z > 0) {
         // fermo sull'inquadratura larga basta mezza velocita'
-        if (anim || ora - ultimoDisegno > 31) { ultimoDisegno = ora; disegna((ora - tAvvio) / 1000, ora); if (COD) COD.stampa((ora - tAvvio) / 1000, schermi.map(function (s, i) { var q = s.c.__tv; if (q) q.dietro = i < 3; return q; }).filter(Boolean).sort(function (a, b) { return a.n - b.n; }), copre()); }
+        if (anim || ora - ultimoDisegno > 31) { ultimoDisegno = ora; disegna((ora - tAvvio) / 1000, ora); }
         giro();
       } else if (anim) giro();
     }
@@ -1061,7 +1061,6 @@
       if (t > prossimoRingh) { prossimoRingh = t + 15 + Math.random() * 15; rabbia = 1; if (suono && suonoSi) suono.ringhio(); }
       rabbia = Math.max(0, rabbia - 0.012);
       var W = G.W, H = G.H, i;
-      schermi.forEach(function (s) { s.c.__tv = null; });
       X.setTransform(1, 0, 0, 1, 0, 0); X.fillStyle = '#040102'; X.fillRect(0, 0, cv.width, cv.height);
       strato(0.25); X.drawImage(strati.fondo, 0, 0, W, H);
       // la fornace respira
@@ -1181,19 +1180,19 @@
     function rifai() { tR = 0; decidiZoom(); prepara(); applica(); if (z > 0 || anim) { ultimoDisegno = 0; giro(); } }
     ascolta(window, 'resize', function () { ridim = performance.now(); if (!tR) tR = requestAnimationFrame(rifai); });
 
-    // dopo un momento la camera si allontana; e se resti fermo a lungo davanti alla scelta, si riallontana
-    var tPrimo = setTimeout(function via() {
-      if (!viva3 && performance.now() - tAvvio < 7000) { tPrimo = setTimeout(via, 200); return; }   // prima arriva la stanza (al massimo sette secondi)
-      if (!ultimaAzione && L.scrollTop < 4) vaiA(1, 5600);
-    }, 1700);
+    /* LA CAMERA SI ALLONTANA DA SOLA, quando sei in cima alla pagina. La prima volta dopo un momento: se nel frattempo
+       hai cliccato o scorso si rimanda di poco, non si rinuncia. Poi ogni volta che resti fermo un po' */
     var tOzio = setInterval(function () {
-      if (anim || z > 0 || document.hidden || L.scrollTop > 4) return;
-      if (performance.now() - Math.max(ultimaAzione, ultimoMoto) > 40000) vaiA(1, 6500);
-    }, 1000);
+      if (anim || z > 0 || document.hidden || L.scrollTop > 4 || L.querySelector('.crollo,.lm-schermo.grande')) return;   // ne' durante il crollo, ne' mentre va lo spot
+      var ora = performance.now();
+      if (vista) { if (ora - Math.max(ultimaAzione, ultimoMoto) > 20000) vaiA(1, 6500); return; }
+      if (ora - tAvvio < 1700 || (!viva3 && ora - tAvvio < 7000)) return;   // prima arriva la stanza (al massimo sette secondi)
+      if (!ultimaAzione || ora - ultimaAzione > 5000) vaiA(1, 5600);
+    }, 300);
     applica();
 
     function chiudi() {
-      clearTimeout(tPrimo); clearInterval(tOzio); clearInterval(tZoom); if (tR) cancelAnimationFrame(tR);
+      clearInterval(tOzio); clearInterval(tZoom); if (tR) cancelAnimationFrame(tR);
       su.forEach(function (a) { a[0].removeEventListener(a[1], a[2], a[3]); }); su = [];
       if (suono) { suono.ferma(); suono = null; }
     }
