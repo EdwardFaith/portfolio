@@ -13,8 +13,7 @@
    La stanza resta pulita; in lettere (liminal/codice.js) sono solo i
    disegni dentro gli schermi. Omini neri che camminano sulle passerelle e per
    terra, lampadine appese che oscillano, biberon lasciati in giro,
-   lumache, e lontano, sulla cresta delle macerie, le margherite
-   che ballano: quello che si muove e' disegnato qui, in un canvas.
+   lumache: quello che si muove e' disegnato qui, in un canvas.
    Se le immagini della stanza non arrivano, si disegna anche quella. Un clic, un tocco o un tasto: si rientra nello
    schermo e si sceglie. Il suono e' fatto a mano col WebAudio.
    Lo usa avvio.js:  LiminalInferno.avvia({ L, sezione, base })
@@ -86,10 +85,7 @@
       var y = G.yF + (H - G.yF) * (0.03 + r() * 0.22), hh = G.hs * (1.05 + (y - G.yF) / H * 2.4);
       G.omini.push({ a: W * 0.02, b: W * 0.98, y: y, h: hh, v: hh * (0.3 + r() * 0.25), u: r(), occhi: r() < 0.4 ? '#ffd6e2' : null, col: NERO, piano: 'terra' });
     }
-    // le margherite che ballano, lontano, sulla cresta delle macerie
-    G.margherite = [];
-    var nm = G.alto ? 5 : 8;
-    for (k = 0; k < nm; k++) G.margherite.push({ x: G.ridge[0] + (G.ridge[1] - G.ridge[0]) * (0.06 + 0.88 * (k + r() * 0.5) / nm), h: G.hs * (0.55 + r() * 0.2), ph: r() * 6, v: 2.4 + r() * 1.4 });
+    for (k = 0; k < (G.alto ? 20 : 32); k++) r();   // numeri a vuoto: le lampadine restano appese dove sono sempre state
     // le lampadine appese: a varie profondita'
     G.lampade = [];
     var nl = G.alto ? 7 : 12;
@@ -271,7 +267,7 @@
     c.strokeStyle = 'rgba(255,120,160,' + (0.25 + s * 0.35).toFixed(2) + ')'; c.lineWidth = Math.max(0.8, pw * 0.06); c.save(); c.translate(0, pw * 0.36); arco(0); c.stroke(); c.restore();
   }
 
-  function cresta(c, G) {   // le macerie in fondo alla navata, davanti al rosone: ci ballano sopra le margherite
+  function cresta(c, G) {   // le macerie in fondo alla navata, davanti al rosone
     var r = rng(66), y0 = G.yR, a = G.ridge[0], b = G.ridge[1];
     function forma(col) {
       r = rng(66); c.fillStyle = col; c.beginPath(); c.moveTo(a - G.hs, y0 + G.hs * 0.3);
@@ -498,25 +494,6 @@
     c.beginPath(); c.moveTo(-h * 0.09, -h * 0.82); c.quadraticCurveTo(h * 0.02, -h * 0.86, h * 0.1, -h * 0.8); c.lineTo(h * 0.07, -h * 0.45); c.lineTo(-h * 0.07, -h * 0.45); c.closePath(); c.fill();
     c.beginPath(); c.arc(h * 0.03, -h * 0.92, h * 0.072, 0, 7); c.fill();
     gamba(a); braccio(a);
-    c.restore();
-  }
-
-  function margherita(c, x, y, h, t, m) {
-    // una margherita che balla: salta, le braccia in alto, i fianchi che vanno, la testa di petali che gira
-    var f = t * m.v + m.ph, b = Math.abs(Math.sin(f)) * h * 0.08, sw = Math.sin(f * 0.5) * 0.18;
-    c.save(); c.translate(x, y - b); c.rotate(sw * 0.4); c.strokeStyle = VINO; c.fillStyle = VINO; c.lineCap = 'round';
-    c.lineWidth = h * 0.06;
-    var g1 = Math.sin(f) * 0.35;
-    c.beginPath(); c.moveTo(0, -h * 0.45); c.lineTo(-h * 0.08 + g1 * h * 0.1, -h * 0.22); c.lineTo(-h * 0.1, 0); c.moveTo(0, -h * 0.45); c.lineTo(h * 0.08 + g1 * h * 0.1, -h * 0.22); c.lineTo(h * 0.11, 0); c.stroke();
-    c.lineWidth = h * 0.08; c.beginPath(); c.moveTo(0, -h * 0.45); c.quadraticCurveTo(sw * h * 0.2, -h * 0.62, 0, -h * 0.78); c.stroke();
-    c.lineWidth = h * 0.045;
-    [-1, 1].forEach(function (s) { var on = Math.sin(f * 1.3 + s) * 0.5; c.beginPath(); c.moveTo(s * h * 0.05, -h * 0.74); c.lineTo(s * h * (0.2 + on * 0.06), -h * (0.92 + on * 0.06)); c.lineTo(s * h * (0.14 + on * 0.1), -h * (1.15 + on * 0.04)); c.stroke(); });
-    c.lineWidth = h * 0.03; c.beginPath(); c.moveTo(0, -h * 0.78); c.lineTo(sw * h * 0.15, -h * 0.94); c.stroke();
-    c.translate(sw * h * 0.15, -h * 1.0);
-    c.rotate(t * 0.9 + m.ph);
-    c.fillStyle = 'rgba(255,222,232,.82)';
-    for (var k = 0; k < 11; k++) { c.rotate(Math.PI * 2 / 11); c.beginPath(); c.ellipse(0, -h * 0.085, h * 0.026, h * 0.065, 0, 0, 7); c.fill(); }
-    c.fillStyle = '#6a3d0c'; c.beginPath(); c.arc(0, 0, h * 0.04, 0, 7); c.fill();
     c.restore();
   }
 
@@ -946,7 +923,7 @@
       var col = Math.round(Math.max(40, Math.min(56, w / 5))), rig = Math.round(col * 0.75 / 1.7), cw = Math.max(5, Math.round(w * d / col));
       COD.misura(cw * col * 3, Math.round(cw * 1.7) * rig * 2, col * 3, rig * 2);
     }
-    function cattedraleCodice() { return [navata, tinta, rosone, pilastroArco, cerbero, flebo, margherita, lumaca].map(String).join(' '); }
+    function cattedraleCodice() { return [navata, tinta, rosone, pilastroArco, cerbero, flebo, lumaca].map(String).join(' '); }
     // la grana della pellicola: un quadretto di rumore, ripetuto
     var grana = (function () { var g = tela(160, 160), gc = g.getContext('2d'), im = gc.createImageData(160, 160), d = im.data; for (var k = 0; k < d.length; k += 4) { var v = Math.random() * 255 | 0; d[k] = v; d[k + 1] = v * 0.9; d[k + 2] = v * 0.95; d[k + 3] = 255; } gc.putImageData(im, 0, 0); return X.createPattern(g, 'repeat'); })();
     var viva3 = false;   // la stanza di Blender e' arrivata tutta
@@ -1068,7 +1045,6 @@
       var gf = X.createRadialGradient(G.gx, G.gy, 1, G.gx, G.gy, G.gr * 0.5); gf.addColorStop(0, '#ff4a86'); gf.addColorStop(1, 'rgba(255,40,100,0)'); X.fillStyle = gf; X.fillRect(0, 0, W, H);
       X.globalAlpha = 1; X.globalCompositeOperation = 'source-over';
       strato(0.42); X.drawImage(strati.cresta, 0, 0, W, H);
-      for (i = 0; i < G.margherite.length; i++) margherita(X, G.margherite[i].x, G.yR + 1, G.margherite[i].h, t, G.margherite[i]);
       if (viva3) lava(t, W, H);   // le crepe stanno sul pavimento della stanza
       for (i = 0; i < G.lampade.length; i++) if (G.lampade[i].piano === 'lontano') lampada(X, G.lampade[i], t, -5);
       // la nebbia fra il fondo e la bestia: vela le cose lontane, non quelle vicine

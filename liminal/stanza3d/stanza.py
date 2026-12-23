@@ -179,7 +179,7 @@ for (s, y) in ((-1, 16.6), (1, 16.6), (-1, 21.6), (1, 21.6), (-1, 26.6), (1, 26.
     for a in range(4): w = a * math.pi / 2 + 0.6; tubo(st, 'ferro', [(x + math.cos(w) * 0.57, y + math.sin(w) * 0.57, 0.3), (x + math.cos(w) * 0.57, y + math.sin(w) * 0.57, h + 0.1)], 0.028, 6)
     tubo(st, 'cavo', [(x, y, h + 0.5), (x - s * 0.1, y, h + 1.2), (x + s * 0.5, y, h + 2.2), (x + s * 1.4, y, h + 2.9)], 0.07, 8); tubo(st, 'cavo', [(x - s * 0.55, y, 0.2), (x - s * 1.4, y - 0.1, 0.10), (x - s * 3.2, y + 0.15, 0.08), (x - s * 4.65, y, 0.10), (x - s * 4.95, y, -0.08)], 0.06, 8)
 
-# ---- le macerie davanti al rosone: la cima e' all'altezza degli occhi (ci ballano sopra le margherite)
+# ---- le macerie davanti al rosone: la cima e' all'altezza degli occhi
 for i in range(420):
     u = R.random() * 2 - 1; pr = max(0.0, 1 - abs(u) ** 2.2); x = 0.35 + u * 4.4; y = 33.2 + (R.random() - 0.5) * 3.0; cima = HC * pr * (1 - abs(y - 33.2) / 2.6); z = max(0.05, cima * (0.35 + 0.60 * R.random()))
     if R.random() < 0.6: sasso('medio', 'maceria', x, y, z, 0.16 + R.random() * 0.36)

@@ -14,7 +14,7 @@ Un progetto artistico multimediale interattivo che fonde teatro, narrativa noir/
      (`liminal/stanza3d/`) e fotografata a strati: una cattedrale gotica di server in
      prospettiva (pilastri e pareti di armadi coi led, archi a sesto acuto, costoloni), in fondo il
      rosone di fuoco a forma di occhio coi raggi nella polvere; pavimento a scacchi bagnato che
-     riflette il rosone, il canale di latte in mezzo alla navata, le macerie con le margherite;
+     riflette il rosone, il canale di latte in mezzo alla navata, le macerie;
      pellicola (vignetta e grana). La processione è un ciclo infinito e lento: il Cerbero
      meccanico a tre teste televisori (antenne, flebo di biberon di latte materno) cammina
      dolente verso sinistra (teste che pendono, una zampa trascinata), esce e rientra da destra;
@@ -705,7 +705,7 @@ La stanza è fatta in Blender, con gli script in `liminal/stanza3d/`; il sito ca
 - `rifinisci.py`: raggi, alone, tono, e il salvataggio in webp.
 - Pesa 250 KB sul computer e 150 KB sul telefono (se ne carica un formato solo), più i 260 KB dei disegni animati.
 - Per rifarla: `blender -b --factory-startup -P stanza.py -- largo lontano 120 40 <cartella>` (e gli altri strati), `blender -b --factory-startup -P pezzi.py -- tv 320 48 <cartella>` (e gli altri pezzi), poi `python rifinisci.py <cartella>`. Con `blend` al posto dello strato salva `stanza.blend`, da aprire e girare.
-- Il Cerbero, il carro armato, le lumache, le margherite, gli omini e le lampadine si muovono, quindi restano disegnati in `inferno.js`. Se le immagini non arrivano, `inferno.js` disegna anche la stanza, com'era prima.
+- Il Cerbero, il carro armato, le lumache, gli omini e le lampadine si muovono, quindi restano disegnati in `inferno.js`. Se le immagini non arrivano, `inferno.js` disegna anche la stanza, com'era prima.
 
 ### Il pianeta sul telefono, e Gabriele
 - `pianeta/tocco.js`: levetta, disco con l'oggetto in mano, salto, zaino, mappa; si scava e si costruisce toccando il mondo.
