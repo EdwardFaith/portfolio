@@ -692,6 +692,9 @@ In «Chi sono», nel Codice e nel corridoio ci sono dei tubi catodici con dentro
 - `museo/belle.js`: i fondali di «Chi sono», Codice, Archivio, Visual, Illustrazioni e Zona larga. Si dipingono a pezzi una volta sola e poi si incollano. `PASTA` dice, stanza per stanza, quanto è bagnato il pavimento, quanto sbordano le luci e il colore di ombre e luci.
 - L'alone, il rilievo e il pavimento bagnato valgono solo per il museo: pianeta, spiaggia e terza porta usano lo stesso `fx.js` ma restano com'erano.
 
+### L'inferno di liminal.exe, scritto in codice
+`liminal/inferno.js` disegna la scena su una tela che non si vede; `liminal/codice.js` la riscrive in lettere sulla scheda video. Ogni casella sceglie la lettera che ha la stessa forma di quello che c'è sotto; dove è liscio scorre il codice vero della pagina. Nei televisori c'è Charles (lo stesso atlante del museo): segue il cursore o il dito e sbatte le palpebre. Senza WebGL2 resta il disegno.
+
 ### Il pianeta sul telefono, e Gabriele
 - `pianeta/tocco.js`: levetta, disco con l'oggetto in mano, salto, zaino, mappa; si scava e si costruisce toccando il mondo.
 - `pianeta/primogenito.js`: il bambino ombra. Si incontra dal secondo giorno, solo nelle terre dell'orrore mai viste, che piange. Muta col passare del gioco; non ha bocca e non ci sono scritte: il nome compare solo quando è completo.

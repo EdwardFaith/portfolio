@@ -20,7 +20,7 @@ import { panel, scrawl, spray } from '../stanza/graffiti.js';
 import { schermiVideo } from './schermi.js?v=8';
 import { spotOcchio } from './spot.js?v=2';
 import { caricaCumuli } from './cumuli.js?v=4';
-import { creaBranco } from './branco.js?v=1';
+import { creaBranco } from './branco.js?v=2';
 import { decoroAnte, dipinto, foglio, onAir, zerbino } from './porte.js?v=1';
 
 export const Y = -80;

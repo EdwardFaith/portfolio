@@ -67,6 +67,8 @@ export function creaNemici({ C, E, F, A, g, Y, ctx, hi, P, suona, su }) {
     let sx = 0, sz = 0; for (const m of lista) { if (m === n || m.morto || m.tipo === 'drone') continue; const ax = n.x - m.x, az = n.z - m.z, q = ax * ax + az * az, R = D.r + m.D.r + .35; if (q < R * R && q > 1e-4) { const l = Math.sqrt(q); sx += ax / l * (R - l) * 5; sz += az / l * (R - l) * 5; } }
     const nx = n.x + (n.vx + n.k.x + sx) * dt, nz = n.z + (n.vz + n.k.z + sz) * dt, r = Math.min(.42, D.r); let bloc = null;
     if (!C.ostacolo(nx, nz, n.y, 1.6, r)) { n.x = nx; n.z = nz; } else { bloc = C.ostacolo(nx, nz, n.y, 1.6, r); if (!C.ostacolo(nx, n.z, n.y, 1.6, r)) n.x = nx; else if (!C.ostacolo(n.x, nz, n.y, 1.6, r)) n.z = nz; else if (C.ostacolo(n.x, n.z, n.y, 1.6, r * .6)) { n.x = nx; n.z = nz; } }
+    // ti stanno addosso, non dentro: a meno di un braccio non si arriva
+    { const ax = n.x - P.x, az = n.z - P.z, R = D.r + .66, q = Math.hypot(ax, az); if (q < R && Math.abs(P.y - n.y) < 1.6) { const l = q || .01, x = P.x + ax / l * R, z = P.z + az / l * R; if (!C.ostacolo(x, z, n.y, 1.6, r)) { n.x = x; n.z = z; } } }
     // sui tetti ci si arrampica: nessuno sta al sicuro per sempre
     n.scala = 0; if (bloc && bloc.y1 < 60 && P.y > n.y + 1.1 && (n.tipo === 'margherita' || n.tipo === 'rossa') && dist(n) < 26 && bloc.y1 < P.y + 4) { n.y += 4.4 * dt; n.vy = 0; n.scala = 1; n.att = .5 + .5 * Math.sin(n.fase * 2); n.fase += dt * 9; if (n.y > bloc.y1 - .5) { n.y = bloc.y1; n.x += dx * .5; n.z += dz * .5; } }
     else { const h = C.altezza(n.x, n.z, n.y, .6, .2); if (n.y > h + .02) { n.vy -= 19 * dt; n.y = Math.max(h, n.y + n.vy * dt); } else { n.y += Math.min(h - n.y, dt * 6); n.vy = 0; } }

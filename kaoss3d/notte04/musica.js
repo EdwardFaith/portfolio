@@ -40,8 +40,10 @@ export function creaSuono(ctx) {
     if (k > .55 && q % 8 === 4) { soffio(t, 'bandpass', 1900, 1200, .7, .16, .15 * k, mus); tono(t, 'triangle', 220, 150, .1, .1 * k, mus); }
     if (k > .35) soffio(t, 'highpass', 7800, 8600, .7, q % 4 === 2 ? .08 : .028, (q % 4 === 2 ? .05 : .025) * k, mus);
   }
+  let zitta = false;
   return {
-    suono, attiva(v) { acceso = v; if (v && AC.state !== 'closed') { if (!pio) { const n = noise(), a = AC.createBiquadFilter(), b = AC.createBiquadFilter(); a.type = 'highpass'; a.frequency.value = 450; b.type = 'lowpass'; b.frequency.value = 5200; pio = { gn: g(0), b }; n.connect(a); a.connect(b); b.connect(pio.gn); n.start(); pio.n = n; } quando = 0; } bus.gain.setTargetAtTime(v ? 1 : 0, AC.currentTime, .4); if (!v && pio) { pio.gn.gain.setTargetAtTime(0, AC.currentTime, .3); } },
+    suono, tace(si) { if (si === zitta) return; zitta = si; mus.gain.setTargetAtTime(si ? 0 : .5, AC.currentTime, .3); },   // quando suona una canzone vera, la musica sintetica si leva di mezzo
+    attiva(v) { acceso = v; if (v && AC.state !== 'closed') { if (!pio) { const n = noise(), a = AC.createBiquadFilter(), b = AC.createBiquadFilter(); a.type = 'highpass'; a.frequency.value = 450; b.type = 'lowpass'; b.frequency.value = 5200; pio = { gn: g(0), b }; n.connect(a); a.connect(b); b.connect(pio.gn); n.start(); pio.n = n; } quando = 0; } bus.gain.setTargetAtTime(v ? 1 : 0, AC.currentTime, .4); if (!v && pio) { pio.gn.gain.setTargetAtTime(0, AC.currentTime, .3); } },
     update(dt, pericolo, capo, altezza) {
       if (!acceso || !vivo()) return; peric += (pericolo - peric) * Math.min(1, dt * (pericolo > peric ? 1.6 : .35)); boss = capo; const t = AC.currentTime;
       if (quando < t - .3) quando = t + .05; while (quando < t + .16) { nota(passo++, quando); quando += S16; }

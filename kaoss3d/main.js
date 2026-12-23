@@ -13,7 +13,7 @@ import { Q, cacheTexture, ambito, registraCottura, registro } from '../stanza/te
 import { fontsReady } from '../stanza/graffiti.js';
 import { KAOSS } from '../stanza/dati.js';
 import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=3';
-import { buildHangar, Y as CORR_Y } from './hangar.js?v=17';
+import { buildHangar, Y as CORR_Y } from './hangar.js?v=18';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js?v=4';
 import { creaComandi } from './comandi.js?v=1';
@@ -198,18 +198,18 @@ async function build() {
   }
   if(COTTURA||direttaIniziale!=='fuori'){
     status('l’hangar…');await tick();await preparaAtrio();
-  }else import('./notte04/notte.js?v=3').catch(()=>{});
+  }else import('./notte04/notte.js?v=4').catch(()=>{});
   const MODULI = {
     visual: { zona: 'cinema', file: './cinema3d.js?v=2', fn: 'buildCinema', nome: 'il cinema' },
     chi: { zona: 'cucina', file: './cucina3d.js?v=2', fn: 'buildCucina', nome: 'la cucina' },
-    cosmo: { zona: 'cameretta', file: './cameretta3d.js?v=3', fn: 'buildCameretta', nome: 'la cameretta' },
+    cosmo: { zona: 'cameretta', file: './cameretta3d.js?v=4', fn: 'buildCameretta', nome: 'la cameretta' },
     codice: { zona: 'hotel', file: './hotel.js?v=8', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js?v=2', fn: 'buildAscensore', nome: 'l\'ascensore' },
     gioco1: { zona: 'gioco1', file: './gioco1.js?v=8', fn: 'buildGioco1', nome: 'il fanciullo' },
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=10', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
-    bunker: { zona: 'bunker', file: './bunker.js?v=3', fn: 'buildBunker', nome: 'il bunker' },   // dietro il vault della hall
+    bunker: { zona: 'bunker', file: './bunker.js?v=4', fn: 'buildBunker', nome: 'il bunker' },   // dietro il vault della hall
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=2', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
-    fuori: { zona: 'fuori', file: './notte04/notte.js?v=3', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
+    fuori: { zona: 'fuori', file: './notte04/notte.js?v=4', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
     metro: { zona: 'metro', file: './metro3d.js?v=2', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
   };
   const zona = () => {
@@ -474,6 +474,8 @@ async function build() {
   function bagliore(si) {
     if (si && !bloom) {
       bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.4, 0.45, 0.82);
+      // un pixel senza numero (NaN) in un punto solo, sfocato dall'alone, anneriva tutto lo schermo per un fotogramma: qui si ferma
+      { const m = bloom.materialHighPassFilter; m.fragmentShader = m.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', 'vec4 texel = texture2D( tDiffuse, vUv ); if (any(isnan(texel)) || any(isinf(texel))) texel = vec4(0., 0., 0., 1.);'); m.needsUpdate = true; }
       composer.insertPass(bloom, 1);
     }
     if (!si && bloom) { composer.removePass(bloom); bloom.dispose(); bloom = null; }

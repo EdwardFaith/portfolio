@@ -10,37 +10,11 @@
    civili) quanto balla, quanto e' seduto, quanto e' gia' margherita
    ========================================================= */
 import * as T from 'three';
+import { corpo, fiore, fMargherita } from './margherita.js?v=1';
+export { fMargherita };
 
-/* ---- un sacco di pezzi con l'osso scritto sul vertice ---- */
-function corpo() {
-  const p = [], n = [], c = [], o = [], idx = [];
-  const add = (geo, m, col, osso, em = 0) => {
-    const g = geo.index ? geo.toNonIndexed() : geo; g.applyMatrix4(m); const P = g.attributes.position, N = g.attributes.normal, b = p.length / 3;
-    for (let i = 0; i < P.count; i++) { p.push(P.getX(i), P.getY(i), P.getZ(i)); n.push(N.getX(i), N.getY(i), N.getZ(i)); c.push((col[0] / 255) ** 2, (col[1] / 255) ** 2, (col[2] / 255) ** 2, em); o.push(osso); idx.push(b + i); }
-  };
-  const M = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
-  return {
-    box: (x, y, z, w, h, d, col, osso, em, r = [0, 0, 0]) => add(new T.BoxGeometry(w, h, d), M(x, y, z, ...r), col, osso, em),
-    sfera: (x, y, z, r, col, osso, em, s = [1, 1, 1], q = 8) => add(new T.SphereGeometry(r, q, Math.max(4, q - 2)), M(x, y, z, 0, 0, 0, ...s), col, osso, em),
-    tubo: (x, y, z, r1, r2, h, col, osso, em, q = 7, r = [0, 0, 0]) => add(new T.CylinderGeometry(r1, r2, h, q), M(x, y, z, ...r), col, osso, em),
-    geo(g, m, col, osso, em) { add(g, m, col, osso, em); }, M,
-    fine() { const G = new T.InstancedBufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(p, 3)); G.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); G.setAttribute('aC', new T.Float32BufferAttribute(c, 4)); G.setAttribute('aO', new T.Float32BufferAttribute(o, 1)); return G; }
-  };
-}
 /* ossa: 13 il fiore dei civili (cresce) · 14 la testa dei civili (sparisce) · 0 busto · 1 testa · 2/3 braccio sx/dx · 4/5 avambraccio · 6/7 coscia · 8/9 stinco · 10 cosa in mano (dx) · 11 niente ossa · 12 petali */
-const NERO = [30, 30, 34], PELLE = [38, 37, 42];
-export function fMargherita(hi) {
-  const B = corpo(), q = hi ? 9 : 6;
-  B.sfera(0, .98, 0, .16, PELLE, 0, 0, [1.1, .85, .85], q); B.tubo(0, 1.24, 0, .2, .13, .5, PELLE, 0, 0, q); B.sfera(0, 1.46, 0, .2, PELLE, 0, 0, [1.05, .5, .75], q);
-  for (const k of [-1, 1]) {
-    const a = k < 0 ? 0 : 1; B.tubo(k * .25, 1.27, 0, .058, .048, .4, PELLE, 2 + a, 0, 6); B.tubo(k * .25, .92, 0, .046, .036, .38, PELLE, 4 + a, 0, 6); for (let i = 0; i < 3; i++) B.tubo(k * .25 + (i - 1) * .03, .66, 0, .004, .013, .17, [70, 66, 62], 4 + a, 0, 4);
-    B.tubo(k * .095, .72, 0, .085, .066, .46, PELLE, 6 + a, 0, 6); B.tubo(k * .095, .27, 0, .06, .044, .46, PELLE, 8 + a, 0, 6); B.box(k * .095, .04, .05, .1, .08, .25, NERO, 8 + a, 0);
-  }
-  B.tubo(0, 1.6, 0, .022, .038, .26, [44, 70, 36], 1, 0, 6); B.geo(new T.SphereGeometry(.05, 6, 4), B.M(.06, 1.6, 0, 0, 0, .6, 1.4, .3, .7), [50, 84, 40], 1, 0);
-  const n = hi ? 15 : 10; for (let g = 0; g < 2; g++) for (let i = 0; i < n; i++) { const a = (i + g * .5) / n * 6.2832, G = new T.PlaneGeometry(.1, .3, 1, 2); G.translate(0, .25, 0); const P = G.attributes.position; for (let j = 0; j < P.count; j++) { const y = P.getY(j); P.setZ(j, (y - .1) * (y - .1) * (g ? .7 : .25)); if (y > .35) P.setX(j, P.getX(j) * .5); } B.geo(G, B.M(0, 1.86, .02 - g * .02, 0, 0, a), [236, 232, 222], 12, .09); }
-  B.geo(new T.SphereGeometry(.125, 10, 6), B.M(0, 1.86, .03, 0, 0, 0, 1, 1, .5), [226, 158, 36], 1, .3); B.geo(new T.SphereGeometry(.05, 8, 5), B.M(0, 1.86, .085, 0, 0, 0, 1, 1, .5), [255, 60, 40], 1, 1);
-  return B.fine();
-}
+const NERO = [30, 30, 34];
 function fGuardia(hi) {
   const B = corpo(), A = [74, 78, 90], S = [36, 38, 46], R = [255, 66, 48];
   B.box(0, 1.02, 0, .36, .2, .26, S, 0, 0); B.box(0, 1.33, 0, .5, .46, .34, A, 0, 0); B.box(0, 1.4, .18, .2, .1, .03, R, 0, .9); B.box(0, 1.34, -.24, .34, .4, .16, S, 0, 0); B.box(0, 1.6, 0, .62, .1, .3, A, 0, 0);
@@ -72,9 +46,7 @@ function fPassante(hi, lon = false) {   // lon: la forma di chi sta lontano (e n
     B.sfera(k * .24, .83, .008, .045, PE, 4 + a, -1, [.6, 1.2, .95], 7); if (!lon) for (let i = 0; i < 4; i++) B.tubo(k * .24, .765 - (i % 3 ? .006 : 0), -.024 + i * .018, .0085, .0075, .075, PE, 4 + a, -1, 4); B.tubo(k * .225, .81, .045, .01, .009, .065, PE, 4 + a, -1, 4, [-.5, 0, 0]);
     B.tubo(k * .095, .74, 0, .098, .073, .46, X, 6 + a, -3, w8); B.sfera(k * .095, .5, .005, .074, X, 8 + a, -3, [1, 1, 1], lon ? 4 : 7); B.tubo(k * .095, .32, 0, .072, .06, .36, X, 8 + a, -3, w8); B.tubo(k * .095, .15, 0, .066, .064, .16, [62, 46, 36], 8 + a, 0, w8); B.geo(new T.SphereGeometry(.07, 8, 6), B.M(k * .095, .06, .07, 0, 0, 0, .8, .75, 1.6), [62, 46, 36], 8 + a, 0); B.box(k * .095, .015, .045, .115, .03, .27, [30, 27, 25], 8 + a, 0);
   }
-  // il fiore: lo stelo, due giri di petali, il cuore
-  B.tubo(0, 1.6, 0, .022, .038, .26, [44, 70, 36], 13, 0, 6); const n = lon ? 9 : hi ? 15 : 10; for (let u = 0; u < 2; u++) for (let i = 0; i < n; i++) { const a = (i + u * .5) / n * 6.2832, G = new T.PlaneGeometry(.1, .3, 1, lon ? 1 : 2); G.translate(0, .25, 0); const P = G.attributes.position; for (let j = 0; j < P.count; j++) { const y = P.getY(j); P.setZ(j, (y - .1) * (y - .1) * (u ? .7 : .25)); if (y > .35) P.setX(j, P.getX(j) * .5); } B.geo(G, B.M(0, 1.86, .02 - u * .02, 0, 0, a), [236, 232, 222], 13, .09); }
-  B.geo(new T.SphereGeometry(.125, lon ? 6 : 10, lon ? 4 : 6), B.M(0, 1.86, .03, 0, 0, 0, 1, 1, .5), [226, 158, 36], 13, .3); return B.fine();
+  fiore(B, 13, lon ? 0 : hi ? 2 : 1); return B.fine();
 }
 function fDrone(hi) {
   const B = corpo(), S = [52, 55, 64], q = hi ? 16 : 10;
@@ -149,13 +121,15 @@ export function creaGente(g, L, hi, MAX) {
       vP=p;vN=n;vX=vec2(aT.y,ca);
       vec3 K=aK.rgb;if(aC.a<-.5){vec3 pk=fract(se*vec3(31.7,31.7,31.7)).x<.5?vec3(.62,.36,.24):fract(se*31.7)<.8?vec3(.40,.21,.13):vec3(.20,.10,.06);vec3 hr=fract(se*13.3)<.4?vec3(.035,.026,.02):fract(se*13.3)<.7?vec3(.12,.06,.03):fract(se*13.3)<.85?vec3(.34,.32,.30):vec3(.36,.20,.07);vec3 pt=fract(se*19.1)<.35?vec3(.05,.06,.09):fract(se*19.1)<.7?vec3(.13,.10,.07):vec3(.10,.105,.085);vC.rgb*=aC.a>-1.5?pk*3.2:aC.a>-2.5?hr*7.:pt*6.6;vC.a=aC.a>-1.5?.03:0.;}
       else if(aO==10.||aC.r==aC.g&&aC.r>.15&&aC.r<.3&&aC.b>aC.r)vC.rgb*=K;
-      if(K.r>2.&&(aO<1.5||aO>11.5&&aO<12.5)&&min(aC.r,aC.g)>.6){vC.rgb=vec3(.80,.05,.04);vC.a*=.35;}                    // la rossa si riconosce da lontano: e' lei che scoppia
-      if(aO>11.5&&aO<12.5||aO<1.5&&aC.a>.5)vC.a*=1.+aK.w*1.6;                                     // arrabbiati: l'occhio brucia
+      if(K.r>2.&&aO>11.5&&aO<12.5){vC.rgb=vec3(.92,.055,.045)*aC.r;vC.a*=.35;}                    // la rossa si riconosce da lontano: e' lei che scoppia
+      if(aB.z>.01&&aB.z<1.5&&aO<12.5)vC=mix(vC,vec4(.024,.023,.030,0.),smoothstep(.10,.95,aB.z));               // i vestiti si anneriscono mentre il fiore si apre
+      if(aO>11.5&&aO<12.5||aO<1.5&&aC.a>.5)vC.a*=1.+aK.w*.6;                                     // arrabbiati: l'occhio brucia
       gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
     }`;
   const FS = /* glsl */`
     varying vec3 vP,vN; varying vec4 vC; varying vec2 vX;
     void main(){
+      if(distance(vP,uCam)<.46)discard;                                                         // mai un petalo dentro l'occhio
       vec3 V=normalize(vP-uCam),n=normalize(vN);if(dot(n,V)>0.)n=-n;
       vec3 lu=neon(vP,n)*(.5+.5*max(0.,n.y+.3))+cielo(n)*1.6;vec3 c=vC.rgb*lu*1.9;
       float r=pw(1.-max(0.,-dot(V,n)),2.6);vec3 lato=normalize(vec3(-V.z,.35,V.x));
@@ -176,8 +150,10 @@ export function creaGente(g, L, hi, MAX) {
       invia() { geo.instanceCount = n; m.visible = n > 0; if (n) for (const k in at) { at[k].clearUpdateRanges(); at[k].addUpdateRange(0, n * 4); at[k].needsUpdate = true; } }
     };
   }
-  return { margherite: folla(fMargherita(hi), MAX.nemici, hi), guardie: folla(fGuardia(hi), MAX.nemici, hi), passanti: folla(fPassante(hi), hi ? 26 : 9, false), lontani: folla(fPassante(hi, true), MAX.passanti, true), droni: folla(fDrone(hi), MAX.nemici, hi), torrette: folla(fTorretta(), 16, false), gigante: folla(fGigante(), 1, true),
-    campioni: folla(fMargherita(false), 12, false), incompiuti: folla(fGigante(), 2, false) };   // nella Edward Industries: chi sta nelle vasche, e i giganti mai finiti
+  /* chi ti sta addosso ha il modello intero, gli altri quello leggero: la sagoma e' la stessa */
+  function coppia(vic, lon, quanti, raggio) { let k = 0; const c = L.U.uCam.value; return { azzera() { k = 0; vic.azzera(); lon.azzera(); }, metti(x, y, z, ...a) { const d = (x - c.x) ** 2 + (z - c.z) ** 2; (d < raggio * raggio && k < quanti ? (k++, vic) : lon).metti(x, y, z, ...a); }, invia() { vic.invia(); lon.invia(); } }; }
+  return { margherite: coppia(folla(fMargherita(hi ? 2 : 1), hi ? 16 : 7, hi), folla(fMargherita(0), MAX.nemici, hi), hi ? 16 : 7, hi ? 17 : 9), guardie: folla(fGuardia(hi), MAX.nemici, hi), passanti: folla(fPassante(hi), hi ? 26 : 9, false), lontani: folla(fPassante(hi, true), MAX.passanti, true), droni: folla(fDrone(hi), MAX.nemici, hi), torrette: folla(fTorretta(), 16, false), gigante: folla(fGigante(), 1, true),
+    campioni: folla(fMargherita(1), 12, false), incompiuti: folla(fGigante(), 2, false) };   // nella Edward Industries: chi sta nelle vasche, e i giganti mai finiti
 }
 
 /* =========================================================

@@ -4,8 +4,13 @@
      La festa sta in festa.js; quando finisce si chiama S.comincia()
    L'occhio in cielo guarda la citta' attraverso cinque ripetitori.
    Dove ce n'e' uno acceso la luce e' rossa e la gente non esce.
-   · trovi il ripetitore, lo forzi, resisti alle ondate finche' non e'
-     tuo: li' hai torretta, negozio e viaggio rapido. Ma la citta' si
+   · trovi il ripetitore, lo forzi, parte una canzone: quando finisce e'
+     tuo (S.assalto segue FS.canzone, festa.js). Intanto ti vengono
+     addosso a ondate; se ti allontani o cadi, la canzone si spegne e si
+     ricomincia. Preso: va in onda Memorie del Cosmo (transizione.js) e
+     quando torna l'immagine la citta' e' peggio di prima
+   · le armi sono tre da subito: pistola, mitra, fucile. Le altre dal
+     robot gentile. Dove il ripetitore e' tuo hai torretta, negozio e viaggio rapido. Ma la citta' si
      rovina: ogni ripetitore che prendi si spegne un pezzo, crescono le
      margherite grandi (rovina.js), e chi ti cerca e' di piu' e piu' forte
    · la gente non torna: sono tutti margherite (festa.js)
@@ -20,15 +25,16 @@ import { MAPPA } from './luce.js?v=3';
 
 const CHIAVE = 'kaoss/notte04b', VUOTO = { v: 1, festa: 0, nodi: [0, 0, 0, 0, 0], teste: 0, armi: [], pot: {}, casse: [], capo: 0, record: 0, uccisi: 0, visti: [] };
 const NEGOZIO = [
-  ['mitra', 'il mitra', 'trenta colpi a raffica', 25, 'arma'], ['fucile', 'il fucile a pompa', 'due colpi, da vicino non sbaglia', 35, 'arma'], ['katana', 'la katana', 'taglia di netto, nessuna ricarica', 30, 'arma'], ['revolver', 'il revolver', 'uno in testa basta', 45, 'arma'], ['carabina', 'la carabina', 'col cannocchiale, trapassa i corpi', 70, 'arma'], ['lanciagranate', 'il lanciagranate', 'per quando sono troppi', 110, 'arma'],
+  ['katana', 'la katana', 'taglia di netto, nessuna ricarica', 30, 'arma'], ['revolver', 'il revolver', 'uno in testa basta', 45, 'arma'], ['carabina', 'la carabina', 'col cannocchiale, trapassa i corpi', 70, 'arma'], ['lanciagranate', 'il lanciagranate', 'per quando sono troppi', 110, 'arma'],
   ['corazza', 'la corazza', 'meno danni · fino a tre volte', 40, 'pot', 3], ['scatto', 'il secondo scatto', 'due scatti di fila', 45, 'pot', 1], ['gancio', 'il cavo lungo', 'il gancio arriva a sessanta metri', 35, 'pot', 1], ['torretta', 'una torretta da portare', 'la metti dove vuoi, spara da sola', 20, 'cosa']
 ];
 
-export function creaPartita({ C, N, E, L, A, P, ctx, hi, suono, Y, sbarra }) {
+export const TRE = ['pistola', 'mitra', 'fucile'];   // le armi che hai gia'
+export function creaPartita({ C, N, E, L, A, P, ctx, hi, suono, Y, sbarra, transizione }) {
   const touch = ctx.touch, D = leggi(), U = L.U, say = () => { }; const v = new T.Vector3(); let salvaT = 0;
   function leggi() { try { const q = JSON.parse(localStorage.getItem(CHIAVE)); if (q && q.v === 1) return { ...JSON.parse(JSON.stringify(VUOTO)), ...q }; } catch (e) { } return JSON.parse(JSON.stringify(VUOTO)); }
   const salva = () => { try { localStorage.setItem(CHIAVE, JSON.stringify(D)); } catch (e) { } }, presi = () => D.nodi.filter(Boolean).length;
-  let FS = { fase: 'quiete' }; const S = { D, festa(z) { FS = z; if (D.festa) z.gioco(); if (S.finale) z.notte = .12; }, comincia() { D.festa = 1; salva(); assalta(0, true); }, assalto: null, infinita: null, capo: false, vista: 0, tempoLampo: 9, menu: false, finale: D.capo ? 1 : 0 };
+  let FS = { fase: 'quiete', canzone: { t: 0, dur: 1, tace() { }, suona() { }, sotto() { } }, restano: () => 0 }; const S = { D, festa(z) { FS = z; if (D.festa) z.gioco(); if (S.finale) z.notte = .12; }, comincia() { D.festa = 1; salva(); assalta(0, true); }, assalto: null, infinita: null, capo: false, vista: 0, tempoLampo: 9, menu: false, finale: D.capo ? 1 : 0 };
   NODI.forEach((n, i) => U.uNodi.value[i].set(n.x, n.z, n.r, D.festa ? D.nodi[i] : 1));
   D.nodi.forEach((q, i) => q && torrettaNodo(i)); if (presi() === 5) apri(true);
   function torrettaNodo(i) { const n = NODI[i], a = i * 1.3 + .6; N.torrette.push({ x: n.x + Math.cos(a) * 6.6, z: n.z + Math.sin(a) * 6.6, y: C.altezza(n.x + Math.cos(a) * 6.6, n.z + Math.sin(a) * 6.6, 1.4), yaw: a, t: 0, n: null, fissa: 1 }); }
@@ -52,7 +58,7 @@ export function creaPartita({ C, N, E, L, A, P, ctx, hi, suono, Y, sbarra }) {
   #notte04.pace .no,#notte04.pace .te,#notte04.pace .sc{display:none}
   #notte04 .fe{position:absolute;left:50%;top:50%;width:0;height:0}#notte04 .fe i{position:absolute;left:-26px;top:-132px;width:52px;height:16px;border-radius:50% 50% 0 0;background:radial-gradient(ellipse at 50% 100%,rgba(255,50,30,.95),transparent 70%);transform-origin:26px 132px;opacity:0}
   /* sul telefono: la mappa in alto a sinistra e l'obiettivo accanto, cosi' il pollice destro ha tutto il suo angolo (i tasti: comandi.js) */
-  #notte04.dito .mm{left:max(12px,env(safe-area-inset-left));right:auto;top:max(12px,env(safe-area-inset-top));width:84px;height:84px;touch-action:none}#notte04.dito .ob{left:calc(max(12px,env(safe-area-inset-left)) + 98px);top:max(14px,env(safe-area-inset-top));max-width:min(230px,30vw)}#notte04.dito .co{font-size:14px;margin:2px 0 4px}#notte04.dito .lu{font-size:9.5px}#notte04.dito .no{margin:4px 0;gap:5px}#notte04.dito .no i{width:10px;height:10px}#notte04.dito .te{font-size:12px}#notte04.dito .te b{font-size:15px}#notte04.dito .sc,#notte04.dito .us{display:none!important}
+  #notte04.dito .mm{left:max(12px,env(safe-area-inset-left));right:auto;top:max(12px,env(safe-area-inset-top));width:84px;height:84px;touch-action:none}#notte04.dito .ob{left:calc(max(12px,env(safe-area-inset-left)) + 98px);top:max(14px,env(safe-area-inset-top));max-width:min(230px,30vw)}#notte04.dito .co{font-size:14px;margin:2px 0 4px}#notte04.dito .lu{font-size:9.5px}#notte04.dito .no{margin:4px 0;gap:5px}#notte04.dito .no i{width:10px;height:10px}#notte04.dito .te{font-size:12px}#notte04.dito .te b{font-size:15px}#notte04.dito .ass{top:calc(44px + env(safe-area-inset-top,0px));width:min(270px,34vw)}#notte04.dito .ass b{font-size:12px}#notte04.dito .ass span{font-size:11.5px}#notte04.dito .bar{height:5px;margin:4px 0}#notte04.dito .sc,#notte04.dito .us{display:none!important}
   @media(orientation:portrait){#notte04.dito .mm{top:calc(max(12px,env(safe-area-inset-top)) + 22px)}#notte04.dito .ob{max-width:46vw;top:calc(max(14px,env(safe-area-inset-top)) + 22px)}}
   #n4pan{position:fixed;inset:0;z-index:66;display:flex;align-items:center;justify-content:center;background:rgba(2,5,9,.72);font:14px Inconsolata,Consolas,monospace;color:#efe8d6;padding:max(14px,env(safe-area-inset-top)) 14px}#n4pan[hidden]{display:none}#n4pan .ca{width:min(780px,100%);max-height:100%;overflow:auto;background:#0a0f15;border-top:3px solid #ff4b38;padding:20px 22px;box-sizing:border-box}
   #n4pan h2{font:italic 400 30px Georgia,serif;margin:0 0 4px}#n4pan .so{opacity:.75;margin-bottom:14px}#n4pan .li{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:8px}#n4pan button{font:inherit;color:inherit;cursor:pointer}#n4pan .li button{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;background:#121a23;border:1px solid #2b3946;padding:10px 12px}#n4pan .li button:hover,#n4pan .li button:focus-visible{border-color:#ffb35c;outline:0}#n4pan .li button small{grid-column:1/3;opacity:.7;font-size:12px}#n4pan .li button em{font-style:normal;color:#ffd27a}#n4pan .li button[disabled]{opacity:.45;cursor:default}#n4pan .ch{float:right;background:none;border:1px solid #55636f;padding:6px 14px;min-height:36px}#n4pan canvas{display:block;width:100%;max-width:560px;margin:0 auto;touch-action:manipulation}
@@ -121,19 +127,30 @@ export function creaPartita({ C, N, E, L, A, P, ctx, hi, suono, Y, sbarra }) {
   /* ================= le ondate ================= */
   const MISTI = liv => { const m = ['margherita', 'margherita', 'margherita', 'rossa']; if (liv > 0) m.push('guardia', 'drone'); if (liv > 1) m.push('guardia', 'rossa', 'drone'); return m; };
   function coda(liv, onda) { const n = Math.round(3 + onda * 2.6 + liv * 2.9), m = MISTI(liv + (onda > 1 ? 1 : 0)), q = []; for (let i = 0; i < n; i++) q.push(m[(Math.random() * m.length) | 0]); if (onda >= 2 && liv > 0) for (let i = 0; i < Math.ceil(liv * .7); i++) q.splice((q.length * .5) | 0, 0, 'bruto'); return q; }
-  function assalta(i, festa) { S.assalto = { i, prog: 0, onda: 0, prima: festa ? 1 : 0, coda: [], t: 0, fuori: 0, attesa: 1.2 }; suono('allarme'); grande('resisti', 'STAI VICINO AL RIPETITORE'); N.rumore(60); U.uLampo.value = .8; }
+  function assalta(i, festa) {
+    S.assalto = { i, prog: 0, onda: 0, prima: festa ? 1 : 0, coda: [], t: 0, fuori: 0, calma: 0 }; if (!festa) { suono('carica', 1); FS.canzone.suona(presi()); }
+    suono('allarme'); grande('resisti', 'FINCHÉ SUONA LA CANZONE', 3.6); N.rumore(60); U.uLampo.value = .8; FS.tetto = tetto(S.assalto);
+  }
+  /* quanti insieme: pochi all'inizio, di piu' man mano che la canzone va avanti e i ripetitori presi crescono */
+  const tetto = a => Math.min(N.MAX, Math.round((hi ? 7 : 5) + presi() * (hi ? 2.6 : 1.4) + a.prog * (hi ? 9 : 5)));
   function sforna(q, x, z, dt, max, duro = 1) { q.t -= dt; if (q.t > 0 || !q.coda.length || N.vivi >= max) return; q.t = .34; const s = N.postoNascosto(x, z, 17, 34); if (s) N.nasce(q.coda.shift(), s, duro); }
+  const QUANDO = [.012, .22, .42, .63, .845], minuti = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;   // le ondate, in frazioni di canzone
   function aggiornaAssalto(dt) {
-    const a = S.assalto, n = NODI[a.i], liv = presi(), d = Math.hypot(P.x - n.x, P.z - n.z), dentro = d < 19; a.fuori = dentro ? 0 : a.fuori + dt; if (dentro && !A.morto) a.prog += dt / (46 + liv * 7); else a.prog = Math.max(0, a.prog - dt / 130); if (a.fuori > 14) return perso('troppo lontano: il ripetitore si è riacceso.');
-    a.attesa -= dt; if (a.attesa < 0 && a.onda < 3 && a.prog >= a.onda * .33 - .001) { a.onda++; if (a.prima && a.onda === 1) a.coda.push('margherita', 'margherita'); else a.coda.push(...coda(liv, a.onda)); if (a.onda > 1) { suono('allarme', .7); grande(`ondata ${a.onda}`, a.onda === 3 ? 'L\'ULTIMA' : ''); } }
-    sforna(a, n.x, n.z, dt, Math.min(N.MAX, 5 + liv * 3.2 + a.onda * 2)); if (!a.coda.length && a.onda < 3 && N.inCaccia < 2) a.prog = Math.max(a.prog, Math.min(a.onda * .33, a.prog + dt * .12)); if (a.prog >= 1) { a.prog = 1; preso(a.i); }
-    mostra($('.ass'), !!S.assalto); scrivi($('.ass b'), n.nome); $('.ass .bar i').style.width = a.prog * 100 + '%'; scrivi($('.ass span'), dentro ? `ondata ${Math.max(1, a.onda)} di 3 · ${N.inCaccia} addosso` : 'TORNA AL RIPETITORE');
+    const a = S.assalto, n = NODI[a.i], liv = presi(), Q = FS.canzone, d = Math.hypot(P.x - n.x, P.z - n.z), dentro = d < 24; a.fuori = dentro ? Math.max(0, a.fuori - dt * 2) : a.fuori + dt; a.prog = Math.min(1, Q.t / Q.dur); Q.sotto(!dentro);
+    if (a.fuori > 14) return perso('troppo lontano: il ripetitore si è riacceso.'); if (Q.finita) { a.prog = 1; return preso(a.i); }
+    FS.tetto = tetto(a); const folla = FS.restano(); a.calma = a.coda.length || N.inCaccia > 1 + liv || folla ? 0 : a.calma + dt;
+    if (a.onda < 5 && a.prog >= QUANDO[a.onda]) { a.onda++; if (a.prima && a.onda <= 2) { /* bastano quelli della festa */ } else { a.coda.push(...coda(liv, a.prima ? 1 + a.onda * .3 : 1 + a.onda * .4)); suono('allarme', .6); if (a.onda === 5) grande('ancora poco', 'NON MOLLARE ADESSO', 2.6); } }
+    else if (a.calma > 3.5 && a.prog < .97) { a.calma = 0; a.coda.push(...['margherita', 'margherita', liv ? 'rossa' : 'margherita', liv > 1 ? 'guardia' : 'margherita', 'margherita'].slice(0, 3 + (liv > 1 ? 2 : liv))); }
+    sforna(a, n.x, n.z, dt, FS.tetto);
+    mostra($('.ass'), !!S.assalto); scrivi($('.ass b'), n.nome); $('.ass .bar i').style.width = a.prog * 100 + '%'; scrivi($('.ass span'), dentro ? `la canzone finisce fra ${minuti(Q.dur - Q.t)} · ${N.inCaccia + folla} addosso` : `TORNA AL RIPETITORE · ${Math.ceil(14 - a.fuori)}`);
     if (Math.random() < dt * 9) E.tratto({ x: n.x, y: n.y + 9, z: n.z }, { x: n.x + (Math.random() - .5) * 5, y: n.y + Math.random() * 6, z: n.z + (Math.random() - .5) * 5 }, .06, [1.8, .3, .15], .12);
   }
-  function perso(t) { S.assalto = null; mostra($('.ass'), false); N.pulisci(true); if (t) say(t); }
+  function perso(t) { S.assalto = null; FS.canzone.tace(); mostra($('.ass'), false); N.pulisci(true); if (t) say(t); }
   function preso(i) {
-    const n = NODI[i]; S.assalto = null; mostra($('.ass'), false); D.nodi[i] = 1; const pr = 20 + presi() * 6; D.teste += pr; suono('preso'); S.onda = { x: n.x, z: n.z, r: 0 }; ctx.corpo?.scuoti?.(.9); for (const m of [...N.lista]) if (!m.morto && Math.hypot(m.x - n.x, m.z - n.z) < 70) { m.hp = 0; N.muori(m, { x: 0, y: 0, z: 0 }, true); } for (let k = 0; k < 4; k++) E.lampo(n.x, n.y + 1 + k * 3, n.z, 9 + k * 3, .9 + k * .15, [.4, 1.5, 1.6]); torrettaNodo(i); salva(); A.vita = 100; A.hud();
-    const m = presi(); grande('è tuo', `${n.nome} · +${pr} TESTE · ${m} SU 5`, 4.5); setTimeout2(2.2, crollo); if (m === 5) setTimeout2(5.4, () => { apri(); suono('allarme', 1.2); grande('Edward Industries', 'IL PORTONE È APERTO', 5); }); else setTimeout2(5, () => grande(...[['', ''], ['la città si spacca', 'SOTTO L\'ASFALTO CRESCE QUALCOSA'], ['si spengono i quartieri', 'SONO DI PIÙ, E PIÙ SVELTI'], ['non c\'è più nessuno', 'SOLO MARGHERITE'], ['l\'occhio sanguina', 'NE MANCA UNO']][m] || ['', ''], 4));
+    const n = NODI[i]; S.assalto = null; FS.canzone.tace(); FS.tetto = 0; mostra($('.ass'), false); D.nodi[i] = 1; const pr = 20 + presi() * 6; D.teste += pr; suono('preso'); S.onda = { x: n.x, z: n.z, r: 0 }; ctx.corpo?.scuoti?.(.9); for (const m of [...N.lista]) if (!m.morto && Math.hypot(m.x - n.x, m.z - n.z) < 70) { m.hp = 0; N.muori(m, { x: 0, y: 0, z: 0 }, true); } for (let k = 0; k < 4; k++) E.lampo(n.x, n.y + 1 + k * 3, n.z, 9 + k * 3, .9 + k * .15, [.4, 1.5, 1.6]); torrettaNodo(i); salva(); A.vita = 100; A.hud();
+    const m = presi(); grande('è tuo', `${n.nome} · +${pr} TESTE · ${m} SU 5`, 4.5);
+    /* poi salta il segnale: un pezzo di Memorie del Cosmo; quando torna l'immagine la citta' e' un altro posto */
+    setTimeout2(2.6, () => transizione(m, () => { crollo(); if (m === 5) { setTimeout2(2.2, () => { apri(); suono('allarme', 1.2); grande('Edward Industries', 'IL PORTONE È APERTO', 5); }); } else setTimeout2(1.2, () => grande(...[['', ''], ['la città si spacca', 'SOTTO L\'ASFALTO CRESCE QUALCOSA'], ['si spengono i quartieri', 'SONO DI PIÙ, E PIÙ SVELTI'], ['non c\'è più nessuno', 'SOLO MARGHERITE'], ['l\'occhio sanguina', 'NE MANCA UNO']][m] || ['', ''], 4)); }));
   }
   /* la citta' cede: la terra trema, la luce va e viene, e in strada escono i fiori */
   function crollo() { suono('pesta', 1.4); suono('bum', .5); suono('tuono', 1); ctx.corpo?.scuoti?.(1.2); U.uLampo.value = 1.2; for (let i = 0; i < (hi ? 9 : 5); i++) { const a = Math.random() * 6.28, r = 5 + Math.random() * 16, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r; if (!C.aperto(x, z)) continue; const y = C.altezza(x, z, P.y + 1); E.lampo(x, y + .2, z, 3, .7, [1.2, .5, .3], 1); E.emetti(v.set(x, y + .2, z), { x: 0, y: 1, z: 0 }, 12, 5, [[.35, .3, .26], [.18, .15, .14]], 1.6); E.petali(v, { x: 0, y: 1, z: 0 }, 6); } }
@@ -151,11 +168,11 @@ export function creaPartita({ C, N, E, L, A, P, ctx, hi, suono, Y, sbarra }) {
     mostra($('.ass'), true); scrivi($('.ass b'), 'EDWARD INDUSTRIES'); $('.ass .bar i').style.width = Math.min(100, (a.onda - (N.inCaccia + a.coda.length ? 1 : 0)) / 3 * 100) + '%'; scrivi($('.ass span'), a.onda ? `turno ${a.onda} di 3 · ${N.inCaccia + a.coda.length}` : 'NON SEI IN LISTA');
   }
   function chiamaCapo() { N.pulisci(); N.boss.steso = 0; N.boss.nasci(); sbarra(true); S.capo = true; grande('Edward White', 'HA UCCISO DIO. ORA GUARDA TE.', 4.5); }
-  function capoMorto() { const prima = !D.capo; D.capo = 1; D.teste += prima ? 150 : 60; salva(); setTimeout2(1.5, () => { suono('preso', 1.3); S.finale = 1; S.onda = { x: N.boss.x, z: N.boss.z, r: 0 }; grande('l\'occhio si chiude', prima ? 'LA CITTÀ RESPIRA' : '+60 TESTE', 7); }); setTimeout2(9, () => { N.boss.morente = 0; S.capo = false; sbarra(false); say('in piazza, al ripetitore, c\'è la notte infinita: ondate senza fine.'); }); }
+  function capoMorto() { const prima = !D.capo; D.capo = 1; D.teste += prima ? 150 : 60; salva(); setTimeout2(1.5, () => { suono('preso', 1.3); S.finale = 1; S.onda = { x: N.boss.x, z: N.boss.z, r: 0 }; grande('l\'occhio si chiude', prima ? 'LA CITTÀ RESPIRA' : '+60 TESTE', 7); }); setTimeout2(8.6, () => { if (prima) transizione(6, () => { }); }); setTimeout2(9, () => { N.boss.morente = 0; S.capo = false; sbarra(false); say('in piazza, al ripetitore, c\'è la notte infinita: ondate senza fine.'); }); }
 
   /* ================= quello che succede ================= */
   S.morto = (n, testa) => { D.uccisi++; if (!A.morto && A.vita < 100) { A.vita = Math.min(100, A.vita + (testa ? 8 : 5) * (1 - presi() * .09)); A.hud(); } /* chi spinge avanti si cura */
-    const t = n.D.teste + (testa && n.tipo !== 'drone' ? 1 : 0); D.teste += t; suono('teste', .7); salvaT = Math.min(salvaT || 9, 3); if (S.assalto) S.assalto.prog = Math.min(1, S.assalto.prog + .004); };
+    const t = n.D.teste + (testa && n.tipo !== 'drone' ? 1 : 0); D.teste += t; suono('teste', .7); salvaT = Math.min(salvaT || 9, 3); };
   S.capoMorto = capoMorto; S.livello = () => D.festa && !S.finale ? presi() : 0;
   S.danno = (d, x, z) => { if (A.morto || P.invuln > 0) return; A.danneggia(d * [1, .8, .64, .5][D.pot.corazza || 0] * (.55 + presi() * .14)); /* all'inizio i colpi pesano la meta', alla fine un quarto in piu' */ const a = Math.atan2(x - P.x, z - P.z), y = ctx.viaggio.st.yaw, i = fe.reduce((b, q, k) => +q.style.opacity < +fe[b].style.opacity ? k : b, 0); fe[i].style.opacity = 1; fe[i].style.transform = `rotate(${(-(a - y) + Math.PI)}rad)`; ctx.corpo?.scuoti?.(Math.min(.7, d / 40)); };
   S.morte = () => { if (S.assalto) perso('ti hanno preso. il ripetitore è ancora loro.'); if (S.infinita) { say(`sei caduto all'ondata ${S.infinita.onda}. record: ${D.record}.`); S.infinita = null; mostra($('.ass'), false); } if (N.boss.vivo) { N.boss.via(); S.capo = false; sbarra(false); say('Edward è ancora lì. riprova quando sei pronto.'); } if (S.fab) { S.fab = null; sbarra(false); mostra($('.ass'), false); } N.pulisci(); let best = null, bd = 1e9; NODI.forEach((n, i) => { if (D.nodi[i]) { const d = Math.hypot(P.x - n.x, P.z - n.z); if (d < bd) { bd = d; best = i; } } }); if (P.z < -112 && presi() === 5) P.vai(0, .2, -106, 0); else if (best != null && bd < 130) arrivo(best); else P.vai(0, .2, 147, 0); salva(); };
@@ -196,11 +213,11 @@ export function creaPartita({ C, N, E, L, A, P, ctx, hi, suono, Y, sbarra }) {
     if (D.festa && !S.finale && !S.assalto && !N.boss.vivo && Math.abs(a) < .22 && ctx.viaggio.st.pitch > .3 && ctx.viaggio.st.pitch < .75) { sguardo += dt; if (sguardo > 4.5) { sguardo = -25; say('hai guardato in alto troppo a lungo. adesso lui guarda te.'); suono('allarme', .7); U.uLampo.value = 1; for (let i = 0; i < 2 + presi() / 2; i++) { const s = N.postoNascosto(P.x, P.z, 14, 30, true); if (s) N.nasce('drone', s); } } } else if (sguardo > 0) sguardo -= dt; else if (sguardo < 0) sguardo = Math.min(0, sguardo + dt);
     if (U.uNotte.value > .8 && (S.tempoLampo -= dt) < 0) { S.tempoLampo = 16 + Math.random() * 34; U.uLampo.value = .75; setTimeout2(.9 + Math.random() * 2, () => suono('tuono', .8)); } U.uLampo.value *= Math.exp(-dt * (3.2 + 5 * (Math.sin(t * 60) > 0 ? 1 : 0)));
   };
-  S.attiva = si => { el.hidden = !si; if (!si) { chiudi(); if (S.assalto) perso(); S.infinita = null; if (S.fab) { S.fab = null; sbarra(false); } if (N.boss.vivo) { N.boss.via(); sbarra(false); } S.capo = false; N.pulisci(); salva(); } else D.armi.forEach(a => { if (A.armi[a]) A.armi[a].presa = true; }); };
-  S.pericolo = () => N.boss.vivo ? 1 : S.fab ? .92 : S.assalto ? .62 + S.assalto.onda * .1 : S.infinita ? .85 : Math.min(.6, N.inCaccia * .16);
+  S.attiva = si => { el.hidden = !si; if (!si) { chiudi(); if (S.assalto) perso(); S.infinita = null; if (S.fab) { S.fab = null; sbarra(false); } if (N.boss.vivo) { N.boss.via(); sbarra(false); } S.capo = false; FS.tetto = 0; N.pulisci(); salva(); } else [...TRE, ...D.armi].forEach(a => { if (A.armi[a]) A.armi[a].presa = true; }); };
+  S.pericolo = () => N.boss.vivo ? 1 : S.fab ? .92 : S.assalto ? .8 : S.infinita ? .85 : Math.min(.6, N.inCaccia * .16);
   /* quanto dev'essere rovinata la citta' (rovina.js) */
   S.rovina = () => !D.festa ? 0 : S.finale ? .34 : FS.fase !== 'gioco' ? 0 : .10 + .18 * presi();
   S.grande = grande; S.presi = presi; S.salva = salva; S.assalta = assalta; S.chiamaCapo = chiamaCapo; S.usa = usa; S.mappa = () => pannello(mappa); S.negozio = () => pannello(negozio); S.preso = preso;
-  S.pagina = { id: 'citta', nome: 'la città', riassunto: () => `<p>ripetitori presi: <b>${presi()} su 5</b> · teste di margherita: <b>${D.teste}</b> · casse: <b>${D.casse.length}</b>${D.record ? ` · record: ondata <b>${D.record}</b>` : ''}</p><p>attacca l'antenna in piazza, e balla. poi spegni i cinque ripetitori dell'occhio: forzali e resisti alle ondate. alla fine la valle, a nord.</p>`, disegna(e) { e.innerHTML = `<h2>la città</h2>${S.pagina.riassunto()}<p><button class="mk-voce" data-zero>ricomincia da capo la notte</button></p>`; const b = e.querySelector('[data-zero]'); b.onclick = () => { if (b.dataset.si) { try { localStorage.removeItem(CHIAVE); } catch (er) { } S.salva = () => { }; location.reload(); } else { b.dataset.si = 1; b.textContent = 'sicuro? tocca ancora: si perde tutto'; } }; } };
+  S.pagina = { id: 'citta', nome: 'la città', riassunto: () => `<p>ripetitori presi: <b>${presi()} su 5</b> · teste di margherita: <b>${D.teste}</b> · casse: <b>${D.casse.length}</b>${D.record ? ` · record: ondata <b>${D.record}</b>` : ''}</p><p>attacca l'antenna in piazza, e balla. la canzone è l'orologio: quando finisce il ripetitore è tuo. così per tutti e cinque. alla fine la valle, a nord.</p>`, disegna(e) { e.innerHTML = `<h2>la città</h2>${S.pagina.riassunto()}<p><button class="mk-voce" data-zero>ricomincia da capo la notte</button></p>`; const b = e.querySelector('[data-zero]'); b.onclick = () => { if (b.dataset.si) { try { localStorage.removeItem(CHIAVE); } catch (er) { } S.salva = () => { }; location.reload(); } else { b.dataset.si = 1; b.textContent = 'sicuro? tocca ancora: si perde tutto'; } }; } };
   return S;
 }

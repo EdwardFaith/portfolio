@@ -10,7 +10,7 @@
    testa: di quanto gira la testa rispetto al corpo (radianti)
    ========================================================= */
 import * as T from 'three';
-import { fMargherita } from './notte04/gente.js?v=4';
+import { fMargherita } from './notte04/gente.js?v=5';
 
 export function schiera(max, { hi = true, luce = 1 } = {}) {
   const geo = fMargherita(hi), at = {}; for (const k of ['aP', 'aQ']) { at[k] = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); at[k].setUsage(T.DynamicDrawUsage); geo.setAttribute(k, at[k]); }

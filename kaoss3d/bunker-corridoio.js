@@ -14,7 +14,7 @@ import * as T from 'three';
 import { creaLuce } from './notte04/luce.js?v=3';
 import { creaCitta, NODI } from './notte04/citta.js?v=3';
 import { atlante } from './notte04/insegne.js?v=2';
-import { creaGente, creaCielo } from './notte04/gente.js?v=4';
+import { creaGente, creaCielo } from './notte04/gente.js?v=5';
 import { creaRovina } from './notte04/rovina.js?v=1';
 import { creaIstanze, creaAntenne } from './notte04/antenna.js?v=1';
 

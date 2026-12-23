@@ -458,3 +458,13 @@ Aspetta «cottura finita». Le cartelle `kaoss3d/tex/` vanno pubblicate col sito
 - **La margherita nuova** (`margherite-vive.js`, `schiera()`): la stessa della città, in un disegno solo; sta nell'hangar e nella cameretta.
 - **Trappola**: `pow()` con una base appena negativa dà NaN, e l'alone fa diventare nero tutto lo schermo. Negli shader si usa `pw()` di `luce.js`.
 - **Trappola**: le texture cotte sono contate per stanza. Se si toglie o si aggiunge un `canvas()` serve `salta(n)` oppure si alza `VERSIONE_TEX`.
+
+## La canzone è l'orologio (23 dicembre 2026)
+- **Il primo ripetitore** (`notte04/festa.js`): si attacca l'antenna e tg0 parte **dall'inizio**. La batteria entra a 11 secondi e mezzo e ballano; a 46 secondi sono tutte margherite. Due secondi e mezzo di sguardo con la musica sott'acqua, poi **sono tutte nemiche, nessuna scappa** (`scatena`, `assale`).
+- **Prendere un ripetitore dura quanto la sua canzone** (`S.canzone`, `CANZONI`): il primo tg0, poi corre il coniglio, margherita, dio, satan (dalla radio, sempre più lunghe). Per cambiarle basta quella lista. Se ti allontani per 14 secondi o cadi, la canzone si spegne e si ricomincia.
+- **Tre armi da subito** (`TRE` in `partita.js`): pistola, mitra, fucile.
+- **I video**: con la città in pace stanno sullo schermo della piazza. Dal primo ripetitore lo schermo mostra l'occhio e i video vanno in onda a tutto schermo nelle transizioni (`transizione.js`), quando un ripetitore è preso; alla fine il corto intero. Un tocco li salta.
+- **Quanti** (`S.quota`): si parte con circa metà della gente e si aumenta solo se i fotogrammi vanno lisci; se rallenta si scende.
+- **La margherita** (`notte04/margherita.js`): modello nuovo, tre misure (vicino computer, vicino telefono, lontano). Da vicino al massimo 16 (7 sul telefono), le altre leggere. Vertici in comune.
+- **Hangar** (`branco.js`): la metà delle creature; i ragni camminano sui muri veri, misurati una volta in `hangar-muri.js` (se cambia il modello dell'hangar va rifatto).
+- **Trappola**: un solo pixel NaN sfocato dall'alone annerisce lo schermo. Adesso lo ferma il passaggio dell'alone in `main.js`.

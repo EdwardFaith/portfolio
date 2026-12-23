@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { canvas, toTex, rng, torn, wallTextures, ceilingTextures, floorTextures, salta } from '../stanza/tex.js';
 import { FONT } from '../stanza/graffiti.js';
 import { portaLive } from './cantina.js?v=3';
-import { schiera, passo } from './margherite-vive.js?v=1';
+import { schiera, passo } from './margherite-vive.js?v=2';
 import { coniglio } from './coniglio.js';
 
 export const Y = -200;

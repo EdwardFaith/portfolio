@@ -6,8 +6,10 @@
    magenta e rossa, come nei disegni di EB. La cattedrale dei server,
    i cavi che pendono, la lava nelle crepe. Il Cerbero di ferro con
    tre televisori al posto delle teste, nutrito da flebo di latte
-   materno; sui televisori e sui monitor appesi girano i disegni
-   (liminal/opere). Omini neri che camminano sulle passerelle e per
+   materno; dai televisori e dai monitor appesi guarda la faccia di
+   Charles (la stessa di montatore.exe, dall'atlante del museo).
+   Tutta la scena poi si riscrive in lettere (liminal/codice.js): qui
+   si disegna, quello che si vede e' codice. Omini neri che camminano sulle passerelle e per
    terra, lampadine appese che oscillano, biberon lasciati in giro,
    lumache, e lontano, sulla cresta delle macerie, le margherite
    che ballano. Tutto disegnato qui, in un canvas, a strati
@@ -771,7 +773,11 @@
     for (var k = 0; k < n; k++) { var s = k / n, x = cx0 + (cx1 - cx0) * s, y = cy0 + (cy1 - cy0) * s + Math.sin(Math.PI * s) * q * 0.06; c.beginPath(); c.ellipse(x, y, q * 0.022, q * (k % 2 ? 0.008 : 0.014), 0, 0, 7); c.stroke(); }
   }
 
+  /* dove e' finito questo schermo sulla tela, adesso: centro, mezze misure, angolo (lo legge codice.js) */
+  function dove(c, sch, x, y, w, h) { var m = c.getTransform(), k = Math.hypot(m.a, m.b); sch.__tv = { x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f, w: w * k, h: h * k, a: Math.atan2(m.b, m.a) }; }
+
   function tv(c, h, t, i, sch, rabbia, ant) {
+    sch.__x = h.x; sch.__y = h.y;
     var s = h.s, a = h.rot + Math.sin(t * 0.7 + i * 2) * 0.05 + (rabbia ? Math.sin(t * 40 + i) * 0.04 * rabbia : 0);
     c.save(); c.translate(h.x + Math.sin(t * 0.5 + i) * s * 0.04, h.y + Math.cos(t * 0.6 + i * 1.3) * s * 0.03); c.rotate(a);
     controluce(c, Math.max(1.5, s * 0.03), ORLO, function (col) { c.fillStyle = col; c.beginPath(); c.moveTo(-s * 0.4, -s * 0.36); c.lineTo(s * 0.4, -s * 0.36); c.lineTo(s * 0.3, s * 0.5); c.lineTo(-s * 0.3, s * 0.5); c.closePath(); c.fill(); rr(c, -s * 0.62, -s * 0.46, s * 1.24, s * 0.92, s * 0.08); c.fill(); });
@@ -783,16 +789,16 @@
       c.beginPath(); c.ellipse(0, -s * 0.47, s * 0.14, s * 0.05, 0, Math.PI, 0); c.fill();
     });
     var w = s * 0.94, hh = s * 0.68;
-    c.save(); rr(c, -w / 2, -hh / 2 - s * 0.04, w, hh, s * 0.1); c.clip(); c.drawImage(sch, -w / 2, -hh / 2 - s * 0.04, w, hh); c.restore();
+    c.save(); rr(c, -w / 2, -hh / 2 - s * 0.04, w, hh, s * 0.1); c.clip(); c.drawImage(sch, -w / 2, -hh / 2 - s * 0.04, w, hh); dove(c, sch, 0, -s * 0.04, w / 2, hh / 2); c.restore();
     c.globalCompositeOperation = 'lighter';
     var g = c.createRadialGradient(0, 0, s * 0.2, 0, 0, s * 1.3); g.addColorStop(0, 'rgba(255,200,220,' + (0.14 + rabbia * 0.2) + ')'); g.addColorStop(1, 'rgba(255,200,220,0)');
     c.fillStyle = g; c.fillRect(-s * 1.4, -s * 1.4, s * 2.8, s * 2.8);
     c.restore();
   }
 
-  function schermoDentro(c, p, sch) {   // i disegni nei monitor appesi
-    var x = p[0], y = p[1], w = p[2], h = w * 0.75;
-    c.drawImage(sch, x, y, w, h);
+  function schermoDentro(c, p, sch) {   // Charles nei monitor appesi
+    var x = p[0], y = p[1], w = p[2], h = w * 0.75; sch.__x = x + w / 2; sch.__y = y + h / 2;
+    c.drawImage(sch, x, y, w, h); dove(c, sch, x + w / 2, y + h / 2, w / 2, h / 2);
     c.globalCompositeOperation = 'lighter';
     var g = c.createRadialGradient(x + w / 2, y + h / 2, w * 0.1, x + w / 2, y + h / 2, w * 1.1); g.addColorStop(0, 'rgba(255,190,215,.12)'); g.addColorStop(1, 'rgba(255,190,215,0)');
     c.fillStyle = g; c.fillRect(x - w * 0.6, y - w * 0.6, w * 2.2, h + w * 1.2);
@@ -869,16 +875,25 @@
     var memoria = L.querySelector('.memoria');
 
     var G, strati = {}, DPR = 1;
-    // i disegni (liminal/opere: copie piccole delle illustrazioni) girano sui televisori e sui monitor appesi
-    var opere = [];
-    for (var n = 1; n <= 9; n++) { var im = new Image(); im.src = BASE + 'liminal/opere/' + n + '.jpg'; opere.push(im); }
-    var schermi = [0, 1, 2, 3, 4, 5].map(function (i) { var c = tela(160, 120); return { c: c, x: c.getContext('2d'), im: null, quale: i * 2 % 9, cambio: -10 }; });
+    /* CHARLES sui televisori e sui monitor appesi: 9 sguardi per 3 altezze per 3 palpebre, fotografati una volta sola
+       (museo/monitor.js dice come). Guarda il cursore, o il dito; se stai fermo si guarda intorno. Sbatte le palpebre.
+       taglio: quanto e' vicino (1 = tutta la testa) e dove sta il centro, in frazioni del fotogramma */
+    var volti = new Image(); volti.src = BASE + 'museo/volti-charles.webp?v=1';
+    var TAGLI = [[1.14, 0.5, 0.5], [1.5, 0.5, 0.45], [1.1, 0.5, 0.5], [1.12, 0.5, 0.5], [1.4, 0.5, 0.47], [1.7, 0.5, 0.43]];
+    var schermi = [0, 1, 2, 3, 4, 5].map(function (i) { var c = tela(160, 120); return { c: c, x: c.getContext('2d'), im: null, quale: i, cambio: -10, u: 0, v: 0, batti: 1 + i * 0.9, lid: 0 }; });
+    var occhiVerso = null;   // dove guardano, in pixel della finestra
     var braci = [], nebbie = [];
+    /* la scena riscritta in codice. Senza WebGL2 resta il disegno (con Charles nei televisori lo stesso) */
+    var COD = null;
+    try { COD = window.LiminalCodice ? LiminalCodice.crea(cv, [cattedraleCodice(), String(cerberoVivo), String(carro), String(avvia)].join(' ')) : null; } catch (e) { COD = null; }
+    if (COD) { COD.tela.className = 'inferno'; COD.tela.setAttribute('aria-hidden', 'true'); L.insertBefore(COD.tela, cv.nextSibling); cv.style.visibility = 'hidden'; }
+    function cattedraleCodice() { return [navata, tinta, rosone, pilastroArco, cerbero, flebo, margherita, lumaca].map(String).join(' '); }
     // la grana della pellicola: un quadretto di rumore, ripetuto
     var grana = (function () { var g = tela(160, 160), gc = g.getContext('2d'), im = gc.createImageData(160, 160), d = im.data; for (var k = 0; k < d.length; k += 4) { var v = Math.random() * 255 | 0; d[k] = v; d[k + 1] = v * 0.9; d[k + 2] = v * 0.95; d[k + 3] = 255; } gc.putImageData(im, 0, 0); return X.createPattern(g, 'repeat'); })();
     function prepara() {
       G = geometria();
-      DPR = Math.min(window.devicePixelRatio || 1, touch ? 1.25 : 1.5);
+      DPR = COD ? (touch ? Math.min(window.devicePixelRatio || 1, 1.25) : 1) : Math.min(window.devicePixelRatio || 1, touch ? 1.25 : 1.5);   // sotto alle lettere basta un disegno piu' piccolo: si legge a caselle
+      if (COD) COD.misura();
       cv.width = Math.round(G.W * DPR); cv.height = Math.round(G.H * DPR);
       // gli strati fermi: a piu' di due milioni di pixel l'uno non servono (sono bui e sgranati)
       var sc = Math.min(1, Math.sqrt(2100000 / (G.W * G.H)));
@@ -904,24 +919,36 @@
     }
     prepara();
 
-    /* gli schermi: un disegno, che ogni tanto si rompe e diventa un altro */
+    /* gli schermi: la faccia, che ogni tanto si rompe e torna piu' vicina o piu' lontana */
     var rabbia = 0;
     function neve(t) {
+      var pronta = volti.complete && volti.naturalWidth, F9 = pronta ? volti.naturalWidth / 9 : 1, insieme = (t % 17) < 0.24;   // ogni tanto li chiudono tutti insieme
       schermi.forEach(function (s, i) {
         var c = s.x, W2 = 160, H2 = 120;
-        if (t - s.cambio > 5 + i * 0.7) { s.cambio = t; s.quale = (s.quale + 5) % opere.length; }
-        var guasto = t - s.cambio < 0.45 || rabbia > 0.5 && Math.random() < 0.5, img = opere[s.quale];
-        if (guasto || !img.complete || !img.naturalWidth) {
+        if (t - s.cambio > 9 + i * 1.7) { s.cambio = t; if (i % 2) s.quale = (s.quale + 1) % TAGLI.length; }
+        var guasto = t - s.cambio < 0.3 || rabbia > 0.6 && Math.random() < 0.35;
+        if (guasto || !pronta) {
           if (!s.im) s.im = c.createImageData(W2, H2);
           var d = s.im.data; for (var k = 0; k < d.length; k += 4) { var v = Math.random() * 230 | 0; d[k] = v; d[k + 1] = v * 0.86; d[k + 2] = v * 0.92; d[k + 3] = 255; }
           c.putImageData(s.im, 0, 0);
         } else {
-          c.drawImage(img, 0, 0, W2, H2);
-          // le righe che scappano di lato, il colore che trema
-          for (var j = 0; j < 3; j++) if (Math.random() < 0.35) { var y = Math.random() * H2 | 0, hh = 2 + Math.random() * 8 | 0; c.drawImage(s.c, 0, y, W2, hh, (Math.random() - 0.5) * 16, y, W2, hh); }
-          c.fillStyle = 'rgba(255,40,110,' + (0.06 + Math.random() * 0.06) + ')'; c.fillRect(0, 0, W2, H2);
+          // lo sguardo: arriva a scatti, ognuno col suo ritardo
+          var x = s.c.__x || G.W / 2, y = s.c.__y || G.H / 2, tu, tv2;
+          if (occhiVerso && performance.now() - occhiVerso[2] < 5000) { tu = (occhiVerso[0] - x) / (G.W * 0.34); tv2 = (occhiVerso[1] - y) / (G.H * 0.5); }
+          else { var q = Math.floor(t / (1.9 + i * 0.37) + i * 3.1), r1 = Math.sin(q * 12.9898 + i) * 43758.5453, r2 = Math.sin(q * 78.233 + i) * 24634.6345; tu = (r1 - Math.floor(r1)) * 1.8 - 0.9; tv2 = (r2 - Math.floor(r2)) * 1.3 - 0.4; }
+          tu = Math.max(-1, Math.min(1, tu)); tv2 = Math.max(-1, Math.min(1, tv2));
+          var vel = 0.45 + 0.08 * i; s.u += (tu - s.u) * vel; s.v += (tv2 - s.v) * vel;
+          if (t > s.batti + 0.26) s.batti = t + (Math.random() < 0.2 ? 0.15 : 1.4 + Math.random() * 4.2);
+          var b = insieme ? (t % 17) / 0.24 : (t - s.batti) / 0.26, lid = b >= 0 && b < 1 ? (b < 0.3 || b > 0.72 ? 1 : 2) : 0;
+          var col = Math.round((s.u * 0.5 + 0.5) * 8), riga = Math.round((s.v * 0.5 + 0.5) * 2) * 3 + lid, T = TAGLI[s.quale], lw = F9 / T[0], lh = lw * 0.75;
+          var sx = Math.max(0, Math.min(F9 - lw, F9 * T[1] - lw / 2)), sy = Math.max(0, Math.min(F9 - lh, F9 * T[2] - lh / 2));
+          c.globalCompositeOperation = 'source-over'; c.fillStyle = '#060103'; c.fillRect(0, 0, W2, H2);
+          c.drawImage(volti, col * F9 + sx, riga * F9 + sy, lw, lh, 0, 0, W2, H2);
+          // le righe che scappano di lato
+          for (var j = 0; j < 2; j++) if (Math.random() < 0.16 + rabbia * 0.6) { var yy0 = Math.random() * H2 | 0, hh = 2 + Math.random() * 8 | 0; c.drawImage(s.c, 0, yy0, W2, hh, (Math.random() - 0.5) * 18, yy0, W2, hh); }
+          c.fillStyle = 'rgba(255,40,110,' + (0.03 + Math.random() * 0.03 + rabbia * 0.12) + ')'; c.fillRect(0, 0, W2, H2);
         }
-        c.fillStyle = 'rgba(0,0,0,.3)'; for (var yy = 0; yy < H2; yy += 3) c.fillRect(0, yy, W2, 1);
+        if (!COD) { c.fillStyle = 'rgba(0,0,0,.3)'; for (var yy = 0; yy < H2; yy += 3) c.fillRect(0, yy, W2, 1); }
       });
     }
 
@@ -940,7 +967,7 @@
       camera();
       if (z <= 0.0005) {
         sez.style.transform = ''; sez.style.transformOrigin = ''; sez.style.clipPath = ''; sez.style.backgroundColor = ''; sez.style.willChange = '';
-        cv.style.display = 'none'; hint.style.opacity = '0'; if (memoria) memoria.style.opacity = '';
+        cv.style.display = 'none'; if (COD) COD.tela.style.display = 'none'; hint.style.opacity = '0'; if (memoria) memoria.style.opacity = '';
         L.classList.remove('lm-fuori');
       } else {
         var alto = sez.offsetHeight, extra = Math.max(0, alto - G.H);
@@ -948,7 +975,7 @@
         sez.style.transform = 'translate(' + (cx - S * G.W / 2).toFixed(2) + 'px,' + (cy - S * G.H / 2).toFixed(2) + 'px) scale(' + S.toFixed(5) + ')';
         sez.style.clipPath = extra ? 'inset(0 0 ' + extra + 'px 0)' : '';
         sez.style.backgroundColor = '#060505'; sez.style.willChange = anim ? 'transform' : '';
-        cv.style.display = 'block'; hint.style.opacity = z > 0.97 ? '1' : '0'; if (memoria) memoria.style.opacity = String(1 - z);
+        cv.style.display = 'block'; if (COD) { COD.tela.style.display = COD.vivo ? 'block' : 'none'; cv.style.visibility = COD.vivo ? 'hidden' : ''; } hint.style.opacity = z > 0.97 ? '1' : '0'; if (memoria) memoria.style.opacity = String(1 - z);
         L.classList.add('lm-fuori');   // quello che sta sopra lo schermo (errori, scie, rumore) non sta nell'inquadratura
       }
       if (suono) suono.volume(suonoSi ? 0.09 * (0.3 + 0.7 * z) * (1 - 0.75 * Cora) : 0);   // un fondo appena sentito: l'ambiente non deve coprire niente
@@ -963,7 +990,7 @@
       if (anim) { var p = lim((ora - zT0) / zDur); z = zDa + (zA - zDa) * (zA > zDa ? easeIO(p) : easeO(p)); if (p >= 1) { z = zA; anim = false; } applica(); }
       if (z > 0) {
         // fermo sull'inquadratura larga basta mezza velocita'
-        if (anim || ora - ultimoDisegno > 31) { ultimoDisegno = ora; disegna((ora - tAvvio) / 1000, ora); }
+        if (anim || ora - ultimoDisegno > 31) { ultimoDisegno = ora; disegna((ora - tAvvio) / 1000, ora); if (COD) COD.stampa((ora - tAvvio) / 1000, schermi.map(function (s) { return s.c.__tv; }).filter(Boolean)); }
         giro();
       } else if (anim) giro();
     }
@@ -979,6 +1006,7 @@
       if (t > prossimoRingh) { prossimoRingh = t + 15 + Math.random() * 15; rabbia = 1; if (suono && suonoSi) suono.ringhio(); }
       rabbia = Math.max(0, rabbia - 0.012);
       var W = G.W, H = G.H, i;
+      schermi.forEach(function (s) { s.c.__tv = null; });
       X.setTransform(1, 0, 0, 1, 0, 0); X.fillStyle = '#040102'; X.fillRect(0, 0, cv.width, cv.height);
       strato(0.25); X.drawImage(strati.fondo, 0, 0, W, H);
       // la fornace respira
@@ -1070,7 +1098,7 @@
     }, { capture: true, passive: true });
     ascolta(window, 'touchend', function () { pinza = null; }, { capture: true, passive: true });
     ascolta(L, 'wheel', function (e) { if (e.ctrlKey) return; azione(); if (z > 0.05) { e.preventDefault(); rientra(); } }, { passive: false });   // Ctrl + rotella (o la pizzicata sul trackpad) e' lo zoom del browser
-    ascolta(L, 'pointermove', function () { ultimoMoto = performance.now(); });
+    ascolta(L, 'pointermove', function (e) { ultimoMoto = performance.now(); occhiVerso = [e.clientX, e.clientY, ultimoMoto]; });
     ascolta(bt, 'click', function (e) {
       e.stopPropagation(); suonoSi = !suonoSi; scriviBt();
       if (window.Sottofondo) window.Sottofondo.muto(!suonoSi);   // anche la musica di sottofondo

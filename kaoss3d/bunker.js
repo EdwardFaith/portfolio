@@ -17,7 +17,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
 import { FONT } from '../stanza/graffiti.js';
 import { armeria } from './guerra.js';
-import { creaCorridoio } from './bunker-corridoio.js?v=1';
+import { creaCorridoio } from './bunker-corridoio.js?v=2';
 import { entraNelCabinato } from './cabinato.js?v=2';
 
 export const Y = -360;
