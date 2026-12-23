@@ -1041,6 +1041,20 @@ un lampo.
 «La paura di finire» non c'è più: tolta da tutte le file (sito classico, museo,
 radio del museo, galleria, Radio KaOsS) e dai file.
 
+### montatore.exe: il telecomando dal telefono
+`audio/telefono.js` (sul computer) e `audio/telecomando.html` (sul telefono).
+- **Un tasto solo**: «telefono», in alto nel montatore. Si accende e mostra il QR; dalla seconda volta computer e telefono
+  si ritrovano da soli (il codice resta su tutti e due). «cambia codice» toglie il comando a chi aveva il QR vecchio.
+- **L'elenco dei comandi non è scritto da nessuna parte**: `telefono.js` lo legge dalla pagina del montatore (nomi, valori,
+  minimi e massimi), quindi un comando nuovo arriva sul telefono da solo. Quello che resta solo sul computer sta in `FUORI`,
+  col motivo. Per controllare: `MONTATORE.telefono.confronto()` nella console, `mancano` deve essere vuoto.
+- **In tempo reale**: PeerJS fa trovare i due, poi si parlano direttamente. Parte solo quello che cambia, appena cambia. Un
+  battito al secondo: se il computer tace il telefono lo dice, e si ricollega senza smettere mai di provare.
+- Con due finestre del montatore aperte ne comanda una sola; quando si chiude subentra l'altra.
+- Le conferme e i nomi da scrivere si chiedono sul telefono. Certe cose il browser le fa solo dopo un clic vero (il suono
+  appena aperta la pagina, il secondo schermo): sul computer appare un cartello rosso da cliccare una volta.
+- In locale il QR apre la pagina pubblicata su ebmaker.it, perché il telefono non vede il `localhost` del computer.
+
 ### Il sito alleggerito
 
 Foto, canzoni, video e gif ricompressi con gli **stessi nomi e formati**

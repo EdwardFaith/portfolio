@@ -18,7 +18,8 @@
     ['pl', 'pl-PL', 'polski'], ['ru', 'ru-RU', 'русский'], ['uk', 'uk-UA', 'українська'], ['ar', 'ar-SA', 'العربية'],
     ['tr', 'tr-TR', 'türkçe'], ['zh', 'zh-CN', '中文'], ['ja', 'ja-JP', '日本語'], ['ko', 'ko-KR', '한국어'], ['hi', 'hi-IN', 'हिन्दी']
   ];
-  var cache = {}, traduttori = {}, rete = false;
+  var cache = {}, traduttori = {}, rete = false, domanda = null;
+  function chiedi(t) { return window.chiediConferma ? chiediConferma(t) : Promise.resolve(confirm(t)); }   // al telefono, se e' lui che comanda (telefono.js)
   function breve(l) { return String(l || 'it').slice(0, 2).toLowerCase(); }
 
   // 1 · il traduttore del browser: si usa solo se e' gia' pronto (la lingua scaricata). Se va scaricata, lo
@@ -59,8 +60,8 @@
       if (tr) return tr.translate(t);
       if (!rete) {
         if (rete === null) throw new Error('traduzione online disattivata');
-        rete = confirm('Traduzione locale non disponibile. Inviare i testi da tradurre a Google Translate e, in caso di errore, a MyMemory per questa pagina? Evita informazioni personali. Annulla per restare offline.') || null;
-        if (!rete) throw new Error('traduzione online disattivata');
+        domanda = domanda || chiedi('Traduzione locale non disponibile. Inviare i testi da tradurre a Google Translate e, in caso di errore, a MyMemory per questa pagina? Evita informazioni personali. Annulla per restare offline.').then(function (si) { rete = si || null; domanda = null; });
+        return domanda.then(function () { if (!rete) throw new Error('traduzione online disattivata'); return inRete(t, da, a); });
       }
       return inRete(t, da, a);
     }).then(function (x) { cache[k] = x; return x; });

@@ -507,7 +507,7 @@
     ora = i; if (tr.url) au.src = tr.url; au.currentTime = 0; segI = 0; segPrima = -1;
     costruisci(tr.piano); lista(); info(); avvisa();
     bPlay.disabled = false; bRec.disabled = false; $('vuoto').style.display = 'none'; $('vuoto').classList.remove('ascolta');
-    if (suona) { avviaAudio(); au.play(); }
+    if (suona) { avviaAudio(); suonaTraccia(); }
   }
   // per chi registra fuori dal browser: una traccia gia' decodificata
   M.carica = function (nome, buf) { var tr = { nome: nome, url: null, an: null, piano: null }; preparaTraccia(tr, buf); tracce.push(tr); scegli(tracce.length - 1, false); return tr; };
@@ -518,7 +518,9 @@
     if (ora + 1 < tracce.length && tracce[ora + 1].an) scegli(ora + 1, true);
     else if (M.allaFine) M.allaFine();   // la coda delle canzoni (interfaccia.js): parte la prossima
   });
-  bPlay.onclick = function () { avviaAudio(); if (au.paused) au.play(); else au.pause(); };
+  // il browser puo' dire di no (pagina mai toccata, comando dal telefono): telefono.js chiede un clic
+  function suonaTraccia() { var p = au.play(); if (p && p.catch) p.catch(function () { }); }
+  bPlay.onclick = function () { avviaAudio(); if (au.paused) suonaTraccia(); else au.pause(); };
   $('file').addEventListener('change', function (e) { aggiungi(e.target.files); e.target.value = ''; });
   addEventListener('dragover', function (e) { e.preventDefault(); });
   addEventListener('drop', function (e) { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files) aggiungi(e.dataTransfer.files); });
@@ -528,6 +530,7 @@
     if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
     if (d.body.classList.contains('pieno')) { d.body.classList.remove('pieno'); return; }
     var rf = el.requestFullscreen || el.webkitRequestFullscreen, pr = null;
+    if (navigator.userActivation && !navigator.userActivation.isActive) rf = null;   // premuto dal telefono: il browser non lo permette, il monitor copre la pagina
     try { pr = rf ? rf.call(el) : null; } catch (e) { pr = null; }
     d.body.classList.add('pieno');
     if (pr && pr.catch) pr.catch(function () { });

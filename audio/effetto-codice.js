@@ -30,7 +30,7 @@
   function su(chi) { return !!S[chi]; }
 
   function ordina() {
-    var c = document.createElement('canvas'); c.width = 24; c.height = 32; var x = c.getContext('2d');
+    var c = document.createElement('canvas'); c.width = 24; c.height = 32; var x = c.getContext('2d', { willReadFrequently: true });
     x.font = '700 28px ' + FONT; x.textBaseline = 'top';
     var uniche = Array.from(new Set(RAMPA.split(''))), d = {};
     uniche.forEach(function (ch) { x.clearRect(0, 0, 24, 32); x.fillStyle = '#fff'; x.fillText(ch, 2, 1); var p = x.getImageData(0, 0, 24, 32).data, s = 0; for (var i = 3; i < p.length; i += 4) s += p[i]; d[ch] = s; });

@@ -8,172 +8,413 @@
 <meta name="robots" content="noindex">
 <title>MONTATORE.EXE · telecomando</title>
 <style>
-  :root { --ross: #e8231c; --fondo: #070707; --carta: #121212; --riga: #2a2a2a; }
+  :root { --ross: #e8231c; --fondo: #070707; --carta: #121212; --riga: #2a2a2a; --verde: #39d353; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--fondo); color: #eee; font: 14px/1.35 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
-  body { padding: env(safe-area-inset-top) 0 calc(20px + env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; }
-  header { position: sticky; top: 0; z-index: 5; background: rgba(7,7,7,.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--riga); padding: 12px 14px 10px; }
-  .logo { letter-spacing: .18em; font-weight: 700; font-size: 13px; }
-  .logo b { color: var(--ross); }
-  #st { margin-top: 4px; font-size: 11px; color: #888; letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #st.ok::before { content: '● '; color: #3c3; }
-  #st.no::before { content: '● '; color: var(--ross); }
-  #onda { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
-  #onda span { font-size: 11px; letter-spacing: .12em; padding: 3px 8px; border: 1px solid var(--riga); color: #bbb; }
-  #onda span.r { background: var(--ross); border-color: var(--ross); color: #fff; }
-  main { padding: 6px 12px; }
-  section { margin: 12px 0; background: var(--carta); border-top: 2px solid var(--ross); padding: 10px 10px 12px; }
-  h2 { margin: 0 0 9px; font-size: 11px; letter-spacing: .2em; color: var(--ross); font-weight: 600; }
-  .g { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 7px; }
-  .g.gr { grid-template-columns: repeat(3, 1fr); }
-  button { font: inherit; color: #eee; background: #1d1d1d; border: 1px solid #333; min-height: 52px; padding: 8px 6px; letter-spacing: .06em; font-size: 13px; border-radius: 3px; touch-action: manipulation; word-break: break-word; }
-  button:active { transform: scale(.97); background: #2a2a2a; }
-  button.on { background: var(--ross); border-color: var(--ross); color: #fff; font-weight: 700; }
-  button.largo { grid-column: 1 / -1; min-height: 58px; font-size: 15px; }
-  button.rosso:not(.on) { border-color: var(--ross); color: #ff6a63; }
-  button.gr { min-height: 64px; font-size: 15px; font-weight: 700; letter-spacing: .12em; }
-  button[disabled] { opacity: .35; }
-  #vuoto { text-align: center; color: #888; padding: 40px 20px; }
-  #vuoto b { display: block; color: #eee; font-size: 16px; margin-bottom: 8px; letter-spacing: .1em; }
-  #codice { margin-top: 14px; display: flex; gap: 6px; justify-content: center; }
-  #codice input { font: inherit; font-size: 18px; letter-spacing: .2em; text-transform: uppercase; width: 12ch; text-align: center; background: #111; color: #fff; border: 1px solid #444; padding: 10px; }
-  #codice button { min-height: 0; }
-  details { margin: 12px 0; background: var(--carta); border-top: 2px solid var(--ross); }
-  summary { list-style: none; padding: 12px 10px; font-size: 11px; letter-spacing: .2em; color: var(--ross); font-weight: 600; display: flex; justify-content: space-between; cursor: pointer; }
+  html, body { margin: 0; height: 100%; background: var(--fondo); color: #eee; font: 16px/1.35 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; overflow: hidden; }
+  body { height: 100dvh; display: grid; grid-template: "alto" auto "centro" minmax(0, 1fr) "barra" auto / minmax(0, 1fr); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: #eee; background: #1d1d1d; border: 1px solid #383838; min-width: 0; min-height: 54px; padding: 8px; font-size: 15px; border-radius: 4px; touch-action: manipulation; overflow-wrap: anywhere; cursor: pointer; }
+  button:active, button.giu { background: #3a3a3a; }
+  button.on { background: var(--ross); border-color: var(--ross); color: #fff; }
+  button.on:active { background: #a81510; }
+  button.ro:not(.on) { border-color: var(--ross); color: #ff8a84; }
+  button:disabled { opacity: .35; }
+  button small { display: block; font-size: 13px; line-height: 1.25; color: #a8a8a8; margin-top: 2px; }
+  button.on small { color: #ffd9d6; }
+
+  /* in alto: collegato o no, cosa va in onda, a che punto */
+  #alto { grid-area: alto; padding: 8px 12px 6px; border-bottom: 1px solid var(--riga); }
+  #st { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0; border: 0; background: none; text-align: left; font-size: 14px; color: #bbb; }
+  #st::before { content: ''; flex: none; width: 11px; height: 11px; border-radius: 50%; background: #e8c23a; }
+  #st.ok::before { background: var(--verde); }
+  #st.no { color: #fff; background: var(--ross); padding: 6px 10px; }
+  #st.no::before { background: #fff; animation: batte 1s infinite; }
+  @keyframes batte { 50% { opacity: .2; } }
+  #onda { display: flex; gap: 8px; align-items: baseline; margin-top: 4px; white-space: nowrap; }
+  #onda b { flex: none; font-size: 14px; font-weight: 700; color: #ff6a63; }
+  #onda b.off { color: #fff; background: #555; padding: 0 6px; }
+  #onda span { overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
+  #dove { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-size: 15px; font-variant-numeric: tabular-nums; }
+  #cosa { font-size: 13px; color: #a8a8a8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .scollegato #centro, .scollegato #trasporto, .scollegato #dove { opacity: .45; }
+
+  /* al centro: i comandi */
+  #centro { grid-area: centro; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 4px 10px 16px; }
+  details { margin: 8px 0; background: var(--carta); border-top: 2px solid var(--ross); }
+  summary { list-style: none; padding: 0 12px; min-height: 52px; font-size: 15px; letter-spacing: .08em; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; touch-action: manipulation; }
   summary::-webkit-details-marker { display: none; }
-  summary::after { content: '+'; color: #888; font-size: 16px; line-height: 10px; }
-  details[open] summary::after { content: '−'; }
-  summary em { font-style: normal; color: #666; margin-left: auto; margin-right: 10px; letter-spacing: .05em; }
-  details .g { padding: 0 10px 12px; }
-  .ctl { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 5px; background: #171717; border: 1px solid #2c2c2c; padding: 8px 10px; border-radius: 3px; }
-  .ctl.mezzo { grid-column: auto; }
-  .ctl label { font-size: 11px; letter-spacing: .08em; color: #aaa; display: flex; justify-content: space-between; gap: 8px; }
-  .ctl label b { color: #fff; font-weight: 600; }
-  .ctl input[type=range] { width: 100%; height: 34px; accent-color: var(--ross); }
-  .ctl select, .ctl input[type=text] { font: inherit; font-size: 15px; color: #fff; background: #0c0c0c; border: 1px solid #444; padding: 10px 8px; border-radius: 3px; width: 100%; }
-  .ctl .riga { display: flex; gap: 6px; }
-  .ctl .riga button { min-height: 0; padding: 0 14px; }
+  summary::after { content: '+'; color: var(--ross); font-size: 24px; }
+  details[open] > summary::after { content: '−'; }
+  .g { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 0 10px 12px; }
+  .g > * { grid-column: span 3; }
+  .g > .corto { grid-column: span 2; }
+  .g > .tutto { grid-column: 1 / -1; }
+  .h { font-size: 14px; letter-spacing: .06em; color: #ff8a84; margin-top: 6px; }
+  .n { font-size: 14px; color: #b8b8b8; }
+  .c { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; padding: 8px 12px; }
+  .c i { flex: none; width: 50px; height: 28px; border-radius: 14px; background: #444; position: relative; transition: background .12s; }
+  .c i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #ddd; transition: transform .12s; }
+  .c.si i { background: var(--ross); } .c.si i::after { transform: translateX(22px); background: #fff; }
+  .r label, .x label { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; color: #ddd; margin-bottom: 4px; }
+  .r label b { font-variant-numeric: tabular-nums; color: #fff; font-weight: 600; }
+  .r div { display: grid; grid-template-columns: 54px minmax(0, 1fr) 54px; gap: 8px; align-items: center; }
+  .r div button { font-size: 24px; padding: 0; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 54px; margin: 0; background: transparent; touch-action: pan-y; }
+  input[type=range]::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--ross) var(--q, 0%), #3a3a3a var(--q, 0%)); }
+  input[type=range]::-moz-range-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--ross) var(--q, 0%), #3a3a3a var(--q, 0%)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -10px; border-radius: 50%; background: #fff; border: 0; }
+  input[type=range]::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 0; }
+  #dove input { height: 40px; }
+  select, input:not([type=range]):not([type=file]) { font: inherit; font-size: 16px; color: #fff; background: #0c0c0c; border: 1px solid #555; padding: 0 12px; min-height: 54px; border-radius: 4px; width: 100%; }
+  /* una riga di un elenco: il nome sopra, i suoi tasti sotto */
+  .l { background: #191919; border: 1px solid #2c2c2c; border-radius: 4px; padding: 10px; }
+  .l.su { border-color: var(--ross); }
+  .l > b { display: block; font-weight: 400; font-size: 16px; overflow-wrap: anywhere; }
+  .l > b.preme { padding: 12px 0; }
+  .l > small { font-size: 13px; color: #a8a8a8; }
+  .l > div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(48px, auto); gap: 6px; margin-top: 8px; }
+  .l > div button { min-height: 50px; padding: 4px; }
+  .l > .r { display: block; } .l > .r div { margin: 0; }
+  .p { display: grid; gap: 0; } .p > button { min-height: 64px; font-size: 16px; } .p.tieni > button { background: #a81510; }
+  .p label { font-size: 13px; text-align: right; color: #bbb; }
+  .p input[type=range] { height: 44px; }
+  .v { display: grid; grid-template-columns: minmax(0, 1fr) 54px; } .v > button:first-child { text-align: left; border-radius: 4px 0 0 4px; } .v > button + button { border-left: 0; border-radius: 0 4px 4px 0; color: #555; font-size: 20px; padding: 0; } .v > button.in { color: var(--ross); } .v > button:only-child { grid-column: 1 / -1; }
+  .m { height: 16px; background: #222; } .m i { display: block; height: 100%; width: 0; background: var(--ross); }
+  .f { display: grid; place-items: center; min-height: 54px; padding: 8px; text-align: center; font-size: 15px; background: #1d1d1d; border: 1px dashed #666; border-radius: 4px; }
+  .f input { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
+  a.bt { display: grid; place-items: center; min-height: 54px; color: #eee; border: 1px solid #383838; background: #1d1d1d; border-radius: 4px; font-size: 15px; text-align: center; text-decoration: none; }
+
+  /* in basso, sotto il pollice */
+  #barra { grid-area: barra; border-top: 1px solid var(--riga); background: #0c0c0c; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); display: grid; gap: 8px; }
+  #trasporto { display: grid; grid-template-columns: 54px minmax(0, 1.5fr) 64px minmax(0, 1fr); gap: 8px; }
+  #trasporto button { min-height: 60px; }
+  #trasporto #play { font-size: 18px; background: #f1ece4; color: #000; border-color: #f1ece4; }
+  #trasporto #play.su { background: #1d1d1d; color: #fff; }
+  #trasporto #rec { color: #ff6a63; } #trasporto #rec.on { color: #fff; }
+  #sezioni { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  #sezioni button { min-height: 52px; padding: 2px; font-size: 14px; border-color: transparent; }
+  #sezioni button.vista { box-shadow: inset 0 -3px #fff; }
+
+  /* prima di essere collegati */
+  #attesa { grid-area: centro; overflow: auto; padding: 24px 20px; text-align: center; display: grid; align-content: center; gap: 14px; }
+  #attesa h1 { font-size: 20px; font-weight: 600; margin: 0; }
+  #attesa p { margin: 0; color: #bbb; }
+  #attesa form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; max-width: 360px; width: 100%; margin: 6px auto 0; }
+  #attesa input { text-align: center; letter-spacing: .16em; text-transform: uppercase; font-size: 20px; }
+  #attesa .grande { background: var(--ross); border-color: var(--ross); font-size: 18px; min-height: 64px; max-width: 360px; width: 100%; margin: 0 auto; }
+  body:not(.aspetta) #attesa { display: none; }
+  .aspetta #barra, .aspetta #onda, .aspetta #dove, .aspetta #cosa, .aspetta #centro { display: none; }
+
+  /* le domande e gli avvisi */
+  #domanda { position: fixed; inset: 0; z-index: 9; background: rgba(0,0,0,.75); display: grid; align-items: end; }
+  #domanda form { background: #161616; border-top: 2px solid var(--ross); padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 14px; }
+  #domanda p { margin: 0; font-size: 17px; }
+  #domanda div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #avviso { position: fixed; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top)); z-index: 10; background: #f1ece4; color: #000; padding: 14px; font-size: 16px; border-radius: 4px; }
+
+  /* in orizzontale: le sezioni a sinistra, il trasporto a destra, i comandi in mezzo su due colonne */
+  @media (orientation: landscape) and (max-height: 560px) {
+    body { grid-template: "sezioni alto trasporto" auto "sezioni centro trasporto" minmax(0, 1fr) / 92px minmax(0, 1fr) 118px; }
+    #barra { display: contents; }
+    #sezioni { grid-area: sezioni; grid-template-columns: 1fr; grid-auto-rows: 1fr; padding: 6px; border-right: 1px solid var(--riga); }
+    #sezioni button { min-height: 0; }
+    #trasporto { grid-area: trasporto; grid-template-columns: 1fr; grid-template-rows: 1.6fr 1fr 1fr 1fr; padding: 6px; border-left: 1px solid var(--riga); }
+    #trasporto button { min-height: 0; padding: 4px; } #trasporto #play { order: -1; }
+    #alto { padding: 4px 10px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); column-gap: 12px; align-items: center; }
+    #alto #cosa { display: none; } #onda { margin: 0; order: 2; } #dove { grid-column: 1 / -1; order: 3; } #dove input { height: 32px; }
+    #centro > div:not([hidden]) { columns: 2; column-gap: 10px; } #centro details { break-inside: avoid; margin: 0 0 8px; display: inline-block; width: 100%; }
+    .aspetta #trasporto, .aspetta #sezioni { display: none; }
+    .aspetta { grid-template: "alto" auto "centro" minmax(0, 1fr) / minmax(0, 1fr) !important; }
+    #attesa { padding: 10px 20px; gap: 8px; }
+  }
 </style>
 </head>
-<body>
-<header>
-  <div class="logo">MONTATORE<b>.EXE</b> · TELECOMANDO</div>
-  <div id="st">mi collego…</div>
-  <div id="onda"></div>
+<body class="aspetta">
+<header id="alto">
+  <button id="st" type="button">mi collego…</button>
+  <div id="onda"><b></b><span></span></div>
+  <div id="dove"><span>0:00</span><input type="range" min="0" max="1" step="0.1" value="0" aria-label="a che punto è la canzone"><span>0:00</span></div>
+  <div id="cosa"></div>
 </header>
-<main id="m">
-  <div id="vuoto"><b>MI COLLEGO AL COMPUTER…</b>Il montatore deve essere aperto sul computer, con internet.<br>Se non si collega, inquadra di nuovo il QR o scrivi il codice:
-    <form id="codice"><input id="ci" maxlength="8" autocomplete="off" autocapitalize="characters"><button class="bt">vai</button></form>
-  </div>
-</main>
+<main id="centro"><div id="pan"></div><div id="imp" hidden></div></main>
+<section id="attesa">
+  <h1></h1><p></p>
+  <button class="grande" type="button" hidden>collega</button>
+  <form><input maxlength="8" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="CODICE" aria-label="il codice del montatore"><button>vai</button></form>
+</section>
+<nav id="barra">
+  <div id="trasporto"><button id="b-inizio" type="button" aria-label="dall'inizio">⏮</button><button id="play" type="button">▶ play</button><button id="rec" type="button" aria-label="registra">● rec</button><button id="b-off" type="button">FUORI ONDA</button></div>
+  <div id="sezioni"></div>
+</nav>
+<div id="domanda" hidden><form><p></p><input autocomplete="off"><div><button type="button">no</button><button class="on">sì</button></div></form></div>
+<div id="avviso" role="status" hidden></div>
 <script src="lib/peerjs.min.js"></script>
 <script>
+/* IL TELECOMANDO: la meta' del montatore che sta in mano. I comandi non sono scritti qui: arrivano dal computer
+   (telefono.js li legge dalla pagina del montatore) e si aggiornano uno per uno, senza rifare la pagina. */
 (function () {
   'use strict';
-  var $ = function (i) { return document.getElementById(i); };
-  var cod = (location.hash || '').replace('#', '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  $('ci').value = cod.toUpperCase();
-  $('codice').onsubmit = function (e) { e.preventDefault(); var v = $('ci').value.toLowerCase().replace(/[^a-z0-9]/g, ''); if (v) { location.hash = v; location.reload(); } };
-  function st(t, ok) { var s = $('st'); s.textContent = t; s.className = ok === 1 ? 'ok' : ok === 0 ? 'no' : ''; }
-  if (!cod) { st('manca il codice: inquadra il QR del montatore', 0); return; }
-  if (!window.Peer) { st('non si carica il collegamento (internet?)', 0); return; }
+  var $ = function (i) { return document.getElementById(i); }, B = document.body;
+  function crea(tag, cl, t) { var e = document.createElement(tag); if (cl) e.className = cl; if (t != null) e.textContent = t; return e; }
+  function scrivi(e, t) { if (e.textContent !== t) e.textContent = t; }
+  function leggi(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function salva(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+  function pulito(s) { return (s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8); }
+  function vibra() { if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(12); }
 
-  var peer = null, c = null, prove = 0, firma = '';
-  function vibra() { try { navigator.vibrate && navigator.vibrate(12); } catch (e) { } }
-  var aperte = {}; try { aperte = JSON.parse(localStorage.getItem('tel-aperte') || '{}'); } catch (e) { }
-  var occupato = 0, inAttesa = null, tSet = {};
-  function manda(o) { if (c && c.open) c.send(JSON.stringify(o)); }
-  function metti(k, v, subito) { clearTimeout(tSet[k]); if (subito) manda({ set: k, v: v }); else tSet[k] = setTimeout(function () { manda({ set: k, v: v }); }, 90); }
-  function libero() { occupato = 0; if (inAttesa) { var d = inAttesa; inAttesa = null; disegna(d); } }
-  function disegna(d) {
-    var T = d.testa || {}, o = [];
-    o.push(T.off ? '<span class="r">● FUORI ONDA</span>' : '<span class="r">IN ONDA · ' + (T.modo === 'voce' ? 'VOCE' : T.modo === 'musica' ? 'MUSICA' : 'VISUAL') + '</span>');
-    if (T.tr) o.push('<span>' + esc(T.tr).slice(0, 30) + '</span>');
-    if (T.tc) o.push('<span>' + esc(T.tc) + '</span>');
-    $('onda').innerHTML = o.join('');
-    if (occupato) { inAttesa = d; return; }   // mentre trascini un cursore o scrivi non si ridisegna niente
-    var f = JSON.stringify(d.menu); if (f === firma) return; firma = f;
-    var m = $('m'), y = scrollY; m.innerHTML = '';
-    (d.menu.G || []).forEach(function (g) {
-      var s = document.createElement('details');
-      var ap = aperte[g.t] !== undefined ? aperte[g.t] : !!g.ap; if (ap) s.open = true;
-      s.innerHTML = '<summary></summary><div class="g"></div>';
-      s.querySelector('summary').innerHTML = esc(g.t) + (s.open ? '' : '<em>' + g.b.length + '</em>');
-      s.addEventListener('toggle', function () { aperte[g.t] = s.open; try { localStorage.setItem('tel-aperte', JSON.stringify(aperte)); } catch (e) { } s.querySelector('summary').innerHTML = esc(g.t) + (s.open ? '' : '<em>' + g.b.length + '</em>'); });
-      var box = s.querySelector('.g'); if (g.b.some(function (b) { return b.gr; })) box.classList.add('gr');
-      g.b.forEach(function (b) { box.appendChild(comando(b)); });
-      m.appendChild(s);
-    });
-    scrollTo(0, y);
-  }
-  function comando(b) {
-    if (b.y === 'r') {
-      var w = document.createElement('div'); w.className = 'ctl';
-      w.innerHTML = '<label><span></span><b></b></label><input type="range">';
-      var r = w.querySelector('input'), num = w.querySelector('b');
-      w.querySelector('span').textContent = b.t;
-      r.min = b.mi; r.max = b.ma; r.step = b.st; r.value = b.v; num.textContent = b.v;
-      if (b.no) r.disabled = true;
-      r.addEventListener('pointerdown', function () { occupato = 1; });
-      r.addEventListener('touchstart', function () { occupato = 1; }, { passive: true });
-      r.addEventListener('input', function () { num.textContent = r.value; metti(b.k, r.value); });
-      r.addEventListener('change', function () { metti(b.k, r.value, 1); setTimeout(libero, 300); });
-      ['pointerup', 'touchend', 'pointercancel'].forEach(function (e) { r.addEventListener(e, function () { setTimeout(libero, 400); }); });
-      return w;
-    }
-    if (b.y === 's') {
-      var w2 = document.createElement('div'); w2.className = 'ctl';
-      w2.innerHTML = '<label><span></span></label><select></select>';
-      w2.querySelector('span').textContent = b.t;
-      var s = w2.querySelector('select');
-      (b.op || []).forEach(function (x) { var op = document.createElement('option'); op.value = x[0]; op.textContent = x[1]; s.appendChild(op); });
-      s.value = b.v; if (b.no) s.disabled = true;
-      s.addEventListener('focus', function () { occupato = 1; });
-      s.addEventListener('change', function () { vibra(); metti(b.k, s.value, 1); s.blur(); setTimeout(libero, 300); });
-      s.addEventListener('blur', function () { setTimeout(libero, 300); });
-      return w2;
-    }
-    if (b.y === 't') {
-      var w3 = document.createElement('div'); w3.className = 'ctl';
-      w3.innerHTML = '<label><span></span></label><input type="text" autocomplete="off" autocapitalize="none">';
-      w3.querySelector('span').textContent = b.t;
-      var t = w3.querySelector('input'); t.value = b.v || ''; t.placeholder = b.ph || '';
-      t.addEventListener('focus', function () { occupato = 1; });
-      t.addEventListener('input', function () { clearTimeout(tSet[b.k]); tSet[b.k] = setTimeout(function () { manda({ set: b.k, v: t.value }); }, 250); });
-      t.addEventListener('blur', function () { manda({ set: b.k, v: t.value }); setTimeout(libero, 300); });
-      t.addEventListener('keydown', function (e) { if (e.key === 'Enter') t.blur(); });
-      return w3;
-    }
-    var e = document.createElement('button'); e.textContent = (b.y === 'c' ? (b.on ? '☑ ' : '☐ ') : '') + b.t;
-    if (b.on) e.classList.add('on'); if (b.largo) e.classList.add('largo'); if (b.rosso) e.classList.add('rosso'); if (b.gr) e.classList.add('gr');
-    if (b.no) e.disabled = true;
-    e.onclick = function () { vibra(); if (b.y === 'c') manda({ set: b.k, v: !b.on }); else manda({ tap: b.k }); };
-    return e;
-  }
-  function esc(s) { return String(s).replace(/[&<>]/g, function (x) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[x]; }); }
+  /* ================= il collegamento: sempre acceso, si riprende da solo ================= */
+  var cod = pulito(location.hash) || pulito(leggi('telecomando-codice'));   // il QR, o il computer dell'ultima volta
+  var peer = null, c = null, tR = 0, sentito = 0, mai = true, motivo = '';
+  var PERCHE = {
+    chiuso: ['Il montatore non risponde', 'Aprilo sul computer e premi «telefono» in alto. Appena c\'è, mi collego da solo.'],
+    muro: ['La rete non lascia passare', 'Metti telefono e computer sullo stesso Wi-Fi. Intanto riprovo.'],
+    rete: ['Manca internet', 'Il telefono non raggiunge la rete. Appena torna, mi collego da solo.'],
+    spento: ['Telecomando spento sul computer', 'Premi «telefono» in alto nel montatore: mi ricollego da solo.'],
+    altra: ['Il montatore ha cambiato finestra', 'Mi ricollego a quella nuova.'],
+    '': ['Mi collego…', 'Cerco il montatore sul computer.']
+  };
+  function st(t, come) { scrivi($('st'), t); $('st').className = come || ''; }
+  function attesa(titolo, sotto, tasto) { var A = $('attesa'); scrivi(A.querySelector('h1'), titolo); scrivi(A.querySelector('p'), sotto); A.querySelector('.grande').hidden = !tasto; }
+  function viva() { return !!(c && c.open); }
+  function manda(o) { if (viva()) { try { c.send(JSON.stringify(o)); return true; } catch (e) { } } return false; }
+  function comanda(o) { if (manda(o)) return true; avvisa('Non sono collegato: riprovo adesso.'); subito(); return false; }
+
+  // finche' non e' collegato parte un tentativo nuovo ogni secondo e mezzo; quelli gia' partiti restano in gara e vince il primo
+  // (il centralino dice che un computer non c'e' solo dopo parecchi secondi: aspettarlo vorrebbe dire tornare tardi)
+  var gara = [], muri = 0, giuDa = Date.now();
   function collega() {
-    if (!peer || peer.destroyed) {
-      peer = new Peer({ debug: 0 });
-      peer.on('open', apri);
-      peer.on('error', function (e) {
-        if (e && e.type === 'peer-unavailable') st('il montatore non risponde: e\' aperto sul computer?', 0);
-        else st('errore: ' + (e && e.type || '?'), 0);
-        riprova();
-      });
-      peer.on('disconnected', function () { try { peer.reconnect(); } catch (e) { } });
-    } else apri();
+    clearTimeout(tR); tR = 0; if (viva()) return;
+    if (!window.Peer) { st('manca internet', 'no'); attesa('Manca internet', 'Il telecomando non si è caricato: controlla la rete e ricarica la pagina.'); return; }
+    if (cod.length !== 8) { st('da collegare'); attesa('Inquadra il QR', 'Sul computer, nel montatore, premi «telefono» in alto e inquadra il QR con la fotocamera. Oppure scrivi il codice:'); return; }
+    mostra();
+    var da = Date.now() - giuDa; tR = setTimeout(collega, document.hidden ? 15000 : da < 30000 ? 1500 : 4000);
+    if (peer && !peer.destroyed && peer.open) { apri(); return; }
+    if (peer && !peer.destroyed && !peer.disconnected && Date.now() - natoPeer < 8000) return;   // il centralino sta rispondendo
+    try { if (peer) peer.destroy(); } catch (e) { }
+    var p = peer = new Peer({ debug: 0 }); natoPeer = Date.now(); gara = [];
+    p.on('open', function () { if (p === peer && !viva()) { clearTimeout(tR); collega(); } });
+    p.on('error', function (e) { if (p !== peer || viva()) return; perche(e && e.type === 'peer-unavailable' ? 'chiuso' : e && e.type === 'webrtc' ? 'muro' : 'rete'); });
   }
+  var natoPeer = 0;
   function apri() {
-    st('mi collego al montatore ' + cod.toUpperCase() + '…');
-    c = peer.connect('montatorex-' + cod, { reliable: true });
-    c.on('open', function () { prove = 0; st('collegato · ' + cod.toUpperCase(), 1); c.send(JSON.stringify({ ciao: 1 })); });
-    c.on('data', function (d) { try { disegna(typeof d === 'string' ? JSON.parse(d) : d); } catch (e) { console.error(e); } });
-    c.on('close', function () { st('scollegato, riprovo…', 0); riprova(); });
+    var k = peer.connect('montatorex-' + cod, { reliable: true }); if (!k) return;
+    gara.push(k); while (gara.length > 6) { try { gara.shift().close(); } catch (e) { } }
+    k.on('open', function () {
+      if (viva()) { k.close(); return; }
+      c = k; clearTimeout(tR); tR = 0; gara.forEach(function (x) { if (x !== k) try { x.close(); } catch (e) { } }); gara = [];
+      sentito = Date.now(); manda({ ciao: 1, v: 2 });
+    });
+    k.on('data', function (d) { if (c === k) { sentito = Date.now(); try { ricevi(typeof d === 'string' ? JSON.parse(d) : d); } catch (e) { console.error(e); } } });
+    k.on('close', function () { if (c === k) cade('chiuso'); });
+    k.on('error', function () { if (c === k) cade('chiuso'); else if (!viva() && ++muri > 3) perche('muro'); });   // il computer c'e', ma la rete non li lascia parlare
   }
-  var tR = null;
-  function riprova() { clearTimeout(tR); tR = setTimeout(collega, Math.min(8000, 1500 + 700 * prove++)); }
-  // il telefono che si addormenta: al risveglio si ricollega
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && (!c || !c.open)) { prove = 0; collega(); } });
+  function perche(m) { if (m === 'chiuso' && /spento|altra/.test(motivo)) return; if (m === 'chiuso') muri = 0; motivo = m; mostra(); }
+  // non collegato: lo dice, tiene i comandi in vista (spenti); se dura, spiega cosa fare a tutto schermo
+  function mostra() {
+    if (viva()) return; var P = PERCHE[motivo]; attesa(P[0], P[1], !!motivo);
+    if (mai) { st(motivo ? 'non collegato' : 'mi collego…', motivo ? 'no' : ''); return; }
+    B.classList.add('scollegato'); st('scollegato · ' + (motivo === 'rete' ? 'manca internet, riprovo' : motivo === 'spento' ? 'spento sul computer' : 'mi ricollego da solo'), 'no');
+    B.classList.toggle('aspetta', Date.now() - giuDa > 12000);
+  }
+  // caduto: si riparte subito
+  function cade(m) { var k = c; c = null; giuDa = Date.now(); S.su = 0; muri = 0; try { if (k) k.close(); } catch (e) { } if (motivo !== 'spento' || m !== 'chiuso') motivo = m; mostra(); clearTimeout(tR); tR = setTimeout(collega, 250); }
+  function subito() { if (viva()) return; giuDa = Date.now(); if (peer && !peer.open) { try { peer.destroy(); } catch (e) { } } collega(); }
+  function collegato() {
+    motivo = ''; mai = false; muri = 0; B.classList.remove('aspetta', 'scollegato'); st('collegato', 'ok');
+    salva('telecomando-codice', cod); if (location.hash !== '#' + cod) history.replaceState(null, '', '#' + cod);
+    sveglio();
+  }
+  // il battito, ogni secondo. Se il computer tace lo dice subito; se tace ancora e' caduto, anche se la rete non lo sa
+  setInterval(function () {
+    if (!viva()) return; var zitto = Date.now() - sentito;
+    if (zitto > 4500) { cade('chiuso'); return; }
+    if (zitto > 2500) st('il computer non risponde, aspetto…');
+    manda({ batti: Date.now() });
+  }, 1000);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) return; sveglio();
+    if (!viva()) { subito(); return; }
+    var a = Date.now(); manda({ batti: a }); setTimeout(function () { if (viva() && sentito < a) cade('chiuso'); }, 1500);   // il telefono dormiva: c'e' ancora?
+  });
+  addEventListener('online', subito); addEventListener('pageshow', function (e) { if (e.persisted) subito(); });
+  addEventListener('offline', function () { if (!viva()) st('scollegato · manca internet, riprovo', 'no'); });
+  addEventListener('pagehide', function () { manda({ addio: 1 }); });
+  addEventListener('hashchange', function () { var v = pulito(location.hash); if (v && v !== cod) nuovoCodice(v); });
+  function nuovoCodice(v) { cod = v; motivo = ''; giuDa = Date.now(); gara = []; mai = true; menu = null; if (c) { manda({ addio: 1 }); var k = c; c = null; try { k.close(); } catch (e) { } } B.classList.add('aspetta'); clearTimeout(tR); tR = 0; collega(); }
+  $('st').onclick = function () { if (!viva()) subito(); };
+  $('attesa').querySelector('.grande').onclick = subito;
+  var cc = $('attesa').querySelector('input'); cc.value = cod.toUpperCase();
+  $('attesa').querySelector('form').onsubmit = function (e) { e.preventDefault(); var v = pulito(cc.value); if (v.length !== 8) { avvisa('Il codice ha 8 lettere e numeri.'); return; } cc.blur(); nuovoCodice(v); };
+  // lo schermo del telefono resta acceso finche' comanda
+  var lume = null;
+  function sveglio() { if (!navigator.wakeLock || document.hidden || lume || !viva()) return; navigator.wakeLock.request('screen').then(function (l) { lume = l; l.addEventListener('release', function () { lume = null; }); }).catch(function () { }); }
+
+  /* ================= quello che arriva ================= */
+  var menu = null, voci = {}, S = { su: 0, p: 0, d: 0 }, quando = 0;
+  function ricevi(d) {
+    if (d.menu) {
+      if (d.menu.G) { st('ricarica il montatore sul computer', 'no'); attesa('Il montatore è da ricaricare', 'Sul computer è aperta una versione vecchia: ricarica la pagina.'); return; }
+      menu = d.menu; collegato(); disegna();
+    }
+    if (d.cambia) d.cambia.forEach(function (o) { var v = voci[o.k]; if (v) v.metti(o); });
+    if (d.testa) { S = d.testa; quando = performance.now(); testata(); }
+    if (d.liv != null && voci['v:livello']) voci['v:livello'].barra.style.width = d.liv + '%';
+    if (d.batti) { var ms = Date.now() - d.batti; if (viva()) st('collegato · ' + ms + ' ms', 'ok'); }
+    if (d.chiedi) domanda(d.chiedi);
+    if (d.detto) avvisa(d.detto);
+    if (d.fi) { if (invio && invio.id === d.fi) invio.ok = d.ok; }
+    if (d.addio) { cade(d.addio === 'spento' ? 'spento' : d.addio === 'altra' ? 'altra' : 'chiuso'); }
+  }
+  function tempo(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+  var MODI = { voce: 'VOCE', musica: 'MUSICA', video: 'SOLO VISUAL' }, pos = $('dove').querySelector('input'), trascino = 0;
+  function testata() {
+    var b = $('onda').firstElementChild; scrivi(b, S.off ? 'FUORI ONDA' : '● ' + (MODI[S.modo] || '')); b.className = S.off ? 'off' : '';
+    scrivi(b.nextElementSibling, S.tr || 'nessuna canzone'); scrivi($('cosa'), [S.sez, S.dis, S.st].filter(function (x) { return x && x !== '—'; }).join(' · '));
+    $('dove').hidden = !S.d && !S.live; pos.hidden = !S.d; if (S.d && +pos.max !== S.d) pos.max = S.d;
+    scrivi($('dove').lastElementChild, S.live ? 'LIVE' : tempo(S.d));
+  }
+  function passo() {   // il tempo scorre qui, liscio: il computer lo corregge ogni secondo
+    var p = S.p + (S.su ? (performance.now() - quando) / 1000 : 0); if (S.d) p = Math.min(p, S.d);
+    if (Date.now() - trascino > 500) { if (S.d && Math.abs(pos.value - p) > 0.09) { pos.value = p; riempi(pos); } scrivi($('dove').firstElementChild, tempo(p)); }
+    requestAnimationFrame(passo);
+  }
+  requestAnimationFrame(passo);
+  pos.addEventListener('input', function () { trascino = Date.now(); riempi(pos); scrivi($('dove').firstElementChild, tempo(pos.value)); lancia('vai', function (v) { return { vai: v }; }, +pos.value); });
+  pos.addEventListener('change', function () { S.p = +pos.value; quando = performance.now(); });
+
+  /* ================= i comandi ================= */
+  // un cursore trascinato manda subito, al massimo ogni 40 ms, e l'ultimo valore arriva sempre
+  var lanci = {};
+  function lancia(k, fa, v) {
+    var L = lanci[k] || (lanci[k] = { t: 0, q: 0 }); L.v = v; L.fa = fa;
+    if (L.t) return; var via = function () { L.t = 0; L.q = performance.now(); manda(L.fa(L.v)); }, a = 40 - (performance.now() - L.q);
+    if (a <= 0) via(); else L.t = setTimeout(via, a);
+  }
+  function riempi(r) { r.style.setProperty('--q', (100 * (r.value - r.min) / ((r.max - r.min) || 1)).toFixed(1) + '%'); }
+  function classi(e, o) { e.classList.toggle('on', !!o.on); e.classList.toggle('ro', !!o.ro); e.disabled = !!o.no; }
+  function etich(b, o) { var f = o.t + '\n' + (o.s || ''); if (b._f === f) return; b._f = f; b.textContent = o.t; if (o.s) b.appendChild(crea('small', '', o.s)); }
+  function preme(b, fa) { b.type = 'button'; b.onclick = function () { vibra(); b.classList.add('giu'); setTimeout(function () { b.classList.remove('giu'); }, 140); fa(); }; return b; }
+  function cursore(o) {   // il cursore con − e +, uguale dappertutto
+    var w = crea('div', 'r tutto'), l = crea('label'), nome = crea('span'), num = crea('b'), d = crea('div'), r = crea('input'), mio = 0, k = o.k;
+    r.type = 'range'; r.setAttribute('aria-label', o.t); l.append(nome, num);
+    var mostra = function () { scrivi(num, r.value + '%'); riempi(r); };
+    var via = function (fine) { mio = Date.now(); mostra(); if (fine) { manda({ set: k, v: +r.value, fine: 1 }); } else lancia(k, function (v) { return { set: k, v: v }; }, +r.value); };
+    r.addEventListener('input', function () { via(); }); r.addEventListener('change', function () { via(1); });
+    var salto = function (s) { var q = Math.max(+r.step || 1, Math.round((r.max - r.min) / 20 / 5) * 5); r.value = Math.round((+r.value + s * q) / q) * q; via(1); };
+    d.append(preme(crea('button', '', '−'), function () { salto(-1); }), r, preme(crea('button', '', '+'), function () { salto(1); }));
+    w.append(l, d);
+    return { el: w, r: r, num: num, metti: function (n) { scrivi(nome, n.t); r.min = n.mi; r.max = n.ma; r.step = n.st; r.disabled = !!n.no; if (Date.now() - mio > 600) { r.value = n.v; mostra(); } } };
+  }
+  var FA = {
+    tasto: function (o) { var b = preme(crea('button'), function () { comanda({ tap: o.k }); }); return { el: b, metti: function (n) { etich(b, n); classi(b, n); b.classList.toggle('tutto', !!n.lg); b.classList.toggle('corto', !n.lg && !n.s && n.t.length < 13); } }; },
+    c: function (o) { var b = crea('button', 'c tutto'), s = crea('span'), si = false, mio = 0; b.append(s, crea('i')); preme(b, function () { if (comanda({ set: o.k, v: !si })) { si = !si; mio = Date.now(); b.classList.toggle('si', si); } }); return { el: b, metti: function (n) { scrivi(s, n.t); b.disabled = !!n.no; if (Date.now() - mio > 250 || !!n.on === si) { si = !!n.on; b.classList.toggle('si', si); } } }; },
+    r: cursore,
+    s: function (o) { var w = crea('div', 'x tutto'), l = crea('label'), s = crea('select'), f = ''; w.append(l, s); s.onchange = function () { vibra(); comanda({ set: o.k, v: s.value }); s.blur(); }; return { el: w, metti: function (n) { scrivi(l, n.t); s.setAttribute('aria-label', n.t); var q = JSON.stringify(n.op); if (q !== f) { f = q; s.textContent = ''; n.op.forEach(function (x) { var p = crea('option', '', x[1]); p.value = x[0]; s.appendChild(p); }); } s.value = n.v; s.disabled = !!n.no; } }; },
+    x: function (o) { var w = crea('div', 'x tutto'), l = crea('label'), t = crea('input'); t.autocomplete = 'off'; t.autocapitalize = 'none'; w.append(l, t); t.oninput = function () { lancia(o.k, function (v) { return { set: o.k, v: v }; }, t.value); }; t.onchange = function () { manda({ set: o.k, v: t.value, fine: 1 }); }; t.onkeydown = function (e) { if (e.key === 'Enter') t.blur(); }; return { el: w, metti: function (n) { scrivi(l, n.t); t.setAttribute('aria-label', n.t); if (document.activeElement !== t) t.value = n.v; } }; },
+    h: function () { var e = crea('div', 'h tutto'); return { el: e, metti: function (n) { scrivi(e, n.t); } }; },
+    n: function () { var e = crea('div', 'n tutto'); return { el: e, metti: function (n) { scrivi(e, n.t); } }; },
+    m: function (o) { var e = crea('div', 'm tutto'), i = crea('i'); e.appendChild(i); e.title = o.t; return { el: e, barra: i, metti: function () { } }; },
+    a: function () { var e = crea('a', 'bt'); e.target = '_blank'; e.rel = 'noopener'; return { el: e, metti: function (n) { scrivi(e, n.t.replace('↗', '').trim() + ' sul telefono ↗'); e.href = n.h; } }; },
+    f: function (o) {
+      var w = crea('label', 'f'), s = crea('span'), i = crea('input'), ora = o; i.type = 'file'; w.append(s, i);
+      i.onchange = function () { var L = Array.prototype.slice.call(i.files); i.value = ''; spedisci(o.k, L, function (t) { scrivi(s, t || nome()); }); };
+      var nome = function () { return ora.t.replace(' dal computer', '') + ' dal telefono'; };
+      return { el: w, metti: function (n) { ora = n; if (n.ac) i.accept = n.ac; i.multiple = !!n.mu; if (!invio) scrivi(s, nome()); } };
+    },
+    l: function (o) {   // una riga: il nome e i suoi tasti
+      var w = crea('div', 'l tutto'), b = crea('b'), s = crea('small'), d = crea('div'), L = {}, cu = null;
+      w.append(b, s, d); if (o.km) { b.className = 'preme'; b.onclick = function () { vibra(); comanda({ tap: o.km }); }; }
+      return { el: w, metti: function (n) {
+        scrivi(b, n.t); scrivi(s, n.s || ''); s.hidden = !n.s; w.classList.toggle('su', !!n.on);
+        allinea(d, n.b, L, function (x) { var q = preme(crea('button'), function () { comanda({ tap: x.k }); }); return { el: q, metti: function (y) { scrivi(q, y.t); if (y.d) q.setAttribute('aria-label', y.d); classi(q, y); } }; });
+        if (n.r) { if (!cu) { cu = cursore(n.r); w.appendChild(cu.el); } cu.metti(n.r); }
+      } };
+    },
+    p: function (o) {   // un effetto: un tocco lo accende e lo spegne, tenuto giu' vale finche' tieni
+      var w = crea('div', 'p'), b = crea('button'), cu = cursore(o), num = crea('label'), giu = 0, t = 0;
+      cu.el = null; b.type = 'button'; w.append(b, num, cu.r);
+      var su = function (e) { if (!giu) return; giu = 0; clearTimeout(t); if (t === -1) manda({ fx: o.k, tieni: false }); else if (e.type === 'pointerup') comanda({ fx: o.k }); t = 0; };
+      b.addEventListener('pointerdown', function (e) { giu = 1; vibra(); try { b.setPointerCapture(e.pointerId); } catch (x) { } t = setTimeout(function () { t = -1; manda({ fx: o.k, tieni: true }); }, 220); });
+      b.addEventListener('pointerup', su); b.addEventListener('pointercancel', su); b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      b.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); comanda({ fx: o.k }); } };
+      return { el: w, metti: function (n) { scrivi(b, n.t); b.classList.toggle('on', !!n.on); w.classList.toggle('tieni', !!n.ten); cu.metti(n); scrivi(num, cu.r.value + '%'); cu.r.oninput = function () { scrivi(num, cu.r.value + '%'); }; } };
+    },
+    v: function (o) {   // una visual: tocca e va in onda; il pallino: entra nella regia automatica
+      var w = crea('div', 'v'), b = preme(crea('button'), function () { comanda({ tap: o.k }); }), r = null; w.appendChild(b);
+      if (o.ki) { r = preme(crea('button', '', '●'), function () { comanda({ tap: o.ki }); }); w.appendChild(r); }
+      return { el: w, metti: function (n) { etich(b, { t: n.t, s: n.s + (n.ten ? ' · TENUTA' : n.on ? ' · IN ONDA' : '') }); b.classList.toggle('on', !!n.on); if (r) { r.classList.toggle('in', !!n.in); r.setAttribute('aria-label', n.in ? 'togli dalla regia automatica' : 'metti nella regia automatica'); } } };
+    }
+  };
+  // tiene in ordine una fila di comandi: quelli che ci sono restano (si aggiornano), si toccano solo i nuovi e quelli spariti
+  function allinea(box, lista, L, fa) {
+    var nuovi = {}, qui = box.firstElementChild;
+    lista.forEach(function (o) {
+      var v = L[o.k]; if (!v || v.y !== o.y) { v = fa(o); v.y = o.y; }
+      nuovi[o.k] = v; v.metti(o);
+      if (v.el === qui) qui = qui.nextElementSibling; else box.insertBefore(v.el, qui);
+    });
+    for (var k in L) if (nuovi[k] !== L[k]) L[k].el.remove();
+    for (k in L) delete L[k]; for (k in nuovi) L[k] = nuovi[k];
+  }
+  var aperte = {}; try { aperte = JSON.parse(leggi('telecomando-aperte') || '{}') || {}; } catch (e) { }
+  var gruppi = { pan: {}, imp: {} }, vista = 'pan', pan = '';
+  function sezione(dove) {
+    return function (g) {
+      var d = crea('details'), s = crea('summary'), b = crea('div', 'g'), L = {}, chi = dove + '|' + g.t; d.append(s, b);
+      d.open = aperte[chi] !== undefined ? aperte[chi] : g.ap;
+      d.addEventListener('toggle', function () { if (d.open === (aperte[chi] !== undefined ? aperte[chi] : g.ap)) return; aperte[chi] = d.open; salva('telecomando-aperte', JSON.stringify(aperte)); });
+      return { el: d, L: L, metti: function (n) { scrivi(s, n.t); allinea(b, n.b, L, function (o) { return (FA[o.y] || FA.tasto)(o); }); } };
+    };
+  }
+  function disegna() {
+    var P = $('pan'), m = menu, cambia = pan !== m.pan;
+    if (cambia) { P.textContent = ''; gruppi.pan = {}; pan = m.pan; }
+    [['pan', m.C], ['imp', m.I]].forEach(function (x) {
+      allinea($(x[0]), x[1].map(function (g, i) { return { k: g.t, t: g.t, b: g.b, ap: x[0] === 'pan' ? i < 2 : i < 1 }; }), gruppi[x[0]], sezione(x[0] === 'pan' ? pan : 'imp'));
+    });
+    // l'indice di tutti i comandi: gli aggiornamenti arrivano uno per uno
+    voci = {}; ['pan', 'imp'].forEach(function (q) { for (var g in gruppi[q]) for (var k in gruppi[q][g].L) voci[k] = gruppi[q][g].L[k]; });
+    ['play', 'b-inizio', 'rec', 'b-off'].forEach(function (i) { var b = $(i), o = m.B[i], f = { metti: function (n) { b.disabled = !!n.no; b.classList.toggle('on', !!n.on); if (i === 'play') { scrivi(b, n.t); b.classList.toggle('su', !/play/.test(n.t)); } if (i === 'rec') scrivi(b, n.on ? '■ stop' : '● rec'); if (i === 'b-off') scrivi(b, n.on ? 'TORNA IN ONDA' : 'FUORI ONDA'); } }; voci[o.k] = f; f.metti(o); });
+    allinea($('sezioni'), m.B.modi.concat([{ k: 'imp', t: 'IMPOSTA' }]), schede, function (o) {
+      var b = preme(crea('button'), function () { if (o.k === 'imp') { guarda('imp'); manda({ vista: 'imp' }); return; } var era = vista; guarda('pan'); if (era === 'pan' || !b.classList.contains('on')) comanda({ tap: o.k }); });
+      return { el: b, metti: function (n) { scrivi(b, n.t.replace('VIDEO E SPOT', 'VIDEO')); if (n.k !== 'imp') b.classList.toggle('on', !!n.on); } };
+    });
+    for (var k in schede) if (k !== 'imp') voci[k] = schede[k];
+    guarda(vista); if (cambia && vista === 'pan') $('centro').scrollTop = 0;
+  }
+  var schede = {};
+  function guarda(v) { if (v !== vista) $('centro').scrollTop = 0; vista = v; $('pan').hidden = v !== 'pan'; $('imp').hidden = v !== 'imp'; for (var k in schede) schede[k].el.classList.toggle('vista', k === 'imp' ? v === 'imp' : v === 'pan' && schede[k].el.classList.contains('on')); }
+  ['play', 'b-inizio', 'rec', 'b-off'].forEach(function (i) { preme($(i), function () { comanda({ tap: '#' + i }); }); });
+
+  /* ================= le domande del montatore, gli avvisi, i file ================= */
+  var D = $('domanda'), dF = D.querySelector('form'), dT = dF.querySelector('input'), chiesta = null;
+  function domanda(q) { chiesta = q; dF.querySelector('p').textContent = q.t; dT.hidden = q.v === undefined; dT.value = q.v || ''; var b = dF.querySelectorAll('button'); b[0].textContent = q.v === undefined ? 'no' : 'annulla'; b[1].textContent = q.v === undefined ? 'sì' : 'salva'; D.hidden = false; if (q.v !== undefined) dT.focus(); vibra(); }
+  function rispondi(r) { if (!chiesta) return; var q = chiesta; chiesta = null; D.hidden = true; if (r !== false || /^d:/.test(q.k)) comanda({ tap: q.k, r: r }); }
+  dF.onsubmit = function (e) { e.preventDefault(); rispondi(chiesta && chiesta.v !== undefined ? dT.value : true); };
+  dF.querySelector('button').onclick = function () { rispondi(false); };
+  var tAv = 0; function avvisa(t) { $('avviso').textContent = t; $('avviso').hidden = false; clearTimeout(tAv); tAv = setTimeout(function () { $('avviso').hidden = true; }, 5000); }
+  $('avviso').onclick = function () { $('avviso').hidden = true; };
+  // un file del telefono va dritto al computer, a pezzi, aspettando che arrivino
+  var invio = null;
+  async function spedisci(k, L, dice) {
+    if (invio) { avvisa('Sto già mandando un file: aspetta che finisca.'); return; }
+    var PEZZO = 65536;
+    try {
+      for (var f of L) {
+        if (f.size > 4e8) { avvisa(f.name + ' è troppo grande (più di 400 MB): caricalo dal computer.'); continue; }
+        invio = { id: 'f' + Date.now(), ok: -1 }; var n = Math.max(1, Math.ceil(f.size / PEZZO));
+        for (var i = 0; i < n; i++) {
+          while (i - invio.ok > 8) { if (!viva()) throw 0; await new Promise(function (r) { setTimeout(r, 4); }); }
+          if (!viva()) throw 0;
+          var m = { fi: invio.id, i: i, dati: await f.slice(i * PEZZO, (i + 1) * PEZZO).arrayBuffer() };
+          if (!i) { m.k = k; m.nome = f.name; m.tipo = f.type; } if (i === n - 1) m.fine = 1;
+          c.send(m); if (!(i % 8) || m.fine) dice('mando ' + f.name + ' · ' + Math.round(100 * (i + 1) / n) + '%');
+        }
+      }
+    } catch (e) { avvisa('Il file non è arrivato: il collegamento è caduto. Riprova.'); }
+    invio = null; dice('');
+  }
   collega();
 })();
 </script>

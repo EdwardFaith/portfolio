@@ -58,18 +58,6 @@ select.sc { font-size: 12px; padding: 6px 8px; }
 #in-onda span { font-size: 10px; letter-spacing: .16em; padding: 3px 8px; background: rgba(0,0,0,.7); border: 1px solid #333; color: #ccc; }
 #in-onda span.rosso { background: var(--ross); border-color: var(--ross); color: #fff; }
 
-/* il QR del telefono, in fondo */
-.telefono h4 { margin-top: 0; }
-.telefono .tel-riga { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
-.telefono .tel-qr { background: #fff; width: 176px; height: 176px; image-rendering: pixelated; flex: none; }
-.telefono .tel-testo { flex: 1 1 150px; min-width: 150px; }
-.telefono .tel-testo p { margin: 0 0 8px; color: var(--mid, #999); font-size: 12px; line-height: 1.45; }
-.telefono .tel-stato { color: #bbb !important; letter-spacing: .04em; }
-.telefono .tel-stato.ok { color: #39d353 !important; }
-.telefono .tel-stato.no { color: #ff6a63 !important; }
-.telefono .tel-cod b { color: #fff; letter-spacing: .2em; }
-.telefono .tel-tasti { display: flex; gap: 6px; flex-wrap: wrap; }
-
 #tlbar > span:last-child { display: none; }
 @media (max-width: 1100px) {
   #app { grid-template-columns: minmax(380px, 48%) minmax(0, 1fr) !important; }
@@ -137,3 +125,18 @@ select.sc { font-size: 12px; padding: 6px 8px; }
 @media (max-width: 900px) { #sala-sw button small { display: none; } .vd-griglia { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); } }
 /* la barra in alto: con quattro sezioni e la sala, sotto i 1750 px spariscono le righe piccole */
 @media (max-width: 1750px) { #modi button { min-width: 118px; } #modi button small { display: none; } #sala-sw button { min-width: 52px; } #sala-sw button small { display: none; } }
+/* la barra stretta: il tasto «telefono» si vede sempre; impostazioni e secondo schermo restano col loro simbolo */
+#tel-apri { flex: none; white-space: nowrap; }
+#tel-apri.forte { min-height: 52px; font-size: 15px; }
+@media (min-width: 901px) and (max-width: 1500px) {
+  #top { gap: 8px; }
+  #imp-apri, #b-uscita { flex: none; width: 40px; padding-left: 13px !important; padding-right: 0 !important; overflow: hidden; white-space: nowrap; justify-content: flex-start; text-align: left; letter-spacing: 40px; }
+  #b-off { flex: none; }
+}
+@media (min-width: 901px) and (max-width: 1240px) {
+  #logo, #sala-sw > span, #traccia { display: none; }
+  #modi button { min-width: 0; padding: 0 9px; font-size: 12px; column-gap: 6px; }
+  #modi button i { font-size: 16px; }
+  #sala-sw button { min-width: 40px; padding: 0 8px; }
+  #b-off { padding: 9px 10px; font-size: 12px; letter-spacing: .04em; }
+}

@@ -56,7 +56,7 @@
   var tasto = document.createElement('button'); tasto.className = 'bt'; tasto.id = 'imp-apri'; tasto.title = 'impostazioni: scarica i 3D, microfono in uscita, la faccia'; tasto.textContent = '⚙ impostazioni';
   tasto.onclick = function () { fondo.classList.add('su'); dispositivi(); statoFaccia(); };
   var vicino = $('b-uscita') || $('pieno'); if (vicino && vicino.parentNode) vicino.parentNode.insertBefore(tasto, vicino); else { tasto.style.cssText = 'position:fixed;right:10px;top:10px;z-index:9998'; document.body.appendChild(tasto); }
-  window.Impostazioni = { apri: tasto.onclick };
+  window.Impostazioni = { apri: tasto.onclick, aggiorna: function () { dispositivi(); statoFaccia(); } };   // aggiorna: le stesse cose senza aprire il riquadro (telefono.js)
 
   /* ---------------- IL VOLTO 3D: i file della faccia nel Cache Storage ---------------- */
   var CACHE = 'faccia-3d-v4', FILE = [   // v4: Charles piu' leggero, sopracciglia, mani (v3: la bocca nuova; v2: la foto sul viso); le vecchie si buttano

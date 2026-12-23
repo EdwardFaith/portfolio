@@ -185,5 +185,11 @@
   bt('tl-piu', function () { var m = (v0 + v1) / 2, d = Math.max(2, (v1 - v0) / 1.5); v0 = Math.max(0, m - d / 2); v1 = v0 + d; });
   bt('tl-meno', function () { var tr = M.traccia(), m = (v0 + v1) / 2, d = Math.min(tr ? tr.an.dur : 600, (v1 - v0) * 1.5); v0 = Math.max(0, m - d / 2); v1 = v0 + d; });
   bt('tl-tutta', function () { var tr = M.traccia(); if (tr) { v0 = 0; v1 = tr.an.dur; } });
-  window.Timeline = { chiudi: chiudi };
+  // dal telefono: la scheda del pezzo che sta suonando (li' non c'e' la riga da toccare)
+  function apriOra() {
+    var tr = M.traccia(); if (!tr || !tr.an || tr.live) return false;
+    var t = M.tempoOra(), g = (tr.piano || []).filter(function (p) { return t >= p.t0 && t < p.t1; })[0]; if (!g) return false;
+    sel = g; apri(g, X(t)); return true;
+  }
+  window.Timeline = { chiudi: chiudi, apriOra: apriOra };
 })();

@@ -40,6 +40,7 @@
     var pos = function (c) { var t = titoloCarta(c); for (var i = 0; i < L.length; i++) if (t.indexOf(L[i]) === 0) return i; return L.length; };
     return P._carte.map(function (c, i) { return { c: c, p: pos(c), i: i }; }).sort(function (a, b) { return a.p - b.p || a.i - b.i; }).map(function (x) { return x.c; });
   }
+  window.Plancia = { carte: ordinate };   // lo stesso ordine sul telefono (telefono.js)
   function impagina(P) {
     if (!P._carte) return;
     var w = P.clientWidth - 32; if (w <= 0) return;
@@ -120,6 +121,6 @@
     var b = document.querySelector('#modi button[data-p="' + k + '"]'); if (b) { e.preventDefault(); b.click(); }
   });
   var tit = { musica: 'F1', voce: 'F2', video: 'F3' };
-  document.querySelectorAll('#modi button').forEach(function (b) { b.title = (b.title ? b.title + ' · ' : '') + 'tasto ' + tit[b.dataset.p]; });
+  document.querySelectorAll('#modi button').forEach(function (b) { if (tit[b.dataset.p]) b.title = (b.title ? b.title + ' · ' : '') + 'tasto ' + tit[b.dataset.p]; });
   setTimeout(function () { try { dispatchEvent(new Event('resize')); } catch (e) { } }, 50);
 })();

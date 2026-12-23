@@ -72,7 +72,7 @@
     var au = $('fxl-auto'); au.checked = !M.fxAutoSpento(); au.onchange = function () { M.fxAutoSpento(!au.checked); };
     var box = $('fxl-pad');
     M.NOMI_FX.forEach(function (m, i) {
-      var p = el('div', 'pad-fx'), col = COLFX[m] || '#888', tasto = TASTI[i] || '';
+      var p = el('div', 'pad-fx'), col = COLFX[m] || '#888', tasto = TASTI[i] || ''; p.dataset.fx = m;
       p.style.setProperty('--c', col);
       p.innerHTML = '<div class="testa"><i>' + tasto + '</i><b>' + (NOMI[m] || m.toUpperCase()) + '</b><span class="num"></span></div>' +
         '<div class="liv"><em></em></div><div class="pm"><button data-d="-1">−</button><button data-d="1">+</button></div>';
@@ -120,6 +120,14 @@
     // il vecchio elenco diventa "quali effetti usa il montaggio automatico"
     var det = $('fx-lista') && $('fx-lista').parentNode; if (det && det.querySelector('summary')) det.querySelector('summary').textContent = 'GLI EFFETTI AUTOMATICI (QUALI E QUANTO)';
   }
+
+  // gli stessi pad dal telefono (telefono.js): il telefono decide se e' un tocco o un dito tenuto giu'
+  window.FxVivo = {
+    leggi: function (m) { return { on: !!(ACC[m] || TENUTI[m]), ten: !!TENUTI[m] && !ACC[m], liv: Math.round(livello(m) * 100) }; },
+    alterna: function (m) { ACC[m] = !ACC[m]; delete TENUTI[m]; applica(m); },
+    tieni: function (m, si) { if (si) TENUTI[m] = true; else delete TENUTI[m]; applica(m); },
+    livello: function (m, v) { cambiaLivello(m, v / 100); }
+  };
 
   /* ===================== I SOTTOTITOLI ===================== */
   function opzioniLingua(sel, conNessuna, voce) {
