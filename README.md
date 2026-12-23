@@ -10,7 +10,8 @@ Un progetto artistico multimediale interattivo che fonde teatro, narrativa noir/
    - La prima pagina è il computer: accensione, login (un click) e la scelta
      fra sito classico (`sito.html`), sito 2D (`museo.html`), sito desktop
      (`desktop/index.html`) e sito 3D (in lavorazione → `radio-kaoss.html`).
-   - Dietro al computer c'è l'inferno (`liminal/inferno.js`): una cattedrale gotica di server in
+   - Dietro al computer c'è l'inferno (`liminal/inferno.js`), una stanza costruita in Blender
+     (`liminal/stanza3d/`) e fotografata a strati: una cattedrale gotica di server in
      prospettiva (pilastri e pareti di armadi coi led, archi a sesto acuto, costoloni), in fondo il
      rosone di fuoco a forma di occhio coi raggi nella polvere; pavimento a scacchi bagnato che
      riflette il rosone, il canale di latte in mezzo alla navata, le macerie con le margherite;
@@ -683,17 +684,28 @@ fitti quanto più va forte). Dei giochi a blocchi si sono prese solo le tecniche
 per far sentire la profondità (i piani uno dietro l'altro, le luci che vengono
 dalle cose, i pezzi che si incastrano); il disegno è quello delle terre.
 
-### I monitor di Charles, e le stanze più belle
-In «Chi sono», nel Codice e nel corridoio ci sono dei tubi catodici con dentro la faccia di Charles, la stessa testa 3D di *montatore.exe*, scritta in caratteri. Gli occhi seguono il coniglio e ogni tanto si chiudono.
+### I monitor di Charles e dei disegni, e le stanze più belle
+In «Chi sono», nel Codice e nel corridoio ci sono dei tubi catodici, scritti in caratteri. Un po' c'è la faccia di Charles, la stessa testa 3D di *montatore.exe*: gli occhi seguono il coniglio e ogni tanto si chiudono. Un po' ci sono i disegni animati: chi corre, la lumaca che striscia, il ragno e il carro armato che avanzano, la fuga dal ragno. Ogni monitor cambia canale per conto suo, ogni 9-18 secondi.
 
 - `museo/monitor.js`: dove stanno i monitor (`metti`), la cassa dipinta, lo sguardo e le palpebre. Per aggiungerne uno basta una riga in `metti`.
 - `museo/volti-charles.webp`: la testa 3D non si carica nel museo. È fotografata una volta (9 sguardi × 3 altezze × 3 palpebre, 200 KB) da `audio/prova-faccia.html`.
+- `museo/disegni.webp`: i disegni animati, 5 cicli da 16 fotogrammi (160 × 120) in un'immagine sola. Li disegna `python tools/disegni-animati.py` (serve Pillow); per aggiungere un ciclo si aggiunge una riga, e si aggiorna `CICLI` in `monitor.js` e in `inferno.js` e il 5 di `disegno()` in `fx.js`.
 - `FX.codice` in `museo/fx.js`: riscrive il fotogramma in lettere sulla scheda video. Senza WebGL lo fa `vetri2D`, a mano.
 - `museo/belle.js`: i fondali di «Chi sono», Codice, Archivio, Visual, Illustrazioni e Zona larga. Si dipingono a pezzi una volta sola e poi si incollano. `PASTA` dice, stanza per stanza, quanto è bagnato il pavimento, quanto sbordano le luci e il colore di ombre e luci.
 - L'alone, il rilievo e il pavimento bagnato valgono solo per il museo: pianeta, spiaggia e terza porta usano lo stesso `fx.js` ma restano com'erano.
 
-### L'inferno di liminal.exe, scritto in codice
-`liminal/inferno.js` disegna la scena su una tela che non si vede; `liminal/codice.js` la riscrive in lettere sulla scheda video. Ogni casella sceglie la lettera che ha la stessa forma di quello che c'è sotto; dove è liscio scorre il codice vero della pagina. Nei televisori c'è Charles (lo stesso atlante del museo): segue il cursore o il dito e sbatte le palpebre. Senza WebGL2 resta il disegno.
+### L'inferno di liminal.exe: stanza pulita, codice negli schermi
+`liminal/inferno.js` disegna la scena, e la stanza si vede pulita, senza lettere. In codice sono solo gli schermi: nei televisori e sulle teste del Cerbero girano i disegni animati (`museo/disegni.webp`, lo stesso atlante del museo), messi tutti su un foglio che `liminal/codice.js` riscrive in lettere sulla scheda video. Ogni casella sceglie la lettera che ha la stessa forma di quello che c'è sotto; dove è liscio scorre il codice vero della pagina. Senza WebGL2 i disegni si vedono senza lettere.
+
+La camera si allontana da sola quando si sta in cima alla pagina: la prima volta dopo un momento (se intanto si clicca o si scorre, aspetta cinque secondi e poi parte), poi ogni volta che si resta fermi venti secondi. Con Ctrl e - si allontana subito.
+
+La stanza è fatta in Blender, con gli script in `liminal/stanza3d/`; il sito carica solo immagini.
+- `stanza.py`: la navata. Due formati (`largo` per il computer, `alto` per il telefono) e quattro strati: `lontano`, `medio`, `vicino`, e la `lava` che pulsa. Ogni strato si sposta col cursore secondo quanto è vicino, e la processione passa dietro ai pilastri vicini.
+- `pezzi.py`: gli oggetti staccati: banco, cornice del monitor, televisore, tubo, figura seduta, passerella.
+- `rifinisci.py`: raggi, alone, tono, e il salvataggio in webp.
+- Pesa 250 KB sul computer e 150 KB sul telefono (se ne carica un formato solo), più i 260 KB dei disegni animati.
+- Per rifarla: `blender -b --factory-startup -P stanza.py -- largo lontano 120 40 <cartella>` (e gli altri strati), `blender -b --factory-startup -P pezzi.py -- tv 320 48 <cartella>` (e gli altri pezzi), poi `python rifinisci.py <cartella>`. Con `blend` al posto dello strato salva `stanza.blend`, da aprire e girare.
+- Il Cerbero, il carro armato, le lumache, le margherite, gli omini e le lampadine si muovono, quindi restano disegnati in `inferno.js`. Se le immagini non arrivano, `inferno.js` disegna anche la stanza, com'era prima.
 
 ### Il pianeta sul telefono, e Gabriele
 - `pianeta/tocco.js`: levetta, disco con l'oggetto in mano, salto, zaino, mappa; si scava e si costruisce toccando il mondo.
