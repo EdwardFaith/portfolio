@@ -953,7 +953,7 @@
        monitor e' su un banco, in una cattedrale di server che brucia. Inquadratura ferma:
        niente 3D, niente giroscopio. Si carica dopo, a parte ---- */
     if (!calmo) {
-      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=18';
+      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=19';
       si.onload = function () {
         if (!window.LiminalInferno || !document.body.contains(L)) return;
         inferno = LiminalInferno.avvia({ L: L, sezione: L.querySelector('section.entra'), base: BASE, daCapo: function () { daCapo(); } });

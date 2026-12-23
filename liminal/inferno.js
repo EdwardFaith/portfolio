@@ -66,7 +66,7 @@
     G.hs = Math.min(H * 0.075, W * 0.06);   // l'altezza di una sagoma, sulle passerelle
     if (G.alto) {
       G.gx = W * 0.56; G.gy = H * 0.27; G.rosa = Math.max(W * 0.2, H * 0.0845); G.yR = G.gy + G.rosa * 1.45; G.yF = Math.max(G.yR + H * 0.02, G.y0 + G.sh * 0.12); G.navata = W * 0.75;
-      G.ax = W * 0.7; G.ay = G.yF + W * 0.02; G.q = W * 0.4;
+      G.ax = W * 0.7; G.ay = G.yR + G.rosa * 1.36; G.q = W * 0.4;
       G.pass = [[0, W * 0.42, H * 0.17], [W * 0.7, W, H * 0.24]];
       G.pareti = [[W * 0.05, H * 0.045, W * 0.30], [W * 0.70, H * 0.06, W * 0.24]];
       G.ridge = [W * 0.3, W * 0.82];
@@ -78,11 +78,15 @@
       G.ridge = [W * 0.5, W * 0.76];
     }
     G.gr = Math.max(W, H) * 0.78;
+    /* CHI STA PER TERRA. yR e' l'orizzonte della stanza di Blender (gli occhi a 2,5 m); le macerie finiscono un raggio di
+       rosone piu' sotto, e solo da li' (yT) il pavimento e' libero: piu' in alto si cammina per aria. La misura va con la
+       distanza dall'orizzonte: alla riga y un metro e' (y - yR) / 2.5 */
+    G.yT = G.yR + G.rosa;
     // gli omini che camminano: sulle passerelle e per terra, avanti e indietro
     G.omini = [];
     G.pass.forEach(function (p, j) { for (k = 0; k < (j ? 1 : 2); k++) G.omini.push({ a: p[0] + G.hs * 0.5, b: p[1] - G.hs * 0.5, y: p[2], h: G.hs * (0.92 + r() * 0.12), v: G.hs * (0.35 + r() * 0.25), u: r(), occhi: r() < 0.5 ? '#ff3a6a' : null, col: NERO, piano: 'medio' }); });
     for (k = 0; k < (G.alto ? 3 : 5); k++) {
-      var y = G.yF + (H - G.yF) * (0.03 + r() * 0.22), hh = G.hs * (1.05 + (y - G.yF) / H * 2.4);
+      var y = G.yT + H * 0.004 + Math.max(H * 0.025, G.ay - G.yT) * r(), hh = (y - G.yR) * 0.6;
       G.omini.push({ a: W * 0.02, b: W * 0.98, y: y, h: hh, v: hh * (0.3 + r() * 0.25), u: r(), occhi: r() < 0.4 ? '#ffd6e2' : null, col: NERO, piano: 'terra' });
     }
     for (k = 0; k < (G.alto ? 20 : 32); k++) r();   // numeri a vuoto: le lampadine restano appese dove sono sempre state
@@ -91,12 +95,16 @@
     var nl = G.alto ? 7 : 12;
     for (k = 0; k < nl; k++) G.lampade.push({ x: W * (0.04 + 0.92 * (k + r() * 0.7) / nl), L: H * (0.08 + r() * (G.alto ? 0.16 : 0.3)), r: Math.max(3, G.hs * (0.07 + r() * 0.05)), ph: r() * 6, sf: r() < 0.3, piano: r() < 0.5 ? 'lontano' : 'medio' });
     G.lampadaBanco = { x: G.x0 + G.sw * 0.82, L: G.y0 - G.sw * 0.22, r: Math.max(4, G.sw * 0.028), ph: 1.3, sf: false };
-    G.lumache = [{ x: W * 0.08, y: G.yF + (H - G.yF) * 0.38, s: G.hs * 0.75, v: 0.006, dir: 1 }, { x: W * 0.58, y: G.yF + (H - G.yF) * 0.16, s: G.hs * 0.55, v: 0.004, dir: -1 }];
+    G.lumache = [{ x: W * 0.08, y: G.yF + (H - G.yF) * 0.38, s: G.hs * 0.75, v: 0.006, dir: 1 }, { x: W * 0.58, y: Math.max(G.yT + H * 0.01, G.yF + (H - G.yF) * 0.16), s: G.hs * 0.55, v: 0.004, dir: -1 }];
+    if (G.alto) G.lumache.forEach(function (l) { l.s = (l.y - G.yR) * 0.17; });
     return G;
   }
 
   /* la sagoma presa dal controluce: un filo di colore in alto e a sinistra, poi il nero sopra */
   function controluce(c, d, rim, disegno) { c.save(); c.translate(-d * 0.45, -d); disegno(rim); c.restore(); disegno(NERO); }
+
+  /* dove una cosa tocca terra: un'ombra stretta e scura, e una piu' larga e leggera. Senza, sembra che voli */
+  function appoggio(c, x, y, r) { c.fillStyle = 'rgba(4,0,3,.34)'; c.beginPath(); c.ellipse(x, y, r * 1.5, r * 0.26, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(4,0,3,.6)'; c.beginPath(); c.ellipse(x, y, r, r * 0.13, 0, 0, 7); c.fill(); }
 
   /* ---------------- gli strati fermi (si disegnano una volta) ---------------- */
   /* LA CATTEDRALE DEI SERVER, in prospettiva: una navata gotica che va verso il fondo, dove c'e' il rosone
@@ -380,7 +388,7 @@
     var W = G.W, H = G.H, yF = G.yF, r = rng(91), i;
     if (pronta(G.fmt)) {
       var lx = lava.getContext('2d'), ls = lava.width / W; lx.setTransform(ls, 0, 0, ls, 0, 0); lx.globalCompositeOperation = 'source-over'; lx.fillStyle = '#000'; lx.fillRect(0, 0, W, H); stendi(lx, G, 'lava');
-      var sv = G.hs * 0.45; [[W * 0.18, yF + (H - yF) * 0.3, 0.7], [W * 0.93, yF + (H - yF) * 0.45, 0.9]].forEach(function (b) { biberon(c, b[0], b[1], sv * (1 + (b[1] - yF) / (H - yF) * 1.5), b[2], false); });
+      [[W * 0.18, yF + (H - yF) * 0.3, 0.7], [W * 0.93, yF + (H - yF) * 0.45, 0.9]].forEach(function (b) { var s = G.alto ? (b[1] - G.yR) * 0.13 : G.hs * 0.45 * (1 + (b[1] - yF) / (H - yF) * 1.5); c.save(); c.globalAlpha = 0.2; c.translate(b[0], b[1]); c.scale(1, -0.6); biberon(c, 0, 0, s, b[2], false); c.restore(); appoggio(c, b[0], b[1], s * 0.5); biberon(c, b[0], b[1], s, b[2], false); });   // il riflesso sul bagnato, l'ombra, il biberon
       return;
     }
     pavimentoNavata(c, G, yF, 1);
@@ -548,6 +556,7 @@
   }
 
   function lumaca(c, x, y, s, dir, t) {
+    appoggio(c, x, y, s);
     c.save(); c.translate(x, y); c.scale(dir, 1);
     var g = c.createLinearGradient(-s * 4, 0, 0, 0); g.addColorStop(0, 'rgba(255,150,200,0)'); g.addColorStop(1, 'rgba(200,170,255,.3)');
     c.fillStyle = g; c.fillRect(-s * 4, -s * 0.04, s * 4, s * 0.09);
@@ -1029,6 +1038,7 @@
     function cammina(o, t) {   // avanti e indietro sul suo tratto; il passo va con la strada fatta
       var L2 = Math.max(1, o.b - o.a), s = o.u * 2 + t * o.v / L2, p = ((s % 2) + 2) % 2, x = o.a + L2 * (p < 1 ? p : 2 - p), dir = p < 1 ? 1 : -1;
       var fase = (t * o.v + o.u * 50) / (o.h * 0.3);
+      if (o.piano === 'terra') appoggio(X, x, o.y, o.h * 0.2);
       controluce(X, Math.max(1, o.h * 0.025), ORLO, function (col) { omino(X, x, o.y, o.h, fase, dir, col); });
       if (o.occhi && Math.sin(t * 0.8 + o.u * 9) > -0.9) { X.fillStyle = o.occhi; X.fillRect(x + dir * o.h * 0.06, o.y - o.h * 0.935, Math.max(1, o.h * 0.022), Math.max(1, o.h * 0.014)); }
     }
