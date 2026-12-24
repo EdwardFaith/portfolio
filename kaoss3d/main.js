@@ -171,6 +171,7 @@ async function build() {
   ctx.salire = async () => { await preparaRadio(); return conCaricamento('sala', 'radio kaoss', davantiPorta, 'di nuovo nella sala'); };
   ctx.alLive = scendi;   // la mappa della metropolitana del corridoio porta anche qui
   // Un link diretto alla strada non ha bisogno dei modelli dell'atrio.
+  if (new URLSearchParams(location.search).get('stanza') === 'bunker') { const u = new URL(location.href); u.searchParams.set('stanza', 'hotel'); history.replaceState(null, '', u); }   // il bunker non c'e' piu': i vecchi link arrivano nella hall
   const direttaIniziale = new URLSearchParams(location.search).get('stanza');
   let corridoio=null, aperturaAtrio=null;
   const STANZE = { sala: { Y: 0, obj: null }, live: { Y: CANTINA_Y, obj: cantina }, corridoio: { Y: CORR_Y, obj: null } };
