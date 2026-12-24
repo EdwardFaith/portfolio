@@ -1,5 +1,5 @@
 import { ingombri, pianta } from './percorso.js?v=1';
-import { presaArma } from './guanto.js?v=4';
+import { presaArma } from './guanto.js?v=5';
 /* =========================================================
    GIOCO 1 — IL FANCIULLO (bottone 1 dell'ascensore).
    Due posti nello stesso modulo, lontani tra loro (si accende solo

@@ -20,7 +20,7 @@
 import * as THREE from 'three';
 import { crash } from './glitch.js';
 import { mani } from './mischia.js?v=3';
-import { presaArma } from './guanto.js?v=4';
+import { presaArma, manoPistola } from './guanto.js?v=5';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
@@ -355,11 +355,12 @@ export function armeria(ctx) {
     const tacca = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.008, 0.006), acc); tacca.position.set(0, 0.05, 0.02); carrello.add(tacca);
     const mir = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.008, 0.006), new THREE.MeshStandardMaterial({ color: 0xe8e0c0, emissive: 0x403820 })); mir.position.set(0, 0.05, -0.15); carrello.add(mir);
     const canna = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.02, 12), brunito); canna.rotation.x = Math.PI / 2; canna.position.set(0, 0.03, -0.165); gr.add(canna);
-    const imp = new THREE.Group(); imp.position.set(0, -0.015, 0.02); imp.rotation.x = 0.28; gr.add(imp);
+    const imp = new THREE.Group(); imp.position.set(0, -0.015, 0.02); imp.rotation.x = -0.24; gr.add(imp);   // il manico pende verso chi spara
+    const gril = new THREE.Mesh(new RoundedBoxGeometry(0.006, 0.02, 0.005, 2, 0.002), acc); gril.position.set(0, -0.022, -0.024); gril.rotation.x = 0.25; gr.add(gril);
     const impM = new THREE.Mesh(new RoundedBoxGeometry(0.03, 0.11, 0.045, 3, 0.008), new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.7 })); impM.position.y = -0.05; imp.add(impM);
     const caric = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.1, 0.034), acc); caric.position.set(0, -0.06, 0.002); imp.add(caric);
     const fondello = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.012, 0.042), brunito); fondello.position.set(0, -0.113, 0); imp.add(fondello);
-    const guard = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.004, 6, 14, Math.PI), acc); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -0.02, -0.025); gr.add(guard);
+    const guard = new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.0028, 8, 22, Math.PI), acc); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.scale.set(1.35, 1.25, 1); guard.position.set(0, -0.014, -0.031); gr.add(guard);
     const cane = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.016, 0.01), brunito); cane.position.set(0, 0.04, 0.035); cane.rotation.x = -0.4; gr.add(cane);
     gr.userData = { carrello, caric, bocca: new THREE.Vector3(0, 0.03, -0.18) };
     return gr;
@@ -396,8 +397,9 @@ export function armeria(ctx) {
     const tb = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.042, 18), acc); tb.rotation.x = Math.PI / 2; tamburo.add(tb);
     for (let i = 0; i < 6; i++) { const sc2 = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.043, 6), new THREE.MeshBasicMaterial({ color: 0x060606 })); const a = i / 6 * Math.PI * 2; sc2.rotation.x = Math.PI / 2; sc2.position.set(Math.cos(a) * 0.021, Math.sin(a) * 0.021, 0); tamburo.add(sc2); }
     const cane = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.02, 0.012), brunito); cane.position.set(0, 0.05, 0.008); cane.rotation.x = -0.5; gr.add(cane);
-    const guard = new THREE.Mesh(new THREE.TorusGeometry(0.017, 0.0035, 6, 14, Math.PI), acc); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -0.006, -0.03); gr.add(guard);
-    const imp = new THREE.Group(); imp.position.set(0, -0.004, 0.018); imp.rotation.x = 0.42; gr.add(imp);
+    const guard = new THREE.Mesh(new THREE.TorusGeometry(0.017, 0.0035, 6, 14, Math.PI), acc); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.scale.set(1.4, 1.3, 1); guard.position.set(0, -0.003, -0.033);
+    const gril = new THREE.Mesh(new RoundedBoxGeometry(0.006, 0.02, 0.005, 2, 0.002), acc); gril.position.set(0, -0.011, -0.026); gril.rotation.x = 0.25; gr.add(gril); gr.add(guard);
+    const imp = new THREE.Group(); imp.position.set(0, -0.004, 0.018); imp.rotation.x = -0.24; gr.add(imp);
     const impM = new THREE.Mesh(new RoundedBoxGeometry(0.028, 0.105, 0.042, 3, 0.012), legno); impM.position.y = -0.05; imp.add(impM);
     gr.userData = { tamburo, cane, bocca: new THREE.Vector3(0, 0.034, -0.26) };
     return gr;
@@ -523,7 +525,7 @@ export function armeria(ctx) {
   /* [arma, x,y,z della mano, inclinazione del manico, mezza larghezza, mezza profondita', dove sta il grilletto] */
   const grilLoc = (y, z, a, g) => { const dy = g[1] - y, dz = g[2] - z, c = Math.cos(-a), q = Math.sin(-a); return [g[0], dy * c - dz * q, dy * q + dz * c].map(v => +v.toFixed(4)); };
   for (const [nome, x, y, z, angolo, rx, rz, gr] of [
-    ['pistola', 0, -.060, .010, .28, .0155, .0235, [0, -.027, -.026]], ['revolver', 0, -.050, -.001, .42, .0145, .022, [0, -.014, -.030]],
+    
     ['mitra', 0, -.071, .015, .32, .0165, .0235, [0, -.034, -.016]], ['carabina', 0, -.062, .062, .62, .023, .030, [0, -.022, -.028]],
     ['lanciagranate', 0, -.098, .034, .35, .0175, .026, [0, -.062, -.012]], ['fucile', 0, -.083, .112, .42, .019, .026, [0, -.044, .040]],
     ['katana', 0, -.055, 0, 0, .0175, .0145], ['piccone', 0, -.10, 0, 0, .0195, .0195], ['mazza', 0, -.12, 0, 0, .021, .021]
@@ -534,7 +536,7 @@ export function armeria(ctx) {
   /* l'altra mano: sotto la canna per le armi lunghe, sopra le dita della prima per quelle corte */
   for (const [nome, y, z, rs, rf] of [['fucile', 0, 0, .027, .029], ['carabina', 0, -.36, .025, .026]]) appoggi[nome] = presaArma(modelli[nome].userData.pompa || modelli[nome], 0, y, z, 'appoggio', 1, null, { rx: rs, rz: rf });
   for (const [nome, y, z, rx, rz] of [['mitra', -.062, -.24, .0165, .019], ['lanciagranate', -.066, -.3, .0165, .0215], ['katana', -.150, 0, .0175, .0145], ['piccone', .06, 0, .0195, .0195], ['mazza', .04, 0, .021, .021]]) appoggi[nome] = presaArma(modelli[nome], 0, y, z, 'stretta', -1, null, { rx, rz });
-  for (const [nome, y, z, a, rx, rz] of [['pistola', -.074, .002, .28, .034, .042], ['revolver', -.064, -.008, .42, .033, .040]]) { appoggi[nome] = presaArma(modelli[nome], .001, y, z, 'coppa', -1, null, { rx, rz }); appoggi[nome].rotation.x = a; }
+  for (const [nome, y, z] of [['pistola', -.015, .02], ['revolver', -.004, .018]]) { prese[nome] = manoPistola(modelli[nome], 0, y, z, 'destra'); appoggi[nome] = manoPistola(modelli[nome], 0, y, z, 'sinistra'); }   // le due mani scolpite
   for (const k in appoggi) appoggi[k].userData.p0 = appoggi[k].position.clone();
   /* dove sta l'arma, visti dagli occhi. MIRINO: a che altezza va quando si mira (la tacca al centro dello schermo) */
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);

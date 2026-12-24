@@ -869,6 +869,13 @@ sul telefono. Cambiano solo i numeri: `confini`, `marcia` (nei corridoi si va pi
 - I nemici vanno il 35% più svelti di prima, perché adesso corri anche tu.
 - Chi aveva comprato lo sblocco della pistola si ritrova la katana.
 
+### Le mani sulla pistola (e sul revolver)
+
+Le altre armi hanno le mani di `kaoss3d/guanto.js` (dita costruite attorno al manico). Pistola e revolver ne hanno due
+**scolpite** apposta, presa a due mani coi pollici in avanti: `kaoss3d/mani/scolpisci-mani.mjs` (Node, niente Blender)
+scrive `kaoss3d/mani/pistola.bin` (300 KB), `manoPistola()` le mette. Se si cambia una forma si rilancia lo script e si
+alza `pistola.bin?v=`.
+
 ### La piazza: l'atrio del sito 3D, da qui parte tutto
 
 L'atrio è **una piazza all'aperto** di una città marcia (`kaoss3d/piazza.js`): notte, pioggia, un sole nero al posto

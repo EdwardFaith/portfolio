@@ -17,17 +17,17 @@
    ========================================================= */
 import * as T from 'three';
 
-const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), CUOIO = [.058, .036, .023], CUOIO2 = [.032, .021, .015], PELLE = [.42, .235, .155], UNGHIA = [.56, .37, .28], CUCITO = [.16, .12, .085], LANA = [.060, .050, .042], LANA2 = [.034, .028, .024], ROSSO = [.17, .022, .017], FERRO = [.20, .18, .15];
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), CUOIO = [.036, .030, .027], CUOIO2 = [.017, .015, .014], PELLE = [.42, .235, .155], UNGHIA = [.56, .37, .28], CUCITO = [.16, .12, .085], LANA = [.060, .050, .042], LANA2 = [.034, .028, .024], ROSSO = [.17, .022, .017], FERRO = [.20, .18, .15];
 
 /* il materiale: colore sul vertice, grana fatta nello shader, un filo di luce sui bordi (le stanze sono buie) */
 let MAT = null;
 export function pelleGuanto() {
-  if (MAT) return MAT; MAT = new T.MeshStandardMaterial({ vertexColors: true, roughness: .68, metalness: .02, side: T.DoubleSide });
+  if (MAT) return MAT; MAT = new T.MeshStandardMaterial({ vertexColors: true, roughness: .56, metalness: .02, side: T.DoubleSide });
   MAT.onBeforeCompile = s => {
     s.vertexShader = 'varying vec3 vLoc;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLoc=position;');
     s.fragmentShader = `varying vec3 vLoc;float hG(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
     float nG(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hG(i),hG(i+vec3(1,0,0)),f.x),mix(hG(i+vec3(0,1,0)),hG(i+vec3(1,1,0)),f.x),f.y),mix(mix(hG(i+vec3(0,0,1)),hG(i+vec3(1,0,1)),f.x),mix(hG(i+vec3(0,1,1)),hG(i+vec3(1,1,1)),f.x),f.y),f.z);}\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      float gr=nG(vLoc*420.)*.6+nG(vLoc*130.)*.4,us=nG(vLoc*vec3(38.,9.,38.)+7.)*step(vColor.r,.0585);diffuseColor.rgb*=.62+.62*gr;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*2.1+.012,smoothstep(.62,.85,us)*.5);`)
+      float gr=nG(vLoc*420.)*.6+nG(vLoc*130.)*.4,us=nG(vLoc*vec3(38.,9.,38.)+7.)*step(vColor.r,.0405);diffuseColor.rgb*=.62+.62*gr;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*2.1+.012,smoothstep(.62,.85,us)*.5);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       {float fr=1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);totalEmissiveRadiance+=diffuseColor.rgb*.13+(diffuseColor.rgb*.5+vec3(.010,.010,.011))*pow(fr,2.6)*.5;}`)
       .replace('#include <opaque_fragment>', `{float L=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));outgoingLight/=1.+max(0.,L-.16)*2.2;}\n#include <opaque_fragment>`);
@@ -121,10 +121,9 @@ function maniche() {
    cosi' l'avambraccio entra dal bordo di sotto e arriva alla canna, invece di partire dalla faccia e coprire mezzo schermo */
 const SPALLA_S = [-.150, -.520, -.390], SPALLA_D = [.270, -.470, .040], POLO_S = [-.80, -1.00, .10], POLO_D = [.85, -1.10, .20];
 const Y = V(0, 1, 0), s = V(), w = V(), e = V(), d = V(), pol = V(), q0 = new T.Quaternion(), q1 = new T.Quaternion();
-export function presaArma(parent, x, y, z, tipo = 'stretta', lato = 1, _materiale, opz = {}) {
-  const M = pelleGuanto(), f = forma(tipo, opz), man = maniche(), sinistra = tipo === 'appoggio' ? lato > 0 : lato < 0, g = new T.Group(); g.position.set(x, y, z); g.scale.x = lato; parent.add(g); g.name = 'impugnatura in prima persona';
-  const mano = new T.Mesh(f.mano, M); g.add(mano); let indice = null; if (f.indice) { indice = new T.Mesh(f.indice, M); indice.position.copy(f.perno); g.add(indice); }
-  const av = new T.Mesh(man.avambraccio, M), om = new T.Mesh(man.omero, M), go = new T.Mesh(man.gomito, M); g.add(av, om, go);
+/* il braccio dietro a una mano: f.W il polso, f.dir da che parte va la mano */
+function braccio(g, M, f, sinistra) {
+  const man = maniche(); const av = new T.Mesh(man.avambraccio, M), om = new T.Mesh(man.omero, M), go = new T.Mesh(man.gomito, M); g.add(av, om, go);
   /* due ossa: la spalla sta nel corpo, il gomito in basso e in fuori. Se l'arma e' lontana il braccio si allunga un po' e basta */
   const BA = .30, BB = .275, dirP = f.dir.clone().negate();
   g.userData.segui = camera => {
@@ -134,6 +133,29 @@ export function presaArma(parent, x, y, z, tipo = 'stretta', lato = 1, _material
     // l'avambraccio parte dal polso; il primo tratto segue la mano
     d.subVectors(e, w); av.position.copy(w).addScaledVector(dirP, .002); av.scale.set(1, d.length(), 1); q0.setFromUnitVectors(Y, d.normalize()); av.quaternion.copy(q0); go.position.copy(e); d.subVectors(s, e); om.position.copy(e); om.scale.set(1, d.length(), 1); om.quaternion.copy(q1.setFromUnitVectors(Y, d.normalize()));
   };
+}
+
+/* ---- le due mani sulla pistola: scolpite a parte (mani/scolpisci-mani.mjs), arrivano in un file solo.
+   parte: 'destra' (impugna) | 'sinistra' (chiude davanti, e va a prendere il caricatore) ---- */
+let SCOLPITE = null;
+const scolpite = () => SCOLPITE ||= fetch(new URL('./mani/pistola.bin?v=2', import.meta.url)).then(r => { if (!r.ok) throw new Error('mani: ' + r.status); return r.arrayBuffer(); }).then(b => {
+  const h = new DataView(b).getUint32(0, true), F = {}; let o = 4 + h; const quattro = n => (n + 3) & ~3;
+  for (const q of JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, h)))) {
+    const ge = new T.BufferGeometry(), P = new Int16Array(b, o, q.n * 4), p = new Float32Array(q.n * 3); o += q.n * 8; for (let i = 0; i < q.n; i++) for (let k = 0; k < 3; k++) p[i * 3 + k] = P[i * 4 + k] / 32767 * .2;
+    const N = new Int8Array(b, o, q.n * 4); o += q.n * 4; const C = new Uint8Array(b, o, q.n * 4), c = new Float32Array(q.n * 3); o += q.n * 4; for (let i = 0; i < q.n; i++) for (let k = 0; k < 3; k++) c[i * 3 + k] = (C[i * 4 + k] / 255) ** 2;
+    const I = new Uint16Array(b, o, q.i); o += quattro(q.i * 2); ge.setAttribute('position', new T.BufferAttribute(p, 3)); ge.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(N, 4), 3, 0, true)); ge.setAttribute('color', new T.BufferAttribute(c, 3)); ge.setIndex(new T.BufferAttribute(I, 1)); F[q.nome] = ge;
+  } return F;
+}).catch(e => { SCOLPITE = null; console.warn(e.message); return {}; });
+const POLSI = { destra: [V(.030, -.074, .1121), V(.0005, .044, -.0828)], sinistra: [V(-.051, -.086, .1031), V(.0135, .042, -.0743)] };
+export function manoPistola(parent, x, y, z, parte) {
+  const M = pelleGuanto(), g = new T.Group(), sinistra = parte === 'sinistra'; g.position.set(x, y, z); parent.add(g); g.name = 'impugnatura in prima persona';
+  const mano = new T.Mesh(new T.BufferGeometry(), M); mano.visible = false; g.add(mano); scolpite().then(F => { if (F[parte]) { mano.geometry = F[parte]; mano.visible = true; } });
+  braccio(g, M, { W: POLSI[parte][0], dir: POLSI[parte][1].normalize() }, sinistra); g.userData.premi = () => { }; return g;
+}
+export function presaArma(parent, x, y, z, tipo = 'stretta', lato = 1, _materiale, opz = {}) {
+  const M = pelleGuanto(), f = forma(tipo, opz), sinistra = tipo === 'appoggio' ? lato > 0 : lato < 0, g = new T.Group(); g.position.set(x, y, z); g.scale.x = lato; parent.add(g); g.name = 'impugnatura in prima persona';
+  const mano = new T.Mesh(f.mano, M); g.add(mano); let indice = null; if (f.indice) { indice = new T.Mesh(f.indice, M); indice.position.copy(f.perno); g.add(indice); }
+  braccio(g, M, f, sinistra);
   g.userData.premi = t => { if (indice) { indice.rotation.y = .10 * t; indice.position.z = f.perno.z + .003 * t; } };
   return g;
 }
