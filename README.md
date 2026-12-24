@@ -868,6 +868,13 @@ Una tela sola passa da una schermata all'altra (`corridoio()` in `avvio.js`).
 scritta in caratteri (`liminal/porte.js`, una funzione per stanza in `SCENE`). Un clic e ci si cade dentro (`cadi()` in
 `avvio.js`). Con «riduci movimento» il corridoio sta fermo e si entra subito.
 
+**La mostra**: sotto le porte il corridoio continua, e scendendo si incontrano le otto sezioni del sito classico (`SALE` in
+`avvio.js`: ancora, titolo, riga). Ogni sezione è uno schermo appeso che si sbriciola in caratteri quando ci si passa dentro;
+«Entra» apre `sito.html` su quella sezione e «indietro» riporta nella stessa sala. Ai muri ci sono le illustrazioni. Le
+immagini sono due tavole in `liminal/mostra/` (piccole sul telefono), rifatte da `tools/mostra-liminal.py`: l'ordine degli
+schermi deve restare quello di `SALE`. In cima la tela del corridoio sta dentro `section.entra` (così si rimpicciolisce con
+la stanza rossa); scendendo passa nel `.fermo` di `.tratto` (`esplora()`).
+
 ### Lucidus: la luce
 
 `kaoss3d/lucidus-luce.js` è tutto quello che rende bello il labirinto senza aggiungere luci vere (stessa velocità di prima):

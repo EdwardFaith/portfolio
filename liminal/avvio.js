@@ -102,7 +102,7 @@
     '#liminal canvas.lm-corr{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none}' +
     '#liminal .lm-corr-box{position:absolute;inset:0;z-index:0;pointer-events:none}' +
     '#liminal .lm-corr-box .fermo{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}' +
-    '#liminal .lm-corr-box::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46vh;background:linear-gradient(transparent,#030303)}' +
+    '#liminal .tratto>.lm-corr-box::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46vh;background:linear-gradient(transparent,#030303)}' +
     '#liminal .marca{position:absolute;left:0;right:0;top:max(7vh,calc(env(safe-area-inset-top,0px) + 40px));z-index:4;pointer-events:none;font:200 min(15vw,24vh)/1 "Segoe UI",system-ui,sans-serif;letter-spacing:-.045em;color:#fff4e4;text-shadow:.014em 0 rgba(255,24,40,.75),-.014em 0 rgba(120,255,140,.4),0 0 .5em rgba(255,40,24,.5);animation:lmMarca 6.5s infinite;transition:opacity .4s}' +
     '#liminal .marca i{font-style:normal;color:#ff3b2b}' +
     '@keyframes lmMarca{0%,91%,95%,100%{transform:none;clip-path:none;opacity:1}92%{transform:translateX(-.05em) skewX(-9deg);clip-path:inset(0 0 48% 0)}93%{transform:translateX(.06em);clip-path:inset(38% 0 12% 0)}94%{transform:none;clip-path:none;opacity:.35}}' +
@@ -200,6 +200,45 @@
     '@media (max-width:900px){#liminal .lm-porte .scelte{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 30px;width:min(520px,88vw)}#liminal .lm-porte .scelta{flex-direction:initial;padding:0}#liminal .lm-porte .vano{max-height:46vh}#liminal .lm-porte .scelta .nm span{font-size:12px}}' +
     '@media (min-width:600px) and (max-height:560px){#liminal .lm-porte .scelte{grid-template-columns:repeat(4,minmax(0,1fr));width:min(700px,90vw)}#liminal .lm-porte .descr{font-size:11px}}' +
     '@media (prefers-reduced-motion:reduce){#liminal .lm-porte .anta,#liminal .lm-porte .scelta{transition:none}}';
+  /* LA MOSTRA: sotto le porte il corridoio continua, e ogni sezione del sito ti viene incontro su uno schermo appeso
+     (lo disegna liminal/corridoio.js). Qui stanno le parole, vere, e la porta per entrarci. `s` e' l'ancora in sito.html */
+  var SALE = [
+    { s: 'bio', t: 'Chi sono', k: 'Emanuele Baccigalupi', d: 'Nato a Carrara nel 2001. Teatro, musica e arti visive: suono e immagine fusi in esperienze immersive.' },
+    { s: 'kaoss', t: 'Radio KaOsS', k: 'serie di corti', d: 'Una radio per una generazione che non stringe niente. Edward Faith e Charles in onda.' },
+    { s: 'cosmo', t: 'Memorie del Cosmo', k: 'corto sperimentale', d: 'L\u2019utopia di un astronauta che ha ucciso Dio, dai frammenti di un universo in rovina.' },
+    { s: 'visual-ai', t: 'Visual & AI', k: 'video', d: 'Dodici visioni: Nadia, il Pagliaccio, Madama Morte, la Lettera di Dio.' },
+    { s: 'interattivo', t: 'Codice', k: 'giochi e codice', d: 'Giochi da attraversare: il Subconscio, Lucidus, i livelli con la webcam e il suono.' },
+    { s: 'illustrations', t: 'Illustrazioni', k: 'archivio', d: 'Quelle appese ai muri qui intorno: Protezione, Ricorda chi sei, Nascondi le mani.' },
+    { s: 'portfolio', t: 'Zona Larga', k: 'i file dell\u2019artista', d: 'Un computer lasciato acceso. Dentro, le cartelle vere.' },
+    { s: 'contact', t: 'Contatti', k: 'collaborazioni', d: 'Progetti multimediali, installazioni sonore, regia. Qualcuno risponde.' }
+  ];
+  var CSS_MOSTRA = '' +
+    '#liminal .tratto{position:relative}' +
+    '#liminal .mostra{position:relative;z-index:2}' +
+    '#liminal .sala{position:relative;height:165vh;height:165svh;--v:0}' +
+    '#liminal .sala .in{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;pointer-events:none}' +
+    '#liminal .sala .tx{position:absolute;top:50%;right:5vw;width:min(42vw,720px);text-align:left;opacity:var(--v);transform:translateY(calc(-50% + (1 - var(--v))*44px));visibility:hidden}' +
+    '#liminal .sala:nth-child(even) .tx{right:auto;left:5vw}' +
+    '#liminal .sala .tx::before{content:"";position:absolute;z-index:-1;inset:-90px -8vw;background:radial-gradient(closest-side,rgba(0,0,0,.82),rgba(0,0,0,.55) 55%,rgba(0,0,0,0))}' +
+    '#liminal .sala.su .tx{visibility:visible}' +
+    '#liminal .sala .k{display:flex;align-items:baseline;gap:16px;font:14px Consolas,"Lucida Console",monospace;letter-spacing:.06em;color:#f3e6d8;text-shadow:0 0 8px #000,0 0 3px #000}' +
+    '#liminal .sala .k b{font:700 clamp(26px,3vw,44px)/1 Consolas,"Lucida Console",monospace;color:#ff4a3a;text-shadow:0 0 18px rgba(255,40,24,.7),0 0 4px #000}' +
+    '#liminal .sala h2{margin:.12em 0 .22em -.04em;padding:0;font:200 clamp(50px,7.4vw,132px)/.9 "Segoe UI",system-ui,sans-serif;letter-spacing:-.045em;color:#fff6ea;text-transform:none;text-wrap:balance;text-shadow:.016em 0 rgba(255,24,40,.75),-.016em 0 rgba(120,255,140,.4),0 0 .28em rgba(0,0,0,.95),0 0 .08em #000}' +
+    '#liminal .sala p{margin:0 0 26px;max-width:32em;font:clamp(16px,1.35vw,20px)/1.5 "Segoe UI",system-ui,sans-serif;color:#f0e4d6;text-shadow:0 0 10px #000,0 0 4px #000,0 1px 2px #000}' +
+    '#liminal .sala a{display:inline-flex;align-items:center;gap:14px;pointer-events:auto;padding:15px 30px;font:600 17px "Segoe UI",system-ui,sans-serif;color:#fff6ea;text-decoration:none;background:rgba(150,16,12,.72);border:1px solid #ff4a3a;transition:background .25s,box-shadow .25s,transform .25s}' +
+    '#liminal .sala a:hover,#liminal .sala a:focus-visible{background:#d8281c;box-shadow:0 0 50px rgba(255,50,30,.65);outline:none;transform:translateX(6px)}' +
+    /* la piantina: i pallini di lato, per saltare da una sala all'altra */
+    '#liminal .piantina{position:fixed;right:14px;top:50%;z-index:43;display:flex;flex-direction:column;transform:translateY(-50%);opacity:0;pointer-events:none;transition:opacity .4s}' +
+    '#liminal .piantina.on{opacity:1;pointer-events:auto}' +
+    '#liminal .piantina button{position:relative;width:30px;height:30px;padding:0;background:none;border:0}' +
+    '#liminal .piantina button::before{content:"";position:absolute;left:11px;top:11px;width:8px;height:8px;background:#8b7f76;transition:transform .25s,background .25s}' +
+    '#liminal .piantina button.qui::before{background:#ff4a3a;transform:scaleX(1.9);box-shadow:0 0 14px #ff4a3a}' +
+    '#liminal .piantina button span{position:absolute;right:34px;top:4px;padding:2px 9px;white-space:nowrap;font:14px/1.5 "Segoe UI",system-ui,sans-serif;color:#fff6ea;background:rgba(0,0,0,.82);opacity:0;pointer-events:none;transition:opacity .2s}' +
+    '#liminal .piantina button:hover span,#liminal .piantina button:focus-visible span{opacity:1}#liminal .piantina button:focus-visible{outline:1px solid #ff4a3a}' +
+    '#liminal .lm-porte .avanti{margin:4px 0 0;padding:10px 20px;background:rgba(0,0,0,.6);border:0;font:15px "Segoe UI",system-ui,sans-serif;color:#fff0e2;text-shadow:0 0 8px #000}#liminal .lm-porte .avanti b{display:inline-block;color:#ff4a3a;margin-left:8px;animation:lmGiu 2.4s ease-in-out infinite}#liminal .lm-porte .avanti:hover{background:rgba(150,16,12,.7)}' +
+    '@media (max-width:900px){#liminal .sala .tx,#liminal .sala:nth-child(even) .tx{left:22px;right:22px;top:auto;bottom:max(64px,calc(env(safe-area-inset-bottom,0px) + 52px));width:auto;transform:translateY(calc((1 - var(--v))*36px))}#liminal .sala h2{font-size:min(17.5vw,96px)}#liminal .sala p{margin-bottom:18px}#liminal .piantina{right:0}}' +
+    '@media (max-height:560px) and (min-width:600px){#liminal .sala .tx,#liminal .sala:nth-child(even) .tx{bottom:auto;top:50%;transform:translateY(-50%);left:auto;right:7vw;width:46vw}#liminal .sala:nth-child(even) .tx{right:auto;left:5vw}#liminal .sala h2{font-size:min(8vw,19vh)}#liminal .sala p{font-size:14px;margin-bottom:12px}#liminal .sala a{padding:10px 22px}#liminal .piantina button{height:22px}}' +
+    '@media (prefers-reduced-motion:reduce){#liminal .sala .tx{transition:none}}';
   var CSS2 = '' +
     '#liminal.scorre{display:block;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;text-align:center}' +
     '#liminal.scorre::-webkit-scrollbar{display:none}' +
@@ -311,17 +350,18 @@
      alla scelta. Nell'indirizzo resta ?apri=classico / ?apri=desktop:
      ricaricando, si riapre li'.
      ============================================================ */
-  var TITOLO = document.title, dentro = null;
+  var TITOLO = document.title, dentro = null, salaLasciata = -1;
   /* #porte nell'indirizzo: si riapre liminal gia' sulle porte. «torna all'hub» invece torna all'occhio, in cima */
   var versoPorte = /[#&]porte\b/.test(location.hash);
   var DENTRO = { classico: 'sito.html', desktop: 'desktop/index.html?acceso' };
-  function apriDentro(chi, storia) {
+  function apriDentro(chi, storia, sezione) {
     if (dentro || !DENTRO[chi]) return;
+    salaLasciata = -1; SALE.forEach(function (q, k) { if (sezione && q.s === sezione) salaLasciata = k; });
     Array.prototype.forEach.call(L.querySelectorAll('.lm-schermo.va'), function (el) { el.click(); });   // lo spot si ferma
     var box = document.createElement('div'); box.id = 'lm-dentro';
     box.style.cssText = 'position:fixed;inset:0;z-index:2147483100;background:#000;opacity:0;transition:opacity .45s';
     var fr = document.createElement('iframe');
-    fr.src = BASE + DENTRO[chi];
+    fr.src = BASE + DENTRO[chi] + (sezione ? '#' + sezione : '');
     fr.title = chi === 'desktop' ? 'sito desktop' : 'sito classico';
     fr.setAttribute('allow', 'autoplay; fullscreen; clipboard-write; encrypted-media; picture-in-picture; accelerometer; gyroscope');
     fr.setAttribute('allowfullscreen', '');
@@ -347,7 +387,9 @@
     L.style.opacity = '1'; document.title = TITOLO;
     versoPorte = false;   // si torna all'occhio, in cima alla pagina
     scegli(); scatto();
-    try { L.scrollTop = 0; } catch (e) { /* niente */ }
+    // chi era entrato da una sala della mostra si ritrova li' davanti
+    var sa = salaLasciata >= 0 && L.querySelectorAll('.sala')[salaLasciata];
+    try { L.scrollTop = sa ? L.querySelector('.mostra').offsetTop + sa.offsetHeight * (salaLasciata + 0.42) : 0; } catch (e) { /* niente */ }
     d.box.style.opacity = '0';
     setTimeout(function () { try { d.fr.src = 'about:blank'; } catch (e) { /* niente */ } d.box.remove(); }, 470);
   }
@@ -537,7 +579,7 @@
     sottofondo();
     if (!document.getElementById('lm-css2')) {
       var st2 = document.createElement('style'); st2.id = 'lm-css2'; st2.textContent = CSS2; document.head.appendChild(st2);
-      var st3 = document.createElement('style'); st3.id = 'lm-css3'; st3.textContent = CSS_PORTE; document.head.appendChild(st3);
+      var st3 = document.createElement('style'); st3.id = 'lm-css3'; st3.textContent = CSS_PORTE + CSS_MOSTRA; document.head.appendChild(st3);
     }
     var co = '#bdb6aa', R = '#c4211c', B = '#e9e2d6';
     var ic = {
@@ -576,6 +618,7 @@
       '<div class="pops" aria-live="polite"></div>' +
       '<div class="pagina">' +
       /* 0 · le porte */
+      '<div class="tratto"><div class="lm-corr-box"><div class="fermo"></div></div>' +
       '<section class="entra"><div class="lm-corr-box"><div class="fermo"></div></div>' +   /* niente piu' foto dietro l'occhio */
       '<div class="stato" aria-hidden="true"><span>liminal.exe · sessione <b>0333</b></span><span class="orolo">--:--</span><span>: </span></div>' +
       '<div class="lm-cima">' +
@@ -586,9 +629,14 @@
       '<div class="lm-porte">' +
       '<p class="descr">' + DESCR + '<i>' + FIRMA + '</i></p><div class="sotto">non tutte le porte riportano qui</div>' +
       '<div class="scelte">' + PORTE.map(porta).join('') + '</div>' +
-      '<div class="piccolo">liminal.exe · motore liminal</div>' +
+      '<button type="button" class="avanti">oppure cammina, il corridoio continua<b>\u2193</b></button>' +
       '</div>' +
       '</section>' +
+      /* 1 · la mostra: le sezioni del sito, una sala per volta */
+      '<div class="mostra">' + SALE.map(function (q, k) {
+        return '<div class="sala"><div class="in"><div class="tx"><div class="k"><b>' + (k + 1) + '</b>' + q.k + '</div><h2>' + q.t.replace('&', '&amp;') + '</h2><p>' + q.d + '</p><a href="' + BASE + 'sito.html#' + q.s + '" data-s="' + q.s + '">Entra <i aria-hidden="true" style="font-style:normal">\u2192</i></a></div></div></div>';
+      }).join('') + '</div></div>' +
+      '<nav class="piantina" aria-label="le sale del corridoio">' + SALE.map(function (q, k) { return '<button type="button" data-k="' + k + '" aria-label="' + q.t + '"><span>' + q.t + '</span></button>'; }).join('') + '</nav>' +
       /* 4 · fra le porte e la storia: il buio. Nero pieno, sfumato sopra e sotto: la storia arriva dal nero, senza stacco */
       '<section class="buio" aria-hidden="true"></section>' +
       /* 5-9 · la storia, solo immagine: il ragno, la sagoma, il coniglio, il volo, la tela, il loop (liminal/storia.js) */
@@ -607,7 +655,30 @@
       '<div class="fonte">da <i>anche i conigli hanno le ali</i></div><div class="scritta">' + LIBRO[0] + '</div><div class="metri">corridoio · <b>14</b> m</div></div></section>' +
       '</div>';
 
-    corridoio(L.querySelector('.lm-corr-box .fermo'), 1, 0.56);
+    var tratto = L.querySelector('.tratto'), mostra = L.querySelector('.mostra'), sale = L.querySelectorAll('.sala'), piantina = L.querySelector('.piantina'), punti = piantina.querySelectorAll('button');
+    var corrSopra = L.querySelector('section.entra .fermo'), corrSotto = tratto.querySelector('.fermo');
+    corridoio(corrSopra, 1, 0.56); if (CORR) CORR.appendi(BASE);
+    var PASSI = 7;   // quanti metri di corridoio per ogni sala
+    /* dove sei nel corridoio, dato lo scorrimento; e lo schermo della sala in cui sei. In cima il corridoio sta dentro la
+       pagina (cosi' si rimpicciolisce nel monitor dell'inferno); appena si scende passa dietro a tutto il tratto */
+    function esplora(top, vh) {
+      var posto = top > vh * 0.2 ? corrSotto : corrSopra; if (CORR && CORR.el.parentNode !== posto) posto.appendChild(CORR.el);
+      var s0 = mostra.offsetTop, h = sale[0].offsetHeight, k = Math.floor((top - s0) / h), p = (top - s0) / h - k, stretto = innerWidth <= 900 && innerWidth < innerHeight;
+      var fermo = stretto ? 2.75 : 1.85, a = PASSI - fermo, dentroM = k >= 0 && k < sale.length;
+      function ease(x) { x = lim(x); return x * x * (3 - 2 * x); }
+      var m = top / vh * 7;
+      if (top >= s0) { var base = s0 / vh * 7; m = base + Math.min(k, sale.length) * PASSI; if (dentroM) m += p < 0.3 ? a * ease(p / 0.3) : p < 0.62 ? a + 0.12 * (p - 0.3) / 0.32 : a + 0.12 + (fermo - 0.12) * Math.pow((p - 0.62) / 0.38, 1.6); else m += (top - s0 - sale.length * h) / vh * 7; }
+      if (CORR) {
+        CORR.cammina(m); CORR.fuga(stretto && dentroM ? 0.4 : 0.56 - 0.12 * lim(top / vh));
+        CORR.lato(stretto || !dentroM ? 0 : (k % 2 ? 0.1 : -0.1) * ease(p / 0.25) * (1 - ease((p - 0.62) / 0.3)));   // il corridoio si scansa e lascia il posto alle parole
+        var n = k < 0 && top > s0 - vh * 0.6 ? 0 : k, z0 = s0 / vh * 7 + (n + 1) * PASSI;   // la prima si intravede gia' dalle porte
+        if (n >= 0 && n < sale.length) CORR.quadro({ n: n, z: z0, x: stretto ? 0 : (n % 2 ? 0.62 : -0.62), y: stretto ? 0.42 : 0.12, l: 0.98, rotto: k < 0 ? 0 : lim((p - 0.66) / 0.3), a: k < 0 ? 0.7 * lim((top - s0 + vh * 0.6) / (vh * 0.6)) : n ? 0.15 + 0.85 * lim(p / 0.12) : 0.7 + 0.3 * lim(p / 0.12) });
+        else CORR.quadro(null);
+      }
+      for (var i = 0; i < sale.length; i++) { var v = i === k ? Math.min(ease((p - 0.17) / 0.12), 1 - ease((p - 0.63) / 0.1)) : 0; if (sale[i].__v === v) continue; sale[i].__v = v; sale[i].style.setProperty('--v', v.toFixed(3)); sale[i].classList.toggle('su', v > 0.01); punti[i].classList.toggle('qui', i === k); }
+      piantina.classList.toggle('on', top > s0 - vh * 0.3 && top < s0 + sale.length * h);
+    }
+    function vaiSala(k) { L.scrollTo({ top: mostra.offsetTop + sale[0].offsetHeight * (k + 0.42), behavior: calmo ? 'auto' : 'smooth' }); }
     Array.prototype.forEach.call(L.querySelectorAll('.lm-porte .scelta'), function (b) {
       if (!window.LiminalPorte) return;
       var d = window.LiminalPorte.dipingi(b.querySelector('canvas'), b.dataset.v), v = function () { if (!calmo) d.viva(true); b.classList.add('qui'); }, f = function () { d.viva(false); b.classList.remove('qui'); };
@@ -631,11 +702,20 @@
       if (b) {
         cadi(b); return;
       }
+      var a = e.target.closest('.sala a'); if (a) { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); attraversa(a.dataset.s); return; }
+      if (e.target.closest('.avanti')) { vaiSala(0); return; }
+      var pu = e.target.closest('.piantina button'); if (pu) { vaiSala(+pu.dataset.k); return; }
       // un clic in un punto qualsiasi (non sull'occhio, non su un tasto): si scende alle porte
       if (e.fuoriOcchio || !e.target.closest('button,a,input,.pop,.lm-schermo,.inf-suono,.crollo')) allePorte();
     });
     /* ci si cade dentro: la porta si spalanca, la pagina le va incontro, buio, e sei di la' */
     var cadendo = false;
+    // dalla mostra: di corsa dentro lo schermo, e di la' c'e' quella sezione del sito
+    function attraversa(s) {
+      if (cadendo) return; if (calmo) { vai('classico', s); return; }
+      cadendo = true; var velo = document.createElement('div'); velo.style.cssText = 'position:fixed;inset:0;z-index:48;background:#000;opacity:0;transition:opacity .3s .35s;pointer-events:none'; L.appendChild(velo); void velo.offsetWidth;
+      if (CORR) CORR.corri(0.9); velo.style.opacity = '1'; setTimeout(function () { vai('classico', s); }, 680); setTimeout(function () { cadendo = false; velo.remove(); }, 1700);
+    }
     function cadi(b) {
       if (cadendo) return; var v = b.dataset.v, lp = L.querySelector('.lm-porte'), va = b.querySelector('.vano');
       if (calmo || !va) { vai(v); return; }
@@ -669,7 +749,7 @@
       try { if (location.hash) history.replaceState(history.state, '', location.pathname + location.search); } catch (er) { /* niente */ }
       setTimeout(function () { allePorte(true); }, 60);
     }
-    function vai(v) {
+    function vai(v, sezione) {
       if (inferno) inferno.ferma();
       if (storia) storia.ferma();
       try { sessionStorage.setItem(CHIAVE, '1'); } catch (er) { /* niente */ }
@@ -677,7 +757,7 @@
       if (v === 'gioco') { location.href = BASE + 'museo.html'; return; }
       if (v === 'tre') { location.href = BASE + 'radio-kaoss.html?stanza=corridoio'; return; }
       // il sito classico e il desktop: si aprono qui sopra, senza cambiare pagina (la musica continua)
-      apriDentro(v === 'desktop' ? 'desktop' : 'classico', 'nuova');
+      apriDentro(v === 'desktop' ? 'desktop' : 'classico', 'nuova', sezione);
     }
 
     /* ---- le finestre d'errore ---- */
@@ -843,7 +923,7 @@
       if (!L.contains(corr)) return;   // gestore di un liminal vecchio (prima del sito classico): non tocca niente
       inCoda = false;
       var vh = L.clientHeight, top = giro09(L.scrollTop, vh), max = L.scrollHeight - vh;
-      var buioSez = L.querySelector('section.buio'), ini = Math.max(vh * 0.35, entraSez.offsetHeight + (buioSez ? buioSez.offsetHeight * 0.6 : 0) - vh * 0.65);   // il guasto comincia oltre le porte
+      var buioSez = L.querySelector('section.buio'), ini = Math.max(vh * 0.35, tratto.offsetHeight + (buioSez ? buioSez.offsetHeight * 0.6 : 0) - vh * 0.65);   // il guasto comincia oltre le porte
       C = lim((top - ini) / Math.max(1, max - ini) + cicli * 0.12);
       // la 10 (il bambino e il sole) si guarda pulita: il guasto si placa, e torna dopo
       var s10 = L.querySelector('section.st[data-n="10"]');
@@ -851,7 +931,7 @@
       if (in10) C = Math.min(C, 0.1);
       L.classList.toggle('lm-dipinto', !!in10);   // la 10 e' dipinta: niente righe del monitor sopra
       if (inferno) inferno.scorri(top, C);
-      if (CORR) { CORR.cammina(top / vh * 7); CORR.fuga(0.56 - 0.12 * lim(top / vh)); }   // scendere e' camminare nel corridoio
+esplora(top, vh);   // scendere e' camminare nel corridoio
       pagina.style.setProperty('--c', C.toFixed(3));
       // la diagnostica si scrive scendendo (in fondo, sotto la storia)
       var pdg = lim((top - diag.offsetTop) / Math.max(1, diag.offsetHeight - vh)), pd = lim(pdg / 0.8);
