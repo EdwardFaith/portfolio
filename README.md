@@ -856,24 +856,17 @@ rimescola e si continua.
 
 
 
-### liminal.exe: il corridoio e le porte vere
+### liminal.exe: il corridoio e i quattro siti
 
-Dietro l'accensione, l'accesso, l'occhio e le porte c'è **un corridoio che non finisce** (`liminal/corridoio.js`): muri
-scritti in caratteri, neon che saltano, pavimento bagnato che riflette, porte socchiuse con qualcuno dentro, e ogni tanto una
-sagoma ferma che sparisce se ti avvicini. Segue il cursore e, scendendo nella pagina, ci si cammina. È un solo shader WebGL
-senza librerie; se il dispositivo fatica si disegna più in piccolo, se WebGL non c'è la pagina resta nera come prima.
-Una tela sola passa da una schermata all'altra (`corridoio()` in `avvio.js`).
+Dopo l'accesso c'è **una schermata sola**: l'occhio (si tocca, parte lo spot), la scritta e **quattro grandi tasti**, uno per
+sito, con la foto vera di quel sito (`liminal/siti/*.webp`, 640×800; la lista è `PORTE`, lo stile `CSS_PORTE` in `avvio.js`).
+L'aria fra occhio, scritta e tasti è una misura sola, `--aria` in `.lm-prima`. Toccandone uno ci si vola dentro (`cadi()`).
+Scendendo si arriva alle animazioni della storia. Se nessuno tocca niente per 15 secondi la camera si allontana (`inferno.js`).
 
-**Le quattro scelte sono porte**: socchiuse, con la luce che esce; passandoci sopra si aprono e dietro si vede la stanza
-scritta in caratteri (`liminal/porte.js`, una funzione per stanza in `SCENE`). Un clic e ci si cade dentro (`cadi()` in
-`avvio.js`). Con «riduci movimento» il corridoio sta fermo e si entra subito.
-
-**La mostra**: sotto le porte il corridoio continua, e scendendo si incontrano le otto sezioni del sito classico (`SALE` in
-`avvio.js`: ancora, titolo, riga). Ogni sezione è uno schermo appeso che si sbriciola in caratteri quando ci si passa dentro;
-«Entra» apre `sito.html` su quella sezione e «indietro» riporta nella stessa sala. Ai muri ci sono le illustrazioni. Le
-immagini sono due tavole in `liminal/mostra/` (piccole sul telefono), rifatte da `tools/mostra-liminal.py`: l'ordine degli
-schermi deve restare quello di `SALE`. In cima la tela del corridoio sta dentro `section.entra` (così si rimpicciolisce con
-la stanza rossa); scendendo passa nel `.fermo` di `.tratto` (`esplora()`).
+Dietro c'è **il corridoio coi disegni appesi**, in cui si cammina senza fermarsi: è un filmato di 16 secondi che si richiude
+su se stesso (`liminal/corridoio-largo.mp4` 2 MB, `corridoio-alto.mp4` 1 MB per il telefono in piedi), quindi il dispositivo
+non calcola niente. Con «riduci movimento», o se il filmato non parte, resta la prima immagine. Per rifarlo (altri disegni,
+altra luce): `tools/corridoio-forgia/` (`quadri.py`, poi `forgia.cjs largo` e `alto`, poi `monta.sh`).
 
 ### Lucidus: la luce
 

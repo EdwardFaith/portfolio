@@ -801,7 +801,7 @@
       var ora = performance.now();
       if (vista) { if (ora - Math.max(ultimaAzione, ultimoMoto) > 20000) vaiA(1, 6500); return; }
       if (ora - tAvvio < 1700 || (!viva3 && ora - tAvvio < 7000)) return;   // prima arriva la stanza (al massimo sette secondi)
-      if (!ultimaAzione || ora - ultimaAzione > 5000) vaiA(1, 5600);
+      if (ora - Math.max(ultimaAzione, tAvvio, ultimoMoto || 0) > 15000) vaiA(1, 5600);   // davanti ci sono i quattro siti: si lascia il tempo di scegliere
     }, 300);
     applica();
 

@@ -1,0 +1,2 @@
+Le quattro porte di liminal.exe (porte.js) e la mostra delle otto sezioni (avvio-con-la-mostra.js, schermi-2048.webp).
+Tolte: ora davanti al corridoio ci sono quattro tasti con la foto dei siti (CSS_PORTE e PORTE in liminal/avvio.js).
