@@ -28,13 +28,13 @@
     hub:           { luce: 1.35, lucido: 0.62, alone: 0.50, ombra: [1.02, 0.90, 0.96], chiaro: [1.06, 1.00, 0.93] },
     bio:           { luce: 1.5, lucido: 0.70, alone: 0.50, ombra: [0.86, 1.00, 1.06], chiaro: [1.08, 1.01, 0.90] },
     interattivo:   { luce: 1.3, lucido: 0.80, alone: 0.60, ombra: [1.06, 0.92, 1.00], chiaro: [1.05, 1.00, 0.95] },
-    kaoss:         { lucido: 0.70, alone: 0.60, ombra: [1.05, 0.88, 0.92], chiaro: [1.05, 1.00, 0.94] },
+    kaoss:         { luce: 1.35, lucido: 0.75, alone: 0.60, ombra: [1.04, 0.95, 1.00], chiaro: [1.06, 1.00, 0.93] },
     materiali:     { luce: 1.15, lucido: 0.50, alone: 0.50, ombra: [0.94, 0.98, 1.06], chiaro: [1.07, 1.01, 0.90] },
     visual:        { luce: 0.70, lucido: 0.45, alone: 0.50, ombra: [1.00, 0.92, 1.04], chiaro: [1.04, 1.00, 0.95] },
     illustrazioni: { luce: 0.45, lucido: 0.70, alone: 0.45, ombra: [0.98, 0.97, 1.02], chiaro: [1.04, 1.01, 0.95] },
     zona:          { lucido: 0.80, alone: 0.60, ombra: [0.92, 0.98, 1.08], chiaro: [1.02, 1.01, 0.98] },
     lucidus:       { lucido: 0.45, alone: 0.75, ombra: [0.92, 1.02, 0.98], chiaro: [1.03, 1.02, 0.97] },
-    cosmo:         { lucido: 0.36, alone: 0.80, ombra: [0.98, 0.94, 1.08], chiaro: [1.05, 1.00, 0.95] },
+    cosmo:         { luce: 1.0, lucido: 0.60, alone: 0.55, ombra: [0.98, 0.94, 1.08], chiaro: [1.05, 1.00, 0.95] },
     soffitta:      { lucido: 0.00, alone: 0.70, ombra: [1.02, 0.96, 0.96], chiaro: [1.06, 1.00, 0.92] },
     altro:         { lucido: 0.00, alone: 0.60, ombra: [1, 1, 1], chiaro: [1, 1, 1] }
   };
@@ -46,6 +46,7 @@
 
   /* ---- i pezzi di fondale -------------------------------------- */
   var PEZZO = 640, tele = {}, fila = [], TANTI = 9;
+  /* pitt.vetro: i pezzi restano trasparenti dove non si dipinge */
   function fondo(ctx, room, cam, nome, pittore) {
     var k = 1; try { k = ctx.getTransform().a; } catch (e) { }
     var s = Math.max(0.4, Math.min(1.35, Math.ceil(k * 8) / 8));
@@ -55,7 +56,7 @@
       if (!c) {
         c = document.createElement("canvas");
         c.width = Math.round((PEZZO + 2) * s); c.height = Math.round(H * s);
-        var g = c.getContext("2d", { alpha: false });
+        var g = c.getContext("2d", { alpha: !!pittore.vetro });
         g.scale(s, s); g.translate(-i * PEZZO, 0);
         pittore(g, room, i * PEZZO - 4, (i + 1) * PEZZO + 6);
         tele[kk] = c; fila.push(kk);
@@ -64,6 +65,34 @@
       ctx.drawImage(c, i * PEZZO, 0, c.width / s, c.height / s);
     }
   }
+  /* un quadro solo, grande, dipinto una volta: cieli lontani e insegne */
+  function tela(ctx, nome, w, h, pittore) {
+    var k = 1; try { k = ctx.getTransform().a; } catch (e) { }
+    var s = Math.max(0.4, Math.min(1.2, Math.ceil(k * 8) / 8)), kk = "tela:" + nome + ":" + s + ":" + w, c = tele[kk];
+    if (!c) {
+      c = tele[kk] = document.createElement("canvas"); c.width = Math.round(w * s); c.height = Math.round(h * s);
+      var g = c.getContext("2d"); g.scale(s, s); pittore(g, w, h);
+    }
+    return c;
+  }
+  /* quando si cambia stanza, i quadri grandi dell'altra si buttano */
+  B.butta = function (pre) { for (var k in tele) if (k.indexOf("tela:" + pre) === 0) { tele[k].width = 0; delete tele[k]; } };
+  /* un alone di luce: il disegno sfumato si fa una volta per colore e poi
+     si incolla grande quanto serve (sfumarlo ogni volta costa molto) */
+  var aloni = {};
+  function luce(ctx, x, y, r, c, a) {
+    var s = aloni[c];
+    if (!s) {
+      s = aloni[c] = document.createElement("canvas"); s.width = s.height = 128;
+      var g = s.getContext("2d"), gr = g.createRadialGradient(64, 64, 1, 64, 64, 64);
+      gr.addColorStop(0, M.SCENE.rgba(c, 1)); gr.addColorStop(0.45, M.SCENE.rgba(c, 0.32)); gr.addColorStop(1, M.SCENE.rgba(c, 0));
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    }
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.max(0, Math.min(1, a)); ctx.drawImage(s, x - r, y - r, r * 2, r * 2); ctx.restore();
+  }
+  B.luce = luce;
+  B.fondo = fondo; B.tela = tela;
+  B.attrezzi = { hash: hash, rr: rr, tocca: tocca, chiazze: chiazze };
   B.svuota = function () { for (var k in tele) tele[k].width = 0; tele = {}; fila = []; };
 
   /* una cosa che sta a x, larga w: si dipinge solo se tocca il pezzo */

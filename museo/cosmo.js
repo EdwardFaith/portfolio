@@ -812,13 +812,13 @@ function panelPc() {
     var cityEnd = Math.min(x1 + 40, g.shipIn);
 
     if (x0 < g.shipIn) {
-      skyCity(ctx, g, t, x0, cityEnd, H);
-      cityGround(ctx, g, t, x0, cityEnd, H);
+      M.CIELI.citta(ctx, room, t, cam);
       /* le margherite stanno sulla strada, quindi prima dei mobili */
       for (i = 0; i < g.daisies.length; i++) {
         var d = g.daisies[i];
         if (d.x + 320 < x0 || d.x - 320 > cityEnd) continue;
         deadDaisy(ctx, d, t);
+        M.CIELI.lucciole(ctx, d, t);
       }
       /* la strada comincia con quello che resta del museo: il muro, il
          buco della porta, e la luce del corridoio che esce di là */
@@ -826,10 +826,10 @@ function panelPc() {
       if (x1 > 380 && x0 < 1320) deskScene(ctx, g, t);
       if (x1 > 1400 && x0 < 1940) pcScene(ctx, g, t);
       if (x1 > 1930 && x0 < 2600) projScene(ctx, g, t);
-      if (x1 > 2960) rocketScene(ctx, g, t);
+      if (x1 > 2960) { rocketScene(ctx, g, t); M.CIELI.vapore(ctx, t); }
       M.SCENE.dust(ctx, { x: x0 - 40, y: -160, w: Math.min(x1, g.shipIn) - x0 + 80, h: f + 220 }, 0.055, t);
     }
-    if (x1 > g.shipIn) shipScene(ctx, g, t, Math.max(x0, g.shipIn - 2), x1, H);
+    if (x1 > g.shipIn) shipScene(ctx, g, t, Math.max(x0, g.shipIn - 2), x1, room, cam);
   };
 
   /* ---- da dove si è entrati: il muro del museo ------------------
@@ -844,16 +844,16 @@ function panelPc() {
 
     /* il muro: mattoni avanzati, e sopra il cielo */
     var wg = ctx.createLinearGradient(0, top, 0, f);
-    wg.addColorStop(0, "#262023");
-    wg.addColorStop(0.55, "#1a1617");
-    wg.addColorStop(1, "#0f0d0d");
+    wg.addColorStop(0, "#3a2c38");
+    wg.addColorStop(0.55, "#2a2030");
+    wg.addColorStop(1, "#1a1422");
     ctx.fillStyle = wg;
     ctx.fillRect(-40, top, W + 40, f - top);
     for (row = 0; row < 15; row++) {
       for (col = 0; col < 7; col++) {
         var bx = -40 + col * 46 + (row % 2 ? 23 : 0), by = top + row * 32;
         var v = S.rand(row * 11 + col * 3);
-        ctx.fillStyle = S.rgba(v > 0.62 ? "#312a2b" : "#221d1e", 0.85);
+        ctx.fillStyle = S.rgba(v > 0.62 ? "#6a4c50" : "#533c48", 0.95);
         ctx.fillRect(bx + 1.5, by + 1.5, 43, 29);
         if (v > 0.86) {
           /* il mattone che manca */
@@ -916,188 +916,6 @@ function panelPc() {
     ctx.fillRect(dx - 16, dy - 4, dw + 32, 4);
     S.paint(ctx, "3", dx + dw / 2, dy - 30, 20, "rgba(206,192,164,0.28)",
       { align: "center", drip: false, weight: 600 });
-  }
-
-  /* ---- il cielo: non è un tramonto, è il colore che resta -------- */
-  function skyCity(ctx, g, t, x0, x1, H) {
-    var S = M.SCENE, f = g.f, i;
-    var L = x0 - 320, R = x1 + 320, WW = R - L;
-
-    var sky = ctx.createLinearGradient(0, -260, 0, f);
-    sky.addColorStop(0, "#07080e");
-    sky.addColorStop(0.36, "#181019");
-    sky.addColorStop(0.66, "#3a2018");
-    sky.addColorStop(0.88, "#6d3a1e");
-    sky.addColorStop(1, "#8e4c23");
-    ctx.fillStyle = sky;
-    ctx.fillRect(L, -280, WW, f + 280);
-
-    /* le stelle superstiti: poche, e qualcuna è un detrito che brucia */
-    for (i = 0; i < 150; i++) {
-      var sx = L + S.rr(i * 2.7, 0, WW);
-      var sy = -240 + S.rr(i * 5.3, 0, f * 0.74);
-      var sa = 0.10 + S.rand(i * 1.9) * 0.5;
-      var tw = 0.55 + 0.45 * Math.sin(t * (0.5 + S.rand(i) * 2.2) + i);
-      var big = i % 9 === 0;
-      ctx.fillStyle = S.rgba(big ? "#ffd9a8" : "#e8eef6", sa * tw);
-      ctx.fillRect(sx, sy, big ? 2.2 : 1.2, big ? 2.2 : 1.2);
-      if (big && S.rand(i * 3.3) > 0.72) {
-        /* la scia: qualcosa è caduto, e sta ancora cadendo */
-        var sl = 12 + S.rand(i) * 40;
-        ctx.strokeStyle = S.rgba("#ffcf9a", 0.10 * tw);
-        ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - sl * 0.4, sy - sl); ctx.stroke();
-      }
-    }
-
-    /* la luna rotta: le manca un pezzo, e quel pezzo non torna */
-    var mx = L + WW * 0.62, my = f * 0.20, mr = 86;
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(mx, my, mr, 0, 6.3);
-    ctx.arc(mx + mr * 0.62, my - mr * 0.42, mr * 0.80, 0, 6.3, true);
-    ctx.closePath();
-    var mg = ctx.createLinearGradient(mx - mr, my - mr, mx + mr, my + mr);
-    mg.addColorStop(0, "rgba(232,226,210,0.85)");
-    mg.addColorStop(1, "rgba(158,146,124,0.55)");
-    ctx.fillStyle = mg;
-    ctx.fill();
-    ctx.restore();
-    /* i crateri, e la crepa che l'ha spaccata */
-    for (i = 0; i < 7; i++) {
-      var cx2 = mx + S.rr(i * 4.1, -mr * 0.55, mr * 0.2);
-      var cy2 = my + S.rr(i * 6.7, -mr * 0.5, mr * 0.5);
-      ctx.fillStyle = "rgba(96,88,74," + (0.12 + S.rand(i) * 0.16) + ")";
-      ctx.beginPath(); ctx.arc(cx2, cy2, 5 + S.rand(i * 2) * 13, 0, 6.3); ctx.fill();
-    }
-    ctx.strokeStyle = "rgba(40,34,30,0.55)";
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(mx - mr * 0.2, my - mr * 0.8);
-    ctx.lineTo(mx - mr * 0.05, my - mr * 0.2);
-    ctx.lineTo(mx - mr * 0.25, my + mr * 0.1);
-    ctx.lineTo(mx - mr * 0.1, my + mr * 0.7);
-    ctx.stroke();
-
-    skyline(ctx, g, t, L, R);
-  }
-  /* ---- il profilo: i palazzi senza tetti, in tre profondità ------ */
-  function skyline(ctx, g, t, L, R) {
-    var S = M.SCENE, f = g.f, band, i, c, r, x, step, n, base, top, bw, bh;
-    var tones = ["#191419", "#100d12", "#08070a"];
-    var hs = [0.50, 0.38, 0.27];
-
-    for (band = 0; band < 3; band++) {
-      step = 168 - band * 30;
-      base = f - 26 + band * 24;
-      for (x = Math.floor(L / step) * step - step; x < R + step; x += step) {
-        n = Math.abs(Math.round(x / step)) + band * 131;
-        var r1 = S.rand(n * 1.7), r2 = S.rand(n * 3.1), r3 = S.rand(n * 5.9);
-        bw = step * (0.66 + r1 * 0.52);
-        bh = f * hs[band] * (0.42 + r2 * 1.05);
-        top = base - bh;
-        /* il palazzo: la cima è rotta, e rotta male */
-        var segs = 4 + Math.floor(r3 * 4);
-        ctx.beginPath();
-        ctx.moveTo(x, base);
-        ctx.lineTo(x, top + bh * 0.14);
-        for (i = 1; i <= segs; i++) {
-          var px = x + bw * (i / segs);
-          var jag = S.rr(n * 9 + i, 0, bh * 0.24);
-          ctx.lineTo(px, top + (S.rand(n + i * 3) > 0.45 ? jag : jag * 0.15));
-        }
-        ctx.lineTo(x + bw, base);
-        ctx.closePath();
-        ctx.fillStyle = tones[band];
-        ctx.fill();
-        /* qualche finestra che non si è spenta: là dentro c'è ancora qualcuno */
-        var cols = Math.max(1, Math.floor(bw / 26));
-        var rows = Math.max(1, Math.floor(bh / 34));
-        for (c = 0; c < cols; c++) {
-          for (r = 0; r < rows; r++) {
-            var wseed = n * 13 + c * 7 + r * 3;
-            if (S.rand(wseed) < 0.90) continue;
-            var wx = x + 9 + c * (bw - 14) / cols;
-            var wy = top + bh * 0.22 + r * (bh * 0.66) / rows;
-            var fl = 0.35 + 0.65 * Math.abs(Math.sin(t * 0.7 + wseed));
-            ctx.fillStyle = S.rgba(band === 0 ? "#ffb96a" : "#ff9c4a", 0.08 + 0.20 * fl);
-            ctx.fillRect(wx, wy, 4, 6);
-          }
-        }
-      }
-    }
-    /* l'incendio in fondo: la città brucia ancora, da qualche parte */
-    var fx = L + (R - L) * 0.28;
-    var fg = ctx.createRadialGradient(fx, f - 40, 4, fx, f - 40, 460);
-    fg.addColorStop(0, "rgba(255,138,58,0.20)");
-    fg.addColorStop(0.42, "rgba(196,78,30,0.075)");
-    fg.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = fg;
-    ctx.fillRect(L, f - 460, R - L, 500);
-    /* il fumo: due colonne storte, che non arrivano in cima */
-    for (i = 0; i < 2; i++) {
-      var sx = fx + (i ? 210 : -150);
-      var sg = ctx.createLinearGradient(sx, f - 40, sx + 60, f - 400);
-      sg.addColorStop(0, "rgba(52,42,38,0.34)");
-      sg.addColorStop(0.55, "rgba(38,30,28,0.20)");
-      sg.addColorStop(1, "rgba(20,16,16,0)");
-      ctx.fillStyle = sg;
-      ctx.beginPath();
-      ctx.moveTo(sx - 34, f - 30);
-      ctx.lineTo(sx - 8, f - 400);
-      ctx.lineTo(sx + 46, f - 400);
-      ctx.lineTo(sx + 30, f - 30);
-      ctx.closePath();
-      ctx.fill();
-    }
-  }
-  /* ---- l'asfalto: crepe, calcinacci, e la riga di mezzeria ------- */
-  function cityGround(ctx, g, t, x0, x1, H) {
-    var S = M.SCENE, f = g.f, i, k;
-    var L = x0 - 220, R = x1 + 120, WW = R - L;
-
-    ctx.fillStyle = "#0d0b0b";
-    ctx.fillRect(L, f, WW, H - f + 260);
-    var gr = ctx.createLinearGradient(0, f, 0, f + 320);
-    gr.addColorStop(0, "rgba(76,64,54,0.55)");
-    gr.addColorStop(0.32, "rgba(46,38,33,0.34)");
-    gr.addColorStop(1, "rgba(10,8,8,0)");
-    ctx.fillStyle = gr;
-    ctx.fillRect(L, f, WW, 320);
-    /* l'incendio si riflette sull'asfalto, appena */
-    ctx.fillStyle = S.rgba("#ff8a3a", 0.05);
-    ctx.fillRect(L, f, WW, 3);
-
-    /* la mezzeria: tratteggiata, sfondata dove sono caduti i palazzi */
-    for (i = 0; i < Math.ceil(WW / 130); i++) {
-      var lx = L + i * 130;
-      if (S.rand(i * 3.7 + Math.round(x0 / 130)) < 0.30) continue;
-      ctx.fillStyle = "rgba(196,180,132,0.15)";
-      ctx.fillRect(lx, f + 26, 62, 7);
-    }
-    /* le crepe */
-    for (i = 0; i < Math.ceil(WW / 300); i++) {
-      var cx = L + i * 300 + S.rr(i * 5.1, 0, 220);
-      S.crack(ctx, cx, f + 6, 80 + S.rand(i) * 90, i * 3 + 1, "#1b1a1c");
-    }
-    /* i calcinacci: sassi, un pezzo di cornicione, e la polvere */
-    for (i = 0; i < Math.ceil(WW / 240); i++) {
-      var rx = L + i * 240 + S.rr(i * 9.3, -60, 120);
-      var rn = 3 + Math.floor(S.rand(i * 2.3) * 5);
-      for (k = 0; k < rn; k++) {
-        var bx = rx + S.rr(i * 11 + k, -30, 50);
-        var by = f + 4 + S.rr(i * 13 + k, 0, 26);
-        var bs = 3 + S.rand(i * 7 + k) * 9;
-        ctx.fillStyle = "rgba(58,52,46," + (0.5 + S.rand(k + i) * 0.4) + ")";
-        ctx.beginPath();
-        ctx.moveTo(bx, by);
-        ctx.lineTo(bx + bs, by - bs * 0.5);
-        ctx.lineTo(bx + bs * 1.3, by + bs * 0.35);
-        ctx.lineTo(bx + bs * 0.2, by + bs * 0.6);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
   }
 
   /* ---- la margherita morta: sdraiata, grande, a faccia in giù -----
@@ -1181,37 +999,9 @@ function panelPc() {
      ============================================================ */
   function deskScene(ctx, g, t) {
     var S = M.SCENE, f = g.f, d = g.desk, i;
-    var wx = 470, ww = 880, wy = f - 470;
 
-    /* il muro dietro: un pezzo di palazzo rimasto in piedi */
-    ctx.fillStyle = "#221d1b";
-    ctx.fillRect(wx, wy, ww, f - wy);
-    var wg = ctx.createLinearGradient(0, wy, 0, f);
-    wg.addColorStop(0, "rgba(64,54,48,0.42)");
-    wg.addColorStop(0.5, "rgba(30,25,23,0.20)");
-    wg.addColorStop(1, "rgba(10,8,8,0.55)");
-    ctx.fillStyle = wg;
-    ctx.fillRect(wx, wy, ww, f - wy);
-    /* i mattoni e l'intonaco che è caduto a chiazze */
-    for (i = 0; i < 9; i++) {
-      var bx = wx + S.rr(i * 3.1, 0, ww - 120);
-      var by = wy + S.rr(i * 5.7, 10, f - wy - 60);
-      var bw2 = 40 + S.rand(i * 2.2) * 90, bh2 = 26 + S.rand(i * 4.4) * 60;
-      ctx.fillStyle = "rgba(18,14,13," + (0.30 + S.rand(i) * 0.30) + ")";
-      ctx.beginPath();
-      ctx.moveTo(bx, by);
-      ctx.lineTo(bx + bw2, by - 6);
-      ctx.lineTo(bx + bw2 * 0.9, by + bh2);
-      ctx.lineTo(bx + 8, by + bh2 * 0.8);
-      ctx.closePath();
-      ctx.fill();
-    }
-    S.crack(ctx, wx + 210, wy + 30, 150, 4, "#0e0c0b");
-    S.crack(ctx, wx + 640, wy + 90, 120, 9, "#0e0c0b");
-
-    /* il robot: seduto, con la testa sopra il piano della scrivania */
-    S.guide(ctx, g.robot.x, f, "robot", t, { seed: 7, s: 1.14 });
-    robotOff(ctx, g, t);
+    /* il robot: seduto, col televisore sopra il piano della scrivania */
+    M.CIELI.robot(ctx, g.robot.x, d.y + 14, t, awake());
 
     /* ---- la scrivania: ferro, cassetti, e la targhetta ------ */
     ctx.fillStyle = "rgba(0,0,0,0.42)";
@@ -1328,74 +1118,6 @@ function panelPc() {
     dg.addColorStop(1, "rgba(180,170,150,0)");
     ctx.fillStyle = dg;
     ctx.fillRect(d.x, d.y, d.w, 20);
-  }
-  /* ---- la faccia del robot: la visiera, e cosa c'è dentro -------- */
-  function robotOff(ctx, g, t) {
-    var S = M.SCENE, f = g.f, sc = 1.14;
-    var hx = g.robot.x + 0.23, hy = f - 173 + 0.17, r = 13 * sc;
-    var on = awake();
-
-    if (on) {
-      /* riacceso: l'alone, e due occhi che non guardano niente */
-      var gl = ctx.createRadialGradient(hx, hy, 2, hx, hy, r * 5);
-      gl.addColorStop(0, "rgba(126,226,196,0.20)");
-      gl.addColorStop(0.45, "rgba(96,200,180,0.06)");
-      gl.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = gl;
-      ctx.beginPath(); ctx.arc(hx, hy, r * 5, 0, 6.3); ctx.fill();
-
-      visor(ctx, hx, hy, r, "#08120f", 0.10);
-      var breathe = 0.55 + 0.45 * Math.sin(t * 1.5);
-      ctx.fillStyle = S.rgba("#8ff0d4", 0.35 + 0.5 * breathe);
-      ctx.fillRect(hx - r * 0.44, hy - r * 0.10, r * 0.26, r * 0.16);
-      ctx.fillRect(hx + r * 0.18, hy - r * 0.10, r * 0.26, r * 0.16);
-      /* il led sotto la visiera: adesso è verde, e batte piano */
-      ctx.fillStyle = S.rgba("#7de2b8", 0.35 + 0.55 * breathe);
-      ctx.beginPath(); ctx.arc(hx, hy + r * 0.52, 2.1, 0, 6.3); ctx.fill();
-      return;
-    }
-
-    /* spento: il cavo di ricarica è staccato, e buttato per terra */
-    ctx.strokeStyle = "rgba(12,14,16,0.85)";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(hx + r * 1.1, hy + r * 0.9);
-    ctx.quadraticCurveTo(hx + r * 2.4, hy + r * 3.4, hx + r * 1.2, f - 6);
-    ctx.stroke();
-    ctx.fillStyle = "rgba(70,76,82,0.9)";
-    ctx.fillRect(hx + r * 0.9, f - 10, 9, 5);
-
-    /* spento: il vetro è nero, e non c'è niente dietro */
-    visor(ctx, hx, hy, r, "#05070a", 0.30);
-    /* la luce di standby: rossa, una volta ogni quattro secondi.
-       Non è vita, è corrente che passa e non serve a niente */
-    var pulse = Math.pow(Math.max(0, Math.sin(t * 0.8)), 30);
-    ctx.fillStyle = "rgba(198,54,42," + (0.06 + 0.52 * pulse) + ")";
-    ctx.beginPath(); ctx.arc(hx + r * 0.62, hy + r * 0.02, 1.9, 0, 6.3); ctx.fill();
-    if (pulse > 0.1) {
-      var pg = ctx.createRadialGradient(hx + r * 0.62, hy, 1, hx + r * 0.62, hy, r * 2.2);
-      pg.addColorStop(0, "rgba(220,70,50," + 0.16 * pulse + ")");
-      pg.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = pg;
-      ctx.beginPath(); ctx.arc(hx + r * 0.62, hy, r * 2.2, 0, 6.3); ctx.fill();
-    }
-    /* la polvere si è posata anche su di lui */
-    ctx.fillStyle = "rgba(160,150,132,0.10)";
-    ctx.fillRect(hx - r, hy + r * 0.6, r * 2, r * 0.5);
-  }
-
-  function visor(ctx, hx, hy, r, col, shine) {
-    ctx.fillStyle = col;
-    if (ctx.roundRect) {
-      ctx.beginPath();
-      ctx.roundRect(hx - r * 0.92, hy - r * 0.40, r * 1.84, r * 0.80, r * 0.26);
-      ctx.fill();
-    } else {
-      ctx.fillRect(hx - r * 0.92, hy - r * 0.40, r * 1.84, r * 0.80);
-    }
-    /* il riflesso: una lama di luce che non viene da nessuna parte */
-    ctx.fillStyle = "rgba(226,236,240," + (shine * 0.5) + ")";
-    ctx.fillRect(hx - r * 0.80, hy - r * 0.26, r * 0.55, r * 0.10);
   }
   /* ============================================================
      IL COMPUTER DI BORDO — offline
@@ -1568,17 +1290,6 @@ function panelPc() {
     var on = awake();
     var wx = 1952, ww = 664, wy = f - 716;
 
-    /* il muro che regge il telo: l'ultimo pezzo di una facciata */
-    ctx.fillStyle = "#1f1b19";
-    ctx.fillRect(wx, wy, ww, f - wy);
-    var wg = ctx.createLinearGradient(0, wy, 0, f);
-    wg.addColorStop(0, "rgba(70,58,50,0.40)");
-    wg.addColorStop(0.55, "rgba(28,23,21,0.22)");
-    wg.addColorStop(1, "rgba(8,7,7,0.5)");
-    ctx.fillStyle = wg;
-    ctx.fillRect(wx, wy, ww, f - wy);
-    S.crack(ctx, wx + 90, wy + 40, 170, 6, "#0d0b0a");
-    S.crack(ctx, wx + 520, wy + 70, 140, 12, "#0d0b0a");
     /* i ferri del ponteggio: due tubi storti che tengono su il telo */
     ctx.strokeStyle = "rgba(96,92,84,0.45)";
     ctx.lineWidth = 6;
@@ -1594,9 +1305,9 @@ function panelPc() {
     ctx.fillStyle = "rgba(0,0,0,0.5)";
     ctx.fillRect(p.x + 14, p.y + 16, p.w, p.h);
     var cg = ctx.createLinearGradient(p.x, p.y, p.x + p.w, p.y + p.h);
-    cg.addColorStop(0, "#b9b3a2");
-    cg.addColorStop(0.45, "#9e9890");
-    cg.addColorStop(1, "#8d8880");
+    cg.addColorStop(0, "#8d887c");
+    cg.addColorStop(0.45, "#78736e");
+    cg.addColorStop(1, "#66625f");
     ctx.fillStyle = cg;
     ctx.fillRect(p.x, p.y, p.w, p.h);
     /* le grinze: il telo non è mai davvero teso */
@@ -1806,7 +1517,7 @@ function panelPc() {
       ctx.restore();
     }
     /* il cartello sul muro, sopra il telo */
-    S.paint(ctx, "VIDEOPROIEZIONE", p.x + 12, p.y - 30, 26, on ? "rgba(206,226,214,0.60)" : "rgba(196,192,180,0.34)",
+    S.paint(ctx, "VIDEOPROIEZIONE", p.x + 12, p.y - 30, 26, on ? "rgba(206,226,214,0.85)" : "rgba(236,226,220,0.80)",
       { drip: true, weight: 700, seed: 3 });
     S.paint(ctx, on ? "in onda" : "fuori servizio", p.x + 16, p.y - 10, 13,
       on ? "rgba(140,220,186,0.55)" : "rgba(176,90,64,0.55)",
@@ -1840,11 +1551,11 @@ function panelPc() {
     ctx.bezierCurveTo(r.x + r.w - 16, base - 470, r.x + r.w - 12, base - 210, r.x + r.w - 26, base);
     ctx.closePath();
     var hg = ctx.createLinearGradient(r.x, 0, r.x + r.w, 0);
-    hg.addColorStop(0, "#5d605c");
-    hg.addColorStop(0.22, "#c8cac2");
-    hg.addColorStop(0.48, "#e2e4dc");
-    hg.addColorStop(0.74, "#a5a8a0");
-    hg.addColorStop(1, "#6b6e69");
+    hg.addColorStop(0, "#3c3a48");
+    hg.addColorStop(0.22, "#8e8c90");
+    hg.addColorStop(0.40, "#b0aca8");
+    hg.addColorStop(0.74, "#716c78");
+    hg.addColorStop(1, "#383448");
     ctx.fillStyle = hg;
     ctx.fill();
     ctx.strokeStyle = "rgba(28,30,28,0.55)";
@@ -2009,106 +1720,9 @@ function panelPc() {
      si vede fuori. Quello che resta è l'officina a sinistra e, in
      fondo, otto porte con sopra un numero.
      ============================================================ */
-  function shipScene(ctx, g, t, x0, x1, H) {
-    var S = M.SCENE, f = g.f, i, px;
-    var L = x0 - 60, R = x1 + 60, top = -80;
-    var lit = Math.min(1, memory() / 8);
-
-    /* ---- lo scafo: una lamiera curva, e il buio oltre i bordi --- */
-    var hull = ctx.createLinearGradient(0, top, 0, f + 60);
-    hull.addColorStop(0, "#080b0c");
-    hull.addColorStop(0.18, "#151b1e");
-    hull.addColorStop(0.62, "#1b2225");
-    hull.addColorStop(1, "#0d1214");
-    ctx.fillStyle = hull;
-    ctx.fillRect(L, top, R - L, f - top + 70);
-    /* l'ombra che scende dal soffitto: dentro non c'è mai luce piena */
-    var vg = ctx.createLinearGradient(0, top, 0, top + 340);
-    vg.addColorStop(0, "rgba(0,0,0,0.72)");
-    vg.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = vg;
-    ctx.fillRect(L, top, R - L, 340);
-
-    /* ---- le costole: ogni 130 unità una nervatura --------------- */
-    var rib0 = Math.floor(L / 130) * 130;
-    for (px = rib0; px < R; px += 130) {
-      var ribR = S.rand(px * 0.017);
-      ctx.fillStyle = "rgba(0,0,0," + (0.22 + ribR * 0.16) + ")";
-      ctx.fillRect(px, top, 16, f - top);
-      ctx.fillStyle = "rgba(150,178,180,0.055)";
-      ctx.fillRect(px + 16, top, 3, f - top);
-      /* i rivetti della nervatura: due file, sempre le stesse */
-      for (i = 0; i < 9; i++) {
-        ctx.fillStyle = "rgba(170,196,196," + (0.05 + S.rand(px + i) * 0.06) + ")";
-        ctx.beginPath();
-        ctx.arc(px + 8, 60 + i * 104, 2.2, 0, 6.3);
-        ctx.fill();
-      }
-    }
-    /* i due longheroni orizzontali */
-    for (i = 0; i < 2; i++) {
-      var ly2 = 190 + i * 330;
-      ctx.fillStyle = "rgba(0,0,0,0.26)";
-      ctx.fillRect(L, ly2, R - L, 20);
-      ctx.fillStyle = "rgba(150,178,180,0.05)";
-      ctx.fillRect(L, ly2, R - L, 2);
-    }
-    /* i tubi che corrono sotto il soffitto, uno caldo e uno freddo */
-    for (i = 0; i < 2; i++) {
-      var ty = 52 + i * 26;
-      ctx.strokeStyle = i ? "rgba(120,150,140,0.16)" : "rgba(150,120,96,0.16)";
-      ctx.lineWidth = i ? 9 : 6;
-      ctx.beginPath();
-      ctx.moveTo(L, ty);
-      for (px = L; px <= R; px += 40) ctx.lineTo(px, ty + Math.sin(px * 0.004 + i) * 5);
-      ctx.stroke();
-    }
-    /* una scritta d'officina, ripetuta: qui si è sempre in riparazione */
-    for (px = Math.floor(L / 900) * 900; px < R; px += 900) {
-      if (px + 400 < x0 || px > x1) continue;
-      S.paint(ctx, "NON APRIRE IN VOLO", px + 24, 320, 22, "rgba(176,148,96,0.16)",
-        { drip: false, weight: 700, alpha: 0.5 });
-    }
-
-    /* ---- il pavimento: lamiera bugnata, e le righe gialle ------- */
-    var fl2 = ctx.createLinearGradient(0, f, 0, f + 70);
-    fl2.addColorStop(0, "#232a2c");
-    fl2.addColorStop(1, "#0f1416");
-    ctx.fillStyle = fl2;
-    ctx.fillRect(L, f, R - L, 74);
-    for (px = Math.floor(L / 64) * 64; px < R; px += 64) {
-      ctx.fillStyle = "rgba(160,184,184,0.035)";
-      ctx.fillRect(px, f + 2, 30, 2);
-      for (i = 0; i < 3; i++) {
-        ctx.fillStyle = "rgba(190,206,206,0.05)";
-        ctx.beginPath();
-        ctx.arc(px + 14 + i * 18, f + 26 + (i % 2) * 22, 1.8, 0, 6.3);
-        ctx.fill();
-      }
-    }
-    ctx.fillStyle = "rgba(214,182,60,0.10)";
-    ctx.fillRect(L, f - 4, R - L, 4);
-
-    /* ---- i plafonieri: una barra ogni 420 unità ----------------- */
-    for (px = Math.floor((x0 - 420) / 420) * 420; px < x1 + 420; px += 420) {
-      var flick = 0.62 + 0.38 * Math.sin(t * 2.2 + px) * Math.cos(t * 1.1 + px * 0.03);
-      if (S.rand(px) > 0.86 && Math.sin(t * 9 + px) > 0.7) flick *= 0.3;
-      var bx3 = px + 40;
-      ctx.fillStyle = "rgba(230,240,236," + (0.10 + 0.10 * flick) + ")";
-      ctx.fillRect(bx3, 8, 168, 9);
-      var cgl = ctx.createRadialGradient(bx3 + 84, 20, 6, bx3 + 84, 20, 300);
-      cgl.addColorStop(0, "rgba(205,240,232," + (0.10 * flick) + ")");
-      cgl.addColorStop(0.5, "rgba(150,206,196," + (0.045 * flick) + ")");
-      cgl.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = cgl;
-      ctx.fillRect(bx3 - 220, 20, 610, f - 20);
-    }
-    /* più memorie si aprono, più la nave si accende: è il suo modo
-       di dire grazie */
-    if (lit > 0) {
-      ctx.fillStyle = "rgba(120,220,190," + (0.035 * lit) + ")";
-      ctx.fillRect(L, top, R - L, f - top + 70);
-    }
+  function shipScene(ctx, g, t, x0, x1, room, cam) {
+    /* lo scafo, le vetrate e lo spazio: cieli.js */
+    M.CIELI.nave(ctx, room, t, cam, g, memory());
 
     /* ---- le cose: oblò, targa, rastrelliera, banco, consolle, porte */
     shipPorts(ctx, g, t, x0, x1);
@@ -2116,12 +1730,15 @@ function panelPc() {
     if (x1 > 3740 && x0 < 4420) shipRack(ctx, g, t);
     if (x1 > 3700 && x0 < 4420) shipBench(ctx, g, t);
     if (x1 > 4420 && x0 < 4820) shipDep(ctx, g, t);
+    if (x1 > 4700) M.CIELI.capsule(ctx, g, t, x0, x1);
     if (x1 > 4700) shipDoors(ctx, g, t, x0, x1);
   }
   /* ---- gli oblò: fuori non c'è la strada, c'è il resto --------- */
   function shipPorts(ctx, g, t, x0, x1) {
     var S = M.SCENE, cy = 620, r = 52, i, k;
-    for (i = 0; i < g.ports.length; i++) {
+    /* resta solo il primo, accanto alla tuta: per il resto ci sono le
+       vetrate */
+    for (i = 0; i < 1; i++) {
       var x = g.ports[i];
       if (x + 120 < x0 || x - 120 > x1) continue;
       var seed = i * 7.3 + 1;
@@ -2892,9 +2509,10 @@ function panelPc() {
       dg3.addColorStop(0.5, "#2c3b3c");
       dg3.addColorStop(1, "#1b2526");
     } else {
-      dg3.addColorStop(0, "#333c3e");
-      dg3.addColorStop(0.45, "#242c2e");
-      dg3.addColorStop(1, "#161d1f");
+      var tinta = M.CIELI.tema(n);
+      dg3.addColorStop(0, S.mix("#66748a", tinta, 0.30));
+      dg3.addColorStop(0.45, S.mix("#46536a", tinta, 0.20));
+      dg3.addColorStop(1, S.mix("#28324a", tinta, 0.10));
     }
     ctx.fillStyle = dg3;
     ctx.fillRect(dx, y, w, h);
@@ -2935,6 +2553,7 @@ function panelPc() {
     ctx.fillStyle = "rgba(170,196,192,0.10)";
     ctx.fillRect(dx, f - 8, w, 2);
     shipDoorFace(ctx, g, t, dx, n, open, armed1);
+    M.CIELI.portello(ctx, g, t, dx, n, MEMS[n - 1].it, open, armed1);
   }
   /* ---- la nona porta: IL GIOCO ETERNO -------------------------
      Il ferro e' quello dello scafo, ma qui nessuno l'ha finita per
@@ -3101,7 +2720,7 @@ function panelPc() {
     S.paint(ctx, "MEMORIA", cx, y + 36, 13, "rgba(196,206,200,0.40)",
       { align: "center", drip: false, weight: 600, font: "Consolas, Inconsolata, cursive" });
     S.paint(ctx, String(n), cx, y + 116, 82,
-      open ? "rgba(160,236,204,0.86)" : (hot ? "rgba(240,222,180,0.90)" : "rgba(214,210,196,0.62)"),
+      open ? "rgba(160,236,204,0.86)" : (hot ? "rgba(255,236,190,0.95)" : S.rgba(M.CIELI.mix(M.CIELI.tema(n), "#ffffff", 0.5), 0.9)),
       { align: "center", drip: true, weight: 800, seed: n * 3.1 });
     /* il cerchio di gesso attorno al numero: qualcuno l'ha segnato */
     if (n === 1) {

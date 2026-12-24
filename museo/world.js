@@ -1405,7 +1405,9 @@
          fondo il bancone con il pinguino che versa. Le sagome qui
          sono solo nere: la radio le ha private della faccia, e loro
          camminano avanti e indietro dicendo cose senza capo né coda. */
-      for (i = 0; i < 4; i++) {
+      /* cabine, microfoni e casse adesso li dipinge pozzo.js dentro alla
+         pietra: questi restano per quando quel modulo non c'è */
+      for (i = 0; i < 4 && !(M.BELLE && M.BELLE.radio); i++) {
         var lx = 1300 + i * 980;
         prop("lockers", lx, f - 250, 280, 250);
         solid(lx, f - 250, 280, 250);
@@ -2412,6 +2414,8 @@
       if (M.SOFFITTA && M.SOFFITTA.paintRoom) M.SOFFITTA.paintRoom(ctx, room, t, cam);
     } else if (room.arch === "lucidus") {
       lucidusRoom(ctx, room, t, cam);   /* il laboratorio rifatto da capo: niente piu' studio dentistico che marcisce */
+    } else if (M.BELLE && M.BELLE.radio && room.id === "kaoss") {
+      M.BELLE.radio(ctx, room, t, cam);
     } else if (room.arch === "hub" || room.arch === "corridor") {
       interior(ctx, room, t, cam);
       if (false) {
@@ -5387,6 +5391,7 @@
           ctx.fillStyle = "rgba(226,216,192,0.35)";
           ctx.fillRect(skx + 74 + sm * 200, skf - 28, 40, 10);
         }
+        if (M.BELLE && M.BELLE.radioLampadine) M.BELLE.radioLampadine(ctx, p, t);
 
         break;
       }
@@ -6428,6 +6433,12 @@
       return;
     }
 
+    if (it.kind === "audio" && room.id === "kaoss" && M.BELLE && M.BELLE.jukebox) {
+      M.BELLE.jukebox(ctx, it, t);
+      S2.plate(ctx, label || "audio", it.x, it.y + it.h + 10, it.w, pal.accent);
+      it.glass = null;
+      return;
+    }
     if (it.kind === "audio") {
       /* ---- il jukebox ---------------------------------------------
          Legno, cromo e una finestrella accesa con dentro le canzoni.

@@ -692,6 +692,8 @@ In «Chi sono», nel Codice e nel corridoio ci sono dei tubi catodici, scritti i
 - `museo/disegni.webp`: i disegni animati, 5 cicli da 16 fotogrammi (160 × 120) in un'immagine sola. Li disegna `python tools/disegni-animati.py` (serve Pillow); per aggiungere un ciclo si aggiunge una riga, e si aggiorna `CICLI` in `monitor.js` e in `inferno.js` e il 5 di `disegno()` in `fx.js`.
 - `FX.codice` in `museo/fx.js`: riscrive il fotogramma in lettere sulla scheda video. Senza WebGL lo fa `vetri2D`, a mano.
 - `museo/belle.js`: i fondali di «Chi sono», Codice, Archivio, Visual, Illustrazioni e Zona larga. Si dipingono a pezzi una volta sola e poi si incollano. `PASTA` dice, stanza per stanza, quanto è bagnato il pavimento, quanto sbordano le luci e il colore di ombre e luci.
+- `museo/pozzo.js`: Radio KaOsS (stanza III), lo studio in fondo al Pozzo. Insegna, sala con Edward e Charles in onda, cinque nicchie (una per episodio), jukebox, trasmettitore, bocca del pozzo.
+- `museo/cieli.js`: lo sfondo di Memorie del Cosmo (stanza IV): cielo con l'Occhio, città, B-E-P-E, scafo e vetrate sullo spazio, un colore e un segno per ogni memoria (`TEMI`). Le cose che si toccano restano in `museo/cosmo.js`.
 - L'alone, il rilievo e il pavimento bagnato valgono solo per il museo: pianeta, spiaggia e terza porta usano lo stesso `fx.js` ma restano com'erano.
 
 ### L'inferno di liminal.exe: stanza pulita, codice negli schermi
