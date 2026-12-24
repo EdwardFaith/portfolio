@@ -31,6 +31,7 @@
    le cambia in armi, colpi, vita, la torcia grande e la mappa (che si
    disegna da sola dove sei passato). Più ne spegni, più roba si sblocca.
    ========================================================= */
+import { luceLucidus, REPARTI, frigoTela, insegnaTela } from './lucidus-luce.js?v=1';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -38,7 +39,7 @@ import { canvas, toTex, rng, torn } from '../stanza/tex.js';
 import { armeria, effetti, COLORI } from './guerra.js';
 import { nastri, partitura } from './segnale.js?v=2';
 import { creaGiocatore } from './notte04/giocatore.js?v=5';   // si corre, si salta e si scatta come nel mondo fuori: lo stesso motore
-import { riflessiArma } from './notte04/riflessi.js?v=1';
+import { riflessiArma } from './notte04/riflessi.js?v=2';
 import { leggiConto, scriviConto } from './missioni.js';   // il conto Lucidus: le lampade che restano fra una partita e l'altra (e lo sportello in citta')
 
 export const Y = -520;
@@ -333,6 +334,7 @@ export async function buildGioco2(scene, ctx) {
   };
 
   /* ---------------- i materiali ---------------- */
+  const LU = luceLucidus({ Y, hi, NL: hi ? 6 : 3, soffitto: HC }); g.add(LU.gruppo);   // riflessi, vernice, fasci: lucidus-luce.js
   const tex = (c, rep) => { const t = texDi(c, rep); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
   // le coordinate della texture prese dal mondo, anche per i blocchi istanziati: i pezzi rotti combaciano
   function mondo(par, su = 0.4, vH = H) {
@@ -365,6 +367,7 @@ export async function buildGioco2(scene, ctx) {
     magazzino: mondo({ map: tBlocchi, bumpMap: tBlocchi, bumpScale: 0.8, roughness: 0.95 }),
     crollo: mondo({ map: tIntR, bumpMap: tIntR, bumpScale: 0.7, roughness: 0.95, color: 0x948e84 })
   };
+  for (const k of ['atrio', 'studio', 'clinica', 'uffici', 'magazzino', 'crollo']) LU.vernicia(MURO[k], k);
   const mattM = mondo({ map: tMat, bumpMap: tMat, bumpScale: 1.2, roughness: 0.95 }, 1, 1);
   const mattD = new THREE.MeshStandardMaterial({ map: tMat, roughness: 0.95 });
   const pilM = mondo({ map: tIntS, bumpMap: tIntS, bumpScale: 0.5, roughness: 0.95, color: 0x8e8a82 });
@@ -395,6 +398,7 @@ export async function buildGioco2(scene, ctx) {
   const budellaM = new THREE.MeshStandardMaterial({ color: 0xc06a6a, roughness: 0.25, emissive: 0x1a0202 });
   const ossoM = new THREE.MeshStandardMaterial({ color: 0xd8c8b0, roughness: 0.6 });
   MURO.mercato = MURO.atrio; PAV.mercato = pavC;
+  LU.bagna(pavC, 0.62); LU.bagna(PAV.studio, 0.55); LU.bagna(PAV.uffici, 0.12); LU.bagna(PAV.magazzino, 0.7); LU.bagna(PAV.crollo, 0.85); LU.bagna(PAV.carne, 0.9);
   const buioM = new THREE.MeshStandardMaterial({ color: 0x0b0a09, roughness: 1 });
   const ferroM = new THREE.MeshStandardMaterial({ color: 0x2a2a2c, metalness: 0.8, roughness: 0.45 });
   const plasticaM = new THREE.MeshStandardMaterial({ color: 0x3a3631, roughness: 0.6 });
@@ -687,6 +691,7 @@ export async function buildGioco2(scene, ctx) {
   }
 
   /* ---------------- le luci: i neon delle stanze, poche luci vere date ai piu' vicini ---------------- */
+  const PUNTI = [{ x: -3.7, y: 3.1, z: 0.8, col: 0x3aff6a, r: 0.5, k: 1.2 }, { x: -3.7, y: 3.1, z: -0.8, col: 0x3aff6a, r: 0.5, k: 1.2 }, { x: 0.35, y: 2.75, z: -1.2, col: 0x6aff5a, r: 0.6, k: 0.8 }, { x: -2.9, y: 1.7, z: 0, col: 0x5aff70, r: 0.35, k: 1.6 }];   // l'atrio
   const luci = [];   // le plafoniere delle stanze caricate
   const NL = hi ? 6 : 3;
   const poolL = Array.from({ length: NL }, () => { const l = new THREE.PointLight(0xdfe6ff, 0, 9, 1.4); g.add(l); return l; });
@@ -793,14 +798,20 @@ export async function buildGioco2(scene, ctx) {
 
   const scatolaG = cond(new THREE.BoxGeometry(1, 1, 1)), lattinaG = cond(new THREE.CylinderGeometry(0.5, 0.5, 1, 10)), bottigliaG = cond(new THREE.CylinderGeometry(0.22, 0.5, 1, 8));
   const prodM = new THREE.MeshStandardMaterial({ roughness: 0.55 }), lattM = new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.6 }), bottM = new THREE.MeshStandardMaterial({ roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.8 });
-  const freddoM = new THREE.MeshStandardMaterial({ color: 0x9ad8ff, emissive: 0x4a9ad8, emissiveIntensity: 0.8, transparent: true, opacity: 0.55, roughness: 0.05 });
+  const freddoM = new THREE.MeshStandardMaterial({ color: 0x9ad8ff, emissive: 0x2a6a98, emissiveIntensity: 0.5, transparent: true, opacity: 0.4, roughness: 0.05 });
+  const frigoM = (() => { const t = texLibera(frigoTela(telaLibera)); return new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.5, roughness: 0.12 }); })();
   const nastroM = new THREE.MeshStandardMaterial({ color: 0x0c0c0c, roughness: 0.35 });
   const carrelloM = new THREE.MeshStandardMaterial({ color: 0xa8aab0, metalness: 0.9, roughness: 0.3, wireframe: true });
+  const ledM = new THREE.MeshStandardMaterial({ color: 0xfff2d8, emissive: 0xffe0a8, emissiveIntensity: 1.7 });   // la striscia accesa sotto ogni ripiano
+  const prezziM = (() => { const c = telaLibera(256, 16), f = c.getContext('2d'); f.fillStyle = '#e8c43a'; f.fillRect(0, 0, 256, 16); for (let x = 4; x < 256; x += 32) { f.fillStyle = '#fbf7ea'; f.fillRect(x, 2, 24, 12); f.fillStyle = '#a81a14'; f.fillRect(x + 3, 4, 12, 8); f.fillStyle = '#222'; f.fillRect(x + 17, 5, 5, 2); f.fillRect(x + 17, 9, 5, 2); } return new THREE.MeshStandardMaterial({ map: texLibera(c), roughness: 0.5, emissive: 0x2a2410 }); })();
+  const ripiano = (K, x, y, z, lungo, prof, lungoX) => { for (const e of [-1, 1]) {
+    const s = (h, sp, yy, off, m) => { const ge = scatola(lungoX ? lungo : sp, h, lungoX ? sp : lungo, x + (lungoX ? 0 : e * (prof / 2 + off)), yy, z + (lungoX ? e * (prof / 2 + off) : 0)); if (m === prezziM) { const u = ge.attributes.uv; for (let q = 0; q < u.count; q++) u.setX(q, u.getX(q) * lungo); } K.add(ge, m, false); };
+    s(0.045, 0.012, y, 0.004, prezziM); s(0.012, 0.03, y - 0.024, -0.03, ledM); } };
   const cartelloT = {};
   function cartello(testo, colore = '#c4211c', fondo = '#f0ead8') {
     const k = testo + colore; if (cartelloT[k]) return cartelloT[k];
     const c = telaLibera(256, 96), f = c.getContext('2d'); f.fillStyle = fondo; f.fillRect(0, 0, 256, 96); f.strokeStyle = colore; f.lineWidth = 6; f.strokeRect(5, 5, 246, 86); f.fillStyle = colore; f.font = '900 44px Inconsolata, Consolas, monospace'; f.textAlign = 'center'; f.textBaseline = 'middle'; f.fillText(testo, 128, 50);
-    return (cartelloT[k] = new THREE.MeshStandardMaterial({ map: texLibera(c), roughness: 0.8, side: THREE.DoubleSide }));
+    return (cartelloT[k] = (t => new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.55, roughness: 0.6, side: THREE.DoubleSide }))(texLibera(c)));
   }
   function arredaMercato(ce, K) {
     const { cx, cz, i, j } = ce, rp = rng(5400 + i * 7 + j * 13 + 100), prodotti = [];
@@ -808,7 +819,8 @@ export async function buildGioco2(scene, ctx) {
       K.mob('metallo', 12, () => {
       const w = lungoX ? lungo : 0.72, d = lungoX ? 0.72 : lungo;
       K.add(scatola(lungoX ? lungo : 0.08, 1.75, lungoX ? 0.08 : lungo, x, 0.875, z), grigioM);
-      for (const y of [0.1, 0.5, 0.9, 1.3]) K.add(scatola(w, 0.03, d, x, y, z), grigioM);
+      for (const y of [0.1, 0.5, 0.9, 1.3]) { K.add(scatola(w, 0.03, d, x, y, z), grigioM); if (y > 0.2) ripiano(K, x, y, z, lungo - 0.08, 0.72, lungoX); }
+      ripiano(K, x, 1.74, z, lungo - 0.08, 0.72, lungoX);
       K.add(scatola(w + 0.04, 0.14, d + 0.04, x, 1.82, z), verdeM);
       for (const e of [-1, 1]) K.add(scatola(lungoX ? 0.06 : w + 0.06, 1.9, lungoX ? d + 0.06 : 0.06, lungoX ? x + e * lungo / 2 : x, 0.95, lungoX ? z : z + e * lungo / 2), verdeM);   // le testate
       K.col(x, z, w + 0.08, d + 0.08);
@@ -821,9 +833,9 @@ export async function buildGioco2(scene, ctx) {
     };
     const frigo = (x, z, ry) => {   // il frigorifero verticale, la porta a vetri che fa luce fredda
       K.mob('vetro', 6, () => { K.add(scatola(1.0, 2.1, 0.8, x, 1.05, z, ry), plasticaB); K.col(x, z, 1.0, 1.0);
-      const v = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 1.7), freddoM); const [ox, oz] = ruota(ry, 0, 0.41); v.position.set(x + ox, 1.1, z + oz); v.rotation.y = ry; v.raycast = () => { }; g.add(v); ce.mesh.push(v); K.extra(v); });
+      const v = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 1.8), frigoM); const [ox, oz] = ruota(ry, 0, 0.41); v.position.set(x + ox, 1.1, z + oz); v.rotation.y = ry; v.raycast = () => { }; g.add(v); ce.mesh.push(v); K.extra(v); });
       for (let k = 0; k < 4; k++) { const tipo = CIBO[['latte', 'succo', 'latte', 'acqua'][k]]; for (let q = 0; q < 5; q++) { const [px, pz] = ruota(ry, -0.3 + q * 0.15, 0.2); prodotti.push([x + px, 0.3 + k * 0.42, z + pz, tipo, rp()]); } }
-      ce.anim.push(t => { freddoM.emissiveIntensity = 0.7 + Math.sin(t * 1.3) * 0.12; });
+      ce.anim.push(t => { frigoM.emissiveIntensity = 0.5 + Math.sin(t * 1.3) * 0.05; }); { const [ox, oz] = ruota(ry, 0, 0.45); ce.punti.push({ x: x + ox, y: 1.2, z: z + oz, col: 0x8ad8ff, r: 0.6, k: 0.9 }); }
     };
     const pozzo = (x, z, lungoX) => { K.mob('plastica', 8, () => { K.add(scatola(lungoX ? 2.2 : 0.95, 0.85, lungoX ? 0.95 : 2.2, x, 0.425, z), plasticaB); K.col(x, z, lungoX ? 2.3 : 1.0, lungoX ? 1.0 : 2.3); const v = new THREE.Mesh(new THREE.PlaneGeometry(lungoX ? 2.0 : 0.8, lungoX ? 0.8 : 2.0), freddoM); v.rotation.x = -Math.PI / 2; v.position.set(x, 0.86, z); v.raycast = () => { }; g.add(v); ce.mesh.push(v); K.extra(v); }); ce.fumo = ce.fumo || []; ce.fumo.push([x, z]); };
     const appeso = (testo, x, z, ry, col) => {   // il cartello appeso al soffitto: dondola
@@ -1060,6 +1072,19 @@ export async function buildGioco2(scene, ctx) {
   /* ---------------- LE STANZE: si costruiscono quando ti avvicini, si smontano quando te ne vai ---------------- */
   const cadute = new Map();   // le piastrelle cadute: restano cadute
   const visti = new Set();    // le stanze dove sei passato (la mappa)
+  /* l'insegna del reparto: una scatola luminosa appesa al soffitto, si legge da tutte e due le parti */
+  const INSEGNE = { studio: ['STUDIO 4', 'silenzio, si registra', '#e8d8ff', '#3a1450'], clinica: ['CLINICA', 'attendere il proprio numero', '#eafff6', '#0c6a5a'], uffici: ['UFFICI', 'il capo ti aspetta', '#2a1606', '#f0b040'], magazzino: ['DEPOSITO', 'non aprire le casse', '#ffe0a0', '#1c1a18'] };
+  const insegnaG = cond(new THREE.BoxGeometry(1.5, 0.46, 0.09)), insegneM = {};
+  function insegna(ce, [testo, sotto, col, fondo]) {
+    const h = hash(ce.i, ce.j, 77); if (h > 0.62) return;
+    let m = insegneM[testo]; if (!m) { const t = texLibera(insegnaTela(telaLibera, testo, sotto, col, fondo)); m = insegneM[testo] = new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.9, roughness: 0.5 }); }
+    const giro = h < 0.31, o = (hash(ce.i, ce.j, 78) < 0.5 ? -1 : 1) * 2.7, x = ce.cx + (giro ? o : 0), z = ce.cz + (giro ? 0 : o);
+    const q = new THREE.Mesh(insegnaG, m); q.position.set(x, HC - 0.5, z); if (giro) q.rotation.y = Math.PI / 2; q.raycast = () => { }; g.add(q); ce.mesh.push(q);
+    for (const e of [-0.6, 0.6]) { const f = new THREE.Mesh(insegnaF, ferroM); f.position.set(e, 0.36, 0); f.raycast = () => { }; q.add(f); }
+    const ph = h * 20; ce.anim.push(t => { q.rotation.z = Math.sin(t * 0.8 + ph) * 0.03; });
+    ce.punti.push({ x, y: HC - 0.5, z, col: new THREE.Color(testo === 'DEPOSITO' ? '#ffb040' : fondo), r: 0.55, k: testo === 'UFFICI' || testo === 'DEPOSITO' ? 0.7 : 2.2 });
+  }
+  const insegnaF = cond(new THREE.CylinderGeometry(0.005, 0.005, 0.3, 4));
   function caricaCella(i, j) {
     const key = KC(i, j); if (celle.has(key)) return celle.get(key);
     const tema = temaDi(i, j), cx = i * C, cz = j * C, rr = rng(1 + ((hash(i, j, 40) * 2147483000) | 0));
@@ -1087,15 +1112,17 @@ export async function buildGioco2(scene, ctx) {
     // la griglia di alluminio
     for (let a = 0; a <= QN; a++) { K.add(scatola(0.025, 0.03, QN * QS, cx - QN * QS / 2 + a * QS, HC + 0.01, cz), astaM, false); K.add(scatola(QN * QS, 0.03, 0.025, cx, HC + 0.01, cz - QN * QS / 2 + a * QS), astaM, false); }
     // la plafoniera al neon (alcune stanze restano al buio)
-    const buia = !ce.hub && !ce.mercato && hash(i, j, 41) < (tema === 'crollo' ? 0.6 : 0.26);
+    const col0 = REPARTI[tema][0], buia = !ce.hub && !ce.mercato && hash(i, j, 41) < (tema === 'crollo' ? 0.6 : 0.26);
     if (!buia) {
-      const m = new THREE.Mesh(neonGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: tema === 'carne' ? 0xff3a2a : tema === 'clinica' ? 0xe0fff4 : tema === 'magazzino' ? 0xfff0c8 : 0xe8f0ff, emissiveIntensity: 1.6 }));
+      const m = new THREE.Mesh(neonGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: col0, emissiveIntensity: 2.6 }));
       const ox = (rr() - 0.5) * 2, oz = (rr() - 0.5) * 2; m.position.set(cx + ox, HC - 0.03, cz + oz); if (rr() < 0.5) m.rotation.y = Math.PI / 2; g.add(m); ce.mesh.push(m);
-      ce.luce = { m, x: cx + ox, z: cz + oz, stato: 'on', t: rr() * 5, lv: 1, base: ce.hub || ce.mercato ? 6 : 4.5, colore: tema === 'carne' ? 0xff4a3a : tema === 'clinica' ? 0xd8fff0 : tema === 'magazzino' ? 0xffe8c0 : 0xdfe6ff, sempre: ce.hub || ce.mercato };
+      ce.luce = { m, x: cx + ox, z: cz + oz, stato: 'on', t: rr() * 5, lv: 1, base: ce.hub || ce.mercato ? 9.5 : 9, girato: m.rotation.y !== 0, colore: col0, sempre: ce.hub || ce.mercato };
       if (neonRotti.has(key)) { m.visible = false; m.raycast = () => { }; ce.luce.rotta = true; }
       else { luci.push(ce.luce); m.userData.neon = ce; ostacoli.push(m); }   // le plafoniere si sparano
     }
+    ce.punti = [];
     if (!ce.hub) arreda(ce, K, rr);
+    if (INSEGNE[tema]) insegna(ce, INSEGNE[tema]);
     // i pezzi uniti per materiale: pochi disegni per stanza (i mobili restano separabili: vedi I MOBILI)
     costruisciSecchi(ce, K, PAV[tema]);
     sporco(cx - MZ, cz - MZ, cx + MZ, cz + MZ);
@@ -1300,6 +1327,9 @@ export async function buildGioco2(scene, ctx) {
   const manoM = {}, corpoM = {}, cinturaM = new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 0.7 });
   const tumoreM = new THREE.MeshStandardMaterial({ color: 0x8a2a2a, roughness: 0.25, emissive: 0x200000 }), dentiM = new THREE.MeshStandardMaterial({ color: 0xe8e0c8, roughness: 0.4 });
   const hitM = new THREE.MeshBasicMaterial({ visible: false });
+  const RTOR = 0.158, curva = (w, h, y, a, sp = 0.012) => { const ge = new THREE.CylinderGeometry(RTOR + sp, RTOR + sp, h, 6, 1, true, a - w / 2 / RTOR, w / RTOR); ge.translate(0, y, 0); return ge.toNonIndexed(); };
+  const DIVISA = cond(mergeGeometries([curva(0.014, 0.44, 0.3, 0), curva(0.075, 0.08, 0.4, -0.75), curva(0.075, 0.1, 0.2, 0.8), curva(0.03, 0.46, 0.3, -1.5), curva(0.03, 0.46, 0.3, 1.5)], false)), CARTELLINO = cond(curva(0.055, 0.03, 0.42, 0.7, 0.015)), SPALLA = cond(new THREE.SphereGeometry(0.075, 12, 8)), cartellinoM = new THREE.MeshStandardMaterial({ color: 0xe8e0c0, roughness: 0.6, side: THREE.DoubleSide, emissive: 0x2a2818 });
+  cinturaM.side = THREE.DoubleSide;
   const GE = {
     torso: new THREE.CapsuleGeometry(0.15, 0.32, 4, 12), bacino: new THREE.CapsuleGeometry(0.12, 0.08, 4, 10), collo: new THREE.CylinderGeometry(0.035, 0.045, 0.14, 8),
     pera: new THREE.SphereGeometry(0.12, 20, 14), globo: new THREE.SphereGeometry(0.19, 22, 16), crepa: new THREE.SphereGeometry(0.126, 16, 12),
@@ -1326,8 +1356,8 @@ export async function buildGioco2(scene, ctx) {
     const g2 = new THREE.Group(); g2.rotation.order = 'YXZ'; g2.position.set(x, 0, z); g.add(g2);
     // piu' le ondate vanno avanti, piu' sono orribili: la divisa diventa carne viva
     const orr = Math.min(1, Math.max(0, (onda - 2) / 9)), lv = Math.round(orr * 4);
-    const cm = corpoM[tipo + lv] || (corpoM[tipo + lv] = new THREE.MeshStandardMaterial({ color: new THREE.Color(T_.corpo).lerp(new THREE.Color(0x6a0a0c), lv * 0.22), roughness: 0.86 - lv * 0.14, metalness: 0.03, emissive: new THREE.Color(0x1a0000).multiplyScalar(lv / 4) }));
-    const mm = manoM[tipo] || (manoM[tipo] = new THREE.MeshStandardMaterial({ color: T_.pelle, roughness: 0.7 }));
+    const cm = corpoM[tipo + lv] || (corpoM[tipo + lv] = LU.orlo(new THREE.MeshStandardMaterial({ color: new THREE.Color(T_.corpo).lerp(new THREE.Color(0x6a0a0c), lv * 0.22), roughness: 0.86 - lv * 0.14, metalness: 0.03, emissive: new THREE.Color(0x1a0000).multiplyScalar(lv / 4) }), T_.luce));
+    const mm = manoM[tipo] || (manoM[tipo] = LU.orlo(new THREE.MeshStandardMaterial({ color: T_.pelle, roughness: 0.7 }), T_.luce));
     const parti = [];
     const mesh = (geo, mat, par, parte, lato) => { const m = new THREE.Mesh(geo, mat); m.castShadow = hi; par.add(m); if (parte) { m.userData = { parte, lato }; parti.push(m); } else m.raycast = () => { }; return m; };
     const anca = new THREE.Group(); anca.position.y = 0.95; g2.add(anca);
@@ -1338,6 +1368,9 @@ export async function buildGioco2(scene, ctx) {
     // la divisa della Lucidus: il colletto, la cintura
     mesh(GE.colletto, mm, busto).position.y = 0.6; busto.children[busto.children.length - 1].rotation.x = Math.PI / 2;
     const cin = mesh(GE.cintura, cinturaM, busto); cin.position.y = 0.06; cin.scale.set(grosso ? 1.35 : 1.12, 1, grosso ? 0.95 : 0.78);
+    // la tuta: la cerniera, le tasche col cartellino, le bretelle; le spalle e le giunture coprono gli snodi
+    { const dv = mesh(DIVISA, cinturaM, busto); dv.scale.set(grosso ? 1.55 : 1.25, 1, grosso ? 0.95 : 0.72); const ct = mesh(CARTELLINO, cartellinoM, busto); ct.scale.copy(dv.scale); }
+    for (const e of [-1, 1]) { const sp = mesh(SPALLA, cm, busto); sp.position.set(e * (grosso ? 0.25 : 0.2), 0.5, 0); sp.scale.set(1.15, 0.95, 1.1); }
     let pancia = null, panciaM = null;
     if (T_.pancia) { panciaM = new THREE.MeshStandardMaterial({ color: 0x100804, emissive: 0xff6a10, emissiveMap: panciaT, emissiveIntensity: 1.6, roughness: 0.6 }); pancia = mesh(GE.pancia, panciaM, busto, 'pancia'); pancia.position.set(0, 0.2, 0.07); pancia.scale.set(1.15, 1.05, 1); }
     const collo = new THREE.Group(); collo.position.y = 0.6; busto.add(collo);
@@ -1360,7 +1393,7 @@ export async function buildGioco2(scene, ctx) {
     const alone = new THREE.Sprite(aM); alone.scale.setScalar(B === 'globo' ? 1.0 : 0.7); alone.position.y = hb; alone.raycast = () => { }; testa.add(alone);
     // la luce finta della lampadina sul pavimento: un disco additivo, niente luci vere
     const pozza = new THREE.Mesh(pozzaGeo, new THREE.MeshBasicMaterial({ map: aloneT, color: T_.luce, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false })); pozza.position.y = 0.03; pozza.raycast = () => { }; g2.add(pozza);
-    const fM = new THREE.MeshBasicMaterial({ map: fascioT, color: T_.luce, transparent: true, opacity: 0.11, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const fM = LU.morbido(new THREE.MeshBasicMaterial({ map: fascioT, color: T_.luce, transparent: true, opacity: 0.11, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     const fascio = new THREE.Mesh(GE.fascio, fM); fascio.position.y = hb; fascio.rotation.x = -Math.PI / 2 + 0.38; fascio.raycast = () => { }; testa.add(fascio);
     const braccio = s => { const sp = new THREE.Group(); sp.position.set(s * (grosso ? 0.27 : 0.22), 0.5, 0); busto.add(sp); mesh(GE.omero, cm, sp, 'omero', s).position.y = -0.17; const gom = new THREE.Group(); gom.position.y = -0.34; sp.add(gom); mesh(GE.avamb, cm, gom, 'avamb', s).position.y = -0.2; const mano = mesh(GE.mano, mm, gom, 'avamb', s); mano.position.y = -0.43; mano.scale.set(0.8, 1.7, 0.5); return { sp, gom, mano, via: false, viaG: false, dS: 0, dG: 0 }; };
     const gamba = s => { const an = new THREE.Group(); an.position.set(s * 0.1, -0.03, 0); anca.add(an); mesh(GE.coscia, cm, an, 'coscia', s).position.y = -0.22; const gin = new THREE.Group(); gin.position.y = -0.46; an.add(gin); mesh(GE.stinco, cm, gin, 'stinco', s).position.y = -0.23; const pie = mesh(GE.piede, cinturaM, gin, 'stinco', s); pie.position.set(0, -0.46, 0.05); return { an, gin, via: false, viaG: false, dS: 0, dG: 0 }; };
@@ -1660,7 +1693,8 @@ export async function buildGioco2(scene, ctx) {
     for (const gx of [-0.9, 1.6]) {
       K.mob('metallo', 14, () => {
       K.add(scatola(0.12, 1.6, 2.4, gx, 0.8, 0), grigioM);   // la schiena dello scaffale
-      for (const y of [0.12, 0.5, 0.88, 1.26]) K.add(scatola(0.7, 0.03, 2.4, gx, y, 0), grigioM);
+      for (const y of [0.12, 0.5, 0.88, 1.26]) { K.add(scatola(0.7, 0.03, 2.4, gx, y, 0), grigioM); if (y > 0.2) ripiano(K, gx, y, 0, 2.4, 0.7, false); }
+      ripiano(K, gx, 1.56, 0, 2.4, 0.7, false);
       K.add(scatola(0.72, 0.1, 2.42, gx, 1.62, 0), verdeM);
       K.col(gx, 0, 0.75, 2.5);
       });
@@ -2064,12 +2098,12 @@ export async function buildGioco2(scene, ctx) {
   /* ---------------- la luce in mano ---------------- */
   const torcia = new THREE.SpotLight(0xfff0d8, 0, 14, 0.5, 0.85, 1.6); torcia.position.set(0.22, -0.18, 0.1); torcia.target.position.set(0.05, -0.1, -4);
   if (hi) { torcia.castShadow = true; torcia.shadow.mapSize.set(1024, 1024); torcia.shadow.bias = -0.0008; torcia.shadow.camera.near = 0.2; torcia.shadow.camera.far = 20; }
-  const emi = new THREE.HemisphereLight(0x435f68, 0x251407, hi ? 0.48 : 0.62); g.add(emi);
+  const emi = new THREE.HemisphereLight(0x435f68, 0x33200f, hi ? 1.9 : 2.2); g.add(emi);
   // la polvere nell'aria, intorno a te
   const NPOL = hi ? 420 : 160, polP = new Float32Array(NPOL * 3);
   for (let i = 0; i < NPOL; i++) { polP[i * 3] = (r() - 0.5) * 14; polP[i * 3 + 1] = r() * HC; polP[i * 3 + 2] = (r() - 0.5) * 14; }
   const polG = new THREE.BufferGeometry(); polG.setAttribute('position', new THREE.BufferAttribute(polP, 3));
-  const polvere = new THREE.Points(polG, new THREE.PointsMaterial({ size: 0.018, color: 0xd8c8a8, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending })); polvere.raycast = () => { }; polvere.frustumCulled = false; g.add(polvere);
+  const polvere = new THREE.Points(polG, new THREE.PointsMaterial({ size: 0.03, map: aloneT, color: 0xd8c8a8, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending })); polvere.raycast = () => { }; polvere.frustumCulled = false; g.add(polvere);
 
 
   /* ================= LE DIFESE: si comprano dall'uomo lanterna, si mettono nel labirinto =================
@@ -3228,11 +3262,11 @@ export async function buildGioco2(scene, ctx) {
     attiva(v) {
       attiva_ = v;
       if (v) {
-        this._nebbia = scene.fog; scene.fog = new THREE.FogExp2(0x080e0f, 0.066);
+        this._nebbia = scene.fog; scene.fog = new THREE.FogExp2(0x0b1516, 0.05);
         A.stanza = stanza;
         this._armi = JSON.parse(JSON.stringify(A.armi)); this._arma = A.arma;
         const c = ctx.camera; fov0 = c.fov; near0 = c.near; c.fov = FOV; c.near = 0.07; c.updateProjectionMatrix(); A.fov0 = null;
-        if (!env) env = riflessiArma(ctx.renderer); vesti(env);
+        if (!env) env = riflessiArma(ctx.renderer, true); vesti(env);
         ctx.viaggio.st.motore = motore; P.adotta();
         A.mostra(true); hud.style.display = 'block'; ctx.camera.add(torcia, torcia.target);
         g.traverse(o => { if (o.isLight) o.visible = true; });
@@ -3525,10 +3559,13 @@ export async function buildGioco2(scene, ctx) {
         else if (n2.stato === 'on') { n2.lv = Math.random() < 0.02 ? 0.2 : 1; if (n2.t <= 0) { n2.stato = Math.random() < 0.5 ? 'sfarfalla' : 'off'; n2.t = n2.stato === 'off' ? 0.5 + Math.random() * 4 : 0.5 + Math.random() * 1.5; } }
         else if (n2.stato === 'sfarfalla') { n2.lv = Math.random() < 0.5 ? 1 : 0.05; if (n2.t <= 0) { n2.stato = 'on'; n2.t = 3 + Math.random() * 8; } }
         else { n2.lv = 0.02; if (n2.t <= 0) { n2.stato = 'sfarfalla'; n2.t = 0.4; } }
-        n2.m.material.emissiveIntensity = 1.6 * n2.lv; n2.d2 = (n2.x - cam.x) ** 2 + (n2.z - cam.z) ** 2;
+        n2.m.material.emissiveIntensity = 2.6 * n2.lv; n2.d2 = (n2.x - cam.x) ** 2 + (n2.z - cam.z) ** 2;
       });
       const vicine = luci.slice().sort((a, b) => a.d2 - b.d2);
-      poolL.forEach((l, i) => { const n2 = vicine[i]; if (!n2 || n2.d2 > 400) { l.intensity = 0; return; } l.position.set(n2.x, HC - 0.35, n2.z); l.color.setHex(n2.colore); l.intensity = n2.base * n2.lv; });
+      poolL.forEach((l, i) => { const n2 = vicine[i]; LU.neon(i, n2 && n2.d2 <= 400 ? n2 : null); if (!n2 || n2.d2 > 400) { l.intensity = 0; return; } l.position.set(n2.x, HC - 0.35, n2.z); l.color.setHex(n2.colore); l.intensity = n2.base * n2.lv; });
+      { const acc = [...PUNTI]; celle.forEach(ce => { if (ce.punti) acc.push(...ce.punti); });   // quello che si specchia per terra: insegne, frigoriferi, teste accese
+        nemici.forEach(n => { if (n.vm.emissiveIntensity > 0.2) { n.testa.getWorldPosition(tmp); g.worldToLocal(tmp); acc.push({ x: tmp.x, y: tmp.y + 0.2, z: tmp.z, col: n.aM.color, k: n.vm.emissiveIntensity * 0.9, r: 0.24 }); } });
+        LU.punti(acc, cam); }
       emergenza.intensity = 2.2 * (0.6 + 0.4 * Math.sin(t * 4));
       // ogni tanto il controsoffitto cede da solo
       if (stato === 'ondata' && Math.random() < dt * 0.06) { const ce = celle.get(KC(pcI, pcJ)); if (ce) cadePiastrella(ce, (Math.random() * QN * QN) | 0); }

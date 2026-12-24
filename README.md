@@ -856,6 +856,14 @@ rimescola e si continua.
 
 
 
+### Lucidus: la luce
+
+`kaoss3d/lucidus-luce.js` è tutto quello che rende bello il labirinto senza aggiungere luci vere (stessa velocità di prima):
+i pavimenti bagnati in cui si specchiano neon, insegne, frigoriferi e teste accese dei nemici (`bagna`, la quantità d'acqua
+si decide in `gioco2.js`); i muri con lo zoccolo del colore del reparto (`vernicia`, colori in `REPARTI`); i fasci sotto i
+neon; la stoffa delle tute (`orlo`). Ogni reparto ha la sua luce e la sua insegna appesa (`INSEGNE` in `gioco2.js`). Il
+filtro del nastro qui è spento: l'immagine passa dallo stesso obiettivo del mondo fuori (`ottica` in `main.js`).
+
 ### Lucidus: si combatte come nel mondo fuori
 
 Nell'ascensore dell'hotel Lucidus è il **bottone 1**, il fanciullo il 2. Il labirinto usa lo stesso motore del mondo fuori

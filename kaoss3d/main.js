@@ -207,7 +207,7 @@ async function build() {
     codice: { zona: 'hotel', file: './hotel.js?v=10', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js?v=3', fn: 'buildAscensore', nome: 'l\'ascensore' },
     gioco1: { zona: 'gioco1', file: './gioco1.js?v=8', fn: 'buildGioco1', nome: 'il fanciullo' },
-    gioco2: { zona: 'gioco2', file: './gioco2.js?v=11', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
+    gioco2: { zona: 'gioco2', file: './gioco2.js?v=12', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=2', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
     fuori: { zona: 'fuori', file: './notte04/notte.js?v=7', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
     metro: { zona: 'metro', file: './metro3d.js?v=5', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
@@ -752,7 +752,7 @@ async function build() {
     if (daApplicare) { daApplicare = false; applicaLivello(); }   // prima di disegnare: cambiare misura svuota la tela, e dopo si vedrebbe un lampo nero
     if (z !== zonaOra) {
       const prima = zonaOra; zonaOra = z; entratoA = performance.now();
-      ottica.enabled=z==='fuori'||z==='corridoio';   // le due zone con il motore di notte04
+      ottica.enabled=z==='fuori'||z==='corridoio'||z==='gioco2';   // le due zone con il motore di notte04
       film.enabled=vhs.enabled=uscitaVideo.enabled=!ottica.enabled; segnaPassaggio(prima, z);
       if (['gioco1','gioco2','ascensore'].includes(z)) document.body.dataset.rkGioco=z;
       else delete document.body.dataset.rkGioco;
