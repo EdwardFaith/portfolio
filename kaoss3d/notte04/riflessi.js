@@ -1,0 +1,4 @@
+/* I RIFLESSI DELLE ARMI: le armi e i guanti del sito sono materiali veri; senza qualcosa da riflettere il metallo resta nero.
+   Una stanzetta di neon, cotta una volta sola. La usano il mondo fuori (notte.js) e Lucidus (gioco2.js). */
+import * as T from 'three';
+export function riflessiArma(r) { const p = new T.PMREMGenerator(r), q = new T.Scene(), b = (x, y, z, w, h, d, c, k) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k) })); m.position.set(x, y, z); q.add(m); }; q.background = new T.Color(0x0b0f18); b(-6, 2, -1, .4, 4, 7, 0xb88aa6, 2.6); b(6, 3, 1, .4, 5, 6, 0x86b8cc, 3); b(0, 7, 0, 5, .3, 5, 0x9fb4d8, 3.2); b(2, 1, 7, 6, 2, .3, 0xe0b088, 1.6); b(0, -5, 0, 14, .2, 14, 0x1a2030, 1); const env = p.fromScene(q, .03).texture; p.dispose(); q.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); return env; }

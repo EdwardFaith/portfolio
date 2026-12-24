@@ -239,7 +239,7 @@ export function creaMenu(ctx, D) {
     h += '<h3>muoversi</h3>' + tasti([['mouse', 'guardarti intorno'], ['W A S D / frecce', 'camminare'], ['Shift', 'correre'], [z === 'fuori' ? 'frecce' : 'Q / E', z === 'fuori' ? 'camminare anche così' : 'girarti'], ['clic', 'usare quello che hai al centro'], ['Esc', 'questo menu']]);
     if (armi || z === 'fuori' || z === 'gioco2') h += '<h3>combattere</h3>' + tasti([['clic', 'sparare · colpire'], ['tasto destro / C', 'mirare'], ['R', 'ricaricare'], ['1 – 9 / rotella', 'cambiare arma'], ['G', 'pugno (tre di fila: la spinta) · tenuto: afferra'], ['G guardando giù', 'pestone · con uno in mano: lo schianti'], ['clic con uno in mano', 'lo strappi in due']]);
     if (z === 'fuori') h += '<h3>il mondo fuori</h3>' + tasti([['Spazio', 'saltare · due volte: più in alto · contro un bordo: ci si tira su'], ['Q', 'scatto: mentre scatti non ti colpiscono'], ['E', 'il gancio, quando guardi un aggancio azzurro'], ['F', 'ripetitori, casse, negozio, porte'], ['B', 'mettere una torretta'], ['M', 'la mappa: da lì torni nei posti che hai liberato']]);
-    if (z === 'gioco2') h += '<h3>lucidus</h3>' + tasti([['Spazio', 'salire, scavalcare'], ['F', 'il negozio dell\'uomo lanterna'], ['B', 'costruire'], ['V', 'mettere'], ['M', 'la mappa'], ['T', 'la torcia']]);
+    if (z === 'gioco2') h += '<h3>lucidus</h3>' + tasti([['Shift', 'correre'], ['Spazio', 'saltare, anche due volte · salire'], ['Q', 'lo scatto'], ['E', 'aprire le casse'], ['F', 'il negozio dell\'uomo lanterna'], ['B', 'costruire'], ['V', 'mettere'], ['M', 'la mappa'], ['T', 'la torcia']]);
     if (z === 'gioco1') h += '<h3>il fanciullo</h3>' + tasti([['Spazio / F', 'il fendente']]);
     return h;
   }
@@ -296,7 +296,7 @@ export function creaMenu(ctx, D) {
     V.push(['opzioni', 'opzioni', ''], ['comandi', 'comandi', '']);
     V.push(['sep']);
     if (mete && vai) V.push(['vai', 'vai a…', '']);
-    else if (z !== 'corridoio') V.push(['corridoio', 'torna nell\'atrio', '']);
+    else if (z !== 'corridoio') V.push(['corridoio', 'torna in piazza', '']);
     V.push(['siti', 'gli altri siti', '']);
     if (window.Consenso) V.push(['consenso', 'schermi e cookie', '']);
     V.push(['esci', 'esci · torna a liminal.exe', '']);

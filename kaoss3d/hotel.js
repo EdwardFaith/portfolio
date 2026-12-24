@@ -803,7 +803,7 @@ export async function buildHotel(scene, ctx) {
   // la porta per uscire e' CHIUSA: l'anta dritta nel telaio, niente luce di la'
   { const cer = porta.userData.cerniera; cer.rotation.y = 0; const [, buio, fondo] = porta.userData.pezzi; buio.visible = false; fondo.visible = false; }
   const nPorta = { id: 'porta', label: 'la porta', view: view(at(-2.4, 1.6, Z1 - 1.8), at(-2.4, 1.2, Z1)) }; nodes.push(nPorta);
-  porta.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · torna nell\'atrio', view: nPorta.view, action: () => ctx.alCorridoio && ctx.alCorridoio('codice') }); });
+  porta.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · torna in piazza', view: nPorta.view, action: () => ctx.alCorridoio && ctx.alCorridoio('codice') }); });
   await tick();
 
   /* ---------------- i dettagli: la hall e' abitata da troppo tempo ---------------- */

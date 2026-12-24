@@ -47,8 +47,10 @@
       ['il fanciullo', 'parlagli con [F]: alla fine ti chiede «vuoi giocare?» · [S] sì, [N] no', 'toccalo per parlargli: alla fine ti chiede «vuoi giocare?»']
     ],
     gioco2: [
+      ['muoviti', '[Shift] corri · [Spazio] salta, anche due volte · [Q] scatto: mentre scatti non ti colpiscono', ['levetta in fondo: corri · SALTA, anche due volte · SCATTO: mentre scatti non ti colpiscono', 'levetta in fondo: corri · SALTA, anche due volte · SCATTO: mentre scatti non ti colpiscono']],
+      ['le armi', 'pistola, mitra e fucile sono già tuoi: [1] [2] [6] o la rotella · tasto destro: miri · i colpi della pistola non finiscono mai', 'pistola, mitra e fucile sono già tuoi · i colpi della pistola non finiscono mai'],
       ['le lampade', 'chi abbatti lascia lampade: sono i soldi', 'chi abbatti lascia lampade: sono i soldi'],
-      ['il negozio', "l'uomo lanterna al bancone vende armi e difese: [F] vicino a lui", "tocca l'uomo lanterna al bancone: armi e difese"],
+      ['il negozio', "l'uomo lanterna al bancone vende altre armi e difese: [F] vicino a lui", "tocca l'uomo lanterna al bancone: altre armi e difese"],
       ['le difese', '[B] scegli cosa costruire · [V] lo metti · [V] tenuto ripara', 'COSTRUISCI sceglie · METTI lo mette · METTI tenuto ripara', '#cmd [data-c=metti]'],
       ['le ondate', 'arrivano ogni 2 minuti, sempre di più · [R] ricarica · [M] mappa · [T] torcia', ['arrivano ogni 2 minuti, sempre di più · il tasto rosso colpisce', 'arrivano ogni 2 minuti, sempre di più · tocca dove vuoi colpire']]
     ],

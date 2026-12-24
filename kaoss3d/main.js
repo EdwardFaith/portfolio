@@ -20,7 +20,7 @@ import { creaComandi } from './comandi.js?v=1';
 import { createSentinella } from './sentinella.js';
 import { creaSuoni } from './suoni.js?v=4';
 import { creaMix } from './mix.js';
-import { creaMenu } from './menu.js?v=8';
+import { creaMenu } from './menu.js?v=9';
 import { creaCorpo } from './corpo.js?v=3';
 
 const $ = id => document.getElementById(id);
@@ -77,7 +77,7 @@ async function build() {
   /* la versione delle texture di una stanza: quando una stanza cambia i suoi canvas (ne aggiunge, li
      riordina), le immagini cotte prima non valgono piu'. Si alza il numero: il vecchio manifest per
      quella stanza non si usa (si disegna dal vivo, giusto) finche' non la si cuoce di nuovo. */
-  const VERSIONE_TEX = { fuori: 3, gioco2: 2, corridoio: 7, live: 2 }, chiaveTex = z => VERSIONE_TEX[z] ? z + 'v' + VERSIONE_TEX[z] : z;
+  const VERSIONE_TEX = { fuori: 3, gioco2: 2, ascensore: 2, corridoio: 7, live: 2 }, chiaveTex = z => VERSIONE_TEX[z] ? z + 'v' + VERSIONE_TEX[z] : z;
   if (COTTURA) registraCottura((ZONE_PARTE[PARTE] || []).map(chiaveTex));
   if ((!COTTURA || PARTE !== 'base') && !/[?&]senzacache\b/.test(location.search)) {
     status('le immagini…');
@@ -199,18 +199,18 @@ async function build() {
   }
   if(COTTURA||direttaIniziale!=='fuori'){
     status('la piazza…');await tick();await preparaAtrio();
-  }else import('./notte04/notte.js?v=6').catch(()=>{});
+  }else import('./notte04/notte.js?v=7').catch(()=>{});
   const MODULI = {
     visual: { zona: 'cinema', file: './cinema3d.js?v=2', fn: 'buildCinema', nome: 'il cinema' },
     chi: { zona: 'cucina', file: './cucina3d.js?v=2', fn: 'buildCucina', nome: 'la cucina' },
     cosmo: { zona: 'cameretta', file: './cameretta3d.js?v=4', fn: 'buildCameretta', nome: 'la cameretta' },
-    codice: { zona: 'hotel', file: './hotel.js?v=9', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
+    codice: { zona: 'hotel', file: './hotel.js?v=10', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js?v=3', fn: 'buildAscensore', nome: 'l\'ascensore' },
     gioco1: { zona: 'gioco1', file: './gioco1.js?v=8', fn: 'buildGioco1', nome: 'il fanciullo' },
-    gioco2: { zona: 'gioco2', file: './gioco2.js?v=10', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
+    gioco2: { zona: 'gioco2', file: './gioco2.js?v=11', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=2', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
-    fuori: { zona: 'fuori', file: './notte04/notte.js?v=6', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
-    metro: { zona: 'metro', file: './metro3d.js?v=4', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
+    fuori: { zona: 'fuori', file: './notte04/notte.js?v=7', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
+    metro: { zona: 'metro', file: './metro3d.js?v=5', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
   };
   const zona = () => {
     if (viaggio.st.fuori && viaggio.st.fuori()) return 'fuori';   // sui tetti della citta' si sale fino all'altezza di altre stanze: finche' non ti porta via una porta, sei fuori

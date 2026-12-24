@@ -468,3 +468,9 @@ Aspetta «cottura finita». Le cartelle `kaoss3d/tex/` vanno pubblicate col sito
 - **La margherita** (`notte04/margherita.js`): modello nuovo, tre misure (vicino computer, vicino telefono, lontano). Da vicino al massimo 16 (7 sul telefono), le altre leggere. Vertici in comune.
 - **Hangar** (`branco.js`): la metà delle creature; i ragni camminano sui muri veri, misurati una volta in `hangar-muri.js` (se cambia il modello dell'hangar va rifatto).
 - **Trappola**: un solo pixel NaN sfocato dall'alone annerisce lo schermo. Adesso lo ferma il passaggio dell'alone in `main.js`.
+
+## La piazza e Lucidus (24 dicembre 2026)
+- **L'hangar non c'è più** (`cestino/hangar-3d/`): al suo posto la piazza (`piazza.js`), spiegata nel README.
+- **Lucidus** (`gioco2.js`): motore di `notte04/giocatore.js`, tre armi da subito, guanti coi riflessi, HUD senza riquadri. È il primo gioco dell'ascensore.
+- **Trappola**: chi è già dentro un ostacolo può muoversi dove vuole (serve a non restare incastrati). Per questo il soffitto si ferma con `tetto`, non con `ostacolo()`.
+- **Trappola**: cambiare un testo disegnato su una texture cotta non si vede finché non si alza `VERSIONE_TEX` (era successo ai bottoni dell'ascensore).

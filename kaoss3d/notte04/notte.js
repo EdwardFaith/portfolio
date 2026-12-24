@@ -12,7 +12,9 @@ import { creaLuce } from './luce.js?v=4';
 import { creaCitta, NODI, quartiere } from './citta.js?v=5';
 import { atlante } from './insegne.js?v=3';
 import { creaGente, creaEffetti, creaCielo } from './gente.js?v=5';
-import { creaGiocatore } from './giocatore.js?v=4';
+import { creaGiocatore } from './giocatore.js?v=5';
+import { riflessiArma } from './riflessi.js?v=1';
+import { CONFINI } from './citta.js?v=5';
 import { creaNemici } from './nemici.js?v=5';
 import { creaPartita, TRE } from './partita.js?v=8';
 import { creaSuono } from './musica.js?v=3';
@@ -63,7 +65,7 @@ export async function buildFuori(scene, ctx) {
   /* il gioco si ferma, va in onda il video, si riprende. 1-5 i ripetitori; 6 la fine: il corto intero */
   const TR = creaTransizione({ occhio: new URL('../occhio.webp', import.meta.url).href, touch: ctx.touch }), ONDA = [null, [0, 0, 45, 'l\'occhio nel cielo'], [1, 0, 45, 'la presentazione'], [2, 0, 45, 'la danza'], [3, 0, 45, 'il corto'], [3, 45, 60, 'il corto'], [3, 0, 3600, 'il corto intero']];
   function transizione(k, poi) { const q = ONDA[k]; if (!q || ctx.pausa) return poi(); ctx.pausa = true; A.grilletto = false; A.miraSu = false; ctx.viaggio.st.keys = {}; musica.attiva(false); TR.vai({ video: VIDEO_COSMO[q[0]], da: q[1], per: q[2], sotto: q[3] }).then(() => { ctx.pausa = false; if (ctx.viaggio.st.motore === P.motore) musica.attiva(true); poi(); }); }
-  const P = creaGiocatore({ C, Y, ctx, A, suono, pot }), E = creaEffetti(g, L, hi, (x, z, y = 1) => C.altezza(x, z, y, .1, .02));
+  const P = creaGiocatore({ C, Y, ctx, A, suono, pot, confini: CONFINI }), E = creaEffetti(g, L, hi, (x, z, y = 1) => C.altezza(x, z, y, .1, .02));
   const su = {}, N = creaNemici({ C, E, F, A, g, Y, ctx, hi, P, suona: suono, su }), G = creaPartita({ C, N, E, L, A, P, ctx, hi, suono, Y, sbarra, transizione }); su.morto = G.morto; su.danno = G.danno; su.capoMorto = G.capoMorto; su.livello = G.livello; Object.setPrototypeOf(pot, G.D.pot);
   ctx.menuZona = ctx.menuZona || {}; ctx.menuZona.fuori = [G.pagina];
 
@@ -79,7 +81,7 @@ export async function buildFuori(scene, ctx) {
   const emi = new T.HemisphereLight(0x94a0b4, 0x241f22, 1.7), neon = new T.PointLight(0xffffff, 0, 5, 1.2); g.add(emi, neon); const cG = new T.Color(0xd8b48c), cN = new T.Color(), cM = new T.Color(1, 1, 1);
 
   /* le armi del sito sono di metallo: senza qualcosa da riflettere restano nere. Una stanzetta di neon, cotta una volta */
-  let env = null, env0 = null; function riflessiArma(r) { const p = new T.PMREMGenerator(r), q = new T.Scene(), b = (x, y, z, w, h, d, c, k) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k) })); m.position.set(x, y, z); q.add(m); }; q.background = new T.Color(0x0b0f18); b(-6, 2, -1, .4, 4, 7, 0xb88aa6, 2.6); b(6, 3, 1, .4, 5, 6, 0x86b8cc, 3); b(0, 7, 0, 5, .3, 5, 0x9fb4d8, 3.2); b(2, 1, 7, 6, 2, .3, 0xe0b088, 1.6); b(0, -5, 0, 14, .2, 14, 0x1a2030, 1); env = p.fromScene(q, .03).texture; p.dispose(); q.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); }
+  let env = null, env0 = null; 
 
   /* ---- la gente e la festa (festa.js) ---- */
   const tre = () => { for (const a of TRE) A.armi[a].presa = true; };
@@ -117,7 +119,7 @@ export async function buildFuori(scene, ctx) {
     attiva(si) {
       const c = ctx.camera, st = ctx.viaggio.st;
       if (si) {
-        fog0 = scene.fog; scene.fog = null; if (!env) riflessiArma(ctx.renderer); env0 = scene.environment; scene.environment = env; fov0 = c.fov; near0 = c.near; far0 = c.far; c.fov = Math.max(c.fov, ctx.touch ? 78 : 80); c.near = .07; c.far = 1200; c.updateProjectionMatrix(); A.fov0 = null; A.stanza = stanza; A.mostra(!!G.D.festa); st.motore = P.motore; P.adotta(); st.fuori = P.ancoraQui; G.attiva(true); musica.attiva(true); sT = 0;
+        fog0 = scene.fog; scene.fog = null; if (!env) env = riflessiArma(ctx.renderer); env0 = scene.environment; scene.environment = env; fov0 = c.fov; near0 = c.near; far0 = c.far; c.fov = Math.max(c.fov, ctx.touch ? 78 : 80); c.near = .07; c.far = 1200; c.updateProjectionMatrix(); A.fov0 = null; A.stanza = stanza; A.mostra(!!G.D.festa); st.motore = P.motore; P.adotta(); st.fuori = P.ancoraQui; G.attiva(true); musica.attiva(true); sT = 0;
         tre(); if (!A.arma) A.impugna('pistola'); A.hud(); if (!G.D.festa) { A.mostra(false); Z.prepara(); } if (primo) { primo = false; G.grande(G.D.festa ? 'Notte 04' : 'Fuori', G.presi() ? 'BENTORNATO' : G.D.festa ? 'L\'OCCHIO GUARDA LA CITTÀ' : 'QUARANT\'ANNI DOPO', 4.5); }
       } else { Z.annulla(); G.attiva(false); musica.attiva(false); dentroS = false; video.accendi(false); st.motore = null; st.fuori = null; scene.environment = env0; if (A.stanza === stanza) A.stanza = null; A.mostra(false); scene.fog = fog0; c.fov = fov0; c.near = near0; c.far = far0; c.updateProjectionMatrix(); }
     },

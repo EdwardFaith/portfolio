@@ -856,6 +856,19 @@ rimescola e si continua.
 
 
 
+### Lucidus: si combatte come nel mondo fuori
+
+Nell'ascensore dell'hotel Lucidus è il **bottone 1**, il fanciullo il 2. Il labirinto usa lo stesso motore del mondo fuori
+(`kaoss3d/notte04/giocatore.js`): corsa, doppio salto, scatto (mentre scatti non ti colpiscono), stessi tasti sul computer e
+sul telefono. Cambiano solo i numeri: `confini`, `marcia` (nei corridoi si va più piano) e `tetto`.
+
+- **Le armi**: pistola, mitra e fucile subito in mano (`TRE` in `gioco2.js`). La pistola non finisce i colpi; le altre sì.
+- **Le mani**: gli stessi guanti di fuori. La torcia adesso sta davanti alle mani (prima le bruciava di bianco) e armi e
+  guanti hanno i riflessi di `notte04/riflessi.js`, solo loro: il supermercato resta buio.
+- **Salire**: sacchi e vedetta hanno un'altezza vera (`terreno` in `gioco2.js`), ci si salta sopra; le buche si saltano.
+- I nemici vanno il 35% più svelti di prima, perché adesso corri anche tu.
+- Chi aveva comprato lo sblocco della pistola si ritrova la katana.
+
 ### La piazza: l'atrio del sito 3D, da qui parte tutto
 
 L'atrio è **una piazza all'aperto** di una città marcia (`kaoss3d/piazza.js`): notte, pioggia, un sole nero al posto
