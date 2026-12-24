@@ -148,6 +148,12 @@
         L.push(un(mir(q[0], q[2]), q[1], q[2], q[3], q[4], q[5] + 100, q[6]));
       }
     }
+    /* Radio KaOsS: il vetro «IN ONDA» e' tutto suo. Niente cassa (il telaio lo dipinge pozzo.js),
+       niente cambio di canale: solo Charles, e guarda il cursore */
+    if (room.id === "kaoss" && M.BELLE && M.BELLE.vetroRadio) {
+      var vr = M.BELLE.vetroRadio;
+      L.push(un(vr.x, vr.y, vr.w, vr.h, "vetro", 71, { zoom: 1.16, solo: true, cursore: true }));
+    }
     for (i = 0; i < L.length; i++) {
       L[i].batti = 1 + hash(L[i].seme) * 5;
       /* uno sì e uno no: Charles, un disegno, Charles... (nel corridoio il gemello di là fa il contrario) */
@@ -297,8 +303,10 @@
   function spento() { return !!(M.SOT && M.SOT.on && M.SOT.on()); }
 
   V.paint = function (ctx, room, t, cam) {
+    vista = cam;
     if (!room.volti) return;
     perOgni(room, cam, function (m, off) {
+      if (m.tipo === "vetro") return;
       ctx.save(); ctx.translate(off, 0);
       unaCassa(ctx, room, m, t);
       ctx.restore();
@@ -313,6 +321,17 @@
   function fotogramma(m, t) { return Math.floor(t * 12 + m.seme * 3) % FOTO; }
   var ultimo = 0, chiama = 0;   /* ogni tanto li sbattono tutti insieme */
 
+  /* dov'e' il cursore, nel mondo. Col dito vale finche' tocchi e un attimo dopo, poi si torna al coniglio */
+  var vista = null, punta = null;
+  if (root.addEventListener) ["pointermove", "pointerdown"].forEach(function (n) {
+    root.addEventListener(n, function (e) { punta = { x: e.clientX, y: e.clientY, dito: e.pointerType === "touch", quando: Date.now() }; }, { passive: true, capture: true });
+  });
+  function cursore() {
+    if (!punta || !vista || (punta.dito && Date.now() - punta.quando > 2500)) return null;
+    var k = vista.w / Math.max(1, root.innerWidth);
+    return { x: vista.x + punta.x * k, y: punta.y * k };
+  }
+
   V.passo = function (room, t, coniglio) {
     var L = room.volti; if (!L) return;
     var dt = fra(t - ultimo, 0, 0.1); ultimo = t;
@@ -321,13 +340,15 @@
     for (var i = 0; i < L.length; i++) {
       var m = L[i], cx = m.x + m.w / 2, cy = m.y + m.h * 0.45;
       var dx = (coniglio ? coniglio.x : cx) - cx, dy = (coniglio ? (coniglio.y || room.floorY) - 60 : cy) - cy;
+      var cu = m.cursore ? cursore() : null;
+      if (cu) { dx = (cu.x - cx) * 1.15; dy = (cu.y - cy) * 1.5; }
       if (room.loop) { dx = dx % room.loop; if (dx > room.loop / 2) dx -= room.loop; if (dx < -room.loop / 2) dx += room.loop; }
       /* l'occhio arriva a scatti, la testa lo segue: ognuno con il suo ritardo */
       var tu = fra(dx / 560, -1, 1), tv = fra(dy / (430 + Math.abs(dx) * 0.5), -1, 1);
       if (m.mira == null) { m.mira = tu; m.mirav = tv; m.u = tu; m.v = tv; m.on = 0; }
       if (Math.abs(tu - m.mira) > 0.07 || Math.abs(tv - m.mirav) > 0.12) {
         m.att = (m.att || 0) + dt;
-        if (m.att > 0.07 + hash(m.seme) * 0.22) { m.mira = tu; m.mirav = tv; m.att = 0; }
+        if (m.cursore || m.att > 0.07 + hash(m.seme) * 0.22) { m.mira = tu; m.mirav = tv; m.att = 0; }
       }
       var vel = 1 - Math.exp(-dt * 13);
       m.u += (m.mira - m.u) * vel; m.v += (m.mirav - m.v) * vel;
@@ -338,8 +359,8 @@
       var b = insieme >= 0 ? insieme : (t - m.batti) / 0.2;
       m.lid = b >= 0 && b < 1 ? (b < 0.22 || b > 0.78 ? 1 : 2) : 0;
       /* il canale: Charles, un disegno, Charles, il disegno dopo. Si spegne e si riaccende dalla riga */
-      if (m.cambia == null) m.cambia = t + 5 + hash(m.seme * 11) * 12;
-      if (t > m.cambia && disPronti) {
+      if (!m.solo && m.cambia == null) m.cambia = t + 5 + hash(m.seme * 11) * 12;
+      if (!m.solo && t > m.cambia && disPronti) {
         m.cambia = t + 9 + hash(m.seme * 5 + Math.floor(t)) * 9;
         m.dis = m.dis < 0 ? m.giro++ % CICLI : -1;
         m.on = 0.02;
@@ -383,7 +404,7 @@
     var L = V.vetri(room, cam, k, t), o = ordina();
     if (!pic) { pic = document.createElement("canvas"); px = pic.getContext("2d", { willReadFrequently: true }); }
     for (var i = 0; i < L.length; i++) {
-      var s = L[i], cols = Math.round(fra(s.w / 7, 18, 40)), cw = s.w / cols, ch = cw / 0.6, rows = Math.max(6, Math.floor(s.h / ch));
+      var s = L[i], cols = Math.round(fra(s.w / 7, 18, s.w > 260 ? 72 : 40)), cw = s.w / cols, ch = cw / 0.6, rows = Math.max(6, Math.floor(s.h / ch));
       var F = img.width / NX, col = Math.round((s.u * 0.5 + 0.5) * (NX - 1)), rig = Math.round((s.v * 0.5 + 0.5) * (NY - 1)) * NP + s.lid;
       var lw = F / s.zoom, lh = lw * (s.h / s.w); if (lh > F) { lw *= F / lh; lh = F; }
       pic.width = cols; pic.height = rows;

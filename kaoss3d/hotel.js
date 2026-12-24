@@ -13,7 +13,7 @@
      lampadario a cui mancano le lampadine, una sospensione che
      sfarfalla, una caduta a terra in mille pezzi
    · l'ascensore sul muro di sinistra: porta ai giochi (ascensore.js)
-   · sul muro di fondo la porta del bunker, rotonda, enorme,
+   · sul muro di fondo il vault, rotonda, enorme,
      SIGILLATA: l'uscita atomica. Per ora non si apre.
    · sui muri, a ogni altezza, «anche i conigli hanno le ali»
    ========================================================= */
@@ -27,6 +27,7 @@ import { piazzaScritte, larghezza } from './scritte.js';
 import { coniglio } from './coniglio.js';
 import { buildLumache } from './lumache.js?v=2';
 import { entraNelCabinato } from './cabinato.js?v=2';
+import { creaGodkiller } from './cabinato-godkiller.js?v=1';
 
 export const Y = -320;
 const X0 = -7, X1 = 7, Z0 = -6, Z1 = 6, H = 4.4;
@@ -52,7 +53,7 @@ const PARLA_LUMACA = [
   'benvenuto all\'hotel. le stanze sono tutte occupate, da sempre.',
   'il latte è offerto dalla casa. non chiedere da quale mucca.',
   'l\'ascensore è a sinistra. scende soltanto.',
-  'il bunker? sigillato. l\'uscita atomica non è ancora prevista.',
+  'il vault? di là c\'è solo il mondo esterno. nessuno ha mai disdetto la stanza.',
   'firma il registro. con la bava, se non hai la penna.',
   'qui nessuno ha fretta. io meno di tutti.'
 ];
@@ -735,11 +736,11 @@ export async function buildHotel(scene, ctx) {
   ctx.allaHall = () => ctx.viaggio && ctx.viaggio.go(nAsc.view, () => say('la hall dell\'hotel'));
   colliders.push({ x: X0 + 0.2, z: -1.5, w: 0.5, d: 2.2 });
 
-  /* ---------------- la porta del bunker: l'uscita atomica, sigillata ---------------- */
+  /* ---------------- il vault: l'uscita atomica, porta dritta al mondo esterno (notte04/) ---------------- */
   const bk = new THREE.Group(); bk.position.set(3.4, 0, Z1 - 0.02); bk.rotation.y = Math.PI; g.add(bk);
   // la cornice: cemento armato, i perni, il bordo d'acciaio
   const cementoM = new THREE.MeshStandardMaterial({ map: acciaio(3310, 512, 512, '#5e5a54'), roughness: 0.92 });
-  // la cornice ha un buco tondo: dietro la porta, quando si apre, c'e' il corridoio del bunker
+  // la cornice ha un buco tondo: la porta non si apre: gira il volante e si e' fuori
   const formaC = new THREE.Shape(); formaC.moveTo(-1.8, -1.7); formaC.lineTo(1.8, -1.7); formaC.lineTo(1.8, 1.9); formaC.lineTo(-1.8, 1.9); formaC.lineTo(-1.8, -1.7);
   const bucoC = new THREE.Path(); bucoC.absarc(0, 0, 1.3, 0, Math.PI * 2, true); formaC.holes.push(bucoC);
   const cornice = new THREE.Mesh(new THREE.ExtrudeGeometry(formaC, { depth: 0.62, bevelEnabled: false, curveSegments: 48 }), cementoM); cornice.position.set(0, 1.7, -0.04); bk.add(cornice);
@@ -793,7 +794,7 @@ export async function buildHotel(scene, ctx) {
     ctx.suoni && ctx.suoni.evento && ctx.suoni.evento('porta');
     try { navigator.vibrate && navigator.vibrate([40, 60, 40]); } catch (e) { }
   };
-  bk.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta del vault · entra nel bunker', view: nBunker.view, action: bussa }); });
+  bk.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta del vault · esci nel mondo esterno', view: nBunker.view, action: bussa }); });
   colliders.push({ x: 3.4, z: Z1 - 0.6, w: 3.8, d: 1.6 });
 
   /* ---------------- la porta del corridoio ---------------- */
@@ -994,6 +995,12 @@ export async function buildHotel(scene, ctx) {
   };
   const V2D = new THREE.Vector3();
 
+  /* L'ANGOLO DEI GIOCHI: il cabinato di GODKILLER, fra la reception e il bar, girato verso la sala */
+  const gk = creaGodkiller(ctx, { hi }); gk.g.position.set(6.2, 0, -4.75); gk.g.rotation.y = -Math.PI / 2 + 0.32; g.add(gk.g);
+  const nGk = { id: 'godkiller', label: 'il cabinato', view: view(at(4.35, 1.6, -4.15), at(6.2, 1.4, -4.75)) }; nodes.push(nGk);
+  gk.tocca().forEach(m => interact.push({ mesh: m, label: 'GODKILLER · la fornace · gioca', view: nGk.view, action: gk.gioca }));
+  colliders.push({ x: 6.2, z: -4.75, w: 1.15, d: 1.0 });
+
   const entry = view(at(-2.4, 1.6, Z1 - 1.6), at(0, 1.9, -5));
   const camK = new THREE.Vector3();
   return {
@@ -1003,7 +1010,7 @@ export async function buildHotel(scene, ctx) {
     attiva(v) { if (v && ctx.limitaLuci) { } },
     update(t, dt, camera) {
       if (!g.visible) return;
-      if (camera) { camK.copy(camera.position); g.worldToLocal(camK); aggiorna2D(t, dt, camK); }
+      if (camera) { camK.copy(camera.position); g.worldToLocal(camK); aggiorna2D(t, dt, camK); gk.update(t, camK.distanceTo(gk.g.position) < 9); }
       lumache(t, dt);
       // la polvere nella luce: scende piano e gira
       const pa = polvere.geometry.attributes.position.array;
@@ -1056,7 +1063,7 @@ export async function buildHotel(scene, ctx) {
         const k = Math.min(1, el / 1.6), e = k * k * (3 - 2 * k);
         volante.rotation.z = e * Math.PI * 4;
         portaB.position.x = Math.sin(el * 60) * 0.004 * (1 - k);
-        if (el > 1.8 && !entrato) { entrato = true; ctx.entra && ctx.entra('bunker'); setTimeout(() => { aprendo = 0; volante.rotation.z = 0; portaB.position.x = 0; }, 3000); }
+        if (el > 1.8 && !entrato) { entrato = true; ctx.entra && ctx.entra('fuori'); setTimeout(() => { aprendo = 0; volante.rotation.z = 0; portaB.position.x = 0; }, 3000); }
       } else if (tremaB > 0) { tremaB -= dt; portaB.position.x = Math.sin(t * 70) * 0.01 * tremaB; volante.rotation.z = Math.sin(t * 30) * 0.05 * tremaB; } else portaB.position.x = 0;
       // gli orologi: ognuno col suo tempo
       orologi.forEach(o => { const s = t * o.v; o.m.rotation.z = -s * 0.1; o.h.rotation.z = -s * 0.1 / 12; });

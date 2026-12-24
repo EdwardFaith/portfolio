@@ -692,22 +692,23 @@ In «Chi sono», nel Codice e nel corridoio ci sono dei tubi catodici, scritti i
 - `museo/disegni.webp`: i disegni animati, 5 cicli da 16 fotogrammi (160 × 120) in un'immagine sola. Li disegna `python tools/disegni-animati.py` (serve Pillow); per aggiungere un ciclo si aggiunge una riga, e si aggiorna `CICLI` in `monitor.js` e in `inferno.js` e il 5 di `disegno()` in `fx.js`.
 - `FX.codice` in `museo/fx.js`: riscrive il fotogramma in lettere sulla scheda video. Senza WebGL lo fa `vetri2D`, a mano.
 - `museo/belle.js`: i fondali di «Chi sono», Codice, Archivio, Visual, Illustrazioni e Zona larga. Si dipingono a pezzi una volta sola e poi si incollano. `PASTA` dice, stanza per stanza, quanto è bagnato il pavimento, quanto sbordano le luci e il colore di ombre e luci.
-- `museo/pozzo.js`: Radio KaOsS (stanza III), lo studio in fondo al Pozzo. Insegna, sala con Edward e Charles in onda, cinque nicchie (una per episodio), jukebox, trasmettitore, bocca del pozzo.
+- `museo/pozzo.js`: Radio KaOsS (stanza III), lo studio in fondo al Pozzo. Insegna, il vetro «IN ONDA» con la faccia di Charles in codice che segue il cursore (`monitor.js`, tipo `vetro`), cinque nicchie (una per episodio), jukebox, trasmettitore, bocca del pozzo.
 - `museo/cieli.js`: lo sfondo di Memorie del Cosmo (stanza IV): cielo con l'Occhio, città, B-E-P-E, scafo e vetrate sullo spazio, un colore e un segno per ogni memoria (`TEMI`). Le cose che si toccano restano in `museo/cosmo.js`.
 - L'alone, il rilievo e il pavimento bagnato valgono solo per il museo: pianeta, spiaggia e terza porta usano lo stesso `fx.js` ma restano com'erano.
 
 ### L'inferno di liminal.exe: stanza pulita, codice negli schermi
-`liminal/inferno.js` disegna la scena, e la stanza si vede pulita, senza lettere. In codice sono solo gli schermi: nei televisori e sulle teste del Cerbero girano i disegni animati (`museo/disegni.webp`, lo stesso atlante del museo), messi tutti su un foglio che `liminal/codice.js` riscrive in lettere sulla scheda video. Ogni casella sceglie la lettera che ha la stessa forma di quello che c'è sotto; dove è liscio scorre il codice vero della pagina. Senza WebGL2 i disegni si vedono senza lettere.
+`liminal/inferno.js` disegna la scena, e la stanza si vede pulita, senza lettere. In codice sono solo gli schermi: nei televisori appesi girano i disegni animati (`museo/disegni.webp`, lo stesso atlante del museo), messi tutti su un foglio che `liminal/codice.js` riscrive in lettere sulla scheda video. Ogni casella sceglie la lettera che ha la stessa forma di quello che c'è sotto; dove è liscio scorre il codice vero della pagina. Senza WebGL2 i disegni si vedono senza lettere.
 
 La camera si allontana da sola quando si sta in cima alla pagina: la prima volta dopo un momento (se intanto si clicca o si scorre, aspetta cinque secondi e poi parte), poi ogni volta che si resta fermi venti secondi. Con Ctrl e - si allontana subito.
 
 La stanza è fatta in Blender, con gli script in `liminal/stanza3d/`; il sito carica solo immagini.
-- `stanza.py`: la navata. Due formati (`largo` per il computer, `alto` per il telefono) e quattro strati: `lontano`, `medio`, `vicino`, e la `lava` che pulsa. Ogni strato si sposta col cursore secondo quanto è vicino, e la processione passa dietro ai pilastri vicini.
+- `stanza.py`: la navata. Due formati (`largo` per il computer, `alto` per il telefono) e quattro strati: `lontano`, `medio`, `vicino`, e la `lava` che pulsa. Ogni strato si sposta col cursore secondo quanto è vicino.
 - `pezzi.py`: gli oggetti staccati: banco, cornice del monitor, televisore, tubo, figura seduta, passerella.
 - `rifinisci.py`: raggi, alone, tono, e il salvataggio in webp.
 - Pesa 250 KB sul computer e 150 KB sul telefono (se ne carica un formato solo), più i 260 KB dei disegni animati.
 - Per rifarla: `blender -b --factory-startup -P stanza.py -- largo lontano 120 40 <cartella>` (e gli altri strati), `blender -b --factory-startup -P pezzi.py -- tv 320 48 <cartella>` (e gli altri pezzi), poi `python rifinisci.py <cartella>`. Con `blend` al posto dello strato salva `stanza.blend`, da aprire e girare.
-- Il Cerbero, il carro armato, le lumache, gli omini e le lampadine si muovono, quindi restano disegnati in `inferno.js`. Se le immagini non arrivano, `inferno.js` disegna anche la stanza, com'era prima.
+- `nero-rosso.py`: porta i webp dal magenta ai colori di liminal.exe (nero, rosso, osso). Va lanciato una volta sola, dopo `rifinisci.py`.
+- Niente personaggi disegnati piatti sopra la stanza 3D: omini, lumache, Cerbero e carro armato sono in `cestino/inferno-personaggi-2d/`. In `inferno.js` si muove solo la luce (lampadine, lava, braci, nebbia). Se le immagini non arrivano, `inferno.js` disegna anche la stanza, com'era prima.
 
 ### Il pianeta sul telefono, e Gabriele
 - `pianeta/tocco.js`: levetta, disco con l'oggetto in mano, salto, zaino, mappa; si scava e si costruisce toccando il mondo.
@@ -953,6 +954,9 @@ piastrelle, volta a botte con le costole di ferro, colonne, cavi.
   (Radio KaOsS è la II) e la metro. Un tocco e sei lì.
 - **La stanza Visual** (`kaoss3d/cinema.js`) è più leggera: meno luci e ombre, candele
   unite in una mesh sola, fiamme instanziate.
+
+### Dalla hall al mondo esterno
+Il vault della hall (`kaoss3d/hotel.js`) porta dritto fuori (`notte04/`), e da fuori si torna davanti al vault. Il bunker in mezzo (corridoio e sala degli schermi) è in `cestino/bunker-3d/`. Il cabinato di GODKILLER sta nella hall, nell'angolo tra la reception e il bar: `kaoss3d/cabinato-godkiller.js`.
 
 ### La metropolitana del sito 3D: la stazione LIMINAL
 

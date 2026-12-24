@@ -1,7 +1,7 @@
 /* =========================================================
    IL TUTORIAL DEL SITO 3D — minimo, una zona alla volta.
    La prima volta che si entra in un posto (la sala, il corridoio, la metro,
-   la hall, i giochi, il bunker, fuori...) compaiono due o tre cartelli:
+   la hall, i giochi, fuori...) compaiono due o tre cartelli:
    cosa si fa qui e con quali tasti (o tocchi). Un tocco (o un tasto) e si
    va avanti; dopo l'ultimo il gioco parte. «salta» li toglie tutti.
    Mentre i cartelli sono aperti il gioco e' fermo (ctx.pausa).
@@ -39,7 +39,8 @@
     mostra: [['la mostra', 'le illustrazioni, dopo il disastro · da vicino [F] per guardarle', 'le illustrazioni, dopo il disastro · da vicino toccale per guardarle']],
     hotel: [
       ['la hall', "l'ascensore sul muro di sinistra porta ai giochi", "l'ascensore sul muro di sinistra porta ai giochi"],
-      ['il vault', 'la porta rotonda in fondo: il bunker, e da lì il mondo fuori', 'la porta rotonda in fondo: il bunker, e da lì il mondo fuori']
+      ['il vault', 'la porta rotonda in fondo: gira il volante e sei nel mondo esterno', 'la porta rotonda in fondo: tocca il volante e sei nel mondo esterno'],
+      ['il cabinato', 'nell\'angolo dopo la reception: GODKILLER, si gioca', 'nell\'angolo dopo la reception: GODKILLER, si gioca']
     ],
     ascensore: [['i giochi', 'bottone [1]: il fanciullo · bottone [2]: lucidus · le porte aperte: torni all\'hotel', 'tocca il bottone 1 (il fanciullo) o il 2 (lucidus) · le porte aperte: torni all\'hotel']],
     gioco1: [
@@ -50,11 +51,6 @@
       ['il negozio', "l'uomo lanterna al bancone vende armi e difese: [F] vicino a lui", "tocca l'uomo lanterna al bancone: armi e difese"],
       ['le difese', '[B] scegli cosa costruire · [V] lo metti · [V] tenuto ripara', 'COSTRUISCI sceglie · METTI lo mette · METTI tenuto ripara', '#cmd [data-c=metti]'],
       ['le ondate', 'arrivano ogni 2 minuti, sempre di più · [R] ricarica · [M] mappa · [T] torcia', ['arrivano ogni 2 minuti, sempre di più · il tasto rosso colpisce', 'arrivano ogni 2 minuti, sempre di più · tocca dove vuoi colpire']]
-    ],
-    bunker: [
-      ['la passerella', 'dietro il vetro c\'è la città, com\'è adesso: cambia con quello che fai là fuori', 'dietro il vetro c\'è la città, com\'è adesso: cambia con quello che fai là fuori'],
-      ['il cabinato', 'nella sala degli schermi, a destra: GODKILLER, si gioca', 'nella sala degli schermi, a destra: GODKILLER, si gioca'],
-      ['il portellone', 'in fondo alla sala: gira il volante e sei fuori', 'in fondo alla sala: tocca il volante e sei fuori']
     ],
     fuori: [
       ['muoviti', '[Shift] corri · [Spazio] salta, anche due volte · [Q] scatto: mentre scatti non ti colpiscono', ['levetta in fondo: corri · trascina a destra: guardi · SALTA, anche due volte · SCATTO: mentre scatti non ti colpiscono', 'levetta in fondo: corri · muovi il telefono: guardi · SALTA, anche due volte · SCATTO: mentre scatti non ti colpiscono']],

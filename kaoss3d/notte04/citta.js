@@ -42,9 +42,9 @@ export function quartiere(x, z) {
   for (const n of NODI) if (n.id !== 'piazza' && Math.hypot(x - n.x, z - n.z) < 40) return n.id;
   if (Math.abs(x) < 30) return 'viale'; return 'citta';
 }
-export const NOMI = { valle: 'EDWARD INDUSTRIES', cortile: 'CORTILE DEL BUNKER', canale: 'IL BELVEDERE', piazza: 'PIAZZA DEL GIUDIZIO', mercato: 'IL MERCATO', neon: 'QUARTIERE NEON', chiesa: 'LA CHIESA APERTA', ossa: 'LA VIA DELLE OSSA', viale: 'VIA DEI MANIFESTI', citta: 'CITTÀ BASSA' };
+export const NOMI = { valle: 'EDWARD INDUSTRIES', cortile: 'CORTILE DELL\'HOTEL', canale: 'IL BELVEDERE', piazza: 'PIAZZA DEL GIUDIZIO', mercato: 'IL MERCATO', neon: 'QUARTIERE NEON', chiesa: 'LA CHIESA APERTA', ossa: 'LA VIA DELLE OSSA', viale: 'VIA DEI MANIFESTI', citta: 'CITTÀ BASSA' };
 
-/* opt.fetta: costruisce solo certi isolati e basta (la vista dal corridoio del bunker); opt.dentro: con gli stessi attrezzi ci si aggiunge altro */
+/* opt.fetta: costruisce solo certi isolati e basta (la usava il corridoio del bunker, tolto); opt.dentro: con gli stessi attrezzi ci si aggiunge altro */
 export async function creaCitta(g, L, hi, respiro0 = async () => { }, opt = {}) {
   /* si lavora a pezzetti: all'inizio svelti, poi (mentre si gioca) solo qualche millesimo a fotogramma */
   let tR = performance.now(), piano = false; const respiro = async () => { const ora = performance.now(); if (ora - tR < (piano ? 5 : 24)) return; if (piano) await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); else await respiro0(); tR = performance.now(); };

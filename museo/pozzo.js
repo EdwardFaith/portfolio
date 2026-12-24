@@ -1,8 +1,8 @@
 /* ============================================================
    RADIO KaOsS — LO STUDIO IN FONDO AL POZZO
    Una radio pirata scavata nella pietra di un pozzo. All'ingresso
-   l'insegna al neon e il vetro della sala, con Edward e Charles in
-   onda; poi cinque nicchie, una per schermo, e sopra ogni schermo il
+   l'insegna al neon e il vetro «IN ONDA», con la faccia di Charles in
+   codice che segue il cursore (monitor.js); poi cinque nicchie, una per schermo, e sopra ogni schermo il
    mondo del suo episodio; in fondo i dischi, il trasmettitore e la
    bocca del pozzo.
 
@@ -117,65 +117,22 @@
     g.fillStyle = "#4a2a14"; for (i = 0; i < 9; i++) g.fillRect(dx + 5 + i * (dw - 10) / 8, y + 20, 1.6, i % 2 ? 6 : 11); g.fillStyle = "#c4211c"; g.fillRect(dx + dw * hash(seme), y + 18, 2.4, h * 0.3 - 4);
     for (i = 0; i < 2; i++) { cerchio(g, dx + dw * (0.22 + i * 0.56), y + h - 28, 12); g.fillStyle = "#1d1410"; g.fill(); g.strokeStyle = "#d8b684"; g.lineWidth = 2; g.stroke(); g.beginPath(); g.moveTo(dx + dw * (0.22 + i * 0.56), y + h - 28); g.lineTo(dx + dw * (0.22 + i * 0.56) + 7, y + h - 35); g.stroke(); }
   }
+  /* il vetro «IN ONDA»: dentro c'e' la faccia di Charles scritta in codice, che segue il cursore
+     (monitor.js, tipo "vetro"). Qui solo il buio dietro, e il telaio */
+  B.vetroRadio = VETRO;
   function salaRadio(g) {
-    var V = VETRO, x = V.x, y = V.y, w = V.w, h = V.h, i, j;
-    g.save(); g.shadowColor = "rgba(0,0,0,0.8)"; g.shadowBlur = 30; g.fillStyle = "#1a1416"; g.fillRect(x - 22, y - 22, w + 44, h + 44); g.restore();
-    /* il fondo: la gommapiuma a piramidi, vino e petrolio */
-    var p = 44; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
-    for (i = 0; i * p < w; i++) for (j = 0; j * p < h; j++) {
-      var X = x + i * p, Y = y + j * p, pet = (i + j) % 2, c = pet ? ["#8c2c34", "#6b1f29", "#4a141c", "#2e0c12"] : ["#2c5a60", "#214549", "#163236", "#0d2023"], m = p / 2;
-      [[0, 0, p, 0], [0, 0, 0, p], [p, 0, p, p], [0, p, p, p]].forEach(function (q, k) { g.fillStyle = c[k]; g.beginPath(); g.moveTo(X + q[0], Y + q[1]); g.lineTo(X + q[2], Y + q[3]); g.lineTo(X + m, Y + m); g.fill(); });
-    }
-    g.restore();
-    alone(g, x + w * 0.5, y + 70, 380, "#ffb468", 0.55);
-    /* i dischi d'oro e la mensola dei nastri */
-    [[70, 74], [150, 62]].forEach(function (d) { g.fillStyle = "#15100e"; g.fillRect(x + d[0] - 32, y + d[1] - 32, 64, 64); g.fillStyle = "#d9a441"; cerchio(g, x + d[0], y + d[1], 25); g.fill(); g.strokeStyle = "rgba(90,56,10,0.6)"; g.lineWidth = 1; for (var k = 0; k < 4; k++) { cerchio(g, x + d[0], y + d[1], 11 + k * 4); g.stroke(); } g.fillStyle = "#b8231c"; cerchio(g, x + d[0], y + d[1], 8); g.fill(); });
-    g.fillStyle = "#3a2a20"; g.fillRect(x + w - 200, y + 104, 184, 9);
-    for (i = 0; i < 17; i++) { var hh = rr(i, 40, 62); g.fillStyle = ["#b8231c", "#e0c79a", "#2c6a62", "#d98a2c", "#4a3a52"][i % 5]; g.fillRect(x + w - 196 + i * 10.6, y + 104 - hh, 9, hh); g.fillStyle = "rgba(255,255,255,0.5)"; g.fillRect(x + w - 194 + i * 10.6, y + 104 - hh + 8, 5, 12); }
-    /* il registratore a bobine, contro il muro (le bobine girano dopo) */
-    g.fillStyle = "#2a2628"; g.fillRect(x + w / 2 - 78, y + 34, 156, 116); g.strokeStyle = "rgba(255,230,204,0.35)"; g.lineWidth = 2; g.strokeRect(x + w / 2 - 78, y + 34, 156, 116); g.fillStyle = "#0e0c0d"; g.fillRect(x + w / 2 - 30, y + 112, 60, 26);
-    g.fillStyle = "#ffcf83"; g.fillRect(x + w / 2 - 68, y + 124, 26, 14); g.fillRect(x + w / 2 + 42, y + 124, 26, 14);
+    var V = VETRO;
+    g.save(); g.shadowColor = "rgba(0,0,0,0.8)"; g.shadowBlur = 30; g.fillStyle = "#1a1416"; g.fillRect(V.x - 22, V.y - 22, V.w + 44, V.h + 44); g.restore();
+    g.fillStyle = "#050303"; g.fillRect(V.x, V.y, V.w, V.h);
   }
-  /* il bancone davanti ai due, e il telaio del vetro: vanno SOPRA di loro */
-  function bancoRadio(g) {                    /* 580×440, incollato a VETRO -24 */
+  /* il telaio del vetro */
+  function telaioRadio(g) {                   /* 580×440, incollato a VETRO -24 */
     g.translate(24 - VETRO.x, 24 - VETRO.y);
-    var V = VETRO, x = V.x, y = V.y, w = V.w, h = V.h, by = y + h - 104, i, j, gr;
-    gr = g.createLinearGradient(0, by, 0, y + h); gr.addColorStop(0, "#7a4a2c"); gr.addColorStop(0.16, "#4b2a1a"); gr.addColorStop(1, "#1c0f0b"); g.fillStyle = gr; g.fillRect(x, by, w, 104); g.fillStyle = "rgba(255,220,176,0.5)"; g.fillRect(x, by, w, 2.4);
-    /* il mixer, inclinato verso di noi */
-    g.fillStyle = "#1b191c"; g.beginPath(); g.moveTo(x + 130, by + 16); g.lineTo(x + w - 130, by + 16); g.lineTo(x + w - 104, y + h); g.lineTo(x + 104, y + h); g.fill();
-    for (i = 0; i < 16; i++) { var X = x + 146 + i * 16; g.fillStyle = "#050506"; g.fillRect(X, by + 48, 3, 44); g.fillStyle = ["#e8ded0", "#d8302a", "#e8ded0", "#4bc0a0"][i % 4]; g.fillRect(X - 4, by + 52 + rr(i + 3, 0, 32), 11, 7); for (j = 0; j < 2; j++) { g.fillStyle = "#6d6668"; cerchio(g, X + 1.5, by + 25 + j * 12, 3.6); g.fill(); } }
-    /* le aste a braccio dei due microfoni */
-    [[x + 74, x + 128], [x + w - 74, x + w - 128]].forEach(function (q) { g.strokeStyle = "#0d0c0e"; g.lineWidth = 7; g.lineCap = "round"; g.beginPath(); g.moveTo(q[0] - (q[1] - q[0]), by + 6); g.lineTo(q[0] - (q[1] - q[0]) * 0.6, by - 96); g.lineTo(q[1], by - 44); g.stroke(); g.strokeStyle = "rgba(255,220,190,0.4)"; g.lineWidth = 1.6; g.stroke(); g.fillStyle = "#1c1b1e"; tondo(g, q[1] - 13, by - 66, 26, 44, 12); g.fill(); g.strokeStyle = "rgba(255,226,200,0.55)"; g.lineWidth = 1.4; for (var k = 0; k < 5; k++) { g.beginPath(); g.moveTo(q[1] - 11, by - 58 + k * 6); g.lineTo(q[1] + 11, by - 58 + k * 6); g.stroke(); } g.fillStyle = "#d8302a"; g.fillRect(q[1] - 13, by - 28, 26, 5); });
-    /* il riflesso del vetro */
-    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = "rgba(255,240,226,0.055)"; g.beginPath(); g.moveTo(x + 40, y); g.lineTo(x + 170, y); g.lineTo(x + 20, y + h); g.lineTo(x - 110, y + h); g.fill(); g.beginPath(); g.moveTo(x + 210, y); g.lineTo(x + 250, y); g.lineTo(x + 100, y + h); g.lineTo(x + 60, y + h); g.fill(); g.restore();
+    var V = VETRO, x = V.x, y = V.y, w = V.w, h = V.h, i;
     /* il telaio di ferro, coi bulloni */
     g.strokeStyle = "#3b3032"; g.lineWidth = 20; g.strokeRect(x - 10, y - 10, w + 20, h + 20); g.strokeStyle = "rgba(255,220,196,0.36)"; g.lineWidth = 2; g.strokeRect(x - 19, y - 19, w + 38, h + 38); g.strokeStyle = "rgba(0,0,0,0.7)"; g.strokeRect(x, y, w, h);
     for (i = 0; i <= 8; i++) { g.fillStyle = "rgba(255,222,200,0.42)"; cerchio(g, x + i * w / 8, y - 11, 3.4); g.fill(); cerchio(g, x + i * w / 8, y + h + 11, 3.4); g.fill(); }
   }
-  /* Edward: capelli in disordine, cuffie, la giacca rossa. La faccia non
-     si vede, è controluce */
-  function edward(g, x, y, t) {
-    var v = liv(t, 3), n = Math.sin(t * 1.3) * 3 + v * 3;
-    g.fillStyle = "#5e1816"; g.beginPath(); g.moveTo(x - 74, y + 120); g.quadraticCurveTo(x - 72, y + 44, x - 26, y + 34); g.lineTo(x + 26, y + 34); g.quadraticCurveTo(x + 72, y + 44, x + 74, y + 120); g.fill();
-    g.fillStyle = "#160e10"; g.beginPath(); g.moveTo(x - 16, y + 34); g.lineTo(x + 16, y + 34); g.lineTo(x + 4, y + 120); g.lineTo(x - 4, y + 120); g.fill(); g.strokeStyle = "rgba(255,190,140,0.5)"; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 72, y + 92); g.quadraticCurveTo(x - 68, y + 46, x - 28, y + 35); g.stroke();
-    g.save(); g.translate(x, y + n); g.fillStyle = "#c79a7c"; g.fillRect(-9, 18, 18, 22); g.beginPath(); g.ellipse(0, 0, 24, 30, 0, 0, TAU); g.fill();
-    g.fillStyle = "rgba(60,22,20,0.55)"; g.beginPath(); g.ellipse(-5, 4, 22, 28, 0, 0, TAU); g.fill();
-    g.fillStyle = "#17100f"; g.fillRect(4, -5, 8, 3); g.fillRect(-12, -5, 8, 3); g.fillStyle = "#3a0d0c"; g.beginPath(); g.ellipse(4, 15, 7, 1.6 + v * 6, 0, 0, TAU); g.fill();
-    g.fillStyle = "#1c1112"; g.beginPath(); g.moveTo(-27, 2); for (var i = 0; i <= 10; i++) { var a = Math.PI + i / 10 * Math.PI; g.lineTo(Math.cos(a) * (26 + (i % 2) * 9), -4 + Math.sin(a) * (30 + (i % 2) * 9)); } g.lineTo(27, 2); g.lineTo(20, -12); g.lineTo(6, -9); g.lineTo(-4, -15); g.lineTo(-20, -8); g.fill();
-    cuffie(g); g.restore();
-  }
-  /* Charles: il cappuccio nero e la faccia dipinta da pagliaccio */
-  function charles(g, x, y, t) {
-    var v = liv(t, 11), n = Math.sin(t * 1.1 + 2) * 4 - v * 4;
-    g.fillStyle = "#1a191f"; g.beginPath(); g.moveTo(x - 70, y + 120); g.quadraticCurveTo(x - 66, y + 48, x - 24, y + 36); g.lineTo(x + 24, y + 36); g.quadraticCurveTo(x + 66, y + 48, x + 70, y + 120); g.fill(); g.strokeStyle = "rgba(140,190,220,0.45)"; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 68, y + 92); g.quadraticCurveTo(x + 64, y + 50, x + 26, y + 38); g.stroke();
-    g.save(); g.translate(x, y + n); g.rotate(Math.sin(t * 0.8) * 0.07);
-    g.fillStyle = "#24232b"; g.beginPath(); g.moveTo(-34, 38); g.quadraticCurveTo(-46, -34, 0, -46); g.quadraticCurveTo(46, -34, 34, 38); g.fill(); g.strokeStyle = "rgba(150,190,216,0.4)"; g.lineWidth = 2; g.stroke();
-    g.fillStyle = "#f0dccd"; g.beginPath(); g.ellipse(0, 0, 23, 29, 0, 0, TAU); g.fill(); g.fillStyle = "#6b4528"; g.beginPath(); g.moveTo(-22, -10); g.quadraticCurveTo(0, -40, 22, -10); g.quadraticCurveTo(6, -20, -22, -10); g.fill();
-    for (var i = -1; i < 2; i += 2) { g.fillStyle = "#fff"; g.beginPath(); g.ellipse(i * 9, -4, 7, 9, 0, 0, TAU); g.fill(); g.fillStyle = "#2a5aa8"; g.beginPath(); g.moveTo(i * 9, -16); g.lineTo(i * 9 + 3, -9); g.lineTo(i * 9 - 3, -9); g.fill(); g.beginPath(); g.moveTo(i * 9 - 2.4, 3); g.lineTo(i * 9 + 2.4, 3); g.lineTo(i * 9, 12); g.fill(); g.fillStyle = "#10131a"; if (Math.sin(t * 0.7 + 1) < 0.985) cerchio(g, i * 9 + 1, -3, 2.8); g.fill(); }
-    g.fillStyle = "#d8261f"; cerchio(g, 0, 5, 5); g.fill(); g.beginPath(); g.moveTo(-17, 9); g.quadraticCurveTo(0, 36 + v * 6, 17, 9); g.quadraticCurveTo(0, 20, -17, 9); g.fill(); g.fillStyle = "#fff6ea"; g.beginPath(); g.moveTo(-11, 14.5); g.quadraticCurveTo(0, 25 + v * 5, 11, 14.5); g.quadraticCurveTo(0, 19, -11, 14.5); g.fill();
-    g.restore();
-  }
-  function cuffie(g) { g.strokeStyle = "#0b0a0c"; g.lineWidth = 6; g.beginPath(); g.arc(0, -4, 34, Math.PI * 1.02, -0.06); g.stroke(); g.strokeStyle = "rgba(255,210,180,0.5)"; g.lineWidth = 1.4; g.stroke(); g.fillStyle = "#c4261f"; tondo(g, -40, -12, 13, 28, 6); g.fill(); tondo(g, 27, -12, 13, 28, 6); g.fill(); }
 
   /* ============================================================
      LE CINQUE NICCHIE
@@ -336,22 +293,16 @@
   /* ============================================================
      QUELLO CHE SI MUOVE
      ============================================================ */
-  function bobina(ctx, x, y, r, a) { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = "#3a2018"; cerchio(ctx, 0, 0, r * 0.8); ctx.fill(); ctx.strokeStyle = "#e6dccd"; ctx.lineWidth = 3; cerchio(ctx, 0, 0, r); ctx.stroke(); ctx.lineWidth = r * 0.24; ctx.beginPath(); for (var i = 0; i < 3; i++) { ctx.moveTo(0, 0); ctx.lineTo(Math.cos(i * 2.094) * r, Math.sin(i * 2.094) * r); } ctx.stroke(); ctx.fillStyle = "#c4261f"; cerchio(ctx, 0, 0, r * 0.24); ctx.fill(); ctx.restore(); }
   function onde(ctx, x, y, t, col, n, max) { ctx.save(); ctx.globalCompositeOperation = "lighter"; for (var i = 0; i < n; i++) { var u = (t * 0.5 + i / n) % 1; ctx.strokeStyle = M.SCENE.rgba(col, 0.7 * (1 - u)); ctx.lineWidth = 4 * (1 - u) + 1; ctx.beginPath(); ctx.arc(x, y, 14 + u * max, -0.62, 0.62); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, 14 + u * max, Math.PI - 0.62, Math.PI + 0.62); ctx.stroke(); } ctx.restore(); }
 
   function ingresso(ctx, t) {
     var S = M.SCENE, V = VETRO, on = hash(Math.floor(t * 11)) > 0.05 ? 1 : 0.35, c = B.tela(ctx, "kaoss-insegna", 400, 400, insegna);
     ctx.globalAlpha = on; ctx.drawImage(c, 236, 96, 400, 400); ctx.globalAlpha = 1;
     onde(ctx, 436, 132, t, "#ff9a5a", 4, 120);
-    /* dentro al vetro */
-    ctx.save(); ctx.beginPath(); ctx.rect(V.x, V.y, V.w, V.h); ctx.clip();
-    var cx = V.x + V.w / 2; bobina(ctx, cx - 38, V.y + 74, 29, t * 1.6); bobina(ctx, cx + 38, V.y + 74, 29, t * 1.6 + 1);
-    /* l'analizzatore di spettro dietro di loro */
-    for (var i = 0; i < 22; i++) { var h = 8 + liv(t, i * 0.7) * 74; ctx.fillStyle = S.rgba(i < 8 ? "#ff5a34" : i < 15 ? "#ffb04a" : "#5fe0b0", 0.85); ctx.fillRect(cx - 98 + i * 9, V.y + 262 - h, 6, h); }
-    edward(ctx, V.x + 128, V.y + 184, t); charles(ctx, V.x + V.w - 128, V.y + 184, t); ctx.restore();
-    ctx.drawImage(B.tela(ctx, "kaoss-banco", 578, 448, bancoRadio), V.x - 24, V.y - 24, 578, 448);
-    /* le lucine del mixer, a tempo */
-    for (i = 0; i < 16; i++) { ctx.fillStyle = liv(t, i) > 0.4 ? "#ff5a3c" : "#5fe0b0"; ctx.fillRect(V.x + 145 + i * 16, V.y + V.h - 82, 5, 3); }
+    var cx = V.x + V.w / 2;
+    ctx.drawImage(B.tela(ctx, "kaoss-telaio", 578, 448, telaioRadio), V.x - 24, V.y - 24, 578, 448);
+    /* la voce: una fila di luci sotto il vetro */
+    for (var i = 0; i < 30; i++) { ctx.fillStyle = liv(t, i * 0.6) > 0.42 ? (i > 24 ? "#ff3a2a" : i > 18 ? "#ffb04a" : "#5fe0b0") : "#2a2022"; ctx.fillRect(V.x + 20 + i * 16.6, V.y + V.h + 5, 11, 7); }
     /* IN ONDA */
     var p = 0.75 + 0.25 * Math.sin(t * 3); ctx.fillStyle = "#1a0b0b"; tondo(ctx, cx - 96, 74, 192, 46, 8); ctx.fill(); ctx.strokeStyle = "#5a2a26"; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = S.rgba("#ff2e24", 0.55 + 0.45 * p); tondo(ctx, cx - 88, 81, 176, 32, 5); ctx.fill(); ctx.fillStyle = "#fff4ea"; ctx.font = "800 23px " + MONO; ctx.textAlign = "center"; ctx.fillText(ingl() ? "ON AIR" : "IN ONDA", cx, 105); ctx.textAlign = "left"; luce(ctx, cx, 97, 190, "#ff3a2a", 0.4 * p);
   }

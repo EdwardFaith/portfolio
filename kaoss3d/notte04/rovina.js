@@ -10,7 +10,7 @@
    · il nastro della Edward Industries: le teste appese che sfilano
    ========================================================= */
 import * as T from 'three';
-import { NODI } from './citta.js?v=3';
+import { NODI } from './citta.js?v=4';
 
 export function creaRovina({ g, L, C, hi }) {
   const U = L.U; let s = 5077; const R = () => ((s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296), nascita = { value: 0 };

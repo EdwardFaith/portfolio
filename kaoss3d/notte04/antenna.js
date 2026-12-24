@@ -1,5 +1,5 @@
 /* NOTTE 04 · I RIPETITORI (cinque uguali, un disegno solo) e gli altri pezzi ripetuti: li usano la citta'
-   (notte.js) e il corridoio del bunker, che la citta' la guarda dal vetro (bunker-corridoio.js) */
+   (notte.js) (la usava anche il corridoio del bunker, tolto) */
 import * as T from 'three';
 
 export function creaIstanze(g, L) {

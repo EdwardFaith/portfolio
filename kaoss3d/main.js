@@ -13,7 +13,7 @@ import { Q, cacheTexture, ambito, registraCottura, registro } from '../stanza/te
 import { fontsReady } from '../stanza/graffiti.js';
 import { KAOSS } from '../stanza/dati.js';
 import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=3';
-import { buildHangar, Y as CORR_Y } from './hangar.js?v=18';
+import { buildHangar, Y as CORR_Y } from './hangar.js?v=19';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js?v=4';
 import { creaComandi } from './comandi.js?v=1';
@@ -73,11 +73,11 @@ async function build() {
   // in cottura: ?parte=base cuoce sala, stanza del live e corridoio; ?parte=<porta> una stanza sola
   // (la base è già cotta e arriva dalla cache: così la memoria basta)
   const PARTE = new URLSearchParams(location.search).get('parte') || 'base';
-  const ZONE_PARTE = { base: ['sala', 'live', 'corridoio'], visual: ['cinema'], chi: ['cucina'], cosmo: ['cameretta'], codice: ['hotel'], lift: ['ascensore'], gioco1: ['gioco1'], gioco2: ['gioco2'], bunker: ['bunker'], fuori: ['fuori'], illustrazioni: ['mostra'] };
+  const ZONE_PARTE = { base: ['sala', 'live', 'corridoio'], visual: ['cinema'], chi: ['cucina'], cosmo: ['cameretta'], codice: ['hotel'], lift: ['ascensore'], gioco1: ['gioco1'], gioco2: ['gioco2'], fuori: ['fuori'], illustrazioni: ['mostra'] };
   /* la versione delle texture di una stanza: quando una stanza cambia i suoi canvas (ne aggiunge, li
      riordina), le immagini cotte prima non valgono piu'. Si alza il numero: il vecchio manifest per
      quella stanza non si usa (si disegna dal vivo, giusto) finche' non la si cuoce di nuovo. */
-  const VERSIONE_TEX = { fuori: 3, bunker: 2, gioco2: 2, corridoio: 7, live: 2 }, chiaveTex = z => VERSIONE_TEX[z] ? z + 'v' + VERSIONE_TEX[z] : z;
+  const VERSIONE_TEX = { fuori: 3, gioco2: 2, corridoio: 7, live: 2 }, chiaveTex = z => VERSIONE_TEX[z] ? z + 'v' + VERSIONE_TEX[z] : z;
   if (COTTURA) registraCottura((ZONE_PARTE[PARTE] || []).map(chiaveTex));
   if ((!COTTURA || PARTE !== 'base') && !/[?&]senzacache\b/.test(location.search)) {
     status('le immagini…');
@@ -198,22 +198,21 @@ async function build() {
   }
   if(COTTURA||direttaIniziale!=='fuori'){
     status('l’hangar…');await tick();await preparaAtrio();
-  }else import('./notte04/notte.js?v=4').catch(()=>{});
+  }else import('./notte04/notte.js?v=5').catch(()=>{});
   const MODULI = {
     visual: { zona: 'cinema', file: './cinema3d.js?v=2', fn: 'buildCinema', nome: 'il cinema' },
     chi: { zona: 'cucina', file: './cucina3d.js?v=2', fn: 'buildCucina', nome: 'la cucina' },
     cosmo: { zona: 'cameretta', file: './cameretta3d.js?v=4', fn: 'buildCameretta', nome: 'la cameretta' },
-    codice: { zona: 'hotel', file: './hotel.js?v=8', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
+    codice: { zona: 'hotel', file: './hotel.js?v=9', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js?v=2', fn: 'buildAscensore', nome: 'l\'ascensore' },
     gioco1: { zona: 'gioco1', file: './gioco1.js?v=8', fn: 'buildGioco1', nome: 'il fanciullo' },
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=10', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 2 dell'ascensore: le ondate della Lucidus Company
-    bunker: { zona: 'bunker', file: './bunker.js?v=4', fn: 'buildBunker', nome: 'il bunker' },   // dietro il vault della hall
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=2', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
-    fuori: { zona: 'fuori', file: './notte04/notte.js?v=4', fn: 'buildFuori', nome: 'fuori' },   // dal portellone del bunker: il mondo esterno, si carica solo quando ci arrivi
-    metro: { zona: 'metro', file: './metro3d.js?v=2', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
+    fuori: { zona: 'fuori', file: './notte04/notte.js?v=5', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
+    metro: { zona: 'metro', file: './metro3d.js?v=3', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
   };
   const zona = () => {
-    if (viaggio.st.fuori && viaggio.st.fuori()) return 'fuori';   // sui tetti della citta' si sale fino all'altezza del bunker: finche' non ti porta via una porta, sei fuori
+    if (viaggio.st.fuori && viaggio.st.fuori()) return 'fuori';   // sui tetti della citta' si sale fino all'altezza di altre stanze: finche' non ti porta via una porta, sei fuori
     const y = camera.position.y - 1.6; let best = 'sala', bd = 1e9;
     for (const id in STANZE) { const d = Math.abs(y - STANZE[id].Y); if (d < bd) { bd = d; best = id; } }
     return best;
@@ -387,7 +386,7 @@ async function build() {
 
   function freeSpot(x, z) {
     const st = STANZE[zona()].obj;
-    if (st && st.libero) return st.libero(x, z);   // le stanze con una forma loro (il bunker, il mondo fuori)
+    if (st && st.libero) return st.libero(x, z);   // le stanze con una forma loro (il mondo fuori)
     if (st) {   // nella stanza del live o nel corridoio: i suoi muri e le sue cose
       const b = st.bounds;
       if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) return false;
@@ -683,7 +682,7 @@ async function build() {
   function applicaLivello(resize = false) {
     const L = LIVELLI[livello];
     const fiaba = zonaOra === 'gioco1' && modoQ !== 'alta';
-    const strada=(zonaOra==='fuori'||zonaOra==='bunker')&&modoQ!=='alta';
+    const strada=zonaOra==='fuori'&&modoQ!=='alta';
     const limite = strada ? Math.sqrt((leggero ? 430000 : 1500000)/Math.max(1,innerWidth*innerHeight)) : fiaba ? Math.sqrt((leggero ? 560000 : 1450000) / Math.max(1, innerWidth*innerHeight)) : Infinity;
     const pr = Math.min(densita(), L.pr, limite);
     if (pr !== renderer.getPixelRatio()) { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); }
@@ -717,7 +716,7 @@ async function build() {
     renderer.setRenderTarget(prima);
   }
   ctx.precompila = () => { if (!COTTURA) precompila(); };   // le stanze che finiscono di costruirsi dopo (fuori.js, a pezzi) lo richiamano
-  /* IL MONDO FUORI SUL TELEFONO: e' grande, e le stanze gia' viste (la sala, il corridoio, l'hotel, il bunker...)
+  /* IL MONDO FUORI SUL TELEFONO: e' grande, e le stanze gia' viste (la sala, il corridoio, l'hotel...)
      tenevano le loro immagini nella memoria della scheda video anche quando sei fuori: sul telefono e' quella che
      finisce, e il sito crasha. Entrando fuori si liberano (le immagini restano: se torni, si ricaricano da sole) */
   function liberaAltrove(qui) {
@@ -750,7 +749,7 @@ async function build() {
     campT -= dt; if (campT <= 0 && zonaOra) { campT = 0.5; campioni.push({ z: zonaOra, pos: camera.position.toArray(), yaw: viaggio.st.yaw }); if (campioni.length > 8) campioni.shift(); }
     if (z !== zonaOra) {
       const prima = zonaOra; zonaOra = z; entratoA = performance.now();
-      ottica.enabled=z==='fuori'||z==='bunker';   // la citta' e il corridoio che la guarda: stessa ottica
+      ottica.enabled=z==='fuori';
       film.enabled=vhs.enabled=uscitaVideo.enabled=!ottica.enabled; segnaPassaggio(prima, z);
       if (['gioco1','gioco2','ascensore'].includes(z)) document.body.dataset.rkGioco=z;
       else delete document.body.dataset.rkGioco;
@@ -764,7 +763,7 @@ async function build() {
         u.blocchi.value = casa||difesa ? 0 : VHS.blocchi;
         u.track.value = casa||difesa ? 0.05 : VHS.track;
       }
-      if(z==='gioco1'||prima==='gioco1'||z==='fuori'||prima==='fuori'||z==='bunker'||prima==='bunker') applicaLivello();
+      if(z==='gioco1'||prima==='gioco1'||z==='fuori'||prima==='fuori') applicaLivello();
       const gruppi = Object.values(STANZE).filter(s => s.obj).map(s => s.obj.group);
       scene.children.forEach(o => {
         if (gruppi.includes(o) || o === camera) return;
@@ -777,7 +776,7 @@ async function build() {
       if (STANZE[z].obj && STANZE[z].obj.attiva) STANZE[z].obj.attiva(true);
       if (STANZE[z].obj && z !== 'sala') precompila();
       if (z === 'fuori' && mobile && !COTTURA) liberaAltrove(STANZE[z].obj.group);
-      mix.aria({ metro: 0.32, fuori: 0.22, fogne: 0.34, bunker: 0.3, cinema: 0.26, mostra: 0.24, corridoio: 0.2, hotel: 0.2, cucina: 0.1, ascensore: 0.08, gioco2: 0.12 }[z] ?? 0.15);
+      mix.aria({ metro: 0.32, fuori: 0.22, fogne: 0.34, cinema: 0.26, mostra: 0.24, corridoio: 0.2, hotel: 0.2, cucina: 0.1, ascensore: 0.08, gioco2: 0.12 }[z] ?? 0.15);
       ctx.filtroZona && ctx.filtroZona(z);
       if (!COTTURA && ctx.comandi && !comandiChiesti && ctx.opz && !ctx.opz.comandi && !/[?&]auto\b/.test(location.search)) { comandiChiesti = true; const chiedi = () => { if (!$('loading').hidden || (window.Attesa && window.Attesa.aperta)) { setTimeout(chiedi, 250); return; } ctx.comandi.scegli(t => { ctx.opz.comandi = t; ctx.opz.giro = t === 'giro'; ctx.opzSalva(); }); }; setTimeout(chiedi, 500); }
       if (!COTTURA && window.Tutorial3D) window.Tutorial3D.zona(z, touch, ctx);   // la prima volta in un posto: due o tre cartelli, poi si gioca (kaoss3d/tutorial.js)
@@ -816,8 +815,7 @@ async function build() {
     live: 'Sulla parete c\'è lo schermo di Radio KaOsS live.',
     corridoio: 'L\'atrio del museo: ogni porta è una stanza del sito (la II è Radio KaOsS). In fondo le scale scendono alla metro; la mappa è sul muro di destra.',
     metro: 'Fai il biglietto alla macchinetta vicino alle scale, poi tocca una fermata sulla mappa grande: il treno arriva. Entra dalla porta aperta.',
-    ascensore: 'Il bottone 1 è il fanciullo, il bottone 2 è Lucidus.',
-    bunker: 'Dal vetro si vede la città. Il portellone in fondo ci porta.'
+    ascensore: 'Il bottone 1 è il fanciullo, il bottone 2 è Lucidus.'
   };
   creaMenu(ctx, {
     viaggio, camera, mix, dom: renderer.domElement, touch, zona,

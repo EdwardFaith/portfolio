@@ -453,7 +453,7 @@ Aspetta «cottura finita». Le cartelle `kaoss3d/tex/` vanno pubblicate col sito
 - **La presa nella città** (`mischia.js` + `prese` in `notte04/nemici.js`): afferrare, usare come scudo, lanciare, strappare in due.
 - **La festa succede una volta sola**: dopo, in giro ci sono solo margherite. Ogni ripetitore preso fa salire `S.livello` (vita e velocità dei nemici, ondate, meno cure) e la rovina (`notte04/rovina.js`, uniform `uRov` in `luce.js`: luci che saltano, muffa, edera, radici, occhi, margherite giganti).
 - **Il finale**: con tutti i ripetitori si apre la Edward Industries (`valle()` in `citta.js`, `fabbrica()` in `partita.js`): vasche, presse, tre turni, poi Edward.
-- **Il corridoio del bunker** (`bunker-corridoio.js`): una passerella sopra la piazza, fatta con lo stesso motore della città. Dietro il vetro c'è la città com'è nella tua partita. Niente armi, niente stomaco, niente margherita che si alza; il cabinato resta.
+- **(Tolto, in `cestino/bunker-3d/`)** **Il corridoio del bunker** (`bunker-corridoio.js`): una passerella sopra la piazza, fatta con lo stesso motore della città. Dietro il vetro c'è la città com'è nella tua partita. Niente armi, niente stomaco, niente margherita che si alza; il cabinato resta.
 - **L'hangar** (`branco.js`): conigli, ragni, lumache e sagome di margherita. Ognuno ha un raggio e gli altri lo aggirano: 6000 passi di prova, zero compenetrazioni.
 - **La margherita nuova** (`margherite-vive.js`, `schiera()`): la stessa della città, in un disegno solo; sta nell'hangar e nella cameretta.
 - **Trappola**: `pow()` con una base appena negativa dà NaN, e l'alone fa diventare nero tutto lo schermo. Negli shader si usa `pw()` di `luce.js`.

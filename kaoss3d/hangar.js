@@ -513,13 +513,13 @@ export async function buildHangar(scene, ctx) {
     const FERMATE = [
       ['sala', 'Radio KaOsS', 150, 330], ['live', 'la stanza del live', 150, 470], ['corridoio', 'l\'hangar · l\'atrio', 400, 330],
       ['chi', 'I · la cucina', 400, 140], ['visual', 'III · il cinema', 560, 180], ['cosmo', 'IV · la cameretta', 600, 470],
-      ['codice', 'V · la hall dell\'hotel', 660, 330], ['lift', 'l\'ascensore', 820, 230], ['gioco1', 'il fanciullo', 930, 140], ['gioco2', 'Lucidus', 930, 320, 'sotto'], ['bunker', 'il bunker', 860, 430],
+      ['codice', 'V · la hall dell\'hotel', 660, 330], ['lift', 'l\'ascensore', 820, 230], ['gioco1', 'il fanciullo', 930, 140], ['gioco2', 'Lucidus', 930, 320, 'sotto'],
       ['illustrazioni', 'VI · la mostra', 400, 560]
     ];
     const LINEE = [
       ['#c4211c', 'linea KaOsS', ['live', 'sala', 'corridoio']], ['#e8b820', 'linea Chi sono', ['corridoio', 'chi']], ['#2ab8a0', 'linea Visual', ['corridoio', 'visual']],
       ['#3a6ad8', 'linea Cosmo', ['corridoio', 'cosmo']], ['#5aa82a', 'linea Codice', ['corridoio', 'codice', 'lift', 'gioco1']], ['#5aa82a', '', ['lift', 'gioco2']],
-      ['#7a7a76', 'diramazione bunker', ['codice', 'bunker']], ['#b89a6a', 'linea Illustrazioni', ['corridoio', 'illustrazioni']]
+      ['#b89a6a', 'linea Illustrazioni', ['corridoio', 'illustrazioni']]
     ];
     const pos = id => FERMATE.find(f => f[0] === id);
     const c = canvas(1024, 640), f = c.getContext('2d'), rr = rng(4040);
@@ -535,7 +535,7 @@ export async function buildHangar(scene, ctx) {
       else { const tx = x + 26 + tw > 1010 ? x - 26 - tw : x + 26; f.fillText(nome, tx, y + (y < 200 ? -18 : 30) + (y < 200 ? 0 : -24) + 8); }
     });
     let lx = 28; LINEE.forEach(([col, nome]) => { if (!nome) return; f.fillStyle = col; f.fillRect(lx, 606, 26, 10); f.fillStyle = '#3a3630'; f.font = '15px Arial, sans-serif'; f.fillText(nome, lx + 32, 616); lx += 40 + f.measureText(nome).width; });
-    f.fillStyle = 'rgba(196,33,28,.9)'; f.font = 'italic 16px Arial, sans-serif'; f.fillText('il mondo fuori non è sulla mappa. ci si arriva a piedi, dal bunker.', 520, 580);
+    f.fillStyle = 'rgba(196,33,28,.9)'; f.font = 'italic 16px Arial, sans-serif'; f.fillText('il mondo fuori non è sulla mappa. ci si arriva a piedi, dal vault dell\'hotel.', 520, 580);
     for (let i = 0; i < 3000; i++) { f.fillStyle = rr() > 0.5 ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.06)'; f.fillRect(rr() * 1024, rr() * 640, 2, 2); }
     const mappa = new THREE.Group(); mappa.position.set(X1 - 0.2, 2.35, mz); mappa.rotation.y = -Math.PI / 2; g.add(mappa);
     const cornice = new THREE.Mesh(new THREE.BoxGeometry(MW + 0.16, MH + 0.16, 0.06), new THREE.MeshStandardMaterial({ color: 0x2a2e2e, metalness: 0.8, roughness: 0.35 })); cornice.position.z = -0.03; mappa.add(cornice);

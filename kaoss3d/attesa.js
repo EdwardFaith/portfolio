@@ -32,7 +32,7 @@
   var ADATTE = {
     fuori: ['9', '6', 'pasaggio', 'simboli', '14'], corrotta: ['impegno', '10', '4', '15', 'whisky'],
     gioco1: ['5', '3', '13'], gioco2: ['11', '14', 'impegno'], cameretta: ['10', '5', '13'], mostra: ['simboli', '3', '11'],
-    bunker: ['6', '9'], cucina: ['5', 'whisky'], corridoio: ['4', '15', 'pasaggio'], live: ['10', '3', '13'], sala: ['10', '11']
+    cucina: ['5', 'whisky'], corridoio: ['4', '15', 'pasaggio'], live: ['10', '3', '13'], sala: ['10', '11']
   };
   var CONSIGLI = {
     fuori: [
@@ -46,7 +46,6 @@
     ],
     corrotta: ['le cose della stanza non si toccano: si esce solo dalla porta rossa alle spalle.', 'è la stessa stanza, ma non c\'è nessuno. Le luci tremano: non è un guasto.'],
     gioco2: ['le casse si aprono con E, o toccandole: romperle resta possibile.', 'le ondate della Lucidus Company crescono: tieni d\'occhio le munizioni.'],
-    bunker: ['le armi sono sulla parete. Il portellone in fondo porta fuori.'],
     corridoio: ['ogni porta è una stanza del sito: la II è Radio KaOsS. In fondo le scale scendono alla metro.', 'la tavola al centro è apparecchiata da tanto. Non toccare niente che respiri.'],
     sala: ['al bancone c\'è chi trasmette: vai a sentirlo. La porta in fondo torna nell\'atrio.'],
     live: ['tocca il telo verde: si entra in Radio KaOsS live. Il monitor del bancone apre il gioco della radio.', 'la lampadina non si spegne mai del tutto. Non chiederle perché.'],

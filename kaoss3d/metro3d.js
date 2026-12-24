@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { buildMetro as metroVecchia, Y } from './metro.js?v=9';
+import { buildMetro as metroVecchia, Y } from './metro.js?v=10';
 export { Y };
 
 const CARTELLA = new URL('./metro3d/', import.meta.url).href, VER = '?v=1';

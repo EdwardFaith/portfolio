@@ -48,7 +48,7 @@ const PORTE_Z = [-3.4, 3.4];            // le porte di una carrozza (rispetto al
 const FERMATE = [
   ['corridoio', 'il corridoio'], ['sala', 'Radio KaOsS'], ['live', 'la stanza del live'], ['chi', 'I · la cucina'],
   ['visual', 'III · il cinema'], ['cosmo', 'IV · la cameretta'], ['illustrazioni', 'VI · la mostra'], ['codice', 'V · l\'hotel'],
-  ['lift', 'l\'ascensore'], ['gioco1', 'il fanciullo'], ['gioco2', 'Lucidus'], ['bunker', 'il bunker']
+  ['lift', 'l\'ascensore'], ['gioco1', 'il fanciullo'], ['gioco2', 'Lucidus']
 ];
 const nomeF = id => (FERMATE.find(f => f[0] === id) || [, '?'])[1];
 
