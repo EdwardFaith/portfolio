@@ -98,6 +98,15 @@
     '#liminal .lampo{position:absolute;inset:0;z-index:48;background:#000 center/contain no-repeat;filter:invert(1) contrast(2.2) grayscale(1);mix-blend-mode:difference}' +
     '@media (max-width:820px){#liminal .scelte{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
     '@media (max-width:600px){#liminal .scelte{grid-template-columns:1fr;gap:10px}#liminal .scelta{flex-direction:row;text-align:left;padding:13px 14px;gap:14px}#liminal .scelta svg{width:42px;height:42px;flex:none}#liminal .scelta div{gap:2px;align-items:flex-start}#liminal .ora b{font-size:48px}#liminal .fase{gap:16px}}' +
+    /* il corridoio di codice (liminal/corridoio.js), dietro a tutto */
+    '#liminal canvas.lm-corr{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none}' +
+    '#liminal .lm-corr-box{position:absolute;inset:0;z-index:0;pointer-events:none}' +
+    '#liminal .lm-corr-box .fermo{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}' +
+    '#liminal .lm-corr-box::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46vh;background:linear-gradient(transparent,#030303)}' +
+    '#liminal .marca{position:absolute;left:0;right:0;top:max(7vh,calc(env(safe-area-inset-top,0px) + 40px));z-index:4;pointer-events:none;font:200 min(15vw,24vh)/1 "Segoe UI",system-ui,sans-serif;letter-spacing:-.045em;color:#fff4e4;text-shadow:.014em 0 rgba(255,24,40,.75),-.014em 0 rgba(120,255,140,.4),0 0 .5em rgba(255,40,24,.5);animation:lmMarca 6.5s infinite;transition:opacity .4s}' +
+    '#liminal .marca i{font-style:normal;color:#ff3b2b}' +
+    '@keyframes lmMarca{0%,91%,95%,100%{transform:none;clip-path:none;opacity:1}92%{transform:translateX(-.05em) skewX(-9deg);clip-path:inset(0 0 48% 0)}93%{transform:translateX(.06em);clip-path:inset(38% 0 12% 0)}94%{transform:none;clip-path:none;opacity:.35}}' +
+    '#liminal .fase .nome{font-size:clamp(34px,6vw,74px);font-weight:200;letter-spacing:-.02em}#liminal .fase .log{font-size:14px;color:#c8beb2;text-shadow:0 0 6px #000}#liminal .fase .log b{color:#ff4a3a}#liminal .fase .piccolo{opacity:.75}' +
     /* la presentazione: il video a tutto schermo dopo l'accesso. Sopra c'e' ancora la grana e le righe del tubo (z 49-50) */
     '#liminal .pres{position:fixed;inset:0;z-index:47;background:#000;opacity:0;transition:opacity .9s ease;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
     '#liminal .pres.on{opacity:1}' +
@@ -116,7 +125,7 @@
     '#liminal .pres-barra i{display:block;height:100%;background:#c4211c;transform-origin:0 50%;transform:scaleX(0);box-shadow:0 0 8px rgba(196,33,28,.8)}' +
     '#liminal .pres.esce{pointer-events:none;animation:lmPresEsce .85s ease-out forwards}' +
     '@keyframes lmPresEsce{0%{opacity:1}16%{opacity:1;transform:translate(-7px,0) skewX(3deg);filter:hue-rotate(70deg) contrast(1.5)}34%{opacity:.8;transform:translate(6px,1px);filter:none}100%{opacity:0}}' +
-    '@media (prefers-reduced-motion:reduce){#liminal .grana,#liminal .sfondo{animation:none}#liminal .pres-salta{animation:none;opacity:.58}}';
+    '@media (prefers-reduced-motion:reduce){#liminal .grana,#liminal .sfondo,#liminal .marca{animation:none}#liminal .pres-salta{animation:none;opacity:.58}}';
 
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   // tornando indietro col browser la pagina si riprende dalla cache: niente schermo nero
@@ -126,6 +135,8 @@
 
   var RUOTA = '<div class="ruota">' + [0, 1, 2, 3, 4].map(function (i) { return '<i style="animation-delay:' + (i * 0.12) + 's"></i>'; }).join('') + '</div>';
   var GRANA = '<div class="grana" aria-hidden="true"></div>';
+  var CORR = null;   // il corridoio: uno solo, passa da una schermata all'altra
+  function corridoio(dove, luce, fuga) { CORR = window.LiminalCorridoio ? window.LiminalCorridoio.monta(dove) : null; if (CORR) { CORR.luce(luce); CORR.fuga(fuga); dove.insertBefore(CORR.el, dove.firstChild); } }
   function fase(html) { L.innerHTML = GRANA + '<div class="fase">' + html + '</div>'; return L.lastChild; }
 
   /* gli scatti: ogni tanto lo schermo perde il segnale per un attimo.
@@ -153,36 +164,42 @@
      lascia la scia, il titolo della scheda che «non risponde».
      Risalendo torna tutto a posto. Le porte vere funzionano sempre.
      ============================================================ */
-  /* LE PORTE COME IL MENU DEL SITO: niente riquadri, quattro righe come le voci di una scaletta.
-     Il numero in rosso, il nome nel font di liminal (sottile, da computer), una riga sottile sotto; passandoci sopra il nome scivola,
-     prende la frangia rossa del nastro e una sagoma nera attraversa la riga. Icone in osso e rosso. */
+  /* LE PORTE SONO PORTE: quattro ante in fila, nel corridoio (liminal/corridoio.js). Sono socchiuse e ne esce luce;
+     passandoci sopra si aprono, e dietro c'e' la stanza scritta in caratteri (liminal/porte.js). Un clic e ci cadi dentro.
+     Sul telefono stanno due per riga, gia' piu' aperte (li' non c'e' un «passarci sopra»). */
   var CSS_PORTE = '' +
-    '#liminal .lm-porte .descr{max-width:min(560px,92vw);margin:0;font:11px/1.75 Consolas,"Lucida Console",monospace;letter-spacing:.04em;color:#a39a92;text-align:center}' +
-    '#liminal .lm-porte .descr i{display:block;margin-top:8px;font-style:normal;letter-spacing:.2em;color:#c4211c}' +
-    '#liminal .lm-porte .sotto{font:11px Consolas,"Lucida Console",monospace;letter-spacing:.3em}' +
-    '#liminal .lm-porte .scelte{display:block;width:min(760px,100%);border-top:1px solid rgba(255,255,255,.08)}' +
-    '#liminal .lm-porte .scelta{display:grid;grid-template-columns:52px 44px 1fr 28px;align-items:center;gap:0 16px;width:100%;padding:20px 6px;text-align:left;' +
-    'background:none;border:0;border-bottom:1px solid rgba(255,255,255,.08);border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none;color:#efe9e1}' +
-    '#liminal .lm-porte .scelta:hover,#liminal .lm-porte .scelta:focus-visible{background:linear-gradient(90deg,rgba(196,33,28,.1),transparent 70%);border-color:rgba(196,33,28,.55);animation:none}' +
-    '#liminal .lm-porte .scelta .cod{position:static;font:11px Consolas,"Lucida Console",monospace;letter-spacing:.3em;color:#c4211c}' +
-    '#liminal .lm-porte .scelta svg{width:40px;height:40px;opacity:.8;transition:opacity .3s,transform .3s}' +
-    '#liminal .lm-porte .scelta:hover svg,#liminal .lm-porte .scelta:focus-visible svg{opacity:1}' +
-    '#liminal .lm-porte .scelta div{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:6px;transition:transform .45s cubic-bezier(.2,.8,.2,1)}' +
-    '#liminal .lm-porte .scelta b{font:300 clamp(21px,4.9vw,30px)/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:.01em;color:#efe9e1;transition:text-shadow .3s}' +
-    '#liminal .lm-porte .scelta div span{font:11px/1.5 Consolas,"Lucida Console",monospace;letter-spacing:.06em;color:#8a827a}' +
-    '#liminal .lm-porte .scelta:hover div,#liminal .lm-porte .scelta:focus-visible div{transform:translateX(12px)}' +
-    '#liminal .lm-porte .scelta:hover b,#liminal .lm-porte .scelta:focus-visible b{text-shadow:2px 0 rgba(255,20,50,.55),-2px 0 rgba(200,190,184,.35)}' +
-    '#liminal .lm-porte .scelta .freccia{font:200 22px "Segoe UI",system-ui,sans-serif;font-style:normal;color:#6b6460;transition:color .3s,transform .3s}' +
-    '#liminal .lm-porte .scelta:hover .freccia,#liminal .lm-porte .scelta:focus-visible .freccia{color:#ff3b2b;transform:translateX(4px)}' +
-    /* la sagoma che attraversa la riga */
-    '#liminal .lm-porte .scelta .passante{position:absolute;z-index:0;bottom:0;left:0;width:22px;height:38px;opacity:0;pointer-events:none;' +
-    'filter:drop-shadow(0 -1px 0 rgba(255,40,70,.45)) drop-shadow(0 0 6px rgba(255,20,60,.3));transform:translateX(-30px)}' +
-    '#liminal .lm-porte .scelta:hover .passante,#liminal .lm-porte .scelta:focus-visible .passante{animation:lmPassante 3.2s linear infinite}' +
-    '@keyframes lmPassante{0%{opacity:0;transform:translateX(-30px)}8%{opacity:1}92%{opacity:1}100%{opacity:0;transform:translateX(calc(min(760px,100vw) - 20px))}}' +
+    '#liminal .lm-porte .descr{max-width:min(640px,92vw);margin:0;font:13px/1.7 Consolas,"Lucida Console",monospace;letter-spacing:.02em;color:#d8cfc4;text-align:center;text-shadow:0 0 10px #000,0 0 3px #000;padding:14px 26px;background:radial-gradient(closest-side,rgba(0,0,0,.82),rgba(0,0,0,.6) 60%,transparent)}' +
+    '#liminal .lm-porte .descr i{display:block;margin-top:6px;font-style:normal;letter-spacing:.14em;color:#ff5a4a}' +
+    '#liminal .lm-porte .sotto{font:12px Consolas,"Lucida Console",monospace;letter-spacing:.2em;color:#ff5a4a;margin-top:-10px}' +
+    '#liminal .lm-porte .scelte{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(18px,3vw,52px);width:min(1120px,94vw);perspective:1300px}' +
+    '#liminal .lm-porte .scelta{--g:-36deg;--l:255,60,44;position:relative;display:block;padding:0;background:none;border:0;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:visible;color:#efe9e1;text-align:center;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.8,.2,1)}' +
+    '#liminal .lm-porte .scelta::after{display:none}' +
+    '#liminal .lm-porte .scelta[data-v=classico]{--l:240,226,200}#liminal .lm-porte .scelta[data-v=desktop]{--l:120,255,130}' +
+    '#liminal .lm-porte .scelta:hover,#liminal .lm-porte .scelta:focus-visible{--g:-74deg;background:none;outline:none;animation:none;transform:translateZ(46px)}' +
+    '#liminal .lm-porte .vano{position:relative;display:block;aspect-ratio:.6;max-height:52vh;margin:0 auto;border:9px solid #171110;border-bottom:0;box-shadow:inset 0 0 0 1px #000,0 0 0 1px #3a2a26,0 0 44px rgba(var(--l),.2),0 26px 40px rgba(0,0,0,.8);transform-style:preserve-3d;background:#000;transition:box-shadow .5s}' +
+    '#liminal .lm-porte .scelta:hover .vano,#liminal .lm-porte .scelta:focus-visible .vano{box-shadow:inset 0 0 0 1px #000,0 0 0 1px rgba(var(--l),.9),0 0 110px rgba(var(--l),.5),0 26px 40px rgba(0,0,0,.8)}' +
+    '#liminal .lm-porte .vano canvas{position:absolute;inset:0;width:100%;height:100%;display:block}' +
+    '#liminal .lm-porte .vano::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 46px 14px rgba(0,0,0,.85);pointer-events:none}' +
+    '#liminal .lm-porte .anta{position:absolute;inset:0;z-index:2;transform-origin:0 50%;transform:rotateY(var(--g));transition:transform .75s cubic-bezier(.2,.9,.25,1);backface-visibility:visible;' +
+    'background:linear-gradient(90deg,rgba(0,0,0,.6),transparent 12% 88%,rgba(255,220,200,.09)),linear-gradient(#0000 6%,#0a0606 6% 6.6%,#0000 6.6% 44%,#0a0606 44% 44.6%,#0000 44.6% 52%,#0a0606 52% 52.6%,#0000 52.6% 94%,#0a0606 94% 94.6%,#0000 94.6%),linear-gradient(100deg,rgba(var(--l),.03) 40%,rgba(var(--l),.28)),repeating-linear-gradient(91deg,#3d2521 0 3px,#321d1a 3px 7px,#452b26 7px 9px);box-shadow:inset 0 0 0 1px #4a342e,inset 0 0 40px rgba(0,0,0,.7)}' +
+    '#liminal .lm-porte .anta::before{content:"";position:absolute;right:8%;top:47%;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3dc,#a5834e 45%,#2c1c0c);box-shadow:0 0 0 3px #120b09}' +
+    '#liminal .lm-porte .anta .cod{position:absolute;left:50%;top:18%;transform:translateX(-50%);font:700 clamp(30px,3.6vw,54px)/1 Consolas,"Lucida Console",monospace;letter-spacing:0;color:rgba(var(--l),.9);text-shadow:0 0 18px rgba(var(--l),.6)}' +
+    /* la luce che esce, stesa sul pavimento */
+    '#liminal .lm-porte .luce{position:relative;display:block;height:54px;margin:0 -22%;background:linear-gradient(rgba(var(--l),.5),transparent);clip-path:polygon(20% 0,80% 0,100% 100%,0 100%);opacity:.5;filter:blur(5px);transition:opacity .5s}' +
+    '#liminal .lm-porte .scelta:hover .luce,#liminal .lm-porte .scelta:focus-visible .luce{opacity:1}' +
+    '#liminal .lm-porte .scelta .nm{position:relative;display:block;margin-top:-34px;transition:transform .5s cubic-bezier(.2,.8,.2,1)}' +
+    '#liminal .lm-porte .scelta b{display:block;font:600 clamp(19px,2vw,28px)/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:.01em;color:#fff6ea;text-shadow:0 0 12px #000,0 2px 4px #000}' +
+    '#liminal .lm-porte .scelta .nm span{display:block;margin-top:7px;font:13px/1.45 Consolas,"Lucida Console",monospace;letter-spacing:0;color:#d0c5ba;text-shadow:0 0 8px #000,0 0 3px #000}' +
+    '#liminal .lm-porte .scelta:hover b,#liminal .lm-porte .scelta:focus-visible b{text-shadow:3px 0 rgba(255,20,50,.7),-3px 0 rgba(120,255,140,.35),0 0 12px #000}' +
     '#liminal .lm-porte .piccolo{display:none}' +
-    '@media (max-width:600px){#liminal .lm-porte .scelta{grid-template-columns:34px 32px 1fr 20px;gap:0 12px;padding:17px 2px}' +
-    '#liminal .lm-porte .scelta svg{width:30px;height:30px}#liminal .lm-porte .scelta .cod{letter-spacing:.2em}}' +
-    '@media (prefers-reduced-motion:reduce){#liminal .lm-porte .scelta .passante{animation:none!important}}';
+    /* si cade dentro: la porta si spalanca e la pagina le va incontro */
+    '#liminal section.entra .lm-porte{transform-origin:var(--px,50%) var(--py,50%)}' +
+    '#liminal section.entra .lm-porte.cade{transform:scale(9);transition:transform .8s cubic-bezier(.7,0,.9,.4)}' +
+    '#liminal .lm-porte.cade .descr,#liminal .lm-porte.cade .sotto,#liminal .lm-porte.cade .nm,#liminal .lm-porte.cade .scelta:not(.presa){opacity:0;transition:opacity .25s}#liminal .lm-porte.cade .presa{--g:-108deg}' +
+    '@media (hover:none){#liminal .lm-porte .scelta{--g:-46deg}#liminal .lm-porte .scelta.qui{--g:-74deg}}' +
+    '@media (max-width:900px){#liminal .lm-porte .scelte{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 30px;width:min(520px,88vw)}#liminal .lm-porte .scelta{flex-direction:initial;padding:0}#liminal .lm-porte .vano{max-height:46vh}#liminal .lm-porte .scelta .nm span{font-size:12px}}' +
+    '@media (min-width:600px) and (max-height:560px){#liminal .lm-porte .scelte{grid-template-columns:repeat(4,minmax(0,1fr));width:min(700px,90vw)}#liminal .lm-porte .descr{font-size:11px}}' +
+    '@media (prefers-reduced-motion:reduce){#liminal .lm-porte .anta,#liminal .lm-porte .scelta{transition:none}}';
   var CSS2 = '' +
     '#liminal.scorre{display:block;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;text-align:center}' +
     '#liminal.scorre::-webkit-scrollbar{display:none}' +
@@ -203,7 +220,7 @@
     '#liminal .scelta svg{transition:transform .3s}' +
     '#liminal .scelta:hover svg{transform:scale(1.08) rotate(-2deg)}' +
     '#liminal .scelta .cod{position:absolute;left:10px;top:8px;font:9px Consolas,monospace;letter-spacing:.14em;color:#5b6370}' +
-    '#liminal .giu{position:absolute;bottom:22px;left:0;right:0;font:10px Consolas,monospace;letter-spacing:.32em;text-transform:uppercase;color:#7d8590;animation:lmGiu 2.4s ease-in-out infinite}' +
+    '#liminal .giu{position:absolute;bottom:22px;left:0;right:0;font:14px Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;color:#f1e8dc;text-shadow:0 0 8px #000,0 0 3px #000;animation:lmGiu 2.4s ease-in-out infinite}' +
     '#liminal .giu b{display:block;font-weight:400;color:#c4211c;font-size:16px;letter-spacing:0;margin-top:4px}' +
     '@keyframes lmGiu{50%{transform:translateY(6px);opacity:.55}}' +
     /* la diagnostica */
@@ -356,6 +373,7 @@
     'avvio liminal.exe'
   ];
   var f = fase('<div class="logo">' + LOGO + '</div><div class="nome">liminal<i>.</i>exe</div>' + RUOTA + '<div class="log"></div><div class="piccolo">motore liminal</div>');
+  corridoio(L, 0.45, 0.5);
   var log = f.querySelector('.log'), i = 0, testo = '';
   var tl = setInterval(function () {
     if (i < righe.length) {
@@ -480,9 +498,12 @@
     L.innerHTML = GRANA;
     if (!window.LiminalBocca) { L.innerHTML = ''; perturbante(); return; }
     var bocca = window.LiminalBocca.monta(L, { base: BASE, ora: ora, data: data });
+    corridoio(L, 1, 0.5);
+    var marca = document.createElement('div'); marca.className = 'marca'; marca.setAttribute('aria-hidden', 'true'); marca.innerHTML = 'liminal<i>.</i>exe'; L.appendChild(marca);
     var fatto = false;
     function entra() {
       if (fatto) return; fatto = true; removeEventListener('keydown', tasto);
+      if (CORR) CORR.corri(1.2); marca.style.cssText = 'animation:none;opacity:0;transition:opacity .5s .7s';
       // la musica («Grubbed Host») parte qui, nel clic su ACCEDI: non aspetta la fine dell'animazione.
       // Dentro il gesto, cosi' anche il telefono la lascia suonare
       if (window.Sottofondo) window.Sottofondo.sblocca();
@@ -520,36 +541,17 @@
     }
     var co = '#bdb6aa', R = '#c4211c', B = '#e9e2d6';
     var ic = {
-      // una pagina cucita, con un occhio nell'angolo
-      classico: '<svg viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="34" fill="none" stroke="' + co + '" stroke-width="2"/><path d="M6 13h36" stroke="' + co + '" stroke-width="2"/>' +
-        '<path d="M11 20h20M11 26h24M11 32h14" stroke="' + co + '" stroke-width="1.5" stroke-dasharray="2 2"/><path d="M12 18v4M16 18v4M20 18v4M24 18v4M28 18v4" stroke="' + R + '" stroke-width="1"/>' +
-        '<ellipse cx="35" cy="33" rx="4" ry="2" fill="' + B + '"/><circle cx="35" cy="33" r="1.1" fill="#000"/></svg>',
-      // un controller che al posto dei tasti ha occhi
-      gioco: '<svg viewBox="0 0 48 48"><path d="M10 15h28c5 0 8 5 8 11s-2 10-6 10c-3 0-5-4-8-6H16c-3 2-5 6-8 6-4 0-6-4-6-10s3-11 8-11z" fill="none" stroke="' + co + '" stroke-width="2"/>' +
-        '<path d="M14 21v8M10 25h8" stroke="' + co + '" stroke-width="2"/><ellipse cx="31" cy="22" rx="2.6" ry="1.5" fill="' + B + '"/><circle cx="31" cy="22" r=".9" fill="#000"/>' +
-        '<ellipse cx="36" cy="27" rx="2.6" ry="1.5" fill="' + B + '"/><circle cx="36.6" cy="27" r=".9" fill="#000"/><path d="M22 33l1 2 1-2 1 2 1-2" stroke="' + R + '" stroke-width="1" fill="none"/></svg>',
-      // lo schermo con la collina, e la collina guarda
-      desktop: '<svg viewBox="0 0 48 48"><rect x="4" y="6" width="40" height="28" fill="#0d0a0a" stroke="' + co + '" stroke-width="2"/><path d="M5 25c8-6 18-7 38-2v10H5z" fill="#3a0c0b"/>' +
-        '<ellipse cx="18" cy="29" rx="5" ry="2.1" fill="' + B + '"/><circle cx="18.6" cy="29" r="1.3" fill="#000"/><path d="M30 18v4" stroke="#000" stroke-width="1.6"/><circle cx="30" cy="17" r="1" fill="#000"/>' +
-        '<path d="M17 42h14M24 34v8" stroke="' + co + '" stroke-width="2"/></svg>',
-      // un cubo aperto, e dentro una porta con qualcuno
-      tre: '<svg viewBox="0 0 48 48"><path d="M24 4l18 10v20L24 44 6 34V14z" fill="none" stroke="' + co + '" stroke-width="2"/><path d="M6 14l18 10 18-10M24 24v20" stroke="' + co + '" stroke-width="1.4" stroke-dasharray="3 2"/>' +
-        '<path d="M28 27l7-4v12l-7 4z" fill="#000" stroke="' + R + '" stroke-width="1.4"/><circle cx="31.5" cy="30" r="1.1" fill="' + B + '"/><path d="M31.5 31.5v4" stroke="' + B + '" stroke-width="1"/></svg>',
       errore: '<svg viewBox="0 0 48 48"><path d="M24 4L45 42H3z" fill="#2a0505" stroke="#ff2a1a" stroke-width="2.5"/><path d="M24 17v13" stroke="#ff3b2b" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="36" r="2.4" fill="#ff3b2b"/></svg>'
     };
-    /* la sagoma nera che passa (testa, spalle, gambe che camminano) */
-    var PASSANTE = '<svg class="passante" viewBox="0 0 22 38" aria-hidden="true"><circle cx="11" cy="5.5" r="4.2" fill="#000"/>' +
-      '<path d="M5 12.5c1.5-1.6 10.5-1.6 12 0l1 12H4z" fill="#000"/><path d="M8 24l-2 13M14 24l2 13" stroke="#000" stroke-width="3" stroke-linecap="round"/>' +
-      '<circle cx="9.4" cy="5.2" r=".9" fill="#ff1e28"/><circle cx="12.6" cy="5.2" r=".9" fill="#ff1e28"/></svg>';
     var PORTE = [
-      { v: 'classico', n: 'Sito classico', d: 'chi sono, i lavori, la radio', i: ic.classico },
-      { v: 'gioco', n: 'Sito 2D', d: 'il gioco: il museo da attraversare a piedi', i: ic.gioco },
-      { v: 'desktop', n: 'Sito desktop', d: 'Zona Larga: accesso ai file dell\'artista', i: ic.desktop },
-      { v: 'tre', n: 'Sito 3D', d: 'il corridoio: ogni porta è una stanza', i: ic.tre }
+      { v: 'classico', n: 'Sito classico', d: 'chi sono, i lavori, la radio' },
+      { v: 'gioco', n: 'Sito 2D', d: 'il gioco: il museo da attraversare a piedi' },
+      { v: 'desktop', n: 'Sito desktop', d: 'Zona Larga: accesso ai file dell\'artista' },
+      { v: 'tre', n: 'Sito 3D', d: 'il corridoio: ogni porta è una stanza' }
     ];
     function porta(p, k) {
-      return '<button type="button" class="scelta" data-v="' + p.v + '"><span class="cod">0' + (k + 1) + '</span>' + p.i + '<div><b>' + p.n + '</b><span>' + p.d + '</span></div>' +
-        '<i class="freccia" aria-hidden="true">\u2192</i>' + PASSANTE + '</button>';
+      return '<button type="button" class="scelta" data-v="' + p.v + '"><span class="vano" aria-hidden="true"><canvas></canvas><span class="anta"><span class="cod">0' + (k + 1) + '</span></span></span>' +
+        '<span class="luce" aria-hidden="true"></span><span class="nm"><b>' + p.n + '</b><span>' + p.d + '</span></span></button>';
     }
     var DIAG = [
       'memoria ......... ok',
@@ -574,7 +576,7 @@
       '<div class="pops" aria-live="polite"></div>' +
       '<div class="pagina">' +
       /* 0 · le porte */
-      '<section class="entra">' +   /* niente piu' foto dietro l'occhio */
+      '<section class="entra"><div class="lm-corr-box"><div class="fermo"></div></div>' +   /* niente piu' foto dietro l'occhio */
       '<div class="stato" aria-hidden="true"><span>liminal.exe · sessione <b>0333</b></span><span class="orolo">--:--</span><span>: </span></div>' +
       '<div class="lm-cima">' +
       '<div class="lm-schermo" role="button" tabindex="0" aria-label="guarda lo spot"><div class="lm-occhio-box"></div>' +
@@ -605,6 +607,12 @@
       '<div class="fonte">da <i>anche i conigli hanno le ali</i></div><div class="scritta">' + LIBRO[0] + '</div><div class="metri">corridoio · <b>14</b> m</div></div></section>' +
       '</div>';
 
+    corridoio(L.querySelector('.lm-corr-box .fermo'), 1, 0.56);
+    Array.prototype.forEach.call(L.querySelectorAll('.lm-porte .scelta'), function (b) {
+      if (!window.LiminalPorte) return;
+      var d = window.LiminalPorte.dipingi(b.querySelector('canvas'), b.dataset.v), v = function () { if (!calmo) d.viva(true); b.classList.add('qui'); }, f = function () { d.viva(false); b.classList.remove('qui'); };
+      b.addEventListener('pointerenter', v); b.addEventListener('focus', v); b.addEventListener('pointerleave', f); b.addEventListener('blur', f); b.addEventListener('viva', v);
+    });
     var pagina = L.querySelector('.pagina');
     var rum = L.querySelector('canvas.rumore'), scie = L.querySelector('canvas.scie');
     var pops = L.querySelector('.pops');
@@ -621,11 +629,25 @@
     L.addEventListener('click', function (e) {
       var b = e.target.closest('.scelta');
       if (b) {
-        vai(b.dataset.v); return;
+        cadi(b); return;
       }
       // un clic in un punto qualsiasi (non sull'occhio, non su un tasto): si scende alle porte
       if (e.fuoriOcchio || !e.target.closest('button,a,input,.pop,.lm-schermo,.inf-suono,.crollo')) allePorte();
     });
+    /* ci si cade dentro: la porta si spalanca, la pagina le va incontro, buio, e sei di la' */
+    var cadendo = false;
+    function cadi(b) {
+      if (cadendo) return; var v = b.dataset.v, lp = L.querySelector('.lm-porte'), va = b.querySelector('.vano');
+      if (calmo || !va) { vai(v); return; }
+      cadendo = true; var r = va.getBoundingClientRect(), q = lp.getBoundingClientRect(), velo = document.createElement('div');
+      lp.style.setProperty('--px', (r.left + r.width / 2 - q.left) + 'px'); lp.style.setProperty('--py', (r.top + r.height * 0.5 - q.top) + 'px');
+      b.dispatchEvent(new Event('viva')); b.classList.add('presa'); if (CORR) CORR.corri(1);
+      velo.style.cssText = 'position:fixed;inset:0;z-index:48;background:#000;opacity:0;transition:opacity .3s .52s;pointer-events:none'; L.appendChild(velo);
+      setTimeout(function () { lp.classList.add('cade'); velo.style.opacity = '1'; }, 130);
+      setTimeout(function () { vai(v); }, 960);
+      // chi torna indietro (o chiude il sito classico e il desktop, che si aprono qui sopra) ritrova le porte chiuse
+      setTimeout(function () { cadendo = false; lp.classList.remove('cade'); b.classList.remove('presa'); velo.remove(); }, 1900);
+    }
     /* LE PORTE: dove scendere per scegliere. Sul computer la prima schermata e' solo l'occhio;
        un clic altrove, o la fine dello spot (anche saltato), porta qui */
     function dovePorte() {
@@ -829,6 +851,7 @@
       if (in10) C = Math.min(C, 0.1);
       L.classList.toggle('lm-dipinto', !!in10);   // la 10 e' dipinta: niente righe del monitor sopra
       if (inferno) inferno.scorri(top, C);
+      if (CORR) { CORR.cammina(top / vh * 7); CORR.fuga(0.56 - 0.12 * lim(top / vh)); }   // scendere e' camminare nel corridoio
       pagina.style.setProperty('--c', C.toFixed(3));
       // la diagnostica si scrive scendendo (in fondo, sotto la storia)
       var pdg = lim((top - diag.offsetTop) / Math.max(1, diag.offsetHeight - vh)), pd = lim(pdg / 0.8);

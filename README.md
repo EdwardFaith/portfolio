@@ -856,6 +856,18 @@ rimescola e si continua.
 
 
 
+### liminal.exe: il corridoio e le porte vere
+
+Dietro l'accensione, l'accesso, l'occhio e le porte c'è **un corridoio che non finisce** (`liminal/corridoio.js`): muri
+scritti in caratteri, neon che saltano, pavimento bagnato che riflette, porte socchiuse con qualcuno dentro, e ogni tanto una
+sagoma ferma che sparisce se ti avvicini. Segue il cursore e, scendendo nella pagina, ci si cammina. È un solo shader WebGL
+senza librerie; se il dispositivo fatica si disegna più in piccolo, se WebGL non c'è la pagina resta nera come prima.
+Una tela sola passa da una schermata all'altra (`corridoio()` in `avvio.js`).
+
+**Le quattro scelte sono porte**: socchiuse, con la luce che esce; passandoci sopra si aprono e dietro si vede la stanza
+scritta in caratteri (`liminal/porte.js`, una funzione per stanza in `SCENE`). Un clic e ci si cade dentro (`cadi()` in
+`avvio.js`). Con «riduci movimento» il corridoio sta fermo e si entra subito.
+
 ### Lucidus: la luce
 
 `kaoss3d/lucidus-luce.js` è tutto quello che rende bello il labirinto senza aggiungere luci vere (stessa velocità di prima):

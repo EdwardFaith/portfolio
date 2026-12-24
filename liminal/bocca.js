@@ -88,8 +88,8 @@
     '@keyframes lmViaHud{0%{opacity:1}30%{opacity:.25;transform:translateX(-10px)}60%{opacity:.7;transform:translateX(6px)}100%{opacity:0}}' +
     '#liminal .bocca .lm-tel{display:none!important}' +
     /* un login normale: la bocca sta dietro, quasi invisibile; ogni tanto lo schermo bugga e per un attimo la vedi */
-    '#liminal .bocca:not(.mini) canvas.b{opacity:.06;filter:blur(2px)}' +
-    '#liminal .bocca:not(.mini).bug canvas.b{opacity:.9;filter:none;transition:none;transform:translateX(var(--bx,0px))}' +
+    '#liminal .bocca:not(.mini){background:transparent}#liminal .bocca:not(.mini) canvas.b{opacity:.1;filter:blur(1px);mix-blend-mode:screen}#liminal .bocca.aperta canvas.b{mix-blend-mode:normal!important}' +
+    '#liminal .bocca:not(.mini).bug canvas.b{opacity:.95;filter:none;transition:none;mix-blend-mode:normal;transform:translateX(var(--bx,0px))}' +
     '#liminal .bocca:not(.mini).bug .acc-box{filter:drop-shadow(3px 0 0 rgba(255,40,30,.7)) drop-shadow(-3px 0 0 rgba(60,255,120,.5))}' +
     '#liminal .bocca.aperta canvas.b{opacity:1;filter:none;transition:opacity .35s ease}' +
     '#liminal .bocca.mini{background:transparent;cursor:pointer}' +
@@ -97,14 +97,14 @@
     '#liminal .bocca .fin,#liminal .bocca .icone,#liminal .bocca .scritte,#liminal .bocca .kaoss,#liminal .bocca .barra,#liminal .bocca .barra2,#liminal .bocca .ver{display:none!important}' +
     /* il login di un computer, come quello di prima: la foto grande, EB, Accedi; l'ora in basso a sinistra. Dietro, la bocca */
     '#liminal .bocca .hud .lm-tel.lm-tel{display:none!important}' +
-    '#liminal .bocca:not(.mini) .acc-box{gap:16px;top:50%;bottom:auto!important;transform:translate(-50%,-50%)}' +
+    '#liminal .bocca:not(.mini) .acc-box{gap:16px;top:60%;bottom:auto!important;transform:translate(-50%,-50%)}' +
     '#liminal .bocca .chi2{flex-direction:column;gap:12px}' +
     '#liminal .bocca .chi2 em{width:108px!important;height:108px!important;filter:grayscale(.6) contrast(1.15);box-shadow:0 0 0 2px rgba(255,255,255,.18),0 10px 40px rgba(0,0,0,.85)}' +
     /* la foto sta dritta sopra EB e Accedi: lo scatto doppio ogni tanto, ma a riposo e' al centro */
     '#liminal .bocca .chi2 em{animation-name:lmDoppioC}' +
     '@keyframes lmDoppioC{0%,90%,100%{transform:none}93%{transform:translate(-14px,3px)}}' +
     '#liminal .bocca .chi2 .nome{font:300 28px "Segoe UI",system-ui,sans-serif;letter-spacing:.04em;color:#f1ece4;text-shadow:0 0 14px #000,0 0 4px #000}' +
-    '#liminal .bocca .acc{padding:9px 38px!important;font:14px "Segoe UI",system-ui,sans-serif!important;letter-spacing:.12em!important;background:rgba(10,10,10,.72)!important;border:1px solid rgba(255,255,255,.3)!important;box-shadow:0 0 0 1px #000,0 6px 26px rgba(0,0,0,.8)!important;text-shadow:1.5px 0 rgba(255,40,30,.7),-1.5px 0 rgba(63,216,255,.6)!important}' +
+    '#liminal .bocca .acc{padding:13px 56px!important;font:600 17px "Segoe UI",system-ui,sans-serif!important;letter-spacing:.12em!important;background:rgba(10,10,10,.72)!important;border:1px solid rgba(255,255,255,.3)!important;box-shadow:0 0 0 1px #000,0 6px 26px rgba(0,0,0,.8)!important;text-shadow:1.5px 0 rgba(255,40,30,.7),-1.5px 0 rgba(63,216,255,.6)!important}' +
     '#liminal .bocca .acc::before,#liminal .bocca .acc::after,#liminal .bocca .acc u{display:none}' +
     '#liminal .bocca .acc:hover,#liminal .bocca .acc:focus-visible{background:rgba(196,33,28,.45)!important;border-color:#c4211c!important}' +
     '#liminal .bocca .ora3{position:absolute;left:28px;bottom:calc(24px + env(safe-area-inset-bottom,0px));text-align:left;color:#f1ece4;font:13px "Segoe UI",system-ui,sans-serif;text-shadow:0 0 10px #000}' +
