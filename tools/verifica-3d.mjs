@@ -1,35 +1,16 @@
-// Node 22.15+. Carica i GLB con lo stesso decoder del sito, senza una GPU.
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { registerHooks } from 'node:module';
+// Node 22+. Controlli veloci senza una GPU: le creature della piazza, la densita' dello schermo, le preferenze.
+import { readFileSync } from 'node:fs';
 import { strict as assert } from 'node:assert';
 import { runInNewContext } from 'node:vm';
 const root = new URL('../',import.meta.url);
 const file = p => new URL(p,root);
 const leggi = p => readFileSync(file(p),'utf8');
-const map = JSON.parse(leggi('radio-kaoss.html').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports;
-registerHooks({resolve(id,ctx,next) {
-  if (id==='three') return next(file(map.three).href,ctx);
-  if (id.startsWith('three/addons/')) return next(file(id.replace('three/addons/',map['three/addons/'])).href,ctx);
-  return next(id,ctx);
-}});
-const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
-const {MeshoptDecoder}=await import('three/addons/libs/meshopt_decoder.module.js');
-const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-const dir='kaoss3d/hangar/';
-for(const nome of readdirSync(file(dir)).filter(n=>n.endsWith('.glb'))){
-  const dati=readFileSync(file(dir+nome));
-  const {scene}=await loader.parseAsync(dati.buffer.slice(dati.byteOffset,dati.byteOffset+dati.length),'');
-  let mesh=0;
-  scene.traverse(n=>{if(n.isMesh){assert(n.geometry.attributes.position.count>0);mesh++}});
-  assert(mesh>0);console.log(nome,mesh,'mesh');
+// le creature della piazza: indici dentro i vertici, file lungo il giusto
+{
+  const dati=readFileSync(file('kaoss3d/piazza/creature.bin')),b=dati.buffer.slice(dati.byteOffset,dati.byteOffset+dati.length),h=new DataView(b).getUint32(0,true);let o=4+h;
+  for(const q of JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,h)))){o+=q.n*12;const I=new Uint16Array(b,o,q.i);assert(I.every(i=>i<q.n));o+=Math.ceil(q.i*2/4)*4;console.log(q.nome,q.i/3,'triangoli')}
+  assert.equal(o,b.byteLength);
 }
-let prima=0,dopo=0;
-for(const nome of readdirSync(file(dir+'mobile/'),{recursive:true}).filter(n=>n.endsWith('.webp'))){
-  prima+=statSync(file(dir+nome)).size;
-  dopo+=statSync(file(dir+'mobile/'+nome)).size;
-}
-assert(dopo>0 && dopo<prima);
-console.log('Texture sostituite (byte)',prima,dopo);
 const main=leggi('kaoss3d/main.js');
 const misura=main.slice(main.indexOf('function densita()'),main.indexOf('Q.ppm ='));
 for(const [innerWidth,innerHeight,mobile,risparmio,max] of [[390,844,true,false,900000],[844,390,true,false,900000],[1920,1080,false,false,2400000],[3840,2160,false,false,2400000],[1280,720,false,true,550000]]){

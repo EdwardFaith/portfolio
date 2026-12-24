@@ -856,69 +856,36 @@ rimescola e si continua.
 
 
 
-### L'hangar: il nuovo atrio, da qui parte il sito 3D
+### La piazza: l'atrio del sito 3D, da qui parte tutto
 
-L'atrio ora è un **hangar** (`kaoss3d/hangar.js`). I modelli sono fatti in Blender, con script Python
-in `kaoss3d/blender/` (si rifanno con `blender -b -P <file>.py`, `-- --foto` fa anche un'anteprima);
-il resto (materiali, luci, scritte, mappa, animazioni) è in JavaScript.
+L'atrio è **una piazza all'aperto** di una città marcia (`kaoss3d/piazza.js`): notte, pioggia, un sole nero al posto
+del sole. Prima era un hangar: sta in `cestino/hangar-3d/`. Usa lo stesso motore del mondo fuori (`kaoss3d/notte04/`:
+palazzi, luce, strada bagnata col riflesso), con `creaLuce(hi, { orrore: 1 })` (più nero, il rosso resta rosso) e
+`creaCitta(..., { scena })`, che monta una scena a parte con gli attrezzi della città.
 
-- **L'hangar** (`blender/hangar.py` → `hangar/hangar.glb`): 20 × 38 m, muri di 9 m e capriate ad arco
-  fino a 12,8 m. Pilastri, croci di Sant'Andrea, la passerella in alto, le strisce di luce fredda,
-  grate e lamiera mandorlata per terra, AO cotta in Blender (cotta a 4096, pubblicata a 2048).
-- **Il pavimento è a scacchi**: piastrelle bianche e nere da 50 cm, vecchie (bianco ingiallito, fughe
-  sporche, crepe, angoli scheggiati, qualcuna che manca, aloni d'acqua e d'olio, polvere), un po'
-  lucide: ci si specchiano i neon rossi. Le disegna `hangar.js` su un canvas (2048 sul computer,
-  1024 sul telefono): niente da scaricare.
-- **Le porte** I–VI sono porte stagne con le ante che scorrono quando entri; sopra, l'EXIT, la barra
-  di luce e il simbolo al neon, **tutti rossi**. La V è in fondo, sotto il muro degli schermi, e porta
-  alla hall dell'hotel: sopra ha solo il neon **HOTEL** (niente EXIT, niente simbolo).
-  Ogni porta fa capire cosa c'è dentro: le ante sono dipinte (`kaoss3d/porte.js`, canvas: il profilo
-  col punto di domanda, la radio ON AIR, l'occhio a pixel REC, la luna e il pianeta, la chiave
-  dell'hotel con «NON DISTURBARE», il coniglio con le ali) e attorno ci sono oggetti fatti in Blender
-  (`blender/porte.py` → `hangar/porte.glb`, ~230 KB): l'attaccapanni col cappotto per Chi sono, le
-  casse, l'antenna e il microfono per la radio, la pila di TV con la neve e la cinepresa per Visual,
-  il telescopio e il pianeta appeso che gira per il Cosmo, il carrello dei bagagli, il campanello e il
-  tappeto rosso per l'hotel, il cavalletto, la matita gigante e i barattoli per le Illustrazioni.
-  Toccarli è come toccare la porta.
-- **Il muro degli schermi**: 17 schermi con l'alone rosso, **tutti con lo stesso video** del muro
-  dei tubi (anche sul telefono), sincronizzati, con **un solo audio**: viene dallo schermo grande al
-  centro, il volume va con la distanza dallo schermo più vicino; gli altri sono muti.
-  Da lontano fanno solo la neve. A 12 m parte **lo spot dell'occhio** di liminal.exe
-  (`liminal/presentazione.mp4`, in `kaoss3d/spot.js`): un solo `<video>` e una sola texture per tutti.
-  Se ti allontani torna la neve e lo spot riprende da dov'era; quando finisce partono i video di YouTube.
-- **La scultura** (`blender/statua.py`): un fascio di cavi intrecciati che sale dal basamento e si
-  apre in un sole con l'occhio. Immobile, al centro, sotto un faro con l'ombra.
-- **Il ragno e la lumaca** non ci sono più: modelli, script di Blender e codice stanno in
-  `cestino/ragno-e-lumaca-hangar/`.
-- **Alle spalle di chi arriva**: i tornelli, il portale con l'insegna LIMINAL e le scale (fissa
-  al centro, mobili ai lati) che scendono alla metro: arrivato in cima, scendi.
-- **Restano** le scritte («anche i conigli hanno le ali» e le frasi del libro) e la mappa della
-  metro sul muro di destra.
-- **I cumuli** (`blender/cumuli.py` → `hangar/cumuli.glb`, sul telefono `hangar/cumuli_lo.glb`; in JS
-  `kaoss3d/cumuli.js`): **tre** cumuli **tecnologici**, nei posti belli: due negli angoli in fondo,
-  che incorniciano il muro degli schermi, e uno grande sul muro di destra tra la Radio e il Cosmo,
-  che si vede appena arrivi. Sono cupole fitte di **cavi** neri, rossi, gialli, blu (fasci che
-  avvolgono il cumulo da un lato del muro all'altro, distribuiti in altezza perché coprano tutto, le
-  matasse alla base, qualcuno che scende e si arriccia per terra), guaine corrugate, fascette
-  imbullonate, raccordi d'ottone ai capi, e in mezzo **viti, bulloni, dadi, rondelle** e piastre
-  imbullonate (anche rotolati per terra attorno), morsetti, alette, scatole, ingranaggi, gomiti, molle,
-  e gli **occhi**: palpebre di ferro rivettate a mandorla col vetro. Per il peso Blender fa **una forma
-  sola** (~80k triangoli; sul telefono un terzo) con l'occlusione cotta nei colori dei vertici;
-  `cumuli.js` la ripete, girata, scalata e specchiata. Qualche occhio è **acceso**: ronza, ogni tanto
-  sfarfalla, uno su quattro sta morendo; sul computer quattro luci vere li seguono. Si caricano dopo
-  l'hangar (non lo fanno aspettare); pesano ~0,9 MB (telefono ~0,43 MB).
-  Toccare un cumulo fa parlare; non ci si cammina dentro.
-- **Le texture** che si ripetono (metallo, carbonio, lamiera, cemento) le fa `blender/texture.py`.
-- **I .glb sono compressi** (meshopt): dopo aver rifatto un modello, `bash kaoss3d/blender/comprimi.sh <nome>`
-  (la statua viene prima semplificata a metà triangoli: da usare solo su un .glb appena
-  uscito da Blender). Il peso è tenuto d'occhio: tutto l'atrio scarica ~10 MB sul computer, ~9,4 MB sul telefono.
-  La compressione sposta l'origine dei pezzi senza figli: per questo `hangar.js` ruota dei perni
-  suoi (caviglie, occhi), non i pezzi.
-- `kaoss3d/corridoio.js` (il vecchio atrio) resta solo perché cucina e gioco1 usano `muroCurato`.
+- **La buca**: in mezzo la terra si è aperta; in fondo un occhio che ti segue e batte le palpebre.
+- **Il coniglio**: grande come un quartiere, dietro ai palazzi, le mani sui tetti, le ali spezzate. Ti cerca con la testa.
+- **Le porte** I–VI sono «caserme», ognuna con quello che c'è dentro: posate giganti (Chi sono), casse e traliccio
+  (Radio KaOsS), pensilina del cinema (Visual & AI), cupola, cannocchiale e pianeta (Memorie del Cosmo), la facciata
+  tappezzata di opere (Illustrazioni), l'hotel in fondo sotto gli schermi. Le posizioni stanno in `POSTI`.
+- **Il muro degli schermi**: 11 schermi, tutti con lo stesso video e un audio solo (quello grande). Da lontano la neve;
+  a 16 m lo spot dell'occhio di liminal.exe (`spot.js`, un solo `<video>`); quando finisce, YouTube a giro (`VIDEO_MURO`).
+- **La metro**: le scale LIMINAL a sud scendono davvero; accanto la mappa, che si tocca fermata per fermata.
+- **I manifesti** (`piazza/manifesti.js`): sui totem, ognuno porta in un pezzo del sito (sito 2D, museo, liminal.exe,
+  desktop, live, GODKILLER, Lucidus, il fanciullo, Spedizione, i conigli, l'occhio, la spiaggia, montatore.exe, la metro,
+  il mondo fuori). Dentro ci sono le opere vere (`kaoss3d/opere`). Per aggiungerne uno: una riga in `MANIFESTI` e un
+  posto nei totem di `piazza.js`.
+- **Chi ci vive** (`piazza/creature.js`): conigli che si girano a guardarti e scappano a saltelli, incappucciati con la
+  testa di coniglio che svaniscono se ti avvicini, ragni su terra e muri (le otto zampe le piega la scheda video).
+  Le forme le scolpisce `piazza/scolpisci.mjs` (Node, niente Blender) e stanno in `piazza/creature.bin` (845 KB):
+  `node kaoss3d/piazza/scolpisci.mjs <modulo meshoptimizer> [coniglio,abitante,colosso,ragno]`.
+- **Il peso**: ~235 mila triangoli sul telefono, ~500 mila sul computer; ogni specie è un disegno solo e la copia fitta
+  si usa solo per chi ti sta vicino (solo sul computer).
+- `kaoss3d/corridoio.js` (l'atrio ancora prima) resta solo perché cucina e gioco1 usano `muroCurato`.
 
 ### L'atrio di prima (corridoio.js)
 
-Il sito 3D (`radio-kaoss.html`) comincia nell'**atrio** (prima `kaoss3d/corridoio.js`, ora l'hangar sopra),
+Il sito 3D (`radio-kaoss.html`) comincia nell'**atrio** (prima `kaoss3d/corridoio.js`, ora la piazza qui sopra),
 non più nella sala di Radio KaOsS. È l'ingresso di una stazione della metro
 abbandonata diventata museo dell'orrore: tornelli e il cartello MUSEO DELLE STANZE,
 piastrelle, volta a botte con le costole di ferro, colonne, cavi.

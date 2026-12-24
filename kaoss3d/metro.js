@@ -46,9 +46,9 @@ const LC = 13, PASSO_C = 13.6;          // una carrozza, e la distanza fra due c
 const PORTE_Z = [-3.4, 3.4];            // le porte di una carrozza (rispetto al suo centro)
 
 const FERMATE = [
-  ['corridoio', 'il corridoio'], ['sala', 'Radio KaOsS'], ['live', 'la stanza del live'], ['chi', 'I · la cucina'],
+  ['corridoio', 'la piazza'], ['sala', 'Radio KaOsS'], ['live', 'la stanza del live'], ['chi', 'I · la cucina'],
   ['visual', 'III · il cinema'], ['cosmo', 'IV · la cameretta'], ['illustrazioni', 'VI · la mostra'], ['codice', 'V · l\'hotel'],
-  ['lift', 'l\'ascensore'], ['gioco1', 'il fanciullo'], ['gioco2', 'Lucidus']
+  ['lift', 'l\'ascensore'], ['gioco2', '1 · Lucidus'], ['gioco1', '2 · il fanciullo']
 ];
 const nomeF = id => (FERMATE.find(f => f[0] === id) || [, '?'])[1];
 

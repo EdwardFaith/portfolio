@@ -4,12 +4,9 @@
   <script src="preferenze.js?v=4" data-video></script>
   
   <script>
-    if(new URLSearchParams(location.search).get('stanza')!=='fuori'){
-      for(const file of ['hangar','porte']){
-        const link=document.createElement('link');
-        link.rel='preload';link.as='fetch';link.crossOrigin='anonymous';
-        link.href='kaoss3d/hangar/'+file+'.glb?v=6';document.head.appendChild(link);
-      }
+    if(new URLSearchParams(location.search).get('stanza')!=='fuori'){   // le creature della piazza: si scaricano subito
+      const link=document.createElement('link');link.rel='preload';link.as='fetch';link.crossOrigin='anonymous';
+      link.href='kaoss3d/piazza/creature.bin?v=1';document.head.appendChild(link);
     }
   </script>
   <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
@@ -144,8 +141,8 @@
   </script>
   <script src="menu-rosso.js?v=6"></script>
   <script src="kaoss3d/caricamento.js?v=2"></script>
-  <script src="kaoss3d/attesa.js?v=7"></script>
-  <script src="kaoss3d/tutorial.js?v=10"></script>
+  <script src="kaoss3d/attesa.js?v=8"></script>
+  <script src="kaoss3d/tutorial.js?v=11"></script>
   <section id="testo-muri" class="sr" aria-label="I testi scritti sui muri"></section>
 
   <script>
@@ -198,6 +195,6 @@
   <dialog id="errore3d"><b>liminal.exe · segnale</b><p></p>
     <div><button onclick="riprova3D()">Riprova leggero</button><a href="sito.html">Sito classico</a></div>
   </dialog>
-  <script type="module" onerror="alternativa3D()" src="kaoss3d/main.js?v=65"></script>
+  <script type="module" onerror="alternativa3D()" src="kaoss3d/main.js?v=66"></script>
 </body>
 </html>

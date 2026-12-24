@@ -13,8 +13,8 @@
    Nord = -z (la torre e l'occhio), sud = +z (il bunker).
    ========================================================= */
 import * as T from 'three';
-import { MAPPA } from './luce.js?v=3';
-import { CELLE, uvCella } from './insegne.js?v=2';
+import { MAPPA } from './luce.js?v=4';
+import { CELLE, uvCella } from './insegne.js?v=3';
 
 export const CONFINI = { x0: -149, x1: 149, z0: -164, z1: 164 };
 const VX = [[-118, 10], [-62, 9], [0, 15], [60, 10], [116, 10]], VZ = [[126, 10], [76, 8], [22, 9], [-58, 10], [-112, 10]];
@@ -44,7 +44,8 @@ export function quartiere(x, z) {
 }
 export const NOMI = { valle: 'EDWARD INDUSTRIES', cortile: 'CORTILE DELL\'HOTEL', canale: 'IL BELVEDERE', piazza: 'PIAZZA DEL GIUDIZIO', mercato: 'IL MERCATO', neon: 'QUARTIERE NEON', chiesa: 'LA CHIESA APERTA', ossa: 'LA VIA DELLE OSSA', viale: 'VIA DEI MANIFESTI', citta: 'CITTÀ BASSA' };
 
-/* opt.fetta: costruisce solo certi isolati e basta (la usava il corridoio del bunker, tolto); opt.dentro: con gli stessi attrezzi ci si aggiunge altro */
+/* opt.fetta: costruisce solo certi isolati e basta (la usava il corridoio del bunker, tolto); opt.dentro: con gli stessi attrezzi ci si aggiunge altro.
+   opt.scena(attrezzi): niente citta', solo quello che costruisce lei (la piazza del sito: kaoss3d/piazza.js) */
 export async function creaCitta(g, L, hi, respiro0 = async () => { }, opt = {}) {
   /* si lavora a pezzetti: all'inizio svelti, poi (mentre si gioca) solo qualche millesimo a fotogramma */
   let tR = performance.now(), piano = false; const respiro = async () => { const ora = performance.now(); if (ora - tR < (piano ? 5 : 24)) return; if (piano) await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); else await respiro0(); tR = performance.now(); };
@@ -129,7 +130,7 @@ export async function creaCitta(g, L, hi, respiro0 = async () => { }, opt = {}) 
     muro(a, c, b, e, y, y + H, 'palazzo');
   }
   /* il palazzo: una fila di fette alte diverse. Dove una fetta e' crollata quella accanto resta aperta, con le stanze in vista;
-     in cima i pilastri coi ferri fuori. o.intero: tutto in piedi */
+     in cima i pilastri coi ferri fuori. o.intero: tutto in piedi · o.porta: su quella faccia (0 sud, 1 nord, 2 est, 3 ovest) c'e' una porta vera, si lascia sgombra */
   function palazzo(x, z, w, d, H, o = {}) {
     const q = quartiere(x, z), seed = R(), stile = o.stile ?? scegli(H > 44 ? [1, 0, 2] : [0, 0, 1, 2, 3, 0]), acc = TINTE[o.tinta || scegli(PALETTE[q])], base = scegli(BASI);
     H = Math.round(H / 3.3) * 3.3 + 4.4 + 1.2; const lungo = w >= d, L0 = lungo ? w : d, n = o.intero || L0 < 11 ? 1 : L0 > 19 ? 3 : 2, y0 = .16;
@@ -155,7 +156,7 @@ export async function creaCitta(g, L, hi, respiro0 = async () => { }, opt = {}) 
       if (!strada) { if (hi && R() < .7) for (let i = 0; i < 3; i++) { const u = Rr(-.4, .4) * W; if (alt(u) > 12) orizz(u, 5 + 3.3 * (R() * 3 | 0), 1, .7, .45, C.ruggine, { min: 1 }); } if (R() < .5) macerie(...[P3(Rr(-.3, .3) * W, 0, 1.4)].flatMap(p => [p[0], p[2]]), 1.5, .8, 0, .16); return; }
       for (let i = 0; i <= nf; i++) orizz(-W / 2 + W / nf * i, .16, .5, 4.2, .28, pie);              // i pilastri
       for (let i = 0; i < nf; i++) { const u = -W / 2 + W / nf * (i + .5), p = P3(u, 0, 1.8); if (R() < .2) luce(p[0], p[2], 6.5, TINTE.ambra, .7);
-        if (R() < .34) { const c2 = scegli([[140, 52, 40], [74, 104, 104], [168, 128, 70], [120, 118, 92]]), a = P3(u, 3.5, .8), st = R() < .4 ? .55 : .22; box(a[0], 3.4 - (st > .3 ? .3 : 0), a[2], nx ? 1.7 : W / nf * .82, .07, nz ? 1.7 : W / nf * .82, c2, { muro: false, rx: nz * st, rz: -nx * st }); } }
+        if (R() < .34 && !(o.porta === k && i === nf >> 1)) { const c2 = scegli([[140, 52, 40], [74, 104, 104], [168, 128, 70], [120, 118, 92]]), a = P3(u, 3.5, .8), st = R() < .4 ? .55 : .22; box(a[0], 3.4 - (st > .3 ? .3 : 0), a[2], nx ? 1.7 : W / nf * .82, .07, nz ? 1.7 : W / nf * .82, c2, { muro: false, rx: nz * st, rz: -nx * st }); } }
       for (let y = 4.4 + 3.3 * 2; y < Math.min(H - 3, 40); y += 3.3 * (stile === 1 ? 6 : 3)) { const seg = Math.max(2, Math.round(W / 6)); for (let i = 0; i < seg; i++) { const u = -W / 2 + W / seg * (i + .5); if (alt(u) > y + 1 && R() < .82) orizz(u, y, W / seg + .02, .24, .26, pie); } }
       // i balconi: ringhiera, panni, piante; qualcuno pende
       const nb = W > 9 ? 2 : 1; for (let b = 0; b < nb; b++) { if (R() > .72) continue; const col = (b - (nb - 1) / 2) * W * .46 + Rr(-1, 1); for (let y = 7.7; y < Math.min(alt(col) - 3, 26); y += 3.3) { if (R() < .16) continue; const rotto = R() < .12; orizz(col, y, 2.9, .16, 1.2, C.cemento, rotto ? { rx: nz * .4, rz: -nx * .4 } : {}); if (rotto) continue; orizz(col, y + .98, 2.9, .05, .05, C.ferro); const p = P3(col, 0, 1.15); box(p[0], y + .98, p[2], nx ? .05 : 2.9, .05, nz ? .05 : 2.9, C.ruggine, { muro: false }); for (let i = -4; i <= 4; i++) { const e = P3(col + i * .35, 0, 1.15); box(e[0], y + .16, e[2], .03, .84, .03, C.ruggine, { muro: false, min: 1 }); }
@@ -165,16 +166,16 @@ export async function creaCitta(g, L, hi, respiro0 = async () => { }, opt = {}) 
       // i rampicanti che colano dalla fascia e dai buchi
       for (let i = 0; i < 4; i++) { const u = Rr(-.48, .48) * W, y = R() < .5 ? 4.4 : Math.min(alt(u), 4.4 + 3.3 * (1 + (R() * 4 | 0))); if (y > alt(u) + .1) continue; const p = P3(u, 0, .4); piante.push([p[0], y + .1, p[2], Rr(1.6, 3.6), 3, nx ? 1.57 : 0, Rr(1.2, 2.2), R()]); }
       // le macerie ai piedi delle fette crollate
-      if (R() < .55) { const u = Rr(-.35, .35) * W, p = P3(u, 0, 1.2); if (!(Math.abs(p[0]) < 10 && p[2] > 125)) macerie(p[0], p[2], Rr(1.1, 1.9), Rr(.5, 1.1), 0, .16); }
+      if (R() < .55 && o.porta !== k) { const u = Rr(-.35, .35) * W, p = P3(u, 0, 1.2); if (!(Math.abs(p[0]) < 10 && p[2] > 125)) macerie(p[0], p[2], Rr(1.1, 1.9), Rr(.5, 1.1), 0, .16); }
       if (q === 'viale' && nx === -Math.sign(x) && porte.length < 5 && R() < .85) {   // le porte rosse: stanze del sito, corrotte
         const p = P3(W * .12, 0, .12); box(p[0], .16, p[2], .5, 3, 1.9, C.nero, { muro: false }); box(p[0] + nx * .22, .3, p[2], .12, 2.5, 1.35, [150, 26, 20], { em: .1, muro: false }); box(p[0] + nx * .3, 3.05, p[2], .12, .1, 1.7, TINTE.rosso, { em: 1, muro: false });
         luce(p[0] + nx * 1.5, p[2], 5, TINTE.rosso, .9); alone(p[0] + nx * .5, 2.2, p[2], 2.4, TINTE.rosso, .35); porte.push({ x: p[0] + nx * 1.2, z: p[2], nx, nz, id: ['chi', 'cosmo', 'visual', 'codice', 'illustrazioni'][porte.length] });
       }
       const vivo = { viale: .75, neon: .9, mercato: .7, piazza: .6, citta: .3, cortile: .5, canale: .3, chiesa: .1, ossa: .2, valle: 0 }[q], tin = () => TINTE[scegli(PALETTE[q])];
       if (R() < vivo) { const h = Rr(4, 7.5), u = (R() < .5 ? -1 : 1) * W * .38, p = P3(u, 0, 0); if (alt(u) > 9 + h) bandiera(p[0], 6 + h / 2 + R() * 2, p[2], nx, nz, h / 4, h, scegli(CELLE.v), tin()); }
-      if (R() < vivo) { const w2 = Math.min(W * .7, Rr(4.4, 8)), p = P3(Rr(-.12, .12) * W, 0, .34); insegna(p[0], 5.5, p[2], nx, nz, w2, w2 / 4, scegli(CELLE.o), tin()); }
-      if (R() < vivo * .3 && W > 11 && alt(0) > 22) { const s = Math.min(W * .5, 9), p = P3(0, 0, .5); orizz(0, 9.6, s + .6, s + .6, .4, C.ruggine); insegna(p[0], 9.9 + s / 2, p[2], nx, nz, s, s, scegli(CELLE.s), tin(), .42); }
-      if (q === 'viale' || q === 'cortile' || q === 'piazza' || R() < .45) for (let i = 0; i < 4; i++) if (R() < .6) { const u = (Math.floor(Rr(0, nf + 1)) / nf - .5) * W, p = P3(u + Rr(-.3, .3), 0, .3); insegna(p[0], 1.9 + R() * .4, p[2], nx, nz, .95, 1.9, scegli(CELLE.m), [255, 255, 255], .5, 1); }
+      if (R() < vivo && o.porta !== k) { const w2 = Math.min(W * .7, Rr(4.4, 8)), p = P3(Rr(-.12, .12) * W, 0, .34); insegna(p[0], 5.5, p[2], nx, nz, w2, w2 / 4, scegli(CELLE.o), tin()); }
+      if (R() < vivo * .3 && W > 11 && alt(0) > 22 && o.porta !== k) { const s = Math.min(W * .5, 9), p = P3(0, 0, .5); orizz(0, 9.6, s + .6, s + .6, .4, C.ruggine); insegna(p[0], 9.9 + s / 2, p[2], nx, nz, s, s, scegli(CELLE.s), tin(), .42); }
+      if (q === 'viale' || q === 'cortile' || q === 'piazza' || R() < .45) for (let i = 0; i < 4; i++) if (R() < .6 && o.porta !== k) { const u = (Math.floor(Rr(0, nf + 1)) / nf - .5) * W, p = P3(u + Rr(-.3, .3), 0, .3); insegna(p[0], 1.9 + R() * .4, p[2], nx, nz, .95, 1.9, scegli(CELLE.m), [255, 255, 255], .5, 1); }
     });
     const f = fette.reduce((a, b) => b.top < a.top ? b : a); if (f.top < 34 && !o.senzaGancio) agganci.push({ x: f.x, y: f.top, z: f.z });
     return P;
@@ -205,8 +206,8 @@ export async function creaCitta(g, L, hi, respiro0 = async () => { }, opt = {}) 
   const SU = { p: [], u: [], s: [], i: [] };
   const suolo = (x0, z0, x1, z1, y, tipo, uv, a, b, c) => { const i = SU.p.length / 3, nx = Math.max(1, Math.ceil((x1 - x0) / 24)), nz = Math.max(1, Math.ceil((z1 - z0) / 24)); for (let j = 0; j <= nz; j++) for (let k = 0; k <= nx; k++) { const x = x0 + (x1 - x0) * k / nx, z = z0 + (z1 - z0) * j / nz, q = uv ? uv(x, z) : [x, z]; SU.p.push(x, y, z); SU.u.push(q[0], q[1]); SU.s.push(tipo, a || 0, b || 0, c || 0); if (j < nz && k < nx) { const n = i + j * (nx + 1) + k; SU.i.push(n, n + nx + 1, n + nx + 2, n, n + nx + 2, n + 1); } } };
   const xs = [-150, ...VX.flatMap(([c, w]) => [c - w / 2, c + w / 2]), 150], zs = [165, ...VZ.flatMap(([c, w]) => [c + w / 2, c - w / 2]), -165];
-  VX.forEach(([c, w]) => { for (let j = 0; j < zs.length; j += 2) if (!(c === 0 && j === 6)) suolo(c - w / 2, zs[j + 1], c + w / 2, zs[j], 0, 0, (x, z) => [x - c, z - zs[j + 1]], w, zs[j] - zs[j + 1]); });
-  VZ.forEach(([c, w]) => { for (let i = 0; i < xs.length; i += 2) suolo(xs[i], c - w / 2, xs[i + 1], c + w / 2, 0, 0, (x, z) => [z - c, x - xs[i]], w, xs[i + 1] - xs[i]); VX.forEach(([d, u]) => suolo(d - u / 2, c - w / 2, d + u / 2, c + w / 2, 0, 0, (x, z) => [x - d, 9], 99, 10)); });
+  if (!opt.scena) VX.forEach(([c, w]) => { for (let j = 0; j < zs.length; j += 2) if (!(c === 0 && j === 6)) suolo(c - w / 2, zs[j + 1], c + w / 2, zs[j], 0, 0, (x, z) => [x - c, z - zs[j + 1]], w, zs[j] - zs[j + 1]); });
+  if (!opt.scena) VZ.forEach(([c, w]) => { for (let i = 0; i < xs.length; i += 2) suolo(xs[i], c - w / 2, xs[i + 1], c + w / 2, 0, 0, (x, z) => [z - c, x - xs[i]], w, xs[i + 1] - xs[i]); VX.forEach(([d, u]) => suolo(d - u / 2, c - w / 2, d + u / 2, c + w / 2, 0, 0, (x, z) => [x - d, 9], 99, 10)); });
   const lastra = (x0, z0, x1, z1, tipo = 1, a, b, c) => { suolo(x0, z0, x1, z1, .16, tipo, null, a, b, c); muro(x0, z0, x1, z1, -1, .16, 'suolo'); for (const [x, z, w, d] of [[(x0 + x1) / 2, z1, x1 - x0, .24], [(x0 + x1) / 2, z0, x1 - x0, .24], [x0, (z0 + z1) / 2, .24, z1 - z0], [x1, (z0 + z1) / 2, .24, z1 - z0]]) box(x, 0, z, w, .165, d, [104, 106, 112], { muro: false }); };
 
   /* ================= la roba di chi e' rimasto, e di chi non c'e' piu' ================= */
@@ -716,6 +717,10 @@ export async function creaCitta(g, L, hi, respiro0 = async () => { }, opt = {}) 
   const citta = { mesh, muro, scatole, palazzi, agganci, casse, porte, scene, vasche, presse, VX, VZ, isolati: { xs, zs }, altezza, ostacolo, raggio, RN, vede, luceA, campo, freccia, aperto, passi, TINTE, versione: 0, pronta: false, quota: 0,
     /* le cose piccole solo da vicino (chiamata a ogni fotogramma, costa niente) */
     guarda(x, y, z) { for (const m of mesh) { const q = m.userData.max, b = m.geometry.boundingBox, dx = Math.max(b.min.x - x, 0, x - b.max.x), dz = Math.max(b.min.z - z, 0, z - b.max.z), d = dx * dx + dz * dz; if (q < 1e8) m.visible = d < q * q; if (m.userData.rif) { if (d < LR) m.layers.enable(1); else m.layers.disable(1); } } } };
+  if (opt.scena) {
+    semeDi(opt.seme || 77); await opt.scena({ box, cil, asta, cavo, quad, sacco, insegna, bandiera, luce, alone, fiamma, vapore, suolo, SU, muro, palazzo, corpoLontano, macerie, erbaccia, albero, falo, tenda, panni, tv, autoMorta, tram, carro, piante, agganci, CELLE, TINTE, BASI, C, R, Rr, scegli, respiro });
+    await chiudi(opt.area || [-70, -70, 70, 60]); citta.quota = 1; citta.pronta = true; citta.versione++; return citta;
+  }
   if (opt.fetta) {
     semeDi(900); orizzonte(); await respiro(); semeDi(901); viadotto(); await respiro(); semeDi(902); piazza(); await respiro();
     for (const [i, j] of opt.fetta) { semeDi(i * 7 + j); isolato(i, j); await respiro(); }

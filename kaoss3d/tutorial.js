@@ -20,13 +20,13 @@
      «dove» (facoltativo) e' la cosa vera sullo schermo da indicare: un selettore CSS, o 'testo:ARMA'
      (l'elemento visibile con quella scritta). Il cartello la illumina e la cerchia: si vede dove sta. */
   var PASSI = {
-    sala: [['radio kaoss', 'al bancone c\'è chi trasmette · la porta in fondo torna nell\'atrio', 'al bancone c\'è chi trasmette · la porta in fondo torna nell\'atrio']],
+    sala: [['radio kaoss', 'al bancone c\'è chi trasmette · la porta in fondo torna in piazza', 'al bancone c\'è chi trasmette · la porta in fondo torna in piazza']],
     live: [['la stanza del live', 'qui suona la radio · la porta alle spalle torna in sala', 'qui suona la radio · la porta alle spalle torna in sala']],
     corridoio: [
-      ['muoviti', '[W][A][S][D] cammini · il mouse guarda · [Shift] corri · [spazio] salti', ['la levetta in basso a sinistra: cammini, in fondo corri · trascina a destra, ovunque: ti guardi intorno', 'la levetta in basso a sinistra: cammini, in fondo corri · muovi il telefono: ti guardi intorno'], '#levetta'],
+      ['muoviti', '[W][A][S][D] cammini · il mouse guarda · [Shift] corri', ['la levetta in basso a sinistra: cammini, in fondo corri · trascina a destra, ovunque: ti guardi intorno', 'la levetta in basso a sinistra: cammini, in fondo corri · muovi il telefono: ti guardi intorno'], '#levetta'],
       ['usa le cose', 'guarda una cosa da vicino: compare il suo nome · premi [F] (o clic)', 'davanti a una cosa da usare compare USA, col suo nome: toccalo'],
-      ['il museo', 'ogni porta è una stanza del sito (la II è Radio KaOsS): avvicinati e [F]', 'ogni porta è una stanza del sito (la II è Radio KaOsS): avvicinati e USA'],
-      ['la metro', 'alle tue spalle, all\'ingresso, le scale scendono alla metro · la mappa sul muro di destra porta dritto a una fermata', 'alle tue spalle, all\'ingresso, le scale scendono alla metro · la mappa sul muro di destra porta dritto a una fermata'],
+      ['la piazza', 'ogni porta numerata è una stanza del sito (la II è Radio KaOsS) · i manifesti portano nel resto: avvicinati e [F]', 'ogni porta numerata è una stanza del sito (la II è Radio KaOsS) · i manifesti portano nel resto: avvicinati e USA'],
+      ['la metro', 'alle tue spalle le scale LIMINAL scendono alla metro · la mappa lì accanto porta dritto a una fermata', 'alle tue spalle le scale LIMINAL scendono alla metro · la mappa lì accanto porta dritto a una fermata'],
       ['il menu', '[Esc] ferma tutto: comandi, «vai a…» per saltare in una stanza, esci per tornare a liminal.exe', 'questo tasto ferma tutto: comandi, «vai a…» per saltare in una stanza, esci per tornare a liminal.exe', '#menuBtn']
     ],
     metro: [
@@ -42,7 +42,7 @@
       ['il vault', 'la porta rotonda in fondo: gira il volante e sei nel mondo esterno', 'la porta rotonda in fondo: tocca il volante e sei nel mondo esterno'],
       ['il cabinato', 'nell\'angolo dopo la reception: GODKILLER, si gioca', 'nell\'angolo dopo la reception: GODKILLER, si gioca']
     ],
-    ascensore: [['i giochi', 'bottone [1]: il fanciullo · bottone [2]: lucidus · le porte aperte: torni all\'hotel', 'tocca il bottone 1 (il fanciullo) o il 2 (lucidus) · le porte aperte: torni all\'hotel']],
+    ascensore: [['i giochi', 'bottone [1]: lucidus · bottone [2]: il fanciullo · le porte aperte: torni all\'hotel', 'tocca il bottone 1 (lucidus) o il 2 (il fanciullo) · le porte aperte: torni all\'hotel']],
     gioco1: [
       ['il fanciullo', 'parlagli con [F]: alla fine ti chiede «vuoi giocare?» · [S] sì, [N] no', 'toccalo per parlargli: alla fine ti chiede «vuoi giocare?»']
     ],

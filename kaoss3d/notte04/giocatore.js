@@ -1,7 +1,7 @@
 /* NOTTE 04 · CHI GIOCA: camminare, correre, saltare (due volte), scattare, aggrapparsi, il gancio.
    Sostituisce il passo del sito solo qui fuori (viaggio.st.motore): le altre stanze restano come sono. */
 import * as T from 'three';
-import { CONFINI } from './citta.js?v=4';
+import { CONFINI } from './citta.js?v=5';
 
 const OCCHI = 1.62;
 export function creaGiocatore({ C, Y, ctx, A, suono, pot }) {

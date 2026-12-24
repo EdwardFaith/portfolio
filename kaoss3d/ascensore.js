@@ -17,8 +17,8 @@ export const Y = -240;
 const X0 = -1.25, X1 = 1.25, Z0 = -1.25, Z1 = 1.25, H = 2.6;
 
 const GIOCHI = [
-  { n: 1, nome: 'il fanciullo', modulo: 'gioco1', vivo: true },
-  { n: 2, nome: 'lucidus', modulo: 'gioco2', vivo: true }, { n: 3, nome: '· · ·' }, { n: 4, nome: '· · ·' }, { n: 5, nome: '· · ·' }, { n: 6, nome: '· · ·' }
+  { n: 1, nome: 'lucidus', modulo: 'gioco2', vivo: true },
+  { n: 2, nome: 'il fanciullo', modulo: 'gioco1', vivo: true }, { n: 3, nome: '· · ·' }, { n: 4, nome: '· · ·' }, { n: 5, nome: '· · ·' }, { n: 6, nome: '· · ·' }
 ];
 
 function acciaio(seed, w, h) {
@@ -134,8 +134,8 @@ export async function buildAscensore(scene, ctx) {
     </style>
     <header>HOTEL / V <output>SELEZIONA IL PIANO</output></header>
     <section>
-      <button style="--ink:#ff9482"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 0v12M14 18L6 10 5 4M14 21L4 18 1 11M14 24L4 26 1 34M16 27L9 33 9 39M26 18L34 10 35 4M26 21L36 18 39 11M26 24L36 26 39 34M24 27L31 33 31 39"/><ellipse cx="20" cy="21" rx="6" ry="9"/><circle cx="20" cy="21" r="2" fill="currentColor"/></svg><strong>Il Fanciullo</strong><small>01 / FUGA</small></button>
-      <button style="--ink:#ffcd72"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 28C15 22 9 21 9 14a11 11 0 1 1 22 0c0 7-6 8-6 14ZM15 32h10m-8 4h6M18 28l-3-13 5 4 5-4-3 13M2 14h4m28 0h4M4 3l4 4m24 0 4-4"/></svg><strong>Lucidus</strong><small>02 / DIFESA</small></button>
+      <button style="--ink:#ffcd72"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 28C15 22 9 21 9 14a11 11 0 1 1 22 0c0 7-6 8-6 14ZM15 32h10m-8 4h6M18 28l-3-13 5 4 5-4-3 13M2 14h4m28 0h4M4 3l4 4m24 0 4-4"/></svg><strong>Lucidus</strong><small>01 / DIFESA</small></button>
+      <button style="--ink:#ff9482"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 0v12M14 18L6 10 5 4M14 21L4 18 1 11M14 24L4 26 1 34M16 27L9 33 9 39M26 18L34 10 35 4M26 21L36 18 39 11M26 24L36 26 39 34M24 27L31 33 31 39"/><ellipse cx="20" cy="21" rx="6" ry="9"/><circle cx="20" cy="21" r="2" fill="currentColor"/></svg><strong>Il Fanciullo</strong><small>02 / FUGA</small></button>
     </section><i></i>`;
   document.body.append(consolePiani);
   const tastiPiano = [...consolePiani.querySelectorAll('button')], barraPiani = consolePiani.querySelector('i'), indicatore = consolePiani.querySelector('output');

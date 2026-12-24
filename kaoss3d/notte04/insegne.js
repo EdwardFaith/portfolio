@@ -16,7 +16,9 @@ export const CELLE = {
 };
 export const uvCella = c => { const p = 2; return [(c[0] + p) / 2048, 1 - (c[1] + c[3] - p) / 2048, (c[0] + c[2] - p) / 2048, 1 - (c[1] + p) / 2048]; };
 
-export function atlante(hi) {
+/* testi: { VERT, ORIZ, MANI } per un altro posto (la piazza del sito): stesse celle, altre parole */
+export function atlante(hi, testi = {}) {
+  const VE = testi.VERT || VERT, OR = testi.ORIZ || ORIZ, MA = testi.MANI || MANI;
   const N = hi ? 2048 : 1024, K = N / 2048, c = document.createElement('canvas'); c.width = c.height = N;
   const f = c.getContext('2d'); f.scale(K, K);
   let s = 41; const rnd = () => ((s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296);
@@ -31,7 +33,7 @@ export function atlante(hi) {
   };
   const misura = (t, max, h, peso = 700) => { let d = h; do { f.font = `${peso} ${d}px ${FONT}`; d -= 3; } while (f.measureText(t).width > max && d > 12); return d; };
 
-  VERT.forEach((t, i) => dentro(CELLE.v[i], (w, h) => {
+  VE.forEach((t, i) => dentro(CELLE.v[i], (w, h) => {
     const pieno = i % 3 === 0;
     f.fillStyle = 'rgba(0,26,0,1)'; f.fillRect(5, 5, w - 10, h - 10);
     if (pieno) { f.fillStyle = 'rgba(150,120,0,1)'; f.fillRect(9, 9, w - 18, h - 18); }
@@ -40,7 +42,7 @@ export function atlante(hi) {
     L.forEach((ch, k) => { const y = 32 + p * (k + .5); if (pieno) { f.fillStyle = '#000'; f.fillText(ch, w / 2, y); } else tubo(() => f.strokeText(ch, w / 2, y), 5); });
     if (pieno) { f.fillStyle = 'rgba(0,0,0,.35)'; for (let y = 0; y < h; y += 5) f.fillRect(0, y, w, 1.4); }
   }));
-  ORIZ.forEach((t, i) => dentro(CELLE.o[i], (w, h) => {
+  OR.forEach((t, i) => dentro(CELLE.o[i], (w, h) => {
     const modo = i % 4;
     f.fillStyle = 'rgba(0,22,0,1)'; f.fillRect(4, 4, w - 8, h - 8); f.textAlign = 'center'; f.textBaseline = 'middle';
     if (modo === 0) { f.fillStyle = 'rgba(170,140,0,1)'; f.fillRect(8, 8, w - 16, h - 16); misura(t, w - 50, 84, 900); f.fillStyle = '#000'; f.fillText(t, w / 2, h / 2 + 4); f.fillStyle = 'rgba(0,0,255,1)'; f.fillRect(8, h - 20, w - 16, 5); }
@@ -48,7 +50,7 @@ export function atlante(hi) {
     else if (modo === 2) { misura(t, w - 70, 66); tubo(() => f.strokeText(t, w / 2, h / 2 - 6), 4); f.fillStyle = 'rgba(0,0,230,1)'; f.fillRect(34, h - 26, w - 68, 6); tubo(() => { f.beginPath(); f.roundRect(14, 12, w - 28, h - 24, 12); f.stroke(); }, 3.5); }
     else { misura(t, w - 60, 78, 900); f.fillStyle = 'rgba(215,60,0,1)'; f.fillText(t, w / 2, h / 2 + 3); f.globalCompositeOperation = 'destination-out'; f.fillStyle = 'rgba(0,0,0,.5)'; for (let y = 0; y < h; y += 6) f.fillRect(0, y, w, 2); f.globalCompositeOperation = 'source-over'; }
   }));
-  MANI.forEach((R, i) => dentro(CELLE.m[i], (w, h) => {
+  MA.forEach((R, i) => dentro(CELLE.m[i], (w, h) => {
     const sc = i % 3 === 1; f.fillStyle = sc ? '#8e1712' : ['#cdbf9f', '', '#b9b2a2'][i % 3] || '#c7b896'; f.fillRect(0, 0, w, h);
     f.textAlign = 'center'; f.textBaseline = 'middle';
     const p = (h - 170) / R.length; R.forEach((t, k) => { misura(t, w - 30, Math.min(84, p), 900); f.fillStyle = sc ? '#e8dcc0' : k === 1 ? '#a01712' : '#17130f'; f.fillText(t, w / 2, 40 + p * (k + .5)); });

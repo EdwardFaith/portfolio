@@ -17,7 +17,9 @@ import * as T from 'three';
 export const MAPPA = { x: -160, z: -175, w: 320, d: 350 };
 export const NN = 5;   // i ripetitori
 
-export function creaLuce(hi) {
+/* orrore: la piazza (piazza.js) usa la stessa luce ma piu' nera, col rosso che resta rosso e le insegne tutte accese */
+export function creaLuce(hi, { orrore = 0 } = {}) {
+  const OR = (a, b) => orrore ? a : b;
   const U = {
     uT: { value: 0 }, uCam: { value: new T.Vector3() }, uLampo: { value: 0 }, uPioggia: { value: 1 },
     uLuce: { value: null }, uGrana: { value: grana() }, uAtl: { value: null },
@@ -51,12 +53,12 @@ export function creaLuce(hi) {
       vec3 g=mix(vec3(.46,.27,.155),vec3(.115,.135,.155),smoothstep(-.02,.52,a));                    // la polvere: sabbia in basso, piombo in alto
       g=mix(g,vec3(.30,.215,.20),nord*.55*(1.-a));g+=vec3(.95,.46,.15)*(pow(s,5.)*.42+pow(s,40.)*.8);
       b=mix(b,b*vec3(.95,.34,.30)+vec3(.022,.004,.003)*(1.-a),uRov*.9);
-      b+=vec3(.10,.13,.17)*(1.-uRov*.6)*(pow(s,6.)*.55+pow(s,60.)*.9);                                              // la luna nella polvere
+      b+=${OR('vec3(.030,.010,.012)', 'vec3(.10,.13,.17)')}*(1.-uRov*.6)*(pow(s,6.)*.55+pow(s,60.)*.9);                                              // la luna nella polvere
       b=mix(g,b,uNotte);
       return b+vec3(.14,.17,.24)*uLampo*(.4+.6*(1.-a));
     }
     // la grana del film: colori trattenuti (tranne alla festa), ombre fredde, luci appena calde
-    vec3 pellicola(vec3 c){float g=dot(c,vec3(.30,.59,.11));vec3 q=mix(vec3(g),c,mix(.60,1.,uFesta));return mix(q,q*mix(vec3(.90,1.,1.10),vec3(1.06,1.,.93),smoothstep(.05,.6,g)),1.-uFesta);}
+    ${OR('vec3 pellicola(vec3 c){float g=dot(c,vec3(.30,.59,.11)),ro=max(0.,c.r-max(c.g,c.b));c.gb*=1.-.62*ro/(c.r+.001);c=max(vec3(0.),mix(vec3(g),c,1.06));return c*mix(.42,1.,smoothstep(.0,.085,g));}\n    vec3 pellicolaCitta', 'vec3 pellicola')}(vec3 c){float g=dot(c,vec3(.30,.59,.11));vec3 q=mix(vec3(g),c,mix(.60,1.,uFesta));return mix(q,q*mix(vec3(.90,1.,1.10),vec3(1.06,1.,.93),smoothstep(.05,.6,g)),1.-uFesta);}
     vec3 aria(vec3 c,vec3 p){
       vec3 v=p-uCam;float d=length(v);v/=d;
       float f=(1.-exp(-pow(d*mix(.0056,.0072,uNotte)*(1.+.75*uRov),1.4)))*mix(.95,mix(.80,.68,uNotte),smoothstep(0.,90.,p.y));
@@ -232,7 +234,7 @@ export function creaLuce(hi) {
       float acqua=step(2.5,tipo)*step(tipo,3.5);
       if(uRov>.01&&acqua<.5&&tipo<4.5){                                                             // le radici nere sotto l'asfalto, e i petali
         float ve=abs(texture2D(uGrana,p*.021+.7).g-.5)-.004,v2=abs(texture2D(uGrana,p*.063+.2).r-.5);al=mix(al,vec3(.012,.007,.009),clamp(smoothstep(.030*uRov,.0,ve)+smoothstep(.016*uRov,.0,v2)*.8,0.,1.)*min(1.,uRov*1.4));
-        if(dist<70.&&p.y>-117.){vec2 q=p*2.9,i=floor(q);float h=h2(i),an=h*6.283,k=cos(an),j=sin(an);vec2 o=mat2(k,-j,j,k)*(fract(q)-.5-(vec2(h2(i+3.),h2(i+8.))-.5)*.4);float pe=smoothstep(.30,.22,length(o*vec2(1.,3.1+1.6*o.x)))*step(h,uRov*.95)*smoothstep(.70-.42*uRov,.80-.42*uRov,texture2D(uGrana,p*.031).b+.2);
+        if(${OR('false', 'dist<70.&&p.y>-117.')}){vec2 q=p*2.9,i=floor(q);float h=h2(i),an=h*6.283,k=cos(an),j=sin(an);vec2 o=mat2(k,-j,j,k)*(fract(q)-.5-(vec2(h2(i+3.),h2(i+8.))-.5)*.4);float pe=smoothstep(.30,.22,length(o*vec2(1.,3.1+1.6*o.x)))*step(h,uRov*.95)*smoothstep(.70-.42*uRov,.80-.42*uRov,texture2D(uGrana,p*.031).b+.2);
           al=mix(al,mix(vec3(.60,.56,.50),vec3(.36,.05,.045),step(.78,fract(h*7.3)))*(.55+.6*g3),pe*fine);poz*=1.-pe*.8;}
       }
       vec4 L=luceQui(p);float m=malato(p);
@@ -291,9 +293,9 @@ export function creaLuce(hi) {
         float f=g>.86?step(.3,k):g>.7?.8+.2*step(.12,k):1.;
         vec3 col=contagia(vC.rgb*vC.rgb,m*.9);
         float nuc=t.r;                                                                    // r: il tubo, g: il pannello, b: la seconda tinta
-        c=(col*(nuc*2.6)+vec3(1.)*pow(nuc,4.)*.55+col*t.g*.16+mix(col.gbr,vec3(1.),.3)*t.b*1.5)*f*vC.a*2.;
+        c=(col*(nuc*2.6)+vec3(1.)*pow(nuc,4.)*${OR('.10', '.55')}+col*t.g*.16+mix(col.gbr,vec3(1.),.3)*t.b*1.5)*f*vC.a*2.;
         if(!gl_FrontFacing&&vF.y<.5)c*=.12;
-        f*=mix(1.,step(.35+.3*uRov,h1(floor(uT*7.)+vF.x*31.)),uRov*.7);float morta=step(mix(.42,.14,uRov),fract(vF.x*29.3));vec3 lu=neon(vP,vN)+cielo(vN);float gr=texture2D(uGrana,vP.xz*.2+vP.y*.23).r;
+        f*=mix(1.,step(.35+.3*uRov,h1(floor(uT*7.)+vF.x*31.)),uRov*${OR('.25', '.7')});float morta=${OR('0.', 'step(mix(.42,.14,uRov),fract(vF.x*29.3))')};vec3 lu=neon(vP,vN)+cielo(vN);float gr=texture2D(uGrana,vP.xz*.2+vP.y*.23).r;
         vec3 ver=mix(vec3(.10,.085,.07),mix(vC.rgb*vC.rgb,vec3(.42,.38,.3),.45),clamp(nuc+t.b*.6,0.,1.))*(.45+.8*gr);ver=mix(ver,vec3(.17,.07,.035),smoothstep(.5,.62,gr));
         c=c*mix(.55,1.,uNotte)*(1.-morta)+ver*lu;
       }
@@ -413,7 +415,7 @@ export function creaLuce(hi) {
       vL=vec2(mod(cel,4.),floor(cel/4.));vU=(vL+vec2(uv.x*.98+.01,1.-(uv.y*.98+.01)))/vec2(4.,2.);vP=p;vH=alt;vS=sc;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`, /* glsl */`
     uniform sampler2D uVerde; varying vec2 vU,vL; varying vec3 vP; varying float vH,vS;
     void main(){vec4 t=texture2D(uVerde,vU);if(t.a<.42)discard;vec3 V=normalize(vP-uCam);
-      vec3 al=t.rgb*t.rgb*mix(vec3(1.1,.95,.7),vec3(.8,1.,.75),vS);vec3 lu=neon(vP,vec3(0.,1.,0.))*.8+cielo(vec3(0.,1.,0.));
+      vec3 al=t.rgb*t.rgb*mix(vec3(1.1,.95,.7),vec3(.8,1.,.75),vS);${OR('al=mix(vec3(dot(al,vec3(.33))),al,.35)*vec3(.55,.48,.44);', '')}vec3 lu=neon(vP,vec3(0.,1.,0.))*.8+cielo(vec3(0.,1.,0.));
       lu+=COLSOLE*.55*pow(max(0.,dot(V,SOLE)),3.)*sole(vP,vec3(0.))*(1.-uNotte);                      // il sole attraverso le foglie
       gl_FragColor=vec4(aria(al*lu*1.5*(.45+.55*vH),vP),1.);}`, { side: T.DoubleSide });
   const fuoco = mat('fuoco', /* glsl */`
