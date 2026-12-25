@@ -14,9 +14,10 @@
 import * as THREE from 'three';
 import { canvas, toTex, rng, torn, wallTextures, ceilingTextures, floorTextures, salta } from '../stanza/tex.js';
 import { FONT } from '../stanza/graffiti.js';
-import { portaLive } from './cantina.js?v=3';
+import { portaLive } from './cantina.js?v=4';
+import { bestia } from './bestie.js?v=1';
 import { schiera, passo } from './margherite-vive.js?v=2';
-import { coniglio } from './coniglio.js';
+import { coniglio } from './coniglio.js?v=2';
 
 export const Y = -200;
 const X0 = -2.8, X1 = 2.8, Z0 = -2.4, Z1 = 2.4, H = 2.8, T = 0.22;
@@ -559,7 +560,7 @@ export async function buildCameretta(scene, ctx, opt = {}) {
 
   /* ---------------- un uomo margherita, fermo nell'angolo ---------------- */
   const ospiteM = schiera(1, { hi, luce: 1 }), ospite = { x: X1 - 0.45, y: 0, z: Z1 - 0.5, yaw: -Math.PI * 0.8, sc: 1.02, seme: 0.37 }; ospiteM.mat.color.setScalar(0.55); g.add(ospiteM.mesh);
-  const ospiteT = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.05, 0.6), new THREE.MeshBasicMaterial({ visible: false })); ospiteT.position.set(ospite.x, 1.02, ospite.z); g.add(ospiteT);   // dove si tocca
+  const ospiteT = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.05, 0.6), new THREE.MeshBasicMaterial({ visible: false })); ospiteT.position.set(ospite.x, 1.02, ospite.z); g.add(ospiteT); bestia(ospiteT, { r: .30, alto: 1.0, y: 0, vita: 2, persona: true, nome: 'l\'uomo margherita' });   // dove si tocca
   colliders.push({ x: X1 - 0.45, z: Z1 - 0.5, w: 0.6, d: 0.6 });
   const nOspite = { id: 'ospite', label: 'l\'uomo margherita', view: view(at(X1 - 1.6, 1.6, Z1 - 1.5), at(X1 - 0.45, 1.6, Z1 - 0.5)) }; nodes.push(nOspite);
   interact.push({ mesh: ospiteT, label: 'l\'uomo margherita', view: nOspite.view, action: () => say('non ballava. adesso fiorisce') });
@@ -612,7 +613,7 @@ export async function buildCameretta(scene, ctx, opt = {}) {
         const a = p.dir * Math.PI / 2 - p.yaw; p.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 2.5);
         passo(p, dt, v, v ? null : camL); gruppoM.metti(p);
       }); gruppoM.invia();
-      passo(ospite, dt, 0, camL); ospiteM.azzera(t); ospiteM.metti(ospite); ospiteM.invia();
+      passo(ospite, dt, 0, camL); ospiteM.azzera(t); if (ospiteT.visible) ospiteM.metti(ospite); ospiteM.invia();
       // fuori: le auto volanti, la pioggia, l'ologramma, le luci sulle antenne
       auto.forEach(q => { q.a.position.x += q.dir * q.v * dt; if (q.a.position.x > 70) q.a.position.x = -70; else if (q.a.position.x < -70) q.a.position.x = 70; q.a.position.y += Math.sin(t * 0.7 + q.f) * dt * 0.3; });
       { const pp = pioggiaG.attributes.position.array; for (let i = 0; i < NP; i++) { const k = i * 6; pp[k + 1] -= dt * 16; pp[k + 4] -= dt * 16; if (pp[k + 1] < -16) { pp[k + 1] += 32; pp[k + 4] += 32; } } pioggiaG.attributes.position.needsUpdate = true; }

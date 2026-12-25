@@ -14,6 +14,7 @@
    ========================================================= */
 import * as THREE from 'three';
 import { canvas, toTex, rng } from '../stanza/tex.js';
+import { bestia } from './bestie.js?v=1';
 
 const MANTI = {
   agouti: { base: [96, 76, 58], scuro: [52, 40, 30], chiaro: [178, 158, 130], pancia: '#d8ccb8' },
@@ -125,6 +126,7 @@ export function coniglio(seed, manto = 'agouti', scala = 1) {
 
   /* ---- il comportamento ---- */
   const st = { fase: r() * 10, naso: 0, orecchio: [0, 0], alzato: 0, lavarsi: 0, salto: 0, tSalto: 0, prossimo: 1 + r() * 4, meta: null, pausa: 0 };
+  bestia(g, { r: .19 * s, y: .15 * s, nome: 'coniglio' });   // si puo' colpire (ovunque.js)
   return {
     g, s,
     /* anim: aggiorna le parti. guarda = punto (locale al genitore) verso cui girare la testa, o null */

@@ -137,20 +137,36 @@ function braccio(g, M, f, sinistra) {
 
 /* ---- le due mani sulla pistola: scolpite a parte (mani/scolpisci-mani.mjs), arrivano in un file solo.
    parte: 'destra' (impugna) | 'sinistra' (chiude davanti, e va a prendere il caricatore) ---- */
-let SCOLPITE = null;
-const scolpite = () => SCOLPITE ||= fetch(new URL('./mani/pistola.bin?v=2', import.meta.url)).then(r => { if (!r.ok) throw new Error('mani: ' + r.status); return r.arrayBuffer(); }).then(b => {
+const FILE = {};
+const scolpite = (file = 'pistola.bin?v=2') => FILE[file] ||= fetch(new URL('./mani/' + file, import.meta.url)).then(r => { if (!r.ok) throw new Error('mani: ' + r.status); return r.arrayBuffer(); }).then(b => {
   const h = new DataView(b).getUint32(0, true), F = {}; let o = 4 + h; const quattro = n => (n + 3) & ~3;
   for (const q of JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, h)))) {
     const ge = new T.BufferGeometry(), P = new Int16Array(b, o, q.n * 4), p = new Float32Array(q.n * 3); o += q.n * 8; for (let i = 0; i < q.n; i++) for (let k = 0; k < 3; k++) p[i * 3 + k] = P[i * 4 + k] / 32767 * .2;
     const N = new Int8Array(b, o, q.n * 4); o += q.n * 4; const C = new Uint8Array(b, o, q.n * 4), c = new Float32Array(q.n * 3); o += q.n * 4; for (let i = 0; i < q.n; i++) for (let k = 0; k < 3; k++) c[i * 3 + k] = (C[i * 4 + k] / 255) ** 2;
     const I = new Uint16Array(b, o, q.i); o += quattro(q.i * 2); ge.setAttribute('position', new T.BufferAttribute(p, 3)); ge.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(N, 4), 3, 0, true)); ge.setAttribute('color', new T.BufferAttribute(c, 3)); ge.setIndex(new T.BufferAttribute(I, 1)); F[q.nome] = ge;
   } return F;
-}).catch(e => { SCOLPITE = null; console.warn(e.message); return {}; });
+}).catch(e => { delete FILE[file]; console.warn(e.message); return {}; });
 const POLSI = { destra: [V(.030, -.074, .1121), V(.0005, .044, -.0828)], sinistra: [V(-.051, -.086, .1031), V(.0135, .042, -.0743)] };
 export function manoPistola(parent, x, y, z, parte) {
   const M = pelleGuanto(), g = new T.Group(), sinistra = parte === 'sinistra'; g.position.set(x, y, z); parent.add(g); g.name = 'impugnatura in prima persona';
   const mano = new T.Mesh(new T.BufferGeometry(), M); mano.visible = false; g.add(mano); scolpite().then(F => { if (F[parte]) { mano.geometry = F[parte]; mano.visible = true; } });
   braccio(g, M, { W: POLSI[parte][0], dir: POLSI[parte][1].normalize() }, sinistra); g.userData.premi = () => { }; return g;
+}
+/* ---- LE ALTRE PRESE, scolpite anche loro (mani/prese.bin): grilletto · pugno · sotto. Nel file e' sempre una mano destra attorno a un
+   manico che sale lungo y; la sinistra e' la stessa allo specchio. PRESE: il manico per cui sono nate, il polso, da che parte va la mano ---- */
+const PRESE = {
+  grilletto: { rs: .0185, rf: .0260, W: V(.03075, -.047, .105), dir: V(.0076, .4334, -.9012), grill: [0, .039, -.056] },
+  stretta: { nome: 'pugno', rs: .0180, rf: .0190, W: V(.0315, -.042, .097), dir: V(-.0052, .4405, -.8977) },
+  appoggio: { nome: 'sotto', rs: .0260, rf: .0280, W: V(.063, -.069, .068), dir: V(-.2031, .7787, -.5936) }
+};
+export const GRILLETTO = PRESE.grilletto.grill;
+/* tipo come presaArma; opz: rx, rz del manico. La mano si allarga quel poco che serve */
+export function manoArma(parent, x, y, z, tipo, lato = 1, opz = {}) {
+  const M = pelleGuanto(), P = PRESE[tipo], g = new T.Group(), sotto = tipo === 'appoggio'; g.position.set(x, y, z); parent.add(g); g.name = 'impugnatura in prima persona';
+  const kx = Math.max(.86, Math.min(1.22, (opz.rx ?? P.rs) / P.rs)), kz = Math.max(.86, Math.min(1.22, (opz.rz ?? P.rf) / P.rf)), m = new T.Matrix4();
+  if (sotto) m.set(0, 0, -kz * lato, 0, -kx, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 1); else m.makeScale(kx * lato, 1, kz);   // sotto: il palmo guarda in su, le dita salgono dall'altra parte
+  const mano = new T.Mesh(new T.BufferGeometry(), M); mano.matrixAutoUpdate = false; mano.matrix.copy(m); mano.visible = false; g.add(mano); scolpite('prese.bin?v=1').then(F => { const q = F[P.nome || tipo]; if (q) { mano.geometry = q; mano.visible = true; } });
+  braccio(g, M, { W: P.W.clone().applyMatrix4(m), dir: P.dir.clone().transformDirection(m) }, sotto ? lato > 0 : lato < 0); g.userData.premi = () => { }; return g;
 }
 export function presaArma(parent, x, y, z, tipo = 'stretta', lato = 1, _materiale, opz = {}) {
   const M = pelleGuanto(), f = forma(tipo, opz), sinistra = tipo === 'appoggio' ? lato > 0 : lato < 0, g = new T.Group(); g.position.set(x, y, z); g.scale.x = lato; parent.add(g); g.name = 'impugnatura in prima persona';

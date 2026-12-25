@@ -19,8 +19,8 @@ import { canvas, toTex, rng, torn, wallTextures, ceilingTextures } from '../stan
 import { panel, scrawl, spray, FONT } from '../stanza/graffiti.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { schermiVideo } from './schermi.js?v=8';
-import { buildLumache } from './lumache.js?v=2';
-import { ragno } from './ragno.js';
+import { buildLumache } from './lumache.js?v=3';
+import { ragno } from './ragno.js?v=4';
 
 export const Y = -80;
 const X0 = -5, X1 = 5, Z0 = -27, Z1 = 3, H = 4.2, VOLTA = 2.0;   // H: dove i muri finiscono e comincia la volta, alta VOLTA

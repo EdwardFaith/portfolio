@@ -1946,7 +1946,7 @@ export async function buildGioco2(scene, ctx) {
     { id: 'bobina', nome: 'Bobina di Tesla', desc: 'con la corrente fulmina chi le passa vicino, anche due alla volta', prezzo: 28, sblocco: 3, ripete: true, dif: 1 },
     { id: 'lampione', nome: 'Lampioni ×4', desc: 'luci piccole: con la corrente segnano la strada e tengono lontano il buio (il marcio)', prezzo: 8, sblocco: 0, ripete: true, dif: 4 }
   ];
-  const DOTE = { fucile: { colpi: 2, scorta: 16 }, revolver: { colpi: 6, scorta: 12 }, piccone: {}, pistola: { colpi: 8 }, mitra: { colpi: 30, scorta: 90 }, carabina: { colpi: 5, scorta: 10 }, lanciagranate: { colpi: 6, scorta: 4 }, katana: {}, mazza: {} };
+  const DOTE = { balestra: { colpi: 1 }, lanciafiamme: { colpi: 100 }, occhio: { colpi: 60 },  fucile: { colpi: 2, scorta: 16 }, revolver: { colpi: 6, scorta: 12 }, piccone: {}, pistola: { colpi: 8 }, mitra: { colpi: 30, scorta: 90 }, carabina: { colpi: 5, scorta: 10 }, lanciagranate: { colpi: 6, scorta: 4 }, katana: {}, mazza: {} };
   const VOCI = ['benvenuto al supermercato Lucidus. qui si vende tutto quello che serve per non morire', 'qui le lampade si pagano in lampade', 'ogni due minuti. puntuali come le consegne', 'la luce che porto in testa non è mia. me l\'hanno prestata', 'più scendi, più i muri si ricordano di essere stati vivi', 'compra i sacchi. compra i mattoni. chiudi le porte'];
   const neg = document.createElement('div');
   neg.style.cssText = 'position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(2,8,3,.74);font-family:Inconsolata,Consolas,monospace;color:#e8f0d8;pointer-events:auto';
@@ -2886,7 +2886,7 @@ export async function buildGioco2(scene, ctx) {
     }
     aggiornaHud();
   }
-  function fineOnda() { serieLuce = caricaSerie = 0; stato = 'pausa'; obiettivoB = null; pausaT = 16; annuncia('ONDATA ' + onda, 'superata · la prossima arriva fra ' + mmss(prossimaT), 3); suono('fine', 0.8); lampadeN += onda * 2; guadagno('+' + onda * 2 + ' lampade · ondata superata'); aggiornaHud(); setTimeout(sussurraFilamento, 4500); setTimeout(() => { if (attiva_ && stato === 'pausa' && !A.morto) apriPotenziamenti(); }, 1800); }
+  function fineOnda() { if (onda >= 2 && !A.armi.balestra.presa) A.prendi('balestra'); serieLuce = caricaSerie = 0; stato = 'pausa'; obiettivoB = null; pausaT = 16; annuncia('ONDATA ' + onda, 'superata · la prossima arriva fra ' + mmss(prossimaT), 3); suono('fine', 0.8); lampadeN += onda * 2; guadagno('+' + onda * 2 + ' lampade · ondata superata'); aggiornaHud(); setTimeout(sussurraFilamento, 4500); setTimeout(() => { if (attiva_ && stato === 'pausa' && !A.morto) apriPotenziamenti(); }, 1800); }
   // il labirinto del giorno: lo stesso per tutti, oggi; ha il suo record
   let delGiorno = false;
   const oggi = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -2930,6 +2930,7 @@ export async function buildGioco2(scene, ctx) {
     nelGioco.fucile.scorta = 16; nelGioco.revolver.scorta = 12;
     lampadeN = 8;
     for (const k of TRE) { Object.assign(A.armi[k], DOTE[k], { presa: true }); }   // le stesse tre armi del mondo fuori, pronte da subito; il resto si compra
+    A.segrete();   // quelle vinte: arsenale.js
     A.impugna('mitra'); A.stato = 'cambio'; A.t = 0;
     raccolte.forEach(o => { o.via = false; o.gr.visible = true; });
     spotTV.forEach(o=>{if(o.rotto)riparaTV(o);});

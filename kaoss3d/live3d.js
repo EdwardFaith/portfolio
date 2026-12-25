@@ -19,11 +19,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { canvas, toTex, rng } from '../stanza/tex.js';
 import { panel, spray, FONT } from '../stanza/graffiti.js';
-import { buildLumache } from './lumache.js?v=2';
-import { coniglio } from './coniglio.js';
+import { buildLumache } from './lumache.js?v=3';
+import { coniglio } from './coniglio.js?v=2';
 import { entraNelCabinato } from './cabinato.js?v=2';
 import { proiezione } from './proiezione.js';
-import { Y0, portaRadio } from './cantina.js?v=3';
+import { Y0, portaRadio } from './cantina.js?v=4';
 
 const CARTELLA = new URL('./live3d/', import.meta.url).href, VER = '?v=1';
 const LIVE_URL = 'RadioKaoSs/index.html';

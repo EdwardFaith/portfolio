@@ -4,6 +4,12 @@
    Si lancia a mano quando si cambia una forma:
      node kaoss3d/mani/scolpisci-mani.mjs <cartella con meshoptimizer>
    e scrive kaoss3d/mani/pistola.bin (lo legge guanto.js: maniPistola).
+   Dopo la pistola: LE TRE PRESE delle altre armi (prese.bin), sullo stesso stampo. Le dita non sono messe a occhio:
+   ogni falange si chiude finche' tocca il manico, come una mano vera.
+     grilletto  impugna un calcio a pistola, l'indice sul grilletto
+     pugno      chiusa attorno a un manico (katana, mazza, impugnatura davanti)
+     sotto      il palmo sotto la canna, il pollice lungo il fianco
+   node … <cartella> prese   rifa' solo quelle; senza niente, solo la pistola.
    Misure in metri, nello spazio del manico: y su lungo il manico (0 = sotto il fusto), x a destra, z verso chi spara.
    ========================================================= */
 import { writeFileSync } from 'node:fs';
@@ -116,6 +122,33 @@ function scolpisci(nome, M, s, passoG, tri) {
   console.log(nome, V.length / 3, '→', n, 'punti', I.length / 3, 'triangoli', err.toFixed(5));
   return { testa: { nome, n, i: idx.length, W: M.polso, dir: M.asse }, dati: [oP, oN, oC, idx] };
 }
-const F = [scolpisci('destra', destra, 1, .00080, 11000), scolpisci('sinistra', sinistra, -1, .00080, 11000)], pad = b => Buffer.concat([b, Buffer.alloc((4 - b.length % 4) % 4, 32)]);
-const H = pad(Buffer.from(JSON.stringify(F.map(q => q.testa)))), L = Buffer.alloc(4); L.writeUInt32LE(H.length);
-const t = Buffer.concat([L, H, ...F.flatMap(q => q.dati.map(a => pad(Buffer.from(a.buffer, a.byteOffset, a.byteLength))))]); writeFileSync(join(dirname(fileURLToPath(import.meta.url)), 'pistola.bin'), t); console.log((t.length / 1024 | 0) + ' KB');
+
+/* ---- un file: quante mani si vuole ---- */
+function scrivi(file, F) {
+  const pad = b => Buffer.concat([b, Buffer.alloc((4 - b.length % 4) % 4, 32)]), H = pad(Buffer.from(JSON.stringify(F.map(q => q.testa)))), L = Buffer.alloc(4); L.writeUInt32LE(H.length);
+  const t = Buffer.concat([L, H, ...F.flatMap(q => q.dati.map(a => pad(Buffer.from(a.buffer, a.byteOffset, a.byteLength))))]); writeFileSync(join(dirname(fileURLToPath(import.meta.url)), file), t); console.log(file, (t.length / 1024 | 0) + ' KB');
+}
+
+/* ---- le tre prese: una mano destra attorno a un manico che sale lungo y (il palmo a destra, le dita girano davanti, verso -z).
+   rs, rf: mezza larghezza e mezza profondita' del manico. La sinistra e' la stessa mano allo specchio (guanto.js) ---- */
+function presa(tipo, rs, rf, grill) {
+  const manico = (x, z) => { const a = Math.atan2(z, x), c = abs(cos(a)), q = abs(sin(a)); return hypot(x, z) - 1 / Math.pow(Math.pow(c / rs, 2.5) + Math.pow(q / rf, 2.5), 1 / 2.5); };
+  const LU = [[.0440, .0265, .0200], [.0470, .0295, .0210], [.0440, .0275, .0205], [.0355, .0215, .0185]], RG = [.0095, .0098, .0095, .0085], ALT = [.0315, .0108, -.0102, -.0300], sotto = tipo === 'sotto', dita = [];
+  for (let i = 0; i < 4; i++) {
+    const r = RG[i], K = sotto ? [rs + .0150, ALT[i] * 1.08, .0165 + [.002, 0, .002, .006][i]] : [rs + .0165 - (i === 3 ? .002 : 0), ALT[i], .0135 + [.001, 0, .002, .006][i]], p = [K]; let v = Math.atan2(-1, .25), P = K;   // la prima falange parte in avanti e un poco in fuori
+    if (i === 0 && tipo === 'grilletto') { const [, gy, gz] = grill; dita.push({ p: [K, [rs + .0145, mix(K[1], gy, .62), mix(K[2], gz, .58)], [.0165, gy + .0012, gz + .0010], [-.0010, gy - .0004, gz - .0068]], r, dorso: [1, .2, -.2], guanto: 1.32 }); continue; }
+    for (let f = 0; f < 3; f++) {   // si chiude finche' la falange tocca
+      const L = LU[i][f], gira = f ? 2.0 : 1.5, rr = r * [1.02, .93, .84][f] * .90; let k = 0; for (; k < gira; k += .01) { let tocca = 0; for (let t = .15; t <= 1; t += .05) { const x = P[0] + cos(v - k) * L * t, z = P[2] + sin(v - k) * L * t; if (manico(x, z) < rr) { tocca = 1; break; } } if (tocca) break; }
+      k = max(0, k - .01); v -= k; P = [P[0] + cos(v) * L, K[1] * (sotto ? 1 : 1 - .05 * (f + 1)) - (sotto ? .0012 * (f + 1) : 0), P[2] + sin(v) * L]; p.push(P);
+    }
+    dita.push({ p, r, dorso: sotto ? [.6, 0, -.8] : [.8, 0, -.6], guanto: 1.30, unghia: sotto ? [-.2, 0, -1] : 0 });
+  }
+  const M = { dita };
+  if (sotto) { M.polso = [rs + .0370, -.0690, rf + .0400]; M.palmo = [rs + .0190, .0000, rf * .55]; M.pollice = { p: [[rs + .0100, -.0260, rf + .0130], [rs * .62, -.0030, rf + .0165], [-.0010, .0260, rf + .0125], [-.0075, .0490, rf + .0100]], r: .0104, dorso: [-.35, 0, .95], guanto: 1.62, unghia: [-.35, 0, .95] }; }
+  else if (tipo === 'grilletto') { M.polso = [rs * .5 + .0215, -.0470, rf + .0790]; M.palmo = [rs + .0130, -.0040, rf * .6]; M.pollice = { p: [[-.0010, .0140, rf + .0150], [-rs - .0060, .0270, rf + .0010], [-rs - .0118, .0350, -.0050], [-rs - .0100, .0385, -.0290]], r: .0104, dorso: [-.5, .85, .1], guanto: 1.62, unghia: [-.55, .83, 0] }; }
+  else { M.polso = [rs * .5 + .0225, -.0420, rf + .0780]; M.palmo = [rs + .0130, .0000, rf * .6]; M.pollice = { p: [[.0010, .0090, rf + .0150], [-rs - .0055, .0250, rf + .0040], [-rs - .0118, .0390, -.0060], [-rs - .0050, .0440, -rf - .0100]], r: .0104, dorso: [-.6, .75, .1], guanto: 1.62, unghia: [-.62, .78, 0] }; }
+  M.manico = [rs, rf, grill]; return M;
+}
+const solo = process.argv[3];
+if (solo !== 'prese') scrivi('pistola.bin', [scolpisci('destra', destra, 1, .00080, 11000), scolpisci('sinistra', sinistra, -1, .00080, 11000)]);
+else { const P = { grilletto: presa('grilletto', .0185, .026, [0, .0390, -.0560]), pugno: presa('pugno', .0180, .0190), sotto: presa('sotto', .0260, .0280) }; const passo_ = +process.argv[4] || .00080; scrivi('prese.bin', Object.entries(P).map(([n, M]) => { const q = scolpisci(n, M, 1, passo_, 9500); q.testa.manico = M.manico; return q; })); }

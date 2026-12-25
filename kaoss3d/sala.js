@@ -24,7 +24,8 @@ import { table, chair, bottle, labelTex } from '../stanza/props.js';
 import { makeTV, drawIdle } from '../stanza/crt.js';
 import { openOn, stop as stopScreen, follow, preview, previewOff, previewing, followPreview, openWindow, closeWindow, windowOpen } from '../stanza/video.js';
 import { person } from './notte.js';
-import { buildLumache } from './lumache.js?v=2';
+import { bestia } from './bestie.js?v=1';
+import { buildLumache } from './lumache.js?v=3';
 import { buildMusica } from '../stanza/musica.js';
 import { KAOSS, KAOSS_VIDEO, KAOSS_EPISODI } from '../stanza/dati.js';
 import { entraNelCabinato } from './cabinato.js?v=2';
@@ -116,7 +117,7 @@ export async function buildSala(scene, ctx) {
     headG.add(ep); ears.push(ep);
   });
   ears[1].rotation.x = 0.55; ears[1].rotation.z = -0.35;   // un orecchio piegato in avanti
-  host.position.set(0, 0, -1.72); g.add(host);
+  host.position.set(0, 0, -1.72); g.add(host); bestia(host, { r: .27, alto: .52, y: 1.42, vita: 2, sangue: 'nero', nome: 'l\'ospite' });
   colliders.push({ x: 0, z: -1.72, w: 0.6, d: 0.6 });
   const rim = new THREE.PointLight(0xff3a1c, 1.6, 3, 2); rim.position.set(0.3, 1.9, -2.6); g.add(rim);   // la luce rossa dietro: la sagoma si stacca
   let li = 0;

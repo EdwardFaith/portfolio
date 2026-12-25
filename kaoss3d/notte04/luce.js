@@ -47,7 +47,7 @@ export function creaLuce(hi, { orrore = 0 } = {}) {
     float sole(vec3 p,vec3 n){vec2 q=p.xz+n.xz*1.5+SOLE.xz*.9;float h=texture2D(uOmbra,(q-vec2(${MAPPA.x}.,${MAPPA.z}.))/vec2(${MAPPA.w}.,${MAPPA.d}.)).r*120.;return smoothstep(-1.3,-.2,p.y-h);}
     vec3 coloreAria(vec3 d){
       float nord=pow(max(0.,-d.z),3.),ov=max(0.,-d.x),es=max(0.,d.x),a=max(0.,d.y);
-      vec3 b=vec3(.024,.036,.052)+vec3(.050,.012,.012)*nord+vec3(.020,.016,.030)*ov*.8+vec3(.006,.022,.028)*es;
+      vec3 b=${OR('vec3(.026,.022,.036)+vec3(.056,.010,.014)*nord+vec3(.060,.004,.040)*ov*.9+vec3(.000,.034,.038)*es', 'vec3(.024,.036,.052)+vec3(.050,.012,.012)*nord+vec3(.020,.016,.030)*ov*.8+vec3(.006,.022,.028)*es')};
       b=mix(b*1.35,vec3(.005,.009,.019),smoothstep(0.,.55,a));
       float s=max(0.,dot(d,SOLE));
       vec3 g=mix(vec3(.46,.27,.155),vec3(.115,.135,.155),smoothstep(-.02,.52,a));                    // la polvere: sabbia in basso, piombo in alto
@@ -59,14 +59,20 @@ export function creaLuce(hi, { orrore = 0 } = {}) {
     }
     // la grana del film: colori trattenuti (tranne alla festa), ombre fredde, luci appena calde
     ${OR('vec3 pellicola(vec3 c){float g=dot(c,vec3(.30,.59,.11)),ro=max(0.,c.r-max(c.g,c.b));c.gb*=1.-.62*ro/(c.r+.001);c=max(vec3(0.),mix(vec3(g),c,1.06));return c*mix(.42,1.,smoothstep(.0,.085,g));}\n    vec3 pellicolaCitta', 'vec3 pellicola')}(vec3 c){float g=dot(c,vec3(.30,.59,.11));vec3 q=mix(vec3(g),c,mix(.60,1.,uFesta));return mix(q,q*mix(vec3(.90,1.,1.10),vec3(1.06,1.,.93),smoothstep(.05,.6,g)),1.-uFesta);}
-    vec3 aria(vec3 c,vec3 p){
+    ${OR(`// la china: nelle ombre il tratteggio dei disegni, attaccato alle cose (la trama raddoppia quando ci si avvicina)
+    vec3 china(vec3 c,vec3 p,float d){
+      float y=dot(c,vec3(.33,.5,.17)),om=smoothstep(.105,.012,y);if(om<.01||d>70.)return c;
+      float o=log2(max(d,.6)),k=floor(o),t=o-k,F=150.*exp2(-k),on=texture2D(uGrana,p.xz*.11+p.y*.17).r*2.4,a=dot(p,vec3(.62,1.,.55))+on*.05/max(1.,F*.02),b=dot(p,vec3(-.70,.8,.62))+on*.04;
+      float l1=mix(abs(fract(a*F*.16)-.5),abs(fract(a*F*.08)-.5),t)*2.,l2=mix(abs(fract(b*F*.16)-.5),abs(fract(b*F*.08)-.5),t)*2.,g=.35+.65*texture2D(uGrana,p.xy*.7+p.z*.5).g;
+      float s=smoothstep(.42,.12,l1)*om+smoothstep(.36,.10,l2)*smoothstep(.045,.004,y);return c*(1.-.72*min(1.,s)*g*(1.-smoothstep(28.,70.,d)))+c*om*.42;}
+    `, '')}vec3 aria(vec3 c,vec3 p){
       vec3 v=p-uCam;float d=length(v);v/=d;
       float f=(1.-exp(-pow(d*mix(.0056,.0072,uNotte)*(1.+.75*uRov),1.4)))*mix(.95,mix(.80,.68,uNotte),smoothstep(0.,90.,p.y));
       vec3 a=coloreAria(v);
       // il neon che si scioglie nella pioggia: si legge a meta' strada
       vec4 m=luceQui(mix(uCam.xz,p.xz,.6));
       a+=m.rgb*.11*uNotte*exp(-max(0.,mix(uCam.y,p.y,.6))*.07)*(1.-exp(-d*.018));
-      return pellicola(mix(c,a,f)+m.rgb*.03*uNotte*(1.-exp(-d*.05))*exp(-max(0.,p.y)*.1));
+      ${OR('c=china(c,p,d);', '')}return pellicola(mix(c,a,f)+m.rgb*.03*uNotte*(1.-exp(-d*.05))*exp(-max(0.,p.y)*.1));
     }
     vec3 cielo(vec3 n){vec3 g=mix(vec3(.205,.135,.09),vec3(.235,.26,.30),n.y*.5+.5)+vec3(.16,.09,.04)*max(0.,dot(n,normalize(vec3(-.7,.1,.7))));return mix(g,mix(vec3(.030,.022,.036),vec3(.044,.062,.096),n.y*.5+.5),uNotte)+uLampo*vec3(.12,.15,.2)*(n.y*.5+.5);}
     vec3 neon(vec3 p,vec3 n){

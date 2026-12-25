@@ -18,8 +18,8 @@
 import * as THREE from 'three';
 import { canvas, toTex, rng } from '../stanza/tex.js';
 import { panel, spray, FONT } from '../stanza/graffiti.js';
-import { buildLumache } from './lumache.js?v=2';
-import { coniglio } from './coniglio.js';
+import { buildLumache } from './lumache.js?v=3';
+import { coniglio } from './coniglio.js?v=2';
 import { entraNelCabinato } from './cabinato.js?v=2';
 import { proiezione } from './proiezione.js';
 

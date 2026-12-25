@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { buildMostra as mostraVecchia, Y } from './mostra.js?v=4';
+import { buildMostra as mostraVecchia, Y } from './mostra.js?v=5';
 export { Y };
 
 const CARTELLA = new URL('./mostra3d/', import.meta.url).href, VER = '?v=1';

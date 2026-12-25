@@ -8,18 +8,18 @@ import * as T from 'three';
 import { armeria } from '../guerra.js';
 import { schermiVideo } from '../schermi.js?v=8';
 import { creaTransizione } from '../transizione.js?v=1';
-import { creaLuce } from './luce.js?v=4';
-import { creaCitta, NODI, quartiere } from './citta.js?v=5';
+import { creaLuce } from './luce.js?v=5';
+import { creaCitta, NODI, quartiere } from './citta.js?v=6';
 import { atlante } from './insegne.js?v=3';
 import { creaGente, creaEffetti, creaCielo } from './gente.js?v=5';
 import { creaGiocatore } from './giocatore.js?v=5';
 import { riflessiArma } from './riflessi.js?v=1';
-import { CONFINI } from './citta.js?v=5';
+import { CONFINI } from './citta.js?v=6';
 import { creaNemici } from './nemici.js?v=5';
-import { creaPartita, TRE } from './partita.js?v=8';
+import { creaPartita, TRE } from './partita.js?v=9';
 import { creaSuono } from './musica.js?v=3';
-import { creaFesta } from './festa.js?v=5';
-import { creaRovina } from './rovina.js?v=2';
+import { creaFesta } from './festa.js?v=6';
+import { creaRovina } from './rovina.js?v=3';
 import { creaIstanze, creaAntenne } from './antenna.js?v=1';
 
 export const Y = -420;
@@ -84,7 +84,7 @@ export async function buildFuori(scene, ctx) {
   let env = null, env0 = null; 
 
   /* ---- la gente e la festa (festa.js) ---- */
-  const tre = () => { for (const a of TRE) A.armi[a].presa = true; };
+  const tre = () => { for (const a of TRE) A.armi[a].presa = true; A.segrete(); };
   Z = creaFesta({ C, F, P, A, N, E, L, g, ctx, hi, suono, R, armato: () => { tre(); A.impugna('mitra'); A.mostra(true); A.stato = 'cambio'; A.t = 0; A.hud(); }, finita: () => G.comincia() }); G.festa(Z);
 
   /* ---- la rovina (rovina.js), e quello che si muove nella Edward Industries: le presse, le vasche piene, i giganti mai finiti ---- */

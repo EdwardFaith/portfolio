@@ -12,6 +12,7 @@
    ========================================================= */
 import * as THREE from 'three';
 import { canvas, toTex, rng } from '../stanza/tex.js';
+import { bestia } from './bestie.js?v=1';
 
 function pelle(seed, crea = canvas) {
   const r = rng(seed), c = crea(256, 256), f = c.getContext('2d');
@@ -106,6 +107,7 @@ export function ragno(seed, size = 0.08, mantello = null) {
   }
   const matrice=new THREE.Matrix4();
   articola();
+  bestia(g, { r: s * 2.4, y: s * .8, sangue: 'nero', nome: 'ragno' });
   let passo = r() * 10;
   return {
     g, dir, s,

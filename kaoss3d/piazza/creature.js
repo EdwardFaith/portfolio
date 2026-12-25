@@ -1,6 +1,6 @@
 /* =========================================================
    CHI ABITA LA PIAZZA
-   conigli, gli incappucciati con la testa di coniglio, i ragni e il
+   conigli, lumache col berretto, gli incappucciati con la testa di coniglio, i ragni e il
    colosso dietro ai palazzi. Le forme le scolpisce scolpisci.mjs e
    stanno in creature.bin; qui si vestono (pelo, carne, osso, occhi,
    con la stessa luce della citta': notte04/luce.js) e si muovono.
@@ -9,7 +9,7 @@
    ========================================================= */
 import * as T from 'three';
 
-const FILE = new URL('./creature.bin?v=1', import.meta.url).href;
+const FILE = new URL('./creature.bin?v=2', import.meta.url).href;
 let dati = null;
 export const scarica = () => dati || (dati = fetch(FILE).then(r => { if (!r.ok) throw new Error('creature.bin ' + r.status); return r.arrayBuffer(); }).catch(e => { dati = null; throw e; }));
 function apri(b) {
@@ -34,11 +34,14 @@ const PELLE = /* glsl */`
     float ci=texture2D(uGrana,vec2(atan(l.x,l.z)*2.1,l.y*.55)).g;
     vec3 al,em=vec3(0.);float lu=0.,li=.18;
     if(m<.5){vec3 osso=mix(vec3(.30,.27,.235),vec3(.46,.43,.38),g);al=mix(osso,vec3(.030,.027,.031),smoothstep(.0,1.,vK.x+(g3-.5)*.9*step(.02,vK.x)*step(vK.x,.98)));al*=.45+.95*ci*mix(.7,1.2,g2);
-      float sa=smoothstep(.56,.70,g3+.10*g2);al=mix(al,vec3(.16,.010,.010),sa*.85);li+=sa*.5;}
+      float co=texture2D(uGrana,vec2(atan(l.x,l.z)*.9,l.y*.10+l.z*.05)).b,sa=smoothstep(.60,.74,co*.75+g3*.30+g2*.12);al=mix(al,vec3(.085,.006,.007),sa*.9);al*=.55+.75*smoothstep(.0,.5,g2+.25*ci);li+=sa*.6;}
     else if(m<1.5){al=mix(vec3(.17,.012,.012),vec3(.34,.050,.040),g)*(.5+g2);li=.75;}
     else if(m<2.5){al=mix(vec3(.50,.44,.33),vec3(.22,.15,.09),smoothstep(.35,.7,g))*(.6+.6*g2);li=.4;}
     else if(m<3.5){al=vec3(.02);lu=1.;li=1.;}
     else if(m<4.5){al=mix(vec3(.30,.10,.09),vec3(.17,.035,.035),g)*(1.-.75*vK.x);li=.25;}
+    else if(m>5.5&&m<6.5){float ru=texture2D(uGrana,l.zy*vec2(2.6,1.3)).g;al=mix(vec3(.030,.105,.070),vec3(.26,.27,.12),smoothstep(.35,.85,g*.6+n.y*.35+(vL.z-.2)*.5))*(.35+1.2*ru);al=mix(al,vec3(.20,.045,.030),smoothstep(.62,.8,g3)*.5);al*=.35+.65*smoothstep(.0,.05,vL.y);li=1.9;}
+    else if(m>6.5&&m<7.5){float an=atan(vL.z+.115,vL.y-.345),sg=length(vL.yz-vec2(.345,-.115)),q=fract(an*4.62+sg*7.+g*.5),ri=smoothstep(.10,.0,min(q,1.-q))*smoothstep(.35,.6,g2+.25);al=mix(vec3(.62,.085,.060),vec3(.30,.020,.022),smoothstep(.25,.75,g))*(.35+.95*ao);al=mix(al,vec3(.012,.006,.007),ri*.92);al*=mix(.35,1.,smoothstep(.0,.55,ao));li=.85;}   // rosso corallo e le righe di china, come nel disegno
+    else if(m>7.5){vec2 q=vL.xz*150.;float sp=abs(fract((q.x+abs(fract(q.y*.12)-.5)*9.)*.5)-.5);al=mix(vec3(.050,.045,.040),vec3(.155,.135,.105),smoothstep(.12,.34,sp))*(.55+.7*g2);li=.12;}
     else{al=vec3(.034,.031,.036)*(.45+1.1*g)*(.6+.8*texture2D(uGrana,vec2(atan(l.x,l.z)*1.3,l.y*.12)).r);al=mix(al,vec3(.10,.075,.055),smoothstep(.62,.95,1.-l.y*.9)*g*.8);li=.35;}
     float ombra=mix(.18,1.,ao*ao);vec3 L=neon(vP,n)*(.55+.45*max(0.,n.y+.3))+cielo(n)*1.4;vec3 c=al*L*ombra*2.1;
     vec3 r=reflect(V,n);float fr=pw(1.-max(0.,-dot(V,n)),3.);
@@ -56,17 +59,19 @@ export async function creaCreature({ g, L, hi, colosso: DOVE }) {
 
   /* ---------------- chi sta in piedi o seduto: conigli e incappucciati ----------------
      iP: dove (xyz) e quanto grande · iR: verso, testa di lato, testa su/giu', inclinazione · iK: tinta, seme, svanire, occhi */
-  const pronti = {}, bipede = (nome, q, perno, max, pelo, respiro) => posa(geo(q), pronti[nome] ||= L.mat('creatura-' + nome, /* glsl */`
-    attribute vec4 aM,iP,iR,iK; attribute float aW; uniform float uT; varying vec3 vP,vN,vL; varying vec2 vM; flat varying float vMa; varying vec4 vK;
+  const pronti = {}, bipede = (nome, q, perno, max, pelo, respiro, piega = '') => posa(geo(q), pronti[nome] ||= L.mat('creatura-' + nome, /* glsl */`
+    attribute vec4 aM,iP,iR,iK,iH; attribute float aW; uniform float uT; varying vec3 vP,vN,vL; varying vec2 vM; flat varying float vMa; varying vec4 vK;
+    void giraX(inout vec3 p,inout vec3 n,vec2 k,float a){float c=cos(a),s=sin(a);p.yz-=k;p.yz=mat2(c,s,-s,c)*p.yz+k;n.yz=mat2(c,s,-s,c)*n.yz;}
     void main(){
       vec3 p=position,n=normal.xyz;float w=aW;vL=position;vM=vec2(aM.x/255.,0.);vMa=aM.y;vK=iK;
       float ph=uT*(1.3+iK.y)+iK.y*40.;p+=n*(1.-w)*smoothstep(0.,.2,p.y)*sin(ph)*${respiro};
+      ${piega}
       // le orecchie frullano ogni tanto
       vec3 k=vec3(${perno.slice(0, 3).map(v => v.toFixed(3)).join(',')});float su=max(0.,(p.y-k.y)/${(perno[3]).toFixed(3)}-1.)*w,tr=smoothstep(.93,1.,sin(uT*.8+iK.y*50.));p.x+=su*sin(uT*31.)*.012*tr;p.z-=su*.02*sin(ph*.7);
       float a=iR.y*w,c=cos(a),s=sin(a);p-=k;p.xz=mat2(c,-s,s,c)*p.xz;n.xz=mat2(c,-s,s,c)*n.xz;a=iR.z*w;c=cos(a);s=sin(a);p.yz=mat2(c,s,-s,c)*p.yz;n.yz=mat2(c,s,-s,c)*n.yz;p+=k;
       a=iR.w;c=cos(a);s=sin(a);p.yz=mat2(c,s,-s,c)*p.yz;n.yz=mat2(c,s,-s,c)*n.yz;
       p*=iP.w;a=iR.x;c=cos(a);s=sin(a);p.xz=mat2(c,-s,s,c)*p.xz;n.xz=mat2(c,-s,s,c)*n.xz;p+=iP.xyz;vP=p;vN=n;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-    }`, pelle(pelo)), max, ['iP', 'iR', 'iK']);
+    }`, pelle(pelo)), max, ['iP', 'iR', 'iK', 'iH']);
   // il quarto numero della normale (quanto segue la testa) three non lo passa: un attributo suo
   const peso = (S, q) => { const w = new Uint8Array(q.P.length / 3); for (let i = 0; i < w.length; i++) w[i] = Math.max(0, q.N[i * 4 + 3]) * 2; S.m.geometry.setAttribute('aW', new T.BufferAttribute(w, 1, true)); };
   const qX = Q[hi ? 'colosso' : 'colosso0'];
@@ -76,7 +81,17 @@ export async function creaCreature({ g, L, hi, colosso: DOVE }) {
     const lon = fa(0, max), vic = hi ? fa(1, vicini) : null; let a = 0, b = 0;
     return { max, lon, vic, metti(v, ...n) { if (v && vic && b < vicini) vic.scrivi(b++, ...n); else if (a < max) lon.scrivi(a++, ...n); }, invia() { lon.invia(a); vic && vic.invia(b); a = b = 0; } };
   };
-  const conigli = due((f, m) => { const q = Q[f ? 'coniglio' : 'coniglio0'], b = bipede('coniglio', q, [0, .37, .10, .16], m, 9, '.0035'); peso(b, q); return b; }, hi ? 46 : 26, 9);
+  /* come si piega il coniglio. iH: la schiena (-1 raccolta, 1 distesa), le zampe davanti, quelle dietro (radianti: - avanti, + indietro),
+     e quanto sta in piedi sulle zampe di dietro (da -1 a 0: quanto e' caduto su un fianco) */
+  const PIEGA = /* glsl */`{
+      float die=smoothstep(.0,-.14,p.z)*(1.-w),dav=smoothstep(.0,.085,p.z)*(1.-w),alt=smoothstep(.03,.20,p.y);
+      giraX(p,n,vec2(.225,.055),iH.y*dav*smoothstep(.27,.12,p.y));giraX(p,n,vec2(.150,-.125),iH.z*die*smoothstep(.24,.07,p.y));
+      p.z+=(p.z+.06)*iH.x*.26*(1.-.5*w);p.y+=-iH.x*.075*exp(-pow((p.z+.07)*6.5,2.))*alt-iH.x*.02*alt;
+      p.xz+=vec2(sin(uT*17.+iK.y*60.),0.)*.0022*w*smoothstep(.20,.27,p.z)*step(.2,sin(uT*1.3+iK.y*30.));   // il naso
+      float su=max(0.,iH.w)*.82,cs=cos(su),sn=-sin(su);vec2 co=vec2(.07,-.17)+vec2(cs*.30-sn*.27,sn*.30+cs*.27);giraX(p,n,vec2(.07,-.17),-su*max(w,smoothstep(-.24,-.05,p.z+p.y*.35)));giraX(p,n,co,su*.92*w);
+      float ca=max(0.,-iH.w)*1.5;if(ca>0.){float c=cos(ca),q=sin(ca);p.xy=mat2(c,q,-q,c)*p.xy;n.xy=mat2(c,q,-q,c)*n.xy;p.y+=.115*sin(ca);}
+    }`;
+  const conigli = due((f, m) => { const q = Q[f ? 'coniglio' : 'coniglio0'], b = bipede('coniglio', q, [0, .37, .10, .16], m, 9, '.0035', PIEGA); peso(b, q); return b; }, hi ? 46 : 26, 9);
   const abitanti = due((f, m) => { const q = Q[f ? 'abitante' : 'abitante0'], b = bipede('abitante', q, [0, 1.62, .0, .30], m, 2.2, '.004'); peso(b, q); return b; }, hi ? 14 : 9, 4);
 
   /* ---------------- il colosso ---------------- */
@@ -128,6 +143,31 @@ export async function creaCreature({ g, L, hi, colosso: DOVE }) {
       float t=aZ.y;vec3 P=cur(h,b,c,f,t),P2=cur(h,b,c,f,min(1.,t+.03))-cur(h,b,c,f,max(0.,t-.03));vec3 D=normalize(P2+vec3(0.,1e-4,0.)),A=normalize(cross(D,vec3(d.z,.02,-d.x))),B=cross(D,A);
       float r=mix(.026,.007,pow(t,.8))*(1.+.45*exp(-pow((t-.34)*16.,2.))+.35*exp(-pow((t-.74)*20.,2.)));vec3 n=A*cos(aZ.z)+B*sin(aZ.z);vL=vec3(t*2.,aZ.x*.7,aZ.z*.1);vM=vec2(.55+.45*smoothstep(0.,.3,t),0.);vMa=0.;fuori(P+n*r,n);
     }`, pelle(5.2));
-  const ragni = due((f, m) => { const c = posa(geo(Q[f ? 'ragno' : 'ragno0']), mR, m, ['iP', 'iN', 'iV', 'iK']), G = zampe(f ? 13 : 8, f ? 7 : 4); posa(G, mZ, m, []); for (const k of ['iP', 'iN', 'iV', 'iK']) G.setAttribute(k, c.m.geometry.attributes[k]); return { scrivi: c.scrivi, invia(n) { c.invia(n); G.instanceCount = n; } }; }, hi ? 90 : 46, 12);
-  return { conigli, abitanti, ragni, colosso: col.m, U };
+  const ragni = due((f, m) => { const c = posa(geo(Q[f ? 'ragno' : 'ragno0']), mR, m, ['iP', 'iN', 'iV', 'iK']), G = zampe(f ? 13 : 8, f ? 7 : 4); posa(G, mZ, m, []); for (const k of ['iP', 'iN', 'iV', 'iK']) G.setAttribute(k, c.m.geometry.attributes[k]); return { scrivi: c.scrivi, invia(n) { c.invia(n); G.instanceCount = n; } }; }, hi ? 44 : 22, 8);
+  
+  /* ---------------- le lumache col berretto: iP iN iV come i ragni (iV.w la fase del passo) · iT: la testa di lato e su/giu', quanto si ritira, quanto cammina ---------------- */
+  const mL = L.mat('lumache', ASSI + /* glsl */`attribute vec4 aM,iT; attribute float aW;
+    void giraX(inout vec3 p,inout vec3 n,vec2 k,float a){float c=cos(a),s=sin(a);p.yz-=k;p.yz=mat2(c,s,-s,c)*p.yz+k;n.yz=mat2(c,s,-s,c)*n.yz;}
+    void main(){
+      vec3 p=position,n=normal.xyz;vL=p;vM=vec2(aM.x/255.,0.);vMa=aM.y;float w=aW,ph=iV.w*6.28319,x=sign(p.x+1e-5),rit=iT.z;
+      float gu=smoothstep(.36,.29,length(p.yz-vec2(.345,-.115)))*smoothstep(.10,.17,p.y)*(1.-w)*smoothstep(.17,.10,p.z),pi=smoothstep(.10,.0,p.y);
+      // l'onda che corre sotto il piede; il corpo si allunga e si raccoglie, il guscio arriva dopo
+      float on=sin(p.z*24.+ph*2.);p.y+=pi*max(0.,on)*.014*iT.w;p.x*=1.+pi*.05*sin(p.z*24.+ph*2.+1.)*iT.w;
+      float al=sin(ph);p.z+=p.z*(.085*al*iT.w-.20*rit)*(1.-gu)+gu*(-.035*sin(ph-1.1)*iT.w);giraX(p,n,vec2(.10,-.12),gu*(.075*sin(ph-.7)*iT.w+.018*sin(uT*1.1+iN.w*30.)));p.y-=.03*rit*gu;
+      // gli occhi in cima ai peduncoli: ondeggiano da soli, e rientrano
+      float pd=smoothstep(.385,.60,p.y)*step(.030,abs(p.x))*w*(1.-step(7.5,aM.y)),fr=iN.w*37.+x*1.3;
+      p.x+=pd*(.038*sin(uT*.9+fr)+iT.x*.05);p.z+=pd*(.045*sin(uT*.7+fr*1.7)+.03);p.y+=pd*.014*sin(uT*1.6+fr);
+      vec3 b=vec3(x*.046,.375,.435);p=mix(p,b+(p-b)*vec3(.9,.12,.4),rit*smoothstep(.38,.44,p.y)*step(.030,abs(p.x))*w*(1.-step(7.5,aM.y)));
+      // la testa: ti cerca, sale e scende
+      float a=iT.x*w,c=cos(a),s=sin(a);p.z-=.30;p.xz=mat2(c,-s,s,c)*p.xz;n.xz=mat2(c,-s,s,c)*n.xz;p.z+=.30;giraX(p,n,vec2(.18,.28),(iT.y+.05*sin(uT*.6+iN.w*20.)+.35*rit)*w);p.yz-=vec2(.05,.10)*rit*w;
+      p.y*=1.-.55*iK.z;p.xz*=1.+.35*iK.z;fuori(p,n);
+    }`, pelle(4.2, '', 'vec3(1.25,.95,.38)'));
+  const lumache = due((f, m) => { const q = Q[f ? 'lumaca' : 'lumaca0'], b = posa(geo(q), mL, m, ['iP', 'iN', 'iV', 'iK', 'iT']); peso(b, q); return b; }, hi ? 30 : 16, 8);
+  /* la bava: una striscia lucida che resta per terra e si asciuga */
+  const NB = hi ? 260 : 110, gB = new T.InstancedBufferGeometry(); gB.setAttribute('position', new T.Float32BufferAttribute([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1], 3)); gB.setIndex([0, 2, 1, 0, 3, 2]); const aB = new T.InstancedBufferAttribute(new Float32Array(NB * 4).fill(-99), 4), aB2 = new T.InstancedBufferAttribute(new Float32Array(NB * 2), 2); gB.setAttribute('iB', aB); gB.setAttribute('iC', aB2); gB.instanceCount = NB;
+  const mB = L.mat('bava', `attribute vec4 iB; attribute vec2 iC; varying vec3 vP; varying vec3 vQ; uniform float uT; void main(){float c=cos(iB.z),s=sin(iB.z);vec2 q=position.xz*iC;vQ=vec3(position.xz,(uT-iB.w)/46.);vP=vec3(iB.x+c*q.x+s*q.y,.012,iB.y-s*q.x+c*q.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(vP,1.);}`, /* glsl */`
+    varying vec3 vP,vQ; void main(){float a=(1.-smoothstep(0.,1.,vQ.z))*smoothstep(1.,.45,abs(vQ.x))*smoothstep(1.,.7,abs(vQ.y))*step(0.,vQ.z);if(a<.01)discard;float g=texture2D(uGrana,vP.xz*2.3).r,g2=texture2D(uGrana,vP.xz*.9).g;vec3 V=normalize(vP-uCam),n=normalize(vec3((g-.5)*.7,1.,(g2-.5)*.7)),r=reflect(V,n);
+      vec3 c=(luceQui(vP.xz+r.xz*3.).rgb*.55+coloreAria(r)*1.6)*(.25+1.4*smoothstep(.45,.75,g))*a;gl_FragColor=vec4(c,1.);}`, { transparent: true, blending: T.AdditiveBlending, depthWrite: false }), meB = new T.Mesh(gB, mB); meB.frustumCulled = false; meB.matrixAutoUpdate = false; meB.raycast = () => { }; meB.renderOrder = 3; g.add(meB);
+  let iB = 0; const bava = (x, z, a, la, lu) => { aB.setXYZW(iB, x, z, a, U.uT.value); aB2.setXY(iB, la, lu); iB = (iB + 1) % NB; aB.needsUpdate = aB2.needsUpdate = true; };
+  return { conigli, abitanti, ragni, lumache, bava, colosso: col.m, U };
 }

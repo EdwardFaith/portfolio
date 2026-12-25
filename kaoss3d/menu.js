@@ -231,16 +231,18 @@ export function creaMenu(ctx, D) {
     if (touch) {
       const G = O.comandi === 'giro';
       h += '<h3>muoversi</h3>' + tasti([['levetta', 'camminare · in fondo: corri · spinta fino al lucchetto resta a correre da sola'], G ? ['telefono', 'muovilo per guardarti intorno'] : ['trascina', 'a destra, ovunque: ti guardi intorno'], ...(G ? [['strisciata', 'gira la visuale di colpo']] : []), ['USA', 'compare davanti alle cose da usare, e dice quali'], ['☰', 'questo menu']]);
-      if (armi) h += '<h3>combattere</h3>' + tasti([G ? ['tocco', 'spari dove hai toccato · dito giù: a ripetizione'] : ['FUOCO', 'il tasto grande · tenuto: a ripetizione · trascinalo: tieni la mira'], ['MIRA', 'mirare · di nuovo: smetti'], ['RICARICA', 'compare quando manca qualche colpo'], ['l\'arma', 'in basso: tocco la prossima · tenuta: scegli'], ['AFFERRA', 'prendi chi hai davanti · poi: lancialo · tenuto: strappalo']]);
+      if (armi) h += '<h3>combattere</h3>' + tasti([G ? ['tocco', 'spari dove hai toccato · dito giù: a ripetizione'] : ['FUOCO', 'il tasto grande · tenuto: a ripetizione · trascinalo: tieni la mira'], ['MIRA', 'mirare · di nuovo: smetti'], ['RICARICA', 'compare quando manca qualche colpo'], ['l\'arma', 'in basso: tocco la prossima · tenuta: scegli'], ['RIPONI', 'metti via l\'arma · tocca di nuovo la scheda per riprenderla'], ['AFFERRA', 'prendi chi hai davanti · poi: lancialo · tenuto: strappalo']]);
+      else h += '<h3>le armi</h3>' + tasti([['prendi l\'arma', 'in basso: in tutto il museo puoi sparare a tutto']]);
       if (z === 'fuori') h += '<h3>il mondo fuori</h3>' + tasti([['SALTA', 'saltare · due volte: più in alto'], ['SCATTO', 'scansarsi: mentre scatti non ti colpiscono'], ['GANCIO', 'compare quando guardi un aggancio: ti tira sui tetti'], ['TORRETTA', 'mettere quella che hai comprato o trovato'], ['mappa', 'tocca la mappa: da lì torni nei posti che hai liberato']]);
       h += '<p style="font-size:14px;opacity:.6">classico o giroscopio, e la grandezza dei tasti: nelle opzioni.</p>';
       return h;
     }
     h += '<h3>muoversi</h3>' + tasti([['mouse', 'guardarti intorno'], ['W A S D / frecce', 'camminare'], ['Shift', 'correre'], [z === 'fuori' ? 'frecce' : 'Q / E', z === 'fuori' ? 'camminare anche così' : 'girarti'], ['clic', 'usare quello che hai al centro'], ['Esc', 'questo menu']]);
-    if (armi || z === 'fuori' || z === 'gioco2') h += '<h3>combattere</h3>' + tasti([['clic', 'sparare · colpire'], ['tasto destro / C', 'mirare'], ['R', 'ricaricare'], ['1 – 9 / rotella', 'cambiare arma'], ['G', 'pugno (tre di fila: la spinta) · tenuto: afferra'], ['G guardando giù', 'pestone · con uno in mano: lo schianti'], ['clic con uno in mano', 'lo strappi in due']]);
+    if (armi || z === 'fuori' || z === 'gioco2') h += '<h3>combattere</h3>' + tasti([['clic', 'sparare · colpire'], ['tasto destro / C', 'mirare'], ['R', 'ricaricare'], ['1 – 9 / 0 / rotella', 'cambiare arma'], ['X', 'riporre l\'arma · riprenderla'], ['G', 'pugno (tre di fila: la spinta) · tenuto: afferra'], ['G guardando giù', 'pestone · con uno in mano: lo schianti'], ['clic con uno in mano', 'lo strappi in due']]);
+    else h += '<h3>le armi</h3>' + tasti([['1 – 9 / X', 'prendere un\'arma: in tutto il museo puoi sparare a tutto'], ['X', 'riporla']]);
     if (z === 'fuori') h += '<h3>il mondo fuori</h3>' + tasti([['Spazio', 'saltare · due volte: più in alto · contro un bordo: ci si tira su'], ['Q', 'scatto: mentre scatti non ti colpiscono'], ['E', 'il gancio, quando guardi un aggancio azzurro'], ['F', 'ripetitori, casse, negozio, porte'], ['B', 'mettere una torretta'], ['M', 'la mappa: da lì torni nei posti che hai liberato']]);
     if (z === 'gioco2') h += '<h3>lucidus</h3>' + tasti([['Shift', 'correre'], ['Spazio', 'saltare, anche due volte · salire'], ['Q', 'lo scatto'], ['E', 'aprire le casse'], ['F', 'il negozio dell\'uomo lanterna'], ['B', 'costruire'], ['V', 'mettere'], ['M', 'la mappa'], ['T', 'la torcia']]);
-    if (z === 'gioco1') h += '<h3>il fanciullo</h3>' + tasti([['Spazio / F', 'il fendente']]);
+    if (z === 'gioco1') h += '<h3>il fanciullo</h3>' + tasti([['clic / Spazio', 'l\'acqua · il fendente, quando l\'arma è riposta']]);
     return h;
   }
   function opzioni() {

@@ -48,6 +48,7 @@ const ICONE = {
   acqua: I('<path d="M12 3c3.6 4.4 5.6 7.4 5.6 10.4a5.6 5.6 0 0 1-11.2 0C6.4 10.4 8.4 7.4 12 3z"/><path d="M9.4 14a2.8 2.8 0 0 0 2.2 2.6"/>'),
   usa: I('<path d="M9 11.5V4.8a1.6 1.6 0 0 1 3.2 0v5.4l5 .9c1.3.3 2 1.2 1.8 2.5l-.7 4c-.4 2-1.8 3.4-4 3.4h-2.2c-1.5 0-2.6-.6-3.5-1.8L4.8 14.4c-.9-1.5.9-2.9 2.1-1.7z"/>'),
   corri: I('<path d="m6 11 6-6 6 6M6 17l6-6 6 6"/>'),
+  riponi: I('<path d="M5 4h14v3h-6l-1 2h-2l-2 5H5l2-7H5zM17 11v8M13.500 15.500 17 19l3.500-3.500"/>'),
   luce: I('<path d="M4 8h9l3-3h4v14h-4l-3-3H4z"/>')
 };
 /* le sagome delle armi, per la scheda */
@@ -61,6 +62,9 @@ const SAGOME = {
   lanciagranate: G('<path d="M4 6h18v-1h16v12h-4l-2 4h-5l2-5H22v-3h-5v5h-4v-5H4zM40 8h16v7H40z"/>'),
   katana: G('<path d="M2 15C18 13 32 9 43 3l1 2C33 12 18 16 2 17zM43 1l4 7-2 1-4-7zM46 4l11-3 1 3-11 3z"/>'),
   piccone: G('<path d="M4 9C14 2 26 1 36 5l2-2 4 3-2 3c1 2 2 5 2 8-3-5-7-7-12-8L18 21l-3-2L26 8C18 6 10 7 4 9z"/>'),
+  balestra: G('<path d="M22 9h34l3 2-3 2H22zM20 1c5 4 8 7 8 10s-3 6-8 10l-1-1c4-4 5-6 5-9s-1-5-5-9zM2 9h20v5H14l-3 6H7l2-6H2z"/>'),
+  lanciafiamme: G('<path d="M2 7h8v3h3V6h20v3h18v4H33v3h-3l1 5h-5l-2-5h-9l-2 5H9l2-6H2zM16 17h12v4H16zM53 7l5 4-5 4z"/>'),
+  occhio: G('<path fill-rule="evenodd" d="M4 13C9 5 17 2 24 2c8 0 13 4 18 6l14 1v5l-14 1c-4 3-9 5-15 5l-4-2-3 3h-5l2-5C11 16 8 14 4 13zM25 5a5.500 5.500 0 1 0 .010 0zM25 8a2.500 2.500 0 1 1-.010 0z"/>'),
   mazza: G('<path d="M34 1h14v13H34V9L10 20l-2-3 26-12z"/>')
 };
 
@@ -110,6 +114,7 @@ export function creaComandi(ctx, D) {
   #cmd .ar{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 9px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
   #cmd .ar[hidden]{display:none}
   #cmd .sch{pointer-events:auto;touch-action:none;display:flex;align-items:center;gap:10px;height:calc(42px*var(--s));padding:0 14px;border:0;border-radius:5px;color:inherit;font:inherit;background:linear-gradient(180deg,rgba(20,18,20,.50),rgba(6,6,9,.66));box-shadow:inset 0 0 0 1.3px rgba(241,233,216,.36),inset 0 -2px 0 #c4211c}
+  #cmd .riga{display:flex;gap:6px}#cmd .rip{gap:6px;padding:0 11px;font:600 11px Inconsolata,monospace;letter-spacing:.06em}#cmd .rip[hidden]{display:none}#cmd .rip svg{width:calc(20px*var(--s));height:calc(20px*var(--s))}
   #cmd .sch.giu{background:rgba(150,20,16,.7)}
   #cmd .sch svg{width:calc(58px*var(--s));height:calc(22px*var(--s));filter:drop-shadow(0 1px 1px #000)}
   #cmd .sch b{font:700 calc(20px*var(--s))/1 Inconsolata,monospace;letter-spacing:.02em}#cmd .sch b small{font-size:.58em;opacity:.62;font-weight:600;margin-left:2px}#cmd .sch.vuota b{color:#ff7a62}#cmd .sch u{text-decoration:none;opacity:.6;font-size:15px}
@@ -126,7 +131,7 @@ export function creaComandi(ctx, D) {
   @media(prefers-reduced-motion:reduce){#cmd *{transition:none!important;animation:none!important}}`;
   document.head.appendChild(css);
   const root = document.createElement('div'); root.id = 'cmd'; root.hidden = true;
-  root.innerHTML = `<div class="luc">${ICONE.corri}</div><div class="lev" id="levetta"><i></i></div><button type="button" class="usa" hidden>${ICONE.usa}<span></span></button><div class="ar" hidden><div class="el" hidden></div><button type="button" class="sch" data-c="arma"></button></div><div class="colpo"></div>`;
+  root.innerHTML = `<div class="luc">${ICONE.corri}</div><div class="lev" id="levetta"><i></i></div><button type="button" class="usa" hidden>${ICONE.usa}<span></span></button><div class="ar" hidden><div class="el" hidden></div><div class="riga"><button type="button" class="sch" data-c="arma"></button><button type="button" class="sch rip" aria-label="riponi arma" hidden>${ICONE.riponi}<span>riponi</span></button></div></div><div class="colpo"></div>`;
   document.body.appendChild(root);
   const $ = s => root.querySelector(s), lev = $('.lev'), pomo = lev.firstChild, luc = $('.luc'), usaB = $('.usa'), ar = $('.ar'), sch = $('.sch'), elenco = $('.el'), colpo = $('.colpo');
 
@@ -174,7 +179,7 @@ export function creaComandi(ctx, D) {
 
   /* ================= il fuoco ================= */
   let fuoco = false, maniT = 0;
-  const conArma = () => { const a = A(); return !!(a && a.visibile && a.stanza && !a.morto && a.arma); }, conMani = () => { const a = A(); return !!(a && a.mani && a.mani.pronte && a.mani.pronte()); };
+  const conArma = () => { const a = A(); return !!(a && a.visibile && !a.riposta && a.stanza && !a.morto && a.arma); }, conMani = () => { const a = A(); return !!(a && a.mani && a.mani.pronte && a.mani.pronte()); };
   function spara(giu) {
     fuoco = giu; const a = A(); if (!a) return; if (!giu) { a.grilletto = false; return; }
     if (a.mani && a.mani.stato === 'tiene') { a.mani.lancia(); fuoco = false; return; }
@@ -242,12 +247,13 @@ export function creaComandi(ctx, D) {
   C.usaDi = (z, u) => { usi[z] = u; };
   usaB.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (ctx.pausa || !usoOra) return; usaB.classList.add('giu'); setTimeout(() => usaB.classList.remove('giu'), 140); vibra(8); const f = usoOra.fn; f && f(); });
 
-  /* ---- la scheda dell'arma ---- */
+  /* ---- la scheda dell'arma, e accanto RIPONI. Con l'arma riposta la scheda la riprende (ovunque.js) ---- */
+  const via_ = () => !!(ctx.ovunque && ctx.ovunque.riposta), ripB = $('.rip'); ripB.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (ctx.pausa) return; vibra(8); ctx.ovunque && ctx.ovunque.via(); });
   let schT = null, schGiu = null, firma = '';
   const mie = () => { const a = A(); return a ? (a.NOMI || Object.keys(a.armi)).filter(n => a.armi[n] && a.armi[n].presa) : []; };
   function apriElenco() { const a = A(); elenco.innerHTML = mie().map(n => `<button type="button" data-a="${n}" class="${n === a.arma ? 'sel' : ''}">${SAGOME[n] || ''}${n}</button>`).join(''); elenco.hidden = false; vibra(10); }
   const sotto = e => { const b = document.elementFromPoint(e.clientX, e.clientY); return b && b.closest && b.closest('#cmd .el button'); };
-  sch.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (ctx.pausa) return; schGiu = e.pointerId; try { sch.setPointerCapture(e.pointerId); } catch (er) { } sch.classList.add('giu'); if (!elenco.hidden) return; schT = setTimeout(() => { schT = null; if (mie().length > 1) apriElenco(); }, LUNGO); });
+  sch.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (ctx.pausa) return; if (via_()) { vibra(8); ctx.ovunque.prendi(); return; } schGiu = e.pointerId; try { sch.setPointerCapture(e.pointerId); } catch (er) { } sch.classList.add('giu'); if (!elenco.hidden) return; schT = setTimeout(() => { schT = null; if (mie().length > 1) apriElenco(); }, LUNGO); });
   sch.addEventListener('pointermove', e => { if (schGiu !== e.pointerId || elenco.hidden) return; const b = sotto(e); if (b) elenco.querySelectorAll('button').forEach(q => q.classList.toggle('sel', q === b)); });
   const schSu = e => { if (schGiu !== e.pointerId) return; e.stopPropagation(); schGiu = null; sch.classList.remove('giu'); if (schT) { clearTimeout(schT); schT = null; if (e.type === 'pointerup') { if (!elenco.hidden) elenco.hidden = true; else { A()?.prossima(); vibra(6); } } return; } const b = sotto(e); if (b) { A()?.impugna(b.dataset.a); elenco.hidden = true; } };
   for (const t of ['pointerup', 'pointercancel']) sch.addEventListener(t, schSu);
@@ -286,7 +292,7 @@ export function creaComandi(ctx, D) {
     const t = usoOra ? usoOra.testo || 'usa' : ''; if (t !== usoTesto) { usoTesto = t; usaB.hidden = !t; if (t) usaB.querySelector('span').textContent = t; }
     const pieno = conArma() || conMani() || Object.values(tasti).some(T => T.q.zona && !T.b.hidden); const alto = H > W, rb = alto ? (pieno ? '20;200' : '26;30') : giro() && conArma() ? '96;60' : pieno ? '244;92' : '26;44'; if (usaB._p !== rb) { usaB._p = rb; const [r, b] = rb.split(';'); usaB.style.setProperty('--r', r); usaB.style.setProperty('--b', b); }
     // la scheda dell'arma
-    const ha = conArma(); if (ar.hidden === ha) { ar.hidden = !ha; elenco.hidden = true; } if (ha) { const s = a.armi[a.arma], ric = a.stato === 'ricarica', f = [a.arma, s.colpi, s.max, s.scorta, ric, mie().length].join(); if (f !== firma) { firma = f; sch.classList.toggle('vuota', !!s.max && !s.colpi); sch.innerHTML = `${SAGOME[a.arma] || ''}<b>${ric ? '···' : s.max ? s.colpi + `<small>/${s.scorta != null ? s.scorta : s.max}</small>` : ''}</b>${mie().length > 1 ? '<u>⟳</u>' : ''}`; } }
+    const ha = conArma(), ripo = !ha && via_(); if (ar.hidden === (ha || ripo)) { ar.hidden = !(ha || ripo); elenco.hidden = true; } if (ripB.hidden === (ha && !!ctx.ovunque)) ripB.hidden = !(ha && ctx.ovunque); if (ripo && firma !== 'riposta') { firma = 'riposta'; sch.classList.remove('vuota'); sch.innerHTML = `${SAGOME[a && a.arma] || SAGOME.pistola}<span>prendi l'arma</span>`; } if (ha) { const s = a.armi[a.arma], ric = a.stato === 'ricarica', f = [a.arma, s.colpi, s.max, s.scorta, ric, mie().length].join(); if (f !== firma) { firma = f; sch.classList.toggle('vuota', !!s.max && !s.colpi); sch.innerHTML = `${SAGOME[a.arma] || ''}<b>${ric ? '···' : s.max ? s.colpi + `<small>/${s.scorta != null ? s.scorta : s.max}</small>` : ''}</b>${mie().length > 1 ? '<u>⟳</u>' : ''}`; } }
   };
 
   /* ================= classico o giroscopio ================= */

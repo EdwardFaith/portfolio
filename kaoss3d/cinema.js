@@ -18,9 +18,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn, wallTextures, ceilingTextures, libera, salta } from '../stanza/tex.js';
 import { panel, scrawl, FONT } from '../stanza/graffiti.js';
 import { piazzaScritte, larghezza } from './scritte.js';
-import { portaLive } from './cantina.js?v=3';
-import { ragno } from './ragno.js';
-import { coniglio } from './coniglio.js';
+import { portaLive } from './cantina.js?v=4';
+import { bestia } from './bestie.js?v=1';
+import { ragno } from './ragno.js?v=4';
+import { coniglio } from './coniglio.js?v=2';
 
 export const Y = -120;
 const X0 = -7, X1 = 7, Z0 = -9, Z1 = 9, H = 7, T = 0.28;
@@ -401,7 +402,7 @@ export async function buildCinema(scene, ctx, opt = {}) {
   await tick();
 
   /* ---------------- la ballerina ---------------- */
-  const B = ballerina(); B.g.position.set(0, 0, Z0 + 4.0); g.add(B.g);
+  const B = ballerina(); B.g.position.set(0, 0, Z0 + 4.0); g.add(B.g); bestia(B.g, { r: .32, alto: .85, y: 1.0, vita: 3, persona: true, nome: 'la ballerina' });
   colliders.push({ x: 0, z: Z0 + 4.0, w: 0.7, d: 0.7 });
   const occhio = new THREE.PointLight(0xffc890, 3, 4.5, 1.5); occhio.position.set(0.6, 2.4, Z0 + 4.5); g.add(occhio);   // la candela la illumina appena
   const nBallerina = { id: 'ballerina', label: 'la ballerina', view: view(at(0.9, 1.6, Z0 + 5.4), at(0, 1.2, Z0 + 4.0)) }; nodes.push(nBallerina);

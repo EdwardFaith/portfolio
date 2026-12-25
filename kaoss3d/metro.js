@@ -34,6 +34,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
 import { FONT, spray } from '../stanza/graffiti.js';
+import { bestia } from './bestie.js?v=1';
 
 export const Y = -580;
 const PX1 = 6, PZ = 30;                 // la banchina: x da 0 a 6, z da -30 a 30
@@ -366,6 +367,7 @@ function sagoma(nera, seduta, alta = 1) {
   if (seduta) { const cosce = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.36, 4, 8), nera); cosce.rotation.x = Math.PI / 2; cosce.position.set(0, 0.48, 0.2); g.add(cosce); const g2 = cosce.clone(); cosce.position.x = -0.1; g2.position.x = 0.1; g.add(g2); const st = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.4, 4, 8), nera); st.position.set(0, 0.22, 0.42); g.add(st); }
   else { [-0.1, 0.1].forEach(x => { const l = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.7 * alta, 4, 8), nera); l.position.set(x, 0.42 * alta, 0); g.add(l); }); }
   g.userData = { corpo, testa, fase: Math.random() * 6 };
+  bestia(g, { r: .30 * alta, alto: (seduta ? .68 : .92) * alta, y: (seduta ? .76 : .90) * alta, vita: 2, persona: true, sangue: 'nero', nome: 'sagoma' });
   return g;
 }
 

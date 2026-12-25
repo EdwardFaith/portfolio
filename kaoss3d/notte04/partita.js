@@ -20,8 +20,8 @@
    La moneta sono le teste di margherita. Si salva da solo.
    ========================================================= */
 import * as T from 'three';
-import { NODI, NOMI, quartiere, BUNKER, VALLE } from './citta.js?v=5';
-import { MAPPA } from './luce.js?v=4';
+import { NODI, NOMI, quartiere, BUNKER, VALLE } from './citta.js?v=6';
+import { MAPPA } from './luce.js?v=5';
 
 const CHIAVE = 'kaoss/notte04b', VUOTO = { v: 1, festa: 0, nodi: [0, 0, 0, 0, 0], teste: 0, armi: [], pot: {}, casse: [], capo: 0, record: 0, uccisi: 0, visti: [] };
 const NEGOZIO = [
@@ -147,7 +147,7 @@ export function creaPartita({ C, N, E, L, A, P, ctx, hi, suono, Y, sbarra, trans
   }
   function perso(t) { S.assalto = null; FS.canzone.tace(); mostra($('.ass'), false); N.pulisci(true); if (t) say(t); }
   function preso(i) {
-    const n = NODI[i]; S.assalto = null; FS.canzone.tace(); FS.tetto = 0; mostra($('.ass'), false); D.nodi[i] = 1; const pr = 20 + presi() * 6; D.teste += pr; suono('preso'); S.onda = { x: n.x, z: n.z, r: 0 }; ctx.corpo?.scuoti?.(.9); for (const m of [...N.lista]) if (!m.morto && Math.hypot(m.x - n.x, m.z - n.z) < 70) { m.hp = 0; N.muori(m, { x: 0, y: 0, z: 0 }, true); } for (let k = 0; k < 4; k++) E.lampo(n.x, n.y + 1 + k * 3, n.z, 9 + k * 3, .9 + k * .15, [.4, 1.5, 1.6]); torrettaNodo(i); salva(); A.vita = 100; A.hud();
+    const n = NODI[i]; S.assalto = null; FS.canzone.tace(); FS.tetto = 0; mostra($('.ass'), false); D.nodi[i] = 1; if (presi() >= 2 && !A.armi.lanciafiamme.presa) setTimeout2(9, () => A.prendi('lanciafiamme')); const pr = 20 + presi() * 6; D.teste += pr; suono('preso'); S.onda = { x: n.x, z: n.z, r: 0 }; ctx.corpo?.scuoti?.(.9); for (const m of [...N.lista]) if (!m.morto && Math.hypot(m.x - n.x, m.z - n.z) < 70) { m.hp = 0; N.muori(m, { x: 0, y: 0, z: 0 }, true); } for (let k = 0; k < 4; k++) E.lampo(n.x, n.y + 1 + k * 3, n.z, 9 + k * 3, .9 + k * .15, [.4, 1.5, 1.6]); torrettaNodo(i); salva(); A.vita = 100; A.hud();
     const m = presi(); grande('è tuo', `${n.nome} · +${pr} TESTE · ${m} SU 5`, 4.5);
     /* poi salta il segnale: un pezzo di Memorie del Cosmo; quando torna l'immagine la citta' e' un altro posto */
     setTimeout2(2.6, () => transizione(m, () => { crollo(); if (m === 5) { setTimeout2(2.2, () => { apri(); suono('allarme', 1.2); grande('Edward Industries', 'IL PORTONE È APERTO', 5); }); } else setTimeout2(1.2, () => grande(...[['', ''], ['la città si spacca', 'SOTTO L\'ASFALTO CRESCE QUALCOSA'], ['si spengono i quartieri', 'SONO DI PIÙ, E PIÙ SVELTI'], ['non c\'è più nessuno', 'SOLO MARGHERITE'], ['l\'occhio sanguina', 'NE MANCA UNO']][m] || ['', ''], 4)); }));

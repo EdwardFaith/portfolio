@@ -20,7 +20,9 @@
 import * as THREE from 'three';
 import { crash } from './glitch.js';
 import { mani } from './mischia.js?v=3';
-import { presaArma, manoPistola } from './guanto.js?v=5';
+import { manoArma, manoPistola, GRILLETTO } from './guanto.js?v=6';
+import { creaArmiNuove, fiamme, raggio } from './armi-nuove.js?v=1';
+import { sblocca, tua, SEGRETE } from './arsenale.js?v=1';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
@@ -310,6 +312,10 @@ export function armeria(ctx) {
   const guantoM = new THREE.MeshStandardMaterial({ color: 0x756257, emissive: 0x140e0b, map: cuoioT, bumpMap: cuoioT, bumpScale: 0.006, roughness: 0.5, metalness: 0.05 });
 
   /* ---- il fucile a pompa ---- */
+  // il legno: anelli cuciti [y, z, mezza altezza, mezza larghezza, inclinazione]
+  const loft = (an, n = 18) => { const p = [], uv = [], ix = []; an.forEach(([y, z, h, w, in_ = 0], j) => { for (let i = 0; i <= n; i++) { const t = i / n * Math.PI * 2, c = Math.cos(t), q = Math.sin(t), X = Math.sign(c) * Math.pow(Math.abs(c), .74) * w, Y1 = Math.sign(q) * Math.pow(Math.abs(q), .74) * h; p.push(X, y + Y1 * Math.cos(in_), z + Y1 * Math.sin(in_)); uv.push(j * .28, i / n); } }); for (let j = 0; j < an.length - 1; j++) for (let i = 0; i < n; i++) { const a2 = j * (n + 1) + i, b2 = a2 + n + 1; ix.push(a2, b2, a2 + 1, a2 + 1, b2, b2 + 1); } const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g2.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g2.setIndex(ix); g2.computeVertexNormals(); return new THREE.Mesh(g2, legno); };
+  /* un grilletto e la sua guardia */
+  const scatto = (gr, y, z, r = .021) => { const g = new THREE.Mesh(new THREE.TorusGeometry(r, .0030, 8, 20, Math.PI), acc); g.rotation.set(0, Math.PI / 2, Math.PI); g.position.set(0, y + .010, z + .002); gr.add(g); const t = new THREE.Mesh(new RoundedBoxGeometry(.006, .026, .006, 2, .002), new THREE.MeshStandardMaterial({ color: 0x8a8680, metalness: 1, roughness: .25 })); t.position.set(0, y, z); t.rotation.x = .28; gr.add(t); };
   function fucile() {
     const gr = new THREE.Group();
     const canna = new THREE.Mesh(new THREE.CylinderGeometry(0.0175, 0.0175, 0.64, 20), brunito); canna.rotation.x = Math.PI / 2; canna.position.set(0, 0.032, -0.43); gr.add(canna);
@@ -336,7 +342,6 @@ export function armeria(ctx) {
     const guard = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 6, 16, Math.PI), acc); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -0.038, 0.035); gr.add(guard);
     const grill = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.032, 0.008), new THREE.MeshStandardMaterial({ color: 0xa8a8a8, metalness: 1, roughness: 0.2 })); grill.position.set(0, -0.045, 0.035); grill.rotation.x = 0.3; gr.add(grill);
     /* il legno: l'impugnatura scende inclinata, il calcio parte alto dalla cassa e si allarga alla spalla (anelli cuciti) */
-    const loft = (an, n = 18) => { const p = [], uv = [], ix = []; an.forEach(([y, z, h, w, in_ = 0], j) => { for (let i = 0; i <= n; i++) { const t = i / n * Math.PI * 2, c = Math.cos(t), q = Math.sin(t), X = Math.sign(c) * Math.pow(Math.abs(c), .74) * w, Y1 = Math.sign(q) * Math.pow(Math.abs(q), .74) * h; p.push(X, y + Y1 * Math.cos(in_), z + Y1 * Math.sin(in_)); uv.push(j * .28, i / n); } }); for (let j = 0; j < an.length - 1; j++) for (let i = 0; i < n; i++) { const a2 = j * (n + 1) + i, b2 = a2 + n + 1; ix.push(a2, b2, a2 + 1, a2 + 1, b2, b2 + 1); } const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g2.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g2.setIndex(ix); g2.computeVertexNormals(); return new THREE.Mesh(g2, legno); };
     gr.add(loft([[.010, .085, .036, .025], [.004, .125, .030, .022], [-.002, .165, .025, .0195], [-.008, .205, .027, .0195], [-.020, .245, .036, .021], [-.034, .295, .047, .023], [-.045, .350, .055, .0245], [-.052, .405, .060, .0250], [-.053, .418, .058, .0235]]));
     { const P = [], G = [[-.022, .086, .032, .022], [-.045, .096, .030, .0205], [-.072, .107, .0275, .0195], [-.100, .119, .0275, .0195], [-.124, .130, .031, .0215], [-.136, .1355, .030, .0205], [-.139, .137, .001, .001]]; const g3 = loft(G.map(([y, z, h, w]) => [y, z, h, w, Math.PI / 2 - .10])); gr.add(g3); }
     for (const [y, z] of [[-.058, .1015], [-.115, .127]]) { const v2 = new THREE.Mesh(new THREE.CylinderGeometry(.0045, .0045, .043, 10), brunito); v2.rotation.z = Math.PI / 2; v2.position.set(0, y, z); gr.add(v2); }
@@ -443,9 +448,9 @@ export function armeria(ctx) {
     const caric = new THREE.Group(); caric.position.set(0, -0.025, -0.09); gr.add(caric);
     const c1 = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.12, 0.045), acc); c1.position.y = -0.06; caric.add(c1);
     const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.1, 0.045), acc); c2.position.set(0, -0.15, -0.012); c2.rotation.x = 0.22; caric.add(c2);
-    const imp = new THREE.Group(); imp.position.set(0, -0.022, 0.03); imp.rotation.x = 0.32; gr.add(imp);
+    const imp = new THREE.Group(); imp.position.set(0, -0.022, 0.039); imp.rotation.x = -0.32; gr.add(imp);
     const impM = new THREE.Mesh(new RoundedBoxGeometry(0.032, 0.11, 0.045, 3, 0.01), plasticaN); impM.position.y = -0.05; imp.add(impM);
-    const guard = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.0035, 6, 14, Math.PI), acc); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -0.026, -0.015); gr.add(guard);
+    scatto(gr, -.036, -.016);
     const anter = new THREE.Mesh(new RoundedBoxGeometry(0.03, 0.075, 0.035, 2, 0.008), plasticaN); anter.position.set(0, -0.05, -0.24); gr.add(anter);
     for (const s of [-1, 1]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.24, 6), acc); f.rotation.x = Math.PI / 2; f.position.set(s * 0.016, 0.0, 0.17); gr.add(f); }
     const piastra = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.07, 0.012), acc); piastra.position.set(0, -0.02, 0.29); gr.add(piastra);
@@ -462,10 +467,11 @@ export function armeria(ctx) {
     const freno = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.05, 12), acc); freno.rotation.x = Math.PI / 2; freno.position.set(0, 0.03, -0.79); gr.add(freno);
     const cass = new THREE.Mesh(new RoundedBoxGeometry(0.04, 0.05, 0.22, 3, 0.008), acc); cass.position.set(0, 0.028, -0.07); gr.add(cass);
     const legnoF = new THREE.Mesh(new RoundedBoxGeometry(0.05, 0.05, 0.42, 3, 0.012), legno); legnoF.position.set(0, 0.0, -0.32); gr.add(legnoF);
-    const calcio = new THREE.Mesh(new RoundedBoxGeometry(0.048, 0.12, 0.34, 4, 0.02), legno); calcio.position.set(0, -0.04, 0.2); calcio.rotation.x = 0.1; gr.add(calcio);
-    const calcioP = new THREE.Mesh(new RoundedBoxGeometry(0.052, 0.13, 0.024, 2, 0.008), plasticaN); calcioP.position.set(0, -0.058, 0.37); calcioP.rotation.x = 0.1; gr.add(calcioP);
-    const imp = new THREE.Group(); imp.position.set(0, -0.03, 0.04); imp.rotation.x = 0.45; gr.add(imp);
-    const guard = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0035, 6, 14, Math.PI), acc); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -0.012, -0.03); gr.add(guard);
+    /* il calcio vero: il polso stretto dietro la cassa, l'impugnatura che scende all'indietro, la guancia, la spalla */
+    gr.add(loft([[.014, .020, .024, .0215], [.010, .050, .025, .0205], [.002, .085, .0225, .0185], [-.004, .125, .0245, .0190], [-.006, .175, .031, .0215], [-.013, .235, .042, .0235], [-.019, .300, .050, .0245], [-.023, .352, .053, .0245], [-.023, .362, .051, .0230]]));
+    gr.add(loft([[-.004, .026, .032, .0215], [-.027, .036, .030, .0200], [-.054, .047, .0275, .0190], [-.082, .059, .0275, .0190], [-.106, .070, .031, .0210], [-.118, .0755, .030, .0200], [-.121, .077, .001, .001]].map(([y, z, h, w]) => [y, z, h, w, Math.PI / 2 - .10])));
+    const calcioP = new THREE.Mesh(new RoundedBoxGeometry(0.048, 0.108, 0.022, 3, 0.008), plasticaN); calcioP.position.set(0, -0.023, 0.371); gr.add(calcioP);
+    scatto(gr, -.026, -.026);
     // il cannocchiale
     const tubo = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.24, 16), plasticaN); tubo.rotation.x = Math.PI / 2; tubo.position.set(0, 0.085, -0.08); gr.add(tubo);
     for (const [z, rr] of [[-0.215, 0.024], [0.055, 0.021]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr * 0.8, 0.05, 16), plasticaN); c.rotation.x = Math.PI / 2; c.position.set(0, 0.085, z); gr.add(c); }
@@ -498,11 +504,11 @@ export function armeria(ctx) {
     const tamburo = new THREE.Group(); tamburo.position.set(0, 0.02, -0.1); gr.add(tamburo);
     const tb = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.16, 18), new THREE.MeshStandardMaterial({ color: 0x3a3a2a, metalness: 0.6, roughness: 0.5 })); tb.rotation.x = Math.PI / 2; tamburo.add(tb);
     for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const s = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.161, 10), new THREE.MeshStandardMaterial({ color: 0x6a5a20, metalness: 0.7, roughness: 0.4 })); s.rotation.x = Math.PI / 2; s.position.set(Math.cos(a) * 0.042, Math.sin(a) * 0.042, 0); tamburo.add(s); }
-    const telaio = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.02, 0.3), acc); telaio.position.set(0, -0.055, -0.14); gr.add(telaio);
-    const imp = new THREE.Group(); imp.position.set(0, -0.05, 0.05); imp.rotation.x = 0.35; gr.add(imp);
+    const telaio = new THREE.Mesh(new RoundedBoxGeometry(0.030, 0.022, 0.50, 2, .004), acc); telaio.position.set(0, -0.055, -0.15); gr.add(telaio);
+    const imp = new THREE.Group(); imp.position.set(0, -0.05, 0.05); imp.rotation.x = -0.35; gr.add(imp); scatto(gr, -.078, .000);
     const impM = new THREE.Mesh(new RoundedBoxGeometry(0.034, 0.11, 0.05, 3, 0.01), plasticaN); impM.position.y = -0.05; imp.add(impM);
-    const anter = new THREE.Mesh(new RoundedBoxGeometry(0.03, 0.09, 0.04, 2, 0.008), plasticaN); anter.position.set(0, -0.06, -0.3); gr.add(anter);
-    const calcio = new THREE.Mesh(new RoundedBoxGeometry(0.045, 0.09, 0.26, 3, 0.02), plasticaN); calcio.position.set(0, -0.02, 0.2); gr.add(calcio);
+    const anter = new THREE.Mesh(new RoundedBoxGeometry(0.03, 0.09, 0.04, 2, 0.008), plasticaN); anter.position.set(0, -0.090, -0.375); gr.add(anter);
+    const calcio = new THREE.Mesh(new RoundedBoxGeometry(0.045, 0.070, 0.27, 3, 0.02), plasticaN); calcio.position.set(0, -0.018, 0.215); gr.add(calcio);
     const mir = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.004), acc); mir.position.set(0, 0.09, -0.2); gr.add(mir);
     gr.userData = { tamburo, bocca: new THREE.Vector3(0, 0.04, -0.55) };
     return gr;
@@ -510,38 +516,41 @@ export function armeria(ctx) {
   A.fucile = fucile; A.pistola = pistola; A.katana = katana; A.revolver = revolver; A.piccone = piccone; A.mitra = mitra; A.carabina = carabina; A.mazza = mazza; A.lanciagranate = lanciagranate;
   A.armi.revolver = { presa: false, colpi: 6, max: 6 }; A.armi.piccone = { presa: false };
   A.armi.mitra = { presa: false, colpi: 30, max: 30 }; A.armi.carabina = { presa: false, colpi: 5, max: 5 }; A.armi.lanciagranate = { presa: false, colpi: 6, max: 6 }; A.armi.mazza = { presa: false };
+  A.armi.balestra = { presa: false, colpi: 1, max: 1 }; A.armi.lanciafiamme = { presa: false, colpi: 100, max: 100 }; A.armi.occhio = { presa: false, colpi: 60, max: 60 };   // le segrete (armi-nuove.js, arsenale.js)
+  const NUOVE = creaArmiNuove({ acc, brunito, legno, plastica: plasticaN }); Object.assign(A, { balestra: NUOVE.balestra, lanciafiamme: NUOVE.lanciafiamme, occhio: NUOVE.occhio });
   const MISCHIA = { katana: true, piccone: true, mazza: true };   // le armi che non sparano: un fendente
   // le armi nuove: quanto dura il rinculo, il giro dell'otturatore, la ricarica
-  const GEN = { mitra: { cad: 0.078, ric: 1.6, auto: true }, carabina: { cad: 0.14, ciclo: 0.8, ric: 2.3 }, lanciagranate: { cad: 0.4, ric: 2.7 } };
+  const GEN = { mitra: { cad: 0.078, ric: 1.6, auto: true }, carabina: { cad: 0.14, ciclo: 0.8, ric: 2.3 }, lanciagranate: { cad: 0.4, ric: 2.7 }, balestra: { cad: 0.16, ric: 1.35 }, lanciafiamme: { cad: 0.045, ric: 2.4, auto: true }, occhio: { cad: 0.075, ric: 2.1, auto: true } };
 
   /* LA LENTE DELL'ARMA: il mondo si guarda largo (fino a 80 gradi e piu'), e con lo stesso obiettivo le cose vicine si
      stirano: il braccio diventava un tubo lungo mezzo schermo. Come in tutti gli sparatutto, l'arma e le braccia hanno il
      loro obiettivo (FV gradi): si allargano x e y di quanto l'obiettivo del mondo e' piu' largo, ed e' lo stesso disegno */
   const FV = 50, lenteA = new THREE.Group(); lenteA.name = 'lente dell\'arma'; ctx.camera.add(lenteA);
   const vm = new THREE.Group(); vm.name="arma"; lenteA.add(vm); vm.visible = false;
-  const modelli = { fucile: fucile(), pistola: pistola(), katana: katana(), revolver: revolver(), piccone: piccone(), mitra: mitra(), carabina: carabina(), mazza: mazza(), lanciagranate: lanciagranate() };
+  const modelli = { fucile: fucile(), pistola: pistola(), katana: katana(), revolver: revolver(), piccone: piccone(), mitra: mitra(), carabina: carabina(), mazza: mazza(), lanciagranate: lanciagranate(), balestra: NUOVE.balestra(), lanciafiamme: NUOVE.lanciafiamme(), occhio: NUOVE.occhio() };
   // Le copie sul muro e a terra non ricevono mai braccia.
   const prese = {}, appoggi = {};
-  /* [arma, x,y,z della mano, inclinazione del manico, mezza larghezza, mezza profondita', dove sta il grilletto] */
-  const grilLoc = (y, z, a, g) => { const dy = g[1] - y, dz = g[2] - z, c = Math.cos(-a), q = Math.sin(-a); return [g[0], dy * c - dz * q, dy * q + dz * c].map(v => +v.toFixed(4)); };
+  /* [arma, x,y,z della mano (per chi ha il grilletto si trova da sola), inclinazione del manico (meno: scende all'indietro), mezza larghezza, mezza profondita', dove sta il grilletto] */
   for (const [nome, x, y, z, angolo, rx, rz, gr] of [
     
-    ['mitra', 0, -.071, .015, .32, .0165, .0235, [0, -.034, -.016]], ['carabina', 0, -.062, .062, .62, .023, .030, [0, -.022, -.028]],
-    ['lanciagranate', 0, -.098, .034, .35, .0175, .026, [0, -.062, -.012]], ['fucile', 0, -.083, .112, .42, .019, .026, [0, -.044, .040]],
+    ['mitra', 0, 0, 0, -.32, .0165, .0235, [0, -.036, -.016]], ['carabina', 0, 0, 0, -.42, .0195, .0275, [0, -.026, -.026]],
+    ['lanciagranate', 0, 0, 0, -.35, .0175, .026, [0, -.078, 0]], ['fucile', 0, 0, 0, -.42, .0195, .0275, [0, -.044, .035]],
     ['katana', 0, -.055, 0, 0, .0175, .0145], ['piccone', 0, -.10, 0, 0, .0195, .0195], ['mazza', 0, -.12, 0, 0, .021, .021]
+    , ['balestra', 0, 0, 0, -.36, .0185, .027, [0, -.040, .024]], ['lanciafiamme', 0, 0, 0, -.34, .0175, .026, [0, -.038, .012]], ['occhio', 0, 0, 0, -.38, .0195, .024, [0, -.042, .018]]
   ]) {
-    const mano = presaArma(modelli[nome], x, y, z, gr ? 'grilletto' : 'stretta', 1, null, gr ? { rx, rz, grill: grilLoc(y, z, angolo, gr) } : { rx, rz });
+    let py = y, pz = z; if (gr) { const c = Math.cos(angolo), q = Math.sin(angolo); py = gr[1] - GRILLETTO[1] * c + GRILLETTO[2] * q; pz = gr[2] - GRILLETTO[1] * q - GRILLETTO[2] * c; }   // l'indice e' scolpito: la mano sta dove il dito arriva al grilletto
+    const mano = manoArma(modelli[nome], x, py, pz, gr ? 'grilletto' : 'stretta', 1, { rx, rz });
     mano.rotation.x = angolo; prese[nome] = mano;
   }
   /* l'altra mano: sotto la canna per le armi lunghe, sopra le dita della prima per quelle corte */
-  for (const [nome, y, z, rs, rf] of [['fucile', 0, 0, .027, .029], ['carabina', 0, -.36, .025, .026]]) appoggi[nome] = presaArma(modelli[nome].userData.pompa || modelli[nome], 0, y, z, 'appoggio', 1, null, { rx: rs, rz: rf });
-  for (const [nome, y, z, rx, rz] of [['mitra', -.062, -.24, .0165, .019], ['lanciagranate', -.066, -.3, .0165, .0215], ['katana', -.150, 0, .0175, .0145], ['piccone', .06, 0, .0195, .0195], ['mazza', .04, 0, .021, .021]]) appoggi[nome] = presaArma(modelli[nome], 0, y, z, 'stretta', -1, null, { rx, rz });
+  for (const [nome, y, z, rs, rf] of [['fucile', 0, 0, .027, .029], ['carabina', 0, -.36, .025, .026], ['balestra', .006, -.255, .021, .021], ['occhio', .004, -.255, .031, .031]]) appoggi[nome] = manoArma(modelli[nome].userData.pompa || modelli[nome], 0, y, z, 'appoggio', 1, { rx: rs, rz: rf });
+  for (const [nome, y, z, rx, rz] of [['mitra', -.062, -.24, .0165, .019], ['lanciagranate', -.098, -.375, .0165, .0215], ['lanciafiamme', -.066, -.245, .0165, .0195], ['katana', -.150, 0, .0175, .0145], ['piccone', .06, 0, .0195, .0195], ['mazza', .04, 0, .021, .021]]) appoggi[nome] = manoArma(modelli[nome], 0, y, z, 'stretta', -1, { rx, rz });
   for (const [nome, y, z] of [['pistola', -.015, .02], ['revolver', -.004, .018]]) { prese[nome] = manoPistola(modelli[nome], 0, y, z, 'destra'); appoggi[nome] = manoPistola(modelli[nome], 0, y, z, 'sinistra'); }   // le due mani scolpite
   for (const k in appoggi) appoggi[k].userData.p0 = appoggi[k].position.clone();
   /* dove sta l'arma, visti dagli occhi. MIRINO: a che altezza va quando si mira (la tacca al centro dello schermo) */
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
-  const BASE = { fucile: v3(.150, -.172, -.545), pistola: v3(.128, -.148, -.560), katana: v3(.215, -.205, -.540), revolver: v3(.128, -.148, -.545), piccone: v3(.235, -.290, -.560), mitra: v3(.150, -.168, -.520), carabina: v3(.148, -.176, -.520), mazza: v3(.250, -.330, -.580), lanciagranate: v3(.165, -.190, -.520) };
-  const MIRINO = { pistola: -.060, revolver: -.060, fucile: -.073, mitra: -.058, carabina: -.067, lanciagranate: -.080 };
+  const BASE = { fucile: v3(.150, -.172, -.545), pistola: v3(.128, -.148, -.560), katana: v3(.215, -.205, -.540), revolver: v3(.128, -.148, -.545), piccone: v3(.235, -.290, -.560), mitra: v3(.150, -.168, -.520), carabina: v3(.148, -.176, -.520), mazza: v3(.250, -.330, -.580), lanciagranate: v3(.165, -.190, -.520), balestra: v3(.135, -.165, -.560), lanciafiamme: v3(.165, -.178, -.530), occhio: v3(.160, -.180, -.520) };
+  const MIRINO = { pistola: -.060, revolver: -.060, fucile: -.073, mitra: -.058, carabina: -.067, lanciagranate: -.080, balestra: -.070, lanciafiamme: -.105, occhio: -.125 };
   modelli.piccone.rotation.set(-0.25, 0.2, -0.35); modelli.mazza.rotation.set(-0.3, 0.2, -0.4);
   Object.entries(modelli).forEach(([k, m]) => { m.visible = false; vm.add(m); });
   modelli.katana.rotation.set(-0.35, 0.25, -0.45);
@@ -556,7 +565,7 @@ export function armeria(ctx) {
   lampo.visible = false;
   // la luce dello sparo sta sulla camera, non nell'arma: se sparisse con l'arma (arma riposta, mani occupate)
   // cambierebbe il numero di luci e la scheda video rifarebbe tutti gli shader: il gioco si pianterebbe
-  const luceSparo = new THREE.PointLight(0xffb060, 0, 10, 2); luceSparo.position.set(0.05, -0.08, -0.9); ctx.camera.add(luceSparo);
+  const luceSparo = new THREE.PointLight(0xffb060, 0, 10, 2); luceSparo.position.set(0.05, -0.08, -0.9); ctx.camera.add(luceSparo); A.luce = luceSparo; A.modelli = modelli;
   // la scia della katana
   const scia = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.95, 24, 1, 0, Math.PI * 0.7), new THREE.MeshBasicMaterial({ map: modelli.katana.userData.sciaT, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); scia.position.set(0, 0, -0.45); scia.visible = false; vm.add(scia);
   vm.traverse(o => { if (o.isMesh) { o.renderOrder = 10; o.frustumCulled = false; o.raycast = () => { }; } });
@@ -586,6 +595,9 @@ export function armeria(ctx) {
       else if (tipo === 'vuoto') clic(0, 3500, 0.35);
       else if (tipo === 'tonfo') { const o = AC.createOscillator(); o.frequency.setValueAtTime(70, t0); o.frequency.exponentialRampToValueAtTime(30, t0 + 0.2); const go = AC.createGain(); go.gain.setValueAtTime(0.5, t0); go.gain.exponentialRampToValueAtTime(0.001, t0 + 0.25); o.connect(go).connect(out); o.start(); o.stop(t0 + 0.3); clic(0, 300, 0.3, 0.1); }
       else if (tipo === 'urlo') { const n = AC.createBufferSource(); n.buffer = rumore(0.9); const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(1500, t0); bp.frequency.linearRampToValueAtTime(650, t0 + 0.8); bp.Q.value = 7; const gn = AC.createGain(); gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(0.4, t0 + 0.08); gn.gain.exponentialRampToValueAtTime(0.001, t0 + 0.85); const tr = AC.createOscillator(); tr.frequency.value = 26; const tg = AC.createGain(); tg.gain.value = 0.35; tr.connect(tg).connect(gn.gain); tr.start(); tr.stop(t0 + 0.9); n.connect(bp).connect(gn).connect(out); n.start(); }
+      else if (tipo === 'corda') { const o = AC.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(210, t0); o.frequency.exponentialRampToValueAtTime(70, t0 + .16); const go = AC.createGain(); go.gain.setValueAtTime(.55, t0); go.gain.exponentialRampToValueAtTime(.001, t0 + .26); o.connect(go).connect(out); o.start(); o.stop(t0 + .28); clic(0, 1500, .7, .03); clic(.02, 420, .5, .09); }
+      else if (tipo === 'fiamma') { const n = AC.createBufferSource(); n.buffer = rumore(.34); const l = AC.createBiquadFilter(); l.type = 'lowpass'; l.frequency.setValueAtTime(700 + Math.random() * 500, t0); const gn = AC.createGain(); gn.gain.setValueAtTime(.001, t0); gn.gain.linearRampToValueAtTime(.55, t0 + .06); gn.gain.exponentialRampToValueAtTime(.001, t0 + .32); n.connect(l).connect(gn).connect(out); n.start(); }
+      else if (tipo === 'occhio') { for (const [f, v] of [[73, .32], [147 + Math.random() * 6, .14], [1180, .025]]) { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.06, t0); o.frequency.linearRampToValueAtTime(f * .97, t0 + .2); const go = AC.createGain(); go.gain.setValueAtTime(.001, t0); go.gain.linearRampToValueAtTime(v, t0 + .03); go.gain.exponentialRampToValueAtTime(.001, t0 + .22); o.connect(go).connect(out); o.start(); o.stop(t0 + .24); } }
       else if (tipo === 'mitra') { botto(260, 90, 0.22, 0.75, 8000); clic(0.01, 3200, 0.15, 0.02); }
       else if (tipo === 'carabina') { botto(150, 34, 1.4, 1.35, 7500); clic(0.02, 5000, 0.3, 0.03); clic(0.5, 600, 0.06, 0.6); }
       else if (tipo === 'granata') { botto(95, 55, 0.35, 0.7, 1600); clic(0, 700, 0.3, 0.08); }
@@ -602,7 +614,7 @@ export function armeria(ctx) {
     <div data-k="mirino" style="position:absolute;left:50%;top:50%;width:0;height:0">${[0, 90, 180, 270].map(a => `<i style="position:absolute;left:-1px;top:-1px;width:2px;height:9px;background:rgba(240,235,220,.85);transform:rotate(${a}deg) translateY(-16px);transform-origin:1px 1px;box-shadow:0 0 2px #000"></i>`).join('')}<i style="position:absolute;left:-1.5px;top:-1.5px;width:3px;height:3px;background:#fff;border-radius:50%"></i></div>
     <div data-k="hit" style="position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;opacity:0;transition:opacity .12s"><i style="position:absolute;left:12px;top:-4px;width:2px;height:34px;background:#fff;transform:rotate(45deg)"></i><i style="position:absolute;left:12px;top:-4px;width:2px;height:34px;background:#fff;transform:rotate(-45deg)"></i></div>
     <div data-k="colpi" style="position:absolute;right:max(24px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));display:flex;gap:5px;align-items:flex-end"></div>
-    <div data-k="armi" style="position:absolute;right:max(24px,env(safe-area-inset-right));bottom:max(74px,calc(env(safe-area-inset-bottom) + 74px));display:flex;gap:8px;font-size:12px;opacity:.85"></div>
+    <div data-k="armi" style="position:absolute;right:max(24px,env(safe-area-inset-right));bottom:max(74px,calc(env(safe-area-inset-bottom) + 74px));display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;font-size:12px;opacity:.85;max-width:min(70vw,620px)"></div>
     <div data-k="vita" style="position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);width:220px;height:6px;background:rgba(0,0,0,.6);border:1px solid rgba(235,228,209,.4)"><i style="display:block;height:100%;width:100%;background:#c4211c"></i></div>
     <div data-k="rosso" style="position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 40%,rgba(140,0,0,.85) 100%)"></div>
     <div data-k="morto" style="position:absolute;inset:0;opacity:0;background:#000;display:flex;align-items:center;justify-content:center;font-size:30px;letter-spacing:.3em;color:#c4211c;transition:opacity .6s">TI HANNO PRESO</div>`;
@@ -664,28 +676,32 @@ export function armeria(ctx) {
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => tSpara.addEventListener(t, () => { A.grilletto = false; }));
   tRic.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); A.ricarica(); });
   tArma.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); A.prossima(); });
-  const NOMI = A.NOMI = ['fucile', 'pistola', 'katana', 'revolver', 'piccone', 'mitra', 'carabina', 'mazza', 'lanciagranate'];
+  const NOMI = A.NOMI = ['fucile', 'pistola', 'katana', 'revolver', 'piccone', 'mitra', 'carabina', 'mazza', 'lanciagranate', 'balestra', 'lanciafiamme', 'occhio'];
   if (nuovi) { $('vita').style.top = 'calc(33px + env(safe-area-inset-top,0px))'; $('vita').style.width = '160px'; }   // sotto al tasto dello schermo intero, che sta in cima al centro
   if (nuovi) { $('armi').style.visibility = $('colpi').style.visibility = 'hidden'; }   // l'arma e i colpi stanno nella scheda in basso al centro (comandi.js)
   const scorta = s => s.scorta != null ? `<span style="margin-left:10px;opacity:.85">+${s.scorta}</span>` : '';
   A.hud = () => {
-    const a = A.arma, s = a && A.armi[a];
+    const a = A.arma, s = a && A.armi[a]; $('mirino').style.visibility = $('colpi').style.visibility = $('armi').style.visibility = A.riposta ? 'hidden' : ''; $('vita').style.visibility = A.stanza && A.stanza.pace ? 'hidden' : '';
     if (a === 'fucile') $('colpi').innerHTML = [0, 1].map(i => `<i style="display:block;width:12px;height:34px;border-radius:2px;background:${i < s.colpi ? 'linear-gradient(#c4211c 70%,#c8a040 70%)' : 'rgba(255,255,255,.12)'};box-shadow:0 0 4px #000"></i>`).join('') + `<span style="margin-left:8px;opacity:.7">${A.stato === 'ricarica' ? 'ricarico…' : s.colpi ? '' : 'R · ricarica'}</span>`;
     else if (a === 'pistola') $('colpi').innerHTML = Array.from({ length: 8 }, (_, i) => `<i style="display:block;width:5px;height:20px;border-radius:2px;background:${i < s.colpi ? '#c8a040' : 'rgba(255,255,255,.12)'};box-shadow:0 0 3px #000"></i>`).join('') + `<span style="margin-left:8px;opacity:.7">${A.stato === 'ricarica' ? 'ricarico…' : s.colpi ? '' : 'R · ricarica'}</span>`;
     else if (a === 'revolver') $('colpi').innerHTML = Array.from({ length: 6 }, (_, i) => `<i style="display:block;width:7px;height:16px;border-radius:3px 3px 1px 1px;background:${i < s.colpi ? '#c8a040' : 'rgba(255,255,255,.12)'};box-shadow:0 0 3px #000"></i>`).join('') + `<span style="margin-left:8px;opacity:.7">${A.stato === 'ricarica' ? 'ricarico…' : s.colpi ? '' : (s.scorta === 0 ? 'niente colpi' : 'R · ricarica')}</span>`;
     else if (a === 'mitra') $('colpi').innerHTML = `<span style="font-size:22px;letter-spacing:.05em;text-shadow:0 0 4px #000">${s.colpi}</span><span style="opacity:.55;margin-left:4px">/ ${s.max}</span><i style="display:block;width:70px;height:6px;margin-left:8px;background:rgba(255,255,255,.12);box-shadow:0 0 3px #000"><b style="display:block;height:100%;width:${s.colpi / s.max * 100}%;background:#c8a040"></b></i><span style="margin-left:8px;opacity:.7">${A.stato === 'ricarica' ? 'ricarico…' : s.colpi ? '' : (s.scorta === 0 ? 'niente colpi' : 'R · ricarica')}</span>`;
     else if (a === 'carabina' || a === 'lanciagranate') { const gr = a === 'lanciagranate'; $('colpi').innerHTML = Array.from({ length: s.max }, (_, i) => `<i style="display:block;width:${gr ? 13 : 6}px;height:${gr ? 20 : 26}px;border-radius:${gr ? '6px 6px 2px 2px' : '3px 3px 1px 1px'};background:${i < s.colpi ? (gr ? 'linear-gradient(#6a7a30 60%,#c8a040 60%)' : '#c8a040') : 'rgba(255,255,255,.12)'};box-shadow:0 0 3px #000"></i>`).join('') + `<span style="margin-left:8px;opacity:.7">${A.stato === 'ricarica' ? 'ricarico…' : s.colpi ? '' : (s.scorta === 0 ? 'niente colpi' : 'R · ricarica')}</span>`; }
+    else if (SEGRETE[a]) $('colpi').innerHTML = `<span style="opacity:.8;margin-right:8px;text-shadow:0 0 4px #000">${SEGRETE[a].nome}</span>` + (a === 'balestra' ? `<i style="display:block;width:46px;height:3px;margin-bottom:6px;background:${s.colpi ? '#c8a040' : 'rgba(255,255,255,.14)'};box-shadow:0 0 3px #000"></i>` : `<i style="display:block;width:92px;height:7px;margin-bottom:5px;background:rgba(255,255,255,.12);box-shadow:0 0 3px #000"><b style="display:block;height:100%;width:${s.colpi / s.max * 100}%;background:${a === 'occhio' ? '#e2241c' : '#e8862a'}"></b></i>`) + (A.stato === 'ricarica' ? '<span style="margin-left:8px;opacity:.7">ricarico…</span>' : '');
     else $('colpi').innerHTML = a === 'katana' ? '<span style="opacity:.7">la katana</span>' : a === 'piccone' ? '<span style="opacity:.7">il piccone</span>' : a === 'mazza' ? '<span style="opacity:.7">la mazza</span>' : '';
     if (s && s.scorta != null) $('colpi').insertAdjacentHTML('beforeend', scorta(s));
-    $('armi').innerHTML = NOMI.map((n, i) => A.armi[n].presa ? `<span style="padding:2px 6px;border:1px solid ${n === a ? '#c4211c' : 'rgba(235,228,209,.3)'};background:${n === a ? 'rgba(196,33,28,.25)' : 'rgba(0,0,0,.35)'}">${i + 1} ${n}</span>` : '').join('');
+    { const f = a + NOMI.filter(n => A.armi[n].presa).length; if (f !== A._elenco) { A._elenco = f; const e = $('armi'); e.style.transition = 'none'; e.style.opacity = .9; clearTimeout(e._t); e._t = setTimeout(() => { e.style.transition = 'opacity .6s'; e.style.opacity = 0; }, 1900); } }   // l'elenco si vede solo quando si cambia: poi lascia libera la vista
+    $('armi').innerHTML = NOMI.map((n, i) => A.armi[n].presa ? `<span style="padding:2px 6px;text-shadow:0 0 4px #000;border:1px solid ${n === a ? '#c4211c' : 'rgba(235,228,209,.3)'};background:${n === a ? 'rgba(196,33,28,.25)' : 'rgba(0,0,0,.35)'}">${i < 9 ? i + 1 : 0} ${n}</span>` : '').join('');
     $('vita').firstElementChild.style.width = Math.max(0, A.vita) + '%';
   };
-  A.mostra = si => { A.visibile = si; hud.style.display = si ? 'block' : 'none'; if (!si) {
+  /* RIPONI: l'arma va via dalle mani e resta tua; sparare, un numero o la rotella la riprendono (il tasto: comandi.js e ovunque.js) */
+  A.riponi = (si = true) => { if (A.riposta === si) return; A.riposta = si; A.grilletto = A.miraSu = false; if (si) A.suono('tonfo', .3); else if (A.arma) { A.stato = 'cambio'; A.t = 0; A.cambio = 1; A.suono('carrello', .6); } A.hud(); };
+  A.mostra = si => { A.visibile = si; A.riposta = false; hud.style.display = si ? 'block' : 'none'; if (!si) {
     A.mani?.riponi(); A.grilletto=false; luceSparo.intensity=0; lampo.visible=false;
     mirinoC.style.display='none'; lagX=lagY=0;
     tastiT.style.display = 'none'; vm.visible = false; A.miraSu = false; A.mira = 0; if (A.fov0 != null) { ctx.camera.fov = A.fov0; ctx.camera.updateProjectionMatrix(); A.fov0 = null; } if (ctx.viaggio) ctx.viaggio.st.sens = 1; } };
   const attivo = () => A.visibile && A.arma && A.stanza;
-  addEventListener('mousedown', e => { if (!attivo() || !document.pointerLockElement) return; if (e.button === 0) { A.grilletto = true; A.spara(); } else if (e.button === 2) A.miraSu = true; });
+  addEventListener('mousedown', e => { if (!attivo() || !document.pointerLockElement) return; if (e.button === 0) { if (A.stanza.usa && A.stanza.usa()) return; A.grilletto = true; A.spara(); } else if (e.button === 2) A.miraSu = true; });
   addEventListener('mouseup', e => { if (e.button === 2) A.miraSu = false; if (e.button === 0) A.grilletto = false; });
   addEventListener('contextmenu', e => { if (A.visibile) e.preventDefault(); });
   addEventListener('keydown', e => { if (A.visibile && e.code === 'KeyC') A.miraSu = !A.miraSu; });   // senza tasto destro: C mira e smette
@@ -693,31 +709,35 @@ export function armeria(ctx) {
     if (!A.visibile) return;
     if (e.code === 'KeyR') A.ricarica();
     const k = { Digit1: 'fucile', Digit2: 'pistola', Digit3: 'katana', Digit4: 'revolver', Digit5: 'piccone', Digit6: 'mitra', Digit7: 'carabina', Digit8: 'mazza', Digit9: 'lanciagranate' }[e.code]; if (k) A.impugna(k);
+    if (e.code === 'Digit0') { const S0 = Object.keys(SEGRETE).filter(n => A.armi[n].presa); if (S0.length) A.impugna(S0[(S0.indexOf(A.arma) + 1) % S0.length]); }   // 0: le segrete, una dopo l'altra
   });
   addEventListener('wheel', e => { if (attivo()) A.prossima(e.deltaY > 0 ? 1 : -1); }, { passive: true });
 
   A.impugna = (nome) => {
+    if (A.riposta && A.armi[nome] && A.armi[nome].presa) A.riponi(false);
     if (!A.armi[nome] || !A.armi[nome].presa || A.arma === nome) return;
     A.arma = nome; A.stato = 'cambio'; A.t = 0; A.cambio = 1;
     Object.entries(modelli).forEach(([k, m]) => { m.visible = k === nome; });
     lampo.position.copy(modelli[nome].userData.bocca || new THREE.Vector3(0, 0, -0.8));
-    A.suono(nome === 'katana' ? 'lama' : nome === 'piccone' || nome === 'mazza' ? 'tonfo' : nome === 'pistola' || nome === 'revolver' || nome === 'mitra' ? 'carrello' : nome === 'carabina' ? 'otturatore' : 'pompa', 0.7); A.hud();
+    A.suono(nome === 'katana' ? 'lama' : nome === 'balestra' ? 'corda' : nome === 'lanciafiamme' ? 'caricatore' : nome === 'occhio' ? 'carne' : nome === 'piccone' || nome === 'mazza' ? 'tonfo' : nome === 'pistola' || nome === 'revolver' || nome === 'mitra' ? 'carrello' : nome === 'carabina' ? 'otturatore' : 'pompa', 0.7); A.hud();
   };
   A.prossima = (d = 1) => { const prese = NOMI.filter(n => A.armi[n].presa); if (!prese.length) return; const i = prese.indexOf(A.arma); A.impugna(prese[(i + d + prese.length) % prese.length]); };
   A.prendi = (nome = 'fucile') => {
     if (A.armi[nome].presa) { A.impugna(nome); return; }
-    A.armi[nome].presa = true;
+    A.armi[nome].presa = true; sblocca(nome);   // la prima volta: da adesso e' tua in tutto il museo
+    if (SEGRETE[nome]) { A.armi[nome].colpi = A.armi[nome].max; A.arma = null; A.impugna(nome); return; }
     // sul telefono niente tasti da tastiera (comandi.js)
     if (telefono) ctx.say && ctx.say({ fucile: 'il fucile a pompa. tocca dove vuoi colpire · ARMA per cambiare', pistola: 'la pistola. tocca dove vuoi sparare · ARMA per cambiare', katana: 'la katana. taglia gli arti di netto · tocca per colpire', revolver: 'il revolver. sei colpi pesanti: uno in testa basta', piccone: 'il piccone. spacca teste, muri, televisori', mitra: 'il mitra. tieni il dito giù: trenta colpi a raffica', carabina: 'la carabina. un colpo trapassa più corpi', mazza: 'la mazza. lenta, pesantissima: sfonda i muri in un colpo', lanciagranate: 'il lanciagranate. scoppiano dove toccano. non tirarle ai piedi' }[nome]);
     else ctx.say && ctx.say({ fucile: 'il fucile a pompa. due colpi, una pompata fra l\'uno e l\'altro, poi si ricarica (R). 1 2 3 per cambiare arma', pistola: 'la pistola. otto colpi, poi il caricatore (R). 1 2 3 per cambiare arma', katana: 'la katana. taglia gli arti di netto. 1 2 3 per cambiare arma', revolver: 'il revolver. sei colpi, pesanti: uno in testa basta. R per ricaricare, 4 per prenderlo', piccone: 'il piccone. spacca teste, muri, televisori. 5 per prenderlo', mitra: 'il mitra. tieni premuto: trenta colpi a raffica. 6 per prenderlo', carabina: 'la carabina col cannocchiale. un colpo trapassa più corpi; mira (tasto destro) per vedere lontano. 7 per prenderla', mazza: 'la mazza. lenta, pesantissima: sfonda i muri in un colpo. 8 per prenderla', lanciagranate: 'il lanciagranate. sei granate: scoppiano dove toccano e aprono i muri. non tirarle ai piedi. 9 per prenderlo' }[nome]);
     A.arma = null; A.impugna(nome);
   };
+  A.segrete = () => { for (const n in SEGRETE) if (tua(n)) { A.armi[n].presa = true; A.armi[n].colpi = A.armi[n].max; } };   // i giochi le ridanno a chi le ha gia' vinte
   const segno = () => { const h = $('hit'); h.style.opacity = 1; clearTimeout(h._t); h._t = setTimeout(() => { h.style.opacity = 0; }, 140); };
   const ray = new THREE.Raycaster();
   /* dove va il colpo: al centro dello sguardo o, col giroscopio, dove ha toccato il dito (A.punta) */
   const scarto = v => { const tf = Math.tan(THREE.MathUtils.degToRad(ctx.camera.fov) / 2); return v.set(A.punta ? A.punta.x * tf * ctx.camera.aspect : 0, A.punta ? A.punta.y * tf : 0, -1); };
   A.direzione = v => { ctx.camera.getWorldQuaternion(q); return scarto(v).normalize().applyQuaternion(q); };
-  function raggi(n, sx, sy, far, forzaBase, pen = 1) {
+  function raggi(n, sx, sy, far, forzaBase, pen = 1, zitto = false) {
     const S = A.stanza, bersagli = S.bersagli(), colpiti = new Map();
     ctx.camera.getWorldPosition(orig); ctx.camera.getWorldQuaternion(q);
     for (let k = 0; k < n; k++) {
@@ -733,7 +753,7 @@ export function armeria(ctx) {
           const chi = h.object.userData.nem || h.object.userData.bandito || h.object.uuid; if (corpi.has(chi)) continue;
           corpi.add(chi); colpiti.set(h.object.uuid, { m: h.object, p: h.point.clone(), d: avanti.clone(), forza: f }); f *= 0.75; if (corpi.size >= pen) break;
         }
-        if (hO && corpi.size < pen) { tmp.copy(hO.point); S.g.worldToLocal(tmp); S.impatto && S.impatto(tmp, hO, forzaBase * 0.8); }
+        if (hO && corpi.size < pen) { tmp.copy(hO.point); S.g.worldToLocal(tmp); !zitto && S.impatto && S.impatto(tmp, hO, forzaBase * 0.8); }
         continue;
       }
       let hN = ray.intersectObjects(bersagli, false)[0];
@@ -745,13 +765,13 @@ export function armeria(ctx) {
         if (best && (!hO || best.d < hO.distance)) { best.m.getWorldPosition(tmp); hN = { object: best.m, point: tmp.clone(), distance: best.d }; }
       }
       if (hN && (!hO || hN.distance < hO.distance)) { const m = hN.object, forza = Math.max(0.3, 1 - hN.distance / 26) * forzaBase, c = colpiti.get(m.uuid); colpiti.set(m.uuid, { m, p: hN.point.clone(), d: avanti.clone(), forza: (c ? c.forza : 0) + forza }); }
-      else if (hO) { tmp.copy(hO.point); S.g.worldToLocal(tmp); S.impatto && S.impatto(tmp, hO); }
+      else if (hO) { tmp.copy(hO.point); S.g.worldToLocal(tmp); !zitto && S.impatto && S.impatto(tmp, hO); }
     }
     return colpiti;
   }
   A.spara = () => {
     const S = A.stanza, a = A.arma;
-    if (!a || A.morto || !S) return;
+    if (!a || A.morto || !S) return; if (A.riposta) { A.riponi(false); A.grilletto = false; return; }
     if (A.mani && A.mani.occupate) return;   // le mani sono occupate: niente spari
     if (A.stato !== 'pronta') return;
     if (MISCHIA[a]) {
@@ -762,6 +782,8 @@ export function armeria(ctx) {
     const s = A.armi[a];
     if (s.colpi <= 0) { A.suono('vuoto'); A.ricarica(); return; }
     s.colpi--; A.stato = 'rinculo'; A.t = 0; A.rinculo = 1;
+    if (SEGRETE[a]) { sparaSegreta(a, S, s); return; }
+    luceSparo.color.setHex(0xffb060);
     lampo.visible = true; lampo.rotation.z = Math.random() * 6; luceSparo.intensity = a === 'fucile' || a === 'carabina' ? 16 : a === 'lanciagranate' ? 6 : 9;
     if (a === 'fucile') { A.suono('sparo'); ctx.viaggio.st.pitch = Math.min(1.3, ctx.viaggio.st.pitch + 0.05); }
     else if (a === 'revolver') { A.suono('sparo', 0.75); A.suono('pistola', 0.9); ctx.viaggio.st.pitch = Math.min(1.3, ctx.viaggio.st.pitch + 0.04); }
@@ -784,6 +806,25 @@ export function armeria(ctx) {
     S.sparo && S.sparo();
     A.hud();
   };
+  /* ---- le tre segrete ---- */
+  let FU = null, RA = null, tick = 0; const dardi = [], bW = new THREE.Vector3(), fW = new THREE.Vector3(), dW = new THREE.Vector3();
+  const radice = () => { let r = ctx.camera; while (r.parent) r = r.parent; return r; };
+  function sparaSegreta(a, S, s) {
+    modelli[a].updateWorldMatrix(true, false); bW.copy(modelli[a].userData.bocca).applyMatrix4(modelli[a].matrixWorld); A.direzione(dW); ctx.camera.getWorldPosition(fW); tick++;
+    const st = ctx.viaggio.st; A.apri = Math.min(1, (A.apri || 0) + .1); let colpiti;
+    if (a === 'balestra') {
+      A.suono('corda'); st.pitch = Math.min(1.3, st.pitch + .02); colpiti = raggi(1, .003, .003, 120, 7, 4);
+      rayG.set(fW, dW); rayG.far = 90; rayG.camera = ctx.camera; const h = rayG.intersectObjects(S.ostacoli, false)[0]; if (h) { const d = dardi.length < 14 ? NUOVE.dardo() : dardi.shift(); if (!d._l) { d._l = 1; d.traverse(o => { o.raycast = () => { }; }); } d.position.copy(h.point).addScaledVector(dW, .05); d.quaternion.setFromUnitVectors(tmp.set(0, 0, -1), dW); d.scale.setScalar(1.5); d.translateZ(-.12 + .34 * 1.5 - .02); radice().add(d); dardi.push(d); }
+    } else if (a === 'lanciafiamme') {
+      FU = FU || fiamme(radice(), hi); luceSparo.color.setHex(0xff7a28); luceSparo.intensity = 7 + Math.random() * 7; if (tick % 3 === 0) A.suono('fiamma', .8);
+      for (let i = 0; i < (hi ? 4 : 2); i++) { fW.copy(dW).multiplyScalar(13 + Math.random() * 5); fW.x += (Math.random() - .5) * 2.4; fW.y += (Math.random() - .5) * 2; fW.z += (Math.random() - .5) * 2.4; tmp.copy(bW).addScaledVector(dW, Math.random() * .5); FU.butta(tmp, fW, .42 + Math.random() * .4); }
+      if (tick % 2) { A.hud(); return; } colpiti = raggi(3, .24, .18, 8, .55, 1, true);
+    } else {
+      RA = RA || raggio(radice()); luceSparo.color.setHex(0xff2418); luceSparo.intensity = 9; if (tick % 2) A.suono('occhio', .8); st.pitch += (Math.random() - .5) * .003; rayG.set(fW, dW); rayG.far = 90; rayG.camera = ctx.camera; const h = rayG.intersectObjects(S.ostacoli, false)[0]; RA.tra(bW, h ? h.point : tmp.copy(fW).addScaledVector(dW, 90)); colpiti = raggi(1, .002, .002, 90, 1.5, 3, tick % 3 > 0);
+    }
+    colpiti.forEach(c => S.colpisci(c.m, c.p, c.d, c.forza)); if (colpiti.size) { segno(); if (tick % 4 === 0 || a === 'balestra') A.suono('carne', .7); } if (a !== 'lanciafiamme' || tick % 6 === 0) S.sparo && S.sparo(); A.hud();
+  }
+  const qA = {};
   function taglia() {
     // tanti raggi corti a ventaglio: cio' che tocca la lama si stacca
     const S = A.stanza; if (!S) return;
@@ -847,7 +888,7 @@ export function armeria(ctx) {
     A.stato = 'ricarica'; A.t = 0; A.inseriti = 0; A.pompato = false; A.hud();
   };
   A.danneggia = (d) => {
-    if (A.morto) return;
+    if (A.morto || (A.stanza && A.stanza.pace)) return;   // nel museo non ti fa male niente
     d *= 0.6;   // piu' vita: ogni colpo toglie il 40% in meno (la barra resta in %)
     A.vita -= d; A.ultimoDanno = performance.now() / 1000; A.suono('colpito');
     $('rosso').style.opacity = Math.min(1, 0.5 + d / 30);
@@ -860,11 +901,11 @@ export function armeria(ctx) {
   let yaw0 = 0, pit0 = 0, lagX = 0, lagY = 0;
   const caricVecchio = modelli.pistola.userData.caric;
   A.update = (t, dt) => {
-    if (granate.length) aggiornaGranate(Math.min(dt, 0.05));
+    if (granate.length) aggiornaGranate(Math.min(dt, 0.05)); FU && FU.update(dt); RA && RA.update(dt);
     if (A.mani) A.mani.update(t, dt);
     if (!A.visibile) return;
     const a = A.arma;
-    vm.visible = !!a && !A.morto && !(A.mani && A.mani.occupate); tastiT.style.display = a && telefono && !nuovi ? 'flex' : 'none';
+    vm.visible = !!a && !A.morto && !A.riposta && !(A.mani && A.mani.occupate); tastiT.style.display = a && telefono && !nuovi ? 'flex' : 'none';
     $('mirino').style.display = a && !MISCHIA[a] ? 'block' : 'none'; $('colpi').style.display = a ? 'flex' : 'none';
     if (a) {
       const st = ctx.viaggio.st, K = st.keys, M = modelli[a], s = A.armi[a];
@@ -967,6 +1008,7 @@ export function armeria(ctx) {
           if (k >= 1) { A.stato = 'pronta'; scia.visible = false; }
         }
       }
+      if (M.userData.anima) { qA.t = t; qA.dt = dt; qA.stato = A.stato; qA.tempo = A.t; qA.colpi = s.colpi; qA.max = s.max; qA.ric = GEN[a].ric; qA.spara = A.stato === 'rinculo' || (A.grilletto && s.colpi > 0 && A.stato === 'pronta'); M.userData.anima(qA); }
       const B = BASE[a];
       // LA MIRA: tasto destro (o C, o MIRA sul telefono). L'arma sale al centro, la vista si stringe, il mouse rallenta
       const vuole = A.miraSu && !MISCHIA[a] && A.stato !== 'ricarica' ? 1 : 0;
@@ -977,12 +1019,12 @@ export function armeria(ctx) {
       A.apri = Math.max(0, (A.apri || 0) - dt * 2.2);
       const mm = A.mira, cX = B.x * (1 - mm * 0.97), cY = B.y + mm * ((MIRINO[a] ?? B.y + .085) - B.y);
       $('mirino').style.transform = `scale(${(0.55 + (1 - mm) * 0.45 + (mv > 0.1 ? 0.35 : 0) + (A.apri || 0) * 0.6).toFixed(3)})`;
-      const kR = a === 'fucile' || a === 'carabina' ? 1 : a === 'mitra' ? 0.35 : a === 'lanciagranate' ? 0.8 : 0.5;
+      const kR = a === 'lanciafiamme' || a === 'occhio' ? .10 : a === 'fucile' || a === 'carabina' ? 1 : a === 'mitra' ? 0.35 : a === 'lanciagranate' ? 0.8 : 0.5;
       prese[a].userData.premi(rc);
       if (a !== 'fucile' && appoggi[a]) { const ap = appoggi[a], D = a === 'pistola' ? 1.35 : a === 'revolver' ? 1.75 : GEN[a] ? GEN[a].ric : 0, sm = THREE.MathUtils.smoothstep, k = A.stato === 'ricarica' && D ? sm(A.t, D * .08, D * .30) - sm(A.t, D * .62, D * .86) : A.stato === 'ciclo' ? 0 : 0; ap.position.copy(ap.userData.p0); ap.position.y -= .20 * k; ap.position.z += .05 * k; ap.position.x -= .04 * k; }   // la sinistra va a prendere il caricatore e torna
       const proporzione=Math.min(1,ctx.camera.aspect*1.42);
       vm.position.set(cX*proporzione + (Math.sin(A.bob) * bA - lagX * 0.08) * (1 - mm * 0.7) + avX, cY + (Math.abs(Math.cos(A.bob)) * bA * 0.8 - lagY * 0.06) * (1 - mm * 0.7) + giu, B.z - .16*(1-proporzione) + mm * (a === 'carabina' ? 0.1 : a === 'pistola' || a === 'revolver' ? -0.05 : -0.12) + rc * 0.1 * kR);
-      vm.rotation.set(rc * (a === 'fucile' || a === 'carabina' ? 0.24 : a === 'mitra' ? 0.08 : 0.35) + rotX + lagY * 0.3, rotY + lagX * 0.4 + (a==='fucile'?.145*(1-mm)*proporzione:0), rotZ + Math.sin(A.bob * 0.5) * bA * 2);
+      vm.rotation.set(rc * (a === 'lanciafiamme' || a === 'occhio' ? .02 : a === 'balestra' ? .10 : a === 'fucile' || a === 'carabina' ? 0.24 : a === 'mitra' ? 0.08 : 0.35) + rotX + lagY * 0.3, rotY + lagX * 0.4 + (a==='fucile'?.145*(1-mm)*proporzione:0), rotZ + Math.sin(A.bob * 0.5) * bA * 2);
       if (nuovi) {   // l'arma si gira verso il punto toccato, e poi torna
         const p = A.punta, k = Math.min(1, dt * (p ? 26 : 7)); A.pX = (A.pX || 0) + ((p ? p.x : 0) - (A.pX || 0)) * k; A.pY = (A.pY || 0) + ((p ? p.y : 0) - (A.pY || 0)) * k;
         if (Math.abs(A.pX) + Math.abs(A.pY) > .004) { vm.rotation.y -= A.pX * .55; vm.rotation.x += A.pY * .34; vm.position.x += A.pX * .05; vm.position.y += A.pY * .03; }
@@ -993,9 +1035,9 @@ export function armeria(ctx) {
         appoggi[a]?.userData.segui(lenteA);
       }
       if (a === 'carabina') { const cieco = mm > 0.85; M.visible = !cieco; $('mirino').style.display = cieco ? 'none' : 'block'; mirinoC.style.display = cieco ? 'block' : 'none'; } else mirinoC.style.display = 'none';
-      lampo.visible = A.rinculo > 0.85 && !MISCHIA[a]; luceSparo.intensity *= 0.55;
+      lampo.visible = A.rinculo > 0.85 && !MISCHIA[a] && !SEGRETE[a]; luceSparo.intensity *= 0.55;
       const S = A.stanza;
-      if (S && A.rinculo > 0.4 && !MISCHIA[a]) { lampo.getWorldPosition(tmp); S.g.worldToLocal(tmp); S.effetti.emetti(tmp, new THREE.Vector3(0, 0.6, 0), 1, 0.5, COLORI.FUMO, 0.3); }
+      if (S && A.rinculo > 0.4 && !MISCHIA[a] && !SEGRETE[a]) { lampo.getWorldPosition(tmp); S.g.worldToLocal(tmp); S.effetti.emetti(tmp, new THREE.Vector3(0, 0.6, 0), 1, 0.5, COLORI.FUMO, 0.3); }
     }
     if (!A.morto && A.vita < 100 && performance.now() / 1000 - A.ultimoDanno > 4) { A.vita = Math.min(100, A.vita + dt * 22); A.hud(); }   // 4 secondi senza colpi: si ricarica
     const ro = $('rosso'); ro.style.opacity = Math.max(+ro.style.opacity - dt * 1.2, (100 - A.vita) / 220);

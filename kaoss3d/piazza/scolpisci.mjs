@@ -9,7 +9,7 @@
    e scrive kaoss3d/piazza/creature.bin (lo legge creature.js).
    Per ogni punto: posizione, normale, materia, buio (quanto la luce
    non ci arriva), quanto segue la testa.
-   Materie: 0 pelo · 1 carne · 2 osso · 3 occhio · 4 dentro l'orecchio · 5 stoffa
+   Materie: 0 pelo · 1 carne · 2 osso · 3 occhio · 4 dentro l'orecchio · 5 stoffa · 6 bava · 7 guscio · 8 berretto
    ========================================================= */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -163,8 +163,32 @@ function ragno() {
   s.pelle = (x, y, z, d) => abs(d) < .05 ? .005 * rum(x * 32, y * 32, z * 22) + .003 * rum(x * 90, y * 90, z * 90) : 0; return s;
 }
 
+/* LA LUMACA COL BERRETTO: il guscio rosso a spirale, il corpo verde scuro, la faccia da vecchio, la coppola di traverso */
+function lumaca() {
+  const s = scultura(); s.ao = .07;
+  // il piede: largo, coi bordi che si arricciano; la coda si assottiglia
+  s.piu(S.e([0, .045, -.05], [.135, .055, .40]), .03, 6).piu(S.c([0, .05, -.30], [0, .018, -.60], .070, .012), .06, 6).piu(S.e([0, .050, .24], [.115, .055, .17]), .06, 6);
+  for (const k of [-1, 1]) for (let i = 0; i < 13; i++) { const z = -.40 + i * .062, w = .118 + .022 * sin(i * 1.9 + k) - max(0, abs(i - 6) - 3) * .017; s.piu(S.e([k * w, .020 + .010 * sin(i * 2.3), z], [.030, .016, .030]), .022, 6); }
+  // il collo che si alza, la testa, le guance che cadono
+  s.piu(S.c([0, .10, .14], [0, .24, .345], .105, .074), .09, 6, .35).piu(S.c([0, .22, .33], [0, .335, .425], .072, .068), .05, 6, .8); s.testa = 1;
+  s.piu(S.e([0, .335, .445], [.066, .070, .074]), .04, 6).piu(S.e([0, .295, .495], [.046, .036, .040]), .025, 6);
+  for (const k of [-1, 1]) { s.piu(S.e([k * .044, .290, .470], [.027, .042, .036], [.2, 0, k * .2]), .02, 6).piu(S.e([k * .030, .352, .497], [.022, .011, .016], [0, 0, k * -.35]), .014, 6); s.meno(S.e([k * .027, .337, .512], [.013, .009, .012]), .008); s.piu(S.e([k * .026, .337, .503], [.0085, .0085, .0085]), .001, 3); }
+  s.piu(S.e([0, .325, .520], [.015, .020, .020]), .012, 6); s.meno(S.e([0, .280, .525], [.030, .0085, .030], [.25, 0, 0]), .006, 1); for (let i = 0; i < 5; i++) s.piu(S.c([(i - 2) * .0095, .289, .519 - abs(i - 2) * .003], [(i - 2) * .0095, .279, .521 - abs(i - 2) * .003], .0040, .0028), .001, 2);
+  // la barba di carne, i tentacoli corti, i peduncoli lunghi con gli occhi in cima
+  for (let i = 0; i < 7; i++) { const a = (i - 3) * .017; s.piu(S.c([a, .264, .492 - abs(i - 3) * .006], [a * 1.5, .195 + .016 * (i % 3), .498 - abs(i - 3) * .010], .0088, .0030), .008, 6); }
+  for (const k of [-1, 1]) { s.piu(S.c([k * .040, .300, .505], [k * .066, .272, .575], .011, .007), .010, 6).piu(S.c([k * .046, .375, .435], [k * .088, .485, .462], .017, .0115), .016, 6).piu(S.c([k * .088, .485, .462], [k * .118, .590, .515], .0115, .0095), .006, 6).piu(S.e([k * .119, .598, .519], [.0195, .0195, .0195]), .006, 6).piu(S.e([k * .121, .601, .530], [.0140, .0140, .0140]), .001, 3); }
+  // la coppola: la cupola schiacciata, il bordo, la visiera, il bottone
+  { const g = [.16, 0, .20], c = [.006, .408, .430]; s.piu(S.e(c, [.084, .029, .090], g), .004, 8).piu(S.e([c[0] - .010, c[1] + .010, c[2] - .012], [.070, .031, .070], g), .02, 8).piu(S.e([c[0] + .004, c[1] - .020, c[2] + .084], [.056, .0085, .044], [.38, 0, .16]), .010, 8).piu(S.e([c[0] - .010, c[1] + .043, c[2] - .014], [.0085, .006, .0085]), .003, 8); for (let i = 0; i < 6; i++) { const a = i * 1.047; s.meno(S.c([c[0] - .010, c[1] + .046, c[2] - .012], [c[0] + cos(a) * .080, c[1] + .010, c[2] + sin(a) * .086], .0030), .006); } }
+  s.testa = 0;
+  // il guscio: un tubo che gira su se stesso e cresce, un po' storto
+  { const G = 2.75 * 2 * PI, N = 74, c = [0, .345, -.115]; let a0 = null; for (let i = 0; i <= N; i++) { const t = i / N, a = t * G, r = .012 * Math.exp(a * .172), q = r * .56, an = -a + G - 1.95, P = [c[0] + .075 - .075 * t * t * 1.0, c[1] + cos(an) * r * .98, c[2] + sin(an) * r]; if (a0) s.piu(S.c(a0[0], P, a0[1], q * 1.04 + .010), .010, 7); a0 = [P, q * 1.04 + .010]; } s.piu(S.e([.0, .345, -.115], [.088, .125, .125]), .03, 7); s.meno(S.e([0, .165, .115], [.085, .075, .060], [.6, 0, 0]), .02, 1); }
+  // sul guscio e' cresciuto qualcosa: chiodi, denti
+  for (let i = 0; i < 7; i++) { const a = -.9 + i * .42, r = .232 + .008 * sin(i * 3); s.piu(S.c([.012 * sin(i * 4), .345 + cos(a) * r, -.115 - sin(a) * r], [.020 * sin(i * 4), .345 + cos(a) * (r + .036 + .02 * (i % 2)), -.115 - sin(a) * (r + .036 + .02 * (i % 2))], .0125, .0022), .008, 2); }
+  s.pelle = (x, y, z, d) => { if (abs(d) > .03) return 0; const sg = hypot(y - .345, z + .115); if (y > .13 && z < .115 && sg < .30) { const a = Math.atan2(z + .115, y - .345); return .0030 * sin(a * 46 + rum(x * 20, y * 20, z * 20) * 2) * lim(sg * 7, 0, 1) + .0022 * rum(x * 70, y * 70, z * 70); } if (y > .392 && abs(x) < .1) return .0010 * rum(x * 260, y * 260, z * 260); const c = rum(x * 95, y * 60, z * 60); return .0032 * abs(c) + .0018 * rum(x * 190, y * 120, z * 190); }; return s;
+}
+
 /* ognuno nel suo filo di lavoro, tre alla volta. Il terzo argomento (facoltativo) rifa' solo alcuni: coniglio,ragno */
-const LAVORI = { colosso: [colosso, .0115, 30000], colosso0: [colosso, .016, 11000, .03], abitante: [abitante, .010, 11000], coniglio: [coniglio, .0042, 9000], coniglio0: [coniglio, .0062, 2200, .03], abitante0: [abitante, .014, 3000, .03], ragno: [ragno, .0052, 5000], ragno0: [ragno, .009, 1100, .04] };
+const LAVORI = { colosso: [colosso, .0115, 30000], colosso0: [colosso, .016, 11000, .03], abitante: [abitante, .010, 11000], coniglio: [coniglio, .0042, 9000], coniglio0: [coniglio, .0062, 2200, .03], abitante0: [abitante, .014, 3000, .03], ragno: [ragno, .0052, 5000], ragno0: [ragno, .009, 1100, .04], lumaca: [lumaca, .0050, 12000], lumaca0: [lumaca, .0085, 2600, .03] };
 const QUI = dirname(fileURLToPath(import.meta.url)), FILE = join(QUI, 'creature.bin'), pad = b => Buffer.concat([b, Buffer.alloc((4 - b.length % 4) % 4, 32)]), B = a => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
 if (!isMainThread) { const [f, ...o] = LAVORI[workerData]; parentPort.postMessage(leva(workerData, f(), ...o)); }
 else {

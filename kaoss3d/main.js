@@ -12,15 +12,15 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Q, cacheTexture, ambito, registraCottura, registro } from '../stanza/tex.js';
 import { fontsReady } from '../stanza/graffiti.js';
 import { KAOSS } from '../stanza/dati.js';
-import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=3';
-import { buildPiazza, Y as CORR_Y } from './piazza.js?v=1';
+import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=4';
+import { buildPiazza, Y as CORR_Y } from './piazza.js?v=2';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js?v=4';
-import { creaComandi } from './comandi.js?v=1';
+import { creaComandi } from './comandi.js?v=2';
 import { createSentinella } from './sentinella.js';
 import { creaSuoni } from './suoni.js?v=4';
 import { creaMix } from './mix.js';
-import { creaMenu } from './menu.js?v=9';
+import { creaMenu } from './menu.js?v=10';
 import { creaCorpo } from './corpo.js?v=3';
 
 const $ = id => document.getElementById(id);
@@ -114,7 +114,7 @@ async function build() {
   function preparaRadio() {
     if (!aperturaRadio) aperturaRadio = (async () => {
       const [stanza, { buildLights }, { buildNotte, SUN_FROM }, { buildSala }] = await Promise.all([
-        import('../stanza/room.js'), import('../stanza/luce.js'), import('./notte.js'), import('./sala.js?v=2')
+        import('../stanza/room.js'), import('../stanza/luce.js'), import('./notte.js'), import('./sala.js?v=3')
       ]);
       animateCurtain = stanza.animateCurtain;
       const radio = new THREE.Group();
@@ -150,7 +150,7 @@ async function build() {
     if (!aperturaLive) aperturaLive = (async () => {
       ambito(chiaveTex('live'));
       let c = null;
-      try { c = await (await import('./live3d.js?v=2')).buildLive3D(scene, ctx); }
+      try { c = await (await import('./live3d.js?v=3')).buildLive3D(scene, ctx); }
       catch (e) { console.warn('stanza del live in Blender non caricata:', e); c = buildCantina(scene, ctx); }
       c.group.visible = false;
       limitaLuci(c.group, 6);
@@ -199,18 +199,18 @@ async function build() {
   }
   if(COTTURA||direttaIniziale!=='fuori'){
     status('la piazza…');await tick();await preparaAtrio();
-  }else import('./notte04/notte.js?v=7').catch(()=>{});
+  }else import('./notte04/notte.js?v=8').catch(()=>{});
   const MODULI = {
-    visual: { zona: 'cinema', file: './cinema3d.js?v=2', fn: 'buildCinema', nome: 'il cinema' },
-    chi: { zona: 'cucina', file: './cucina3d.js?v=2', fn: 'buildCucina', nome: 'la cucina' },
-    cosmo: { zona: 'cameretta', file: './cameretta3d.js?v=4', fn: 'buildCameretta', nome: 'la cameretta' },
-    codice: { zona: 'hotel', file: './hotel.js?v=10', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
+    visual: { zona: 'cinema', file: './cinema3d.js?v=3', fn: 'buildCinema', nome: 'il cinema' },
+    chi: { zona: 'cucina', file: './cucina3d.js?v=3', fn: 'buildCucina', nome: 'la cucina' },
+    cosmo: { zona: 'cameretta', file: './cameretta3d.js?v=5', fn: 'buildCameretta', nome: 'la cameretta' },
+    codice: { zona: 'hotel', file: './hotel.js?v=11', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js?v=3', fn: 'buildAscensore', nome: 'l\'ascensore' },
-    gioco1: { zona: 'gioco1', file: './gioco1.js?v=8', fn: 'buildGioco1', nome: 'il fanciullo' },
-    gioco2: { zona: 'gioco2', file: './gioco2.js?v=12', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
-    illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=2', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
-    fuori: { zona: 'fuori', file: './notte04/notte.js?v=7', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
-    metro: { zona: 'metro', file: './metro3d.js?v=5', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
+    gioco1: { zona: 'gioco1', file: './gioco1.js?v=9', fn: 'buildGioco1', nome: 'il fanciullo' },
+    gioco2: { zona: 'gioco2', file: './gioco2.js?v=13', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
+    illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=3', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
+    fuori: { zona: 'fuori', file: './notte04/notte.js?v=8', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
+    metro: { zona: 'metro', file: './metro3d.js?v=6', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
   };
   const zona = () => {
     if (viaggio.st.fuori && viaggio.st.fuori()) return 'fuori';   // sui tetti della citta' si sale fino all'altezza di altre stanze: finche' non ti porta via una porta, sei fuori
@@ -421,6 +421,7 @@ async function build() {
     canStand: freeSpot,
     onTap(x, y, type) {
       const p = pick(x, y);
+      if (type === 'mouse' && ovunque && ovunque.zittisci(p)) return;   // con l'arma in mano il clic spara (ovunque.js)
       // col dito e un'arma in mano: toccare lo schermo e' attaccare (tranne quando tocchi una cosa da usare, da vicino)
       if (type !== 'mouse' && ctx.sparaTocco && !(p && p.it && camera.position.distanceTo(p.punto) < 4) && ctx.sparaTocco(x, y)) return;
       if (!p) return;
@@ -454,12 +455,14 @@ async function build() {
     return best;
   }
   const usaCosa = it => { suoni.evento('tocco'); const f = it.action || it.onArrive; if (f) f(); };
-  ctx.avviso = avviso;
+  ctx.avviso = avviso; let ovunque = null;
   if (touch) creaComandi(ctx, {
     viaggio, dom: renderer.domElement, camera, zona, davanti, usa: usaCosa,
     coperto: () => !$('entra').hidden || !$('loading').hidden || !!(window.Attesa && window.Attesa.aperta),
     tocca: (x, y) => { const p = zonaOra === 'fuori' ? null : pick(x, y); if (!p || !p.it) return false; if (!p.it.view || camera.position.distanceTo(p.punto) < 4) { usaCosa(p.it); return true; } return false; }
   });
+  /* LE ARMI IN TUTTO IL MUSEO (kaoss3d/ovunque.js): arrivano quando la prima stanza e' gia' in piedi */
+  if (!COTTURA) setTimeout(function su() { if (ctx.caricando > 0 || !zonaOra) { setTimeout(su, 600); return; } import('./ovunque.js?v=1').then(m => { ovunque = ctx.ovunque = m.creaOvunque(ctx, { scene, camera, renderer, zona, touch, stanza: q => STANZE[q] && STANZE[q].obj, puntata: () => { const r = renderer.domElement.getBoundingClientRect(); return pick(r.left + r.width / 2, r.top + r.height / 2); } }); ovunque.entra(zonaOra); }).catch(e => console.warn('armi', e)); }, 1500);
   // si parte nel corridoio, l'atrio del museo: Radio KaOsS e' una delle sue stanze
   const start = corridoio?.entry || {pos:[0,CORR_Y+1.6,.6],look:[0,CORR_Y+1.45,-12]};
   viaggio.place(start.pos, Math.atan2(-(start.look[0] - start.pos[0]), -(start.look[2] - start.pos[2])), -0.05);
@@ -776,7 +779,9 @@ async function build() {
       for (const id in STANZE) if (STANZE[id].obj) STANZE[id].obj.group.visible = id === z;
       // la stanza che si lascia e quella in cui si entra lo sanno (nebbia, dialoghi, HUD)
       if (prima && STANZE[prima] && STANZE[prima].obj && STANZE[prima].obj.attiva) STANZE[prima].obj.attiva(false);
+      if (ovunque) ovunque.esci();
       if (STANZE[z].obj && STANZE[z].obj.attiva) STANZE[z].obj.attiva(true);
+      if (ovunque) ovunque.entra(z);
       if (STANZE[z].obj && z !== 'sala') precompila();
       if (z === 'fuori' && mobile && !COTTURA) liberaAltrove(STANZE[z].obj.group);
       mix.aria({ metro: 0.32, fuori: 0.22, fogne: 0.34, cinema: 0.26, mostra: 0.24, corridoio: 0.2, hotel: 0.2, cucina: 0.1, ascensore: 0.08, gioco2: 0.12 }[z] ?? 0.15);
@@ -786,6 +791,7 @@ async function build() {
     }
     const qui = STANZE[z].obj;
     if (qui) qui.update(t, dt, camera, renderer); else sala?.update(t, dt, camera, renderer);
+    if (ovunque) ovunque.update(t, dt);
     tremaC(t, dt);
     if (!COTTURA) suoni.update(dt, (qui && qui.ambiente) || z, qui && qui.suono, camera, !!viaggio.st.trip);
     if (sentinella) sentinella.update(t, dt);

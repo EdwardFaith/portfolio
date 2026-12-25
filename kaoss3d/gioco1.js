@@ -1,5 +1,5 @@
 import { ingombri, pianta } from './percorso.js?v=1';
-import { presaArma } from './guanto.js?v=5';
+import { manoArma } from './guanto.js?v=6';
 /* =========================================================
    GIOCO 1 — IL FANCIULLO (bottone 1 dell'ascensore).
    Due posti nello stesso modulo, lontani tra loro (si accende solo
@@ -28,9 +28,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn, ceilingTextures, floorTextures, wallTextures } from '../stanza/tex.js';
 import { panel, scrawl, FONT } from '../stanza/graffiti.js';
-import { muroCurato } from './corridoio.js?v=10';
-import { ragno, mantelloCasa } from './ragno.js?v=3';
-import { coniglio } from './coniglio.js';
+import { muroCurato } from './corridoio.js?v=11';
+import { ragno, mantelloCasa } from './ragno.js?v=4';
+import { coniglio } from './coniglio.js?v=2';
+import { sblocca } from './arsenale.js?v=1';
 import { teatro, scenografia } from './filo-oro.js?v=2';
 
 export const Y = -280;
@@ -170,7 +171,7 @@ function pistolaAcqua() {
   const tappo = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.022, 12), giallo); tappo.position.set(0, 0.155, 0.025); g.add(tappo);
   const acqua = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.027, 0.088, 20), acquaM); acqua.geometry.translate(0, 0.044, 0); acqua.position.set(0, 0.031, 0.025); g.add(acqua);
   const attacco = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.012, 20), arancio); attacco.position.set(0, 0.028, 0.025); g.add(attacco);
-  const guanto=presaArma(g,0,-.079,.073,'grilletto');
+  const guanto=manoArma(g,0,-.079,.073,'grilletto');
   guanto.rotation.x=-.28;
   g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.renderOrder = 10; } });
   return { g, ugello, guanto, livello(k) { acqua.scale.y = Math.max(0.02, k); } };
@@ -195,7 +196,7 @@ function spada() {
   const imp = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.13, 12), cuoio); imp.position.y = 0.02; g.add(imp);
   for (let i = 0; i < 7; i++) { const f2 = new THREE.Mesh(new THREE.TorusGeometry(0.0175, 0.003, 5, 14), cuoio); f2.rotation.x = Math.PI / 2; f2.position.y = -0.035 + i * 0.018; g.add(f2); }
   const pomolo = new THREE.Mesh(new THREE.SphereGeometry(0.024, 14, 10), ottone); pomolo.position.y = -0.055; g.add(pomolo);
-  g.userData.guanto=presaArma(g,0,.022,0,'stretta',-1);
+  g.userData.guanto=manoArma(g,0,.022,0,'stretta',-1);
   g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.renderOrder = 10; } });
   return g;
 }
@@ -704,7 +705,7 @@ export async function buildGioco1(scene, ctx) {
       if(arm.trap || passaggio || Math.hypot(camL.x-CX-gemma.position.x,camL.z-gemma.position.z)>1.05) continue;
       gemma.visible=false; raccolti++; arm.acqua=1; arm.vuota=false;
       arm.getto=4; pulisciTele(); tregua=Math.max(tregua,1.3);
-      for(const q of ragniC)if(Math.hypot(camL.x-CX-q.s.g.position.x,camL.z-q.s.g.position.z)<6){
+      for(const q of ragniC)if(q.s.g.visible&&Math.hypot(camL.x-CX-q.s.g.position.x,camL.z-q.s.g.position.z)<6){
         q.stato='paura';q.paura=3;q.ferma=0;
       }
       if(raccolti===frammenti.length) {scudo=true; say('Filo d’oro completo · sei protetto da una cattura');}
@@ -712,7 +713,7 @@ export async function buildGioco1(scene, ctx) {
       prossimoHud=0;
     }
     prossimoHud-=dt; if(prossimoHud>0) return; prossimoHud=.1;
-    const pericolo=ragniC.some(q=>q.stato==='caccia'||q.stato==='allerta');
+    const pericolo=ragniC.some(q=>q.s.g.visible&&(q.stato==='caccia'||q.stato==='allerta'));
     hud.dataset.caccia=arm.trap||pericolo?'1':'0';
     acquaF.style.transform='scaleX('+arm.acqua+')';
     const [viaX,viaZ]=percorso.direzione(camL.x-CX,camL.z);
@@ -768,8 +769,8 @@ export async function buildGioco1(scene, ctx) {
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(tp => tAcqua.addEventListener(tp, e => { e.stopPropagation(); arm.spruzzo = false; tAcqua.style.background = 'rgba(255,255,255,.08)'; }));
   tSpada.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); fendente(); tSpada.style.background = 'rgba(255,255,255,.3)'; setTimeout(() => { tSpada.style.background = 'rgba(255,255,255,.08)'; }, 150); });
   if (ctx.comandi) {   // sul telefono: il tasto grande spruzza (tenuto, e trascinandolo si mira), quello accanto taglia
-    ctx.comandi.metti('acqua', { zona: 'gioco1', nome: 'acqua', posto: 'grande', guarda: true, classe: 'azzurro', su: () => { arm.spruzzo = true; }, giu: () => { arm.spruzzo = false; }, mostra: attivo, carica: () => arm.vuota ? 1 - arm.acqua : 0 });
-    ctx.comandi.metti('spada', { zona: 'gioco1', nome: 'spada', icona: 'lama', posto: 'accanto', su: () => fendente(), mostra: attivo });
+    ctx.comandi.metti('acqua', { zona: 'gioco1', nome: 'acqua', posto: 'grande', guarda: true, classe: 'azzurro', su: () => { arm.spruzzo = true; }, giu: () => { arm.spruzzo = false; }, mostra: () => attivo() && !armato(), carica: () => arm.vuota ? 1 - arm.acqua : 0 });
+    ctx.comandi.metti('spada', { zona: 'gioco1', nome: 'spada', icona: 'lama', posto: 'accanto', su: () => fendente(), mostra: () => attivo() && !armato() });
   }
   // sul computer: il tasto sinistro (tenuto) spruzza, il destro o lo spazio danno il fendente
   addEventListener('mousedown', e => { if (!attivo() || !document.pointerLockElement) return; if (e.button === 0) arm.spruzzo = true; if (e.button === 2) fendente(); });
@@ -789,8 +790,9 @@ export async function buildGioco1(scene, ctx) {
       s.connect(f); f.connect(gn); gn.connect(ctx.listener.getInput()); s.start();
     } catch (e) { }
   }
+  const armato = () => !!(ctx.ovunque && ctx.ovunque.armato);   // con un'arma del museo in mano acqua e spada aspettano (ovunque.js)
   function fendente() {
-    if (!attivo() || arm.trap || arm.spadaCd > 0) return;
+    if (armato() || !attivo() || arm.trap || arm.spadaCd > 0) return;
     arm.spadaT = 0; arm.spadaCd = 0.42; suono('taglio');
     // taglia le tele che sono a portata adesso: né troppo presto né troppo tardi
     tele.forEach(w => { if (w.morta) return; const d = w.m.position.distanceTo(camL); if (d > 0.2 && d < 2.7) { w.morta = true; w.k = 0; } });
@@ -889,7 +891,7 @@ export async function buildGioco1(scene, ctx) {
       const s = ragno(1900 + livello * 13 + i, 0.32 + r() * 0.26, mantello ??= mantelloCasa());
       let x, z, k = 0; do { x = CX + (r() - 0.5) * (W - 4); z = -hd + 2 + r() * (D - 12); k++; } while (k < 40 && !liberoCasa(x, z, 0.8));
       s.g.position.set(x - CX, 0, z); stanza.add(s.g);
-      ragniC.push({ s, stato: 'vaga', dir: r() * 6.28, meta: null, pausa: r() * 2, allerta: 0, perso: 0, vel: Math.min(3.3, 2.0 + livello * 0.12), sup: null, u: 0, v: 0, tela: 1.2 + r() * 2, ferma: 0, calmo: 0, paura: 0, bagnato: 0 });
+      s.g.userData.intoccabile = true; ragniC.push({ casa: [x - CX, z], s, stato: 'vaga', dir: r() * 6.28, meta: null, pausa: r() * 2, allerta: 0, perso: 0, vel: Math.min(3.3, 2.0 + livello * 0.12), sup: null, u: 0, v: 0, tela: 1.2 + r() * 2, ferma: 0, calmo: 0, paura: 0, bagnato: 0 });
     }
     semina();
     stanza.userData.animaOro = allestisci(stanza,tipo,M.col,tx,frammenti);
@@ -907,7 +909,7 @@ export async function buildGioco1(scene, ctx) {
   }
   function avanti() {
     if (!inCasa || passaggio || arm.trap) return; passaggio = true;
-    battito(() => { const s = nuovaStanza(); piazza(); say(`stanza ${livello} · ${NOMI[s.tipo]}`); passaggio = false; });
+    battito(() => { const s = nuovaStanza(); piazza(); if (livello >= 5) sblocca('occhio'); say(`stanza ${livello} · ${NOMI[s.tipo]}`); passaggio = false; });
   }
   // tornare indietro: dalla tana alle spalle si torna dal fanciullo (il record resta)
   function ritorno() {
@@ -962,7 +964,16 @@ export async function buildGioco1(scene, ctx) {
   let nebbia = null;
   // per le prove: lo stato dei ragni e la stanza (window.__stanze)
   window.__stanze = { get percorso(){return percorso?.strada},get camera(){return precedente},get frammenti() {return frammenti.map(o=>[CX+o.position.x,o.position.z]);}, get scudo(){return scudo;}, get ragni() { return ragniC.map(q => ({ stato: q.stato, x: +(q.s.g.position.x + CX).toFixed(1), z: +q.s.g.position.z.toFixed(1), dir: +q.dir.toFixed(2) })); }, get livello() { return livello; }, get inCasa() { return inCasa; }, muori: () => preso(), get arm() { return arm; }, get tele() { return tele.length; }, fendente: () => fendente(), provaTela: () => { const v = ctx.camera.getWorldDirection(new THREE.Vector3()); spara(null, camL.clone().addScaledVector(v, 8)); }, calma: () => ragniC.forEach(q => { q.calmo = 999; q.stato = 'vaga'; }), get ragniMuro() { return ragniC.filter(q => q.sup !== null).length; }, inizia: () => inizia(), avanti: () => avanti() };
+  /* per le armi (ovunque.js): i ragni, le tele in volo, e chi non si tocca */
+  B.g.userData.intoccabile = true;
+  const armiQui = {
+    get giro() { return inCasa ? livello : 0; },
+    prede: () => inCasa ? ragniC.map(q => q.preda = { g: q.s.g, r: Math.max(.45, q.s.s * 1.7), vita: 1.6, danno: 0, sangue: 'nero', dove: p => { g.localToWorld(p.copy(centroRagno(q))); return inCasa; }, muori() { q.torna = 24; q.stato = 'vaga'; q.ferma = 0; }, ahi() { if (q.stato !== 'caccia') { q.stato = 'allerta'; q.allerta = .2; } } }) : [],
+    volanti: () => tele.filter(w => !w.morta).map(w => w.preda ||= { r: .5, dove: p => { g.localToWorld(p.copy(w.m.position)); return !w.morta; }, spezza() { w.morta = true; w.k = 0; suono('taglio'); } }),
+    spavento() { if (inCasa) ragniC.forEach(q => { if (q.stato === 'vaga' && centroRagno(q).distanceTo(camL) < 12) { q.stato = 'allerta'; q.allerta = .7; } }); }
+  };
   const obj = {
+    ...armiQui, get giro() { return armiQui.giro; },
     Y, group: g, interact, nodes, entry,
     benvenuto: 'il fanciullo',
     // per i suoni: dove sei, quanto ti cacciano, quanto corrono vicino, quanto sei vicino a lui
@@ -1033,6 +1044,7 @@ export async function buildGioco1(scene, ctx) {
       // ---- la pistola ad acqua ----
       arm.getto=Math.max(0,arm.getto-dt);
       if (arm.acqua < 0.02) arm.vuota = true; else if (arm.acqua > 0.25) arm.vuota = false;
+      const ar = armato(); mano.visible = !ar; if (ar) arm.spruzzo = false;
       const spruzza = arm.spruzzo && !arm.vuota;
       if (spruzza) {
         arm.acqua = Math.max(0, arm.acqua - dt * (arm.getto>0?0:.22));
@@ -1109,6 +1121,7 @@ export async function buildGioco1(scene, ctx) {
 
       // ---- i ragni: sul pavimento o sui muri ----
       ragniC.forEach(q => {
+        if (q.preda && q.preda.morta) { if ((q.torna -= dt) > 0) return; q.preda.morta = 0; q.s.g.visible = true; if (q.sup !== null) stacca(q); q.s.g.position.set(q.casa[0], 0, q.casa[1]); q.stato = 'vaga'; q.meta = null; q.ferma = 0; q.calmo = 3; }   // ucciso: dopo un po' ne arriva un altro
         const c = centroRagno(q), dx = px - c.x, dz = pz - c.z, dh = Math.hypot(dx, dz), d3 = c.distanceTo(camL);
         const versoMe = Math.atan2(dx, dz);
         if (q.calmo > 0) q.calmo -= dt;

@@ -22,10 +22,11 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
 import { panel, scrawl, spray, FONT } from '../stanza/graffiti.js';
 import { chair, bottle, labelTex } from '../stanza/props.js';
-import { portaLive } from './cantina.js?v=3';
+import { portaLive } from './cantina.js?v=4';
+import { bestia } from './bestie.js?v=1';
 import { piazzaScritte, larghezza } from './scritte.js';
-import { coniglio } from './coniglio.js';
-import { buildLumache } from './lumache.js?v=2';
+import { coniglio } from './coniglio.js?v=2';
+import { buildLumache } from './lumache.js?v=3';
 import { entraNelCabinato } from './cabinato.js?v=2';
 import { creaGodkiller } from './cabinato-godkiller.js?v=1';
 
@@ -618,7 +619,7 @@ export async function buildHotel(scene, ctx) {
 
   /* ---------------- la lumaca ---------------- */
   const pedanaL = new THREE.Mesh(new RoundedBoxGeometry(4.2, 0.66, 1.25, 2, 0.03), new THREE.MeshStandardMaterial({ map: legnoScuro(3219), roughness: 0.6 })); pedanaL.position.set(-0.3, 0.33, -5.38); g.add(pedanaL);
-  const lu = lumacona(3220); lu.g.position.set(-0.2, 0.66, -5.42); lu.g.rotation.y = -0.28; lu.g.scale.setScalar(0.95); g.add(lu.g);
+  const lu = lumacona(3220); lu.g.position.set(-0.2, 0.66, -5.42); lu.g.rotation.y = -0.28; lu.g.scale.setScalar(0.95); g.add(lu.g); bestia(lu.g, { r: .85, alto: .75, y: .75, vita: 9, persona: true, sangue: 'bava', nome: 'la lumaca della reception' });
   // dove la bava tocca il bancone: li' c'e' la pozza lucida
   g.updateMatrixWorld(true);
   const fondoBava = g.worldToLocal(lu.testa.localToWorld(lu.filoC.getPointAt(1).clone()));

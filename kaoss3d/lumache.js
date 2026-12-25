@@ -6,6 +6,7 @@
    ========================================================= */
 import * as THREE from 'three';
 import { canvas, toTex, rng } from '../stanza/tex.js';
+import { bestia } from './bestie.js?v=1';
 
 /* la trama del guscio: x = lungo la spirale (dall'apice alla bocca), y = intorno al tubo.
    Le bande scure corrono lungo la spirale, le linee di crescita la attraversano */
@@ -86,6 +87,7 @@ export function snail(seed) {
     const pic = new THREE.Mesh(new THREE.CylinderGeometry(s * 0.012, s * 0.024, s * 0.12, 6), skin); pic.position.set(s * 0.82, s * 0.2, k * s * 0.05); pic.rotation.z = -1.25; pic.rotation.x = k * 0.3; g.add(pic);
   });
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  bestia(g, { r: s * .75, y: s * .4, sangue: 'bava', nome: 'lumaca' });
   return { g, body, stalks, s };
 }
 

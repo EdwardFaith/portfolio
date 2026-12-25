@@ -15,6 +15,7 @@
    ========================================================= */
 import * as THREE from 'three';
 import { canvas, toTex, rng } from '../stanza/tex.js';
+import { bestia } from './bestie.js?v=1';
 
 function pelo(seed) {
   const r = rng(seed), c = canvas(512, 512), f = c.getContext('2d');
@@ -122,6 +123,7 @@ export function topo(seed, s = 1) {
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
   const st = { alzato: 0, lavarsi: 0, prossimo: 2 + r() * 3, corsa: null, f: r() * 10 };
+  bestia(g, { r: .26 * s, y: .18 * s, vita: 2, nome: 'topo' });
   return {
     g, s,
     /* casa: dove sta di guardia; guarda: dove sta il visitatore (stesse coordinate di g); libero(x,z) */
