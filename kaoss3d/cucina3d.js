@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { buildCucina as cucinaVecchia, Y } from './cucina.js?v=8';
+import { buildCucina as cucinaVecchia, Y } from './cucina.js?v=9';
 export { Y };
 
 const CARTELLA = new URL('./cucina3d/', import.meta.url).href, VER = '?v=2';

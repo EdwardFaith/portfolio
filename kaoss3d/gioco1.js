@@ -28,7 +28,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn, ceilingTextures, floorTextures, wallTextures } from '../stanza/tex.js';
 import { FONT } from '../stanza/graffiti.js';
-import { coniglio } from './coniglio.js?v=2';
+import { coniglio } from './coniglio.js?v=3';
 import { sblocca, tua } from './arsenale.js?v=1';
 import { effetti } from './guerra.js';
 import { creaCasa, materia } from './stanze/casa.js?v=1';

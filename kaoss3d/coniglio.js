@@ -14,7 +14,7 @@
    ========================================================= */
 import * as THREE from 'three';
 import { canvas, toTex, rng } from '../stanza/tex.js';
-import { bestia } from './bestie.js?v=1';
+import { bestia } from './bestie.js?v=2';
 
 const MANTI = {
   agouti: { base: [96, 76, 58], scuro: [52, 40, 30], chiaro: [178, 158, 130], pancia: '#d8ccb8' },

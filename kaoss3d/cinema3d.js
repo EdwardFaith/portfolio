@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { buildCinema as cinemaVecchio, Y } from './cinema.js?v=8';
+import { buildCinema as cinemaVecchio, Y } from './cinema.js?v=9';
 export { Y };
 
 const CARTELLA = new URL('./cinema3d/', import.meta.url).href, VER = '?v=1';

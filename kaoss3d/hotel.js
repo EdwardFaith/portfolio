@@ -22,11 +22,11 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
 import { panel, scrawl, spray, FONT } from '../stanza/graffiti.js';
 import { chair, bottle, labelTex } from '../stanza/props.js';
-import { portaLive } from './cantina.js?v=4';
-import { bestia } from './bestie.js?v=1';
+import { portaLive } from './cantina.js?v=5';
+import { bestia } from './bestie.js?v=2';
 import { piazzaScritte, larghezza } from './scritte.js';
-import { coniglio } from './coniglio.js?v=2';
-import { buildLumache } from './lumache.js?v=3';
+import { coniglio } from './coniglio.js?v=3';
+import { buildLumache, lumacaGrande, pelleLumaca } from './lumache.js?v=4';
 import { entraNelCabinato } from './cabinato.js?v=2';
 import { creaGodkiller } from './cabinato-godkiller.js?v=1';
 
@@ -136,20 +136,6 @@ function legnoScuro(seed, w = 512, h = 512) {
   for (let i = 0; i < 18; i++) { f.fillStyle = 'rgba(200,190,170,.06)'; f.fillRect(r() * w, r() * h, 30 + r() * 80, 1 + r() * 2); }
   return toTex(c);
 }
-function pelleLumaca(seed) {   // pelle grinzosa e bagnata: rughe e pori
-  const r = rng(seed), c = cv(512, 512), f = c.getContext('2d');
-  f.fillStyle = '#7d705e'; f.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 900; i++) { const x = r() * 512, y = r() * 512, s = 4 + r() * 16; f.fillStyle = r() > 0.5 ? `rgba(160,146,122,${0.2 + r() * 0.3})` : `rgba(48,40,32,${0.2 + r() * 0.35})`; f.beginPath(); f.ellipse(x, y, s, s * (0.4 + r() * 0.5), r() * 3, 0, 7); f.fill(); }
-  f.strokeStyle = 'rgba(40,32,26,.5)'; f.lineWidth = 2;
-  for (let i = 0; i < 70; i++) { f.beginPath(); let x = r() * 512, y = r() * 512; f.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (r() - 0.5) * 50; y += (r() - 0.5) * 20; f.lineTo(x, y); } f.stroke(); }
-  return toTex(c);
-}
-function rilievoLumaca(seed) {
-  const r = rng(seed), c = cv(256, 256), f = c.getContext('2d');
-  f.fillStyle = '#808080'; f.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 700; i++) { const s = 2 + r() * 8; f.fillStyle = r() > 0.5 ? 'rgba(230,230,230,.5)' : 'rgba(20,20,20,.5)'; f.beginPath(); f.ellipse(r() * 256, r() * 256, s, s * 0.6, r() * 3, 0, 7); f.fill(); }
-  return toTex(c, false);
-}
 function acciaio(seed, w, h, base = '#7c7e82') {
   const r = rng(seed), c = cv(w, h), f = c.getContext('2d');
   f.fillStyle = base; f.fillRect(0, 0, w, h);
@@ -220,56 +206,10 @@ function inquieta(f, testo, x, y, size, ink, seed) {
 }
 
 /* ---------------- la lumaca della reception ----------------
-   Fatta come una lumaca vera, non come palline incollate:
-   · IL CORPO e' un pezzo solo: parte sottile dalla coda, si allarga
-     sotto il guscio (il piede, schiacciato e largo), poi sale in un
-     collo che si assottiglia e finisce nella testa. Niente giunture.
-   · LA PELLE ha i tubercoli: celle poligonali separate da solchi
-     (una trama di Voronoi, come sulle lumache vere), bagnata di bava
-     (clearcoat) e coi solchi in rilievo.
-   · IL GUSCIO e' una spirale logaritmica conica appoggiata sul
-     mantello, coi giri che si toccano, le linee di crescita in
-     rilievo e le bande; l'apertura sta dentro il mantello.
-   · LA TESTA ha due tentacoli lunghi con gli occhi in punta (ti
-     seguono, e ogni tanto si ritirano dentro), due corti sotto, la
-     bocca con i lobi, e un filo di bava che cola sul bancone. */
-function tubercoli(seed, W, Hh) {   // la pelle: colore e rilievo dalla stessa trama
-  const r = rng(seed);
-  const cC = cv(W, Hh), cB = cv(W, Hh);
-  const fC = cC.getContext('2d'), fB = cB.getContext('2d');
-  const w = cC.width, h = cC.height;
-  if (!cC.__finto && !cB.__finto && fC && fC.createImageData && w > 4) {
-    const GX = Math.max(8, Math.round(w / 15)), GY = Math.max(4, Math.round(h / 15)), cw = w / GX, ch = h / GY;
-    const pts = [];
-    for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) pts.push([(i + 0.15 + r() * 0.7) * cw, (j + 0.15 + r() * 0.7) * ch, r()]);
-    const imC = fC.createImageData(w, h), imB = fB.createImageData(w, h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const gi = Math.floor(x / cw), gj = Math.floor(y / ch);
-      let d1 = 1e9, d2 = 1e9, tono = 0;
-      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-        const ii = (gi + di + GX) % GX, jj = (gj + dj + GY) % GY, p = pts[jj * GX + ii];
-        const px = p[0] + (gi + di < 0 ? -w : gi + di >= GX ? w : 0), py = p[1] + (gj + dj < 0 ? -h : gj + dj >= GY ? h : 0);
-        const d = (x - px) * (x - px) + (y - py) * (y - py);
-        if (d < d1) { d2 = d1; d1 = d; tono = p[2]; } else if (d < d2) d2 = d;
-      }
-      const bordo = Math.min(1, (Math.sqrt(d2) - Math.sqrt(d1)) / (cw * 0.22));   // 0 nel solco, 1 in mezzo alla cella
-      const k = (y * w + x) * 4;
-      const v = 0.55 + tono * 0.25;
-      const solco = 1 - bordo;
-      imC.data[k] = (150 * v + 30 - solco * 42) | 0; imC.data[k + 1] = (136 * v + 26 - solco * 40) | 0; imC.data[k + 2] = (116 * v + 20 - solco * 36) | 0; imC.data[k + 3] = 255;
-      const b = (40 + bordo * 200) | 0; imB.data[k] = imB.data[k + 1] = imB.data[k + 2] = b; imB.data[k + 3] = 255;
-    }
-    fC.putImageData(imC, 0, 0); fB.putImageData(imB, 0, 0);
-    // le chiazze scure e la striscia dorsale
-    fC.save(); fC.setTransform(1, 0, 0, 1, 0, 0);
-    for (let i = 0; i < 30; i++) { fC.fillStyle = `rgba(30,24,18,${0.1 + r() * 0.2})`; torn(fC, r, r() * w, r() * h, 10 + r() * w * 0.05, 6 + r() * h * 0.08, 0.6, 20); fC.fill(); }
-    const st = fC.createLinearGradient(0, 0, 0, h); st.addColorStop(0, 'rgba(20,16,12,0)'); st.addColorStop(0.47, 'rgba(20,16,12,.45)'); st.addColorStop(0.53, 'rgba(20,16,12,.45)'); st.addColorStop(1, 'rgba(20,16,12,0)');
-    fC.fillStyle = st; fC.fillRect(0, h * 0.35, w, h * 0.3);
-    fC.restore();
-  }
-  return { map: toTex(cC, true, [7, 2]), bump: toTex(cB, false, [7, 2]) };
-}
-
+   Una pelle sola, scolpita (lumache/scolpisci.mjs): il collo sale dal
+   piede largo, il guscio nasce dalla schiena e la carne gli risale
+   attorno. Il collo ondeggia, la testa si sporge verso chi parla.
+   Le antenne ti seguono e ogni tanto si ritirano, e la bava cola. */
 /* un tubo che cambia spessore lungo il percorso: r(t) per anello,
    e forma(t, dy, dz) per schiacciare o allargare la sezione */
 function tuboVivo(curva, seg, rad, raggio, forma) {
@@ -288,117 +228,36 @@ function tuboVivo(curva, seg, rad, raggio, forma) {
   return tg;
 }
 
-function lumacona(seed) {
+function lumacona(seed, hi) {
   const g = new THREE.Group(), r = rng(seed);
-  const pelleT = tubercoli(seed, 1024, 384);
-  const pelle = new THREE.MeshPhysicalMaterial({ map: pelleT.map, bumpMap: pelleT.bump, bumpScale: 1.6, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.08, sheen: 0.25, sheenColor: new THREE.Color(0xd8ccb0) });
-  const pelleScura = pelle.clone(); pelleScura.color = new THREE.Color(0x8a8078);
+  const pelle = pelleLumaca('grande', { carne: [.20, .155, .115], ventre: [.40, .32, .23], chiaro: [.46, .17, .065], scuro: [.070, .018, .012] }), U = pelle.userData.U;
   const bavaM = new THREE.MeshPhysicalMaterial({ color: 0xdfe8d8, roughness: 0.02, transmission: 0.85, thickness: 0.02, transparent: true, opacity: 0.55, clearcoat: 1 });
-
-  // IL CORPO: dalla coda alla testa, un pezzo solo
-  const percorso = new THREE.CatmullRomCurve3([
-    [-0.72, 0.06, 0], [-0.45, 0.14, 0], [-0.12, 0.24, 0], [0.25, 0.32, 0], [0.62, 0.4, 0], [0.92, 0.56, 0],
-    [1.14, 0.98, 0.0], [1.2, 1.42, 0.03], [1.15, 1.8, 0.06], [1.08, 2.02, 0.07]
-  ].map(p => new THREE.Vector3(...p)), false, 'centripetal');
-  const raggio = t => {
-    let R = t < 0.12 ? 0.05 + t / 0.12 * 0.19 : t < 0.42 ? 0.24 + (t - 0.12) / 0.3 * 0.15 : t < 0.62 ? 0.39 - (t - 0.42) / 0.2 * 0.15 : t < 0.9 ? 0.24 - (t - 0.62) / 0.28 * 0.04 : 0.2 + (t - 0.9) / 0.1 * 0.04;
-    if (t > 0.955) R *= Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.955) / 0.045, 2)));   // la punta tonda della testa
-    R *= 1 + Math.sin(t * 95) * 0.012;                                                  // le pieghe del collo
-    return Math.max(0.004, R);
-  };
-  const forma = (t, P) => {
-    const piede = Math.max(0, Math.min(1, (0.66 - t) / 0.1));        // 1 sul piede, 0 sul collo
-    if (P.y < 0) P.y *= 1 - piede * 0.62;                             // la suola piatta
-    P.z *= 1 + piede * 0.32;                                          // il piede largo
-    if (piede > 0 && P.y < 0.02 && Math.abs(P.z) > 0.2) P.y -= 0.025 * piede;   // il bordo che si spande sul piano
-  };
-  const corpo = new THREE.Mesh(tuboVivo(percorso, 170, 40, raggio, forma), pelle); g.add(corpo);
-  const coda = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), pelle); coda.position.copy(percorso.getPointAt(0)); coda.scale.set(1.2, 0.5, 1.3); g.add(coda);
-
-  // IL MANTELLO: il collare spesso e grinzoso dove il guscio entra nel corpo
-  // (una gobba di pelle sotto l'apertura del guscio, non un anello: il guscio ci affonda dentro)
-  const mantello = new THREE.Mesh(new THREE.SphereGeometry(0.4, 32, 18), pelle);
-  mantello.position.set(0.12, 0.42, 0.0); mantello.scale.set(1.25, 0.5, 0.95); g.add(mantello);
-  const pneumostoma = new THREE.Mesh(new THREE.CircleGeometry(0.035, 16), new THREE.MeshStandardMaterial({ color: 0x0a0605, roughness: 0.3 }));
-  pneumostoma.visible = false; g.add(pneumostoma);   // il buchino del respiro: si apre e si chiude
-
-  // IL GUSCIO: il guscio classico da lumaca, pulito. Una spirale quasi piatta (la punta sporge appena verso
-  // di te), ogni giro tre volte il precedente e appoggiato su quello di dentro, cosi' di lato si legge la
-  // spirale intera. Liscio e lucido, color caramello: chiaro sul dorso del giro, scuro dove un giro tocca
-  // l'altro, una riga sottile marrone che gira con la spirale; la punta piu' chiara, il labbro color crema.
-  const guscio = new THREE.Group(); g.add(guscio);
-  {
-    const E = 2.9, b = Math.log(E) / (Math.PI * 2), giri = 4.3, Dend = 0.68, Hs = Dend * 0.32;
-    const kr = (1 - 1 / E) * Math.hypot(Dend, Hs) / (Dend * (1 + 1 / E)) * 1.03;
-    const th1 = -Math.PI / 2, th0 = th1 - giri * Math.PI * 2, nU = 600, nV = 56;
-    const pos = [], col = [], idx = [], P = new THREE.Vector3(), Q = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3();
-    const centro = (th, out) => { const e = Math.exp(b * (th - th1)); return out.set(Dend * e * Math.cos(th), Dend * e * Math.sin(th), Hs * (1 - e)); };
-    const C = new THREE.Color(), chiaro = new THREE.Color(0xe8b874), caramello = new THREE.Color(0xb87834), scuro = new THREE.Color(0x4a2410), riga = new THREE.Color(0x5a2c12), crema = new THREE.Color(0xf3e6cf), punta = new THREE.Color(0xd8c0a0);
-    for (let i = 0; i <= nU; i++) {
-      const u = i / nU, th = th0 + u * (th1 - th0), e = Math.exp(b * (th - th1));
-      const fine = Math.max(0, (u - 0.985) / 0.015);
-      const rt = Dend * e * kr * (1 + fine * fine * 0.1) * (1 + 0.004 * Math.sin(th * 60));
-      centro(th, P); centro(th + 0.003, Q); T.subVectors(Q, P).normalize();
-      N.set(Math.cos(th), Math.sin(th), 0); B.crossVectors(T, N).normalize(); N.crossVectors(B, T).normalize();
-      for (let j = 0; j <= nV; j++) {
-        const v = j / nV, ph = v * Math.PI * 2, cp = Math.cos(ph);
-        pos.push(P.x + rt * (cp * N.x + Math.sin(ph) * B.x), P.y + rt * (cp * N.y + Math.sin(ph) * B.y), P.z + rt * (cp * N.z + Math.sin(ph) * B.z));
-        // fuori (cp = 1) il dorso chiaro, dentro (cp = -1) la sutura scura
-        const k = 0.5 + 0.5 * cp;
-        C.copy(scuro).lerp(caramello, Math.min(1, k * 1.6)).lerp(chiaro, Math.max(0, (k - 0.55) / 0.45));
-        // la riga sottile che gira con la spirale, e una piu' larga e leggera
-        const d1 = Math.abs(Math.atan2(Math.sin(ph - 0.75), Math.cos(ph - 0.75))), d2 = Math.abs(Math.atan2(Math.sin(ph + 0.9), Math.cos(ph + 0.9)));
-        C.lerp(riga, Math.max(0, 1 - d1 / 0.09) * 0.8 + Math.max(0, 1 - d2 / 0.3) * 0.25);
-        C.multiplyScalar(0.97 + 0.03 * Math.sin(th * 60));   // le linee di crescita, appena
-        if (u < 0.22) C.lerp(punta, (0.22 - u) / 0.22 * 0.6);
-        if (fine > 0) C.lerp(crema, Math.min(1, fine * 1.5));
-        col.push(C.r, C.g, C.b);
-      }
-    }
-    for (let i = 0; i < nU; i++) for (let j = 0; j < nV; j++) { const a = i * (nV + 1) + j, c = a + nV + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
-    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); sg.setIndex(idx); sg.computeVertexNormals();
-    const guscioM = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.06, side: THREE.DoubleSide });
-    guscio.add(new THREE.Mesh(sg, guscioM));
-    guscio.userData.bocca = [new THREE.Vector3(0.03, -Dend, 0), Dend * kr];   // dove sta l'apertura, e quanto e' larga
-  }
-  // appoggiato sul mantello: l'apertura giu' e avanti, dentro il collare; la spira verso il muro
-  guscio.rotation.set(-0.08, -0.12, 0.05);   // la punta verso di te e indietro
-  // il guscio si mette dove nasce il collo: l'apertura e' li', e il collo e la testa escono DAL guscio
-  { guscio.position.set(0, 0, 0); guscio.updateMatrix(); const bl = guscio.userData.bocca[0].clone().applyMatrix4(guscio.matrix), dove = new THREE.Vector3(0.7, 0.36, 0); guscio.position.set(dove.x - bl.x - 0.06, dove.y - bl.y - 0.04, dove.z - bl.z); }   // l'apertura alla base del collo: il resto del corpo sta DENTRO il guscio
-  // il mantello chiude l'apertura: il corpo entra nel guscio (un collare di pelle grinzosa, non un tubo vuoto)
-  guscio.updateMatrix(); { const [bc, br] = guscio.userData.bocca, w = bc.clone().applyMatrix4(guscio.matrix); mantello.position.copy(w); mantello.scale.set(br * 2.6, br * 2.3, br * 2.4); mantello.userData.base = mantello.scale.clone(); }
-
-  // LA TESTA, in cima al collo
-  const fine = percorso.getPointAt(0.93);
-  const testa = new THREE.Group(); testa.position.copy(fine); g.add(testa);
-  const pelleC = pelle.clone(); pelleC.color = new THREE.Color(0xe8dccc);
-  // la bocca: i lobi orali e la fessura, davanti e in basso
-  [-1, 1].forEach(k => { const l = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), pelleC); l.scale.set(0.8, 0.55, 1); l.position.set(0.2, -0.04, k * 0.06); testa.add(l); });
-  const fessura = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.012, 0.1), new THREE.MeshStandardMaterial({ color: 0x120806, roughness: 0.3 })); fessura.position.set(0.265, -0.06, 0); testa.add(fessura);
+  const corpo = lumacaGrande(hi, pelle); g.add(corpo);
+  // la testa scolpita sta qui: il gruppo la segue quando il collo ondeggia
+  const testa = new THREE.Group(); testa.position.set(1.12, 1.98, .07); g.add(testa);
+  const pelleA = new THREE.MeshPhysicalMaterial({ color: 0x6a5847, roughness: .3, clearcoat: 1, clearcoatRoughness: .1 });
   // i tentacoli: lunghi con l'occhio, corti sotto. Fatti lungo +z, cosi' lookAt li punta
   const tentacolo = (L, r0, r1, curva) => {
     const c = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, curva, L * 0.5), new THREE.Vector3(0, curva * 0.6, L)]);
-    return new THREE.Mesh(tuboVivo(c, 24, 14, t => r0 + (r1 - r0) * t, null), pelle);
+    return new THREE.Mesh(tuboVivo(c, 24, 14, t => (r0 + (r1 - r0) * t) * (1 + .05 * Math.sin(t * 60)), null), pelleA);
   };
   const antenne = [-1, 1].map(k => {
-    const base = new THREE.Group(); base.position.set(0.12, 0.17, k * 0.1); testa.add(base);
+    const base = new THREE.Group(); base.position.set(0.105, 0.225, k * 0.115); testa.add(base);
     const stelo = new THREE.Group(); base.add(stelo);
     stelo.add(tentacolo(0.62, 0.052, 0.022, 0.05));
     const punta = new THREE.Group(); punta.position.set(0, 0.03, 0.62); stelo.add(punta);
-    const bulbo = new THREE.Mesh(new THREE.SphereGeometry(0.045, 18, 12), pelle); bulbo.scale.set(1, 1, 1.25); punta.add(bulbo);
+    const bulbo = new THREE.Mesh(new THREE.SphereGeometry(0.045, 18, 12), pelleA); bulbo.scale.set(1, 1, 1.25); punta.add(bulbo);
     const occhio = new THREE.Mesh(new THREE.SphereGeometry(0.024, 14, 10), new THREE.MeshPhysicalMaterial({ color: 0x050302, roughness: 0.02, clearcoat: 1 })); occhio.position.z = 0.042; punta.add(occhio);
     const lucina = new THREE.Mesh(new THREE.SphereGeometry(0.006, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff })); lucina.position.set(0.008, 0.01, 0.062); punta.add(lucina);
     return { base, stelo, k, fase: r() * 10, dentro: 0 };
   });
-  [-1, 1].forEach(k => { const t = tentacolo(0.16, 0.03, 0.012, -0.03); t.position.set(0.2, 0.0, k * 0.11); t.rotation.y = Math.PI / 2 - k * 0.5; t.rotation.x = 0.45; testa.add(t); });
-
   // la bava: un filo che cola dalla bocca giu' fino al bancone, e la pozza
-  const filoC = new THREE.CatmullRomCurve3([new THREE.Vector3(0.27, -0.07, 0.02), new THREE.Vector3(0.31, -0.2, 0.03), new THREE.Vector3(0.33, -0.34, 0.02), new THREE.Vector3(0.335, -0.42, 0.0)]);
+  const filoC = new THREE.CatmullRomCurve3([new THREE.Vector3(0.40, -0.10, 0.05), new THREE.Vector3(0.42, -0.24, 0.05), new THREE.Vector3(0.43, -0.48, 0.04), new THREE.Vector3(0.435, -0.70, 0.03)]);
   const bava = new THREE.Mesh(tuboVivo(filoC, 30, 8, t => 0.012 - 0.008 * Math.sin(t * Math.PI) + (t > 0.9 ? (t - 0.9) * 0.12 : 0), null), bavaM); testa.add(bava);
   const goccia = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), bavaM); goccia.scale.y = 1.6; testa.add(goccia);
   shade(g);
   bava.castShadow = false;
-  return { g, corpo, testa, antenne, guscio, mantello, pneumostoma, bava, goccia, filoC, fase: r() * 10, bavaM };
+  return { g, corpo, testa, antenne, U, bava, goccia, filoC, fase: r() * 10, bavaM, base: testa.position.clone() };
 }
 
 /* ---------------- il pinguino cameriere ---------------- */
@@ -619,7 +478,7 @@ export async function buildHotel(scene, ctx) {
 
   /* ---------------- la lumaca ---------------- */
   const pedanaL = new THREE.Mesh(new RoundedBoxGeometry(4.2, 0.66, 1.25, 2, 0.03), new THREE.MeshStandardMaterial({ map: legnoScuro(3219), roughness: 0.6 })); pedanaL.position.set(-0.3, 0.33, -5.38); g.add(pedanaL);
-  const lu = lumacona(3220); lu.g.position.set(-0.2, 0.66, -5.42); lu.g.rotation.y = -0.28; lu.g.scale.setScalar(0.95); g.add(lu.g); bestia(lu.g, { r: .85, alto: .75, y: .75, vita: 9, persona: true, sangue: 'bava', nome: 'la lumaca della reception' });
+  const lu = lumacona(3220, hi); lu.g.position.set(-0.2, 0.66, -5.42); lu.g.rotation.y = -0.28; lu.g.scale.setScalar(0.95); g.add(lu.g); bestia(lu.g, { r: .72, alto: .70, y: .74, vita: 6, parti: [{ x: -.72, y: .22, r: .42, alto: .24 }, { x: 1.04, y: 1.12, z: .02, r: .34, alto: .78 }, { x: 1.18, y: 2.0, z: .07, r: .34, alto: .30 }, { x: 1.40, y: 2.42, z: .07, r: .34, alto: .36 }], persona: true, sangue: 'bava', nome: 'la lumaca della reception' });
   // dove la bava tocca il bancone: li' c'e' la pozza lucida
   g.updateMatrixWorld(true);
   const fondoBava = g.worldToLocal(lu.testa.localToWorld(lu.filoC.getPointAt(1).clone()));
@@ -670,8 +529,8 @@ export async function buildHotel(scene, ctx) {
   const nodoBar = { id: 'bar', label: 'il bar', view: view(at(3.6, 1.6, 0.3), at(6.5, 1.5, 0.3)) }; nodes.push(nodoBar);
   // i pinguini: due dietro il banco, uno col vassoio fra i tavoli
   const pinguini = [];
-  [[6.35, -1.2], [6.35, 1.6]].forEach(([x, z], i) => { const p = pinguino(3250 + i, 1.05); p.g.position.set(x, 0, z); p.g.rotation.y = -Math.PI / 2; g.add(p.g); p.dietro = true; p.z0 = z; pinguini.push(p); });
-  const cam = pinguino(3260, 1.0); g.add(cam.g); pinguini.push(cam);
+  [[6.35, -1.2], [6.35, 1.6]].forEach(([x, z], i) => { const p = pinguino(3250 + i, 1.05); p.g.position.set(x, 0, z); p.g.rotation.y = -Math.PI / 2; g.add(p.g); p.dietro = true; p.z0 = z; pinguini.push(p); bestia(p.g, { r: .34, alto: .68, y: .66, vita: 2, persona: true, nome: 'il pinguino del bar' }); });
+  const cam = pinguino(3260, 1.0); g.add(cam.g); pinguini.push(cam); bestia(cam.g, { r: .33, alto: .65, y: .63, vita: 2, persona: true, nome: 'il pinguino cameriere' });
   const vassoio = new THREE.Group(); vassoio.position.set(0.32, 0.86, 0.14); cam.corpo.add(vassoio);
   vassoio.add(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.015, 24), new THREE.MeshStandardMaterial({ color: 0xc8c8cc, metalness: 0.9, roughness: 0.25 })));
   [[-0.08, 0.02], [0.07, -0.05], [0.04, 0.09]].forEach(([x, z], i) => { const b = i === 2 ? latteMaterno(3261) : bicchiere(i ? 0xc8501a : 0xf2efe6, 0.1); b.position.set(x, 0.008, z); if (i === 2) b.scale.setScalar(0.7); vassoio.add(b); });
@@ -937,7 +796,7 @@ export async function buildHotel(scene, ctx) {
   titolo.position.set(-2.9, 3.35, Z1 - 0.03); titolo.rotation.y = Math.PI; g.add(titolo);
 
   // qualche lumaca piccola che striscia per terra, figlia di quella grande
-  const lumache = buildLumache(scene, [[X0 + 0.5, -1.0, -3.4, 4.8, Y]], hi ? 6 : 3, colliders.map(c => ({ ...c })));
+  const lumache = buildLumache(g, [[X0 + 0.5, -1.0, -3.4, 4.8, 0]], hi ? 6 : 3, colliders.map(c => ({ ...c })));
 
   /* ---------------- AL SITO 2D: il montacarichi sul muro del bar, e il computer della reception ----------------
      Due modi per uscire dal 3D e andare nel museo a scorrimento (museo.html):
@@ -1021,12 +880,13 @@ export async function buildHotel(scene, ctx) {
       // le gocce d'inchiostro: si staccano, cadono, e la pozza le prende
       gocce.forEach(q => { q.t += dt; const k = q.t % q.ciclo, cad = k - q.ciclo * 0.55; if (cad < 0) { q.m.position.set(q.x, q.y0 - 0.01, q.z); q.m.scale.setScalar(0.4 + k / (q.ciclo * 0.55) * 0.6); q.m.scale.y *= 1.8; } else { const y = q.y0 - 4.9 * cad * cad; q.m.position.set(q.x, Math.max(0.01, y), q.z); q.m.scale.set(1, y > 0.02 ? 2.2 : 0.2, 1); } });
       // la lumaca: respira dal buchino, la testa ondeggia, gli occhi ti seguono e ogni tanto si ritirano
-      const lp = 0.5 + 0.5 * Math.sin(t * 0.9 + lu.fase);
-      { const mb = lu.mantello.userData.base; lu.mantello.scale.set(mb.x * (1 + lp * 0.02), mb.y * (1 + lp * 0.02), mb.z); }
-      lu.pneumostoma.scale.setScalar(0.15 + 0.85 * Math.max(0, Math.sin(t * 0.6 + lu.fase)));
-      lu.testa.rotation.z = Math.sin(t * 0.4) * 0.05; lu.testa.rotation.y = Math.sin(t * 0.27) * 0.1;
-      if (lu.parla > 0) { lu.parla -= dt; lu.testa.rotation.x = Math.sin(t * 7) * 0.05; } else lu.testa.rotation.x *= 0.92;
-      lu.guscio.rotation.z = -0.12 + Math.sin(t * 0.9 + lu.fase) * 0.01;
+      {
+        const u = lu.U, q = lu.parla > 0 ? 1 : 0; if (q) lu.parla -= dt; lu.annuisce = (lu.annuisce || 0) + (q - (lu.annuisce || 0)) * Math.min(1, dt * 5);
+        u.uOnda.value = t; u.uFiato.value = Math.sin(t * 0.9 + lu.fase);
+        // il collo e' lungo: la testa gira larga, si sporge verso chi parla, e quando risponde fa di si'
+        const T1 = u.uTesta.value.set(Math.sin(t * 0.31) * 0.07 + 0.06 * lu.annuisce, Math.sin(t * 0.47) * 0.025 - 0.05 * lu.annuisce + Math.sin(t * 6.5) * 0.028 * lu.annuisce, Math.sin(t * 0.23 + 1) * 0.11 + 0.10 * lu.annuisce);
+        lu.testa.position.copy(lu.base).add(T1); lu.testa.rotation.set(0, 0, Math.sin(t * 6.5) * 0.06 * lu.annuisce);
+      }
       const V = new THREE.Vector3(), D = new THREE.Vector3();
       lu.antenne.forEach(a => {
         a.base.getWorldPosition(V);

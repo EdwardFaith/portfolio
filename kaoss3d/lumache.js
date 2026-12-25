@@ -1,94 +1,73 @@
 /* =========================================================
    LE LUMACHE — strisciano per terra e sui tavoli.
-   Lente, il corpo si allunga e si accorcia, le antenne ondeggiano;
-   dietro lasciano una scia lucida di bava. Ognuna resta nel suo
-   spazio: il pavimento, o il piano del suo tavolo.
+   Sono scolpite (lumache/scolpisci.mjs): guscio e corpo una pelle
+   sola. Lente: l'onda del piede corre dalla coda alla testa, il corpo
+   si allunga e si raccoglie, il guscio resta indietro di un soffio,
+   le antenne cercano. Dietro lasciano una scia lucida di bava. Ognuna
+   resta nel suo spazio: il pavimento, o il piano del suo tavolo.
+   Da qui esce anche la pelle di quella della reception (hotel.js).
    ========================================================= */
 import * as THREE from 'three';
-import { canvas, toTex, rng } from '../stanza/tex.js';
-import { bestia } from './bestie.js?v=1';
+import { rng } from '../stanza/tex.js';
+import { bestia } from './bestie.js?v=2';
 
-/* la trama del guscio: x = lungo la spirale (dall'apice alla bocca), y = intorno al tubo.
-   Le bande scure corrono lungo la spirale, le linee di crescita la attraversano */
-function shellTexture(seed) {
-  const r = rng(seed), c = canvas(512, 128), f = c.getContext('2d');
-  const base = [150 + r() * 30 | 0, 104 + r() * 20 | 0, 58 + r() * 14 | 0];
-  const gr = f.createLinearGradient(0, 0, 512, 0); gr.addColorStop(0, `rgb(${base[0] * 0.55 | 0},${base[1] * 0.5 | 0},${base[2] * 0.5 | 0})`); gr.addColorStop(0.25, `rgb(${base})`); gr.addColorStop(1, `rgb(${base[0] + 20},${base[1] + 14},${base[2] + 8})`);
-  f.fillStyle = gr; f.fillRect(0, 0, 512, 128);
-  // le bande lungo la spirale (sulla parte che si vede, verso l'esterno)
-  [[20, 7], [38, 4], [58, 10], [84, 5]].forEach(([y, h]) => { f.fillStyle = `rgba(52,28,14,${0.55 + r() * 0.3})`; for (let x = 0; x < 512; x += 2) { const w = h * (0.7 + 0.3 * Math.sin(x * 0.05 + y)); f.fillRect(x, y - w / 2 + Math.sin(x * 0.11) * 1.2, 2, w); } });
-  // le macchie a fiamma
-  for (let i = 0; i < 70; i++) { f.fillStyle = `rgba(70,40,18,${0.2 + r() * 0.3})`; const x = r() * 512, y = r() * 128; f.beginPath(); f.ellipse(x, y, 2 + r() * 5, 4 + r() * 10, 0.3, 0, 7); f.fill(); }
-  // le linee di crescita, fitte, verso la bocca sempre piu' larghe
-  for (let x = 0; x < 512; x += 1.5 + x / 160) { f.strokeStyle = r() < 0.5 ? 'rgba(30,16,8,.32)' : 'rgba(240,210,170,.22)'; f.lineWidth = 0.7; f.beginPath(); f.moveTo(x, 0); f.lineTo(x + (r() - 0.5) * 2, 128); f.stroke(); }
-  // il bordo della bocca, chiaro
-  f.fillStyle = 'rgba(235,215,185,.85)'; f.fillRect(500, 0, 12, 128);
-  const t = toTex(c); t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; return t;
-}
-
-/* il guscio: un tubo avvolto a spirale logaritmica (come le chiocciole vere), la spira un po' sporgente
-   di lato. La bocca guarda in basso, verso il corpo. Coordinate: la spirale sta nel piano XY */
-function shellGeometry(Rb, giri, nU, nV) {
-  const b = Math.log(2.15) / (Math.PI * 2), th1 = -Math.PI / 2, th0 = th1 - giri * Math.PI * 2;
-  const pos = [], uv = [], idx = [], P = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3(), T = new THREE.Vector3(), Q = new THREE.Vector3();
-  const centro = (th, out) => { const R = Rb * Math.exp(b * (th - th1)); return out.set(R * Math.cos(th), R * Math.sin(th), (Rb - R) * 0.95); };
-  for (let i = 0; i <= nU; i++) {
-    const u = i / nU, th = th0 + u * (th1 - th0), R = Rb * Math.exp(b * (th - th1)), rt = R * 0.5;
-    centro(th, P); centro(th + 0.01, Q); T.subVectors(Q, P).normalize();
-    N.set(-Math.cos(th), -Math.sin(th), 0); B.crossVectors(T, N).normalize(); N.crossVectors(B, T).normalize();
-    for (let j = 0; j <= nV; j++) {
-      const v = j / nV, ph = v * Math.PI * 2, k = 1 + 0.03 * Math.sin(ph * 2);
-      pos.push(P.x + rt * k * (Math.cos(ph) * N.x + Math.sin(ph) * B.x), P.y + rt * k * (Math.cos(ph) * N.y + Math.sin(ph) * B.y), P.z + rt * k * (Math.cos(ph) * N.z + Math.sin(ph) * B.z));
-      uv.push(u, v);
-    }
+/* gli stessi numeri del guscio scolpito: centro, raggio, crescita, dove finisce */
+const GUSCI = { piccola: [-.10, .425, .268, .172, -.42], grande: [.05, .945, .525, .172, -.46] };
+const vuota = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(9), 3)); g.setAttribute('aM', new THREE.Float32BufferAttribute(new Float32Array(9), 3)); return g; };
+const FORME = { piccola: vuota(), grande: vuota(), grande0: vuota() };
+let arriva = null;
+/* un file solo, una volta sola: le forme si riempiono quando arriva */
+export const forme = () => arriva ||= fetch(new URL('./lumache/lumache.bin?v=1', import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => {
+  const h = new DataView(b).getUint32(0, true); let o = 4 + h;
+  for (const k of JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, h)))) {
+    const A = new Uint16Array(b, o, k.n * 4); o += k.n * 8; const N = new Int8Array(b, o, k.n * 4); o += k.n * 4; const I = new Uint16Array(b, o, k.i); o += Math.ceil(k.i / 2) * 4;
+    const G = FORME[k.nome]; if (!G) continue; const P = new Float32Array(k.n * 3), Q = new Float32Array(k.n * 3), M = new Float32Array(k.n * 3);
+    for (let i = 0; i < k.n; i++) { for (let j = 0; j < 3; j++) { P[i * 3 + j] = k.lo[j] + A[i * 4 + j] / 65535 * k.gr; Q[i * 3 + j] = N[i * 4 + j] / 127; } M[i * 3] = (A[i * 4 + 3] & 255) >> 4; M[i * 3 + 1] = (A[i * 4 + 3] >> 8) / 255; M[i * 3 + 2] = N[i * 4 + 3] / 127; }
+    G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.BufferAttribute(Q, 3)); G.setAttribute('aM', new THREE.BufferAttribute(M, 3)); G.setIndex(new THREE.BufferAttribute(I, 1)); G.computeBoundingSphere(); G.computeBoundingBox();
   }
-  for (let i = 0; i < nU; i++) for (let j = 0; j < nV; j++) { const a = i * (nV + 1) + j, c = a + nV + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-  return geo;
-}
+}).catch(e => { arriva = null; console.warn('le lumache non arrivano', e); });
 
-/* il corpo: un pezzo solo. Una sfera stirata lungo x e piegata: la coda che si assottiglia, la suola piatta,
-   la gobba del mantello sotto il guscio, il collo che si alza e la testa tonda. La pelle ha le rughe */
-function bodyGeometry(s) {
-  const geo = new THREE.SphereGeometry(1, 40, 20); geo.rotateZ(-Math.PI / 2);   // i poli lungo x: -x la coda, +x la testa
-  const p = geo.attributes.position, sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  for (let i = 0; i < p.count; i++) {
-    const t = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const coda = t < 0 ? Math.pow(1 + t, 0.75) : 1, punta = t > 0.75 ? Math.sqrt(Math.max(0, 1 - ((t - 0.75) / 0.25) ** 2)) * 0.5 + 0.5 : 1;
-    const w = s * 0.2 * (0.25 + 0.75 * coda) * (t > 0.6 ? 1 - (t - 0.6) * 0.75 : 1);
-    const gobba = Math.exp(-(((t + 0.05) / 0.38) ** 2)), h = s * (0.07 + 0.17 * gobba * coda + 0.09 * sm(0.35, 0.9, t)) * Math.max(0.35, coda);
-    const collo = s * 0.2 * sm(0.4, 1, t);
-    const ang = Math.atan2(z, y), ruga = 1 + 0.06 * Math.sin(t * 46) * Math.sin(ang * 7) * (y > 0 ? 1 : 0);
-    const X = t * s * 0.78 + (t > 0.8 ? (punta - 1) * s * 0.05 : 0);
-    const Y = (y > 0 ? y * h * ruga : y * s * 0.035) + collo + s * 0.035;
-    const Z = z * w * (y < 0 ? 1.08 : ruga);
-    p.setXYZ(i, X, Y, Z);
-  }
-  geo.computeVertexNormals(); return geo;
+/* la pelle: carne umida e rugosa, guscio con le fasce che seguono la spirale. carne, fascia chiara, fascia scura */
+export function pelleLumaca(tipo, { carne = [.17, .135, .10], ventre = [.33, .27, .20], chiaro = [.50, .30, .13], scuro = [.085, .032, .018] } = {}) {
+  const [cx, cy, r1, k, fe] = GUSCI[tipo], g = tipo === 'grande', n = a => a.map(v => v.toFixed(4)).join(',');
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .3, metalness: 0, clearcoat: g ? 1 : .8, clearcoatRoughness: .12 }), U = m.userData.U = { uOnda: { value: 0 }, uMuove: { value: 1 }, uTesta: { value: new THREE.Vector3() }, uFiato: { value: 0 } };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, U);
+    s.vertexShader = 'attribute vec3 aM; varying vec3 vLo,vMa; uniform float uOnda,uMuove,uFiato; uniform vec3 uTesta;\n' + s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed=position; vLo=position; vMa=aM;
+      ${g ? `float su=smoothstep(.55,2.,position.y)*step(.55,position.x+.12*position.y); transformed+=vec3(uTesta.x,uTesta.y,uTesta.z)*su*su;
+      float gu=step(6.5,aM.x),carne=1.-gu; transformed+=normal*uFiato*.014*carne*(1.-su);
+      transformed+=normal*.009*sin(position.x*13.-uOnda*2.2)*carne*smoothstep(.34,.05,position.y);`
+      : `float gu=step(6.5,aM.x),pi=smoothstep(.22,.0,position.y);
+      transformed.x+=(.030*sin(position.x*3.4-uOnda))*(1.-gu*.75)*uMuove; transformed.y+=.013*pi*(sin(position.x*15.-uOnda*3.)*.5+.5)*(1.-gu)*uMuove;
+      transformed.y+=.012*sin(uOnda-.9)*gu*uMuove; transformed+=vec3(.05*sin(uOnda*.41),.018*sin(uOnda*.63),.10*sin(uOnda*.29+1.))*aM.z*aM.z;
+      transformed.xz+=vec2(.05*sin(uOnda*.8+position.z*30.),.05*sin(uOnda*.67+position.z*22.))*smoothstep(.40,.74,position.y)*step(.5,aM.z);`}`);
+    s.fragmentShader = `varying vec3 vLo,vMa; float hL(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+      float nL(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hL(i),hL(i+vec3(1,0,0)),f.x),mix(hL(i+vec3(0,1,0)),hL(i+vec3(1,1,0)),f.x),f.y),mix(mix(hL(i+vec3(0,0,1)),hL(i+vec3(1,0,1)),f.x),mix(hL(i+vec3(0,1,1)),hL(i+vec3(1,1,1)),f.x),f.y),f.z);}\n` + s.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      float gus=smoothstep(6.35,6.65,vMa.x),ao=vMa.y,sca=${g ? '1.' : '2.1'},n1=nL(vLo*9.*sca),n2=nL(vLo*31.*sca);
+      vec2 dg=vLo.xy-vec2(${cx.toFixed(3)},${cy.toFixed(3)});float rg=length(dg),fg=atan(dg.y,dg.x),giro=(log(max(rg,.004)/${r1.toFixed(3)})/${k.toFixed(3)}+fg-(${fe.toFixed(2)}))/6.28318,w=(fract(giro+.5)-.5)*2.;
+      vec3 cG=mix(vec3(${n(chiaro)}),vec3(${n(scuro)}),smoothstep(.42,1.,abs(w)));
+      float fa=smoothstep(.10,.03,abs(w-.34+(n1-.5)*.05))+smoothstep(.055,.015,abs(w+.02+(n1-.5)*.03))*.8+smoothstep(.12,.04,abs(w+.42+(n1-.5)*.06));cG=mix(cG,vec3(${n(scuro)}),min(1.,fa)*.88);
+      float cr=sin(fg*${g ? '118.' : '74.'}+n1*5.+w*2.);cG*=.80+.20*smoothstep(-.6,.5,cr)+.16*(n2-.5);cG=mix(cG,vec3(${n(chiaro)})*1.25,smoothstep(.62,.80,n1)*.25);
+      vec3 cC=mix(vec3(${n(carne)}),vec3(${n(ventre)}),smoothstep(${g ? '.34,.03' : '.12,.01'},vLo.y)*.65+.35*smoothstep(.42,.72,n1));cC*=.62+.62*n2;cC=mix(cC,cC*vec3(.50,.42,.40),smoothstep(.52,.66,nL(vLo*vec3(5.,14.,14.)*sca)));
+      diffuseColor.rgb=mix(cC,cG,gus);
+      if(vMa.x>2.5&&vMa.x<3.5)diffuseColor.rgb=vec3(.006,.004,.004);else if(vMa.x>1.5&&vMa.x<2.5)diffuseColor.rgb=vec3(.62,.52,.38);else if(vMa.x>.5&&vMa.x<1.5)diffuseColor.rgb=vec3(.055,.006,.006);
+      diffuseColor.rgb*=.16+.84*ao*ao;`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.22+.30*n2,.26+.34*n1,gus);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      {float hh=mix(nL(vLo*vec3(52.,40.,52.)*sca)*.55+n2*.45,cr*.22+n2*.25,gus);vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),R1=cross(dy,normal),R2=cross(normal,dx);float de=dot(dx,R1);vec3 gr=sign(de)*(dFdx(hh)*R1+dFdy(hh)*R2);normal=normalize(abs(de)*normal-${g ? '.0030' : '.0009'}*gr);}`);
+  };
+  m.customProgramCacheKey = () => 'lumaca' + tipo + n(carne) + n(chiaro); return m;
 }
+export function lumacaGrande(hi, mat) { forme(); const m = new THREE.Mesh(FORME[hi ? 'grande' : 'grande0'], mat); m.frustumCulled = false; return m; }
 
+const PELLI = [{}, { carne: [.10, .095, .085], ventre: [.26, .24, .19], chiaro: [.36, .055, .032], scuro: [.055, .010, .010] }, { carne: [.15, .12, .085], ventre: [.30, .25, .17], chiaro: [.58, .44, .25], scuro: [.12, .055, .028] }];
 export function snail(seed) {
-  const g = new THREE.Group(), r = rng(seed);
-  const s = 0.09 + r() * 0.05;
-  const tinta = new THREE.Color().setHSL(0.07 + r() * 0.03, 0.18 + r() * 0.1, 0.24 + r() * 0.07);
-  const skin = new THREE.MeshStandardMaterial({ color: tinta, roughness: 0.18, metalness: 0.05 });
-  const body = new THREE.Mesh(bodyGeometry(s), skin); g.add(body);
-  // il guscio: grande, con la spira che sporge di lato, la bocca affondata nel mantello
-  const sm = new THREE.MeshStandardMaterial({ map: shellTexture(seed), roughness: 0.32, metalness: 0.02, side: THREE.DoubleSide });
-  const Rb = s * 0.33, shell = new THREE.Mesh(shellGeometry(Rb, 3.6, 140, 18), sm);
-  shell.position.set(-s * 0.1, s * 0.2 + Rb * 1.0, -s * 0.03); shell.rotation.set(0.12, -0.25, 0.2 + (r() - 0.5) * 0.15); g.add(shell);
-  // le antenne lunghe con gli occhi, e le due piccole davanti, in basso
-  const stalks = [], occhioM = new THREE.MeshStandardMaterial({ color: 0x14100c, roughness: 0.15 });
-  [-1, 1].forEach(k => {
-    const sp = new THREE.Group(); sp.position.set(s * 0.68, s * 0.33, k * s * 0.05);
-    const st = new THREE.Mesh(new THREE.CylinderGeometry(s * 0.018, s * 0.034, s * 0.46, 7), skin); st.position.y = s * 0.23; sp.add(st);
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(s * 0.036, 10, 8), occhioM); eye.position.y = s * 0.47; sp.add(eye);
-    sp.rotation.z = -0.45; sp.rotation.x = k * 0.32; g.add(sp); stalks.push(sp);
-    const pic = new THREE.Mesh(new THREE.CylinderGeometry(s * 0.012, s * 0.024, s * 0.12, 6), skin); pic.position.set(s * 0.82, s * 0.2, k * s * 0.05); pic.rotation.z = -1.25; pic.rotation.x = k * 0.3; g.add(pic);
-  });
-  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  forme(); const g = new THREE.Group(), r = rng(seed), s = 0.09 + r() * 0.05;
+  const body = new THREE.Mesh(FORME.piccola, pelleLumaca('piccola', PELLI[seed % PELLI.length])); body.scale.setScalar(s); body.castShadow = body.receiveShadow = true; g.add(body);
+  const o = { g, body, s, onda: r() * 10, muove: 1, U: body.material.userData.U };
   bestia(g, { r: s * .75, y: s * .4, sangue: 'bava', nome: 'lumaca' });
-  return { g, body, stalks, s };
+  return o;
 }
 
 /* aree: [x0, x1, z0, z1, y] — il pavimento o il piano di un tavolo */
@@ -107,26 +86,25 @@ export function buildLumache(scene, areas, count = 10, evita = []) {
     scene.add(sn.g);
     const pts = new Float32Array(160 * 3), geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pts, 3)); geo.setDrawRange(0, 0);
-    sn.trail = new THREE.Line(geo, trailMat); sn.trailN = 0; sn.lastDrop = 0;
+    sn.trail = new THREE.Line(geo, trailMat); sn.trail.frustumCulled = false; sn.trailN = 0; sn.lastDrop = 0;
     scene.add(sn.trail);
     list.push(sn);
   }
   return (t, dt) => {
     list.forEach(sn => {
       const a = sn.area, p = sn.g.position, m = 0.06;
-      // gira piano, e torna indietro dai bordi
+      // gira piano, e torna indietro dai bordi. Ogni tanto si ferma a sentire l'aria
       sn.heading += (Math.sin(t * 0.13 + sn.phase) * 0.25) * dt;
       const nx = p.x + Math.cos(sn.heading) * 0.4, nz = p.z - Math.sin(sn.heading) * 0.4;
       const dentro = a[4] < 0.05 && evita.some(c => Math.abs(nx - c.x) < c.w / 2 + 0.05 && Math.abs(nz - c.z) < c.d / 2 + 0.05);
       if (nx < a[0] + m || nx > a[1] - m || nz < a[2] + m || nz > a[3] - m || dentro) sn.heading += dt * 1.2;
-      const pulse = 0.5 + 0.5 * Math.sin(t * 2.2 + sn.phase);
-      const v = sn.speed * (0.4 + pulse);
+      const vuole = Math.sin(t * 0.21 + sn.phase * 3) > -0.72 ? 1 : 0; sn.muove += (vuole - sn.muove) * Math.min(1, dt * 1.2);
+      sn.onda += dt * (0.5 + 1.9 * sn.muove); sn.U.uOnda.value = sn.onda; sn.U.uMuove.value = sn.muove;
+      const v = sn.speed * (0.55 + 0.75 * (0.5 + 0.5 * Math.sin(sn.onda))) * sn.muove;   // avanza quando l'onda arriva davanti
       p.x += Math.cos(sn.heading) * v * dt; p.z -= Math.sin(sn.heading) * v * dt;
       sn.g.rotation.y = sn.heading;
-      sn.body.scale.set(0.95 + pulse * 0.08, 1, 1);
-      sn.stalks.forEach((st, k) => { st.rotation.z = -0.35 + Math.sin(t * 1.7 + k + sn.phase) * 0.12; });
       // la bava
-      if (t - sn.lastDrop > 0.6) {
+      if (t - sn.lastDrop > 0.6 && sn.muove > .3) {
         sn.lastDrop = t;
         const arr = sn.trail.geometry.attributes.position.array;
         if (sn.trailN >= 160) { arr.copyWithin(0, 3); sn.trailN = 159; }

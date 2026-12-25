@@ -14,10 +14,10 @@
 import * as THREE from 'three';
 import { canvas, toTex, rng, torn, wallTextures, ceilingTextures, floorTextures, salta } from '../stanza/tex.js';
 import { FONT } from '../stanza/graffiti.js';
-import { portaLive } from './cantina.js?v=4';
-import { bestia } from './bestie.js?v=1';
+import { portaLive } from './cantina.js?v=5';
+import { bestia } from './bestie.js?v=2';
 import { schiera, passo } from './margherite-vive.js?v=3';
-import { coniglio } from './coniglio.js?v=2';
+import { coniglio } from './coniglio.js?v=3';
 
 export const Y = -200;
 const X0 = -2.8, X1 = 2.8, Z0 = -2.4, Z1 = 2.4, H = 2.8, T = 0.22;

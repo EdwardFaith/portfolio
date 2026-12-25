@@ -19,10 +19,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn, wallTextures, ceilingTextures, libera, salta } from '../stanza/tex.js';
 import { panel, scrawl, FONT } from '../stanza/graffiti.js';
 import { piazzaScritte, larghezza } from './scritte.js';
-import { portaLive } from './cantina.js?v=4';
-import { bestia } from './bestie.js?v=1';
-import { ragno } from './ragno.js?v=4';
-import { coniglio } from './coniglio.js?v=2';
+import { portaLive } from './cantina.js?v=5';
+import { bestia } from './bestie.js?v=2';
+import { ragno } from './ragno.js?v=5';
+import { coniglio } from './coniglio.js?v=3';
 
 export const Y = -120;
 const X0 = -7, X1 = 7, Z0 = -9, Z1 = 9, H = 7, T = 0.28;

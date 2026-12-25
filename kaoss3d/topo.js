@@ -15,7 +15,7 @@
    ========================================================= */
 import * as THREE from 'three';
 import { canvas, toTex, rng } from '../stanza/tex.js';
-import { bestia } from './bestie.js?v=1';
+import { bestia } from './bestie.js?v=2';
 
 function pelo(seed) {
   const r = rng(seed), c = canvas(512, 512), f = c.getContext('2d');

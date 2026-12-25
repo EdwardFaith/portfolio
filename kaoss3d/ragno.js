@@ -12,7 +12,7 @@
    ========================================================= */
 import * as THREE from 'three';
 import { canvas, toTex, rng } from '../stanza/tex.js';
-import { bestia } from './bestie.js?v=1';
+import { bestia } from './bestie.js?v=2';
 
 function pelle(seed, crea = canvas) {
   const r = rng(seed), c = crea(256, 256), f = c.getContext('2d');

@@ -18,7 +18,7 @@
    ========================================================= */
 import * as T from 'three';
 import { armeria, effetti, COLORI } from './guerra.js';
-import { BESTIE } from './bestie.js?v=1';
+import { BESTIE } from './bestie.js?v=2';
 import { tua, SUBITO } from './arsenale.js?v=1';
 import { riflessiArma } from './notte04/riflessi.js?v=2';
 
@@ -59,7 +59,7 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
   function fantasma(b) { const m = new T.Mesh(palla, vuoto); m.userData.nem = b; fantasmi.push(m); return m; }
   function raduna() {   // all'ingresso: le bestie di questa stanza, ognuna con la sua palla invisibile
     fantasmi.length = 0; const r = gruppo(); G.parent !== r && r.add(G); G.visible = true; r.updateWorldMatrix(true, false); G.position.set(0, stY(), 0); r.worldToLocal(G.position);
-    for (const b of BESTIE) if (dentro(b.g, r)) { b.m = fantasma(b); b.qui = true; } else b.qui = false;
+    for (const b of BESTIE) if (dentro(b.g, r)) { b.m = fantasma(b); b.qui = true; for (const p of b.parti || []) fantasma(b).userData.parte = p; } else b.qui = false;   // chi e' lungo ha piu' palle, ma una vita sola
     const V = st && st.vita; if (V) for (const [tipo, l, r0, y0, sangue] of [['coniglio', V.co, .30, .26, 'ROSSO'], ['lumaca', V.lu, .42, .26, 'bava'], ['sagoma', V.sa, .34, .92, 'inchiostro']]) (l || []).forEach(c => fantasma({ c, tipo, r: r0, y: y0, sangue, vita: tipo === 'sagoma' ? 2 : c.grande ? 9 : 1, danno: 0 }));
     if (st && st.prede) { giro = st.giro; for (const b of st.prede()) { b.m = fantasma(b); } }   // il fanciullo: i ragni della stanza
   }
@@ -72,7 +72,7 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
       const b = m.userData.nem, c = b.c;
       if (c) { if (c.morto || c.sc > .7) continue; const s = c.s || 1; m.position.set(c.x, (c.yv ?? c.y ?? 0) + Y + b.y * s, c.z); m.scale.set(b.r * s, b.tipo === 'sagoma' ? .96 * s : b.r * s * .9, b.r * s); }
       else if (b.dove) { if (b.morta || !b.dove(m.position)) continue; m.scale.setScalar(b.r); }
-      else { if (b.morta || nascosto(b.g)) continue; b.g.getWorldPosition(m.position); b.g.getWorldScale(m.scale); m.position.y += b.y * m.scale.y; m.scale.set(m.scale.x * b.r, m.scale.y * (b.alto || b.r), m.scale.z * b.r); }
+      else { if (b.morta || nascosto(b.g)) continue; const p = m.userData.parte || b; b.g.getWorldScale(m.scale); if (p === b) { b.g.getWorldPosition(m.position); m.position.y += b.y * m.scale.y; } else b.g.localToWorld(m.position.set(p.x || 0, p.y || 0, p.z || 0)); m.scale.set(m.scale.x * p.r, m.scale.y * (p.alto || p.r), m.scale.z * p.r); }
       m.updateMatrixWorld(); vivi.push(m);
     }
     if (st && st.volanti) for (const b of st.volanti()) { if (!b.m) { b.m = new T.Mesh(palla, vuoto); b.m.userData.nem = b; } if (b.dove(b.m.position)) { b.m.scale.setScalar(b.r); b.m.updateMatrixWorld(); vivi.push(b.m); } }   // le tele in volo
@@ -106,7 +106,7 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
   }
   function ostacoli() {
     if (tempo - listaT < 3) return lista; listaT = tempo; lista = []; if (st && st.muro) lista.push(st.muro); const r = gruppo(), mie = new Set(BESTIE.filter(b => b.qui).map(b => b.g));
-    const giu = o => { if (!o.visible || o === G || o === camera || mie.has(o) || o.isLight || o.userData.intoccabile) return; if (o.isMesh && o.raycast.length && o.material) { const m = Array.isArray(o.material) ? o.material[0] : o.material; if (m && m.visible && m.blending !== T.AdditiveBlending && !(m.transparent && m.opacity < .5) && !o.userData.persona) lista.push(o); } for (const c of o.children) giu(c); };
+    const giu = o => { if (!o.visible || o === G || o === camera || mie.has(o) || o.isLight || o.userData.intoccabile) return; if (o.isMesh && o.raycast.length && o.material) { const m = Array.isArray(o.material) ? o.material[0] : o.material; if (m && m.visible && (m.colorWrite || o.userData.schermo) && m.blending !== T.AdditiveBlending && !(m.transparent && m.opacity < .5) && !o.userData.persona) lista.push(o); } for (const c of o.children) giu(c); };
     giu(r); return lista;
   }
   const scena = {

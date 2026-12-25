@@ -17,7 +17,7 @@
    ========================================================= */
 import * as THREE from 'three';
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
-import { coniglio } from './coniglio.js?v=2';
+import { coniglio } from './coniglio.js?v=3';
 
 export const Y = -460;
 const OPERE = [

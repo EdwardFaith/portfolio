@@ -34,7 +34,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
 import { FONT, spray } from '../stanza/graffiti.js';
-import { bestia } from './bestie.js?v=1';
+import { bestia } from './bestie.js?v=2';
 
 export const Y = -580;
 const PX1 = 6, PZ = 30;                 // la banchina: x da 0 a 6, z da -30 a 30
