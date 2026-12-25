@@ -192,9 +192,9 @@
     }
 
     /* ---------------- il tempo ---------------- */
-    var ult = 0, T0 = performance.now(), lenti = 0, conto = 0, fermo = false;
+    var ult = 0, T0 = performance.now(), lenti = 0, conto = 0, fermo = false, riposo = false;
     function giro(ora) {
-      requestAnimationFrame(giro); if (!vivo || !cv.isConnected || document.hidden || !visto || !misura()) { ult = ora; return; }
+      requestAnimationFrame(giro); if (!vivo || riposo || !cv.isConnected || document.hidden || !visto || !misura()) { ult = ora; return; }
       var dt = Math.min(0.1, Math.max(0.001, (ora - ult) / 1000)); ult = ora; conto += (dt - conto) * 0.06;
       if (conto > 0.040 && ++lenti > 45 && q > 0.5) { q *= 0.8; lenti = 0; conto = 0.02; }   // se il dispositivo fatica si disegna piu' in piccolo
       if (conto < 0.036) lenti = Math.max(0, lenti - 1);
@@ -206,7 +206,7 @@
     prepara(); addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; tx = e.clientX / innerWidth * 2 - 1; ty = e.clientY / innerHeight * 2 - 1; }, { passive: true });
     cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); vivo = false; }); cv.addEventListener('webglcontextrestored', function () { vivo = true; try { prepara(); } catch (e) { vivo = false; } });
     if (window.IntersectionObserver) new IntersectionObserver(function (e) { visto = e[e.length - 1].isIntersecting; }, { rootMargin: '20%' }).observe(cv);
-    var api = { el: cv, stato: S, vai: function () { }, luce: function (k) { lumeM = k; }, corri: function (s) { corsa = s || 1; },
+    var api = { el: cv, stato: S, vai: function () { }, luce: function (k) { lumeM = k; }, riposa: function (k) { riposo = !!k; }, corri: function (s) { corsa = s || 1; },
       guida: function (f) { chi = f; if (!f) S.z = INIZIO - 6; }, neuroni: neuroni, cellule: function () { var n = NE[formato]; return n && n.ok ? n.cel : null; },
       siti: function (u) { if (T.siti.length) return; T.siti = u.map(function (x) { var o = trama(x, false, true); o.u = x; return o; }); },
       misure: function () { return [cv.clientWidth, cv.clientHeight]; },

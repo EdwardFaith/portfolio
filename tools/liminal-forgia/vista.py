@@ -8,7 +8,7 @@ import sys, math, random, os
 import bpy, numpy as np
 from mathutils import Vector as V, noise
 FMT, LARG, CAMP = sys.argv[-3], int(sys.argv[-2]), int(sys.argv[-1]); TMP = '/tmp/claude-0/s/308825202376/scratchpad/inf'; os.makedirs(TMP, exist_ok=True)
-FORMATI = {'largo': (1.95, 1.95, 1.05, .62), 'alto': (1.02, 1.02, 1.60, .62)}; MARG = 1.10       # la vista e' un po' piu' larga: si sposta con lo sguardo. Sotto c'e' la scrivania
+FORMATI = {'largo': (1.95, 1.95, 1.05, .62), 'alto': (1.02, 1.02, 1.25, .62)}; MARG = 1.10       # la vista e' un po' piu' larga: si sposta con lo sguardo. Sotto c'e' la scrivania
 UNI, GIU = .42 / 1.72, .27                 # una larghezza di schermo vista da 1.72 m; quanto sta l'orizzonte sopra il centro del monitor
 random.seed(12); rs = np.random.RandomState(12); LAGO = -15.0
 # ---- il rumore, su tanti punti insieme
@@ -58,6 +58,7 @@ def scende(x, y, passi, for_):
 for k in range(9): t = -math.pi / 2 + (k - 4) * .30 + rs.randn() * .1; scende(VX + math.cos(t) * VR * .085, VY + math.sin(t) * VR * .085, 170, 1)
 for k in range(10): scende(rs.uniform(-230, -70) if k % 2 else rs.uniform(70, 220), rs.uniform(150, 420), 70, .8)
 fy, fx = np.meshgrid(np.fft.fftfreq(nr), np.fft.fftfreq(nc), indexing='ij'); S = np.real(np.fft.ifft2(np.fft.fft2(S) * np.exp(-2 * (np.pi * 1.5) ** 2 * (fx ** 2 + fy ** 2)))); S = np.clip(S / .17, 0, 1) ** .8
+MASCH = os.environ.get('MASCHERA')          # invece della foto, la mappa di dove si muove cosa: rosso il lago, verde le colate, blu il cielo
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 def oggetto(nome, vs, fs, m, liscia=False):
     me = bpy.data.meshes.new(nome); me.from_pydata(vs, [], fs); me.materials.append(m); me.update()
@@ -176,7 +177,7 @@ W = bpy.data.worlds.new('cielo'); sc.world = W; W.use_nodes = True
 class C(Nodi):
     def __init__(s): s.t = W.node_tree; s.t.nodes.clear(); s.out = s.t.nodes.new('ShaderNodeOutputWorld')
 s = C(); d = s.n('TexCoord').outputs['Generated']; q = s.n('SeparateXYZ', {0: d}); el = s.m_('MAXIMUM', q.outputs[2], 0); den = s.m_('ADD', el, .085); u, v = s.m_('DIVIDE', q.outputs[0], den), s.m_('DIVIDE', q.outputs[1], den); pp = s.n('CombineXYZ', {0: s.m_('MULTIPLY', s.n('Math', {0: q.outputs[0], 1: q.outputs[1]}, operation='ARCTAN2').outputs[0], s.m_('SUBTRACT', 6.2, s.m_('MULTIPLY', el, 6))), 1: s.m_('MULTIPLY', s.m_('POWER', el, .62), 7.5), 2: 1.7}).outputs[0]
-no = s.n('TexNoise', {'Vector': pp, 'Scale': 1.05, 'Detail': 12, 'Roughness': .60, 'Distortion': .9}).outputs[0]; no2 = s.n('TexNoise', {'Vector': s.n('VectorMath', {0: pp, 1: (.05, -.13, .04)}).outputs[0], 'Scale': 1.05, 'Detail': 12, 'Roughness': .60, 'Distortion': .9}).outputs[0]
+no = s.n('TexNoise', {'Vector': pp, 'Scale': 1.05, 'Detail': 14, 'Roughness': .64, 'Distortion': .18}).outputs[0]; no2 = s.n('TexNoise', {'Vector': s.n('VectorMath', {0: pp, 1: (.05, -.13, .04)}).outputs[0], 'Scale': 1.05, 'Detail': 14, 'Roughness': .64, 'Distortion': .18}).outputs[0]
 rilievo = s.n('MapRange', {0: s.m_('SUBTRACT', no, no2), 1: -.085, 2: .115}).outputs[0]; dens = s.n('MapRange', {0: no, 1: .34, 2: .66}).outputs[0]
 az = s.n('Math', {0: q.outputs[0], 1: q.outputs[1]}, operation='ARCTAN2').outputs[0]; az0 = math.atan2(VX, VY); turb = s.n('TexNoise', {'Vector': s.n('CombineXYZ', {0: s.m_('MULTIPLY', az, 9), 1: s.m_('MULTIPLY', el, 7), 2: 3}).outputs[0], 'Scale': 1.5, 'Detail': 12, 'Roughness': .62, 'Distortion': .5}).outputs[0]
 cen = s.m_('ADD', az0, s.m_('MULTIPLY', el, -.55)); lar = s.m_('ADD', .020, s.m_('MULTIPLY', el, .42)); dist = s.m_('DIVIDE', s.m_('ABSOLUTE', s.m_('SUBTRACT', az, cen)), lar); pen = s.n('MapRange', {0: s.m_('ADD', dist, s.m_('MULTIPLY', s.m_('SUBTRACT', turb, .5), 2.0)), 1: 1.05, 2: .60}, interpolation_type='SMOOTHSTEP').outputs[0]
@@ -192,4 +193,12 @@ Sx, Dx, Su, Gi = FORMATI[FMT]; LA, AL = (Sx + Dx) * MARG, (Su + Gi) * MARG; cam 
 W_, H_ = LARG, round(LARG * AL / LA); cam.sensor_fit = 'HORIZONTAL'; cam.lens = 36 / (LA * UNI); cam.shift_y = (((Su - Gi) / 2) * MARG - GIU) / LA                        # l'orizzonte sta GIU sopra il centro del monitor
 r = sc.render; r.engine = 'CYCLES'; r.resolution_x, r.resolution_y = W_, H_; r.film_transparent = False; c = sc.cycles; c.device = 'CPU'; c.samples = CAMP; c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.max_bounces = 4; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.sample_clamp_indirect = 3; c.sample_clamp_direct = 40
 sc.view_settings.view_transform = 'Filmic' if 'Filmic' in [i.identifier for i in type(sc.view_settings).bl_rna.properties['view_transform'].enum_items] else 'Standard'; sc.view_settings.look = 'None'; r.image_settings.file_format = 'PNG'; r.image_settings.color_depth = '16'; r.filepath = f'{TMP}/vista-{FMT}{"" if LARG > 1000 else "-p"}.png'
+if MASCH:
+    for m in bpy.data.materials:
+        nt = m.node_tree; nt.nodes.clear(); e = nt.nodes.new('ShaderNodeEmission'); u_ = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(e.outputs[0], u_.inputs[0]); e.inputs[0].default_value = (1, 0, 0, 1) if m.name == 'lava' else (0, 0, 0, 1)
+        if m.name == 'roccia': a_ = nt.nodes.new('ShaderNodeAttribute'); a_.attribute_name = 'colata'; k_ = nt.nodes.new('ShaderNodeCombineColor'); nt.links.new(a_.outputs['Fac'], k_.inputs[1]); nt.links.new(k_.outputs[0], e.inputs[0])
+    W.node_tree.nodes.clear(); b_ = W.node_tree.nodes.new('ShaderNodeBackground'); b_.inputs[0].default_value = (0, 0, 1, 1); W.node_tree.links.new(b_.outputs[0], W.node_tree.nodes.new('ShaderNodeOutputWorld').inputs[0])
+    for o in list(sc.objects):
+        if o.type == 'LIGHT': bpy.data.objects.remove(o)
+    c.samples = 12; c.max_bounces = 0; c.use_denoising = False; sc.view_settings.view_transform = 'Raw'; r.image_settings.color_depth = '8'; r.filepath = f'{TMP}/maschera-{FMT}.png'
 print('terreno', len(P), 'scatole', len(cem) + len(fer), W_, H_); bpy.ops.render.render(write_still=True)

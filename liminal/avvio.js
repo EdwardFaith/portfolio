@@ -923,18 +923,15 @@
     var monitor = schermo(L.querySelector('.lm-schermo'), function () { allePorte(true); });
 
     /* ---- l'inferno dietro lo schermo (liminal/inferno.js): la camera si allontana e il
-       monitor sta in fondo a una cattedrale di server. Si carica dopo, a parte ---- */
+       monitor sta su una scrivania, davanti all'inferno. Si carica dopo, a parte ---- */
     if (!calmo) {
-      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=22';
+      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=23';
       si.onload = function () {
         if (!window.LiminalInferno || !document.body.contains(L)) return;
-        inferno = LiminalInferno.avvia({ L: L, sezione: L.querySelector('section.entra'), base: BASE, daCapo: function () { daCapo(); } });
+        inferno = LiminalInferno.avvia({ L: L, sezione: L.querySelector('section.entra'), base: BASE, viaggio: viaggio, porte: PORTE, daCapo: function () { daCapo(); } });
         if (inferno) inferno.scorri(L.scrollTop, C);
       };
-      // prima chi scrive (liminal/codice.js), poi l'inferno: se non arriva, l'inferno parte lo stesso, disegnato
-      var sc = document.createElement('script'); sc.src = BASE + 'liminal/codice.js?v=3';
-      sc.onload = sc.onerror = function () { document.head.appendChild(si); };
-      document.head.appendChild(sc);
+      document.head.appendChild(si);
     }
 
     /* ---- la storia di codice (liminal/storia.js): le bozze 05-09 riscritte coi caratteri,

@@ -103,7 +103,7 @@
     var INIZIO = window.LiminalCorridoio ? LiminalCorridoio.INIZIO : -14;
     if (!C) {
       sez.classList.add('senza-gl'); quadri.forEach(function (q, i) { q.innerHTML = '<img alt="" loading="lazy" src="' + o.foto(o.porte[i].v) + '">'; });
-      return { scorri: function () { }, scelta: function () { return cellule.getBoundingClientRect().top + L.scrollTop - 90; }, fine: function () { return sez.offsetTop + sez.offsetHeight; }, tuffo: function () { return false; }, inizioScelta: function () { return 1e9; }, chiudi: function () { } };
+      return { scorri: function () { }, scelta: function () { return cellule.getBoundingClientRect().top + L.scrollTop - 90; }, fine: function () { return sez.offsetTop + sez.offsetHeight; }, tuffo: function () { return false; }, inizioScelta: function () { return 1e9; }, riemergi: function () { }, riposa: function () { }, chiudi: function () { } };
     }
     sez.style.height = 'calc(' + (uF + 1).toFixed(3) + '*100vh)'; sez.style.height = 'calc(' + (uF + 1).toFixed(3) + '*100svh)';
     C.siti(o.porte.map(function (p) { return o.foto(p.v).replace(/^.*liminal\//, ''); })); C.luce(1);
@@ -169,7 +169,7 @@
         if (calmo) return false; var i = tasti.indexOf(b), n = i < 0 ? staz.indexOf(b.closest('.lm-staz')) : -1, cel = C.cellule(); if (i < 0 && n < 0) return false; if (i >= 0 && !cel) return false;
         var s = C.stato.scala, a = i >= 0 ? { x: cel[i][0] * s, y: cel[i][1] * s, z: cel[i][2] + 0.75 } : (function (q) { return { x: q.x, y: q.y, z: q.z + 0.25 }; })(posto(n)); tuffo = { t0: performance.now(), ms: 820, a: a, cel: i, q: n, da: null }; return true;
       },
-      riemergi: function () { tuffo = null; }, chiudi: function () { removeEventListener('resize', misura); C.guida(null); }
+      riemergi: function () { tuffo = null; }, riposa: function (k) { C.riposa(k); }, chiudi: function () { removeEventListener('resize', misura); C.guida(null); }
     };
     leggi(); return api;
   }

@@ -7,7 +7,7 @@ import sys, math, random, os
 import bpy, bmesh, numpy as np
 from mathutils import Vector as V, Matrix, noise
 FMT, COSA, LARG, CAMP = sys.argv[-4], sys.argv[-3], int(sys.argv[-2]), int(sys.argv[-1]); TMP = '/tmp/claude-0/s/308825202376/scratchpad/inf'
-FORMATI = {'largo': (1.95, 1.95, 1.05, 1.25), 'alto': (1.02, 1.02, 1.60, 1.75)}; UNI, GIU = .42 / 1.72, .27
+FORMATI = {'largo': (1.95, 1.95, 1.05, 1.40), 'alto': (1.02, 1.02, 1.25, 2.25)}; ALTO = FMT == 'alto'; UNI, GIU = .42 / 1.72, .27          # ALTO: sul telefono le cose stanno strette attorno al computer
 SW, SH, SY, SZ = .42, .315, 1.72, -.27 * .42; TAV = SZ - SH / 2 - .098          # lo schermo, e il piano della scrivania
 random.seed(21); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 class M:
@@ -157,7 +157,7 @@ def topo(p): return V((math.copysign(abs(p.x) ** .72, p.x), math.copysign(abs(p.
 uovo('mouse', (.300, 1.315, TAV + .003), (.030, .053, .034), PLA, -.14, topo); Pila().sc((.303, 1.352, TAV + .0325), (.0012, .034, .006), Matrix.Rotation(-.14, 3, 'Z') @ Matrix.Rotation(-.30, 3, 'X')).fai('riga', NER); Pila().sc((.300, 1.305, TAV + .0010), (.235, .195, .0024), Matrix.Rotation(-.05, 3, 'Z')).fai('tappetino', GOM, .001, 2)
 tubo('filo mouse', curva([(.311, 1.366, TAV + .012), (.325, 1.43, TAV + .004), (.29, 1.52, TAV + .004), (.335, 1.66, TAV + .004), (.25, 1.90, TAV + .004), (.20, 2.17, TAV + .005), (.19, 2.2, TAV - .1)]), .0022, GOM)
 # ---------------- il telefono a disco
-T0 = V((-.520, 1.625, TAV)); RT = Matrix.Rotation(.42, 3, 'Z')
+T0 = V((-.520 if not ALTO else -1.2, 1.625, TAV)); RT = Matrix.Rotation(.42, 3, 'Z')
 def t(p): return T0 + RT @ V(p)
 vs, fs = [], []; pr = [(.0, .118, .100, 0), (.006, .120, .102, 0), (.022, .112, .094, .002), (.055, .088, .070, .012), (.082, .070, .046, .022), (.096, .062, .036, .026), (.100, .054, .030, .027)]; k = 40
 for z, a, b, dy in pr:
@@ -176,28 +176,30 @@ base = curva([A, A + V((-.055, -.05, -.05)), V((-.700, 1.50, TAV + .012)), V((-.
 for i, p in enumerate(base): d = (base[min(i + 1, len(base) - 1)] - base[max(i - 1, 0)]).normalized(); u = d.cross(V((0, 0, 1))).normalized(); w = u.cross(d); a = i * 1.15; sp.append(p + (u * math.cos(a) + w * math.sin(a)) * .0068)
 tubo('cordone', sp, .0021, GOM, 8)
 # ---------------- il posacenere, la sigaretta accesa
-PA = V((.475, 1.400, TAV)); tornio('posacenere', [(.001, .0), (.056, .0), (.064, .010), (.068, .030), (.064, .034), (.057, .031), (.050, .012), (.001, .009)], VET, PA); uovo('cenere', PA + V((.006, .004, .010)), (.036, .032, .006), CEN, .4, lambda p: p * (1 + .25 * noise.noise(p * 3)))
+PA = V((.475, 1.400, TAV) if not ALTO else (.152, 1.165, TAV)); tornio('posacenere', [(.001, .0), (.056, .0), (.064, .010), (.068, .030), (.064, .034), (.057, .031), (.050, .012), (.001, .009)], VET, PA); uovo('cenere', PA + V((.006, .004, .010)), (.036, .032, .006), CEN, .4, lambda p: p * (1 + .25 * noise.noise(p * 3)))
 def cicca(a, b, r=.0040, accesa=False):
     a, b = V(a), V(b); d = b - a; L = d.length; d.normalize(); tubo('filtro', [a, a + d * .021], r * 1.03, FIL, 16); tubo('sigaretta', [a + d * .021, a + d * (L - .010 if accesa else L)], r, CAR, 16)
     if accesa: tubo('cenere lunga', [a + d * (L - .010 + .0135 * i / 8) + noise.noise_vector(V((i, 0, 0))) * .0005 for i in range(9)], lambda u: r * (.97 - .22 * u), CEN, 14); tubo('brace', [a + d * (L - .0118), a + d * (L - .0096)], r * 1.05, BRA, 16)
 cicca(PA + V((-.083, -.036, .0405)), PA + V((-.012, -.004, .0315)), accesa=True); cicca(PA + V((.020, .018, .020)), PA + V((-.008, .026, .014))); cicca(PA + V((.028, -.012, .018)), PA + V((.012, -.030, .015))); cicca(PA + V((-.004, .034, .019)), PA + V((-.026, .016, .014)))
 # ---------------- la tazza, i libri, il coniglio di gesso con l'orecchio rotto
-TZ = V((.690, 1.560, TAV)); tornio('tazza', [(.001, .003), (.034, .003), (.037, .0), (.039, .004), (.0405, .050), (.0415, .092), (.0400, .094), (.0385, .091), (.0375, .010), (.001, .007)], CER, TZ); tornio('caffe', [(.001, .066), (.0383, .066)], NER, TZ); tubo('manico', curva([TZ + V((.036, -.014, .078)), TZ + V((.062, -.026, .076)), TZ + V((.068, -.028, .048)), TZ + V((.052, -.022, .026)), TZ + V((.035, -.014, .022))], 8), lambda u: .0055 - .001 * math.sin(u * math.pi), CER)
+TZ = V((.690, 1.560, TAV) if not ALTO else (.330, 1.560, TAV)); tornio('tazza', [(.001, .003), (.034, .003), (.037, .0), (.039, .004), (.0405, .050), (.0415, .092), (.0400, .094), (.0385, .091), (.0375, .010), (.001, .007)], CER, TZ); tornio('caffe', [(.001, .066), (.0383, .066)], NER, TZ); tubo('manico', curva([TZ + V((.036, -.014, .078)), TZ + V((.062, -.026, .076)), TZ + V((.068, -.028, .048)), TZ + V((.052, -.022, .026)), TZ + V((.035, -.014, .022))], 8), lambda u: .0055 - .001 * math.sin(u * math.pi), CER)
 zz = TAV
 for i, (a, b, h, m, rz) in enumerate([(.172, .245, .034, LIB, .10), (.158, .225, .026, LIR, -.09), (.150, .215, .030, LIB, .20)]):
     R = Matrix.Rotation(rz + 1.35, 3, 'Z'); c = V((.565, 1.900, zz + h / 2)); Pila().sc(c + V((0, 0, h / 2 - .0018)), (a, b, .0036), R).sc(c - V((0, 0, h / 2 - .0018)), (a, b, .0036), R).sc(c + R @ V((-a / 2 + .002, 0, 0)), (.004, b, h), R).fai('copertina', m, .0012, 2); fo = Pila()
     for k in range(9): fo.sc(c + R @ V((.0015 + random.uniform(-.001, .001), 0, -h / 2 + .0036 + (h - .0072) * (k + .5) / 9)), (a - .009 + random.uniform(-.0015, .0015), b - .008, (h - .0072) / 9 * .93), R)
     fo.fai('pagine', CAR); zz += h
-CO = V((.555, 1.880, zz)); mb = bpy.data.metaballs.new('coniglio'); mb.resolution = .006; mb.render_resolution = .0026; mb.threshold = .35; mo = bpy.data.objects.new('coniglio', mb); mo.location = CO; mo.rotation_euler = (0, 0, -.45); mo.scale = (1.12,) * 3; sc.collection.objects.link(mo); mb.materials.append(GES)
+CO = V((.555, 1.880, zz) if not ALTO else (.105, F + .085, SZ + SH / 2 + .0455)); mb = bpy.data.metaballs.new('coniglio'); mb.resolution = .006; mb.render_resolution = .0026; mb.threshold = .10; mo = bpy.data.objects.new('coniglio', mb); mo.location = CO; mo.rotation_euler = (0, 0, -.45); mo.scale = (1.12,) * 3; sc.collection.objects.link(mo); mb.materials.append(GES)
 def pal(p, r, s=(1, 1, 1), rot=None):
     e = mb.elements.new(type='ELLIPSOID'); e.co = p; e.radius = r; e.size_x, e.size_y, e.size_z = s
     if rot: e.rotation = rot
 from mathutils import Euler
-pal((0, .012, .034), .046, (.72, .92, .86)); pal((0, .030, .026), .036, (.86, .74, .74)); pal((0, -.020, .052), .030, (.70, .66, .92)); pal((0, -.034, .086), .029, (.72, .92, .78)); pal((0, -.052, .080), .017, (.74, .80, .70))
-pal((.013, -.018, .128), .034, (.23, .30, .98), Euler((-.22, .13, 0)).to_quaternion()); pal((-.013, -.020, .108), .018, (.36, .46, .92), Euler((-.12, -.16, 0)).to_quaternion())
-for s in (-1, 1): pal((s * .021, -.036, .010), .016, (.62, 1.05, .66)); pal((s * .029, .016, .018), .025, (.62, 1.05, .82))
-pal((0, .060, .026), .016)
-for s in (-1, 1): uovo('occhio', CO + Matrix.Rotation(-.45, 3, 'Z') @ V((s * .0175, -.0475, .0925)) * 1.12, (.0034, .0030, .0040), BAK, -.45)
+# il corpo raccolto, la schiena tonda, il petto, il collo, la testa col muso
+pal((0, .016, .030), .040, (.80, 1.05, .86)); pal((0, .030, .030), .036, (.92, .80, .86)); pal((0, -.004, .048), .032, (.74, .78, .90)); pal((0, -.014, .068), .025, (.70, .72, .86))
+pal((0, -.024, .086), .026, (.76, .98, .80)); pal((0, -.042, .081), .018, (.72, .86, .70)); pal((0, .062, .024), .013)
+for s in (-1, 1): pal((s * .013, -.028, .008), .013, (.60, 1.25, .60)); pal((s * .014, -.018, .026), .013, (.62, .70, 1.3)); pal((s * .025, .018, .022), .024, (.58, 1.10, .90)); pal((s * .024, -.004, .006), .012, (.70, 1.7, .55)); pal((s * .011, -.034, .086), .012, (.7, .9, .8))
+# un orecchio dritto, l'altro spezzato a meta'
+pal((.011, -.010, .116), .024, (.27, .22, 1.0), Euler((-.20, .16, 0)).to_quaternion()); pal((.016, -.005, .140), .022, (.27, .20, 1.0), Euler((-.16, .20, 0)).to_quaternion()); pal((-.011, -.012, .108), .017, (.36, .28, .90), Euler((-.14, -.20, 0)).to_quaternion())
+for s in (-1, 1): uovo('occhio', CO + Matrix.Rotation(-.45, 3, 'Z') @ V((s * .0165, -.0415, .0905)) * 1.12, (.0036, .0036, .0042), BAK, -.45)
 # ---------------- i fogli, la matita, il quaderno
 def foglio(c, w, h, rz, m, onda=.004, z=.001, seme=0):
     n, k = 22, 30; vs, fs = [], []; R = Matrix.Rotation(rz, 3, 'Z')
@@ -208,18 +210,19 @@ def foglio(c, w, h, rz, m, onda=.004, z=.001, seme=0):
     return ogg('foglio', vs, fs, m)
 def disegno():       # sul foglio di sopra: un corridoio e una porta, a matita (non e' un disegno dell'artista: e' solo un appunto)
     s = M('appunto'); t_ = s.n('TexCoord').outputs['UV']; return CAR
-for i, (x, y, rz, m) in enumerate([(-.415, 1.300, .30, CAG), (-.440, 1.270, .16, CAR), (-.400, 1.285, .22, CAR), (-.425, 1.262, .27, CAR)]): foglio((x, y), .21, .297, rz, m, .012 if i == 3 else .005, .0012 * i + .0004, i)
-Rf = Matrix.Rotation(.27, 3, 'Z'); cf = V((-.425, 1.262, TAV + .0062))
+FX, FY = (0, 0) if not ALTO else (.300, -.170)
+for i, (x, y, rz, m) in enumerate([(-.415 + FX, 1.300 + FY, .30, CAG), (-.440 + FX, 1.270 + FY, .16, CAR), (-.400 + FX, 1.285 + FY, .22, CAR), (-.425 + FX, 1.262 + FY, .27, CAR)]): foglio((x, y), .21, .297, rz, m, .012 if i == 3 else .005, .0012 * i + .0004, i)
+Rf = Matrix.Rotation(.27, 3, 'Z'); cf = V((-.425 + FX, 1.262 + FY, TAV + .0062))
 def tratto(a, b, r=.00055):
     pt = [cf + Rf @ (V((a[0], a[1], 0)).lerp(V((b[0], b[1], 0)), i / 10) + noise.noise_vector(V((a[0] * 90 + i * .3, b[1] * 70, 0))) * .0011) for i in range(11)]; tubo('tratto', [V((p.x, p.y, TAV + .0060 + max(0, (abs(p.x - cf.x) + abs(p.y - cf.y) - .13)) * .05)) for p in pt], r, SCR, 5)
 for a, b in (((-.075, .10), (-.018, .028)), ((.075, .10), (.018, .028)), ((-.075, -.09), (-.018, -.018)), ((.075, -.09), (.018, -.018)), ((-.018, .028), (.018, .028)), ((-.018, .028), (-.018, -.018)), ((.018, .028), (.018, -.018)), ((-.018, -.018), (.018, -.018)), ((-.052, -.060), (-.052, .035)), ((-.036, -.040), (-.036, .024)), ((-.052, .035), (-.036, .024)), ((.050, -.058), (.050, .040)), ((.034, -.038), (.034, .026)), ((.050, .040), (.034, .026))): tratto(a, b)
 for k in range(26): a = k * 2.39996; r = .0085 * (k / 26) ** .5; tratto((math.cos(a) * r, .004 + math.sin(a) * r * 1.3), (math.cos(a + 1.3) * r, .004 + math.sin(a + 1.3) * r * 1.3), .0007)
-pa, pb = V((-.300, 1.165, TAV + .0098)), V((-.345, 1.335, TAV + .0098)); d = (pb - pa).normalized(); tubo('matita', [pa, pa + d * .150], .0037, LIB, 6); tubo('punta', [pa + d * .150, pa + d * .166], lambda u: .0037 * (1 - .8 * u), FIL, 10); tubo('mina', [pa + d * .164, pa + d * .172], lambda u: .0009 * (1 - .7 * u) + .0002, SCR, 8); tubo('ghiera', [pa - d * .010, pa], .0039, OTT, 14); tubo('gomma', [pa - d * .020, pa - d * .010], .0036, LIB, 14)
+pa, pb = V((-.300 + FX, 1.165 + FY, TAV + .0098)), V((-.345 + FX, 1.335 + FY, TAV + .0098)); d = (pb - pa).normalized(); tubo('matita', [pa, pa + d * .150], .0037, LIB, 6); tubo('punta', [pa + d * .150, pa + d * .166], lambda u: .0037 * (1 - .8 * u), FIL, 10); tubo('mina', [pa + d * .164, pa + d * .172], lambda u: .0009 * (1 - .7 * u) + .0002, SCR, 8); tubo('ghiera', [pa - d * .010, pa], .0039, OTT, 14); tubo('gomma', [pa - d * .020, pa - d * .010], .0036, LIB, 14)
 # ---------------- la lampada, a sinistra: accesa bassa sui fogli
-LB = V((-.735, 1.86, TAV)); tornio('base lampada', [(.001, .020), (.060, .019), (.076, .012), (.080, .004), (.080, .0)], BAK, LB); g1, g2 = LB + V((-.040, -.015, .300)), LB + V((.150, -.165, .485))
+LB = V((-.735, 1.86, TAV) if not ALTO else (-.500, 1.98, TAV)); tornio('base lampada', [(.001, .020), (.060, .019), (.076, .012), (.080, .004), (.080, .0)], BAK, LB); g1, g2 = LB + V((-.040, -.015, .300)), LB + V((.150, -.165, .485))
 for q in (-.008, .008): tubo('braccio', [LB + V((q, 0, .018)), g1 + V((q, 0, 0))], .0042, OTT); tubo('braccio', [g1 + V((q, 0, 0)), g2 + V((q, 0, 0))], .0042, OTT)
 for p in (g1, g2): uovo('snodo', p, (.015, .010, .013), BAK)
-dl = (V((-.44, 1.30, TAV)) - g2).normalized(); Rl = dl.to_track_quat('-Z', 'Y').to_matrix(); tornio('paralume', [(.018, .045), (.026, .040), (.030, .010), (.050, -.040), (.074, -.082), (.076, -.086), (.073, -.084), (.048, -.040), (.027, .008), (.001, .010)], BAK, g2 + dl * .035, R=Rl); uovo('lampadina', g2 + dl * .082, (.021, .021, .026), LAM)
+dl = (V((-.44, 1.30, TAV) if not ALTO else (-.10, 1.30, TAV)) - g2).normalized(); Rl = dl.to_track_quat('-Z', 'Y').to_matrix(); tornio('paralume', [(.018, .045), (.026, .040), (.030, .010), (.050, -.040), (.074, -.082), (.076, -.086), (.073, -.084), (.048, -.040), (.027, .008), (.001, .010)], BAK, g2 + dl * .035, R=Rl); uovo('lampadina', g2 + dl * .082, (.021, .021, .026), LAM)
 # ---------------- la stanza sventrata: mattoni, intonaco, carta da parati. Il muro e' a 2.55 m
 YM = 2.62; ma, inton, vi, fi = Pila(), None, [], []
 def orlo(s, z): return .83 + .10 * noise.noise(V((z * 2.1 + s * 7, 1.3, 0))) + .055 * noise.noise(V((z * 7.3, s * 3.1, 0))) + .10 * max(0, z - .15) ** 1.4 - .05 * max(0, -.2 - z)
@@ -252,7 +255,7 @@ if COSA == 'luce':
     f = f'{TMP}/vista-largo.png'; f = f if os.path.exists(f) else f'{TMP}/vista-largo-p.png'; im = bpy.data.images.load(f); im.colorspace_settings.name = 'sRGB'; D = 30; LA, SU, GI = 3.9 * 1.10 * UNI * D, 1.05 * 1.10, .62 * 1.10; z1, z0 = ((SU - GIU) * UNI) * D, ((-GI - GIU) * UNI) * D
     me = bpy.data.meshes.new('vista'); me.from_pydata([(-LA / 2, D, z0), (LA / 2, D, z0), (LA / 2, D, z1), (-LA / 2, D, z1)], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(); [setattr(uv.data[i], 'uv', q) for i, q in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]; m = bpy.data.materials.new('v'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = im; em = nt.nodes.new('ShaderNodeEmission'); em.inputs[1].default_value = 3.0; ou = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(tx.outputs[0], em.inputs[0]); nt.links.new(em.outputs[0], ou.inputs[0]); me.materials.append(m); o = bpy.data.objects.new('vista', me); o.visible_camera = False; sc.collection.objects.link(o)
     area((0, 9, 5.5), (0, 1.6, 0), 14, 5, 520, (1, .20, .06), spec=False); area((-5, 6, 1.4), (0, 1.5, 0), 4, 4, 150, (1, .26, .07), spec=False); area((6, 7, 2), (.2, 1.6, 0), 4, 4, 190, (1, .22, .05), spec=False)      # il cielo e la lava, dai lati e dall'alto
-    area((.4, -.9, 1.6), (0, 1.5, TAV), 2.2, 1.4, 1.9, (1, .60, .44)); bg.inputs[0].default_value = (.35, .06, .03, 1); bg.inputs[1].default_value = .045           # la stanza alle spalle: quasi buio
+    area((.4, -.9, 1.6), (0, 1.5, TAV), 2.2, 1.4, 6.5, (1, .62, .46)); area((-1.3, .9, .5), (-1.0, 2.6, .1), .5, .5, 3.2, (1, .42, .20), spec=False); area((1.3, .9, .7), (1.0, 2.6, .1), .5, .5, 3.6, (1, .30, .13), spec=False); bg.inputs[0].default_value = (.35, .06, .03, 1); bg.inputs[1].default_value = .045           # la stanza alle spalle: quasi buio
 else:
     area((0, SY - .004, SZ), (0, 0, SZ - .10), SW, SH, 1.55, (1, .74, .60)); bg.inputs[1].default_value = 0
 Sx, Dx, Su, Gi = FORMATI[FMT]; LA, AL = Sx + Dx, Su + Gi; cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; co.rotation_euler = (math.pi / 2, 0, 0); cam.clip_start = .02; cam.sensor_width = 36; cam.sensor_fit = 'HORIZONTAL'; cam.lens = 36 / (LA * UNI); cam.shift_y = ((Su - Gi) / 2 - GIU) / LA
@@ -260,4 +263,6 @@ cam.dof.use_dof = True; cam.dof.focus_distance = 1.66; cam.dof.aperture_fstop = 
 r = sc.render; r.engine = 'CYCLES'; r.resolution_x, r.resolution_y = LARG, round(LARG * AL / LA); r.film_transparent = COSA == 'luce'; c = sc.cycles; c.device = 'CPU'; c.samples = CAMP; c.use_adaptive_sampling = True; c.adaptive_threshold = .015; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.max_bounces = 7; c.diffuse_bounces = 3; c.glossy_bounces = 4; c.transmission_bounces = 6; c.sample_clamp_indirect = 3
 sc.view_settings.view_transform = 'Filmic' if COSA == 'luce' else 'Standard'; r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA' if COSA == 'luce' else 'RGB'; r.image_settings.color_depth = '16'; r.filepath = f'{TMP}/{COSA}-{FMT}{"" if LARG > 1000 else "-p"}.png'
 if COSA == 'luce': sc.view_settings.look = 'Medium High Contrast' if 'Medium High Contrast' in [i.identifier for i in type(sc.view_settings).bl_rna.properties['look'].enum_items] else 'None'
+if os.environ.get('TAGLIO'):              # per guardare da vicino: x0,x1,y0,y1 fra 0 e 1
+    r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, os.environ['TAGLIO'].split(',')); r.filepath = f'{TMP}/taglio-{FMT}.png'; r.film_transparent = False
 print('render', r.resolution_x, r.resolution_y); bpy.ops.render.render(write_still=True)
