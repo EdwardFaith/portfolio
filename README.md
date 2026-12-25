@@ -10,19 +10,12 @@ Un progetto artistico multimediale interattivo che fonde teatro, narrativa noir/
    - La prima pagina è il computer: accensione, login (un click) e la scelta
      fra sito classico (`sito.html`), sito 2D (`museo.html`), sito desktop
      (`desktop/index.html`) e sito 3D (in lavorazione → `radio-kaoss.html`).
-   - LA PAGINA DELLE SCELTE, in due tempi (`CSS_PORTE` e `scegli()` in `liminal/avvio.js`).
-     Prima schermata, tutta visibile senza scorrere: l'occhio di codice (`liminal/bocca.js`, in piccolo: segue il
-     cursore, un clic apre lo spot nella pupilla), il benvenuto, e i quattro siti in un tasto unico diviso in quattro
-     (`.lm-quattro`, solo il nome: in fila sul computer, due per riga sul telefono). In fondo un filo con una goccia
-     di luce che scende (`.lm-filo`): sotto c'è altro, e se lo tocchi ci si scende. Scendendo, «I quattro siti»
-     (`section.siti`): gli stessi, ognuno con la foto grande (`liminal/siti/`), il nome e una riga. Poi subito la
-     storia, senza vuoto in mezzo. Tutti e otto i tasti sono `.scelta[data-v]` e passano da `cadi()`: dalla foto la
-     foto ti viene addosso, dal nome il corridoio ti corre incontro. `#porte`, la fine dello spot e la freccia per
-     risalire portano in cima; un clic nel vuoto non fa niente.
-   - Il tasto del suono sta nella testata, accanto all'ora; in basso a sinistra compare solo nella storia, dove non
-     copre niente. In cima la sfera rossa del menu non c'è (i quattro siti sono già lì): torna scendendo.
+   - LA PAGINA DELLE SCELTE (`liminal/viaggio.js`): l'occhio, la descrizione, il corridoio coi quattro siti, uno alla
+     volta. Niente fila di bottoni: chi ha fretta apre la sfera rossa del menu (`menu-rosso.js`), in alto a destra, che
+     finché si sceglie si vede sempre. Vedi «liminal.exe: l'occhio, la descrizione, il corridoio» più sotto.
+   - Il tasto del suono sta nella testata, accanto alla sfera; in basso a sinistra compare solo nella storia.
    - Dietro la pagina c'è l'inferno (`liminal/inferno.js`): se stai fermo quindici secondi la camera si allontana, e la
-     pagina è un monitor in una cattedrale di server. Vedi «L'inferno di liminal.exe» più sotto.
+     pagina è un monitor su una scrivania. Lì non c'è niente da leggere: si guarda, e con un tocco si torna.
    - L'inchiostro di codice: da dietro lo schermo (non dall'occhio, non è attaccato a niente)
      scendono pochi fili sottili di codice nero, lenti, fino in fondo alla pagina; simboli neri
      con appena un orlo grigio, dietro a tutto (lo schermo li copre, le scritte e le porte ci
@@ -32,7 +25,7 @@ Un progetto artistico multimediale interattivo che fonde teatro, narrativa noir/
    - La musica di sottofondo («Grubbed Host») parte al clic su «Accedi», non dopo l'animazione.
    - Pesa ~30 KB: le pagine pesanti si caricano solo quando si sceglie, una alla volta.
      `index.html?riavvio` rifà l'accensione; nella stessa visita si va dritti alla scelta.
-   - La scelta è una pagina che scorre: in cima i quattro siti; oltre le foto il
+   - La scelta è una pagina che scorre: oltre il corridoio coi quattro siti il
      programma si guasta (finestre d'errore che si moltiplicano, scie del
      cursore, «8 porte su 7»), poi la storia in loop, e in fondo la diagnostica,
      il corridoio che si allunga («Chiudi gli occhi, ED.») e il crollo. Risalendo torna calmo.
@@ -697,20 +690,21 @@ In «Chi sono», nel Codice e nel corridoio ci sono dei tubi catodici, scritti i
 ### L'inferno di liminal.exe: la pagina è lo schermo di un computer su una scrivania
 `liminal/inferno.js`. Se nessuno tocca niente per 15 secondi (20 le volte dopo) la camera si allontana, e si scopre che la
 pagina era un monitor acceso su una scrivania; dietro, al posto del muro, c'è l'inferno: un lago di lava in una città
-bruciata. Con Ctrl e -, o stringendo due dita, subito. Parte dall'occhio o dai neuroni.
+bruciata. Con Ctrl e -, o stringendo due dita, subito. Parte dall'occhio o davanti a un sito del corridoio.
 
 - **Come sta in piedi**: il canvas (WebGL2 nudo) copre tutto e ha un buco dove c'è lo schermo del monitor; da lì si vede la
-  pagina vera, rimpicciolita, che continua a muoversi. Nome, ora, suono e i quattro siti stanno sul «vetro» (`.inf-vetro`):
-  si sceglie subito anche da lì.
+  pagina vera, rimpicciolita, che continua a muoversi.
+- **Nessuna scritta e nessun bottone**: testata, sfera del menu, tasto del suono e testi dei siti spariscono. Sopra c'è solo
+  `.inf-vetro`, un tasto invisibile grande quanto lo schermo.
 - **Le immagini** (`liminal/scrivania/`, formato largo e alto) sono fatte in Blender. `vista` è il panorama, `maschera` dice
   dove scorre la lava e dove passano le nuvole, `luce` la scrivania illuminata dal fuoco, `monitor` la luce dello schermo.
   Sopra, lo shader fa scorrere la lava e le nuvole, accende i lampi, le braci, il fumo della sigaretta.
 - **Per rifarle** (`pip install bpy pillow numpy`): `tools/liminal-forgia/vista.py largo 2200 36`, `scrivania.py largo luce
   2200 56`, `scrivania.py largo monitor 2200 36`, lo stesso con `alto` e 1400, poi `monta.py largo` e `monta.py alto`. Se cambi
   un'immagine alza `V` in cima a `inferno.js`.
-- **Si torna** con «Torna alla pagina», cliccando il monitor o il vuoto, con Esc, con la rotella o scorrendo col dito.
-- **`geometria()`** mette tutto al suo posto a ogni misura: parte da dove sta lo schermo nella foto e da quanto spazio serve
-  ai nomi. Colori: nero, rosso, osso. Niente rosa.
+- **Si torna** con un clic o un tocco in qualsiasi punto, con qualsiasi tasto, con la rotella o scorrendo col dito.
+- **`geometria()`** mette tutto al suo posto a ogni misura: parte da dove sta lo schermo nella foto e da quanto tavolo
+  si vede sotto. Colori: nero, rosso, osso. Niente rosa.
 - La cattedrale di server di prima sta in `cestino/liminal-cattedrale/`.
 
 ### Il pianeta sul telefono, e Gabriele
@@ -859,24 +853,28 @@ rimescola e si continua.
 
 
 
-### liminal.exe: l'occhio, la lettera, i neuroni, il corridoio
+### liminal.exe: l'occhio, la descrizione, il corridoio
 
-Dopo l'accesso c'è **la pagina delle scelte** (`liminal/viaggio.js`): si scorre, e si scende lungo un nervo solo.
+Dopo l'accesso c'è **la pagina delle scelte** (`liminal/viaggio.js`): si scorre, e si va avanti in un posto solo.
 
-1. **L'occhio**, da solo, con lo spazio intorno. Cliccandolo parte lo spot.
-2. **La lettera**: basta scorrere poco; le parole si accendono mentre si scende.
-3. **I neuroni**: il nervo si apre in quattro cellule, ogni cellula è il tasto di un sito. Ci portano anche `#porte`, la fine
-   dello spot e il tasto che risale.
-4. **Il corridoio**: si passa in mezzo ai neuroni e si cammina. Un sito alla volta: l'immagine appesa davanti
-   (`liminal/siti/*.webp`, 640×800), il nome, che cos'è, «Entra».
+1. **L'occhio**, da solo, con lo spazio intorno. Cliccandolo parte lo spot. Sotto cadono poche gocce di codice: toccandole
+   si scende da soli.
+2. **La pupilla**: l'occhio è un pozzo di codice, e scorrendo ci si cade dentro. Ogni segno dell'occhio disegnato da
+   `bocca.js` ha il suo gemello nello spazio, sullo stesso raggio (`pozzo()` in `corridoio.js`): il passaggio non si vede.
+3. **La descrizione**: nel nero, in fondo; ogni parola arriva in codice e poi si legge.
+4. **Il corridoio**: si accende la luce e si cammina. Un sito alla volta: l'immagine appesa davanti (`liminal/siti/*.webp`,
+   640×800), il nome, che cos'è, «Entra». Ci portano anche `#porte`, la fine dello spot e il tasto che risale.
 
-Poi si spegne tutto e comincia la storia (`liminal/storia.js`). I siti sono nella lista `PORTE` di `avvio.js`.
+Poi si spegne tutto e comincia la storia (`liminal/storia.js`). I siti, con le loro descrizioni, sono nella lista `PORTE` di
+`avvio.js`: togliendone uno il corridoio si accorcia da solo.
 
-Il mondo lo disegna `liminal/corridoio.js` (WebGL2 nudo, un canvas solo): neuroni e corridoio sono modelli fatti in Blender con
-la luce già cotta (`liminal/*.bin`, `corridoio-luce.webp`, `corridoio-trama.webp`); gli script stanno in `tools/liminal-forgia/`
-(`neuroni.py`, `corridoio.py`, `trama.py`). Quanto dura ogni pezzo è scritto in cima a `viaggio.js` (`OCCHIO`, `LETTERA`,
-`SOSTA`, `VOLO`, `PASSO`, `USCITA`, in schermate). Senza WebGL2 le stesse cose stanno una sotto l'altra, e dietro c'è una foto
-ferma (`corridoio-largo.webp`, `corridoio-alto.webp`). Il corridoio filmato di prima sta in `cestino/liminal-corridoio-filmato/`.
+Il mondo lo disegna `liminal/corridoio.js` (WebGL2 nudo, un canvas solo). Il corridoio è un modello fatto in Blender con la
+luce già cotta (`corridoio.bin`, `corridoio-luce.webp`, `corridoio-trama.webp`); gli script stanno in `tools/liminal-forgia/`
+(`corridoio.py forma`, poi `luce 0`, `luce 1`, `luce 2`, poi `unisci`; `trama.py` per i muri). Se rifai i file alza `V` in
+cima a `corridoio.js`. Quanto dura ogni pezzo è scritto in cima a `viaggio.js` (`PAROLE`, `LETTE`, `BUIO`, `VIA`, `PRIMO`,
+`PASSO`, `USCITA`, in schermate). Senza WebGL2 le stesse cose stanno una sotto l'altra, e dietro c'è una foto ferma
+(`corridoio-largo.webp`, `corridoio-alto.webp`). I neuroni e i nervi di prima stanno in `cestino/liminal-neuroni/`, il
+corridoio filmato in `cestino/liminal-corridoio-filmato/`.
 
 ### Lucidus: la luce
 

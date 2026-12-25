@@ -135,7 +135,7 @@
   var CORR = null;   // il corridoio: uno solo, passa da una schermata all'altra
   function corridoio(dove, luce) {
     CORR = window.LiminalCorridoio ? window.LiminalCorridoio.monta(dove) : null; if (CORR) { CORR.guida(null); CORR.luce(luce); }
-    else { L.classList.add('corr-ferma'); L.style.backgroundImage = 'linear-gradient(rgba(3,3,3,.4),rgba(3,3,3,.4)),url("' + BASE + 'liminal/corridoio-' + (innerHeight > innerWidth ? 'alto' : 'largo') + '.webp?v=3")'; }   // senza WebGL2: una foto ferma
+    else { L.classList.add('corr-ferma'); L.style.backgroundImage = 'linear-gradient(rgba(3,3,3,.4),rgba(3,3,3,.4)),url("' + BASE + 'liminal/corridoio-' + (innerHeight > innerWidth ? 'alto' : 'largo') + '.webp?v=4")'; }   // senza WebGL2: una foto ferma
   }
   function fase(html) { L.innerHTML = GRANA + '<div class="fase">' + html + '</div>'; return L.lastChild; }
 
@@ -166,14 +166,9 @@
      lascia la scia, il titolo della scheda che «non risponde».
      Risalendo torna tutto a posto. Le porte vere funzionano sempre.
      ============================================================ */
-  /* LA PAGINA DELLE SCELTE, in due tempi:
-     1. la prima schermata, tutta su un asse solo: l'occhio, il benvenuto, e i quattro siti in un tasto unico diviso in
-        quattro (solo il nome). In fondo un filo che scende, con una goccia di luce: sotto c'e' altro.
-     2. scendendo, «I quattro siti»: gli stessi, ognuno con la foto vera (liminal/siti/), il nome e una riga.
-     Il corridoio coi disegni sta dietro la prima; in mezzo e' buio, cosi' si legge, e ai lati i quadri si vedono */
+  /* LA PAGINA DELLE SCELTE sta in liminal/viaggio.js: l'occhio, la descrizione, il corridoio coi quattro siti. Per chi ha fretta c'e' la sfera
+     rossa del menu (menu-rosso.js), in alto a destra: finche' si sceglie si vede sempre */
   var CSS_PORTE = '' +
-    /* in cima i quattro siti sono gia' li': la sfera del menu (menu-rosso.js), che sta sopra al tasto del suono, si vede solo scendendo */
-    'body:has(#liminal.in-cima) .mr-sfera{display:none!important}' +
     /* e il bottoncino dello schermo intero (schermo-intero.js) qui non serve: lo apre gia' qualunque tocco, e copriva il nome */
     'body:has(#liminal.scorre) #eb-fs{display:none!important}' +
     '';   // tutto il resto della pagina delle scelte sta in liminal/viaggio.js
@@ -522,10 +517,10 @@
       errore: '<svg viewBox="0 0 48 48"><path d="M24 4L45 42H3z" fill="#2a0505" stroke="#ff2a1a" stroke-width="2.5"/><path d="M24 17v13" stroke="#ff3b2b" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="36" r="2.4" fill="#ff3b2b"/></svg>'
     };
     var PORTE = [
-      { v: 'classico', n: 'Sito classico', d: 'Chi sono, i lavori e la radio, in pagine da sfogliare con calma.' },
-      { v: 'gioco', n: 'Sito 2D', d: 'Un museo da attraversare a piedi, stanza dopo stanza.' },
-      { v: 'desktop', n: 'Sito desktop', d: 'Un computer lasciato acceso, con dentro tutti i suoi file.' },
-      { v: 'tre', n: 'Sito 3D', d: 'Una citt\u00e0 marcia in cui camminare, e dietro ogni porta una stanza.' }
+      { v: 'classico', n: 'Sito classico', d: 'Il portfolio, dall\u2019inizio alla fine: chi sono, la musica di Radio KaOsS, i visual, le illustrazioni, il codice e i contatti. Comincia da qui.' },
+      { v: 'gioco', n: 'Sito 2D', d: 'Un museo in cui si cammina, come in un vecchio videogioco. Ogni stanza \u00e8 un pezzo del mio lavoro, e dentro c\u2019\u00e8 qualcuno con cui parlare. Il primo \u00e8 un pinguino.' },
+      { v: 'desktop', n: 'Sito desktop', d: 'Il mio computer, lasciato acceso. Apri le cartelle e trovi i file veri: video, canzoni, disegni, libri e giochi. Il modo pi\u00f9 veloce per cercare una cosa precisa.' },
+      { v: 'tre', n: 'Sito 3D', d: 'Una citt\u00e0 in rovina da esplorare in prima persona. Sulla piazza ci sono sei porte, e dietro ognuna un posto diverso: la radio, l\u2019hotel, il cosmo.' }
     ];
     function fotoSito(v) { return BASE + 'liminal/siti/' + v + '.webp?v=' + (v === 'tre' ? 4 : 1); }
     var DIAG = [
@@ -550,7 +545,7 @@
       '<canvas class="rumore" aria-hidden="true"></canvas><canvas class="scie" aria-hidden="true"></canvas>' +
       '<div class="pops" aria-live="polite"></div>' +
       '<div class="pagina">' +
-      /* l'occhio, la lettera, i neuroni, il corridoio coi siti (liminal/viaggio.js). In fondo si spegne tutto, e li' sotto comincia la storia */
+      /* l'occhio, la descrizione, il corridoio coi siti (liminal/viaggio.js). In fondo si spegne tutto, e li' sotto comincia la storia */
       LiminalViaggio.html(PORTE, DESCR, FIRMA) +
       /* 5-9 · la storia, solo immagine: il ragno, la sagoma, il coniglio, il volo, la tela, il loop (liminal/storia.js) */
       // le scene 05-09 e, fra l'una e l'altra, le transizioni (l'occhio, la bocca, l'occhio che tesse, la porta);
@@ -573,12 +568,12 @@
     var pops = L.querySelector('.pops');
     var cpu = L.querySelector('.cpu'), righeDiag = L.querySelectorAll('.term p');
     var corr = L.querySelector('.corr'), elTelai = L.querySelectorAll('.telaio'), scritta = L.querySelector('.scritta'), metri = L.querySelector('.metri b');
-    var diag = L.querySelector('.diag'), entraSez = L.querySelector('section.entra'); L.classList.toggle('in-cima', !(L.scrollTop > 0));
+    var diag = L.querySelector('.diag'), entraSez = L.querySelector('section.entra'); L.classList.toggle('in-cima', !(L.scrollTop > L.clientHeight * 4));
     var pupilla = L.querySelector('.logo.grande .lm-pupilla'), occhio = L.querySelector('.logo.grande .lm-occhio');
     var titoloOrig = document.title;
     var piccolo = matchMedia('(max-width:600px)').matches;
     var touch = matchMedia('(pointer:coarse)').matches;
-    var inferno = null, storia = null, viaggio = LiminalViaggio.avvia({ L: L, sezione: entraSez, porte: PORTE, calmo: calmo, foto: fotoSito });
+    var inferno = null, storia = null, monitor = null, viaggio = LiminalViaggio.avvia({ L: L, sezione: entraSez, porte: PORTE, calmo: calmo, foto: fotoSito, occhio: function () { return monitor && monitor.occhio(); } });
 
     /* ---- la scelta: le porte vere aprono, le finte si murano ---- */
     L.addEventListener('click', function (e) {
@@ -586,14 +581,14 @@
       if (b) {
         cadi(b); return;
       }
-      // il filo sotto l'occhio: si scende lungo il nervo, fino ai quattro neuroni
-      if (e.target.closest('.lm-filo')) scorriA(viaggio.lettera, false, 1500);
+      // le gocce di codice sotto l'occhio: ci si cade dentro, fino alla descrizione
+      if (e.target.closest('.lm-filo')) scorriA(viaggio.lettera, false, 3200);
     });
-    /* ci si cade dentro: la camera si tuffa nel neurone, o nell'immagine appesa nel corridoio; buio, e sei di la' */
+    /* ci si cade dentro: la camera si tuffa nell'immagine appesa nel corridoio; buio, e sei di la' */
     var cadendo = false;
     function cadi(b) {
       if (cadendo) return; var v = b.dataset.v; if (calmo) { vai(v); return; }
-      cadendo = true; var velo = document.createElement('div'); if (!(inferno && inferno.tuffo())) viaggio.tuffo(b);   // dall'inferno: la camera si tuffa nel monitor
+      cadendo = true; var velo = document.createElement('div'); viaggio.tuffo(b);
       velo.style.cssText = 'position:fixed;inset:0;z-index:48;background:#000;opacity:0;transition:opacity .34s .44s;pointer-events:none'; L.appendChild(velo);
       setTimeout(function () { velo.style.opacity = '1'; }, 20); setTimeout(function () { vai(v); }, 840);
       // chi torna indietro (o chiude il sito classico e il desktop, che si aprono qui sopra) ritrova tutto com'era
@@ -610,12 +605,10 @@
       })(t0);
     }
     ['wheel', 'touchstart'].forEach(function (n) { L.addEventListener(n, function () { scorr++; }, { passive: true }); });
-    /* DOVE SI SCEGLIE: ai quattro neuroni. Ci porta la fine dello spot, il tasto che risale, #porte */
-    function dovePorte() { return viaggio.scelta(); }
+    /* DOVE SI SCEGLIE: nel corridoio, davanti al primo sito. Ci porta la fine dello spot, il tasto che risale, #porte */
+    function dovePorte() { return viaggio.scelta(0); }
     function allePorte(subito) {
       if (Math.abs(L.scrollTop - dovePorte()) > 8) scorriA(dovePorte, subito, 1600);
-      var p = L.querySelector('.lm-quattro .scelta');
-      if (p && !touch) setTimeout(function () { try { p.focus({ preventScroll: true }); } catch (er) { /* niente */ } }, subito ? 0 : 700);
     }
     if (versoPorte) {
       versoPorte = false;
@@ -797,7 +790,7 @@
       inCoda = false;
       var vh = L.clientHeight, top = giro09(L.scrollTop, vh), max = L.scrollHeight - vh;
       var ini = entraSez.offsetTop + entraSez.offsetHeight - vh * 0.5;   // il guasto comincia oltre il corridoio
-      viaggio.scorri(top); L.classList.toggle('in-cima', top < vh * 0.55);
+      viaggio.scorri(top); L.classList.toggle('in-cima', top < ini - vh * 0.5);   // finche' si sceglie, la sfera rossa del menu si vede sempre
       C = lim((top - ini) / Math.max(1, max - ini) + cicli * 0.12);
       // la 10 (il bambino e il sole) si guarda pulita: il guasto si placa, e torna dopo
       var s10 = L.querySelector('section.st[data-n="10"]');
@@ -856,7 +849,6 @@
       var dove = dovePorte();
       try { L.scrollTo({ top: dove, behavior: 'instant' }); } catch (e) { /* niente */ }
       L.scrollTop = dove; aggiorna();
-      var p = L.querySelector('.lm-quattro .scelta'); if (p && !touch) setTimeout(function () { try { p.focus({ preventScroll: true }); } catch (er) { /* niente */ } }, 50);
     }
     risali.addEventListener('click', function (e) { e.stopPropagation(); tornaPorte(); });
     function mostraRisali() { risali.classList.toggle('on', L.contains(corr) && !L.querySelector('.crollo') && L.scrollTop > entraSez.offsetTop + entraSez.offsetHeight - L.clientHeight * 0.45); }
@@ -882,7 +874,6 @@
       document.title = titoloOrig;
       if (t) avviso(t);
       if (goto06) return;
-      var p = L.querySelector('.scelta'); if (p && !touch) p.focus({ preventScroll: true });
     }
     function crollo() {
       crollando = true;
@@ -905,30 +896,19 @@
       }, 85);
     }
 
-    // l'orologio in alto: giusto, quasi sempre
-    var orolo = L.querySelector('.orolo');
-    (function tic() {
-      if (!document.body.contains(orolo)) return;
-      var o = new Date().toLocaleTimeString('it-IT', piccolo ? { hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      var oraS = Math.random() < 0.06 + C * 0.3 ? (piccolo ? '03:33' : '03:33:33') : o;
-      L.querySelectorAll('.orolo').forEach(function (x) { x.textContent = oraS; });   // nella pagina e sul vetro dell'inferno: la stessa ora
-      setTimeout(tic, 1000);
-    })();
-
-
     /* ---- LO SCHERMO CON L'OCCHIO: niente stanza, niente 3D. Un solo schermo, in cima alla
        scelta: dentro c'e' l'occhio di codice (liminal/bocca.js, in piccolo). Lo premi: la
        pupilla si allarga e dentro parte lo spot (liminal/presentazione.mp4), con l'audio.
        Lo premi di nuovo e si ferma; finito, torna l'occhio ---- */
-    var monitor = schermo(L.querySelector('.lm-schermo'), function () { allePorte(true); });
+    monitor = schermo(L.querySelector('.lm-schermo'), function () { allePorte(true); });
 
     /* ---- l'inferno dietro lo schermo (liminal/inferno.js): la camera si allontana e il
        monitor sta su una scrivania, davanti all'inferno. Si carica dopo, a parte ---- */
     if (!calmo) {
-      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=23';
+      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=24';
       si.onload = function () {
         if (!window.LiminalInferno || !document.body.contains(L)) return;
-        inferno = LiminalInferno.avvia({ L: L, sezione: L.querySelector('section.entra'), base: BASE, viaggio: viaggio, porte: PORTE, daCapo: function () { daCapo(); } });
+        inferno = LiminalInferno.avvia({ L: L, sezione: L.querySelector('section.entra'), base: BASE, viaggio: viaggio, daCapo: function () { daCapo(); } });
         if (inferno) inferno.scorri(L.scrollTop, C);
       };
       document.head.appendChild(si);

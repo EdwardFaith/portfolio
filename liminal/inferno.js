@@ -4,47 +4,31 @@
    stai fermo la camera si allontana: la stanza e' sventrata, e di
    fuori c'e' l'inferno. Un lago di lava, i palazzi che affondano, la
    fila di gente sulla lingua di roccia, il vulcano.
-   Si sceglie anche da qui: i quattro siti stanno appesi a un nervo,
-   davanti alla scrivania, e «Torna alla pagina» riporta dentro.
+   Qui non c'e' niente da leggere e niente da scegliere: si guarda.
+   Un tocco, un clic, un tasto o la rotella, e si torna nella pagina.
    Le immagini le fa Blender (tools/liminal-forgia/vista.py,
    scrivania.py, monta.py) e arrivano in liminal/scrivania/. Qui si
    muove tutto il resto, in WebGL2: la lava scorre, le nuvole vanno, i
    lampi, le braci, il fumo della sigaretta, la luce dello schermo.
    La pagina resta dov'e', sotto: la tela ha un buco grande quanto lo
    schermo del monitor, e la si vede da li'.
-   Lo usa avvio.js:  LiminalInferno.avvia({ L, sezione, base, viaggio, porte })
+   Lo usa avvio.js:  LiminalInferno.avvia({ L, sezione, base, viaggio })
    ============================================================ */
 (function () {
   'use strict';
   if (window.LiminalInferno) return;
-  var SANS = '"Segoe UI",system-ui,-apple-system,sans-serif';
 
   var CSS = '' +
     '#liminal canvas.inferno{position:fixed;inset:0;width:100%;height:100%;z-index:40;pointer-events:none;visibility:hidden}' +
-    /* il vetro: le scritte, ferme mentre il mondo si allontana */
-    '#liminal .inf-vetro{position:fixed;inset:0;z-index:45;pointer-events:none;visibility:hidden}#liminal .inf-vetro button{pointer-events:auto}' +
-    '#liminal.lm-fuori{overflow:hidden!important;touch-action:none;cursor:default}#liminal.lm-fuori .inf-vetro{visibility:visible}#liminal.lm-fuori.sul-monitor{cursor:pointer}#liminal.lm-fuori .lm-prima .lm-testata{visibility:hidden}' +
-    '#liminal .inf-vetro .lm-testata{position:absolute;box-sizing:border-box;margin:0}#liminal .inf-vetro .lm-testata .lm-nome,#liminal .inf-vetro .lm-testata .orolo{text-shadow:0 0 14px #050101,0 0 4px #050101}' +
-    '#liminal .inf-buio{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,rgba(5,1,1,.92),rgba(5,1,1,.74) 46%,rgba(5,1,1,0))}' +
-    '#liminal .inf-sotto{position:absolute;left:0;right:0;bottom:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:clamp(2px,1.1vh,14px);padding:0 clamp(20px,4.2vw,88px) calc(clamp(6px,2.2vh,26px) + env(safe-area-inset-bottom,0px))}' +
-    /* i quattro siti, appesi a un nervo solo: ogni nome ha il suo nodo, e l'impulso ci corre sopra */
-    '#liminal .inf-scelte{position:relative;display:grid;grid-template-columns:repeat(4,1fr);width:min(100%,1240px)}' +
-    '#liminal .inf-scelte .scelta{position:relative;display:block;width:auto;min-width:0;min-height:clamp(52px,8.6vh,88px);margin:0;padding:clamp(14px,2.7vh,28px) 6px 6px;background:none;border:0;border-radius:4px;overflow:visible;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;color:#fff4e4;font:300 clamp(20px,min(2.25vw,4.3vh),42px)/1.1 ' + SANS + ';letter-spacing:-.025em;text-align:center;white-space:nowrap;text-shadow:0 0 16px #050101,0 0 5px #050101;cursor:pointer;transition:color .25s;-webkit-tap-highlight-color:transparent}' +
-    '#liminal .inf-scelte .scelta::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:rgba(255,92,66,.62);transition:background .25s,box-shadow .25s}#liminal .inf-scelte .scelta:first-child::before{background:linear-gradient(90deg,rgba(255,92,66,0),rgba(255,92,66,.62) 60%)}#liminal .inf-scelte .scelta:last-child::before{background:linear-gradient(270deg,rgba(255,92,66,0),rgba(255,92,66,.62) 60%)}' +
-    '#liminal .inf-scelte .scelta::after{content:"";display:block;position:absolute;left:50%;top:0;right:auto;bottom:auto;width:9px;height:9px;margin:-4px 0 0 -4.5px;border-radius:50%;opacity:1;transform:none;background:#ff5a42;box-shadow:0 0 12px 2px rgba(255,70,48,.75);transition:transform .3s cubic-bezier(.2,.8,.2,1),background .2s,box-shadow .3s}' +
-    '#liminal .inf-scelte .scelta:hover,#liminal .inf-scelte .scelta:focus-visible{background:none;color:#fff;outline:none;animation:none}#liminal .inf-scelte .scelta:hover::after,#liminal .inf-scelte .scelta:focus-visible::after{transform:scale(1.9);background:#ffd9c4;box-shadow:0 0 22px 6px rgba(255,80,52,.95)}#liminal .inf-scelte .scelta:focus-visible{box-shadow:inset 0 0 0 2px #fff4e4}' +
-    '#liminal .inf-scelte>i{position:absolute;left:0;top:-1px;width:100%;height:3px;pointer-events:none;overflow:hidden}#liminal .inf-scelte>i::before{content:"";position:absolute;top:0;left:0;width:14%;height:3px;background:linear-gradient(90deg,rgba(255,150,110,0),#ffd2b4 70%,rgba(255,150,110,0));animation:infImp 5.2s linear infinite}@keyframes infImp{from{transform:translateX(-110%)}62%,to{transform:translateX(760%)}}' +
-    '#liminal .inf-torna{display:flex;align-items:center;justify-content:center;gap:12px;min-height:44px;padding:0 18px;background:none;border:0;border-radius:4px;color:#f0dfcd;font:300 clamp(17px,min(1.35vw,2.9vh),25px)/1 ' + SANS + ';letter-spacing:-.005em;white-space:nowrap;cursor:pointer;text-shadow:0 0 12px #050101,0 0 4px #050101;transition:color .2s}' +
-    '#liminal .inf-torna svg{width:1.05em;height:1.05em;color:#ff5a42;transition:transform .3s cubic-bezier(.2,.8,.2,1)}#liminal .inf-torna:hover,#liminal .inf-torna:focus-visible{color:#fff;outline:none}#liminal .inf-torna:hover svg,#liminal .inf-torna:focus-visible svg{transform:scale(.78)}#liminal .inf-torna:focus-visible{box-shadow:0 0 0 2px #fff4e4}' +
-    '#liminal .inf-torna span{padding-bottom:5px;margin-top:5px;background:linear-gradient(#ff5a42,#ff5a42) 0 100%/100% 1px no-repeat;transition:background-size .3s}#liminal .inf-torna:hover span{background-size:100% 2px}' +
+    /* il vetro: un tasto grande quanto lo schermo, che non si vede. Riporta alla pagina */
+    '#liminal .inf-vetro{position:fixed;inset:0;z-index:45;display:block;width:100%;height:100%;padding:0;margin:0;background:none;border:0;outline:none;cursor:pointer;visibility:hidden;-webkit-tap-highlight-color:transparent}' +
+    '#liminal.lm-fuori{overflow:hidden!important;touch-action:none}#liminal.lm-fuori .inf-vetro{visibility:visible}#liminal.lm-fuori .lm-testata,#liminal.lm-fuori .inf-suono,#liminal.lm-fuori .lm-risali{visibility:hidden!important}' +
     /* il suono: nella testata, e nella storia in basso a sinistra (li' non c'e' niente da coprire) */
     '#liminal .inf-suono{width:34px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;color:#f1ece4;background:rgba(8,3,3,.6);border:1px solid rgba(255,232,210,.5);border-radius:50%;cursor:pointer;transition:border-color .2s,background .2s,opacity .3s,visibility .3s}' +
     '#liminal .inf-suono::before{content:"";position:absolute;width:46px;height:46px}' +
     '#liminal .inf-suono svg{position:relative;width:17px;height:17px;display:block}#liminal .inf-suono[aria-pressed="false"] svg{opacity:.6}' +
     '#liminal .inf-suono:hover,#liminal .inf-suono:focus-visible{border-color:#fff;background:#c4211c;outline:none}' +
-    '#liminal .inf-suono.basso{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:39;width:42px;height:42px;opacity:0;visibility:hidden}#liminal .inf-suono.basso.si{opacity:1;visibility:visible}' +
-    /* in piedi: due e due */
-    '@media (max-aspect-ratio:72/100){#liminal .inf-scelte{grid-template-columns:repeat(2,1fr);row-gap:clamp(4px,1.2vh,14px)}#liminal .inf-scelte .scelta{min-height:clamp(52px,6.6vh,84px);padding-top:clamp(13px,1.9vh,24px);font-size:clamp(21px,min(6.2vw,3.2vh),40px)}#liminal .inf-scelte .scelta:nth-child(odd)::before{background:linear-gradient(90deg,rgba(255,92,66,0),rgba(255,92,66,.62) 50%)}#liminal .inf-scelte .scelta:nth-child(even)::before{background:linear-gradient(270deg,rgba(255,92,66,0),rgba(255,92,66,.62) 50%)}#liminal .inf-torna{font-size:clamp(17px,min(4.8vw,2.5vh),27px)}}';
+    '#liminal .inf-suono.basso{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:39;width:42px;height:42px;opacity:0;visibility:hidden}#liminal .inf-suono.basso.si{opacity:1;visibility:visible}';
 
   function lim(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   function liscio(a, b, x) { x = lim((x - a) / (b - a)); return x * x * (3 - 2 * x); }
@@ -63,10 +47,9 @@
 
   /* ---------------- dove sta ogni cosa ----------------
      U: quanti pixel e' largo lo schermo del monitor quando la camera e' arrivata. cx1, cy1: dove sta il suo centro.
-     F: quanto diventa piccola la pagina per starci dentro. PIEDE: lo spazio per i nomi, sotto la tastiera */
+     F: quanto diventa piccola la pagina per starci dentro. PIEDE: quanto tavolo si vede sotto la tastiera */
   function geometria() {
-    var W = innerWidth, H = innerHeight, G = { W: W, H: H }; G.alto = W / H < 0.95; G.fmt = G.alto ? 'alto' : 'largo'; var f = FORMATI[G.fmt], due = W / H < 0.72;
-    G.piede = due ? Math.min(270, Math.max(176, H * 0.23)) : Math.min(270, Math.max(98, H * 0.205));
+    var W = innerWidth, H = innerHeight, G = { W: W, H: H }; G.alto = W / H < 0.95; G.fmt = G.alto ? 'alto' : 'largo'; var f = FORMATI[G.fmt]; G.piede = H * (G.alto ? 0.10 : 0.06);
     G.U = Math.max(W / (2 * f[0]), H / (f[1] + f[2])); if (G.alto) G.U = Math.max(G.U, Math.min(0.78 * W / 1.22, (H - G.piede - 60) / 1.6));
     G.cx1 = W / 2; G.cy1 = Math.max(H - G.piede - (G.alto ? 1.05 : 0.90) * G.U, 0.52 * G.U); G.cy1 = Math.min(f[1] * G.U, Math.max(H - f[2] * G.U, G.cy1));
     G.F = Math.min(G.U / W, 0.75 * G.U / H); return G;
@@ -102,7 +85,7 @@ void main(){
 void main(){
   vec2 s = (gl_FragCoord.xy - uC.xy) / uC.z, u = vec2(s.x / (2. * uF.x) + .5, (uF.y - s.y) / (uF.y + uF.z)); vec4 t = texture(uA, u); vec3 m = texture(uM, u).rgb;
   bool buco = abs(s.x) < .5 && abs(s.y) < .375; if (uB > .5 && !buco) discard;
-  float fu = .93 + .16 * fb(vec2(uT * 1.1, 3.)) + uL * .30; vec3 c = t.rgb * fu; float a = t.a;
+  float fu = .93 + .16 * fb(vec2(uT * 1.1, 3.)) + uL * .30; vec3 c = t.rgb * fu; float a = t.a; if (buco) { float in_ = 1. - smoothstep(.74, .90, max(abs(s.x) / .5, abs(s.y) / .375)); a *= 1. - in_; c *= 1. - in_; }   // in mezzo allo schermo c'e' solo la pagina
   c = c * a + m * uS * vec3(1., .80, .70); vec2 p = gl_FragCoord.xy / uR - .5; c *= 1. - dot(p, p) * .62;
   if (buco) {                                                                    // il vetro: le righe, il bordo che si scurisce, il riflesso della stanza
     vec2 b = s / vec2(.5, .375); float bo = smoothstep(.72, 1.05, max(abs(b.x), abs(b.y))) * .45 + dot(b, b) * .10, ri = .10 + .10 * sin(s.y * uC.z * 2.1);
@@ -200,9 +183,9 @@ void main(){ vec2 s = (gl_FragCoord.xy - uC.xy) / uC.z - uG; if (s.y < 0. || s.y
     var cv = document.createElement('canvas'); cv.className = 'inferno'; cv.setAttribute('aria-hidden', 'true'); L.appendChild(cv);
     var scena = creaScena(cv);   // senza WebGL2 l'inferno non c'e': resta la pagina, col suo suono
     var touch = matchMedia('(pointer:coarse)').matches, pagina = sez.parentNode;
-    var cima = sez.querySelector('.lm-cima'), prima = sez.querySelector('.lm-prima'), filo = sez.querySelector('.lm-filo'), testata = sez.querySelector('.lm-testata');
+    var cima = sez.querySelector('.lm-cima'), prima = sez.querySelector('.lm-prima'), filo = sez.querySelector('.lm-filo'), suoni = sez.querySelector('.lm-suono-posto');
 
-    /* il suono: lo stesso tasto in tre posti (la testata della pagina, il vetro, in basso nella storia) */
+    /* il suono: lo stesso tasto in due posti (la testata della pagina, e in basso nella storia) */
     var CHIAVE = 'liminal/suono', suonoSi = true, bts = [];
     try { suonoSi = localStorage.getItem(CHIAVE) !== '0'; } catch (e) { }
     var CASSA = '<path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/>';
@@ -217,52 +200,43 @@ void main(){ vec2 s = (gl_FragCoord.xy - uC.xy) / uC.z - uG; if (s.y < 0. || s.y
     }
     function tastoSuono(dentro, cl) { var b = document.createElement('button'); b.type = 'button'; b.className = 'inf-suono' + (cl || ''); dentro.appendChild(b); bts.push(b); return b; }
 
-    /* IL VETRO: la testata nello stesso identico posto, e davanti alla scrivania i quattro siti e «Torna alla pagina» */
-    var vetro = document.createElement('div'); vetro.className = 'inf-vetro';
-    vetro.innerHTML = '<div class="inf-buio"></div><div class="inf-sotto"><div class="inf-scelte" role="group" aria-label="scegli il sito">' + o.porte.map(function (p) { return '<button type="button" class="scelta" data-v="' + p.v + '">' + p.n + '</button>'; }).join('') + '<i></i></div>' +
-      '<button type="button" class="inf-torna"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><span>Torna alla pagina</span></button></div>';
-    var vTesta = testata.cloneNode(true), vBuio = vetro.querySelector('.inf-buio'), vSotto = vetro.querySelector('.inf-sotto'), vBarra = vetro.querySelector('.inf-scelte'), torna = vetro.querySelector('.inf-torna');
-    vetro.appendChild(vTesta); L.appendChild(vetro);
-    tastoSuono(sez.querySelector('.lm-suono-posto')); tastoSuono(vTesta.querySelector('.lm-suono-posto')); var btBasso = tastoSuono(L, ' basso'); scriviBt();
+    var vetro = document.createElement('button'); vetro.type = 'button'; vetro.className = 'inf-vetro'; vetro.setAttribute('aria-label', 'torna alla pagina'); L.appendChild(vetro);
+    tastoSuono(suoni); var btBasso = tastoSuono(L, ' basso'); scriviBt();
 
     var G, DPR = 1, stretto = 1, viva3 = false, calda = false;   // viva3: le immagini sono arrivate. calda: gia' disegnata una volta di nascosto, cosi' la partenza non scatta
     function arrivata() { if (viva3 || !G || !pronta(G.fmt)) return; prepara(); if (z > 0) ultimoDisegno = 0; else scalda(); }
     function scalda() { if (calda || !scena) return; calda = true; disegna(0, performance.now()); }
-    // la posizione vera nella pagina, anche mentre la sezione e' rimpicciolita
-    function dove(el) { var x = 0, y = 0, w = el.offsetWidth, h = el.offsetHeight; while (el && el !== prima) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; } return { x: x, y: y, w: w, h: h }; }
     function prepara() {
       G = geometria(); viva3 = !!scena && pronta(G.fmt); DPR = Math.min(window.devicePixelRatio || 1, touch ? 1.75 : 2, Math.sqrt((touch ? 1700000 : 3000000) / (G.W * G.H))) * stretto;
       var w = Math.round(G.W * DPR), h = Math.round(G.H * DPR); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       if (scena && !viva3) carica(BASE, G.fmt, arrivata);
-      var t = dove(testata); vTesta.style.left = t.x + 'px'; vTesta.style.top = t.y + 'px'; vTesta.style.width = t.w + 'px'; vTesta.style.height = t.h + 'px'; vBuio.style.height = Math.round(G.piede * 1.55) + 'px';
       // l'occhio, nello schermo del monitor: al centro, e grande quanto ci sta
       var oc = sez.querySelector('.lm-schermo,.lm-posto'), ow = oc ? oc.offsetWidth : G.W; G.occhio = Math.max(1, Math.min(G.U / G.F * 0.94 / (ow * 0.80), 0.75 * G.U / G.F * 0.90 / (ow * 0.56)));
     }
 
     /* ---------------- la camera ----------------
-       z: 0 e' la pagina, 1 e' la scrivania. La pagina si parte da due posti: in cima (l'occhio) o ai neuroni */
-    var z = 0, zDa = 0, zA = 0, zT0 = 0, zDur = 1, zCurva = easeQ, anim = false, daNeuroni = false, Tz = 0;
+       z: 0 e' la pagina, 1 e' la scrivania. Si parte da due posti: dall'occhio, o davanti a un sito del corridoio */
+    var z = 0, zDa = 0, zA = 0, zT0 = 0, zDur = 1, zCurva = easeQ, anim = false, inCorr = false, Tz = 0;
     var S = 1, cx = 0, cy = 0, sgX = 0, sgY = 0, mirX = 0, mirY = 0;   // sg: dove guarda, mir: dove sta il cursore (-1..1)
     function camera() { S = Math.pow(G.F, z); var u = G.F < 1 ? (1 - S) / (1 - G.F) : 0; cx = G.W / 2 + (G.cx1 - G.W / 2) * u; cy = G.H / 2 + (G.cy1 - G.H / 2) * u; }
-    var fuori = false;
+    var fuori = false, fermata = -1;   // fermata: davanti a quale sito si era
     function applica() {
       camera();
       if (z <= 0.0005) {
         if (fuori) {
-          fuori = false; pagina.inert = false; var ix = [].indexOf.call(vBarra.children, document.activeElement);
+          fuori = false; pagina.inert = false; vetro.blur();
           ['transform', 'transformOrigin', 'clipPath', 'willChange'].forEach(function (p) { sez.style[p] = ''; }); cima.style.transform = filo.style.opacity = '';
-          cv.style.visibility = ''; L.classList.remove('lm-fuori', 'sul-monitor'); viaggio.riposa(false); if (ix >= 0 && daNeuroni) sez.querySelectorAll('.lm-cellule .scelta')[ix].focus({ preventScroll: true });
+          cv.style.visibility = ''; L.classList.remove('lm-fuori'); viaggio.riposa(false);
         }
       } else {
         if (!fuori) {
-          fuori = true; Tz = L.scrollTop; daNeuroni = Tz > G.H * 0.5; prima.classList.remove('nasce'); cv.style.visibility = 'visible'; L.classList.add('lm-fuori'); pagina.inert = true; if (!daNeuroni) viaggio.riposa(true);
+          fuori = true; Tz = L.scrollTop; inCorr = Tz > G.H * 0.5; prima.classList.remove('nasce'); cv.style.visibility = 'visible'; L.classList.add('lm-fuori'); fermata = viaggio.fermata(); pagina.inert = true; vetro.focus({ preventScroll: true }); if (!inCorr) viaggio.riposa(true);
           sez.style.transformOrigin = '0 0'; sez.style.willChange = 'transform';
         }
-        var e = liscio(0, 0.9, z), T = Tz - sez.offsetTop, k = S * (daNeuroni ? 1 + (Math.min(G.U / G.F / G.W, 1.9) - 1) * e : 1), lato = daNeuroni ? 0 : -G.W;
+        var e = liscio(0, 0.9, z), T = Tz - sez.offsetTop, k = S * (inCorr ? 1 + (Math.min(G.U / G.F / G.W, 1.9) - 1) * e : 1), lato = inCorr ? 0 : -G.W;
         sez.style.clipPath = 'inset(' + Math.max(0, T) + 'px ' + lato + 'px ' + Math.max(0, sez.offsetHeight - T - G.H) + 'px ' + lato + 'px)';
         sez.style.transform = 'translate(' + (cx - k * G.W / 2).toFixed(2) + 'px,' + (cy - k * G.H / 2 + T * (1 - k)).toFixed(2) + 'px) scale(' + k.toFixed(5) + ')';
-        if (!daNeuroni) { filo.style.opacity = lim(1 - z * 2.6).toFixed(3); cima.style.transform = 'scale(' + (1 + (G.occhio - 1) * e).toFixed(4) + ')'; }
-        var vt = liscio(0.62, 0.95, z); vSotto.style.opacity = vBuio.style.opacity = vt.toFixed(3); vSotto.style.visibility = vt > 0.03 ? '' : 'hidden'; vSotto.style.transform = 'translateY(' + ((1 - vt) * 26).toFixed(1) + 'px)'; vTesta.style.opacity = daNeuroni ? vt.toFixed(3) : 1;
+        if (!inCorr) { filo.style.opacity = lim(1 - z * 2.6).toFixed(3); cima.style.transform = 'scale(' + (1 + (G.occhio - 1) * e).toFixed(4) + ')'; }
       }
       if (suono) suono.volume(suonoSi ? 0.09 * (0.3 + 0.7 * z) * (1 - 0.75 * Cora) : 0);   // un fondo appena sentito: l'ambiente non deve coprire niente
     }
@@ -306,18 +280,13 @@ void main(){ vec2 s = (gl_FragCoord.xy - uC.xy) / uC.z - uG; if (s.y < 0. || s.y
     function sveglia() { if (suono) suono.sveglia(); }
     function rientra(ms) { if ((z > 0 || anim) && !(anim && zA === 0)) vaiA(0, ms || (z > 0.5 ? 1300 : 650), easeQ); }
     function azione() { ultimaAzione = ultimoMoto = performance.now(); sveglia(); }
-    function sulVetro(e) { return e.target.closest && e.target.closest('.inf-vetro button,.inf-suono'); }
     var su = [];
     function ascolta(el, tipo, fn, opz) { el.addEventListener(tipo, fn, opz); su.push([el, tipo, fn, opz]); }
-    // da lontano: i tasti sul vetro funzionano (i siti li apre avvio.js); il monitor e tutto il resto riportano alla pagina
-    ascolta(L, 'click', function (e) {
-      if (torna.contains(e.target)) { e.stopPropagation(); rientra(); return; }
-      if (sulVetro(e)) return;
-      if (fuori) { e.preventDefault(); e.stopPropagation(); rientra(); }
-    }, true);
-    ascolta(L, 'pointerdown', function (e) { azione(); if (!sulVetro(e) && anim && zA === 1 && z < 0.3) rientra(); }, true);
+    // da lontano, qualunque tocco riporta alla pagina
+    ascolta(L, 'click', function (e) { if (fuori) { e.preventDefault(); e.stopPropagation(); rientra(); } }, true);
+    ascolta(L, 'pointerdown', function () { azione(); if (anim && zA === 1 && z < 0.3) rientra(); }, true);
     /* IL GESTO DELLO ZOOM, preso direttamente: non si aspetta che il browser cambi le misure della pagina.
-       Rimpicciolire (Ctrl -, Ctrl + rotella giu', la pizzicata che si stringe): si torna in cima alla pagina (o si resta ai neuroni) e la camera
+       Rimpicciolire (Ctrl -, Ctrl + rotella giu', la pizzicata che si stringe): si torna in cima alla pagina (o si resta davanti al sito) e la camera
        si allontana, si vede l'inferno. Ingrandire o rimettere a posto (Ctrl +, Ctrl 0, rotella su, dita che si aprono):
        si rientra nello schermo. */
     function indietro() {
@@ -337,8 +306,7 @@ void main(){ vec2 s = (gl_FragCoord.xy - uC.xy) / uC.z - uG; if (s.y < 0. || s.y
       if (e.ctrlKey || e.metaKey || e.altKey || /^(Control|Meta|Alt|Shift|CapsLock|F\d+)$/.test(e.key)) return;
       azione();
       if (!fuori) return;
-      if (e.key === 'Tab' || (/^(Enter| )$/.test(e.key) && vetro.contains(document.activeElement))) return;   // dalla tastiera si sceglie anche da qui
-      if (/^(Enter| |Escape|Arrow|Page|Home|End)/.test(e.key)) e.preventDefault(); rientra();
+      e.preventDefault(); rientra();
     }, true);
     ascolta(window, 'wheel', function (e) { if (!e.ctrlKey) return; if (e.deltaY > 0) indietro(); else if (e.deltaY < 0) avanti(); }, { capture: true, passive: true });   // Ctrl + rotella, e la pizzicata del trackpad (che arriva cosi')
     var pinza = null, dito = null;
@@ -355,7 +323,7 @@ void main(){ vec2 s = (gl_FragCoord.xy - uC.xy) / uC.z - uG; if (s.y < 0. || s.y
     ascolta(L, 'pointermove', function (e) {
       ultimoMoto = performance.now(); if (touch || !G) return;
       mirX = e.clientX / G.W * 2 - 1; mirY = e.clientY / G.H * 2 - 1;
-      sopraMonitor = fuori && z > 0.9 && !sulVetro(e) && Math.abs(e.clientX - G.cx1) < G.U * 0.61 && e.clientY > G.cy1 - G.U * 0.48 && e.clientY < G.cy1 + G.U * 0.52; L.classList.toggle('sul-monitor', sopraMonitor);
+      sopraMonitor = fuori && z > 0.9 && Math.abs(e.clientX - G.cx1) < G.U * 0.61 && e.clientY > G.cy1 - G.U * 0.48 && e.clientY < G.cy1 + G.U * 0.52;
     });
     bts.forEach(function (b) {
       ascolta(b, 'click', function (e) {
@@ -383,13 +351,13 @@ void main(){ vec2 s = (gl_FragCoord.xy - uC.xy) / uC.z - uG; if (s.y < 0. || s.y
     function rifai() { tR = 0; decidiZoom(); prepara(); applica(); if (z > 0 || anim) giro(); }
     ascolta(window, 'resize', function () { ridim = performance.now(); if (!tR) tR = requestAnimationFrame(rifai); });
 
-    /* LA CAMERA SI ALLONTANA DA SOLA, quando sei fermo davanti all'occhio o ai neuroni. La prima volta dopo un momento: se
+    /* LA CAMERA SI ALLONTANA DA SOLA, quando sei fermo davanti all'occhio o a un sito. La prima volta dopo un momento: se
        nel frattempo hai cliccato o scorso si rimanda di poco, non si rinuncia. Poi ogni volta che resti fermo un po' */
-    function posto() { var t = L.scrollTop; return t <= 4 || Math.abs(t - viaggio.scelta()) < G.H * 0.14; }
+    function posto() { var t = L.scrollTop; return t <= 4 || viaggio.fermata() >= 0; }
     var tOzio = setInterval(function () {
       if (anim || z > 0 || document.hidden || !viva3 || !posto() || L.querySelector('.crollo,.lm-schermo.grande')) return;   // ne' durante il crollo, ne' mentre va lo spot
       var ora = performance.now(), fermo = ora - Math.max(ultimaAzione, tAvvio, ultimoMoto || 0);
-      if (fermo > (vista ? 20000 : 15000)) vaiA(1, vista ? 6000 : 5600, easeIO);   // davanti ci sono i quattro siti: si lascia il tempo di scegliere
+      if (fermo > (vista ? 20000 : 15000)) vaiA(1, vista ? 6000 : 5600, easeIO);   // si lascia il tempo di leggere
     }, 300);
     applica();
 
@@ -404,14 +372,12 @@ void main(){ vec2 s = (gl_FragCoord.xy - uC.xy) / uC.z - uG; if (s.y < 0. || s.y
         Cora = C || 0;
         if (fuori && Math.abs(top - Tz) > 4) {
           // ridimensionando, il browser sposta da solo lo scorrimento: non e' chi scorre, si torna li' e l'inferno resta
-          if (performance.now() - ridim < 800) { Tz = daNeuroni ? viaggio.scelta() : 0; L.scrollTop = Tz; } else { anim = false; z = 0; }
+          if (performance.now() - ridim < 800) { Tz = inCorr ? viaggio.scelta(fermata) : 0; L.scrollTop = Tz; } else { anim = false; z = 0; }
         }
         if (top > 4) ultimaAzione = performance.now();
         btBasso.classList.toggle('si', top > sez.offsetTop + sez.offsetHeight - G.H * 0.45);   // il suono in basso: solo nella storia, dove non copre niente
         applica();
       },
-      // si sceglie da qui: la camera si tuffa nel monitor (avvio.js intanto fa buio)
-      tuffo: function () { if (!fuori) return false; vaiA(0, 820, function (p) { return p * p * p; }); return true; },
       ferma: chiudi
     };
   }

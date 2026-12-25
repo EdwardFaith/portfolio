@@ -844,7 +844,9 @@
       var su = -0.56 * Math.pow(q, 0.85) * ap - 0.04 * x, giu = 0.44 * Math.pow(q, 1.05) * ap + 0.03 * x;
       return y > su - m && y < giu + m;
     }
-    return { apri: apri, smonta: smonta, el: box, accedi: acc, lacrima: lacrima, iride: iride, tocca: tocca, pausa: function (p) { ferma = !!p; } };
+    return { apri: apri, smonta: smonta, el: box, accedi: acc, lacrima: lacrima, iride: iride, tocca: tocca,
+      // dove sta l'occhio, in pixel del contenitore: il centro, mezza larghezza, la casella; e adesso dove guarda e quanto e' uscito dal nero
+      misure: function () { return { cx: cx, cy: cy, k: 0.9 * A, cs: cs, fx: ((0.5 - cx / cs) % 1 + 1) % 1, fy: ((0.5 - cy / cs) % 1 + 1) % 1, gx: S.gx, gy: S.gy, v: S.v }; }, guarda: function (x, y) { guardo.x = x; guardo.y = y; guardo.t = performance.now(); }, pausa: function (p) { ferma = !!p; } };
   }
   /* la bocca piccola, in un contenitore qualsiasi (il monitor della stanza) */
   function mini(el) { return monta(el, { piccola: true, base: '', ora: '', data: '' }); }
@@ -889,6 +891,9 @@
       if (!occhio(x, y, ap, pr, hh)) metti(0, 0, 0, 0);
       GX = 0; GY = 0; PITT.fine = FINE; PITT.pelle = PELLE; return PITT;
     },
+    /* solo quello che c'e' dentro l'occhio, senza palpebre e senza buio ai bordi (il pozzo di liminal/corridoio.js).
+       lontano: sposta l'iride via di li', e resta il bianco */
+    dentro: function (x, y, hh, lontano) { GX = lontano || 0; GY = 0; NUDO = true; metti(0, 0, 0, 0); occhioDentro(x, y, Math.abs(x), 1, 1, hh, -1, 1); NUDO = false; GX = 0; return P; },
     atlante: atlante, GLIFI: GLIFI
   };
 

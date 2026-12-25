@@ -27,6 +27,7 @@ Spostato l'11/5/2026, quando il bere è diventato una discoteca
 | `piazza-del-vortice/` | la piazza della volta dopo: il cielo col vortice e le mani copiato dal disegno (`cielo.js`), i binari, gli stendardi (`piazza.js`). Adesso la piazza è un occhio e nel cielo c'è Charles di codice. |
 | `liminal-corridoio-filmato/` | il corridoio di liminal.exe quando era un filmato di 16 secondi: i due mp4, `corridoio.js` che li faceva partire, gli attrezzi per rifarli (`corridoio-forgia/`) e `inchiostro.js`. Adesso il corridoio è vero e ci si cammina scorrendo. |
 | `liminal-cattedrale/` | l'inferno di liminal.exe con la cattedrale di server: `inferno.js`, la stanza a strati (`stanza3d/`, immagini e script di Blender) e `codice.js` per i televisori. Adesso è una scrivania davanti a un lago di lava. |
+| `liminal-neuroni/` | la pagina delle scelte coi quattro neuroni appesi a un nervo, i nervi rossi sul soffitto del corridoio e l'inferno coi nomi dei siti e «Torna alla pagina»: `viaggio.js`, `corridoio.js`, `inferno.js`, i due modelli `neuroni-*.bin` e `neuroni.py` per rifarli. Adesso dall'occhio si cade in un pozzo di codice, e nell'inferno non c'è niente di scritto. |
 | `fanciullo-scolpito/` | la prima sagoma del bambino, fatta con Node (`scolpisci-fanciullo.mjs`, `fanciullo.bin`): capelli a grumi e camicia rigida. Adesso i modelli li fa Blender (`tools/fanciullo-forgia/`). |
 
 ## cosa NON è qui, e resta dov'è

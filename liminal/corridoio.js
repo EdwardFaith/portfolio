@@ -1,8 +1,8 @@
 /* ============================================================
    liminal.exe — IL MONDO DIETRO LE SCRITTE.
-   Un posto solo, dall'accensione alla storia: il nervo che scende
-   dall'occhio, i quattro neuroni, e dietro di loro il corridoio coi
-   disegni appesi, in cui si cammina scorrendo.
+   Un posto solo, dall'accensione alla storia: l'occhio, che da vicino e'
+   un pozzo fatto di codice, il nero in fondo alla pupilla, e il
+   corridoio coi disegni appesi, in cui si cammina scorrendo.
    La forma e la luce sono fatte in Blender (tools/liminal-forgia/):
    qui si disegna e basta, in WebGL2, senza librerie. La luce del
    corridoio e' in una tavola a tre colori (neon bianco, rossi,
@@ -15,16 +15,17 @@
      c.luce(k)     quanta luce (0..1)
      c.guida(fn)   chi decide dove sta la camera: fn(S, ora, dt) riempie S (la usa viaggio.js). Con null si cammina da soli
      c.dove(x,y,z) dove cade sullo schermo un punto del mondo: [x, y, distanza]
-   Misure: metri. Il corridoio e' largo 3, alto 2.7, il pavimento sta a y = -1.4 e comincia a z = -14; lo schermo davanti
-   ai neuroni e' alto 8.4 (da 9 metri, con 50 gradi).
+     c.pozzo(m)    l'occhio di codice: m dice dove sta l'occhio vero nella pagina (cx, cy, k mezza larghezza, cs la casella, vw, vh: pixel)
+   Misure: metri. Il corridoio e' largo 3, alto 2.7, il pavimento sta a y = -1.4 e comincia a z = -14. L'occhio sta a 9 metri
+   da ALTURA (la z da cui si parte): li' lo schermo e' alto 8.4, con 50 gradi.
    Senza WebGL2 non c'e' niente da montare: monta() torna null, e la pagina si vede lo stesso (classe senza-gl in viaggio.js).
    ============================================================ */
 (function () {
   'use strict';
   if (window.LiminalCorridoio) return;
-  var BASE = (document.currentScript && document.currentScript.src || '').replace(/liminal\/corridoio\.js.*$/, ''), V = '?v=1';
+  var BASE = (document.currentScript && document.currentScript.src || '').replace(/liminal\/corridoio\.js.*$/, ''), V = '?v=2';
   var calmo = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches), uno = null;
-  var PAV = -1.4, INIZIO = -14, PEZZO = 8, NPEZZI = 9;
+  var PAV = -1.4, INIZIO = -14, PEZZO = 8, NPEZZI = 9, ALTURA = 42, FONDO = 1 / 0.3;   // FONDO: l'iride finisce sulla pupilla, tre volte e un terzo piu' lontano
 
   /* ---------------- gli shader ---------------- */
   var COMUNE = '#version 300 es\nprecision highp float; precision highp sampler2D;\n' +
@@ -53,8 +54,8 @@
     '  c = a * tr * L * 1.25;' +
     '  if (vC.a > 1.5) {' +   // legno lucido e ottone: ci si specchiano i neon
     '   vec3 v = normalize(uOcchio - vP), R = reflect(-v, N); if (R.y > .02) { vec3 h = vP + R * ((1.24 - vP.y) / R.y); float zz = -(h.z - (' + INIZIO.toFixed(1) + ')); float m = mod(zz - 2. + 2., 4.) - 2.; float largo = .10 + .10 * (1.24 - vP.y); float s = smoothstep(largo, .0, abs(h.x)) * smoothstep(.95, .5, abs(m)); float q = floor((zz) / 4.); vec3 w = accese(vY); vec3 cl = mod(q, 2.) < .5 ? vec3(1., .9, .74) * w.r : vec3(1., .10, .05) * w.g; c += cl * s * (.05 + .55 * pow(1. - max(dot(N, v), 0.), 4.)) * (.5 + .7 * tr); } }' +
-    '  if (vC.a > .5 && vC.a < 1.5) {' +   // il nervo che striscia sul soffitto: ogni tanto ci passa un impulso
-    '   float r = pow(1. - max(dot(N, normalize(uOcchio - vP)), 0.), 2.); c += vec3(.50, .10, .06) * r * (dot(L, vec3(.4)) + .06); float f = fract((-vP.z - uT * 5.2) / 13. + .2 * sin(vP.x * 3.)); c += vec3(1.5, .26, .10) * exp(-pow((f - .5) * 9., 2.)) * .9; } }' +
+    '  if (vC.a > .5 && vC.a < 1.5) c += vec3(.55, .48, .42) * pow(1. - max(dot(N, normalize(uOcchio - vP)), 0.), 3.) * L * .35; }' +   // i cavi: gomma nera, un filo di luce sull'orlo
+    ' if (vP.y > 1.32 && uOcchio.z > uBocca - 1.) c *= 0.;' +   // da fuori non si vede cosa c'e' sopra il soffitto
     ' c = aria(c, d) * smoothstep(uBocca, uBocca - 4.5, vP.z); O = vec4(c * uLume, 1.); }';
   // il pavimento: le mattonelle, l'acqua sopra, e nell'acqua il corridoio alla rovescia
   var FS_PAV = COMUNE + ARIA + LUCI + 'in vec3 vP; in vec2 vUv, vQ; in vec4 vC; flat in float vT; in float vY; uniform sampler2D uSotto; uniform vec2 uRis; out vec4 O;' +
@@ -73,20 +74,25 @@
     '  if (bb > 0.) { float s = abs(bb - .5) * 2.; c = mix(vec3(.10, .045, .022), vec3(.34, .19, .09), pow(1. - s, 2.)) * (.55 + .7 * vU.y); c += vec3(.9, .5, .25) * smoothstep(.16, .02, bb) * .55; c = mix(c, vec3(1.5, .20, .10) * (.4 + .6 * (1. - s)), uCh.w * .75); }' +
     '  else { vec2 ce = floor(u * vec2(56., 44.)), f = fract(u * vec2(56., 44.)); float rotto = uCh.z * 1.5 - length(ce / vec2(56., 44.) - .5) * .5; if (h2(ce) < rotto) discard; float sl = step(.986, h1(floor(uT * 9.) * .7 + floor(u.y * 26.))) * .05; vec2 q = vec2(clamp(u.x + sl, .002, .998), 1. - u.y); c = texture(uIm, q * uR.zw + uR.xy).rgb; c *= c; c *= (.90 + .10 * uCh.w) * 1.55; c += vec3(1., .85, .7) * .05 * smoothstep(.5, 1.1, u.x * .5 + u.y * .7) * (1. - smoothstep(1.1, 1.13, u.x * .5 + u.y * .7)); c = mix(c, c * vec3(1.3, .2, .12) + vec3(.5, .02, .0) * step(.55, h2(ce + 7.)), smoothstep(.05, .5, uCh.z)); c *= uCh.y; } }' +
     ' c = aria(c, d); O = vec4(c * uLume, 1.); }';
-  // i neuroni: visti come al microscopio, scuri dentro e accesi sull'orlo; dentro ci corrono gli impulsi
-  var VS_N = COMUNE + 'layout(location=0) in vec3 aP; layout(location=1) in float aS; layout(location=2) in vec3 aN; layout(location=3) in vec3 aC; uniform mat4 uVP; uniform vec4 uCorpo; uniform float uT, uLung; out vec3 vP, vN; out float vS, vA, vK; flat out float vC;' +
-    'void main(){ vec3 p = aP / 1500.; vS = aS * uLung; vC = floor(aC.x * 255. + .5); vA = aC.y; vK = aC.z; float k = smoothstep(-14., -9., p.z); vec3 m = vec3(sin(uT * .50 + p.y * .8 + p.z), sin(uT * .43 + p.x * .7 + 2.), sin(uT * .37 + p.x * .5 + p.y * .6)) * .045 * k; p += m; p.xy = p.xy * mix(1., uCorpo.w, k); vP = p; vN = aN; gl_Position = uVP * vec4(p, 1.); }';
-  var FS_N = COMUNE + ARIA + 'in vec3 vP, vN; in float vS, vA, vK; flat in float vC; uniform float uAcc[4]; uniform float uNeu; out vec4 O;' +
-    'void main(){ vec3 V = uOcchio - vP; float d = length(V); V /= d; vec3 N = normalize(vN); float ac = vC < 3.5 ? uAcc[int(vC + .5)] : 0.;' +
-    // la pelle: una grana fine, che si vede solo dove la luce striscia
-    ' vec3 g = vec3(no(vP.xy * 17. + vP.z * 5.), no(vP.yz * 17. + 40.), no(vP.xy * 38. + 9.)) - .5; N = normalize(N + g * mix(.55, .30, vK)); float nv = max(dot(N, V), 0.), r = pow(1. - nv, 2.4);' +
-    ' float su = max(dot(N, normalize(vec3(-.45, .85, .28))), 0.), giu = max(dot(N, normalize(vec3(.35, -.75, .10))), 0.); float ao = vA * vA;' +
-    ' vec3 c = vec3(.020, .0035, .003) + vec3(.62, .36, .27) * su * su * .30 * ao + vec3(.55, .05, .025) * giu * .20 * ao; c *= .62 + .76 * (g.z + .5); c *= mix(1., mix(1.05, .34, smoothstep(.30, .95, nv)), vK);' +
-    ' c += mix(vec3(1.05, .16, .08), vec3(1.15, .92, .76), smoothstep(-.35, .55, dot(N, vec3(-.45, .85, .0)))) * r * (.12 + .88 * ao) * 1.05;' +
-    // l'impulso: parte dall'occhio, scende per il nervo, entra nelle cellule e arriva in fondo ai rami
-    ' float f = 0.; for (int i = 0; i < 3; i++) { float x = vS - mod(uT * (3.2 + ac * 1.8) + float(i) * 13.7, 41.); f += exp(-x * x * (x > 0. ? 16. : 2.6)); }' +
-    ' c += vec3(1.55, .30, .11) * f * mix(.30 + .55 * nv, .10 + .75 * r, vK); c += vec3(1.25, .10, .045) * ac * mix(.22 + .30 * r, .09 + .85 * r, vK);' +
-    ' float lont = smoothstep(.35, -2.2, vP.z); c *= mix(1., .30, lont); c = aria(c, d * .5); O = vec4(c * uLume * uNeu, 1.); }';
+  /* IL POZZO. L'occhio della pagina, casella per casella, rifatto nello spazio: da dove si parte e' uguale identico a quello
+     piatto (ogni casella sta sul suo raggio: piu' lontana, piu' grande), ma l'iride e' un tubo che va giu' fino alla pupilla.
+     Cosi' avvicinandosi ci si cade dentro. aA.w dice che cos'e': 0 il bianco, 1 l'iride, 2 i segni sulle pareti del tubo,
+     3 quelli che galleggiano nel nero, 4 quelli che colano sotto l'occhio */
+  var VS_O = COMUNE + 'layout(location=0) in vec4 aA; layout(location=1) in vec4 aB; layout(location=2) in vec4 aS;' +
+    'uniform mat4 uVP; uniform vec3 uOcchio; uniform vec4 uE; uniform vec2 uGz; uniform vec4 uK; uniform float uT, uGoc, uLung; out vec2 vG, vQ; out vec3 vC; out vec2 vA;' +
+    'const vec2 IR = vec2(.04, -.03); const float RI = .47;' +
+    'vec3 raggio(vec2 e, float f){ return vec3(uE.x + e.x * uE.z, uE.y - e.y * uE.z, -9.) * f; }' +
+    'vec2 bordi(float x){ float q = max(0., 1. - x * x); return vec2(-.56 * pow(q, .85) - .04 * x, .44 * pow(q, 1.05) + .03 * x); }' +
+    'void main(){ vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) - .5; vec3 X = vec3(1, 0, 0), Y = vec3(0, 1, 0), p; float t = aA.w, m = uE.w, a = 1., pieno = 0.; vec3 c = aB.rgb; vC = c;' +
+    ' if (t < 1.5) { vec2 e = aA.xy, ic = IR + uGz; if (t > .5) e += uGz; vec2 b = bordi(e.x); float vs = (e.y - b.x) / max(.01, b.y - b.x), cc = clamp(min(vs, 1. - vs) / .32, 0., 1.) * clamp((1. - abs(e.x)) / .3, 0., 1.); cc = cc * cc * (3. - 2. * cc);' +
+    '  if (t < .5 && distance(e, ic) < RI) cc = 0.; if (t > .5) cc = mix(cc, 1., uK.y); a = cc * clamp((uK.x * 1.7 - (1. - cc) - .2 * aS.z) / .5, 0., 1.); vC *= a; a = min(1., a * 1.3); p = raggio(e, aA.z); m *= aA.z; pieno = 1.; if (t < .5) a *= 1. - uK.y; }' +
+    ' else if (t < 2.5) { float f = 1.02 + mod(aA.z - uT * .035, 3.5), an = aA.x; vec2 d = vec2(cos(an), sin(an)); p = raggio(IR + uGz + d * RI / f, f); X = vec3(-d.y, -d.x, 0.); Y = vec3(0., 0., -1.); m *= 1.15; q.y *= 1.5;' +
+    '  float rr = 1. / f, fi = .5 + .5 * sin(an * 95. + rr * 7.), f2 = .5 + .5 * sin(an * 37. - rr * 11.), bo = .58 + .07 * sin(an * 17.) + .04 * sin(an * 29. + 1.); vC = rr > bo ? vec3(.25 + .2 * f2, .5 + .2 * f2, .3 + .08 * f2) * (.55 + .45 * fi) : rr > .34 ? vec3(.95, .5 + .15 * f2, .12) * (.6 + .4 * fi) : vec3(.45, .16, .05); a = uK.z * smoothstep(1.02, 1.2, f) * smoothstep(4.45, 3.1, f) * (.35 + .65 * fi); }' +
+    ' else if (t < 3.5) { p = aA.xyz + vec3(sin(uT * .13 + aS.z * 40.), cos(uT * .11 + aS.z * 70.), 0.) * .35 - vec3(0., 0., ' + ALTURA.toFixed(1) + '); m = .115 * (.6 + aS.z); a = uK.w; }' +
+    ' else { float x = IR.x + aA.x * uE.w / uE.z, y = bordi(x).y + aA.y * uE.w / uE.z, L = aA.z, te = mod(uT * aS.y * 4. + aS.z * 90., L + 26.), d = te - aA.y; p = raggio(vec2(x, y), 1.); a = uGoc * (d < 0. ? 0. : d < 1. ? 1. : .62 * exp(-d * .14)) * smoothstep(L, L * .55, aA.y) * smoothstep(-1., 2., aA.y); vC = d < 1.2 ? vec3(.95, 1., .9) : c; }' +
+    ' p.z += ' + ALTURA.toFixed(1) + '; float di = uOcchio.z - p.z; a *= smoothstep(.15, 1.1, di); if (t > 1.5 && t < 3.5) a *= smoothstep(30., 9., di); if (a < .004) { gl_Position = vec4(2., 2., 2., 1.); return; }' +
+    ' p += (X * q.x + Y * q.y) * m; gl_Position = uVP * vec4(p, 1.); float gi = floor(mod(aS.x + floor(uT * aS.y + aS.z * 7.), uLung)); vQ = q; vG = (vec2(mod(gi, 10.), floor(gi / 10.)) + vec2(q.x + .5, .5 - q.y / (t > 1.5 && t < 2.5 ? 1.5 : 1.))) / 10.; vA = vec2(a * aB.a * mix(1., 1.18, pieno), pieno * a * (1. - smoothstep(.0, .55, uK.y))); }';
+  var FS_O = COMUNE + 'in vec2 vG, vQ; in vec3 vC; in vec2 vA; uniform sampler2D uAt; uniform float uLume; out vec4 O; void main(){ float g = texture(uAt, vG).r; vec3 c = pow(vC * min(1.1, g * vA.x + .24 * vA.y), vec3(2.2)); O = vec4(c * 2.3 * uLume, 0.); }';
   // la polvere
   var VS_P = COMUNE + 'uniform mat4 uVP; uniform vec3 uOcchio; uniform float uT, uPx; out float vA; void main(){ float i = float(gl_VertexID); vec3 q = vec3(h1(i * 1.3), h1(i * 2.7 + 5.), h1(i * 3.9 + 9.)); vec3 s = vec3(uOcchio.z < -12. ? 2.6 : 15., uOcchio.z < -12. ? 2.4 : 9., 11.); vec3 p = q * s + vec3(sin(uT * .21 + i) * .25, uT * -.045 * (.4 + q.x), cos(uT * .17 + i * 2.) * .25); p = mod(p - uOcchio + s * .5, s) - s * .5; p.z -= 5.2; vec3 w = p + uOcchio; if (uOcchio.z < -12.) w.xy = p.xy + vec2(0., -.05); gl_Position = uVP * vec4(w, 1.); float d = length(w - uOcchio); gl_PointSize = uPx * (.35 + h1(i * 7.) * .9) / d; vA = (.25 + .75 * h1(i)) * smoothstep(.4, 1.6, d) * smoothstep(10., 5., d) * (.6 + .4 * sin(uT * 1.3 + i)); }';
   var FS_P = COMUNE + 'uniform float uLume; in float vA; out vec4 O; void main(){ float r = length(gl_PointCoord - .5) * 2.; O = vec4(vec3(1., .52, .36) * vA * exp(-r * r * 4.) * .5 * uLume, 0.); }';
@@ -123,16 +129,37 @@
     }
     function forma(nome, fatto) { fetch(BASE + 'liminal/' + nome + '.bin' + V).then(function (r) { if (!r.ok) throw 0; return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }).then(function (b) { if (vivo) { fatto(b); sveglia(); } }).catch(function () { /* resta il buio */ }); }
     function vao(attr, passo, dati, ind) { var v = g.createVertexArray(); g.bindVertexArray(v); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, dati, g.STATIC_DRAW); attr.forEach(function (a, i) { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, a[0], a[1], a[2], passo, a[3]); }); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ELEMENT_ARRAY_BUFFER, ind, g.STATIC_DRAW); g.bindVertexArray(null); return v; }
-    var C3 = null, NE = {}, formato = '';
-    function neuroni(alto) {
-      formato = alto ? 'alto' : 'largo'; if (NE[formato]) return; var f = formato; NE[f] = { ok: false };
-      forma('neuroni-' + f, function (b) { var d = new DataView(b), n = d.getUint32(4, true), m = d.getUint32(8, true), cel = new Float32Array(b.slice(16, 96)), o = 96; NE[f] = { ok: true, lung: d.getFloat32(12, true), cel: [0, 1, 2, 3].map(function (i) { return [].slice.call(cel, i * 5, i * 5 + 5); }), n: m * 3, v: vao([[3, g.SHORT, false, 0], [1, g.UNSIGNED_SHORT, true, 6], [3, g.BYTE, true, 8], [3, g.UNSIGNED_BYTE, true, 11]], 16, new Uint8Array(b, o, n * 16), new Uint16Array(b.slice(o + n * 16))) }; });
+    var C3 = null, PZ = null, pm = null;
+    /* le caselle dell'occhio: i colori li da' la pittura di bocca.js, la griglia e' quella dell'occhio vero (stesse caselle, stesso posto) */
+    function pozzo(m) {
+      var Bo = window.LiminalBocca && LiminalBocca.pittura; if (!Bo || !m || !m.k) return; pm = m; var M = 8.4 / m.vh, chiave = [(m.cs / m.k).toFixed(5), (m.fx || 0).toFixed(2), (m.fy || 0).toFixed(2), Math.round(m.vh / 90)].join();
+      if (!PZ || PZ.chiave !== chiave) {
+        var d = [], c = m.cs / m.k, NG = Bo.GLIFI.length, x, y, i, j, k, P, r = Math.random, x0 = -Math.ceil(1.1 / c), y0 = -Math.ceil(0.66 / c), fx = (m.fx || 0) * c, fy = (m.fy || 0) * c;
+        function metti(a, b, e, t, R, V, Bl, f, vel, h) { d.push(a, b, e, t, Math.min(1, R), Math.min(1, V), Math.min(1, Bl), Math.min(1, f), (r() * NG) | 0, vel === undefined ? 0.3 + r() * 2.2 : vel, h === undefined ? r() : h, r()); }
+        for (j = y0; j <= -y0; j++) for (i = x0; i <= -x0; i++) {
+          x = i * c + fx; y = j * c + fy; if (Math.abs(x) > 1 || y < -0.6 || y > 0.5) continue; k = r();
+          P = Bo.dentro(x, y, k, 9); if (P[3] > 0.02) metti(x, y, 1 + 0.16 * x * x, 0, P[0], P[1], P[2], P[3], undefined, k);
+          var rr = Math.hypot(x - 0.04, y + 0.03) / 0.47; if (rr < 1.02 && rr > 0.27) { P = Bo.dentro(x, y, k, 0); if (P[3] > 0.02) metti(x, y, Math.min(FONDO, 1 / Math.max(0.3, Math.min(1, rr))), 1, P[0], P[1], P[2], P[3], undefined, k); }
+        }
+        var giro = 96, file = tel ? 30 : 42; for (j = 0; j < file; j++) for (i = 0; i < giro; i++) if (r() < 0.62) metti((i + (j % 2) * 0.5) / giro * Math.PI * 2, 0, (j + r() * 0.3) / file * 3.5, 2, 1, 1, 1, 0.35 + r() * 0.65);
+        for (i = 0; i < (tel ? 180 : 320); i++) { var an = r() * 6.283, ra = 2.3 + 6 * Math.sqrt(r()); metti(Math.cos(an) * ra * 1.35, Math.sin(an) * ra * 0.8, -9 + r() * 24, 3, 0.62, 0.56, 0.46, 0.22 + r() * 0.4, 0.2 + r()); }
+        [-7, -4, -1, 2, 6].forEach(function (col, n) { var L = [22, 34, 46, 30, 18][n] * Math.max(0.6, 0.012 / Math.max(0.006, m.cs / m.vh)), v = 1.6 + r() * 1.4, h = r(); for (j = 0; j < L; j++) metti(col, j + 0.6, L, 4, 0.36, 0.80, 0.42, 0.9, v, h); });
+        var vv = PZ ? PZ.v : g.createVertexArray(), bb = PZ ? PZ.b : g.createBuffer(); g.bindVertexArray(vv); g.bindBuffer(g.ARRAY_BUFFER, bb); g.bufferData(g.ARRAY_BUFFER, new Float32Array(d), g.STATIC_DRAW);
+        for (i = 0; i < 3; i++) { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, 4, g.FLOAT, false, 48, i * 16); g.vertexAttribDivisor(i, 1); } g.bindVertexArray(null);
+        if (!PZ) { // i segni: gli stessi dell'occhio, in una tavola di dieci per dieci
+          var q = 72, cv2 = document.createElement('canvas'), z = cv2.getContext('2d'); cv2.width = cv2.height = q * 10; z.fillStyle = '#000'; z.fillRect(0, 0, q * 10, q * 10); z.fillStyle = '#fff'; z.textAlign = 'center'; z.textBaseline = 'middle'; z.font = '700 ' + Math.round(q * 1.05) + 'px Consolas,"DejaVu Sans Mono","Lucida Console",monospace';
+          for (i = 0; i < NG; i++) { z.save(); z.beginPath(); z.rect((i % 10) * q + 2, ((i / 10) | 0) * q + 2, q - 4, q - 4); z.clip(); z.fillText(Bo.GLIFI[i], (i % 10) * q + q / 2, ((i / 10) | 0) * q + q * 0.55); z.restore(); }
+          var at = g.createTexture(); g.bindTexture(g.TEXTURE_2D, at); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, cv2); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); PZ = { at: at, ng: NG };
+        }
+        PZ.v = vv; PZ.b = bb; PZ.chiave = chiave; PZ.n = d.length / 12;
+      }
+      PZ.e = [(m.cx - m.vw / 2) * M, (m.vh / 2 - m.cy) * M, m.k * M, m.cs * M];
     }
     function prepara() {
-      P = { corr: prog(VS_CORR, FS_CORR), pav: prog(VS_CORR, FS_PAV), q: prog(VS_Q, FS_Q), n: prog(VS_N, FS_N), p: prog(VS_P, FS_P), sf: prog(VS_F, FS_SF), fin: prog(VS_F, FS_FIN) }; G = g.createVertexArray(); B = {}; W = 0; NE = {}; C3 = null;
+      P = { corr: prog(VS_CORR, FS_CORR), pav: prog(VS_CORR, FS_PAV), q: prog(VS_Q, FS_Q), o: prog(VS_O, FS_O), p: prog(VS_P, FS_P), sf: prog(VS_F, FS_SF), fin: prog(VS_F, FS_FIN) }; G = g.createVertexArray(); B = {}; W = 0; PZ = null; C3 = null;
       T = { luce: trama('corridoio-luce.webp' + V), trama: trama('corridoio-trama.webp' + V, true), quadri: trama('quadri.webp' + V), siti: (T.siti || []).map(function (s) { return trama(s.u, false, true); }).map(function (o, i) { o.u = T.siti[i].u; return o; }) };
       forma('corridoio', function (b) { var d = new DataView(b), n = d.getUint32(4, true), m = d.getUint32(8, true); C3 = { n: m, secco: d.getUint32(12, true), v: vao([[3, g.SHORT, false, 0], [2, g.UNSIGNED_BYTE, false, 6], [2, g.UNSIGNED_SHORT, true, 8], [4, g.UNSIGNED_BYTE, true, 12]], 16, new Uint8Array(b, 16, n * 16), new Uint16Array(b.slice(16 + n * 16))) }; });
-      if (formato) neuroni(formato === 'alto');
+      if (pm) pozzo(pm);
     }
     function foglio(w, h, prof, lin, mip) { var t = g.createTexture(), f = g.createFramebuffer(); g.bindTexture(g.TEXTURE_2D, t); g.texStorage2D(g.TEXTURE_2D, mip || 1, g.RGBA8, w, h); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, mip ? g.LINEAR_MIPMAP_LINEAR : g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR); [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T].forEach(function (a) { g.texParameteri(g.TEXTURE_2D, a, g.CLAMP_TO_EDGE); });
       g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); var o = { t: t, f: f, w: w, h: h, r: [] }; if (prof) { var r = g.createRenderbuffer(); g.bindRenderbuffer(g.RENDERBUFFER, r); g.renderbufferStorage(g.RENDERBUFFER, g.DEPTH_COMPONENT16, w, h); g.framebufferRenderbuffer(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.RENDERBUFFER, r); o.r.push(r); } return o; }
@@ -148,7 +175,7 @@
     }
 
     /* ---------------- lo stato: chi guida lo riempie ---------------- */
-    var S = { x: 0, y: 0, z: INIZIO - 6, yaw: 0, pitch: 0, rol: 0, fov: 1.08, sx: 0, sy: 0, neuroni: 0, scala: 1, accese: [0, 0, 0, 0], corridoio: 1, buio: 0, siti: [], infinito: true }, VP = null, lume = 0, lumeM = 1, corsa = 0, cammino = 0, mx = 0, my = 0, tx = 0, ty = 0;
+    var S = { x: 0, y: 0, z: INIZIO - 6, yaw: 0, pitch: 0, rol: 0, fov: 1.08, sx: 0, sy: 0, occhio: 0, vis: 1, gx: 0, gy: 0, dentro: 0, muro: 0, polvere: 0, gocce: 0, corridoio: 1, buio: 0, siti: [], infinito: true }, VP = null, lume = 0, lumeM = 1, corsa = 0, cammino = 0, mx = 0, my = 0, tx = 0, ty = 0;
     // la luce di ogni pezzo: chi salta, chi e' quasi morto, chi sta fermo
     function sfarfalla(i, t) { function h(n) { var v = Math.sin((i * 12.9 + n * 78.2) + 4.1) * 43758.5453; return v - Math.floor(v); } var a = h(1) < 0.34 ? (Math.sin(t * 31 + h(2) * 9) + Math.sin(t * 13.7 + h(3) * 9) > -0.55 ? 1 : 0.12) : 1, b = h(4) < 0.4 ? (Math.sin(t * 23 + h(5) * 9) * Math.sin(t * 7.3 + i) > -0.35 ? 1 : 0.35) : 0.92 + 0.08 * Math.sin(t * 40); if (calmo) a = b = 1; return [a * (0.55 + 0.45 * h(6)), b, 0.92]; }
     function modulo(n, m) { return ((n % m) + m) % m; }
@@ -182,13 +209,13 @@
         g.enable(g.CULL_FACE); g.cullFace(g.BACK); U = usa(P.corr); aria(U, t, neb); corridoioDisegna(U, 0, C3.secco, 0, t); g.disable(g.CULL_FACE); quadriDisegna(0, t);
         U = usa(P.pav); aria(U, t, neb); attacca(U, 'uSotto', B.sotto.t, 2); g.uniform2f(U.uRis, W, H); corridoioDisegna(U, C3.secco, C3.n - C3.secco, 0, t);
       }
-      var N = NE[formato];
-      if (S.neuroni > 0.01 && N && N.ok && S.z > INIZIO - 3) { g.enable(g.CULL_FACE); U = usa(P.n); aria(U, t, 0.05); g.uniform4f(U.uCorpo, 0, 0, 0, S.scala); g.uniform1f(U.uLung, N.lung); g.uniform1f(U.uNeu, S.neuroni); g.uniform1fv(U.uAcc, new Float32Array(S.accese)); g.bindVertexArray(N.v); g.drawElements(g.TRIANGLES, N.n, g.UNSIGNED_SHORT, 0); g.disable(g.CULL_FACE); }
-      U = usa(P.p); aria(U, t, 0); g.uniform1f(U.uPx, H * 0.034); g.bindVertexArray(G); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE); g.depthMask(false); g.drawArrays(g.POINTS, 0, tel ? 90 : 170); g.depthMask(true); g.disable(g.BLEND); g.disable(g.DEPTH_TEST);
+      U = usa(P.p); aria(U, t, 0); g.uniform1f(U.uPx, H * 0.034); g.bindVertexArray(G); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE); g.depthMask(false); g.drawArrays(g.POINTS, 0, tel ? 90 : 170);
+      if (PZ && S.occhio > 0) { U = usa(P.o); aria(U, t, 0); attacca(U, 'uAt', PZ.at, 0); g.uniform4fv(U.uE, PZ.e); g.uniform2f(U.uGz, S.gx, S.gy); g.uniform4f(U.uK, S.vis, S.dentro, S.muro, S.polvere); g.uniform1f(U.uGoc, S.gocce); g.uniform1f(U.uLung, PZ.ng); g.bindVertexArray(PZ.v); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, PZ.n); }
+      g.depthMask(true); g.disable(g.BLEND); g.disable(g.DEPTH_TEST);
       // si raccoglie, si fa l'alone, si stampa
       g.bindFramebuffer(g.READ_FRAMEBUFFER, B.ms.f); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, B.a.f); g.blitFramebuffer(0, 0, W, H, 0, 0, W, H, g.COLOR_BUFFER_BIT, g.NEAREST);
       U = usa(P.sf); [[B.a, B.s1, 1 / W, 1 / H, 1], [B.s1, B.s2, 1 / B.s1.w, 0, 0], [B.s2, B.s1, 0, 1 / B.s1.h, 0], [B.s1, B.s2, 2.4 / B.s1.w, 0, 0], [B.s2, B.s1, 0, 2.4 / B.s1.h, 0]].forEach(function (a) { g.bindFramebuffer(g.FRAMEBUFFER, a[1].f); g.viewport(0, 0, a[1].w, a[1].h); attacca(U, 'uA', a[0].t, 0); g.uniform3f(U.uD, a[2], a[3], a[4]); g.drawArrays(g.TRIANGLES, 0, 3); });
-      g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, W, H); U = usa(P.fin); attacca(U, 'uA', B.a.t, 0); attacca(U, 'uB', B.s1.t, 1); g.uniform1f(U.uT, t % 97); g.uniform1f(U.uAlone, 0.95); g.uniform2f(U.uV, S.vign === undefined ? 0.72 : S.vign, 0); g.drawArrays(g.TRIANGLES, 0, 3);
+      g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, W, H); U = usa(P.fin); attacca(U, 'uA', B.a.t, 0); attacca(U, 'uB', B.s1.t, 1); g.uniform1f(U.uT, t % 97); g.uniform1f(U.uAlone, S.alone === undefined ? 0.95 : S.alone); g.uniform2f(U.uV, S.vign === undefined ? 0.72 : S.vign, 0); g.drawArrays(g.TRIANGLES, 0, 3);
     }
 
     /* ---------------- il tempo ---------------- */
@@ -198,22 +225,22 @@
       var dt = Math.min(0.1, Math.max(0.001, (ora - ult) / 1000)); ult = ora; conto += (dt - conto) * 0.06;
       if (conto > 0.040 && ++lenti > 45 && q > 0.5) { q *= 0.8; lenti = 0; conto = 0.02; }   // se il dispositivo fatica si disegna piu' in piccolo
       if (conto < 0.036) lenti = Math.max(0, lenti - 1);
-      var t = (ora - T0) / 1000; if (corsa > 0) corsa -= dt; lume += (lumeM * (C3 && T.luce.ok ? 1 : NE[formato] && NE[formato].ok ? 1 : 0) - lume) * Math.min(1, dt * 2.2);
+      var t = (ora - T0) / 1000; if (corsa > 0) corsa -= dt; lume += (lumeM * (C3 && T.luce.ok || PZ ? 1 : 0) - lume) * Math.min(1, dt * 2.2);
       if (chi) chi(S, ora, dt); else cammina(dt, t); disegna(calmo ? 3 : t); fermo = true;
     }
-    function cammina(dt, t) { var v = corsa > 0 ? 9 : 0.85; cammino += (v - cammino) * Math.min(1, dt * 2.5); if (!calmo) S.z -= cammino * dt; if (S.z < INIZIO - 800) S.z += 640; var p = -S.z * 2.1; S.x = calmo ? 0 : Math.sin(p * 0.5) * 0.03; S.y = 0.12 + (calmo ? 0 : Math.abs(Math.sin(p * 0.75)) * 0.022); S.yaw = S.pitch = 0; S.fov = (H > W ? 1.42 : 1.12) + (cammino > 1 ? (cammino - 1) * 0.05 : 0); S.sx = 0; S.sy = 0; S.neuroni = 0; S.corridoio = 1; S.buio = 0; S.siti = []; S.infinito = true; S.vign = 0.72; }
+    function cammina(dt, t) { var v = corsa > 0 ? 9 : 0.85; cammino += (v - cammino) * Math.min(1, dt * 2.5); if (!calmo) S.z -= cammino * dt; if (S.z < INIZIO - 800) S.z += 640; var p = -S.z * 2.1; S.x = calmo ? 0 : Math.sin(p * 0.5) * 0.03; S.y = 0.12 + (calmo ? 0 : Math.abs(Math.sin(p * 0.75)) * 0.022); S.yaw = S.pitch = 0; S.fov = (H > W ? 1.42 : 1.12) + (cammino > 1 ? (cammino - 1) * 0.05 : 0); S.sx = 0; S.sy = 0; S.occhio = 0; S.alone = 0.95; S.corridoio = 1; S.buio = 0; S.siti = []; S.infinito = true; S.vign = 0.72; }
     function sveglia() { svegli = svegli.filter(function (f) { return !f(api); }); }
     prepara(); addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; tx = e.clientX / innerWidth * 2 - 1; ty = e.clientY / innerHeight * 2 - 1; }, { passive: true });
     cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); vivo = false; }); cv.addEventListener('webglcontextrestored', function () { vivo = true; try { prepara(); } catch (e) { vivo = false; } });
     if (window.IntersectionObserver) new IntersectionObserver(function (e) { visto = e[e.length - 1].isIntersecting; }, { rootMargin: '20%' }).observe(cv);
     var api = { el: cv, stato: S, vai: function () { }, luce: function (k) { lumeM = k; }, riposa: function (k) { riposo = !!k; }, corri: function (s) { corsa = s || 1; },
-      guida: function (f) { chi = f; if (!f) S.z = INIZIO - 6; }, neuroni: neuroni, cellule: function () { var n = NE[formato]; return n && n.ok ? n.cel : null; },
+      guida: function (f) { chi = f; if (!f) S.z = INIZIO - 6; }, pozzo: pozzo,
       siti: function (u) { if (T.siti.length) return; T.siti = u.map(function (x) { var o = trama(x, false, true); o.u = x; return o; }); },
       misure: function () { return [cv.clientWidth, cv.clientHeight]; },
       dove: function (x, y, z) { if (!VP) return null; var w = VP[3] * x + VP[7] * y + VP[11] * z + VP[15]; if (w < 0.05) return null; return [(VP[0] * x + VP[4] * y + VP[8] * z + VP[12]) / w * 0.5 + 0.5, 0.5 - (VP[1] * x + VP[5] * y + VP[9] * z + VP[13]) / w * 0.5, w]; } };
     requestAnimationFrame(giro); return api;
   }
-  window.LiminalCorridoio = { INIZIO: INIZIO, PEZZO: PEZZO, monta: function (genitore) {
+  window.LiminalCorridoio = { INIZIO: INIZIO, PEZZO: PEZZO, ALTURA: ALTURA, FONDO: FONDO, monta: function (genitore) {
     if (uno === null) { try { uno = crea() || false; } catch (e) { console.warn(e); uno = false; } } if (!uno) return null;
     if (uno.el.parentNode !== genitore || genitore.firstChild !== uno.el) genitore.insertBefore(uno.el, genitore.firstChild); return uno; } };
 })();

@@ -13,7 +13,7 @@ LX, H, P = 1.5, 2.7, 8.0; LATO = 1536
 random.seed(4); vs, fs, mat = [], [], []        # mat: indice del materiale di ogni faccia
 # nome: (colore, trama 0 niente 1 carta 2 pavimento 3 legno, quanto emette, quale luce)
 MAT = [('carta', (.50, .43, .36), 1, 0, 0), ('pavimento', (.30, .27, .25), 2, 0, 0), ('soffitto', (.46, .42, .37), 3, 0, 0), ('legno', (.150, .072, .050), 3, 0, 0), ('porta', (.105, .050, .040), 3, 0, 0), ('ottone', (.52, .33, .14), 0, 0, 0), ('ferro', (.13, .12, .115), 0, 0, 0),
-       ('neon', (1, .95, .86), 0, 1, 0), ('rosso', (1, .10, .055), 0, 1, 1), ('lampadina', (1, .80, .55), 0, 1, 2), ('nervo', (.42, .055, .040), 0, 0, 0), ('buio', (.006, .004, .004), 0, 0, 0), ('cornice', (.20, .115, .050), 3, 0, 0), ('stipite', (.085, .040, .034), 3, 0, 0)]
+       ('neon', (1, .95, .86), 0, 1, 0), ('rosso', (1, .10, .055), 0, 1, 1), ('lampadina', (1, .80, .55), 0, 1, 2), ('cavo', (.040, .036, .034), 0, 0, 0), ('buio', (.006, .004, .004), 0, 0, 0), ('cornice', (.20, .115, .050), 3, 0, 0), ('stipite', (.085, .040, .034), 3, 0, 0)]
 IX = {m[0]: i for i, m in enumerate(MAT)}
 def faccia(pt, m): b = len(vs); vs.extend(V(p) for p in pt); fs.append(tuple(range(b, b + len(pt)))); mat.append(IX[m])
 def scatola(c, d, m, sm=.0, rot=None, via=()):
@@ -116,25 +116,27 @@ def neon(y, m, rot, giu):
     for q in (-.66, .66): s2((0, q, -.03), (.17, .03, .05), 'ferro', .006)
 neon(2.0, 'neon', Matrix.Identity(3), 0); neon(6.0, 'rosso', Matrix.Rotation(-.10, 3, 'X') @ Matrix.Rotation(.05, 3, 'Z'), .115)
 for yy, zz in ((5.4, H - .10), (6.6, H - .24)): tubo([(.02, yy, H), (.02, yy, zz)], .006, 'ferro', 5)
-# i tubi lungo il soffitto, a sinistra, coi collari; e il nervo: fibre rosse che strisciano, uguali a 0 e a 8 metri
+# i tubi lungo il soffitto, a sinistra, coi collari; e i cavi: neri, a festoni fra una staffa e l'altra, uguali a 0 e a 8 metri
 for x, z, r in ((-1.34, 2.50, .042), (-1.235, 2.545, .026), (-1.385, 2.40, .020)):
     tubo([(x, P * i / 8, z) for i in range(9)], r, 'ferro', 10)
     for y in (.6, 3.3, 5.1, 7.4): tubo([(x, y - .03, z), (x, y + .03, z)], r + .009, 'ferro', 10, True)
-def striscia(x0, z0, amp, r, seme, m=64):
+STAFFE = 5                                       # una staffa ogni 1.6 metri
+def cavo(x0, r, cala, seme, m=80):
     pt = []
     for i in range(m + 1):
-        u = i / m; a = u * math.tau; f = lambda k: math.sin(a * 1 + seme * 1.7 + k) * .55 + math.sin(a * 2 + seme * 2.9 + k * 2) * .3 + math.sin(a * 5 + seme + k * 3) * .12
-        pt.append((x0 + amp * f(0), u * P, z0 + min(0, amp * .22 * f(2.2))))
-    tubo(pt, lambda u: r * (1 + .28 * math.sin(u * math.tau * 6 + seme) + .16 * math.sin(u * math.tau * 11 + seme * 2)), 'nervo', 7); return pt
-fib = [striscia(.62, 2.645, .20, .030, 1), striscia(.70, 2.63, .26, .021, 2.3), striscia(-.55, 2.655, .24, .024, 3.9), striscia(-.62, 2.65, .34, .014, 5.2), striscia(.95, 2.66, .30, .013, 7.7)]
-for k in range(46):                               # le radichette che scendono sui muri e pendono
-    f = random.choice(fib); p = V(random.choice(f[3:-3])); d = V((random.uniform(-1, 1), random.uniform(-1, 1), -random.uniform(.0, .5))).normalized(); pt = [p.copy()]; muro_ = random.random() < .45; L = random.randint(7, 22); r0 = random.uniform(.006, .013)
-    for i in range(L):
-        d = (d + noise.noise_vector(p * 3 + V((k, 0, 0))) * .5 + V(((.25 if p.x > 0 else -.25) if muro_ else 0, 0, -.05 if muro_ else -.22 * (k % 3 == 0)))).normalized(); q = p + d * .062; q.z = min(q.z, H - .012)
-        if abs(q.x) > LX - .014: q.x = math.copysign(LX - .014, q.x); d.x = 0; d.z -= .45
-        if q.y < .05 or q.y > P - .05: break
-        p = q; pt.append(p.copy())
-    if len(pt) > 3: tubo(pt, lambda u, r0=r0: r0 * (1 - .8 * u), 'nervo', 5)
+        u = i / m; k = u * STAFFE; q = k - math.floor(k); c = cala[int(k) % STAFFE] if i < m else 0; a = u * math.tau
+        pt.append((x0 + .020 * math.sin(a * 2 + seme) + .05 * c * math.sin(math.pi * q) * math.sin(seme * 3), u * P, H - .050 - r - c * (1 - (2 * q - 1) ** 2)))
+    tubo(pt, r, 'cavo', 7)
+FASCIO = [(.80, .017, (.05, .09, .04, .30, .06), 1.0), (.845, .012, (.07, .06, .05, .12, .10), 2.2), (.88, .020, (.03, .05, .03, .06, .04), 3.1), (.925, .010, (.10, .16, .07, .09, .22), 4.4), (.955, .014, (.05, .05, .09, .05, .06), 5.3), (.765, .009, (.13, .06, .11, .42, .07), 6.6)]
+for x, r, c, s in FASCIO: cavo(x, r, c, s)
+for k in range(STAFFE):                          # le staffe: una lama di ferro avvitata al soffitto
+    y = k * P / STAFFE + .001; scatola((.86, y + .012, H - .092), (.27, .022, .010), 'ferro', .003)
+    for q in (.728, .992): scatola((q, y + .012, H - .046), (.010, .022, .092), 'ferro', .002, via=('+z',))
+def festone(a, b, cala, r, m=18): a, b = V(a), V(b); tubo([a.lerp(b, i / m) - V((0, 0, cala * (1 - (2 * i / m - 1) ** 2))) for i in range(m + 1)], r, 'cavo', 6)
+festone((-1.30, 3.55, H - .10), (.80, 3.20, H - .07), .20, .010); festone((-1.30, 3.62, H - .12), (.88, 3.20, H - .08), .31, .007); festone((-1.36, 7.15, H - .20), (.93, 6.42, H - .08), .16, .011)
+# qualcuno e' strappato, e pende
+for x, y, L, w, r in ((.93, 1.62, .46, .10, .009), (.80, 4.83, .72, -.07, .011), (-1.10, 5.75, .55, .06, .008)):
+    tubo([(x, y, H - .07), (x + w * .2, y + .02, H - .07 - L * .30), (x + w * .75, y + .04, H - .07 - L * .66), (x + w, y + .03, H - .07 - L)], r, 'cavo', 6, True)
 print('punti', len(vs), 'facce', len(fs))
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 me = bpy.data.meshes.new('c'); me.from_pydata([v[:] for v in vs], [], fs); 
@@ -156,7 +158,7 @@ if COSA == 'forma':
     assert len(punti) < 65536; F = gzip.open('liminal/corridoio.bin', 'wb', 9); F.write(struct.pack('<4sIII', b'CORR', len(punti), len(ind), secco))
     B = np.zeros(len(punti), dtype=[('p', '<i2', 3), ('t', 'u1'), ('a', 'u1'), ('uv', '<u2', 2), ('c', 'u1', 4)])
     pp = np.array(punti); B['p'] = pp[:, :3]; B['uv'] = np.clip(pp[:, 3:5], 0, 65535); B['a'] = pp[:, 6]
-    cm = np.array([[round(255 * c ** .5) for c in m[1]] + [m[3] * (m[4] + 1) * 60 if m[3] else (1 if m[0] == 'nervo' else 2 if m[0] in ('ottone', 'cornice', 'porta', 'legno', 'stipite') else 0)] for m in MAT]); B['c'] = cm[pp[:, 5]]; B['t'] = np.array([m[2] for m in MAT])[pp[:, 5]]
+    cm = np.array([[round(255 * c ** .5) for c in m[1]] + [m[3] * (m[4] + 1) * 60 if m[3] else (1 if m[0] == 'cavo' else 2 if m[0] in ('ottone', 'cornice', 'porta', 'legno', 'stipite') else 0)] for m in MAT]); B['c'] = cm[pp[:, 5]]; B['t'] = np.array([m[2] for m in MAT])[pp[:, 5]]
     F.write(B.tobytes()); F.write(np.array(ind, '<u2').tobytes()); F.close(); print('punti', len(punti), 'triangoli', len(ind) // 3, os.path.getsize('liminal/corridoio.bin')); bpy.ops.wm.save_as_mainfile(filepath=TMP + '/forma.blend')
 elif COSA == 'luce':
     # la luce si calcola sul pezzo salvato da «forma»: cosi' la tavola combacia di sicuro
