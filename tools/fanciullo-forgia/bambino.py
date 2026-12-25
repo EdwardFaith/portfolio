@@ -4,12 +4,12 @@ con la simulazione; i capelli sono ciocche, una per una. Il gigante nel mare e' 
    python tools/fanciullo-forgia/bambino.py [prova]      -> kaoss3d/stanze/fanciullo.bin  (lo legge stanze/rovina.js)
 Misure in metri, nel mondo del sito: y in su, guarda +z. In Blender si passa con (x, -z, y).
 Materie: 1 stoffa · 2 capelli · 3 occhio · 4 dentro le orecchie · 6 pelle"""
-import sys, math, random, json, struct, os
+import tempfile, sys, math, random, json, struct, os
 import bpy, numpy as np
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
 from skimage.measure import marching_cubes
-TMP = '/tmp/claude-0/s/308825202376/scratchpad/fan'; os.makedirs(TMP, exist_ok=True)
+TMP = os.environ.get('FANCIULLO_TMP') or os.path.join(tempfile.gettempdir(), 'fanciullo'); os.makedirs(TMP, exist_ok=True)
 random.seed(4); rs = np.random.RandomState(4); PI = math.pi; sin, cos = math.sin, math.cos
 # ---------------- le forme morbide
 class Forma:
@@ -36,13 +36,14 @@ class Forma:
             if op > 0: h = np.maximum(k - np.abs(o - d), 0) / max(k, 1e-6); D[sl] = np.minimum(o, d) - h * h * k * .25
             else: d = -d; h = np.maximum(k - np.abs(o - d), 0) / max(k, 1e-6); D[sl] = np.maximum(o, d) + h * h * k * .25
         if piu is not None: X = np.stack(np.meshgrid(*ax, indexing='ij'), -1).astype('f'); D = piu(X, D)
-        P, F, _, _ = marching_cubes(D, livello, spacing=(passo,) * 3); return P + lo, F[:, ::-1]
+        P, F, _, _ = marching_cubes(D, livello, spacing=(passo,) * 3); P = P + lo
+        v = np.einsum('ij,ij->i', P[F[:, 0]], np.cross(P[F[:, 1]], P[F[:, 2]])).sum(); return P, F if v > 0 else F[:, ::-1]      # le facce guardano in fuori: serve alla stoffa, ai capelli e alla luce
 A = lambda p: (p[0], -p[2], p[1])                          # dal sito a Blender
 def oggetto(nome, P, F):
     me = bpy.data.meshes.new(nome); me.from_pydata([A(p) for p in P], [], [tuple(map(int, f)) for f in F]); me.update(); o = bpy.data.objects.new(nome, me); bpy.context.scene.collection.objects.link(o); return o
 def sfoltisci(o, facce, liscia=0):
     if liscia: m = o.modifiers.new('s', 'SMOOTH'); m.factor = .5; m.iterations = liscia
-    n = len(o.data.polygons) * (2 if len(o.data.polygons) and len(o.data.polygons[0].vertices) == 4 else 1); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, facce / n); d = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(d)); return me
+    e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; e.calc_loop_triangles(); n = len(e.loop_triangles); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, facce / n); d = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(d)); return me
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 
 # ================ IL CORPO (la pelle: gambe, piedi, avambracci, mani, collo; sotto la stoffa c'e' tutto)
@@ -50,12 +51,12 @@ def corpo():
     s = Forma()
     def lato(q):
         x = q * .056                                         # gambe magre, le ginocchia un po' in dentro, un piede appena girato
-        s.c((x, .47, .000), (q * .050, .262, .012), .047, .033, .03).c((q * .050, .262, .012), (q * .052, .175, -.004), .031, .032, .03).c((q * .052, .175, -.004), (q * .053, .062, .004), .031, .0205, .03).e((q * .050, .268, .030), (.022, .026, .016), .02)
+        s.c((x, .47, .000), (q * .050, .262, .010), .044, .0305, .05).c((q * .050, .262, .010), (q * .052, .180, -.002), .0285, .0285, .05).c((q * .052, .180, -.002), (q * .053, .062, .004), .0280, .0190, .05).e((q * .050, .266, .025), (.017, .021, .013), .025)
         s.e((q * .053, .036, -.012), (.022, .026, .026), .02).e((q * .058, .026, .038), (.026, .017, .052), .022, (.10, q * .16, 0)).e((q * (.053 + .021), .060, .000), (.007, .009, .009), .010).e((q * (.053 - .021), .064, .004), (.007, .009, .009), .010)
         for i in range(5): t = (i - 2) / 2; r = (.0112, .0088, .0084, .0078, .0072)[i]; bx = q * (.060 - .0185 + i * .0100 + .004); z = .092 - (i * .0052 if i else .001) + (.004 if i == 1 else 0); s.c((bx, .015, z - .018), (bx + q * .001, .0105, z + .004), r * .92, r, .006)
     s.specchio(lato)
     s.e((0, .505, .004), (.088, .070, .068), .05).c((0, .54, .004), (0, .70, .004), .070, .068, .05).e((0, .790, .002), (.084, .096, .062), .05).c((-.078, .880, -.004), (.078, .880, -.004), .036, .036, .04).e((0, .60, .032), (.058, .070, .040), .04)
-    s.c((0, .900, -.002), (0, .985, .020), .031, .0285, .03).c((-.018, .905, .030), (-.004, .872, .050), .006, .006, .015).c((.018, .905, .030), (.004, .872, .050), .006, .006, .015)
+    s.c((0, .900, -.002), (0, .965, .018), .034, .0315, .03).c((-.018, .905, .030), (-.004, .872, .050), .006, .006, .015).c((.018, .905, .030), (.004, .872, .050), .006, .006, .015)
     def braccio(q):
         sp, go, po = (q * .104, .876, -.002), (q * .146, .700, .010), (q * .066, .726, .166)
         s.c(sp, go, .031, .0235, .03).e((q * .110, .870, .000), (.034, .036, .032), .03).c(go, tuple(go[i] * .45 + po[i] * .55 for i in range(3)), .0245, .0225, .02).c(tuple(go[i] * .45 + po[i] * .55 for i in range(3)), po, .0225, .0150, .02)
@@ -70,7 +71,7 @@ def corpo():
 # ================ LA TESTA (l'origine e' in cima al collo). Occhi rossi: (+-.036, .106, .102)
 def testa():
     s = Forma()
-    s.c((0, -.030, -.008), (0, .045, .000), .0290, .034, .02).e((0, .142, .000), (.080, .086, .094), .02).e((0, .128, .040), (.071, .070, .060), .04).e((0, .070, .056), (.048, .046, .044), .05)
+    s.c((0, -.030, -.008), (0, .045, .000), .0315, .036, .02).e((0, .142, .000), (.080, .086, .094), .02).e((0, .128, .040), (.071, .070, .060), .04).e((0, .070, .056), (.048, .046, .044), .05)
     s.e((0, .034, .078), (.020, .013, .018), .022).c((-.034, .050, .044), (.034, .050, .044), .017, .017, .03)            # il mento, la mandibola
     s.specchio(lambda q: s.e((q * .040, .072, .070), (.024, .022, .022), .026).e((q * .034, .128, .094), (.026, .010, .012), .022).e((q * .035, .104, .094), (.0165, .0125, .012), .008, op=-1).e((q * .0350, .105, .0835), (.0165, .0150, .0150), .006))
     s.c((0, .112, .102), (0, .087, .1165), .0080, .0082, .014).e((0, .084, .1160), (.0100, .0078, .0085), .008).specchio(lambda q: s.e((q * .0090, .0815, .1080), (.0062, .0056, .0075), .006).e((q * .0045, .0772, .1125), (.0024, .0024, .0040), .003, op=-1))
@@ -93,31 +94,41 @@ def coniglio():
     s.specchio(lato).e((0, .040, -.0850), (.0135, .0140, .0120), .006); return s
 
 # ================ LA CAMICIA DA NOTTE: un taglio largo, cucito sulle spalle, lasciato cadere sul corpo
-def camicia(pelle_ob):
-    s = Forma(); s.c((0, .885, 0), (0, .60, .002), .080, .112, .05).c((0, .60, .002), (0, .335, .000), .112, .205, .06).c((-.082, .882, -.003), (.082, .882, -.003), .050, .050, .04)
-    s.specchio(lambda q: s.c((q * .100, .876, -.002), (q * .148, .704, .010), .047, .045, .03).c((q * .148, .700, .010), (q * .094, .722, .112), .045, .044, .03)).e((0, .915, .006), (.056, .040, .050), .03)
-    P, F = s.pelle(.0095); c = P[F].mean(1); piatto = P[:, 1]
-    via = (c[:, 1] < .300) | (np.hypot(c[:, 0] / .050, (c[:, 2] - .010) / .046) < 1) & (c[:, 1] > .905) | (c[:, 1] > .934)
-    for q in (-1, 1): d = np.array((q * -.054, .022, .102)); d /= np.linalg.norm(d); via |= ((c - np.array((q * .108, .717, .086))) @ d > 0) & (np.linalg.norm(c - np.array((q * .100, .720, .110)), axis=1) < .075)
-    F = F[~via]; u, inv = np.unique(F, return_inverse=True); P = P[u]; F = inv.reshape(-1, 3); o = oggetto('camicia', P, F)
-    bpy.context.view_layer.objects.active = o; o.select_set(True); m = o.modifiers.new('r', 'REMESH'); o.modifiers.remove(m)
-    vg = o.vertex_groups.new(name='spalle')
-    for i, p in enumerate(P):
-        w = 1.0 if p[1] > .905 and abs(p[0]) < .085 else 0
-        if w: vg.add([i], w, 'REPLACE')
-    cl = o.modifiers.new('stoffa', 'CLOTH'); q = cl.settings; q.quality = 5; q.mass = .16; q.tension_stiffness = 22; q.compression_stiffness = 22; q.shear_stiffness = 9; q.bending_stiffness = .06; q.tension_damping = 6; q.air_damping = 1.6; q.vertex_group_mass = 'spalle'; q.pin_stiffness = 1
-    q.shrink_min = -.02; k = cl.collision_settings; k.distance_min = .004; k.collision_quality = 2; k.use_self_collision = True; k.self_distance_min = .0035
-    pelle_ob.modifiers.new('col', 'COLLISION'); pelle_ob.collision.thickness_outer = .004; pelle_ob.collision.cloth_friction = 12
-    cl.point_cache.frame_end = 70; sc.frame_end = 70
-    # un filo di vento dal mare: la stoffa cade tutta un po' da una parte
-    w = bpy.data.objects.new('vento', None); sc.collection.objects.link(w); w.rotation_euler = (PI / 2, 0, PI * .80); 
-    try: bpy.context.view_layer.objects.active = w; bpy.ops.object.forcefield_toggle(); w.field.type = 'WIND'; w.field.strength = 26; w.field.noise = 2; w.field.flow = .4
-    except Exception as e: print('vento', e)
-    for f in range(1, 71):
-        sc.frame_set(f)
-        if f % 20 == 0: print('stoffa', f, flush=True)
-    d = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(d)); o2 = bpy.data.objects.new('camicia2', me); sc.collection.objects.link(o2); o.hide_render = True; bpy.data.objects.remove(w)
-    m = o2.modifiers.new('s', 'SUBSURF'); m.levels = m.render_levels = 1; m = o2.modifiers.new('sp', 'SOLIDIFY'); m.thickness = .0035; m.offset = 0; return o2
+def camicia():
+    s = Forma(); s.c((0, .885, 0), (0, .62, .000), .068, .088, .05).c((0, .62, .000), (0, .27, -.004), .088, .186, .10).c((-.080, .880, -.003), (.080, .880, -.003), .046, .046, .04)
+    s.specchio(lambda q: s.c((q * .098, .874, -.002), (q * .146, .708, .008), .044, .046, .03).c((q * .146, .704, .008), (q * .086, .7235, .136), .042, .037, .016).e((q * .130, .668, .044), (.032, .028, .046), .02)).e((0, .915, .006), (.052, .034, .046), .03)
+    P, F = s.pelle(.0062); t = np.arctan2(P[:, 0], P[:, 2]); sm = lambda a, b, v: (lambda k: k * k * (3 - 2 * k))(np.clip((v - a) / (b - a), 0, 1)); y = P[:, 1]
+    n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); N = np.zeros_like(P); [np.add.at(N, F[:, k], n) for k in range(3)]; N /= np.linalg.norm(N, axis=1, keepdims=True)
+    # quanto un punto e' manica, e a che punto del braccio sta
+    seg = [(np.array((.098, .874, -.002)), np.array((.146, .704, .008))), (np.array((.146, .704, .008)), np.array((.086, .7235, .136)))]; Q = P * np.array((1, 1, 1)); Q[:, 0] = np.abs(Q[:, 0]); d0 = np.full(len(P), 9.); s_ = np.zeros(len(P)); base = 0
+    for a, b in seg: L = np.linalg.norm(b - a); h = np.clip((Q - a) @ (b - a) / L ** 2, 0, 1); d = np.linalg.norm(Q - a - h[:, None] * (b - a), axis=1); k = d < d0; s_[k] = (base + h * L)[k]; d0[k] = d[k]; base += L
+    asse = np.abs(P[:, 0]) / np.interp(y, (.30, .62, .86), (.19, .088, .08)); man = sm(.066, .050, d0) * sm(.80, 1.02, asse) * sm(.60, .66, y); man = np.maximum(man, sm(.072, .055, d0) * sm(.070, .100, P[:, 2]) * sm(.63, .66, y))
+    # le pieghe lunghe del corpo: nascono al petto, si aprono verso l'orlo; creste strette e valli larghe
+    w = t + .16 * np.sin(y * 9 + 1) + .05 * np.sin(y * 23 + t * 2); cr = lambda v, e: (np.abs(np.sin(v)) ** e) * 2 - 1
+    gi = sm(.84, .34, y); pi = .62 * -cr(w * 3.5 + .6 + .5 * np.sin(t * 2), .62) + .34 * -cr(w * 6.5 + 2.1 + np.sin(t * 3 + 1), .7) * sm(.72, .45, y) + .16 * np.sin(w * 19 + 4) * sm(.60, .36, y); A1 = .0016 + .0190 * gi ** 1.35
+    # le grinze della manica: corte, di traverso, fitte nell'incavo del gomito
+    an = np.arctan2(P[:, 2] - .01, Q[:, 0] - .12); gr = -cr(s_ * 62 + .9 * np.sin(an * 2 + 1) + np.sign(P[:, 0]) * .7, .6) * (.25 + np.exp(-((s_ - .185) / .055) ** 2)) + .4 * np.sin(s_ * 165 + an * 3)
+    P = P + N * ((1 - man) * A1 * pi + man * .0044 * gr)[:, None]
+    # tira dalle spalle, e il vento del mare che la porta un po' da una parte
+    P[:, 1] -= .012 * gi ** 2 * (.5 + .5 * np.sin(t * 2 + .5)); P[:, 0] += .016 * gi ** 2; P[:, 2] -= .014 * gi ** 2
+    c = P[F].mean(1); tc = np.arctan2(c[:, 0], c[:, 2]); orlo = .318 + .010 * np.sin(tc * 2 + 1) + .005 * np.sin(tc * 7) + .003 * np.sin(tc * 23) + .060 * np.maximum(0, 1 - np.abs(tc - .95) / .10) + .030 * np.maximum(0, 1 - np.abs(tc + 1.9) / .08)
+    via = (c[:, 1] < orlo) | (np.hypot(c[:, 0] / .0445, (c[:, 2] - .008) / .0405) < 1) & (c[:, 1] > .895)
+    for q in (-1, 1): d = np.array((q * -.054, .022, .102)); d /= np.linalg.norm(d); via |= ((c - np.array((q * .090, .7225, .124))) @ d > .0022 * np.sin(c[:, 1] * 260 + q)) & (np.linalg.norm(c - np.array((q * .088, .720, .142)), axis=1) < .062)
+    F = F[~via]; u, inv = np.unique(F, return_inverse=True); P = P[u]; F = inv.reshape(-1, 3)
+    # si tiene il pezzo piu' grande; poi lo scollo e i polsini, cuciti
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    _, l = connected_components(coo_matrix((np.ones(len(F) * 2), (np.r_[F[:, 0], F[:, 1]], np.r_[F[:, 1], F[:, 2]])), (len(P),) * 2), directed=False); g = np.bincount(l).argmax(); F = F[l[F[:, 0]] == g]; u, inv = np.unique(F, return_inverse=True); P = P[u]; F = inv.reshape(-1, 3)
+    V_, F_ = [], []
+    def anello(ce, a, b, rx, ry, r, n=40, m=7, on=.0):
+        o = len(V_); a, b = V(a), V(b); no = a.cross(b).normalized()
+        for i in range(n):
+            t = i / n * math.tau; rad = a * cos(t) * rx + b * sin(t) * ry; ra = rad.normalized(); rr = r * (1 + .16 * sin(t * 11))
+            for j in range(m): h = j / m * math.tau; V_.append(V(ce) + rad + no * (on * sin(t * 3 + 1)) + ra * cos(h) * rr * .7 + no * sin(h) * rr * 1.5)
+        for i in range(n):
+            for j in range(m): p, q = o + i * m + j, o + i * m + (j + 1) % m; p2, q2 = o + (i + 1) % n * m + j, o + (i + 1) % n * m + (j + 1) % m; F_.extend(((p, p2, q2), (p, q2, q)))
+    col = [P[(np.abs(np.arctan2(P[:, 0], P[:, 2] - .008) - q) < .5) & (np.hypot(P[:, 0], P[:, 2] - .008) < .056) & (P[:, 1] > .88)][:, 1].mean() for q in (0,)][0]
+    anello((0, col - .001, .008), (1, 0, 0), (0, .10, 1), .0440, .0405, .0048, on=.0012)
+    return P, F, np.array([tuple(v) for v in V_]), np.array(F_)
 
 # ================ I CAPELLI: ciocche che partono dalla cima e cadono, spettinate; la frangia, la nuca
 def capelli(tb):
@@ -148,12 +159,12 @@ def capelli(tb):
         ciocca(pt, random.uniform(.0062, .0108), .42)
     return np.array([tuple(v) for v in V_]), np.array(F_)
 def pelo(tb, P, N):                                        # il pelo del coniglio: ciuffetti coricati all'indietro, si vedono sul bordo
-    V_, F_ = [], []
-    for i in rs.choice(len(P), 900, replace=False):
+    V_, F_, N_ = [], [], []
+    for i in rs.choice(len(P), 1500, replace=False):
         p, n = V(P[i]), V(N[i])
         if p.y < .006 or (p.z > .066): continue
-        t = (V((0, -.35, -1)) - n * V((0, -.35, -1)).dot(n)).normalized(); s = n.cross(t).normalized(); L = random.uniform(.0050, .0095) * (.6 if p.y > .100 else 1); w = L * .20; d = (n * random.uniform(.30, .60) + t + s * random.uniform(-.35, .35)).normalized(); b = len(V_); p0 = p - n * .0008; V_ += [p0 + s * w, p0 - s * w, p0 + n * w * .9, p0 + d * L]; F_ += [(b, b + 2, b + 3), (b + 2, b + 1, b + 3), (b + 1, b, b + 3)]
-    return np.array([tuple(v) for v in V_]), np.array(F_)
+        t = (V((0, -.35, -1)) - n * V((0, -.35, -1)).dot(n)).normalized(); s = n.cross(t).normalized(); L = random.uniform(.0035, .0070) * (.6 if p.y > .080 else 1); w = L * .15; d = (n * random.uniform(.18, .42) + t + s * random.uniform(-.35, .35)).normalized(); b = len(V_); p0 = p - n * .0008; V_ += [p0 + s * w, p0 - s * w, p0 + n * w * .9, p0 + d * L]; F_ += [(b, b + 2, b + 3), (b + 2, b + 1, b + 3)]; N_ += [n] * 4
+    return np.array([tuple(v) for v in V_]), np.array([tuple(v) for v in N_]), np.array(F_), np.zeros(len(V_), int)
 
 # ================ si scrive: posizioni a 16 bit, normali, materia, buio (quanto un punto e' in fondo a una piega)
 def dati(me, mat, inv=True):
@@ -173,20 +184,33 @@ def buio(P, N, F, dist, raggi=24):
             if h[0] is not None: k += 1 - .5 * h[3] / dist
         out[i] = 1 - k / raggi
     return out
+def ordina(P, F):                                          # i triangoli uno dopo l'altro, i punti nell'ordine in cui servono: si comprime molto meglio
+    c = P[F].mean(1); lo = P.min(0); q = ((c - lo) / (P.max(0) - lo).max() * 63).astype(np.int64); z = np.zeros(len(F), np.int64)
+    for b in range(6):
+        for k in range(3): z |= ((q[:, k] >> b) & 1) << (3 * b + k)
+    F = F[np.argsort(z, kind='stable')]; u, pr = np.unique(F.reshape(-1), return_index=True); o = u[np.argsort(pr)]; g = np.zeros(len(P), int); g[o] = np.arange(len(o)); F = g[F]; k = F.argmin(1)[:, None]; return o, np.take_along_axis(F, (k + np.arange(3)) % 3, 1)
+def piani(a):                                              # differenza dal precedente, poi i byte alti e i bassi separati (come fanno i PNG)
+    a = a.astype(np.int64); d = np.diff(a, axis=0, prepend=np.zeros((1, a.shape[1]), np.int64)); d = ((d << 1) ^ (d >> 63)).astype('u4').astype('u2'); return b''.join((d[:, k] & 255).astype('u1').tobytes() + (d[:, k] >> 8).astype('u1').tobytes() for k in range(a.shape[1]))
 def scrivi(file, pezzi):
-    T, D = [], []
+    """[lunghezza][json][deflate]: per ogni pezzo x y z (15 bit), buio+materia, normale ottaedrica, facce. Lo apre forme() in rovina.js"""
+    import zlib; T, D = [], []
     for nome, (P, N, F, M), ao in pezzi:
-        lo = P.min(0); gr = float((P.max(0) - lo).max()); n = len(P); assert n < 65536, nome; A_ = np.zeros((n, 4), 'u2'); A_[:, :3] = np.round((P - lo) / gr * 65535); A_[:, 3] = np.round(np.clip(ao, 0, 1) * 255).astype(int) * 256 + M * 16; Q = np.zeros((n, 4), 'i1'); Q[:, :3] = np.round(N * 127); I = F.reshape(-1).astype('u2'); b = I.tobytes(); D.append(A_.tobytes() + Q.tobytes() + b + b'\0' * (-len(b) % 4)); T.append(dict(nome=nome, n=n, i=len(I), lo=[round(float(x), 6) for x in lo], gr=gr)); print(nome, n, 'punti', len(F), 'triangoli')
-    h = json.dumps(T).encode(); h += b' ' * (-len(h) % 4); open(file, 'wb').write(struct.pack('<I', len(h)) + h + b''.join(D)); print(file, os.path.getsize(file) // 1024, 'KB')
+        o, F = ordina(P, F); P, N, M, ao = P[o], N[o], M[o], ao[o]; lo = P.min(0); gr = float((P.max(0) - lo).max()); n = len(P); assert n < 65536, nome
+        n1 = N / np.maximum(np.abs(N).sum(1, keepdims=True), 1e-9); s = np.where(n1[:, :2] >= 0, 1, -1); e = np.where(n1[:, 2:] < 0, (1 - np.abs(n1[:, 1::-1])) * s, n1[:, :2]); A_ = np.concatenate([np.round((P - lo) / gr * 16383), np.round(np.clip(ao, 0, 1) * 15)[:, None], np.asarray(M)[:, None], np.round(e * 63) + 63], 1)
+        D.append(piani(A_) + piani(F)); T.append(dict(nome=nome, n=n, i=int(F.size), lo=[round(float(x), 6) for x in lo], gr=gr)); print(nome, n, 'punti', len(F), 'triangoli')
+    h = json.dumps(T).encode(); h += b' ' * (-len(h) % 4); z = zlib.compressobj(9, zlib.DEFLATED, 15); open(file, 'wb').write(struct.pack('<I', len(h)) + h + z.compress(b''.join(D)) + z.flush()); print(file, os.path.getsize(file) // 1024, 'KB')
 if __name__ == '__main__':
     import time; t0 = time.time()
-    P, F = corpo().pelle(.0030); pe = oggetto('pelle', P, F); print('corpo', len(P), time.time() - t0); co_ = bpy.data.objects.new('urto', sfoltisci(pe, 5000, 2)); sc.collection.objects.link(co_); pe.modifiers.clear(); ve = camicia(co_); print('camicia', time.time() - t0)
+    P, F = corpo().pelle(.0030); pe = oggetto('pelle', P, F); print('corpo', len(P), time.time() - t0)
+    P, F, cP, cF = camicia(); ve = oggetto('camicia', P, F); CUCE = grezzi(cP, cF, 1)
+    m = ve.modifiers.new('sp', 'SOLIDIFY'); m.thickness = .0030; m.offset = -1
+    print('camicia', time.time() - t0)
     # sotto la camicia la pelle non si vede: si toglie
-    mp = sfoltisci(pe, 15000, 2) if False else None; pe.modifiers.clear(); mp = sfoltisci(pe, 17000, 2); p, n, f, m = dati(mp, 6); c = p[f].mean(1); tieni = (c[:, 1] < .43) | (c[:, 1] > .885) | (c[:, 2] > .070) & (np.abs(c[:, 0]) < .135); f = f[tieni]; u, inv = np.unique(f, return_inverse=True); pelle = (p[u], n[u], inv.reshape(-1, 3), m[u])
-    stoffa = dati(sfoltisci(ve, 11000), 1); C = unisci([pelle, stoffa]); print('unito', time.time() - t0)
-    P, F = testa().pelle(.0021); te = oggetto('testa', P, F); mt = sfoltisci(te, 7500, 2); testa_ = dati(mt, 6); tb = BVHTree.FromPolygons([tuple(q) for q in testa_[0]], [tuple(map(int, q)) for q in testa_[2]]); cap = grezzi(*capelli(tb), 2); TE = unisci([testa_, cap]); print('testa', time.time() - t0)
+    pe.modifiers.clear(); mp = sfoltisci(pe, 17000, 2); p, n, f, m = dati(mp, 6); c = p[f].mean(1); tieni = (c[:, 1] < .43) | (c[:, 1] > .885) & (np.abs(c[:, 0]) < .042) | (c[:, 2] > .070) & (np.abs(c[:, 0]) < .135); f = f[tieni]; u, inv = np.unique(f, return_inverse=True); pelle = (p[u], n[u], inv.reshape(-1, 3), m[u])
+    stoffa = dati(sfoltisci(ve, 15000, 1), 1); C = unisci([pelle, stoffa, CUCE]); print('unito', time.time() - t0)
+    P, F = testa().pelle(.0021); te = oggetto('testa', P, F); mt = sfoltisci(te, 7500, 2); testa_ = dati(mt, 6); tb = BVHTree.FromPolygons([tuple(q) for q in testa_[0]], [tuple(map(int, q)) for q in testa_[2]]); cap = grezzi(*capelli(tb), 2); fu = cap[0] - np.array((0, .110, -.006)); fu /= np.linalg.norm(fu, axis=1, keepdims=True); mo = cap[1] * .42 + fu * .72; cap = (cap[0], mo / np.linalg.norm(mo, axis=1, keepdims=True), cap[2], cap[3]); TE = unisci([testa_, cap]); print('testa', time.time() - t0)
     P, F = coniglio().pelle(.0011); co = oggetto('coniglio', P, F); mc = sfoltisci(co, 7000, 2); con = dati(mc, 0); p = con[0]; oc = np.zeros(len(p), bool)
     for q in (-1, 1): oc |= np.linalg.norm((p - np.array((q * .0205, .0880, .0535))) / np.array((.0052, .0062, .0066)), axis=1) < 1.0; con[3][(np.abs(p[:, 0] - q * .0265) < .008) & (p[:, 1] > .112) & (np.abs(con[1][:, 0] * q) > .45) & (con[1][:, 0] * q > 0)] = 4
-    con[3][oc] = 3; ta = BVHTree.FromPolygons([tuple(q) for q in p], [tuple(map(int, q)) for q in con[2]]); CO = unisci([con, grezzi(*pelo(ta, p, con[1]), 0)])
+    con[3][oc] = 3; ta = BVHTree.FromPolygons([tuple(q) for q in p], [tuple(map(int, q)) for q in con[2]]); CO = unisci([con, pelo(ta, p, con[1])])
     pezzi = [('corpo', C, buio(C[0], C[1], C[2], .07)), ('testa', TE, buio(TE[0], TE[1], TE[2], .05)), ('coniglio', CO, buio(CO[0], CO[1], CO[2], .03))]; print('buio', time.time() - t0)
     scrivi('kaoss3d/stanze/fanciullo.bin' if 'prova' not in sys.argv else f'{TMP}/fanciullo.bin', pezzi); np.savez(f'{TMP}/pezzi.npz', **{f'{n}{i}': a for n, d, _ in pezzi for i, a in enumerate(d)}); print(time.time() - t0)
