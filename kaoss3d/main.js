@@ -21,7 +21,7 @@ import { createSentinella } from './sentinella.js';
 import { creaSuoni } from './suoni.js?v=4';
 import { creaMix } from './mix.js';
 import { creaMenu } from './menu.js?v=11';
-import { creaCorpo } from './corpo.js?v=3';
+import { creaCorpo } from './corpo.js?v=4';
 import { patina } from './patina.js?v=1';
 
 const $ = id => document.getElementById(id);

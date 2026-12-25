@@ -59,6 +59,7 @@ export function creaCorpo(camera, { ombre = false, opz = () => ({}) } = {}) {
   const radice = new THREE.Group(); camera.add(radice);          // annulla il beccheggio della telecamera
   const corpo = new THREE.Group(); radice.add(corpo);            // i piedi per terra, un po' dietro gli occhi
   const busto = new THREE.Group(); corpo.add(busto);
+  corpo.position.set(0, -OCCHI, 0.1);   // gia' al suo posto: se si parte in pausa (i cartelli) il primo conto non arriva, e gli scarponi restavano davanti agli occhi
   const bacino = new THREE.Group(); bacino.position.y = 0.98; corpo.add(bacino);
   const m = (geo, mat, par, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); par.add(o); return o; };
 

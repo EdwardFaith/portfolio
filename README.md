@@ -922,7 +922,7 @@ alza `pistola.bin?v=`.
 ### Le armi in tutto il museo, e la patina
 
 - `kaoss3d/ovunque.js`: in ogni stanza si prende un'arma (X, o il tasto in basso sul telefono) e si ripone. Tutto quello
-  che vive si può uccidere (`userData.bestia`), e dopo un po' torna. Le armi vinte nei giochi restano
+  che vive si può uccidere (`bestia()` in `bestie.js`), e dopo un po' torna. Le armi vinte nei giochi restano
   (`localStorage` `kaoss/arsenale`). Le stanze possono dire la loro: `volanti()` i bersagli, `arsenale(k)` quali armi ci
   sono, `pelleArmi()` come sono fatte.
 - `kaoss3d/patina.js`: sporco, colature, umido per terra, sopra i materiali delle stanze del museo. Le quantità per
