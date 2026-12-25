@@ -16,11 +16,11 @@ import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=4';
 import { buildPiazza, Y as CORR_Y } from './piazza.js?v=2';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js?v=4';
-import { creaComandi } from './comandi.js?v=2';
+import { creaComandi } from './comandi.js?v=3';
 import { createSentinella } from './sentinella.js';
 import { creaSuoni } from './suoni.js?v=4';
 import { creaMix } from './mix.js';
-import { creaMenu } from './menu.js?v=10';
+import { creaMenu } from './menu.js?v=11';
 import { creaCorpo } from './corpo.js?v=3';
 
 const $ = id => document.getElementById(id);
@@ -206,7 +206,7 @@ async function build() {
     cosmo: { zona: 'cameretta', file: './cameretta3d.js?v=5', fn: 'buildCameretta', nome: 'la cameretta' },
     codice: { zona: 'hotel', file: './hotel.js?v=11', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js?v=3', fn: 'buildAscensore', nome: 'l\'ascensore' },
-    gioco1: { zona: 'gioco1', file: './gioco1.js?v=9', fn: 'buildGioco1', nome: 'il fanciullo' },
+    gioco1: { zona: 'gioco1', file: './gioco1.js?v=10', fn: 'buildGioco1', nome: 'il fanciullo' },
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=13', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=3', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
     fuori: { zona: 'fuori', file: './notte04/notte.js?v=8', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
@@ -462,7 +462,7 @@ async function build() {
     tocca: (x, y) => { const p = zonaOra === 'fuori' ? null : pick(x, y); if (!p || !p.it) return false; if (!p.it.view || camera.position.distanceTo(p.punto) < 4) { usaCosa(p.it); return true; } return false; }
   });
   /* LE ARMI IN TUTTO IL MUSEO (kaoss3d/ovunque.js): arrivano quando la prima stanza e' gia' in piedi */
-  if (!COTTURA) setTimeout(function su() { if (ctx.caricando > 0 || !zonaOra) { setTimeout(su, 600); return; } import('./ovunque.js?v=1').then(m => { ovunque = ctx.ovunque = m.creaOvunque(ctx, { scene, camera, renderer, zona, touch, stanza: q => STANZE[q] && STANZE[q].obj, puntata: () => { const r = renderer.domElement.getBoundingClientRect(); return pick(r.left + r.width / 2, r.top + r.height / 2); } }); ovunque.entra(zonaOra); }).catch(e => console.warn('armi', e)); }, 1500);
+  if (!COTTURA) setTimeout(function su() { if (ctx.caricando > 0 || !zonaOra) { setTimeout(su, 600); return; } import('./ovunque.js?v=2').then(m => { ovunque = ctx.ovunque = m.creaOvunque(ctx, { scene, camera, renderer, zona, touch, stanza: q => STANZE[q] && STANZE[q].obj, puntata: () => { const r = renderer.domElement.getBoundingClientRect(); return pick(r.left + r.width / 2, r.top + r.height / 2); } }); ovunque.entra(zonaOra); }).catch(e => console.warn('armi', e)); }, 1500);
   // si parte nel corridoio, l'atrio del museo: Radio KaOsS e' una delle sue stanze
   const start = corridoio?.entry || {pos:[0,CORR_Y+1.6,.6],look:[0,CORR_Y+1.45,-12]};
   viaggio.place(start.pos, Math.atan2(-(start.look[0] - start.pos[0]), -(start.look[2] - start.pos[2])), -0.05);
@@ -762,9 +762,9 @@ async function build() {
       // Due nastri diversi, senza passaggi grafici extra. Le altre stanze mantengono il proprio filtro.
       if (/^gioco[12]$/.test(z) || /^gioco[12]$/.test(prima)) {
         const u=vhs.uniforms, casa=z==='gioco1', difesa=z==='gioco2';
-        u.ca.value.set(...(casa?[0.018,0.011,0.047]:difesa?[0.008,0.03,0.028]:VHS.a));
-        u.cb.value.set(...(casa?[0.69,0.19,0.16]:difesa?[0.72,0.49,0.12]:VHS.b));
-        u.cc.value.set(...(casa?[1,0.84,0.68]:difesa?[1,0.92,0.68]:VHS.c));
+        u.ca.value.set(...(casa?[0.014,0.020,0.040]:difesa?[0.008,0.03,0.028]:VHS.a));
+        u.cb.value.set(...(casa?[0.55,0.29,0.24]:difesa?[0.72,0.49,0.12]:VHS.b));
+        u.cc.value.set(...(casa?[1,0.92,0.79]:difesa?[1,0.92,0.68]:VHS.c));
         u.split.value = casa||difesa ? 0.0007 : VHS.split;
         u.blocchi.value = casa||difesa ? 0 : VHS.blocchi;
         u.track.value = casa||difesa ? 0.05 : VHS.track;

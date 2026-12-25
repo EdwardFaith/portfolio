@@ -44,7 +44,7 @@
     ],
     ascensore: [['i giochi', 'bottone [1]: lucidus · bottone [2]: il fanciullo · le porte aperte: torni all\'hotel', 'tocca il bottone 1 (lucidus) o il 2 (il fanciullo) · le porte aperte: torni all\'hotel']],
     gioco1: [
-      ['il fanciullo', 'parlagli con [F]: alla fine ti chiede «vuoi giocare?» · [S] sì, [N] no', 'toccalo per parlargli: alla fine ti chiede «vuoi giocare?»']
+      ['il fanciullo', 'avvicinati: ti parla lui · se ti chiede di giocare, [S] sì, [N] no', 'avvicinati: ti parla lui, e ti chiede se vuoi giocare']
     ],
     gioco2: [
       ['muoviti', '[Shift] corri · [Spazio] salta, anche due volte · [Q] scatto: mentre scatti non ti colpiscono', ['levetta in fondo: corri · SALTA, anche due volte · SCATTO: mentre scatti non ti colpiscono', 'levetta in fondo: corri · SALTA, anche due volte · SCATTO: mentre scatti non ti colpiscono']],
@@ -69,8 +69,9 @@
       ['chiudi', '[Esc] o la ✕ · si torna a giocare', 'la ✕ · si torna a giocare']
     ],
     'casa-fanciullo': [
-      ['sei piccolissimo', 'ogni stanza ha una tana nel battiscopa: è la porta per la dopo', 'ogni stanza ha una tana nel battiscopa: è la porta per la dopo'],
-      ['i ragni', 'se ti vedono ti inseguono · se ti prendono, si ricomincia', 'se ti vedono ti inseguono · se ti prendono, si ricomincia']
+      ['sei alto un dito', 'ogni stanza sono tre ondate: finché si muove qualcosa la tana in fondo resta chiusa', 'ogni stanza sono tre ondate: finché si muove qualcosa la tana in fondo resta chiusa'],
+      ['l\'arma, l\'acqua, l\'ago', '[clic] spara · [X] la riponi, e hai l\'acqua (clic) che li spinge via e l\'ago (tasto destro) che taglia le tele', 'il tasto grande spara · con RIPONI hai l\'acqua che li spinge via e l\'ago che taglia le tele'],
+      ['i bottoni rossi', 'sono la tua vita: chi cade ogni tanto ne lascia uno. a stanza finita scegli una scatola sola', 'sono la tua vita: chi cade ogni tanto ne lascia uno. a stanza finita scegli una scatola sola']
     ]
   };
 

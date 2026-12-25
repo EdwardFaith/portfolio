@@ -1,42 +1,44 @@
-import { ingombri, pianta } from './percorso.js?v=1';
+import { pianta } from './percorso.js?v=1';
 import { manoArma } from './guanto.js?v=6';
 /* =========================================================
-   GIOCO 1 — IL FANCIULLO (bottone 1 dell'ascensore).
+   GIOCO 2 — IL FANCIULLO (bottone 2 dell'ascensore).
    Due posti nello stesso modulo, lontani tra loro (si accende solo
    quello dove sei):
 
    LA STANZA DIROCCATA (x = 0)
-   Esci dall'ascensore (le porte si aprono alle tue spalle) in una
-   stanza in rovina: muri sfondati, soffitto bucato, macerie, travi.
-   Ai muri i manifesti «anche i conigli hanno le ali»; per terra tanti
-   scheletri di coniglio e centinaia di denti. In mezzo il fanciullo,
-   un bambino grigio, col maglione a righe e il coniglio in braccio, legato a fili che strisciano
-   sul pavimento fino a lampadine: poche sono accese, e vanno a scatti.
-   Dietro di lui il muro è crollato: il mare nero, il cielo cieco, e
-   all'orizzonte un ragno immenso che passeggia. Dice cose storte, poi
-   «vuoi giocare?».
+   Esci dall'ascensore in una stanza in rovina. In mezzo il fanciullo:
+   un'ombra coi due occhi rossi e un coniglio in braccio, e accanto a lui
+   una casa di bambola con le luci accese. Ti parla di quello che ti e'
+   successo: quante stanze hai fatto, chi ti ha preso, che cosa hai in
+   mano (frasi.js). Se gli spari non si fa niente: «non mi sembra il caso».
 
-   LE STANZE (x = CX)
-   Se rispondi sì: una casa infinita. Bagno, cucina, salotto, camera
-   da letto, una dopo l'altra, e tu sei piccolissimo. In fondo a ogni
-   stanza c'è una tana nel battiscopa: è la porta per la stanza dopo.
-   I ragni vagano, ma se ti vedono ti inseguono. Se ti prendono: nero,
-   glitch, e sei di nuovo davanti a lui. «le bugie hanno le gambe
-   corte?». Il record delle stanze resta salvato.
+   LA CASA (x = CX)
+   Se rispondi si' diventi alto un dito e ci finisci dentro, alle tre di
+   notte. Camera, salotto, cucina, bagno (stanze/casa.js). In ogni stanza
+   la tana in fondo e' chiusa da una tela: brucia quando hai finito le tre
+   ondate (stanze/ondate.js). Ragni, scarafaggi, mosche, centopiedi; poi
+   gli animali di casa, il criceto e il gatto. A fine stanza due scatole
+   di fiammiferi: un'arma o qualcosa che aiuta, se ne prende una.
+   Hai cinque bottoni: ogni morso ne stacca uno.
+   Con l'arma riposta hai l'acqua (spinge, bagna, rallenta) e l'ago (taglia
+   le tele e chi hai davanti). Il record delle stanze resta salvato.
+   La versione di prima e' in cestino/fanciullo-vecchio.
    ========================================================= */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn, ceilingTextures, floorTextures, wallTextures } from '../stanza/tex.js';
-import { panel, scrawl, FONT } from '../stanza/graffiti.js';
-import { muroCurato } from './corridoio.js?v=11';
-import { ragno, mantelloCasa } from './ragno.js?v=4';
+import { FONT } from '../stanza/graffiti.js';
 import { coniglio } from './coniglio.js?v=2';
-import { sblocca } from './arsenale.js?v=1';
-import { teatro, scenografia } from './filo-oro.js?v=2';
+import { sblocca, tua } from './arsenale.js?v=1';
+import { effetti } from './guerra.js';
+import { creaCasa, materia } from './stanze/casa.js?v=1';
+import { creaCorpi } from './stanze/corpi.js?v=1';
+import { creaOndate } from './stanze/ondate.js?v=1';
+import { creaPelle, NOMI_CASA } from './stanze/armi-casa.js?v=1';
+import { creaFrasi } from './stanze/frasi.js?v=1';
 
 export const Y = -280;
-const CX = 600;          // dove sta la casa, lontano dalla landa
-const S = 6;             // nella casa tutto è sei volte più grande di te
+const CX = 600;          // dove sta la casa, lontano dalla stanza diroccata
 const RECORD = 'liminal/stanze-record';
 
 /* ---------------------------------------------------------
@@ -146,9 +148,9 @@ function telaCanvas(seed, S = 256, vero = false) {
    sopra con l'acqua che cala mentre spari, la pompa sotto la canna. */
 function pistolaAcqua() {
   const g = new THREE.Group();
-  const verde = new THREE.MeshStandardMaterial({ color: 0x168181, roughness: 0.35 });
-  const arancio = new THREE.MeshStandardMaterial({ color: 0xd67234, roughness: 0.4 });
-  const giallo = new THREE.MeshStandardMaterial({ color: 0xd5a257, roughness: 0.4 });
+  const verde = materia('latta', 0x1f5a58, { b: 0xd8c894, scala: 11 });
+  const arancio = materia('plastica', 0x9a1c12, { scala: 9 });
+  const giallo = materia('metallo', 0xa87c2c, { v: [0, .5], scala: 9 });
   const vetro = new THREE.MeshStandardMaterial({ color: 0xcfe8f0, roughness: 0.05, transparent: true, opacity: 0.35, depthWrite: false });
   const acquaM = new THREE.MeshStandardMaterial({ color: 0x3a9ade, roughness: 0.1, transparent: true, opacity: 0.8, emissive: 0x0a2a4a });
   // la canna: una capsula lunga, il davanti più stretto
@@ -177,181 +179,42 @@ function pistolaAcqua() {
   return { g, ugello, guanto, livello(k) { acqua.scale.y = Math.max(0.02, k); } };
 }
 
-/* LA SPADA: lama d'acciaio con lo sguscio, la guardia a croce,
-   l'impugnatura fasciata di cuoio, il pomolo. L'origine è nel pugno. */
-function spada() {
-  const g = new THREE.Group();
-  const acciaio = new THREE.MeshStandardMaterial({ color: 0xe4e8ee, metalness: 0.45, roughness: 0.28, emissive: 0x2a2e36 });
-  const ottone = new THREE.MeshStandardMaterial({ color: 0xb08a3a, metalness: 0.8, roughness: 0.35 });
-  const cuoio = new THREE.MeshStandardMaterial({ color: 0x3a2214, roughness: 0.8 });
-  // la lama: un profilo che si stringe in punta, estruso sottile con lo smusso (il filo)
-  const L = 0.62, w = 0.024, sh = new THREE.Shape();
-  sh.moveTo(-w, 0); sh.lineTo(-w * 0.92, L * 0.78); sh.quadraticCurveTo(-w * 0.7, L * 0.93, 0, L); sh.quadraticCurveTo(w * 0.7, L * 0.93, w * 0.92, L * 0.78); sh.lineTo(w, 0); sh.lineTo(-w, 0);
-  const lamaG = new THREE.ExtrudeGeometry(sh, { depth: 0.002, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.008, bevelSegments: 2, curveSegments: 10 });
-  lamaG.translate(0, 0.1, -0.001);
-  const lama = new THREE.Mesh(lamaG, acciaio); g.add(lama);
-  const sguscio = new THREE.Mesh(new THREE.BoxGeometry(0.008, L * 0.7, 0.009), new THREE.MeshStandardMaterial({ color: 0x8a9098, metalness: 0.8, roughness: 0.3 })); sguscio.position.y = 0.1 + L * 0.37; g.add(sguscio);
-  const guardia = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.018, 0.026), ottone); guardia.position.y = 0.09; g.add(guardia);
-  [-1, 1].forEach(k => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), ottone); b.position.set(k * 0.082, 0.09, 0); g.add(b); });
-  const imp = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.13, 12), cuoio); imp.position.y = 0.02; g.add(imp);
-  for (let i = 0; i < 7; i++) { const f2 = new THREE.Mesh(new THREE.TorusGeometry(0.0175, 0.003, 5, 14), cuoio); f2.rotation.x = Math.PI / 2; f2.position.y = -0.035 + i * 0.018; g.add(f2); }
-  const pomolo = new THREE.Mesh(new THREE.SphereGeometry(0.024, 14, 10), ottone); pomolo.position.y = -0.055; g.add(pomolo);
-  g.userData.guanto=manoArma(g,0,.022,0,'stretta',-1);
+/* L'AGO: la spada di chi e' alto un dito. Un ago da cucito lungo, un
+   bottone per guardia, il manico fasciato di filo rosso, e il filo che
+   pende ancora dalla cruna. L'origine è nel pugno. */
+function ago() {
+  const g = new THREE.Group(), acciaio = materia('metallo', 0xb4b8bc, { v: [0, .25], scala: 9 }), filo = materia('stoffa', 0x8a1a18, { scala: 16 }), bott = materia('plastica', 0xd0bf94, { scala: 9 }), nero = new THREE.MeshBasicMaterial({ color: 0x050404 });
+  const p = (x, y) => new THREE.Vector2(x, y);
+  g.add(new THREE.Mesh(new THREE.LatheGeometry([p(0, .86), p(.0012, .84), p(.0052, .74), p(.0074, .55), p(.0080, .30), p(.0084, .09), p(0, .09)].reverse(), 18), acciaio));
+  g.add(new THREE.Mesh(new THREE.LatheGeometry([p(0, -.150), p(.0060, -.146), p(.0092, -.13), p(.0098, -.06), p(.0088, -.04)], 16).scale(1.15, 1, .62), acciaio));
+  const cruna = new THREE.Mesh(new THREE.CapsuleGeometry(.0036, .036, 4, 10).scale(1, 1, 3.4), nero); cruna.position.y = -.100; g.add(cruna);
+  const sh = new THREE.Shape(); sh.absarc(0, 0, .050, 0, 7); for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const h = new THREE.Path(); h.absarc(a * .019, b * .019, .0052, 0, 7, true); sh.holes.push(h); }
+  const guardia = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .006, bevelEnabled: true, bevelSize: .003, bevelThickness: .003, bevelSegments: 2, curveSegments: 26 }).rotateX(-Math.PI / 2), bott); guardia.position.y = .088; g.add(guardia);
+  const orlo = new THREE.Mesh(new THREE.TorusGeometry(.046, .0052, 8, 40).rotateX(Math.PI / 2), bott); orlo.position.y = .100; g.add(orlo);
+  const giri = []; for (let i = 0; i < 27; i++) giri.push(new THREE.TorusGeometry(.0150 + .0012 * Math.sin(i * 2.4), .0029, 6, 18).rotateX(Math.PI / 2).rotateZ(.09 * Math.sin(i * 1.7)).translate(0, -.042 + i * .0048, 0)); g.add(new THREE.Mesh(mergeGeometries(giri), filo));
+  const coda = new THREE.CatmullRomCurve3([[0, -.10, .012], [.02, -.13, .02], [.028, -.19, .012], [.012, -.24, .02], [.022, -.30, .014]].map(a => new THREE.Vector3(...a))); g.add(new THREE.Mesh(new THREE.TubeGeometry(coda, 26, .0022, 5), filo));
+  g.userData.guanto = manoArma(g, 0, .022, 0, 'stretta', -1);
   g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.renderOrder = 10; } });
   return g;
 }
 
-/* ---------------------------------------------------------
-   la casa: i mobili, giganti, per tipo di stanza
-   --------------------------------------------------------- */
-function mobili(tipo, MAT, r, W, D) {
-  const g = new THREE.Group(), col = [];
-  const box = (w, h, d, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; g.add(o); return o; };
-  const cil = (r0, r1, h, m, x, y, z, seg = 24) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
-  const blocca = (x, z, w, d) => col.push({ x, z, w, d });
-  const hw = W / 2, hd = D / 2;
-  if (tipo === 'bagno') {
-    // la vasca lungo il muro di sinistra
-    const vx = -hw + 4.6, vz = -2;
-    box(8.4, 3.4, 18, MAT.ceramica, vx, 1.7, vz); box(7.2, 0.4, 16.8, MAT.acqua, vx, 3.0, vz);
-    box(8.6, 0.35, 18.2, MAT.ceramicaB, vx, 3.55, vz); blocca(vx, vz, 8.8, 18.4);
-    cil(0.25, 0.25, 2.2, MAT.cromo, vx, 4.6, vz - 8.4); const bocca = cil(0.2, 0.2, 1.8, MAT.cromo, vx, 5.6, vz - 7.6); bocca.rotation.x = Math.PI / 2;
-    // il water
-    const wx = hw - 4, wz = -hd + 5;
-    cil(1.6, 1.2, 2.4, MAT.ceramica, wx, 1.2, wz); const sed = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.25, 10, 28), MAT.ceramicaB); sed.rotation.x = Math.PI / 2; sed.position.set(wx, 2.5, wz); sed.castShadow = true; g.add(sed);
-    box(3.4, 4.2, 1.4, MAT.ceramica, wx, 4.2, wz - 2.4); blocca(wx, wz - 0.5, 4, 5.5);
-    // il lavandino a colonna e lo specchio
-    const lx = hw - 4, lz = 4;
-    cil(0.7, 1.0, 5.0, MAT.ceramica, lx, 2.5, lz); box(4.2, 0.9, 3.2, MAT.ceramica, lx, 5.3, lz); box(3.4, 0.2, 2.4, MAT.acqua, lx, 5.76, lz); blocca(lx, lz, 2.4, 2.4);
-    box(0.1, 5, 4, MAT.specchio, hw - 0.06, 9.5, lz);
-    // il tappetino, il rotolo
-    box(6, 0.08, 4, MAT.tappetino, vx + 6.5, 0.04, vz + 3);
-    cil(0.6, 0.6, 1.1, MAT.carta, hw - 0.7, 3.2, wz + 2.2);
-  } else if (tipo === 'cucina') {
-    const cz = -hd + 1.9;
-    box(W * 0.62, 5.2, 3.6, MAT.mobile, -hw + W * 0.31, 2.6, cz); box(W * 0.62 + 0.3, 0.3, 3.9, MAT.piano, -hw + W * 0.31, 5.35, cz); blocca(-hw + W * 0.31, cz, W * 0.62, 4.2);
-    for (let x = -hw + 0.3; x < -hw + W * 0.62 - 2; x += 3.1) box(2.9, 4.2, 0.12, MAT.anta, x + 1.45, 2.8, cz + 1.86);
-    box(4.4, 10.8, 3.9, MAT.frigo, hw - 2.6, 5.4, -hd + 2.2); blocca(hw - 2.6, -hd + 2.2, 4.8, 4.4);
-    const tx = -1+r()*5, tz = 1+r()*3; box(8, 0.4, 5.4, MAT.legno, tx, 4.5, tz);
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { box(0.45, 4.5, 0.45, MAT.legno, tx + a * 3.5, 2.25, tz + b * 2.3); blocca(tx + a * 3.5, tz + b * 2.3, 0.6, 0.6); });
-    box(2.8, 0.25, 2.8, MAT.legno, tx - 2.5, 2.7, tz + 5); box(2.8, 2.7, 0.25, MAT.legno, tx - 2.5, 4.1, tz + 6.3); blocca(tx - 2.5, tz + 5, 3, 3);
-  } else if (tipo === 'salotto') {
-    // il divano contro il muro di fondo
-    const dz = -hd + 3.4, sx = 1.65+r()*1.1;
-    box(16, 2.4, 6, MAT.stoffa, sx, 1.6, dz); box(16, 4.4, 1.6, MAT.stoffa, sx, 4.2, dz - 2.2);
-    [-1, 1].forEach(k => box(1.6, 3.6, 6, MAT.stoffa, sx+k * 8.6, 2.2, dz)); [-1, 0, 1].forEach(k => box(5.1, 0.8, 4.6, MAT.stoffaB, sx+k * 5.25, 3.2, dz + 0.3));
-    blocca(sx, dz, 18, 6.4);
-    // il tavolino, il tappeto, la poltrona, la tv, la lampada
-    box(8, 0.35, 4.4, MAT.legno, 0, 2.6, dz + 8); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(0.3, 2.5, 0.3, MAT.legno, a * 3.6, 1.25, dz + 8 + b * 1.9)); blocca(0, dz + 8, 8.4, 4.8);
-    box(20, 0.06, 13, MAT.tappeto, 0, 0.03, dz + 8);
-    const px = hw - 5, pz = 4; box(6, 2.4, 6, MAT.stoffaB, px, 1.4, pz); box(6, 4.2, 1.4, MAT.stoffaB, px + 2.3, 3.6, pz, Math.PI / 2); blocca(px, pz, 6.4, 6.4);
-    box(9, 3.4, 3, MAT.legno, -hw + 2, 1.7, 4, Math.PI / 2); const tv = box(7, 4.6, 0.6, MAT.nero, -hw + 2, 5.8, 4, Math.PI / 2); blocca(-hw + 2, 4, 3.4, 9.4);
-    const sc = box(6.4, 4, 0.1, MAT.schermo, -hw + 2.36, 5.8, 4, Math.PI / 2);
-    cil(0.2, 0.2, 10, MAT.cromo, -hw + 3, 5, -hd + 3); cil(1.4, 2.4, 2.2, MAT.paralume, -hw + 3, 10.6, -hd + 3, 20); blocca(-hw + 3, -hd + 3, 1.6, 1.6);
-  } else {   // camera da letto
-    const bz = -hd + 7, letto=-4.15+r()*1.6;
-    box(13, 2.6, 14.5, MAT.legno, 0, 1.3, bz); box(12.4, 1.6, 13.8, MAT.materasso, 0, 3.4, bz); box(13, 6, 0.8, MAT.legno, 0, 3, -hd + 0.4);
-    // Frontali incassati e maniglie del letto.
-    for(const x of [-4.2,0,4.2]){
-      box(4.09,2.25,.12,MAT.armadio,x,1.3,-2.66);
-      box(3.82,1.98,.12,MAT.legno,x,1.3,-2.58);
-      box(1.05,.14,.24,MAT.maniglia,x,1.45,-2.43);
-      for(const lato of [-1,1])box(.13,.25,.2,MAT.maniglia,x+.46*lato,1.53,-2.47);
-    }
-    const cop = box(12.8, 0.5, 9.5, MAT.coperta, 0, 4.4, bz + 2.4); cop.rotation.z = 0.02;
-    [-3, 3].forEach(x => { const c = box(4.6, 1.2, 2.6, MAT.cuscino, x, 4.6, -hd + 2.6); c.rotation.x = -0.2; });
-    blocca(0, bz, 13.4, 15);
-    [-1, 1].forEach(k => { box(3.4, 3.6, 3.2, MAT.legno, k * 9, 1.8, -hd + 2); blocca(k * 9, -hd + 2, 3.6, 3.4); });
-    cil(0.9, 1.4, 1.4, MAT.paralume, -9, 5, -hd + 2, 18);
-    for(const pezzo of g.children) pezzo.position.x+=letto;
-    for(const c of col)c.x+=letto;
-    box(10, 13, 4, MAT.armadio, hw - 2.2, 6.5, 5, Math.PI / 2); blocca(hw - 2.2, 5, 4.4, 10.4);
-    box(14, 0.06, 8, MAT.tappeto, -1, 0.03, bz + 10);
-  }
-  dettagli(tipo, MAT, r, W, D, box, cil, blocca);
-  // i pezzi uniti per materiale: da centinaia di oggetti a pochi disegni (il telefono ringrazia)
-  return { g: unisci(g), col, collisioni:ingombri(g) };
+/* LA CASA DI BAMBOLA, accanto al fanciullo: le finestre accese, il muro
+   davanti aperto a meta'. E' quella in cui si entra. */
+function casaBambola() {
+  const g = new THREE.Group(), muro = materia('vernice', 0x7c7a68, { scala: 5 }), tetto = materia('legno', 0x4a1c16, { scala: 5 }), legno = materia('legno', 0x3a2416, { scala: 6 }), luce = new THREE.MeshBasicMaterial({ color: 0xffa650, toneMapped: false }), rossa = new THREE.MeshBasicMaterial({ color: 0xff3a1c, toneMapped: false }), buio = new THREE.MeshBasicMaterial({ color: 0x050304 });
+  const b = (w, h, d, m, x, y, z, rz = 0, ry = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.set(0, ry, rz); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+  b(1.06, .05, .74, legno, 0, .025, 0); b(.94, .86, .03, muro, 0, .48, -.31); for (const k of [-1, 1]) b(.03, .86, .62, muro, k * .47, .48, 0); b(.94, .02, .62, legno, 0, .47, 0); b(.02, .84, .60, muro, .06, .48, 0);
+  const fr = new THREE.Shape(); fr.moveTo(-.50, 0); fr.lineTo(.50, 0); fr.lineTo(0, .44); const ti = new THREE.Mesh(new THREE.ExtrudeGeometry(fr, { depth: .62, bevelEnabled: false }), muro); ti.position.set(0, .90, -.31); ti.castShadow = true; g.add(ti);
+  for (const k of [-1, 1]) { b(.74, .035, .76, tetto, k * .275, 1.135, 0, -k * .722); for (let i = 0; i < 6; i++) b(.74, .012, .006, legno, k * .280, 1.158, -.30 + i * .12, -k * .722); } b(.11, .30, .11, legno, .28, 1.30, -.12);
+  // il davanti: una meta' aperta come un'anta, l'altra con la finestra e la porta
+  b(.44, .86, .02, muro, -.245, .48, .31); b(.44, .86, .02, muro, .66, .48, .47, 0, -.95); b(.15, .24, .022, buio, -.25, .17, .312); for (const [x, y] of [[-.36, .68], [-.14, .68]]) { b(.12, .17, .024, luce, x, y, .312); b(.014, .17, .03, legno, x, y, .315); b(.12, .014, .03, legno, x, y, .315); } b(.06, .06, .024, rossa, 0, 1.05, .312);
+  // dentro: un lettino, un tavolo, una lampada accesa, un ragno sul muro
+  b(.24, .07, .34, legno, .31, .56, -.08); b(.23, .05, .30, new THREE.MeshStandardMaterial({ color: 0x6a2a24, roughness: 1 }), .31, .61, -.06); b(.20, .015, .16, legno, .28, .22, -.05); for (const [x, z] of [[.20, -.11], [.36, -.11], [.20, .01], [.36, .01]]) b(.014, .17, .014, legno, x, .13, z);
+  for (const [x, y] of [[.27, .85], [.27, .42]]) { const o = new THREE.Mesh(new THREE.SphereGeometry(.022, 12, 8), luce); o.position.set(x, y, 0); g.add(o); }
+  const r = new THREE.Group(); r.position.set(.38, .74, -.285); g.add(r); const co = new THREE.Mesh(new THREE.SphereGeometry(.028, 12, 8).scale(1, 1.25, .8), buio); r.add(co); for (let i = 0; i < 8; i++) { const k = i & 1 ? 1 : -1, a = .7 - (i >> 1) * .42, c = new THREE.CatmullRomCurve3([[0, 0, 0], [k * .05, a * .07, .035], [k * .095, a * .13, .002]].map(q => new THREE.Vector3(...q))); r.add(new THREE.Mesh(new THREE.TubeGeometry(c, 8, .0042, 5), buio)); }
+  g.traverse(o => { if (o.isMesh && o.material !== luce && o.material !== rossa) o.castShadow = true; }); g.userData = { ragno: r, luce, base: luce.color.clone() }; return g;
 }
 
-/* I DETTAGLI DELLE STANZE GIGANTI: le cornici sotto il soffitto, la finestra con le tende e la notte fuori,
-   i quadri, la presa della corrente, le cose cadute per terra (enormi, perche' tu sei piccolo), e per ogni
-   stanza le sue: gli asciugamani e la tenda della doccia, i pensili e le pentole, la libreria e la pianta,
-   i disegni da bambino e i giocattoli. */
-function dettagli(tipo, MAT, r, W, D, box, cil, blocca) {
-  const hw = W / 2, hd = D / 2, H = 16;
-  const M2 = (k, c, ro = 0.6, me = 0, em) => MAT[k] || (MAT[k] = new THREE.MeshStandardMaterial({ color: c, roughness: ro, metalness: me, emissive: em || 0x000000 }));
-  const cornice = M2('cornice', 0xe8e0cc, 0.7), notte = M2('notte', 0x0a1428, 0.2, 0, 0x060c1a), tenda = M2('tenda_' + tipo, tipo === 'bagno' ? 0xd8e8e4 : tipo === 'cucina' ? 0xc8a040 : tipo === 'salotto' ? 0x6a2a2a : 0x2a3a6a, 0.95);
-  const bianco = M2('bianco', 0xf0ece4, 0.5), ottone = M2('ottone', 0xb8902a, 0.35, 0.9), scuro = M2('scuro', 0x1a1410, 0.6);
-  // le cornici in alto e il battiscopa alto
-  [[0, -hd + 0.25, W, 0.5], [0, hd - 0.25, W, 0.5], [-hw + 0.25, 0, 0.5, D], [hw - 0.25, 0, 0.5, D]].forEach(([x, z, w, d]) => { box(w, 0.7, d, cornice, x, H - 0.35, z); box(w, 0.25, d, cornice, x, H - 0.95, z); });
-  // la finestra sul muro di sinistra (non nel bagno): la notte fuori, la luna, le tende
-  if (tipo !== 'bagno') {
-    const wz = tipo === 'salotto' ? -6 : 2;
-    box(0.5, 9.4, 8.4, cornice, -hw + 0.2, 8.5, wz); box(0.1, 8.6, 7.6, notte, -hw + 0.46, 8.5, wz);
-    box(0.4, 9, 0.3, cornice, -hw + 0.4, 8.5, wz); box(0.4, 0.3, 7.6, cornice, -hw + 0.4, 8.5, wz);   // la croce
-    const luna = new THREE.Mesh(new THREE.CircleGeometry(0.9, 20), M2('luna', 0xfff4d0, 1, 0, 0xfff0c0)); luna.position.set(-hw + 0.52, 10.6, wz + 1.8); luna.rotation.y = Math.PI / 2; box(0.01, 0.01, 0.01, scuro, 0, -9, 0).parent.add(luna);
-    box(1.6, 0.4, 9.6, cornice, -hw + 0.8, 3.7, wz);   // il davanzale
-    [-1, 1].forEach(k => { for (let f = 0; f < 4; f++) box(0.5, 12.5, 1.1, tenda, -hw + 0.9 + (f % 2) * 0.25, 7.6, wz + k * (4.9 + f * 0.6)); });   // le tende, a pieghe
-    box(0.3, 0.3, 14, ottone, -hw + 1.2, 14.1, wz);   // il bastone
-  }
-  // i quadri sul muro di destra (e sopra il letto, il divano)
-  const quadro = (x, y, z, w, h, ry, c) => { box(w + 0.6, h + 0.6, 0.3, ottone, x, y, z, ry); box(w, h, 0.32, M2('q' + c, c, 0.8), x, y, z, ry); };
-  const colQ = [0x2a4a3a, 0x6a2a1a, 0x1a2a4a, 0xa88a3a, 0x3a1a3a];
-  if (tipo !== 'cucina') quadro(hw - 0.2, 9.5, -8, 5, 3.6, Math.PI / 2, colQ[(r() * 5) | 0]);
-  if (tipo === 'salotto') quadro(0, 10, -hd + 0.2, 7, 4.4, 0, colQ[(r() * 5) | 0]);
-  // la presa della corrente, l'interruttore vicino all'entrata
-  box(1.2, 1.4, 0.2, bianco, 6, 1.6, hd - 0.12); box(0.12, 0.5, 0.25, scuro, 5.8, 1.6, hd - 0.12); box(0.12, 0.5, 0.25, scuro, 6.2, 1.6, hd - 0.12);
-  box(1.0, 1.6, 0.2, bianco, -3.5, 7, hd - 0.12); box(0.4, 0.7, 0.3, bianco, -3.5, 7, hd - 0.16);
-  // le cose cadute per terra, enormi: una moneta, un bottone, una matita, briciole
-  // Oggetti caduti diversi per ambiente, con un corridoio libero all'ingresso.
-  if(tipo==='cucina'){
-    cil(1.25,1.25,.25,ottone,7,.13,10,28);
-    for(let k=0;k<12;k++) box(.15+r()*.4,.14,.18+r()*.3,M2('briciola',0xc8a060,.9),r()*9-5,.07,r()*12-4,r()*3);
-  }
-  if(tipo==='salotto')cil(1.3,1.3,.35,M2('bottone',0x8a1a1a,.4),-5+r()*2,.18,9,24);
-  if(tipo==='camera'){
-    const mx=-4,mz=4.2;
-    const mat=cil(.45,.45,12,M2('matita',0xf0c030,.5),mx,.45,mz,6);
-    mat.rotation.set(Math.PI/2,0,-.6);mat.userData.matita=true;
-    const pt=new THREE.Mesh(new THREE.ConeGeometry(.45,1.6,6),M2('legnoChiaro',0xe0c8a0,.7));
-    pt.position.set(mx+Math.sin(.6)*6.8,.45,mz+Math.cos(.6)*6.8);pt.rotation.copy(mat.rotation);mat.parent.add(pt);
-  }
-  if (tipo === 'bagno') {
-    // le piastrelle a meta' muro, la tenda della doccia, l'asciugamano, il bicchiere con gli spazzolini
-    [[0, -hd + 0.08, W, 0.1, 0], [-hw + 0.08, 0, 0.1, D, 0], [hw - 0.08, 0, 0.1, D, 0]].forEach(([x, z, w, d]) => box(w, 6.5, d, M2('piastrelleMuro', 0xdce8ec, 0.25), x, 3.25, z));
-    box(0.3, 0.3, 18, M2('cromo2', 0xc8ccd0, 0.2, 0.95), -hw + 9, 13, -2);
-    for (let k = 0; k < 9; k++) box(0.25, 9.5, 2.0, M2('tendaDoccia', 0xd8f0ec, 0.6), -hw + 9 + (k % 2) * 0.35, 8.2, -10 + k * 2.0);
-    box(0.4, 0.4, 5, ottone, hw - 0.4, 8, -1); box(0.5, 5, 3.6, M2('asciugamano', 0xc84a4a, 1), hw - 0.6, 6, -1);
-    cil(0.6, 0.5, 1.6, M2('bicchiere', 0x9ad8e8, 0.1), hw - 3, 6.6, 4.8, 12); [0.2, -0.2].forEach(o => cil(0.08, 0.08, 2.4, M2('spazzolino' + o, o > 0 ? 0x3a8ad8 : 0xd83a3a, 0.5), hw - 3 + o, 7.6, 4.8, 6));
-  } else if (tipo === 'cucina') {
-    // i pensili, il fornello con le manopole, il lavello col rubinetto, le pentole appese, la sedia
-    const cz = -hd + 1.6;
-    for (let x = -hw + 1.6; x < -hw + W * 0.6 - 2; x += 3.2) { box(3.0, 4, 2.4, MAT.mobile, x + 1.3, 11.5, cz); box(2.8, 3.6, 0.12, MAT.anta, x + 1.3, 11.5, cz + 1.25); box(0.2, 0.9, 0.3, ottone, x + 2.4, 10.4, cz + 1.4); }
-    box(5, 0.3, 3.4, M2('fornello', 0x1a1a1a, 0.3, 0.5), -2, 5.65, cz + 0.2); [-1, 1].forEach(a => [-0.7, 0.7].forEach(b => cil(0.6, 0.6, 0.1, M2('fuoco', 0x2a2a2a, 0.5, 0.6), -2 + a * 1.2, 5.85, cz + 0.2 + b, 16)));
-    for (let k = 0; k < 4; k++) cil(0.22, 0.22, 0.4, bianco, -3.6 + k * 1.0, 4.4, cz + 1.95, 10).rotation.x = Math.PI / 2;
-    box(4, 0.2, 2.6, M2('acciaio', 0xb8bcc0, 0.25, 0.9), -hw + 6, 5.5, cz + 0.2); cil(0.18, 0.18, 2.4, M2('cromo2', 0xc8ccd0, 0.2, 0.95), -hw + 6, 6.7, cz - 0.6, 10);
-    for (let k = 0; k < 3; k++) { const pz = -hw + 13 + k * 2.6; box(0.1, 1.6, 0.1, scuro, pz, 9.4, cz + 0.6); cil(0.9 + k * 0.15, 0.8 + k * 0.15, 1.0, M2('rame', 0xb86a3a, 0.35, 0.8), pz, 8.2, cz + 0.6, 18); }
-  } else if (tipo === 'salotto') {
-    // la libreria coi libri, la pianta nel vaso, il giradischi
-    const lx = hw - 1.6, lz = -hd + 9;
-    box(3, 13, 8, MAT.legno, lx, 6.5, lz); blocca(lx, lz, 3.4, 8.4);
-    for (let q = 0; q < 5; q++) { box(2.8, 0.25, 7.6, scuro, lx - 0.1, 1.2 + q * 2.6, lz); let z0 = lz - 3.6; while (z0 < lz + 3.4) { const lw = 0.35 + r() * 0.4, lh = 1.4 + r() * 0.8; box(2.2, lh, lw, M2('libro' + ((r() * 6) | 0), [0x6a1a1a, 0x1a3a5a, 0x2a4a2a, 0x8a6a2a, 0x3a2a4a, 0xd8d0c0][(r() * 6) | 0], 0.8), lx - 0.3, 1.35 + q * 2.6 + lh / 2, z0 + lw / 2, (r() - 0.5) * 0.05); z0 += lw + 0.05; } }
-    const vx = -hw + 4, vz = hd - 6; cil(1.6, 1.2, 3, M2('vaso', 0xa84a2a, 0.8), vx, 1.5, vz, 18); blocca(vx, vz, 3.4, 3.4);
-    for (let k = 0; k < 9; k++) { const f = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), M2('foglia', 0x2a5a2a, 0.7)); const a = k / 9 * Math.PI * 2; f.scale.set(1.8, 0.25, 0.8); f.position.set(vx + Math.cos(a) * 1.6, 4.5 + (k % 3) * 1.2, vz + Math.sin(a) * 1.6); f.rotation.set(0, -a, 0.5); box(0.01, 0.01, 0.01, scuro, 0, -9, 0).parent.add(f); }
-    box(4, 0.6, 3.4, MAT.legno, -hw + 2, 3.7, 4, Math.PI / 2);
-  } else {
-    // la camera del bambino: i disegni attaccati al muro, la mensola coi giocattoli, i cubi, la palla, le pantofole
-    for(let k=0;k<5;k++){
-      const quadro=box(2.6,2,.08,MAT['disegno'+k],(k-2)*3.6,8+(k%2)*1.5,-hd+.9);
-      quadro.rotation.z=(r()-.5)*.24;
-    }
-    box(10, 0.4, 2.4, MAT.legno, -hw + 6, 9, hd - 1.4); for (let k = 0; k < 5; k++) box(1.2, 1.2 + r(), 1.2, M2('giocattolo' + k, [0xd83a3a, 0x3a8ad8, 0x3ad86a, 0xf0c030, 0xa83ad8][k], 0.5), -hw + 2.5 + k * 1.8, 9.8, hd - 1.4, r());
-    for (let k = 0; k < 4; k++) { const cx2 = 6 + (k % 2) * 2.4, cz2 = 8 + Math.floor(k / 2) * 2.4; box(2.2, 2.2, 2.2, M2('cubo' + k, [0xd83a3a, 0x3a8ad8, 0x3ad86a, 0xf0c030][k], 0.5), cx2, k > 1 ? 3.3 : 1.1, k > 1 ? 8.6 : cz2, r()); }
-    blocca(7.2, 9.2, 5, 5);
-    const palla = new THREE.Mesh(new THREE.SphereGeometry(2, 20, 14), M2('palla', 0xd83a3a, 0.4)); palla.position.set(-7, 2, 9); box(0.01, 0.01, 0.01, scuro, 0, -9, 0).parent.add(palla); blocca(-7, 9, 4.2, 4.2);
-    [-1, 1].forEach(k => box(1.6, 0.6, 3.2, M2('pantofola', 0x8a4a6a, 1), 3 + k * 1.1, 0.3, -hd + 16, k * 0.15));
-  }
-}
 // tutti i pezzi di un gruppo, uniti per materiale (un disegno per materiale); quelli che non si uniscono restano come sono
 function unisci(g) {
   g.updateMatrixWorld(true);
@@ -512,7 +375,12 @@ export async function buildGioco1(scene, ctx) {
 
   /* ---- il bambino, col coniglio, legato ai fili ---- */
   const B = bambino(); B.g.position.set(BX, 0, BZ); landa.add(B.g);
-  const animaTeatro = teatro(landa,B,hi);
+  B.g.scale.setScalar(1.65);
+  const EF2 = effetti(landa, hi), BAM = casaBambola(); BAM.position.set(BX + 1.75, 0, BZ + .15); BAM.rotation.y = -.55; BAM.scale.setScalar(.92); landa.add(BAM);
+  // una lampadina nuda sopra di lui, che dondola piano: sotto c'e' lui, il resto e' buio
+  const cavo = new THREE.Group(); cavo.position.set(BX + .5, RH, BZ + .9); landa.add(cavo);
+  { const f = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, .95, 5), new THREE.MeshStandardMaterial({ color: 0x0c0a0a })); f.position.y = -.475; const po = new THREE.Mesh(new THREE.CylinderGeometry(.026, .032, .08, 12), new THREE.MeshStandardMaterial({ color: 0x6a4a1c, metalness: .8, roughness: .4 })); po.position.y = -.98; const bu = new THREE.Mesh(new THREE.SphereGeometry(.052, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffdca0, toneMapped: false })); bu.scale.y = 1.25; bu.position.y = -1.06; cavo.add(f, po, bu); }
+  const animaLanda = (t, dt) => { cavo.rotation.z = Math.sin(t * .9) * .09; cavo.rotation.x = Math.cos(t * .7) * .06; riflesso.position.set(cavo.position.x + Math.sin(cavo.rotation.z) * 1.1, RH - 1.12, cavo.position.z - Math.sin(cavo.rotation.x) * 1.1); riflesso.intensity = 17 * (Math.sin(t * 31) * Math.sin(t * 4.7) > .93 ? .4 : 1); const u = BAM.userData, sp = Math.sin(t * .37) > .9; u.luce.color.copy(u.base).multiplyScalar((sp ? .12 : 1) * (.93 + .07 * Math.sin(t * 13))); u.ragno.position.y = .74 + Math.sin(t * .5) * .06; u.ragno.rotation.z = Math.sin(t * .31) * .8; };
   const C = coniglio(1610, 'bianco', 0.75);   // costruito ma non messo: il coniglio adesso e' la sagoma nera che abbraccia (cosi' le texture gia' cotte della stanza restano valide)
   const nB = { id: 'bambino', label: 'il bambino', view: view(at(BX, 1.6, BZ + 2.4), at(BX, 0.5, BZ)) }; nodes.push(nB);
   // i fili: partono da lui, strisciano per terra e finiscono nelle lampadine
@@ -553,19 +421,19 @@ export async function buildGioco1(scene, ctx) {
   await tick();
 
   /* ---- i manifesti: anche i conigli hanno le ali ---- */
-  const MAN = [['anche i conigli', 'hanno le ali'], ['non diventare', 'trasparente'], ['i conigli si estinguono', 'sempre, e si estinguono', 'da soli'], ['anche i conigli', 'hanno le ali'], ['senza ricordo,', 'non ti perdono'], ['ciao "uomo",', 'non ti ricordi di me?'], ['anche i conigli', 'hanno le ali'], ['ED, devi tornare', 'a casa, ED!']];
+  const MAN = [['anche i conigli', 'hanno le ali'], ['chi ha visto', 'IL GATTO?', 'grande come una stanza'], ['le briciole', 'portano alla tana'], ['non guardare', 'sotto il letto'], ['senza ricordo,', 'non ti perdono'], ['regola 1: zitto', 'regola 2: guarda', 'in alto'], ['anche i conigli', 'hanno le ali'], ['ED, devi tornare', 'a casa, ED!']];
   const manifesto = (righe, seed) => {
-    const r = rng(seed), c = canvas(384, 512), f = c.getContext('2d');
+    const r = rng(seed), c = Object.assign(document.createElement('canvas'), { width: 384, height: 512 }), f = c.getContext('2d');
     const carta = r() < 0.3 ? '#c4b898' : '#ddd2b8'; f.fillStyle = carta; f.fillRect(0, 0, 384, 512);
     for (let i = 0; i < 24; i++) { f.fillStyle = `rgba(70,50,30,${0.05 + r() * 0.14})`; torn(f, r, r() * 384, r() * 512, 10 + r() * 60, 8 + r() * 50, 0.6, 20); f.fill(); }
     f.fillStyle = '#120c08'; f.textAlign = 'center'; f.textBaseline = 'middle';
-    righe.forEach((t, i) => { let size = 52; f.font = `900 ${size}px Impact, "Arial Black", ${FONT}`; while (f.measureText(t).width > 340 && size > 18) { size -= 3; f.font = `900 ${size}px Impact, "Arial Black", ${FONT}`; } f.fillStyle = /ali|trasparente|perdono/.test(t) ? '#8a1008' : '#120c08'; f.fillText(t, 192, 180 + i * 72 - (righe.length - 2) * 36); });
+    righe.forEach((t, i) => { let size = 52; f.font = `900 ${size}px Impact, "Arial Black", ${FONT}`; while (f.measureText(t).width > 340 && size > 18) { size -= 3; f.font = `900 ${size}px Impact, "Arial Black", ${FONT}`; } f.fillStyle = /ali|GATTO|perdono|letto|alto|tana/.test(t) ? '#8a1008' : '#120c08'; f.fillText(t, 192, 180 + i * 72 - (righe.length - 2) * 36); });
     // il coniglio con le ali, disegnato in fondo
     f.strokeStyle = '#120c08'; f.lineWidth = 4; f.beginPath(); f.ellipse(192, 420, 34, 24, 0, 0, 7); f.stroke(); f.beginPath(); f.ellipse(176, 378, 8, 26, -0.2, 0, 7); f.stroke(); f.beginPath(); f.ellipse(206, 378, 8, 26, 0.2, 0, 7); f.stroke();
     f.beginPath(); f.moveTo(160, 410); f.quadraticCurveTo(110, 370, 96, 420); f.quadraticCurveTo(122, 412, 160, 425); f.stroke(); f.beginPath(); f.moveTo(224, 410); f.quadraticCurveTo(274, 370, 288, 420); f.quadraticCurveTo(262, 412, 224, 425); f.stroke();
     f.globalCompositeOperation = 'destination-out'; [[0, 0], [384, 0], [0, 512], [384, 512]].forEach(([x, y]) => { if (r() < 0.55) { torn(f, r, x, y, 30 + r() * 50, 30 + r() * 50, 0.7, 18); f.fill(); } }); f.globalCompositeOperation = 'source-over';
     const geo = new THREE.PlaneGeometry(0.66, 0.88, 6, 6), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, (y < -0.3 && Math.abs(x) > 0.2 ? (Math.abs(x) - 0.2) * 0.3 : 0) + Math.sin(y * 8) * 0.004); } geo.computeVertexNormals();
-    return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: toTex(c), transparent: true, alphaTest: 0.1, roughness: 0.85, side: THREE.DoubleSide }));
+    return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: (t => { t.colorSpace = THREE.SRGBColorSpace; return t; })(new THREE.CanvasTexture(c)), transparent: true, alphaTest: 0.1, roughness: 0.85, side: THREE.DoubleSide }));
   };
   [[-RX + 0.02, 1.7, -3.4, Math.PI / 2], [-RX + 0.02, 1.5, 0.2, Math.PI / 2], [-RX + 0.02, 1.8, 3.4, Math.PI / 2], [RX - 0.02, 1.6, -2.2, -Math.PI / 2], [RX - 0.02, 1.9, 1.4, -Math.PI / 2], [RX - 0.02, 1.4, 4.4, -Math.PI / 2], [-2.4, 1.6, RZ - 0.02, Math.PI], [3.6, 1.7, RZ - 0.02, Math.PI]].forEach(([x, y, z, ry], i) => {
     const m = manifesto(MAN[i], 2130 + i); m.position.set(x, y, z); m.rotation.y = ry; m.rotation.z = (rr() - 0.5) * 0.1; landa.add(m);
@@ -582,346 +450,236 @@ export async function buildGioco1(scene, ctx) {
   const torna = () => { chiudiDialogo(); ctx.esciDalGioco ? ctx.esciDalGioco('lift') : ctx.entra && ctx.entra('lift'); };
   [...anteA.map(q => q.a), cabinaLuce].forEach(m => interact.push({ mesh: m, label: 'l\'ascensore · torna su', view: nAsc.view, action: torna }));
   const fioca = new THREE.HemisphereLight(0x697ca1, 0x36211c, 2.9); landa.add(fioca);
-  const riflesso = new THREE.PointLight(0xffcf99, 14, 7, 1.65);
+  const riflesso = new THREE.PointLight(0xffc382, 17, 8, 1.6);
   riflesso.position.set(BX-1.6,2.4,BZ+1.9); riflesso.userData.prio=2;
   landa.add(riflesso);
   await tick();
 
-  /* ---------- il dialogo col fanciullo ---------- */
-  const FRASI_B = [
-    'sei uscito dalla scatola che scende.', 'qui i denti cadono da soli. guarda per terra.', 'i conigli sono morti tutti. anche quelli con le ali.',
-    'il mare si è mangiato il muro. adesso guarda dentro.', 'il mare non ha fondo. io l\'ho visto.', 'le lampadine si accendono solo quando qualcuno mente.',
-    'non diventare trasparente, visitatore.', 'ciao "uomo", non ti ricordi di me?', 'tengo il coniglio così non scappa. scappano sempre.', 'il coniglio respira solo se lo stringo.'
-  ];
-  const dlg = document.createElement('div'); dlg.id = 'bambino-dlg';
-  dlg.style.cssText = 'position:fixed;left:50%;bottom:max(70px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:min(560px,90vw);padding:18px 22px;background:rgba(0,0,0,.84);border:1px solid rgba(255,255,255,.16);color:#eee;font:20px Consolas,monospace;text-align:center;display:none';
-  document.body.appendChild(dlg);
+  /* ---------- il dialogo col fanciullo: le frasi stanno in stanze/frasi.js ---------- */
+  const FR = creaFrasi(), dlg = document.createElement('div'); dlg.id = 'bambino-dlg'; document.body.appendChild(dlg);
   let dialogo = null, dopoNo = 0, gen = 0;
   function scrivi(testo, scelte, poi) {
-    dlg.style.display = 'block'; dlg.innerHTML = '<div class="t" style="min-height:1.4em;letter-spacing:.02em"></div><div class="s" style="margin-top:14px;display:flex;gap:14px;justify-content:center"></div>';
-    const tEl = dlg.querySelector('.t'), sEl = dlg.querySelector('.s'); let i = 0, mio = ++gen;
+    dlg.style.display = 'block'; dlg.innerHTML = '<div class="t" style="min-height:1.36em"></div><div class="s" style="margin-top:14px;display:flex;gap:12px"></div>';
+    const tEl = dlg.querySelector('.t'), sEl = dlg.querySelector('.s'), mio = ++gen; let i = 0; dlg._scelte = null;
     clearInterval(dlg._t); dlg._t = setInterval(() => {
-      if (mio !== gen) { clearInterval(dlg._t); return; }
-      tEl.textContent = testo.slice(0, ++i);
-      if (i >= testo.length) {
-        clearInterval(dlg._t);
-        if (scelte && scelte.length) { try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { } let fatto = false; dlg._scelte = scelte.map(([etichetta, fn]) => { const via = () => { if (fatto || mio !== gen) return; fatto = true; dlg._scelte = null; fn(); }; const b = document.createElement('button'); b.textContent = etichetta; b.style.cssText = 'font:inherit;color:#fff;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.6);padding:12px 34px;cursor:pointer;touch-action:manipulation;pointer-events:auto'; ['pointerdown', 'mousedown', 'touchstart'].forEach(tp => b.addEventListener(tp, e => e.stopPropagation())); b.addEventListener('pointerup', e => { e.stopPropagation(); e.preventDefault(); via(); }); b.addEventListener('click', e => { e.stopPropagation(); via(); }); sEl.appendChild(b); return via; }); }
-        if (poi) setTimeout(() => { if (mio === gen) poi(); }, 1300);
-      }
-    }, 34);
+      if (mio !== gen) return; tEl.textContent = testo.slice(0, ++i); if (i < testo.length) return; clearInterval(dlg._t);
+      if (scelte && scelte.length) { try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { } let fatto = false; dlg._scelte = scelte.map(([etichetta, fn]) => { const via = () => { if (fatto || mio !== gen) return; fatto = true; dlg._scelte = null; fn(); }, b = document.createElement('button'); b.textContent = etichetta; ['pointerdown', 'mousedown', 'touchstart'].forEach(tp => b.addEventListener(tp, e => e.stopPropagation())); b.addEventListener('pointerup', e => { e.stopPropagation(); e.preventDefault(); via(); }); b.addEventListener('click', e => { e.stopPropagation(); via(); }); sEl.appendChild(b); return via; }); }
+      if (poi) setTimeout(() => { if (mio === gen) poi(); }, 900 + testo.length * 22);
+    }, 30); return mio;
   }
   function chiudiDialogo() { gen++; clearInterval(dlg._t); dlg.style.display = 'none'; dialogo = null; dlg._scelte = null; }
   // con la tastiera: S / N (o 1 / 2, Invio = sì)
-  addEventListener('keydown', e => { if (!dlg._scelte || dlg.style.display === 'none') return; const i = { KeyS: 0, Digit1: 0, Enter: 0, KeyN: 1, Digit2: 1 }[e.code]; if (i != null && dlg._scelte[i]) { e.preventDefault(); dlg._scelte[i](); } });
+  addEventListener('keydown', e => { if (!dlg._scelte || dlg.style.display === 'none') return; const i = { KeyS: 0, Digit1: 0, Enter: 0, KeyN: 1, Digit2: 1 }[e.code]; if (i != null && dlg._scelte[i]) { e.preventDefault(); e.stopImmediatePropagation(); dlg._scelte[i](); } }, true);
   // mentre ci sono le scelte, un clic fuori dai tasti non riprende il mouse (così i tasti restano cliccabili)
   addEventListener('mousedown', e => { if (dlg._scelte && dlg.style.display !== 'none' && !dlg.contains(e.target)) e.stopPropagation(); }, true);
+  /* quello che il fanciullo sa di te, adesso */
+  const adesso = () => ({ ...esito, partite, record: +(localStorage.getItem(RECORD) || 0), arma: armato() ? ctx.__armeria.arma : '', ora: new Date().getHours() });
   function domanda(ancora) {
-    scrivi(ancora ? 'vuoi giocare ancora?' : 'vuoi giocare?', [
-      ['sì', () => { dopoNo = 1e9; scrivi('attento che il ragno non si ridesti.', [], () => { chiudiDialogo(); inizia(); if (window.Tutorial3D) window.Tutorial3D.cosa('casa-fanciullo', matchMedia('(hover: none)').matches, ctx); }); }],
-      ['no', () => { scrivi('allora resta. tanto non si esce.', [], () => chiudiDialogo()); dopoNo = 9; }]
+    const s = adesso(); scrivi(FR.domanda(s, ancora), [
+      ['sì', () => { dopoNo = 1e9; scrivi(FR.si(s), [], () => { chiudiDialogo(); inizia(); dopoNo = 3; if (window.Tutorial3D) window.Tutorial3D.cosa('casa-fanciullo', matchMedia('(hover: none)').matches, ctx); }); }],
+      ['no', () => { dopoNo = 9; scrivi(FR.no(), [], () => chiudiDialogo()); }]
     ]);
   }
   function parla(morto) {
-    if (dialogo) return; dialogo = true;
-    try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { }
-    if (morto) { scrivi('le bugie hanno le gambe corte?', [], () => domanda(true)); return; }
-    // tre frasi, ogni volta diverse, poi la domanda
-    const q = FRASI_B.slice().sort(() => Math.random() - 0.5).slice(0, 2);
-    scrivi('ciao visitatore.', [], () => scrivi(q[0], [], () => scrivi(q[1], [], () => domanda(false))));
+    if (dialogo || inCasa) return; dialogo = true; const s = adesso(), frasi = morto ? FR.preso(s) : FR.saluto(s); setTimeout(prepara, 350);
+    (function di(i) { i < frasi.length ? scrivi(frasi[i], [], () => di(i + 1)) : domanda(morto); })(0);
   }
   B.g.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'il fanciullo', view: nB.view, action: () => parla() }); });
 
-  /* ===================== LA CASA INFINITA ===================== */
+  /* ===================== LA CASA ===================== */
   const casa = new THREE.Group(); casa.position.x = CX; casa.visible = false; g.add(casa);
-  const W = 30, D = 34, H = 16, hw = W / 2, hd = D / 2;
-  // i materiali, fatti una volta sola (così si cuociono) e riusati da tutte le stanze
-  const carte = { bagno: ['#9ab4b0', '#a8c2be', '#b8d0cc'], cucina: ['#a8862a', '#b8963a', '#cfae52'], salotto: ['#5a2a2a', '#6a3232', '#7a4040'], camera: ['#3a4a6a', '#46587a', '#56688a'] };
-  const MURI = {};
-  for (const t in carte) { MURI[t] = muroCurato(1700 + Object.keys(MURI).length, W / 3, H / 3, 1, carte[t]); await tick(); }
-  const piastrelleT = (seed, a, b, n) => { const c = canvas(512, 512), f = c.getContext('2d'), r = rng(seed), q = 512 / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { f.fillStyle = (i + j) % 2 ? a : b; f.fillRect(i * q, j * q, q, q); f.fillStyle = `rgba(0,0,0,${r() * 0.12})`; f.fillRect(i * q, j * q, q, q); } f.strokeStyle = 'rgba(40,40,40,.6)'; f.lineWidth = 3; for (let i = 0; i <= n; i++) { f.beginPath(); f.moveTo(i * q, 0); f.lineTo(i * q, 512); f.stroke(); f.beginPath(); f.moveTo(0, i * q); f.lineTo(512, i * q); f.stroke(); } for (let i = 0; i < 20; i++) { f.fillStyle = `rgba(60,40,20,${0.05 + r() * 0.12})`; torn(f, r, r() * 512, r() * 512, 20 + r() * 60, 15 + r() * 40, 0.6, 20); f.fill(); } const t = toTex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); return t; };
-  const legnoPav = floorTextures(1710, 10, 11); [legnoPav.map, legnoPav.bump].forEach(x => { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(1, 1); });
-  const PAV = {
-    bagno: new THREE.MeshStandardMaterial({ map: piastrelleT(1711, '#e8e8e4', '#6a8aa0', 10), roughness: 0.35 }),
-    cucina: new THREE.MeshStandardMaterial({ map: piastrelleT(1712, '#d8c890', '#e8e0c8', 8), roughness: 0.5 }),
-    salotto: new THREE.MeshStandardMaterial({ map: legnoPav.map, bumpMap: legnoPav.bump, roughness: 0.6 }),
-    camera: new THREE.MeshStandardMaterial({ map: legnoPav.map, bumpMap: legnoPav.bump, roughness: 0.65, color: 0xb0a090 })
-  };
-  const ct = ceilingTextures(1713, W / 3, D / 3); [ct.map, ct.bump].forEach(x => { x.wrapS = x.wrapT = THREE.RepeatWrapping; });
-  const SOFF = new THREE.MeshStandardMaterial({ map: ct.map, bumpMap: ct.bump, color: 0x8a8478, roughness: 0.95 });
-  const st = (c, r = 0.6, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
-  const MAT = { ceramica: st(0xe8e6e0, 0.25), ceramicaB: st(0xf4f2ec, 0.2), acqua: st(0x0a1418, 0.05, 0.4), cromo: st(0xc8ccd0, 0.2, 0.95), specchio: st(0x8a9aa8, 0.02, 1), tappetino: st(0x5a7a8a, 1), carta: st(0xf0ece4, 0.9),
-    mobile: st(0xd0c490, 0.5), piano: st(0x5a4a32, 0.4), anta: st(0xe0d4a0, 0.45), frigo: st(0xdcd6c0, 0.4, 0.1), legno: st(0x5a3a22, 0.6), stoffa: st(0x5a3048, 0.95), stoffaB: st(0x6a3a58, 0.95), tappeto: st(0x3a1a1a, 1), nero: st(0x0a0a0a, 0.4), schermo: st(0x101820, 0.1, 0.3), paralume: new THREE.MeshStandardMaterial({ color: 0xe8d8b0, emissive: 0x8a6a30, emissiveIntensity: 0.6, side: THREE.DoubleSide }),
-    materasso: st(0xd8d0c0, 0.95), coperta: st(0x2a3a6a, 0.95), cuscino: st(0xe8e0d0, 1), armadio: st(0x4a3020, 0.6) };
-  let allestisci, mantello;
-  const tanaM = new THREE.MeshBasicMaterial({ color: 0x000000 });
-  // il HUD delle stanze
-  const hud = document.createElement('div');
-  hud.id = 'rk-filo'; hud.style.display = 'none';
-  hud.innerHTML = `<style>
-    #rk-filo{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:12;pointer-events:none;color:#f8ecd9;background:linear-gradient(100deg,#191211f5,#0b0c12e8);padding:10px 15px;border-left:3px solid #fc9b75;width:min(340px,59vw);font:11px/1.4 Consolas,monospace;letter-spacing:1px;box-shadow:0 6px 25px #0006}
-    #rk-filo header,#rk-filo footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
-    #rk-filo strong{font:italic 20px/1.2 Georgia,serif}
-    #rk-filo b{color:#ffd18b;letter-spacing:2px;white-space:nowrap}
-    #rk-filo i{display:block;height:3px;background:#a5eaff;transform-origin:left;box-shadow:0 0 8px #61d0ff;margin:8px 0}
-    #rk-filo[data-caccia="1"]{border-color:#ff503b;background:linear-gradient(100deg,#561914ed,#130e12e8)}
-    #rk-filo[data-caccia="1"] output{color:#ffb39c}
+  const W = 30, D = 34, hw = W / 2, hd = D / 2, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+  const FAB = creaCasa(hi); await tick();
+  const C3 = await creaCorpi({ hi }); casa.add(C3.g); await tick();
+  const effG = new THREE.Group(); casa.add(effG); const EF = effetti(effG, hi), pelle = creaPelle();
+  const TIPI = ['camera', 'cucina', 'bagno', 'salotto'], NOMI = { bagno: 'il bagno', cucina: 'la cucina', salotto: 'il salotto', camera: 'la camera' };
 
-    #rk-filo{background:linear-gradient(110deg,#081621f7,#121722e6);border:1px solid #cca97885;border-radius:4px;box-shadow:0 6px 22px #0007,inset 0 0 0 3px #101823}
-    #rk-filo strong{color:#ffe0ad}
-    #rk-filo i{border-radius:8px;background:linear-gradient(90deg,#4a929e,#c0ffff)}
-    #filo-azioni div{background-image:radial-gradient(#15273ddd,#070e19bc)!important;border-color:#ffc57c!important;color:#ffe8bc!important;box-shadow:inset 0 0 0 4px #0f1721,inset 0 0 0 5px #efc69066,0 6px 15px #0006;font:italic 17px Georgia,serif!important}
-    #filo-azioni div:last-child{color:#bcf5ff!important;border-color:#93e5ef!important}
-    #filo-azioni div:active{transform:scale(.91);filter:brightness(1.7)}
-    #bambino-dlg{box-sizing:border-box;background:linear-gradient(125deg,#0b1720f5,#140f19f5)!important;border:1px solid #d5ac71ab!important;border-radius:5px;box-shadow:0 12px 40px #0009,inset 0 0 0 4px #14141c;color:#fff4db!important;font:italic clamp(18px,2vw,23px)/1.32 Georgia,serif!important}
-    #bambino-dlg::before{content:'✦   IL FANCIULLO   ✦';display:block;color:#ffcd83;font:11px Georgia,serif;letter-spacing:4px;margin-bottom:10px}
-    #bambino-dlg .s:empty{display:none!important}
-    #bambino-dlg button{border:1px solid #d4ae76!important;color:#ffdaa4!important;border-radius:3px}
-    #bambino-dlg button:hover,#bambino-dlg button:focus-visible{background:#ffdfaa!important;color:#181720!important}
-    @media(max-height:500px){#bambino-dlg{bottom:8px!important;padding:9px 14px!important}#bambino-dlg button{padding:7px 25px!important}}
-    @media(max-width:620px){#rk-filo{top:calc(50px + env(safe-area-inset-top));width:82vw;font-size:10px}}
-    @media(max-height:500px){#rk-filo{padding:6px 10px;top:calc(5px + env(safe-area-inset-top));width:53vw;font-size:10px}#rk-filo strong{font-size:16px}#rk-filo i{margin:5px 0}}
-  </style><header><strong></strong><span></span></header><i></i><footer><output></output><b></b></footer>`;
-  const titoloF = hud.querySelector('strong'), recordF = hud.querySelector('span'), statoF = hud.querySelector('output'), segniF = hud.querySelector('b'), acquaF = hud.querySelector('i');
-  const frammenti = [];
-  let scudo = false, tregua = 0, raccolti = 0, prossimoHud = 0;
-  const segnale=new THREE.MeshBasicMaterial({color:0xff5736});
-  const oro = new THREE.MeshBasicMaterial({color:0x61edff});
-  const aureola = new THREE.MeshBasicMaterial({color:0x89eaff, transparent:true, opacity:0.68});
-  function semina() {
-    frammenti.length=0; raccolti=0; prossimoHud=0;
-    for(const quota of [.18,.47,.77]){
-      const [x,z]=percorso.strada[Math.floor(percorso.strada.length*quota)];
-      const gemma=new THREE.Mesh(new THREE.OctahedronGeometry(.22),oro);
-      gemma.scale.y=1.6;
-      gemma.add(new THREE.Mesh(new THREE.TorusGeometry(.35,.014,5,24),aureola));
-      gemma.position.set(x,1,z); stanza.add(gemma); frammenti.push(gemma);
-    }
-  }
-  function filo(t,dt) {
-    tregua=Math.max(0,tregua-dt);
-    for(const gemma of frammenti) {
-      if(!gemma.visible) continue;
-      gemma.rotation.y=t*1.7; gemma.position.y=1+.14*Math.sin(t*2.7+gemma.position.z);
-      if(arm.trap || passaggio || Math.hypot(camL.x-CX-gemma.position.x,camL.z-gemma.position.z)>1.05) continue;
-      gemma.visible=false; raccolti++; arm.acqua=1; arm.vuota=false;
-      arm.getto=4; pulisciTele(); tregua=Math.max(tregua,1.3);
-      for(const q of ragniC)if(q.s.g.visible&&Math.hypot(camL.x-CX-q.s.g.position.x,camL.z-q.s.g.position.z)<6){
-        q.stato='paura';q.paura=3;q.ferma=0;
-      }
-      if(raccolti===frammenti.length) {scudo=true; say('Filo d’oro completo · sei protetto da una cattura');}
-      else say('Acqua '+raccolti+'/3 · getto potenziato per 4 s');
-      prossimoHud=0;
-    }
-    prossimoHud-=dt; if(prossimoHud>0) return; prossimoHud=.1;
-    const pericolo=ragniC.some(q=>q.s.g.visible&&(q.stato==='caccia'||q.stato==='allerta'));
-    hud.dataset.caccia=arm.trap||pericolo?'1':'0';
-    acquaF.style.transform='scaleX('+arm.acqua+')';
-    const [viaX,viaZ]=percorso.direzione(camL.x-CX,camL.z);
-    const dx=CX+viaX-camL.x,dz=viaZ-camL.z;
-    const ang=Math.atan2(-dx,-dz)-ctx.viaggio.st.yaw;
-    const dir=Math.cos(ang)<-.8?'↓':Math.abs(Math.sin(ang))<.2?'↑':Math.sin(ang)>0?'←':'→';
-    statoF.textContent=arm.trap?'TELA · '+arm.trap.t.toFixed(1)+' s':tregua>0?'AL SICURO':(pericolo?'FUGGI · ':'')+'PORTA '+dir+' '+Math.round(Math.hypot(CX+percorso.tx-camL.x,-16.8-camL.z))+' m';
-    segniF.textContent=(arm.getto>0?'GETTO '+Math.ceil(arm.getto)+'s ':scudo?'◆ SCUDO ':('◆'.repeat(raccolti)+'◇'.repeat(frammenti.length-raccolti)))+' · '+Math.round(arm.acqua*100)+'%';
-  }
-  document.body.appendChild(hud);
-  const flash = document.createElement('div'); flash.style.cssText = 'position:fixed;inset:0;z-index:25;background:#8a0000;opacity:0;pointer-events:none;transition:opacity .4s'; document.body.appendChild(flash);
-
-  /* ---------- le armi: la pistola ad acqua (spaventa i ragni) e la spada (taglia le tele) ---------- */
+  /* ---------- quello che si vede sullo schermo: poche cose, nello stile dei comandi ---------- */
   const telefono = matchMedia('(pointer: coarse)').matches || innerWidth < 820;
-  let ultimoX=0, ultimoZ=0, faseMani=0, moto=0;
+  const hud = document.createElement('div'); hud.id = 'rk-filo'; hud.style.display = 'none';
+  const BOT = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.4"/><circle cx="12" cy="12" r="7.4" class="o"/><g class="b"><circle cx="9.7" cy="9.7" r="1.35"/><circle cx="14.3" cy="9.7" r="1.35"/><circle cx="9.7" cy="14.3" r="1.35"/><circle cx="14.3" cy="14.3" r="1.35"/></g></svg>';
+  hud.innerHTML = `<style>
+    #rk-filo{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:12;pointer-events:none;color:#efe8d6;width:min(330px,60vw);font:13px/1.35 Inconsolata,Consolas,monospace;letter-spacing:.03em;text-shadow:0 0 4px #000,0 1px 2px #000;text-align:center}
+    #rk-filo .bo{display:flex;justify-content:center;gap:5px;margin:0 0 5px}
+    #rk-filo .bo svg{width:21px;height:21px;fill:#b3241a;filter:drop-shadow(0 1px 2px #000);transition:transform .25s,opacity .25s}
+    #rk-filo .bo svg .o{fill:none;stroke:#5e0d08;stroke-width:1.4}#rk-filo .bo svg .b{fill:#1a0403}
+    #rk-filo .bo svg.no{opacity:.28;fill:#2a2624;transform:scale(.8) rotate(40deg)}#rk-filo .bo svg.di{fill:#c2c6c8}
+    #rk-filo .st{opacity:.86}#rk-filo .st b{color:#fff;font-weight:400}
+    #rk-filo .ac{height:3px;background:#0008;margin:6px auto 0;width:128px;border-radius:2px;overflow:hidden}#rk-filo .ac i{display:block;height:100%;background:#9fd6ea;transform-origin:left}
+    #rk-filo .ac.gelo i{background:#e6fbff}
+    #rk-filo .ca{margin-top:8px;display:none}#rk-filo .ca.si{display:block}#rk-filo .ca div{height:5px;background:#000a;border:1px solid #efe8d655;margin-top:3px}#rk-filo .ca i{display:block;height:100%;background:#c4211c;transform-origin:left;transition:transform .2s}
+    #rk-onda{position:fixed;left:50%;top:27%;transform:translateX(-50%);z-index:12;pointer-events:none;text-align:center;color:#efe8d6;font-family:Inconsolata,Consolas,monospace;text-shadow:0 0 14px #000,0 2px 4px #000;opacity:0;transition:opacity .35s;width:92vw}
+    #rk-onda small{display:block;font-size:14px;letter-spacing:.12em;color:#efe8d6cc}#rk-onda b{display:block;font-size:clamp(34px,7vw,68px);line-height:1.04;font-weight:700;letter-spacing:-.02em;margin:2px 0 4px}#rk-onda u{display:block;width:64px;height:3px;background:#c4211c;margin:0 auto 8px;text-decoration:none;transform-origin:center;transform:scaleX(0);transition:transform .5s .1s}#rk-onda.si{opacity:1}#rk-onda.si u{transform:scaleX(1)}
+    #rk-morso{position:fixed;inset:0;z-index:25;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(circle at 50% 50%,transparent 38%,#7a0604cc 92%)}
+    #rk-morso i{position:absolute;left:50%;top:50%;width:0;height:0}#rk-morso i::after{content:'';position:absolute;left:-90px;top:calc(-1*min(38vh,38vw));width:180px;height:34px;border-radius:50% 50% 0 0/100% 100% 0 0;border-top:7px solid #ff3a22;filter:blur(1.5px)}
+    #bambino-dlg{box-sizing:border-box;position:fixed;left:50%;bottom:max(70px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:min(620px,92vw);padding:16px 20px;background:rgba(6,4,5,.82);border:0;border-left:3px solid #c4211c;color:#efe8d6;font:clamp(17px,2vw,21px)/1.36 Inconsolata,Consolas,monospace;text-align:left;display:none}
+    #bambino-dlg .s:empty{display:none!important}
+    #bambino-dlg button{font:inherit;font-size:17px;color:#efe8d6;background:rgba(20,8,8,.6);border:1px solid rgba(232,224,208,.45);border-bottom-width:3px;border-radius:4px;padding:9px 26px;cursor:pointer;touch-action:manipulation;pointer-events:auto}
+    #bambino-dlg button:hover,#bambino-dlg button:focus-visible{background:#c4211c;color:#fff}
+    @media(max-height:500px){#bambino-dlg{bottom:8px;padding:9px 14px}#rk-filo{top:calc(6px + env(safe-area-inset-top));font-size:12px}#rk-filo .bo svg{width:17px;height:17px}#rk-onda{top:20%}}
+    @media(max-width:620px){#rk-filo{top:calc(52px + env(safe-area-inset-top));width:74vw}}
+  </style><div class="bo"></div><div class="st"></div><div class="ac"><i></i></div><div class="ca"><span></span><div><i></i></div></div>`;
+  document.body.appendChild(hud);
+  const q$ = s => hud.querySelector(s), boF = q$('.bo'), stF = q$('.st'), acF = q$('.ac'), caF = q$('.ca');
+  const ondaF = document.createElement('div'); ondaF.id = 'rk-onda'; ondaF.innerHTML = '<small></small><b></b><u></u><small></small>'; document.body.appendChild(ondaF);
+  const morsoF = document.createElement('div'); morsoF.id = 'rk-morso'; morsoF.innerHTML = '<i></i>'; document.body.appendChild(morsoF);
+  let ondaT = 0, hudT = 0, botti = '';
+  function annuncia(grande, sotto, n, di, ms = 2300) { clearTimeout(ondaT); const [a, b, , c] = ondaF.children; a.textContent = n ? `ondata ${n} di ${di}` : ''; b.textContent = grande; c.textContent = sotto || ''; ondaF.classList.add('si'); ondaT = setTimeout(() => ondaF.classList.remove('si'), ms); }
+
+  /* ---------- la partita ---------- */
+  const nuovaPartita = () => ({ armi: new Set(['pistola']), vita: 5, max: 5, scudo: false, uccisi: 0, forza: 1, passo: 1, avuti: {}, chi: '' });
+  let G1 = nuovaPartita(), partite = 0, esito = { chi: '', arrivo: 0, nuovo: false, ucciso: 0, tornato: false, vita: 5 };
+  let stanza = null, percorso = null, livello = 0, inCasa = false, uscitaIt = null, uscitaB = null, colliderCasa = [], passaggio = false, ordine = [], precedente, invulne = 0, trema = 0, aperta = false, tana = null, scatole = [], frammenti = 0, pronta = null, tempoG = 0;
+  const spinta = { x: 0, z: 0 }, camL = V3();
+
+  /* ---------- l'acqua (spinge, bagna) e l'ago (taglia) ---------- */
+  let ultimoX = 0, ultimoZ = 0, faseMani = 0, moto = 0;
   const mano = new THREE.Group(); mano.visible = false; ctx.camera.add(mano);
   const PIS = pistolaAcqua(); PIS.g.position.set(0.19, -0.2, -0.42); PIS.g.rotation.set(0.05, 0.1, 0); mano.add(PIS.g);
   const spadaBase = new THREE.Group(); spadaBase.position.set(-0.24, -0.3, -0.44); spadaBase.scale.setScalar(0.70); mano.add(spadaBase);
-  const SPA = spada(); spadaBase.add(SPA); SPA.rotation.set(-0.95, 0, -0.32);
-  // le gocce: un pugno di punti che volano e cadono
-  const NG = hi ? 260 : 160, gPos = new Float32Array(NG * 3).fill(-999), gVel = new Float32Array(NG * 3), gVita = new Float32Array(NG);
+  const SPA = ago(); spadaBase.add(SPA); SPA.rotation.set(-0.95, 0, -0.32);
+  const NG = hi ? 300 : 170, gPos = new Float32Array(NG * 3).fill(-999), gVel = new Float32Array(NG * 3), gVita = new Float32Array(NG);
   const gGeo = new THREE.BufferGeometry(); gGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
   const goccia = document.createElement('canvas'); goccia.width = goccia.height = 32; { const f = goccia.getContext('2d'), gr = f.createRadialGradient(13, 12, 1, 16, 16, 15); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(170,220,255,.9)'); gr.addColorStop(1, 'rgba(120,190,255,0)'); f.fillStyle = gr; f.beginPath(); f.arc(16, 16, 15, 0, 7); f.fill(); }
-  const gocceT = new THREE.CanvasTexture(goccia);
-  const gocce = new THREE.Points(gGeo, new THREE.PointsMaterial({ map: gocceT, color: 0xd8f0ff, size: 0.035, transparent: true, opacity: 0.9, depthWrite: false })); gocce.frustumCulled = false; gocce.visible = false; g.add(gocce);
+  const gocce = new THREE.Points(gGeo, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(goccia), color: 0xb8dcf0, size: 0.05, transparent: true, opacity: 0.8, depthWrite: false })); gocce.frustumCulled = false; gocce.visible = false; gocce.raycast = () => { }; g.add(gocce);
   let gNext = 0, gAcc = 0;
-  // la tela: una texture per i colpi in volo, e un disegno a tutto schermo per quando ti prende
-  const telaT = toTex(telaCanvas(1670, 256));
+  const telaT = new THREE.CanvasTexture(telaCanvas(1670, 256, true)); telaT.colorSpace = THREE.SRGBColorSpace;
   const telaM = new THREE.MeshBasicMaterial({ map: telaT, transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false });
-  const tele = [];
-  const arm = { getto:0, acqua: 1, vuota: false, spruzzo: false, spadaT: 9, spadaCd: 0, trap: null, sSpr: 0 };
-  // l'interfaccia: il cerchio del tempo, la tela addosso, i tasti del telefono
-  const anello = document.createElement('div'); anello.style.cssText = 'position:fixed;left:50%;top:50%;width:100px;height:100px;margin:-50px 0 0 -50px;border-radius:50%;border:3px solid rgba(255,255,255,.75);z-index:13;pointer-events:none;display:none;box-shadow:0 0 14px rgba(0,0,0,.7),inset 0 0 14px rgba(0,0,0,.5)';
-  const bersaglio = document.createElement('div'); bersaglio.style.cssText = 'position:fixed;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:2px dashed rgba(255,255,255,.55);z-index:13;pointer-events:none;display:none';
-  document.body.append(anello, bersaglio);
-  const addosso = document.createElement('canvas'); addosso.width = 512; addosso.height = 512;
-  addosso.style.cssText = 'position:fixed;left:-10vmax;top:-10vmax;width:calc(100vw + 20vmax);height:calc(100vh + 20vmax);z-index:26;pointer-events:none;display:none;opacity:.92';
-  addosso.getContext('2d').drawImage(telaCanvas(1671, 512, true), 0, 0); document.body.appendChild(addosso);
-  const tasti = document.createElement('div'); tasti.style.cssText = 'position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));z-index:14;display:none;flex-direction:column;align-items:center;gap:14px';
-  const tasto = (txt, size) => { const b = document.createElement('div'); b.textContent = txt; b.style.cssText = `width:${size}px;height:${size}px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 14px Consolas,monospace;color:#f0ead8;background:rgba(255,255,255,.08);border:1.5px solid rgba(235,228,209,.5);touch-action:none;user-select:none;-webkit-user-select:none`; tasti.appendChild(b); return b; };
-  const tSpada = tasto('spada', 72), tAcqua = tasto('acqua', 88);
-  tasti.id='filo-azioni';
-  if (!ctx.comandi) document.body.appendChild(tasti);
-  // i tasti fondamentali, scritti piccoli: in basso sul computer, in alto sul telefono (sotto ci sono levetta e tasti)
-  const guida = document.createElement('div');
-  guida.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);z-index:13;pointer-events:none;display:none;font:12px Consolas,monospace;color:rgba(240,234,216,.78);background:rgba(0,0,0,.45);padding:5px 12px;border-radius:3px;text-align:center;letter-spacing:.02em;width:max-content;max-width:94vw;line-height:1.5;' + (telefono ? 'top:max(52px,calc(env(safe-area-inset-top) + 44px))' : 'bottom:max(14px,env(safe-area-inset-bottom))');
-  guida.style.cssText += ';font:13px/1.5 Georgia,serif;color:#ffe9c2;background:linear-gradient(90deg,transparent,#08101bf5 12% 88%,transparent);padding:6px 26px;transition:opacity .4s';
-  guida.innerHTML = telefono ? 'Acqua per i ragni · Spada per le tele' : 'WASD per muoverti　·　Clic per spruzzare　·　Spazio per tagliare sul verde';
-  if (telefono) guida.style.top = innerHeight<500 ? '70px' : 'calc(135px + env(safe-area-inset-top))';
-  document.body.appendChild(guida);
-  const attivo = () => inCasa && g.visible;
-  tAcqua.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); arm.spruzzo = true; tAcqua.style.background = 'rgba(110,180,255,.35)'; });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(tp => tAcqua.addEventListener(tp, e => { e.stopPropagation(); arm.spruzzo = false; tAcqua.style.background = 'rgba(255,255,255,.08)'; }));
-  tSpada.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); fendente(); tSpada.style.background = 'rgba(255,255,255,.3)'; setTimeout(() => { tSpada.style.background = 'rgba(255,255,255,.08)'; }, 150); });
+  const tele = [], arm = { getto: 0, acqua: 1, vuota: false, spruzzo: false, spadaT: 9, spadaCd: 0, trap: null, sSpr: 0 };
+  const anello = document.createElement('div'); anello.style.cssText = 'position:fixed;left:50%;top:50%;width:100px;height:100px;margin:-50px 0 0 -50px;border-radius:50%;border:2px solid rgba(239,232,214,.7);z-index:13;pointer-events:none;display:none;box-shadow:0 0 10px rgba(0,0,0,.6)'; document.body.append(anello);
+  const addosso = document.createElement('canvas'); addosso.width = 512; addosso.height = 512; addosso.style.cssText = 'position:fixed;left:-10vmax;top:-10vmax;width:calc(100vw + 20vmax);height:calc(100vh + 20vmax);z-index:26;pointer-events:none;display:none;opacity:.92'; addosso.getContext('2d').drawImage(telaCanvas(1671, 512, true), 0, 0); document.body.appendChild(addosso);
+  const attivo = () => inCasa && g.visible, armato = () => !!(ctx.ovunque && ctx.ovunque.armato);   // con un'arma in mano acqua e ago aspettano (ovunque.js)
   if (ctx.comandi) {   // sul telefono: il tasto grande spruzza (tenuto, e trascinandolo si mira), quello accanto taglia
     ctx.comandi.metti('acqua', { zona: 'gioco1', nome: 'acqua', posto: 'grande', guarda: true, classe: 'azzurro', su: () => { arm.spruzzo = true; }, giu: () => { arm.spruzzo = false; }, mostra: () => attivo() && !armato(), carica: () => arm.vuota ? 1 - arm.acqua : 0 });
-    ctx.comandi.metti('spada', { zona: 'gioco1', nome: 'spada', icona: 'lama', posto: 'accanto', su: () => fendente(), mostra: () => attivo() && !armato() });
+    ctx.comandi.metti('spada', { zona: 'gioco1', nome: 'ago', icona: 'lama', posto: 'accanto', su: () => fendente(), mostra: () => attivo() && !armato() });
   }
-  // sul computer: il tasto sinistro (tenuto) spruzza, il destro o lo spazio danno il fendente
-  addEventListener('mousedown', e => { if (!attivo() || !document.pointerLockElement) return; if (e.button === 0) arm.spruzzo = true; if (e.button === 2) fendente(); });
+  addEventListener('mousedown', e => { if (!attivo() || !document.pointerLockElement || armato()) return; if (e.button === 0) arm.spruzzo = true; if (e.button === 2) fendente(); });
   addEventListener('mouseup', e => { if (e.button === 0) arm.spruzzo = false; });
   addEventListener('contextmenu', e => { if (attivo()) e.preventDefault(); });
   addEventListener('keydown', e => { if (!attivo()) return; if (e.code === 'Space' || e.code === 'KeyF') { e.preventDefault(); fendente(); } });
-  // i suoni: rumore filtrato, passano dal volume del sito (e dal "suono: no")
-  function suono(tipo) {
+
+  /* ---------- i suoni: rumore filtrato e fischi, dal volume del sito ---------- */
+  const RUM = {   // durata, filtro, frequenza (da → a), volume
+    spruzzo: [.12, 'bandpass', 2600, 2600, .10], taglio: [.22, 'bandpass', 1500, 5000, .45], colpo: [.5, 'lowpass', 300, 120, .8], tela: [.3, 'bandpass', 900, 600, .25], schiocco: [.07, 'bandpass', 1900, 700, .5], schiaccia: [.26, 'lowpass', 1500, 260, .8], soffio: [.42, 'highpass', 2600, 4200, .30], soffia: [.95, 'highpass', 2200, 5200, .50], tonfo: [.42, 'lowpass', 190, 60, 1.1], crepa: [.10, 'highpass', 3000, 1900, .45], rompe: [.6, 'highpass', 1700, 4200, .7], rotola: [.8, 'lowpass', 420, 160, .5], brucia: [1.1, 'bandpass', 700, 2600, .35], bottone: [.05, 'highpass', 3200, 3200, .3]
+  }, TONI = { miao: [[520, 760, .16], [760, 330, .62]], lagna: [[210, 160, .12]], squit: [[2300, 3100, .07], [2900, 2100, .10]], ronza: [[190, 330, .5]], prendi: [[660, 660, .07], [990, 990, .16]], ferito: [[190, 90, .22]] };
+  function suono(tipo, vol = 1) {
     try {
-      const AC = ctx.listener.context; if (AC.state !== 'running') return;
-      const len = { spruzzo: 0.12, taglio: 0.22, colpo: 0.5, tela: 0.3 }[tipo], buf = AC.createBuffer(1, Math.floor(AC.sampleRate * len), AC.sampleRate), d = buf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) { const k = i / d.length; d[i] = (Math.random() * 2 - 1) * (tipo === 'taglio' ? Math.sin(k * Math.PI) : 1 - k); }
-      const s = AC.createBufferSource(); s.buffer = buf; const f = AC.createBiquadFilter(); const gn = AC.createGain();
-      f.type = tipo === 'colpo' ? 'lowpass' : 'bandpass'; f.frequency.value = { spruzzo: 2600, taglio: 1500, colpo: 300, tela: 900 }[tipo];
-      if (tipo === 'taglio') f.frequency.exponentialRampToValueAtTime(5000, AC.currentTime + len);
-      gn.gain.value = { spruzzo: 0.12, taglio: 0.5, colpo: 0.7, tela: 0.25 }[tipo];
-      s.connect(f); f.connect(gn); gn.connect(ctx.listener.getInput()); s.start();
+      const AC = ctx.listener.context; if (AC.state !== 'running') return; const out = ctx.listener.getInput(), t0 = AC.currentTime;
+      if (TONI[tipo]) { let t = t0; const saw = /miao|ronza|lagna|ferito/.test(tipo); for (const [a, b, d] of TONI[tipo]) { const o = AC.createOscillator(), gn = AC.createGain(), f = AC.createBiquadFilter(); o.type = saw ? 'sawtooth' : 'triangle'; f.type = 'lowpass'; f.frequency.value = tipo === 'miao' ? 1700 : 3600; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + d); if (tipo === 'miao') { const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = 7; lg.gain.value = 16; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + d); } gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(.16 * vol, t + .02); gn.gain.linearRampToValueAtTime(0, t + d); o.connect(f); f.connect(gn); gn.connect(out); o.start(t); o.stop(t + d + .02); t += d * .92; } return; }
+      const [len, ft, f0, f1, v] = RUM[tipo] || RUM.schiocco, buf = AC.createBuffer(1, Math.floor(AC.sampleRate * len), AC.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) { const k = i / d.length; d[i] = (Math.random() * 2 - 1) * (tipo === 'taglio' || tipo === 'soffia' ? Math.sin(k * Math.PI) : (1 - k) ** 1.6); }
+      const s = AC.createBufferSource(), f = AC.createBiquadFilter(), gn = AC.createGain(); s.buffer = buf; f.type = ft; f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t0 + len); gn.gain.value = v * vol; s.connect(f); f.connect(gn); gn.connect(out); s.start();
     } catch (e) { }
   }
-  const armato = () => !!(ctx.ovunque && ctx.ovunque.armato);   // con un'arma del museo in mano acqua e spada aspettano (ovunque.js)
+  /* il ronzio delle mosche: una voce sola che si alza quando sono vicine */
+  let ron = null; function ronzio(k, t) { try { const AC = ctx.listener.context; if (!ron) { if (k < .03 || AC.state !== 'running') return; const o = AC.createOscillator(), f = AC.createBiquadFilter(), gn = AC.createGain(); o.type = 'sawtooth'; f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 1.4; gn.gain.value = 0; o.connect(f); f.connect(gn); gn.connect(ctx.listener.getInput()); o.start(); ron = { o, gn }; } ron.o.frequency.value = 165 + 60 * k + 14 * Math.sin(t * 9) + 9 * Math.sin(t * 23); ron.gn.gain.value += (k * k * .16 - ron.gn.gain.value) * .2; } catch (e) { } }
+
   function fendente() {
-    if (armato() || !attivo() || arm.trap || arm.spadaCd > 0) return;
-    arm.spadaT = 0; arm.spadaCd = 0.42; suono('taglio');
-    // taglia le tele che sono a portata adesso: né troppo presto né troppo tardi
+    if (armato() || !attivo() || arm.trap || arm.spadaCd > 0) return; arm.spadaT = 0; arm.spadaCd = 0.42; suono('taglio');
     tele.forEach(w => { if (w.morta) return; const d = w.m.position.distanceTo(camL); if (d > 0.2 && d < 2.7) { w.morta = true; w.k = 0; } });
+    const v = ctx.camera.getWorldDirection(V3()); const l = Math.hypot(v.x, v.z) || 1; O.lama(camL.x - CX, camL.y, camL.z, v.x / l, v.z / l, 2.6);
   }
   function intrappola() {
-    if (arm.trap) { arm.trap.t = 3; return; }
-    arm.trap = { t: 3, x: ctx.camera.position.x, z: ctx.camera.position.z }; arm.spruzzo = false;
-    suono('colpo'); try { navigator.vibrate && navigator.vibrate([200, 80, 200]); } catch (e) { }
-    addosso.style.display = 'block'; prossimoHud = 0;
+    if (invulne > 0) return; if (arm.trap) { arm.trap.t = 2.2; return; } arm.trap = { t: 2.2, x: ctx.camera.position.x, z: ctx.camera.position.z }; arm.spruzzo = false; suono('colpo'); try { navigator.vibrate && navigator.vibrate([200, 80, 200]); } catch (e) { } addosso.style.display = 'block';
   }
-  function libera() { if (!arm.trap) return; arm.trap = null; addosso.style.display = 'none'; prossimoHud = 0; }
+  function libera() { if (!arm.trap) return; arm.trap = null; addosso.style.display = 'none'; }
   function pulisciTele() { tele.forEach(w => { g.remove(w.m); w.m.material.dispose(); w.m.geometry.dispose(); }); tele.length = 0; }
   function armi(si) {
-    {
-      clearTimeout(guida._via); guida.style.opacity='1';
-      if (si) guida._via=setTimeout(()=>{guida.style.opacity='0';},4800);
-    }
-    mano.visible = si; gocce.visible = si; tasti.style.display = si && telefono ? 'flex' : 'none'; guida.style.display = si ? 'block' : 'none';
-    if (!si) { arm.spruzzo = false; libera(); pulisciTele(); anello.style.display = bersaglio.style.display = 'none'; gPos.fill(-999); gGeo.attributes.position.needsUpdate = true; }
-    arm.acqua = 1; arm.vuota = false; arm.getto=0;
+    mano.visible = si; gocce.visible = si; if (!si) { arm.spruzzo = false; libera(); pulisciTele(); anello.style.display = 'none'; gPos.fill(-999); gGeo.attributes.position.needsUpdate = true; ondaF.classList.remove('si'); if (ron) ron.gn.gain.value = 0; } arm.acqua = 1; arm.vuota = false; arm.getto = 0;
   }
-  function spara(q, da) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), telaM.clone()); m.position.copy(da); m.scale.setScalar(0.25); g.add(m);
-    tele.push({ m, v: Math.min(10.5, 6.5 + livello * 0.3), fatto: 0, morta: false, k: 0, giro: (Math.random() - 0.5) * 6 });
-    suono('tela');
-  }
-  // i muri della stanza (coordinate della stanza): normale verso dentro, tangente, centro, mezza lunghezza
-  const MW = [{ n: [0, 0, 1], t: [1, 0, 0], b: [0, 0, -hd], L: hw }, { n: [0, 0, -1], t: [-1, 0, 0], b: [0, 0, hd], L: hw }, { n: [1, 0, 0], t: [0, 0, -1], b: [-hw, 0, 0], L: hd }, { n: [-1, 0, 0], t: [0, 0, 1], b: [hw, 0, 0], L: hd }];
-  MW.forEach(w => { w.ry = Math.atan2(w.n[0], w.n[2]); });
+  function sputa(p) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), telaM.clone()); m.position.set(p.x + CX, p.y, p.z); m.scale.setScalar(0.25); m.raycast = () => { }; g.add(m); tele.push({ m, v: Math.min(10.5, 6.5 + livello * 0.3), fatto: 0, morta: false, k: 0, giro: (Math.random() - 0.5) * 6 }); suono('tela'); }
 
-  let stanza = null, livello = 0, inCasa = false, ragniC = [], uscitaIt = null, uscitaB = null, colliderCasa = [], passaggio = false;
-  const TIPI = ['camera','cucina','bagno','salotto'];
-  let percorso,ordine=[],precedente;
-  function prossima(){
-    if(!ordine.length){
-      ordine=TIPI.slice();
-      for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ordine[i],ordine[j]]=[ordine[j],ordine[i]];}
-      let j=livello===1?ordine.indexOf('camera'):ordine.findIndex(t=>t!==precedente);
-      [ordine[0],ordine[j]]=[ordine[j],ordine[0]];
-    }
-    return precedente=ordine.shift();
+  /* ---------- quello che succede quando le bestie ti arrivano ---------- */
+  const O = creaOndate({ casa, hi, C: C3, E: EF, ev: {
+    suono, annuncia, tela: p => tele.filter(w => !w.morta).length < 3 && sputa(p), chiazza: (x, z, s) => EF.chiazza(x, z, s), trema: k => { trema = Math.max(trema, k); },
+    spingi: (x, z) => { spinta.x += x; spinta.z += z; },
+    morso(n, x, z, sx, sz) {
+      if (invulne > 0 || !inCasa || passaggio) return false; const capo = O.nem.reduce((a, q) => { const d = Math.hypot(q.p.x - x, q.p.z - z); return !a || d < a.d ? { d, t: q.tipo } : a; }, null); G1.chi = capo ? capo.t : '';
+      invulne = 1.25; spinta.x += sx; spinta.z += sz; trema = Math.max(trema, .7); suono('colpo'); suono('ferito'); try { navigator.vibrate && navigator.vibrate([70, 40, 90]); } catch (e) { }
+      const a = Math.atan2(-(x + CX - camL.x), -(z - camL.z)) - ctx.viaggio.st.yaw; morsoF.firstElementChild.style.transform = `rotate(${-a}rad)`; morsoF.style.transition = 'none'; morsoF.style.opacity = G1.scudo ? '.4' : '1'; requestAnimationFrame(() => requestAnimationFrame(() => { morsoF.style.transition = 'opacity .7s'; morsoF.style.opacity = '0'; }));
+      if (G1.scudo) { G1.scudo = false; say('il ditale si è ammaccato'); segnaVita(); return true; } G1.vita -= n; segnaVita(); if (G1.vita <= 0) preso(); return true;
+    },
+    uccisa(t) { G1.uccisi++; },
+    prendi(che) {
+      if (arm.trap) return false; if (che === 'bottone') { if (G1.vita >= G1.max) return false; G1.vita++; suono('prendi'); segnaVita(); return true; }
+      arm.acqua = 1; arm.vuota = false; arm.getto = 4; frammenti++; suono('prendi'); if (frammenti === 3 && !G1.scudo) { G1.scudo = true; segnaVita(); say('un ditale in testa: ti para un colpo'); } else say('acqua piena, e per un po\' spinge più forte'); return true;
+    },
+    finita() { apri(); }
+  } });
+  function segnaVita() { const f = G1.vita + '/' + G1.max + G1.scudo; if (f === botti) return; botti = f; boF.innerHTML = Array.from({ length: G1.max }, (_, i) => BOT.replace('<svg', `<svg class="${i < G1.vita ? '' : 'no'}"`)).join('') + (G1.scudo ? BOT.replace('<svg', '<svg class="di"') : ''); }
+
+  /* ---------- la tana in fondo: chiusa da una tela che brucia ---------- */
+  const tanaSh = new THREE.Shape(); { const r = rng(77), P = []; for (let i = 0; i <= 26; i++) { const a = Math.PI * (1 - i / 26), y = Math.sin(a) * 1.02; P.push([Math.cos(a) * 1.04 * (1 + (r() - .5) * .09), .62 + y * (1 + (r() - .5) * .10)]); } tanaSh.moveTo(-1.0, 0); P.forEach(p => tanaSh.lineTo(...p)); tanaSh.lineTo(1.0, 0); tanaSh.lineTo(-1.0, 0); }
+  const nero0 = new THREE.MeshBasicMaterial({ color: 0x000000 }), orloM = materia('legno', 0x8a6440), telaP = new THREE.MeshBasicMaterial({ map: telaT, transparent: true, side: THREE.DoubleSide, depthWrite: false, color: 0xb8b4a8 }), fondoM = new THREE.MeshBasicMaterial({ color: 0xffa860, transparent: true, opacity: 0, map: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const f = c.getContext('2d'), g2 = f.createRadialGradient(32, 46, 2, 32, 46, 40); g2.addColorStop(0, '#fff'); g2.addColorStop(.5, '#fff6'); g2.addColorStop(1, '#fff0'); f.fillStyle = g2; f.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })() });
+  function faiTana(gr, x, z, ry) {   // un buco rosicchiato nel battiscopa, coi bordi di legno vivo
+    const t = new THREE.Group(); t.position.set(x, 0, z); t.rotation.y = ry; gr.add(t); const bu = new THREE.Mesh(new THREE.ShapeGeometry(tanaSh, 4), nero0); bu.position.set(0, .004, .30); t.add(bu);
+    const sch = [], P = tanaSh.getPoints(4), r = rng(31); for (let i = 1; i < P.length - 1; i++) { const p = P[i], q = P[i + 1], l = p.distanceTo(q); if (l > .5 || p.y < .02) continue; const n = V3(p.x, p.y - .55, 0).normalize(), k = new THREE.ConeGeometry(.07 + r() * .05, .16 + r() * .22, 4).rotateX(Math.PI / 2 + .4 + r() * .7); k.lookAt(n.multiplyScalar(-1).setZ(.9)); sch.push(k.translate(p.x * 1.03, p.y * 1.02, .30)); }
+    const o = new THREE.Mesh(mergeGeometries(sch), orloM); o.castShadow = true; t.add(o); return { t, bu };
   }
-  const NOMI = { bagno: 'il bagno', cucina: 'la cucina', salotto: 'il salotto', camera: 'la camera da letto' };
-  const liberoCasa = (x, z, m = 0.35) => x > CX - hw + 0.6 && x < CX + hw - 0.6 && z > -hd + 0.6 && z < hd - 0.6 && !colliderCasa.some(c => Math.abs(x - c.x) < c.w / 2 + m && Math.abs(z - c.z) < c.d / 2 + m);
+  function apri() {
+    if (!stanza || aperta) return; aperta = true; suono('brucia'); stanza.C.apri(true); annuncia('la tana è aperta', G1.armi.size < 11 ? 'prendi una scatola, una sola' : 'segui le briciole', 0, 0, 3000); premi();
+  }
+  /* ---------- le due scatole di fiammiferi: un'arma o un aiuto ---------- */
+  const AIUTI = { bottoni: ['ago e filo', 'ricuce tutti i bottoni', () => { G1.vita = G1.max; }], rocchetto: ['un bottone in più', 'la vita si allunga', () => { G1.max = Math.min(8, G1.max + 1); G1.vita = Math.min(G1.max, G1.vita + 2); }], peperoncino: ['peperoncino', 'i colpi fanno più male', () => { G1.forza += .28; O.forza = G1.forza; }], ghiaccio: ['ghiaccio', 'l\'acqua congela le zampe', () => { G1.gelo = 1; O.gelo = 1.7; acF.classList.add('gelo'); }], ditale: ['ditale', 'para un colpo', () => { G1.scudo = true; }], zucchero: ['zolletta', 'corri di più', () => { G1.passo = Math.min(1.5, G1.passo + .16); }] };
+  const DICE = { fucile: 'due colpi larghi, da vicino', mitra: 'trenta punti a raffica', revolver: 'sei colpi pesanti', balestra: 'trapassa tutti in fila', carabina: 'lontano, uno solo, preciso', lanciafiamme: 'tienili lontani col fuoco', lanciagranate: 'non tirarlo ai piedi', katana: 'taglia da vicino', mazza: 'lenta, schiaccia', piccone: 'svelta, infilza' };
+  function scatola(nome, sotto, icona, colore) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 356; const f = c.getContext('2d'), r = rng(nome.length * 97 + 5); f.fillStyle = colore; f.fillRect(0, 0, 512, 356); f.strokeStyle = '#ecdcae'; f.lineWidth = 9; f.strokeRect(17, 17, 478, 322); f.lineWidth = 3; f.strokeRect(29, 29, 454, 298); f.fillStyle = '#ecdcae'; f.textAlign = 'center';
+    f.font = '24px Georgia,serif'; f.fillText('· fiammiferi di casa ·', 256, 66); let s = 76; do { f.font = `bold ${s -= 4}px Georgia,serif`; } while (f.measureText(nome).width > 420); f.fillText(nome, 256, 262); f.font = '26px Georgia,serif'; f.fillText(sotto, 256, 306);
+    f.save(); f.translate(256, 138); f.fillStyle = f.strokeStyle = '#17100c'; f.beginPath(); f.arc(0, 0, 58, 0, 7); f.fillStyle = '#ecdcae'; f.fill(); f.fillStyle = f.strokeStyle = '#1a0f0a'; f.lineWidth = 9; f.lineCap = 'round'; f.lineJoin = 'round'; icona(f); f.restore();
+    for (let i = 0; i < 900; i++) { f.fillStyle = r() < .5 ? 'rgba(20,10,4,.16)' : 'rgba(255,240,210,.10)'; f.fillRect(r() * 512, r() * 356, 1 + r() * 9, 1 + r() * 2); } for (let i = 0; i < 12; i++) { f.fillStyle = `rgba(214,196,160,${.25 + r() * .4})`; torn(f, r, r() < .5 ? r() * 40 : 512 - r() * 40, r() * 356, 5 + r() * 20, 4 + r() * 18, .7, 14); f.fill(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const fr = new THREE.MeshStandardMaterial({ map: t, roughness: .75, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .34 }), la = new THREE.MeshStandardMaterial({ color: 0x3a1c14, roughness: .95 }), ca = new THREE.MeshStandardMaterial({ color: 0xa8926a, roughness: .95 }), m = new THREE.Mesh(new THREE.BoxGeometry(2.05, 1.42, .52), [la, la, ca, ca, fr, fr]); m.castShadow = true; m.raycast = () => { }; return m;
+  }
+  const ARMA = f => { f.beginPath(); f.moveTo(-36, -10); f.lineTo(34, -10); f.lineTo(34, 2); f.lineTo(-10, 2); f.lineTo(-18, 28); f.lineTo(-34, 28); f.lineTo(-28, 2); f.lineTo(-36, 2); f.closePath(); f.fill(); }, MISC = f => { f.beginPath(); f.moveTo(-30, 32); f.lineTo(24, -30); f.stroke(); f.beginPath(); f.arc(28, -34, 8, 0, 7); f.fill(); }, BOTT = f => { f.beginPath(); f.arc(0, 0, 32, 0, 7); f.stroke(); for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { f.beginPath(); f.arc(a * 10, b * 10, 4, 0, 7); f.fill(); } }, GOC = f => { f.beginPath(); f.moveTo(0, -38); f.bezierCurveTo(10, -14, 28, 0, 26, 16); f.arc(0, 14, 26, 0, Math.PI); f.bezierCurveTo(-28, 0, -10, -14, 0, -38); f.fill(); };
+  function premi() {
+    togliScatole(); const manca = ['fucile', 'mitra', 'revolver', 'balestra', 'katana', 'carabina', 'lanciafiamme', 'lanciagranate', 'mazza', 'piccone'].filter(n => !G1.armi.has(n)), scelte = []; if (manca.length) scelte.push(manca[Math.random() * Math.min(3, manca.length) | 0]);
+    let aiuti = Object.keys(AIUTI).filter(k => !(k === 'ghiaccio' && G1.gelo) && !(k === 'ditale' && G1.scudo) && !(k === 'bottoni' && G1.vita >= G1.max) && !(k === 'rocchetto' && G1.max >= 8)); if (G1.vita <= 2) aiuti = ['bottoni', 'rocchetto'].filter(k => aiuti.includes(k)); while (scelte.length < 2 && aiuti.length) scelte.push(aiuti.splice(Math.random() * aiuti.length | 0, 1)[0]);
+    const tx = percorso.tx; scelte.forEach((k, i) => { const a = AIUTI[k], m = a ? scatola(a[0], a[1], k === 'ghiaccio' ? GOC : BOTT, '#27474a') : scatola(NOMI_CASA[k].replace(/^(la|il|l'|lo) ?/, ''), DICE[k], /katana|mazza|piccone/.test(k) ? MISC : ARMA, '#8c2016'); let x = tx, z = -hd + 5; for (const [dx, dz] of [[1.9, 4.6], [2.2, 6], [1.5, 7.5], [2.8, 4], [3.4, 7], [1.3, 9], [0, 7 + i * 3]]) { x = tx + dx * (i ? 1 : -1); z = -hd + dz; if (percorso.libero(x, z, .95)) break; } m.position.set(x, 9, z); m.rotation.y = Math.atan2(camL.x - CX - x, camL.z - z) * .55 + (i ? -.12 : .12); stanza.C.g.add(m); scatole.push({ k, m, v: 0, x, z, t: -.35 * i }); });
+  }
+  function togliScatole() { for (const s of scatole) { s.m.parent && s.m.parent.remove(s.m); s.m.geometry.dispose(); s.m.material[4].map.dispose(); s.m.material.forEach(q => q.dispose()); } scatole = []; }
+  function vinci(s) {
+    const a = AIUTI[s.k]; suono('prendi'); EF.emetti(s.m.position, V3(0, .6, 0), 40, 3, [[.9, .8, .6], [.6, .15, .1], [1, .7, .3]], 1.6); togliScatole(); if (a) { a[2](); segnaVita(); annuncia(a[0], a[1], 0, 0, 1900); }
+    else { G1.armi.add(s.k); sblocca(s.k); annuncia(NOMI_CASA[s.k], DICE[s.k], 0, 0, 1900); ctx.ovunque && ctx.ovunque.rivedi(s.k); }
+  }
+
+  /* ---------- una stanza nuova ---------- */
+  function prossima() { if (!ordine.length) { ordine = TIPI.slice(); for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[ordine[i], ordine[j]] = [ordine[j], ordine[i]]; } let j = livello === 1 ? ordine.indexOf('camera') : ordine.findIndex(t => t !== precedente);[ordine[0], ordine[j]] = [ordine[j], ordine[0]]; } return precedente = ordine.shift(); }
+  function costruisci(tipo) {
+    for (let giro = 0; ; giro++) try {
+      const r = rng(1800 + Math.floor(Math.random() * 1e6)), S = FAB.stanza(tipo, r), P = pianta(S.collisioni, { camera: 8, cucina: 6.5, salotto: -9.5, bagno: -2 }[tipo] + r() * 2 - 1); S.semina(P.libero, P.strada); S.porta(P.tx);
+      const t = faiTana(S.g, P.tx, -hd, 0), ind = faiTana(S.g, 0, hd, Math.PI), te = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 3.5), telaP.clone()); te.position.set(0, .95, .36); t.t.add(te); const te2 = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), telaP.clone()); te2.position.set(.35, .7, .52); te2.rotation.set(.1, .15, 1.1); t.t.add(te2); const fo = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.7), fondoM.clone()); fo.position.set(0, .8, .305); t.t.add(fo);
+      for (const o of [te, te2, fo]) o.raycast = () => { }; return { C: S, tipo, percorso: P, tana: t, indietro: ind, tele: [te, te2], fondo: fo, k: 0 };
+    } catch (e) { if (giro > 5) throw e; }
+  }
+  const butta = S => { if (!S) return; casa.remove(S.C.g); S.C.g.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); }); };
+  /* mentre il fanciullo parla: la prima stanza si costruisce e i materiali si preparano, cosi' si entra senza scatti */
+  function prepara() {
+    if (pronta || inCasa) return; pronta = costruisci('camera'); const s0 = [casa.visible, landa.visible, stanza && stanza.C.g.visible]; casa.add(pronta.C.g); casa.visible = true; landa.visible = false; pronta.C.anima(0, .016, { x: 0, y: 1.6, z: 14 }); if (stanza) stanza.C.g.visible = false;
+    for (const p of C3.tutti) p.m.visible = true; try { ctx.renderer && ctx.renderer.compileAsync && ctx.renderer.compileAsync(scene, ctx.camera).catch(() => { }); } catch (e) { } for (const p of C3.tutti) p.m.visible = p.m.count > 0; casa.visible = s0[0]; landa.visible = s0[1];
+  }
+  function togliUscite() { [uscitaIt, uscitaB].forEach(it => { const i = ctx.interact.indexOf(it); if (i >= 0) ctx.interact.splice(i, 1); }); uscitaIt = uscitaB = null; }
   function nuovaStanza() {
-    // via la stanza vecchia (le geometrie; i materiali restano)
-    if (stanza) { casa.remove(stanza); stanza.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry&&!o.isSprite) o.geometry.dispose(); if (o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); }); }
-    if (uscitaIt) { const i = ctx.interact.indexOf(uscitaIt); if (i >= 0) ctx.interact.splice(i, 1); }
-    livello++;
-    const r = rng(1800 + livello * 7 + Math.floor(Math.random() * 1000)), tipo = prossima();
-    stanza = new THREE.Group(); casa.add(stanza);
-    const piano = (w, h, m, x, y, z, rx, ry) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, y, z); p.rotation.set(rx || 0, ry || 0, 0); p.receiveShadow = true; stanza.add(p); return p; };
-    PAV[tipo].map.repeat && PAV[tipo].map.repeat.set(tipo === 'salotto' || tipo === 'camera' ? 3 : 3, 3);
-    piano(W, D, PAV[tipo], 0, 0, 0, -Math.PI / 2, 0); piano(W, D, SOFF, 0, H, 0, Math.PI / 2, 0);
-    piano(W, H, MURI[tipo], 0, H / 2, -hd, 0, 0); piano(W, H, MURI[tipo], 0, H / 2, hd, 0, Math.PI); piano(D, H, MURI[tipo], -hw, H / 2, 0, 0, Math.PI / 2); piano(D, H, MURI[tipo], hw, H / 2, 0, 0, -Math.PI / 2);
-    const bs = st(0x2a2018, 0.6); [[0, -hd + 0.06, W, 0.12], [0, hd - 0.06, W, 0.12], [-hw + 0.06, 0, 0.12, D], [hw - 0.06, 0, 0.12, D]].forEach(([x, z, w, d]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.6, d), bs); b.position.set(x, 0.3, z); stanza.add(b); });
-    allestisci ??= scenografia(MAT,hi);
-    const M = mobili(tipo, MAT, r, W, D); stanza.add(M.g);
-    percorso=pianta(M.collisioni,{camera:8,cucina:6.5,salotto:-9.5,bagno:-2}[tipo]+r()*2-1);
-    colliderCasa = M.collisioni.map(c => ({ x: c.x + CX, z: c.z, w: c.w, d: c.d }));
-    // la luce della stanza: un lampadario, a volte rotto
-    const lampada = new THREE.PointLight(tipo === 'bagno' ? 0xe0f0ff : 0xffd8a0, 120, 55, 1.2); lampada.position.set((r() - 0.5) * 6, H - 3, (r() - 0.5) * 6);  stanza.add(lampada);
-    const bulbo = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), new THREE.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffd8a0, emissiveIntensity: 1.6 })); bulbo.position.copy(lampada.position); stanza.add(bulbo);
-    const filoL = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3, 6), st(0x0a0a0a)); filoL.position.set(lampada.position.x, H - 1.5, lampada.position.z); stanza.add(filoL);
-    stanza.add(new THREE.HemisphereLight(0xabccef, 0xae7665, 0.6));
-    stanza.userData = { lampada, rotta: r() < 0.35 };
-    // la tana: il buco nel battiscopa in fondo, la porta per la stanza dopo
-    const tx=percorso.tx;
-    const tracce=percorso.strada.filter((_,i)=>i%5===3);
-    const scia=new THREE.InstancedMesh(new THREE.ConeGeometry(.115,.38,3),segnale,tracce.length);
-    const posa=new THREE.Object3D();
-    tracce.forEach(([x,z],i)=>{
-      const [a,b]=percorso.strada[i*5+2];
-      posa.position.set(x,.104,z);posa.scale.set(1,1,.13);
-      posa.rotation.set(-Math.PI/2,0,Math.atan2(a-x,b-z));
-      posa.updateMatrix();scia.setMatrixAt(i,posa.matrix);
-    });stanza.add(scia);
-    const tanaSh = new THREE.Shape(); tanaSh.moveTo(-0.7, 0); tanaSh.lineTo(-0.7, 0.9); tanaSh.absarc(0, 0.9, 0.7, Math.PI, 0, true); tanaSh.lineTo(0.7, 0); tanaSh.lineTo(-0.7, 0);
-    const traccia = new THREE.Mesh(new THREE.ShapeGeometry(tanaSh,16), new THREE.MeshBasicMaterial({color:0xff693b}));
-    traccia.position.set(tx,0.005,-hd+0.12); traccia.scale.set(1.62,1.65,1); stanza.add(traccia);
-    const tana = new THREE.Mesh(new THREE.ShapeGeometry(tanaSh, 16), tanaM); tana.scale.set(1.43,1.54,1); tana.position.set(tx, 0.005, -hd + 0.14); stanza.add(tana);
-    const bagliore = new THREE.PointLight(0xff492b, 6, 5, 1.6); bagliore.position.set(tx, 0.6, -hd + 1); stanza.add(bagliore);
-    uscitaIt={mesh:tana,label:'Porta rossa · continua',view:null,action:()=>{if(Math.hypot(camL.x-CX-tx,camL.z+hd)<2.1)avanti();else say('Segui le frecce rosse fino alla porta');}};
-    ctx.interact.push(uscitaIt);
-    stanza.userData.tx = tx;
-    // la tana alle tue spalle, nel battiscopa da cui sei entrato: torna dal fanciullo
-    if (uscitaB) { const i = ctx.interact.indexOf(uscitaB); if (i >= 0) ctx.interact.splice(i, 1); }
-    const cornice = new THREE.Mesh(new THREE.ShapeGeometry(tanaSh, 16), new THREE.MeshBasicMaterial({ color: 0x2a3a5a })); cornice.scale.set(1.12, 1.08, 1); cornice.position.set(0, 0.004, hd - 0.13); cornice.rotation.y = Math.PI; stanza.add(cornice);
-    const tanaB = new THREE.Mesh(new THREE.ShapeGeometry(tanaSh, 16), tanaM); tanaB.position.set(0, 0.005, hd - 0.14); tanaB.rotation.y = Math.PI; stanza.add(tanaB);
-    uscitaB = { mesh: tanaB, label: 'la tana · torna dal fanciullo', view: null, action: () => {if(camL.z>hd-2.2)ritorno();} };
-    ctx.interact.push(uscitaB);
-    // i ragni: più stanze fai, più sono e più corrono
-    ragniC.forEach(q => casa.remove(q.s.g)); ragniC = []; pulisciTele(); libera();
-    const n = Math.min(hi ? 10 : 6, 2 + Math.floor(livello * 0.8));
-    for (let i = 0; i < n; i++) {
-      const s = ragno(1900 + livello * 13 + i, 0.32 + r() * 0.26, mantello ??= mantelloCasa());
-      let x, z, k = 0; do { x = CX + (r() - 0.5) * (W - 4); z = -hd + 2 + r() * (D - 12); k++; } while (k < 40 && !liberoCasa(x, z, 0.8));
-      s.g.position.set(x - CX, 0, z); stanza.add(s.g);
-      s.g.userData.intoccabile = true; ragniC.push({ casa: [x - CX, z], s, stato: 'vaga', dir: r() * 6.28, meta: null, pausa: r() * 2, allerta: 0, perso: 0, vel: Math.min(3.3, 2.0 + livello * 0.12), sup: null, u: 0, v: 0, tela: 1.2 + r() * 2, ferma: 0, calmo: 0, paura: 0, bagnato: 0 });
-    }
-    semina();
-    stanza.userData.animaOro = allestisci(stanza,tipo,M.col,tx,frammenti);
-    ctx.limitaLuci && ctx.limitaLuci(stanza, 6);
-    titoloF.textContent = String(livello).padStart(2,'0')+' / '+NOMI[tipo];
-    recordF.textContent = 'RECORD '+(Number(localStorage.getItem(RECORD))||0);
-    return { tipo };
+    togliScatole(); togliUscite(); pulisciTele(); libera(); EF.pulisci(); livello++; const tipo = prossima(); if (stanza && stanza !== pronta) butta(stanza);
+    if (pronta && pronta.tipo === tipo) stanza = pronta; else { butta(pronta); stanza = costruisci(tipo); casa.add(stanza.C.g); } pronta = null; stanza.C.g.visible = true; percorso = stanza.percorso; aperta = false; frammenti = 0; invulne = 1.5; spinta.x = spinta.z = 0;
+    colliderCasa = stanza.C.collisioni.map(c => ({ x: c.x + CX, z: c.z, w: c.w, d: c.d })); O.comincia(livello, percorso, stanza.C.g, stanza.C.tane, 0, hd - 2.5);
+    for (const quota of [.2, .5, .8]) { const [x, z] = percorso.strada[Math.floor(percorso.strada.length * quota)]; O.lascia('goccia', x, z, true); }
+    uscitaIt = { mesh: stanza.tana.bu, label: 'la tana · la stanza dopo', view: null, action: () => { if (!aperta) say('chiusa. brucia quando non si muove più niente'); else if (Math.hypot(camL.x - CX - percorso.tx, camL.z + hd) < 2.4) avanti(); else say('segui le briciole fino alla tana'); } };
+    uscitaB = { mesh: stanza.indietro.bu, label: 'la tana · torna dal fanciullo', view: null, action: () => { if (camL.z < hd - 3.2) return; if (!aperta && armato()) say('prima riponi l\'arma'); else ritorno(); } }; ctx.interact.push(uscitaIt, uscitaB); segnaVita(); return stanza;
   }
-  const velo = document.getElementById('velo');
-  let transizione;
+  const velo = document.getElementById('velo'); let transizione;
   function battito(fn) { clearTimeout(transizione); if (velo) { velo.style.transition = 'opacity .35s'; velo.style.opacity = '1'; } transizione = setTimeout(() => { fn(); if (velo) velo.style.opacity = '0'; setTimeout(() => { if (velo) velo.style.transition = ''; }, 400); }, 380); }
-  function piazza() { ctx.viaggio.place([CX, Y + 1.6, hd - 2.5], 0, -0.05); }
+  const piazza = () => ctx.viaggio.place([CX, Y + 1.6, hd - 2.5], 0, -0.02), nebbiaCasa = si => { if (scene.fog) { scene.fog.color.set(si ? 0x0a0e12 : 0x000000); scene.fog.density = si ? .021 : .0016; } };
+  const arrivo0 = () => { const rec = +(localStorage.getItem(RECORD) || 0); return rec; };
   function inizia() {
-    battito(() => { livello = 0; ordine=[]; scudo=false; tregua=0; inCasa = true; casa.visible = true; landa.visible = false; nuovaStanza(); piazza(); hud.style.display = 'block'; armi(true); say('Frecce rosse → porta · 3 ricariche azzurre → scudo'); });
+    if (inCasa || passaggio) return; passaggio = true; battito(() => { passaggio = false; livello = 0; ordine = []; G1 = nuovaPartita(); O.forza = 1; O.gelo = 1; acF.classList.remove('gelo'); partite++; inCasa = true; casa.visible = true; landa.visible = false; nebbiaCasa(true); nuovaStanza(); piazza(); hud.style.display = 'block'; armi(true); ctx.ovunque && ctx.ovunque.rivedi('pistola'); annuncia(NOMI[stanza.tipo], 'sei alto un dito', 0, 0, 2600); });
   }
   function avanti() {
-    if (!inCasa || passaggio || arm.trap) return; passaggio = true;
-    battito(() => { const s = nuovaStanza(); piazza(); if (livello >= 5) sblocca('occhio'); say(`stanza ${livello} · ${NOMI[s.tipo]}`); passaggio = false; });
+    if (!inCasa || passaggio || arm.trap || !aperta) return; passaggio = true; suono('tonfo', .4);
+    battito(() => { const s = nuovaStanza(); piazza(); if (livello >= 5) sblocca('occhio'); if (livello === 6) { G1.armi.add('occhio'); ctx.ovunque && ctx.ovunque.rivedi(); } annuncia(NOMI[s.tipo], `stanza ${livello}`, 0, 0, 2200); passaggio = false; });
   }
+  function chiudi() { inCasa = false; casa.visible = false; landa.visible = true; O.pulisci(); togliScatole(); armi(false); togliUscite(); hud.style.display = 'none'; nebbiaCasa(false); ctx.ovunque && ctx.ovunque.rivedi(); segnaConto(); }
   // tornare indietro: dalla tana alle spalle si torna dal fanciullo (il record resta)
   function ritorno() {
-    if (!inCasa || passaggio) return; passaggio = true;
-    const arrivo = livello, rec = +(localStorage.getItem(RECORD) || 0);
-    if (arrivo - 1 > rec) try { localStorage.setItem(RECORD, String(arrivo - 1)); } catch (e) { }
-    battito(() => {
-      inCasa = false; casa.visible = false; landa.visible = true; armi(false); hud.style.display = 'none';
-      [uscitaIt, uscitaB].forEach(it => { const i = ctx.interact.indexOf(it); if (i >= 0) ctx.interact.splice(i, 1); }); uscitaIt = uscitaB = null;
-      ctx.viaggio.place(nB.view.pos, 0, -0.1); dopoNo = 5; passaggio = false; segnaConto();
-      say('sei tornato dal fanciullo');
-    });
+    if (!inCasa || passaggio) return; passaggio = true; const fatte = livello - 1, rec = arrivo0(); if (fatte > rec) try { localStorage.setItem(RECORD, String(fatte)); } catch (e) { }
+    esito = { chi: '', arrivo: fatte, nuovo: fatte > rec, ucciso: G1.uccisi, tornato: true, vita: G1.vita }; battito(() => { chiudi(); ctx.viaggio.place(nB.view.pos, 0, -0.1); dopoNo = 4; passaggio = false; });
   }
   // il nero col glitch: quando ti prendono non c'è scritto niente
   const nero = document.createElement('div'); nero.style.cssText = 'position:fixed;inset:0;z-index:40;background:#000;display:none;pointer-events:none;transition:opacity .7s';
@@ -942,290 +700,83 @@ export async function buildGioco1(scene, ctx) {
     }, 45);
   }
   function preso() {
-    if (!inCasa) return;
-    inCasa = false;
-    const arrivo = livello, rec = +(localStorage.getItem(RECORD) || 0);
-    if (arrivo > rec) try { localStorage.setItem(RECORD, String(arrivo)); } catch (e) { }
-    try { navigator.vibrate && navigator.vibrate([60, 40, 60, 40, 220]); } catch (e) { }
-    hud.style.display = 'none'; armi(false);
-    glitch(1700, () => {
-      casa.visible = false; landa.visible = true;
-      [uscitaIt, uscitaB].forEach(it => { const i = ctx.interact.indexOf(it); if (i >= 0) ctx.interact.splice(i, 1); }); uscitaIt = uscitaB = null;
-      ctx.viaggio.place(nB.view.pos, 0, -0.1); segnaConto();
-    }, () => setTimeout(() => parla(true), 500));
+    if (!inCasa || passaggio) return; passaggio = true; const fatte = livello, rec = arrivo0(); if (fatte > rec) try { localStorage.setItem(RECORD, String(fatte)); } catch (e) { }
+    esito = { chi: G1.chi, arrivo: fatte, nuovo: fatte > rec, ucciso: G1.uccisi, tornato: false, vita: 0 }; try { navigator.vibrate && navigator.vibrate([60, 40, 60, 40, 220]); } catch (e) { } hud.style.display = 'none'; arm.spruzzo = false;
+    glitch(1700, () => { chiudi(); passaggio = false; ctx.viaggio.place(nB.view.pos, 0, -0.1); }, () => setTimeout(() => parla(true), 500));
   }
 
-
   const entry = view(at(0, 1.6, 2.25), at(BX, 1.04, BZ));   // esci dall'ascensore: lui è lì in mezzo
-  const camL = new THREE.Vector3();
   const boundsLanda = { x0: -RX + 0.4, x1: RX - 0.4, z0: -RZ + 0.45, z1: RZ - 0.45 }, boundsCasa = { x0: CX - hw + 0.5, x1: CX + hw - 0.5, z0: -hd + 0.5, z1: hd - 0.5 };
-  const collLanda = [{ x: BX, z: BZ, w: 0.8, d: 0.8 }];
-  let aperturaT = 0;
-  let nebbia = null;
-  // per le prove: lo stato dei ragni e la stanza (window.__stanze)
-  window.__stanze = { get percorso(){return percorso?.strada},get camera(){return precedente},get frammenti() {return frammenti.map(o=>[CX+o.position.x,o.position.z]);}, get scudo(){return scudo;}, get ragni() { return ragniC.map(q => ({ stato: q.stato, x: +(q.s.g.position.x + CX).toFixed(1), z: +q.s.g.position.z.toFixed(1), dir: +q.dir.toFixed(2) })); }, get livello() { return livello; }, get inCasa() { return inCasa; }, muori: () => preso(), get arm() { return arm; }, get tele() { return tele.length; }, fendente: () => fendente(), provaTela: () => { const v = ctx.camera.getWorldDirection(new THREE.Vector3()); spara(null, camL.clone().addScaledVector(v, 8)); }, calma: () => ragniC.forEach(q => { q.calmo = 999; q.stato = 'vaga'; }), get ragniMuro() { return ragniC.filter(q => q.sup !== null).length; }, inizia: () => inizia(), avanti: () => avanti() };
-  /* per le armi (ovunque.js): i ragni, le tele in volo, e chi non si tocca */
-  B.g.userData.intoccabile = true;
-  const armiQui = {
-    get giro() { return inCasa ? livello : 0; },
-    prede: () => inCasa ? ragniC.map(q => q.preda = { g: q.s.g, r: Math.max(.45, q.s.s * 1.7), vita: 1.6, danno: 0, sangue: 'nero', dove: p => { g.localToWorld(p.copy(centroRagno(q))); return inCasa; }, muori() { q.torna = 24; q.stato = 'vaga'; q.ferma = 0; }, ahi() { if (q.stato !== 'caccia') { q.stato = 'allerta'; q.allerta = .2; } } }) : [],
-    volanti: () => tele.filter(w => !w.morta).map(w => w.preda ||= { r: .5, dove: p => { g.localToWorld(p.copy(w.m.position)); return !w.morta; }, spezza() { w.morta = true; w.k = 0; suono('taglio'); } }),
-    spavento() { if (inCasa) ragniC.forEach(q => { if (q.stato === 'vaga' && centroRagno(q).distanceTo(camL) < 12) { q.stato = 'allerta'; q.allerta = .7; } }); }
-  };
+  const collLanda = [{ x: BX, z: BZ, w: 0.8, d: 0.8 }, { x: BAM.position.x, z: BAM.position.z, w: 1.2, d: 1.1 }];
+  let aperturaT = 0, nebbia = null, lista = [];
+  window.__stanze = { O, get G() { return G1; }, get stanza() { return stanza; }, get percorso() { return percorso?.strada; }, get camera() { return precedente; }, get livello() { return livello; }, get inCasa() { return inCasa; }, get aperta() { return aperta; }, get arm() { return arm; }, get tele() { return tele.length; }, get scatole() { return scatole; }, frasi: FR, parla: m => { chiudiDialogo(); parla(m); }, esito: e => { Object.assign(esito, e); }, muori: () => preso(), fendente, avanza(sec) { for (let i = 0; i < sec * 25; i++) obj.update(tempoG + .04, .04, ctx.camera); }, inizia, apri: () => { O.nem.length = 0; O.pulisci(); apri(); }, avanti, salta: () => { aperta = true; avanti(); }, camL };
+  /* per le armi (ovunque.js): chi si puo' colpire. Al fanciullo si puo' sparare, e non si fa niente */
+  const ombraB = [[1.05, .30], [.48, .46]].map(([y, r]) => ({ r, dove: p => { if (inCasa) return false; g.localToWorld(p.set(BX, y, BZ)); return true; }, colpito(p, d) { sfuma(p, d); risposta(); } }));
+  let fumoT = 0; function sfuma(p, d) { B.colpo = 1; if (tempoG - fumoT < .05) return; fumoT = tempoG; EF2.emetti(p, V3(d.x * .4, .8, d.z * .4), 14, 1.3, [[.02, .01, .02], [.06, .04, .06], [.10, .02, .02]], 1.4); }
+  let rispT = -9; function risposta() { if (tempoG - rispT < 1.1 || dlg._scelte) return; rispT = tempoG; const A = ctx.__armeria; dialogo = true; const id = scrivi(FR.sparo(A && A.arma), []); setTimeout(() => { if (id === gen) { chiudiDialogo(); dopoNo = Math.max(dopoNo, 4); } }, 3400); }
   const obj = {
-    ...armiQui, get giro() { return armiQui.giro; },
-    Y, group: g, interact, nodes, entry,
-    benvenuto: 'il fanciullo',
-    // per i suoni: dove sei, quanto ti cacciano, quanto corrono vicino, quanto sei vicino a lui
+    get giro() { return inCasa ? livello : 0; }, prede: () => [], volanti() { lista.length = 0; if (inCasa) { O.volanti(lista); for (const w of tele) if (!w.morta) lista.push(w.preda ||= { r: .55, dove: p => { g.localToWorld(p.copy(w.m.position)); return !w.morta; }, spezza() { w.morta = true; w.k = 0; suono('taglio'); } }); } else lista.push(...ombraB); return lista; },
+    arsenale: k => inCasa ? G1.armi.has(k) : tua(k), pelleArmi: (si, lente, A) => pelle.metti(lente, A, si),
+    Y, group: g, interact, nodes, entry, benvenuto: 'il fanciullo',
     get ambiente() { return inCasa ? 'casa' : 'stanza'; },
-    get suono() {
-      if (!inCasa) return { vicino: Math.max(0, 1 - Math.hypot(camL.x - BX, camL.z - BZ) / 7) };
-      let tensione = arm.trap ? 0.7 : 0, zampette = 0;
-      ragniC.forEach(q => { const d = centroRagno(q).distanceTo(camL); if (q.stato === 'caccia' || q.stato === 'allerta') tensione = Math.max(tensione, 1 - d / 22); if (q.pausa <= 0 && q.ferma <= 0 && d < 8) zampette = Math.max(zampette, 1 - d / 8); });
-      return { tensione, zampette };
-    },
-    get bounds() { return inCasa ? boundsCasa : boundsLanda; },
-    get colliders() { return inCasa ? colliderCasa : collLanda; },
-    get passoMax() { return inCasa ? 3.2 : 0; },
+    get suono() { if (!inCasa) return { vicino: Math.max(0, 1 - Math.hypot(camL.x - BX, camL.z - BZ) / 7) }; const a = O.ascolta(); if (arm.trap) a.tensione = Math.max(.8, a.tensione); return a; },
+    get bounds() { return inCasa ? boundsCasa : boundsLanda; }, get colliders() { return inCasa ? colliderCasa : collLanda; },
     attiva(si) {
-      // la nebbia della landa è nera, non rossa; il dialogo e il HUD vivono solo qui
-      if (si) { if (scene.fog) { nebbia = { c: scene.fog.color.getHex(), d: scene.fog.density }; scene.fog.color.set(0x000000); scene.fog.density = 0.0016; } aperturaT = 0; }
-      else { if (nebbia && scene.fog) { scene.fog.color.setHex(nebbia.c); scene.fog.density = nebbia.d; } clearTimeout(transizione); passaggio = false; chiudiDialogo(); hud.style.display = 'none'; clearInterval(glitchT); nero.style.display = 'none'; armi(false); if (inCasa) { inCasa = false; casa.visible = false; landa.visible = true; } }
+      if (si) { if (scene.fog) { nebbia = { c: scene.fog.color.getHex(), d: scene.fog.density }; nebbiaCasa(false); } aperturaT = 0; }
+      else { clearTimeout(transizione); passaggio = false; chiudiDialogo(); clearInterval(glitchT); nero.style.display = 'none'; if (inCasa) { inCasa = false; casa.visible = false; landa.visible = true; O.pulisci(); togliScatole(); togliUscite(); } hud.style.display = 'none'; armi(false); if (nebbia && scene.fog) { scene.fog.color.setHex(nebbia.c); scene.fog.density = nebbia.d; } }
     },
     update(t, dt, cam) {
-      if (!g.visible) return;
-      if (cam) { camL.copy(cam.position); g.worldToLocal(camL); }
+      if (!g.visible) return; dt = Math.min(dt, .05); tempoG = t; if (cam) { camL.copy(cam.position); g.worldToLocal(camL); }
       if (!inCasa) {
-        mareT.offset.x=t*.004;
-        stelle.material.opacity = 0.8 + Math.sin(t * 2.3) * 0.1;
-        // le lampadine accese: a scatti
-        lampadine.forEach(q => {
-          q.scatto -= dt;
-          if (q.scatto <= 0) { q.on = Math.random() < 0.72; q.scatto = q.on ? 0.04 + Math.random() * (Math.random() < 0.25 ? 1.8 : 0.3) : 0.03 + Math.random() * 0.35; }
-          const v = q.on ? 0.85 + Math.random() * 0.15 : 0.03;
-          q.l.intensity = 8 * v; q.mat.emissiveIntensity = 2.2 * v + 0.04;
-        });
-        // le porte dell'ascensore si aprono alle tue spalle
+        mareT.offset.x = t * .004; stelle.material.opacity = 0.8 + Math.sin(t * 2.3) * 0.1; EF2.update(dt);
+        lampadine.forEach(q => { q.scatto -= dt; if (q.scatto <= 0) { q.on = Math.random() < 0.72; q.scatto = q.on ? 0.04 + Math.random() * (Math.random() < 0.25 ? 1.8 : 0.3) : 0.03 + Math.random() * 0.35; } const v = q.on ? 0.85 + Math.random() * 0.15 : 0.03; q.l.intensity = 8 * v; q.mat.emissiveIntensity = 2.2 * v + 0.04; });
         if (aperturaT < 2) { aperturaT += dt; const o = Math.min(1, Math.max(0, aperturaT - 0.3) / 1.3), e = 1 - Math.pow(1 - o, 3); anteA.forEach(q => { q.a.position.x = q.k * (0.34 + 0.7 * e); }); }
-        // il fanciullo respira, ti guarda, accarezza il coniglio
-        riflesso.intensity = 7 + Math.sin(t*2.2)*1.4;
-        B.busto.scale.y = 1 + Math.sin(t * 2.2) * 0.012;
-        { const k = 0.85 + Math.sin(t * 1.7) * 0.15; B.occhi.forEach((o, i) => { if (i % 2) o.scale.setScalar(0.06 * k); }); }
-        const want = Math.atan2(camL.x - BX, camL.z - BZ); let d = want - B.g.rotation.y; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
-        B.testa.rotation.y += (THREE.MathUtils.clamp(d, -0.7, 0.7) - B.testa.rotation.y) * Math.min(1, dt * 1.5); B.testa.rotation.z = Math.sin(t * 0.4) * 0.12;
-        B.braccia[1].go.rotation.y = Math.sin(t * 1.3) * 0.15;
-        animaTeatro(t);
-        // ti avvicini: ti parla
-        if (dopoNo > 0) dopoNo -= dt;
-        if (!dialogo && dopoNo <= 0 && Math.hypot(camL.x - BX, camL.z - BZ) < 3.6) parla();
-        if (dialogo && Math.hypot(camL.x - BX, camL.z - BZ) > 7) chiudiDialogo();
-        return;
+        // il fanciullo respira, ti guarda, accarezza il coniglio; se gli spari sfuma e si ricompone
+        B.colpo = Math.max(0, (B.colpo || 0) - dt * 2.2); const sf = B.colpo * .05; B.g.position.set(BX + (Math.random() - .5) * sf, 0, BZ + (Math.random() - .5) * sf);
+        B.busto.scale.y = 1 + Math.sin(t * 2.2) * 0.012; { const k = 0.85 + Math.sin(t * 1.7) * 0.15 + B.colpo * .8, bat = Math.max(.08, Math.min(1, Math.abs((t % 5.3) - 2.5) * 12)); B.occhi.forEach((o, i) => { if (i % 2) o.scale.setScalar(0.06 * k); else o.scale.y = .7 * bat; }); }
+        const want = Math.atan2(camL.x - BX, camL.z - BZ); let d = want - B.g.rotation.y; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; B.testa.rotation.y += (THREE.MathUtils.clamp(d, -0.7, 0.7) - B.testa.rotation.y) * Math.min(1, dt * 1.5); B.testa.rotation.z = Math.sin(t * 0.4) * 0.12; B.braccia[1].go.rotation.y = Math.sin(t * 1.3) * 0.15; animaLanda(t, dt);
+        if (dopoNo > 0) dopoNo -= dt; const vicino = Math.hypot(camL.x - BX, camL.z - BZ); if (!dialogo && dopoNo <= 0 && vicino < 3.6) parla(); if (dialogo && vicino > 7) chiudiDialogo(); return;
       }
-      stanza.userData.animaOro(t);
-      filo(t,dt);
-      // ---- la casa: le tane si attraversano camminandoci dentro ----
-      if (!passaggio && !arm.trap) {
-        if (Math.hypot(camL.x - CX, camL.z - (hd - 0.2)) < 1.1) { ritorno(); return; }
-        if (stanza && Math.hypot(camL.x - (CX + stanza.userData.tx), camL.z - (-hd + 0.2)) < 1.1) { avanti(); return; }
-      }
-      // ---- la casa: la lampada, i ragni ----
       if (dialogo || dlg.style.display !== 'none') chiudiDialogo();
-      const u = stanza.userData;
-      u.lampada.intensity = 87 * (u.rotta && (Math.sin(t * 9) > 0.7 || Math.random() < 0.03) ? 0.15 : 0.95 + Math.sin(t * 40) * 0.03);
-      const px = camL.x, pz = camL.z, py = camL.y;
-      const avanti3 = ctx.camera.getWorldDirection(new THREE.Vector3());
-      // ---- intrappolato: fermo dove sei, la tela addosso che trema ----
-      if (arm.trap) {
-        arm.trap.t -= dt; cam.position.x = arm.trap.x; cam.position.z = arm.trap.z;
-        addosso.style.transform = `translate(${(Math.random() - 0.5) * 14}px,${(Math.random() - 0.5) * 14}px) rotate(${Math.sin(t * 9) * 2}deg)`;
-        addosso.style.opacity = String(0.4 + 0.45 * Math.min(1, arm.trap.t / 0.6));
-        if (arm.trap.t <= 0) libera();
-      }
-      // ---- la pistola ad acqua ----
-      arm.getto=Math.max(0,arm.getto-dt);
-      if (arm.acqua < 0.02) arm.vuota = true; else if (arm.acqua > 0.25) arm.vuota = false;
-      const ar = armato(); mano.visible = !ar; if (ar) arm.spruzzo = false;
-      const spruzza = arm.spruzzo && !arm.vuota;
+      const lx = camL.x - CX, lz = camL.z, S = stanza; invulne = Math.max(0, invulne - dt); S.C.anima(t, dt, { x: lx, y: camL.y, z: lz }); if (!passaggio) O.aggiorna(t, dt, lx, camL.y, lz); else O.aggiorna(t, Math.min(dt, .001), lx, camL.y, lz);
+      // la tela sulla tana: brucia dal centro
+      if (aperta && S.k < 1) { S.k = Math.min(1, S.k + dt * .7); S.tele.forEach((m, i) => { const k = Math.min(1, S.k * 1.3 - i * .2); m.material.color.setRGB(1.2 + k, .8 - k * .5, .5 - k * .45); m.material.opacity = Math.max(0, 1 - k * k); m.scale.setScalar(1 + Math.max(0, k) * .25); m.position.y -= dt * k * .4; }); S.fondo.material.opacity = S.k * .85; }
+      // le scatole cadono e aspettano; se ne prende una sola
+      for (const s of scatole) { s.t += dt; if (s.t < 0) continue; const y = s.m.position.y; if (y > .71 || s.v > .4) { s.v -= 16 * dt; s.m.position.y += s.v * dt; if (s.m.position.y < .71) { s.m.position.y = .71; if (s.v < -2) { s.v *= -.3; suono('tonfo', .5); EF.emetti(s.m.position, V3(0, -.2, 0), 14, 2, [[.5, .46, .4]], 1.6); } else s.v = 0; } } s.m.rotation.z = Math.sin(t * 1.6 + s.x) * .02; if (s.t > .8 && Math.hypot(lx - s.x, lz - s.z) < 1.55) { vinci(s); break; } }
+      // la tana aperta si attraversa camminandoci dentro (quella alle spalle no: ci si finirebbe spinti)
+      if (!passaggio && !arm.trap) { if (aperta && S.k > .6 && Math.hypot(lx - percorso.tx, lz + hd) < 1.35) { avanti(); return; } }
+      // chi ti spinge, la terra che trema, lo zucchero
+      const px = lx, pz = lz; if (cam) { const zu = G1.passo - 1, vx = ultimoX ? camL.x - ultimoX : 0, vz = ultimoX ? camL.z - ultimoZ : 0, tr = Math.hypot(vx, vz) < .4; const mx = spinta.x * dt + (zu && tr ? vx * zu / (1 + zu) : 0), mz = spinta.z * dt + (zu && tr ? vz * zu / (1 + zu) : 0); if (Math.abs(mx) + Math.abs(mz) > 1e-5) { if (percorso.libero(px + mx, pz, .4)) cam.position.x += mx; if (percorso.libero(px, pz + mz, .4)) cam.position.z += mz; } const k = Math.max(0, 1 - dt * 5); spinta.x *= k; spinta.z *= k; if (trema > .01) { ctx.viaggio.st.pitch += (Math.random() - .5) * trema * .03; ctx.viaggio.st.yaw += (Math.random() - .5) * trema * .024; trema = Math.max(0, trema - dt * 2.6); } }
+      const avanti3 = ctx.camera.getWorldDirection(V3());
+      if (arm.trap) { arm.trap.t -= dt; cam.position.x = arm.trap.x; cam.position.z = arm.trap.z; addosso.style.transform = `translate(${(Math.random() - 0.5) * 14}px,${(Math.random() - 0.5) * 14}px) rotate(${Math.sin(t * 9) * 2}deg)`; addosso.style.opacity = String(0.4 + 0.45 * Math.min(1, arm.trap.t / 0.6)); if (arm.trap.t <= 0) libera(); }
+      // ---- l'acqua ----
+      arm.getto = Math.max(0, arm.getto - dt); if (arm.acqua < 0.02) arm.vuota = true; else if (arm.acqua > 0.25) arm.vuota = false;
+      const ar = armato(); mano.visible = !ar; if (ar) arm.spruzzo = false; const spruzza = arm.spruzzo && !arm.vuota;
       if (spruzza) {
-        arm.acqua = Math.max(0, arm.acqua - dt * (arm.getto>0?0:.22));
-        const u = PIS.ugello.getWorldPosition(new THREE.Vector3()); g.worldToLocal(u);
-        gAcc += dt * 190;
-        while (gAcc >= 1) {
-          gAcc--; const i = gNext; gNext = (gNext + 1) % NG;
-          gPos[i * 3] = u.x; gPos[i * 3 + 1] = u.y; gPos[i * 3 + 2] = u.z;
-          gVel[i * 3] = avanti3.x * 10 + (Math.random() - 0.5) * 0.7; gVel[i * 3 + 1] = avanti3.y * 10 + 0.8 + (Math.random() - 0.5) * 0.7; gVel[i * 3 + 2] = avanti3.z * 10 + (Math.random() - 0.5) * 0.7; gVita[i] = 1.1;
-        }
-        arm.sSpr -= dt; if (arm.sSpr <= 0) { suono('spruzzo'); arm.sSpr = 0.09; }
-        // i ragni nel getto: si spaventano e scappano
-        ragniC.forEach(q => {
-          const c = centroRagno(q), v = c.clone().sub(camL), d = v.length();
-          if (d < (arm.getto>0?12:8) && percorso.linea(camL.x-CX,camL.z,c.x-CX,c.z) && v.normalize().dot(avanti3) > Math.cos(0.3 + 0.25 / Math.max(1, d))) { if (q.stato !== 'paura') { q.s.g.rotation.x = q.sup === null ? 0 : q.s.g.rotation.x; } q.stato = 'paura'; q.ferma=0; q.paura = arm.getto>0?5:2.8; q.meta = null; q.bagnato = 1; }
-        });
-      } else { if(arm.acqua<.31)arm.acqua=Math.min(.31,arm.acqua+dt*.095); gAcc = 0; }
-      PIS.livello(arm.acqua);
-      PIS.guanto.userData.premi(spruzza?1:0);
-      PIS.g.position.z = -0.42 + (spruzza ? Math.sin(t * 70) * 0.004 + 0.01 : 0);
-      for (let i = 0; i < NG; i++) {
-        if (gVita[i] <= 0) continue;
-        gVita[i] -= dt; gVel[i * 3 + 1] -= 9.8 * dt;
-        gPos[i * 3] += gVel[i * 3] * dt; gPos[i * 3 + 1] += gVel[i * 3 + 1] * dt; gPos[i * 3 + 2] += gVel[i * 3 + 2] * dt;
-        if (gVita[i] <= 0 || gPos[i * 3 + 1] < 0.02) { gVita[i] = 0; gPos[i * 3 + 1] = -999; }
+        arm.acqua = Math.max(0, arm.acqua - dt * (arm.getto > 0 ? 0 : .20)); const u = PIS.ugello.getWorldPosition(V3()); g.worldToLocal(u); const fz = arm.getto > 0 ? 15 : 11; gAcc += dt * 210;
+        while (gAcc >= 1) { gAcc--; const i = gNext; gNext = (gNext + 1) % NG; gPos[i * 3] = u.x; gPos[i * 3 + 1] = u.y; gPos[i * 3 + 2] = u.z; gVel[i * 3] = avanti3.x * fz + (Math.random() - 0.5) * 0.8; gVel[i * 3 + 1] = avanti3.y * fz + 0.8 + (Math.random() - 0.5) * 0.8; gVel[i * 3 + 2] = avanti3.z * fz + (Math.random() - 0.5) * 0.8; gVita[i] = 1.1; }
+        arm.sSpr -= dt; if (arm.sSpr <= 0) { suono('spruzzo'); arm.sSpr = 0.09; } O.acqua(lx, camL.y, lz, avanti3.x, avanti3.y, avanti3.z, arm.getto > 0, dt);
+      } else { arm.acqua = Math.min(1, arm.acqua + dt * (O.finito ? .3 : .085)); gAcc = 0; }
+      PIS.livello(arm.acqua); PIS.guanto.userData.premi(spruzza ? 1 : 0); PIS.g.position.z = -0.42 + (spruzza ? Math.sin(t * 70) * 0.004 + 0.01 : 0);
+      for (let i = 0; i < NG; i++) { if (gVita[i] <= 0) continue; gVita[i] -= dt; gVel[i * 3 + 1] -= 9.8 * dt; gPos[i * 3] += gVel[i * 3] * dt; gPos[i * 3 + 1] += gVel[i * 3 + 1] * dt; gPos[i * 3 + 2] += gVel[i * 3 + 2] * dt; if (gVita[i] <= 0 || gPos[i * 3 + 1] < 0.02) { gVita[i] = 0; gPos[i * 3 + 1] = -999; } } gGeo.attributes.position.needsUpdate = true;
+      // ---- l'ago: da sinistra a destra, poi torna. Schermo stretto: le mani vengono verso il centro ----
+      arm.spadaCd = Math.max(0, arm.spadaCd - dt); const kx = Math.min(1, ctx.camera.aspect * 0.85), distanza = Math.hypot(camL.x - ultimoX, camL.z - ultimoZ); ultimoX = camL.x; ultimoZ = camL.z; const cammina = distanza < 1 ? Math.min(1, distanza / Math.max(.001, dt * 3)) : 0; moto += (cammina - moto) * Math.min(1, dt * 9); faseMani += dt * 8 * moto;
+      mano.position.set(.01 * moto * Math.sin(faseMani), -.115 * (1 - kx) + .003 * Math.sin(t * 2) + .008 * moto * Math.sin(faseMani * 2), -.39 * (1 - kx)); PIS.g.position.x = .23 * kx; if (arm.spadaT >= 1) spadaBase.position.x = -.3 * kx;
+      if (arm.spadaT < 1) { arm.spadaT = Math.min(1, arm.spadaT + dt / 0.42); const k = arm.spadaT, a = k < 0.4 ? THREE.MathUtils.smootherstep(k / 0.4, 0, 1) : 1 - THREE.MathUtils.smoothstep((k - 0.4) / 0.6, 0, 1); spadaBase.position.set((-0.3 + 0.46 * a) * kx, -0.3 + 0.12 * Math.sin(a * Math.PI), -0.44 - 0.08 * a); SPA.rotation.set(-0.95 - 0.35 * a, 0.2 * a, -0.32 - 1.5 * a); }
+      PIS.guanto.userData.segui(ctx.camera); SPA.userData.guanto.userData.segui(ctx.camera);
+      // ---- le tele in volo: si tagliano quando il cerchio e' verde, o si sparano ----
+      let vicina = 99; for (let i = tele.length - 1; i >= 0; i--) {
+        const w = tele[i], via = () => { g.remove(w.m); w.m.material.dispose(); w.m.geometry.dispose(); tele.splice(i, 1); }; if (w.morta) { w.k += dt / 0.35; w.m.scale.x *= 1 + dt * 3; w.m.scale.y *= 1 - dt * 2.5; w.m.rotation.z += dt * 8; w.m.material.opacity = Math.max(0, 1 - w.k); w.m.position.y -= dt * 1.5; if (w.k >= 1) via(); continue; }
+        const v = V3(camL.x, camL.y - 0.08, camL.z).sub(w.m.position), d = v.length(); if (d < 0.25) { via(); intrappola(); continue; } const p2 = Math.min(d, w.v * dt); w.m.position.addScaledVector(v.normalize(), p2); w.fatto += p2; if (w.m.position.y < 1.95 && !percorso.libero(w.m.position.x - CX, w.m.position.z, .03)) { w.morta = true; continue; } w.m.lookAt(ctx.camera.position); w.m.rotateZ(w.giro * t); w.m.scale.setScalar(0.25 + Math.min(1, w.fatto / 3.5) * 0.85); vicina = Math.min(vicina, d);
       }
-      gGeo.attributes.position.needsUpdate = true;
-      // ---- la spada: il fendente da sinistra a destra, poi torna ----
-      arm.spadaCd = Math.max(0, arm.spadaCd - dt);
-      // schermo stretto (telefono in verticale): le mani vengono verso il centro
-      const kx = Math.min(1, ctx.camera.aspect * 0.85);
-      const distanza = Math.hypot(camL.x-ultimoX,camL.z-ultimoZ);
-      ultimoX=camL.x; ultimoZ=camL.z;
-      const cammina = distanza<1 ? Math.min(1,distanza/Math.max(.001,dt*3)) : 0;
-      moto += (cammina-moto)*Math.min(1,dt*9);
-      faseMani += dt*8*moto;
-      mano.position.set(.01*moto*Math.sin(faseMani), -.115*(1-kx)+.003*Math.sin(t*2)+.008*moto*Math.sin(faseMani*2), -.39*(1-kx));
-      PIS.g.position.x = .23*kx;
-      if (arm.spadaT >= 1) spadaBase.position.x = -.3*kx;
-      if (arm.spadaT < 1) {
-        arm.spadaT = Math.min(1, arm.spadaT + dt / 0.42);
-        const k = arm.spadaT, a = k < 0.4 ? THREE.MathUtils.smootherstep(k / 0.4, 0, 1) : 1 - THREE.MathUtils.smoothstep((k - 0.4) / 0.6, 0, 1);
-        spadaBase.position.set((-0.3 + 0.46 * a) * kx, -0.3 + 0.12 * Math.sin(a * Math.PI), -0.44 - 0.08 * a);
-        SPA.rotation.set(-0.95 - 0.35 * a, 0.2 * a, -0.32 - 1.5 * a);
-      }
-      PIS.guanto.userData.segui(ctx.camera);
-      SPA.userData.guanto.userData.segui(ctx.camera);
-      // ---- le tele in volo ----
-      let vicina = 99;
-      for (let i = tele.length - 1; i >= 0; i--) {
-        const w = tele[i];
-        if (w.morta) {
-          // tagliata: si strappa, si accartoccia, sparisce
-          w.k += dt / 0.35; w.m.scale.x *= 1 + dt * 3; w.m.scale.y *= 1 - dt * 2.5; w.m.rotation.z += dt * 8; w.m.material.opacity = Math.max(0, 1 - w.k);
-          w.m.position.y -= dt * 1.5;
-          if (w.k >= 1) { g.remove(w.m); w.m.material.dispose(); w.m.geometry.dispose(); tele.splice(i, 1); }
-          continue;
-        }
-        const meta = new THREE.Vector3(px, py - 0.08, pz), v = meta.sub(w.m.position), d = v.length();
-        if (d < 0.25) { g.remove(w.m); w.m.material.dispose(); w.m.geometry.dispose(); tele.splice(i, 1); intrappola(); continue; }
-        const passo2 = Math.min(d, w.v * dt); w.m.position.addScaledVector(v.normalize(), passo2); w.fatto += passo2;
-        if(w.m.position.y<1.95 && !percorso.libero(w.m.position.x-CX,w.m.position.z,.03)){w.morta=true;continue;}
-        w.m.lookAt(ctx.camera.position); w.m.rotateZ(w.giro * t);
-        w.m.scale.setScalar(0.25 + Math.min(1, w.fatto / 3.5) * 0.85);
-        vicina = Math.min(vicina, d);
-      }
-      // il cerchio del tempo: si stringe sul bersaglio; quando è verde, è il momento
-      if (vicina < 10 && !arm.trap) {
-        const ora = vicina > 0.2 && vicina < 2.7, dim = 46 + Math.max(0, vicina - 2.7) * 34;
-        anello.style.display = bersaglio.style.display = 'block';
-        anello.style.width = anello.style.height = dim + 'px'; anello.style.margin = `${-dim / 2}px 0 0 ${-dim / 2}px`;
-        anello.style.borderColor = ora ? 'rgba(90,255,140,.95)' : 'rgba(255,255,255,.75)'; anello.style.background = ora ? 'rgba(90,255,140,.18)' : 'none';
-      } else anello.style.display = bersaglio.style.display = 'none';
-
-      // ---- i ragni: sul pavimento o sui muri ----
-      ragniC.forEach(q => {
-        if (q.preda && q.preda.morta) { if ((q.torna -= dt) > 0) return; q.preda.morta = 0; q.s.g.visible = true; if (q.sup !== null) stacca(q); q.s.g.position.set(q.casa[0], 0, q.casa[1]); q.stato = 'vaga'; q.meta = null; q.ferma = 0; q.calmo = 3; }   // ucciso: dopo un po' ne arriva un altro
-        const c = centroRagno(q), dx = px - c.x, dz = pz - c.z, dh = Math.hypot(dx, dz), d3 = c.distanceTo(camL);
-        const versoMe = Math.atan2(dx, dz);
-        if (q.calmo > 0) q.calmo -= dt;
-        if (q.bagnato > 0) q.bagnato -= dt;
-        let vede;
-        if (q.sup === null) { let ang = versoMe - q.dir; while (ang > Math.PI) ang -= 2 * Math.PI; while (ang < -Math.PI) ang += 2 * Math.PI; vede = (dh < 13 && Math.abs(ang) < 0.65) || dh < 4; }
-        else vede = d3 < 9;
-        if (arm.trap && d3 < 16) vede = true;   // intrappolato: arrivano tutti
-        if(q.calmo>0 || ((vede||q.stato==='caccia')&&!percorso.linea(px-CX,pz,c.x-CX,c.z))) {
-          vede=false;q.ferma=0;
-          if(q.stato==='caccia'){q.stato='vaga';q.meta=null;}
-        }
-        // sputa la tela (fermo un attimo, poi parte)
-        if (q.ferma > 0) { q.ferma -= dt; q.s.update(dt, 0, t); if (q.ferma <= 0) spara(q, c); return; }
-        if (q.stato === 'caccia') {
-          q.tela -= dt;
-          if (q.tela <= 0 && d3 > 3.5 && d3 < 20 && !arm.trap && tele.filter(w => !w.morta).length < 2) { q.ferma = 0.4; q.tela = Math.max(2.6, 6 - livello * 0.25) + Math.random() * 3; if (q.sup === null) q.s.g.rotation.x = -0.3; return; }
-          if (q.sup === null) q.s.g.rotation.x = 0;
-        }
-        if (q.stato === 'paura') {
-          q.paura -= dt;
-          if (q.sup === null) { q.dir = gira(q.dir, versoMe + Math.PI, dt * 8); passo(q, q.vel * 1.25, dt, t); }
-          else sulMuro(q, q.u, H - 1.4, q.vel * 1.1);
-          if (q.paura <= 0) { q.stato = 'vaga'; q.calmo = 2.5; q.meta = null; }
-          return;
-        }
-        if (q.stato === 'vaga') {
-          if (vede) { q.stato = 'allerta'; q.allerta = 0.6; return; }
-          if (q.pausa > 0) { q.pausa -= dt; q.s.update(dt, 0, t); return; }
-          if (q.sup === null) {
-            if (!q.meta) {
-              // a volte va verso un muro, per salirci
-              if (Math.random() < 0.45) { const w = Math.floor(Math.random() * 4), Lm = MW[w].L - 2.5, u = (Math.random() - 0.5) * 2 * Lm, fx = MW[w].b[0] + MW[w].n[0] * 1 + MW[w].t[0] * u + CX, fz = MW[w].b[2] + MW[w].n[2] * 1 + MW[w].t[2] * u; if (liberoCasa(fx, fz, 0.2)) q.meta = { x: fx, z: fz, muro: w, u }; }
-              if (!q.meta) for (let i = 0; i < 10; i++) { const mx = CX + (Math.random() - 0.5) * (W - 4), mz = (Math.random() - 0.5) * (D - 4); if (liberoCasa(mx, mz, 0.6)) { q.meta = { x: mx, z: mz }; break; } }
-              if (!q.meta) { q.pausa = 1; return; }
-            }
-            const ddx = q.meta.x - c.x, ddz = q.meta.z - c.z, dd = Math.hypot(ddx, ddz);
-            if (dd < 0.5) { if (q.meta.muro != null) { attacca(q, q.meta.muro, q.meta.u); q.meta = null; } else { q.meta = null; q.pausa = 1 + Math.random() * 3; } return; }
-            q.dir = gira(q.dir, Math.atan2(ddx, ddz), dt * 3); passo(q, 0.9, dt, t);
-          } else {
-            if (!q.meta) q.meta = Math.random() < 0.3 ? { u: q.u, v: 0, giu: true } : { u: THREE.MathUtils.clamp(q.u + (Math.random() - 0.5) * 10, -MW[q.sup].L + 1.5, MW[q.sup].L - 1.5), v: 1.5 + Math.random() * (H - 4) };
-            if (sulMuro(q, q.meta.u, q.meta.v, 1.0)) { const giu = q.meta.giu; q.meta = null; if (giu) stacca(q); q.pausa = giu ? 0.4 : 1 + Math.random() * 3; }
-          }
-        } else if (q.stato === 'allerta') {
-          q.allerta -= dt; q.s.update(dt, 0.2, t);
-          if (q.sup === null) { q.dir = gira(q.dir, versoMe, dt * 6); q.s.dir.rotation.y = q.dir; q.s.g.rotation.x = -0.25; }   // si alza sulle zampe di dietro
-          if (q.allerta <= 0) { q.stato = 'caccia'; if (q.sup === null) q.s.g.rotation.x = 0; }
-        } else {   // caccia
-          if (q.sup === null) {
-            q.dir = gira(q.dir, versoMe, dt * 4); passo(q, q.vel, dt, t);
-            if (dh < 0.85 + q.s.s * 1.5 && !passaggio && tregua<=0 && inCasa) {
-              if (!scudo) preso();
-              else {
-                scudo=false; tregua=3; libera(); pulisciTele();
-                ragniC.forEach(a=>{a.stato='paura'; a.paura=3; a.ferma=0;});
-                say('Il filo si è spezzato · corri alla tana');
-              }
-            }
-          } else {
-            // scende dal muro dritto verso di te
-            const w = MW[q.sup], up = (px - CX - w.b[0]) * w.t[0] + (pz - w.b[2]) * w.t[2];
-            if (sulMuro(q, THREE.MathUtils.clamp(up, -w.L + 1, w.L - 1), 0, q.vel) || q.v < 0.15) stacca(q);
-          }
-          if (d3 > 20) { q.perso += dt; if (q.perso > 2.5) { q.stato = 'vaga'; q.perso = 0; q.meta = null; } } else q.perso = 0;
-        }
-      });
-      function gira(a, b, k) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + THREE.MathUtils.clamp(d, -k, k); }
-      function passo(q, v, dt2, t2) {
-        const p3 = q.s.g.position, nx = p3.x + Math.sin(q.dir) * v * dt2, nz = p3.z + Math.cos(q.dir) * v * dt2;
-        if (liberoCasa(nx + CX, nz, 0.5)) { p3.x = nx; p3.z = nz; }
-        else if (liberoCasa(nx + CX, p3.z, 0.5)) p3.x = nx;
-        else if (liberoCasa(p3.x + CX, nz, 0.5)) p3.z = nz;
-        else { q.dir += 1.2; q.meta = null; }
-        q.s.dir.rotation.y = q.dir; q.s.update(dt2, Math.min(1.6, v / 1.2), t2);
-      }
-      // sul muro: u lungo il muro, v in altezza; la "direzione" ruota attorno alla normale
-      function sulMuro(q, tu, tv, v) {
-        const du = tu - q.u, dv = tv - q.v, d = Math.hypot(du, dv);
-        if (d < 0.25) { q.s.update(dt, 0, t); return true; }
-        q.dir = gira(q.dir, Math.atan2(du, -dv), dt * 5);
-        const st2 = Math.min(d, v * dt), Lm = MW[q.sup].L - 0.8;
-        q.u = THREE.MathUtils.clamp(q.u + Math.sin(q.dir) * st2, -Lm, Lm); q.v = THREE.MathUtils.clamp(q.v - Math.cos(q.dir) * st2, 0, H - 1.2);
-        mettiSulMuro(q); q.s.update(dt, Math.min(1.6, v / 1.2), t);
-        return false;
+      if (vicina < 10 && !arm.trap && !ar) { const ora = vicina > 0.2 && vicina < 2.7, dim = 46 + Math.max(0, vicina - 2.7) * 34; anello.style.display = 'block'; anello.style.width = anello.style.height = dim + 'px'; anello.style.margin = `${-dim / 2}px 0 0 ${-dim / 2}px`; anello.style.borderColor = ora ? 'rgba(110,255,150,.95)' : 'rgba(239,232,214,.7)'; } else anello.style.display = 'none';
+      ronzio(O.ascolta().ronzio, t);
+      // ---- quello che si legge ----
+      if ((hudT -= dt) < 0) {
+        hudT = .12; acF.firstElementChild.style.transform = `scaleX(${arm.acqua.toFixed(2)})`; acF.style.display = ar ? 'none' : ''; const c = O.capo; caF.classList.toggle('si', !!c); if (c) { caF.firstElementChild.textContent = { madre: 'la madre', centopiedi: 'il centopiedi', criceto: c.fase ? 'il criceto' : 'la palla del criceto', gatto: 'il gatto' }[c.tipo] || ''; caF.querySelector('i').style.transform = `scaleX(${Math.max(0, c.vita / c.max).toFixed(3)})`; }
+        let s; if (arm.trap) s = `<b>la tela</b> · ancora ${arm.trap.t.toFixed(1)}`; else if (aperta) { const [vx, vz] = percorso.direzione(lx, lz), a = Math.atan2(-(vx - lx), -(vz - lz)) - ctx.viaggio.st.yaw, f = Math.cos(a) < -.6 ? '↓' : Math.abs(Math.sin(a)) < .3 ? '↑' : Math.sin(a) > 0 ? '←' : '→'; s = `<b>${f} la tana</b> · ${Math.round(Math.hypot(percorso.tx - lx, -hd - lz))} passi`; } else s = O.onda ? `stanza ${livello} · ondata ${O.onda} di ${O.onde} · <b>${O.restano}</b>` : `stanza ${livello} · ascolta…`; if (stF._t !== s) { stF._t = s; stF.innerHTML = s; }
       }
     }
   };
-  function centroRagno(q) {
-    const p = q.s.g.position, s = q.s.s * 1.05;
-    if (q.sup === null) return new THREE.Vector3(p.x + CX, s, p.z);
-    const w = MW[q.sup]; return new THREE.Vector3(p.x + CX + w.n[0] * s, p.y, p.z + w.n[2] * s);
-  }
-  function mettiSulMuro(q) {
-    const w = MW[q.sup];
-    q.s.g.position.set(w.b[0] + w.n[0] * 0.03 + w.t[0] * q.u, q.v, w.b[2] + w.n[2] * 0.03 + w.t[2] * q.u);
-    q.s.g.rotation.set(Math.PI / 2, w.ry, 0, 'YXZ'); q.s.dir.rotation.y = q.dir;
-  }
-  function attacca(q, w, u) { q.sup = w; q.u = u; q.v = 0.05; q.dir = Math.PI; mettiSulMuro(q); }
-  function stacca(q) {
-    const w = MW[q.sup];
-    q.s.g.rotation.set(0, 0, 0, 'XYZ'); q.s.g.position.set(w.b[0] + w.n[0] * 1 + w.t[0] * q.u, 0, w.b[2] + w.n[2] * 1 + w.t[2] * q.u);
-    q.dir = Math.atan2(w.n[0], w.n[2]); q.s.dir.rotation.y = q.dir; q.sup = null;
-  }
-  let tProva = 0;
-  window.__stanze.avanza = (sec) => { for (let i = 0; i < sec * 20; i++) { tProva += 0.05; obj.update(tProva, 0.05, ctx.camera); } };
   return obj;
 }

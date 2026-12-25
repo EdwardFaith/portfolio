@@ -242,7 +242,7 @@ export function creaMenu(ctx, D) {
     else h += '<h3>le armi</h3>' + tasti([['1 – 9 / X', 'prendere un\'arma: in tutto il museo puoi sparare a tutto'], ['X', 'riporla']]);
     if (z === 'fuori') h += '<h3>il mondo fuori</h3>' + tasti([['Spazio', 'saltare · due volte: più in alto · contro un bordo: ci si tira su'], ['Q', 'scatto: mentre scatti non ti colpiscono'], ['E', 'il gancio, quando guardi un aggancio azzurro'], ['F', 'ripetitori, casse, negozio, porte'], ['B', 'mettere una torretta'], ['M', 'la mappa: da lì torni nei posti che hai liberato']]);
     if (z === 'gioco2') h += '<h3>lucidus</h3>' + tasti([['Shift', 'correre'], ['Spazio', 'saltare, anche due volte · salire'], ['Q', 'lo scatto'], ['E', 'aprire le casse'], ['F', 'il negozio dell\'uomo lanterna'], ['B', 'costruire'], ['V', 'mettere'], ['M', 'la mappa'], ['T', 'la torcia']]);
-    if (z === 'gioco1') h += '<h3>il fanciullo</h3>' + tasti([['clic / Spazio', 'l\'acqua · il fendente, quando l\'arma è riposta']]);
+    if (z === 'gioco1') h += '<h3>il fanciullo</h3>' + tasti([['X', 'riporre l\'arma: in mano restano l\'acqua e l\'ago'], ['clic', 'l\'acqua: spinge via, tiene lontano il gatto'], ['tasto destro / Spazio', 'l\'ago: taglia chi è vicino, e le tele in volo']]);
     return h;
   }
   function opzioni() {

@@ -251,7 +251,7 @@ export function creaComandi(ctx, D) {
   const via_ = () => !!(ctx.ovunque && ctx.ovunque.riposta), ripB = $('.rip'); ripB.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (ctx.pausa) return; vibra(8); ctx.ovunque && ctx.ovunque.via(); });
   let schT = null, schGiu = null, firma = '';
   const mie = () => { const a = A(); return a ? (a.NOMI || Object.keys(a.armi)).filter(n => a.armi[n] && a.armi[n].presa) : []; };
-  function apriElenco() { const a = A(); elenco.innerHTML = mie().map(n => `<button type="button" data-a="${n}" class="${n === a.arma ? 'sel' : ''}">${SAGOME[n] || ''}${n}</button>`).join(''); elenco.hidden = false; vibra(10); }
+  function apriElenco() { const a = A(); elenco.innerHTML = mie().map(n => `<button type="button" data-a="${n}" class="${n === a.arma ? 'sel' : ''}">${SAGOME[n] || ''}${a.detto ? a.detto(n) : n}</button>`).join(''); elenco.hidden = false; vibra(10); }
   const sotto = e => { const b = document.elementFromPoint(e.clientX, e.clientY); return b && b.closest && b.closest('#cmd .el button'); };
   sch.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (ctx.pausa) return; if (via_()) { vibra(8); ctx.ovunque.prendi(); return; } schGiu = e.pointerId; try { sch.setPointerCapture(e.pointerId); } catch (er) { } sch.classList.add('giu'); if (!elenco.hidden) return; schT = setTimeout(() => { schT = null; if (mie().length > 1) apriElenco(); }, LUNGO); });
   sch.addEventListener('pointermove', e => { if (schGiu !== e.pointerId || elenco.hidden) return; const b = sotto(e); if (b) elenco.querySelectorAll('button').forEach(q => q.classList.toggle('sel', q === b)); });

@@ -889,6 +889,29 @@ sul telefono. Cambiano solo i numeri: `confini`, `marcia` (nei corridoi si va pi
 - I nemici vanno il 35% più svelti di prima, perché adesso corri anche tu.
 - Chi aveva comprato lo sblocco della pistola si ritrova la katana.
 
+### Il fanciullo: la casa vista da un omino alto un dito
+
+`kaoss3d/gioco1.js` è il gioco, `kaoss3d/stanze/` quello che ci sta dentro. Niente modelli scaricati, niente foto.
+
+- **Il fanciullo** (la stanza diroccata sul mare): ti parla lui quando ti avvicini. Se gli spari non si fa niente: sfuma,
+  si ricompone e risponde («non mi sembra il caso»). Tutto quello che dice sta in `stanze/frasi.js` e dipende da cosa è
+  successo: chi ti ha preso, quante stanze hai fatto, che arma hai, che ora è.
+- **Le stanze** (`stanze/casa.js`): camera, cucina, salotto, bagno, ogni volta con le cose in altri posti. `materia()`
+  sono i materiali fatti di calcolo (legno, carta da parati strappata, stoffa, ceramica, latta…).
+- **Le ondate** (`stanze/ondate.js`): tre a stanza; finché si muove qualcosa la tana in fondo è chiusa da una tela, poi
+  brucia. Ragni che calano dal filo, ragni sui muri che sputano la tela, blatte, pulci, mosche; ogni cinque stanze il giro
+  dei grossi: centopiedi (2), criceto nella palla (3), la madre (4), il gatto (5). Vite e numeri in cima al file.
+- **Le bestie** (`stanze/corpi.js`, `stanze/animali.js`): forme scolpite da `stanze/scolpisci.mjs` in `stanze/bestie.bin`
+  (830 KB); peli, zampe che cercano dove appoggiarsi, si smontano a pezzi. Il gatto ha gli occhi neri, con la finestra
+  riflessa dentro.
+- **Le armi** (`stanze/armi-casa.js`): le stesse del museo, ma di latta, matite, elastici e bachelite, con un altro nome
+  (la molletta, la doppia matita, la cucitrice). Si parte con una; a ogni stanza finita cadono due scatole di fiammiferi e
+  se ne prende una: un'arma (che resta anche nel museo) o un aiuto. Riposta l'arma restano **l'acqua** (spinge via, il
+  gatto la odia) e **l'ago** (taglia chi è vicino e le tele in volo).
+- **La vita** sono cinque bottoni rossi. Le gocce azzurre lungo le briciole riempiono l'acqua; tre danno il ditale, che
+  para un colpo.
+- Per provare dalla console: `__stanze` (`salta()`, `apri()`, `O.nasci('gatto')`, `avanza(secondi)`).
+
 ### Le mani sulla pistola (e sul revolver)
 
 Le altre armi hanno le mani di `kaoss3d/guanto.js` (dita costruite attorno al manico). Pistola e revolver ne hanno due
@@ -921,7 +944,7 @@ palazzi, luce, strada bagnata col riflesso), con `creaLuce(hi, { orrore: 1 })` (
   `node kaoss3d/piazza/scolpisci.mjs <modulo meshoptimizer> [coniglio,abitante,colosso,ragno]`.
 - **Il peso**: ~235 mila triangoli sul telefono, ~500 mila sul computer; ogni specie è un disegno solo e la copia fitta
   si usa solo per chi ti sta vicino (solo sul computer).
-- `kaoss3d/corridoio.js` (l'atrio ancora prima) resta solo perché cucina e gioco1 usano `muroCurato`.
+- `kaoss3d/corridoio.js` (l'atrio ancora prima) resta solo perché la cucina usa `muroCurato`.
 
 ### L'atrio di prima (corridoio.js)
 

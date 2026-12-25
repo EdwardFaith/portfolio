@@ -19,6 +19,7 @@ Spostato l'11/5/2026, quando il bere è diventato una discoteca
 | `ELENCO.txt` | inventario del 30/10/2026 con pesi e conteggi. Fermo a quando `museo/` aveva 14 file (adesso sono 30): mentiva. |
 | `update_scene_satan.js` | script Node usa-e-getta che ha riscritto la scena della sedia di Satan dentro `museo/scene.js`. Ha già fatto il suo lavoro; nessuno lo carica. |
 | `lucidus_red_man.jpg` | copia doppia della foto dell'uomo rosso. Quella buona, e quella che il sito carica, è `../immagini/lucidus_red_man.jpg`. |
+| `fanciullo-vecchio/` | il fanciullo di prima: la casa disegnata col filo d'oro dove si scappava dai ragni di stanza in stanza (`gioco1.js` intero e `filo-oro.js`, il teatrino con le lucine). Ora è a ondate, con le armi: `kaoss3d/gioco1.js` + `kaoss3d/stanze/`. |
 
 ## cosa NON è qui, e resta dov'è
 

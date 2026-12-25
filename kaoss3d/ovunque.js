@@ -89,7 +89,7 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
     A.suono('carne', gente ? 1 : .7);
   }
   function colpisci(m, pW, d, forza) {
-    const b = m.userData.nem; if (!b || b.morta || b.c && b.c.morto) return; const p = w.copy(pW).clone(); G.worldToLocal(p); if (b.spezza) { E.emetti(p, v.set(0, .4, 0), 22, 2.2, [[.9, .9, .86], [.7, .7, .68]], 1); b.spezza(); return; } const S = SANGUE[b.sangue] || SANGUE.ROSSO;
+    const b = m.userData.nem; if (!b || b.morta || b.c && b.c.morto) return; const p = w.copy(pW).clone(); G.worldToLocal(p); if (b.colpito) { b.colpito(p, d, forza); return; } if (b.spezza) { E.emetti(p, v.set(0, .4, 0), 22, 2.2, [[.9, .9, .86], [.7, .7, .68]], 1); b.spezza(); return; } const S = SANGUE[b.sangue] || SANGUE.ROSSO;
     E.emetti(p, v.set(-d.x * .5, .5, -d.z * .5), 14, 2, S, 1); b.danno += forza;
     if (b.occhio) { b.occhio.ahi(); if (Math.random() < .5) E.emetti(p, v.set(0, 1, 0), 40, 5, S, .7); return; }
     if (b.c) b.c.male = 2; b.ahi && b.ahi(); if (b.danno >= b.vita * .55) muori(b, p, d, forza);
@@ -112,14 +112,14 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
   const scena = {
     pace: true, get g() { return G; }, get effetti() { return E; }, get ostacoli() { return ostacoli(); }, bersagli, colpisci, impatto, prese: [],
     pavimento: tmp => { buchi.metti(tmp, v.set(0, 1, 0).clone(), .16); E.emetti(tmp, v.set(0, 1, 0), 12, 1.6, COLORI.POLVERE, 1); return true; },
-    esplosione(p, R) { for (const m of [...bersagli()]) { const b = m.userData.nem, l = G.worldToLocal(m.position.clone()), d = l.distanceTo(p); if (d < R + .4 && !b.occhio) { if (b.spezza) { b.spezza(); continue; } const dir = l.clone().sub(p).normalize(); if (b.vita < 100 && !(b.morta || b.c && b.c.morto)) muori(b, l, dir, 3); } } buchi.metti(p, v.set(0, 1, 0).clone(), 1.5); },
+    esplosione(p, R) { for (const m of [...bersagli()]) { const b = m.userData.nem, l = G.worldToLocal(m.position.clone()), d = l.distanceTo(p); if (d < R + .4 && !b.occhio) { if (b.spezza) { b.spezza(); continue; } if (b.colpito) { b.colpito(l, l.clone().sub(p).setY(0).normalize(), 7 * (1 - d / (R + 1))); continue; } const dir = l.clone().sub(p).normalize(); if (b.vita < 100 && !(b.morta || b.c && b.c.morto)) muori(b, l, dir, 3); } } buchi.metti(p, v.set(0, 1, 0).clone(), 1.5); },
     sparo() { ctx.spari = (ctx.spari || 0) + 1; st && st.spavento && st.spavento(); }, usa: () => usa(puntata()), morte() { }, rinasci() { }
   };
   // il clic usa la cosa davanti se e' vicina e non e' una bestia
   const usa = p => !!(p && p.it && camera.position.distanceTo(p.punto) < 3.4 && !BESTIE.some(b => b.qui && !b.morta && dentro(p.it.mesh, b.g)));
 
   /* ---- prendere e rimettere via ---- */
-  function vesti() { if (!env) env = riflessiArma(renderer, true); const l = camera.getObjectByName('lente dell\'arma'); l && l.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial && m.envMap !== env) { m.envMap = env; m.envMapIntensity = .85; m.needsUpdate = true; } }); return l; }
+  function vesti() { if (st && st.pelleArmi) st.pelleArmi(true, camera.getObjectByName('lente dell\'arma'), A); if (!env) env = riflessiArma(renderer, true); const l = camera.getObjectByName('lente dell\'arma'); l && l.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial && m.envMap !== env) { m.envMap = env; m.envMapIntensity = .85; m.needsUpdate = true; } }); return l; }
   let chiedo = 0;
   const inGioco = () => (z === 'fuori' || z === 'gioco2') && (A || (A = ctx.__armeria)) && A.visibile;   // dentro un gioco: l'arma e' la sua, si ripone e si riprende e basta
   async function prendi(nome) {
@@ -130,13 +130,13 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
   }
   function via() { if (inGioco()) { A.riponi(true); segna(); return; } chiedo++; fuoriArma = false; setTimeout(segna, 0); if (A) { A.mostra(false); A.suono('carrello', .5); } }
   /* l'arsenale del museo: quello che hai vinto, sempre carico. Quello dei giochi si mette da parte e torna uguale */
-  let mio = null;
+  let mio = null; const mia = k => st && st.arsenale ? st.arsenale(k) : tua(k);   // nel fanciullo le armi si trovano partita per partita
   function monta() {
-    prima = { armi: JSON.parse(JSON.stringify(A.armi)), arma: A.arma }; for (const k in A.armi) { const s = A.armi[k]; s.presa = tua(k); delete s.scorta; if (s.max) s.colpi = s.max; }
+    prima = { armi: JSON.parse(JSON.stringify(A.armi)), arma: A.arma }; for (const k in A.armi) { const s = A.armi[k]; s.presa = mia(k); delete s.scorta; if (s.max) s.colpi = s.max; }
     A.arma = mio && A.armi[mio] && A.armi[mio].presa ? mio : null; A.stanza = scena; A.morto = 0; A.vita = 100; raduna(); listaT = -9;
   }
   function smonta() {
-    if (!A || A.stanza !== scena) return; mio = A.arma; A.mostra(false); A.stanza = null; if (prima) { for (const k in prima.armi) A.armi[k] = prima.armi[k]; A.arma = null; if (prima.arma && A.armi[prima.arma].presa) A.impugna(prima.arma); prima = null; } buchi.pulisci(); crepe.pulisci(); G.visible = false;
+    if (!A || A.stanza !== scena) return; if (st && st.pelleArmi) st.pelleArmi(false, camera.getObjectByName('lente dell\'arma'), A); if (!(st && st.arsenale)) mio = A.arma; A.mostra(false); A.stanza = null; if (prima) { for (const k in prima.armi) A.armi[k] = prima.armi[k]; A.arma = null; if (prima.arma && A.armi[prima.arma].presa) A.impugna(prima.arma); prima = null; } buchi.pulisci(); crepe.pulisci(); G.visible = false;
   }
 
   /* un cartello piccolo, la prima volta: come si prende l'arma */
@@ -150,11 +150,13 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
   }
   const NUM = { Digit1: 'fucile', Digit2: 'pistola', Digit3: 'katana', Digit4: 'revolver', Digit5: 'piccone', Digit6: 'mitra', Digit7: 'carabina', Digit8: 'mazza', Digit9: 'lanciagranate', Digit0: 1 };
   const scrive = e => /INPUT|TEXTAREA|SELECT/.test(e.target && e.target.tagName) || e.target && e.target.isContentEditable, puo = () => attivo && ctx.viaggio.st.enabled && !ctx.pausa;
-  addEventListener('keydown', e => { if (e.repeat || scrive(e)) return; if (e.code === 'KeyX' && inGioco() && ctx.viaggio.st.enabled && !ctx.pausa) return A.riposta ? prendi() : via(); if (!puo()) return; if (e.code === 'KeyX') return fuoriArma ? via() : prendi(); const n = NUM[e.code]; if (n && !fuoriArma) { if (n === 1) { const S = ['balestra', 'lanciafiamme', 'occhio'].filter(tua); if (S.length) prendi(S[0]); } else if (tua(n)) prendi(n); } });
+  addEventListener('keydown', e => { if (e.repeat || scrive(e)) return; if (e.code === 'KeyX' && inGioco() && ctx.viaggio.st.enabled && !ctx.pausa) return A.riposta ? prendi() : via(); if (!puo()) return; if (e.code === 'KeyX') return fuoriArma ? via() : prendi(); const n = NUM[e.code]; if (n && !fuoriArma) { if (n === 1) { const S = ['balestra', 'lanciafiamme', 'occhio'].filter(mia); if (S.length) prendi(S[0]); } else if (mia(n)) prendi(n); } });
   addEventListener('wheel', () => { if (!fuoriArma && puo() && document.pointerLockElement) prendi(); }, { passive: true });
 
   return {
     get attivo() { return attivo; }, get riposta() { return inGioco() ? !!A.riposta : attivo && !fuoriArma; }, get armato() { return fuoriArma; }, get scena() { return scena; }, get fantasmi() { return fantasmi; }, prendi, via,
+    /* le armi che si possono usare sono cambiate (nel fanciullo se ne vincono): si rivede l'elenco, e se serve se ne prende una */
+    rivedi(nome) { if (!attivo) return; if (A && A.stanza === scena) for (const k in A.armi) { const s = A.armi[k], c = mia(k); if (c && !s.presa && s.max) s.colpi = s.max; s.presa = c; } if (A && A.arma && !A.armi[A.arma].presa) A.arma = null; if (nome) prendi(nome); else if (fuoriArma && !A.arma) via(); },
     /* col mirino su una bestia, armati, il clic spara e basta */
     zittisci: p => fuoriArma && attivo && !usa(p),
     esci() { if (attivo) { smonta(); if (A) camera.add(A.luce); } attivo = false; },
