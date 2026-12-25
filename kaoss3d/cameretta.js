@@ -567,10 +567,10 @@ export async function buildCameretta(scene, ctx, opt = {}) {
 
   /* ---------------- la porta per tornare nel corridoio ---------------- */
   const porta = portaLive('ATRIO');
-  // lontana dalla pila di televisori: l'anta socchiusa non ci sbatte
+  // lontana dalla pila di televisori
   porta.position.set(-1.0, 0, Z1 - 0.02); porta.rotation.y = Math.PI; g.add(porta);
-  const nPorta = { id: 'porta', label: 'la porta', view: view(at(-1.0, 1.6, Z1 - 1.4), at(-1.0, 1.3, Z1)) }; nodes.push(nPorta);
-  porta.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · torna nell\'atrio', view: nPorta.view, action: () => ctx.alCorridoio && ctx.alCorridoio('cosmo') }); });
+  const nPorta = { id: 'porta', label: 'la porta', porta: true, view: view(at(-1.0, 1.6, Z1 - 1.4), at(-1.0, 1.3, Z1)) }; nodes.push(nPorta);
+  porta.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · torna nell\'atrio', porta: true, view: nPorta.view, action: () => ctx.alCorridoio && ctx.alCorridoio('cosmo') }); });
   const nFinestra = { id: 'finestra', label: 'la finestra', view: view(at(1.2, 1.6, Z0 + 0.9), at(1.5, 2.0, Z0 - 5)) }; nodes.push(nFinestra);
 
   const entry = view(at(-1.0, 1.6, Z1 - 1.1), at(0.6, 1.5, Z0));

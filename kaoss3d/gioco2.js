@@ -1729,9 +1729,9 @@ export async function buildGioco2(scene, ctx) {
   const dispC = tela(128, 48), dispF = dispC.getContext('2d'); dispF.fillStyle = '#100404'; dispF.fillRect(0, 0, 128, 48); dispF.fillStyle = '#ff2a1a'; dispF.font = 'bold 34px monospace'; dispF.textAlign = 'center'; dispF.fillText('∞', 64, 36);
   const disp = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.11), new THREE.MeshBasicMaterial({ map: texDi(dispC), toneMapped: false })); disp.position.set(0, 2.55, MZ - T / 2 - 0.1); disp.rotation.y = Math.PI; g.add(disp);
   const emergenza = new THREE.PointLight(0xff2210, 2.2, 6, 1.5); emergenza.position.set(0, 2.7, MZ - 0.6); g.add(emergenza);
-  const nAsc = { id: 'ascensore', label: 'l\'ascensore', view: view(at(0, 1.6, MZ - 1.6), at(0, 1.3, MZ)) }; nodes.push(nAsc);
+  const nAsc = { id: 'ascensore', label: 'l\'ascensore', porta: true, view: view(at(0, 1.6, MZ - 1.6), at(0, 1.3, MZ)) }; nodes.push(nAsc);
   const torna = () => { say('l\'ascensore. si torna indietro'); if (ctx.esciDalGioco) ctx.esciDalGioco('lift'); else ctx.entra && ctx.entra('lift'); };
-  anteA.forEach(a => { ostacoli.push(a); interact.push({ mesh: a, label: 'l\'ascensore · torna indietro (finisce la partita)', view: null, action: torna }); });
+  anteA.forEach(a => { ostacoli.push(a); interact.push({ mesh: a, label: 'l\'ascensore · torna indietro (finisce la partita)', porta: true, view: null, action: torna }); });
   hub.col.push({ x: 0, z: MZ - 0.2, w: 2, d: 0.3 });
 
   // L'UOMO LANTERNA: il commesso del supermercato, col grembiule della Lucidus; al posto della testa una lanterna con la fiamma verde

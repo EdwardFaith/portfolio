@@ -204,7 +204,7 @@ export async function buildLive3D(scene, ctx) {
   const ritorno = portaRadio('SALA');
   ritorno.position.set(4.6, 0, Z1 - 0.02); ritorno.rotation.y = Math.PI; g.add(ritorno);
   const torna = () => ctx.salire && ctx.salire();
-  ritorno.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · torna nella sala', view: nUscita.view, action: torna }); });
+  ritorno.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · torna nella sala', porta: true, view: nUscita.view, action: torna }); });
 
   /* ---- le scritte a spruzzo, sopra il ferro ---- */
   const nome = panel(4.2, 0.9, hi ? 200 : 110, (c, w, h, ppm) => spray(c, 'RADIO KAOSS', w / 2, h * 0.72, 0.5 * ppm, '#c9221d', 81, { align: 'center', rot: -0.02, drips: 6 }));

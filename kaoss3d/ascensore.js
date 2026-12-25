@@ -77,7 +77,7 @@ export async function buildAscensore(scene, ctx) {
   const fuori = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 2.15), new THREE.MeshBasicMaterial({ map: toTex(hc), toneMapped: false })); fuori.position.set(0, 1.075, Z1 + 0.25); fuori.rotation.y = Math.PI; cabina.add(fuori);
   const telaio = new THREE.MeshStandardMaterial({ color: 0x3a3a3e, metalness: 0.6, roughness: 0.5 });
   piano(0.6, H, telaio, -0.95, H / 2, Z1, 0, Math.PI); piano(0.6, H, telaio, 0.95, H / 2, Z1, 0, Math.PI); piano(1.3, H - 2.15, telaio, 0, 2.15 + (H - 2.15) / 2, Z1, 0, Math.PI);
-  let apertura = 1, tOra = 0, aperteFinoA = 2.2, uscita = false;   // 1 = aperte. Arrivando si aprono, poi si richiudono: la porta si vede
+  let uscita = false;   // le porte sono sempre chiuse
   // accanto alle porte, il bottone della hall: acceso, si vede da lontano
   const hb = canvas(128, 256), hbf = hb.getContext('2d');
   hbf.fillStyle = '#1a1a1c'; hbf.fillRect(0, 0, 128, 256); hbf.fillStyle = '#9dff3a'; hbf.font = `bold 26px ${FONT}`; hbf.textAlign = 'center'; hbf.fillText('HALL', 64, 70); hbf.font = `bold 40px ${FONT}`; hbf.fillText('◄ ►', 64, 150); hbf.font = `16px ${FONT}`; hbf.fillStyle = '#d8d0c0'; hbf.fillText('apri', 64, 210);
@@ -194,17 +194,16 @@ export async function buildAscensore(scene, ctx) {
     removeEventListener('keydown', esc);
     if (voce && daStoria !== true && window.Storia) window.Storia.chiuso(voce);
     w.remove(); ctx.onWindowClose && ctx.onWindowClose();
-    aperteFinoA = tOra + 2.2; say('di nuovo nell\'ascensore');
+    say('di nuovo nell\'ascensore');
   }
-  // le porte riportano nella hall: si aprono, poi si esce
+  // le porte riportano nella hall: chiuse, si toccano e sei fuori
   const allaHall = () => {
     if (viaggio || uscita) return;
-    uscita = true; aperteFinoA = tOra + 3; say('le porte si aprono · la hall');
-    setTimeout(() => { uscita = false; ctx.allaHall ? ctx.allaHall() : ctx.entra && ctx.entra('codice'); }, apertura > 0.8 ? 150 : 900);
+    uscita = true; say('la hall'); ctx.allaHall ? ctx.allaHall() : ctx.entra && ctx.entra('codice'); setTimeout(() => { uscita = false; }, 600);
   };
-  ante.forEach(({ a }) => interact.push({ mesh: a, label: 'la porta · torna all\'hotel', view: null, action: allaHall }));
-  interact.push({ mesh: fuori, label: 'la hall · torna all\'hotel', view: null, action: allaHall });
-  interact.push({ mesh: bottoneHall, label: 'la porta · torna all\'hotel', view: null, action: allaHall });
+  ante.forEach(({ a }) => interact.push({ mesh: a, label: 'la porta · torna all\'hotel', porta: true, view: null, action: allaHall }));
+  interact.push({ mesh: fuori, label: 'la hall · torna all\'hotel', porta: true, view: null, action: allaHall });
+  interact.push({ mesh: bottoneHall, label: 'la porta · torna all\'hotel', porta: true, view: null, action: allaHall });
 
   const entry = view(at(0.35, 1.6, Z1 - 0.55), at(X0, 1.3, -0.6));
   const PIANI = ['V', 'IV', 'III', '-1', '-2', '-7', '-13', '-40', '-99', '∞'];
@@ -213,9 +212,8 @@ export async function buildAscensore(scene, ctx) {
     Y, group: g, interact, nodes, entry, colliders: [],
     benvenuto: 'l\'ascensore. ogni bottone è un gioco',
     bounds: { x0: X0 + 0.3, x1: X1 - 0.3, z0: Z0 + 0.3, z1: Z1 - 0.3 },
-    attiva(si) { consolePiani.hidden = !si; resetPiani(); if (si) aperteFinoA = tOra + 2.2; else chiudiGioco(); },
+    attiva(si) { consolePiani.hidden = !si; resetPiani(); if (!si) chiudiGioco(); },
     update(t, dt) {
-      tOra = t;
       if (!g.visible) return;
       // la plafoniera ronza e ogni tanto salta
       const k = (Math.sin(t * 13) > 0.85 && Math.sin(t * 0.5) > 0.3) || Math.random() < 0.01 ? 0.15 : 1;
@@ -223,20 +221,18 @@ export async function buildAscensore(scene, ctx) {
       if (viaggio) {
         if (viaggio.t0 == null) viaggio.t0 = t;   // il tempo vero: la corsa dura uguale anche su un telefono lento
         const vt = t - viaggio.t0;
-        barraPiani.style.transform = 'scaleX('+ Math.min(1,vt/4.6) +')';
+        barraPiani.style.transform = 'scaleX('+ Math.min(1,vt/1.5) +')';
         const testo = viaggio.gi.nome.toUpperCase()+' ↓ '+piano_;
         if (indicatore.textContent!==testo) indicatore.textContent=testo;
-        apertura = Math.max(0, 1 - vt / 0.9);                                      // le porte si chiudono
-        if (vt > 1.0 && vt < 4.4) { const peso = Math.sin(Math.PI*(vt-1)/3.4);
+        if (vt > .1 && vt < 1.4) { const peso = Math.sin(Math.PI*(vt-.1)/1.3);
           if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
             cabina.position.x = Math.sin(vt*13)*0.004*peso;
-            cabina.position.y = 0.028*Math.sin((vt-1)*Math.PI*2/3.4)*peso;
-          } piano_ = PIANI[Math.min(PIANI.length - 1, Math.floor((vt - 1.0) / 3.4 * PIANI.length))]; }
+            cabina.position.y = 0.028*Math.sin((vt-.1)*Math.PI*2/1.3)*peso;
+          } piano_ = PIANI[Math.min(PIANI.length - 1, Math.floor((vt - .1) / 1.3 * PIANI.length))]; }
         else cabina.position.set(0, 0, 0);
-        if (vt > 4.6 && !viaggio.via) { viaggio.via = true; piano_ = '∞'; if (viaggio.gi.url) apriGioco(viaggio.gi); else ctx.entra && ctx.entra(viaggio.gi.modulo); }
-        if (vt > 6.5) resetPiani();
-      } else { const vuole = t < aperteFinoA ? 1 : 0; apertura += Math.sign(vuole - apertura) * Math.min(Math.abs(vuole - apertura), dt * 1.2); }
-      ante.forEach(({ a, k }) => { a.position.x = k * (0.31 + apertura * 0.6); });
+        if (vt > 1.5 && !viaggio.via) { viaggio.via = true; piano_ = '∞'; if (viaggio.gi.url) apriGioco(viaggio.gi); else ctx.entra && ctx.entra(viaggio.gi.modulo); }
+        if (vt > 3.4) resetPiani();
+      }
       if ((fr++ & 3) === 0) disegnaDisplay(t);
     }
   };

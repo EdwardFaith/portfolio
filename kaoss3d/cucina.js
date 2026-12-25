@@ -9,7 +9,7 @@
    lavandino, dai pensili, dai muri — e per terra ci sono ossa e
    brandelli. Si esce da una porticina a misura tua, alla base del
    muro, come la tana di un topo.
-   Lo sportello aperto sotto il lavello è un ingresso: dentro il mobile
+   Lo sportello sotto il lavello è un ingresso (chiuso: si tocca e si entra): dentro il mobile
    c'è la tana del topo, a misura tua, e lì c'è "chi sono": il nome,
    la foto, la biografia, i biglietti coi link. Il topo ne è il custode.
    ========================================================= */
@@ -124,21 +124,21 @@ export async function buildCucina(scene, ctx, opt = {}) {
   const scuro = new THREE.MeshStandardMaterial({ color: 0x0b0a08, roughness: 0.9 });
   const D = 0.6 * S, HB = 0.88 * S;   // profondità e altezza dei mobili bassi
   const xa = X0, xb = 4.5;           // i mobili bassi corrono da xa a xb lungo il muro di fondo
-  const TX0 = -4.45, TX1 = -1.45;    // lo scomparto sotto il lavello, quello con lo sportello aperto: è vuoto, ci si entra
+  const TX0 = -4.45, TX1 = -1.45;    // lo scomparto sotto il lavello, quello con lo sportello della tana: è vuoto, ci si entra
   [[xa, TX0], [TX1, xb]].forEach(([a, b]) => {
     box(b - a, HB - 0.6, D - 0.3, lacca2, (a + b) / 2, (HB - 0.6) / 2 + 0.6, Z0 + (D - 0.3) / 2);   // il corpo
     box(b - a, 0.6, D - 0.9, pieno && scuro, (a + b) / 2, 0.3, Z0 + (D - 0.9) / 2);                           // lo zoccolo rientrato
     colliders.push({ x: (a + b) / 2, z: Z0 + D / 2, w: b - a, d: D + 0.4 });
   });
   box(xb - xa + 0.3, 0.25, D + 0.2, piano, (xa + xb) / 2, HB + 0.125, Z0 + (D + 0.2) / 2);          // il piano di lavoro
-  // le ante, con le maniglie; una pende aperta
+  // le ante, con le maniglie, tutte chiuse; una e' la porta della tana
   const ante = [];
   for (let x = xa + 0.1; x < xb - 2; x += 3.0) {
     const aperta = Math.abs(x - (xa + 9.1)) < 0.5;
     const cer = new THREE.Group(); cer.position.set(x, 0.75, Z0 + D - 0.28); g.add(cer);
     const a = new THREE.Mesh(new THREE.BoxGeometry(2.85, HB - 1.0, 0.12), lacca); a.position.set(1.425, (HB - 1.0) / 2, 0); a.castShadow = a.receiveShadow = true; cer.add(a);
     const man = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.1, 10), metallo); man.position.set(2.5, HB - 2.2, 0.15); cer.add(man);
-    if (aperta) { cer.rotation.y = -1.15; cer.rotation.z = 0.04; }
+    if (aperta) { cer.userData.tana = true; colliders.push({ x: x + 1.425, z: cer.position.z, w: 2.9, d: 0.1 }); }   // chiusa come le altre: sotto resta la fessura, e da li' esce la luce
     ante.push(cer);
   }
   // il lavello: la vasca nera e il rubinetto, da cui cola l'inchiostro
@@ -233,7 +233,7 @@ export async function buildCucina(scene, ctx, opt = {}) {
     ['scrivimi', 'emanuelebaccigalupi@gmail.com', 'mailto:emanuelebaccigalupi@gmail.com', '#3a3430'],
     ['il sito classico', 'si scorre, non si cammina', 'sito.html', '#6a5a2a']
   ];
-  const nTana = { id: 'tana', label: 'la tana del topo', view: view(at(-2.95, 1.6, IZ1 + 0.1), at(-2.95, 1.3, IZ0)) }; nodes.push(nTana);
+  const nTana = { id: 'tana', label: 'la tana del topo', view: view(at(-2.95, 1.6, IZ1 - 0.36), at(-2.95, 1.3, IZ0)) }; nodes.push(nTana);
   const nLink = { id: 'biglietti', label: 'i biglietti', view: view(at(-3.4, 1.6, IZ0 + 1.6), at(IX1, 1.6, IZ0 + 1.6)) }; nodes.push(nLink);
   LINK.forEach(([tit, sub, url, col], i) => {
     const c = canvas(512, 128), f = c.getContext('2d');
@@ -252,8 +252,9 @@ export async function buildCucina(scene, ctx, opt = {}) {
   const T = topo(1250, 1.35); T.g.position.set(casaTopo.x, 0, casaTopo.z); T.g.rotation.y = 0; g.add(T.g);
   const liberoTana = (x, z) => x > IX0 + 0.3 && x < IX1 - 0.3 && z > IZ0 + 0.9 && z < IZ1 - 0.2;
   T.g.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'il topo', view: nTana.view, action: () => say('ti fissa. non si muove') }); });
-  // lo sportello aperto: da lì si entra
-  ante.forEach(a => { if (a.rotation.y < -1) a.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'lo sportello · entra nella tana', view: nTana.view, action: () => say('la tana del topo. chi sono') }); }); });
+  // lo sportello chiuso: un clic e sei dentro, un altro da dentro e sei fuori
+  const vFuori = view(at(-2.95, 1.6, IZ1 + 2.6), at(-2.95, 1.7, IZ1 + 8));
+  ante.forEach(a => { if (a.userData.tana) a.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'lo sportello · la tana del topo', porta: true, view: nTana.view, action: () => { const dentro = ctx.camera.position.z < Z0 + D - 0.28; ctx.viaggio.go(dentro ? vFuori : nTana.view, () => say(dentro ? 'la cucina' : 'la tana del topo. chi sono')); } }); }); });
   let tGoccia = 0;
   const aggiornaTana = (t, dt, camL) => {
     T.update(t, dt, camL, casaTopo, liberoTana, true);   // sta fermo e ti fissa
@@ -392,9 +393,8 @@ export async function buildCucina(scene, ctx, opt = {}) {
   /* ---------------- l'uscita: una porticina a misura tua, nel battiscopa ---------------- */
   const porta = portaLive('ATRIO');
   porta.position.set(-8, 0, Z1 - 0.02); porta.rotation.y = Math.PI; g.add(porta);
-  { const cer = porta.userData.cerniera; cer.rotation.y = 0; const [, buio, fondo] = porta.userData.pezzi; buio.visible = false; fondo.visible = false; }   // chiusa, come nell'hotel
-  const nPorta = { id: 'porta', label: 'la porticina', view: view(at(-8, 1.6, Z1 - 2), at(-8, 1.2, Z1)) }; nodes.push(nPorta);
-  porta.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porticina · torna nell\'atrio', view: nPorta.view, action: () => ctx.alCorridoio && ctx.alCorridoio('chi') }); });
+  const nPorta = { id: 'porta', label: 'la porticina', porta: true, view: view(at(-8, 1.6, Z1 - 2), at(-8, 1.2, Z1)) }; nodes.push(nPorta);
+  porta.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porticina · torna nell\'atrio', porta: true, view: nPorta.view, action: () => ctx.alCorridoio && ctx.alCorridoio('chi') }); });
   const nTavolo = { id: 'tavolo', label: 'sotto il tavolo', view: view(at(tx, 1.6, tz + 3.5), at(tx, 2.5, tz - 4)) }; nodes.push(nTavolo);
 
   const entry = view(at(-8, 1.6, Z1 - 2.2), at(0, 6, Z0));
@@ -421,8 +421,6 @@ export async function buildCucina(scene, ctx, opt = {}) {
         if (k2 < 0.55) { q.m.position.set(q.x, y0 - k2 * 0.25, q.z); q.m.scale.set(0.6 + k2, 1 + k2 * 1.4, 0.6 + k2); }
         else { const c = (k2 - 0.55) / 0.45; q.m.position.set(q.x, Math.max(0.05, y0 - 0.14 - c * c * y0 * 1.1), q.z); q.m.scale.set(1, 1.8, 1); }
       });
-      // l'anta aperta cigola
-      ante.forEach((a, i) => { if (a.rotation.y < -1) a.rotation.y = -1.15 + Math.sin(t * 0.6 + i) * 0.03; });
       ragni.forEach(s => {
         if (s.pausa > 0) { s.pausa -= dt; s.update(dt, 0, t); if (s.pausa <= 0) { s.dir0 += (Math.random() - 0.5) * 2.5; s.corsa = 0.6 + Math.random() * 1.8; } return; }
         s.corsa -= dt; const v = 0.6 * dt;

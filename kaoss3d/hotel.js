@@ -588,10 +588,10 @@ export async function buildHotel(scene, ctx) {
   const cartAsc = panel(1.4, 0.3, 160, (c, cw, ch, ppm) => { c.fillStyle = '#d8d0c0'; c.font = `bold ${0.1 * ppm}px ${FONT}`; c.textAlign = 'center'; c.fillText('ASCENSORE · AI GIOCHI', cw / 2, ch * 0.45); c.font = `${0.07 * ppm}px ${FONT}`; c.fillStyle = '#9dff3a'; c.fillText('scende soltanto', cw / 2, ch * 0.85); });
   cartAsc.position.set(0, 3.0, 0.05); asc.add(cartAsc);
   shade(asc);
-  const nAsc = { id: 'ascensore', label: 'l\'ascensore', view: view(at(X0 + 2.0, 1.6, -1.5), at(X0, 1.3, -1.5)) }; nodes.push(nAsc);
+  const nAsc = { id: 'ascensore', label: 'l\'ascensore', porta: true, view: view(at(X0 + 2.0, 1.6, -1.5), at(X0, 1.3, -1.5)) }; nodes.push(nAsc);
   let apreAsc = 0, versoAsc = false;
-  const chiama = () => { if (versoAsc) return; versoAsc = true; pulsM.emissiveIntensity = 3; say('l\'ascensore arriva. si scende'); setTimeout(() => { ctx.entra && ctx.entra('lift'); setTimeout(() => { versoAsc = false; pulsM.emissiveIntensity = 1.2; }, 1500); }, 1100); };
-  [puls, pulsP, dentro, disp, ...anteA.map(o => o.a)].forEach(m => interact.push({ mesh: m, label: 'l\'ascensore · ai giochi', view: nAsc.view, action: chiama }));
+  const chiama = () => { if (versoAsc) return; versoAsc = true; pulsM.emissiveIntensity = 3; say('l\'ascensore arriva. si scende'); ctx.entra && ctx.entra('lift'); setTimeout(() => { versoAsc = false; pulsM.emissiveIntensity = 1.2; }, 1500); };   // un clic e sei dentro
+  [puls, pulsP, dentro, disp, ...anteA.map(o => o.a)].forEach(m => interact.push({ mesh: m, label: 'l\'ascensore · ai giochi', porta: true, view: nAsc.view, action: chiama }));
   ctx.allaVault = () => ctx.viaggio && ctx.viaggio.go(nBunker.view, () => say('di nuovo nella hall'));
   ctx.allaHall = () => ctx.viaggio && ctx.viaggio.go(nAsc.view, () => say('la hall dell\'hotel'));
   colliders.push({ x: X0 + 0.2, z: -1.5, w: 0.5, d: 2.2 });
@@ -654,16 +654,15 @@ export async function buildHotel(scene, ctx) {
     ctx.suoni && ctx.suoni.evento && ctx.suoni.evento('porta');
     try { navigator.vibrate && navigator.vibrate([40, 60, 40]); } catch (e) { }
   };
-  bk.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta del vault · esci nel mondo esterno', view: nBunker.view, action: bussa }); });
+  bk.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta del vault · esci nel mondo esterno', porta: true, view: nBunker.view, action: bussa }); });
   colliders.push({ x: 3.4, z: Z1 - 0.6, w: 3.8, d: 1.6 });
 
   /* ---------------- la porta del corridoio ---------------- */
   const porta = portaLive('ATRIO');
   porta.position.set(-2.4, 0, Z1 - 0.09); porta.rotation.y = Math.PI; g.add(porta);   // staccata dal muro: l'anta e il telaio stanno davanti alla carta da parati
   // la porta per uscire e' CHIUSA: l'anta dritta nel telaio, niente luce di la'
-  { const cer = porta.userData.cerniera; cer.rotation.y = 0; const [, buio, fondo] = porta.userData.pezzi; buio.visible = false; fondo.visible = false; }
-  const nPorta = { id: 'porta', label: 'la porta', view: view(at(-2.4, 1.6, Z1 - 1.8), at(-2.4, 1.2, Z1)) }; nodes.push(nPorta);
-  porta.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · torna in piazza', view: nPorta.view, action: () => ctx.alCorridoio && ctx.alCorridoio('codice') }); });
+  const nPorta = { id: 'porta', label: 'la porta', porta: true, view: view(at(-2.4, 1.6, Z1 - 1.8), at(-2.4, 1.2, Z1)) }; nodes.push(nPorta);
+  porta.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · torna in piazza', porta: true, view: nPorta.view, action: () => ctx.alCorridoio && ctx.alCorridoio('codice') }); });
   await tick();
 
   /* ---------------- i dettagli: la hall e' abitata da troppo tempo ---------------- */
@@ -920,11 +919,11 @@ export async function buildHotel(scene, ctx) {
       // il lampeggiante del bunker gira, e la porta trema se la si tocca
       if (aprendo > 0) {
         const el = performance.now() / 1000 - aprendo;   // il tempo vero, non i fotogrammi
-        // la porta non si apre: gira solo il volante, due giri pesanti, poi sei dentro
+        // la porta non si apre e non si aspetta: il volante gira mentre sei gia' dall'altra parte
         const k = Math.min(1, el / 1.6), e = k * k * (3 - 2 * k);
         volante.rotation.z = e * Math.PI * 4;
         portaB.position.x = Math.sin(el * 60) * 0.004 * (1 - k);
-        if (el > 1.8 && !entrato) { entrato = true; ctx.entra && ctx.entra('fuori'); setTimeout(() => { aprendo = 0; volante.rotation.z = 0; portaB.position.x = 0; }, 3000); }
+        if (!entrato) { entrato = true; ctx.entra && ctx.entra('fuori'); setTimeout(() => { aprendo = 0; volante.rotation.z = 0; portaB.position.x = 0; }, 3000); }
       } else if (tremaB > 0) { tremaB -= dt; portaB.position.x = Math.sin(t * 70) * 0.01 * tremaB; volante.rotation.z = Math.sin(t * 30) * 0.05 * tremaB; } else portaB.position.x = 0;
       // gli orologi: ognuno col suo tempo
       orologi.forEach(o => { const s = t * o.v; o.m.rotation.z = -s * 0.1; o.h.rotation.z = -s * 0.1 / 12; });

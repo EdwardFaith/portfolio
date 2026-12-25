@@ -201,7 +201,7 @@ export function portaRadio(insegna) {
   for (let k = 0; k < 6; k++) [-W / 2 - 0.07, W / 2 + 0.07].forEach(x => { const b = new THREE.Mesh(bulloneG, bulloneM); b.position.set(x, 0.2 + k * 0.38, T / 2 + 0.004); g.add(b); });
   // il buio dietro, col verde del telo in fondo
   const buio = new THREE.Mesh(new THREE.PlaneGeometry(W, Hd), new THREE.MeshBasicMaterial({ color: 0x030405 })); buio.position.set(0, Hd / 2, -0.06); g.add(buio);
-  const fondo = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.55, Hd * 0.55), new THREE.MeshBasicMaterial({ color: 0x0c3a12 })); fondo.position.set(0.12, Hd * 0.42, -0.055); g.add(fondo);
+  const fondo = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.55, Hd * 0.55), new THREE.MeshBasicMaterial({ color: 0x0c3a12 })); fondo.position.set(0.12, Hd * 0.42, -0.055); g.add(fondo); buio.visible = fondo.visible = false;   // dietro l'anta chiusa non si vede
   // l'anta imbottita: similpelle color sangue scuro, trapuntata a rombi coi bottoni
   const qc = canvas(256, 512), qf = qc.getContext('2d');
   qf.fillStyle = '#3c1110'; qf.fillRect(0, 0, 256, 512);
@@ -241,7 +241,7 @@ export function portaRadio(insegna) {
   tf.fillStyle = '#c4211c'; tf.fillRect(0, 0, 256, 64); tf.fillStyle = '#efe7d6'; tf.font = `bold 26px ${FONT}`; tf.textAlign = 'center'; tf.textBaseline = 'middle'; tf.fillText('STUDIO 13 · SILENZIO', 128, 33);
   const targa = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.125), new THREE.MeshStandardMaterial({ map: toTex(tc), roughness: 0.5, metalness: 0.2 }));
   targa.position.set(W / 2, 1.97, 0.046); cerniera.add(targa);
-  cerniera.rotation.y = -0.3;   // socchiusa: dentro si intravede il verde
+  // l'anta e' CHIUSA, dritta nel telaio: si clicca e sei dentro
   // la scatola luminosa sopra: ON AIR, e sotto dove porta la porta
   const c = canvas(512, 200), f = c.getContext('2d');
   f.fillStyle = '#1a0202'; f.fillRect(0, 0, 512, 200);
@@ -267,7 +267,7 @@ export function portaRadio(insegna) {
 }
 
 /* la porta di prima: la usano ancora le altre stanze (cucina, cinema, cameretta, hotel) per tornare */
-/* LA PORTA DEL LIVE: un telaio scuro, l'anta socchiusa, il buio dietro,
+/* LA PORTA DEL LIVE: un telaio scuro, l'anta chiusa,
    un'insegna rossa sopra. È la stessa nella sala (per entrare, tra gli
    spot e le canzoni) e nella stanza del live (per tornare). Guarda +z:
    chi la usa la ruota verso la stanza. */
@@ -291,7 +291,7 @@ export function portaLive(insegna) {
   af.fillStyle = '#111'; af.beginPath(); af.arc(128, 175, 52, 0, 7); af.fill(); af.fillStyle = '#c4211c'; af.font = `bold 22px ${FONT}`; af.fillText('KAOSS', 128, 183);
   const adm = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), new THREE.MeshStandardMaterial({ map: toTex(ad), transparent: true, roughness: 0.5 }));
   adm.position.set(W / 2, 1.45, 0.04); adm.rotation.z = 0.06; cerniera.add(adm);
-  cerniera.rotation.y = -0.35;   // socchiusa: dentro si intravede il rosso
+  buio.visible = fondo.visible = false;   // l'anta e' CHIUSA, dritta nel telaio: si clicca e sei dentro
   // l'insegna sopra la porta
   const c = canvas(512, 128), f = c.getContext('2d');
   f.textAlign = 'center'; f.textBaseline = 'middle'; f.font = `bold 64px ${FONT}`;
@@ -698,7 +698,7 @@ export function buildCantina(scene, ctx) {
   const ritorno = portaRadio('SALA');
   ritorno.position.set(4.6, 0, C.z1 - 0.02); ritorno.rotation.y = Math.PI; g.add(ritorno);
   const torna = () => ctx.salire && ctx.salire();
-  ritorno.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · torna nella sala', view: nUscita.view, action: torna }); });
+  ritorno.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · torna nella sala', porta: true, view: nUscita.view, action: torna }); });
 
   /* ---- le scritte sui muri ---- */
   const nome = panel(5.2, 1.1, hi ? 200 : 110, (c, w, h, ppm) => spray(c, 'RADIO KAOSS', w / 2, h * 0.72, 0.62 * ppm, '#c9221d', 81, { align: 'center', rot: -0.02, drips: 6 }));

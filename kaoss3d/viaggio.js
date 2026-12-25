@@ -63,7 +63,7 @@ export function createViaggio(camera, dom, { onTap, onHover, veil, canStand = ()
   dom.addEventListener('mousedown', e => {
     if (!st.enabled || e.button !== 0) return;
     if (touchOnly || ultimoTipo !== 'mouse' || (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents)) return;
-    if (!locked()) { try { dom.requestPointerLock(); } catch (er) { } return; }
+    if (!locked()) { try { const q = dom.requestPointerLock(); q && q.catch && q.catch(() => { }); } catch (er) { } onTap(e.clientX, e.clientY, 'mouse', true); return; }   // col mouse libero il clic prende lo sguardo; se sotto c'e' una porta, entra subito
     const r = dom.getBoundingClientRect(); onTap(r.left + r.width / 2, r.top + r.height / 2, 'mouse');
     // se si è aperta una finestra (video, gioco) il mouse torna libero
     // (non offsetParent: per gli elementi «fixed» e' sempre null, e il mouse restava preso: niente cursore, niente ✕)

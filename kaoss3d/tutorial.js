@@ -24,8 +24,8 @@
     live: [['la stanza del live', 'qui suona la radio · la porta alle spalle torna in sala', 'qui suona la radio · la porta alle spalle torna in sala']],
     corridoio: [
       ['muoviti', '[W][A][S][D] cammini · il mouse guarda · [Shift] corri', ['la levetta in basso a sinistra: cammini, in fondo corri · trascina a destra, ovunque: ti guardi intorno', 'la levetta in basso a sinistra: cammini, in fondo corri · muovi il telefono: ti guardi intorno'], '#levetta'],
-      ['usa le cose', 'guarda una cosa da vicino: compare il suo nome · premi [F] (o clic)', 'davanti a una cosa da usare compare USA, col suo nome: toccalo'],
-      ['la piazza', 'ogni porta numerata è una stanza del sito (la II è Radio KaOsS) · i manifesti portano nel resto: avvicinati e [F]', 'ogni porta numerata è una stanza del sito (la II è Radio KaOsS) · i manifesti portano nel resto: avvicinati e USA'],
+      ['usa le cose', 'guarda una cosa da vicino: compare il suo nome · premi [F] (o clic)', 'avvicinati e tocca la cosa: porte, schermi, manifesti'],
+      ['la piazza', 'ogni porta numerata è una stanza del sito (la II è Radio KaOsS) · i manifesti portano nel resto: cliccali e sei dentro', 'ogni porta numerata è una stanza del sito (la II è Radio KaOsS) · i manifesti portano nel resto: toccali e sei dentro'],
       ['la metro', 'alle tue spalle le scale LIMINAL scendono alla metro · la mappa lì accanto porta dritto a una fermata', 'alle tue spalle le scale LIMINAL scendono alla metro · la mappa lì accanto porta dritto a una fermata'],
       ['il menu', '[Esc] ferma tutto: comandi, «vai a…» per saltare in una stanza, esci per tornare a liminal.exe', 'questo tasto ferma tutto: comandi, «vai a…» per saltare in una stanza, esci per tornare a liminal.exe', '#menuBtn']
     ],
@@ -39,10 +39,10 @@
     mostra: [['la mostra', 'le illustrazioni, dopo il disastro · da vicino [F] per guardarle', 'le illustrazioni, dopo il disastro · da vicino toccale per guardarle']],
     hotel: [
       ['la hall', "l'ascensore sul muro di sinistra porta ai giochi", "l'ascensore sul muro di sinistra porta ai giochi"],
-      ['il vault', 'la porta rotonda in fondo: gira il volante e sei nel mondo esterno', 'la porta rotonda in fondo: tocca il volante e sei nel mondo esterno'],
+      ['il vault', 'la porta rotonda in fondo: un clic e sei nel mondo esterno', 'la porta rotonda in fondo: la tocchi e sei nel mondo esterno'],
       ['il cabinato', 'nell\'angolo dopo la reception: GODKILLER, si gioca', 'nell\'angolo dopo la reception: GODKILLER, si gioca']
     ],
-    ascensore: [['i giochi', 'bottone [1]: lucidus · bottone [2]: il fanciullo · le porte aperte: torni all\'hotel', 'tocca il bottone 1 (lucidus) o il 2 (il fanciullo) · le porte aperte: torni all\'hotel']],
+    ascensore: [['i giochi', 'bottone [1]: lucidus · bottone [2]: il fanciullo · la porta alle spalle: torni all\'hotel', 'tocca il bottone 1 (lucidus) o il 2 (il fanciullo) · la porta alle spalle: torni all\'hotel']],
     gioco1: [
       ['il fanciullo', 'avvicinati: ti parla lui · se ti chiede di giocare, [S] sì, [N] no', 'avvicinati: ti parla lui, e ti chiede se vuoi giocare']
     ],
@@ -56,9 +56,9 @@
     ],
     fuori: [
       ['muoviti', '[Shift] corri · [Spazio] salta, anche due volte · [Q] scatto: mentre scatti non ti colpiscono', ['levetta in fondo: corri · trascina a destra: guardi · SALTA, anche due volte · SCATTO: mentre scatti non ti colpiscono', 'levetta in fondo: corri · muovi il telefono: guardi · SALTA, anche due volte · SCATTO: mentre scatti non ti colpiscono']],
-      ['l\'antenna', 'la città è ancora tranquilla. segui il rombo fino alla piazza, sotto l\'occhio, e attacca l\'antenna con [F]', 'la città è ancora tranquilla. segui il rombo fino alla piazza, sotto l\'occhio, e attacca l\'antenna con USA'],
+      ['l\'antenna', 'la città è ancora tranquilla. segui il rombo fino alla piazza, sotto l\'occhio, e attacca l\'antenna con [F]', 'la città è ancora tranquilla. segui il rombo fino alla piazza, sotto l\'occhio, e tocca l\'antenna'],
       ['il gancio', 'guarda un aggancio azzurro sui tetti e premi [E]', 'guarda in alto verso i tetti: quando si accende GANCIO, toccalo'],
-      ['la canzone', 'parte dall\'inizio, e la gente si trasforma. poi ti vengono addosso tutti: resisti lì finché la canzone finisce e il ripetitore è tuo. agli altri: raggiungi il rombo e premi [F]', 'parte dall\'inizio, e la gente si trasforma. poi ti vengono addosso tutti: resisti lì finché la canzone finisce e il ripetitore è tuo. agli altri: raggiungi il rombo e tocca USA'],
+      ['la canzone', 'parte dall\'inizio, e la gente si trasforma. poi ti vengono addosso tutti: resisti lì finché la canzone finisce e il ripetitore è tuo. agli altri: raggiungi il rombo e premi [F]', 'parte dall\'inizio, e la gente si trasforma. poi ti vengono addosso tutti: resisti lì finché la canzone finisce e il ripetitore è tuo. agli altri: raggiungi il rombo e tocca il ripetitore'],
       ['le mani', '[G] pugni · tieni premuto [G]: afferri chi hai davanti, e ti fa da scudo · poi [G] lo lanci, clic lo strappi', 'AFFERRA prende chi hai davanti, e ti fa da scudo · poi LANCIA lo tira addosso agli altri; tenuto premuto, lo strappi'],
       ['le teste', 'chi cade ti lascia teste di margherita: dal robot gentile diventano armi. [M] apre la mappa', 'chi cade ti lascia teste di margherita: dal robot gentile diventano armi. tocca la mappa per aprirla']
     ],

@@ -15,12 +15,12 @@ import { KAOSS } from '../stanza/dati.js';
 import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=5';
 import { buildPiazza, Y as CORR_Y } from './piazza.js?v=3';
 import { openWindow, closeWindow } from '../stanza/video.js';
-import { createViaggio } from './viaggio.js?v=4';
-import { creaComandi } from './comandi.js?v=3';
+import { createViaggio } from './viaggio.js?v=5';
+import { creaComandi } from './comandi.js?v=4';
 import { createSentinella } from './sentinella.js';
 import { creaSuoni } from './suoni.js?v=4';
 import { creaMix } from './mix.js';
-import { creaMenu } from './menu.js?v=11';
+import { creaMenu } from './menu.js?v=12';
 import { creaCorpo } from './corpo.js?v=4';
 import { patina } from './patina.js?v=1';
 
@@ -138,7 +138,7 @@ async function build() {
       if (door) { door.label = 'la porta · torna in piazza'; door.action = () => tornaAtrio('kaoss'); }
       const portaL = portaRadio('LIVE');
       portaL.position.set(6 - 0.02, 0, -0.95); portaL.rotation.y = -Math.PI / 2; radio.add(portaL);
-      portaL.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · la stanza del live', view: davantiPorta, action: scendi }); });
+      portaL.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · la stanza del live', porta: true, view: davantiPorta, action: scendi }); });
       patina(radio, 'sala', quality.high);
       radio.visible = false; radio.userData._vis = true;
       scene.add(radio);
@@ -207,9 +207,9 @@ async function build() {
     chi: { zona: 'cucina', file: './cucina3d.js?v=4', fn: 'buildCucina', nome: 'la cucina' },
     cosmo: { zona: 'cameretta', file: './cameretta3d.js?v=6', fn: 'buildCameretta', nome: 'la cameretta' },
     codice: { zona: 'hotel', file: './hotel.js?v=12', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
-    lift: { zona: 'ascensore', file: './ascensore.js?v=3', fn: 'buildAscensore', nome: 'l\'ascensore' },
+    lift: { zona: 'ascensore', file: './ascensore.js?v=4', fn: 'buildAscensore', nome: 'l\'ascensore' },
     gioco1: { zona: 'gioco1', file: './gioco1.js?v=12', fn: 'buildGioco1', nome: 'il fanciullo' },
-    gioco2: { zona: 'gioco2', file: './gioco2.js?v=13', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
+    gioco2: { zona: 'gioco2', file: './gioco2.js?v=14', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=4', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
     fuori: { zona: 'fuori', file: './notte04/notte.js?v=9', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
     metro: { zona: 'metro', file: './metro3d.js?v=7', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
@@ -421,8 +421,8 @@ async function build() {
   const viaggio = createViaggio(camera, renderer.domElement, {
     veil: k => { velo.style.opacity = k.toFixed(3); },
     canStand: freeSpot,
-    onTap(x, y, type) {
-      const p = pick(x, y);
+    onTap(x, y, type, libero) {
+      const p = pick(x, y); if (libero && !(p && p.it && p.it.porta)) return;
       if (type === 'mouse' && ovunque && ovunque.zittisci(p)) return;   // con l'arma in mano il clic spara (ovunque.js)
       // col dito e un'arma in mano: toccare lo schermo e' attaccare (tranne quando tocchi una cosa da usare, da vicino)
       if (type !== 'mouse' && ctx.sparaTocco && !(p && p.it && camera.position.distanceTo(p.punto) < 4) && ctx.sparaTocco(x, y)) return;
@@ -430,7 +430,7 @@ async function build() {
       // non ci si teletrasporta più: si cammina (W A S D, frecce, levetta) e le cose si usano da vicino
       if (p.floor) return;
       const it = p.it;
-      if (!it.view || camera.position.distanceTo(p.punto) < 4) { say(it.label); suoni.evento('tocco'); const f = it.action || it.onArrive; if (f) f(); }
+      if (!it.view || it.porta || camera.position.distanceTo(p.punto) < 4) { say(it.label); suoni.evento('tocco'); const f = it.action || it.onArrive; if (f) f(); }
       else say('avvicinati · ' + it.label);
     },
     onHover(x, y) {
@@ -461,7 +461,7 @@ async function build() {
   if (touch) creaComandi(ctx, {
     viaggio, dom: renderer.domElement, camera, zona, davanti, usa: usaCosa,
     coperto: () => !$('entra').hidden || !$('loading').hidden || !!(window.Attesa && window.Attesa.aperta),
-    tocca: (x, y) => { const p = zonaOra === 'fuori' ? null : pick(x, y); if (!p || !p.it) return false; if (!p.it.view || camera.position.distanceTo(p.punto) < 4) { usaCosa(p.it); return true; } return false; }
+    tocca: (x, y) => { const p = zonaOra === 'fuori' ? null : pick(x, y); if (!p || !p.it) return false; if (!p.it.view || p.it.porta || camera.position.distanceTo(p.punto) < 4) { say(p.it.label); usaCosa(p.it); return true; } if (ovunque && ovunque.armato) return false; say('avvicinati · ' + p.it.label); return true; }
   });
   /* LE ARMI IN TUTTO IL MUSEO (kaoss3d/ovunque.js): arrivano quando la prima stanza e' gia' in piedi */
   if (!COTTURA) setTimeout(function su() { if (ctx.caricando > 0 || !zonaOra) { setTimeout(su, 600); return; } import('./ovunque.js?v=4').then(m => { ovunque = ctx.ovunque = m.creaOvunque(ctx, { scene, camera, renderer, zona, touch, stanza: q => STANZE[q] && STANZE[q].obj, puntata: () => { const r = renderer.domElement.getBoundingClientRect(); return pick(r.left + r.width / 2, r.top + r.height / 2); } }); ovunque.entra(zonaOra); }).catch(e => console.warn('armi', e)); }, 1500);

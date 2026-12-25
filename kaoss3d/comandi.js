@@ -17,14 +17,14 @@
        toccato; tieni il dito giu' e spara a ripetizione seguendolo.
        Una strisciata veloce gira la visuale di colpo
 
-   Uguali nei due modi: USA compare solo quando davanti c'e' una cosa da
-   usare, e dice quale; la scheda dell'arma (tocco: la prossima; tenuta:
-   l'elenco); una mira che aiuta appena (si spegne nel menu).
+   Uguali nei due modi: le cose si usano toccandole, senza targhette;
+   la scheda dell'arma (tocco: la prossima; tenuta: l'elenco); una mira
+   che aiuta appena (si spegne nel menu).
 
    Le stanze aggiungono i loro tasti:
      ctx.comandi.metti('salta', { zona, icona, nome, posto, su, giu,
                                   mostra, carica, acceso })
-     ctx.comandi.usaDi(zona, { testo, fn } | null)
+     ctx.comandi.usaDi(zona, { fn, dove: [x, y, z], r } | null)
    Cose viste nei progetti aperti su GitHub e riprese qui: la levetta
    «semi» che si ricicla vicino al dito e il «follow» che la fa seguire
    (nipplejs). Il codice e' scritto da zero.
@@ -46,7 +46,6 @@ const ICONE = {
   costruisci: I('<path d="m13.5 6.5 4 4M3.5 20.5l9-9"/><path d="M11 4.6 14.4 3l6.6 6.6-1.6 3.4-2-2-2.4.4-2.4-2.4.4-2.4z"/>'),
   metti: I('<path d="M5 13h14v7H5z"/><path d="M12 2.5v7M8.8 6.6 12 9.8l3.2-3.2"/>'),
   acqua: I('<path d="M12 3c3.6 4.4 5.6 7.4 5.6 10.4a5.6 5.6 0 0 1-11.2 0C6.4 10.4 8.4 7.4 12 3z"/><path d="M9.4 14a2.8 2.8 0 0 0 2.2 2.6"/>'),
-  usa: I('<path d="M9 11.5V4.8a1.6 1.6 0 0 1 3.2 0v5.4l5 .9c1.3.3 2 1.2 1.8 2.5l-.7 4c-.4 2-1.8 3.4-4 3.4h-2.2c-1.5 0-2.6-.6-3.5-1.8L4.8 14.4c-.9-1.5.9-2.9 2.1-1.7z"/>'),
   corri: I('<path d="m6 11 6-6 6 6M6 17l6-6 6 6"/>'),
   riponi: I('<path d="M5 4h14v3h-6l-1 2h-2l-2 5H5l2-7H5zM17 11v8M13.500 15.500 17 19l3.500-3.500"/>'),
   luce: I('<path d="M4 8h9l3-3h4v14h-4l-3-3H4z"/>')
@@ -76,7 +75,7 @@ const POSTI = {
 const LUNGO = 240, SOGLIA = 9;
 
 export function creaComandi(ctx, D) {
-  const { viaggio, dom, camera, zona, tocca } = D, st = viaggio.st; st.comandi = true;
+  const { viaggio, dom, camera, zona } = D, st = viaggio.st; st.comandi = true;
   const opz = () => ctx.opz || {}, A = () => ctx.__armeria, vibra = n => { try { navigator.vibrate && navigator.vibrate(n); } catch (e) { } };
   const C = { tipo: 'classico', attivo: true };
   const giro = () => C.tipo === 'giro';
@@ -106,10 +105,6 @@ export function creaComandi(ctx, D) {
   #cmd .lev.su{opacity:1}#cmd .lev.corre{box-shadow:inset 0 0 0 2px rgba(255,120,96,.85),inset 0 0 22px rgba(120,10,8,.4)}
   #cmd .lev i{position:absolute;left:50%;top:50%;width:calc(54px*var(--s));height:calc(54px*var(--s));margin:calc(-27px*var(--s)) 0 0 calc(-27px*var(--s));border-radius:50%;background:radial-gradient(circle at 40% 32%,rgba(255,250,236,.92),rgba(206,194,170,.78) 58%,rgba(120,110,94,.82));box-shadow:0 4px 12px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.35);will-change:transform}
   #cmd .luc{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;display:grid;place-items:center;color:#ffd9c8;background:rgba(10,6,6,.5);box-shadow:inset 0 0 0 1.4px rgba(255,170,150,.6);opacity:0;transition:opacity .15s}#cmd .luc svg{width:22px;height:22px}#cmd .luc.su{opacity:.85}#cmd .luc.preso{opacity:1;background:rgba(196,33,28,.72);box-shadow:inset 0 0 0 2px #ffd9c8}
-  /* USA */
-  #cmd .usa{position:absolute;right:calc(env(safe-area-inset-right,0px) + var(--r)*var(--s)*1px);bottom:calc(env(safe-area-inset-bottom,0px) + (var(--b) + var(--su))*var(--s)*1px);max-width:min(300px,46vw);min-height:calc(46px*var(--s));display:flex;align-items:center;gap:9px;padding:5px 16px 5px 8px;pointer-events:auto;touch-action:none;border:0;border-radius:30px;color:#fff3dd;font:600 13px/1.15 Inconsolata,Consolas,monospace;text-align:left;background:linear-gradient(90deg,rgba(150,72,16,.88),rgba(40,22,12,.80));box-shadow:inset 0 0 0 1.5px rgba(255,190,112,.85),0 0 18px rgba(255,150,60,.28),0 3px 10px rgba(0,0,0,.4);animation:cmdUsa .22s cubic-bezier(.2,1.4,.4,1)}
-  #cmd .usa[hidden]{display:none}#cmd .usa svg{flex:none;width:calc(32px*var(--s));height:calc(32px*var(--s));padding:4px;box-sizing:border-box;border-radius:50%;background:rgba(255,200,130,.18)}#cmd .usa.giu{background:#d8821f;transform:scale(.96)}
-  @keyframes cmdUsa{from{opacity:0;transform:translateX(12px) scale(.94)}}
   /* la scheda dell'arma */
   #cmd .ar{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 9px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
   #cmd .ar[hidden]{display:none}
@@ -131,9 +126,9 @@ export function creaComandi(ctx, D) {
   @media(prefers-reduced-motion:reduce){#cmd *{transition:none!important;animation:none!important}}`;
   document.head.appendChild(css);
   const root = document.createElement('div'); root.id = 'cmd'; root.hidden = true;
-  root.innerHTML = `<div class="luc">${ICONE.corri}</div><div class="lev" id="levetta"><i></i></div><button type="button" class="usa" hidden>${ICONE.usa}<span></span></button><div class="ar" hidden><div class="el" hidden></div><div class="riga"><button type="button" class="sch" data-c="arma"></button><button type="button" class="sch rip" aria-label="riponi arma" hidden>${ICONE.riponi}<span>riponi</span></button></div></div><div class="colpo"></div>`;
+  root.innerHTML = `<div class="luc">${ICONE.corri}</div><div class="lev" id="levetta"><i></i></div><div class="ar" hidden><div class="el" hidden></div><div class="riga"><button type="button" class="sch" data-c="arma"></button><button type="button" class="sch rip" aria-label="riponi arma" hidden>${ICONE.riponi}<span>riponi</span></button></div></div><div class="colpo"></div>`;
   document.body.appendChild(root);
-  const $ = s => root.querySelector(s), lev = $('.lev'), pomo = lev.firstChild, luc = $('.luc'), usaB = $('.usa'), ar = $('.ar'), sch = $('.sch'), elenco = $('.el'), colpo = $('.colpo');
+  const $ = s => root.querySelector(s), lev = $('.lev'), pomo = lev.firstChild, luc = $('.luc'), ar = $('.ar'), sch = $('.sch'), elenco = $('.el'), colpo = $('.colpo');
 
   /* ================= le misure ================= */
   let S = 1, W = innerWidth, H = innerHeight, casa = { x: 100, y: 300 }, RAG = 50;
@@ -242,10 +237,19 @@ export function creaComandi(ctx, D) {
   let presaT = null;
   C.metti('mano', { nome: 'afferra', su: () => { const m = A()?.mani; if (!m) return; if (m.stato === 'tiene') presaT = setTimeout(() => { presaT = null; m.strappa(); }, 300); else m.afferra(); }, giu: () => { if (presaT) { clearTimeout(presaT); presaT = null; A()?.mani?.lancia(); } }, mostra: conMani, etichetta: () => A()?.mani?.stato === 'tiene' ? 'lancia' : 'afferra', acceso: () => { const m = A()?.mani; return !!m && (m.stato === 'tiene' || m.vicino); } });
 
-  /* ---- USA: quello che hai davanti ---- */
-  const usi = {}; let usoOra = null, usoTesto = '', guardaT = 0;
+  /* ---- le cose da usare: si toccano ---- */
+  const usi = {}; let usoOra = null, guardaT = 0;
   C.usaDi = (z, u) => { usi[z] = u; };
-  usaB.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (ctx.pausa || !usoOra) return; usaB.classList.add('giu'); setTimeout(() => usaB.classList.remove('giu'), 140); vibra(8); const f = usoOra.fn; f && f(); });
+  /* niente targhette: si tocca la cosa. Il dito e' grosso e le cose piccole, percio' va bene anche poco piu' in la'.
+     Le stanze che non hanno oggetti da toccare (la citta') dicono dove sta la cosa: dove = [x, y, z] nel mondo */
+  const pS = new THREE.Vector3(), dito = Math.max(44, Math.min(innerWidth, innerHeight) * .13);
+  const vicinoA = (x, y, r3) => { const d = pS.distanceTo(camera.position); pS.project(camera); if (pS.z > 1) return false; const R = dom.getBoundingClientRect(), px = R.left + (pS.x * .5 + .5) * R.width, py = R.top + (-pS.y * .5 + .5) * R.height, r = Math.min(R.height * .42, r3 / Math.max(.5, d) * R.height * .5 / Math.tan(camera.fov * Math.PI / 360)) + dito; return Math.hypot(x - px, y - py) < r; };
+  function tocca(x, y) {
+    if (D.tocca(x, y)) { vibra(8); return true; } const u = usoOra; if (!u || ctx.pausa) return false;
+    if (u.it) { const m = u.it.mesh, s = m.geometry.boundingSphere; m.updateWorldMatrix(true, false); pS.copy(s.center).applyMatrix4(m.matrixWorld); if (!vicinoA(x, y, Math.min(1.1, s.radius * m.matrixWorld.getMaxScaleOnAxis()) * .7)) return false; }
+    else if (u.dove) { pS.fromArray(u.dove); if (!vicinoA(x, y, u.r || .8)) return false; }
+    vibra(8); u.fn && u.fn(); return true;
+  }
 
   /* ---- la scheda dell'arma, e accanto RIPONI. Con l'arma riposta la scheda la riprende (ovunque.js) ---- */
   const via_ = () => !!(ctx.ovunque && ctx.ovunque.riposta), ripB = $('.rip'); ripB.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (ctx.pausa) return; vibra(8); ctx.ovunque && ctx.ovunque.via(); });
@@ -287,10 +291,8 @@ export function creaComandi(ctx, D) {
       if (q.numero) { const n = String(q.numero() || ''); let e = T.b.querySelector('em'); if (n && !e) { e = document.createElement('em'); T.b.appendChild(e); } if (e) { e.hidden = !n; if (e.textContent !== n) e.textContent = n; } }
       if (q.carica) { const k = Math.max(0, Math.min(1, q.carica())); T.b.classList.toggle('attende', k > .01); T.anello.style.strokeDashoffset = (100 * k).toFixed(0); }
     }
-    // USA: la stanza lo dice (la citta'), oppure si guarda che cosa c'e' davanti
-    if (z in usi) usoOra = usi[z]; else if ((guardaT -= .09) <= 0) { guardaT = .26; const it = D.davanti(); usoOra = it ? { testo: it.label, fn: () => D.usa(it) } : null; }
-    const t = usoOra ? usoOra.testo || 'usa' : ''; if (t !== usoTesto) { usoTesto = t; usaB.hidden = !t; if (t) usaB.querySelector('span').textContent = t; }
-    const pieno = conArma() || conMani() || Object.values(tasti).some(T => T.q.zona && !T.b.hidden); const alto = H > W, rb = alto ? (pieno ? '20;200' : '26;30') : giro() && conArma() ? '96;60' : pieno ? '244;92' : '26;44'; if (usaB._p !== rb) { usaB._p = rb; const [r, b] = rb.split(';'); usaB.style.setProperty('--r', r); usaB.style.setProperty('--b', b); }
+    // quello che hai davanti: la stanza lo dice (la citta'), oppure si guarda
+    if (z in usi) usoOra = usi[z]; else if ((guardaT -= .09) <= 0) { guardaT = .26; const it = D.davanti(); usoOra = it ? { it, fn: () => D.usa(it) } : null; }
     // la scheda dell'arma
     const ha = conArma(), ripo = !ha && via_(); if (ar.hidden === (ha || ripo)) { ar.hidden = !(ha || ripo); elenco.hidden = true; } if (ripB.hidden === (ha && !!ctx.ovunque)) ripB.hidden = !(ha && ctx.ovunque); if (ripo && firma !== 'riposta') { firma = 'riposta'; sch.classList.remove('vuota'); sch.innerHTML = `${SAGOME[a && a.arma] || SAGOME.pistola}<span>prendi l'arma</span>`; } if (ha) { const s = a.armi[a.arma], ric = a.stato === 'ricarica', f = [a.arma, s.colpi, s.max, s.scorta, ric, mie().length].join(); if (f !== firma) { firma = f; sch.classList.toggle('vuota', !!s.max && !s.colpi); sch.innerHTML = `${SAGOME[a.arma] || ''}<b>${ric ? '···' : s.max ? s.colpi + `<small>/${s.scorta != null ? s.scorta : s.max}</small>` : ''}</b>${mie().length > 1 ? '<u>⟳</u>' : ''}`; } }
   };
