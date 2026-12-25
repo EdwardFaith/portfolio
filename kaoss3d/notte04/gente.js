@@ -106,13 +106,15 @@ export function creaGente(g, L, hi, MAX) {
           if(o<6.||o>10.){gz(p,n,.13*w*ba,vec3(0.,.95,0.));gx(p,n,.10*u*ba,vec3(0.,.95,0.));gy(p,n,.35*sin(bt*.5)*ba);}
           md=(.13*u*(st==2.?1.7:1.)-.05)*ba;p.x+=.09*w*ba;
         }
-        if(o==8.||o==9.)gx(p,n,.10+max(0.,-c)*1.15*v+ca*.5,vec3(0.,.5,0.));
-        if(o>=6.&&o<=9.)gx(p,n,-s*.75*min(v,1.3)-ca*.25*k,vec3(0.,.95,0.));
-        if(o==4.||o==5.)gx(p,n,-(.30+.55*v)*(1.-at)-at*(k>0.?.15:.5),vec3(0.,1.08,0.));
-        if(o>=2.&&o<=5.){gz(p,n,k*(.10+.35*ca*sin(uT*9.+k)),vec3(k*.25,1.46,0.));gx(p,n,mix(s*.8*v-aK.w*1.15,-1.45-.25*sin(uT*30.)*aK.w,at),vec3(0.,1.46,0.));}
+        // il passo: la gamba che va avanti si piega e si alza, quella che regge sta tesa e il piede resta piatto per terra; dietro, il tallone si stacca per ultimo
+        if(o>=6.&&o<=9.){float vv=min(v,1.3)*(1.-sd),th=(s*.60+.07)*vv,kn=.05+vv*1.05*pow(max(0.,cos(f+.42)*k),1.35);
+          if(o>=8.){float pi=smoothstep(.17,.08,position.y);if(pi>0.)gx(p,n,pi*(vv*(.85*smoothstep(-.35,-1.,s)-.34*smoothstep(.55,1.,s))+th-kn+.05)*(1.-ca),vec3(0.,.10,0.));gx(p,n,kn+ca*.5,vec3(0.,.5,0.));}
+          gx(p,n,-th-ca*.25*k,vec3(0.,.95,0.));}
+        if(o==4.||o==5.)gx(p,n,-(.22+.42*v+.42*min(v,1.)*max(0.,-s))*(1.-at)-at*(k>0.?.15:.5),vec3(0.,1.08,0.));
+        if(o>=2.&&o<=5.){gz(p,n,k*(.10+.35*ca*sin(uT*9.+k)),vec3(k*.25,1.46,0.));gx(p,n,mix((s*.62+.05)*v-aK.w*1.15,-1.45-.25*sin(uT*30.)*aK.w,at),vec3(0.,1.46,0.));}
         if(o==10.)gz(p,n,.05*sin(uT+aT.w*9.),vec3(.2,1.2,.2));
         if(o<6.||o>9.5){gx(p,n,.05+.17*v+.18*at+ca*.35,vec3(0.,.95,0.));if(o<6.||o>11.5)gy(p,n,.12*sin(f)*v);}
-        p.y+=abs(cos(f))*.045*v-.03*v+md-.46*sd;
+        {float vv=min(v,1.3);p.y+=-.72*(1.-cos(.62*vv*sin(f)))-.012*vv+md-.46*sd;p.x-=.024*cos(f)*min(v,1.);if(o<6.||o>9.5)p.y+=.006*sin(uT*1.6+se*40.)*(1.-min(v,1.))*step(.95,p.y);}
       }
       // la caduta: ruota sui piedi, all'indietro o in avanti
       gx(p,n,-ca*1.5*(fract(aT.w*7.)>.5?1.:-.98),vec3(0.));p.y+=ca*.13;
@@ -233,7 +235,7 @@ export function creaCielo(g, L, hi, R) {
     for (let i = 0; i < n; i++) { const q = corsie[i % corsie.length]; a.set([q[1] + (R() - .5) * 3, q[2] + (R() - .5) * 3, R() * 800, q[3] * (15 + R() * 9)], i * 4); c.set([q[0], R(), R(), 0], i * 4); } G.setAttribute('aP', new T.InstancedBufferAttribute(a, 4)); G.setAttribute('aC', new T.InstancedBufferAttribute(c, 4)); G.instanceCount = n;
     const m = new T.Mesh(G, L.mat('volanti', /* glsl */`attribute vec4 aP,aC; uniform float uT; varying vec3 vP,vL; varying float vT;
       void main(){float s=mod(aP.z+uT*aP.w,800.)-400.,d=sign(aP.w);vec3 p=position*vec3(1.9,.9,4.6);p.x*=1.-.25*step(.1,position.y);vL=position*vec3(1.,1.,d);vec3 q=aC.x<.5?vec3(p.z*1.,p.y,p.x):p;q+=aC.x<.5?vec3(s,aP.y,aP.x):vec3(aP.x,aP.y,s);q.y+=.5*sin(uT*.7+aP.z);vP=q;vT=aC.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}`, /* glsl */`
-      varying vec3 vP,vL; varying float vT;void main(){float d=distance(vP,uCam);vec3 c=vec3(.012,.014,.02);float z=vL.z;c+=vec3(1.,.92,.75)*smoothstep(.44,.5,z)*3.4+vec3(1.,.08,.05)*smoothstep(-.44,-.5,z)*2.8;c+=(vT>.5?vec3(.1,.8,1.):vec3(1.,.3,.6))*step(vL.y,-.42)*1.1;gl_FragColor=vec4(aria(c,vP),1.);}`));
+      varying vec3 vP,vL; varying float vT;void main(){float d=distance(vP,uCam);vec3 c=vec3(.012,.014,.02);float z=vL.z;c+=vec3(1.,.92,.75)*smoothstep(.44,.5,z)*3.4+vec3(1.,.08,.05)*smoothstep(-.44,-.5,z)*2.8;c+=(vT>.5?vec3(.08,.55,.52):vec3(1.,.14,.06))*step(vL.y,-.42)*1.1;gl_FragColor=vec4(aria(c,vP),1.);}`));
     m.frustumCulled = false; m.matrixAutoUpdate = false; m.raycast = () => { }; m.layers.enable(1); g.add(m); fuori.push(m);
   }
   { // le carpe di luce del quartiere neon, e la margherita enorme sulla piazza
@@ -244,7 +246,7 @@ export function creaCielo(g, L, hi, R) {
       void main(){float x=1.-vU.x,y=(vU.y-.5)*2.;x=vU.x;float t=x;/* testa a destra */float corpo=.62*sqrt(max(0.,1.-pow((t-.66)/.36,2.)));float coda=t<.34?mix(.95,.12,t/.34)*(1.-.35*cos(y*3.)):0.;float w=max(corpo,coda);float d=abs(y)-w;if(d>0.)discard;
         float s=smoothstep(-.10,0.,d);vec2 q=vec2(t*26.,y*7.);q.x+=mod(floor(q.y),2.)*.5;float sq=smoothstep(.5,.42,length(fract(q)-.5))*step(.32,t)*step(t,.86);
         float oc=smoothstep(.05,.03,length(vec2(t-.92,(y-.15)*.35)));float mk=step(.52,texture2D(uGrana,vec2(t*.6+vI,y*.12)).r);
-        vec3 k=mix(vec3(1.,.95,.9),vec3(1.5,.22,.10),mk);vec3 c=k*(.16+.42*s+.22*sq)+vec3(.2,.9,1.)*s*.35;c*=.7+.3*sin(vP.y*42.-uT*4.);c+=oc;
+        vec3 k=mix(vec3(1.,.95,.9),vec3(1.5,.22,.10),mk);vec3 c=k*(.16+.42*s+.22*sq)+vec3(.10,.55,.52)*s*.35;c*=.7+.3*sin(vP.y*42.-uT*4.);c+=oc;
         float dist=distance(vP,uCam);gl_FragColor=vec4(contagia(c,malato(vec2(-90.,49.)))*smoothstep(1.,5.,dist)*exp(-dist*.011)*mix(.25,1.,uNotte),1.);}`, { transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
     m.frustumCulled = false; m.matrixAutoUpdate = false; m.raycast = () => { }; m.renderOrder = 6; m.layers.enable(1); g.add(m); fuori.push(m);
   }
@@ -253,7 +255,7 @@ export function creaCielo(g, L, hi, R) {
     const m = new T.Mesh(G, L.mat('fiore', /* glsl */`attribute vec4 aP; uniform float uT; varying vec2 vU; varying vec3 vP; varying float vG;
       void main(){vU=uv;float l=uv.y,ap=.72+.16*sin(uT*.4)+aP.y*.35;float w=(position.x)*2.7*(.35+1.5*l*(1.35-l));float r=1.4+l*7.6;vec3 p=vec3(w,sin(ap)*r*.62+l*l*(aP.y>.5?1.6:-1.4),cos(ap)*r);p.y+=.25*sin(uT*1.3+aP.z*20.+l*4.);float a=aP.x+uT*.11,c=cos(a),s=sin(a);p=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c);p+=vec3(0.,17.5+.5*sin(uT*.5),-18.);vP=p;vG=aP.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`, /* glsl */`
       varying vec2 vU; varying vec3 vP; varying float vG;
-      void main(){float x=abs(vU.x-.5)*2.,b=smoothstep(.8,1.,x)+smoothstep(.93,1.,vU.y);float ne=smoothstep(.06,.0,abs(fract(vU.x*4.)-.5)-.44);vec3 k=mix(vec3(.55,1.05,1.15),vec3(1.2,.5,.95),vG*.7);k=mix(vec3(1.4,.9,.25),k,smoothstep(0.,.35,vU.y));
+      void main(){float x=abs(vU.x-.5)*2.,b=smoothstep(.8,1.,x)+smoothstep(.93,1.,vU.y);float ne=smoothstep(.06,.0,abs(fract(vU.x*4.)-.5)-.44);vec3 k=mix(vec3(.08,.52,.50),vec3(1.15,.10,.05),vG);k=mix(vec3(1.2,.62,.16),k,smoothstep(0.,.35,vU.y));
         float sc=.62+.38*sin(vP.y*30.-uT*5.);float gl=step(.985,h1(floor(uT*7.)+floor(vP.y*2.)));float d=distance(vP,uCam);
         gl_FragColor=vec4(contagia(k,malato(vec2(0.,-18.)))*(.10+.42*b+.10*ne+gl*.6)*sc*exp(-d*.0075)*uNotte*(1.-uFesta),1.);}`, { transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
     m.frustumCulled = false; m.matrixAutoUpdate = false; m.raycast = () => { }; m.renderOrder = 6; m.layers.enable(1); g.add(m); fuori.push(m);

@@ -31,8 +31,8 @@ export const CANZONI = [['RadioKaoSs/tg%20del%20cosmo/tg0.mpeg', 156.3], ['Radio
 
 export function creaFesta({ C, F, P, A, N, E, L, g, ctx, hi, suono, R, armato, finita }) {
   const U = L.U, fr = { x: 0, z: 0 }, v = new T.Vector3(), su = new T.Vector3(0, 1, 0), S = { fase: 'quiete', t: 0, k: 0, notte: QUIETE }, pz = NODI[0];
-  const STOFFE = [[.50, .44, .34], [.34, .40, .36], [.62, .30, .20], [.30, .36, .46], [.66, .50, .26], [.42, .34, .30], [.56, .54, .50], [.40, .24, .26], [.26, .32, .24]];
-  const persona = q => { const c = STOFFE[(R() * STOFFE.length) | 0], k = .95 + R() * .95; return Object.assign(q, { c: c.map(x => x * k), seme: R(), f: R() * 6, corre: 0, ba: 0, sd: q.fa === 'siede' ? 1 : 0, fi: 0, rit: R() * 2.6, petalo: R() * .86, sc: .93 + R() * .13, via: 0 }); };
+  const STOFFE = [[.24, .20, .15], [.12, .16, .15], [.42, .09, .06], [.09, .15, .17], [.34, .22, .09], [.16, .13, .12], [.36, .33, .27], [.22, .06, .05], [.10, .12, .10]];
+  const persona = q => { const c = STOFFE[(R() * STOFFE.length) | 0], k = .80 + R() * .60; return Object.assign(q, { c: c.map(x => x * k), seme: R(), f: R() * 6, corre: 0, ba: 0, sd: q.fa === 'siede' ? 1 : 0, fi: 0, rit: R() * 2.6, petalo: R() * .86, sc: .93 + R() * .13, via: 0 }); };
 
   /* ---- chi cammina: gira attorno agli isolati ---- */
   const cammina = [], { xs, zs } = C.isolati; for (let i = 0; i < (hi ? 120 : 46); i++) { const a = 1 + ((R() * 5) | 0), b = i % 3 ? (R() * 5) | 0 : 1 + ((R() * 2) | 0), aa = i % 3 ? a : 2 + ((R() * 2) | 0); if ((b === 3 || b === 5 || b === 0) && (aa === 2 || aa === 3)) continue; const x0 = xs[aa * 2] + 1.3, x1 = xs[aa * 2 + 1] - 1.3, z1 = zs[b * 2] - 1.3, z0 = zs[b * 2 + 1] + 1.3; cammina.push(persona({ x0, x1, z0, z1, giro: 2 * (x1 - x0 + z1 - z0), s: R() * 400, v: (R() < .5 ? -1 : 1) * (.85 + R() * .5), of: (R() - .5) * .9, yaw: 0, x: 0, z: 0, y: 0 })); }
@@ -45,7 +45,7 @@ export function creaFesta({ C, F, P, A, N, E, L, g, ctx, hi, suono, R, armato, f
   const nF = hi ? 14 : 8; { const G = new T.InstancedBufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); G.setIndex([0, 1, 2, 0, 2, 3]); const a = new Float32Array(nF); for (let i = 0; i < nF; i++) a[i] = i; G.setAttribute('aI', new T.InstancedBufferAttribute(a, 1)); G.instanceCount = nF; const m = new T.Mesh(G, L.mat('fasciFesta', /* glsl */`
     attribute float aI; uniform float uT,uBat,uFesta,uCorr; uniform vec3 uCam; varying vec2 vQ; varying vec3 vC2; varying float vK;
     void main(){vec3 a=uCam+normalize(vec3(0.,.60,-1.))*300.,b;float w0=2.5,w1=3.4;vK=uFesta;
-      if(aI<.5){b=vec3(${pz.x.toFixed(1)},${(pz.y + 9.2).toFixed(1)},${pz.z.toFixed(1)});w0=9.;w1=.35;vC2=mix(vec3(.4,1.5,1.7),vec3(1.7,.6,1.4),uFesta);vK=uCorr;}
+      if(aI<.5){b=vec3(${pz.x.toFixed(1)},${(pz.y + 9.2).toFixed(1)},${pz.z.toFixed(1)});w0=9.;w1=.35;vC2=mix(vec3(.3,1.3,1.25),vec3(1.7,.3,.12),uFesta);vK=uCorr;}
       else{float q=aI*2.399+uT*.23*(mod(aI,2.)*2.-1.),r=10.+20.*(.5+.5*sin(uT*.31+aI*1.7));b=vec3(cos(q)*r,0.,-18.+sin(q)*r);vC2=.5+.5*cos(6.283*(aI*.37+vec3(0.,.33,.67))+floor(uBat*.5)*2.1);vK*=.45+.55*pw(1.-fract(uBat),2.);}
       vec3 p=mix(b,a,position.y),d=normalize(a-b),s=normalize(cross(d,p-uCam));p+=s*position.x*mix(w1,w0,position.y);vQ=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`, /* glsl */`
     varying vec2 vQ; varying vec3 vC2; varying float vK;void main(){float a=pw(1.-abs(vQ.x),2.);gl_FragColor=vec4(vC2*a*vK*mix(.34,.12,vQ.y),1.);}`, { transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); m.frustumCulled = false; m.matrixAutoUpdate = false; m.raycast = () => { }; m.renderOrder = 8; m.visible = false; g.add(m); S.fasci = m; }
@@ -129,6 +129,6 @@ export function creaFesta({ C, F, P, A, N, E, L, g, ctx, hi, suono, R, armato, f
     }
     S.nato = 1; F.passanti.invia(); F.lontani.invia();
   };
-  S.folla = folla; S.fermi = fermi; S.tempi = { SALE, BALLO, GUARDA }; S.quartiere = quartiere;
+  S.folla = folla; S.fermi = fermi; S.cammina = cammina; S.tempi = { SALE, BALLO, GUARDA }; S.quartiere = quartiere;
   return S;
 }

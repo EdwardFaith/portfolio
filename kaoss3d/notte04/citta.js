@@ -22,7 +22,7 @@ const VX = [[-118, 10], [-62, 9], [0, 15], [60, 10], [116, 10]], VZ = [[126, 10]
 export const NODI = [
   { id: 'piazza', nome: 'PIAZZA DEL GIUDIZIO', x: 0, z: -18, r: 62, y: 0.6, col: [0.25, 1.25, 1.35] },
   { id: 'mercato', nome: 'IL MERCATO', x: 88, z: 50, r: 46, y: 0.16, col: [1.4, 0.62, 0.18] },
-  { id: 'neon', nome: 'QUARTIERE NEON', x: -90, z: 49, r: 46, y: 0.16, col: [1.4, 0.28, 0.95] },
+  { id: 'neon', nome: 'QUARTIERE NEON', x: -90, z: 49, r: 46, y: 0.16, col: [1.5, 0.22, 0.14] },
   { id: 'chiesa', nome: 'LA CHIESA APERTA', x: -90, z: -86, r: 48, y: 0.16, col: [0.7, 1.25, 0.95] },
   { id: 'ossa', nome: 'LA VIA DELLE OSSA', x: 88, z: -86, r: 48, y: 0.16, col: [1.35, 1.05, 0.25] }
 ];
@@ -30,8 +30,11 @@ export const BUNKER = { x: 0, z: 152 };
 export const VALLE = { x: 0, z: -142 };
 
 const C = { cemento: [134, 127, 117], scuro: [82, 77, 72], ferro: [78, 75, 73], ruggine: [128, 72, 46], rame: [70, 104, 96], osso: [196, 186, 160], legno: [112, 82, 58], tela: [126, 120, 88], telo: [70, 104, 116], mattone: [132, 72, 54], nero: [22, 23, 27], bianco: [190, 192, 196], rosso: [150, 34, 28] };
-const TINTE = { ambra: [255, 176, 84], ciano: [84, 226, 255], rosa: [255, 88, 176], viola: [166, 104, 255], rosso: [255, 70, 52], verde: [120, 255, 172], giallo: [255, 226, 96], bianco: [226, 236, 255], blu: [82, 130, 255] };
-const BASI = [[176, 148, 112], [166, 122, 98], [140, 148, 126], [150, 146, 138], [184, 162, 128], [128, 132, 136], [158, 108, 84], [172, 158, 140]];
+/* poche tinte, le stesse dei disegni: ambra, osso, petrolio e rosso sangue. Niente rosa, niente viola */
+const TINTE_FUORI = { ambra: [255, 170, 82], ciano: [64, 196, 188], rosa: [255, 58, 42], viola: [226, 60, 40], rosso: [255, 50, 36], verde: [128, 214, 150], giallo: [255, 200, 104], bianco: [240, 230, 208], blu: [58, 138, 150] };
+const BASI_FUORI = [[126, 112, 94], [118, 92, 78], [96, 106, 100], [112, 108, 102], [128, 112, 92], [92, 98, 100], [122, 82, 66], [118, 108, 98]];
+const TINTE_PIAZZA = { ...TINTE_FUORI, ambra: [255, 176, 84], ciano: [84, 226, 255], rosso: [255, 70, 52], verde: [120, 255, 172], giallo: [255, 226, 96], bianco: [226, 236, 255], blu: [82, 130, 255] };
+const BASI_PIAZZA = [[176, 148, 112], [166, 122, 98], [140, 148, 126], [150, 146, 138], [184, 162, 128], [128, 132, 136], [158, 108, 84], [172, 158, 140]];
 const PALETTE = {
   cortile: ['ambra', 'ciano', 'ambra'], viale: ['rosa', 'ciano', 'viola', 'ambra', 'rosso'], mercato: ['ambra', 'rosso', 'giallo', 'ambra'], neon: ['rosa', 'viola', 'ciano', 'rosa', 'blu'],
   chiesa: ['verde', 'bianco', 'ciano'], ossa: ['giallo', 'ambra', 'verde'], valle: ['rosso', 'bianco', 'rosso'], canale: ['blu', 'ciano', 'viola'], piazza: ['ciano', 'rosa', 'bianco', 'viola'], citta: ['ciano', 'ambra', 'rosa', 'verde', 'blu']
@@ -47,6 +50,7 @@ export const NOMI = { valle: 'EDWARD INDUSTRIES', cortile: 'CORTILE DELL\'HOTEL'
 /* opt.fetta: costruisce solo certi isolati e basta (la usava il corridoio del bunker, tolto); opt.dentro: con gli stessi attrezzi ci si aggiunge altro.
    opt.scena(attrezzi): niente citta', solo quello che costruisce lei (la piazza del sito: kaoss3d/piazza.js) */
 export async function creaCitta(g, L, hi, respiro0 = async () => { }, opt = {}) {
+  const TINTE = scena ? TINTE_PIAZZA : TINTE_FUORI, BASI = scena ? BASI_PIAZZA : BASI_FUORI;
   /* si lavora a pezzetti: all'inizio svelti, poi (mentre si gioca) solo qualche millesimo a fotogramma */
   let tR = performance.now(), piano = false; const respiro = async () => { const ora = performance.now(); if (ora - tR < (piano ? 5 : 24)) return; if (piano) await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); else await respiro0(); tR = performance.now(); };
   let seme = 40417; const R = () => ((seme = Math.imul(seme, 1664525) + 1013904223 >>> 0) / 4294967296), Rr = (a, b) => a + R() * (b - a), scegli = a => a[(R() * a.length) | 0];

@@ -18,7 +18,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { buildCameretta as camerettaVecchia, Y } from './cameretta.js?v=8';
+import { buildCameretta as camerettaVecchia, Y } from './cameretta.js?v=9';
 export { Y };
 
 const CARTELLA = new URL('./cameretta3d/', import.meta.url).href, VER = '?v=1';

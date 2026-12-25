@@ -16,7 +16,7 @@ import { canvas, toTex, rng, torn, wallTextures, ceilingTextures, floorTextures,
 import { FONT } from '../stanza/graffiti.js';
 import { portaLive } from './cantina.js?v=4';
 import { bestia } from './bestie.js?v=1';
-import { schiera, passo } from './margherite-vive.js?v=2';
+import { schiera, passo } from './margherite-vive.js?v=3';
 import { coniglio } from './coniglio.js?v=2';
 
 export const Y = -200;
