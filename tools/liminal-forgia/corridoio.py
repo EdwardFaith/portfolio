@@ -4,10 +4,11 @@ Uso, dalla cartella del sito, col Python che ha dentro Blender:   python tools/l
   luce N  calcola una delle tre luci: 0 neon bianco, 1 i rossi (neon rotto e fessure delle porte), 2 le lampade dei quadri
   unisci  mette le tre luci nei tre colori di liminal/corridoio-luce.webp: cosi' nel sito ognuna sfarfalla per conto suo
 In Blender: x a destra, y lungo il corridoio (0..8), z in su, pavimento a z = 0. Nel sito y diventa -z."""
+import tempfile, os
 import sys, math, struct, os, random, gzip
 import bpy, numpy as np
 from mathutils import Vector as V, Matrix, noise
-COSA = [a for a in sys.argv if a in ('forma', 'luce', 'unisci')][0]; TMP = '/tmp/claude-0/s/308825202376/scratchpad/corr'; os.makedirs(TMP, exist_ok=True)
+COSA = [a for a in sys.argv if a in ('forma', 'luce', 'unisci')][0]; TMP = os.environ.get('LIMINAL_TMP') or os.path.join(tempfile.gettempdir(), 'liminal'); os.makedirs(TMP, exist_ok=True)
 LX, H, P = 1.5, 2.7, 8.0; LATO = 1536
 random.seed(4); vs, fs, mat = [], [], []        # mat: indice del materiale di ogni faccia
 # nome: (colore, trama 0 niente 1 carta 2 pavimento 3 legno, quanto emette, quale luce)

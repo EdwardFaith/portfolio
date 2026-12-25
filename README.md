@@ -694,27 +694,24 @@ In «Chi sono», nel Codice e nel corridoio ci sono dei tubi catodici, scritti i
 - `museo/cieli.js`: lo sfondo di Memorie del Cosmo (stanza IV): cielo con l'Occhio, città, B-E-P-E, scafo e vetrate sullo spazio, un colore e un segno per ogni memoria (`TEMI`). Le cose che si toccano restano in `museo/cosmo.js`.
 - L'alone, il rilievo e il pavimento bagnato valgono solo per il museo: pianeta, spiaggia e terza porta usano lo stesso `fx.js` ma restano com'erano.
 
-### L'inferno di liminal.exe: la pagina è un monitor in una cattedrale di server
-`liminal/inferno.js`. È la stessa interfaccia della pagina delle scelte, non un altro sito: il nome, l'ora, il suono e il
-tasto coi quattro siti restano esattamente dove sono (stanno sul «vetro», `.inf-vetro`: copie messe nello stesso identico
-posto), e dietro il mondo si allontana. Quindi si sceglie subito anche da lì. Nel monitor resta solo l'occhio, che va al centro.
-Tutto sta su un asse: il rosone, il monitor, l'insegna NON USCIRE, i quattro siti, «Torna alla pagina».
+### L'inferno di liminal.exe: la pagina è lo schermo di un computer su una scrivania
+`liminal/inferno.js`. Se nessuno tocca niente per 15 secondi (20 le volte dopo) la camera si allontana, e si scopre che la
+pagina era un monitor acceso su una scrivania; dietro, al posto del muro, c'è l'inferno: un lago di lava in una città
+bruciata. Con Ctrl e -, o stringendo due dita, subito. Parte dall'occhio o dai neuroni.
 
-- **Si torna** col tasto «Torna alla pagina», cliccando il monitor o il vuoto, con Esc o un altro tasto, con la rotella, o
-  provando a scorrere col dito. Tab e Invio invece scelgono. Scegliendo un sito la camera si tuffa nel monitor (`tuffo()`).
-- **Quando parte**: in cima alla pagina, dopo 15 secondi fermi; poi ogni volta che si resta fermi 20. Con Ctrl e -, o
-  stringendo due dita, subito.
-- **`geometria()`** mette tutto al suo posto, a ogni misura: parte da dove sta il tasto nella pagina, e divide lo spazio che
-  resta fra insegna e monitor. Il rosone ha lo stesso centro del monitor.
-- **La stanza** è fatta in Blender: `liminal/stanza3d/cattedrale.py` (gli attrezzi in `attrezzi.py`), poi `rifinisci.py`.
-  Basta `pip install bpy pillow numpy`: `python cattedrale.py largo-lontano 310 26 <cartella>` e così per ogni pezzo
-  (`largo-cavi`, `alto-lontano`, `alto-cavi`, `altare`, `altare-neon`, `torre`, `cornice`), poi `python rifinisci.py <cartella>`.
-  I numeri in cima a `inferno.js` (`FORMATI`, `ALTARE`, `TORRE`, `CORNICE`) sono gli stessi dello script.
-- **Gli strati** si muovono a velocità diverse quando la camera si allontana, e seguono appena lo sguardo (`piano(k)`). Si
-  muove solo la luce: il rosone respira, il neon ogni tanto cede, la polvere sale. Niente personaggi piatti sopra la stanza.
-- **I quattro televisori** sulle torri ai lati: i disegni animati (`museo/disegni.webp`) riscritti in lettere da `liminal/codice.js`.
-- Colori: nero, rosso, osso. Niente rosa (nel rosso il blu sta sempre sotto il verde).
-- La stanza di prima, col banco, sta in `cestino/inferno-prima-stanza/`.
+- **Come sta in piedi**: il canvas (WebGL2 nudo) copre tutto e ha un buco dove c'è lo schermo del monitor; da lì si vede la
+  pagina vera, rimpicciolita, che continua a muoversi. Nome, ora, suono e i quattro siti stanno sul «vetro» (`.inf-vetro`):
+  si sceglie subito anche da lì.
+- **Le immagini** (`liminal/scrivania/`, formato largo e alto) sono fatte in Blender. `vista` è il panorama, `maschera` dice
+  dove scorre la lava e dove passano le nuvole, `luce` la scrivania illuminata dal fuoco, `monitor` la luce dello schermo.
+  Sopra, lo shader fa scorrere la lava e le nuvole, accende i lampi, le braci, il fumo della sigaretta.
+- **Per rifarle** (`pip install bpy pillow numpy`): `tools/liminal-forgia/vista.py largo 2200 36`, `scrivania.py largo luce
+  2200 56`, `scrivania.py largo monitor 2200 36`, lo stesso con `alto` e 1400, poi `monta.py largo` e `monta.py alto`. Se cambi
+  un'immagine alza `V` in cima a `inferno.js`.
+- **Si torna** con «Torna alla pagina», cliccando il monitor o il vuoto, con Esc, con la rotella o scorrendo col dito.
+- **`geometria()`** mette tutto al suo posto a ogni misura: parte da dove sta lo schermo nella foto e da quanto spazio serve
+  ai nomi. Colori: nero, rosso, osso. Niente rosa.
+- La cattedrale di server di prima sta in `cestino/liminal-cattedrale/`.
 
 ### Il pianeta sul telefono, e Gabriele
 - `pianeta/tocco.js`: levetta, disco con l'oggetto in mano, salto, zaino, mappa; si scava e si costruisce toccando il mondo.
@@ -862,18 +859,24 @@ rimescola e si continua.
 
 
 
-### liminal.exe: il corridoio e i quattro siti
+### liminal.exe: l'occhio, la lettera, i neuroni, il corridoio
 
-Dopo l'accesso c'è **la pagina delle scelte**: prima i quattro nomi vicini, sotto l'occhio e il benvenuto; scendendo, gli
-stessi quattro siti con la foto vera di ognuno (`liminal/siti/*.webp`, 640×800). La lista è una sola, `PORTE`; lo stile è
-`CSS_PORTE` in `avvio.js`; l'aria fra occhio, scritta e tasto è una misura sola, `--aria` in `.lm-prima`. Toccandone uno ci
-si vola dentro (`cadi()`). Sotto cominciano subito le animazioni della storia. Se nessuno tocca niente per 15 secondi la
-camera si allontana (`inferno.js`).
+Dopo l'accesso c'è **la pagina delle scelte** (`liminal/viaggio.js`): si scorre, e si scende lungo un nervo solo.
 
-Dietro c'è **il corridoio coi disegni appesi**, in cui si cammina senza fermarsi: è un filmato di 16 secondi che si richiude
-su se stesso (`liminal/corridoio-largo.mp4` 2 MB, `corridoio-alto.mp4` 1 MB per il telefono in piedi), quindi il dispositivo
-non calcola niente. Con «riduci movimento», o se il filmato non parte, resta la prima immagine. Per rifarlo (altri disegni,
-altra luce): `tools/corridoio-forgia/` (`quadri.py`, poi `forgia.cjs largo` e `alto`, poi `monta.sh`).
+1. **L'occhio**, da solo, con lo spazio intorno. Cliccandolo parte lo spot.
+2. **La lettera**: basta scorrere poco; le parole si accendono mentre si scende.
+3. **I neuroni**: il nervo si apre in quattro cellule, ogni cellula è il tasto di un sito. Ci portano anche `#porte`, la fine
+   dello spot e il tasto che risale.
+4. **Il corridoio**: si passa in mezzo ai neuroni e si cammina. Un sito alla volta: l'immagine appesa davanti
+   (`liminal/siti/*.webp`, 640×800), il nome, che cos'è, «Entra».
+
+Poi si spegne tutto e comincia la storia (`liminal/storia.js`). I siti sono nella lista `PORTE` di `avvio.js`.
+
+Il mondo lo disegna `liminal/corridoio.js` (WebGL2 nudo, un canvas solo): neuroni e corridoio sono modelli fatti in Blender con
+la luce già cotta (`liminal/*.bin`, `corridoio-luce.webp`, `corridoio-trama.webp`); gli script stanno in `tools/liminal-forgia/`
+(`neuroni.py`, `corridoio.py`, `trama.py`). Quanto dura ogni pezzo è scritto in cima a `viaggio.js` (`OCCHIO`, `LETTERA`,
+`SOSTA`, `VOLO`, `PASSO`, `USCITA`, in schermate). Senza WebGL2 le stesse cose stanno una sotto l'altra, e dietro c'è una foto
+ferma (`corridoio-largo.webp`, `corridoio-alto.webp`). Il corridoio filmato di prima sta in `cestino/liminal-corridoio-filmato/`.
 
 ### Lucidus: la luce
 
@@ -901,10 +904,13 @@ sul telefono. Cambiano solo i numeri: `confini`, `marcia` (nei corridoi si va pi
 `kaoss3d/gioco1.js` è il gioco, `kaoss3d/stanze/` quello che ci sta dentro. Niente modelli scaricati, niente foto.
 
 - **La stanza diroccata** (`stanze/rovina.js`): una camera da bambino in cima al mare, di notte, col muro di fondo e mezzo
-  soffitto crollati. Lui è una sagoma nera china su un coniglio bianco (il disegno `opere/grande/13`), scolpita in
-  `stanze/scolpisci-fanciullo.mjs` → `fanciullo.bin`; fuori, nell'acqua, la stessa sagoma alta 160 metri tiene in mano la
-  luna e ogni tanto apre gli occhi. Le quattro stanze accese della casa di bambola sono quelle del gioco. Non usa le tele in
-  cache di `stanza/tex.js`: si può cambiare senza rompere le altre stanze.
+  soffitto crollati. Lui è una sagoma nera in camicia da notte, con un coniglio bianco in mano; fuori, nell'acqua, la stessa
+  figura alta 160 metri tiene in mano la luna e ogni tanto apre gli occhi. Le quattro stanze accese della casa di bambola
+  sono quelle del gioco. Non usa le tele in cache di `stanza/tex.js`: si può cambiare senza rompere le altre stanze.
+- **I modelli della stanza** sono fatti in Blender col codice (`tools/fanciullo-forgia/`): `bambino.py` → `fanciullo.bin`
+  (corpo, testa coi capelli a ciocche, coniglio), `arredi.py` → `arredi.bin` (casa di bambola con dentro i mobili, letto col
+  lenzuolo di stoffa simulata, sedia). Serve `pip install bpy numpy scipy scikit-image`; in ogni punto c'è scritto di che
+  materia è e quanto sta in fondo a una piega. I file sono compressi: li apre `forme()`. Se ne rifai uno alza il suo `?v=`.
 - **Il fanciullo**: ti parla lui quando ti avvicini. Se gli spari non si fa niente: sfuma,
   si ricompone e risponde («non mi sembra il caso»). Tutto quello che dice sta in `stanze/frasi.js` e dipende da cosa è
   successo: chi ti ha preso, quante stanze hai fatto, che arma hai, che ora è.
@@ -954,29 +960,30 @@ alza `pistola.bin?v=`.
 
 ### La piazza: l'atrio del sito 3D, da qui parte tutto
 
-L'atrio è **una piazza all'aperto** di una città finita (`kaoss3d/piazza.js`): notte, pioggia, pietra nera bagnata, muri
-alti senza finestre. Le versioni di prima stanno in `cestino/hangar-3d/` e `cestino/piazza-di-prima/`. Usa lo stesso
-motore del mondo fuori (`kaoss3d/notte04/`: palazzi, luce, strada bagnata col riflesso), con `creaLuce(hi, { orrore: 1 })`
-(più nero, il rosso resta rosso) e `creaCitta(..., { scena })`, che monta una scena a parte con gli attrezzi della città.
+L'atrio è **una piazza che è un occhio** (`kaoss3d/piazza.js`): notte, pioggia, pietra bagnata; il pavimento si apre a iride
+attorno a una buca, e nella buca c'è l'occhio vero, che si solleva per vedere chi arriva. Le versioni di prima stanno in
+`cestino/hangar-3d/`, `cestino/piazza-di-prima/` e `cestino/piazza-del-vortice/`. Usa lo stesso motore del mondo fuori
+(`kaoss3d/notte04/`), con `creaLuce(hi, { orrore: 1 })` e `creaCitta(..., { scena })`.
 
-- **Il cielo** (`piazza/cielo.js`): il disegno del vortice (`opere/grande/14`), con le due mani che tengono il filo e
-  l'omino in mezzo. Tutto porta l'occhio lì: i binari per terra, le due file di manifesti, gli stendardi.
+- **Il cielo** (`piazza/cielo.js`) è uno schermo: Charles fatto di codice, che ti guarda e ogni tanto si corrompe: si
+  rompe a blocchi, diventa una bocca che si apre o un occhio solo. Niente vortici.
+- **L'occhio** (`piazza/buca.js`): si può uccidere come tutto il resto.
+- **Il verde** (`piazza/verde.js`): gli alberi rossi in cerchio, con le radici che finiscono nella buca, gli arbusti tosati
+  con gli occhi dentro, i rovi nelle aiuole.
+- **Le porte** I–VI sono chiuse: un clic e si entra. Ognuna ha il suo palazzo: la cucina con le posate alte come il muro, la
+  radio con le torri di casse, il cinema, l'osservatorio, l'hotel sotto gli schermi, la mostra. Le posizioni stanno in `POSTI`.
 - **Le luci** sono poche e sfarfallano, ognuna per conto suo (`uTremi` in `notte04/luce.js`).
-- **Le porte** I–VI sono uguali e chiuse: un clic e si entra. Sopra, il numero, il nome e uno stendardo con un pezzo di
-  un disegno (`STENDARDI`). Le posizioni stanno in `POSTI`.
 - **Il muro degli schermi**: tutti con lo stesso video e un audio solo (quello grande). Da lontano la neve;
   a 16 m lo spot dell'occhio di liminal.exe (`spot.js`, un solo `<video>`); quando finisce, YouTube a giro (`VIDEO_MURO`).
-- **La metro**: le scale LIMINAL a sud scendono davvero; accanto la mappa, che si tocca fermata per fermata.
-- **I manifesti** (`piazza/manifesti.js`): in due file ai lati dei binari, ognuno porta in un pezzo del sito. Dentro ci
-  sono le opere vere (`kaoss3d/opere`). Per aggiungerne uno: una riga in `MANIFESTI` e un posto nelle file di `piazza.js`.
+- **La metro**: le scale LIMINAL a sud scendono davvero; accanto la mappa, che si tocca fermata per fermata. Sul treno si sale
+  anche senza biglietto.
+- **I manifesti** (`piazza/manifesti.js`): in due file corte ai lati della via, ognuno porta in un pezzo del sito. Per
+  aggiungerne uno: una riga in `MANIFESTI` e un posto nelle file di `piazza.js`.
 - **Chi ci gira** (`piazza/vita.js` dice dove vanno, `piazza/creature.js` come sono fatti): solo sagome nere — l'uomo con
-  la valigia, la donna, il vecchio col bastone, la cappa vuota. Camminano con anca, ginocchio e caviglia, e il piede a
-  terra non scivola. Se spari si fermano e ti guardano; uccise, si sciolgono in fumo d'inchiostro, e più tardi ne arriva
-  un'altra da lontano. I conigli stanno seduti davanti agli schermi, le lumache col berretto strisciano sui bordi.
-  Le forme le scolpisce `piazza/scolpisci.mjs` (Node, niente Blender) e stanno in `piazza/creature.bin` (930 KB):
+  la valigia, la donna, il vecchio col bastone, la cappa vuota. Se spari si fermano e ti guardano; uccise, si sciolgono in
+  fumo d'inchiostro, e più tardi ne arriva un'altra da lontano. I conigli stanno seduti davanti agli schermi, le lumache col
+  berretto strisciano sui bordi. Le forme le scolpisce `piazza/scolpisci.mjs` e stanno in `piazza/creature.bin`:
   `node kaoss3d/piazza/scolpisci.mjs <cartella con meshoptimizer> [lumaca,coniglio,…]`.
-- **Il peso**: ~150 mila triangoli per fotogramma sul telefono; ogni specie è un disegno solo e la copia fitta si usa
-  solo per chi ti sta vicino (solo sul computer).
 - `kaoss3d/corridoio.js` (l'atrio ancora prima) resta solo perché la cucina usa `muroCurato`.
 
 ### L'atrio di prima (corridoio.js)

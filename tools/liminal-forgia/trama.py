@@ -1,6 +1,7 @@
 """La trama delle superfici del corridoio: tre disegni in bianco e nero, uno per colore (rosso: la carta da parati, fatta di lettere e di occhi;
 verde: le mattonelle bagnate; blu: la grana del legno e dell'intonaco). Un quadrato vale 1.6 metri e si ripete senza giunte.
 Fa anche liminal/quadri.webp: i disegni appesi, 4 x 4.   python3 tools/liminal-forgia/trama.py"""
+import tempfile, os
 import numpy as np, random, math
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 N = 1024; rs = np.random.RandomState(5); random.seed(5)
@@ -36,4 +37,4 @@ Image.merge('RGB', [Image.fromarray((cl(a) * 255).astype('u1')) for a in (R, P, 
 q = Image.open('cestino/liminal-corridoio-filmato/corridoio-forgia/quadri.webp').convert('RGB').resize((1280, 1280), Image.LANCZOS); q.save('liminal/quadri.webp', quality=74, method=6)
 import os; print(os.path.getsize('liminal/corridoio-trama.webp'), os.path.getsize('liminal/quadri.webp')); W = Image.new('RGB', (1536, 512))
 for i, a in enumerate((R, P, B)): W.paste(Image.fromarray((cl(a) * 255).astype('u1')).resize((512, 512)).convert('RGB'), (i * 512, 0))
-W.save('/tmp/claude-0/s/308825202376/scratchpad/f/trama.jpg')
+W.save(os.path.join(tempfile.gettempdir(), 'trama.jpg'))

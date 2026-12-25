@@ -135,7 +135,7 @@
   var CORR = null;   // il corridoio: uno solo, passa da una schermata all'altra
   function corridoio(dove, luce) {
     CORR = window.LiminalCorridoio ? window.LiminalCorridoio.monta(dove) : null; if (CORR) { CORR.guida(null); CORR.luce(luce); }
-    else { L.classList.add('corr-ferma'); L.style.backgroundImage = 'linear-gradient(rgba(3,3,3,.4),rgba(3,3,3,.4)),url("' + BASE + 'liminal/corridoio-' + (innerHeight > innerWidth ? 'alto' : 'largo') + '.webp?v=2")'; }   // senza WebGL2: una foto ferma
+    else { L.classList.add('corr-ferma'); L.style.backgroundImage = 'linear-gradient(rgba(3,3,3,.4),rgba(3,3,3,.4)),url("' + BASE + 'liminal/corridoio-' + (innerHeight > innerWidth ? 'alto' : 'largo') + '.webp?v=3")'; }   // senza WebGL2: una foto ferma
   }
   function fase(html) { L.innerHTML = GRANA + '<div class="fase">' + html + '</div>'; return L.lastChild; }
 
@@ -527,7 +527,7 @@
       { v: 'desktop', n: 'Sito desktop', d: 'Un computer lasciato acceso, con dentro tutti i suoi file.' },
       { v: 'tre', n: 'Sito 3D', d: 'Una citt\u00e0 marcia in cui camminare, e dietro ogni porta una stanza.' }
     ];
-    function fotoSito(v) { return BASE + 'liminal/siti/' + v + '.webp?v=' + (v === 'tre' ? 3 : 1); }
+    function fotoSito(v) { return BASE + 'liminal/siti/' + v + '.webp?v=' + (v === 'tre' ? 4 : 1); }
     var DIAG = [
       'memoria ......... ok',
       'disco ........... ok',
@@ -587,7 +587,7 @@
         cadi(b); return;
       }
       // il filo sotto l'occhio: si scende lungo il nervo, fino ai quattro neuroni
-      if (e.target.closest('.lm-filo')) scorriA(viaggio.scelta, false, 2600);
+      if (e.target.closest('.lm-filo')) scorriA(viaggio.lettera, false, 1500);
     });
     /* ci si cade dentro: la camera si tuffa nel neurone, o nell'immagine appesa nel corridoio; buio, e sei di la' */
     var cadendo = false;
@@ -971,7 +971,6 @@
         '#liminal .lm-giu{display:none;z-index:2;pointer-events:none}' +
         '#liminal section.entra{padding:0;gap:0;justify-content:flex-start}' +
         /* l'inchiostro di codice: dietro a tutto, anche allo schermo (che lo copre: esce dal suo bordo di sotto) */
-        '#liminal canvas.lm-inchiostro{position:absolute;left:0;top:0;z-index:0;pointer-events:none}' +
         '#liminal .lm-schermo:not(.grande){z-index:1}' +
         '@media (min-width:901px){#liminal section.entra>.viso{bottom:auto;height:100vh;height:100svh;' +
         /* la faccia dietro l'occhio: senza lo schermo davanti si vedrebbero i bordi della foto, cosi' sfuma nel buio */

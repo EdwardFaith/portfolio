@@ -2,6 +2,7 @@
 Uso, dalla cartella del sito, col Python che ha dentro Blender (bpy):   python tools/liminal-forgia/neuroni.py largo|alto
 Scrive liminal/neuroni-<formato>.bin (lo legge liminal/corridoio.js). Misure: lo schermo e' alto 8.4; il centro della rete e' 0,0,0;
 il corridoio comincia a z = -14. In Blender: x a destra, y verso il fondo (-z), z in su."""
+import tempfile, os
 import sys, math, random, struct, os, gzip
 import bpy, numpy as np
 from mathutils import Vector, noise
@@ -151,4 +152,4 @@ sm = float(S.max()); q = np.clip(np.round(P * 1500), -32767, 32767).astype('<i2'
 # si riordina per triangoli vicini: la scheda video lavora meno
 buf = np.zeros(n, dtype=[('p', '<i2', 3), ('s', '<u2'), ('n', 'i1', 3), ('c', 'u1'), ('a', 'u1'), ('x', 'u1', 3)]); buf['p'] = q; buf['s'] = np.round(S / sm * 65535).astype('<u2'); buf['n'] = nn; buf['c'] = C; buf['a'] = np.round(np.clip(A, 0, 1) * 255); buf['x'][:, 0] = np.round(np.clip(K, 0, 1) * 255)      # x[0]: quanto e' corpo della cellula
 f = f'liminal/neuroni-{FMT}.bin'; F = gzip.open(f, 'wb', 9); F.write(struct.pack('<4sIIf', b'NEUR', n, len(T), sm)); F.write(np.array([[c[0], c[1], c[2], c[3], c[4]] for c in CEL], '<f4').tobytes()); F.write(buf.tobytes()); F.write(T.astype('<u2').tobytes()); F.close(); print(f, os.path.getsize(f))
-bpy.ops.wm.save_as_mainfile(filepath=f'/tmp/claude-0/s/308825202376/scratchpad/neuroni-{FMT}.blend')
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(tempfile.gettempdir(), f'neuroni-{FMT}.blend'))

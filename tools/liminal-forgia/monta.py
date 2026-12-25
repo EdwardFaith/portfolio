@@ -1,10 +1,11 @@
 """Dalle foto di Blender (vista.py, scrivania.py) alle immagini del sito: liminal/scrivania/*.webp
    python tools/liminal-forgia/monta.py largo|alto ["-p" per le prove piccole]
    La mappa si fa con  MASCHERA=1 python tools/liminal-forgia/vista.py largo 1200 8"""
+import tempfile, os
 import sys, os
 import numpy as np
 from PIL import Image, ImageFilter
-T = '/tmp/claude-0/s/308825202376/scratchpad/inf/'; FMT = sys.argv[1]; P = sys.argv[2] if len(sys.argv) > 2 else ''; FUORI = 'liminal/scrivania/'
+T = (os.environ.get('LIMINAL_TMP') or os.path.join(tempfile.gettempdir(), 'liminal')) + '/'; FMT = sys.argv[1]; P = sys.argv[2] if len(sys.argv) > 2 else ''; FUORI = 'liminal/scrivania/'
 def salva(im, nome, q, **k): f = f'{FUORI}{nome}-{FMT}.webp'; im.save(f, quality=q, method=6, **k); print(f, im.size, os.path.getsize(f) // 1024, 'KB')
 v = np.asarray(Image.open(f'{T}vista-{FMT}{P}.png').convert('RGB')).astype('f') / 255
 v = np.clip(v, 0, 1); lum = v.max(2, keepdims=True); v = v * (1 - .10 * (1 - lum) ** 2)              # il buio un filo piu' buio: la foschia non deve essere grigia

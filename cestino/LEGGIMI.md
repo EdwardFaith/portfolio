@@ -24,6 +24,10 @@ Spostato l'11/5/2026, quando il bere è diventato una discoteca
 | `piazza-di-prima/` | la piazza del sito 3D com'era prima di essere rifatta da capo: `piazza.js`, le creature (`creature.js`, `scolpisci.mjs`) con gli incappucciati dalla testa di coniglio. |
 | `inferno-prima-stanza/` | la schermata inferno di liminal.exe com'era prima di essere rifatta: `inferno.js`, la stanza col banco (`stanza3d/`, immagini e script di Blender) e `avvio.js` con la pagina delle scelte di allora (le foto e i tasti erano una cosa sola). |
 | `lumache-e-targhetta/` | le lumache di prima, col guscio staccato dal corpo (`lumache.js` delle stanze, `lumacona-reception.js` dell'hotel), e i pezzi di `comandi.js` che facevano la targhetta gialla con la manina sul telefono. |
+| `piazza-del-vortice/` | la piazza della volta dopo: il cielo col vortice e le mani copiato dal disegno (`cielo.js`), i binari, gli stendardi (`piazza.js`). Adesso la piazza è un occhio e nel cielo c'è Charles di codice. |
+| `liminal-corridoio-filmato/` | il corridoio di liminal.exe quando era un filmato di 16 secondi: i due mp4, `corridoio.js` che li faceva partire, gli attrezzi per rifarli (`corridoio-forgia/`) e `inchiostro.js`. Adesso il corridoio è vero e ci si cammina scorrendo. |
+| `liminal-cattedrale/` | l'inferno di liminal.exe con la cattedrale di server: `inferno.js`, la stanza a strati (`stanza3d/`, immagini e script di Blender) e `codice.js` per i televisori. Adesso è una scrivania davanti a un lago di lava. |
+| `fanciullo-scolpito/` | la prima sagoma del bambino, fatta con Node (`scolpisci-fanciullo.mjs`, `fanciullo.bin`): capelli a grumi e camicia rigida. Adesso i modelli li fa Blender (`tools/fanciullo-forgia/`). |
 
 ## cosa NON è qui, e resta dov'è
 

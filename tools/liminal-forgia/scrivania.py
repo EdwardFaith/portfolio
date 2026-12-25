@@ -3,10 +3,11 @@
      luce     la scrivania illuminata dalla vista (vista.py va lanciato prima): trasparente dove si vede fuori e nello schermo
      monitor  solo la luce che fa lo schermo, su nero: nel sito si somma, e sfarfalla
 Chi guarda sta a 0,0,0; lo schermo e' largo .42 m e sta a 1.72 m. L'inquadratura (FORMATI) e' la stessa di inferno.js."""
+import tempfile, os
 import sys, math, random, os
 import bpy, bmesh, numpy as np
 from mathutils import Vector as V, Matrix, noise
-FMT, COSA, LARG, CAMP = sys.argv[-4], sys.argv[-3], int(sys.argv[-2]), int(sys.argv[-1]); TMP = '/tmp/claude-0/s/308825202376/scratchpad/inf'
+FMT, COSA, LARG, CAMP = sys.argv[-4], sys.argv[-3], int(sys.argv[-2]), int(sys.argv[-1]); TMP = os.environ.get('LIMINAL_TMP') or os.path.join(tempfile.gettempdir(), 'liminal')
 FORMATI = {'largo': (1.95, 1.95, 1.05, 1.40), 'alto': (1.02, 1.02, 1.25, 2.25)}; ALTO = FMT == 'alto'; UNI, GIU = .42 / 1.72, .27          # ALTO: sul telefono le cose stanno strette attorno al computer
 SW, SH, SY, SZ = .42, .315, 1.72, -.27 * .42; TAV = SZ - SH / 2 - .098          # lo schermo, e il piano della scrivania
 random.seed(21); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene

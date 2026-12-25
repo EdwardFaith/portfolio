@@ -4,10 +4,11 @@ una citta' affondata, il vulcano in fondo e il cielo che brucia da sotto. Cycles
 Misure in metri; chi guarda sta a 0,0,0 e guarda verso y. L'inquadratura e' in unita' di «schermo» (la larghezza del monitor
 sulla scrivania): FORMATI dice quanto si vede a sinistra, a destra, sopra e sotto il centro del monitor; gli stessi numeri
 stanno in scrivania.py e in inferno.js."""
+import tempfile, os
 import sys, math, random, os
 import bpy, numpy as np
 from mathutils import Vector as V, noise
-FMT, LARG, CAMP = sys.argv[-3], int(sys.argv[-2]), int(sys.argv[-1]); TMP = '/tmp/claude-0/s/308825202376/scratchpad/inf'; os.makedirs(TMP, exist_ok=True)
+FMT, LARG, CAMP = sys.argv[-3], int(sys.argv[-2]), int(sys.argv[-1]); TMP = os.environ.get('LIMINAL_TMP') or os.path.join(tempfile.gettempdir(), 'liminal'); os.makedirs(TMP, exist_ok=True)
 FORMATI = {'largo': (1.95, 1.95, 1.05, .62), 'alto': (1.02, 1.02, 1.25, .62)}; MARG = 1.10       # la vista e' un po' piu' larga: si sposta con lo sguardo. Sotto c'e' la scrivania
 UNI, GIU = .42 / 1.72, .27                 # una larghezza di schermo vista da 1.72 m; quanto sta l'orizzonte sopra il centro del monitor
 random.seed(12); rs = np.random.RandomState(12); LAGO = -15.0
