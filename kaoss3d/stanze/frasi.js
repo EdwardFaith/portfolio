@@ -32,21 +32,21 @@ export function creaFrasi() {
     /* ti avvicini: due o tre frasi, poi la domanda */
     saluto(s) {
       const R = [], notte = s.ora < 6 || s.ora > 22;
-      if (s.partite === 0 && !s.record) { R.push('ciao, visitatore. sei alto.', 'questa è la mia casa. è piccola perché la guardi da fuori.', 'dentro sono sempre le tre di notte, e non dorme nessuno.'); }
+      if (s.partite === 0 && !s.record) { R.push('ciao, visitatore. sei alto.', 'questa è la mia casa. è piccola perché la guardi da fuori.', 'dentro sono sempre le tre di notte. ogni stanza ha un\'uscita sola, e non è mai dove la cerchi.'); }
       else if (s.partite === 0) { R.push(una(['sei tornato. le stanze sono ancora in disordine.', 'ti aspettavo. anche loro.']), s.record === 1 ? 'l\'altra volta sei uscito da una stanza sola. l\'ho segnata sul muro.' : `sei arrivato a ${N(s.record)} stanze. le ho segnate sul muro, col gesso.`); }
       else if (s.tornato) R.push(una(['sei uscito dalla tana da cui eri entrato. i grandi fanno così.', 'hai lasciato la luce accesa di là.']), s.vita < 3 ? `ti ${s.vita === 1 ? 'è rimasto un bottone' : 'sono rimasti ' + N(s.vita) + ' bottoni'}. ricucio io.` : 'eri ancora tutto intero. peccato.');
-      else R.push(nuova(['i ragni hanno rifatto le tele.', 'ho rimesso la palla del criceto sullo scaffale.', 'ho spazzato le briciole. ne ho lasciate alcune, così trovi la strada.', 'di là qualcuno sta ancora girando sul soffitto.']));
+      else R.push(nuova(['i ragni hanno rifatto le tele.', 'ho rimesso la palla del criceto sullo scaffale.', 'ho lasciato le briciole nelle prime stanze. poi le ho finite.', 'ho spostato le uscite. le sposto sempre.', 'alcuni buchi li ho disegnati io. dietro c\'è il muro.', 'di là qualcuno sta ancora girando sul soffitto.']));
       if (s.arma) R.push(nuova(['quella cosa che hai in mano la puoi portare. di là diventa un giocattolo.', 'non puntarla su di me. non mi sembra il caso.'])); else if (notte && R.length < 3) R.push(nuova(['è tardi anche da te. si vede dagli occhi.', 'a quest\'ora il gatto ha fame.']));
       return R;
     },
     /* ti hanno preso */
     preso(s) {
       const R = [nuova(PRESO[s.chi] || ['ti hanno preso. le bugie hanno le gambe corte, tu di più.'])];
-      if (s.nuovo && s.arrivo > 1) R.push(una([`${N(s.arrivo)} stanze. nessuno era arrivato così lontano. nemmeno tu.`, `aspetta che lo segno sul muro: ${N(s.arrivo)}.`])); else if (s.arrivo === 1) R.push(una(['non sei uscito nemmeno dalla camera da letto.', 'era la prima stanza. quella dove si dorme.'])); else if (s.record > s.arrivo) R.push(`${N(s.arrivo)} stanze. sul muro ce n'è scritte ${N(s.record)}.`);
+      if (s.nuovo && s.arrivo > 1) R.push(una([`${N(s.arrivo)} stanze. nessuno era arrivato così lontano. nemmeno tu.`, `aspetta che lo segno sul muro: ${N(s.arrivo)}.`])); else if (s.arrivo === 1) R.push(una(['non sei uscito nemmeno dalla camera da letto.', 'era la prima stanza. l\'uscita era lì, bastava seguire le briciole.'])); else if (s.record > s.arrivo) R.push(`${N(s.arrivo)} stanze. sul muro ce n'è scritte ${N(s.record)}.`);
       else if (s.ucciso > 25) R.push(`ne hai schiacciati ${s.ucciso}. stanotte si dorme un po' di più.`); return R;
     },
     domanda(s, ancora) { return !ancora ? s.partite ? 'vuoi giocare ancora?' : 'vuoi entrare a giocare?' : s.chi === 'gatto' ? 'il gatto aspetta. vuoi tornare dentro?' : una(['ti ricucio i bottoni e rientri?', 'vuoi giocare ancora?', 'la porta è rimasta aperta. torni dentro?']); },
-    si(s) { return s.partite === 0 && !s.record ? 'allora stai fermo. diventi alto un dito.' : una(['dammi la mano. adesso sei di nuovo piccolo.', 'stai fermo. un dito basta.', s.chi === 'gatto' ? 'portati l\'acqua. il gatto la odia.' : 'guarda in alto, appena entri.', s.chi === 'mosca' ? 'quando la mosca smette di ronzare, spostati.' : 'segui le briciole.']); },
+    si(s) { return s.partite === 0 && !s.record ? 'allora stai fermo. diventi alto un dito.' : una(['dammi la mano. adesso sei di nuovo piccolo.', 'stai fermo. un dito basta.', s.chi === 'gatto' ? 'portati l\'acqua. il gatto la odia.' : 'guarda in alto, appena entri.', s.chi === 'mosca' ? 'quando la mosca smette di ronzare, spostati.' : 'segui le briciole, finché ce ne sono.', 'guarda la fiamma: si piega dove c\'è l\'uscita.', 'fai piano. se spari si svegliano tutti.']); },
     no() { return una(['allora resta. tanto la casa non si spegne.', 'va bene. dico ai ragni di aspettare.', 'come vuoi. il coniglio è più contento.']); },
     /* gli hai sparato: non si fa niente */
     sparo(arma) { colpi++; if (colpi === 1) return ultima = SPARI[0]; if (CON[arma] && Math.random() < .35 && ultima !== CON[arma]) return ultima = CON[arma]; const i = (colpi - 1) % SPARI.length; return ultima = SPARI[i]; }

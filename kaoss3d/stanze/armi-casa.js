@@ -6,7 +6,7 @@
    entrando, si rimettono i loro uscendo.
    ========================================================= */
 import * as T from 'three';
-import { materia } from './casa.js?v=1';
+import { materia } from './casa.js?v=2';
 
 export const NOMI_CASA = { pistola: 'la molletta', fucile: 'doppia matita', katana: 'la lametta', revolver: 'il ditale a sei', piccone: 'la forchetta', mitra: 'la cucitrice', carabina: 'l\'ago lungo', mazza: 'il batticarne', lanciagranate: 'lancia-bottoni', balestra: 'l\'elastico', lanciafiamme: 'il fiammifero', occhio: 'l\'occhio' };
 const TINTE = { pistola: [0xa8261c, 0xe0cfa0], fucile: [0x1f5a58, 0xdcc894], revolver: [0xc08a1e, 0x6a1a14], mitra: [0x9a2a20, 0xd8c8a0], carabina: [0x2a4a6a, 0xd8caa0], lanciagranate: [0x4a6a34, 0xe0c890], balestra: [0x7a2a4a, 0xd8c090], lanciafiamme: [0xb0381a, 0xf0d070], occhio: [0x5a1a1a, 0xc8b088], piccone: [0x8a8e90, 0x5a5c60], mazza: [0x9a6a34, 0x5a2a18], katana: [0x9aa0a4, 0x5a5c60] };

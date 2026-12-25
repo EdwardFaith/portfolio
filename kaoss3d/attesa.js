@@ -46,10 +46,11 @@
     ],
     corrotta: ['le cose della stanza non si toccano: si esce solo dalla porta rossa alle spalle.', 'è la stessa stanza, ma non c\'è nessuno. Le luci tremano: non è un guasto.'],
     gioco2: ['le casse si aprono con E, o toccandole: romperle resta possibile.', 'le ondate della Lucidus Company crescono: tieni d\'occhio le munizioni.'],
-    corridoio: ['ogni porta numerata è una stanza del sito: la II è Radio KaOsS. Le scale LIMINAL scendono alla metro.', 'i manifesti portano nel resto del sito.', 'in fondo alla buca c\'è qualcuno. Ti guarda anche adesso.'],
+    corridoio: ['ogni porta numerata è una stanza del sito: la II è Radio KaOsS. Le scale LIMINAL scendono alla metro.', 'i manifesti portano nel resto del sito.', 'le sagome nere passano e basta. Se ne colpisci una, sparisce.'],
     sala: ['al bancone c\'è chi trasmette: vai a sentirlo. La porta in fondo torna in piazza.'],
     live: ['tocca il telo verde: si entra in Radio KaOsS live. Il monitor del bancone apre il gioco della radio.', 'la lampadina non si spegne mai del tutto. Non chiederle perché.'],
     ascensore: ['il bottone 1 è Lucidus, il bottone 2 è il fanciullo.'],
+    gioco1: ['in ogni stanza c\'è un\'uscita da trovare. La fiamma del cerino si piega da quella parte.', 'non serve ammazzarli tutti. Serve uscire.', 'dietro alcuni buchi c\'è solo il muro. E qualcuno.'],
     mostra: ['le illustrazioni sono appese anche qui, in un museo dopo il disastro.'],
     tutti: ['Esc apre il menu: lì ci sono i comandi e la qualità.', '1 2 3 cambiano arma, R ricarica, il tasto destro (o C) mira.', 'da vicino le cose si usano: F sul computer, un tocco sul telefono.', 'spazio salta. Shift corre.']
   };

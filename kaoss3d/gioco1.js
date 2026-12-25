@@ -1,4 +1,4 @@
-import { pianta } from './percorso.js?v=1';
+import { pianta, liberoIn, visita, partenza } from './percorso.js?v=2';
 import { manoArma } from './guanto.js?v=6';
 /* =========================================================
    GIOCO 2 — IL FANCIULLO (bottone 2 dell'ascensore).
@@ -15,10 +15,16 @@ import { manoArma } from './guanto.js?v=6';
    LA CASA (x = CX)
    Se rispondi si' diventi alto un dito e ci finisci dentro, alle tre di
    notte. Camera, salotto, cucina, bagno (stanze/casa.js). In ogni stanza
-   la tana in fondo e' chiusa da una tela: brucia quando hai finito le tre
-   ondate (stanze/ondate.js). Ragni, scarafaggi, mosche, centopiedi; poi
-   gli animali di casa, il criceto e il gatto. A fine stanza due scatole
-   di fiammiferi: un'arma o qualcosa che aiuta, se ne prende una.
+   c'e' da TROVARE L'USCITA: un buco nel battiscopa coperto da una tela,
+   su un muro qualsiasi, dietro file di libri, cassette, lattine. Te la
+   dicono le briciole, l'aria che passa (la fiamma del cerino in alto si
+   piega da quella parte, il vento si sente) e la luce sotto la tela. Ogni
+   stanza e' piu' difficile (difficile(), qui sotto): piu' muri di cose,
+   strada piu' lunga, buchi finti con qualcuno dentro, meno briciole,
+   l'aria che si sente solo da vicino, meno luce, piu' bestie
+   (stanze/abitanti.js). Non serve ammazzarle: serve uscire. Quando entri
+   in una stanza nuova trovi due scatole di fiammiferi: un'arma o qualcosa
+   che aiuta, se ne prende una.
    Hai cinque bottoni: ogni morso ne stacca uno.
    Con l'arma riposta hai l'acqua (spinge, bagna, rallenta) e l'ago (taglia
    le tele e chi hai davanti). Il record delle stanze resta salvato.
@@ -31,11 +37,11 @@ import { FONT } from '../stanza/graffiti.js';
 import { coniglio } from './coniglio.js?v=3';
 import { sblocca, tua } from './arsenale.js?v=1';
 import { effetti } from './guerra.js';
-import { creaCasa, materia } from './stanze/casa.js?v=1';
+import { creaCasa, materia } from './stanze/casa.js?v=2';
 import { creaCorpi } from './stanze/corpi.js?v=1';
-import { creaOndate } from './stanze/ondate.js?v=1';
-import { creaPelle, NOMI_CASA } from './stanze/armi-casa.js?v=1';
-import { creaFrasi } from './stanze/frasi.js?v=1';
+import { creaAbitanti } from './stanze/abitanti.js?v=1';
+import { creaPelle, NOMI_CASA } from './stanze/armi-casa.js?v=2';
+import { creaFrasi } from './stanze/frasi.js?v=2';
 
 export const Y = -280;
 const CX = 600;          // dove sta la casa, lontano dalla stanza diroccata
@@ -504,7 +510,7 @@ export async function buildGioco1(scene, ctx) {
     #rk-filo .bo svg{width:21px;height:21px;fill:#b3241a;filter:drop-shadow(0 1px 2px #000);transition:transform .25s,opacity .25s}
     #rk-filo .bo svg .o{fill:none;stroke:#5e0d08;stroke-width:1.4}#rk-filo .bo svg .b{fill:#1a0403}
     #rk-filo .bo svg.no{opacity:.28;fill:#2a2624;transform:scale(.8) rotate(40deg)}#rk-filo .bo svg.di{fill:#c2c6c8}
-    #rk-filo .st{opacity:.86}#rk-filo .st b{color:#fff;font-weight:400}
+    #rk-filo .st{display:inline-block;padding:2px 10px 3px;background:rgba(6,4,5,.58);border-radius:3px}#rk-filo .st b{color:#fff;font-weight:400}
     #rk-filo .ac{height:3px;background:#0008;margin:6px auto 0;width:128px;border-radius:2px;overflow:hidden}#rk-filo .ac i{display:block;height:100%;background:#9fd6ea;transform-origin:left}
     #rk-filo .ac.gelo i{background:#e6fbff}
     #rk-filo .ca{margin-top:8px;display:none}#rk-filo .ca.si{display:block}#rk-filo .ca div{height:5px;background:#000a;border:1px solid #efe8d655;margin-top:3px}#rk-filo .ca i{display:block;height:100%;background:#c4211c;transform-origin:left;transition:transform .2s}
@@ -516,15 +522,16 @@ export async function buildGioco1(scene, ctx) {
     #bambino-dlg .s:empty{display:none!important}
     #bambino-dlg button{font:inherit;font-size:17px;color:#efe8d6;background:rgba(20,8,8,.6);border:1px solid rgba(232,224,208,.45);border-bottom-width:3px;border-radius:4px;padding:9px 26px;cursor:pointer;touch-action:manipulation;pointer-events:auto}
     #bambino-dlg button:hover,#bambino-dlg button:focus-visible{background:#c4211c;color:#fff}
-    @media(max-height:500px){#bambino-dlg{bottom:8px;padding:9px 14px}#rk-filo{top:calc(6px + env(safe-area-inset-top));font-size:12px}#rk-filo .bo svg{width:17px;height:17px}#rk-onda{top:20%}}
+    @media(max-height:500px){#rk-filo .ce{position:absolute;right:calc(100% + 4px);top:-4px;width:34px;height:44px}#bambino-dlg{bottom:8px;padding:9px 14px}#rk-filo{top:calc(6px + env(safe-area-inset-top));font-size:12px}#rk-filo .bo svg{width:17px;height:17px}#rk-onda{top:20%}}
     @media(max-width:620px){#rk-filo{top:calc(52px + env(safe-area-inset-top));width:74vw}}
-  </style><div class="bo"></div><div class="st"></div><div class="ac"><i></i></div><div class="ca"><span></span><div><i></i></div></div>`;
+    #rk-filo .ce{display:block;width:40px;height:52px;margin:0 auto -2px;overflow:visible;filter:drop-shadow(0 0 9px #ff8a2a99)}
+  </style><svg class="ce" viewBox="0 0 40 52"><path d="M18.6 33h2.8v18h-2.8z" fill="#8d7450"/><circle cx="20" cy="33" r="3.1" fill="#2a120c"/><g class="fi"><path d="M20 3c4 8 9 13 9 21a9 10 0 0 1-18 0c0-8 6-12 9-21z" fill="#ff8a24" opacity=".85"/><path d="M20 14c2.4 5 5 8 5 12.4a5 6.4 0 0 1-10 0c0-4.600 3-7.400 5-12.400z" fill="#ffe9a8"/></g></svg><div class="bo"></div><div class="st"></div><div class="ac"><i></i></div><div class="ca"><span></span><div><i></i></div></div>`;
   document.body.appendChild(hud);
-  const q$ = s => hud.querySelector(s), boF = q$('.bo'), stF = q$('.st'), acF = q$('.ac'), caF = q$('.ca');
+  const q$ = s => hud.querySelector(s), boF = q$('.bo'), stF = q$('.st'), acF = q$('.ac'), caF = q$('.ca'), ceF = q$('.fi');
   const ondaF = document.createElement('div'); ondaF.id = 'rk-onda'; ondaF.innerHTML = '<small></small><b></b><u></u><small></small>'; document.body.appendChild(ondaF);
   const morsoF = document.createElement('div'); morsoF.id = 'rk-morso'; morsoF.innerHTML = '<i></i>'; document.body.appendChild(morsoF);
   let ondaT = 0, hudT = 0, botti = '';
-  function annuncia(grande, sotto, n, di, ms = 2300) { clearTimeout(ondaT); const [a, b, , c] = ondaF.children; a.textContent = n ? `ondata ${n} di ${di}` : ''; b.textContent = grande; c.textContent = sotto || ''; ondaF.classList.add('si'); ondaT = setTimeout(() => ondaF.classList.remove('si'), ms); }
+  function annuncia(grande, sotto, n = '', ms = 2300) { clearTimeout(ondaT); const [a, b, , c] = ondaF.children; a.textContent = n || ''; b.textContent = grande; c.textContent = sotto || ''; ondaF.classList.add('si'); ondaT = setTimeout(() => ondaF.classList.remove('si'), ms); }
 
   /* ---------- la partita ---------- */
   const nuovaPartita = () => ({ armi: new Set(['pistola']), vita: 5, max: 5, scudo: false, uccisi: 0, forza: 1, passo: 1, avuti: {}, chi: '' });
@@ -573,6 +580,9 @@ export async function buildGioco1(scene, ctx) {
   /* il ronzio delle mosche: una voce sola che si alza quando sono vicine */
   let ron = null; function ronzio(k, t) { try { const AC = ctx.listener.context; if (!ron) { if (k < .03 || AC.state !== 'running') return; const o = AC.createOscillator(), f = AC.createBiquadFilter(), gn = AC.createGain(); o.type = 'sawtooth'; f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 1.4; gn.gain.value = 0; o.connect(f); f.connect(gn); gn.connect(ctx.listener.getInput()); o.start(); ron = { o, gn }; } ron.o.frequency.value = 165 + 60 * k + 14 * Math.sin(t * 9) + 9 * Math.sin(t * 23); ron.gn.gain.value += (k * k * .16 - ron.gn.gain.value) * .2; } catch (e) { } }
 
+  /* il vento che passa sotto l'uscita: piu' forte da vicino, dalla parte giusta */
+  let ariaV = 0, filo = 0, ariaA = 0, ven = null; function vento(k, lato) { try { const AC = ctx.listener.context; if (!ven) { if (k < .02 || AC.state !== 'running') return; const b = AC.createBuffer(1, AC.sampleRate * 3, AC.sampleRate), d = b.getChannelData(0); for (let i = 0, a = 0; i < d.length; i++) { a = a * .97 + (Math.random() * 2 - 1) * .03; d[i] = a * 5 * Math.min(1, i / 4000, (d.length - i) / 4000); } const s = AC.createBufferSource(), f = AC.createBiquadFilter(), gn = AC.createGain(), p = AC.createStereoPanner(); s.buffer = b; s.loop = true; f.type = 'bandpass'; f.Q.value = 2.2; gn.gain.value = 0; s.connect(f); f.connect(gn); gn.connect(p); p.connect(ctx.listener.getInput()); s.start(); ven = { f, gn, p }; } ven.f.frequency.value = 340 + 420 * k + 90 * Math.sin(tempoG * 1.3) + 50 * Math.sin(tempoG * 3.1); ven.gn.gain.value += (k * .55 - ven.gn.gain.value) * .1; ven.p.pan.value = Math.max(-.85, Math.min(.85, lato)); } catch (e) { } }
+
   function fendente() {
     if (armato() || !attivo() || arm.trap || arm.spadaCd > 0) return; arm.spadaT = 0; arm.spadaCd = 0.42; suono('taglio');
     tele.forEach(w => { if (w.morta) return; const d = w.m.position.distanceTo(camL); if (d > 0.2 && d < 2.7) { w.morta = true; w.k = 0; } });
@@ -584,12 +594,12 @@ export async function buildGioco1(scene, ctx) {
   function libera() { if (!arm.trap) return; arm.trap = null; addosso.style.display = 'none'; }
   function pulisciTele() { tele.forEach(w => { g.remove(w.m); w.m.material.dispose(); w.m.geometry.dispose(); }); tele.length = 0; }
   function armi(si) {
-    mano.visible = si; gocce.visible = si; if (!si) { arm.spruzzo = false; libera(); pulisciTele(); anello.style.display = 'none'; gPos.fill(-999); gGeo.attributes.position.needsUpdate = true; ondaF.classList.remove('si'); if (ron) ron.gn.gain.value = 0; } arm.acqua = 1; arm.vuota = false; arm.getto = 0;
+    mano.visible = si; gocce.visible = si; if (!si) { arm.spruzzo = false; libera(); pulisciTele(); anello.style.display = 'none'; gPos.fill(-999); gGeo.attributes.position.needsUpdate = true; ondaF.classList.remove('si'); if (ron) ron.gn.gain.value = 0; if (ven) ven.gn.gain.value = 0; } arm.acqua = 1; arm.vuota = false; arm.getto = 0;
   }
   function sputa(p) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), telaM.clone()); m.position.set(p.x + CX, p.y, p.z); m.scale.setScalar(0.25); m.raycast = () => { }; g.add(m); tele.push({ m, v: Math.min(10.5, 6.5 + livello * 0.3), fatto: 0, morta: false, k: 0, giro: (Math.random() - 0.5) * 6 }); suono('tela'); }
 
   /* ---------- quello che succede quando le bestie ti arrivano ---------- */
-  const O = creaOndate({ casa, hi, C: C3, E: EF, ev: {
+  const O = creaAbitanti({ casa, hi, C: C3, E: EF, ev: {
     suono, annuncia, tela: p => tele.filter(w => !w.morta).length < 3 && sputa(p), chiazza: (x, z, s) => EF.chiazza(x, z, s), trema: k => { trema = Math.max(trema, k); },
     spingi: (x, z) => { spinta.x += x; spinta.z += z; },
     morso(n, x, z, sx, sz) {
@@ -603,7 +613,7 @@ export async function buildGioco1(scene, ctx) {
       if (arm.trap) return false; if (che === 'bottone') { if (G1.vita >= G1.max) return false; G1.vita++; suono('prendi'); segnaVita(); return true; }
       arm.acqua = 1; arm.vuota = false; arm.getto = 4; frammenti++; suono('prendi'); if (frammenti === 3 && !G1.scudo) { G1.scudo = true; segnaVita(); say('un ditale in testa: ti para un colpo'); } else say('acqua piena, e per un po\' spinge più forte'); return true;
     },
-    finita() { apri(); }
+    presenta(t) { annuncia(...{ gatto: ['il gatto', 'ti ha sentito. odia l\'acqua'], madre: ['la madre', 'dormiva davanti all\'uscita'], centopiedi: ['il centopiedi', 'non si ferma'], criceto: ['il criceto', 'la palla si rompe'] }[t], '', 1900); if (t === 'gatto') suono('miao'); }
   } });
   function segnaVita() { const f = G1.vita + '/' + G1.max + G1.scudo; if (f === botti) return; botti = f; boF.innerHTML = Array.from({ length: G1.max }, (_, i) => BOT.replace('<svg', `<svg class="${i < G1.vita ? '' : 'no'}"`)).join('') + (G1.scudo ? BOT.replace('<svg', '<svg class="di"') : ''); }
 
@@ -615,9 +625,9 @@ export async function buildGioco1(scene, ctx) {
     const sch = [], P = tanaSh.getPoints(4), r = rng(31); for (let i = 1; i < P.length - 1; i++) { const p = P[i], q = P[i + 1], l = p.distanceTo(q); if (l > .5 || p.y < .02) continue; const n = V3(p.x, p.y - .55, 0).normalize(), k = new THREE.ConeGeometry(.07 + r() * .05, .16 + r() * .22, 4).rotateX(Math.PI / 2 + .4 + r() * .7); k.lookAt(n.multiplyScalar(-1).setZ(.9)); sch.push(k.translate(p.x * 1.03, p.y * 1.02, .30)); }
     const o = new THREE.Mesh(mergeGeometries(sch), orloM); o.castShadow = true; t.add(o); return { t, bu };
   }
-  function apri() {
-    if (!stanza || aperta) return; aperta = true; suono('brucia'); stanza.C.apri(true); annuncia('la tana è aperta', G1.armi.size < 11 ? 'prendi una scatola, una sola' : 'segui le briciole', 0, 0, 3000); premi();
-  }
+  /* arrivi all'uscita col cerino: la tela brucia e si passa. Se il buco e' finto, dietro c'e' il muro, e qualcuno */
+  function apri() { if (!stanza || aperta) return; aperta = true; suono('brucia'); stanza.C.apri(true); annuncia('l\'uscita', 'passaci dentro', '', 1700); }
+  function finto(b) { b.visto = 0.001; suono('brucia', .6); say(['dietro c\'è solo il muro. e qualcuno', 'non era questa', 'l\'aria non passa di qui'][Math.random() * 3 | 0]); setTimeout(() => { if (inCasa && !passaggio && stanza && stanza.finti.includes(b)) { O.imboscata(b.u.ax, b.u.az); trema = Math.max(trema, .4); } }, 650); }
   /* ---------- le due scatole di fiammiferi: un'arma o un aiuto ---------- */
   const AIUTI = { bottoni: ['ago e filo', 'ricuce tutti i bottoni', () => { G1.vita = G1.max; }], rocchetto: ['un bottone in più', 'la vita si allunga', () => { G1.max = Math.min(8, G1.max + 1); G1.vita = Math.min(G1.max, G1.vita + 2); }], peperoncino: ['peperoncino', 'i colpi fanno più male', () => { G1.forza += .28; O.forza = G1.forza; }], ghiaccio: ['ghiaccio', 'l\'acqua congela le zampe', () => { G1.gelo = 1; O.gelo = 1.7; acF.classList.add('gelo'); }], ditale: ['ditale', 'para un colpo', () => { G1.scudo = true; }], zucchero: ['zolletta', 'corri di più', () => { G1.passo = Math.min(1.5, G1.passo + .16); }] };
   const DICE = { fucile: 'due colpi larghi, da vicino', mitra: 'trenta punti a raffica', revolver: 'sei colpi pesanti', balestra: 'trapassa tutti in fila', carabina: 'lontano, uno solo, preciso', lanciafiamme: 'tienili lontani col fuoco', lanciagranate: 'non tirarlo ai piedi', katana: 'taglia da vicino', mazza: 'lenta, schiaccia', piccone: 'svelta, infilza' };
@@ -632,48 +642,69 @@ export async function buildGioco1(scene, ctx) {
   function premi() {
     togliScatole(); const manca = ['fucile', 'mitra', 'revolver', 'balestra', 'katana', 'carabina', 'lanciafiamme', 'lanciagranate', 'mazza', 'piccone'].filter(n => !G1.armi.has(n)), scelte = []; if (manca.length) scelte.push(manca[Math.random() * Math.min(3, manca.length) | 0]);
     let aiuti = Object.keys(AIUTI).filter(k => !(k === 'ghiaccio' && G1.gelo) && !(k === 'ditale' && G1.scudo) && !(k === 'bottoni' && G1.vita >= G1.max) && !(k === 'rocchetto' && G1.max >= 8)); if (G1.vita <= 2) aiuti = ['bottoni', 'rocchetto'].filter(k => aiuti.includes(k)); while (scelte.length < 2 && aiuti.length) scelte.push(aiuti.splice(Math.random() * aiuti.length | 0, 1)[0]);
-    const tx = percorso.tx; scelte.forEach((k, i) => { const a = AIUTI[k], m = a ? scatola(a[0], a[1], k === 'ghiaccio' ? GOC : BOTT, '#27474a') : scatola(NOMI_CASA[k].replace(/^(la|il|l'|lo) ?/, ''), DICE[k], /katana|mazza|piccone/.test(k) ? MISC : ARMA, '#8c2016'); let x = tx, z = -hd + 5; for (const [dx, dz] of [[1.9, 4.6], [2.2, 6], [1.5, 7.5], [2.8, 4], [3.4, 7], [1.3, 9], [0, 7 + i * 3]]) { x = tx + dx * (i ? 1 : -1); z = -hd + dz; if (percorso.libero(x, z, .95)) break; } m.position.set(x, 9, z); m.rotation.y = Math.atan2(camL.x - CX - x, camL.z - z) * .55 + (i ? -.12 : .12); stanza.C.g.add(m); scatole.push({ k, m, v: 0, x, z, t: -.35 * i }); });
+    scelte.forEach((k, i) => { const a = AIUTI[k], m = a ? scatola(a[0], a[1], k === 'ghiaccio' ? GOC : BOTT, '#27474a') : scatola(NOMI_CASA[k].replace(/^(la|il|l'|lo) ?/, ''), DICE[k], /katana|mazza|piccone/.test(k) ? MISC : ARMA, '#8c2016'); let x = 0, z = hd - 7; for (const [dx, dz] of [[1.7, 7], [1.7, 6.2], [2.3, 6.6], [2.6, 5.4], [3, 4.4], [1.6, 8.4], [3.4, 3.2]]) { x = dx * (i ? 1 : -1); z = hd - dz; if (percorso.libero(x, z, .8)) break; } m.position.set(x, 9, z); m.rotation.y = Math.atan2(camL.x - CX - x, camL.z - z) * .55 + (i ? -.12 : .12); stanza.C.g.add(m); scatole.push({ k, m, v: 0, x, z, t: -.9 - .35 * i }); });
   }
   function togliScatole() { for (const s of scatole) { s.m.parent && s.m.parent.remove(s.m); s.m.geometry.dispose(); s.m.material[4].map.dispose(); s.m.material.forEach(q => q.dispose()); } scatole = []; }
   function vinci(s) {
-    const a = AIUTI[s.k]; suono('prendi'); EF.emetti(s.m.position, V3(0, .6, 0), 40, 3, [[.9, .8, .6], [.6, .15, .1], [1, .7, .3]], 1.6); togliScatole(); if (a) { a[2](); segnaVita(); annuncia(a[0], a[1], 0, 0, 1900); }
-    else { G1.armi.add(s.k); sblocca(s.k); annuncia(NOMI_CASA[s.k], DICE[s.k], 0, 0, 1900); ctx.ovunque && ctx.ovunque.rivedi(s.k); }
+    const a = AIUTI[s.k]; suono('prendi'); EF.emetti(s.m.position, V3(0, .6, 0), 40, 3, [[.9, .8, .6], [.6, .15, .1], [1, .7, .3]], 1.6); togliScatole(); if (a) { a[2](); segnaVita(); annuncia(a[0], a[1], '', 1900); }
+    else { G1.armi.add(s.k); sblocca(s.k); annuncia(NOMI_CASA[s.k], DICE[s.k], '', 1900); ctx.ovunque && ctx.ovunque.rivedi(s.k); }
   }
 
   /* ---------- una stanza nuova ---------- */
   function prossima() { if (!ordine.length) { ordine = TIPI.slice(); for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[ordine[i], ordine[j]] = [ordine[j], ordine[i]]; } let j = livello === 1 ? ordine.indexOf('camera') : ordine.findIndex(t => t !== precedente);[ordine[0], ordine[j]] = [ordine[j], ordine[0]]; } return precedente = ordine.shift(); }
-  function costruisci(tipo) {
+  /* quanto e' difficile la stanza numero n: muri di cose, strada, buchi finti, briciole, aria, luce sotto la tela, buio */
+  const difficile = n => ({ muri: Math.min(11, 2 + n), quanto: Math.min(.86, .52 + n * .07), finte: Math.min(5, n - 1), briciole: [1, 1, .6, .35, .2][n] || 0, portata: [99, 99, 30, 22, 17, 14, 12][n] || Math.max(7, 16 - n), svela: Math.max(0, 1.5 - n * .4), chiaro: Math.max(.42, 1.06 - n * .08) });
+  /* i muri di cose: si aggiungono solo se nessun angolo della stanza resta chiuso fuori */
+  function labirinto(S, n, largo, r) {
+    const tutta = visita(liberoIn(S.col), partenza).coda.length; let messi = 0, area = tutta;
+    for (let k = 0; k < 160 && messi < n; k++) {
+      const giu = r() < .5, L = 4.5 + r() * (largo ? 3 : 6), x = Math.round((r() - .5) * 26), z = Math.round((r() - .5) * 28 - 1.5), T1 = 2, a = giu ? T1 / 2 : L / 2, b = giu ? L / 2 : T1 / 2, m = .15;
+      if (Math.abs(x) + a > 15.2 || Math.abs(z) + b > 17.2 || (Math.abs(x) - a < 3.2 && z + b > 8.6)) continue;
+      if (S.col.some(c => Math.abs(x - c.x) < a + c.w / 2 + m && Math.abs(z - c.z) < b + c.d / 2 + m)) continue;
+      const qui = { x, z, w: a * 2, d: b * 2 }, dopo = visita(liberoIn([...S.col, qui]), partenza).coda.length, perso = area - dopo; if (perso > (L + 1.4) * (T1 + 1.4) * 4 + 14 || dopo < tutta * .5) continue;
+      S.muretto(x, z, L, giu); area = dopo; messi++;
+    }
+    return messi;
+  }
+  function costruisci(tipo, n) {
+    const D1 = difficile(n), aperto = n % 5 === 0 || (n % 5 === 3 && n > 2);   // il gatto e la palla del criceto hanno bisogno di spazio
     for (let giro = 0; ; giro++) try {
-      const r = rng(1800 + Math.floor(Math.random() * 1e6)), S = FAB.stanza(tipo, r), P = pianta(S.collisioni, { camera: 8, cucina: 6.5, salotto: -9.5, bagno: -2 }[tipo] + r() * 2 - 1); S.semina(P.libero, P.strada); S.porta(P.tx);
-      const t = faiTana(S.g, P.tx, -hd, 0), ind = faiTana(S.g, 0, hd, Math.PI), te = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 3.5), telaP.clone()); te.position.set(0, .95, .36); t.t.add(te); const te2 = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), telaP.clone()); te2.position.set(.35, .7, .52); te2.rotation.set(.1, .15, 1.1); t.t.add(te2); const fo = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.7), fondoM.clone()); fo.position.set(0, .8, .305); t.t.add(fo);
-      for (const o of [te, te2, fo]) o.raycast = () => { }; return { C: S, tipo, percorso: P, tana: t, indietro: ind, tele: [te, te2], fondo: fo, k: 0 };
-    } catch (e) { if (giro > 5) throw e; }
+      const r = rng(1800 + Math.floor(Math.random() * 1e6)), S = FAB.stanza(tipo, r); labirinto(S, aperto ? Math.min(4, D1.muri) : D1.muri, aperto, r);
+      const P = pianta(S.collisioni, { quanto: D1.quanto, finte: D1.finte, r, vieta: (x, z) => x < -14 && S.tende != null && Math.abs(z - S.tende) < 7.4 }), u = P.uscita; if (giro < 5 && P.finte.length < D1.finte) throw Error('pochi buchi');
+      S.semina(P.libero, P.strada, D1.briciole); S.porta(u, D1.svela); S.buio(D1.chiaro);
+      const buco = b => { const t = faiTana(S.g, b.x, b.z, b.ry), te = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 3.5), telaP.clone()); te.position.set(0, .95, .36); t.t.add(te); const te2 = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), telaP.clone()); te2.position.set(.35, .7, .52); te2.rotation.set(.1, .15, 1.1); t.t.add(te2); te.raycast = te2.raycast = () => { }; return { ...t, u: b, tele: [te, te2], k: 0 }; };
+      const t = buco(u), ind = faiTana(S.g, 0, hd, Math.PI), fo = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.7), fondoM.clone()); fo.position.set(0, .8, .305); fo.raycast = () => { }; t.t.add(fo); fo.material.opacity = D1.svela * .5;
+      const finti = P.finte.map(b => { const f = buco(b), oc = [-1, 1].map(k => { const o = new THREE.Mesh(new THREE.SphereGeometry(.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff2410, toneMapped: false })); o.position.set(k * .2, .62, .34); o.visible = false; o.raycast = () => { }; f.t.add(o); return o; }); return { ...f, occhi: oc, visto: 0 }; });
+      return { C: S, tipo, n, D1, percorso: P, tana: t, indietro: ind, tele: t.tele, fondo: fo, finti, k: 0 };
+    } catch (e) { if (giro > 12) throw e; }
   }
   const butta = S => { if (!S) return; casa.remove(S.C.g); S.C.g.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); }); };
   /* mentre il fanciullo parla: la prima stanza si costruisce e i materiali si preparano, cosi' si entra senza scatti */
   function prepara() {
-    if (pronta || inCasa) return; pronta = costruisci('camera'); const s0 = [casa.visible, landa.visible, stanza && stanza.C.g.visible]; casa.add(pronta.C.g); casa.visible = true; landa.visible = false; pronta.C.anima(0, .016, { x: 0, y: 1.6, z: 14 }); if (stanza) stanza.C.g.visible = false;
+    if (pronta || inCasa) return; pronta = costruisci('camera', 1); const s0 = [casa.visible, landa.visible, stanza && stanza.C.g.visible]; casa.add(pronta.C.g); casa.visible = true; landa.visible = false; pronta.C.anima(0, .016, { x: 0, y: 1.6, z: 14 }); if (stanza) stanza.C.g.visible = false;
     for (const p of C3.tutti) p.m.visible = true; try { ctx.renderer && ctx.renderer.compileAsync && ctx.renderer.compileAsync(scene, ctx.camera).catch(() => { }); } catch (e) { } for (const p of C3.tutti) p.m.visible = p.m.count > 0; casa.visible = s0[0]; landa.visible = s0[1];
   }
+  const allUscita = () => Math.hypot(camL.x - CX - percorso.uscita.x, camL.z - percorso.uscita.z);
   function togliUscite() { [uscitaIt, uscitaB].forEach(it => { const i = ctx.interact.indexOf(it); if (i >= 0) ctx.interact.splice(i, 1); }); uscitaIt = uscitaB = null; }
   function nuovaStanza() {
     togliScatole(); togliUscite(); pulisciTele(); libera(); EF.pulisci(); livello++; const tipo = prossima(); if (stanza && stanza !== pronta) butta(stanza);
-    if (pronta && pronta.tipo === tipo) stanza = pronta; else { butta(pronta); stanza = costruisci(tipo); casa.add(stanza.C.g); } pronta = null; stanza.C.g.visible = true; percorso = stanza.percorso; aperta = false; frammenti = 0; invulne = 1.5; spinta.x = spinta.z = 0;
-    colliderCasa = stanza.C.collisioni.map(c => ({ x: c.x + CX, z: c.z, w: c.w, d: c.d })); O.comincia(livello, percorso, stanza.C.g, stanza.C.tane, 0, hd - 2.5);
-    for (const quota of [.2, .5, .8]) { const [x, z] = percorso.strada[Math.floor(percorso.strada.length * quota)]; O.lascia('goccia', x, z, true); }
-    uscitaIt = { mesh: stanza.tana.bu, label: 'la tana · la stanza dopo', view: null, action: () => { if (!aperta) say('chiusa. brucia quando non si muove più niente'); else if (Math.hypot(camL.x - CX - percorso.tx, camL.z + hd) < 2.4) avanti(); else say('segui le briciole fino alla tana'); } };
-    uscitaB = { mesh: stanza.indietro.bu, label: 'la tana · torna dal fanciullo', view: null, action: () => { if (camL.z < hd - 3.2) return; if (!aperta && armato()) say('prima riponi l\'arma'); else ritorno(); } }; ctx.interact.push(uscitaIt, uscitaB); segnaVita(); return stanza;
+    if (pronta && pronta.tipo === tipo && pronta.n === livello) stanza = pronta; else { butta(pronta); stanza = costruisci(tipo, livello); casa.add(stanza.C.g); } pronta = null; stanza.C.g.visible = true; percorso = stanza.percorso; aperta = false; frammenti = 0; invulne = 1.5; spinta.x = spinta.z = 0;
+    colliderCasa = stanza.C.collisioni.map(c => ({ x: c.x + CX, z: c.z, w: c.w, d: c.d })); casa.updateMatrixWorld(true); O.comincia(livello, percorso, stanza.C.g, [...stanza.C.tane, ...percorso.finte.map(b => [b.ax, b.az])], 0, hd - 2.5); nebbiaCasa(true);
+    // nei vicoli ciechi c'e' sempre qualcosa: cercare serve
+    { const V = percorso.vicoli(), messi = []; for (let k = 0; k < 60 && messi.length < 4 && V.length; k++) { const [x, z] = V[Math.random() * V.length | 0]; if (z > hd - 6 || messi.some(q => Math.hypot(q[0] - x, q[1] - z) < 6)) continue; O.lascia(messi.length === 1 ? 'bottone' : 'goccia', x, z, true); messi.push([x, z]); } } if (livello > 1) premi();
+    uscitaIt = { mesh: stanza.tana.bu, label: 'un buco nel muro', view: null, action: () => { if (allUscita() < 3.4) { if (!aperta) apri(); else avanti(); } else say('avvicinati col cerino: se è l\'uscita, la tela brucia'); } };
+    uscitaB = { mesh: stanza.indietro.bu, label: 'la tana · torna dal fanciullo', view: null, action: () => { if (camL.z < hd - 3.2) return; if (armato()) say('prima riponi l\'arma'); else ritorno(); } }; ctx.interact.push(uscitaIt, uscitaB); segnaVita(); return stanza;
   }
   const velo = document.getElementById('velo'); let transizione;
   function battito(fn) { clearTimeout(transizione); if (velo) { velo.style.transition = 'opacity .35s'; velo.style.opacity = '1'; } transizione = setTimeout(() => { fn(); if (velo) velo.style.opacity = '0'; setTimeout(() => { if (velo) velo.style.transition = ''; }, 400); }, 380); }
-  const piazza = () => ctx.viaggio.place([CX, Y + 1.6, hd - 2.5], 0, -0.02), nebbiaCasa = si => { if (scene.fog) { scene.fog.color.set(si ? 0x0a0e12 : 0x000000); scene.fog.density = si ? .021 : .0016; } };
+  const piazza = () => ctx.viaggio.place([CX, Y + 1.6, hd - 2.5], 0, -0.02), nebbiaCasa = si => { if (scene.fog) { scene.fog.color.set(si ? 0x0a0e12 : 0x000000); scene.fog.density = si ? .021 + Math.min(.024, livello * .0028) : .0016; } };
   const arrivo0 = () => { const rec = +(localStorage.getItem(RECORD) || 0); return rec; };
   function inizia() {
-    if (inCasa || passaggio) return; passaggio = true; battito(() => { passaggio = false; livello = 0; ordine = []; G1 = nuovaPartita(); O.forza = 1; O.gelo = 1; acF.classList.remove('gelo'); partite++; inCasa = true; casa.visible = true; landa.visible = false; nebbiaCasa(true); nuovaStanza(); piazza(); hud.style.display = 'block'; armi(true); ctx.ovunque && ctx.ovunque.rivedi('pistola'); annuncia(NOMI[stanza.tipo], 'sei alto un dito', 0, 0, 2600); });
+    if (inCasa || passaggio) return; passaggio = true; battito(() => { passaggio = false; livello = 0; ordine = []; G1 = nuovaPartita(); O.forza = 1; O.gelo = 1; acF.classList.remove('gelo'); partite++; inCasa = true; casa.visible = true; landa.visible = false; nebbiaCasa(true); nuovaStanza(); piazza(); hud.style.display = 'block'; armi(true); ctx.ovunque && ctx.ovunque.rivedi('pistola'); annuncia(NOMI[stanza.tipo], 'trova l\'uscita', 'sei alto un dito', 2900); });
   }
   function avanti() {
     if (!inCasa || passaggio || arm.trap || !aperta) return; passaggio = true; suono('tonfo', .4);
-    battito(() => { const s = nuovaStanza(); piazza(); if (livello >= 5) sblocca('occhio'); if (livello === 6) { G1.armi.add('occhio'); ctx.ovunque && ctx.ovunque.rivedi(); } annuncia(NOMI[s.tipo], `stanza ${livello}`, 0, 0, 2200); passaggio = false; });
+    battito(() => { const s = nuovaStanza(); piazza(); if (livello >= 5) sblocca('occhio'); if (livello === 6) { G1.armi.add('occhio'); ctx.ovunque && ctx.ovunque.rivedi(); } annuncia(NOMI[s.tipo], 'trova l\'uscita', `stanza ${livello}`, 2300); passaggio = false; });
   }
   function chiudi() { inCasa = false; casa.visible = false; landa.visible = true; O.pulisci(); togliScatole(); armi(false); togliUscite(); hud.style.display = 'none'; nebbiaCasa(false); ctx.ovunque && ctx.ovunque.rivedi(); segnaConto(); }
   // tornare indietro: dalla tana alle spalle si torna dal fanciullo (il record resta)
@@ -709,7 +740,7 @@ export async function buildGioco1(scene, ctx) {
   const boundsLanda = { x0: -RX + 0.4, x1: RX - 0.4, z0: -RZ + 0.45, z1: RZ - 0.45 }, boundsCasa = { x0: CX - hw + 0.5, x1: CX + hw - 0.5, z0: -hd + 0.5, z1: hd - 0.5 };
   const collLanda = [{ x: BX, z: BZ, w: 0.8, d: 0.8 }, { x: BAM.position.x, z: BAM.position.z, w: 1.2, d: 1.1 }];
   let aperturaT = 0, nebbia = null, lista = [];
-  window.__stanze = { O, get G() { return G1; }, get stanza() { return stanza; }, get percorso() { return percorso?.strada; }, get camera() { return precedente; }, get livello() { return livello; }, get inCasa() { return inCasa; }, get aperta() { return aperta; }, get arm() { return arm; }, get tele() { return tele.length; }, get scatole() { return scatole; }, frasi: FR, parla: m => { chiudiDialogo(); parla(m); }, esito: e => { Object.assign(esito, e); }, muori: () => preso(), fendente, avanza(sec) { for (let i = 0; i < sec * 25; i++) obj.update(tempoG + .04, .04, ctx.camera); }, inizia, apri: () => { O.nem.length = 0; O.pulisci(); apri(); }, avanti, salta: () => { aperta = true; avanti(); }, camL };
+  window.__stanze = { O, get G() { return G1; }, get stanza() { return stanza; }, get percorso() { return percorso?.strada; }, get camera() { return precedente; }, get livello() { return livello; }, get inCasa() { return inCasa; }, get aperta() { return aperta; }, get arm() { return arm; }, get tele() { return tele.length; }, get scatole() { return scatole; }, frasi: FR, parla: m => { chiudiDialogo(); parla(m); }, esito: e => { Object.assign(esito, e); }, muori: () => preso(), fendente, avanza(sec) { for (let i = 0; i < sec * 25; i++) obj.update(tempoG + .04, .04, ctx.camera); }, inizia, apri, difficile, get pianta() { return percorso; }, get finti() { return stanza ? stanza.finti : []; }, vento: () => ariaV, avanti, salta: () => { aperta = true; avanti(); }, camL };
   /* per le armi (ovunque.js): chi si puo' colpire. Al fanciullo si puo' sparare, e non si fa niente */
   const ombraB = [[1.05, .30], [.48, .46]].map(([y, r]) => ({ r, dove: p => { if (inCasa) return false; g.localToWorld(p.set(BX, y, BZ)); return true; }, colpito(p, d) { sfuma(p, d); risposta(); } }));
   let fumoT = 0; function sfuma(p, d) { B.colpo = 1; if (tempoG - fumoT < .05) return; fumoT = tempoG; EF2.emetti(p, V3(d.x * .4, .8, d.z * .4), 14, 1.3, [[.02, .01, .02], [.06, .04, .06], [.10, .02, .02]], 1.4); }
@@ -718,6 +749,7 @@ export async function buildGioco1(scene, ctx) {
     get giro() { return inCasa ? livello : 0; }, prede: () => [], volanti() { lista.length = 0; if (inCasa) { O.volanti(lista); for (const w of tele) if (!w.morta) lista.push(w.preda ||= { r: .55, dove: p => { g.localToWorld(p.copy(w.m.position)); return !w.morta; }, spezza() { w.morta = true; w.k = 0; suono('taglio'); } }); } else lista.push(...ombraB); return lista; },
     arsenale: k => inCasa ? G1.armi.has(k) : tua(k), pelleArmi: (si, lente, A) => pelle.metti(lente, A, si),
     Y, group: g, interact, nodes, entry, benvenuto: 'il fanciullo',
+    spavento() { if (inCasa) O.rumore(); },
     get ambiente() { return inCasa ? 'casa' : 'stanza'; },
     get suono() { if (!inCasa) return { vicino: Math.max(0, 1 - Math.hypot(camL.x - BX, camL.z - BZ) / 7) }; const a = O.ascolta(); if (arm.trap) a.tensione = Math.max(.8, a.tensione); return a; },
     get bounds() { return inCasa ? boundsCasa : boundsLanda; }, get colliders() { return inCasa ? colliderCasa : collLanda; },
@@ -739,12 +771,15 @@ export async function buildGioco1(scene, ctx) {
       }
       if (dialogo || dlg.style.display !== 'none') chiudiDialogo();
       const lx = camL.x - CX, lz = camL.z, S = stanza; invulne = Math.max(0, invulne - dt); S.C.anima(t, dt, { x: lx, y: camL.y, z: lz }); if (!passaggio) O.aggiorna(t, dt, lx, camL.y, lz); else O.aggiorna(t, Math.min(dt, .001), lx, camL.y, lz);
-      // la tela sulla tana: brucia dal centro
-      if (aperta && S.k < 1) { S.k = Math.min(1, S.k + dt * .7); S.tele.forEach((m, i) => { const k = Math.min(1, S.k * 1.3 - i * .2); m.material.color.setRGB(1.2 + k, .8 - k * .5, .5 - k * .45); m.material.opacity = Math.max(0, 1 - k * k); m.scale.setScalar(1 + Math.max(0, k) * .25); m.position.y -= dt * k * .4; }); S.fondo.material.opacity = S.k * .85; }
+      // l'uscita: arrivi li' davanti, la tela brucia dal centro. I buchi finti: la tela si strappa, due occhi
+      const vicinoA = u => Math.hypot(lx - u.ax, lz - u.az) < 1.9; if (!aperta && !passaggio && vicinoA(percorso.uscita)) apri();
+      const brucia = (o, k, giu) => o.tele.forEach((m, i) => { const q = Math.min(1, k * 1.3 - i * .2); m.material.color.setRGB(1.2 + q, .8 - q * .5, .5 - q * .45); m.material.opacity = Math.max(0, 1 - q * q); m.scale.setScalar(1 + Math.max(0, q) * .25); m.position.y -= dt * q * giu; });
+      if (aperta && S.k < 1) { S.k = Math.min(1, S.k + dt * 1.1); brucia(S, S.k, .4); S.fondo.material.opacity = Math.max(S.fondo.material.opacity, S.k * .85); }
+      for (const b of S.finti) { if (!b.visto) { if (!passaggio && vicinoA(b.u)) finto(b); continue; } if (b.visto < 1) { b.visto = Math.min(1, b.visto + dt * .9); brucia(b, b.visto, .9); b.occhi.forEach(o => { o.visible = b.visto > .25 && b.visto < .8; o.scale.y = b.visto < .35 ? .2 : 1; }); } }
       // le scatole cadono e aspettano; se ne prende una sola
       for (const s of scatole) { s.t += dt; if (s.t < 0) continue; const y = s.m.position.y; if (y > .71 || s.v > .4) { s.v -= 16 * dt; s.m.position.y += s.v * dt; if (s.m.position.y < .71) { s.m.position.y = .71; if (s.v < -2) { s.v *= -.3; suono('tonfo', .5); EF.emetti(s.m.position, V3(0, -.2, 0), 14, 2, [[.5, .46, .4]], 1.6); } else s.v = 0; } } s.m.rotation.z = Math.sin(t * 1.6 + s.x) * .02; if (s.t > .8 && Math.hypot(lx - s.x, lz - s.z) < 1.55) { vinci(s); break; } }
       // la tana aperta si attraversa camminandoci dentro (quella alle spalle no: ci si finirebbe spinti)
-      if (!passaggio && !arm.trap) { if (aperta && S.k > .6 && Math.hypot(lx - percorso.tx, lz + hd) < 1.35) { avanti(); return; } }
+      if (!passaggio && !arm.trap) { if (aperta && S.k > .55 && allUscita() < 1.5) { avanti(); return; } }
       // chi ti spinge, la terra che trema, lo zucchero
       const px = lx, pz = lz; if (cam) { const zu = G1.passo - 1, vx = ultimoX ? camL.x - ultimoX : 0, vz = ultimoX ? camL.z - ultimoZ : 0, tr = Math.hypot(vx, vz) < .4; const mx = spinta.x * dt + (zu && tr ? vx * zu / (1 + zu) : 0), mz = spinta.z * dt + (zu && tr ? vz * zu / (1 + zu) : 0); if (Math.abs(mx) + Math.abs(mz) > 1e-5) { if (percorso.libero(px + mx, pz, .4)) cam.position.x += mx; if (percorso.libero(px, pz + mz, .4)) cam.position.z += mz; } const k = Math.max(0, 1 - dt * 5); spinta.x *= k; spinta.z *= k; if (trema > .01) { ctx.viaggio.st.pitch += (Math.random() - .5) * trema * .03; ctx.viaggio.st.yaw += (Math.random() - .5) * trema * .024; trema = Math.max(0, trema - dt * 2.6); } }
       const avanti3 = ctx.camera.getWorldDirection(V3());
@@ -756,7 +791,7 @@ export async function buildGioco1(scene, ctx) {
         arm.acqua = Math.max(0, arm.acqua - dt * (arm.getto > 0 ? 0 : .20)); const u = PIS.ugello.getWorldPosition(V3()); g.worldToLocal(u); const fz = arm.getto > 0 ? 15 : 11; gAcc += dt * 210;
         while (gAcc >= 1) { gAcc--; const i = gNext; gNext = (gNext + 1) % NG; gPos[i * 3] = u.x; gPos[i * 3 + 1] = u.y; gPos[i * 3 + 2] = u.z; gVel[i * 3] = avanti3.x * fz + (Math.random() - 0.5) * 0.8; gVel[i * 3 + 1] = avanti3.y * fz + 0.8 + (Math.random() - 0.5) * 0.8; gVel[i * 3 + 2] = avanti3.z * fz + (Math.random() - 0.5) * 0.8; gVita[i] = 1.1; }
         arm.sSpr -= dt; if (arm.sSpr <= 0) { suono('spruzzo'); arm.sSpr = 0.09; } O.acqua(lx, camL.y, lz, avanti3.x, avanti3.y, avanti3.z, arm.getto > 0, dt);
-      } else { arm.acqua = Math.min(1, arm.acqua + dt * (O.finito ? .3 : .085)); gAcc = 0; }
+      } else { arm.acqua = Math.min(1, arm.acqua + dt * (O.svegli ? .085 : .22)); gAcc = 0; }
       PIS.livello(arm.acqua); PIS.guanto.userData.premi(spruzza ? 1 : 0); PIS.g.position.z = -0.42 + (spruzza ? Math.sin(t * 70) * 0.004 + 0.01 : 0);
       for (let i = 0; i < NG; i++) { if (gVita[i] <= 0) continue; gVita[i] -= dt; gVel[i * 3 + 1] -= 9.8 * dt; gPos[i * 3] += gVel[i * 3] * dt; gPos[i * 3 + 1] += gVel[i * 3 + 1] * dt; gPos[i * 3 + 2] += gVel[i * 3 + 2] * dt; if (gVita[i] <= 0 || gPos[i * 3 + 1] < 0.02) { gVita[i] = 0; gPos[i * 3 + 1] = -999; } } gGeo.attributes.position.needsUpdate = true;
       // ---- l'ago: da sinistra a destra, poi torna. Schermo stretto: le mani vengono verso il centro ----
@@ -771,10 +806,13 @@ export async function buildGioco1(scene, ctx) {
       }
       if (vicina < 10 && !arm.trap && !ar) { const ora = vicina > 0.2 && vicina < 2.7, dim = 46 + Math.max(0, vicina - 2.7) * 34; anello.style.display = 'block'; anello.style.width = anello.style.height = dim + 'px'; anello.style.margin = `${-dim / 2}px 0 0 ${-dim / 2}px`; anello.style.borderColor = ora ? 'rgba(110,255,150,.95)' : 'rgba(239,232,214,.7)'; } else anello.style.display = 'none';
       ronzio(O.ascolta().ronzio, t);
+      // l'aria: la fiamma si piega verso l'uscita, e il vento viene da quella parte
+      ariaV += ((passaggio ? 0 : filo) - ariaV) * Math.min(1, dt * 3); vento(ariaV * ariaV, -Math.sin(ariaA)); { const tr = Math.sin(t * 13) * .5 + Math.sin(t * 29) * .5, pi = -Math.sin(ariaA) * 58 * ariaV + tr * (2 + 5 * ariaV); ceF.setAttribute('transform', `translate(20 34) skewX(${(-pi * .72).toFixed(1)}) scale(${(1 - .12 * ariaV + tr * .03).toFixed(3)} ${(1 + .32 * ariaV * Math.cos(ariaA) + tr * .05).toFixed(3)}) translate(-20 -34)`); }
       // ---- quello che si legge ----
       if ((hudT -= dt) < 0) {
         hudT = .12; acF.firstElementChild.style.transform = `scaleX(${arm.acqua.toFixed(2)})`; acF.style.display = ar ? 'none' : ''; const c = O.capo; caF.classList.toggle('si', !!c); if (c) { caF.firstElementChild.textContent = { madre: 'la madre', centopiedi: 'il centopiedi', criceto: c.fase ? 'il criceto' : 'la palla del criceto', gatto: 'il gatto' }[c.tipo] || ''; caF.querySelector('i').style.transform = `scaleX(${Math.max(0, c.vita / c.max).toFixed(3)})`; }
-        let s; if (arm.trap) s = `<b>la tela</b> · ancora ${arm.trap.t.toFixed(1)}`; else if (aperta) { const [vx, vz] = percorso.direzione(lx, lz), a = Math.atan2(-(vx - lx), -(vz - lz)) - ctx.viaggio.st.yaw, f = Math.cos(a) < -.6 ? '↓' : Math.abs(Math.sin(a)) < .3 ? '↑' : Math.sin(a) > 0 ? '←' : '→'; s = `<b>${f} la tana</b> · ${Math.round(Math.hypot(percorso.tx - lx, -hd - lz))} passi`; } else s = O.onda ? `stanza ${livello} · ondata ${O.onda} di ${O.onde} · <b>${O.restano}</b>` : `stanza ${livello} · ascolta…`; if (stF._t !== s) { stF._t = s; stF.innerHTML = s; }
+        const [vx, vz] = percorso.direzione(lx, lz), an = Math.atan2(-(vx - lx), -(vz - lz)) - ctx.viaggio.st.yaw, m = percorso.mancano(lx, lz), P1 = S.D1.portata; filo = m < P1 ? Math.max(.25, Math.min(1, 1.25 - m / Math.min(P1, 34))) : 0; ariaA = an;
+        let s; if (arm.trap) s = `<b>la tela</b> · ancora ${arm.trap.t.toFixed(1)}`; else if (aperta) s = `stanza ${livello} · <b>l'uscita è qui</b>`; else { const co = Math.cos(an), si = Math.sin(an); s = `stanza ${livello} · ` + (!filo ? 'l\'aria è ferma, cerca' : co > .82 ? 'l\'aria tira <b>avanti</b>' : co < -.6 ? 'l\'aria tira <b>indietro</b>' : si > 0 ? 'l\'aria tira <b>a sinistra</b>' : 'l\'aria tira <b>a destra</b>'); } if (stF._t !== s) { stF._t = s; stF.innerHTML = s; }
       }
     }
   };

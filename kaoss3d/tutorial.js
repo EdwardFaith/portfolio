@@ -69,9 +69,10 @@
       ['chiudi', '[Esc] o la ✕ · si torna a giocare', 'la ✕ · si torna a giocare']
     ],
     'casa-fanciullo': [
-      ['sei alto un dito', 'ogni stanza sono tre ondate: finché si muove qualcosa la tana in fondo resta chiusa', 'ogni stanza sono tre ondate: finché si muove qualcosa la tana in fondo resta chiusa'],
+      ['trova l\'uscita', 'in ogni stanza c\'è un buco nel muro, dietro una tela: avvicinati e la tela brucia. la fiamma in alto si piega verso l\'uscita, le briciole ci portano', 'in ogni stanza c\'è un buco nel muro, dietro una tela: avvicinati e la tela brucia. la fiamma in alto si piega verso l\'uscita, le briciole ci portano', '#rk-filo .ce'],
+      ['ogni stanza è peggio', 'meno briciole, meno luce, buchi finti con qualcuno dentro. chi dorme si sveglia se spari o passi vicino: non serve ammazzarli tutti, serve uscire', 'meno briciole, meno luce, buchi finti con qualcuno dentro. chi dorme si sveglia se spari o passi vicino: non serve ammazzarli tutti, serve uscire'],
       ['l\'arma, l\'acqua, l\'ago', '[clic] spara · [X] la riponi, e hai l\'acqua (clic) che li spinge via e l\'ago (tasto destro) che taglia le tele', 'il tasto grande spara · con RIPONI hai l\'acqua che li spinge via e l\'ago che taglia le tele'],
-      ['i bottoni rossi', 'sono la tua vita: chi cade ogni tanto ne lascia uno. a stanza finita scegli una scatola sola', 'sono la tua vita: chi cade ogni tanto ne lascia uno. a stanza finita scegli una scatola sola']
+      ['i bottoni rossi', 'sono la tua vita: chi cade ogni tanto ne lascia uno. entrando in una stanza nuova scegli una scatola sola', 'sono la tua vita: chi cade ogni tanto ne lascia uno. entrando in una stanza nuova scegli una scatola sola']
     ]
   };
 

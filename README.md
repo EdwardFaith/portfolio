@@ -898,19 +898,27 @@ sul telefono. Cambiano solo i numeri: `confini`, `marcia` (nei corridoi si va pi
   successo: chi ti ha preso, quante stanze hai fatto, che arma hai, che ora è.
 - **Le stanze** (`stanze/casa.js`): camera, cucina, salotto, bagno, ogni volta con le cose in altri posti. `materia()`
   sono i materiali fatti di calcolo (legno, carta da parati strappata, stoffa, ceramica, latta…).
-- **Le ondate** (`stanze/ondate.js`): tre a stanza; finché si muove qualcosa la tana in fondo è chiusa da una tela, poi
-  brucia. Ragni che calano dal filo, ragni sui muri che sputano la tela, blatte, pulci, mosche; ogni cinque stanze il giro
-  dei grossi: centopiedi (2), criceto nella palla (3), la madre (4), il gatto (5). Vite e numeri in cima al file.
+- **Si gioca a trovare l'uscita**: niente ondate. L'uscita è un buco nel battiscopa coperto da una tela, su un muro
+  qualsiasi (`percorso.js` sceglie un punto dove si arriva davvero a piedi); arrivandoci davanti la tela brucia e si passa.
+  La nascondono i **muri di cose** (`muretto()` in `stanze/casa.js`: libri in piedi, domino, cassette, lattine, rotoli),
+  che si aggiungono solo se non chiudono fuori nessun angolo. Gli indizi: le briciole, la luce sotto la tela, il vento
+  che si sente, e la fiamma del cerino in alto, che si piega verso l'uscita (sotto c'è scritto da che parte tira l'aria).
+- **Ogni stanza è più difficile**: tutto in `difficile(n)` di `gioco1.js` — più muri, strada più lunga, fino a cinque buchi
+  finti (dietro c'è il muro, e qualcuno), briciole che finiscono, aria che si sente solo da vicino, meno luce.
+- **Chi abita le stanze** (`stanze/abitanti.js`): sono già lì quando entri, dormono o girano per i fatti loro; si svegliano
+  se ti vedono, se passi vicino o se spari, e ti perdono se ti nascondi. Più resti, più ne arrivano. Ragni che calano dal
+  filo, ragni sui muri che sputano la tela, blatte, pulci, mosche; ogni cinque stanze il giro dei grossi: centopiedi (2),
+  criceto nella palla (3), la madre che dorme davanti all'uscita (4), il gatto (5). Non serve ammazzarli per uscire.
 - **Le bestie** (`stanze/corpi.js`, `stanze/animali.js`): forme scolpite da `stanze/scolpisci.mjs` in `stanze/bestie.bin`
   (830 KB); peli, zampe che cercano dove appoggiarsi, si smontano a pezzi. Il gatto ha gli occhi neri, con la finestra
   riflessa dentro.
 - **Le armi** (`stanze/armi-casa.js`): le stesse del museo, ma di latta, matite, elastici e bachelite, con un altro nome
-  (la molletta, la doppia matita, la cucitrice). Si parte con una; a ogni stanza finita cadono due scatole di fiammiferi e
+  (la molletta, la doppia matita, la cucitrice). Si parte con una; entrando in ogni stanza nuova cadono due scatole di fiammiferi e
   se ne prende una: un'arma (che resta anche nel museo) o un aiuto. Riposta l'arma restano **l'acqua** (spinge via, il
   gatto la odia) e **l'ago** (taglia chi è vicino e le tele in volo).
-- **La vita** sono cinque bottoni rossi. Le gocce azzurre lungo le briciole riempiono l'acqua; tre danno il ditale, che
+- **La vita** sono cinque bottoni rossi. Le gocce azzurre nei vicoli ciechi riempiono l'acqua (lì c'è anche un bottone); tre danno il ditale, che
   para un colpo.
-- Per provare dalla console: `__stanze` (`salta()`, `apri()`, `O.nasci('gatto')`, `avanza(secondi)`).
+- Per provare dalla console: `__stanze` (`salta()`, `apri()`, `pianta`, `difficile(n)`, `O.nasci('gatto')`, `avanza(secondi)`).
 
 ### Le mani sulla pistola (e sul revolver)
 
