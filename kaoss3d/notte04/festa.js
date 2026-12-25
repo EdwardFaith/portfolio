@@ -23,7 +23,7 @@
    gioco: in pausa si ferma tutto, canzone compresa (menu.js).
    ========================================================= */
 import * as T from 'three';
-import { NODI, quartiere } from './citta.js?v=6';
+import { NODI, quartiere } from './citta.js?v=7';
 
 const SALE = 5.2, GUARDA = 2.6, BATTE = 11.6, BALLO = 46, BPM = 98.2, FASE = .309, QUIETE = .9;   // tg0: la batteria entra a undici secondi e mezzo; a quarantasei sono tutte margherite
 /* le canzoni dei ripetitori, nell'ordine in cui li prendi: file e secondi */

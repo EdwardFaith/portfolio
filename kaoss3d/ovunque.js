@@ -23,7 +23,7 @@ import { tua, SUBITO } from './arsenale.js?v=1';
 import { riflessiArma } from './notte04/riflessi.js?v=2';
 
 const GIOCHI = new Set(['gioco2', 'fuori']), RITORNO = 26;
-const SANGUE = { ROSSO: COLORI.ROSSO, bava: [[.30, .42, .10], [.18, .26, .05], [.52, .56, .22], [.30, .02, .02]], nero: [[.05, .02, .04], [.10, .01, .03], [.02, .02, .02]] };
+const SANGUE = { ROSSO: COLORI.ROSSO, bava: [[.30, .42, .10], [.18, .26, .05], [.52, .56, .22], [.30, .02, .02]], nero: [[.05, .02, .04], [.10, .01, .03], [.02, .02, .02]], inchiostro: [[.012, .010, .012], [.03, .024, .026], [.006, .004, .006]] };
 
 export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntata, touch }) {
   const hi = ctx.quality.high, v = new T.Vector3(), w = new T.Vector3(), q = new T.Quaternion(), su = new T.Vector3(0, 0, 1), m4 = new T.Matrix4(), UNO = new T.Vector3(1, 1, 1);
@@ -60,9 +60,8 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
   function raduna() {   // all'ingresso: le bestie di questa stanza, ognuna con la sua palla invisibile
     fantasmi.length = 0; const r = gruppo(); G.parent !== r && r.add(G); G.visible = true; r.updateWorldMatrix(true, false); G.position.set(0, stY(), 0); r.worldToLocal(G.position);
     for (const b of BESTIE) if (dentro(b.g, r)) { b.m = fantasma(b); b.qui = true; } else b.qui = false;
-    const V = st && st.vita; if (V) for (const [tipo, l, r0, y0, sangue] of [['coniglio', V.co, .30, .26, 'ROSSO'], ['lumaca', V.lu, .42, .26, 'bava'], ['gente', V.ab, .42, 1.05, 'ROSSO'], ['ragno', V.ra, .32, .14, 'nero']]) l.forEach(c => fantasma({ c, tipo, r: r0, y: y0, sangue, vita: tipo === 'gente' ? 2 : c.grande ? 14 : c.sta ? 1e9 : 1, danno: 0 }));
+    const V = st && st.vita; if (V) for (const [tipo, l, r0, y0, sangue] of [['coniglio', V.co, .30, .26, 'ROSSO'], ['lumaca', V.lu, .42, .26, 'bava'], ['sagoma', V.sa, .34, .92, 'inchiostro']]) (l || []).forEach(c => fantasma({ c, tipo, r: r0, y: y0, sangue, vita: tipo === 'sagoma' ? 2 : c.grande ? 9 : 1, danno: 0 }));
     if (st && st.prede) { giro = st.giro; for (const b of st.prede()) { b.m = fantasma(b); } }   // il fanciullo: i ragni della stanza
-    if (st && st.occhio) fantasma({ occhio: st.occhio, sangue: 'ROSSO', vita: 1e9, danno: 0 });
   }
   const stY = () => stanza(z) ? stanza(z).Y : 0;
   const nascosto = o => { for (; o; o = o.parent) if (!o.visible) return true; return false; };
@@ -71,9 +70,8 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
     vivi.length = 0; const Y = stY();
     for (const m of fantasmi) {
       const b = m.userData.nem, c = b.c;
-      if (c) { if (c.morto || c.attesa > 0) continue; const s = c.s || 1; m.position.set(c.x, (c.yv ?? c.y ?? 0) + Y, c.z); if (c.muro) m.position.x += (c.n[0] || 0) * b.y * s; else m.position.y += b.y * s; m.scale.set(b.r * s, b.tipo === 'gente' ? .95 * s : b.r * s * .9, b.r * s); }
+      if (c) { if (c.morto || c.sc > .7) continue; const s = c.s || 1; m.position.set(c.x, (c.yv ?? c.y ?? 0) + Y + b.y * s, c.z); m.scale.set(b.r * s, b.tipo === 'sagoma' ? .96 * s : b.r * s * .9, b.r * s); }
       else if (b.dove) { if (b.morta || !b.dove(m.position)) continue; m.scale.setScalar(b.r); }
-      else if (b.occhio) { m.position.set(b.occhio.x, b.occhio.y + Y, b.occhio.z); m.scale.set(b.occhio.r, b.occhio.r * .3, b.occhio.r); }
       else { if (b.morta || nascosto(b.g)) continue; b.g.getWorldPosition(m.position); b.g.getWorldScale(m.scale); m.position.y += b.y * m.scale.y; m.scale.set(m.scale.x * b.r, m.scale.y * (b.alto || b.r), m.scale.z * b.r); }
       m.updateMatrixWorld(); vivi.push(m);
     }
@@ -81,17 +79,19 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
     return vivi;
   }
   function muori(b, p, d, forza) {
-    const S = SANGUE[b.sangue] || SANGUE.ROSSO, c = b.c, s = c ? c.s || 1 : 1, r = b.r * s, gente = b.tipo === 'gente' || b.persona, k = Math.min(1.6, .5 + forza * .25);
+    const S = SANGUE[b.sangue] || SANGUE.ROSSO, c = b.c, s = c ? c.s || 1 : 1, r = b.r * s, gente = b.persona, k = Math.min(1.6, .5 + forza * .25);
+    if (b.tipo === 'sagoma') {   // e' solo ombra: niente sangue, niente carne. Un colpo d'inchiostro, e si scioglie (piazza/creature.js)
+      E.emetti(p, v.set(d.x * .9, .5, d.z * .9), 70, 2.4 * k, S, 1.9); E.emetti(p, v.set(0, 1, 0), 34, 1.5, S, 2.2); c.morto = .01; b.danno = 0; A.suono('carne', .35); return;
+    }
     E.emetti(p, v.set(d.x * .8, .7, d.z * .8), gente ? 90 : 46, 3.4 * k, S, 1.5); E.emetti(p, v.set(0, 1, 0), gente ? 40 : 20, 2.4, S, 1.1); E.chiazza(p.x, p.z, Math.min(1.5, r * 3.2)); E.chiazza(p.x + d.x * .7, p.z + d.z * .7, Math.min(1.1, r * 2));
     const n = gente ? 9 : c && c.grande ? 16 : 5; for (let i = 0; i < n; i++) { const o = carne(Math.min(.16, r * .26)); o.position.copy(p); o.position.y += (Math.random() - .3) * r; G.add(o); E.lancia(o, new T.Vector3(d.x * 2.6 * k + (Math.random() - .5) * 3, 1.6 + Math.random() * 3, d.z * 2.6 * k + (Math.random() - .5) * 3), new T.Vector3((Math.random() - .5) * 14, (Math.random() - .5) * 14, 0), true); }
     if (gente) E.petali(p, d, hi ? 16 : 8);
-    if (c) { if (b.tipo === 'gente') { c.via = 0; c.v = 0; c.attesa = RITORNO; } else { c.morto = .01; c.yv = null; } b.danno = 0; } else { b.morta = .01; b.g.visible = false; b.danno = 0; b.muori && b.muori(); }
+    if (c) { c.morto = .01; c.yv = null; b.danno = 0; } else { b.morta = .01; b.g.visible = false; b.danno = 0; b.muori && b.muori(); }
     A.suono('carne', gente ? 1 : .7);
   }
   function colpisci(m, pW, d, forza) {
     const b = m.userData.nem; if (!b || b.morta || b.c && b.c.morto) return; const p = w.copy(pW).clone(); G.worldToLocal(p); if (b.colpito) { b.colpito(p, d, forza); return; } if (b.spezza) { E.emetti(p, v.set(0, .4, 0), 22, 2.2, [[.9, .9, .86], [.7, .7, .68]], 1); b.spezza(); return; } const S = SANGUE[b.sangue] || SANGUE.ROSSO;
     E.emetti(p, v.set(-d.x * .5, .5, -d.z * .5), 14, 2, S, 1); b.danno += forza;
-    if (b.occhio) { b.occhio.ahi(); if (Math.random() < .5) E.emetti(p, v.set(0, 1, 0), 40, 5, S, .7); return; }
     if (b.c) b.c.male = 2; b.ahi && b.ahi(); if (b.danno >= b.vita * .55) muori(b, p, d, forza);
   }
 
@@ -112,7 +112,7 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
   const scena = {
     pace: true, get g() { return G; }, get effetti() { return E; }, get ostacoli() { return ostacoli(); }, bersagli, colpisci, impatto, prese: [],
     pavimento: tmp => { buchi.metti(tmp, v.set(0, 1, 0).clone(), .16); E.emetti(tmp, v.set(0, 1, 0), 12, 1.6, COLORI.POLVERE, 1); return true; },
-    esplosione(p, R) { for (const m of [...bersagli()]) { const b = m.userData.nem, l = G.worldToLocal(m.position.clone()), d = l.distanceTo(p); if (d < R + .4 && !b.occhio) { if (b.spezza) { b.spezza(); continue; } if (b.colpito) { b.colpito(l, l.clone().sub(p).setY(0).normalize(), 12 * (1 - d / (R + 1))); continue; } const dir = l.clone().sub(p).normalize(); if (b.vita < 100 && !(b.morta || b.c && b.c.morto)) muori(b, l, dir, 3); } } buchi.metti(p, v.set(0, 1, 0).clone(), 1.5); },
+    esplosione(p, R) { for (const m of [...bersagli()]) { const b = m.userData.nem, l = G.worldToLocal(m.position.clone()), d = l.distanceTo(p); if (d < R + .4) { if (b.spezza) { b.spezza(); continue; } if (b.colpito) { b.colpito(l, l.clone().sub(p).setY(0).normalize(), 12 * (1 - d / (R + 1))); continue; } const dir = l.clone().sub(p).normalize(); if (b.vita < 100 && !(b.morta || b.c && b.c.morto)) muori(b, l, dir, 3); } } buchi.metti(p, v.set(0, 1, 0).clone(), 1.5); },
     sparo() { ctx.spari = (ctx.spari || 0) + 1; st && st.spavento && st.spavento(); }, usa: () => usa(puntata()), morte() { }, rinasci() { }
   };
   // il clic usa la cosa davanti se e' vicina e non e' una bestia

@@ -13,7 +13,7 @@
    Nord = -z (la torre e l'occhio), sud = +z (il bunker).
    ========================================================= */
 import * as T from 'three';
-import { MAPPA } from './luce.js?v=5';
+import { MAPPA } from './luce.js?v=6';
 import { CELLE, uvCella } from './insegne.js?v=3';
 
 export const CONFINI = { x0: -149, x1: 149, z0: -164, z1: 164 };
@@ -260,8 +260,8 @@ export async function creaCitta(g, L, hi, respiro0 = async () => { }, opt = {}) 
     for (const a of [-1.3, 1.3]) for (let i = 0; i < 3; i++) { const p = P(a, Rr(-5, 5)); piante.push([p[0], 3.1, p[1], 1.6, 3, ry + 1.57, 1.5, R()]); }
     const L4 = Math.abs(k) > .7; muro(x - (L4 ? 1.25 : 5.6), z - (L4 ? 5.6 : 1.25), x + (L4 ? 1.25 : 5.6), z + (L4 ? 5.6 : 1.25), 0, 3.1);
   }
-  function carro(x, z, ry) {   // il carro armato, muto da anni
-    const s = Math.sin(ry), k = Math.cos(ry), P = (a, b) => [x + a * k + b * s, z - a * s + b * k], V = [96, 98, 74], B = (a, y, b, w, h, d, col, o = {}) => { const p = P(a, b); box(p[0], y, p[1], w, h, d, col, { ry, muro: false, ...o }); };
+  function carro(x, z, ry, V = [96, 98, 74]) {   // il carro armato, muto da anni
+    const s = Math.sin(ry), k = Math.cos(ry), P = (a, b) => [x + a * k + b * s, z - a * s + b * k], B = (a, y, b, w, h, d, col, o = {}) => { const p = P(a, b); box(p[0], y, p[1], w, h, d, col, { ry, muro: false, ...o }); };
     B(0, .55, 0, 2.5, .8, 5.6, V, { t: .92 }); for (const a of [-1.5, 1.5]) { B(a, .1, 0, .6, .95, 5.9, C.scuro, { t: .9 }); for (let i = 0; i < 6; i++) B(a, .16, -2.3 + i * .92, .66, .6, .6, C.ruggine); } B(0, 1.35, -.3, 2, .75, 2.6, V, { t: .78 }); const a = P(0, .8), b = P(.3, 4.4); asta([a[0], 1.75, a[1]], [b[0], 1.35, b[1]], .11, V, 0, .09, false); B(.4, 2.1, -.7, .7, .14, .7, V); for (let i = 0; i < 6; i++) { const p = P(Rr(-1.6, 1.6), Rr(-3, 3)); piante.push([p[0], i < 3 ? 1.3 : .1, p[1], .8, scegli([0, 1, 2]), R() * 6, 1, R()]); }
     const q = 2.4; muro(x - q, z - q, x + q, z + q, 0, 1.4); muro(x - 1.1, z - 1.1, x + 1.1, z + 1.1, 1.4, 2.1);
   }

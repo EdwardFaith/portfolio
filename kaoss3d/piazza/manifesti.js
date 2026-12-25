@@ -37,8 +37,8 @@ export function creaManifesti({ g, L, hi, ctx, vicino, interact, posti, say }) {
     else { f.strokeStyle = sg; f.lineWidth = 5; for (let k = 0; k < 9; k++) { f.beginPath(); f.arc(W0 / 2, y0 + hh / 2, 20 + k * 24, 0, 7); f.stroke(); } }
     f.textAlign = 'center'; f.textBaseline = 'alphabetic'; f.fillStyle = ink; let d = 92; do { f.font = `900 ${d}px ${FT}`; d -= 3; } while (f.measureText(M.t).width > W0 - 40 && d > 20); f.fillText(M.t, W0 / 2, 536);
     f.fillStyle = sg; f.fillRect(22, 552, W0 - 44, 4); d = 27; do { f.font = `700 ${d}px ${FT}`; d--; } while (f.measureText(M.s).width > W0 - 48 && d > 10); f.fillText(M.s, W0 / 2, 587);
-    // la vita che ha fatto: pieghe, sporco, colature, qualche goccia rossa
-    for (let k = 0; k < 420; k++) { f.fillStyle = R() > .5 ? `rgba(12,8,6,${R() * .22})` : `rgba(235,224,200,${R() * .09})`; f.fillRect(R() * W0, R() * H0, R() * 26, R() * 4); } f.fillStyle = 'rgba(255,246,220,.10)'; f.fillRect(W0 / 2 - 1, 0, 2, H0); f.fillRect(0, H0 / 3, W0, 2); f.fillRect(0, H0 / 1.5, W0, 2);
+    // la vita che ha fatto: sporco e colature
+    for (let k = 0; k < 420; k++) { f.fillStyle = R() > .5 ? `rgba(12,8,6,${R() * .22})` : `rgba(235,224,200,${R() * .09})`; f.fillRect(R() * W0, R() * H0, R() * 26, R() * 4); } 
     for (let k = 0; k < 5; k++) { const x = R() * W0, l = 80 + R() * 300, q = f.createLinearGradient(0, 0, 0, l); q.addColorStop(0, 'rgba(18,10,8,.5)'); q.addColorStop(1, 'rgba(18,10,8,0)'); f.fillStyle = q; f.fillRect(x, 0, 3 + R() * 9, l); }
     f.restore();
   }
@@ -46,10 +46,10 @@ export function creaManifesti({ g, L, hi, ctx, vicino, interact, posti, say }) {
   (async () => { for (let i = 0; i < MANIFESTI.length; i++) { const im = new Image(); im.src = `${CARTELLA}telefono/${MANIFESTI[i].o}.webp`; try { await im.decode(); dipingi(i, im); } catch (e) { } if (i % 5 === 4) tex.needsUpdate = true; } })();
 
   /* posti: [quale, x, y, z, nx, nz, larghezza, storto, solo per bellezza] */
-  const p = [], n = [], u = [], ix = [], tocco = new T.MeshBasicMaterial({ visible: false }), N = hi ? 6 : 3;
+  const p = [], n = [], u = [], ix = [], tocco = new T.MeshBasicMaterial({ visible: false }), N = 1;
   posti.forEach(([k, x, y, z, nx, nz, la, st = 0, muto = 0, dx = 0], j) => {
     const al = la * H0 / W0, tx = nz, tz = -nx, c1 = Math.cos(st), s1 = Math.sin(st), b = p.length / 3, cx = k % COL, cy = k / COL | 0;
-    for (let a = 0; a <= N; a++) for (let e = 0; e <= N; e++) { const U = a / N, V = e / N, X = (U - .5) * la, Y = (V - .5) * al, q = X * c1 - Y * s1, r = X * s1 + Y * c1, on = .012 + .02 * Math.max(0, Math.sin(U * 5 + j)) * (1 - V) + (V < .2 ? .05 * (1 - V * 5) * Math.max(0, Math.sin(U * 3 + j * 2.1)) : 0); p.push(x + tx * q + nx * on, y + r, z + tz * q + nz * on); n.push(nx, .1 * Math.sin(V * 9 + j), nz); u.push((cx + .004 + U * .992) / COL, 1 - (cy + 1 - (.004 + V * .992)) / RIG, U, V); if (a < N && e < N) { const o = b + a * (N + 1) + e; ix.push(o, o + N + 1, o + N + 2, o, o + N + 2, o + 1); } }
+    for (let a = 0; a <= N; a++) for (let e = 0; e <= N; e++) { const U = a / N, V = e / N, X = (U - .5) * la, Y = (V - .5) * al, q = X * c1 - Y * s1, r = X * s1 + Y * c1, on = 0; p.push(x + tx * q + nx * on, y + r, z + tz * q + nz * on); n.push(nx, 0, nz); u.push((cx + .004 + U * .992) / COL, 1 - (cy + 1 - (.004 + V * .992)) / RIG, U, V); if (a < N && e < N) { const o = b + a * (N + 1) + e; ix.push(o, o + N + 1, o + N + 2, o, o + N + 2, o + 1); } }
     if (muto) return; const M = MANIFESTI[k], m = new T.Mesh(new T.PlaneGeometry(la, al), tocco); m.position.set(x + nx * .04, y, z + nz * .04); m.rotation.y = Math.atan2(nx, nz); g.add(m);
     interact.push({ mesh: m, label: 'il manifesto · ' + M.t.toLowerCase() + ' · ' + M.s, view: vicino(x, z, nx, nz, y), action: () => { if (M.fn) return M.fn(ctx); say(M.t.toLowerCase() + '…'); setTimeout(() => { location.href = SITO + M.href; }, 350); } });
   });
@@ -57,8 +57,11 @@ export function creaManifesti({ g, L, hi, ctx, vicino, interact, posti, say }) {
   const m = new T.Mesh(G, L.mat('manifesti', 'attribute vec4 aU; varying vec4 vU; varying vec3 vP,vN; void main(){vU=aU;vP=position;vN=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', /* glsl */`
     uniform sampler2D uMan; varying vec4 vU; varying vec3 vP,vN;
     void main(){
-      vec2 b=min(vU.zw,1.-vU.zw);float g=texture2D(uGrana,vP.xy*.9+vP.z*.7).r,g2=texture2D(uGrana,vP.xz*.31+vP.y*.4).g;if(min(b.x,b.y*1.5)<.035*smoothstep(.42,.75,g)+.10*smoothstep(.62,.8,g2))discard;   // i bordi strappati
-      vec4 t=texture2D(uMan,vU.xy);vec3 al=t.rgb*t.rgb,n=normalize(vN),V=normalize(vP-uCam);float d=distance(vP,uCam);
-      vec3 c=al*(neon(vP,n)*1.5+cielo(n)*2.6+.16*exp(-d*.06))*(.65+.6*g);vec3 r=reflect(V,n);c+=(luceQui(vP.xz+r.xz*4.).rgb*.35+coloreAria(r))*pw(1.-max(0.,-dot(V,n)),4.)*.6;
-      gl_FragColor=vec4(aria(c,vP),1.);}`, { side: T.DoubleSide })); m.matrixAutoUpdate = false; m.raycast = () => { }; m.layers.enable(1); g.add(m); return m;
+      // una lastra di vetro accesa da dietro: la lampada e' stanca, ognuna sfarfalla quando le pare
+      vec2 b=min(vU.zw,1.-vU.zw);float id=floor(vP.x*.21+.5)*3.1+floor(vP.z*.21+.5),h=h1(id+4.),gu=step(.72,h1(floor(uT*.28+h*9.)+id)),fl=(1.-gu*.62*step(.42,h1(floor(uT*13.)+id*3.)))*(.94+.06*sin(uT*37.+h*40.));
+      float g=texture2D(uGrana,vP.xy*.9+vP.z*.7).r,g2=texture2D(uGrana,vec2(vU.z*1.3+h*5.,vU.w*.12)).g;
+      vec3 t=texture2D(uMan,vU.xy).rgb;t*=t;vec3 n=normalize(vN),V=normalize(vP-uCam);float d=distance(vP,uCam),neon1=.62+.38*exp(-pow((vU.w-.74)*2.6,2.))+.25*exp(-pow((vU.w-.18)*4.,2.));
+      vec3 c=t*neon1*fl*vec3(1.,.92,.82)*(.62+.38*smoothstep(.30,.60,g2))*.72*smoothstep(0.,.05,b.x)*smoothstep(0.,.035,b.y);
+      vec3 r=reflect(V,n);float fr=pw(1.-max(0.,-dot(V,n)),4.);c+=(coloreAria(r)*1.2+luceQui(vP.xz+r.xz*4.).rgb*.25)*(.03+fr*.7)*(.5+g);c+=vec3(.012,.010,.010)*g;
+      gl_FragColor=vec4(limpida(c,vP),1.);}`, { side: T.DoubleSide })); m.matrixAutoUpdate = false; m.raycast = () => { }; m.layers.enable(1); g.add(m); return m;
 }

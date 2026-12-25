@@ -6,7 +6,7 @@
   <script>
     if(new URLSearchParams(location.search).get('stanza')!=='fuori'){   // le creature della piazza: si scaricano subito
       const link=document.createElement('link');link.rel='preload';link.as='fetch';link.crossOrigin='anonymous';
-      link.href='kaoss3d/piazza/creature.bin?v=2';document.head.appendChild(link);
+      link.href='kaoss3d/piazza/creature.bin?v=3';document.head.appendChild(link);
     }
   </script>
   <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
@@ -195,6 +195,6 @@
   <dialog id="errore3d"><b>liminal.exe · segnale</b><p></p>
     <div><button onclick="riprova3D()">Riprova leggero</button><a href="sito.html">Sito classico</a></div>
   </dialog>
-  <script type="module" onerror="alternativa3D()" src="kaoss3d/main.js?v=73"></script>
+  <script type="module" onerror="alternativa3D()" src="kaoss3d/main.js?v=74"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@
    e scrive kaoss3d/piazza/creature.bin (lo legge creature.js).
    Per ogni punto: posizione, normale, materia, buio (quanto la luce
    non ci arriva), quanto segue la testa.
-   Materie: 0 pelo · 1 carne · 2 osso · 3 occhio · 4 dentro l'orecchio · 5 stoffa · 6 bava · 7 guscio · 8 berretto
+   Materie: 0 pelo · 1 carne · 2 osso · 3 occhio · 4 dentro l'orecchio · 6 bava · 7 guscio · 8 berretto (per le sagome e' un'altra cosa: vedi sotto)
    ========================================================= */
 import { S, scultura, bottega, rum, sin, cos, sqrt, abs, min, max, hypot, PI, lim, R } from '../scultore.mjs';
 
@@ -46,50 +46,79 @@ function coniglio() {
   s.piu(S.c([0, .30, .075], [0, .375, .105], .062, .050), .05); testa(s, [0, .385, .105], 1, { bocca: .25 });
   s.pelle = (x, y, z, d) => abs(d) < .03 ? .0028 * rum(x * 55, y * 38, z * 55) + .0016 * rum(x * 130, y * 90, z * 130) : 0; return s;
 }
-/* chi abita la piazza: un cappotto lungo, le mani troppo lunghe, e la testa di coniglio */
-function abitante() {
-  const s = scultura(); s.ao = .1;
-  const px = [[0, .02, .0, .30], [.0, .55, -.01, .245], [0, 1.0, 0, .175], [0, 1.30, -.01, .195], [0, 1.52, -.03, .15]]; for (let i = 0; i < 4; i++) s.piu(S.c(px[i].slice(0, 3), px[i + 1].slice(0, 3), px[i][3], px[i + 1][3]), .06, 5);
-  for (const k of [-1, 1]) s.piu(S.c([k * .085, .04, .03], [k * .08, .5, .0], .040, .05), .01, 1);
-  s.piu(S.e([0, 1.52, -.035], [.225, .075, .115], [.15, 0, 0]), .08, 5); s.meno(S.c([0, 0, .32], [0, .95, .22], .055, .012), .05); s.meno(S.c([.0, 1.0, .25], [0, 1.55, .17], .02, .045), .04);
-  for (const k of [-1, 1]) { const g = [k * .33, 1.12, .015], m = [k * .345, .80, .10]; s.piu(S.c([k * .215, 1.50, -.03], g, .078, .062), .05, 5).piu(S.c(g, m, .062, .058), .02, 5); s.meno(S.e([m[0], m[1] - .075, m[2] + .02], [.045, .05, .045]), .01); s.piu(S.c([k * .345, .82, .10], [k * .345, .70, .125], .026, .022), .01, 1).piu(S.e([k * .345, .655, .135], [.022, .052, .040]), .02, 1);
-    for (let i = 0; i < 4; i++) { const z = .165 - i * .022, y0 = .625, a = [k * .345, y0, z], b = [k * (.35 + i * .003), y0 - .10, z + .012], c = [k * (.342), y0 - .20 + abs(i - 1.5) * .016, z + .004]; s.piu(S.c(a, b, .0105, .0088), .008, 1).piu(S.c(b, c, .0092, .0068), .003, 1).piu(S.c(c, [c[0] - k * .004, c[1] - .035, c[2] - .006], .006, .001), .002, 2); } s.piu(S.c([k * .33, .665, .165], [k * .318, .58, .205], .011, .008), .01, 1);
-     s.piu(S.c([k * .06, 1.55, .07], [k * .105, 1.36, .155], .034, .020), .02, 5); }
-  s.piu(S.c([0, 1.50, -.02], [0, 1.66, .03], .062, .05), .04, 0, .4); testa(s, [0, 1.70, .02], 1.7, { morto: 1, incl: .12, bocca: .12, orecchie: [[.02, -.12, 1.25], [.10, -.20, .75]] });
-  s.pelle = (x, y, z, d) => { if (abs(d) > .08 || y > 1.6) return abs(d) < .05 ? .002 * rum(x * 60, y * 40, z * 60) : 0; const a = Math.atan2(x, z), g = lim((1.25 - y) / 1.2, 0, 1), c = abs(x) > .29 ? .2 : 1; return -(sin(a * 9 + rum(x * 3, y * 2, z * 3) * 2.4) * .024 * g + rum(x * 12, y * 5, z * 12) * .010 + rum(x * 34, y * 22, z * 34) * .003) * c; }; s.taglio = (x, y, z) => { if (abs(x) > .3 && y > .4) return -1; const l = .13 + .07 * rum(x * 9, 3, z * 9) + .03 * rum(x * 30, 7, z * 30) - y; for (const k of [-1, 1]) if (hypot(x - k * .085, z - .03) < .062 && y > .012) return -1; return l * .6; }; return s;
+/* ================= LE SAGOME: gente, vista solo di contorno =================
+   Alte 1,78, i piedi a zero, guardano +z, le braccia un poco staccate dal corpo: la scheda video le piega (creature.js).
+   La materia qui dice che pezzo e': 0 busto e cappotto · 1 testa · 2 braccio · 3 gamba · 5 quello che portano in mano */
+function gamba(s, k, { r = 1, tacco = 0 } = {}) {
+  const X = k * .098; s.piu(S.c([k * .085, .95, 0], [X, .52, .008], .092 * r, .060 * r), .03, 3).piu(S.c([X, .52, .008], [X, .10, -.012], .058 * r, .040 * r), .015, 3).piu(S.e([X, .36, -.022], [.050 * r, .11, .052 * r]), .03, 3);
+  s.piu(S.c([X, .055, -.035], [X + k * .012, .036, .135], .042, .034), .02, 3).piu(S.e([X, .030, -.045], [.036, .034 + tacco * .02, .036]), .01, 3);
 }
-/* IL COLOSSO: dalla vita in su, dietro ai palazzi. L'unita' e' circa la larghezza delle spalle; le mani stanno sui tetti */
-const MANI = { x: 1.02, y: -.10, z: 1.02 };
-function colosso() {
-  const s = scultura(); s.ao = .16;
-  s.piu(S.e([0, .10, -.02], [.40, .56, .27]), .05).piu(S.c([0, -.35, -.10], [0, -1.35, -.05], .17, .26), .22).piu(S.e([0, .46, -.02], [.50, .16, .20]), .14);
-  s.meno(S.e([0, -.50, .22], [.30, .30, .26]), .12); s.meno(S.e([0, .02, .27], [.105, .36, .20]), .04, 1);
-  // la gabbia: le costole escono dalla pelle, e davanti non si chiudono
-  for (let i = 0; i < 10; i++) for (const k of [-1, 1]) { const y = .46 - i * .092, w = .405 * sqrt(max(.05, 1 - ((y - .10) / .62) ** 2)), q = []; for (let a = 0; a <= 9; a++) { const t = -1.35 + a * .30, ap = i > 6 ? .72 : 1; if (a / 9 > ap) break; q.push([k * cos(t) * (w + .012), y - (a / 9) * .13 - max(0, a - 7) * .02, sin(t) * (.275 * w / .40 + .018)]); } s.filo(q, .022, .015, .014, i % 3 && k > 0 ? 2 : 0); }
-  for (let i = 0; i < 9; i++) s.piu(S.e([0, -.36 - i * .10, .060], [.055, .036, .06]), .02, 2);                     // le vertebre, dalla pancia vuota
-  for (const k of [-1, 1]) {
-    s.piu(S.c([k * .03, .53, .16], [k * .50, .55, .04], .032, .042), .035).piu(S.e([k * .56, .47, -.02], [.155, .15, .14]), .10);
-    const g = [k * .98, .30, .30], m = [k * MANI.x, .09, .93]; s.piu(S.c([k * .56, .46, -.01], g, .110, .070), .06).piu(S.e([k * .76, .42, .11], [.13, .085, .085], [0, k * .7, 0]), .06).piu(S.e(g, [.078, .078, .078]), .04).piu(S.c(g, m, .070, .045), .03).piu(S.c([g[0] - k * .02, g[1] + .02, g[2] + .1], [m[0] - k * .02, m[1] + .02, m[2] - .12], .058, .03), .04); for (let i = 0; i < 3; i++) s.piu(S.c([g[0] + k * (.03 - i * .03), g[1] + .05, g[2]], [m[0] + k * (.02 - i * .02), m[1] + .035, m[2]], .014, .010), .012);
-    // la mano che stringe il cornicione
-    s.piu(S.e([m[0], m[1] - .005, m[2] + .075], [.095, .034, .105], [.12, 0, 0]), .04); for (let i = 0; i < 4; i++) { const u = (i - 1.5) * .055, a = [m[0] + u, m[1], m[2] + .15], b = [m[0] + u * 1.5, m[1] + .030, m[2] + .27 - abs(i - 1.4) * .012], c = [m[0] + u * 1.65, m[1] - .070, m[2] + .355 - abs(i - 1.4) * .016], d = [m[0] + u * 1.7, m[1] - .21, m[2] + .345 - abs(i - 1.4) * .014]; s.piu(S.c(a, b, .026, .023), .02).piu(S.e(b, [.027, .027, .027]), .012).piu(S.c(b, c, .022, .019), .008).piu(S.e(c, [.0225, .0225, .0225]), .008).piu(S.c(c, d, .018, .013), .006).piu(S.c(d, [d[0], d[1] - .08, d[2] - .03], .012, .002), .004, 2); }
-    s.piu(S.c([m[0] - k * .08, m[1] - .01, m[2] + .04], [m[0] - k * .175, m[1] - .01, m[2] + .13], .028, .022), .02).piu(S.c([m[0] - k * .175, m[1] - .01, m[2] + .13], [m[0] - k * .19, m[1] - .11, m[2] + .20], .021, .013), .008);
-  }
-  s.piu(S.c([0, .50, -.03], [0, .86, .14], .150, .105), .12).piu(S.c([0, .82, .12], [0, .95, .24], .11, .10), .06, 0, .5); for (const k of [-1, 1]) for (const a of [.045, .10]) s.piu(S.c([k * a * 1.3, .52, .10], [k * a * .75, .86, .235], .017, .014), .02);
-  testa(s, [0, .93, .27], 2.35, { morto: 1, incl: .28, bocca: .75, orecchie: [[-.02, -.10, 1.75], [.30, -.22, .8]] });
-  s.pelle = (x, y, z, d) => abs(d) < .12 ? .011 * rum(x * 9, y * 5, z * 9) + .005 * rum(x * 26, y * 15, z * 26) : 0; return s;
+function braccio(s, k, { sp = [.195, 1.44, -.015], go = [.262, 1.155, -.03], po = [.292, .885, .02], r = 1, dita = 1 } = {}) {
+  const P = q => [k * q[0], q[1], q[2]], a = P(sp), g = P(go), m = P(po); s.piu(S.c(a, g, .066 * r, .050 * r), .035, 2).piu(S.c(g, m, .050 * r, .038 * r), .012, 2).piu(S.c([m[0], m[1] + .03, m[2] - .004], m, .044 * r, .043 * r), .008, 2);
+  const d = [m[0] - g[0], m[1] - g[1], m[2] - g[2]], l = hypot(...d), u = d.map(v => v / l), Q = (t, x, z) => [m[0] + u[0] * t + k * x, m[1] + u[1] * t, m[2] + u[2] * t + z]; s.piu(S.e(Q(.055, 0, .004), [.021, .050, .036]), .012, 2);
+  for (let i = 0; i < 4; i++) { const z = .028 - i * .0175, e = (.075 - abs(i - 1.3) * .010) * dita; s.piu(S.c(Q(.085, 0, z), Q(.085 + e * .55, -.004, z + .003), .0088, .0078), .006, 2).piu(S.c(Q(.085 + e * .55, -.004, z + .003), Q(.085 + e, -.014, z + .004), .0076, .0052), .002, 2); } s.piu(S.c(Q(.030, -.006, .032), Q(.095 * (.6 + dita * .4), -.014, .056), .0105, .0070), .008, 2);
 }
-function ragno() {
-  const s = scultura(); s.ao = .06;
-  s.piu(S.e([0, .02, .13], [.115, .070, .150]), .02).piu(S.e([0, .055, .185], [.062, .050, .075]), .04).piu(S.c([0, .02, 0], [0, .03, -.08], .035, .045), .03).piu(S.e([0, .075, -.27], [.165, .140, .215], [.12, 0, 0]), .03);
-  for (let i = 0; i < 4; i++) for (const k of [-1, 1]) s.meno(S.c([0, .10, .10 + i * .035 - .03], [k * .12, .055, .06 + i * .055], .006), .014);
-  for (const k of [-1, 1]) { s.piu(S.e([k * .034, .000, .285], [.032, .046, .042], [.3, 0, 0]), .012).piu(S.c([k * .034, -.035, .310], [k * .016, -.105, .290], .013, .002), .008, 2); s.piu(S.c([k * .060, .000, .25], [k * .115, .035, .345], .017, .014), .01).piu(S.c([k * .115, .035, .345], [k * .085, -.070, .405], .014, .010), .008); for (let i = 0; i < 3; i++) s.piu(S.c([k * (.012 + i * .012), .02, -.47], [k * (.014 + i * .016), .03 - i * .01, -.53], .013, .005), .01); }
-  for (const [x, y, z, r] of [[.022, .075, .252, .017], [.052, .078, .235, .013], [.026, .103, .222, .011], [.062, .100, .200, .009]]) for (const k of [-1, 1]) s.piu(S.e([x * k, y, z], [r, r, r]), .002, 3);
-  // sul dorso qualcosa preme da dentro: una faccia
-  s.meno(S.e([.052, .195, -.245], [.026, .030, .036]), .02).meno(S.e([-.052, .195, -.245], [.026, .030, .036]), .02).meno(S.e([0, .165, -.395], [.040, .030, .030]), .02).piu(S.e([0, .212, -.30], [.016, .012, .040]), .03);
-  s.pelle = (x, y, z, d) => abs(d) < .05 ? .005 * rum(x * 32, y * 32, z * 22) + .003 * rum(x * 90, y * 90, z * 90) : 0; return s;
+/* la stoffa: pieghe che scendono e si allargano verso l'orlo */
+const pieghe = (n, forza, alto, basso) => (x, y, z, d) => { if (abs(d) > .05) return 0; const a = Math.atan2(x, z), g = lim((alto - y) / (alto - basso), 0, 1); return -(sin(a * n + rum(x * 5, y * 3, z * 5) * 2.2) * forza * g * (abs(x) > .235 ? .15 : 1) + rum(x * 26, y * 14, z * 26) * .0045); };
+/* 1 · l'uomo col cappello, il cappotto aperto e la valigia */
+function uomo() {
+  const s = scultura(); s.ao = .08; for (const k of [-1, 1]) gamba(s, k);
+  s.piu(S.e([0, 1.02, -.01], [.150, .13, .105]), .03).piu(S.e([0, 1.24, -.015], [.165, .22, .108]), .06).piu(S.c([-.15, 1.445, -.02], [.15, 1.445, -.02], .066, .066), .05).piu(S.e([0, 1.36, -.045], [.16, .13, .085]), .04);
+  s.piu(S.c([0, 1.02, -.015], [0, .62, -.045], .160, .205), .06); s.meno(S.c([0, .50, .20], [0, .98, .16], .060, .010), .03); s.meno(S.c([0, .42, -.26], [0, .78, -.24], .022, .004), .02);
+  for (const k of [-1, 1]) { s.piu(S.c([k * .055, 1.50, .035], [k * .085, 1.20, .098], .032, .014), .015).piu(S.c([k * .075, 1.50, -.03], [k * .030, 1.545, .045], .034, .026), .02); braccio(s, k); }
+  s.testa = 1; s.piu(S.c([0, 1.46, -.02], [0, 1.60, .012], .052, .050), .03, 1, .5).piu(S.e([0, 1.685, .018], [.072, .098, .090]), .02, 1).piu(S.e([0, 1.635, .058], [.045, .050, .048]), .03, 1).piu(S.c([0, 1.690, .100], [0, 1.655, .124], .010, .013), .012, 1);
+  s.piu(S.e([0, 1.742, .010], [.152, .0125, .170], [.10, 0, .05]), .010, 1).piu(S.c([0, 1.755, .002], [0, 1.825, -.006], .088, .074), .012, 1); s.meno(S.e([0, 1.905, .0], [.020, .034, .085]), .03); s.testa = 0;
+  { const m = [.300, .800, .024]; s.piu(S.c([m[0], .735, -.055], [m[0], .735, .100], .012, .012), .004, 5); for (const z of [-.055, .100]) s.piu(S.c([m[0], .735, z], [m[0], .690, z], .010, .010), .004, 5); for (let i = -4; i <= 4; i++) s.piu(S.c([m[0], .665, .022 + i * .056], [m[0], .435, .022 + i * .056], .056, .056), .018, 5); }
+  s.pelle = pieghe(11, .016, 1.1, .55); s.taglio = (x, y, z) => abs(x) < .265 && y > .40 && y < .72 && !(abs(abs(x) - .098) < .062 && abs(z) < .10) ? .545 + .035 * rum(x * 9, 1, z * 9) - y : -1; return s;
 }
-
+/* 2 · la donna: i capelli lunghi, il vestito che si strappa sull'orlo */
+function donna() {
+  const s = scultura(); s.ao = .08; for (const k of [-1, 1]) gamba(s, k, { r: .80, tacco: 1 });
+  s.piu(S.e([0, .98, -.02], [.158, .14, .118]), .03).piu(S.e([0, 1.17, -.005], [.112, .16, .082]), .06).piu(S.e([0, 1.34, -.005], [.135, .12, .090]), .05).piu(S.c([-.125, 1.435, -.015], [.125, 1.435, -.015], .044, .044), .04);
+  s.piu(S.c([0, .98, -.02], [0, .46, -.035], .150, .215), .06); for (const k of [-1, 1]) braccio(s, k, { sp: [.165, 1.425, -.015], go: [.250, 1.150, -.045], po: [.288, .900, .005], r: .72, dita: 1.25 });
+  s.testa = 1; s.piu(S.c([0, 1.44, -.015], [0, 1.60, .008], .040, .040), .03, 1, .5).piu(S.e([0, 1.680, .014], [.066, .095, .083]), .02, 1).piu(S.e([0, 1.625, .050], [.036, .044, .042]), .03, 1).piu(S.c([0, 1.685, .092], [0, 1.655, .112], .008, .010), .01, 1);
+  s.piu(S.e([0, 1.705, -.020], [.088, .096, .094]), .02, 1); s.testa = .55; for (let i = -4; i <= 4; i++) { const a = i * .34; s.piu(S.c([sin(a) * .075, 1.70, -.030 - cos(a) * .055], [sin(a) * .125, 1.28 - .05 * cos(i * 2.3), -.030 - cos(a) * .105], .030, .008), .022, 1); } s.testa = 0;
+  s.pelle = pieghe(13, .020, 1.0, .35); s.taglio = (x, y, z) => abs(x) < .28 && y < .62 && !(abs(abs(x) - .098) < .058 && abs(z) < .11 && y < .60) ? .375 + .10 * rum(x * 11, 2, z * 11) + .05 * rum(x * 34, 5, z * 34) - y : -1; return s;
+}
+/* 3 · il vecchio curvo, col bastone */
+function vecchio() {
+  const s = scultura(); s.ao = .08; for (const k of [-1, 1]) gamba(s, k, { r: .92 });
+  s.piu(S.e([0, 1.00, -.03], [.150, .13, .115]), .03).piu(S.e([0, 1.19, .01], [.160, .20, .115], [.35, 0, 0]), .06).piu(S.e([0, 1.355, .035], [.165, .13, .125], [.6, 0, 0]), .06).piu(S.c([-.15, 1.355, .085], [.15, 1.355, .085], .060, .060), .05);
+  s.piu(S.c([0, 1.00, -.03], [0, .60, -.03], .158, .200), .06); s.meno(S.c([0, .50, .20], [0, .94, .15], .050, .010), .03);
+  braccio(s, -1, { sp: [.190, 1.345, .085], go: [.265, 1.075, .050], po: [.285, .825, .125] }); braccio(s, 1, { sp: [.190, 1.345, .085], go: [.285, 1.085, .080], po: [.275, .945, .280], dita: .5 });
+  s.testa = 1; s.piu(S.c([0, 1.38, .09], [0, 1.475, .200], .050, .046), .03, 1, .5).piu(S.e([0, 1.545, .235], [.070, .090, .090], [.35, 0, 0]), .02, 1).piu(S.e([0, 1.485, .270], [.040, .044, .046], [.35, 0, 0]), .03, 1).piu(S.c([0, 1.535, .315], [0, 1.495, .330], .010, .014), .012, 1).piu(S.e([0, 1.592, .222], [.084, .042, .096], [.30, 0, 0]), .012, 1).piu(S.e([0, 1.585, .318], [.058, .008, .045], [.45, 0, 0]), .008, 1); s.testa = 0;
+  s.piu(S.c([.276, .885, .300], [.268, .02, .385], .0125, .0105), .004, 5).piu(S.c([.276, .890, .355], [.276, .890, .235], .0150, .0140), .008, 5);
+  s.pelle = pieghe(10, .015, 1.05, .5); s.taglio = (x, y, z) => abs(x) < .245 && y > .40 && y < .70 && !(abs(abs(x) - .098) < .062 && abs(z) < .10) ? .52 + .04 * rum(x * 9, 1, z * 9) - y : -1; return s;
+}
+/* 4 · la cappa: il cappuccio vuoto, la stoffa fino a terra, le mani troppo lunghe */
+function cappa() {
+  const s = scultura(); s.ao = .10; const px = [[.02, -.02, .270], [.45, -.03, .215], [.95, -.025, .165], [1.28, -.02, .172], [1.47, -.02, .120]]; for (let i = 0; i < 4; i++) s.piu(S.c([0, px[i][0], px[i][1]], [0, px[i + 1][0], px[i + 1][1]], px[i][2], px[i + 1][2]), .06);
+  s.piu(S.c([-.14, 1.46, -.02], [.14, 1.46, -.02], .062, .062), .06); s.meno(S.c([0, .0, .30], [0, 1.0, .20], .050, .012), .05);
+  for (const k of [-1, 1]) braccio(s, k, { sp: [.185, 1.455, -.015], go: [.268, 1.140, -.01], po: [.300, .820, .055], r: 1.12, dita: 2.3 });
+  s.testa = 1; s.piu(S.c([0, 1.48, -.02], [0, 1.62, .0], .085, .095), .05, 1, .5).piu(S.e([0, 1.700, .004], [.112, .135, .135], [.18, 0, 0]), .03, 1).piu(S.c([0, 1.795, -.045], [0, 1.835, -.115], .055, .012), .05, 1); s.meno(S.e([0, 1.665, .125], [.070, .100, .105], [.10, 0, 0]), .018); s.testa = 0;
+  s.pelle = pieghe(9, .030, 1.35, .1); s.taglio = (x, y, z) => abs(x) < .29 || y < .5 ? .055 + .055 * rum(x * 9, 3, z * 9) + .03 * rum(x * 30, 7, z * 30) - y : -1; return s;
+}
+/* LA MANO: quella del disegno del vortice (kaoss3d/opere/14). La sinistra di chi guarda: l'avambraccio sale dal basso a
+   sinistra, pollice e indice pizzicano il filo a destra (in PIZZICO), le altre dita si aprono. x destra, y su, z verso chi guarda */
+export const PIZZICO = [.352, -.222, .060];
+function mano() {
+  const s = scultura(); s.ao = .10; const W = [-.42, -.42], D = .7071, H = (d, e, z = 0) => [W[0] + D * d + D * e, W[1] + D * d - D * e, z];
+  // l'avambraccio: due ossa, i tendini, il polso stretto
+  s.piu(S.c(H(-2.1, -.02, -.06), H(-.85, .0, -.03), .235, .200), .05).piu(S.c(H(-.85, .0, -.03), H(-.03, .0, 0), .195, .112), .08).piu(S.c(H(-.5, -.085, -.03), H(-.02, -.085, -.015), .085, .066), .05).piu(S.e(H(-.075, -.125, -.02), [.050, .050, .050]), .04);
+  for (const e of [-.03, .025, .07]) s.piu(S.c(H(-.75, e * .8, .125), H(.06, e, .068), .020, .015), .035);
+  // il palmo, il monte del pollice, le nocche
+  s.piu(S.e(H(.20, -.03, 0), [.300, .165, .092], [0, 0, D * 1.1107]), .05).piu(S.e(H(.34, -.03, .0), [.215, .185, .078], [0, 0, D * 1.1107]), .06).piu(S.e(H(.16, .125, .045), [.150, .090, .080], [0, 0, .62]), .06);
+  const dito = (p, r, u = 1) => { for (let i = 0; i < 3; i++) { s.piu(S.c(p[i], p[i + 1], r[i], r[i + 1] * .94), .022).piu(S.e(p[i], [r[i] * 1.13, r[i] * 1.13, r[i] * 1.13]), .018); } const a = p[2], b = p[3], l = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), d = [0, 1, 2].map(k => (b[k] - a[k]) / l); s.piu(S.c([b[0] - d[0] * .030 - d[1] * r[3] * .55 * u, b[1] - d[1] * .030 + d[0] * r[3] * .55 * u, b[2] + r[3] * .15], [b[0] + d[0] * .060 - d[1] * r[3] * .35 * u, b[1] + d[1] * .060 + d[0] * r[3] * .35 * u, b[2]], r[3] * .62, r[3] * .16), .010, 2); };
+  dito([H(.53, .150, .040), [.245, .030, .085], [.352, -.070, .080], [.362, -.186, .066]], [.060, .050, .042, .033]);                          // l'indice, piegato a uncino
+  dito([H(.555, .035, .020), [.185, .225, .040], [.335, .368, .046], [.462, .440, .046]], [.062, .050, .041, .031]);
+  dito([H(.535, -.085, -.005), [.020, .312, -.002], [.128, .488, .004], [.222, .586, .008]], [.058, .047, .038, .029]);
+  dito([H(.480, -.195, -.030), [-.178, .300, -.036], [-.128, .440, -.034], [-.070, .535, -.032]], [.051, .040, .033, .025]);
+  dito([H(.140, .165, .060), [.030, -.452, .095], [.215, -.372, .092], [.332, -.262, .070]], [.082, .058, .049, .037], -1);                          // il pollice
+  s.meno(S.c(H(.42, .075, .115), H(.22, -.02, .125), .010, .006), .022); s.meno(S.c(H(.30, .115, .13), H(.10, .02, .125), .010, .006), .022);              // le pieghe del palmo
+  s.pelle = (x, y, z, d) => abs(d) < .05 ? .0045 * rum(x * 17, y * 17, z * 17) + .0022 * rum(x * 48, y * 48, z * 48) : 0; return s;
+}
 /* LA LUMACA COL BERRETTO: il guscio rosso a spirale, il corpo verde scuro, la faccia da vecchio, la coppola di traverso */
+const GUSCIO = [.262, -.135];   // y, z: il centro della spirale (lo sa anche creature.js)
 function lumaca() {
   const s = scultura(); s.ao = .07;
   // il piede: largo, coi bordi che si arricciano; la coda si assottiglia
@@ -106,12 +135,14 @@ function lumaca() {
   // la coppola: la cupola schiacciata, il bordo, la visiera, il bottone
   { const g = [.16, 0, .20], c = [.006, .408, .430]; s.piu(S.e(c, [.084, .029, .090], g), .004, 8).piu(S.e([c[0] - .010, c[1] + .010, c[2] - .012], [.070, .031, .070], g), .02, 8).piu(S.e([c[0] + .004, c[1] - .020, c[2] + .084], [.056, .0085, .044], [.38, 0, .16]), .010, 8).piu(S.e([c[0] - .010, c[1] + .043, c[2] - .014], [.0085, .006, .0085]), .003, 8); for (let i = 0; i < 6; i++) { const a = i * 1.047; s.meno(S.c([c[0] - .010, c[1] + .046, c[2] - .012], [c[0] + cos(a) * .080, c[1] + .010, c[2] + sin(a) * .086], .0030), .006); } }
   s.testa = 0;
-  // il guscio: un tubo che gira su se stesso e cresce, un po' storto
-  { const G = 2.75 * 2 * PI, N = 74, c = [0, .345, -.115]; let a0 = null; for (let i = 0; i <= N; i++) { const t = i / N, a = t * G, r = .012 * Math.exp(a * .172), q = r * .56, an = -a + G - 1.95, P = [c[0] + .075 - .075 * t * t * 1.0, c[1] + cos(an) * r * .98, c[2] + sin(an) * r]; if (a0) s.piu(S.c(a0[0], P, a0[1], q * 1.04 + .010), .010, 7); a0 = [P, q * 1.04 + .010]; } s.piu(S.e([.0, .345, -.115], [.088, .125, .125]), .03, 7); s.meno(S.e([0, .165, .115], [.085, .075, .060], [.6, 0, 0]), .02, 1); }
-  // sul guscio e' cresciuto qualcosa: chiodi, denti
-  for (let i = 0; i < 7; i++) { const a = -.9 + i * .42, r = .232 + .008 * sin(i * 3); s.piu(S.c([.012 * sin(i * 4), .345 + cos(a) * r, -.115 - sin(a) * r], [.020 * sin(i * 4), .345 + cos(a) * (r + .036 + .02 * (i % 2)), -.115 - sin(a) * (r + .036 + .02 * (i % 2))], .0125, .0022), .008, 2); }
-  s.pelle = (x, y, z, d) => { if (abs(d) > .03) return 0; const sg = hypot(y - .345, z + .115); if (y > .13 && z < .115 && sg < .30) { const a = Math.atan2(z + .115, y - .345); return .0030 * sin(a * 46 + rum(x * 20, y * 20, z * 20) * 2) * lim(sg * 7, 0, 1) + .0022 * rum(x * 70, y * 70, z * 70); } if (y > .392 && abs(x) < .1) return .0010 * rum(x * 260, y * 260, z * 260); const c = rum(x * 95, y * 60, z * 60); return .0032 * abs(c) + .0018 * rum(x * 190, y * 120, z * 190); }; return s;
+  // il guscio nasce dalla schiena: l'ultimo giro passa sopra, scende davanti e finisce dentro il mantello, che gli risale attorno
+  { const G = 2.6 * 2 * PI, N = 80, c = GUSCIO, r1 = .222; let a0 = null; for (let i = 0; i <= N; i++) { const t = i / N, a = t * G, r = r1 * Math.exp((a - G) * .176), q = r * .575, an = a - G + 2.05, P = [.080 * (1 - t * t), c[0] + cos(an) * r * .97, c[1] + sin(an) * r]; if (a0) s.piu(S.c(a0[0], P, a0[1], q + .008), .008, 7); a0 = [P, q + .008]; }
+    s.piu(S.e([.0, c[0], c[1]], [.080, .115, .115]), .03, 7);
+    // il mantello: la carne che esce dalla bocca del guscio e lo tiene, con l'orlo spesso
+    s.piu(S.c([0, .120, .020], [0, .150, .165], .128, .100), .075, 6).piu(S.e([0, .085, -.150], [.128, .070, .235]), .055, 6).piu(S.e([0, .070, -.330], [.088, .050, .130]), .06, 6);
+    for (let i = 0; i <= 12; i++) { const a = -1.75 + i * .2917, y = .152 + cos(a) * .118, x = sin(a) * .122, z = .092 - cos(a) * .040; s.piu(S.e([x, y, z], [.026, .026, .030]), .030, 6); } }
+  s.pelle = (x, y, z, d) => { if (abs(d) > .03) return 0; const sg = hypot(y - GUSCIO[0], z - GUSCIO[1]); if (y > .17 && z < .06 && sg < .34) { const a = Math.atan2(z - GUSCIO[1], y - GUSCIO[0]); return .0030 * sin(a * 46 + rum(x * 20, y * 20, z * 20) * 2) * lim(sg * 7, 0, 1) + .0022 * rum(x * 70, y * 70, z * 70); } if (y > .392 && abs(x) < .1) return .0010 * rum(x * 260, y * 260, z * 260); const c = rum(x * 95, y * 60, z * 60); return .0032 * abs(c) + .0018 * rum(x * 190, y * 120, z * 190); }; return s;
 }
 
-const LAVORI = { colosso: [colosso, .0115, 30000], colosso0: [colosso, .016, 11000, .03], abitante: [abitante, .010, 11000], coniglio: [coniglio, .0042, 9000], coniglio0: [coniglio, .0062, 2200, .03], abitante0: [abitante, .014, 3000, .03], ragno: [ragno, .0052, 5000], ragno0: [ragno, .009, 1100, .04], lumaca: [lumaca, .0050, 12000], lumaca0: [lumaca, .0085, 2600, .03] };
+const LAVORI = { coniglio: [coniglio, .0042, 9000], coniglio0: [coniglio, .0062, 2200, .03], lumaca: [lumaca, .0050, 12000], lumaca0: [lumaca, .0085, 2600, .03], uomo: [uomo, .0085, 6500], uomo0: [uomo, .012, 1500, .04], donna: [donna, .0085, 6000], donna0: [donna, .012, 1500, .04], vecchio: [vecchio, .0085, 6500], vecchio0: [vecchio, .012, 1500, .04], cappa: [cappa, .0095, 5000], cappa0: [cappa, .013, 1300, .04], mano: [mano, .0085, 16000], mano0: [mano, .012, 6000, .03] };
 await bottega(LAVORI, import.meta.url, 'creature.bin');
