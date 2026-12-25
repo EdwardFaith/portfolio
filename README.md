@@ -893,7 +893,12 @@ sul telefono. Cambiano solo i numeri: `confini`, `marcia` (nei corridoi si va pi
 
 `kaoss3d/gioco1.js` è il gioco, `kaoss3d/stanze/` quello che ci sta dentro. Niente modelli scaricati, niente foto.
 
-- **Il fanciullo** (la stanza diroccata sul mare): ti parla lui quando ti avvicini. Se gli spari non si fa niente: sfuma,
+- **La stanza diroccata** (`stanze/rovina.js`): una camera da bambino in cima al mare, di notte, col muro di fondo e mezzo
+  soffitto crollati. Lui è una sagoma nera china su un coniglio bianco (il disegno `opere/grande/13`), scolpita in
+  `stanze/scolpisci-fanciullo.mjs` → `fanciullo.bin`; fuori, nell'acqua, la stessa sagoma alta 160 metri tiene in mano la
+  luna e ogni tanto apre gli occhi. Le quattro stanze accese della casa di bambola sono quelle del gioco. Non usa le tele in
+  cache di `stanza/tex.js`: si può cambiare senza rompere le altre stanze.
+- **Il fanciullo**: ti parla lui quando ti avvicini. Se gli spari non si fa niente: sfuma,
   si ricompone e risponde («non mi sembra il caso»). Tutto quello che dice sta in `stanze/frasi.js` e dipende da cosa è
   successo: chi ti ha preso, quante stanze hai fatto, che arma hai, che ora è.
 - **Le stanze** (`stanze/casa.js`): camera, cucina, salotto, bagno, ogni volta con le cose in altri posti. `materia()`
