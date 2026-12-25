@@ -522,7 +522,7 @@
       { v: 'desktop', n: 'Sito desktop', d: 'Il mio computer, lasciato acceso. Apri le cartelle e trovi i file veri: video, canzoni, disegni, libri e giochi. Il modo pi\u00f9 veloce per cercare una cosa precisa.' },
       { v: 'tre', n: 'Sito 3D', d: 'Una citt\u00e0 in rovina da esplorare in prima persona. Sulla piazza ci sono sei porte, e dietro ognuna un posto diverso: la radio, l\u2019hotel, il cosmo.' }
     ];
-    function fotoSito(v) { return BASE + 'liminal/siti/' + v + '.webp?v=' + (v === 'tre' ? 4 : 1); }
+    function fotoSito(v) { return BASE + 'liminal/siti/' + v + '.webp?v=' + (v === 'tre' ? 5 : 1); }
     var DIAG = [
       'memoria ......... ok',
       'disco ........... ok',

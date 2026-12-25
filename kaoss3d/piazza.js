@@ -18,13 +18,13 @@
    terra (Y): main.js disegna solo la stanza dove si e'.
    ========================================================= */
 import * as T from 'three';
-import { creaLuce, NT } from './notte04/luce.js?v=7';
-import { creaCitta } from './notte04/citta.js?v=8';
-import { schermiVideo } from './schermi.js?v=8';
-import { spotOcchio } from './spot.js?v=2';
+import { creaLuce, NT } from './notte04/luce.js?v=8';
+import { creaCitta } from './notte04/citta.js?v=9';
+import { schermiVideo } from './schermi.js?v=9';
+import { spotOcchio } from './spot.js?v=3';
 import { creaCreature, scarica } from './piazza/creature.js?v=3';
 import { animaPiazza } from './piazza/vita.js?v=1';
-import { creaCielo } from './piazza/cielo.js?v=2';
+import { creaCielo, CHARLES, SPOT, VIDEO } from './piazza/cielo.js?v=3';
 import { creaVerde } from './piazza/verde.js?v=1';
 import { creaBuca, orloBuca, BUCA } from './piazza/buca.js?v=1';
 import { creaManifesti } from './piazza/manifesti.js?v=2';
@@ -244,16 +244,17 @@ export async function buildPiazza(scene, ctx) {
   for (const p of PORTE) { const [x, z, nx, nz] = POSTI[p.id], v = vista(x, z, nx, nz, 2.4, 3.6); porta[p.id] = { view: v }; nodes.push({ id: p.id, label: p.nome, view: v }); toccabile(5.2, 6.8, 1.2, x + nx * .5, 3.4, z + nz * .5, Math.atan2(nx, nz), { label: p.num + ' · ' + p.nome + ' · entra', view: v, porta: true, action() { ctx.suoni?.evento?.('porta'); ctx.entra && ctx.entra(p.id); } }); }
 
   /* ======================================================================
-     IL MURO DEGLI SCHERMI: da lontano la neve, da vicino l'occhio di liminal, poi YouTube
+     IL MURO DEGLI SCHERMI: da lontano la neve; a meta' piazza parte l'occhio di liminal, poi YouTube.
+     Lo stesso video si prende anche il cielo, al posto di Charles; se ti allontani lui torna
      ====================================================================== */
   const neve = neveTv(), neveM = new T.MeshBasicMaterial({ map: neve.t, toneMapped: false, fog: false }); neveM.color.setScalar(.55);
-  const conVideo = !!window.videoEsterni, video = schermiVideo(ctx, { audio: true, volume: .3, giro: VIDEO_MURO, voce: 0, vicino: 6, lontano: 27 });
-  let attivo = false; const spot = spotOcchio({ volume: .3, entra: 16, esce: 20, fine: () => { if (attivo) video.accendi(true); } });
+  const conVideo = !!window.videoEsterni, video = schermiVideo(ctx, { audio: true, volume: .3, giro: VIDEO_MURO, voce: 0, vicino: 6, lontano: 52 });
+  const PARTE = 36, SMETTE = 41; let attivo = false, vicino = false; const spot = spotOcchio({ volume: .3, entra: PARTE + 1, esce: SMETTE + 1, lontano: 55, fine: () => { if (attivo) video.accendi(true); } });
   (ctx.alMenu = ctx.alMenu || new Set()).add(si => { if (attivo && video.acceso) video.pausa(si); });
   SCHERMI.forEach(([x, y, w, h], i) => {
     const s = new T.Mesh(new T.PlaneGeometry(w, h), neveM); s.position.set(x, y, NORD + .40); s.layers.enable(1); g.add(s); spot.aggiungi(s, w, h);
     if (conVideo) video.aggiungi(s, w, h, VIDEO_MURO[0], neveM, 'il muro degli schermi', i ? (hi ? 280 : 210) : (hi ? 560 : 360));
-    interact.push({ mesh: s, label: 'lo schermo · il muro dei video', view: null, action: () => say(!spot.finito ? 'prima c\'è solo la neve. poi, se ti avvicini, si apre l\'occhio di liminal.' : 'tutti gli schermi passano lo stesso video del sito. il suono viene da quello grande.') });
+    interact.push({ mesh: s, label: 'lo schermo · il muro dei video', view: null, action: () => say(!spot.finito ? 'prima c\'è solo la neve. poi, se ti avvicini, si apre l\'occhio di liminal.' : 'tutti gli schermi passano lo stesso video del sito, e anche il cielo. il suono viene da quello grande.') });
   });
   if (navigator.connection?.saveData) spot.chiudi();
   { const p = [], u = [], ix = []; TVN.forEach(([x, y, z, ry]) => { const s = Math.sin(ry), c = Math.cos(ry), o = p.length / 3; for (const [a, b] of [[-.29, 0], [.29, 0], [.29, .46], [-.29, .46]]) { p.push(x + s * .345 + c * a, y + .1 + b, z + c * .345 - s * a); u.push(a / .58 + .5, b / .46); } ix.push(o, o + 1, o + 2, o, o + 2, o + 3); }); const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(p, 3)); G.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); G.setIndex(ix); const m = new T.Mesh(G, neveM); m.raycast = () => { }; m.layers.enable(1); g.add(m); }
@@ -286,11 +287,17 @@ export async function buildPiazza(scene, ctx) {
      ====================================================================== */
   const P = { x: 0, y: 0, z: 13, vx: 0, vz: 0 };
   const suolo = (x, z, r = .28) => { if (Math.abs(x) < SCALE.x - .3 && z > SCALE.z0 - .6 && z < SCALE.z1 - .8) return true; if (Math.hypot(x - BUCA.x, z - BUCA.z) < BUCA.r + 1.0 + r) return false; if (z > SCALE.z0 - .55 || z < NORD + 1.1 || Math.abs(x) > LATO - .55) return false; return !C.ostacolo(x, z, 0, 1.6, r, .5); };
-  let vita = null, ultimaCam = null; const cielo = creaCielo({ g, L, hi }); const pronte = creaCreature({ g, L, hi }).then(K => {
+  let vita = null, ultimaCam = null; const cielo = creaCielo({ g, L, hi }), suCielo = conVideo ? video.aggiungi(cielo.riquadro, 1, .5625, VIDEO_MURO[0], cielo.riquadro.material, 'il cielo', hi ? 960 : 480, { cielo: true }) : null; const pronte = creaCreature({ g, L, hi }).then(K => {
     vita = animaPiazza({ K, hi, P, suolo: (x, z, r) => z < 16 && suolo(x, z, r), schermiZ: NORD, fuoco: FUOCO, bordi: [[-14.4, 3.2, 1.0], [15.3, -4.6, 1.2], [-14.2, -13.4, 1.0], [15.2, 11.4, 1.0], [15.0, -33.4, .9], [8.4, -22.6, .8], [-4.7, 11.6, .6]], grande: [-9.0, 5.4, 2.6, 2.3],
       seduti: [[-3.3, 0, -31.0, 3.05, .74], [-2.45, 0, -31.3, 3.2, .62], [-4.3, 0, -31.4, 2.8, .80], [3.0, 0, -31.2, -3.05, .70], [3.95, 0, -30.9, -2.8, .82], [-11.6, 2.1, NORD + 2.0, .4, .72], [10.2, 2.1, NORD + 2.0, -.3, .66], [FX[1] + .2, 3.89, FILE[1], -1.2, .60]].slice(0, hi ? 9 : 7) });
     vita.update(0, .01); if (g.visible) ctx.precompila?.();
   }).catch(e => console.warn('piazza: le creature non arrivano', e));
+
+  /* che cosa passa in cielo: lo stesso video del muro, quando sei abbastanza vicino da farlo partire */
+  function alCielo() {
+    const d = P.z - NORD; vicino = d < (vicino ? SMETTE : PARTE); cielo.riquadro.visible = vicino && spot.finito;
+    cielo.mostra(!vicino ? CHARLES : spot.visibile ? SPOT : spot.finito && suCielo && video.acceso && suCielo.vivo ? VIDEO : CHARLES, spot.tex);
+  }
 
   /* ======================================================================
      LE LAMPADE: ognuna sfarfalla per conto suo; ogni tanto va via la corrente a tutte
@@ -313,8 +320,8 @@ export async function buildPiazza(scene, ctx) {
   function riflesso(camera, renderer) {
     if (!renderer || (!hi && (giroR++ & 1) && U.uRifOk.value)) return; const w = hi ? Math.min(768, Math.round(renderer.domElement.width * .5)) : Math.min(300, Math.round(renderer.domElement.width * .5)), h = Math.max(64, Math.round(w / camera.aspect)); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
     camera.updateMatrixWorld(); rC.setFromMatrixPosition(camera.matrixWorld); camera.getWorldDirection(tA); cR.position.set(rC.x, 2 * Y - rC.y, rC.z); cR.up.set(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(qt)); cR.up.y *= -1; cR.up.negate(); cR.lookAt(rC.x + tA.x, 2 * Y - rC.y - tA.y, rC.z + tA.z); cR.projectionMatrix.copy(camera.projectionMatrix); cR.projectionMatrixInverse.copy(camera.projectionMatrixInverse); cR.updateMatrixWorld();
-    U.uRifM.value.copy(mezzo).multiply(cR.projectionMatrix).multiply(cR.matrixWorldInverse).multiply(g.matrixWorld); const u0 = lente.copy(U.uCam.value); U.uCam.value.set(rC.x, Y - rC.y, rC.z); U.uRifOk.value = 0;
-    const tr = renderer.getRenderTarget(), sm = renderer.shadowMap.autoUpdate, ex = renderer.toneMapping; renderer.shadowMap.autoUpdate = false; renderer.toneMapping = T.NoToneMapping; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cR); renderer.setRenderTarget(tr); renderer.shadowMap.autoUpdate = sm; renderer.toneMapping = ex; U.uCam.value.copy(u0); U.uRifOk.value = 1;
+    U.uRifM.value.copy(mezzo).multiply(cR.projectionMatrix).multiply(cR.matrixWorldInverse).multiply(g.matrixWorld); const u0 = lente.copy(U.uCam.value); U.uCam.value.set(rC.x, Y - rC.y, rC.z); U.uRifOk.value = 0; U.uFig.value.w = 1;
+    const tr = renderer.getRenderTarget(), sm = renderer.shadowMap.autoUpdate, ex = renderer.toneMapping; renderer.shadowMap.autoUpdate = false; renderer.toneMapping = T.NoToneMapping; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cR); renderer.setRenderTarget(tr); renderer.shadowMap.autoUpdate = sm; renderer.toneMapping = ex; U.uCam.value.copy(u0); U.uRifOk.value = 1; U.uFig.value.w = 0;
   }
 
   /* ======================================================================
@@ -333,13 +340,13 @@ export async function buildPiazza(scene, ctx) {
 
   /* chi ti guarda le mani guarda anche queste: luci vere, solo per il corpo in prima persona */
   g.add(new T.HemisphereLight(0x6a5a58, 0x401410, 1.0)); const tua = new T.PointLight(0xff5a3a, 5, 9, 1.6); g.add(tua);
-  const at = (x, y, z) => [x, Y + y, z], entry = { pos: at(0, OCCHI, 13.4), look: at(0, 7.8, -8), su: .22 }, daMetro = { pos: at(0, OCCHI, 15.6), look: at(0, 7.3, -6), su: .22 };
+  const at = (x, y, z) => [x, Y + y, z], entry = { pos: at(0, OCCHI, 13.4), look: at(0, 7.8, -8), su: .30 }, daMetro = { pos: at(0, OCCHI, 15.6), look: at(0, 7.3, -6), su: .30 };
   let fog0 = null, fov0 = 0, near0 = 0, far0 = 0, rend = null, nevT = 0, lampo = 9; const colL = new T.Color();
   /* i muri della citta' fermano i colpi (e si bucano): li cerca nella sua griglia, non triangolo per triangolo */
   const muro = new T.Object3D(); g.add(muro); muro.raycast = (rc, hits) => { const o = rc.ray.origin, d = rc.ray.direction, far = Math.min(rc.far, 140), m = C.raggio(o.x, o.y - Y, o.z, d.x, d.y, d.z, far); if (m < far - 1e-3 && !(C.RN.y > .9 && Math.hypot(o.x + d.x * m - BUCA.x, o.z + d.z * m - BUCA.z) < BUCA.r)) hits.push({ distance: m, point: o.clone().addScaledVector(d, m), object: muro, normale: C.RN.clone() }); };
   const obj = {
     muro, Y, group: g, interact, nodes, entry, porta, daMetro, libero: (x, z) => suolo(x, z), colliders, bounds: { x0: -LATO, x1: LATO, z0: NORD, z1: SCALE.z1 }, citta: { pronta: true }, luce: L, P, get vita() { return vita; }, pronte, quota,
-    buca, cielo, volanti: () => [buca.bersaglio],
+    buca, cielo, spot, video, volanti: () => [buca.bersaglio],
     spavento() { vita && vita.spavento(); },
     primaDisegno(camera) { riflesso(camera, rend); }, dopoDisegno() { },
     attiva(si) {
@@ -349,7 +356,7 @@ export async function buildPiazza(scene, ctx) {
     },
     update(t, dt, cam, renderer) {
       if (!g.visible) return; dt = Math.min(dt, .1); rend = renderer || rend; ultimaCam = cam || ultimaCam; U.uT.value += dt; const T0 = U.uT.value;
-      if (cam) { P.x = cam.position.x; P.z = cam.position.z; U.uCam.value.set(cam.position.x, cam.position.y - Y, cam.position.z); C.guarda(P.x, OCCHI, P.z); spot.aggiorna(cam, dt); if (renderer) video.aggiorna(cam, renderer, dt); }
+      if (cam) { P.x = cam.position.x; P.z = cam.position.z; U.uCam.value.set(cam.position.x, cam.position.y - Y, cam.position.z); C.guarda(P.x, OCCHI, P.z); spot.aggiorna(cam, dt); alCielo(); if (renderer) video.aggiorna(cam, renderer, dt); }
       // le scale: dopo qualche gradino si e' in metro
       if (P.z > SCALE.z0 + 2.4 && Math.abs(P.x) < SCALE.x && !scesa) { scesa = true; say('scendi le scale… la metro'); ctx.metro && ctx.metro(null); } if (P.z < SCALE.z0) scesa = false;
       if ((nevT -= dt) <= 0) { nevT = .09; neve.disegna(t); }

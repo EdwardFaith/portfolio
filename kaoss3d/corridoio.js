@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import { canvas, toTex, rng, torn, wallTextures, ceilingTextures } from '../stanza/tex.js';
 import { panel, scrawl, spray, FONT } from '../stanza/graffiti.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { schermiVideo } from './schermi.js?v=8';
+import { schermiVideo } from './schermi.js?v=9';
 import { buildLumache } from './lumache.js?v=4';
 import { ragno } from './ragno.js?v=5';
 

@@ -17,7 +17,7 @@ const VICINO = 2.5, LONTANO = 15;        // il suono: come schermi.js
 const PAZIENZA = 20;                     // secondi di neve davanti agli schermi, poi si passa a YouTube
 
 export function spotOcchio(opt = {}) {
-  const entra = opt.entra || ENTRA, esce = opt.esce || ESCE, lontano = Math.max(LONTANO, esce);
+  const entra = opt.entra || ENTRA, esce = opt.esce || ESCE, lontano = Math.max(LONTANO, opt.lontano || esce);
   const schermi = [], p = new THREE.Vector3();
   let v = null, tex = null, mat = null, vicino = false, visibile = false, finito = false, attivo = false, gesto = false, senzaSuono = false, inPlay = false, attesa = 0, volT = 0;
   const alGesto = () => { gesto = true; senzaSuono = false; };
@@ -74,5 +74,5 @@ export function spotOcchio(opt = {}) {
     v.volume = (opt.volume != null ? opt.volume : 0.3) * k * k;
     if (gesto && !senzaSuono && v.muted) v.muted = false;
   }
-  return { aggiungi, attiva, aggiorna, chiudi, get finito() { return finito; }, get visibile() { return visibile; }, get video() { return v; } };
+  return { aggiungi, attiva, aggiorna, chiudi, get finito() { return finito; }, get visibile() { return visibile; }, get tex() { return finito ? null : tex; }, get video() { return v; } };
 }

@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import { canvas, toTex, rng, torn, ceilingTextures, salta } from '../stanza/tex.js';
 import { panel, scrawl, spray, FONT } from '../stanza/graffiti.js';
 import { portaLive } from './cantina.js?v=5';
-import { muroCurato } from './corridoio.js?v=12';
+import { muroCurato } from './corridoio.js?v=13';
 import { piazzaScritte, larghezza } from './scritte.js';
 import { ragno } from './ragno.js?v=5';
 import { topo } from './topo.js?v=3';

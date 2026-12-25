@@ -13,7 +13,7 @@ import { Q, cacheTexture, ambito, registraCottura, registro } from '../stanza/te
 import { fontsReady } from '../stanza/graffiti.js';
 import { KAOSS } from '../stanza/dati.js';
 import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=5';
-import { buildPiazza, Y as CORR_Y } from './piazza.js?v=4';
+import { buildPiazza, Y as CORR_Y } from './piazza.js?v=5';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js?v=5';
 import { creaComandi } from './comandi.js?v=4';
@@ -201,17 +201,17 @@ async function build() {
   }
   if(COTTURA||direttaIniziale!=='fuori'){
     status('la piazza…');await tick();await preparaAtrio();
-  }else import('./notte04/notte.js?v=10').catch(()=>{});
+  }else import('./notte04/notte.js?v=11').catch(()=>{});
   const MODULI = {
     visual: { zona: 'cinema', file: './cinema3d.js?v=5', fn: 'buildCinema', nome: 'il cinema' },
-    chi: { zona: 'cucina', file: './cucina3d.js?v=4', fn: 'buildCucina', nome: 'la cucina' },
+    chi: { zona: 'cucina', file: './cucina3d.js?v=5', fn: 'buildCucina', nome: 'la cucina' },
     cosmo: { zona: 'cameretta', file: './cameretta3d.js?v=6', fn: 'buildCameretta', nome: 'la cameretta' },
     codice: { zona: 'hotel', file: './hotel.js?v=12', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js?v=4', fn: 'buildAscensore', nome: 'l\'ascensore' },
     gioco1: { zona: 'gioco1', file: './gioco1.js?v=13', fn: 'buildGioco1', nome: 'il fanciullo' },
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=14', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=4', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
-    fuori: { zona: 'fuori', file: './notte04/notte.js?v=10', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
+    fuori: { zona: 'fuori', file: './notte04/notte.js?v=11', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
     metro: { zona: 'metro', file: './metro3d.js?v=8', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
   };
   const zona = () => {
@@ -575,10 +575,10 @@ async function build() {
       vec3 c=max(px.rgb,0.);
       if(!(chiave>.5 && min(c.r,c.b)-c.g>.06)) c=max(liscia(c),0.);
       float m=min(c.r,c.b);
-      if(chiave>.5 && m-c.g>.2 && c.g<.6*m){
+      if(chiave>.5 && m-c.g>.06 && c.g<.6*m){   // anche i bordi sottili (i rami davanti al video in cielo): se no restano orlati di rosa
         float a=clamp((m-c.g)*1.15,0.,1.);
-        px.a=a>.75?0.:1.-a;
-        c=max(c-vec3(a,0.,a),0.)*.6;
+        px.a=max(0.,1.-a*1.06);
+        c=max(c-vec3(a,0.,a),0.)*mix(1.,.6,smoothstep(.06,.4,a));
       }
       vec2 d=vUv-.5;
       float y=dot(c,vec3(.2126,.7152,.0722));

@@ -963,8 +963,15 @@ attorno a una buca, e nella buca c'è l'occhio vero, che si solleva per vedere c
 `cestino/hangar-3d/`, `cestino/piazza-di-prima/` e `cestino/piazza-del-vortice/`. Usa lo stesso motore del mondo fuori
 (`kaoss3d/notte04/`), con `creaLuce(hi, { orrore: 1 })` e `creaCitta(..., { scena })`.
 
-- **Il cielo** (`piazza/cielo.js`) è uno schermo: Charles fatto di codice, che ti guarda e ogni tanto si corrompe: si
-  rompe a blocchi, diventa una bocca che si apre o un occhio solo. Niente vortici.
+- **Il cielo** (`piazza/cielo.js`) è uno schermo fatto di lettere. Dietro all'hotel c'è Charles, enorme, nel cappuccio: la
+  testa ti segue, gli occhi si accendono, la luce gli gira addosso. Ogni tanto il cielo si corrompe e al suo posto si apre
+  un occhio largo come la piazza (in fondo alla pupilla c'è lui) o una bocca (in gola c'è l'occhio). Niente vortici.
+  Occhio e bocca sono formule; Charles sono due immagini piccole, `charles.webp` (il colore) e `charles-rilievo.webp`
+  (quanto sporge), rifatte da `tools/cielo-charles/` partendo dalla testa 3D di `audio/faccia`.
+- **Il video in cielo**: quando i video partono sul muro degli schermi, lo stesso video prende tutto il cielo al posto di
+  Charles; se torni indietro, torna lui (`alCielo()` in `piazza.js`, distanze `PARTE` e `SMETTE`). Lo spot di liminal passa
+  dalle lettere; YouTube sta in un riquadro dietro alla tela (`schermi.js`, opzione `cielo`). Sul telefono i video accesi
+  insieme restano due: il cielo e lo schermo grande.
 - **L'occhio** (`piazza/buca.js`): si può uccidere come tutto il resto.
 - **Il verde** (`piazza/verde.js`): gli alberi rossi in cerchio, con le radici che finiscono nella buca, gli arbusti tosati
   con gli occhi dentro, i rovi nelle aiuole.
@@ -972,7 +979,7 @@ attorno a una buca, e nella buca c'è l'occhio vero, che si solleva per vedere c
   radio con le torri di casse, il cinema, l'osservatorio, l'hotel sotto gli schermi, la mostra. Le posizioni stanno in `POSTI`.
 - **Le luci** sono poche e sfarfallano, ognuna per conto suo (`uTremi` in `notte04/luce.js`).
 - **Il muro degli schermi**: tutti con lo stesso video e un audio solo (quello grande). Da lontano la neve;
-  a 16 m lo spot dell'occhio di liminal.exe (`spot.js`, un solo `<video>`); quando finisce, YouTube a giro (`VIDEO_MURO`).
+  a 36 m (più o meno dopo l'occhio per terra, andando verso l'hotel) lo spot dell'occhio di liminal.exe (`spot.js`, un solo `<video>`); quando finisce, YouTube a giro (`VIDEO_MURO`).
 - **La metro**: le scale LIMINAL a sud scendono davvero; accanto la mappa, che si tocca fermata per fermata. Sul treno si sale
   anche senza biglietto.
 - **I manifesti** (`piazza/manifesti.js`): in due file corte ai lati della via, ognuno porta in un pezzo del sito. Per

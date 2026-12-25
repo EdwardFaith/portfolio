@@ -18,6 +18,9 @@
    opt.vicino, opt.lontano: i metri dove il suono e' pieno e dove finisce
    (uno schermo grande come un palazzo si sente da piu' lontano).
    opt.zitto = () => true: per adesso muto (la festa in piazza).
+   aggiungi(..., { cielo: true }): lo schermo grande come il cielo (piazza/cielo.js).
+   E' larghissimo: quando ti giri un pezzo finisce dietro le spalle, e lo si posa con
+   la matrice intera invece che coi quattro angoli. Sul telefono prende uno dei due posti.
 
    IL GIRO (opt.giro = [id, id, ...]): tutti gli schermi mostrano la
    STESSA pubblicita' nello stesso momento; quando finisce passano
@@ -47,10 +50,13 @@ export function schermiVideo(ctx, opt = {}) {
      piu' grandi. Gli altri fanno la neve, e prendono il video quando ti avvicini */
   const MAX = window.leggero3D ? 1 : matchMedia('(pointer: coarse)').matches ? 2 : Infinity;
   let postiT = 0;
+  const avanti = new THREE.Vector3();
+  function guarda(S, camera) { S.mesh.updateWorldMatrix(true, false); S.mesh.getWorldPosition(centro).sub(camera.position).normalize(); return centro.dot(camera.getWorldDirection(avanti)) > 0.05; }
   function posti(camera, dt) {
     if (MAX === Infinity || (postiT -= dt) > 0) return; postiT = 0.6;
     for (const S of lista) {
       S.punti = 0; if (S.rotto || !S.mesh.visible) continue;
+      if (S.cielo) { S.punti = guarda(S, camera) ? 2 : 0.05; continue; }   // se non lo guardi tiene il posto, ma chi e' grande e vicino glielo puo' prendere
       S.mesh.updateWorldMatrix(true, false); S.mesh.getWorldPosition(centro); normale.set(0, 0, 1).transformDirection(S.mesh.matrixWorld);
       vc.copy(centro).sub(camera.position); const d = Math.max(0.5, vc.length()), fac = -vc.dot(normale) / d; if (fac < 0.05) continue;
       va.copy(centro).project(camera); if (va.z > 1 || Math.abs(va.x) > 1.2 || Math.abs(va.y) > 1.2) continue;
@@ -80,10 +86,10 @@ export function schermiVideo(ctx, opt = {}) {
   });
 
   /* uno schermo: la mesh (un piano, centrato, che guarda +z), la sua misura, il video, il materiale quando non c'e' il video */
-  function aggiungi(mesh, w, h, id, mat, titolo = '', px = 480) {
+  function aggiungi(mesh, w, h, id, mat, titolo = '', px = 480, { cielo = false } = {}) {
     const W = px, H = Math.round(W * h / w);
-    const div = document.createElement('div'); div.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0;pointer-events:none;display:none;overflow:hidden;background:#05040a;filter:contrast(1.15) saturate(.85) sepia(.15)`; strato.appendChild(div);
-    const S = { mesh, w, h, W, H, id, mat: mat || mesh.material, titolo, div, ifr: null, pronto: false, rotto: false, vol: -1, d: 99, vis: false, ang: [[-w / 2, h / 2], [w / 2, h / 2], [w / 2, -h / 2], [-w / 2, -h / 2]].map(([x, y]) => new THREE.Vector3(x, y, 0.002)) };
+    const div = document.createElement('div'); div.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0;pointer-events:none;display:none;overflow:hidden;background:#05040a;filter:${cielo ? 'contrast(1.12) brightness(1.18) saturate(.92)' : 'contrast(1.15) saturate(.85) sepia(.15)'}`; strato.appendChild(div);
+    const S = { mesh, w, h, W, H, id, mat: mat || mesh.material, titolo, div, cielo, ifr: null, pronto: false, vivo: false, rotto: false, vol: -1, d: 99, vis: false, ang: [[-w / 2, h / 2], [w / 2, h / 2], [w / 2, -h / 2], [-w / 2, -h / 2]].map(([x, y]) => new THREE.Vector3(x, y, 0.002)) };
     lista.push(S); if (acceso && MAX === Infinity) carica(S); return S;
   }
   function carica(S) {
@@ -94,7 +100,7 @@ export function schermiVideo(ctx, opt = {}) {
     const src = `https://www.youtube-nocookie.com/embed/${giro ? giro[0] : S.id}?autoplay=1&mute=1&controls=0&loop=1&playlist=${giro ? giro.join(',') : S.id}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
     // il video riempie lo schermo ritagliato (non stirato), un po' piu' grande: i bordi di YouTube restano fuori
     let w0 = S.H * 16 / 9, h0 = S.H; if (w0 < S.W) { w0 = S.W; h0 = S.W * 9 / 16; } w0 *= 1.12; h0 *= 1.12;
-    S.div.innerHTML = `<iframe src="${src}" allow="autoplay; encrypted-media" tabindex="-1" title="${S.titolo}" style="position:absolute;border:0;width:${w0}px;height:${h0}px;left:${(S.W - w0) / 2}px;top:${(S.H - h0) / 2}px"></iframe><div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 2px,transparent 2px 4px)"></div>`;
+    S.div.innerHTML = `<iframe src="${src}" allow="autoplay; encrypted-media" tabindex="-1" title="${S.titolo}" style="position:absolute;border:0;width:${w0}px;height:${h0}px;left:${(S.W - w0) / 2}px;top:${(S.H - h0) / 2}px"></iframe>${S.cielo ? '' : '<div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 2px,transparent 2px 4px)"></div>'}`;
     S.ifr = S.div.querySelector('iframe'); S.pronto = false; S.gira = false; S.tCarica = 0;
     S.ifr.addEventListener('load', () => { S.tCarica = performance.now(); const asc = () => S.ifr && S.ifr.contentWindow && S.ifr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 's' + lista.indexOf(S), channel: 'widget' }), '*'); asc(); setTimeout(asc, 700); setTimeout(asc, 2000); });
   }
@@ -111,7 +117,7 @@ export function schermiVideo(ctx, opt = {}) {
     if (R.idx > 0) { comanda(S, 'playVideoAt', [R.idx]); setTimeout(() => { comanda(S, 'seekTo', [R.tempo + 0.9, true]); comanda(S, 'playVideo'); }, 900); }
     else { comanda(S, 'seekTo', [R.tempo, true]); comanda(S, 'playVideo'); }
   }
-  function spegni(S) { ricorda(S); S.div.innerHTML = ''; S.div.style.display = 'none'; S.ifr = null; S.pronto = false; S.vis = false; if (S.mesh.material === CHIAVE) S.mesh.material = S.mat; }
+  function spegni(S) { ricorda(S); S.div.innerHTML = ''; S.div.style.display = 'none'; S.ifr = null; S.pronto = false; S.vis = S.vivo = false; if (S.mesh.material === CHIAVE) S.mesh.material = S.mat; }
   function accendi(si) {
     if (!window.videoEsterni) return;
     if (si === acceso) return; acceso = si;
@@ -124,6 +130,16 @@ export function schermiVideo(ctx, opt = {}) {
   // lo schermo che si riaccende (con un altro video)
   function ripara(S, id, mat) { S.rotto = false; if (id) S.id = id; if (mat) S.mat = mat; S.mesh.material = S.mat; if (acceso && MAX === Infinity) carica(S); }
 
+  /* la matrice intera: dal riquadro (in pixel) allo schermo, passando dalla telecamera. Quello che sta dietro resta dietro (w negativo) */
+  const MM = new THREE.Matrix4(), VP = new THREE.Matrix4();
+  function posaCielo(S, camera, rect) {
+    const e = MM.multiplyMatrices(VP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), S.mesh.matrixWorld).elements, a = S.w / S.W, b = -S.h / S.H, r = [];
+    for (let c = 0; c < 3; c++) {
+      const q = i => c === 0 ? e[i] * a : c === 1 ? e[4 + i] * b : e[12 + i] - e[i] * S.w / 2 + e[4 + i] * S.h / 2, w = q(3);
+      r.push((q(0) + w) / 2 * rect.width + w * rect.left, (w - q(1)) / 2 * rect.height + w * rect.top, w);
+    }
+    const n = Math.abs(r[8]) > 1 ? Math.abs(r[8]) : 1; S.div.style.transform = `matrix3d(${r[0] / n},${r[1] / n},0,${r[2] / n},${r[3] / n},${r[4] / n},0,${r[5] / n},0,0,1,0,${r[6] / n},${r[7] / n},0,${r[8] / n})`; return true;
+  }
   function posa(S, camera, rect) {
     const q2 = [];
     for (const p of S.ang) { va.copy(p); S.mesh.localToWorld(va); va.project(camera); if (va.z > 1 || va.z < -1) return false; q2.push(rect.left + (va.x + 1) / 2 * rect.width, rect.top + (1 - va.y) / 2 * rect.height); }
@@ -138,15 +154,18 @@ export function schermiVideo(ctx, opt = {}) {
       if (S.rotto || !S.ifr) continue;
       S.mesh.updateWorldMatrix(true, false); S.mesh.getWorldPosition(centro); normale.set(0, 0, 1).transformDirection(S.mesh.matrixWorld);
       vc.copy(centro).sub(cp); S.d = vc.length();
+      S.vivo = !(((!(S.pronto && S.gira) && !(S.tCarica && performance.now() - S.tCarica > 5000)) || (S.attesa && performance.now() < S.attesa)));   // il video e' partito davvero
+      if (S.cielo) { S.d = lista[0].mesh.getWorldPosition(centro).distanceTo(cp);   // il suono si sente come se venisse dal muro
+        const su = S.mesh.visible && S.vivo && guarda(S, camera) && posaCielo(S, camera, rect); S.vis = su; S.div.style.display = su ? 'block' : 'none'; if (su) visti.push(S); continue; }
       let ok = S.mesh.visible && vc.dot(normale) < -0.02 * S.d;   // girato verso di te
       if (ok) { va.copy(centro).project(camera); ok = va.z < 1 && Math.abs(va.x) < 1.6 && Math.abs(va.y) < 1.6; }
       if (ok && coperture.length) { ray.set(cp, vc.normalize()); ray.near = 0; ray.far = Math.max(0.05, S.d - 0.12); ok = !ray.intersectObjects(coperture, false).length; }
       if (ok) ok = posa(S, camera, rect);
-      if (ok && ((!(S.pronto && S.gira) && !(S.tCarica && performance.now() - S.tCarica > 5000)) || (S.attesa && performance.now() < S.attesa))) { S.div.style.display = 'none'; S.mesh.material = S.mat; S.vis = false; continue; }   // finche' il video non parte: la neve
+      if (ok && !S.vivo) { S.div.style.display = 'none'; S.mesh.material = S.mat; S.vis = false; continue; }   // finche' il video non parte: la neve
       S.vis = ok; S.div.style.display = ok ? 'block' : 'none'; S.mesh.material = ok ? CHIAVE : S.mat;
       if (ok) visti.push(S);
     }
-    visti.sort((a, b) => b.d - a.d).forEach((S, i) => { S.div.style.zIndex = String(i + 1); });
+    visti.sort((a, b) => (b.cielo ? 1e9 : b.d) - (a.cielo ? 1e9 : a.d)).forEach((S, i) => { S.div.style.zIndex = String(i + 1); });
     if (opt.giro) sincronizza(dt);
     if (opt.audio) { audio(dt); return; }
     // gli schermi sono muti: ogni tanto si ripete «mute» (se il player si fosse riacceso col suono)
