@@ -97,7 +97,7 @@
     '#liminal .bocca .fin,#liminal .bocca .icone,#liminal .bocca .scritte,#liminal .bocca .kaoss,#liminal .bocca .barra,#liminal .bocca .barra2,#liminal .bocca .ver{display:none!important}' +
     /* il login di un computer, come quello di prima: la foto grande, EB, Accedi; l'ora in basso a sinistra. Dietro, la bocca */
     '#liminal .bocca .hud .lm-tel.lm-tel{display:none!important}' +
-    '#liminal .bocca:not(.mini) .acc-box{gap:16px;top:60%;bottom:auto!important;transform:translate(-50%,-50%)}' +
+    '#liminal .bocca:not(.mini) .acc-box{gap:clamp(14px,2.4vh,24px);top:50%;bottom:auto!important;transform:translate(-50%,0)}#liminal .bocca:not(.mini)::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(52% 62% at 50% 52%,rgba(4,1,1,.82),rgba(4,1,1,.35) 70%,rgba(4,1,1,.6))}' +
     '#liminal .bocca .chi2{flex-direction:column;gap:12px}' +
     '#liminal .bocca .chi2 em{width:108px!important;height:108px!important;filter:grayscale(.6) contrast(1.15);box-shadow:0 0 0 2px rgba(255,255,255,.18),0 10px 40px rgba(0,0,0,.85)}' +
     /* la foto sta dritta sopra EB e Accedi: lo scatto doppio ogni tanto, ma a riposo e' al centro */
@@ -107,7 +107,7 @@
     '#liminal .bocca .acc{padding:13px 56px!important;font:600 17px "Segoe UI",system-ui,sans-serif!important;letter-spacing:.12em!important;background:rgba(10,10,10,.72)!important;border:1px solid rgba(255,255,255,.3)!important;box-shadow:0 0 0 1px #000,0 6px 26px rgba(0,0,0,.8)!important;text-shadow:1.5px 0 rgba(255,40,30,.7),-1.5px 0 rgba(63,216,255,.6)!important}' +
     '#liminal .bocca .acc::before,#liminal .bocca .acc::after,#liminal .bocca .acc u{display:none}' +
     '#liminal .bocca .acc:hover,#liminal .bocca .acc:focus-visible{background:rgba(196,33,28,.45)!important;border-color:#c4211c!important}' +
-    '#liminal .bocca .ora3{position:absolute;left:28px;bottom:calc(24px + env(safe-area-inset-bottom,0px));text-align:left;color:#f1ece4;font:13px "Segoe UI",system-ui,sans-serif;text-shadow:0 0 10px #000}' +
+    '#liminal .bocca .ora3{position:absolute;left:clamp(28px,4.2vw,88px);bottom:calc(clamp(24px,5vh,56px) + env(safe-area-inset-bottom,0px));text-align:left;color:#f1ece4;font:13px "Segoe UI",system-ui,sans-serif;text-shadow:0 0 10px #000}' +
     '#liminal .bocca .ora3 b{display:block;font:200 64px/1 "Segoe UI",system-ui,sans-serif}' +
     '@media (max-width:760px){#liminal .bocca .ora3 b{font-size:44px}#liminal .bocca .ora3{left:18px}#liminal .bocca .chi2 em{width:88px!important;height:88px!important}}' +
     '@media (max-width:760px){#liminal .bocca .lm-desk{display:none!important}#liminal .bocca .lm-tel{display:block!important}#liminal .bocca .barra.lm-tel,#liminal .bocca .barra2.lm-tel{display:flex!important}' +
