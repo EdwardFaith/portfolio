@@ -13,7 +13,7 @@
    Nord = -z (la torre e l'occhio), sud = +z (il bunker).
    ========================================================= */
 import * as T from 'three';
-import { MAPPA } from './luce.js?v=6';
+import { MAPPA } from './luce.js?v=7';
 import { CELLE, uvCella } from './insegne.js?v=3';
 
 export const CONFINI = { x0: -149, x1: 149, z0: -164, z1: 164 };

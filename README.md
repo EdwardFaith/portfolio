@@ -1035,8 +1035,8 @@ e basta. Adesso una fermata toccata lì ti fa **scendere in stazione**
   due orologi che glitchano su 03:33, il tabellone a puntini arancio.
   Sulle panche le sagome nere che respirano; il controllore col fanale rosso
   si gira a guardarti.
-- **Il gioco**: biglietto alla macchinetta vicino alle scale (senza, il
-  controllore non ti fa salire), fermata sulla mappa grande, il treno arriva
+- **Il gioco**: fermata sulla mappa grande (il biglietto non serve: la
+  macchinetta vicino alle scale ne dà uno per ricordo), il treno arriva
   dal buio (faro, rombo, freni, scintille), apre le porte e la luce calda
   esce sulla banchina. Si sale camminando dentro la porta o toccandola. Se non
   sali, dopo 26 secondi riparte senza di te.

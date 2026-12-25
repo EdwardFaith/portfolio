@@ -13,7 +13,7 @@ import { Q, cacheTexture, ambito, registraCottura, registro } from '../stanza/te
 import { fontsReady } from '../stanza/graffiti.js';
 import { KAOSS } from '../stanza/dati.js';
 import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=5';
-import { buildPiazza, Y as CORR_Y } from './piazza.js?v=3';
+import { buildPiazza, Y as CORR_Y } from './piazza.js?v=4';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js?v=5';
 import { creaComandi } from './comandi.js?v=4';
@@ -201,7 +201,7 @@ async function build() {
   }
   if(COTTURA||direttaIniziale!=='fuori'){
     status('la piazza…');await tick();await preparaAtrio();
-  }else import('./notte04/notte.js?v=9').catch(()=>{});
+  }else import('./notte04/notte.js?v=10').catch(()=>{});
   const MODULI = {
     visual: { zona: 'cinema', file: './cinema3d.js?v=5', fn: 'buildCinema', nome: 'il cinema' },
     chi: { zona: 'cucina', file: './cucina3d.js?v=4', fn: 'buildCucina', nome: 'la cucina' },
@@ -211,8 +211,8 @@ async function build() {
     gioco1: { zona: 'gioco1', file: './gioco1.js?v=12', fn: 'buildGioco1', nome: 'il fanciullo' },
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=14', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=4', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
-    fuori: { zona: 'fuori', file: './notte04/notte.js?v=9', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
-    metro: { zona: 'metro', file: './metro3d.js?v=7', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
+    fuori: { zona: 'fuori', file: './notte04/notte.js?v=10', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
+    metro: { zona: 'metro', file: './metro3d.js?v=8', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
   };
   const zona = () => {
     if (viaggio.st.fuori && viaggio.st.fuori()) return 'fuori';   // sui tetti della citta' si sale fino all'altezza di altre stanze: finche' non ti porta via una porta, sei fuori

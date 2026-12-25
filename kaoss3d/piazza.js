@@ -1,27 +1,32 @@
 /* =========================================================
    LA PIAZZA — l'atrio del sito 3D.
-   Una citta' finita: pietra nera bagnata, muri alti senza finestre, e
-   a nord il cielo del disegno del vortice, con le due mani che tengono
-   il filo. Tutto tira l'occhio li': i binari per terra, le due file di
-   manifesti accesi, gli stendardi coi disegni, il muro degli schermi.
+   Una piazza che e' un occhio: il pavimento si apre a iride attorno a
+   una buca, e nella buca c'e' l'occhio vero, che si solleva per vedere
+   chi arriva (piazza/buca.js). Gli alberi stanno in cerchio, con le
+   radici che ci finiscono dentro; arbusti tosati e rovi nelle aiuole
+   (piazza/verde.js). Sopra, il cielo e' uno schermo: c'e' Charles fatto
+   di codice, che ogni tanto si corrompe (piazza/cielo.js).
 
-   Sei porte uguali e chiuse (I-VI), si toccano e si entra. A sud le
-   scale della metro LIMINAL con la mappa. Poche luci, e sfarfallano:
-   ognuna per conto suo (uTremi, notte04/luce.js).
-   Chi ci gira: solo sagome nere (piazza/vita.js, piazza/creature.js).
-   Il cielo: piazza/cielo.js. I manifesti: piazza/manifesti.js.
+   Ogni porta (I-VI, chiuse: si toccano e si entra) ha il suo palazzo:
+   la cucina con le posate alte come il muro, la radio con le torri di
+   casse, il cinema, l'osservatorio, l'hotel sotto gli schermi, la mostra
+   coi manifesti sulla facciata. A sud la metro LIMINAL con la mappa.
+   Poche luci, e sfarfallano (uTremi, notte04/luce.js). Chi ci gira: solo
+   sagome nere (piazza/vita.js, piazza/creature.js).
 
    Il motore e' quello del mondo fuori (notte04/). Nord = -z. Sta sotto
    terra (Y): main.js disegna solo la stanza dove si e'.
    ========================================================= */
 import * as T from 'three';
-import { creaLuce, NT } from './notte04/luce.js?v=6';
-import { creaCitta } from './notte04/citta.js?v=7';
+import { creaLuce, NT } from './notte04/luce.js?v=7';
+import { creaCitta } from './notte04/citta.js?v=8';
 import { schermiVideo } from './schermi.js?v=8';
 import { spotOcchio } from './spot.js?v=2';
-import { creaCreature, scarica, passo, ritmo } from './piazza/creature.js?v=3';
+import { creaCreature, scarica } from './piazza/creature.js?v=3';
 import { animaPiazza } from './piazza/vita.js?v=1';
-import { creaCielo } from './piazza/cielo.js?v=1';
+import { creaCielo } from './piazza/cielo.js?v=2';
+import { creaVerde } from './piazza/verde.js?v=1';
+import { creaBuca, orloBuca, BUCA } from './piazza/buca.js?v=1';
 import { creaManifesti } from './piazza/manifesti.js?v=2';
 
 export const Y = -80;
@@ -32,14 +37,14 @@ export const PORTE = [
 ];
 /* dove sta ogni porta: x, z, la normale */
 const POSTI = { chi: [-LATO, 8, 1, 0], visual: [-LATO, -9, 1, 0], illustrazioni: [-LATO, -26, 1, 0], kaoss: [LATO, 8, -1, 0], cosmo: [LATO, -9, -1, 0], codice: [0, NORD, 0, 1] };
-/* lo stendardo di ogni porta: quale disegno (kaoss3d/opere) e quale pezzo (0-1) */
-const STENDARDI = { chi: ['whisky', .5, .35], kaoss: ['10', .92, .4], visual: ['9', .04, .5], cosmo: ['14', .5, .5], illustrazioni: ['6', .42, .5], codice: ['11', .5, .8] };
 /* i video del muro: passano uno alla volta, su tutti gli schermi insieme */
 const VIDEO_MURO = ['DSSlnXeicsQ', 'TzRSjsjwbbY', 'aSD5oB4C2k0', '7Nyp5zsjTrs', 'yHmR2vto5jY', 'IA8NHwhZ0mE', '3wkQ1VnV9MQ', '2Jwhzy_S8os', 'J3xjF9M7McU', 'kdEGkCbDpNo', 'ljEb-Hk1RXM', 'ewnP55nij-w', 'ydTiEnOoZOw', 'd15N1SJYna8', 'JVGrP0rJb6I', 'OLdtHKF-bF0', 'mBuTbn52NwU', 'pSX-55V5WDs', 'gooO59AD_rs', 'JssRfsHdp7E', 'sTxUuiy72gg', 'idShNGihgTo', 'HazCE6VEUZg', 'Jr15_es8qso', '1UVq6lwP8RY', 'd4vJcflAObA'];
 /* gli schermi sulla facciata, in ordine attorno a quello grande: x, y, larghezza, altezza. Dal primo viene il suono */
 const SCHERMI = [[0, 10.5, 9.6, 5.4], [-8.05, 11.9, 5.6, 3.15], [8.05, 11.9, 5.6, 3.15], [-7.75, 8.45, 5, 2.8], [7.75, 8.45, 5, 2.8], [-13.9, 11.4, 5.2, 2.93], [13.9, 11.4, 5.2, 2.93], [-13.0, 8.15, 4.6, 2.6], [13.0, 8.15, 4.6, 2.6], [-2.6, 15.0, 5, 2.81], [2.6, 15.0, 5, 2.81]];
-/* i manifesti: due file ai lati dei binari */
-const FILE = [7.6, .1, -7.4, -14.9, -22.4], FX = 6.2, FA = .40;
+/* i manifesti: due file corte ai lati della via, prima e dopo la buca */
+const FILE = [9.6, 4.6, -20.2, -25.2, -30.2], FX = [7.7, 6.9, 5.6, 5.6, 5.6], FA = .40;
+/* gli alberi: x, z, altezza, quanto pende verso l'occhio */
+const ALBERI = [[-12.4, -.6, 12.5, .30], [12.4, -.6, 11.8, .30], [-12.2, -17.8, 11.4, .26], [12.2, -17.8, 12.8, .28], [-12.8, 14.2, 9.6, .22], [12.8, 14.2, 10.4, .22]];
 
 /* i segnali: la neve e la scritta che scorre */
 function neveTv() {
@@ -55,28 +60,33 @@ export async function buildPiazza(scene, ctx) {
   const L = creaLuce(hi, { orrore: 1 }), U = L.U; U.uNotte.value = 1; U.uPioggia.value = 1; U.uRov.value = 0; U.uNodi.value.forEach(n => n.set(0, 0, 1, 1));
   const vista = (x, z, nx, nz, y = 1.8, d = 2.3) => ({ pos: [x + nx * d, Y + OCCHI, z + nz * d], look: [x, Y + y, z] });
   const tocco = new T.MeshBasicMaterial({ visible: false }), toccabile = (w, h, d, x, y, z, ry, voce) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), tocco); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); interact.push({ mesh: m, ...voce }); return m; };
-  const posti = [], targhe = [], teli = [], FUOCO = [-11.2, -17.6];
+  const posti = [], targhe = [], FUOCO = [8.6, 4.6];
 
   /* ======================================================================
      LA SCENA, con gli attrezzi della citta'
      ====================================================================== */
+  let verde = null;
   async function scena(A) {
-    const { box, cil, asta, cavo, sacco, luce, alone, fiamma, vapore, muro, palazzo, macerie, tv, autoMorta, carro, piante, C, R, Rr, scegli } = A;
-    const M0 = { muro: false }, NERO = [17, 16, 18], PIETRA = [44, 41, 42], CHIARA = [66, 61, 60], ROSSO = [255, 46, 30], SANGUE = [112, 14, 10], OSSO = [226, 206, 176], FERRO = [46, 43, 44], RUG = [84, 46, 32];
-
-    /* ---------------- i muri: palazzi ciechi, contrafforti, tubi ---------------- */
-    const alto = { chi: 16, visual: 23, illustrazioni: 15, kaoss: 20, cosmo: 16 };
-    for (const id in alto) { const [x, z, nx] = POSTI[id], d = id === 'illustrazioni' ? 14 : id === 'visual' || id === 'cosmo' ? 17 : 15; palazzo(x - nx * 7.5, z, 15, d, alto[id], { facce: [0, 0, 0, 0], porta: nx > 0 ? 2 : 3, stile: 1, tinta: 'rosso', senzaGancio: 1, intero: id === 'visual' || id === 'chi' }); }
-    palazzo(LATO + 7.5, -26.5, 15, 15, 13, { facce: [0, 0, 0, 0], porta: 3, stile: 1, tinta: 'rosso', senzaGancio: 1 });
-    palazzo(0, NORD - 6, 56, 12, 10, { facce: [0, 0, 0, 0], porta: 0, stile: 1, intero: 1, tinta: 'rosso' }); palazzo(0, 31, 44, 12, 11, { facce: [0, 0, 0, 0], porta: 1, stile: 1, tinta: 'rosso' });
-    await A.respiro();
-    for (const k of [-1, 1]) {
-      const x = k * (LATO - .05); for (let z = 14.2; z > -35; z -= 4.25) { const v = Object.values(POSTI).some(p => p[2] === -k && Math.abs(z - p[1]) < 3.6); if (v) continue; const h = Rr(9.5, 14.5); box(x, 0, z, 1.5, h, .95, PIETRA, { t: .86, muro: true }); box(x - k * .1, 0, z, 1.9, 1.0, 1.35, CHIARA, { ...M0, t: .9 }); for (let i = 0; i < 3; i++) asta([x - k * .3, h, z + (i - 1) * .3], [x - k * Rr(0, .6), h + Rr(.6, 1.9), z + (i - 1) * .3 + Rr(-.3, .3)], .03, RUG); }
-      // i tubi grossi che corrono lungo il muro, e quello che scende
-      for (const [y, r] of [[8.2, .22], [8.75, .12]]) asta([x - k * .55, y, 15], [x - k * .55, y, -35.4], r, y > 8.5 ? RUG : NERO, 0, r, false); for (let z = 12; z > -35; z -= 8.5) box(x - k * .45, 7.8, z, .5, 1.3, .16, FERRO, M0);
-      box(k * (LATO + .1), 0, -10.5, .5, .55, 51, CHIARA, M0);
+    const { box, cil, asta, cavo, sacco, luce, alone, fiamma, vapore, muro, palazzo, macerie, tv, piante, quad, C, R, Rr, scegli } = A;
+    const M0 = { muro: false }, NERO = [17, 16, 18], PIETRA = [47, 51, 56], CHIARA = [70, 76, 82], ROSSO = [255, 46, 30], SANGUE = [120, 14, 10], OSSO = [226, 206, 176], FERRO = [46, 43, 44], RUG = [84, 46, 32], ACCIAIO = [128, 126, 122];
+    verde = creaVerde({ g, L, hi, buca: BUCA, muro, vieta: (x, y, z) => y > 4.2 && y < 7.6 && Object.values(POSTI).some(([a, b, nx]) => nx && (x - a) * nx < 5 && (x - a) * nx > 0 && Math.abs(z - b) < 3.4) });
+    /* un tubo tondo che segue dei punti: radici, budelli, cavi grossi */
+    function tubo(pt, r0, r1, col, lati = hi ? 7 : 5, seg = 0, em = 0) {
+      const S = sacco('pezzi'), cu = new T.CatmullRomCurve3(pt.map(p => new T.Vector3(...p))), N = seg || pt.length * (hi ? 5 : 3), fr = cu.computeFrenetFrames(N, false), P = new T.Vector3(), b = S.p.length / 3;
+      for (let i = 0; i <= N; i++) { const t = i / N; cu.getPoint(t, P); const r = (r0 + (r1 - r0) * t) * (1 + .22 * Math.sin(i * 1.9 + pt[0][0]) * (r0 > .06 ? 1 : 0)); for (let j = 0; j <= lati; j++) { const a = j / lati * 6.2832, c = Math.cos(a), s = Math.sin(a), n = fr.normals[i], q = fr.binormals[i], x = n.x * c + q.x * s, y = n.y * c + q.y * s, z = n.z * c + q.z * s; S.p.push(P.x + x * r, P.y + y * r, P.z + z * r); S.n.push(x, y, z); S.c.push(col[0], col[1], col[2], em * 255); if (i < N && j < lati) { const o = b + i * (lati + 1) + j; S.i.push(o, o + lati + 2, o + 1, o, o + lati + 1, o + lati + 2); } } }
     }
+    /* un corpo di rotazione: [raggio, quota] uno sopra l'altro (cupole, pianeti, bozzoli) */
+    function tornio(x, y, z, prof, col, em = 0, lati = hi ? 14 : 9, sx = 1, storto = 0) {
+      const S = sacco('pezzi'), b = S.p.length / 3; prof.forEach(([r, h], i) => { const a = prof[Math.max(0, i - 1)], c = prof[Math.min(prof.length - 1, i + 1)], nr = c[1] - a[1], ny = a[0] - c[0], l = Math.hypot(nr, ny) || 1; for (let j = 0; j <= lati; j++) { const q = j / lati * 6.2832, k = Math.cos(q), s = Math.sin(q); S.p.push(x + k * r * sx + storto * h, y + h, z + s * r); S.n.push(k * nr / l, ny / l, s * nr / l); S.c.push(col[0], col[1], col[2], em * 255); if (i < prof.length - 1 && j < lati) { const o = b + i * (lati + 1) + j; S.i.push(o, o + lati + 1, o + lati + 2, o, o + lati + 2, o + 1); } } });
+    }
+    const palla = (x, y, z, r, col, em = 0) => { const p = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI; p.push([Math.sin(a) * r, -Math.cos(a) * r]); } tornio(x, y, z, p, col, em, hi ? 20 : 12); };
 
+    /* ---------------- i palazzi: uno per porta, ognuno col suo mestiere ---------------- */
+    const alto = { chi: 13, visual: 18, illustrazioni: 11, kaoss: 16, cosmo: 13 };
+    for (const id in alto) { const [x, z, nx] = POSTI[id], d = id === 'illustrazioni' ? 14 : id === 'visual' || id === 'cosmo' ? 17 : 15; palazzo(x - nx * 7.5, z, 15, d, alto[id], { facce: [1, 1, nx > 0, nx < 0].map(Number), porta: nx > 0 ? 2 : 3, stile: { chi: 0, visual: 2, illustrazioni: 0, kaoss: 1, cosmo: 0 }[id], intero: id === 'cosmo' || id === 'kaoss' || id === 'chi', tinta: 'rosso', senzaGancio: 1 }); }
+    palazzo(LATO + 7.5, -26.5, 15, 15, 11, { facce: [0, 0, 0, 1], porta: 3, stile: 0, tinta: 'rosso', senzaGancio: 1 });
+    palazzo(0, NORD - 6, 56, 12, 11, { facce: [0, 0, 0, 0], porta: 0, stile: 0, intero: 1, tinta: 'rosso' }); palazzo(0, 31, 44, 12, 11, { facce: [0, 1, 0, 0], porta: 1, stile: 0, tinta: 'rosso' });
+    await A.respiro();
     /* la faccia di un edificio: u di lato, y in alto, s verso la piazza */
     const faccia = ([x, z, nx, nz]) => { const tx = nz, tz = -nx, P = (u, y, s = 0) => [x + tx * u + nx * s, y, z + tz * u + nz * s], b = (u, y, s, w, h, d, col, o = {}) => { const p = P(u, y, s); box(p[0], y, p[2], nx ? d : w, h, nx ? w : d, col, { ...M0, ...o }); }; return { P, b, x, z, nx, nz, luce: (u, s, r, c, k) => { const p = P(u, 0, s); luce(p[0], p[2], r, c, k); }, alone: (u, y, s, r, c, k) => { const p = P(u, y, s); alone(p[0], y, p[2], r, c, k); }, asta: (a, q, r, c, em) => asta(P(...a), P(...q), r, c, em, r, false) }; };
     /* ---------------- le porte: tutte uguali, tutte chiuse. Tre cornici di pietra una dentro l'altra, due ante di ferro ---------------- */
@@ -91,10 +101,23 @@ export async function buildPiazza(scene, ctx) {
       // la targa: il numero e il nome, e la lampada in gabbia che la illumina
       { const q = F.P(0, 5.92, 1.36); F.b(0, 5.32, 1.32, 5.0, 1.24, .06, NERO); targhe.push([i, q[0], 5.94, q[2], F.nx, F.nz, 4.84, 1.21]); F.b(0, 6.98, 1.55, .34, .16, .8, FERRO); F.b(0, 6.80, 1.80, .46, .18, .20, OSSO, { em: .8 }); F.alone(0, 6.75, 1.95, 1.7, OSSO, .34); }
       F.luce(0, 2.4, 8.6, [255, 178, 130], .95); F.luce(0, 1.2, 4.6, [255, 190, 150], .8); F.luce(0, .9, 2.6, ROSSO, .4);
-      // lo stendardo: appeso di traverso, si vede arrivando
-      if (!grande) { const q = F.P(0, 0, 0), k = -F.nx, z = F.z - 4.6, x = F.x - k * 2.55; asta([F.x + k * .2, 14.6, z], [F.x - k * 4.6, 14.6, z], .085, FERRO, 0, .06, false); asta([F.x + k * .1, 16.0, z], [F.x - k * 3.9, 14.65, z], .03, NERO); teli.push([i, x, 14.5, z, 0, 1, 3.5, 7.7]); void q; }
-      else for (const k of [-1, 1]) { }
     });
+    /* I · chi sono: la cucina di un gigante. Forchetta e coltello appoggiati al muro, alti come lui; il piatto rotto */
+    { const F = faccia(POSTI.chi), fk = 5.3; F.asta([fk, .4, 1.5], [fk - .2, 7.4, .55], .15, ACCIAIO); F.b(fk - .22, 7.35, .52, 1.36, .95, .16, ACCIAIO, { t: 1 }); for (let i = 0; i < 4; i++) F.asta([fk - .80 + i * .39, 8.2, .52], [fk - .82 + i * .39, 10.6, .34], .075, ACCIAIO);
+      F.asta([-5.3, .4, 1.6], [-5.05, 4.0, .85], .21, [74, 34, 28]); F.b(-4.95, 3.9, .70, .95, 6.2, .12, [142, 140, 134], { t: .50 }); F.b(-4.92, 6.4, .78, .60, 2.6, .05, SANGUE, { t: .6 });
+      const c = F.P(-4.7, 0, 4.3); tornio(c[0], .02, c[2], [[.1, .05], [1.0, .06], [1.55, .24], [1.62, .30], [1.55, .27]], [150, 146, 136], 0, hi ? 24 : 14); F.luce(5, 2.4, 5, [200, 210, 214], .75); F.luce(-5, 2.4, 5, [200, 210, 214], .60); }
+    /* II · la radio: due torri di casse e il traliccio sul tetto */
+    { const F = faccia(POSTI.kaoss); for (const k of [-1, 1]) for (let i = 0; i < 9; i++) { const a = i % 2, y = (i >> 1) * 1.44, u = k * (4.25 + a * 1.42); if (i === 8 && k > 0) continue; F.b(u, y, .85, 1.36, 1.40, 1.15, [30 + (i % 3) * 5, 27, 29], { muro: i < 2 }); F.b(u, y + .04, 1.44, 1.26, 1.32, .04, [15, 14, 16]); const p = F.P(u, y + .54, 1.48), q = F.P(u, y + 1.10, 1.48), n = hi ? 16 : 10; for (const [o, r, em] of [[p, .43, 0], [p, .16, 1], [q, .19, 0]]) for (let j = 0; j < n; j++) { const z0 = j / n * 6.2832, z1 = (j + 1) / n * 6.2832; asta([o[0], o[1] + Math.sin(z0) * r, o[2] + Math.cos(z0) * r], [o[0], o[1] + Math.sin(z1) * r, o[2] + Math.cos(z1) * r], .034, em && i % 3 === 0 ? ROSSO : [82, 78, 77], em && i % 3 === 0 ? .55 : 0, .034, true); } }
+      const [tx, tz] = [LATO + 7, 8], b = 21.8, hh = 17; for (let i = 0; i < 8; i++) { const y0 = b + i * hh / 8, y1 = y0 + hh / 8, r0 = 1.5 * (1 - i / 9), r1 = 1.5 * (1 - (i + 1) / 9); for (let k = 0; k < 4; k++) { const a = k * 1.571 + .785, c = a + 1.571, P = (q, r, y) => [tx + Math.cos(q) * r, y, tz + Math.sin(q) * r]; asta(P(a, r0, y0), P(a, r1, y1), .07, FERRO, 0, .07, false); asta(P(a, r0, y0), P(c, r1, y1), .04, FERRO, 0, .04, false); asta(P(a, r1, y1), P(c, r1, y1), .04, FERRO, 0, .04, false); } } alone(tx, b + hh, tz, 4, ROSSO, .9); palla(tx, b + hh, tz, .28, ROSSO, 1); }
+    /* III · il cinema: la pensilina con le lampadine, i televisori morti in pila */
+    { const F = faccia(POSTI.visual); F.b(0, 7.15, 1.6, 8.4, .62, 3.2, [44, 14, 12]); F.b(0, 7.08, 1.6, 8.0, .06, 2.9, [255, 206, 150], { em: .24 }); for (let i = 0; i < 21; i++) F.b(-4.0 + i * .4, 7.40, 3.24, .14, .14, .1, [255, 220, 150], { em: i % 4 ? .85 : .04, min: 1 }); for (const k of [-1, 1]) { F.asta([k * 3.9, 7.7, 3.1], [k * 3.5, 10.4, .1], .04, FERRO); for (let i = 0; i < 7; i++) { const riga = i < 3 ? 0 : i < 5 ? 1 : i < 6 ? 2 : 3, col = i < 3 ? i : i < 5 ? i - 3 + .5 : 1, p = F.P(k * (4.2 + col * .92), 0, 1.0), ry = Math.atan2(F.nx, F.nz) + ((i * 7) % 5 - 2) * .06; tv(p[0], riga * .68, p[2], 0, ry); if (i % 3 !== 1) TVN.push([p[0], riga * .68, p[2], ry]); } } F.luce(0, 2.6, 8, [255, 150, 90], .4); }
+    /* IV · l'osservatorio: la cupola spaccata, il cannocchiale, il pianeta appeso davanti alla porta */
+    { const F = faccia(POSTI.cosmo), cx = LATO + 7.5, cz = -9, ty = 16.4, cu = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * 1.5; cu.push([5.4 * Math.cos(a), 1.2 + 5.4 * Math.sin(a)]); } tornio(cx, ty, cz, [[5.6, 0], [5.6, 1.1], ...cu], [84, 96, 98], 0, hi ? 26 : 16); box(cx - 3.4, ty + 2, cz, 5.2, 4.4, 1.5, [6, 8, 12], M0); asta([cx - 1, ty + 2.4, cz], [cx - 8.8, ty + 6.4, cz], .55, [126, 104, 62], 0, .72, false); asta([cx - 8.6, ty + 6.3, cz], [cx - 9.0, ty + 6.5, cz], .60, [26, 52, 56], .05, .60, false);
+      const pn = F.P(-5.6, 0, 2.5), py = 5.9; palla(pn[0], py, pn[2], 1.25, [104, 62, 44]); for (const [r, c] of [[1.80, [180, 152, 108]], [2.12, [116, 96, 74]]]) { const n = hi ? 34 : 20; for (let i = 0; i < n; i++) { const a = i / n * 6.283, b = (i + 1) / n * 6.283, P = q => [pn[0] + Math.cos(q) * r, py + Math.sin(q) * r * .28 + Math.cos(q) * .3, pn[2] + Math.sin(q) * r]; asta(P(a), P(b), .075, c, .02, .075, false); } } asta([pn[0], py + 1.2, pn[2]], F.P(-5.6, 11.4, .3), .03, NERO, 0, .03, false); F.alone(-5.6, py, 2.5, 3.2, [70, 180, 190], .30); F.luce(-5.6, 2.6, 6, [70, 170, 180], .7); for (let i = 0; i < 14; i++) F.b(Rr(-7, 7), Rr(8.4, 12), .16, .09, .09, .05, [200, 236, 240], { em: .9, min: 1 }); }
+    /* VI · la mostra: la facciata tappezzata di manifesti, la vernice che cola */
+    { const F = faccia(POSTI.illustrazioni); for (const [k, u, y, la, st] of [[9, -5.2, 2.5, 2.4, 0], [5, 5.2, 2.5, 2.4, 0], [6, -5.2, 6.6, 2.4, 0], [4, 5.2, 6.6, 2.4, 0]]) { const p = F.P(u, 0, .34); F.b(u, y - la * .75 - .10, .18, la + .22, la * 1.5 + .2, .22, NERO); posti.push([k, p[0], y, p[2], F.nx, F.nz, la, st, 1]); } for (let i = 0; i < 11; i++) { const u = Rr(-6.6, 6.6), l = Rr(.8, 3.0); F.b(u, 11.4 - l, .2, Rr(.06, .18), l, .03, scegli([SANGUE, [20, 18, 20], [150, 146, 138]]), { min: 1 }); } for (const k of [-1, 1]) F.luce(k * 5.0, 1.8, 5, [255, 214, 180], .55); }
+    /* V · l'hotel: la guida rossa, la pensilina */
+    { const F = faccia(POSTI.codice); F.b(0, .012, 5.4, 2.5, .02, 8.4, [104, 12, 10]); for (const k of [-1, 1]) { for (const s of [2.4, 5.0, 7.6]) { cil(...F.P(k * 1.75, 0, s), .055, 1.02, [150, 124, 76], { muro: true }); const p = F.P(k * 1.75, 1.02, s); palla(p[0], p[1] + .05, p[2], .09, [150, 124, 76]); } for (const s of [2.4, 5.0]) cavo(F.P(k * 1.75, .95, s), F.P(k * 1.75, .95, s + 2.6), .24, SANGUE, .032); } }
     await A.respiro();
 
     /* ---------------- il muro degli schermi: un telaio solo, dritto ---------------- */
@@ -114,57 +137,85 @@ export async function buildPiazza(scene, ctx) {
     // la mappa: un pannello di ferro accanto alle scale
     { const x = 7.4, z = 13.4; for (const k of [-1, 1]) box(x + .12, 0, z + k * 1.78, .16, 3.5, .16, FERRO, { muro: true }); box(x + .12, 1.05, z, .14, 2.3, 3.7, NERO, M0); box(x - .1, 3.42, z, .6, .1, 3.9, FERRO, M0); box(x - .2, 3.36, z, .1, .06, 3.4, OSSO, { em: .7, muro: false }); luce(x - 1, z, 4.2, [226, 196, 160], .7); }
 
-    /* ---------------- i manifesti: lastre nere accese, due file ai lati dei binari ---------------- */
-    FILE.forEach((z, j) => { for (const k of [-1, 1]) { const x = k * FX, ry = -k * FA, nx = Math.sin(ry), nz = Math.cos(ry), i = j * 2 + (k > 0 ? 1 : 0); box(x, 0, z, 2.6, .22, 1.3, CHIARA, { ...M0, ry }); box(x, .22, z, 2.0, 3.55, .42, NERO, { ry, muro: true, t: .97 }); box(x, 3.80, z, 2.06, .09, .50, FERRO, { ...M0, ry }); luce(x + nx * 1.6, z + nz * 1.6, 3.4, [255, 196, 150], .42); if (j < 4 || k < 0) alone(x + nx * .5, 2, z + nz * .5, 2.4, [255, 170, 120], .10);
-      posti.push([[0, 1, 9, 2, 10, 4, 6, 7, 3, 14][i], x + nx * .245, 2.06, z + nz * .245, nx, nz, 1.62, 0]); if (i < 10) posti.push([[5, 8, 11, 12, 13, 5, 8, 11, 12, 13][i], x - nx * .245, 2.06, z - nz * .245, -nx, -nz, 1.62, 0]); } });
 
-    /* ---------------- quello che resta della guerra ---------------- */
-    carro(12.6, -18.2, 2.65, [64, 60, 56]); macerie(14.4, -30.6, 1.5, 1.1, 0, 0); macerie(-14.6, 1.0, 1.2, .8, 0, 0); macerie(14.8, .6, 1.1, .7, 0, 0); macerie(-14.4, -33.2, 1.3, 1.0, 0, 0); autoMorta(-14.2, 13.6, .35, [34, 31, 31], 0);
-    for (const k of [-1, 1]) { muro(k > 0 ? 16.6 : -18.4, 15, k > 0 ? 18.4 : -16.6, 26, 0, 6); for (let z = 15.6; z < 25; z += .5) asta([k * 17.4, 0, z], [k * 17.4 + Rr(-.08, .08), 3.4 + Rr(-.3, .2), z], .034, RUG, 0, .034, true); for (const y of [.6, 2.9]) asta([k * 17.4, y, 15.2], [k * 17.4, y, 25], .05, FERRO, 0, .05, false); }
-    cil(FUOCO[0], 0, FUOCO[1], .33, .86, [58, 34, 26], { muro: true, n: 14 }); for (const y of [.02, .30, .58, .82]) cil(FUOCO[0], y, FUOCO[1], .355, .05, [44, 30, 26], { muro: false, n: 14 }); luce(-11.6, -.4, 5.5, [255, 120, 84], .55); luce(11, -15.6, 5, [230, 170, 130], .5); fiamma(FUOCO[0], .78, FUOCO[1], .62);
-    for (const [z, k] of [[6, .30], [-9, .30], [-23, .28]]) luce(0, z, 19, [226, 122, 96], k);   // il chiarore del vortice, che arriva fino a terra
-    // i cavi sopra la testa: tesi da muro a muro
-    for (let i = 0; i < (hi ? 11 : 7); i++) { const z = 11 - i * (hi ? 4.2 : 6.6); cavo([-LATO, Rr(10, 13.5), z + Rr(-1, 1)], [LATO, Rr(10, 13.5), z + Rr(-1, 1)], Rr(1.2, 2.6), NERO, .032); }
-    vapore.push([-3.2, 0, -10.6], [3.6, 0, -25], [-13, 0, 4]);
-    // tutto fuliggine: niente mattoni accesi, niente calcinacci chiari
-    for (const S of [sacco('pezzi'), sacco('minuti')]) for (let i = 0; i < S.c.length; i += 4) { if (S.c[i + 3] > 1) continue; const y = S.c[i] * .3 + S.c[i + 1] * .55 + S.c[i + 2] * .15, k = Math.min(1, 74 / (y + 12)); for (let q = 0; q < 3; q++) S.c[i + q] = (y + (S.c[i + q] - y) * .30) * k * [1.06, .97, .95][q]; }
-    piante.length = 0;   // niente verde: qui non cresce piu' niente
+    /* ---------------- i manifesti: lastre nere accese ---------------- */
+    FILE.forEach((z, j) => { for (const k of [-1, 1]) { const x = k * FX[j], ry = -k * FA, nx = Math.sin(ry), nz = Math.cos(ry), i = j * 2 + (k > 0 ? 1 : 0); box(x, 0, z, 2.6, .22, 1.3, CHIARA, { ...M0, ry }); box(x, .22, z, 2.0, 3.55, .42, NERO, { ry, muro: true, t: .97 }); box(x, 3.80, z, 2.06, .09, .50, FERRO, { ...M0, ry }); luce(x + nx * 1.6, z + nz * 1.6, 3.4, [255, 196, 150], .42);
+      posti.push([[0, 1, 9, 2, 10, 4, 6, 7, 3, 14][i], x + nx * .245, 2.06, z + nz * .245, nx, nz, 1.62, 0]); posti.push([[5, 8, 11, 12, 13, 5, 8, 11, 12, 13][i], x - nx * .245, 2.06, z - nz * .245, -nx, -nz, 1.62, 0]); } });
+
+    /* ---------------- l'orlo della buca ---------------- */
+    orloBuca(A, hi);
+
+    /* ---------------- il verde: le vasche degli alberi, le aiuole ad arco, i cespugli ai muri ---------------- */
+    const TERRA = [26, 20, 18], vasca = (x, z, r) => { const n = hi ? 22 : 14; for (let i = 0; i < n; i++) { const a = (i + .5) / n * 6.2832, l = 6.2832 * r / n * .95, c = 78 + (i * 31) % 17; if (Math.abs(Math.atan2(Math.sin(a - Math.atan2(BUCA.z - z, BUCA.x - x)), Math.cos(a - Math.atan2(BUCA.z - z, BUCA.x - x)))) < .28) continue; box(x + Math.cos(a) * r, 0, z + Math.sin(a) * r, .34, .46, l, [c - 8, c - 2, c + 4], { ...M0, ry: -a }); } tornio(x, 0, z, [[r - .12, .20], [r * .6, .34], [.05, .40]], TERRA, 0, n); muro(x - r * .86, z - r * .86, x + r * .86, z + r * .86, 0, .9, 'vasca'); };
+    ALBERI.forEach(([x, z, h, pe], i) => { const r = 1.95, d = Math.atan2(BUCA.z - z, BUCA.x - x); vasca(x, z, r); verde.albero(x, z, h, pe, d, i % 3 === 2 ? .16 : .06); if (i < 4) { verde.radice(x + Math.cos(d) * 1.2, z + Math.sin(d) * 1.2, .7 * (i % 2 ? 1 : -1)); verde.radice(x + Math.cos(d + .5) * 1.2, z + Math.sin(d + .5) * 1.2, i % 2 ? -1.1 : 1.1); } else verde.radice(x + Math.cos(d) * 1.2, z + Math.sin(d) * 1.2, i % 2 ? 1.6 : -1.6);
+      for (let k = 0; k < 6; k++) { const a = d + .75 + k * .96, q = r * .62; verde.selvatico(x + Math.cos(a) * q, .34, z + Math.sin(a) * q, Rr(.55, .85), [2, 1, 3, 2, 1, 2][k], [.9, .8, .85, 1, .7, .9][k], k === 2 ? 2 : 0); } });
+    /* le aiuole: quattro archi attorno alla buca. Un cordolo tagliato, il bosso tosato a palle, in mezzo il lampione che si china sull'occhio */
+    const RA = 8.75, RB = 10.05; for (let q = 0; q < 4; q++) { const am = Math.PI / 4 + q * Math.PI / 2, D = .33, n = hi ? 12 : 8, P = (a, r) => [BUCA.x + Math.cos(a) * r, BUCA.z + Math.sin(a) * r];
+      for (let i = 0; i < n; i++) { const a = am - D + (i + .5) / n * D * 2, c = 80 + (i * 29) % 15; for (const r of [RA, RB]) { const p = P(a, r); box(p[0], 0, p[1], .24, .42, r * D * 2 / n * .97, [c - 8, c - 2, c + 4], { ...M0, ry: -a }); } const [p, s] = [P(a, RA + .1), P(a, RB - .1)], [u, v] = [P(a + D / n * 1.02, RA + .1), P(a + D / n * 1.02, RB - .1)], [e, f] = [P(a - D / n * 1.02, RA + .1), P(a - D / n * 1.02, RB - .1)]; quad(sacco('pezzi'), [e[0], .33, e[1]], [u[0], .33, u[1]], [v[0], .33, v[1]], [f[0], .33, f[1]], TERRA); void p; void s; const m = P(a, (RA + RB) / 2); muro(m[0] - .62, m[1] - .62, m[0] + .62, m[1] + .62, 0, .9, 'vasca'); }
+      for (const e of [-1, 1]) for (let j = 0; j < 7; j++) { const p = P(am + e * D, RA + .1 + (j + .5) / 7 * (RB - RA - .2)); box(p[0], 0, p[1], (RB - RA) / 7, .42, .22, CHIARA, { ...M0, ry: -(am + e * D) }); }
+      for (let i = 0; i < 5; i++) { const a = am + (i - 2) * D * .42, p = P(a, 9.4), gr = i % 2 === 0; if (i === 2) { verde.selvatico(p[0], .33, p[1], .8, 2, .95); continue; } gr ? verde.tosato(p[0], .72, p[1], .56, .60, .56, 74, 1, hi ? 4 : 2) : verde.tosato(p[0], .58, p[1], .42, .42, .42, 48, .85, 1); }
+      // il lampione: il collo si piega e la testa guarda giu', nella buca
+      { const p = P(am, 9.4), k = (r, y) => { const w = P(am, r); return [w[0], y, w[1]]; }; cil(p[0], .3, p[1], .17, .5, FERRO, { ...M0, n: 10, r2: .10 }); tubo([k(9.4, .6), k(9.42, 2.4), k(9.36, 4.2), k(8.95, 5.35), k(8.2, 5.62), k(7.55, 5.15), k(7.35, 4.72)], .075, .05, FERRO, hi ? 8 : 5, hi ? 22 : 14); const t = k(7.32, 4.38); tornio(t[0], t[1], t[2], [[.34, 0], [.30, .10], [.15, .30], [.06, .40]], FERRO, 0, 12); tornio(t[0], t[1] - .10, t[2], [[.02, 0], [.17, .04], [.22, .12]], [255, 214, 160], .85, 12); luce(t[0], t[2], 6.2, [255, 186, 124], .85); luce(p[0], p[1], 3.2, [255, 186, 124], .35); alone(t[0], t[1], t[2], 1.9, [255, 190, 130], .5); } }
+    /* ai piedi dei muri: aiuole lunghe fra una porta e l'altra, e il rampicante che scende */
+    for (const k of [-1, 1]) for (const [z0, z1] of [[-2.4, 1.2], [-20.6, -15.2]]) { const x0 = k * 15.35, x1 = k * 16.9; for (let z = z0 + .3; z < z1; z += .62) box(x0, 0, z, .24, .40, .58, CHIARA, M0); for (const z of [z0, z1]) box((x0 + x1) / 2, 0, z, Math.abs(x1 - x0), .40, .22, CHIARA, M0); quad(sacco('pezzi'), k > 0 ? [x0, .32, z1] : [x1, .32, z1], k > 0 ? [x1, .32, z1] : [x0, .32, z1], k > 0 ? [x1, .32, z0] : [x0, .32, z0], k > 0 ? [x0, .32, z0] : [x1, .32, z0], TERRA); muro(Math.min(x0, x1), z0, Math.max(x0, x1), z1, 0, 1, 'vasca');
+      const n = Math.round((z1 - z0) / 1.1); for (let i = 0; i < n; i++) { const z = z0 + .5 + i / Math.max(1, n - 1) * (z1 - z0 - 1); verde.selvatico(k * 16.15 + Rr(-.2, .2), .32, z, Rr(1.0, 1.7), [3, 1, 2][i % 3], [.72, .95, .8][i % 3], i % 3 === 0 ? 3 : 0); } }
+    for (const [x, z, nx, la, y, giu] of [[-LATO, 1.6, 1, 4.6, 12.6, 6.5], [-LATO, -17.6, 1, 5.4, 11, 7], [LATO, -17.8, -1, 5.6, 11.4, 7.5], [LATO, .3, -1, 3.8, 13, 7], [-LATO, -31, 1, 4.4, 10.4, 5], [LATO, -30, -1, 6, 10.4, 6]]) verde.edera(x + nx * .06, y, z, nx, 0, la, giu, .92);
+    for (const k of [-1, 1]) { verde.tosato(k * 3.5, .52, NORD + 3.0, .50, .56, .50, 60, 1, 1); tornio(k * 3.5, 0, NORD + 3.0, [[.40, 0], [.46, .10], [.42, .34], [.52, .48], [.48, .52]], CHIARA, 0, 14); muro(k * 3.5 - .4, NORD + 2.6, k * 3.5 + .4, NORD + 3.4, 0, 1, 'vasca'); verde.tosato(k * 4.6, .66, 15.7, .62, .66, .62, 70, 1, 2); tornio(k * 4.6, 0, 15.7, [[.46, 0], [.54, .12], [.48, .42], [.62, .62], [.56, .66]], CHIARA, 0, 14); muro(k * 4.6 - .5, 15.2, k * 4.6 + .5, 16.2, 0, 1, 'vasca'); }
+    await A.respiro();
+
+    /* ---------------- la sedia: vuota, con le gambe troppo lunghe. Guarda l'occhio anche lei ---------------- */
+    { const x = -10.4, z = -28.6, ry = .62, c = Math.cos(ry), s = Math.sin(ry), W = (a, y, b) => [x + a * c + b * s, y, z - a * s + b * c], LE = [66, 38, 28], hS = 8.2; for (const [a, b] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) { asta(W(a * 1.55, 0, b * 1.5), W(a * 1.05, hS, b * 1.0), .085, LE, 0, .15, false); const p = W(a * 1.55, 0, b * 1.5); muro(p[0] - .16, p[2] - .16, p[0] + .16, p[2] + .16, 0, 6, 'gamba'); } for (const [y, k] of [[2.6, 1.38], [5.4, 1.22]]) for (const [p, q] of [[[-1, 1], [1, 1]], [[1, 1], [1, -1]], [[1, -1], [-1, -1]], [[-1, -1], [-1, 1]]]) asta(W(p[0] * k, y + (p[1] === q[1] ? 0 : .5), p[1] * k * .97), W(q[0] * k, y + (p[1] === q[1] ? 0 : .5), q[1] * k * .97), .055, LE, 0, .055, false);
+      { const p = W(0, hS, 0); box(p[0], hS, p[2], 2.5, .22, 2.4, LE, { ...M0, ry }); box(p[0], hS + .22, p[2], 2.2, .16, 2.1, [96, 16, 14], { ...M0, ry, t: .94 }); } for (const a of [-1, 1]) asta(W(a * 1.08, hS, -1.05), W(a * 1.0, hS + 3.6, -1.45), .12, LE, 0, .08, false); for (const y of [1.2, 2.2, 3.2]) { const p = W(0, 0, -1.05 - y * .11); box(p[0], hS + y, p[2], 2.1, .42, .10, LE, { ...M0, ry }); } }
+
+    /* ---------------- quello che resta ---------------- */
+    macerie(14.6, -32.4, 1.3, 1.0, 0, 0); macerie(-14.6, -33.6, 1.2, .9, 0, 0);
+    for (const k of [-1, 1]) { muro(k > 0 ? 16.6 : -18.4, 15.4, k > 0 ? 18.4 : -16.6, 26, 0, 6); for (let z = 16; z < 25; z += .5) { asta([k * 17.4, 0, z], [k * 17.4, 3.5, z], .034, NERO, 0, .034, true); asta([k * 17.4, 3.5, z], [k * 17.4, 3.9, z], .05, NERO, 0, .005, true); } for (const y of [.6, 3.1]) asta([k * 17.4, y, 15.6], [k * 17.4, y, 25], .05, FERRO, 0, .05, false); }
+    cil(FUOCO[0], 0, FUOCO[1], .33, .86, [58, 34, 26], { muro: true, n: 14 }); for (const y of [.02, .30, .58, .82]) cil(FUOCO[0], y, FUOCO[1], .355, .05, [44, 30, 26], { muro: false, n: 14 }); fiamma(FUOCO[0], .78, FUOCO[1], .62);
+    for (const [z, r, k] of [[9, 17, .26], [-22, 17, .24]]) luce(0, z, r, [120, 176, 176], k);   // il chiarore freddo del cielo
+    vapore.push([-3.2, 0, 3.6], [3.6, 0, -25], [-13, 0, 6]);
+    // i colori si calmano: niente calcinacci chiari, niente mattoni accesi
+    for (const S of [sacco('pezzi'), sacco('minuti')]) for (let i = 0; i < S.c.length; i += 4) { if (S.c[i + 3] > 1) continue; const y = S.c[i] * .3 + S.c[i + 1] * .55 + S.c[i + 2] * .15, k = Math.min(1, 112 / (y + 12)); for (let q = 0; q < 3; q++) S.c[i + q] = (y + (S.c[i + q] - y) * .72) * k; }
+    piante.length = 0; tri = verde.chiudi();   // il verde e' tutto di piazza/verde.js
+    void C; void RUG; void PIETRA; void cavo;
   }
+  let tri = 0;
   const TVN = [];   // i televisori che fanno la neve: x, y, z, verso
   const C = await creaCitta(g, L, hi, respiro, { scena, seme: 77, area: [-62, -72, 62, 58] });
   await respiro();
+  const buca = creaBuca({ g, L, hi }); buca.alla(Y);
+  await respiro();
 
   /* ======================================================================
-     PER TERRA: lastre di pietra nera bagnata, la striscia dei binari
+     PER TERRA: attorno alla buca le pietre fanno un'iride, piu' in la' lastroni; dove l'acqua si ferma si specchia il cielo
      ====================================================================== */
   {
-    const p = [], ix = [], q = (a, b, c, d) => { const o = p.length / 3; p.push(a, 0, d, c, 0, d, c, 0, b, a, 0, b); ix.push(o, o + 1, o + 2, o, o + 2, o + 3); };
-    q(-40, -50, 40, SCALE.z0); q(-40, SCALE.z0, -SCALE.x, SCALE.z1); q(SCALE.x, SCALE.z0, 40, SCALE.z1); q(-40, SCALE.z1, 40, 40);
+    const p = [], ix = [], tr = (a, b, c) => { const o = p.length / 3; p.push(...a, ...b, ...c); ix.push(o, o + 1, o + 2); }, q = (a, b, c, d) => { tr([a, 0, d], [c, 0, d], [c, 0, b]); tr([a, 0, d], [c, 0, b], [a, 0, b]); }, Q = 9;
+    q(-40, -50, 40, BUCA.z - Q); q(-40, BUCA.z - Q, -Q, BUCA.z + Q); q(Q, BUCA.z - Q, 40, BUCA.z + Q); q(-40, BUCA.z + Q, 40, SCALE.z0); q(-40, SCALE.z0, -SCALE.x, SCALE.z1); q(SCALE.x, SCALE.z0, 40, SCALE.z1); q(-40, SCALE.z1, 40, 40);
+    const N = 72, V = (i, r) => { const a = i / N * 6.28319, c = Math.cos(a), s = Math.sin(a), k = r || Q / Math.max(Math.abs(c), Math.abs(s)); return [BUCA.x + c * k, 0, BUCA.z + s * k]; }; for (let i = 0; i < N; i++) { tr(V(i, BUCA.r + .1), V(i + 1), V(i)); tr(V(i, BUCA.r + .1), V(i + 1, BUCA.r + .1), V(i + 1)); }
     const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(p, 3)); G.setIndex(ix);
     const m = new T.Mesh(G, L.mat('pavimento', 'uniform mat4 uRifM; varying vec3 vP; varying vec4 vR; void main(){vP=position;vR=uRifM*vec4(position,1.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', /* glsl */`
       uniform sampler2D uRif; uniform float uRifOk; varying vec3 vP; varying vec4 vR;
       vec2 gocce(vec2 p){vec2 r=vec2(0.);for(int k=0;k<${hi ? 2 : 1};k++){vec2 q=p*(k==0?1.9:3.1)+float(k)*7.3,i=floor(q),f=fract(q)-.5;float h=h2(i),a=fract(uT*(.8+h*.5)+h*9.);vec2 o=f-(vec2(h2(i+3.),h2(i+8.))-.5)*.5;float d=length(o),w=sin((d-a*.45)*48.)*smoothstep(.07,0.,abs(d-a*.45))*(1.-a);r+=o/max(d,.01)*w;}return r;}
       void main(){
-        vec2 p=vP.xz;vec3 v=vP-uCam;float dist=length(v);v/=dist;float ax=abs(p.x),stri=step(ax,1.62),e=max(fwidth(p.x),fwidth(p.y)),fine=1.-smoothstep(.02,.14,e);
-        // le lastre: grandi e sfalsate; sulla striscia dei binari, strette e di traverso
-        vec2 D=stri>.5?vec2(3.24,.80):vec2(2.6,1.7),q=stri>.5?vec2(p.x+1.62,p.y):p-vec2(1.62*sign(p.x),0.);q/=D;q.x+=(1.-stri)*.5*mod(floor(q.y),2.);vec2 id=floor(q)+stri*91.,f=fract(q);
-        vec2 b=min(f,1.-f)*D;float gi=min(b.x,b.y),h=h2(id),fu=1.-smoothstep(.010,.024+e,gi);
-        float g3=texture2D(uGrana,p*.83).b,g4=texture2D(uGrana,p*2.7).r,cr=abs(texture2D(uGrana,p*.19+h*3.).g-.5),rotta=step(.80,h)*smoothstep(.010,.0,cr)*fine;
-        vec3 al=vec3(.062,.056,.056)*(.62+.6*h)*(.72+.5*g3);al*=1.-.80*max(fu,rotta)*mix(.55,1.,fine);al*=.75+.25*smoothstep(0.,.10,gi);
-        // i binari, e il solco
-        float bi=abs(ax-1.05),ro=smoothstep(.040+e*.5,.030,bi),so=smoothstep(.075+e*.5,.062,bi)*(1.-ro);al=mix(al,vec3(.004),so);al=mix(al,vec3(.20,.17,.155)*(.6+.6*g4),ro);
-        vec4 Lq=luceQui(p);vec3 lu=neon(vP,vec3(0.,1.,0.))*(.35+.65*Lq.a)+cielo(vec3(0.,1.,0.))*Lq.a;vec3 c=al*lu*2.4;
-        // l'acqua: un velo su tutto, che specchia di piu' dove la pietra e' liscia
-        vec2 rn=dist<24.?gocce(p)*(1.-dist/24.)*.8:vec2(0.);float liscia=clamp(.30+.55*fract(h*7.7)+stri*.35,0.,1.)*(1.-.6*fu);
-        float fr=pw(1.-max(0.,-v.y),4.),fo=mix(.10,.92,fr)*mix(.55,1.,liscia)*(.45+.55*Lq.a);fo=mix(fo,1.,ro*.35)*(1.-so*.8);
-        vec2 pe=(vec2(h2(id+11.),h2(id+23.))-.5)*.010*(1.-stri*.7);vec3 rif;
-        if(uRifOk>.5){vec2 uv=vR.xy/vR.w+rn*.016+pe*vec2(.6,1.)+vec2((g3-.5)*.004,0.);float st=mix(.050,.006,liscia)*min(1.,7./max(dist,3.)+.2),j=h2(gl_FragCoord.xy+fract(uT)*60.),k=0.;rif=vec3(0.);
-          for(int i=0;i<${hi ? 5 : 3};i++){float a=(float(i)+j)/${hi ? 5 : 3}.,w=1.-a*.6;rif+=min(texture2D(uRif,uv+vec2((a-.5)*st*.10,(a-.35)*st)).rgb,vec3(4.))*w;k+=w;}rif/=k;}
+        vec2 p=vP.xz,k=p-vec2(${BUCA.x.toFixed(1)},${BUCA.z.toFixed(1)});vec3 v=vP-uCam;float dist=length(v);v/=dist;float e=max(fwidth(p.x),fwidth(p.y)),fine=1.-smoothstep(.02,.14,e),R=length(k),an=atan(k.y,k.x);
+        vec2 f,D,id;float gi,iride=1.-step(14.6,R);
+        if(iride>.5){float an0=floor((R-8.)/1.32),n=floor(6.28319*(8.7+an0*1.32)/1.75),ri=8.+an0*1.32;f=vec2(fract(an/6.28319*n+.5*mod(an0,2.)),(R-ri)/1.32);D=vec2(6.28319*R/n,1.32);id=vec2(floor(an/6.28319*n+.5*mod(an0,2.)),an0+60.);}
+        else{D=vec2(2.4,1.5);vec2 q=p/D;q.x+=.5*mod(floor(q.y),2.);id=floor(q);f=fract(q);}
+        vec2 b=min(f,1.-f)*D;gi=min(b.x,b.y);if(iride<.5)gi=min(gi,max(0.,R-14.6));float h=h2(id),fu=1.-smoothstep(.010,.024+e,gi);
+        float g3=texture2D(uGrana,p*.83).b,g4=texture2D(uGrana,p*2.7).r,g1=texture2D(uGrana,p*.11+h).g,cr=abs(texture2D(uGrana,p*.19+h*3.).g-.5),rotta=step(.86,h)*smoothstep(.010,.0,cr)*fine;
+        vec3 al=vec3(.082,.080,.082)*(.66+.55*h)*(.70+.35*g3+.25*g1);
+        // l'iride: fibre chiare e scure incastrate nella pietra, che si allargano; due cerchi d'ottone
+        if(iride>.5){float t=(R-8.)/6.6,f1=texture2D(uGrana,vec2(an*1.5915,R*.030)).r,f2=texture2D(uGrana,vec2(an*3.8197+.4,R*.045)).g,w=smoothstep(.40,.66,f1*.62+f2*.42);al*=mix(vec3(.62,.66,.70),mix(vec3(2.35,1.75,1.15),vec3(1.15,1.75,1.55),smoothstep(.10,.75,t)),w*(1.-.55*t));al*=mix(.62,1.,smoothstep(0.,.35,abs(t-.5)*2.+.3));}
+        float ot=smoothstep(.035+e,.028,abs(R-14.6))+smoothstep(.030+e,.024,abs(R-10.62))*step(0.,1.);al*=1.-.80*max(fu,rotta)*mix(.55,1.,fine);al*=.78+.22*smoothstep(0.,.09,gi);al=mix(al,vec3(.34,.22,.10)*(.6+.5*g4),min(1.,ot));
+        vec4 Lq=luceQui(p);vec3 lu=neon(vP,vec3(0.,1.,0.))*(.35+.65*Lq.a)+cielo(vec3(0.,1.,0.))*Lq.a*1.6;vec3 c=al*lu*2.3;
+        // l'acqua: ferma nei bassi, col bordo netto; altrove la pietra e' solo umida
+        float ba=texture2D(uGrana,p*.043+.37).r*.7+texture2D(uGrana,p*.13).g*.3+(1.-smoothstep(0.,.10,gi))*.035-.05*step(R,8.05),pz=smoothstep(.555,.580,ba)*step(R,40.),umido=smoothstep(.47,.555,ba);
+        c*=mix(1.,.62,umido);vec2 rn=dist<24.?gocce(p)*(1.-dist/24.)*.8*pz:vec2(0.);float fr=pw(1.-max(0.,-v.y),4.),fo=mix(mix(.015,.16,fr)*(.4+.6*umido),mix(.16,.90,fr),pz)*(.45+.55*Lq.a);fo=mix(fo,mix(.2,.8,fr),min(1.,ot)*.5);
+        vec3 rif;if(uRifOk>.5){vec2 uv=vR.xy/vR.w+rn*.016+vec2((g3-.5)*.003,0.)*(1.-pz);if(pz>.5)rif=min(texture2D(uRif,uv).rgb,vec3(4.));else{float st=.040*min(1.,7./max(dist,3.)+.2),j=h2(gl_FragCoord.xy+fract(uT)*60.);rif=min(texture2D(uRif,uv+vec2(0.,(j-.4)*st)).rgb,vec3(1.5));}}
         else{vec3 r=reflect(v,normalize(vec3(rn.x*.3,1.,rn.y*.3)));rif=coloreAria(r)+luceQui(p+r.xz*6.).rgb;}
-        c+=rif*fo*1.15;c+=length(rn)*lu*.05;
-        // il filo di luce lungo i binari: tratti morti, tratti che sfarfallano, un impulso che corre verso l'hotel
-        float sg=floor(p.y/2.4),hs=h1(sg+(p.x>0.?37.:0.)),viva=step(.30,hs)*(1.-step(.80,hs)*step(.42,h1(floor(uT*13.)+sg*7.)));float dl=abs(ax-1.78),pu=pw(.5+.5*sin(p.y*.30+uT*1.5),10.),en=step(-35.,p.y)*step(p.y,16.8);
-        float lin=smoothstep(.022+e*.6,.012,dl)*step(.05,fract(p.y/2.4));c+=vec3(1.5,.085,.040)*viva*en*(lin*(.42+1.5*pu)+exp(-dl*5.5)*(.022+.07*pu))*min(1.,.03/max(e,.012)+.25);
+        c+=rif*fo*1.10;c+=length(rn)*lu*.05;
+        // il rosso della buca che striscia fuori, a respiri
+        c+=al*vec3(1.2,.15,.06)*exp(-max(0.,R-8.)*.55)*(.55+.18*sin(uT*1.4));
         gl_FragColor=vec4(aria(c,vP),1.);
       }`)); m.matrixAutoUpdate = false; m.raycast = () => { }; m.renderOrder = 1; g.add(m);
   }
@@ -184,27 +235,6 @@ export async function buildPiazza(scene, ctx) {
       uniform sampler2D uTarghe; varying vec3 vU,vP,vN; void main(){vec3 t=texture2D(uTarghe,vU.xy).rgb;t*=t;float g=texture2D(uGrana,vP.xy*.6+vP.z*.6).r;vec3 c=t*(.10+1.45*tremi(vP.xz))*(.70+.45*g)+vec3(.012,.010,.011)*(neon(vP,vN)*2.+1.)*(.4+g);gl_FragColor=vec4(limpida(c,vP),1.);}`)); m.matrixAutoUpdate = false; m.raycast = () => { }; m.layers.enable(1); g.add(m);
   }
 
-  /* ======================================================================
-     GLI STENDARDI: i disegni appesi, larghi come una stanza; il vento li gonfia
-     ====================================================================== */
-  {
-    const w = hi ? 340 : 200, h = Math.round(w * 2.2), c = document.createElement('canvas'); c.width = w * 6; c.height = h; const f = c.getContext('2d'); f.fillStyle = '#0a0606'; f.fillRect(0, 0, c.width, h); const t = new T.CanvasTexture(c); t.colorSpace = T.NoColorSpace; t.anisotropy = hi ? 8 : 4; U.uTeli = { value: t };
-    const base = i => { f.save(); f.translate(i * w, 0); f.fillStyle = '#120808'; f.fillRect(0, 0, w, h); f.fillStyle = '#c4200f'; f.textAlign = 'center'; f.textBaseline = 'middle'; f.font = `400 ${w * .30}px Impact,"Arial Narrow",Arial,sans-serif`; f.fillText(PORTE[i].num, w / 2, h - w * .22); f.fillRect(w * .1, h - w * .42, w * .8, 3); f.restore(); };
-    PORTE.forEach((_, i) => base(i)); (async () => { for (let i = 0; i < 6; i++) { const S = STENDARDI[PORTE[i].id], im = new Image(); im.src = new URL(`./opere/telefono/${S[0]}.webp`, import.meta.url).href; try { await im.decode(); const H1 = h - w * .46, A = w / H1, a = im.width / im.height; let sw = im.width, sh = im.height; if (a > A) sw = sh * A; else sh = sw / A; f.drawImage(im, (im.width - sw) * S[1], (im.height - sh) * S[2], sw, sh, i * w, 0, w, H1); } catch (e) { } } t.needsUpdate = true; })();
-    const p = [], u = [], ix = [], NX = hi ? 12 : 7, NY = hi ? 22 : 12; teli.forEach(([q, x, y, z, , , la, al], j) => { const o = p.length / 3; for (let a = 0; a <= NY; a++) for (let b = 0; b <= NX; b++) { p.push(x + (b / NX - .5) * la, y - a / NY * al, z); u.push(q, b / NX, a / NY, j); if (a < NY && b < NX) { const k = o + a * (NX + 1) + b; ix.push(k, k + NX + 1, k + NX + 2, k, k + NX + 2, k + 1); } } });
-    const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(p, 3)); G.setAttribute('aU', new T.Float32BufferAttribute(u, 4)); G.setIndex(ix);
-    const m = new T.Mesh(G, L.mat('teli', /* glsl */`attribute vec4 aU; uniform float uT; varying vec4 vU; varying vec3 vP,vN;
-      vec3 gonfia(vec2 u,float j){float v=.55+.45*sin(uT*.31+j*1.7),k=u.y*u.y*.55+u.y*.45;return vec3(.10*sin(uT*1.1+u.y*4.+j)*k,.10*k*k*v,(.34*sin(uT*1.25+u.x*3.2-u.y*4.2+j*2.)+.16*sin(uT*2.3+u.x*7.-u.y*7.)+.45*v-.2)*k);}
-      void main(){vU=aU;vec2 u=aU.yz;vec3 o=gonfia(u,aU.w);vP=position+o;vec3 a=gonfia(u+vec2(.02,0.),aU.w)-o+vec3(.07,0.,0.),b=gonfia(u+vec2(0.,.02),aU.w)-o+vec3(0.,-.154,0.);vN=normalize(cross(b,a));gl_Position=projectionMatrix*modelViewMatrix*vec4(vP,1.);}`, /* glsl */`
-      uniform sampler2D uTeli; varying vec4 vU; varying vec3 vP,vN;
-      void main(){
-        vec2 u=vU.yz;float g=texture2D(uGrana,vP.xy*.35).r,g2=texture2D(uGrana,vec2(u.x*1.4+vU.w*.3,.3)).g;if(u.y>.985-.13*g2*g2-.05*g)discard;                         // l'orlo sfilacciato
-        float st=texture2D(uGrana,vec2(u.x*.5+vU.w,u.y*.22)).b;if(st>.905&&u.y>.45)discard;vec2 t0=u;if(!gl_FrontFacing)t0.x=1.-t0.x;vec3 t=texture2D(uTeli,vec2((vU.x+.006+t0.x*.988)/6.,1.-u.y)).rgb;t*=t;
-        // la tavolozza della piazza: nero, rosso, osso
-        float y=dot(t,vec3(.3,.55,.15)),r=max(0.,t.r-max(t.g,t.b)*1.05);t=mix(vec3(y)*vec3(1.05,.92,.80),t,.35)+vec3(.9,.03,.01)*r*.5;
-        vec3 n=normalize(vN);if(dot(n,vP-uCam)>0.)n=-n;float pi=.55+.45*n.x*.8+.35*n.z;vec3 L0=neon(vec3(vP.x,2.,vP.z),vec3(0.,0.,1.))*.65*exp(-(vP.y-6.)*.05)+cielo(n)*1.4+vec3(.10,.085,.075);
-        vec3 c=t*L0*(.45+.75*pi)*(.7+.5*g)*1.9;c*=.35+.65*smoothstep(0.,.08,u.x)*smoothstep(1.,.92,u.x);gl_FragColor=vec4(limpida(c,vP),1.);}`, { side: T.DoubleSide })); m.matrixAutoUpdate = false; m.frustumCulled = false; m.raycast = () => { }; m.layers.enable(1); g.add(m);
-  }
   { const n = hi ? 1100 : 380, G = new T.InstancedBufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute([-1, -.5, 0, 1, -.5, 0, 1, .5, 0, -1, .5, 0], 3)); G.setIndex([0, 1, 2, 0, 2, 3]); const a = new Float32Array(n * 4); for (let i = 0; i < a.length; i++) a[i] = Math.random(); G.setAttribute('aP', new T.InstancedBufferAttribute(a, 4)); G.instanceCount = n; const m = new T.Mesh(G, L.pioggia); m.frustumCulled = false; m.raycast = () => { }; m.renderOrder = 9; g.add(m); }
 
   /* ======================================================================
@@ -255,22 +285,21 @@ export async function buildPiazza(scene, ctx) {
      CHI CI VIVE, E IL CIELO
      ====================================================================== */
   const P = { x: 0, y: 0, z: 13, vx: 0, vz: 0 };
-  const suolo = (x, z, r = .28) => { if (Math.abs(x) < SCALE.x - .3 && z > SCALE.z0 - .6 && z < SCALE.z1 - .8) return true; if (z > SCALE.z0 - .55 || z < NORD + 1.1 || Math.abs(x) > LATO - .55) return false; return !C.ostacolo(x, z, 0, 1.6, r, .5); };
-  let vita = null, cielo = null, ultimaCam = null; const pronte = creaCreature({ g, L, hi }).then(K => {
-    cielo = creaCielo({ g, L, hi, K, area: Y });
-    vita = animaPiazza({ K, hi, P, suolo: (x, z, r) => z < 16 && suolo(x, z, r), schermiZ: NORD, fuoco: FUOCO, bordi: [[-15.1, 1.8, 1.4], [15.3, -2.6, 1.6], [-14.9, -18.4, 1.8], [15.2, 13.0, 1.4], [15.0, -33.4, .9], [8.4, -22.6, .8], [-4.7, 8.6, .6]], grande: [-13.1, -.4, 2.75, 2.7],
-      seduti: [[-3.3, 0, -31.0, 3.05, .74], [-2.45, 0, -31.3, 3.2, .62], [-4.3, 0, -31.4, 2.8, .80], [3.0, 0, -31.2, -3.05, .70], [3.95, 0, -30.9, -2.8, .82], [-11.6, 2.1, NORD + 2.0, .4, .72], [10.2, 2.1, NORD + 2.0, -.3, .66], [12.5, 2.24, -18.9, -1.9, .72], [FX + .2, 3.89, -7.4, -1.2, .60]].slice(0, hi ? 9 : 7) });
-    vita.aggiungi((t, dt) => cielo.update(t, dt, ultimaCam, passo, ritmo)); vita.update(0, .01); if (g.visible) ctx.precompila?.();
+  const suolo = (x, z, r = .28) => { if (Math.abs(x) < SCALE.x - .3 && z > SCALE.z0 - .6 && z < SCALE.z1 - .8) return true; if (Math.hypot(x - BUCA.x, z - BUCA.z) < BUCA.r + 1.0 + r) return false; if (z > SCALE.z0 - .55 || z < NORD + 1.1 || Math.abs(x) > LATO - .55) return false; return !C.ostacolo(x, z, 0, 1.6, r, .5); };
+  let vita = null, ultimaCam = null; const cielo = creaCielo({ g, L, hi }); const pronte = creaCreature({ g, L, hi }).then(K => {
+    vita = animaPiazza({ K, hi, P, suolo: (x, z, r) => z < 16 && suolo(x, z, r), schermiZ: NORD, fuoco: FUOCO, bordi: [[-14.4, 3.2, 1.0], [15.3, -4.6, 1.2], [-14.2, -13.4, 1.0], [15.2, 11.4, 1.0], [15.0, -33.4, .9], [8.4, -22.6, .8], [-4.7, 11.6, .6]], grande: [-9.0, 5.4, 2.6, 2.3],
+      seduti: [[-3.3, 0, -31.0, 3.05, .74], [-2.45, 0, -31.3, 3.2, .62], [-4.3, 0, -31.4, 2.8, .80], [3.0, 0, -31.2, -3.05, .70], [3.95, 0, -30.9, -2.8, .82], [-11.6, 2.1, NORD + 2.0, .4, .72], [10.2, 2.1, NORD + 2.0, -.3, .66], [FX[1] + .2, 3.89, FILE[1], -1.2, .60]].slice(0, hi ? 9 : 7) });
+    vita.update(0, .01); if (g.visible) ctx.precompila?.();
   }).catch(e => console.warn('piazza: le creature non arrivano', e));
 
   /* ======================================================================
      LE LAMPADE: ognuna sfarfalla per conto suo; ogni tanto va via la corrente a tutte
      ====================================================================== */
-  const lampade = [...PORTE.map(p => [POSTI[p.id][0] + POSTI[p.id][2] * 1.5, POSTI[p.id][1] + POSTI[p.id][3] * 1.5, 7.5]), [0, NORD + 6, 17], [0, 18.5, 7], [FUOCO[0], FUOCO[1], 7]].map(([x, z, r], i) => { U.uTremi.value[i].set(x, z, r, 1); return { v: 1, t: 1 + Math.random() * 6, giu: 0, fuoco: i === 8, schermi: i === 6 }; }); let salto = 26;
+  const lampade = [...PORTE.map(p => [POSTI[p.id][0] + POSTI[p.id][2] * 1.5, POSTI[p.id][1] + POSTI[p.id][3] * 1.5, 7.5]), [0, NORD + 6, 17], [0, 18.5, 7], [BUCA.x, BUCA.z, 13]].map(([x, z, r], i) => { U.uTremi.value[i].set(x, z, r, 1); return { v: 1, t: 1 + Math.random() * 6, giu: 0, fuoco: i === 8, schermi: i === 6 }; }); let salto = 26;
   function sfarfalla(t, dt) {
     if ((salto -= dt) < -1.5) salto = 34 + Math.random() * 40; const via = salto < 0 && (salto < -.35 || Math.sin(salto * 90) > 0);
     lampade.forEach((l, i) => {
-      let m; if (l.fuoco) m = .78 + .16 * Math.sin(t * 9.1) + .12 * Math.sin(t * 17.3 + 1) * Math.sin(t * 5.7);
+      let m; if (l.fuoco) m = .84 + .12 * Math.sin(t * 1.4) + (cielo.rotto > .3 ? -.55 * Math.random() : 0);
       else { if ((l.t -= dt) < 0) { l.giu = l.giu ? 0 : Math.random() < .25 ? 2 : 1; l.t = l.giu ? (l.giu > 1 ? .5 + Math.random() * 1.8 : .18 + Math.random() * .7) : 1.4 + Math.random() * 7; } m = l.schermi ? .80 + .20 * Math.sin(t * 7.3) * Math.sin(t * 3.1) - (l.giu ? .35 : 0) : l.giu > 1 ? .05 : l.giu ? (Math.random() < .5 ? .10 : 1) : .90 + .10 * Math.sin(t * 47 + i * 9); if (via && !l.schermi) m = .03; }
       l.v += (m - l.v) * Math.min(1, dt * 34); U.uTremi.value[i].w = l.v;
     });
@@ -304,12 +333,13 @@ export async function buildPiazza(scene, ctx) {
 
   /* chi ti guarda le mani guarda anche queste: luci vere, solo per il corpo in prima persona */
   g.add(new T.HemisphereLight(0x6a5a58, 0x401410, 1.0)); const tua = new T.PointLight(0xff5a3a, 5, 9, 1.6); g.add(tua);
-  const at = (x, y, z) => [x, Y + y, z], entry = { pos: at(0, OCCHI, 13.4), look: at(0, 7.1, -8), su: .22 }, daMetro = { pos: at(0, OCCHI, 15.6), look: at(0, 7.3, -6), su: .22 };
+  const at = (x, y, z) => [x, Y + y, z], entry = { pos: at(0, OCCHI, 13.4), look: at(0, 7.8, -8), su: .22 }, daMetro = { pos: at(0, OCCHI, 15.6), look: at(0, 7.3, -6), su: .22 };
   let fog0 = null, fov0 = 0, near0 = 0, far0 = 0, rend = null, nevT = 0, lampo = 9; const colL = new T.Color();
   /* i muri della citta' fermano i colpi (e si bucano): li cerca nella sua griglia, non triangolo per triangolo */
-  const muro = new T.Object3D(); g.add(muro); muro.raycast = (rc, hits) => { const o = rc.ray.origin, d = rc.ray.direction, far = Math.min(rc.far, 140), m = C.raggio(o.x, o.y - Y, o.z, d.x, d.y, d.z, far); if (m < far - 1e-3) hits.push({ distance: m, point: o.clone().addScaledVector(d, m), object: muro, normale: C.RN.clone() }); };
+  const muro = new T.Object3D(); g.add(muro); muro.raycast = (rc, hits) => { const o = rc.ray.origin, d = rc.ray.direction, far = Math.min(rc.far, 140), m = C.raggio(o.x, o.y - Y, o.z, d.x, d.y, d.z, far); if (m < far - 1e-3 && !(C.RN.y > .9 && Math.hypot(o.x + d.x * m - BUCA.x, o.z + d.z * m - BUCA.z) < BUCA.r)) hits.push({ distance: m, point: o.clone().addScaledVector(d, m), object: muro, normale: C.RN.clone() }); };
   const obj = {
     muro, Y, group: g, interact, nodes, entry, porta, daMetro, libero: (x, z) => suolo(x, z), colliders, bounds: { x0: -LATO, x1: LATO, z0: NORD, z1: SCALE.z1 }, citta: { pronta: true }, luce: L, P, get vita() { return vita; }, pronte, quota,
+    buca, cielo, volanti: () => [buca.bersaglio],
     spavento() { vita && vita.spavento(); },
     primaDisegno(camera) { riflesso(camera, rend); }, dopoDisegno() { },
     attiva(si) {
@@ -323,6 +353,7 @@ export async function buildPiazza(scene, ctx) {
       // le scale: dopo qualche gradino si e' in metro
       if (P.z > SCALE.z0 + 2.4 && Math.abs(P.x) < SCALE.x && !scesa) { scesa = true; say('scendi le scale… la metro'); ctx.metro && ctx.metro(null); } if (P.z < SCALE.z0) scesa = false;
       if ((nevT -= dt) <= 0) { nevT = .09; neve.disegna(t); }
+      cielo.update(T0, dt, cam || ultimaCam); buca.update(T0, dt, P, cielo.rotto); U.uBattito.value += ((cielo.fase ? 1.6 : 0) - U.uBattito.value) * Math.min(1, dt * 2);
       sfarfalla(T0, dt); neveM.color.setScalar(.38 + .22 * lampade[6].v);
       // i lampi
       U.uLampo.value *= Math.exp(-dt * 5); if ((lampo -= dt) < 0) { lampo = Math.random() < .35 ? .16 : 14 + Math.random() * 22; U.uLampo.value = .45 + Math.random() * .4; }

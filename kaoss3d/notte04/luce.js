@@ -67,20 +67,14 @@ export function creaLuce(hi, { orrore = 0 } = {}) {
     }
     // la grana del film: colori trattenuti (tranne alla festa), ombre fredde, luci appena calde
     ${OR('vec3 pellicola(vec3 c){float g=dot(c,vec3(.30,.59,.11)),ro=max(0.,c.r-max(c.g,c.b));c.gb*=1.-.62*ro/(c.r+.001);c=max(vec3(0.),mix(vec3(g),c,1.06));return c*mix(.42,1.,smoothstep(.0,.085,g));}\n    vec3 pellicolaCitta', 'vec3 pellicola')}(vec3 c){float g=dot(c,vec3(.30,.59,.11));float ro=max(0.,c.r-max(c.g,c.b));vec3 q=c;q.gb*=1.-.40*ro/(c.r+.001)*uNotte;q=max(vec3(0.),mix(vec3(g),q,1.08));q*=mix(vec3(.90,1.02,1.03),vec3(1.05,1.,.92),smoothstep(.03,.4,g));return q*mix(1.,mix(.50,1.,smoothstep(0.,.075,g)),uNotte);}
-    ${OR(`// la china: nelle ombre il tratteggio dei disegni, attaccato alle cose (la trama raddoppia quando ci si avvicina)
-    vec3 china(vec3 c,vec3 p,float d){
-      float y=dot(c,vec3(.33,.5,.17)),om=smoothstep(.105,.012,y);if(om<.01||d>70.)return c;
-      float o=log2(max(d,.6)),k=floor(o),t=o-k,F=290.*exp2(-k),on=texture2D(uGrana,p.xz*.11+p.y*.17).r*2.4,a=dot(p,vec3(.62,1.,.55))+on*.05/max(1.,F*.02),b=dot(p,vec3(-.70,.8,.62))+on*.04;
-      float l1=mix(abs(fract(a*F*.16)-.5),abs(fract(a*F*.08)-.5),t)*2.,l2=mix(abs(fract(b*F*.16)-.5),abs(fract(b*F*.08)-.5),t)*2.,g=.35+.65*texture2D(uGrana,p.xy*.7+p.z*.5).g;
-      float s=smoothstep(.42,.12,l1)*om+smoothstep(.36,.10,l2)*smoothstep(.045,.004,y);return c*(1.-.50*min(1.,s)*g*(1.-smoothstep(28.,70.,d)))+c*om*.42;}
-    `, '')}${OR('vec3 aria0(vec3 c,vec3 p,float ch)', 'vec3 aria(vec3 c,vec3 p)')}{
+    ${OR('vec3 aria0(vec3 c,vec3 p,float ch)', 'vec3 aria(vec3 c,vec3 p)')}{
       vec3 v=p-uCam;float d=length(v);v/=d;
       float f=(1.-exp(-pow(d*mix(.0056,.0072,uNotte)*(1.+.75*uRov),1.4)))*mix(.95,mix(.80,.68,uNotte),smoothstep(0.,90.,p.y));
       vec3 a=coloreAria(v);
       // il neon che si scioglie nella pioggia: si legge a meta' strada
       vec4 m=luceQui(mix(uCam.xz,p.xz,.6));
       a+=m.rgb*.11*uNotte*exp(-max(0.,mix(uCam.y,p.y,.6))*.07)*(1.-exp(-d*.018));
-      ${OR('if(ch>.5)c=china(c,p,d);{float bn=texture2D(uGrana,p.xz*.021+uT*vec2(.0021,.0012)).r,k=(1.-exp(-pow(max(0.,d-3.)*.034,1.5)))*exp(-max(0.,p.y)*.30)*(.45+.85*bn);a=mix(a,vec3(.110,.046,.036)+vec3(.055,.030,.024)*max(0.,-v.z)+m.rgb*.22,min(1.,k*1.6));f=max(f,min(.80,k*.95));}', '')}return pellicola(mix(c,a,f)+m.rgb*.03*uNotte*(1.-exp(-d*.05))*exp(-max(0.,p.y)*.1));
+      ${OR('{float bn=texture2D(uGrana,p.xz*.021+uT*vec2(.0021,.0012)).r,k=(1.-exp(-pow(max(0.,d-3.)*.034,1.5)))*exp(-max(0.,p.y)*.30)*(.45+.85*bn);a=mix(a,vec3(.110,.046,.036)+vec3(.055,.030,.024)*max(0.,-v.z)+m.rgb*.22,min(1.,k*1.6));f=max(f,min(.80,k*.95));}', '')}return pellicola(mix(c,a,f)+m.rgb*.03*uNotte*(1.-exp(-d*.05))*exp(-max(0.,p.y)*.1));
     }
     ${OR('vec3 aria(vec3 c,vec3 p){return aria0(c,p,1.);}\n    vec3 limpida(vec3 c,vec3 p){return aria0(c,p,0.);}   // senza tratteggio: carta, scritte, schermi\n    vec3 cielo(vec3 n){return mix(vec3(.026,.015,.013),vec3(.046,.034,.033),n.y*.5+.5)+vec3(.115,.020,.012)*max(0.,-n.z)+uLampo*vec3(.12,.14,.18)*(n.y*.5+.5);}\n    vec3 cieloCitta', 'vec3 cielo')}(vec3 n){vec3 g=mix(vec3(.205,.135,.09),vec3(.235,.26,.30),n.y*.5+.5)+vec3(.16,.09,.04)*max(0.,dot(n,normalize(vec3(-.7,.1,.7))));return mix(g,mix(vec3(.016,.018,.020),vec3(.024,.042,.046),n.y*.5+.5),uNotte)+uLampo*vec3(.12,.15,.2)*(n.y*.5+.5);}
     vec3 neon(vec3 p,vec3 n){
@@ -283,7 +277,7 @@ export function creaLuce(hi, { orrore = 0 } = {}) {
     void main(){
       vec3 n=normalize(vN),V=normalize(vP-uCam);float m=malato(vP.xz),em=vC.a*4.;
       vec2 q=abs(n.y)>.6?vP.xz:abs(n.x)>.6?vP.zy:vP.xy;
-      float g=texture2D(uGrana,q*.31).r*.6+texture2D(uGrana,q*vec2(.9,.12)).g*.6;
+      float g=texture2D(uGrana,q*.31).r*.6+texture2D(uGrana,q*${OR('(abs(n.y)>.6?vec2(1.7):vec2(.9,.22))', 'vec2(.9,.12)')}).g*.6;
       vec3 al=vC.rgb*(.35+.95*g);
       float gm=texture2D(uGrana,vP.xz*.09+vP.y*.05).g,fe=step(max(max(vC.r,vC.g),vC.b)-min(min(vC.r,vC.g),vC.b),.022);
       al=mix(al,vec3(.19,.075,.035)*(.4+.9*g),fe*smoothstep(.52,.66,texture2D(uGrana,q*.17+.2).r)*step(em,.1)*${OR('.22', '.8')});                          // ruggine e sporco

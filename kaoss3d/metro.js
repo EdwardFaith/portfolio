@@ -12,8 +12,8 @@
      stazione, gli orologi che glitchano (ognuno un'ora diversa), il
      tabellone delle partenze. Sulle panche le sagome nere che respirano;
      il controllore col fanale rosso ti guarda passare.
-   · IL GIOCO. Si fa il biglietto alla macchinetta (senza biglietto il
-     controllore non ti fa salire). Sulla mappa grande si sceglie la
+   · IL GIOCO. Il biglietto non serve (la macchinetta ne da' uno per
+     ricordo): si sale sempre. Sulla mappa grande si sceglie la
      fermata: il tabellone conta i secondi e il treno arriva dal buio
      (il faro, il rombo, i freni, le scintille), si ferma e apre le
      porte: la luce calda esce sulla banchina. Si sale camminando dentro
@@ -507,7 +507,7 @@ export async function buildMetro(scene, ctx, opt = {}) {
     });
     // sei qui: la stazione e' sotto il corridoio
     const [qx, qy] = posF.corridoio; mf.fillStyle = '#c4211c'; mf.font = `bold ${22 * k}px Arial, sans-serif`; mf.textAlign = 'center'; mf.fillText('▼ LIMINAL · sei qui (sotto il corridoio)', qx + 120 * k, qy + 150 * k);
-    mf.fillStyle = '#3a3630'; mf.font = `italic ${22 * k}px Arial, sans-serif`; mf.textAlign = 'left'; mf.fillText('biglietto obbligatorio · un viaggio solo, senza ritorno · il mondo fuori non è sulla mappa', 34 * k, MHp - 40 * k);
+    mf.fillStyle = '#3a3630'; mf.font = `italic ${22 * k}px Arial, sans-serif`; mf.textAlign = 'left'; mf.fillText('si sale anche senza biglietto · un viaggio solo, senza ritorno · il mondo fuori non è sulla mappa', 34 * k, MHp - 40 * k);
     for (let i = 0; i < 4000 * k; i++) { mf.fillStyle = r() > 0.5 ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.06)'; mf.fillRect(r() * MWp, r() * MHp, 2, 2); }
     mapT.needsUpdate = true;
   }
@@ -570,9 +570,9 @@ export async function buildMetro(scene, ctx, opt = {}) {
   const fanaleM = new THREE.MeshStandardMaterial({ color: 0xff2a1a, emissive: 0xff1a0a, emissiveIntensity: 3 });
   { const fa = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), fanaleM); fa.position.set(0.28, 0.85, 0.1); controllore.add(fa); const fl = new THREE.PointLight(0xff2a1a, 1.2, 2.4, 1.8); fl.position.copy(fa.position); controllore.add(fl); }
   colliders.push({ x: 1.6, z: -9, w: 0.7, d: 0.7 });
-  const FRASI_C = ['biglietto.', 'il treno non aspetta.', 'chi scende non risale.', 'scegli una fermata sulla mappa.', 'non guardare le sagome. non ti guardano neanche loro.', 'la linea gialla. dietro la linea gialla.'];
+  const FRASI_C = ['il biglietto? tienilo. non lo guarda più nessuno.', 'il treno non aspetta.', 'chi scende non risale.', 'scegli una fermata sulla mappa.', 'non guardare le sagome. non ti guardano neanche loro.', 'la linea gialla. dietro la linea gialla.'];
   let fraseC = 0;
-  const parlaC = () => { const f = !st.biglietto ? 'biglietto. la macchinetta è vicino alle scale.' : !st.dest ? 'scegli una fermata sulla mappa. il treno arriva.' : FRASI_C[fraseC++ % FRASI_C.length]; say('il controllore: «' + f + '»'); };
+  const parlaC = () => { const f = !st.dest ? 'scegli una fermata sulla mappa. il treno arriva.' : FRASI_C[fraseC++ % FRASI_C.length]; say('il controllore: «' + f + '»'); };
   controllore.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'il controllore', view: null, action: parlaC }); });
 
   /* ---- la macchinetta dei biglietti ---- */
@@ -581,7 +581,7 @@ export async function buildMetro(scene, ctx, opt = {}) {
   { const corpo = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.7, 0.5), new THREE.MeshStandardMaterial({ color: 0x8a1a14, metalness: 0.4, roughness: 0.5 })); corpo.position.y = 0.85; mac.add(corpo);
     const sch = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.36), new THREE.MeshBasicMaterial({ map: macD.t, toneMapped: false })); sch.position.set(0, 1.25, 0.26); mac.add(sch);
     const fes = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.02), nera); fes.position.set(0, 0.8, 0.26); mac.add(fes);
-    [corpo, sch, fes].forEach(m => interact.push({ mesh: m, label: st.biglietto ? 'la macchinetta' : 'la macchinetta · fai il biglietto', view: null, action: () => biglietto() })); }
+    [corpo, sch, fes].forEach(m => interact.push({ mesh: m, label: st.biglietto ? 'la macchinetta' : 'la macchinetta · un biglietto per ricordo', view: null, action: () => biglietto() })); }
   colliders.push({ x: PX1 - 0.4, z: -21.5, w: 0.6, d: 0.9 });
   const scriviMac = () => puntini(macD, st.biglietto ? [{ t: 'BIGLIETTO', a: 'center' }, { t: 'PRESO', a: 'center', c: '#9dff3a' }] : [{ t: 'BIGLIETTI', a: 'center' }, { t: 'tocca', a: 'center' }, { t: '1 viaggio', a: 'center', c: '#ffcf6a' }]);
   scriviMac();
@@ -973,12 +973,11 @@ export async function buildMetro(scene, ctx, opt = {}) {
     if (id === st.dest && st.stato !== 'vuota') { say('il treno per ' + nomeF(id) + ' è già chiamato'); return; }
     if (st.stato === 'corsa') return;
     st.dest = id; disegnaMappa(); scriviDest();
-    if (st.stato === 'vuota') { st.conto = 7; say('fermata scelta: ' + nomeF(id) + '. il treno arriva' + (st.biglietto ? '' : '. fai il biglietto alla macchinetta')); }
+    if (st.stato === 'vuota') { st.conto = 7; say('fermata scelta: ' + nomeF(id) + '. il treno arriva'); }
     else say('il treno ora va: ' + nomeF(id));
   }
   function sali() {
     if (st.stato !== 'ferma' || st.porte < 0.7) { say(st.stato === 'arriva' ? 'aspetta che si fermi' : 'le porte sono chiuse'); return; }
-    if (!st.biglietto) { say('il controllore: «biglietto.» (la macchinetta è vicino alle scale)'); try { navigator.vibrate && navigator.vibrate([40, 40, 40]); } catch (e) { } return; }
     st.stato = 'corsa'; st.t = 0; st.s = 0; st.v = 0; st.biglietto = false; scriviMac(); st.saliti = true; suono.porte(false);
     // dentro: in piedi davanti alla porta, si guarda il finestrino di fronte
     const sz = 2.6;
@@ -1029,7 +1028,7 @@ export async function buildMetro(scene, ctx, opt = {}) {
     let stato = '';
     if (st.stato === 'vuota') stato = st.conto > 0 ? 'tra 0:' + String(Math.ceil(st.conto)).padStart(2, '0') : st.dest ? 'IN ARRIVO' : '— — —';
     else if (st.stato === 'arriva') stato = 'IN ARRIVO';
-    else if (st.stato === 'ferma') stato = st.biglietto ? 'IN BANCHINA · SALIRE' : 'SALIRE · CON BIGLIETTO';
+    else if (st.stato === 'ferma') stato = 'IN BANCHINA · SALIRE';
     else if (st.stato === 'parte') stato = 'IN PARTENZA';
     else stato = 'IN VIAGGIO';
     puntini(tab, [{ t: 'LIMINAL · PROSSIMO TRENO', c: '#ffcf6a' }, { t: per }, { t: stato, a: 'right', c: st.stato === 'ferma' ? '#9dff3a' : '#ff9a1a' }], gl);
@@ -1075,7 +1074,7 @@ export async function buildMetro(scene, ctx, opt = {}) {
       st.zTreno = -120 + 120 * e; treno.position.z = st.zTreno;
       st.v = MAXV * Math.pow(1 - k, 1.2); vicino = 0.6 + 0.4 * k; freno = k > 0.55 ? 1 - Math.abs(k - 0.8) * 2.5 : 0; faro.intensity = 40 * (1 - k * 0.7);
       if (k > 0.55 && k < 0.97) sputa(3);
-      if (k >= 1) { st.stato = 'ferma'; st.t = 0; st.v = 0; suono.porte(true); say(st.biglietto ? 'il treno è in banchina: entra dalla porta' : 'il treno è in banchina. senza biglietto non si sale'); }
+      if (k >= 1) { st.stato = 'ferma'; st.t = 0; st.v = 0; suono.porte(true); say('il treno è in banchina: entra dalla porta'); }
     } else if (st.stato === 'ferma') {
       apri(Math.min(1, st.t / 1.1)); vicino = 0.25; faro.intensity = 8;
       if (st.t > 26) { st.stato = 'parte'; st.t = 0; suono.porte(false); say('le porte si chiudono. il treno riparte senza di te'); }
@@ -1136,7 +1135,7 @@ export async function buildMetro(scene, ctx, opt = {}) {
   const entry = view(at(PX1 - 1.4, 1.62, (VANO0 + VANO1) / 2), at(0, 1.4, -14));
   return {
     Y, group: g, interact, nodes, entry, colliders,
-    get benvenuto() { return st.dest ? 'la metropolitana · il treno per ' + nomeF(st.dest) + ' sta arrivando' + (st.biglietto ? '' : '. fai il biglietto alla macchinetta') : 'la metropolitana · stazione LIMINAL. fai il biglietto, scegli una fermata sulla mappa'; },
+    get benvenuto() { return st.dest ? 'la metropolitana · il treno per ' + nomeF(st.dest) + ' sta arrivando' : 'la metropolitana · stazione LIMINAL. scegli una fermata sulla mappa'; },
     bounds: { x0: 0.45, x1: PX1 - 0.3, z0: -PZ + 0.6, z1: PZ - 0.6 },
     libero, ambiente: 'metro',
     get suono() { return { pavimento: st.stato === 'corsa' ? 'metallo' : 'piastrelle' }; },

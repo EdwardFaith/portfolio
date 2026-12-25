@@ -30,8 +30,8 @@
       ['il menu', '[Esc] ferma tutto: comandi, «vai a…» per saltare in una stanza, esci per tornare a liminal.exe', 'questo tasto ferma tutto: comandi, «vai a…» per saltare in una stanza, esci per tornare a liminal.exe', '#menuBtn']
     ],
     metro: [
-      ['il biglietto', 'la macchinetta vicino alle scale: [F] · senza biglietto il controllore non ti fa salire', 'la macchinetta vicino alle scale: toccala · senza biglietto il controllore non ti fa salire'],
-      ['il treno', 'scegli la fermata sulla mappa grande · quando arriva, entra dalla porta', 'tocca la fermata sulla mappa grande · quando arriva, entra dalla porta']
+      ['il treno', 'scegli la fermata sulla mappa grande · quando arriva, entra dalla porta', 'tocca la fermata sulla mappa grande · quando arriva, entra dalla porta'],
+      ['il biglietto', 'non serve: si sale anche senza. la macchinetta vicino alle scale te ne dà uno per ricordo', 'non serve: si sale anche senza. la macchinetta vicino alle scale te ne dà uno per ricordo']
     ],
     cinema: [['il cinema', 'i video di Visual & AI · avvicinati allo schermo e [F]', 'i video di Visual & AI · avvicinati e tocca lo schermo']],
     cucina: [['la cucina', 'chi sono · avvicinati alle cose e [F]', 'chi sono · avvicinati alle cose e toccale']],
