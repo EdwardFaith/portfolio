@@ -22,6 +22,7 @@ import { creaSuoni } from './suoni.js?v=4';
 import { creaMix } from './mix.js';
 import { creaMenu } from './menu.js?v=11';
 import { creaCorpo } from './corpo.js?v=3';
+import { patina } from './patina.js?v=1';
 
 const $ = id => document.getElementById(id);
 // ?cuoci=desktop|telefono: si cuociono le texture (vedi tools/cuoci-server.js)
@@ -138,6 +139,7 @@ async function build() {
       const portaL = portaRadio('LIVE');
       portaL.position.set(6 - 0.02, 0, -0.95); portaL.rotation.y = -Math.PI / 2; radio.add(portaL);
       portaL.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · la stanza del live', view: davantiPorta, action: scendi }); });
+      patina(radio, 'sala', quality.high);
       radio.visible = false; radio.userData._vis = true;
       scene.add(radio);
       return sala;
@@ -153,7 +155,7 @@ async function build() {
       try { c = await (await import('./live3d.js?v=3')).buildLive3D(scene, ctx); }
       catch (e) { console.warn('stanza del live in Blender non caricata:', e); c = buildCantina(scene, ctx); }
       c.group.visible = false;
-      limitaLuci(c.group, 6);
+      limitaLuci(c.group, 6); patina(c.group, 'live', quality.high);
       interact.push(...c.interact);
       STANZE.live.obj = cantina = c;
       return c;
@@ -201,12 +203,12 @@ async function build() {
     status('la piazza…');await tick();await preparaAtrio();
   }else import('./notte04/notte.js?v=8').catch(()=>{});
   const MODULI = {
-    visual: { zona: 'cinema', file: './cinema3d.js?v=3', fn: 'buildCinema', nome: 'il cinema' },
+    visual: { zona: 'cinema', file: './cinema3d.js?v=4', fn: 'buildCinema', nome: 'il cinema' },
     chi: { zona: 'cucina', file: './cucina3d.js?v=3', fn: 'buildCucina', nome: 'la cucina' },
     cosmo: { zona: 'cameretta', file: './cameretta3d.js?v=5', fn: 'buildCameretta', nome: 'la cameretta' },
     codice: { zona: 'hotel', file: './hotel.js?v=11', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js?v=3', fn: 'buildAscensore', nome: 'l\'ascensore' },
-    gioco1: { zona: 'gioco1', file: './gioco1.js?v=10', fn: 'buildGioco1', nome: 'il fanciullo' },
+    gioco1: { zona: 'gioco1', file: './gioco1.js?v=11', fn: 'buildGioco1', nome: 'il fanciullo' },
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=13', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=3', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
     fuori: { zona: 'fuori', file: './notte04/notte.js?v=8', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
@@ -231,7 +233,7 @@ async function build() {
       ambito(chiaveTex(m.zona));
       const obj = await mod[m.fn](scene, ctx);
       obj.group.visible = false;
-      limitaLuci(obj.group, 7);
+      limitaLuci(obj.group, 7); { const n = patina(obj.group, m.zona, quality.high); if (/[?&]auto\b/.test(location.search)) console.info('patina', m.zona, n); }
       interact.push(...obj.interact);
       STANZE[m.zona] = { Y: obj.Y, obj };
       return obj;
@@ -462,7 +464,7 @@ async function build() {
     tocca: (x, y) => { const p = zonaOra === 'fuori' ? null : pick(x, y); if (!p || !p.it) return false; if (!p.it.view || camera.position.distanceTo(p.punto) < 4) { usaCosa(p.it); return true; } return false; }
   });
   /* LE ARMI IN TUTTO IL MUSEO (kaoss3d/ovunque.js): arrivano quando la prima stanza e' gia' in piedi */
-  if (!COTTURA) setTimeout(function su() { if (ctx.caricando > 0 || !zonaOra) { setTimeout(su, 600); return; } import('./ovunque.js?v=2').then(m => { ovunque = ctx.ovunque = m.creaOvunque(ctx, { scene, camera, renderer, zona, touch, stanza: q => STANZE[q] && STANZE[q].obj, puntata: () => { const r = renderer.domElement.getBoundingClientRect(); return pick(r.left + r.width / 2, r.top + r.height / 2); } }); ovunque.entra(zonaOra); }).catch(e => console.warn('armi', e)); }, 1500);
+  if (!COTTURA) setTimeout(function su() { if (ctx.caricando > 0 || !zonaOra) { setTimeout(su, 600); return; } import('./ovunque.js?v=3').then(m => { ovunque = ctx.ovunque = m.creaOvunque(ctx, { scene, camera, renderer, zona, touch, stanza: q => STANZE[q] && STANZE[q].obj, puntata: () => { const r = renderer.domElement.getBoundingClientRect(); return pick(r.left + r.width / 2, r.top + r.height / 2); } }); ovunque.entra(zonaOra); }).catch(e => console.warn('armi', e)); }, 1500);
   // si parte nel corridoio, l'atrio del museo: Radio KaOsS e' una delle sue stanze
   const start = corridoio?.entry || {pos:[0,CORR_Y+1.6,.6],look:[0,CORR_Y+1.45,-12]};
   viaggio.place(start.pos, Math.atan2(-(start.look[0] - start.pos[0]), -(start.look[2] - start.pos[2])), -0.05);

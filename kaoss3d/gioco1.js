@@ -702,7 +702,7 @@ export async function buildGioco1(scene, ctx) {
   function preso() {
     if (!inCasa || passaggio) return; passaggio = true; const fatte = livello, rec = arrivo0(); if (fatte > rec) try { localStorage.setItem(RECORD, String(fatte)); } catch (e) { }
     esito = { chi: G1.chi, arrivo: fatte, nuovo: fatte > rec, ucciso: G1.uccisi, tornato: false, vita: 0 }; try { navigator.vibrate && navigator.vibrate([60, 40, 60, 40, 220]); } catch (e) { } hud.style.display = 'none'; arm.spruzzo = false;
-    glitch(1700, () => { chiudi(); passaggio = false; ctx.viaggio.place(nB.view.pos, 0, -0.1); }, () => setTimeout(() => parla(true), 500));
+    glitch(1700, () => { chiudi(); passaggio = false; dopoNo = 5; ctx.viaggio.place(nB.view.pos, 0, -0.1); }, () => setTimeout(() => parla(true), 500));
   }
 
   const entry = view(at(0, 1.6, 2.25), at(BX, 1.04, BZ));   // esci dall'ascensore: lui è lì in mezzo

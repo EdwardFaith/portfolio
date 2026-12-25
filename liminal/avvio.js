@@ -552,7 +552,7 @@
       { v: 'tre', n: 'Sito 3D', d: 'Una citt\u00e0 marcia in cui camminare' }
     ];
     function porta(p) {
-      return '<button type="button" class="scelta" data-v="' + p.v + '"><span class="luce" aria-hidden="true"></span><span class="foto" aria-hidden="true"><img alt="" decoding="async" src="' + BASE + 'liminal/siti/' + p.v + '.webp?v=1"></span>' +
+      return '<button type="button" class="scelta" data-v="' + p.v + '"><span class="luce" aria-hidden="true"></span><span class="foto" aria-hidden="true"><img alt="" decoding="async" src="' + BASE + 'liminal/siti/' + p.v + '.webp?v=' + (p.v === 'tre' ? 2 : 1) + '"></span>' +
         '<span class="nm"><b>' + p.n + '</b><span>' + p.d + '</span></span></button>';
     }
     var DIAG = [

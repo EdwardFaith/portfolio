@@ -112,7 +112,7 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
   const scena = {
     pace: true, get g() { return G; }, get effetti() { return E; }, get ostacoli() { return ostacoli(); }, bersagli, colpisci, impatto, prese: [],
     pavimento: tmp => { buchi.metti(tmp, v.set(0, 1, 0).clone(), .16); E.emetti(tmp, v.set(0, 1, 0), 12, 1.6, COLORI.POLVERE, 1); return true; },
-    esplosione(p, R) { for (const m of [...bersagli()]) { const b = m.userData.nem, l = G.worldToLocal(m.position.clone()), d = l.distanceTo(p); if (d < R + .4 && !b.occhio) { if (b.spezza) { b.spezza(); continue; } if (b.colpito) { b.colpito(l, l.clone().sub(p).setY(0).normalize(), 7 * (1 - d / (R + 1))); continue; } const dir = l.clone().sub(p).normalize(); if (b.vita < 100 && !(b.morta || b.c && b.c.morto)) muori(b, l, dir, 3); } } buchi.metti(p, v.set(0, 1, 0).clone(), 1.5); },
+    esplosione(p, R) { for (const m of [...bersagli()]) { const b = m.userData.nem, l = G.worldToLocal(m.position.clone()), d = l.distanceTo(p); if (d < R + .4 && !b.occhio) { if (b.spezza) { b.spezza(); continue; } if (b.colpito) { b.colpito(l, l.clone().sub(p).setY(0).normalize(), 12 * (1 - d / (R + 1))); continue; } const dir = l.clone().sub(p).normalize(); if (b.vita < 100 && !(b.morta || b.c && b.c.morto)) muori(b, l, dir, 3); } } buchi.metti(p, v.set(0, 1, 0).clone(), 1.5); },
     sparo() { ctx.spari = (ctx.spari || 0) + 1; st && st.spavento && st.spavento(); }, usa: () => usa(puntata()), morte() { }, rinasci() { }
   };
   // il clic usa la cosa davanti se e' vicina e non e' una bestia

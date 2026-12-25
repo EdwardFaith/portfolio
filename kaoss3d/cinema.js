@@ -14,6 +14,7 @@
    tocca, e il video si apre; ai lati le frecce cambiano video.
    ========================================================= */
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn, wallTextures, ceilingTextures, libera, salta } from '../stanza/tex.js';
 import { panel, scrawl, FONT } from '../stanza/graffiti.js';
@@ -258,7 +259,7 @@ export async function buildCinema(scene, ctx, opt = {}) {
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
   const polvere = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xdfe3ff, size: 0.018, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
   g.add(polvere);
-  const luceSchermo = new THREE.PointLight(0x9fb0ff, 3, 14, 1.5); luceSchermo.position.set(0, SY - 0.5, Z0 + 3); g.add(luceSchermo);
+  const luceSchermo = new THREE.PointLight(0x9fb0ff, 9, 17, 1.25); luceSchermo.position.set(0, SY - 0.5, Z0 + 3); g.add(luceSchermo);
 
   /* lo schermo: il video scelto, la grana, lo squarcio */
   let cur = 0, cambio = 0;
@@ -318,8 +319,9 @@ export async function buildCinema(scene, ctx, opt = {}) {
     }
   }
   const n = posti.length;
-  const cusc = new THREE.InstancedMesh(new THREE.BoxGeometry(0.54, 0.14, 0.5), cuscM, n);
-  const schien = new THREE.InstancedMesh(new THREE.BoxGeometry(0.54, 0.62, 0.12), cuscM, n);
+  const imb = (a, b, c) => ctx.quality.high ? new RoundedBoxGeometry(a, b, c, 3, Math.min(a, b, c) * .42) : new THREE.BoxGeometry(a, b, c);   // imbottite
+  const cusc = new THREE.InstancedMesh(imb(0.54, 0.16, 0.5), cuscM, n);
+  const schien = new THREE.InstancedMesh(imb(0.54, 0.62, 0.13), cuscM, n);
   const brac = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.07, 0.48), legnoB, n * 2);
   const gamb = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.45, 0.4), ferroM, n * 2);
   const o = new THREE.Object3D(), col = new THREE.Color();
@@ -334,7 +336,7 @@ export async function buildCinema(scene, ctx, opt = {}) {
       o.position.set(p.x + k * 0.3, 0.23, p.z + 0.05); o.updateMatrix(); gamb.setMatrixAt(i * 2 + j, o.matrix);
     });
     // il velluto: rosso scuro, sbiadito, qualcuno quasi grigio
-    col.setHSL(0.99, 0.35 + p.colore * 0.3, 0.12 + p.colore * 0.16); if (p.stato > 0.75) col.lerp(new THREE.Color(0x3a3430), 0.5);
+    col.setHSL(0.99, 0.45 + p.colore * 0.25, 0.44 + p.colore * 0.20).multiplyScalar(1.5); if (p.stato > 0.75) col.lerp(new THREE.Color(0x8a7c70), 0.5);
     cusc.setColorAt(i, col); schien.setColorAt(i, col);
   });
   [cusc, schien, brac, gamb].forEach(m => { m.castShadow = true; m.receiveShadow = true; g.add(m); });
@@ -372,7 +374,7 @@ export async function buildCinema(scene, ctx, opt = {}) {
   fiammeI.frustumCulled = false; g.add(fiammeI); void cuoreM;
   const posaFiamme = t => { fiamme.forEach((q, i) => { const k = t === null ? 0.9 : 0.85 + Math.sin(t * 11 + q.f) * 0.08 + Math.sin(t * 23 + q.f * 2) * 0.05; oF.position.set(q.x + (t === null ? 0 : Math.sin(t * 7 + q.f) * 0.002), q.y, q.z); oF.scale.set(q.s * (1 + (k - 0.9)), q.s * 2.4 * k, q.s); oF.updateMatrix(); fiammeI.setMatrixAt(i, oF.matrix); }); fiammeI.instanceMatrix.needsUpdate = true; };
   posaFiamme(null);
-  const fioca = new THREE.HemisphereLight(0x5a2a3a, 0x140606, 0.8); g.add(fioca);
+  const fioca = new THREE.HemisphereLight(0x8a4a52, 0x2a1010, 2.1); g.add(fioca);
   /* le lampade del cinema: appliques di ottone sui muri e lampadine nude appese al
      soffitto. Ronzano, sfarfallano, una è quasi morta: la luce non sta mai ferma */
   const lampade = [];
@@ -385,8 +387,8 @@ export async function buildCinema(scene, ctx, opt = {}) {
     const paralume = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.16, 0.22, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x5a1a14, emissive: 0x3a0a04, side: THREE.DoubleSide, roughness: 0.8 })); paralume.position.set(0, 0.05, 0.3); a.add(paralume);
     const bulbo = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), bm); bulbo.position.set(0, 0.02, 0.3); a.add(bulbo);
     // solo due appliques fanno luce vera (una per lato): le altre brillano soltanto
-    const l = i === 0 || i === 2 ? new THREE.PointLight(0xffa858, 8, 10, 1.5) : null; if (l) { l.position.set(0, -0.05, 0.42); a.add(l); }
-    lampade.push({ l, bm, base: l ? 8 : 0, f: i * 1.7, morta: i === 3, nervosa: i % 2 === 0 });
+    const l = i === 0 || i === 2 ? new THREE.PointLight(0xffa858, 13, 13, 1.4) : null; if (l) { l.position.set(0, -0.05, 0.42); a.add(l); }
+    lampade.push({ l, bm, base: l ? 13 : 0, f: i * 1.7, morta: i === 3, nervosa: i % 2 === 0 });
   };
   [[X0 + 0.02, 3.4, -5.5, Math.PI / 2], [X0 + 0.02, 3.4, 0.5, Math.PI / 2], [X1 - 0.02, 3.4, -5.5, -Math.PI / 2], [X1 - 0.02, 3.4, 4.5, -Math.PI / 2], [X0 + 0.02, 3.4, 7.0, Math.PI / 2]].forEach(([x, y, z, ry], i) => applique(x, y, z, ry, i));
   [[-2.5, -1], [2.5, 3.5], [0, 6.5]].forEach(([x, z], i) => {
@@ -397,7 +399,7 @@ export async function buildCinema(scene, ctx, opt = {}) {
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), bm); b.position.y = -lung - 0.05; perno.add(b);
     const l = i < 2 ? new THREE.PointLight(0xffb060, 11, 12, 1.4) : null; if (l) { l.position.y = -lung - 0.15; perno.add(l); }
     if (hi && l && i === 0) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.004; }
-    lampade.push({ l, bm, base: 10, f: 9 + i, perno, nervosa: i === 1 });
+    lampade.push({ l, bm, base: 17, f: 9 + i, perno, nervosa: i === 1 });
   });
   await tick();
 
@@ -518,7 +520,7 @@ export async function buildCinema(scene, ctx, opt = {}) {
       });
       posaFiamme(t);
       luci.forEach(q => { q.l.intensity = q.base * (0.82 + Math.sin(t * 9 + q.f) * 0.08 + Math.sin(t * 17.3 + q.f) * 0.06 + (Math.random() < 0.02 ? -0.25 : 0)); });
-      luceSchermo.intensity = 2.6 + Math.random() * 0.9;
+      luceSchermo.intensity = 8.5 + Math.random() * 2;
       sipari.forEach((s, i) => { s.rotation.y = Math.sin(t * 0.4 + i) * 0.03; });
       polvere.rotation.z = Math.sin(t * 0.05) * 0.01; polvere.position.y = Math.sin(t * 0.3) * 0.02;
       balla(t, dt);

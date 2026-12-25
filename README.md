@@ -919,6 +919,15 @@ Le altre armi hanno le mani di `kaoss3d/guanto.js` (dita costruite attorno al ma
 scrive `kaoss3d/mani/pistola.bin` (300 KB), `manoPistola()` le mette. Se si cambia una forma si rilancia lo script e si
 alza `pistola.bin?v=`.
 
+### Le armi in tutto il museo, e la patina
+
+- `kaoss3d/ovunque.js`: in ogni stanza si prende un'arma (X, o il tasto in basso sul telefono) e si ripone. Tutto quello
+  che vive si può uccidere (`userData.bestia`), e dopo un po' torna. Le armi vinte nei giochi restano
+  (`localStorage` `kaoss/arsenale`). Le stanze possono dire la loro: `volanti()` i bersagli, `arsenale(k)` quali armi ci
+  sono, `pelleArmi()` come sono fatte.
+- `kaoss3d/patina.js`: sporco, colature, umido per terra, sopra i materiali delle stanze del museo. Le quantità per
+  stanza stanno in `ZONE` in cima al file.
+
 ### La piazza: l'atrio del sito 3D, da qui parte tutto
 
 L'atrio è **una piazza all'aperto** di una città marcia (`kaoss3d/piazza.js`): notte, pioggia, un sole nero al posto
