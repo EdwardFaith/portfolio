@@ -945,34 +945,38 @@ alza `pistola.bin?v=`.
   che vive si può uccidere (`bestia()` in `bestie.js`), e dopo un po' torna. Le armi vinte nei giochi restano
   (`localStorage` `kaoss/arsenale`). Le stanze possono dire la loro: `volanti()` i bersagli, `arsenale(k)` quali armi ci
   sono, `pelleArmi()` come sono fatte.
+- Una cosa sola non muore: il bambino ombra del fanciullo. Chi è lungo o alto (la lumaca della reception, i pinguini)
+  ha più bersagli e una vita sola: `parti` in `bestia()`.
+- **Le porte**: chiuse, un clic e si entra, anche da lontano (`porta: true` in `interact`, `ctx.entra(id)`). Sul telefono
+  si tocca la cosa, senza targhette (`tocca()` in `kaoss3d/comandi.js`).
 - `kaoss3d/patina.js`: sporco, colature, umido per terra, sopra i materiali delle stanze del museo. Le quantità per
   stanza stanno in `ZONE` in cima al file.
 
 ### La piazza: l'atrio del sito 3D, da qui parte tutto
 
-L'atrio è **una piazza all'aperto** di una città marcia (`kaoss3d/piazza.js`): notte, pioggia, un sole nero al posto
-del sole. Prima era un hangar: sta in `cestino/hangar-3d/`. Usa lo stesso motore del mondo fuori (`kaoss3d/notte04/`:
-palazzi, luce, strada bagnata col riflesso), con `creaLuce(hi, { orrore: 1 })` (più nero, il rosso resta rosso) e
-`creaCitta(..., { scena })`, che monta una scena a parte con gli attrezzi della città.
+L'atrio è **una piazza all'aperto** di una città finita (`kaoss3d/piazza.js`): notte, pioggia, pietra nera bagnata, muri
+alti senza finestre. Le versioni di prima stanno in `cestino/hangar-3d/` e `cestino/piazza-di-prima/`. Usa lo stesso
+motore del mondo fuori (`kaoss3d/notte04/`: palazzi, luce, strada bagnata col riflesso), con `creaLuce(hi, { orrore: 1 })`
+(più nero, il rosso resta rosso) e `creaCitta(..., { scena })`, che monta una scena a parte con gli attrezzi della città.
 
-- **La buca**: in mezzo la terra si è aperta; in fondo un occhio che ti segue e batte le palpebre.
-- **Il coniglio**: grande come un quartiere, dietro ai palazzi, le mani sui tetti, le ali spezzate. Ti cerca con la testa.
-- **Le porte** I–VI sono «caserme», ognuna con quello che c'è dentro: posate giganti (Chi sono), casse e traliccio
-  (Radio KaOsS), pensilina del cinema (Visual & AI), cupola, cannocchiale e pianeta (Memorie del Cosmo), la facciata
-  tappezzata di opere (Illustrazioni), l'hotel in fondo sotto gli schermi. Le posizioni stanno in `POSTI`.
-- **Il muro degli schermi**: 11 schermi, tutti con lo stesso video e un audio solo (quello grande). Da lontano la neve;
+- **Il cielo** (`piazza/cielo.js`): il disegno del vortice (`opere/grande/14`), con le due mani che tengono il filo e
+  l'omino in mezzo. Tutto porta l'occhio lì: i binari per terra, le due file di manifesti, gli stendardi.
+- **Le luci** sono poche e sfarfallano, ognuna per conto suo (`uTremi` in `notte04/luce.js`).
+- **Le porte** I–VI sono uguali e chiuse: un clic e si entra. Sopra, il numero, il nome e uno stendardo con un pezzo di
+  un disegno (`STENDARDI`). Le posizioni stanno in `POSTI`.
+- **Il muro degli schermi**: tutti con lo stesso video e un audio solo (quello grande). Da lontano la neve;
   a 16 m lo spot dell'occhio di liminal.exe (`spot.js`, un solo `<video>`); quando finisce, YouTube a giro (`VIDEO_MURO`).
 - **La metro**: le scale LIMINAL a sud scendono davvero; accanto la mappa, che si tocca fermata per fermata.
-- **I manifesti** (`piazza/manifesti.js`): sui totem, ognuno porta in un pezzo del sito (sito 2D, museo, liminal.exe,
-  desktop, live, GODKILLER, Lucidus, il fanciullo, Spedizione, i conigli, l'occhio, la spiaggia, montatore.exe, la metro,
-  il mondo fuori). Dentro ci sono le opere vere (`kaoss3d/opere`). Per aggiungerne uno: una riga in `MANIFESTI` e un
-  posto nei totem di `piazza.js`.
-- **Chi ci vive** (`piazza/creature.js`): conigli che si girano a guardarti e scappano a saltelli, incappucciati con la
-  testa di coniglio che svaniscono se ti avvicini, ragni su terra e muri (le otto zampe le piega la scheda video).
-  Le forme le scolpisce `piazza/scolpisci.mjs` (Node, niente Blender) e stanno in `piazza/creature.bin` (845 KB):
-  `node kaoss3d/piazza/scolpisci.mjs <modulo meshoptimizer> [coniglio,abitante,colosso,ragno]`.
-- **Il peso**: ~235 mila triangoli sul telefono, ~500 mila sul computer; ogni specie è un disegno solo e la copia fitta
-  si usa solo per chi ti sta vicino (solo sul computer).
+- **I manifesti** (`piazza/manifesti.js`): in due file ai lati dei binari, ognuno porta in un pezzo del sito. Dentro ci
+  sono le opere vere (`kaoss3d/opere`). Per aggiungerne uno: una riga in `MANIFESTI` e un posto nelle file di `piazza.js`.
+- **Chi ci gira** (`piazza/vita.js` dice dove vanno, `piazza/creature.js` come sono fatti): solo sagome nere — l'uomo con
+  la valigia, la donna, il vecchio col bastone, la cappa vuota. Camminano con anca, ginocchio e caviglia, e il piede a
+  terra non scivola. Se spari si fermano e ti guardano; uccise, si sciolgono in fumo d'inchiostro, e più tardi ne arriva
+  un'altra da lontano. I conigli stanno seduti davanti agli schermi, le lumache col berretto strisciano sui bordi.
+  Le forme le scolpisce `piazza/scolpisci.mjs` (Node, niente Blender) e stanno in `piazza/creature.bin` (930 KB):
+  `node kaoss3d/piazza/scolpisci.mjs <cartella con meshoptimizer> [lumaca,coniglio,…]`.
+- **Il peso**: ~150 mila triangoli per fotogramma sul telefono; ogni specie è un disegno solo e la copia fitta si usa
+  solo per chi ti sta vicino (solo sul computer).
 - `kaoss3d/corridoio.js` (l'atrio ancora prima) resta solo perché la cucina usa `muroCurato`.
 
 ### L'atrio di prima (corridoio.js)
@@ -1146,7 +1150,7 @@ colori dove non c'è trasparenza morbida, foto al massimo a 1920 px. Circa
 - Sui corpi che emergono: «?» al passaggio, «!» al clic.
 - Sopra ogni porta, oltre all'EXIT, un simbolo al neon che dice cosa c'è dietro.
 - Schermi più grandi, con cornice e alone; il ragno grande scende quando ti avvicini; le lampade sfarfallano a raffiche.
-- Lumache rifatte: guscio a spirale logaritmica. La lumaca barista della reception dell'hotel resta dritta dietro al bancone; il guscio è quello classico, pulito: spirale quasi piatta coi giri che si appoggiano, liscio e lucido color caramello, scuro alla sutura, una riga sottile che gira con la spirale, labbro crema; il guscio contiene il corpo (la coda spunta appena dietro) e il collo esce dall'apertura, chiusa dal mantello.
+- Lumache (`kaoss3d/lumache.js`, scolpite da `kaoss3d/lumache/scolpisci.mjs` in `lumache.bin`): guscio e corpo sono **una pelle sola**, il guscio nasce dalla schiena e la carne gli risale attorno. Da lì viene anche la lumaca della reception dell'hotel. Quelle della piazza sono in `piazza/creature.bin`.
 - Atrio: la cornice degli schermi sta dietro al vetro (prima copriva il video).
 - Atrio: gli schermi hanno l'alone rosso (prima era blu, stonava col resto). I due schermi del muro di fondo sono grandi (3,5 × 2 m), occupano la parete ai lati della porta dell'hotel.
 - Atrio: gli schermi hanno l'audio, leggero. Suona solo lo schermo più vicino (tutti passano lo stesso video, due insieme farebbero l'eco) e il volume sale avvicinandosi (`opt.audio` in `kaoss3d/schermi.js`). Gli schermi di Lucidus restano muti.
@@ -1154,7 +1158,6 @@ colori dove non c'è trasparenza morbida, foto al massimo a 1920 px. Circa
 - Le scale della metro hanno una volta a botte piastrellata che scende coi gradini, con costole di ferro e tubi al neon che sfarfallano.
 - Le porte di ritorno delle stanze (hotel, cinema, cucina, cameretta, mostra, scale della metro) dicono «ATRIO» / «torna nell'atrio».
 - Schermi col video (schermi.js): un video non disponibile si salta al prossimo; finché il video non parte lo schermo mostra la neve, non il nero.
-- Lumache: corpo in un pezzo solo (coda, mantello, collo e testa) e guscio a chiocciola con la spira che sporge.
 - liminal.exe: tornando dal sito classico non salta più in fondo. Niente nero né REW in fondo: dopo il crollo si torna in alto. La sezione dei quattro siti in fondo sfuma nel nero e la storia comincia lì, senza vuoto in mezzo.
 - Sito classico: React 18.3.1 è dentro il sito (`sito/vendor/`), non più scaricato da unpkg.com. Se unpkg non risponde, il sito si vede lo stesso.
 - Sito classico: sotto la home, «Lavori». Cinque schede, una per lavoro (Radio KaOsS grande, poi Memorie del Cosmo, Visual & AI, Codice e Illustrazioni). Ogni scheda ha l'immagine in bianco e nero che si colora al passaggio, il numero, il titolo e una riga; toccandola si va alla sezione. Il «lavori ↓» della home porta qui.

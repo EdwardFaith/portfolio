@@ -7,7 +7,7 @@
    ridisegnato piu' volte, sempre piu' largo e piu' rado.
    ========================================================= */
 import * as T from 'three';
-import { pelle } from './corpi.js?v=1';
+import { pelle } from './corpi.js?v=2';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), { sin, cos, min, max, abs, PI, sqrt } = Math, m1 = new T.Matrix4(), m2 = new T.Matrix4(), e1 = new T.Euler(), q1 = new T.Quaternion(), U1 = V(1, 1, 1), v1 = V(), v2 = V(), v3 = V(), v4 = V(), v5 = V();
 const S = [0, 0, 0, 1];

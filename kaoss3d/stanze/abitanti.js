@@ -19,7 +19,7 @@
    danno i passi dal giocatore verso fuori, su una griglia di mezzo metro.
    ========================================================= */
 import * as T from 'three';
-import { creaCriceto, creaGatto } from './animali.js?v=1';
+import { creaCriceto, creaGatto } from './animali.js?v=2';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), { sin, cos, min, max, abs, PI, hypot, atan2, random, floor } = Math, caso = (a, b) => a + random() * (b - a), verso = (a, b, k) => { let d = (b - a) % (2 * PI); if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI; return a + max(-k, min(k, d)); };
 const NX = 59, NZ = 67, N = NX * NZ, CX = i => (i % NX - 29) * .5, CZ = i => (floor(i / NX) - 33) * .5, IND = (x, z) => max(0, min(58, Math.round(x * 2) + 29)) + NX * max(0, min(66, Math.round(z * 2) + 33));
@@ -225,8 +225,8 @@ export function creaAbitanti({ casa, hi, C, E, ev }) {
     /* l'acqua: bagna, rallenta, spinge via; la lama: chi e' davanti */
     acqua(x, y, z, dx, dy, dz, forte, dt) { let presi = 0; for (const q of nem) { if (q.morta || q.finita) continue; o.copy(q.p); if (q.tipo === 'gatto') o.set(0, 2.4, 1.2).applyMatrix4(q.a.g.matrix); else if (q.ent !== 'mosca' && q.p.y < .5) o.y += .4; o.x -= x; o.y -= y; o.z -= z; const l = o.length(); if (l > (forte ? 12 : 8.5) + q.r) continue; o.multiplyScalar(1 / l); if (o.x * dx + o.y * dy + o.z * dz < cos(.16 + min(.9, q.r / max(1, l)))) continue; if (q.p.y < 2 && q.ent !== 'gatto' && !vista(x, z, q.p.x, q.p.z)) continue; presi++; const B = q.e || q.a; B.bagnato = min(1, (B.bagnato || 0) + dt * 4); const k = { blatta: 1.1, pulce: 2, mosca: 1.6, ragno: .8, muro: .9, madre: 1, centopiedi: .8, criceto: .7, gatto: 3.4 }[q.tipo] * (forte ? 3.4 : 1.8); q.spX += dx * dt * (q.a ? 1 : 7); q.spZ += dz * dt * (q.a ? 1 : 7); if (q.stato === 'carica') { q.stato = 'caccia'; q.t = -.3; } if (q.stato === 'muro' && random() < dt * 1.2) giuDalMuro(q); w.copy(q.p); if (random() < .5) E.emetti(o.set(q.p.x, q.p.y + .5, q.p.z), v.set(-dx * .4, .8, -dz * .4), 2, 2, SCHIZZI, 1.4); ferisci(q, w, V(dx, 0, dz), k * dt, true); } return presi; },
     lama(x, y, z, dx, dz, forza) { let n = 0; for (const q of [...nem]) { if (q.morta || q.finita) continue; const c = q.ent === 'centopiedi' ? q.e.catena.reduce((a, b) => (b.x - x) ** 2 + (b.z - z) ** 2 < (a.x - x) ** 2 + (a.z - z) ** 2 ? b : a) : q.p, ux = c.x - x, uz = c.z - z, l = hypot(ux, uz); if (l > 2.0 + q.r || c.y > 4.5) continue; if (l > .6 + q.r && (ux * dx + uz * dz) / l < .45) continue; n++; ferisci(q, o.set(c.x - ux / (l || 1) * q.r * .5, c.y + .4, c.z - uz / (l || 1) * q.r * .5).clone(), V(dx, 0, dz), forza); q.spX += dx * 2.2; q.spZ += dz * 2.2; } return n; },
-    aggiorna(t, dt, x, y, z) {
-      tempo = t; px = x; py = y; pz = z; if ((flussoT -= dt) < 0) { flussoT = .28; flusso(); }
+    aggiorna(t, dt, x, y, z, cam) {
+      if (cam) C.occhio(cam); tempo = t; px = x; py = y; pz = z; if ((flussoT -= dt) < 0) { flussoT = .28; flusso(); }
       if (!fermo) {   // piu' resti, piu' ne arrivano
         dentroDa += dt; const vivi = O.vivi; if ((arrivi -= dt) < 0) { arrivi = max(4.5, 15 - L * .8 - dentroDa * .03) * caso(.7, 1.3); if (vivi < (hi ? 12 : 8) + min(4, L * .3)) nasci(RINFORZI[random() * min(6, 2 + L) | 0]); }
         if (ospite && (ospiteT -= dt) < 0) { nasci(ospite); ev.presenta(ospite); ospite = null; }

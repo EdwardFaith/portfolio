@@ -36,7 +36,7 @@ import { rng, torn } from '../stanza/tex.js';
 import { sblocca, tua } from './arsenale.js?v=1';
 import { effetti } from './guerra.js';
 import { creaCasa, materia } from './stanze/casa.js?v=2';
-import { creaCorpi } from './stanze/corpi.js?v=1';
+import { creaCorpi } from './stanze/corpi.js?v=2';
 import { creaAbitanti } from './stanze/abitanti.js?v=1';
 import { creaPelle, NOMI_CASA } from './stanze/armi-casa.js?v=2';
 import { creaFrasi } from './stanze/frasi.js?v=2';
@@ -374,7 +374,7 @@ export async function buildGioco1(scene, ctx) {
   }
   function avanti() {
     if (!inCasa || passaggio || arm.trap || !aperta) return; passaggio = true; suono('tonfo', .4);
-    battito(() => { const s = nuovaStanza(); piazza(); if (livello >= 5) sblocca('occhio'); if (livello === 6) { G1.armi.add('occhio'); ctx.ovunque && ctx.ovunque.rivedi(); } annuncia(NOMI[s.tipo], 'trova l\'uscita', `stanza ${livello}`, 2300); passaggio = false; });
+    battito(() => { const s = nuovaStanza(); piazza(); if (livello >= 5) setTimeout(() => sblocca('occhio'), 2600); if (livello === 6) { G1.armi.add('occhio'); ctx.ovunque && ctx.ovunque.rivedi(); } annuncia(NOMI[s.tipo], 'trova l\'uscita', `stanza ${livello}`, 2300); passaggio = false; });
   }
   function chiudi() { inCasa = false; casa.visible = false; landa.visible = true; O.pulisci(); togliScatole(); armi(false); togliUscite(); hud.style.display = 'none'; nebbiaCasa(false); ctx.ovunque && ctx.ovunque.rivedi(); segnaConto(); }
   // tornare indietro: dalla tana alle spalle si torna dal fanciullo (il record resta)
@@ -435,7 +435,7 @@ export async function buildGioco1(scene, ctx) {
         if (dopoNo > 0) dopoNo -= dt; const vicino = Math.hypot(camL.x - BX, camL.z - BZ); if (!dialogo && dopoNo <= 0 && vicino < 3.6) parla(); if (dialogo && vicino > 7) chiudiDialogo(); return;
       }
       if (dialogo || dlg.style.display !== 'none') chiudiDialogo();
-      const lx = camL.x - CX, lz = camL.z, S = stanza; invulne = Math.max(0, invulne - dt); S.C.anima(t, dt, { x: lx, y: camL.y, z: lz }); if (!passaggio) O.aggiorna(t, dt, lx, camL.y, lz); else O.aggiorna(t, Math.min(dt, .001), lx, camL.y, lz);
+      const lx = camL.x - CX, lz = camL.z, S = stanza; invulne = Math.max(0, invulne - dt); S.C.anima(t, dt, { x: lx, y: camL.y, z: lz }); if (!passaggio) O.aggiorna(t, dt, lx, camL.y, lz, ctx.camera); else O.aggiorna(t, Math.min(dt, .001), lx, camL.y, lz, ctx.camera);
       // l'uscita: arrivi li' davanti, la tela brucia dal centro. I buchi finti: la tela si strappa, due occhi
       const vicinoA = u => Math.hypot(lx - u.ax, lz - u.az) < 1.9; if (!aperta && !passaggio && vicinoA(percorso.uscita)) apri();
       const brucia = (o, k, giu) => o.tele.forEach((m, i) => { const q = Math.min(1, k * 1.3 - i * .2); m.material.color.setRGB(1.2 + q, .8 - q * .5, .5 - q * .45); m.material.opacity = Math.max(0, 1 - q * q); m.scale.setScalar(1 + Math.max(0, q) * .25); m.position.y -= dt * q * giu; });

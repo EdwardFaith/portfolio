@@ -84,13 +84,14 @@ export function pelle(manto = 0, lungo = 0, freq = 1) {
   m.customProgramCacheKey = () => 'corpi' + manto + '|' + lungo + '|' + freq; return m;
 }
 
-/* un pezzo ripetuto */
+/* un pezzo ripetuto. via: la bestia e' fuori dallo sguardo, i suoi pezzi non si disegnano (si muove lo stesso) */
+let via = false;
 class Pezzo {
   constructor(g, mat, n, dove, ombra = true) { this.g = g; this.s = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.s.setUsage(T.DynamicDrawUsage); g.setAttribute('aS', this.s); const m = this.m = new T.InstancedMesh(g, mat, n); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.count = 0; m.frustumCulled = false; m.castShadow = ombra; m.receiveShadow = true; m.raycast = () => { }; this.n = n; dove.add(m); }
   zero() { this.m.count = 0; }
   /* asse z lungo A→B, y verso su; r = spessore */
-  metti(ax, ay, az, bx, by, bz, ux, uy, uz, r, S) { const i = this.m.count; if (i >= this.n) return; this.m.count++; const M = this.m.instanceMatrix.array, o = i * 16, zx = bx - ax, zy = by - ay, zz = bz - az; let xx = uy * zz - uz * zy, xy = uz * zx - ux * zz, xz = ux * zy - uy * zx; let l = sqrt(xx * xx + xy * xy + xz * xz) || 1e-6; xx /= l; xy /= l; xz /= l; const L = sqrt(zx * zx + zy * zy + zz * zz) || 1e-6; let yx = (zy * xz - zz * xy) / L, yy = (zz * xx - zx * xz) / L, yz = (zx * xy - zy * xx) / L; M[o] = xx * r; M[o + 1] = xy * r; M[o + 2] = xz * r; M[o + 3] = 0; M[o + 4] = yx * r; M[o + 5] = yy * r; M[o + 6] = yz * r; M[o + 7] = 0; M[o + 8] = zx; M[o + 9] = zy; M[o + 10] = zz; M[o + 11] = 0; M[o + 12] = ax; M[o + 13] = ay; M[o + 14] = az; M[o + 15] = 1; this.s.array.set(S, i * 4); }
-  mat(m, S) { const i = this.m.count; if (i >= this.n) return; this.m.count++; m.toArray(this.m.instanceMatrix.array, i * 16); this.s.array.set(S, i * 4); }
+  metti(ax, ay, az, bx, by, bz, ux, uy, uz, r, S) { const i = this.m.count; if (via || i >= this.n) return; this.m.count++; const M = this.m.instanceMatrix.array, o = i * 16, zx = bx - ax, zy = by - ay, zz = bz - az; let xx = uy * zz - uz * zy, xy = uz * zx - ux * zz, xz = ux * zy - uy * zx; let l = sqrt(xx * xx + xy * xy + xz * xz) || 1e-6; xx /= l; xy /= l; xz /= l; const L = sqrt(zx * zx + zy * zy + zz * zz) || 1e-6; let yx = (zy * xz - zz * xy) / L, yy = (zz * xx - zx * xz) / L, yz = (zx * xy - zy * xx) / L; M[o] = xx * r; M[o + 1] = xy * r; M[o + 2] = xz * r; M[o + 3] = 0; M[o + 4] = yx * r; M[o + 5] = yy * r; M[o + 6] = yz * r; M[o + 7] = 0; M[o + 8] = zx; M[o + 9] = zy; M[o + 10] = zz; M[o + 11] = 0; M[o + 12] = ax; M[o + 13] = ay; M[o + 14] = az; M[o + 15] = 1; this.s.array.set(S, i * 4); }
+  mat(m, S) { const i = this.m.count; if (via || i >= this.n) return; this.m.count++; m.toArray(this.m.instanceMatrix.array, i * 16); this.s.array.set(S, i * 4); }
   fine() { this.m.visible = this.m.count > 0; this.m.instanceMatrix.needsUpdate = true; this.s.needsUpdate = true; }
 }
 
@@ -121,7 +122,7 @@ export async function creaCorpi({ hi }) {
   const aliT = new T.CanvasTexture(ali); aliT.colorSpace = T.SRGBColorSpace; const aliM = new T.MeshStandardMaterial({ map: aliT, transparent: true, side: T.DoubleSide, depthWrite: false, roughness: .15, metalness: .3, emissive: 0x20262a });
   P.ala = new Pezzo(new T.PlaneGeometry(1, .5).translate(.5, -.02, 0).rotateX(-PI / 2), aliM, 56, g, false);
 
-  const tutti = [...new Set(Object.values(P))];
+  const tutti = [...new Set(Object.values(P))]; let vede = null; const palla = new T.Sphere();
   const base = e => { U.copy(e.n); F.copy(e.f).addScaledVector(U, -e.f.dot(U)).normalize(); R.crossVectors(U, F); };
   /* due ossa: dove sta il ginocchio */
   function ginocchio(a, c, l1, l2, su, o) { a4.subVectors(c, a); let d = a4.length(); const D = min(d, (l1 + l2) * .999); a4.multiplyScalar(1 / (d || 1)); const x = (l1 * l1 - l2 * l2 + D * D) / (2 * D || 1), h = sqrt(max(0, l1 * l1 - x * x)); a5.copy(su).addScaledVector(a4, -su.dot(a4)).normalize(); o.copy(a).addScaledVector(a4, x).addScaledVector(a5, h); if (d > D) c.copy(a).addScaledVector(a4, D); return o; }
@@ -175,7 +176,12 @@ export async function creaCorpi({ hi }) {
   }
   const O = {
     g, P, Q, FORME, inizia() { for (const p of tutti) p.zero(); }, fine() { for (const p of tutti) p.fine(); },
-    disegna(e, t, dt) { e.tipo === 'mosca' ? mosca(e, t, dt) : e.tipo === 'centopiedi' ? centopiedi(e, t, dt) : zampe(e, t, dt); },
+    /* sul telefono: quello che vede la telecamera, nella misura della casa (sul computer no: la luna fa le ombre anche di chi sta dietro) */
+    occhio(cam) { if (hi) return; vede = vede || new T.Frustum(); g.updateWorldMatrix(true, false); vede.setFromProjectionMatrix(m5.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(g.matrixWorld)); },
+    disegna(e, t, dt) {
+      via = !!vede && e.tipo !== 'centopiedi' && !!e.nate && !vede.intersectsSphere(palla.set(e.p, 1 + 2.4 * e.s));
+      e.tipo === 'mosca' ? mosca(e, t, dt) : e.tipo === 'centopiedi' ? centopiedi(e, t, dt) : zampe(e, t, dt); via = false;
+    },
     filo(a, b) { P.seta.metti(a.x, a.y, a.z, b.x, b.y, b.z, 0, .02, 1, 1, Z0); },
     /* un pezzo che vola via, da dare a chi lancia la carne */
     brandello(n) { const m = new T.Mesh((P[n] || P.rgamba).g, ch); m.raycast = () => { }; return m; },
