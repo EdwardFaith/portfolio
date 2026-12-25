@@ -10,21 +10,19 @@ Un progetto artistico multimediale interattivo che fonde teatro, narrativa noir/
    - La prima pagina è il computer: accensione, login (un click) e la scelta
      fra sito classico (`sito.html`), sito 2D (`museo.html`), sito desktop
      (`desktop/index.html`) e sito 3D (in lavorazione → `radio-kaoss.html`).
-   - Dietro al computer c'è l'inferno (`liminal/inferno.js`), una stanza costruita in Blender
-     (`liminal/stanza3d/`) e fotografata a strati: una cattedrale gotica di server in
-     prospettiva (pilastri e pareti di armadi coi led, archi a sesto acuto, costoloni), in fondo il
-     rosone di fuoco a forma di occhio coi raggi nella polvere; pavimento a scacchi bagnato che
-     riflette il rosone, il canale di latte in mezzo alla navata, le macerie;
-     pellicola (vignetta e grana). La processione è un ciclo infinito e lento: il Cerbero
-     meccanico a tre teste televisori (antenne, flebo di biberon di latte materno) cammina
-     dolente verso sinistra (teste che pendono, una zampa trascinata), esce e rientra da destra;
-     dietro di lui, sempre alla stessa distanza, il carro armato con la tanica-biberon che gocciola,
-     legato con la catena a una lumaca col guscio a spirale vera (`guscioVero()`).
-   - In cima alla scelta c'è lo schermo con l'occhio di codice (`liminal/bocca.js`, in piccolo):
-     l'iride segue il cursore (o il dito; fermo, si guarda intorno da solo). Sul computer la
-     prima schermata è solo l'occhio, grande: un clic in un punto qualsiasi fa scendere alle
-     porte; un clic sull'occhio apre lo spot nella pupilla, e alla fine (anche se lo salti) la
-     pagina si riposiziona sulle porte.
+   - LA PAGINA DELLE SCELTE, in due tempi (`CSS_PORTE` e `scegli()` in `liminal/avvio.js`).
+     Prima schermata, tutta visibile senza scorrere: l'occhio di codice (`liminal/bocca.js`, in piccolo: segue il
+     cursore, un clic apre lo spot nella pupilla), il benvenuto, e i quattro siti in un tasto unico diviso in quattro
+     (`.lm-quattro`, solo il nome: in fila sul computer, due per riga sul telefono). In fondo un filo con una goccia
+     di luce che scende (`.lm-filo`): sotto c'è altro, e se lo tocchi ci si scende. Scendendo, «I quattro siti»
+     (`section.siti`): gli stessi, ognuno con la foto grande (`liminal/siti/`), il nome e una riga. Poi subito la
+     storia, senza vuoto in mezzo. Tutti e otto i tasti sono `.scelta[data-v]` e passano da `cadi()`: dalla foto la
+     foto ti viene addosso, dal nome il corridoio ti corre incontro. `#porte`, la fine dello spot e la freccia per
+     risalire portano in cima; un clic nel vuoto non fa niente.
+   - Il tasto del suono sta nella testata, accanto all'ora; in basso a sinistra compare solo nella storia, dove non
+     copre niente. In cima la sfera rossa del menu non c'è (i quattro siti sono già lì): torna scendendo.
+   - Dietro la pagina c'è l'inferno (`liminal/inferno.js`): se stai fermo quindici secondi la camera si allontana, e la
+     pagina è un monitor in una cattedrale di server. Vedi «L'inferno di liminal.exe» più sotto.
    - L'inchiostro di codice: da dietro lo schermo (non dall'occhio, non è attaccato a niente)
      scendono pochi fili sottili di codice nero, lenti, fino in fondo alla pagina; simboli neri
      con appena un orlo grigio, dietro a tutto (lo schermo li copre, le scritte e le porte ci
@@ -34,11 +32,11 @@ Un progetto artistico multimediale interattivo che fonde teatro, narrativa noir/
    - La musica di sottofondo («Grubbed Host») parte al clic su «Accedi», non dopo l'animazione.
    - Pesa ~30 KB: le pagine pesanti si caricano solo quando si sceglie, una alla volta.
      `index.html?riavvio` rifà l'accensione; nella stessa visita si va dritti alla scelta.
-   - La scelta è una pagina che scorre: in cima le quattro porte; scendendo il
+   - La scelta è una pagina che scorre: in cima i quattro siti; oltre le foto il
      programma si guasta (finestre d'errore che si moltiplicano, scie del
      cursore, «8 porte su 7»), poi la storia in loop, e in fondo la diagnostica,
      il corridoio che si allunga («Chiudi gli occhi, ED.») e il crollo. Risalendo torna calmo.
-   - La storia (`liminal/storia.js`), sotto le otto porte: le bozze 05-09 di EB
+   - La storia (`liminal/storia.js`), sotto i quattro siti: le bozze 05-09 di EB
      ridisegnate coi caratteri, solo immagine (nessuna scritta). 05 il ragno risale
      verso il cielo contro lo scorrimento; 06 la sagoma nera prende un coniglio nel
      tunnel del bosco; 07 il coniglio prende il volo; 08 la tela si tesse e il ragno
@@ -696,19 +694,27 @@ In «Chi sono», nel Codice e nel corridoio ci sono dei tubi catodici, scritti i
 - `museo/cieli.js`: lo sfondo di Memorie del Cosmo (stanza IV): cielo con l'Occhio, città, B-E-P-E, scafo e vetrate sullo spazio, un colore e un segno per ogni memoria (`TEMI`). Le cose che si toccano restano in `museo/cosmo.js`.
 - L'alone, il rilievo e il pavimento bagnato valgono solo per il museo: pianeta, spiaggia e terza porta usano lo stesso `fx.js` ma restano com'erano.
 
-### L'inferno di liminal.exe: stanza pulita, codice negli schermi
-`liminal/inferno.js` disegna la scena, e la stanza si vede pulita, senza lettere. In codice sono solo gli schermi: nei televisori appesi girano i disegni animati (`museo/disegni.webp`, lo stesso atlante del museo), messi tutti su un foglio che `liminal/codice.js` riscrive in lettere sulla scheda video. Ogni casella sceglie la lettera che ha la stessa forma di quello che c'è sotto; dove è liscio scorre il codice vero della pagina. Senza WebGL2 i disegni si vedono senza lettere.
+### L'inferno di liminal.exe: la pagina è un monitor in una cattedrale di server
+`liminal/inferno.js`. È la stessa interfaccia della pagina delle scelte, non un altro sito: il nome, l'ora, il suono e il
+tasto coi quattro siti restano esattamente dove sono (stanno sul «vetro», `.inf-vetro`: copie messe nello stesso identico
+posto), e dietro il mondo si allontana. Quindi si sceglie subito anche da lì. Nel monitor resta solo l'occhio, che va al centro.
+Tutto sta su un asse: il rosone, il monitor, l'insegna NON USCIRE, i quattro siti, «Torna alla pagina».
 
-La camera si allontana da sola quando si sta in cima alla pagina: la prima volta dopo un momento (se intanto si clicca o si scorre, aspetta cinque secondi e poi parte), poi ogni volta che si resta fermi venti secondi. Con Ctrl e - si allontana subito.
-
-La stanza è fatta in Blender, con gli script in `liminal/stanza3d/`; il sito carica solo immagini.
-- `stanza.py`: la navata. Due formati (`largo` per il computer, `alto` per il telefono) e quattro strati: `lontano`, `medio`, `vicino`, e la `lava` che pulsa. Ogni strato si sposta col cursore secondo quanto è vicino.
-- `pezzi.py`: gli oggetti staccati: banco, cornice del monitor, televisore, tubo, figura seduta, passerella.
-- `rifinisci.py`: raggi, alone, tono, e il salvataggio in webp.
-- Pesa 250 KB sul computer e 150 KB sul telefono (se ne carica un formato solo), più i 260 KB dei disegni animati.
-- Per rifarla: `blender -b --factory-startup -P stanza.py -- largo lontano 120 40 <cartella>` (e gli altri strati), `blender -b --factory-startup -P pezzi.py -- tv 320 48 <cartella>` (e gli altri pezzi), poi `python rifinisci.py <cartella>`. Con `blend` al posto dello strato salva `stanza.blend`, da aprire e girare.
-- `nero-rosso.py`: porta i webp dal magenta ai colori di liminal.exe (nero, rosso, osso). Va lanciato una volta sola, dopo `rifinisci.py`.
-- Niente personaggi disegnati piatti sopra la stanza 3D: omini, lumache, Cerbero e carro armato sono in `cestino/inferno-personaggi-2d/`. In `inferno.js` si muove solo la luce (lampadine, lava, braci, nebbia). Se le immagini non arrivano, `inferno.js` disegna anche la stanza, com'era prima.
+- **Si torna** col tasto «Torna alla pagina», cliccando il monitor o il vuoto, con Esc o un altro tasto, con la rotella, o
+  provando a scorrere col dito. Tab e Invio invece scelgono. Scegliendo un sito la camera si tuffa nel monitor (`tuffo()`).
+- **Quando parte**: in cima alla pagina, dopo 15 secondi fermi; poi ogni volta che si resta fermi 20. Con Ctrl e -, o
+  stringendo due dita, subito.
+- **`geometria()`** mette tutto al suo posto, a ogni misura: parte da dove sta il tasto nella pagina, e divide lo spazio che
+  resta fra insegna e monitor. Il rosone ha lo stesso centro del monitor.
+- **La stanza** è fatta in Blender: `liminal/stanza3d/cattedrale.py` (gli attrezzi in `attrezzi.py`), poi `rifinisci.py`.
+  Basta `pip install bpy pillow numpy`: `python cattedrale.py largo-lontano 310 26 <cartella>` e così per ogni pezzo
+  (`largo-cavi`, `alto-lontano`, `alto-cavi`, `altare`, `altare-neon`, `torre`, `cornice`), poi `python rifinisci.py <cartella>`.
+  I numeri in cima a `inferno.js` (`FORMATI`, `ALTARE`, `TORRE`, `CORNICE`) sono gli stessi dello script.
+- **Gli strati** si muovono a velocità diverse quando la camera si allontana, e seguono appena lo sguardo (`piano(k)`). Si
+  muove solo la luce: il rosone respira, il neon ogni tanto cede, la polvere sale. Niente personaggi piatti sopra la stanza.
+- **I quattro televisori** sulle torri ai lati: i disegni animati (`museo/disegni.webp`) riscritti in lettere da `liminal/codice.js`.
+- Colori: nero, rosso, osso. Niente rosa (nel rosso il blu sta sempre sotto il verde).
+- La stanza di prima, col banco, sta in `cestino/inferno-prima-stanza/`.
 
 ### Il pianeta sul telefono, e Gabriele
 - `pianeta/tocco.js`: levetta, disco con l'oggetto in mano, salto, zaino, mappa; si scava e si costruisce toccando il mondo.
@@ -858,10 +864,11 @@ rimescola e si continua.
 
 ### liminal.exe: il corridoio e i quattro siti
 
-Dopo l'accesso c'è **una schermata sola**: l'occhio (si tocca, parte lo spot), la scritta e **quattro grandi tasti**, uno per
-sito, con la foto vera di quel sito (`liminal/siti/*.webp`, 640×800; la lista è `PORTE`, lo stile `CSS_PORTE` in `avvio.js`).
-L'aria fra occhio, scritta e tasti è una misura sola, `--aria` in `.lm-prima`. Toccandone uno ci si vola dentro (`cadi()`).
-Scendendo si arriva alle animazioni della storia. Se nessuno tocca niente per 15 secondi la camera si allontana (`inferno.js`).
+Dopo l'accesso c'è **la pagina delle scelte**: prima i quattro nomi vicini, sotto l'occhio e il benvenuto; scendendo, gli
+stessi quattro siti con la foto vera di ognuno (`liminal/siti/*.webp`, 640×800). La lista è una sola, `PORTE`; lo stile è
+`CSS_PORTE` in `avvio.js`; l'aria fra occhio, scritta e tasto è una misura sola, `--aria` in `.lm-prima`. Toccandone uno ci
+si vola dentro (`cadi()`). Sotto cominciano subito le animazioni della storia. Se nessuno tocca niente per 15 secondi la
+camera si allontana (`inferno.js`).
 
 Dietro c'è **il corridoio coi disegni appesi**, in cui si cammina senza fermarsi: è un filmato di 16 secondi che si richiude
 su se stesso (`liminal/corridoio-largo.mp4` 2 MB, `corridoio-alto.mp4` 1 MB per il telefono in piedi), quindi il dispositivo
@@ -1133,11 +1140,6 @@ Foto, canzoni, video e gif ricompressi con gli **stessi nomi e formati**
 colori dove non c'è trasparenza morbida, foto al massimo a 1920 px. Circa
 −440 MB. Gli originali restano nella storia di git.
 
-### Le porte di liminal.exe («Come vuoi entrare?»)
-Come il menu del sito classico: niente riquadri, quattro righe con il numero rosso, il nome nel font di liminal.exe
-e una riga sottile. Passandoci sopra il nome scivola con la frangia rossa e una sagoma nera dagli occhi
-rossi attraversa la riga. Icone solo in osso e rosso. Lo stile sta in `CSS_PORTE` (`liminal/avvio.js`).
-
 ### Atrio 3D · scale all'ingresso, hotel in fondo
 - Le scale della metro ora sono all'ingresso, alle spalle di chi arriva; in fondo, al centro, la porta V dell'hotel (Codice).
 - Tolte la porta «torna a liminal.exe», il link in alto a sinistra (si esce dal menu), il padrone di casa (resta il trono vuoto), il coniglio in teca e il coniglio alato del reperto 2 (ora un cervello); i trofei sui muri non hanno più le ali.
@@ -1153,7 +1155,7 @@ rossi attraversa la riga. Icone solo in osso e rosso. Lo stile sta in `CSS_PORTE
 - Le porte di ritorno delle stanze (hotel, cinema, cucina, cameretta, mostra, scale della metro) dicono «ATRIO» / «torna nell'atrio».
 - Schermi col video (schermi.js): un video non disponibile si salta al prossimo; finché il video non parte lo schermo mostra la neve, non il nero.
 - Lumache: corpo in un pezzo solo (coda, mantello, collo e testa) e guscio a chiocciola con la spira che sporge.
-- liminal.exe: tornando dal sito classico non salta più in fondo. Niente nero né REW in fondo: dopo il crollo si torna in alto. Fra le porte e la storia c'è una fascia di nero pieno, sfumata sopra e sotto, così la storia arriva dal buio senza stacco.
+- liminal.exe: tornando dal sito classico non salta più in fondo. Niente nero né REW in fondo: dopo il crollo si torna in alto. La sezione dei quattro siti in fondo sfuma nel nero e la storia comincia lì, senza vuoto in mezzo.
 - Sito classico: React 18.3.1 è dentro il sito (`sito/vendor/`), non più scaricato da unpkg.com. Se unpkg non risponde, il sito si vede lo stesso.
 - Sito classico: sotto la home, «Lavori». Cinque schede, una per lavoro (Radio KaOsS grande, poi Memorie del Cosmo, Visual & AI, Codice e Illustrazioni). Ogni scheda ha l'immagine in bianco e nero che si colora al passaggio, il numero, il titolo e una riga; toccandola si va alla sezione. Il «lavori ↓» della home porta qui.
 - Subconscio: «← Torna» riporta alla pagina da cui si è entrati, nel punto in cui si era, e non riavvia più liminal.exe. Il sito classico, prima di entrare, si segna la sezione (#bio o #interattivo). Solo se si arriva da fuori del sito si va a index.html.

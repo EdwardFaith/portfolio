@@ -1,7 +1,7 @@
 # ============================================================
-#  LA RIFINITURA: dai PNG di Blender alle immagini del sito (webp).
-#  Aggiunge i raggi del rosone nella polvere e l'alone delle luci, da'
-#  a tutti gli strati la stessa curva, taglia i bordi e pesa poco.
+#  LA RIFINITURA: dai PNG di cattedrale.py alle immagini del sito (webp).
+#  I raggi del rosone nella polvere, l'alone delle luci, la luce giusta
+#  per ogni pezzo, e pochi KB.
 #  python rifinisci.py <cartella dei png> [cartella di uscita]
 # ============================================================
 import sys, os
@@ -9,12 +9,13 @@ import numpy as np
 from PIL import Image
 
 DA = sys.argv[1]; A = sys.argv[2] if len(sys.argv) > 2 else os.path.dirname(os.path.abspath(__file__))
-FORMATI = {'largo': (9.2, 6.0, 2.9, 4.0), 'alto': (2.8, 2.2, 3.2, 8.7)}   # gli stessi di stanza.py
-QUALITA = {'lontano': 74, 'medio': 72, 'vicino': 70, 'lava': 60}
+FORMATI = {'largo': (3.1, 3.1, 1.02, 1.85), 'alto': (1.35, 1.35, 1.75, 3.25)}   # gli stessi di cattedrale.py
 
 
 def leggi(f): return np.asarray(Image.open(f).convert('RGBA'), np.float32) / 255
-def curva(c): c = np.clip(c, 0, 4); c = c ** 1.12 * 1.16; return np.clip(c / (1 + np.maximum(0, c - .75) * .35), 0, 1)
+def liscio(x, a, b): x = np.clip((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x)
+def curva(c, luce=1.0, nero=.010):   # piu' luce ai chiari, e i neri restano neri
+    c = np.maximum(0, c - nero) * luce; return np.clip(c / (1 + np.maximum(0, c - .72) * .40), 0, 1)
 def sfoca(a, r):
     """sfocatura morbida: tre medie mobili di fila, per righe e per colonne (veloce anche con raggi grandi)"""
     n = max(1, int(round(r)))
@@ -34,24 +35,28 @@ def raggi(luce, cx, cy, quanto=1.0, passi=44):
 
 
 def salva(a, nome, q):
-    im = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('uint8')); f = os.path.join(A, nome + '.webp'); im.save(f, quality=q, method=6, alpha_quality=80); print('%-18s %5d x %-5d %4d KB' % (nome, *im.size, os.path.getsize(f) // 1024)); return im
+    im = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('uint8')); f = os.path.join(A, nome + '.webp'); im.save(f, quality=q, method=6, alpha_quality=80); print('%-14s %5d x %-5d %4d KB' % (nome, *im.size, os.path.getsize(f) // 1024))
+def ce(n): return os.path.exists(os.path.join(DA, n + '.png'))
+def png(n): return leggi(os.path.join(DA, n + '.png'))
+def alone(c, r, soglia=.5): return sfoca(np.clip(c - soglia, 0, 1), r)
 
 
 for fo, (S, D, SU, GI) in FORMATI.items():
-    for st in ('lontano', 'medio', 'vicino', 'lava'):
-        f = os.path.join(DA, fo + '-' + st + '.png')
-        if not os.path.exists(f): continue
-        a = leggi(f); h, w = a.shape[:2]; ppr = w / (S + D); cx, cy = S * ppr, SU * ppr
-        if st == 'lava': c = a[..., :3]; c = c + sfoca(c, ppr * .06) * 1.6 + sfoca(c, ppr * .22) * 1.2; salva(c, fo + '-lava', QUALITA[st]); continue
-        c, al = a[..., :3], a[..., 3:]; g = c * al
-        if st == 'lontano':
-            yy, xx = np.mgrid[0:h, 0:w]; ro = (np.hypot(xx - cx, yy - cy) < ppr * 1.03)[..., None]; vivo = np.clip(c - .16, 0, 1) * ro
-            # la polvere: strisce fini, cosi' i raggi non sono una nuvola
-            an = np.arctan2(yy - cy, xx - cx); st2 = np.clip(.55 + .45 * np.sin(an * 23 + 1.3) * np.sin(an * 9.1 + .4) + .22 * np.sin(an * 61), 0, 1.4)[..., None]
-            c = curva(c); c = 1 - (1 - c) * (1 - np.clip(raggi(vivo, cx, cy, 1.7) * st2 * (1 - ro * .90) * np.array([1.0, .50, .52]), 0, 1)); c = c + sfoca(np.clip(c - .55, 0, 1), ppr * .07) * (.9 - ro * .55) + sfoca(vivo * 1.0, ppr * .55) * (.42 - ro * .34)
-            salva(c, fo + '-lontano', QUALITA[st])
-        else:
-            c = curva(c); lu = np.clip(c - .5, 0, 1) * al; al2 = sfoca(lu, ppr * .035); c = np.where(al > .002, c, 0) + al2 * .8; salva(np.concatenate([np.clip(c, 0, 1), al], 2), fo + '-' + st, QUALITA[st])
-for nome, q in (('banco', 76), ('cornice', 76), ('tv', 76), ('gomito', 72), ('seduto', 74), ('passerella', 72)):
-    f = os.path.join(DA, nome + '.png')
-    if os.path.exists(f): a = leggi(f); salva(np.concatenate([curva(a[..., :3]), a[..., 3:]], 2), nome, q)
+    if ce(fo + '-lontano'):
+        c = png(fo + '-lontano')[..., :3]; h, w = c.shape[:2]; ppr = w / (S + D); cx, cy = S * ppr, SU * ppr; yy, xx = np.mgrid[0:h, 0:w]; d = np.hypot(xx - cx, yy - cy) / ppr
+        ro = (d < 1.0)[..., None]; vivo = np.clip(c - .14, 0, 1) * ro
+        # fuori dal rosone la pietra affonda nel buio, piu' ci si allontana
+        buio = 1 - .62 * liscio(d, 1.0, 2.9)[..., None] * (1 - .55 * liscio((yy - cy) / ppr, .75, 1.3)[..., None])
+        c = curva(c, 1.08) * np.where(ro, 1, buio)
+        an = np.arctan2(yy - cy, xx - cx); strisce = np.clip(.5 + .5 * np.sin(an * 24) * np.sin(an * 9.1 + .4) + .20 * np.sin(an * 61), 0, 1.4)[..., None]   # la polvere: raggi fini, non una nuvola
+        c = 1 - (1 - c) * (1 - np.clip(raggi(vivo, cx, cy, 1.05) * strisce * (1 - ro * .92) * np.array([1.0, .34, .28]), 0, 1))
+        c = c + alone(c, ppr * .06) * .6 + sfoca(vivo, ppr * .20) * np.array([.55, .16, .12])
+        salva(c, fo + '-lontano', 76)
+    if ce(fo + '-cavi'): a = png(fo + '-cavi'); salva(np.concatenate([curva(a[..., :3], 1.9), a[..., 3:]], 2), fo + '-cavi', 70)
+for nome, luce, q in (('altare', 2.0, 76), ('torre', 2.1, 74), ('cornice', 1.5, 80)):
+    if ce(nome):
+        a = png(nome); c, al = curva(a[..., :3], luce), a[..., 3:]
+        if nome == 'altare': k = al.shape[1] / 3.3; c = c * (1 - .55 * liscio(np.abs(np.arange(al.shape[1]) / k - 1.65), 1.0, 1.62)[None, :, None]); al = al * (1 - liscio(np.abs(np.arange(al.shape[1]) / k - 1.65), 1.44, 1.65)[None, :, None])   # ai lati si perde nel nero
+        c = c + alone(c * al, a.shape[1] * .004) * .8; salva(np.concatenate([np.clip(c, 0, 1), al], 2), nome, q)
+if ce('altare-neon'):
+    c = png('altare-neon')[..., :3]; p = c.shape[1] / 3.3; c = curva(c, 1.15, .004) * np.array([1.0, .82, .74]); salva(c + sfoca(c, p * .012) * np.array([.8, .22, .15]) + sfoca(c, p * .06) * np.array([1.0, .22, .15]), 'altare-neon', 72)   # il rosso resta rosso

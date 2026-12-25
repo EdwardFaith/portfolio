@@ -1,6 +1,7 @@
 # ============================================================
 #  GLI ATTREZZI: i materiali, le forme semplici, le luci, il render.
-#  Li usano stanza.py (la navata) e pezzi.py (il banco, i televisori...)
+#  Li usa cattedrale.py. I colori sono quelli di liminal.exe: nero,
+#  rosso, osso. Niente rosa: nel rosso il blu sta sempre sotto il verde.
 # ============================================================
 import bpy, bmesh, math, random, os
 from mathutils import Vector
@@ -35,32 +36,28 @@ def velo(m, da, quanto):
     if quanto <= 0: l.new(da, out.inputs[0]); return
     cam = n.new('ShaderNodeCameraData'); mr = n.new('ShaderNodeMapRange'); lp = n.new('ShaderNodeLightPath'); mu = n.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'
     mr.inputs['From Min'].default_value = 10; mr.inputs['From Max'].default_value = 46; mr.inputs['To Max'].default_value = 0.34 * quanto
-    em = n.new('ShaderNodeEmission'); em.inputs[0].default_value = (0.42, 0.020, 0.085, 1); em.inputs[1].default_value = 0.50; LUCI.append(em.inputs[1])
+    em = n.new('ShaderNodeEmission'); em.inputs[0].default_value = (0.42, 0.020, 0.012, 1); em.inputs[1].default_value = 0.50; LUCI.append(em.inputs[1])
     mx = n.new('ShaderNodeMixShader')
     l.new(cam.outputs['View Distance'], mr.inputs['Value']); l.new(mr.outputs[0], mu.inputs[0]); l.new(lp.outputs['Is Camera Ray'], mu.inputs[1])
     l.new(mu.outputs[0], mx.inputs[0]); l.new(da, mx.inputs[1]); l.new(em.outputs[0], mx.inputs[2]); l.new(mx.outputs[0], out.inputs[0])
 
 
-mat('ferro', (0.030, 0.012, 0.018), 0.42, 0.75, grana=0.25)
-mat('armadio', (0.020, 0.010, 0.014), 0.38, 0.6)
-mat('feritoia', (0.004, 0.002, 0.003), 0.7)
-mat('pietra', (0.075, 0.030, 0.040), 0.72, 0.0, grana=0.7, scala=3.0)
-mat('volta', (0.045, 0.014, 0.022), 0.85, 0.0, grana=0.8, scala=2.0)
-mat('cavo', (0.010, 0.004, 0.006), 0.45, 0.1)
+mat('ferro', (0.030, 0.020, 0.018), 0.42, 0.75, grana=0.25)
+mat('armadio', (0.020, 0.014, 0.013), 0.38, 0.6)
+mat('feritoia', (0.004, 0.003, 0.003), 0.7)
+mat('pietra', (0.080, 0.050, 0.044), 0.72, 0.0, grana=0.7, scala=3.0)
+mat('volta', (0.045, 0.026, 0.022), 0.85, 0.0, grana=0.8, scala=2.0)
+mat('cavo', (0.010, 0.007, 0.006), 0.45, 0.1)
 mat('ruggine', (0.16, 0.045, 0.025), 0.7, 0.4, grana=0.8, scala=9.0)
-mat('maceria', (0.055, 0.022, 0.028), 0.85, 0.0, grana=0.9, scala=5.0)
-mat('ledR', (0, 0, 0), luce=(1.0, 0.06, 0.22), forza=7.0, nebbia=0.3)
-mat('ledC', (0, 0, 0), luce=(0.12, 1.0, 0.70), forza=5.0, nebbia=0.3)
-mat('ledA', (0, 0, 0), luce=(1.0, 0.45, 0.12), forza=6.0, nebbia=0.3)
-mat('filo', (0, 0, 0), luce=(1.0, 0.07, 0.24), forza=1.5, nebbia=0.3)
-mat('neon', (0, 0, 0), luce=(1.0, 0.16, 0.36), forza=9.0, nebbia=0.0)
-mat('neonmorto', (0.10, 0.02, 0.04), 0.3, luce=(1.0, 0.1, 0.3), forza=0.12, nebbia=0.0)
-mat('latte', (0.95, 0.88, 0.80), 0.10, luce=(1.0, 0.70, 0.56), forza=0.16, nebbia=0.4)
-mat('tanica', (0.95, 0.80, 0.70), 0.25, luce=(1.0, 0.50, 0.40), forza=0.50, nebbia=0.4)
-mat('lava', (0, 0, 0), luce=(1.0, 0.10, 0.16), forza=14.0, nebbia=0.0)
+mat('maceria', (0.055, 0.034, 0.030), 0.85, 0.0, grana=0.9, scala=5.0)
+mat('ledR', (0, 0, 0), luce=(1.0, 0.05, 0.03), forza=7.0, nebbia=0.3)
+mat('ledC', (0, 0, 0), luce=(1.0, 0.86, 0.68), forza=3.0, nebbia=0.3)
+mat('filo', (0, 0, 0), luce=(1.0, 0.05, 0.03), forza=1.5, nebbia=0.3)
+mat('neon', (0, 0, 0), luce=(1.0, 0.075, 0.045), forza=5.0, nebbia=0.0)
+mat('neonmorto', (0.16, 0.03, 0.022), 0.25, luce=(1.0, 0.06, 0.04), forza=0.05, nebbia=0.0)
+mat('lava', (0, 0, 0), luce=(1.0, 0.10, 0.05), forza=14.0, nebbia=0.0)
 mat('piombo', (0.008, 0.002, 0.004), 0.55, 0.3, nebbia=0.0)
 
-v = mat('vetro', (0.8, 0.9, 0.9), 0.04, nebbia=0.0); p = v.node_tree.nodes['Principled BSDF']; p.inputs['Transmission Weight'].default_value = 1.0; p.inputs['IOR'].default_value = 1.12
 
 
 # ---------------------------------------------------------------- i pezzi: si accumulano per (strato, materiale)

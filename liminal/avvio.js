@@ -103,7 +103,7 @@
     '#liminal .lm-corr video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.05);transition:transform 1.4s cubic-bezier(.2,.7,.2,1)}#liminal .lm-corr video.corre{transform:scale(1.6)!important;transition:transform 1.1s cubic-bezier(.6,0,.9,.5)}' +
     '#liminal .lm-corr-box{position:absolute;inset:0;z-index:0;pointer-events:none}' +
     '#liminal .lm-corr-box .fermo{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}' +
-    '#liminal .lm-corr-box::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46vh;background:linear-gradient(transparent,#030303)}' +
+    '#liminal .lm-corr-box::after{content:"";position:absolute;left:0;right:0;bottom:0;height:24vh;background:linear-gradient(transparent,#030303)}' +
     '#liminal .marca{position:absolute;left:0;right:0;top:auto;bottom:calc(50% + clamp(40px,8vh,96px));z-index:4;pointer-events:none;font:200 min(13vw,19vh)/1 "Segoe UI",system-ui,sans-serif;letter-spacing:-.045em;color:#fff4e4;text-shadow:.014em 0 rgba(255,24,40,.75),-.014em 0 rgba(120,255,140,.4),0 0 .5em rgba(255,40,24,.5);animation:lmMarca 6.5s infinite;transition:opacity .4s}' +
     '#liminal .marca i{font-style:normal;color:#ff3b2b}' +
     '@keyframes lmMarca{0%,91%,95%,100%{transform:none;clip-path:none;opacity:1}92%{transform:translateX(-.05em) skewX(-9deg);clip-path:inset(0 0 48% 0)}93%{transform:translateX(.06em);clip-path:inset(38% 0 12% 0)}94%{transform:none;clip-path:none;opacity:.35}}' +
@@ -167,54 +167,90 @@
      lascia la scia, il titolo della scheda che «non risponde».
      Risalendo torna tutto a posto. Le porte vere funzionano sempre.
      ============================================================ */
-  /* I QUATTRO SITI: quattro grandi tasti davanti al corridoio, ognuno con la foto vera del suo sito (liminal/siti/).
-     Sul telefono due per riga. Sopra, l'occhio; scendendo, la storia. Passandoci sopra il tasto si accende e gli altri si spengono */
-  /* LA GRIGLIA: quattro colonne uguali e un margine solo (--m) per tutto. Testata, poi l'occhio (colonne 1-2) accanto
-     alla lettera (3-4), poi i quattro siti, ognuno nella sua colonna. Tutto sta in una schermata */
+  /* LA PAGINA DELLE SCELTE, in due tempi:
+     1. la prima schermata, tutta su un asse solo: l'occhio, il benvenuto, e i quattro siti in un tasto unico diviso in
+        quattro (solo il nome). In fondo un filo che scende, con una goccia di luce: sotto c'e' altro.
+     2. scendendo, «I quattro siti»: gli stessi, ognuno con la foto vera (liminal/siti/), il nome e una riga.
+     Il corridoio coi disegni sta dietro la prima; in mezzo e' buio, cosi' si legge, e ai lati i quadri si vedono */
   var CSS_PORTE = '' +
-    '#liminal .lm-prima{--m:clamp(28px,4.2vw,88px);--g:clamp(14px,1.5vw,28px);position:relative;z-index:2;box-sizing:border-box;width:100%;max-width:1840px;margin:0 auto;padding:clamp(18px,3.4vh,40px) var(--m) clamp(26px,5vh,56px);' +
-    'display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr) auto;column-gap:var(--g);min-height:100vh;min-height:100svh;text-align:left}' +
-    /* il corridoio resta dietro, ma le parole stanno sul buio */
-    '#liminal section.entra .lm-prima::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);pointer-events:none;background:linear-gradient(rgba(5,1,1,.74),rgba(5,1,1,.34) 16% 24%,rgba(5,1,1,.62) 44%,rgba(5,1,1,.84) 78%,rgba(3,1,1,.96)),radial-gradient(60% 46% at 76% 32%,rgba(5,1,1,.62),transparent)}' +
-    '#liminal .lm-testata{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;color:#fff4e4}' +
-    '#liminal .lm-nome{font:200 clamp(30px,2.7vw,48px)/1 "Segoe UI",system-ui,sans-serif;letter-spacing:-.04em;text-shadow:.02em 0 rgba(255,24,40,.7),-.02em 0 rgba(120,255,140,.3)}#liminal .lm-nome i{font-style:normal;color:#ff3b2b}' +
-    '#liminal .lm-testata .orolo{font:300 clamp(15px,1.15vw,20px)/1 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#d9cbbb}' +
-    /* l'occhio nasce con un bordo vuoto attorno: si sposta, cosi' la mandorla parte dal margine come tutto il resto */
-    '#liminal .lm-cima{grid-column:1/3;align-self:center;display:block;position:relative;min-width:0}' +
-    '#liminal .lm-cima .lm-schermo,#liminal .lm-cima .lm-posto{--w:min(62vh,50vw,860px);width:var(--w);max-width:none;margin:calc(var(--w)*-.17) 0 calc(var(--w)*-.17) calc(var(--w)*-.13)}' +
-    '#liminal .descr{grid-column:3/5;align-self:center;position:relative;min-width:0;font:400 clamp(16px,1.42vw,25px)/1.55 "Segoe UI",system-ui,sans-serif;color:#fbf1e5;text-shadow:0 0 14px #000,0 1px 3px #000}' +
-    '#liminal .descr p{margin:0;max-width:34em;text-wrap:pretty}#liminal .descr .firma{margin-top:.9em;color:#ff7463}' +
-    '#liminal .lm-porte{grid-column:1/-1;position:relative;z-index:2;width:auto;padding:0;display:block}' +
-    '#liminal .lm-porte .scelte{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--g);width:auto;perspective:1400px}' +
-    '#liminal .lm-porte .scelta{--l:255,70,50;position:relative;display:flex;flex-direction:column;align-items:stretch;gap:0;height:clamp(230px,48vh,620px);height:clamp(230px,48svh,620px);padding:0;background:#0a0606;border:0;border-radius:4px;overflow:hidden;backdrop-filter:none;-webkit-backdrop-filter:none;text-align:left;cursor:pointer;' +
-    'box-shadow:0 0 0 1px rgba(255,236,215,.22),0 26px 60px rgba(0,0,0,.8);transition:transform .45s cubic-bezier(.2,.85,.2,1),box-shadow .35s,filter .35s;animation:lmArriva .8s cubic-bezier(.15,.8,.2,1) backwards}' +
-    '#liminal .lm-porte .scelta:nth-child(2){animation-delay:.07s}#liminal .lm-porte .scelta:nth-child(3){animation-delay:.14s}#liminal .lm-porte .scelta:nth-child(4){animation-delay:.21s}' +
-    '@keyframes lmArriva{from{opacity:0;transform:translateY(40px)}}' +
+    /* in cima i quattro siti sono gia' li': la sfera del menu (menu-rosso.js), che sta sopra al tasto del suono, si vede solo scendendo */
+    'body:has(#liminal.in-cima) .mr-sfera{display:none!important}' +
+    /* e il bottoncino dello schermo intero (schermo-intero.js) qui non serve: lo apre gia' qualunque tocco, e copriva il nome */
+    'body:has(#liminal.scorre) #eb-fs{display:none!important}' +
+    '#liminal .lm-prima{--m:clamp(28px,4.2vw,88px);--aria:clamp(20px,4.1vh,46px);position:relative;z-index:2;box-sizing:border-box;width:100%;height:100vh;height:100svh;min-height:430px;margin:0 auto;padding:clamp(18px,3.4vh,40px) var(--m) 0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto clamp(58px,13vh,136px);justify-items:center;text-align:center}' +
+    '#liminal section.entra .lm-prima::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:calc(1 - .55*var(--z,0));background:radial-gradient(58% 62% at 50% 58%,rgba(5,1,1,.90),rgba(5,1,1,.74) 46%,rgba(5,1,1,.18) 100%),linear-gradient(rgba(5,1,1,.72),rgba(5,1,1,.10) 22%,rgba(5,1,1,.10) 60%,rgba(3,3,3,1))}' +
+    '#liminal .lm-testata{justify-self:stretch;display:flex;align-items:center;gap:18px;min-height:34px;color:#fff4e4}' +
+    '#liminal .lm-nome{flex:1;text-align:left;font:200 clamp(30px,2.7vw,48px)/1 "Segoe UI",system-ui,sans-serif;letter-spacing:-.04em;text-shadow:.02em 0 rgba(255,24,40,.7),-.02em 0 rgba(120,255,140,.3)}#liminal .lm-nome i{font-style:normal;color:#ff3b2b}' +
+    '#liminal .lm-testata .orolo{font:300 clamp(15px,1.15vw,20px)/1 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#e3d6c7}' +
+    '#liminal .lm-suono-posto{flex:none;width:34px;height:34px}' +
+    /* l'occhio nasce con un bordo vuoto attorno: i margini negativi lo tolgono, cosi' lo spazio che si vede e' quello vero.
+       Quel bordo pero' c'e' ancora, e prende i tocchi: testata, lettera e tasti gli stanno sopra */
+    '#liminal .lm-prima>.lm-testata,#liminal .lm-prima>.descr,#liminal .lm-prima>.lm-quattro,#liminal .lm-prima>.lm-filo{position:relative;z-index:2}' +
+    '#liminal .lm-cima{align-self:end;display:block;position:relative;min-width:0}' +
+    '#liminal .lm-cima .lm-schermo,#liminal .lm-cima .lm-posto{--w:min(92vh,64vw,1080px);width:var(--w);max-width:none;margin:calc(var(--w)*-.18) auto calc(var(--w)*-.165)}' +
+    '#liminal .descr{position:relative;margin:var(--aria) 0 0;max-width:min(47em,100%);font:400 clamp(16.5px,1.4vw,25px)/1.52 "Segoe UI",system-ui,sans-serif;color:#fdf4e9;text-shadow:0 0 14px #000,0 1px 3px #000}' +
+    '#liminal .descr p{margin:0;text-wrap:balance}#liminal .descr .firma{margin-top:.62em;color:#ff7463}' +
+    /* il tasto unico: quattro nomi, tre fili in mezzo. Lo usa anche l'inferno (.inf-barra) */
+    '#liminal .lm-quattro{box-sizing:border-box;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(1060px,100%);margin-top:var(--aria);background:rgba(8,3,3,.82);border:1px solid rgba(255,232,210,.34);border-radius:5px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.7)}' +
+    '#liminal .lm-quattro .scelta{display:block;position:relative;min-width:0;min-height:clamp(58px,8.6vh,88px);padding:0 10px;background:none;border:0;border-left:1px solid rgba(255,232,210,.22);border-radius:0;overflow:hidden;backdrop-filter:none;-webkit-backdrop-filter:none;color:#fff8ee;font:300 clamp(19px,1.62vw,29px)/1 "Segoe UI",system-ui,sans-serif;letter-spacing:-.012em;text-align:center;white-space:nowrap;cursor:pointer;transition:color .2s}' +
+    '#liminal .lm-quattro .scelta:first-child{border-left-color:transparent}' +
+    /* il rosso sale da sotto, come se il tasto si riempisse */
+    '#liminal .lm-quattro .scelta::after{content:"";position:absolute;inset:0;top:0;height:auto;z-index:-1;opacity:1;background:#c4211c;transform:scaleY(0);transform-origin:50% 100%;transition:transform .32s cubic-bezier(.2,.85,.2,1);animation:none!important}' +
+    '#liminal .lm-quattro .scelta{z-index:0}#liminal .lm-quattro .scelta:hover,#liminal .lm-quattro .scelta:focus-visible{background:none;outline:none;animation:none}' +
+    '#liminal .lm-quattro .scelta:hover::after,#liminal .lm-quattro .scelta:focus-visible::after{transform:none}#liminal .lm-quattro .scelta:active::after{background:#8f1410}' +
+    '#liminal .lm-quattro .scelta:focus-visible{box-shadow:inset 0 0 0 2px #fff4e4}' +
+    /* il filo: una goccia di luce che scende. Si tocca, e si scende con lei */
+    '#liminal .lm-filo{align-self:stretch;position:relative;width:72px;padding:0;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
+    '#liminal .lm-filo::before{content:"";position:absolute;left:50%;top:22%;bottom:0;width:1px;background:linear-gradient(rgba(255,232,210,0),rgba(255,232,210,.55))}' +
+    '#liminal .lm-filo::after{content:"";position:absolute;left:50%;top:22%;width:5px;height:16px;margin-left:-2px;border-radius:3px;background:#ff4a38;box-shadow:0 0 12px 2px rgba(255,59,43,.75);animation:lmGoccia 2.8s cubic-bezier(.6,0,.8,.6) infinite}' +
+    '@keyframes lmGoccia{0%{top:22%;opacity:0;transform:scaleY(.4)}18%{opacity:1;transform:none}85%{opacity:1}100%{top:calc(100% - 10px);opacity:0;transform:scaleY(1.5)}}' +
+    '#liminal .lm-filo:hover::before,#liminal .lm-filo:focus-visible::before{background:linear-gradient(rgba(255,59,43,.2),#ff4a38)}#liminal .lm-filo:focus-visible{outline:1px dashed rgba(255,116,99,.8);outline-offset:-6px}' +
+    /* si entra in scena: l'occhio, la lettera, il tasto che si apre dal centro, i nomi, il filo */
+    '#liminal .lm-prima.nasce .descr p{animation:lmSale .9s .25s cubic-bezier(.15,.8,.2,1) backwards}#liminal .lm-prima.nasce .descr .firma{animation-delay:.42s}' +
+    '#liminal .lm-prima.nasce .lm-quattro{animation:lmApre .85s .5s cubic-bezier(.2,.8,.15,1) backwards}' +
+    '#liminal .lm-prima.nasce .lm-quattro .scelta{animation:lmSale .6s .85s cubic-bezier(.15,.8,.2,1) backwards}#liminal .lm-prima.nasce .lm-quattro .scelta:nth-child(2){animation-delay:.92s}#liminal .lm-prima.nasce .lm-quattro .scelta:nth-child(3){animation-delay:.99s}#liminal .lm-prima.nasce .lm-quattro .scelta:nth-child(4){animation-delay:1.06s}' +
+    '#liminal .lm-prima.nasce .lm-filo{animation:lmFilo 1s 1.3s ease-out backwards}' +
+    '@keyframes lmSale{from{opacity:0;transform:translateY(18px)}}@keyframes lmApre{from{clip-path:inset(0 50%);opacity:0}30%{opacity:1}to{clip-path:inset(0 0)}}@keyframes lmFilo{from{clip-path:inset(0 0 100%)}to{clip-path:inset(0 0 0)}}' +
+    /* si sceglie dal tasto: le parole si aprono e il corridoio ti corre incontro */
+    '#liminal .lm-prima.via>*{transition:opacity .34s,transform .7s cubic-bezier(.6,0,.9,.5);opacity:0;transform:scale(1.25)}#liminal .lm-prima.via::before{opacity:.35;transition:opacity .5s}' +
+    /* ---- 2 · i quattro siti con le foto ---- */
+    '#liminal section.siti{--m:clamp(28px,4.2vw,88px);--g:clamp(14px,1.5vw,28px);z-index:2;display:block;box-sizing:border-box;min-height:100vh;min-height:100svh;padding:clamp(54px,10vh,120px) var(--m) clamp(70px,16vh,190px);background:linear-gradient(#030303,#030303 calc(100% - 26vh),rgba(3,3,3,0));text-align:left}' +
+    '#liminal .siti h2{max-width:1840px;margin:0 auto clamp(20px,4vh,44px);font:200 clamp(36px,4.3vw,84px)/1 "Segoe UI",system-ui,sans-serif;letter-spacing:-.04em;color:#fff4e4}' +
+    '#liminal .lm-porte{position:relative;z-index:2;max-width:1840px;margin:0 auto;padding:0;display:block}' +
+    '#liminal .lm-porte .scelte{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--g);width:auto}' +
+    '#liminal .lm-porte .scelta{--l:255,70,50;position:relative;display:block;padding:0;background:none;border:0;border-radius:0;overflow:visible;backdrop-filter:none;-webkit-backdrop-filter:none;text-align:left;cursor:pointer}' +
     '#liminal .lm-porte .scelta::after{display:none}' +
     '#liminal .lm-porte .scelta[data-v=desktop]{--l:110,190,255}#liminal .lm-porte .scelta[data-v=classico]{--l:255,232,205}' +
-    '#liminal .lm-porte .foto{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background:#0a0707}' +
-    '#liminal .lm-porte .foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block;transition:transform 1.1s cubic-bezier(.2,.8,.2,1)}' +
-    /* il nome sta sotto la foto, sul suo fondo: non ci si legge piu' sopra un disegno */
-    '#liminal .lm-porte .scelta .nm{position:relative;flex:none;display:block;padding:clamp(12px,1.1vw,20px) clamp(14px,1.2vw,22px) clamp(14px,1.3vw,22px);background:#0a0606;border-top:3px solid rgba(var(--l),.9);font-size:inherit}' +
-    '#liminal .lm-porte .scelta b{display:block;font:300 clamp(21px,1.95vw,36px)/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:-.02em;color:#fff8ee}' +
-    '#liminal .lm-porte .scelta .nm span{display:block;margin-top:5px;font:clamp(13px,1vw,17px)/1.4 "Segoe UI",system-ui,sans-serif;letter-spacing:0;color:#cfc0b1}' +
-    '#liminal .lm-porte .scelta:hover,#liminal .lm-porte .scelta:focus-visible{z-index:3;background:#0a0606;outline:none;animation:none;transform:translateY(-8px);box-shadow:0 0 0 2px rgb(var(--l)),0 0 80px rgba(var(--l),.35),0 30px 70px rgba(0,0,0,.9)}' +
-    '#liminal .lm-porte .scelta:hover img,#liminal .lm-porte .scelta:focus-visible img{transform:scale(1.06)}' +
-    '#liminal .lm-porte .scelte:hover .scelta:not(:hover){filter:brightness(.6)}' +
-    '#liminal .lm-porte .scelta .luce{display:none}' +
-    /* si entra: il tasto ti viene addosso */
-    '#liminal section.entra .lm-porte{transform-origin:var(--px,50%) var(--py,50%)}' +
-    '#liminal section.entra .lm-porte.cade{transform:scale(7);transition:transform .8s cubic-bezier(.7,0,.9,.4)}' +
-    '#liminal .lm-porte.cade .nm,#liminal .lm-porte.cade .scelta:not(.presa){opacity:0;transition:opacity .25s}#liminal .lm-porte .scelta.presa{animation:none}' +
-    /* in piedi (telefono, tablet): una colonna; l'occhio al centro, la lettera, i siti due per riga */
-    '@media (max-width:900px) and (orientation:portrait),(max-width:599px){#liminal .lm-prima{--m:clamp(18px,5vw,48px);--g:clamp(10px,2.8vw,20px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto 1fr;row-gap:clamp(12px,2.2vh,26px);padding-top:calc(max(16px,2vh) + env(safe-area-inset-top,0px));padding-bottom:calc(58px + env(safe-area-inset-bottom,0px))}' +
-    '#liminal .lm-cima,#liminal .descr,#liminal .lm-porte{grid-column:1}#liminal .lm-cima .lm-schermo,#liminal .lm-cima .lm-posto{--w:min(94vw,46vh);margin:calc(var(--w)*-.19) auto calc(var(--w)*-.19)}' +
-    '#liminal .descr{font-size:clamp(15px,3.95vw,24px);line-height:1.46}#liminal .descr .firma{margin-top:.5em}' +
-    '#liminal .lm-porte{display:grid}#liminal .lm-porte .scelte{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr}#liminal .lm-porte .scelta{flex-direction:column;height:auto;min-height:clamp(164px,24svh,360px)}' +
-    '#liminal .lm-porte .scelta .nm{padding:9px 12px 11px}#liminal .lm-porte .scelta b{font-size:clamp(19px,5.2vw,32px)}#liminal .lm-porte .scelta .nm span{font-size:clamp(12.5px,3.25vw,18px);line-height:1.32;margin-top:2px}}' +
-    /* il telefono sdraiato */
-    '@media (min-width:600px) and (max-height:560px){#liminal .lm-prima{--m:max(22px,env(safe-area-inset-left,0px));--g:10px;padding-top:12px;padding-bottom:14px}#liminal .descr{font-size:14px;line-height:1.42}#liminal .descr .firma{margin-top:.3em}#liminal .lm-nome{font-size:24px}#liminal .lm-porte .scelta{height:44svh}#liminal .lm-porte .scelta b{font-size:18px}#liminal .lm-porte .scelta .nm{padding:7px 10px 9px}#liminal .lm-porte .scelta .nm span{display:none}}' +
-    '@media (prefers-reduced-motion:reduce){#liminal .lm-porte .scelta,#liminal .lm-porte .scelta img{transition:none;animation:none}}';
+    '#liminal .lm-porte .foto{position:relative;display:block;aspect-ratio:4/5;max-height:62vh;max-height:62svh;width:100%;overflow:hidden;border-radius:4px;background:#0a0707;box-shadow:0 0 0 1px rgba(255,236,215,.2);transition:box-shadow .35s}' +
+    '#liminal .lm-porte .foto img{position:absolute;left:0;top:-4%;width:100%;height:108%;object-fit:cover;object-position:50% 34%;display:block;transform:translateY(var(--py2,0)) scale(var(--z,1.02));transition:scale .9s cubic-bezier(.2,.8,.2,1),filter .4s}' +
+    '#liminal .lm-porte .scelta[data-v=classico] img{height:131%}#liminal .lm-porte .scelta[data-v=gioco] img{object-position:50% 78%}#liminal .lm-porte .scelta[data-v=desktop] img{object-position:0% 60%}' +
+    /* il nome sta sotto la foto, sul nero: non ci si legge sopra un disegno */
+    '#liminal .lm-porte .scelta .nm{position:relative;display:block;padding:clamp(14px,1.3vw,24px) 0 0;font-size:inherit}' +
+    '#liminal .lm-porte .scelta .nm::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:rgb(var(--l));transform:scaleX(0);transform-origin:0 50%;transition:transform .5s cubic-bezier(.2,.8,.2,1)}' +
+    '#liminal .lm-porte .scelta b{display:block;font:300 clamp(24px,2.1vw,40px)/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:-.025em;color:#fff8ee}' +
+    '#liminal .lm-porte .scelta .nm span{display:block;margin-top:6px;font:clamp(15px,1.08vw,19px)/1.42 "Segoe UI",system-ui,sans-serif;letter-spacing:0;color:#cfc0b1}' +
+    '#liminal .lm-porte .scelta:hover,#liminal .lm-porte .scelta:focus-visible{background:none;outline:none;animation:none}' +
+    '#liminal .lm-porte .scelta:hover .foto,#liminal .lm-porte .scelta:focus-visible .foto{box-shadow:0 0 0 2px rgb(var(--l)),0 24px 80px rgba(var(--l),.22)}' +
+    '#liminal .lm-porte .scelta:hover img,#liminal .lm-porte .scelta:focus-visible img{scale:1.06}#liminal .lm-porte .scelta:hover .nm::before,#liminal .lm-porte .scelta:focus-visible .nm::before{transform:none}' +
+    '#liminal .lm-porte .scelte:hover .scelta:not(:hover) img{filter:brightness(.55)}' +
+    /* arrivano mentre scendi: la foto si scopre dal basso */
+    '#liminal .siti.aspetta .foto{clip-path:inset(100% 0 0)}#liminal .siti.aspetta .nm,#liminal .siti.aspetta h2{opacity:0;transform:translateY(22px)}' +
+    '#liminal .siti .foto{clip-path:inset(0);transition:clip-path 1s cubic-bezier(.2,.8,.15,1),box-shadow .35s}#liminal .siti .nm,#liminal .siti h2{transition:opacity .7s .2s,transform .8s .2s cubic-bezier(.15,.8,.2,1)}' +
+    '#liminal .siti .scelta:nth-child(2) .foto,#liminal .siti .scelta:nth-child(2) .nm{transition-delay:.1s}#liminal .siti .scelta:nth-child(3) .foto,#liminal .siti .scelta:nth-child(3) .nm{transition-delay:.2s}#liminal .siti .scelta:nth-child(4) .foto,#liminal .siti .scelta:nth-child(4) .nm{transition-delay:.3s}#liminal .siti .scelta.vista .foto,#liminal .siti .scelta.vista .nm{transition-delay:0s}' +
+    /* si entra: la foto ti viene addosso */
+    '#liminal .lm-porte{transform-origin:var(--px,50%) var(--py,50%)}#liminal .lm-porte.cade{transform:scale(7);transition:transform .8s cubic-bezier(.7,0,.9,.4)}' +
+    '#liminal .lm-porte.cade .nm,#liminal .lm-porte.cade .scelta:not(.presa){opacity:0;transition:opacity .25s}' +
+    /* in piedi (telefono, tablet): due nomi per riga; le foto una sotto l'altra, grandi (due per riga sul tablet) */
+    '@media (max-width:900px) and (orientation:portrait),(max-width:599px){#liminal .lm-prima{--m:clamp(18px,5vw,56px);--aria:clamp(16px,3.1vh,40px);padding-top:calc(max(14px,1.8vh) + env(safe-area-inset-top,0px));grid-template-rows:auto minmax(0,1fr) auto auto clamp(54px,12.5vh,150px)}' +
+    '#liminal .lm-testata{gap:12px}#liminal .lm-cima .lm-schermo,#liminal .lm-cima .lm-posto{--w:min(112vw,58vh)}' +
+    '#liminal .descr{font-size:clamp(15.5px,4.25vw,26px);line-height:1.46}' +
+    '#liminal .lm-quattro{grid-template-columns:repeat(2,minmax(0,1fr))}#liminal .lm-quattro .scelta{min-height:clamp(56px,8.4vh,96px);font-size:clamp(19px,5.3vw,34px)}#liminal .lm-quattro .scelta:nth-child(odd){border-left-color:transparent}#liminal .lm-quattro .scelta:nth-child(n+3){border-top:1px solid rgba(255,232,210,.22)}' +
+    '#liminal section.siti{--m:clamp(18px,5vw,56px);--g:clamp(30px,5.4vh,52px);padding-top:clamp(40px,7vh,90px)}#liminal .lm-porte .scelte{grid-template-columns:minmax(0,1fr)}#liminal .lm-porte .foto{aspect-ratio:1/.94;max-height:none}#liminal .lm-porte .scelta b{font-size:clamp(27px,7.6vw,44px)}#liminal .lm-porte .scelta .nm span{font-size:clamp(16px,4.2vw,22px)}}' +
+    '@media (min-width:600px) and (max-width:900px) and (orientation:portrait){#liminal .lm-porte .scelte{grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 26px}}' +
+    /* il telefono sdraiato: l'occhio accanto alla lettera, il tasto sotto */
+    '@media (min-width:600px) and (max-height:560px){#liminal .lm-prima{--m:max(24px,env(safe-area-inset-left,0px));--aria:14px;min-height:300px;padding-top:12px;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);grid-template-rows:auto minmax(0,1fr) auto 46px;column-gap:24px;align-items:center}#liminal .lm-testata,#liminal .lm-quattro,#liminal .lm-filo{grid-column:1/-1}#liminal .lm-cima{align-self:center}#liminal .lm-cima .lm-schermo,#liminal .lm-cima .lm-posto{--w:min(48vw,96vh)}' +
+    '#liminal .descr{margin:0;font-size:15px;line-height:1.42;text-align:left}#liminal .descr p{text-wrap:pretty}#liminal .lm-nome{font-size:26px}#liminal .lm-quattro .scelta{min-height:52px;font-size:19px}#liminal section.siti{padding-top:22px}#liminal .siti h2{font-size:30px;margin-bottom:14px}#liminal .lm-porte .foto{max-height:none;aspect-ratio:1/1.08}#liminal .lm-porte .scelta .nm{padding-top:10px}#liminal .lm-porte .scelta b{font-size:20px}#liminal .lm-porte .scelta .nm span{font-size:14px}}' +
+    '@media (prefers-reduced-motion:reduce){#liminal .lm-prima *,#liminal .siti *{transition:none!important;animation:none!important}#liminal .lm-filo::after{top:60%}}';
   var CSS2 = '' +
     '#liminal.scorre{display:block;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;text-align:center}' +
     '#liminal.scorre::-webkit-scrollbar{display:none}' +
@@ -264,8 +300,8 @@
     '#liminal section.st{display:block;height:340vh;min-height:0;padding:0;gap:0}#liminal section.st.tr{height:230vh}#liminal section.st[data-n="10"]{height:620vh}#liminal section.st.nuova{height:240vh}' +
     /* il crollo */
     '#liminal section.diag{display:block;height:220vh;min-height:0;padding:0}' +
-    '#liminal section.buio{display:block;height:34vh;min-height:0;padding:0;pointer-events:none;background:linear-gradient(to bottom,rgba(0,0,0,0) 0,rgba(0,0,0,.85) 14%,#000 26%,#000 62%,rgba(0,0,0,.9) 74%,rgba(0,0,0,.55) 86%,rgba(0,0,0,0) 100%)}' +
-    '@media (max-width:600px){#liminal section.buio{height:30vh}}' +
+    // la storia comincia sotto la coda dei quattro siti, che sfuma
+    '#liminal section.siti+section.st{margin-top:-26vh}' +
     '#liminal .diag-in{position:sticky;top:0;height:100vh;height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:48px 22px;box-sizing:border-box}' +
     '#liminal .bloccato{position:sticky;top:30vh;width:min(480px,92vw);background:#0d0d0f;border:1px solid #3a3a40;box-shadow:0 30px 80px rgba(0,0,0,.8),0 0 0 1px #000;text-align:left;font-size:13px}' +
     '#liminal .bloccato .bt{display:flex;justify-content:space-between;align-items:center;background:#1b1b20;padding:7px 10px;font-size:12px;color:#cfcac2}' +
@@ -297,10 +333,10 @@
     '#liminal .crollo b{position:relative;font:700 clamp(20px,4vw,40px) Consolas,monospace;color:#ff3b2b;letter-spacing:.06em;text-shadow:4px 0 rgba(255,0,40,.8),-4px 0 rgba(200,190,184,.7)}' +
     '#liminal .crollo-frase{position:relative;font:300 clamp(16px,2.4vw,24px) "Segoe UI",system-ui,sans-serif;color:#f1ece4;letter-spacing:.04em}' +
     '#liminal .crollo pre{position:relative;margin:0;font:11px/1.4 Consolas,monospace;color:#7d8590;text-align:left;max-width:92vw;overflow:hidden;white-space:pre-wrap;word-break:break-all;max-height:40vh}' +
-    '#liminal .lm-risali{position:fixed;right:16px;bottom:16px;z-index:44;display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;background:none;border:0;cursor:pointer;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .35s,transform .35s,filter .2s;filter:drop-shadow(0 0 6px rgba(0,0,0,.9))}' +
+    '#liminal .lm-risali{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:44;display:flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;color:#f1ece4;background:rgba(8,3,3,.6);border:1px solid rgba(255,232,210,.5);border-radius:50%;cursor:pointer;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .35s,transform .35s,filter .2s;filter:drop-shadow(0 0 6px rgba(0,0,0,.9))}' +
     '#liminal .lm-risali.on{opacity:1;transform:none;pointer-events:auto}' +
     '#liminal .lm-risali:hover,#liminal .lm-risali:focus-visible{outline:none;transform:translateY(-4px);filter:drop-shadow(0 0 10px rgba(196,33,28,.8))}' +
-    '#liminal .lm-risali svg{width:22px;height:22px;display:block}' +
+    '#liminal .lm-risali svg{width:28px;height:28px;display:block}' +
     '#liminal .avviso{position:fixed;left:50%;bottom:26px;z-index:42;transform:translateX(-50%);font:11px Consolas,monospace;letter-spacing:.24em;text-transform:uppercase;color:#cfcac2;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.15);padding:9px 16px;animation:lmIn .4s;white-space:nowrap}' +
     '#liminal.lm-fuori .pops,#liminal.lm-fuori canvas.rumore,#liminal.lm-fuori canvas.scie,#liminal.lm-fuori .avviso{opacity:0!important;pointer-events:none!important;transition:opacity .25s}' +
     '@media (max-width:600px){#liminal .stato span:last-child{display:none}#liminal .term{font-size:11.5px;padding:14px}#liminal section{padding:40px 16px}#liminal section.st{height:270vh;padding:0}#liminal section.diag{padding:0}#liminal .diag-in{padding:40px 16px}#liminal section.st.tr{height:190vh}}';
@@ -564,8 +600,9 @@
       { v: 'desktop', n: 'Sito desktop', d: 'Un computer acceso, coi suoi file' },
       { v: 'tre', n: 'Sito 3D', d: 'Una citt\u00e0 marcia in cui camminare' }
     ];
+    function tasto4(p) { return '<button type="button" class="scelta" data-v="' + p.v + '">' + p.n + '</button>'; }
     function porta(p) {
-      return '<button type="button" class="scelta" data-v="' + p.v + '"><span class="luce" aria-hidden="true"></span><span class="foto" aria-hidden="true"><img alt="" decoding="async" src="' + BASE + 'liminal/siti/' + p.v + '.webp?v=' + (p.v === 'tre' ? 2 : 1) + '"></span>' +
+      return '<button type="button" class="scelta" data-v="' + p.v + '"><span class="foto" aria-hidden="true"><img alt="" decoding="async" loading="lazy" src="' + BASE + 'liminal/siti/' + p.v + '.webp?v=' + (p.v === 'tre' ? 3 : 1) + '"></span>' +
         '<span class="nm"><b>' + p.n + '</b><span>' + p.d + '</span></span></button>';
     }
     var DIAG = [
@@ -592,17 +629,18 @@
       '<div class="pagina">' +
       /* 0 · le porte */
       '<section class="entra"><div class="lm-corr-box"><div class="fermo"></div></div>' +   /* niente piu' foto dietro l'occhio */
-      '<div class="lm-prima">' +
-      '<div class="lm-testata" aria-hidden="true"><span class="lm-nome">liminal<i>.</i>exe</span><span class="orolo">--:--</span></div>' +
+      '<div class="lm-prima nasce">' +
+      '<div class="lm-testata"><span class="lm-nome" aria-hidden="true">liminal<i>.</i>exe</span><span class="orolo" aria-hidden="true">--:--</span><span class="lm-suono-posto"></span></div>' +
       '<div class="lm-cima">' +
       '<div class="lm-schermo" role="button" tabindex="0" aria-label="guarda lo spot"><div class="lm-occhio-box"></div>' +
       '<video playsinline webkit-playsinline preload="metadata"></video></div>' +
       '</div>' +
       '<div class="descr"><p>' + DESCR + '</p><p class="firma">' + FIRMA + '</p></div>' +
-      '<div class="lm-porte"><div class="scelte">' + PORTE.map(porta).join('') + '</div></div></div>' +
+      '<div class="lm-quattro" role="group" aria-label="scegli il sito">' + PORTE.map(tasto4).join('') + '</div>' +
+      '<button type="button" class="lm-filo" aria-label="scendi: i quattro siti, con le foto"></button></div>' +
       '</section>' +
-      /* 4 · fra le porte e la storia: il buio. Nero pieno, sfumato sopra e sotto: la storia arriva dal nero, senza stacco */
-      '<section class="buio" aria-hidden="true"></section>' +
+      /* 2 · gli stessi quattro siti, con le foto. In fondo il nero sfuma: la storia comincia li' sotto, senza vuoto in mezzo */
+      '<section class="siti aspetta"><h2>I quattro siti</h2><div class="lm-porte"><div class="scelte">' + PORTE.map(porta).join('') + '</div></div></section>' +
       /* 5-9 · la storia, solo immagine: il ragno, la sagoma, il coniglio, il volo, la tela, il loop (liminal/storia.js) */
       // le scene 05-09 e, fra l'una e l'altra, le transizioni (l'occhio, la bocca, l'occhio che tesse, la porta);
       // l'ultimo occhio e' uguale al primo: da li' il loop torna indietro senza che si veda
@@ -625,7 +663,7 @@
     var pops = L.querySelector('.pops');
     var cpu = L.querySelector('.cpu'), righeDiag = L.querySelectorAll('.term p');
     var corr = L.querySelector('.corr'), elTelai = L.querySelectorAll('.telaio'), scritta = L.querySelector('.scritta'), metri = L.querySelector('.metri b');
-    var diag = L.querySelector('.diag'), entraSez = L.querySelector('section.entra');
+    var diag = L.querySelector('.diag'), entraSez = L.querySelector('section.entra'), sitiSez = L.querySelector('section.siti'); L.classList.toggle('in-cima', !(L.scrollTop > 0));
     var pupilla = L.querySelector('.logo.grande .lm-pupilla'), occhio = L.querySelector('.logo.grande .lm-occhio');
     var titoloOrig = document.title;
     var piccolo = matchMedia('(max-width:600px)').matches;
@@ -638,37 +676,42 @@
       if (b) {
         cadi(b); return;
       }
-      // un clic in un punto qualsiasi (non sull'occhio, non su un tasto): si scende alle porte
-      if (e.fuoriOcchio || !e.target.closest('button,a,input,.pop,.lm-schermo,.inf-suono,.crollo')) allePorte();
+      // il filo: si scende alle foto. Un clic nel vuoto non fa niente: i siti sono gia' li' davanti
+      if (e.target.closest('.lm-filo')) scorriA(function () { return sitiSez.offsetTop; });
     });
-    /* ci si cade dentro: la porta si spalanca, la pagina le va incontro, buio, e sei di la' */
+    /* ci si cade dentro. Da una foto: la foto ti viene addosso, buio, e sei di la'. Dal tasto coi nomi: le parole si
+       aprono e il corridoio ti corre incontro */
     var cadendo = false;
     function cadi(b) {
-      if (cadendo) return; var v = b.dataset.v, lp = L.querySelector('.lm-porte'), va = b.querySelector('.foto');
-      if (calmo || !va) { vai(v); return; }
-      cadendo = true; var r = va.getBoundingClientRect(), q = lp.getBoundingClientRect(), velo = document.createElement('div');
-      lp.style.setProperty('--px', (r.left + r.width / 2 - q.left) + 'px'); lp.style.setProperty('--py', (r.top + r.height * 0.5 - q.top) + 'px');
-      b.classList.add('presa'); if (CORR) CORR.corri(1);
-      velo.style.cssText = 'position:fixed;inset:0;z-index:48;background:#000;opacity:0;transition:opacity .3s .52s;pointer-events:none'; L.appendChild(velo);
-      setTimeout(function () { lp.classList.add('cade'); velo.style.opacity = '1'; }, 130);
-      setTimeout(function () { vai(v); }, 960);
-      // chi torna indietro (o chiude il sito classico e il desktop, che si aprono qui sopra) ritrova le porte chiuse
-      setTimeout(function () { cadendo = false; lp.classList.remove('cade'); b.classList.remove('presa'); velo.remove(); }, 1900);
+      if (cadendo) return; var v = b.dataset.v, lp = L.querySelector('.lm-porte'), va = b.querySelector('.foto'), prima = L.querySelector('.lm-prima');
+      if (calmo) { vai(v); return; }
+      cadendo = true; var velo = document.createElement('div'), tuffo = !va && inferno && inferno.tuffo(); if (CORR) CORR.corri(1);   // dall'inferno: la camera si tuffa nel monitor
+      velo.style.cssText = 'position:fixed;inset:0;z-index:48;background:#000;opacity:0;transition:opacity .3s ' + (va ? '.52s' : '.42s') + ';pointer-events:none'; L.appendChild(velo);
+      if (va) {
+        var r = va.getBoundingClientRect(), q = lp.getBoundingClientRect(); b.classList.add('presa');
+        lp.style.setProperty('--px', (r.left + r.width / 2 - q.left) + 'px'); lp.style.setProperty('--py', (r.top + r.height * 0.5 - q.top) + 'px');
+      }
+      setTimeout(function () { if (va) lp.classList.add('cade'); else if (!tuffo) { prima.classList.remove('nasce'); prima.classList.add('via'); } velo.style.opacity = '1'; }, va ? 130 : 20);
+      setTimeout(function () { vai(v); }, va ? 960 : 760);
+      // chi torna indietro (o chiude il sito classico e il desktop, che si aprono qui sopra) ritrova tutto com'era
+      setTimeout(function () { cadendo = false; lp.classList.remove('cade'); prima.classList.remove('via'); b.classList.remove('presa'); velo.remove(); }, 1900);
     }
-    /* LE PORTE: dove scendere per scegliere. Sul computer la prima schermata e' solo l'occhio;
-       un clic altrove, o la fine dello spot (anche saltato), porta qui */
-    function dovePorte() {
-      var lp = L.querySelector('.lm-porte'); if (!lp) return 0;
-      var vh = L.clientHeight, r = lp.getBoundingClientRect(), r0 = L.getBoundingClientRect();
-      var top = L.scrollTop + r.top - r0.top;
-      // il blocco delle porte al centro dello schermo (se ci sta), mai piu' su dell'inizio del blocco
-      return Math.max(0, Math.round(top - Math.max(0, (vh - lp.offsetHeight) / 2)));
+    /* lo scorrimento fatto a mano: sul telefono il primo tocco apre lo schermo intero, la pagina cambia misura e quello del
+       browser si fermava a meta'. Qui la meta si ricalcola a ogni passo; se tocchi o giri la rotella, si ferma e fai tu */
+    var scorr = 0;
+    function scorriA(meta, subito) {
+      var da = L.scrollTop, t0 = performance.now(), io = ++scorr; if (subito || calmo) { L.scrollTop = meta(); return; }
+      (function va(ora) {
+        if (io !== scorr || !L.isConnected) return; var p = Math.min(1, Math.max(0, (ora - t0) / 950)), k = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        L.scrollTop = da + (meta() - da) * k; if (p < 1) requestAnimationFrame(va);
+      })(t0);
     }
+    ['wheel', 'touchstart'].forEach(function (n) { L.addEventListener(n, function () { scorr++; }, { passive: true }); });
+    /* DOVE SI SCEGLIE: in cima, i quattro nomi sotto l'occhio. Ci porta la fine dello spot, il tasto che risale, #porte */
+    function dovePorte() { return 0; }
     function allePorte(subito) {
-      var dove = dovePorte();
-      if (Math.abs(L.scrollTop - dove) < 8 || L.scrollTop > dove + 8) return;   // gia' li', o piu' giu'
-      L.scrollTo({ top: dove, behavior: subito || calmo ? 'auto' : 'smooth' });
-      var p = L.querySelector('.lm-porte .scelta');
+      if (L.scrollTop > 8) scorriA(function () { return 0; }, subito);
+      var p = L.querySelector('.lm-quattro .scelta');
       if (p && !touch) setTimeout(function () { try { p.focus({ preventScroll: true }); } catch (er) { /* niente */ } }, subito ? 0 : 700);
     }
     if (versoPorte) {
@@ -846,11 +889,20 @@
       if (storia) storia.scossa();
       return top;
     }
+    /* le foto: si scoprono quando ci arrivi, e dentro la cornice scorrono appena piu' lente della pagina */
+    var fotoSiti = [].map.call(sitiSez.querySelectorAll('.foto img'), function (im) { return im; });
+    function galleria(top, vh) {
+      var su = sitiSez.offsetTop - top; if (su > vh || su < -sitiSez.offsetHeight) return;
+      if (su < vh * 0.72 && sitiSez.classList.contains('aspetta')) { sitiSez.classList.remove('aspetta'); setTimeout(function () { sitiSez.querySelectorAll('.scelta').forEach(function (s) { s.classList.add('vista'); }); }, 1400); }
+      if (calmo) return;
+      fotoSiti.forEach(function (im) { var r = im.parentNode.getBoundingClientRect(), k = (r.top + r.height / 2) / vh - 0.5; im.style.setProperty('--py2', (Math.max(-1, Math.min(1, k)) * -3.4).toFixed(2) + '%'); });
+    }
     function aggiorna() {
       if (!L.contains(corr)) return;   // gestore di un liminal vecchio (prima del sito classico): non tocca niente
       inCoda = false;
       var vh = L.clientHeight, top = giro09(L.scrollTop, vh), max = L.scrollHeight - vh;
-      var buioSez = L.querySelector('section.buio'), ini = Math.max(vh * 0.35, entraSez.offsetHeight + (buioSez ? buioSez.offsetHeight * 0.6 : 0) - vh * 0.65);   // il guasto comincia oltre le porte
+      var ini = sitiSez.offsetTop + sitiSez.offsetHeight - vh * 0.5;   // il guasto comincia oltre i quattro siti
+      galleria(top, vh); L.classList.toggle('in-cima', top < vh * 0.55);
       C = lim((top - ini) / Math.max(1, max - ini) + cicli * 0.12);
       // la 10 (il bambino e il sole) si guarda pulita: il guasto si placa, e torna dopo
       var s10 = L.querySelector('section.st[data-n="10"]');
@@ -909,10 +961,10 @@
       var dove = dovePorte();
       try { L.scrollTo({ top: dove, behavior: 'instant' }); } catch (e) { /* niente */ }
       L.scrollTop = dove; aggiorna();
-      var p = L.querySelector('.lm-porte .scelta'); if (p && !touch) setTimeout(function () { try { p.focus({ preventScroll: true }); } catch (er) { /* niente */ } }, 50);
+      var p = L.querySelector('.lm-quattro .scelta'); if (p && !touch) setTimeout(function () { try { p.focus({ preventScroll: true }); } catch (er) { /* niente */ } }, 50);
     }
     risali.addEventListener('click', function (e) { e.stopPropagation(); tornaPorte(); });
-    function mostraRisali() { risali.classList.toggle('on', L.contains(corr) && !L.querySelector('.crollo') && L.scrollTop > dovePorte() + L.clientHeight * 1.2); }
+    function mostraRisali() { risali.classList.toggle('on', L.contains(corr) && !L.querySelector('.crollo') && L.scrollTop > sitiSez.offsetTop + sitiSez.offsetHeight - L.clientHeight * 0.45); }
     L.addEventListener('scroll', mostraRisali, { passive: true }); mostraRisali();
     addEventListener('keydown', function (e) {
       if (!L.contains(corr) || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -962,8 +1014,9 @@
     var orolo = L.querySelector('.orolo');
     (function tic() {
       if (!document.body.contains(orolo)) return;
-      var o = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      orolo.textContent = Math.random() < 0.06 + C * 0.3 ? '03:33:33' : o;
+      var o = new Date().toLocaleTimeString('it-IT', piccolo ? { hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      var oraS = Math.random() < 0.06 + C * 0.3 ? (piccolo ? '03:33' : '03:33:33') : o;
+      L.querySelectorAll('.orolo').forEach(function (x) { x.textContent = oraS; });   // nella pagina e sul vetro dell'inferno: la stessa ora
       setTimeout(tic, 1000);
     })();
 
@@ -978,10 +1031,9 @@
     inchiostro(entraSez, L.querySelector('.lm-schermo'));
 
     /* ---- l'inferno dietro lo schermo (liminal/inferno.js): la camera si allontana e il
-       monitor e' su un banco, in una cattedrale di server che brucia. Inquadratura ferma:
-       niente 3D, niente giroscopio. Si carica dopo, a parte ---- */
+       monitor sta in fondo a una cattedrale di server. Si carica dopo, a parte ---- */
     if (!calmo) {
-      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=21';
+      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=22';
       si.onload = function () {
         if (!window.LiminalInferno || !document.body.contains(L)) return;
         inferno = LiminalInferno.avvia({ L: L, sezione: L.querySelector('section.entra'), base: BASE, daCapo: function () { daCapo(); } });

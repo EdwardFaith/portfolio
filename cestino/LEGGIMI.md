@@ -22,6 +22,7 @@ Spostato l'11/5/2026, quando il bere è diventato una discoteca
 | `fanciullo-vecchio/` | il fanciullo di prima: la casa disegnata col filo d'oro dove si scappava dai ragni di stanza in stanza (`gioco1.js` intero e `filo-oro.js`, il teatrino con le lucine). Quello che gira adesso è `kaoss3d/gioco1.js` + `kaoss3d/stanze/`. |
 | `fanciullo-a-ondate/` | il fanciullo della volta dopo, tre ondate per stanza (`gioco1.js`, `ondate.js`, `casa.js`). Dentro `gioco1.js` c'è anche la vecchia stanza diroccata: il bambino seduto, i denti, gli scheletri di coniglio, le lampadine per terra, i fogli «anche i conigli hanno le ali». |
 | `piazza-di-prima/` | la piazza del sito 3D com'era prima di essere rifatta da capo: `piazza.js`, le creature (`creature.js`, `scolpisci.mjs`) con gli incappucciati dalla testa di coniglio. |
+| `inferno-prima-stanza/` | la schermata inferno di liminal.exe com'era prima di essere rifatta: `inferno.js`, la stanza col banco (`stanza3d/`, immagini e script di Blender) e `avvio.js` con la pagina delle scelte di allora (le foto e i tasti erano una cosa sola). |
 
 ## cosa NON è qui, e resta dov'è
 
