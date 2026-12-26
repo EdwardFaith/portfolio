@@ -938,8 +938,9 @@ sul telefono. Cambiano solo i numeri: `confini`, `marcia` (nei corridoi si va pi
   che si sente, e la fiamma del cerino in alto, che si piega verso l'uscita (sotto c'è scritto da che parte tira l'aria).
 - **Ogni stanza è più difficile**: tutto in `difficile(n)` di `gioco1.js` — più muri, strada più lunga, fino a cinque buchi
   finti (dietro c'è il muro, e qualcuno), briciole che finiscono, aria che si sente solo da vicino, meno luce.
-- **La domanda sui ragni**: prima di entrare il fanciullo chiede se hai paura dei ragni. Sì: spariscono tutti, con le tele e
-  le frasi che ne parlano (`FR.senza`, `O.ragni`). No: restano.
+- **La domanda sui ragni è uno scherzo**: prima di entrare il fanciullo chiede se hai paura dei ragni, e fa il contrario. **Sì: li
+  lascia. No: li toglie tutti**, con le tele e le frasi che ne parlano (`tolti`, `FR.senza`, `O.ragni`). Ti prende in giro in
+  tutti e due i casi, e quando muori (`BURLA` in `stanze/frasi.js`); poi te lo richiede sempre, con lo stesso trucco.
 - **Chi abita le stanze** (`stanze/abitanti.js`): mosche, scarafaggi, ratti in branco, pulci, centopiedi, il gatto ogni cinque
   stanze, e i ragni se vuoi. Nessun boss. Più si va avanti più sono tanti e grossi; più resti, più ne arrivano.
 - **Il bambino ombra** (dalla quarta stanza; corpo in `stanze/ombra.js`, cervello `bambino()` in `abitanti.js`): alto come un

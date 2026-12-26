@@ -13,8 +13,8 @@ import { manoArma } from './guanto.js?v=6';
    mano (frasi.js). Se gli spari non si fa niente: «non mi sembra il caso».
 
    LA CASA (x = CX): un survival horror
-   Se rispondi si' ti chiede se hai paura dei ragni (si': spariscono tutti,
-   con le tele e le frasi che ne parlano; no: restano). Poi diventi alto un
+   Se rispondi si' ti chiede se hai paura dei ragni, e fa il contrario (si':
+   li lascia; no: spariscono, con tele e frasi). Poi diventi alto un
    dito e ci finisci dentro, alle tre di notte. In ogni stanza c'e' da
    TROVARE L'USCITA: un buco nel battiscopa coperto, su un muro qualsiasi.
    Te la dicono le briciole, l'aria che passa (la fiamma in alto si piega da
@@ -37,7 +37,7 @@ import { creaCasa, materia } from './stanze/casa.js?v=2';
 import { creaCorpi } from './stanze/corpi.js?v=3';
 import { creaAbitanti } from './stanze/abitanti.js?v=2';
 import { creaPelle, NOMI_CASA } from './stanze/armi-casa.js?v=2';
-import { creaFrasi } from './stanze/frasi.js?v=3';
+import { creaFrasi } from './stanze/frasi.js?v=4';
 import { creaOrrore } from './stanze/orrore.js?v=1';
 import { creaRovina, RX, RZ, BX, BZ, CAX, CAZ } from './stanze/rovina.js?v=4';
 
@@ -111,24 +111,26 @@ export async function buildGioco1(scene, ctx) {
       if (poi) setTimeout(() => { if (mio === gen) poi(); }, 900 + testo.length * 22);
     }, 30); return mio;
   }
-  function chiudiDialogo() { gen++; clearInterval(dlg._t); dlg.style.display = 'none'; dialogo = null; dlg._scelte = null; }
-  // con la tastiera: S / N (o 1 / 2, Invio = sì)
-  addEventListener('keydown', e => { if (!dlg._scelte || dlg.style.display === 'none') return; const i = { KeyS: 0, Digit1: 0, Enter: 0, KeyN: 1, Digit2: 1 }[e.code]; if (i != null && dlg._scelte[i]) { e.preventDefault(); e.stopImmediatePropagation(); dlg._scelte[i](); } }, true);
+  function chiudiDialogo() { gen++; scherzo = false; clearInterval(dlg._t); dlg.style.display = 'none'; dialogo = null; dlg._scelte = null; }
+  // con la tastiera: S / N (o 1 / 2, Invio = sì; non per i ragni: li' un sì scappato te li mette tutti in casa)
+  addEventListener('keydown', e => { if (!dlg._scelte || dlg.style.display === 'none') return; const i = { KeyS: 0, Digit1: 0, Enter: 0, KeyN: 1, Digit2: 1 }[e.code]; if (i != null && dlg._scelte[i] && !(scherzo && e.code === 'Enter')) { e.preventDefault(); e.stopImmediatePropagation(); dlg._scelte[i](); } }, true);
   // mentre ci sono le scelte, un clic fuori dai tasti non riprende il mouse (così i tasti restano cliccabili)
   addEventListener('mousedown', e => { if (dlg._scelte && dlg.style.display !== 'none' && !dlg.contains(e.target)) e.stopPropagation(); }, true);
   /* quello che il fanciullo sa di te, adesso */
-  const adesso = () => ({ ...esito, partite, record: +(localStorage.getItem(RECORD) || 0), arma: armato() ? ctx.__armeria.arma : '', ora: new Date().getHours() });
+  const adesso = () => ({ ...esito, partite, tolti, record: +(localStorage.getItem(RECORD) || 0), arma: armato() ? ctx.__armeria.arma : '', ora: new Date().getHours() });
   function domanda(ancora) {
     const s = adesso(); scrivi(FR.domanda(s, ancora), [
-      ['sì', () => { dopoNo = 1e9; const entra = () => scrivi(FR.si(adesso()), [], () => { chiudiDialogo(); inizia(); dopoNo = 3; if (window.Tutorial3D) window.Tutorial3D.cosa('casa-fanciullo', matchMedia('(hover: none)').matches, ctx); }); if (ancora && paura !== null) entra(); else chiediRagni(entra); }],
+      ['sì', () => { dopoNo = 1e9; const entra = () => scrivi(FR.si(adesso()), [], () => { chiudiDialogo(); inizia(); dopoNo = 3; if (window.Tutorial3D) window.Tutorial3D.cosa('casa-fanciullo', matchMedia('(hover: none)').matches, ctx); }); chiediRagni(entra); }],
       ['no', () => { dopoNo = 9; scrivi(FR.no(), [], () => chiudiDialogo()); }]
     ]);
   }
-  /* la domanda che conta: chi ha paura dei ragni gioca senza. Si' = spariscono tutti (e nemmeno se ne parla); no = restano */
-  let paura = null;
+  /* LO SCHERZO. Chiede se hai paura dei ragni e fa il contrario: se dici si' li tiene, se dici no li toglie
+     (tutti, con le tele e le frasi che ne parlano). Ti prende in giro in tutti e due i casi, quando rispondi e
+     quando muori (FR.ragni, FR.preso), e ogni volta che rientri te lo richiede, sempre con lo stesso trucco */
+  let tolti = null, scherzo = false;   // tolti: i ragni sono tolti (null = non gliel'ha ancora chiesto); scherzo: la domanda e' questa
   function chiediRagni(poi) {
-    const scegli = si => () => { paura = si; O.ragni = !si; FR.senza = si; if (pronta) { butta(pronta); pronta = null; prepara(); } scrivi(FR.ragni(si), [], poi); };
-    scrivi('prima dimmi una cosa. hai paura dei ragni?', [['sì, toglili', scegli(true)], ['no, lasciali', scegli(false)]]);
+    const prima = tolti, scegli = togli => () => { scherzo = false; tolti = togli; O.ragni = !togli; FR.senza = togli; if (pronta) { butta(pronta); pronta = null; prepara(); } scrivi(FR.ragni(togli, prima), [], poi); };
+    scherzo = true; scrivi(prima === null ? 'prima dimmi una cosa. hai paura dei ragni?' : 'te lo richiedo. hai paura dei ragni?', [['sì', scegli(false)], ['no', scegli(true)]]);
   }
   function parla(morto) {
     if (dialogo || inCasa) return; dialogo = true; const s = adesso(), frasi = morto ? FR.preso(s) : FR.saluto(s); setTimeout(prepara, 350);
@@ -365,7 +367,7 @@ export async function buildGioco1(scene, ctx) {
       const r = rng(1800 + Math.floor(Math.random() * 1e6)), S = FAB.stanza(tipo, r); labirinto(S, aperto ? Math.min(4, D1.muri) : D1.muri, aperto, r);
       const P = pianta(S.collisioni, { quanto: D1.quanto, finte: D1.finte, r, vieta: (x, z) => x < -14 && S.tende != null && Math.abs(z - S.tende) < 7.4 }), u = P.uscita; if (giro < 5 && P.finte.length < D1.finte) throw Error('pochi buchi');
       S.semina(P.libero, P.strada, D1.briciole); S.porta(u, D1.svela); S.buio(D1.chiaro);
-      const buco = b => { const t = faiTana(S.g, b.x, b.z, b.ry), te = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 3.5), telaP.clone()); if (paura) te.material.map = straccioT; te.position.set(0, .95, .36); t.t.add(te); const te2 = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), telaP.clone()); if (paura) te2.material.map = straccioT; te2.position.set(.35, .7, .52); te2.rotation.set(.1, .15, 1.1); t.t.add(te2); te.raycast = te2.raycast = () => { }; return { ...t, u: b, tele: [te, te2], k: 0 }; };
+      const buco = b => { const t = faiTana(S.g, b.x, b.z, b.ry), te = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 3.5), telaP.clone()); if (tolti) te.material.map = straccioT; te.position.set(0, .95, .36); t.t.add(te); const te2 = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), telaP.clone()); if (tolti) te2.material.map = straccioT; te2.position.set(.35, .7, .52); te2.rotation.set(.1, .15, 1.1); t.t.add(te2); te.raycast = te2.raycast = () => { }; return { ...t, u: b, tele: [te, te2], k: 0 }; };
       const t = buco(u), ind = faiTana(S.g, 0, hd, Math.PI), fo = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.7), fondoM.clone()); fo.position.set(0, .8, .305); fo.raycast = () => { }; t.t.add(fo); fo.material.opacity = D1.svela * .5;
       const finti = P.finte.map(b => { const f = buco(b), oc = [-1, 1].map(k => { const o = new THREE.Mesh(new THREE.SphereGeometry(.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff2410, toneMapped: false })); o.position.set(k * .2, .62, .34); o.visible = false; o.raycast = () => { }; f.t.add(o); return o; }); return { ...f, occhi: oc, visto: 0 }; });
       return { C: S, tipo, n, D1, percorso: P, tana: t, indietro: ind, tele: t.tele, fondo: fo, finti, k: 0 };
@@ -396,7 +398,7 @@ export async function buildGioco1(scene, ctx) {
   const piazza = () => ctx.viaggio.place([CX, Y + 1.6, hd - 2.5], 0, -0.02), nebbiaCasa = si => { if (scene.fog) { scene.fog.color.set(0x000000); if (si) scene.fog.color.copy(OR.aria(livello)); scene.fog.density = si ? .030 + Math.min(.026, livello * .0034) : .0016; } };
   const arrivo0 = () => { const rec = +(localStorage.getItem(RECORD) || 0); return rec; };
   function inizia() {
-    if (inCasa || passaggio) return; passaggio = true; battito(() => { passaggio = false; livello = 0; ordine = []; G1 = nuovaPartita(); O.forza = 1; O.ragni = !paura; partite++; inCasa = true; casa.visible = true; landa.visible = false; nebbiaCasa(true); nuovaStanza(); piazza(); hud.style.display = 'block'; armi(true); ctx.ovunque && ctx.ovunque.rivedi(); annuncia(NOMI[stanza.tipo], 'trova l\'uscita', 'sei alto un dito', 2900); });
+    if (inCasa || passaggio) return; passaggio = true; battito(() => { passaggio = false; livello = 0; ordine = []; G1 = nuovaPartita(); O.forza = 1; O.ragni = !tolti; partite++; inCasa = true; casa.visible = true; landa.visible = false; nebbiaCasa(true); nuovaStanza(); piazza(); hud.style.display = 'block'; armi(true); ctx.ovunque && ctx.ovunque.rivedi(); annuncia(NOMI[stanza.tipo], 'trova l\'uscita', 'sei alto un dito', 2900); });
   }
   function avanti() {
     if (!inCasa || passaggio || arm.trap || !aperta) return; passaggio = true; suono('tonfo', .4);
@@ -436,7 +438,7 @@ export async function buildGioco1(scene, ctx) {
   const boundsLanda = { x0: -RX + 0.4, x1: RX - 0.4, z0: -RZ + 0.45, z1: RZ - 0.45 }, boundsCasa = { x0: CX - hw + 0.5, x1: CX + hw - 0.5, z0: -hd + 0.5, z1: hd - 0.5 };
   const collLanda = RV.scontri;
   let nebbia = null, lista = [];
-  window.__stanze = { O, get G() { return G1; }, get stanza() { return stanza; }, get percorso() { return percorso?.strada; }, get camera() { return precedente; }, get livello() { return livello; }, get inCasa() { return inCasa; }, get aperta() { return aperta; }, get arm() { return arm; }, get tele() { return tele.length; }, get scatole() { return scatole; }, frasi: FR, parla: m => { chiudiDialogo(); parla(m); }, esito: e => { Object.assign(esito, e); }, muori: () => preso(), fendente, lanciaRampino, lanciaGomitolo, get paura() { return paura; }, ragni(si) { paura = !si; O.ragni = si; FR.senza = !si; }, OR, avanza(sec) { for (let i = 0; i < sec * 25; i++) obj.update(tempoG + .04, .04, ctx.camera); }, inizia, apri, difficile, get pianta() { return percorso; }, get finti() { return stanza ? stanza.finti : []; }, vento: () => ariaV, avanti, salta: () => { aperta = true; avanti(); }, camL };
+  window.__stanze = { O, get G() { return G1; }, get stanza() { return stanza; }, get percorso() { return percorso?.strada; }, get camera() { return precedente; }, get livello() { return livello; }, get inCasa() { return inCasa; }, get aperta() { return aperta; }, get arm() { return arm; }, get tele() { return tele.length; }, get scatole() { return scatole; }, frasi: FR, parla: m => { chiudiDialogo(); parla(m); }, esito: e => { Object.assign(esito, e); }, muori: () => preso(), fendente, lanciaRampino, lanciaGomitolo, get tolti() { return tolti; }, ragni(si) { tolti = !si; O.ragni = si; FR.senza = !si; }, OR, avanza(sec) { for (let i = 0; i < sec * 25; i++) obj.update(tempoG + .04, .04, ctx.camera); }, inizia, apri, difficile, get pianta() { return percorso; }, get finti() { return stanza ? stanza.finti : []; }, vento: () => ariaV, avanti, salta: () => { aperta = true; avanti(); }, camL };
   /* per le armi (ovunque.js): chi si puo' colpire. Al fanciullo si puo' sparare, e non si fa niente */
   const ombraB = [[1.10, .20], [.62, .30]].map(([y, r]) => ({ r, dove: p => { if (inCasa) return false; g.localToWorld(p.set(BX, y, BZ)); return true; }, colpito(p, d) { sfuma(p, d); risposta(); } }));
   let fumoT = 0; function sfuma(p, d) { RV.colpo.value = 1; if (tempoG - fumoT < .05) return; fumoT = tempoG; EF2.emetti(p, V3(d.x * .4, .8, d.z * .4), 14, 1.3, [[.02, .01, .02], [.06, .04, .06], [.10, .02, .02]], 1.4); }
