@@ -14,7 +14,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng } from '../../stanza/tex.js';
-import { materia } from './casa.js?v=2';
+import { materia } from './casa.js?v=3';
 
 export const RX = 5, RZ = 5.5, RH = 3.9, BX = -.22, BZ = -2.10;   // la stanza: x ±5, z ±5,5; lui
 const { sin, cos, abs, min, max, PI, hypot } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), V2 = (x, y) => new T.Vector2(x, y);

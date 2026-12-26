@@ -253,7 +253,7 @@ export function creaComandi(ctx, D) {
   }
 
   /* ---- la scheda dell'arma, e accanto RIPONI. Con l'arma riposta la scheda la riprende (ovunque.js) ---- */
-  const via_ = () => !!(ctx.ovunque && ctx.ovunque.riposta), ripB = $('.rip'); ripB.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (ctx.pausa) return; vibra(8); ctx.ovunque && ctx.ovunque.via(); });
+  const via_ = () => !!(ctx.ovunque && ctx.ovunque.riposta && !ctx.ovunque.vuoto), ripB = $('.rip'); ripB.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (ctx.pausa) return; vibra(8); ctx.ovunque && ctx.ovunque.via(); });
   let schT = null, schGiu = null, firma = '';
   const mie = () => { const a = A(); return a ? (a.NOMI || Object.keys(a.armi)).filter(n => a.armi[n] && a.armi[n].presa) : []; };
   function apriElenco() { const a = A(); elenco.innerHTML = mie().map(n => `<button type="button" data-a="${n}" class="${n === a.arma ? 'sel' : ''}">${SAGOME[n] || ''}${a.detto ? a.detto(n) : n}</button>`).join(''); elenco.hidden = false; vibra(10); }
@@ -295,7 +295,7 @@ export function creaComandi(ctx, D) {
     // quello che hai davanti: la stanza lo dice (la citta'), oppure si guarda
     if (z in usi) usoOra = usi[z]; else if ((guardaT -= .09) <= 0) { guardaT = .26; const it = D.davanti(); usoOra = it ? { it, fn: () => D.usa(it) } : null; }
     // la scheda dell'arma
-    const ha = conArma(), ripo = !ha && via_(); if (ar.hidden === (ha || ripo)) { ar.hidden = !(ha || ripo); elenco.hidden = true; } if (ripB.hidden === (ha && !!ctx.ovunque)) ripB.hidden = !(ha && ctx.ovunque); if (ripo && firma !== 'riposta') { firma = 'riposta'; sch.classList.remove('vuota'); sch.innerHTML = `${SAGOME[a && a.arma] || SAGOME.pistola}<span>prendi l'arma</span>`; } if (ha) { const s = a.armi[a.arma], ric = a.stato === 'ricarica', f = [a.arma, s.colpi, s.max, s.scorta, ric, mie().length].join(); if (f !== firma) { firma = f; sch.classList.toggle('vuota', !!s.max && !s.colpi); sch.innerHTML = `${SAGOME[a.arma] || ''}<b>${ric ? '···' : s.max ? s.colpi + `<small>/${s.scorta != null ? s.scorta : s.max}</small>` : ''}</b>${mie().length > 1 ? '<u>⟳</u>' : ''}`; } }
+    const ha = conArma(), ripo = !ha && via_(); if (ar.hidden === (ha || ripo)) { ar.hidden = !(ha || ripo); elenco.hidden = true; } if (ripB.hidden === (ha && !!ctx.ovunque)) ripB.hidden = !(ha && ctx.ovunque); if (ripo && firma !== 'riposta') { firma = 'riposta'; sch.classList.remove('vuota'); sch.innerHTML = `${SAGOME[a && a.arma || a && Object.keys(a.armi).filter(k => a.armi[k].presa).length === 1 && Object.keys(a.armi).find(k => a.armi[k].presa)] || SAGOME.pistola}<span>prendi l'arma</span>`; } if (ha) { const s = a.armi[a.arma], ric = a.stato === 'ricarica', f = [a.arma, s.colpi, s.max, s.scorta, ric, mie().length].join(); if (f !== firma) { firma = f; sch.classList.toggle('vuota', !!s.max && !s.colpi); sch.innerHTML = `${SAGOME[a.arma] || ''}<b>${ric ? '···' : s.max ? s.colpi + `<small>/${s.scorta != null ? s.scorta : s.max}</small>` : ''}</b>${mie().length > 1 ? '<u>⟳</u>' : ''}`; } }
   };
 
   /* ================= classico o giroscopio ================= */

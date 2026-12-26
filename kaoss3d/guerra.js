@@ -816,7 +816,7 @@ export function armeria(ctx) {
     const st = ctx.viaggio.st; A.apri = Math.min(1, (A.apri || 0) + .1); let colpiti;
     if (a === 'balestra') {
       A.suono('corda'); st.pitch = Math.min(1.3, st.pitch + .02); colpiti = raggi(1, .003, .003, 120, 7, 4);
-      rayG.set(fW, dW); rayG.far = 90; rayG.camera = ctx.camera; const h = rayG.intersectObjects(S.ostacoli, false)[0]; if (h) { const d = dardi.length < 14 ? NUOVE.dardo() : dardi.shift(); if (!d._l) { d._l = 1; d.traverse(o => { o.raycast = () => { }; }); } d.position.copy(h.point).addScaledVector(dW, .05); d.quaternion.setFromUnitVectors(tmp.set(0, 0, -1), dW); d.scale.setScalar(1.5); d.translateZ(-.12 + .34 * 1.5 - .02); radice().add(d); dardi.push(d); }
+      rayG.set(fW, dW); rayG.far = 90; rayG.camera = ctx.camera; const h = rayG.intersectObjects(S.ostacoli, false)[0]; if (h) { const d = dardi.length < 14 ? (modelli.balestra.userData.dardo || NUOVE.dardo)() : dardi.shift(); if (!d._l) { d._l = 1; d.traverse(o => { o.raycast = () => { }; }); } d.position.copy(h.point).addScaledVector(dW, .05); d.quaternion.setFromUnitVectors(tmp.set(0, 0, -1), dW); d.scale.setScalar(1.5); d.translateZ(-.12 + .34 * 1.5 - .02); radice().add(d); dardi.push(d); }
     } else if (a === 'lanciafiamme') {
       FU = FU || fiamme(radice(), hi); luceSparo.color.setHex(0xff7a28); luceSparo.intensity = 7 + Math.random() * 7; if (tick % 3 === 0) A.suono('fiamma', .8);
       for (let i = 0; i < (hi ? 4 : 2); i++) { fW.copy(dW).multiplyScalar(13 + Math.random() * 5); fW.x += (Math.random() - .5) * 2.4; fW.y += (Math.random() - .5) * 2; fW.z += (Math.random() - .5) * 2.4; tmp.copy(bW).addScaledVector(dW, Math.random() * .5); FU.butta(tmp, fW, .42 + Math.random() * .4); }
