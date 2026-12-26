@@ -2,6 +2,8 @@
 <html lang="it">
 <head>
   <script src="preferenze.js?v=4" data-video></script>
+  <!-- si arriva da liminal: i caratteri girano ancora, qui diventano il codice che carica e poi la stanza -->
+  <script src="liminal/scomponi.js?v=1" data-arrivo="tre" data-foto="liminal/siti/tre.webp?v=5"></script>
   
   <script>
     if(new URLSearchParams(location.search).get('stanza')!=='fuori'){   // le creature della piazza: si scaricano subito
@@ -141,6 +143,7 @@
   </script>
   <script src="menu-rosso.js?v=6"></script>
   <script src="kaoss3d/caricamento.js?v=2"></script>
+  <script>if (window.Scomponi && Scomponi.inArrivo) setTimeout(function () { Scomponi.arrivato(document.querySelector('#loading canvas')); }, 500);</script>
   <script src="kaoss3d/attesa.js?v=9"></script>
   <script src="kaoss3d/tutorial.js?v=15"></script>
   <section id="testo-muri" class="sr" aria-label="I testi scritti sui muri"></section>
@@ -195,6 +198,6 @@
   <dialog id="errore3d"><b>liminal.exe · segnale</b><p></p>
     <div><button onclick="riprova3D()">Riprova leggero</button><a href="sito.html">Sito classico</a></div>
   </dialog>
-  <script type="module" onerror="alternativa3D()" src="kaoss3d/main.js?v=77"></script>
+  <script type="module" onerror="alternativa3D()" src="kaoss3d/main.js?v=78"></script>
 </body>
 </html>

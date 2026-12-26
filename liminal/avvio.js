@@ -288,9 +288,9 @@
   /* #porte nell'indirizzo: si riapre liminal gia' sulle porte. «torna all'hub» invece torna all'occhio, in cima */
   var versoPorte = /[#&]porte\b/.test(location.hash);
   var DENTRO = { classico: 'sito.html', desktop: 'desktop/index.html?acceso' };
-  function apriDentro(chi, storia) {
-    if (dentro || !DENTRO[chi]) return;
-    Array.prototype.forEach.call(L.querySelectorAll('.lm-schermo.va'), function (el) { el.click(); });   // lo spot si ferma
+  function apriDentro(chi, storia, pronto) {
+    if (dentro || !DENTRO[chi]) { if (pronto) pronto(); return; }
+    Array.prototype.forEach.call(L.querySelectorAll('.lm-schermo.va'), function (el) { (el.lmFerma || el.click).call(el); });   // lo spot si ferma, senza cerimonie
     var box = document.createElement('div'); box.id = 'lm-dentro';
     box.style.cssText = 'position:fixed;inset:0;z-index:2147483100;background:#000;opacity:0;transition:opacity .45s';
     var fr = document.createElement('iframe');
@@ -303,19 +303,29 @@
     dentro = { box: box, fr: fr };
     var st = { lmDentro: chi }, url = location.pathname + '?apri=' + chi;
     try { if (storia === 'nuova') history.pushState(st, '', url); else if (storia === 'sostituisci') history.replaceState(st, '', url); } catch (e) { /* niente */ }
-    L.style.transition = 'opacity .38s'; L.style.opacity = '0';
+    // pronto: davanti ci sono gia' i caratteri che girano (scomponi.js), niente sfumature
+    if (pronto) { box.style.transition = 'none'; box.style.opacity = '1'; L.style.transition = 'none'; } else L.style.transition = 'opacity .38s';
+    L.style.opacity = '0';
     function primo() {
       fr.removeEventListener('load', primo);
-      box.style.opacity = '1';
+      if (pronto) { if (pronto.fatto) return; pronto.fatto = true; }
+      box.style.transition = 'opacity .45s'; box.style.opacity = '1'; if (pronto) setTimeout(pronto, 120);
       // sotto, liminal si spegne del tutto (niente animazioni che girano a vuoto)
       setTimeout(function () { if (dentro && dentro.box === box && L.parentNode) L.parentNode.removeChild(L); }, 480);
     }
     fr.addEventListener('load', primo);
+    // coi caratteri davanti non si aspetta l'ultima immagine o un servizio esterno lento: basta che la pagina ci sia
+    if (pronto) (function guarda(n) {
+      if (!dentro || dentro.box !== box || pronto.fatto) return; var c = false;
+      try { c = fr.contentWindow.location.href !== 'about:blank' && fr.contentDocument.readyState !== 'loading'; } catch (e) { /* niente */ }
+      if (c || n > 150) setTimeout(primo, 900); else setTimeout(guarda, 100, n + 1);
+    })(0);
     fr.addEventListener('load', function () { try { document.title = fr.contentDocument.title || TITOLO; fr.contentWindow.focus(); } catch (e) { /* niente */ } });
   }
   function chiudiDentro() {
     if (!dentro) return;
     var d = dentro; dentro = null;
+    if (window.Scomponi) Scomponi.basta();   // indietro a meta' dell'apertura
     if (!L.parentNode) document.body.insertBefore(L, document.body.firstChild);
     L.style.opacity = '1'; document.title = TITOLO;
     versoPorte = false;   // si torna all'occhio, in cima alla pagina
@@ -329,7 +339,11 @@
     if (dentro && !chi) chiudiDentro();
     else if (!dentro && chi) apriDentro(chi);   // «avanti»: si riapre
   });
-  window.LiminalDentro = { apri: function (chi) { apriDentro(chi, 'nuova'); }, chiudi: function () { if (dentro) history.back(); } };
+  window.LiminalDentro = { apri: function (chi) {
+    if (dentro || !DENTRO[chi]) return;
+    var foto = BASE + 'liminal/siti/' + chi + '.webp?v=1';
+    if (!L.parentNode || !window.Scomponi || !Scomponi.passa({ da: foto, a: foto, copri: function (pronto) { apriDentro(chi, 'nuova', pronto); } })) apriDentro(chi, 'nuova');
+  }, chiudi: function () { if (dentro) history.back(); } };
 
   /* 1 · l'accensione (chi l'ha già vista in questa visita va dritto alla scelta) */
   var apri = (q.match(/[?&]apri=(classico|desktop)\b/) || [])[1];
@@ -578,7 +592,9 @@
     var inferno = null, storia = null, monitor = null, viaggio = LiminalViaggio.avvia({ L: L, sezione: entraSez, porte: PORTE, calmo: calmo, foto: fotoSito, occhio: function () { return monitor && monitor.occhio(); } });
 
     /* ---- la scelta: le porte vere aprono, le finte si murano ---- */
-    L.addEventListener('click', function (e) {
+    // L resta lo stesso quando si torna da un sito e la pagina si rifa': il clic di prima si toglie, se no se ne aprono due
+    if (L.lmClic) L.removeEventListener('click', L.lmClic);
+    L.addEventListener('click', L.lmClic = function (e) {
       var b = e.target.closest('.scelta');
       if (b) {
         cadi(b); return;
@@ -586,15 +602,23 @@
       // le gocce di codice sotto l'occhio: ci si cade dentro, fino alla descrizione
       if (e.target.closest('.lm-filo')) scorriA(viaggio.lettera, false, 3200);
     });
-    /* ci si cade dentro: la camera si tuffa nell'immagine appesa nel corridoio; buio, e sei di la' */
+    /* ci si cade dentro: la camera si tuffa nell'immagine appesa nel corridoio, l'immagine si scompone in caratteri
+       e i caratteri si rimettono insieme nel sito vero (scomponi.js) */
     var cadendo = false;
+    function riaffiora() { cadendo = false; viaggio.riemergi(); }   // chi torna indietro ritrova tutto com'era
     function cadi(b) {
-      if (cadendo) return; var v = b.dataset.v; if (calmo) { vai(v); return; }
-      cadendo = true; var velo = document.createElement('div'); viaggio.tuffo(b);
+      if (cadendo) return; var v = b.dataset.v, foto = fotoSito(v); if (calmo) { vai(v); return; }
+      cadendo = true; var r = b.getBoundingClientRect(), S = window.Scomponi, dentroQui = v === 'classico' || v === 'desktop';
+      var o = { da: foto, a: foto, fuoco: [r.left + r.width / 2, r.top + r.height / 2], ritardo: 430 };
+      if (dentroQui) o.copri = function (pronto) { vai(v, pronto); setTimeout(riaffiora, 600); };
+      else { o.verso = v; o.vai = function () { vai(v); }; }
+      viaggio.tuffo(b);
+      if (S && (dentroQui ? S.passa(o) : S.parti(o))) { if (!dentroQui) { addEventListener('pageshow', function su(e) { if (e.persisted) { removeEventListener('pageshow', su); riaffiora(); } }); setTimeout(riaffiora, 13000); } return; }
+      // niente WebGL2: il buio di prima
+      var velo = document.createElement('div');
       velo.style.cssText = 'position:fixed;inset:0;z-index:48;background:#000;opacity:0;transition:opacity .34s .44s;pointer-events:none'; L.appendChild(velo);
       setTimeout(function () { velo.style.opacity = '1'; }, 20); setTimeout(function () { vai(v); }, 840);
-      // chi torna indietro (o chiude il sito classico e il desktop, che si aprono qui sopra) ritrova tutto com'era
-      setTimeout(function () { cadendo = false; viaggio.riemergi(); velo.remove(); }, 1900);
+      setTimeout(function () { riaffiora(); velo.remove(); }, 1900);
     }
     /* lo scorrimento fatto a mano: sul telefono il primo tocco apre lo schermo intero, la pagina cambia misura e quello del
        browser si fermava a meta'. Qui la meta si ricalcola a ogni passo; se tocchi o giri la rotella, si ferma e fai tu */
@@ -617,7 +641,7 @@
       try { if (location.hash) history.replaceState(history.state, '', location.pathname + location.search); } catch (er) { /* niente */ }
       setTimeout(function () { allePorte(true); }, 60);
     }
-    function vai(v) {
+    function vai(v, pronto) {
       if (inferno) inferno.ferma();
       if (storia) storia.ferma();
       try { sessionStorage.setItem(CHIAVE, '1'); } catch (er) { /* niente */ }
@@ -625,7 +649,7 @@
       if (v === 'gioco') { location.href = BASE + 'museo.html'; return; }
       if (v === 'tre') { location.href = BASE + 'radio-kaoss.html?stanza=corridoio'; return; }
       // il sito classico e il desktop: si aprono qui sopra, senza cambiare pagina (la musica continua)
-      apriDentro(v === 'desktop' ? 'desktop' : 'classico', 'nuova');
+      apriDentro(v === 'desktop' ? 'desktop' : 'classico', 'nuova', pronto);
     }
 
     /* ---- le finestre d'errore ---- */
@@ -904,7 +928,7 @@
        scelta: dentro c'e' l'occhio di codice (liminal/bocca.js, in piccolo). Lo premi: la
        pupilla si allarga e dentro parte lo spot (liminal/presentazione.mp4), con l'audio.
        Lo premi di nuovo e si ferma; finito, torna l'occhio ---- */
-    monitor = schermo(L.querySelector('.lm-schermo'), function () { allePorte(true); });
+    monitor = schermo(L.querySelector('.lm-schermo'), function () { allePorte(true); }, function () { return viaggio.uscita().campione; });
 
     /* ---- l'inferno dietro lo schermo (liminal/inferno.js): la camera si allontana e il
        monitor sta su una scrivania, davanti all'inferno. Si carica dopo, a parte ---- */
@@ -940,7 +964,7 @@
     document.head.appendChild(ss);
   }
 
-  function schermo(el, dopo) {
+  function schermo(el, dopo, campione) {
     if (!el) return null;
     if (!document.getElementById('lm-css-schermo')) {
       var st = document.createElement('style'); st.id = 'lm-css-schermo';
@@ -978,51 +1002,84 @@
     var box = el.querySelector('.lm-occhio-box'), v = el.querySelector('video'), occhio = null, va = false;
     var chiudi = document.createElement('span'); chiudi.className = 'lm-chiudi'; chiudi.textContent = 'tocca per chiudere \u2715'; el.appendChild(chiudi);
     var posto = null;   // il buco che resta nella pagina mentre lo schermo e' grande
-    function allarga() {
+    function allarga(subito) {
       var r = el.getBoundingClientRect();
       posto = document.createElement('div'); posto.className = 'lm-posto';
       el.parentNode.insertBefore(posto, el);
       el.style.left = r.left + 'px'; el.style.top = r.top + 'px'; el.style.width = r.width + 'px'; el.style.height = r.height + 'px';
+      if (subito) el.style.transition = 'none';
       el.classList.add('grande');
       L.appendChild(el);   // fuori dalla pagina che scorre: copre tutto
       void el.offsetWidth;
       el.style.left = '0px'; el.style.top = '0px'; el.style.width = innerWidth + 'px'; el.style.height = innerHeight + 'px';
     }
-    function rimpicciolisci() {
+    function rimpicciolisci(subito) {
       if (!posto) return;
       var r = posto.getBoundingClientRect();
       el.style.left = r.left + 'px'; el.style.top = r.top + 'px'; el.style.width = r.width + 'px'; el.style.height = r.height + 'px';
       var p = posto; posto = null;
-      setTimeout(function () {
+      function aPosto() {
         el.classList.remove('grande'); el.removeAttribute('style');
         if (p.parentNode) { p.parentNode.insertBefore(el, p); p.remove(); }
-      }, 560);
+      }
+      if (subito) aPosto(); else setTimeout(aPosto, 560);
     }
     addEventListener('resize', function () { if (posto) { el.style.width = innerWidth + 'px'; el.style.height = innerHeight + 'px'; } });
     v.src = BASE + 'liminal/presentazione.mp4?v=2';
     function monta() { if (!window.LiminalBocca || !LiminalBocca.mini) return; box.innerHTML = ''; occhio = LiminalBocca.mini(box); }
     monta();
-    function ferma() {
+    /* quello che si vede adesso, un colore per carattere: il corridoio, e sopra l'occhio dov'e' */
+    function vista(f, w, h) {
+      var c = campione && campione();
+      if (c) {
+        try {   // le righe del corridoio partono dal basso
+          var px = c(w, h), im = f.createImageData(w, h), y; for (y = 0; y < h; y++) im.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
+          for (y = 3; y < im.data.length; y += 4) im.data[y] = 255; f.putImageData(im, 0, 0);
+        } catch (e) { /* si resta col buio */ }
+      }
+      var t = !va && el.querySelector('.lm-occhio-box canvas'); if (!t) return;
+      var r = t.getBoundingClientRect(); f.drawImage(t, r.left / innerWidth * w, r.top / innerHeight * h, r.width / innerWidth * w, r.height / innerHeight * h);
+    }
+    function film(f, w, h) { if (window.Scomponi) Scomponi.copre(f, v, w, h, true); }
+    function spegni(subito) {
       va = false; el.classList.remove('va');
       try { v.pause(); } catch (e) { /* niente */ }
       // finito o saltato: dietro lo spot, che copre ancora tutto, la pagina scende alle porte;
       // poi lo schermo torna al suo posto (lassu') e sotto ci sono le porte da cliccare
       if (dopo) dopo();
-      rimpicciolisci();
+      rimpicciolisci(subito);
       v.style.clipPath = ''; v.style.webkitClipPath = ''; v.classList.remove('si');
       monta();
     }
-    function premi() {
-      if (va) { ferma(); return; }
+    /* si esce: il fotogramma si scompone e diventa il corridoio, davanti ai siti */
+    function ferma(e) {
+      if (!va || (window.Scomponi && Scomponi.attiva())) return;
+      var S = window.Scomponi, fuoco = e && e.clientX ? [e.clientX, e.clientY] : null;
+      if (S && !document.hidden && S.passa({ da: film, a: vista, fuoco: fuoco, copri: function (pronto) { if (va) spegni(true); setTimeout(pronto, 260); } })) return;
+      spegni();
+    }
+    el.lmFerma = function () { if (va) spegni(true); };
+    function premi(e) {
+      if (va) { ferma(e); return; }
+      var r = el.getBoundingClientRect(), S = window.Scomponi;
+      if (S && S.attiva()) return;
+      // l'occhio si scompone (dalla pupilla) e i caratteri si rimettono insieme nel video, che intanto e' gia' partito
+      var passa = !!occhio && S && S.passa({ da: function (f, w, h) { var x = va; va = false; vista(f, w, h); va = x; }, a: film, vivo: true, fuoco: [r.left + r.width / 2, r.top + r.height / 2],
+        copri: function (pronto) {
+          if (!va) { pronto(); return; }
+          if (!posto) allarga(true); box.innerHTML = ''; occhio = null; v.classList.add('si');
+          var n = 0; (function aspetta() { if (v.readyState >= 2 || n++ > 40) pronto(); else setTimeout(aspetta, 100); })();
+        } });
       va = true; el.classList.add('va');
-      allarga();
+      if (!passa) allarga();
       // si parte SUBITO, dentro il tocco: e' l'unico modo perche' il telefono lasci suonare.
       // Il video c'e' gia', nascosto dietro l'occhio: la pupilla lo scopre
       try {
         v.currentTime = 0; v.muted = false;
         var pr = v.play();
         if (pr && pr.catch) pr.catch(function () { v.muted = true; v.play().catch(function () { }); });
-      } catch (e) { /* niente */ }
+      } catch (er) { /* niente */ }
+      if (passa) return;
       if (!occhio) { v.classList.add('si'); return; }
       occhio.apri({
         iride: function () { v.classList.add('si'); return v; },
@@ -1040,13 +1097,13 @@
     }
     el.addEventListener('click', function (e) {
       if (!sullOcchio(e)) { e.fuoriOcchio = true; return; }
-      e.stopPropagation(); premi();
+      e.stopPropagation(); premi(e);
     });
     el.addEventListener('pointermove', function (e) { el.classList.toggle('su-occhio', sullOcchio(e)); }, { passive: true });
     el.addEventListener('pointerleave', function () { el.classList.remove('su-occhio'); });
     el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); premi(); } });
     // se si esce (sito classico o desktop), lo spot si ferma
-    document.addEventListener('visibilitychange', function () { if (document.hidden && va) ferma(); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden && va) { if (window.Scomponi) Scomponi.basta(); spegni(); } });
     return { occhio: function () { return va ? null : occhio; } };
   }
 

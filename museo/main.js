@@ -3017,6 +3017,8 @@
   function begin() {
     if (mode !== "boot") return;
     mode = "walk";
+    /* si arriva da liminal: due disegni, poi i caratteri diventano il museo */
+    if (root.Scomponi && root.Scomponi.inArrivo) root.setTimeout(function () { root.Scomponi.arrivato(root.document.getElementById("stage")); }, 350);
     var qs = QS0; QS0 = String((root.location && root.location.search) || "");   /* la prima volta: l'indirizzo vero di partenza */
     /* ?da=treno — si torna dalle terre avendo GUIDATO il treno. La
        banchina è già vuota, il vagone è rientrato nel buio, e qui non

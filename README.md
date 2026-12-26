@@ -694,6 +694,7 @@ In «Chi sono», nel Codice e nel corridoio ci sono dei tubi catodici, scritti i
   Carta da parati di occhi (`tools/liminal-forgia/trama.py`), i neon che accendono l'aria (`FASCI`), un'ombra in fondo (`S.chi`).
 - **Dal corridoio ai disegni non si passa dal nero**: `morfosi()` in `liminal/storia.js`; quando comincia lo dice `uscita()` in `viaggio.js`.
 - **La corda** (`liminal/carrucola.js`): solo col mouse, a destra. Si tira per scendere o salire; un clic porta alla fermata dopo.
+- **La scomposizione** (`liminal/scomponi.js`): dall'occhio al video, dal video al corridoio, e all'apertura dei quattro siti, quello che hai davanti si stacca a caratteri, i caratteri fanno un'iride e si rimettono insieme in quello che si apre. Per museo e 3D (che sono altre pagine) l'iride continua di là: lo stesso file sta in cima a `museo.html` e `radio-kaoss.html` con `data-arrivo`. Durate in cima al file (`VIA`, `GIRO`, `TORNA`). Con «meno movimento» o senza WebGL2 si torna alle sfumature di prima.
 - **I video in 3D** (`kaoss3d/schermi.js`): sul computer se ne accendono tre insieme, non più dodici. In cielo il video è una proiezione, senza lettere.
 - **I gradini della qualità** (`LIVELLI` in `kaoss3d/main.js`): sul computer `k` è una frazione dei pixel veri, e l'ultimo si ricorda.
 - **Un seme di casa nei shader va passato `flat`**: sfumato fra i vertici faceva frizzare legno e mattoni (`facciata` in `notte04/luce.js`).

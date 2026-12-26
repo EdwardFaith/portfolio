@@ -628,7 +628,11 @@ async function build() {
   });
   /* entrare senza premere niente: finito il caricamento si è già dentro */
   function entraDaSolo() {
-    $('entra').hidden = true; $('loading').hidden = true;
+    $('entra').hidden = true;
+    // chi arriva da liminal: il codice che carica si scompone e diventa la stanza
+    const S = window.Scomponi, tela = $('loading').querySelector('canvas'), scopri = () => { $('loading').hidden = true; };
+    if (S && S.inArrivo) S.basta();
+    if (!(S && S.inArrivo && S.passa({ da: tela || 'liminal/siti/tre.webp?v=5', a: 'liminal/siti/tre.webp?v=5', copri: pronto => { scopri(); setTimeout(pronto, 300); } }))) scopri();
     viaggio.enable(true);
     if (touch && ctx.opz?.comandi === 'giro') viaggio.enableGyro();   // su Android il sensore parte subito; sugli iPhone al primo tocco
     const primo = () => { removeEventListener('pointerdown', primo, true); dopoIlGesto(); };
