@@ -602,7 +602,7 @@
     function misura() {
       W = PIC ? box.clientWidth : innerWidth; H = PIC ? box.clientHeight : innerHeight;
       if (!W || !H) { W = W || 1; H = H || 1; }
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = (window.Peso ? Peso.densita(W, H, 2, PIC ? .5 : .8) : Math.min(window.devicePixelRatio || 1, 2));   // il tetto dei pixel: quanto regge il computer (peso.js)
       cs = PIC ? Math.max(5, Math.round(W / 104)) : (W < 760 ? 11 : Math.max(13, Math.round(W / 150)));   // lo schermo grande: stessa trama, simboli piu' grandi
       gs = Math.max(12, Math.round(cs * dpr / 2) * 2); gh = gs / 2;
       cols = Math.ceil(W / cs) + 1; rows = Math.ceil(H / cs) + 1; N = cols * rows;
@@ -691,7 +691,7 @@
         if (!aperta && (rb.bottom < 0 || rb.top > innerHeight)) return;   // scrollato via (giu' nella storia): non si disegna
         if (Math.abs(cw - W) > 1 || Math.abs(ch - H) > 1) misura();
       }
-      if (document.hidden || now - ultimo < (aperta ? 15 : PIC ? 30 : 38)) return;
+      if (document.hidden || now - ultimo < (aperta ? 15 : window.Peso && Peso.leggero ? 46 : PIC ? 30 : 38)) return;
       ultimo = now;
       var t = (now - t0) / 1000;
       if (PIC && !aperta) {   // l'occhio a riposo: guarda, ogni tanto sbatte, la pupilla respira

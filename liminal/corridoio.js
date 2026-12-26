@@ -193,10 +193,10 @@
     function via(o) { if (!o) return; if (o.t) g.deleteTexture(o.t); g.deleteFramebuffer(o.f); o.r.forEach(function (r) { g.deleteRenderbuffer(r); }); }
     function misura() {
       var w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return false;
-      var s = Math.min(Math.min(window.devicePixelRatio || 1, 2), Math.sqrt((tel ? 1150000 : 1700000) / (w * h))) * q, a = Math.max(2, Math.round(w * s)), b = Math.max(2, Math.round(h * s)); if (a === W && b === H) return true;
+      var s = Math.min(Math.min(window.devicePixelRatio || 1, 2), Math.sqrt((tel ? 1150000 : window.Peso ? { forte: 1700000, debole: 900000, senza: 300000 }[Peso.classe] || 1700000 : 1700000) / (w * h))) * q, a = Math.max(2, Math.round(w * s)), b = Math.max(2, Math.round(h * s)); if (a === W && b === H) return true;
       W = cv.width = a; H = cv.height = b; via(B.ms); via(B.a); via(B.sotto); via(B.s1); via(B.s2);
       B.a = foglio(W, H); B.sotto = foglio(Math.max(2, W >> 1), Math.max(2, H >> 1), true, true, 5); B.s1 = foglio(Math.max(2, W >> 2), Math.max(2, H >> 2)); B.s2 = foglio(Math.max(2, W >> 2), Math.max(2, H >> 2));
-      var f = g.createFramebuffer(), c = g.createRenderbuffer(), d = g.createRenderbuffer(), n = Math.min(4, g.getParameter(g.MAX_SAMPLES)); g.bindFramebuffer(g.FRAMEBUFFER, f);
+      var f = g.createFramebuffer(), c = g.createRenderbuffer(), d = g.createRenderbuffer(), n = Math.min(window.Peso && Peso.leggero ? 2 : 4, g.getParameter(g.MAX_SAMPLES)); g.bindFramebuffer(g.FRAMEBUFFER, f);
       g.bindRenderbuffer(g.RENDERBUFFER, c); g.renderbufferStorageMultisample(g.RENDERBUFFER, n, g.RGBA8, W, H); g.framebufferRenderbuffer(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.RENDERBUFFER, c);
       g.bindRenderbuffer(g.RENDERBUFFER, d); g.renderbufferStorageMultisample(g.RENDERBUFFER, n, g.DEPTH_COMPONENT24, W, H); g.framebufferRenderbuffer(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.RENDERBUFFER, d); B.ms = { f: f, r: [c, d] }; return true;
     }
@@ -252,10 +252,13 @@
     }
 
     /* ---------------- il tempo ---------------- */
-    var ult = 0, T0 = performance.now(), lenti = 0, conto = 0, fermo = false, riposo = false;
+    var ult = 0, T0 = performance.now(), lenti = 0, conto = 0, fermo = false, riposo = false, ritmo = 0, freno = 0, giroPrima = 0, appena = false;
     function giro(ora) {
-      requestAnimationFrame(giro); if (!vivo || riposo || !cv.isConnected || document.hidden || !visto || !pronti() || !misura()) { ult = ora; return; }
-      var dt = Math.min(0.1, Math.max(0.001, (ora - ult) / 1000)); ult = ora; conto += (dt - conto) * 0.06;
+      requestAnimationFrame(giro); if (!vivo || riposo || !cv.isConnected || document.hidden || !visto) { ult = ora; return; }
+      // dietro un velo (l'accesso) basta che si muova ogni tanto; se un disegno solo inceppa la pagina, ancora piu' di rado
+      if (ritmo && acceso) { var salto = ora - giroPrima; giroPrima = ora; if (appena && salto > 45) freno = Math.min(4000, salto * 7); appena = false; if (ora - ult < Math.max(ritmo, freno)) return; appena = true; }
+      if (!pronti() || !misura()) { ult = ora; return; }
+      var dt = Math.min(0.1, Math.max(0.001, (ora - ult) / 1000)); ult = ora; if (!ritmo) conto += (dt - conto) * 0.06;
       // se il dispositivo fatica si disegna piu' in piccolo, e presto: sotto i 25 fotogrammi sul telefono, sotto i 42 sul computer
       if (conto > (tel ? 0.040 : 0.024) && ++lenti > (tel ? 45 : 20) && (q > 0.5 || !fatica)) { if (!fatica && q < 0.8) fatica = 1; else q = Math.max(0.5, q * (conto > 0.05 ? 0.7 : 0.84)); lenti = 0; conto = 0.016; }
       if (conto < (tel ? 0.036 : 0.021)) lenti = Math.max(0, lenti - 1);
@@ -276,7 +279,7 @@
       g.disable(g.DEPTH_TEST); g.disable(g.BLEND); g.bindVertexArray(G); g.bindFramebuffer(g.FRAMEBUFFER, CP.f); g.viewport(0, 0, w, h); var U = usa(P.fin); attacca(U, 'uA', B.a.t, 0); attacca(U, 'uB', B.s1.t, 1); g.uniform1f(U.uT, 1); g.uniform1f(U.uAlone, 0.95); g.uniform2f(U.uV, 0.4, 0); g.drawArrays(g.TRIANGLES, 0, 3);
       g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, CP.d); g.bindFramebuffer(g.FRAMEBUFFER, null); return CP.d;
     }
-    var api = { el: cv, stato: S, campione: campione, vai: function () { }, luce: function (k) { lumeM = k; }, riposa: function (k) { riposo = !!k; }, corri: function (s) { corsa = s || 1; },
+    var api = { el: cv, stato: S, campione: campione, vai: function () { }, luce: function (k) { lumeM = k; }, riposa: function (k) { riposo = !!k; }, ritmo: function (ms) { ritmo = ms || 0; }, corri: function (s) { corsa = s || 1; },
       guida: function (f) { chi = f; if (!f) S.z = INIZIO - 6; }, pozzo: pozzo,
       siti: function (u) { if (T.siti.length) return; T.siti = u.map(function (x) { var o = trama(x, false, true); o.u = x; return o; }); },
       misure: function () { return [cv.clientWidth, cv.clientHeight]; },

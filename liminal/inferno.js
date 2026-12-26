@@ -218,7 +218,7 @@ void main(){ vec2 s = (gl_FragCoord.xy - uC.xy) / uC.z - uG; if (s.y < 0. || s.y
     function arrivata() { if (viva3 || !G || !pronta(G.fmt)) return; prepara(); if (z > 0) ultimoDisegno = 0; else scalda(); }
     function scalda() { if (calda || !scena) return; calda = true; disegna(0, performance.now()); }
     function prepara() {
-      G = geometria(); viva3 = !!scena && pronta(G.fmt); DPR = Math.min(window.devicePixelRatio || 1, touch ? 1.75 : 2, Math.sqrt((touch ? 1700000 : 2000000) / (G.W * G.H))) * stretto;
+      G = geometria(); viva3 = !!scena && pronta(G.fmt); DPR = Math.min(window.devicePixelRatio || 1, touch ? 1.75 : 2, Math.sqrt((touch ? 1700000 : window.Peso && Peso.leggero ? (Peso.senza ? 330000 : 1000000) : 2000000) / (G.W * G.H))) * stretto;
       var w = Math.round(G.W * DPR), h = Math.round(G.H * DPR); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       if (scena && !viva3) carica(BASE, G.fmt, arrivata);
       // l'occhio, nello schermo del monitor: al centro, e grande quanto ci sta

@@ -2417,7 +2417,7 @@
     L.insertBefore(cv, L.querySelector('.pagina'));
     var X = cv.getContext('2d');
     var cv2 = document.createElement('canvas'); cv2.className = 'storia-luce'; cv2.setAttribute('aria-hidden', 'true');
-    L.insertBefore(cv2, L.querySelector('.pagina'));
+    L.insertBefore(cv2, L.querySelector('.pagina')); cv.style.visibility = cv2.style.visibility = 'hidden';   // finche' non c'e' una scena da mostrare
     var Y = cv2.getContext('2d');
     if (!conLuce) cv2.style.display = 'none';
     var pmx = 0, pmy = 0, scossaFino = 0, sopra = false;
@@ -2472,10 +2472,10 @@
       /* sul telefono la barra del browser va e viene: l'altezza cambia di poco, la tela si stira e basta */
       if (G && fisso && w === W && Math.abs(h - H) < 160) return;
       W = w; H = h;
-      dpr = Math.min(window.devicePixelRatio || 1, DPR_MAX);
+      dpr = (window.Peso ? Peso.densita(W, H, DPR_MAX, .9) : Math.min(window.devicePixelRatio || 1, DPR_MAX));
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       cv2.width = Math.round(W / 12); cv2.height = Math.round(H / 12);
-      var fs = FS ? FS : W < 600 ? 5 : W < 1100 ? 6 : W < 1700 ? 6 : W < 2400 ? 7 : 8;   // caratteri piccolissimi: l'immagine e' fatta di codice   // caratteri piccoli: piu' dettaglio
+      var fs = FS ? FS : W < 600 ? 5 : W < 1100 ? 6 : W < 1700 ? 6 : W < 2400 ? 7 : 8; if (!FS && W >= 900 && window.Peso && Peso.leggero) fs++;   // caratteri piccolissimi: l'immagine e' fatta di codice   // caratteri piccoli: piu' dettaglio
       X.setTransform(1, 0, 0, 1, 0, 0); X.font = fs + 'px ' + FONT;
       var cw = X.measureText('0').width || fs * 0.55, ch = Math.round(fs * 1.15);
       G = { W: W, H: H, fs: fs, cw: cw, ch: ch, L1: (cw + ch) / 2, u: Math.min(W, H), cx: W > 900 ? W * 0.58 : W * 0.5, calmo: calmo, mx: 0, my: 0, giri: 0 };
@@ -2588,7 +2588,8 @@
         }
       }
       var aPezzi = fisso && scompo < 0.995;
-      if (!inVista) { if (!pulito) { X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, cv.width, cv.height); Y.clearRect(0, 0, cv2.width, cv2.height); pulito = true; } return; }
+      if (!inVista) { if (!pulito) { X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, cv.width, cv.height); Y.clearRect(0, 0, cv2.width, cv2.height); pulito = true; cv.style.visibility = cv2.style.visibility = 'hidden'; } return; }
+      if (cv.style.visibility) cv.style.visibility = cv2.style.visibility = '';   // vuota non si compone: una tela grande costa anche se non c'e' niente
       G.giri = o.giri ? o.giri() : 0;
       if (!calmo) { G.mx += (pmx - G.mx) * 0.06; G.my += (pmy - G.my) * 0.06; }
       pulito = false;

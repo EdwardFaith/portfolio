@@ -26,10 +26,10 @@
   var piano = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var cv = document.createElement('canvas'); cv.id = 'sigilli';
   cv.setAttribute('aria-hidden', 'true');
-  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;mix-blend-mode:screen;opacity:.42';
+  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:.42';
   var g = cv.getContext('2d'), W = 0, H = 0, dpr = 1, posti = [], cadenti = [], fase = 0, t0 = performance.now();
   function misura() {
-    dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+    W = innerWidth; H = innerHeight; dpr = window.Peso ? Peso.densita(W, H, 1.5, .8) : Math.min(1.5, window.devicePixelRatio || 1);
     cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
     /* i posti sul sigillo grande, al centro dello schermo */
     var s = Math.min(W, H) * 0.0072, ox = W / 2 - 50 * s, oy = H / 2 - 55 * s, n = Math.round(Math.min(W, H) / 5.5);
@@ -48,6 +48,7 @@
   }
   var ultimo = performance.now(), nasce = 0, pieno = 0;
   function frame(ora) {
+    if (!piano && (ora - ultimo < 40 || document.hidden)) { requestAnimationFrame(frame); return; }   // i simboli cadono piano: 25 volte al secondo bastano
     var dt = Math.min(0.05, (ora - ultimo) / 1000); ultimo = ora;
     g.clearRect(0, 0, W, H);
     if (fase === 0) {   /* si compone */

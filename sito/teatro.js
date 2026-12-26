@@ -164,7 +164,7 @@
     }
     function caricaStoria() {
         if (storiaInArrivo) return; storiaInArrivo = true;
-        var sc = document.createElement('script'); sc.src = 'liminal/storia.js?v=40';
+        var sc = document.createElement('script'); sc.src = 'liminal/storia.js?v=41';
         sc.onload = function () {
             if (!window.LiminalStoria) return;
             var sala = document.getElementById('storia-sala');
@@ -176,13 +176,13 @@
                 document.body.appendChild(sala);
             }
             /* sul computer buono, sessanta volte al secondo; sul telefono trenta, ma morbide. Fuori dagli intermezzi, lenta */
-            var forte = matchMedia('(pointer:fine)').matches && innerWidth >= 900 && (navigator.hardwareConcurrency || 4) >= 6;
+            var forte = matchMedia('(pointer:fine)').matches && innerWidth >= 900 && (navigator.hardwareConcurrency || 4) >= 6 && !(window.Peso && Peso.leggero);
             var lista = document.querySelectorAll('#root .intermezzo');
             /* sul telefono: niente bagliore sfocato, risoluzione 1, caratteri un poco piu' grandi: meno lavoro, stessa scena */
             var tel = matchMedia('(pointer:coarse)').matches || innerWidth < 768;
             storia = LiminalStoria.avvia({ L: sala, sezioni: lista, guasto: function () { return .14; },
                 calmo: riduci, fisso: true, continuo: true, passo: forte ? 16 : tel ? 40 : 33, passoQuieto: forte ? 33 : tel ? 80 : 50, passoFermo: forte ? 60 : 120, levigato: tel ? 0.34 : 0.5,
-                luce: !tel, dprMax: tel ? 1 : 1.5, fs: tel ? 7 : 0,
+                luce: !tel && !(window.Peso && Peso.leggero), dprMax: tel ? 1 : 1.5, fs: tel ? 7 : 0,
                 giri: function () { return Math.min(giri, 4); } });
             sala.classList.add('accesa');
             /* il velo segue lo scorrimento: piu' un intermezzo copre lo schermo, piu' la scena si vede */

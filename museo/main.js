@@ -82,10 +82,13 @@
   };
 
   /* ---- dimensioni: la sala è alta 1000 unità ------------------ */
+  var reg = root.Peso ? root.Peso.passo({ nome: "museo", min: 0.55, aspetta: 4000 }) : null;
   function resize() {
     var w = Math.max(320, root.innerWidth || 1280);
     var h = Math.max(240, root.innerHeight || 720);
-    var dpr = Math.min(root.devicePixelRatio || 1, 2);
+    /* prima si disegnava sempre al massimo: su un portatile o uno schermo 4K erano milioni di pixel a ogni giro.
+       Ora c'è un tetto, e se il computer fatica si scende ancora (peso.js) */
+    var dpr = root.Peso ? root.Peso.densita(w, h, 2, 1.35) * (reg ? reg.k : 1) : Math.min(root.devicePixelRatio || 1, 2);
     var pw = Math.round(w * dpr), ph = Math.round(h * dpr);
     stage.width = pw;
     stage.height = ph;
@@ -377,6 +380,7 @@
     var dt = Math.min(0.05, (ts - last) / 1000);
     if (!isFinite(dt) || dt <= 0) dt = 0.016;
     last = ts;
+    if (reg && reg.giro(ts)) resize();
     /* LA PAUSA — Charles o la radio aperti: il museo sotto non si
        muove. `last` è già stato aggiornato, quindi quando la finestra
        si chiude il primo fotogramma non è un salto di dieci secondi;

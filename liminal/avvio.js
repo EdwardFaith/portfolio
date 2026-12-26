@@ -487,11 +487,11 @@
     L.innerHTML = GRANA;
     if (!window.LiminalBocca) { L.innerHTML = ''; perturbante(); return; }
     var bocca = window.LiminalBocca.monta(L, { base: BASE, ora: ora, data: data });
-    corridoio(L, 1);
+    corridoio(L, 1); if (CORR) CORR.ritmo(window.Peso && !Peso.tel ? (Peso.leggero ? 160 : 60) : 0);   // dietro la bocca si vede appena: pochi fotogrammi
     var fatto = false;
     function entra() {
       if (fatto) return; fatto = true; removeEventListener('keydown', tasto);
-      if (CORR) CORR.corri(1.2);
+      if (CORR) { CORR.ritmo(0); CORR.corri(1.2); }
       // la musica («Grubbed Host») parte qui, nel clic su ACCEDI: non aspetta la fine dell'animazione.
       // Dentro il gesto, cosi' anche il telefono la lascia suonare
       if (window.Sottofondo) window.Sottofondo.sblocca();
@@ -590,6 +590,33 @@
     var piccolo = matchMedia('(max-width:600px)').matches;
     var touch = matchMedia('(pointer:coarse)').matches;
     var inferno = null, storia = null, monitor = null, viaggio = LiminalViaggio.avvia({ L: L, sezione: entraSez, porte: PORTE, calmo: calmo, foto: fotoSito, occhio: function () { return monitor && monitor.occhio(); } });
+
+    /* ---- L'ANTICIPO: mentre guardi il quadro di un sito, il sito comincia gia' ad arrivare. Si legge la sua pagina e si
+       chiedono in sordina i file che nomina (con le loro versioni, quindi mai quelli vecchi). Chi risparmia dati non anticipa ---- */
+    var PAGINE = { classico: 'sito.html', gioco: 'museo.html', desktop: 'desktop/index.html', tre: 'radio-kaoss.html' }, anticipati = {};
+    function anticipa(v) {
+      var rete = navigator.connection || {}; if (!PAGINE[v] || anticipati[v] || rete.saveData || /2g/.test(rete.effectiveType || '') || !window.fetch) return; anticipati[v] = 1;
+      var pag = new URL(BASE + PAGINE[v], location.href), visti = {};
+      function chiedi(u, modulo) {
+        if (u.origin !== location.origin || visti[u.href]) return; visti[u.href] = 1;
+        var l = document.createElement('link'); l.rel = 'prefetch'; l.href = u.href; if (modulo) l.crossOrigin = 'anonymous'; document.head.appendChild(l);
+      }
+      fetch(pag.href).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+        var D = new DOMParser().parseFromString(t, 'text/html'), principale = null;
+        Array.prototype.forEach.call(D.querySelectorAll('script[src],link[rel=stylesheet],link[rel=modulepreload]'), function (e) {
+          var u = new URL(e.getAttribute('src') || e.getAttribute('href'), pag), m = e.type === 'module' || e.rel === 'modulepreload'; chiedi(u, m); if (e.type === 'module') principale = u;
+        });
+        if (principale) return fetch(principale.href).then(function (r) { return r.text(); }).then(function (c) {   // i pezzi del 3D che main.js vuole subito
+          var re = /^import [^;]*?from '(\.[^']+)'/gm, m; while ((m = re.exec(c))) chiedi(new URL(m[1], principale), true);
+        });
+      }).catch(function () { /* arrivera' dopo, come prima */ });
+    }
+    (function () {
+      var n = -1, da = 0, giro = setInterval(function () {
+        if (!L.contains(entraSez)) { clearInterval(giro); return; } if (document.hidden) return;
+        var f = viaggio.fermata(); if (f !== n) { n = f; da = Date.now(); } else if (f >= 0 && Date.now() - da > 600 && PORTE[f]) anticipa(PORTE[f].v);
+      }, 300);
+    })();
 
     /* ---- la scelta: le porte vere aprono, le finte si murano ---- */
     // L resta lo stesso quando si torna da un sito e la pagina si rifa': il clic di prima si toglie, se no se ne aprono due
@@ -727,7 +754,7 @@
     /* ---- il rumore: righe strappate, blocchi, la faccia ---- */
     var faccia = new Image(); faccia.src = BASE + 'liminal/artista.jpg';
     var rx = rum.getContext('2d'), RW = 0, RH = 0;
-    var sx = scie.getContext('2d'), DPR = Math.min(2, window.devicePixelRatio || 1);
+    var sx = scie.getContext('2d'), DPR = window.Peso && Peso.leggero ? 0.6 : 1;   // le scie sono sfocate: non serve altro
     function misura() {
       RW = rum.width = Math.ceil(innerWidth / 5); RH = rum.height = Math.ceil(innerHeight / 5);
       scie.width = innerWidth * DPR; scie.height = innerHeight * DPR;
@@ -933,7 +960,7 @@
     /* ---- l'inferno dietro lo schermo (liminal/inferno.js): la camera si allontana e il
        monitor sta su una scrivania, davanti all'inferno. Si carica dopo, a parte ---- */
     if (!calmo) {
-      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=25';
+      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=26';
       si.onload = function () {
         if (!window.LiminalInferno || !document.body.contains(L)) return;
         inferno = LiminalInferno.avvia({ L: L, sezione: L.querySelector('section.entra'), base: BASE, viaggio: viaggio, daCapo: function () { daCapo(); } });
@@ -956,7 +983,7 @@
 
     /* ---- la storia di codice (liminal/storia.js): le bozze 05-09 riscritte coi caratteri,
        guaste quanto il resto della pagina. Si carica dopo, a parte ---- */
-    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=40';
+    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=41';
     ss.onload = function () {
       if (!window.LiminalStoria || !document.body.contains(L)) return;
       storia = LiminalStoria.avvia({ L: L, sezioni: L.querySelectorAll('section.st'), guasto: function () { return C; }, giri: function () { return cicli; }, calmo: calmo, uscita: viaggio.uscita });

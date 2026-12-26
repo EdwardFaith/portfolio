@@ -23,6 +23,7 @@ import { creaMix } from './mix.js';
 import { creaMenu } from './menu.js?v=12';
 import { creaCorpo } from './corpo.js?v=4';
 import { patina } from './patina.js?v=1';
+import { creaPacchi, vetriSemplici } from './impacchetta.js?v=1';
 
 const $ = id => document.getElementById(id);
 // ?cuoci=desktop|telefono: si cuociono le texture (vedi tools/cuoci-server.js)
@@ -31,14 +32,15 @@ const mobile = COTTURA ? COTTURA === 'telefono' : (matchMedia('(pointer: coarse)
 // i tasti a schermo (levetta, sparo, ricarica): solo dove si gioca col dito. Su un computer, anche con la finestra stretta, mai
 const touch = COTTURA ? COTTURA === 'telefono' : (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || matchMedia('(hover: none)').matches || (navigator.maxTouchPoints > 1 && matchMedia('(pointer: coarse)').matches));   // telefoni e tablet: anche quelli che dicono di avere un puntatore fine
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const risparmio = !COTTURA && (window.leggero3D || navigator.connection?.saveData || /^(slow-)?2g$/.test(navigator.connection?.effectiveType) || navigator.deviceMemory <= 2);
-const leggero = mobile || risparmio;
+const risparmio = !COTTURA && (window.leggero3D || navigator.connection?.saveData || /^(slow-)?2g$/.test(navigator.connection?.effectiveType) || navigator.deviceMemory <= 2 || (!mobile && window.Peso?.senza));
+// un computer con la grafica integrata non e' un fisso da gioco: parte dalla versione leggera (peso.js guarda la scheda video)
+const leggero = mobile || risparmio || (!COTTURA && !!window.Peso?.leggero);
 const quality = { high: !leggero };
 function densita() {
-  const budget = risparmio ? 550000 : mobile ? 900000 : 2400000;
+  const budget = window.Peso?.senza && !mobile ? 300000 : risparmio ? 550000 : leggero ? 900000 : 2000000;
   return Math.min(devicePixelRatio, leggero ? 1 : 1.5, Math.sqrt(budget / Math.max(1, innerWidth * innerHeight)));
 }
-const leggiQ = () => { try { return leggero ? 0 : sessionStorage.getItem('eb3d.gradino'); } catch (e) { return 0; } }, scriviQ = l => { try { sessionStorage.setItem('eb3d.gradino', l); } catch (e) { /* niente */ } };
+const leggiQ = () => { try { return mobile ? 0 : sessionStorage.getItem('eb3d.gradino'); } catch (e) { return 0; } }, scriviQ = l => { try { sessionStorage.setItem('eb3d.gradino', l); } catch (e) { /* niente */ } };
 Q.ppm = quality.high ? 170 : 72; Q.aniso = quality.high ? 8 : 2;
 const status = t => { $('loading-step').textContent = t; if (window.Attesa && window.Attesa.aperta) window.Attesa.stato(t); };
 const tick = () => new Promise(r => { requestAnimationFrame(() => r()); setTimeout(r, 60); });
@@ -119,7 +121,7 @@ async function build() {
         import('../stanza/room.js'), import('../stanza/luce.js'), import('./notte.js'), import('./sala.js?v=4')
       ]);
       animateCurtain = stanza.animateCurtain;
-      const radio = new THREE.Group();
+      const radio = ctx.gruppoSala = new THREE.Group();
       ambito('sala');
       // il guscio della sala fatto in Blender (con la luce che rimbalza cotta); se non arriva, quello di prima.
       // In cottura delle texture (?cuoci) si fa quello di prima: le sue immagini si contano per numero
@@ -140,7 +142,7 @@ async function build() {
       const portaL = portaRadio('LIVE');
       portaL.position.set(6 - 0.02, 0, -0.95); portaL.rotation.y = -Math.PI / 2; radio.add(portaL);
       portaL.traverse(m => { if (m.isMesh) interact.push({ mesh: m, label: 'la porta · la stanza del live', porta: true, view: davantiPorta, action: scendi }); });
-      patina(radio, 'sala', quality.high);
+      vetriSemplici(radio); patina(radio, 'sala', quality.high);
       radio.visible = false; radio.userData._vis = true;
       scene.add(radio);
       return sala;
@@ -156,7 +158,7 @@ async function build() {
       try { c = await (await import('./live3d.js?v=4')).buildLive3D(scene, ctx); }
       catch (e) { console.warn('stanza del live in Blender non caricata:', e); c = buildCantina(scene, ctx); }
       c.group.visible = false;
-      limitaLuci(c.group, 6); patina(c.group, 'live', quality.high);
+      vetriSemplici(c.group); limitaLuci(c.group, 6); patina(c.group, 'live', quality.high);
       interact.push(...c.interact);
       STANZE.live.obj = cantina = c;
       return c;
@@ -209,7 +211,7 @@ async function build() {
     cosmo: { zona: 'cameretta', file: './cameretta3d.js?v=6', fn: 'buildCameretta', nome: 'la cameretta' },
     codice: { zona: 'hotel', file: './hotel.js?v=12', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js?v=4', fn: 'buildAscensore', nome: 'l\'ascensore' },
-    gioco1: { zona: 'gioco1', file: './gioco1.js?v=13', fn: 'buildGioco1', nome: 'il fanciullo' },
+    gioco1: { zona: 'gioco1', file: './gioco1.js?v=14', fn: 'buildGioco1', nome: 'il fanciullo' },
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=14', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=4', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
     fuori: { zona: 'fuori', file: './notte04/notte.js?v=12', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
@@ -234,7 +236,7 @@ async function build() {
       ambito(chiaveTex(m.zona));
       const obj = await mod[m.fn](scene, ctx);
       obj.group.visible = false;
-      limitaLuci(obj.group, 7); { const n = patina(obj.group, m.zona, quality.high); if (/[?&]auto\b/.test(location.search)) console.info('patina', m.zona, n); }
+      vetriSemplici(obj.group); limitaLuci(obj.group, 7); { const n = patina(obj.group, m.zona, quality.high); if (/[?&]auto\b/.test(location.search)) console.info('patina', m.zona, n); }
       interact.push(...obj.interact);
       STANZE[m.zona] = { Y: obj.Y, obj };
       return obj;
@@ -689,7 +691,7 @@ async function build() {
   });
   let frames = 0, fpsT = 0, livello = +leggiQ() || 0, lisci = 0, salite = 0, entratoA = 0;
   const pr0 = Infinity; // densita() ricalcola il limite anche dopo la rotazione
-  const LIVELLI = leggero ? [{ pr: pr0 }, { pr: 0.85 }, { pr: 0.72, bloom: false }, { pr: 0.6, bloom: false, ombre: false }] : [{ pr: pr0 }, { pr: pr0, k: 0.86 }, { pr: pr0, k: 0.74 }, { pr: pr0, k: 0.74, bloom: false }, { pr: pr0, k: 0.6, bloom: false, ombre: false }];
+  const LIVELLI = leggero ? [{ pr: pr0 }, { pr: pr0, k: 0.85 }, { pr: pr0, k: 0.72, bloom: false }, { pr: pr0, k: 0.6, bloom: false, ombre: false }, ...(mobile ? [] : [{ pr: pr0, k: 0.48, bloom: false, ombre: false }])] : [{ pr: pr0 }, { pr: pr0, k: 0.86 }, { pr: pr0, k: 0.74 }, { pr: pr0, k: 0.74, bloom: false }, { pr: pr0, k: 0.6, bloom: false, ombre: false }];
   /* sul computer i gradini sono una FRAZIONE dei pixel che si disegnano davvero (k). Prima erano una densita' fissa (1, poi 0,85):
      in piazza su uno schermo 1920 si disegna gia' a 0,85, quindi scendere di gradino non cambiava niente e restava lento.
      L'ultimo gradino buono si ricorda: la pagina dopo parte da li', non rifa' tutta la discesa */
@@ -699,8 +701,9 @@ async function build() {
     const L = LIVELLI[livello];
     const fiaba = zonaOra === 'gioco1' && modoQ !== 'alta';
     const strada=(zonaOra==='fuori'||zonaOra==='corridoio')&&modoQ!=='alta';
-    const limite = strada ? Math.sqrt((leggero ? 430000 : 1500000)/Math.max(1,innerWidth*innerHeight)) : fiaba ? Math.sqrt((leggero ? 560000 : 1450000) / Math.max(1, innerWidth*innerHeight)) : Infinity;
-    const pr = Math.min(densita(), L.pr, limite) * (L.k || 1); ctx.livello = livello;
+    const pcL = leggero && !mobile && !risparmio;
+    const limite = strada ? Math.sqrt((risparmio && !mobile ? 260000 : pcL ? 600000 : leggero ? 430000 : 1200000)/Math.max(1,innerWidth*innerHeight)) : fiaba ? Math.sqrt((risparmio && !mobile ? 260000 : pcL ? 720000 : leggero ? 560000 : 1300000) / Math.max(1, innerWidth*innerHeight)) : Infinity;
+    const pr = Math.max(mobile ? 0 : 0.36, Math.min(densita(), L.pr, limite) * (L.k || 1)); ctx.livello = livello;
     if (pr !== renderer.getPixelRatio()) { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); }
     if (resize) { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); }
     ottica.uniforms.passo.value.set(1 / Math.max(1, innerWidth * pr), 1 / Math.max(1, innerHeight * pr));
@@ -747,6 +750,8 @@ async function build() {
   ctx.corpo = corpo;
   // Un accesso diretto non deve compilare l'hangar nel fotogramma precedente al gioco.
   let ingressoInCorso = !COTTURA && Object.values(MODULI).some(m=>m.zona===direttaIniziale);
+  /* i pezzi fermi delle stanze diventano pochi pacchi (impacchetta.js). Non nei giochi e nella citta': li' e' tutto vivo, o e' gia' unito */
+  const pacchi = COTTURA || /[?&]sfusi\b/.test(location.search) ? null : creaPacchi(), DA_PACCO = new Set(['sala', 'live', 'cinema', 'cucina', 'cameretta', 'hotel', 'mostra']); ctx.pacchi = pacchi; let giroOmbre = 0;
   renderer.setAnimationLoop(() => {
     if (ingressoInCorso) { clock.getDelta(); return; }
     if (document.hidden || ctx.caricando > 0) { clock.getDelta(); return; }   // sotto la schermata d'attesa non si disegna niente: la costruzione va a tutta velocita'
@@ -808,6 +813,9 @@ async function build() {
     if (sentinella) sentinella.update(t, dt);
     if (corpo) corpo.dopo(t, dt, { yaw: viaggio.st.yaw, pitch: viaggio.st.pitch, esterno:z==="fuori"&&!reduced, mira:ctx.__armeria?.mira||0, viaggio: !!viaggio.st.trip });   // il corpo e il passo (kaoss3d/corpo.js)
     film.uniforms.t.value = t; vhs.uniforms.t.value = t;
+    if (pacchi && DA_PACCO.has(z)) { const gr = z === 'sala' ? ctx.gruppoSala : STANZE[z].obj && STANZE[z].obj.group; if (gr) pacchi.aggiorna(z, gr, t); }
+    // le ombre si rifanno un fotogramma si' e uno no: a occhio e' uguale, e sono mezzi disegni in meno
+    renderer.shadowMap.autoUpdate = false; if (!(giroOmbre++ & 1)) renderer.shadowMap.needsUpdate = true;
     if(qui?.primaDisegno){
       try{qui.primaDisegno(camera);composer.render()}finally{qui.dopoDisegno()}
     }else composer.render();
