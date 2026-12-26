@@ -16,9 +16,10 @@
      audio/faccia, fotografata una volta: tools/cielo-charles.
    · l'occhio e la bocca: formule, niente immagini. Sono quelli di
      liminal.exe, rifatti in grande.
-   · il video di liminal passa dalle lettere; quelli di YouTube stanno
-     in un riquadro dietro alla tela (schermi.js): qui le lettere sono
-     dipinte del colore-chiave e la scena si buca.
+   · i video no: niente lettere. Sono una PROIEZIONE, pulita, sulle
+     nuvole, col fascio di luce che sale dai tetti. Quello di liminal e'
+     una texture; quelli di YouTube stanno in un riquadro dietro alla
+     tela (schermi.js): qui si dipinge il colore-chiave e la scena si buca.
    Sotto, contro la foschia, i grattacieli rimasti: solo solai e pilastri.
    ========================================================= */
 import * as T from 'three';
@@ -176,14 +177,16 @@ export function creaCielo({ g, L, hi }) {
       return vec4(c,1.);
     }
 
+    /* il bordo di una proiezione: non c'e' cornice, la luce finisce piano */
+    float sfuma(vec2 q){vec2 b=smoothstep(vec2(1.),vec2(.80,.72),abs(q));return b.x*b.y;}
     /* che cosa c'e' in quel punto */
     vec4 figura(float t,vec2 p,float px,out float luce){luce=0.;if(t<.5||t>4.5)return vec4(0.);if(t<1.5)return charles(p,px,luce)*uGli.w;if(t<2.5){gAp=uPal.z;return occhio(p,px,luce);}if(t<3.5)return bocca(p,px,luce);
-      vec2 q=p/vec2(uCen.w,uCen.w*.5625);if(max(abs(q.x),abs(q.y))>1.)return vec4(0.);luce=1.;vec3 c=textureLod(uSpot,q*.5+.5,0.).rgb;return vec4(c*c,1.);}
+      vec2 q=p/vec2(uCen.w,uCen.w*.5625);if(max(abs(q.x),abs(q.y))>1.)return vec4(0.);luce=1.;vec3 c=textureLod(uSpot,q*.5+.5,0.).rgb;return vec4(c*c,sfuma(q));}
 
     void main(){
       vec3 d=normalize(vD);float az=atan(d.x,-d.z),el=asin(clamp(d.y,-1.,1.)),G=uGli.x,te=floor(uT*13.);
       // gli strappi: fasce orizzontali che scivolano di lato. Una, piccola, c'e' quasi sempre
-      float fa=floor(el/.0405),h0=h1(fa*1.7+te*.31+uGli.y),st=step(1.-G*.55,h0)+step(.994,h1(fa*3.1+floor(uT*5.)*.77))*.25;float az0=az;az+=st*(h1(fa*9.1+te)-.5)*(.06+.42*G);
+      float fa=floor(el/.0405),h0=h1(fa*1.7+te*.31+uGli.y),st=step(1.-G*.55,h0)+step(.994,h1(fa*3.1+floor(uT*5.)*.77))*.25;float az0=az;if(uFig.y>3.5)st=0.;az+=st*(h1(fa*9.1+te)-.5)*(.06+.42*G);
       // la figura sta su un piano, davanti a chi guarda: si legge in ogni punto (dettaglio) e in ogni casella (quale lettera)
       vec3 D1=vec3(d.xy,-d.z);if(st>0.)D1.xz=length(d.xz)*vec2(sin(az),cos(az));
       float z1=D1.y*uCc.y+D1.z*uCc.x;vec2 P=vec2(D1.x,D1.y*uCc.x-D1.z*uCc.y)/max(z1,.05),Q=P;float dav=step(.12,z1),R=z1>.05?length(P):9.;
@@ -210,16 +213,16 @@ export function creaCielo({ g, L, hi }) {
         if(G>.08||st>0.){float l0;vec2 e=vec2(.012+.05*G,0.);co.r=figura(tp,P+e,px,l0).r;}
         // la lettera della casella: per Charles segue il suo volto, per gli altri basta che sia piena
         forza=.45*ca;if(tp<1.5){vec2 qc=clamp(Q/(uCen.y*vec2(.857,1.))*.5+.5,0.,1.);vec3 m=textureLod(uVolto,vec2(qc.x,.125+qc.y*.875),max(3.,log2(CE.y*448./uCen.y)-1.)).rgb;forza=max(m.r,max(m.g,m.b));forza*=forza*ca;}
-        co*=(1.-ve*.85)*uGli.z;co=mix(co,vec3(max(co.r,max(co.g,co.b)))*vec3(.9,.95,.9),step(.988,h1(id.y+te*.7))*.5);
+        co*=(1.-ve*(tp>3.5?.40:.85))*uGli.z;if(tp<3.5)co=mix(co,vec3(max(co.r,max(co.g,co.b)))*vec3(.9,.95,.9),step(.988,h1(id.y+te*.7))*.5);
       }
       // il codice che cola: colonne sparse in tutto il cielo, fitte attorno alla figura
       float cx=id.x,hc=h1(cx*.731+4.),vv=.6+2.2*h1(cx*1.93),lu=26.+50.*h1(cx*.37),fas=fract((-id.y*.5)/lu*2.+hc*9.+uT*vv/lu*5.),fitta=mix(.085,.60,exp(-R*R*1.5));
       float pio=step(hc,fitta)*pw(1.-fas,5.)*alz*(1.-smoothstep(.95,1.35,el));vec3 cp=mix(vec3(.10,.42,.40),vec3(.85,.07,.04),step(tp>2.5&&tp<3.5?.35:.80,h1(cx*2.7)))*(.35+.65*uGli.z);cp=mix(cp,vec3(.85,.95,.88),smoothstep(.05,.0,fas));
-      float ap=pio*(1.-ca*.93)*(.30+.7*exp(-R*1.2))*(1.-.5*smoothstep(.35,.7,nu));
+      float ap=pio*(1.-ca*(tp>3.5?1.:.93))*(.30+.7*exp(-R*1.2))*(1.-.5*smoothstep(.35,.7,nu));
       // quale lettera: piu' c'e' luce, piu' e' piena; e ogni tanto cambia
       float li=clamp(pw(forza,.50)*1.08,0.,1.),gl=floor(clamp(li*48.+hh*15.,0.,63.));if(ap>forza)gl=floor(12.+h2(id+floor(uT*(1.+3.*hh))*.37)*50.);if(h2(id*1.3+floor(uT*2.3))>.97)gl=floor(hh*63.);
       float in_=textureLod(uLettere,vec2((mod(gl,16.)+f.x)/16.,1.-(floor(gl/16.)+1.-f.y)/4.),max(0.,lod-${hi ? '.45' : '.75'})).r;in_=mix(in_,.36,smoothstep(2.3,4.2,lod));
-      c=mix(c,c*.22,ca);c+=co*ca*(${hi ? '.36+1.22' : '.50+1.02'}*in_)+cp*ap*in_*1.1+cp*ap*.05;
+      c=mix(c,c*.22,ca);c+=co*ca*(tp>3.5?1.25:${hi ? '.36+1.22' : '.50+1.02'}*in_)+cp*ap*in_*1.1+cp*ap*.05;
 
       // rotto: blocchi morti, barre di colore, la riga bianca dello strappo
       float b2=h2(floor(vec2(az0/.155,el/.054))+te*.13+uGli.y),morto=step(1.-G*.15,b2);if(morto>.5){float q=h1(b2*91.);vec3 m=q<.34?vec3(.0):q<.55?vec3(.32,.014,.008):q<.70?vec3(.02,.17,.17):vec3(.42,.40,.34)*in_;c=mix(c,m,.88);}
@@ -227,12 +230,15 @@ export function creaCielo({ g, L, hi }) {
       c*=1.+.35*G*sin(uT*61.);c+=vec3(.50,.62,.66)*uLampo*smoothstep(.40,.72,nu)*.55*(1.-ca*.8);
       c=max(c,0.);
 
-      // il video di YouTube: sta dietro alla tela. Qui si dipinge il colore-chiave, piu' pieno dove c'e' la lettera
+      // il fascio: dai tetti fino al video, un poco di polvere dentro la luce
+      if(uFig.y>3.5&&dav>.5&&morto<.5){float hv=uCen.w*.5625,giu=clamp((-P.y-hv*.7)/.75,0.,1.),la=mix(uCen.w*.92,.10,giu),bx=abs(P.x)/la;
+        c+=vec3(.36,.46,.52)*smoothstep(1.,.55,bx)*smoothstep(0.,.10,giu)*(.030+.050*giu)*(.45+.9*nu)*uFig.z;}
+      // il video di YouTube: sta dietro alla tela. Qui si dipinge il colore-chiave: pieno, e al bordo sempre meno
       if(tp>4.5&&dav>.5&&morto<.5){
-        vec2 q=abs(Q)/vec2(uCen.w,uCen.w*.5625);float bo=1.-max(q.x,q.y),dn=step(.01+.24*pw(h2(id+floor(uT*2.+hh)*.31),1.6)*step(bo,.26),bo);
-        if(dn>.5){
-          if(uFig.w>.5)c+=vec3(.30,.36,.40)*(.6+.4*h1(floor(uT*7.)+id.y*.1));                                  // nel riflesso per terra: solo la sua luce
-          else{float K=clamp(mix(${hi ? '.56' : '.48'},1.,smoothstep(.10,.58,in_))*(1.-ve*.38)*(1.-.30*smoothstep(.22,.0,bo)),.34,1.);c=K>.3?vec3(K,0.,K)+vec3(.55,.62,.58)*step(.5,st)*G*.12:vec3(.004,.008,.010);}
+        vec2 q=abs(P)/vec2(uCen.w,uCen.w*.5625);float K=sfuma(q);
+        if(K>.002){
+          if(uFig.w>.5)c+=vec3(.30,.36,.40)*K*(.85+.15*sin(uT*3.));                                  // nel riflesso per terra: solo la sua luce
+          else{K*=1.-ve*.30;c=c*(1.-K)*.6+vec3(K,0.,K);}
         }
       }
       gl_FragColor=vec4(c,1.);
@@ -245,8 +251,8 @@ export function creaCielo({ g, L, hi }) {
     for (const k of [-1, 1]) { torre(k * 34, -56, 9, 8, 30); torre(k * 44, -50, 11, 9, 44); torre(k * 40, -92, 10, 9, 42); torre(k * 52, -84, 10, 9, 60); torre(k * 60, -70, 14, 11, 66); torre(k * 70, -104, 16, 12, 88); torre(k * 82, -60, 14, 14, 62); torre(k * 98, -120, 18, 14, 96); }
     const N = hi ? 26 : 16; for (let i = 0; i < N; i++) { const a = i / N * 6.283, r = Rr(66, 130), x = Math.cos(a) * r, z = Math.sin(a) * r; if (z < -44) continue; torre(x, z, Rr(9, 17), Rr(9, 15), Rr(26, 62)); }
     const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(p, 3)); G.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); G.setAttribute('aU', new T.Float32BufferAttribute(u, 2)); G.setAttribute('aS', new T.Float32BufferAttribute(q, 4)); G.setIndex(ix);
-    metti(G, L.mat('scheletri', 'attribute vec2 aU; attribute vec4 aS; varying vec3 vP,vN; varying vec2 vU; varying vec4 vS; void main(){vP=position;vN=normal;vU=aU;vS=aS;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', /* glsl */`
-      varying vec3 vP,vN; varying vec2 vU; varying vec4 vS;
+    metti(G, L.mat('scheletri', 'attribute vec2 aU; attribute vec4 aS; varying vec3 vP,vN; varying vec2 vU; flat varying vec4 vS; void main(){vP=position;vN=normal;vU=aU;vS=aS;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', /* glsl */`
+      varying vec3 vP,vN; varying vec2 vU; flat varying vec4 vS;
       void main(){
         float W=vS.y,H=vS.z,cw=W/floor(W/2.3),ch=3.4;vec2 g=vU/vec2(cw,ch),id=floor(g),f=fract(g),w=fwidth(g);float se=vS.x;
         // la cima: ogni campata si e' spezzata a un'altezza sua

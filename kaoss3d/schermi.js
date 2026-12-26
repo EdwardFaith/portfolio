@@ -46,9 +46,9 @@ export function schermiVideo(ctx, opt = {}) {
   const va = new THREE.Vector3(), vc = new THREE.Vector3(), ray = new THREE.Raycaster();
   let acceso = false, gesto = false, volT = 0;
   /* QUANTI VIDEO INSIEME. Ogni riquadro e' un lettore YouTube intero: 17 insieme fanno finire la memoria grafica
-     del telefono, e il 3D si spegne. Sul telefono se ne accendono due (uno solo dopo un crollo): quelli che vedi
-     piu' grandi. Gli altri fanno la neve, e prendono il video quando ti avvicini */
-  const MAX = window.leggero3D ? 1 : matchMedia('(pointer: coarse)').matches ? 2 : Infinity;
+     del telefono, e sul computer bloccano la scena. Sul telefono se ne accendono due (uno solo dopo un crollo), sul
+     computer tre: quelli che vedi piu' grandi. Gli altri fanno la neve, e prendono il video quando ti avvicini */
+  const MAX = window.leggero3D ? 1 : matchMedia('(pointer: coarse)').matches ? 2 : 3;
   let postiT = 0;
   const avanti = new THREE.Vector3();
   function guarda(S, camera) { S.mesh.updateWorldMatrix(true, false); S.mesh.getWorldPosition(centro).sub(camera.position).normalize(); return centro.dot(camera.getWorldDirection(avanti)) > 0.05; }

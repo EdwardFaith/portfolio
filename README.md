@@ -687,8 +687,20 @@ In «Chi sono», nel Codice e nel corridoio ci sono dei tubi catodici, scritti i
 - `museo/cieli.js`: lo sfondo di Memorie del Cosmo (stanza IV): cielo con l'Occhio, città, B-E-P-E, scafo e vetrate sullo spazio, un colore e un segno per ogni memoria (`TEMI`). Le cose che si toccano restano in `museo/cosmo.js`.
 - L'alone, il rilievo e il pavimento bagnato valgono solo per il museo: pianeta, spiaggia e terza porta usano lo stesso `fx.js` ma restano com'erano.
 
+### Dicembre 2026: più leggero sul computer, e le cose nuove
+- **L'accesso** (`liminal/bocca.js`): si apre subito sul login, impaginato come quello di Windows (foto, EB, «Accedi», ora, suono e riavvio).
+  L'accensione con le scritte resta su `?riavvio`. La bocca la dipinge il processore, tutto il resto lo stampa la scheda video (`pennello()`).
+- **Il corridoio** (`liminal/corridoio.js`): finché non è pronto si vede la foto ferma (`corridoio-largo/alto.webp`), poi la tela ci sfuma sopra.
+  Carta da parati di occhi (`tools/liminal-forgia/trama.py`), i neon che accendono l'aria (`FASCI`), un'ombra in fondo (`S.chi`).
+- **Dal corridoio ai disegni non si passa dal nero**: `morfosi()` in `liminal/storia.js`; quando comincia lo dice `uscita()` in `viaggio.js`.
+- **La corda** (`liminal/carrucola.js`): solo col mouse, a destra. Si tira per scendere o salire; un clic porta alla fermata dopo.
+- **I video in 3D** (`kaoss3d/schermi.js`): sul computer se ne accendono tre insieme, non più dodici. In cielo il video è una proiezione, senza lettere.
+- **I gradini della qualità** (`LIVELLI` in `kaoss3d/main.js`): sul computer `k` è una frazione dei pixel veri, e l'ultimo si ricorda.
+- **Un seme di casa nei shader va passato `flat`**: sfumato fra i vertici faceva frizzare legno e mattoni (`facciata` in `notte04/luce.js`).
+- **Radio KaOsS nel museo** (`museo/pozzo.js`): la stessa stanza, marcia (`marcio`, `guasto`, `guastoVivo`, `occhioCassa`).
+
 ### L'inferno di liminal.exe: la pagina è lo schermo di un computer su una scrivania
-`liminal/inferno.js`. Se nessuno tocca niente per 15 secondi (20 le volte dopo) la camera si allontana, e si scopre che la
+`liminal/inferno.js`. Se nessuno tocca niente per 10 secondi (`FERMO`), ovunque nella pagina, la camera si allontana, e si scopre che la
 pagina era un monitor acceso su una scrivania; dietro, al posto del muro, c'è l'inferno: un lago di lava in una città
 bruciata. Con Ctrl e -, o stringendo due dita, subito. Parte dall'occhio o davanti a un sito del corridoio.
 

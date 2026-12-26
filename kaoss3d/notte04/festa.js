@@ -24,7 +24,7 @@
    ========================================================= */
 import * as T from 'three';
 import { COLORI } from '../guerra.js';
-import { NODI, quartiere } from './citta.js?v=9';
+import { NODI, quartiere } from './citta.js?v=10';
 
 const SALE = 5.2, GUARDA = 2.6, BATTE = 11.6, BALLO = 46, BPM = 98.2, FASE = .309, QUIETE = .9;   // tg0: la batteria entra a undici secondi e mezzo; a quarantasei sono tutte margherite
 /* le canzoni dei ripetitori, nell'ordine in cui li prendi: file e secondi */

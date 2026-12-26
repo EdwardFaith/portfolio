@@ -40,7 +40,7 @@ import { creaCorpi } from './stanze/corpi.js?v=2';
 import { creaAbitanti } from './stanze/abitanti.js?v=1';
 import { creaPelle, NOMI_CASA } from './stanze/armi-casa.js?v=2';
 import { creaFrasi } from './stanze/frasi.js?v=2';
-import { creaRovina, RX, RZ, BX, BZ, CAX, CAZ } from './stanze/rovina.js?v=2';
+import { creaRovina, RX, RZ, BX, BZ, CAX, CAZ } from './stanze/rovina.js?v=3';
 
 export const Y = -280;
 const CX = 600;          // dove sta la casa, lontano dalla stanza diroccata

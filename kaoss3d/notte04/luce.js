@@ -98,9 +98,17 @@ export function creaLuce(hi, { orrore = 0 } = {}) {
      stanza (interior mapping, senza geometria). Lo stile 5 e' la SEZIONE: il palazzo tagliato, con le stanze aperte ---------- */
   const facciata = mat('facciata', /* glsl */`
     attribute vec4 aS; attribute vec3 aA,aB; attribute vec2 aU;
-    varying vec3 vP,vN,vA,vB; varying vec2 vU; varying vec4 vS;
+    varying vec3 vP,vN,vA,vB; varying vec2 vU; flat varying vec4 vS;
     void main(){vP=position;vN=normal;vA=aA*aA;vB=aB*aB;vU=aU;vS=aS;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`, /* glsl */`
-    varying vec3 vP,vN,vA,vB; varying vec2 vU; varying vec4 vS;
+    varying vec3 vP,vN,vA,vB; varying vec2 vU; flat varying vec4 vS;
+    /* vS (il seme della casa, lo stile, le misure) e' «flat»: uguale identico in ogni pixel. Sfumato fra i vertici arrivava con
+       un errore di un milionesimo, e le formule del caso (h1, h2) lo trasformavano in puntini neri che frizzavano sul legno */
+    /* LE RIGHE CHE NON FRIZZANO. Una riga (asse, mattone, doga) piu' sottile di un pixel, muovendosi, lampeggia. riga() e' 1 dentro
+       la fessura larga l (parte di 1), coi bordi morbidi quanto un pixel (w); lungi() dice quanto il disegno e' ormai troppo fitto
+       per vedersi: li' si passa al suo colore medio, e il legno resta unito */
+    float riga(float f,float l,float w){f=abs(f-.5);return smoothstep(.5-l*.5-w,.5-l*.5+w,f);}
+    float lungi(float w){return smoothstep(.12,.42,w);}
+    float gDet;
     vec3 carta(float h){return h<.2?vec3(.42,.20,.14):h<.4?vec3(.17,.30,.27):h<.6?vec3(.46,.36,.19):h<.8?vec3(.40,.25,.27):vec3(.24,.28,.36);}
     // la stanza: pareti con la carta da parati, scaffali, un letto, il buio in fondo
     vec3 stanza(vec2 f,vec3 D,vec3 r,float id,vec3 fuori,vec3 lampada,float negozio){
@@ -109,12 +117,12 @@ export function creaLuce(hi, { orrore = 0 } = {}) {
       float k=min(t.x,min(t.y,t.z));vec3 q=p+r*k,c,pap=carta(h1(id+2.));vec2 w=q.xy/D.xy;
       float sp=texture2D(uGrana,(k==t.x?q.zy:q.xy)*.23+id).r;
       if(k==t.z){
-        c=pap*(.75+.25*step(.5,fract(w.x*14.)));float h=h1(id+3.);
+        c=pap*(.75+.25*mix(.5,step(.5,fract(w.x*14.)),gDet));float h=h1(id+3.);
         if(negozio>.5||h<.3){vec2 s=vec2(w.x*7.,w.y*4.);float b=h2(floor(s)+id);c=mix(vec3(.05,.04,.035),carta(b)*1.1,step(.14,fract(s.x))*step(.24,fract(s.y))*step(.45,b));}
         else if(h<.6)c*=1.-.8*step(abs(w.x-.7),.13)*step(w.y,.7);
         else c=mix(c,vec3(.30,.27,.2),step(abs(w.x-.35),.12)*step(abs(w.y-.62),.13));
-      }else if(k==t.y)c=r.y>0.?vec3(.26,.24,.21):vec3(.15,.10,.07)*(.7+.5*step(.1,fract(q.x*3.)));
-      else c=pap*(.8+.2*step(.5,fract(q.z*3.)));
+      }else if(k==t.y)c=r.y>0.?vec3(.26,.24,.21):vec3(.15,.10,.07)*(.7+.5*mix(.9,step(.1,fract(q.x*3.)),gDet));
+      else c=pap*(.8+.2*mix(.5,step(.5,fract(q.z*3.)),gDet));
       c=mix(c,vec3(.20,.18,.16),smoothstep(.45,.6,sp));                                              // intonaco caduto anche dentro
       float z0=D.z*.62,kk=z0/max(r.z,1e-4);vec2 o=(p+r*min(kk,k)).xy;                                 // un mobile in controluce
       if(kk<k){float mo=step(abs(o.x-D.x*(.25+.5*h1(id+5.))),.55+.4*h1(id+6.))*step(o.y,.55+.8*h1(id+7.));c=mix(c,vec3(.07,.05,.04),mo);}
@@ -128,7 +136,7 @@ export function creaLuce(hi, { orrore = 0 } = {}) {
       cw=W/max(1.,floor(W/cw));
       bool giu=vU.y<T0;float vet=W/max(1.,floor(W/5.2));
       vec2 D=giu?vec2(vet,T0):vec2(cw,ch),g=giu?vU/D:vec2(vU.x,vU.y-T0)/D,id=floor(g),f=fract(g),w=fwidth(g);
-      float cod=h2(id+vec2(seed*37.,giu?91.:0.)+floor(n.xz*3.)*7.),c2=fract(cod*57.31),c3=fract(cod*13.7);
+      float cod=h2(id+vec2(seed*37.,giu?91.:0.)+floor(n.xz*3.+.5)*7.),c2=fract(cod*57.31),c3=fract(cod*13.7);
       vec4 R=sez>.5?vec4(.035,.10,.965,.99):giu?vec4(.07,.12,.93,.80):st<.5?vec4(.24,.24,.76,.84):st<1.5?vec4(.16,.20,.84,.86):st<2.5?vec4(.08,.36,.92,.80):vec4(.30,.16,.62,.90);
       vec2 aa=max(w,vec2(.002));
       float win=smoothstep(R.x-aa.x,R.x+aa.x,f.x)*smoothstep(R.z+aa.x,R.z-aa.x,f.x)*smoothstep(R.y-aa.y,R.y+aa.y,f.y)*smoothstep(R.w+aa.y,R.w-aa.y,f.y);
@@ -142,9 +150,11 @@ export function creaLuce(hi, { orrore = 0 } = {}) {
       float cre=abs(texture2D(uGrana,vh*.075).g-.5);into*=mix(1.,smoothstep(.0,.014,cre)*.6+.4,fine);
       // sotto: mattoni
       vec2 bq=vec2(vU.x*3.6,vU.y*10.);bq.x+=.5*mod(floor(bq.y),2.);vec2 bf=fract(bq);float bh=h2(floor(bq));
-      float malta=step(.08,bf.x)*step(.16,bf.y);vec3 matt=mix(vec3(.17,.15,.13),mix(vec3(.23,.085,.05),vec3(.33,.15,.09),bh)*(.7+.5*g3),mix(.8,malta,fine));
+      vec2 bw=fwidth(vec2(vU.x*3.6,vU.y*10.));float bl=lungi(max(bw.x,bw.y)),malta=1.-max(riga(bf.x,.08,bw.x),riga(bf.y,.16,bw.y));bh=mix(bh,.5,bl);malta=mix(malta,.77,bl);vec3 matt=mix(vec3(.17,.15,.13),mix(vec3(.23,.085,.05),vec3(.33,.15,.09),bh)*(.7+.5*g3),mix(.8,malta,fine));
       float rov=.35+.65*fract(seed*5.71),sc=g4*.62+g1*.30+g3*.10,lim=.66-.17*rov-.10*exp(-vU.y*.35),pel=smoothstep(lim-.012,lim+.012,sc);
-      if(st>2.5&&sez<.5){into=mix(vec3(.21,.09,.045),vB*.8,smoothstep(.4,.62,g1))*(.62+.38*step(.5,fract(vU.x*2.2)))*(.6+.6*g2);pel=0.;}   // lamiera arrugginita
+      if(st>2.5&&sez<.5){into=mix(vec3(.21,.09,.045),vB*.8,smoothstep(.4,.62,g1))*(.6+.6*g2);
+        // le doghe: ognuna appena di un altro colore, e fra l'una e l'altra una fessura sottile. Da lontano e' una parete sola
+        float dw=fwidth(vU.x*2.2),dl=lungi(dw);into*=mix(.90+.20*h1(floor(vU.x*2.2)+seed*13.),1.,dl)*(1.-.55*riga(fract(vU.x*2.2),.07,dw)*(1.-dl));pel=0.;}
       vec3 al=mix(into,matt,pel);al*=1.-.55*smoothstep(.05,.0,abs(sc-lim))*(1.-pel)*fine;                 // lo spessore dell'intonaco
       if(sez>.5)al=vec3(.25,.235,.21)*(.55+.7*g1)*${OR('.35', '1.')};
       float gi=min(abs(f.y-.015),1.);al*=.7+.3*smoothstep(0.,.03,gi);
@@ -167,7 +177,7 @@ export function creaLuce(hi, { orrore = 0 } = {}) {
       accesa*=1.-.85*spento(vP.xz);
       if(uRov>.05&&!giu&&sez<.5){float oc=step(1.-.13*uRov,fract(cod*31.7));accesa=max(accesa,oc*(.55+.45*sin(uT*1.1+cod*40.)));lc=mix(lc,vec3(1.9,.10,.05),oc);}   // dietro alcune finestre c'e' qualcuno, e guarda
       float lon=smoothstep(.22,.6,max(w.x,w.y));
-      vec3 vetro=vec3(0.),giorno=cielo(n)*${OR('.6', '1.5')}+vec3(.9,.5,.24)*max(0.,dot(n,SOLE))*sole(vP,n)*(1.-uNotte);
+      gDet=1.-smoothstep(9.,26.,dist);vec3 vetro=vec3(0.),giorno=cielo(n)*${OR('.6', '1.5')}+vec3(.9,.5,.24)*max(0.,dot(n,SOLE))*sole(vP,n)*(1.-uNotte);
       if(win>.001){
         vec3 r=vec3(dot(V,t),V.y,-dot(V,n));
         vec3 rf=reflect(V,n);float fr=.07+.65*pw(1.-max(0.,-dot(V,n)),4.);
@@ -179,8 +189,8 @@ export function creaLuce(hi, { orrore = 0 } = {}) {
         float sch=smoothstep(ro-.01,ro+.01,length(ce2*vec2(1.,1.1))),int0=step(.62,c2)*step(.5,1.-accesa*.5),v0=sez>.5?0.:max(int0,sch*step(.18,c3));
         vetro=dentro;vetro=mix(vetro,vetro*.45+spec*(fr+.16)+vec3(.05,.045,.035)*lu*(.3+.7*g1),v0);
         float te=step(.55,c3)*step(c2,.5)*step(fi.y,1.)*step(.25+.5*g2+.2*sin(fi.x*13.+cod*20.),fi.y)*(giu||sez>.5?0.:1.);vetro=mix(vetro,mix(vec3(.28,.23,.17),vB,.4)*lu*.6*(.6+.4*sin(fi.x*44.)),te*.9);   // una tenda strappata
-        if(asse>.5){float y=fi.y*4.6+.35*sin(fi.x*2.+cod*30.)*(c2-.5)*3.,k=floor(y),q=fract(y);vec3 le=mix(vec3(.17,.105,.06),vec3(.25,.19,.13),h1(k+cod*40.))*(.6+.7*texture2D(uGrana,vec2(vU.x*.35,vU.y*3.+k)).g);vetro=mix(dentro*.4,le*lu*1.3,step(.11,q)*step(h1(k*3.+cod*7.),.88));}
-        if(giu&&cod>.30&&cod<.62){float b=fract(vU.y*5.);vec3 sa=mix(vec3(.24,.10,.05),mix(vB,vA,.25)*.5,smoothstep(.36,.58,g1));sa=mix(sa,vA*.55,smoothstep(.55,.57,texture2D(uGrana,vU*.17+cod).g)*.7);vetro=sa*lu*(.62+.55*b)*(.7+.5*g3);}   // la saracinesca scritta
+        if(asse>.5){float y=fi.y*4.6+.35*sin(fi.x*2.+cod*30.)*(c2-.5)*3.,k=floor(y),q=fract(y),aw=w.y*4.6/(R.w-R.y)+w.x*.6,al2=lungi(aw);vec3 le=mix(vec3(.19,.128,.080),vec3(.23,.166,.110),mix(h1(k+cod*40.),.5,al2))*(.6+.7*texture2D(uGrana,vec2(vU.x*.35,vU.y*3.+k)).g);vetro=mix(dentro*.4,le*lu*1.3,mix((1.-riga(q,.09,aw))*step(h1(k*3.+cod*7.),.88),.84,al2));}
+        if(giu&&cod>.30&&cod<.62){float b=mix(fract(vU.y*5.),.5,lungi(fwidth(vU.y*5.)));vec3 sa=mix(vec3(.24,.10,.05),mix(vB,vA,.25)*.5,smoothstep(.36,.58,g1));sa=mix(sa,vA*.55,smoothstep(.55,.57,texture2D(uGrana,vU*.17+cod).g)*.7);vetro=sa*lu*(.62+.55*b)*(.7+.5*g3);}   // la saracinesca scritta
         else if(giu)vetro=mix(vetro,vetro*.3,1.-step(.015,abs(fi.x-.5)));
         else if(sez<.5&&asse<.5){float tel=min(step(.03,abs(fi.x-.5)),step(.022,abs(fi.y-.62)));vetro=mix(mix(vec3(.10,.085,.07),vec3(.20,.19,.17),c3)*lu,vetro,max(tel,step(.8,c2)));}
         if(sez<.5){float bo=min(min(fi.x,1.-fi.x)*(R.z-R.x)*D.x,min(fi.y,1.-fi.y)*(R.w-R.y)*D.y);vetro*=.45+.55*smoothstep(.0,.16,bo);}
@@ -464,7 +474,7 @@ function grana() {
   };
   const R = rumore([4, 8, 16, 32, 64]), G = rumore([8, 16, 32, 128]), B = rumore([32, 64, 128]);
   for (let i = 0; i < N * N; i++) { d[i * 4] = R[i] * 255; d[i * 4 + 1] = G[i] * 255; d[i * 4 + 2] = B[i] * 255; d[i * 4 + 3] = 255; }
-  const t = new T.DataTexture(d, N, N); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+  const t = new T.DataTexture(d, N, N); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
   return t;
 }
 

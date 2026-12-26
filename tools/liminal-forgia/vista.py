@@ -1,5 +1,5 @@
 """LA VISTA SULL'INFERNO: quello che si vede oltre la scrivania (liminal/inferno.js). Un lago di lava vero, le rive di basalto,
-una citta' affondata, il vulcano in fondo e il cielo che brucia da sotto. Cycles, tutto fatto col codice.
+una citta' affondata, le fabbriche in fondo e il cielo che brucia da sotto. Cycles, tutto fatto col codice.
    python tools/liminal-forgia/vista.py largo|alto <larghezza px> <campioni>     -> <TMP>/vista-<formato>.png
 Misure in metri; chi guarda sta a 0,0,0 e guarda verso y. L'inquadratura e' in unita' di «schermo» (la larghezza del monitor
 sulla scrivania): FORMATI dice quanto si vede a sinistra, a destra, sopra e sotto il centro del monitor; gli stessi numeri
@@ -24,7 +24,7 @@ def creste(x, y, o=7):                     # montagne: creste affilate, valli li
     for k in range(o): n = 1 - np.abs(perlin(x * 2 ** k + k * 31.7, y * 2 ** k + k * 13.9)) * 1.9; n = np.clip(n, 0, 1) ** 2; s = s + n * a * p; p = np.clip(n * 1.8, 0, 1); a *= .5
     return s
 def liscio(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
-VX, VY, VR = 172.0, 720.0, 230.0           # il vulcano
+VX, VY = 60.0, 720.0                        # il cuore delle fabbriche: li' il cielo e' piu' acceso
 VIA = [(-6, 58), (-21, 92), (-35, 124), (-45, 152), (-51, 180), (-55, 210), (-56, 246)]
 def via(t): i = min(len(VIA) - 2, int(t)); a, b, c, d = VIA[max(i - 1, 0)], VIA[i], VIA[i + 1], VIA[min(i + 2, len(VIA) - 1)]; u = t - i; return [.5 * (2 * b[q] + (c[q] - a[q]) * u + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * u * u + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * u ** 3) for q in (0, 1)]
 PV = np.array([via(t) for t in np.linspace(0, len(VIA) - 1.001, 90)])
@@ -36,8 +36,7 @@ def altezza(x, y):
     wx, wy = x + 26 * fbm(x / 90, y / 90 + 5, 4), y + 26 * fbm(x / 90 + 40, y / 90, 4); r = np.hypot(x, y)
     letto = 26 * np.sin(y / 95 + .4) * liscio(60, 220, y) - 4; largo = 44 + .24 * y + 14 * fbm(y / 60 + 3, x * 0 + 2.2, 3); d = np.abs(x - letto) - largo        # il bacino del lago
     sponda = liscio(-6, 26, d + 11 * fbm(x / 22, y / 22, 5)); monte = creste(wx / 120, wy / 120); h = LAGO - 5 + sponda * (7.5 + 9 * monte) + liscio(14, 110, d) * (4 + 30 * monte ** 1.15) * liscio(60, 330, r)
-    lon = liscio(420, 760, y); h = h + lon * (6 + 62 * creste(wx / 210 + 9, wy / 210 + 3))
-    q = np.hypot(x - VX, y - VY) / VR; cono = np.clip(1 - q, 0, 1) ** 1.5 * 100 * (1 + .10 * fbm(np.arctan2(y - VY, x - VX) * 3.2, q * 2.2, 5)); cono = cono - np.clip(.085 - q, 0, 1) * 330; h = np.maximum(h, LAGO - 5 + cono + 10 * fbm(x / 30, y / 30, 5) * (q < 1.1))
+    lon = liscio(420, 760, y); h = h + lon * (7 + 9 * creste(wx / 210 + 9, wy / 210 + 3))
     h = h + sponda * (2.6 * fbm(x / 9, y / 9, 5) + 1.0 * np.abs(perlin(x / 3.1, y / 3.1)))
     # gli isolotti: scogli neri che escono dalla lava
     iso = np.clip(creste(x / 34 + 3, y / 34 + 8, 5) - .80, 0, 1) * 26 * (1 - sponda) * liscio(48, 90, y); h = h + iso * 1.0 + (iso > 0) * 3.2 * 0
@@ -47,7 +46,7 @@ def altezza(x, y):
 # ---- il terreno: una rete a ventaglio, fitta uguale dappertutto per chi guarda
 A0 = math.atan((FORMATI[FMT][0] + .25) * MARG * UNI) + .03; nc, nr = (1150, 800) if FMT == 'largo' else (700, 900); an = np.linspace(-A0, A0, nc); ra = 20 * (1500 / 20) ** (np.linspace(0, 1, nr) ** 1.0)
 AN, RA = np.meshgrid(an, ra); X, Y = np.sin(AN) * RA, np.cos(AN) * RA; H = altezza(X, Y)
-# le colate: gocce che scendono dal cratere e dalle crepe dei monti
+# le colate: gocce che scendono dalle crepe dei monti
 S = np.zeros_like(H)
 def scende(x, y, passi, for_):
     vx = vy = 0
@@ -56,7 +55,6 @@ def scende(x, y, passi, for_):
         if h0 < LAGO - 1: break
         a = math.atan2(x, y); r = math.hypot(x, y); i = int((a + A0) / (2 * A0) * (nc - 1)); j = int(math.log(max(r, 20.01) / 20) / math.log(1500 / 20) * (nr - 1))
         if 2 < i < nc - 3 and 2 < j < nr - 3: S[j, i] = max(S[j, i], for_ * (1 - .5 * k / passi))
-for k in range(9): t = -math.pi / 2 + (k - 4) * .30 + rs.randn() * .1; scende(VX + math.cos(t) * VR * .085, VY + math.sin(t) * VR * .085, 170, 1)
 for k in range(10): scende(rs.uniform(-230, -70) if k % 2 else rs.uniform(70, 220), rs.uniform(150, 420), 70, .8)
 fy, fx = np.meshgrid(np.fft.fftfreq(nr), np.fft.fftfreq(nc), indexing='ij'); S = np.real(np.fft.ifft2(np.fft.fft2(S) * np.exp(-2 * (np.pi * 1.5) ** 2 * (fx ** 2 + fy ** 2)))); S = np.clip(S / .17, 0, 1) ** .8
 MASCH = os.environ.get('MASCHERA')          # invece della foto, la mappa di dove si muove cosa: rosso il lago, verde le colate, blu il cielo
@@ -159,6 +157,42 @@ for a, b in zip(TR, TR[1:]):
         prev = p
         for i in range(1, 25): t_ = i / 24; w = p.lerp(q, t_); w.z -= 13 * 4 * t_ * (1 - t_); d = w - prev; fer.append(((w + prev) / 2, (.07, .07, d.length * 1.01), d.to_track_quat('Z', 'Y').to_matrix())); prev = w
 scatole('cemento', cem, CEM); scatole('ferro', fer, FER); scatole('viva', viv, VIV)
+# ---- LE FABBRICHE, in lontananza: una skyline sola da un bordo all'altro, dietro ai palazzi. Nessuno ci lavora, e sono tutte accese
+fab, spie, tv, tf = [], [], [], []; rf = random.Random(5); PENNACCHI = []
+def giro(x, y, prof, n=18):                # un corpo tondo: [raggio, quota]
+    b = len(tv)
+    for R_, z in prof:
+        for i in range(n): a = math.tau * i / n; tv.append((x + R_ * math.cos(a), y + R_ * math.sin(a), LAGO - 4 + z))
+    for k in range(len(prof) - 1):
+        for i in range(n): tf.append((b + k * n + i, b + k * n + (i + 1) % n, b + (k + 1) * n + (i + 1) % n, b + (k + 1) * n + i))
+ID = Matrix.Identity(3)
+def blocco(x, y, z, w, d, h, L=fab): L.append((V((x, y, LAGO - 4 + z + h / 2)), (w, d, h), ID))
+def lume(x, y, z, a=.9): spie.append((V((x, y, LAGO - 4 + z)), (a, .5, a), ID))
+def ciminiera(x, y, h, r, fumo=0):
+    h *= .87
+    p = [(r * 1.25, 0), (r * 1.18, 3)] + [(r * (1 - .38 * k / 8) , 3 + (h - 3) * k / 8) for k in range(1, 9)]; q = p[-1][0]; giro(x, y, p + [(q * 1.22, h + .1), (q * 1.22, h + 2.2), (q * .8, h + 2.2)])
+    for k in (.45, .72): rr = r * (1 - .38 * k); giro(x, y, [(rr, h * k), (rr * 1.16, h * k), (rr * 1.16, h * k + 1.4), (rr, h * k + 1.4)])
+    for k in (.72, 1): lume(x, y - r * 1.2, h * k + 2.6, 1.25)
+    if fumo: PENNACCHI.append((x, y, h, fumo))
+def torre(x, y, h, r): giro(x, y, [(r * (.60 + .40 * abs(1 - k / 10 * 1.32) ** 1.7 / 1), h * k / 10) for k in range(11)] + [(r * .56, h)], 30); [lume(x + r * .62 * math.sin(a), y - r * .66 * math.cos(a), h + .6, .9) for a in (-.7, .2)]
+def capannone(x, y, n, w, h):              # il tetto a denti di sega, e una fila di finestroni accesi a meta'
+    for i in range(n):
+        x0 = x + (i - n / 2) * w; blocco(x0 + w / 2, y, 0, w, 40, h); b = len(tv); tv.extend([(x0, y - 20, LAGO - 4 + h), (x0 + w, y - 20, LAGO - 4 + h), (x0 + .6, y - 20, LAGO - 4 + h + w * .62), (x0, y + 20, LAGO - 4 + h), (x0 + w, y + 20, LAGO - 4 + h), (x0 + .6, y + 20, LAGO - 4 + h + w * .62)]); tf.extend([(b, b + 1, b + 2), (b + 3, b + 5, b + 4), (b + 1, b + 4, b + 5, b + 2), (b, b + 2, b + 5, b + 3)])
+        for k in range(3):
+            if rf.random() < .55: spie.append((V((x0 + w * (.2 + .3 * k), y - 20.3, LAGO - 4 + h * .62)), (w * .20, .4, h * .20), ID))
+def silos(x, y, n, r, h): [giro(x + i * r * 2.08, y, [(r, 0), (r, h), (r * .55, h + r * .5), (.1, h + r * .62)], 16) for i in range(n)]; blocco(x + (n - 1) * r * 1.04, y, h + r * .5, n * r * 2.1, 3, 3)
+def intelaiatura(x, y, w, h, piani):       # la raffineria: ferri, piani, tubi, e una lampadina qua e la'
+    for i in range(4): blocco(x + (i / 3 - .5) * w, y - 5, 0, 1.0, 1.0, h * rf.uniform(.8, 1.08)); blocco(x + (i / 3 - .5) * w, y + 5, 0, 1.0, 1.0, h)
+    for k in range(1, piani + 1): z = h * k / piani * .96; blocco(x, y, z, w + 2, 12, .7); [lume(x + rf.uniform(-.5, .5) * w, y - 6.4, z + 1.8, .8) for _ in range(2)]; giro(x + rf.uniform(-.3, .3) * w, y, [(w * .13, z - h / piani * .8), (w * .13, z - 1)], 12)
+def ponte(x0, z0, x1, z1, y): d = V((x1 - x0, 0, z1 - z0)); fab.append((V(((x0 + x1) / 2, y, LAGO - 4 + (z0 + z1) / 2)), (3.2, 3.2, d.length), d.to_track_quat('Z', 'Y').to_matrix())); [blocco(x0 + (x1 - x0) * k, y, 0, 1, 1, z0 + (z1 - z0) * k) for k in (.3, .65)]
+# da sinistra a destra: i gruppi si toccano, i vuoti sono pochi. Le ciminiere vanno a canne d'organo
+ciminiera(-352, 700, 96, 5, .8); capannone(-318, 690, 5, 13, 22); torre(-262, 760, 84, 34); torre(-206, 790, 84, 34); intelaiatura(-168, 690, 26, 52, 6); ciminiera(-150, 720, 142, 6.2, 1.25)
+for i, h in enumerate((104, 112, 120, 128)): ciminiera(-128 + i * 15, 730, h, 4.0, .7 if i % 2 else 0)
+capannone(-62, 690, 6, 12, 26); silos(-8, 700, 5, 7, 48); ponte(-46, 30, -10, 54, 696); ciminiera(-22, 750, 118, 5.0, .9); ciminiera(48, 720, 166, 7.0, 1.5); intelaiatura(72, 690, 30, 66, 7); capannone(116, 700, 4, 14, 30)
+torre(172, 770, 92, 37); ponte(92, 58, 140, 32, 694); ciminiera(152, 710, 126, 4.6, .8); ciminiera(166, 712, 126, 4.6, 0); ciminiera(180, 714, 126, 4.6, .8); intelaiatura(214, 690, 24, 58, 6); ciminiera(236, 730, 148, 6, 1.2); capannone(276, 700, 5, 13, 24); silos(300, 690, 3, 8, 40); ciminiera(330, 720, 110, 5, .8); torre(372, 770, 88, 35)
+for k in range(26): x_ = -370 + k * 30 + rf.uniform(-9, 9); blocco(x_, 740 + rf.uniform(-20, 30), 0, rf.uniform(14, 34), 20, rf.uniform(12, 34)); (rf.random() < .5) and lume(x_, 712, rf.uniform(8, 22), .8)
+FAB, SPIE = piatto('fabbrica', (.022, .015, .013), .85, .5, 0, 1.15), piatto('spie', (1, .34, .09), luce=5.0, neb=.35)
+scatole('fabbriche', fab, FAB); scatole('spie', spie, SPIE); oggetto('tondi', tv, tf, FAB)
 # ---- la fila: gente che cammina sul costone, una dietro l'altra. Piccola, ferma nel passo, nera contro la lava
 gv, gf = [], []
 def goccia(c, r, n=7, m=5):
@@ -173,7 +207,7 @@ for k in range(46):
     goccia((x + d * .5, y, z + 1.18 * h), (.25, .20, .46 * h)); goccia((x + d, y - .05, z + 1.70 * h - .08 * c), (.125, .14, .16)); goccia((x, y, z + .84 * h), (.22, .19, .30))
     for s in (-1, 1): goccia((x + s * .10, y + s * .16 * math.cos(k), z + .42 * h), (.085, .10, .46 * h), 6, 4); goccia((x + s * .29 + d * .3, y - .10 * c, z + 1.10 * h), (.065, .075, .36), 6, 4)
 oggetto('gente', gv, gf, NER, True)
-# ---- il cielo: nuvole di fumo accese da sotto, e la colonna del vulcano
+# ---- il cielo: nuvole di fumo accese da sotto, e i pennacchi delle ciminiere
 W = bpy.data.worlds.new('cielo'); sc.world = W; W.use_nodes = True
 class C(Nodi):
     def __init__(s): s.t = W.node_tree; s.t.nodes.clear(); s.out = s.t.nodes.new('ShaderNodeOutputWorld')
@@ -181,14 +215,18 @@ s = C(); d = s.n('TexCoord').outputs['Generated']; q = s.n('SeparateXYZ', {0: d}
 no = s.n('TexNoise', {'Vector': pp, 'Scale': 1.05, 'Detail': 14, 'Roughness': .64, 'Distortion': .18}).outputs[0]; no2 = s.n('TexNoise', {'Vector': s.n('VectorMath', {0: pp, 1: (.05, -.13, .04)}).outputs[0], 'Scale': 1.05, 'Detail': 14, 'Roughness': .64, 'Distortion': .18}).outputs[0]
 rilievo = s.n('MapRange', {0: s.m_('SUBTRACT', no, no2), 1: -.085, 2: .115}).outputs[0]; dens = s.n('MapRange', {0: no, 1: .34, 2: .66}).outputs[0]
 az = s.n('Math', {0: q.outputs[0], 1: q.outputs[1]}, operation='ARCTAN2').outputs[0]; az0 = math.atan2(VX, VY); turb = s.n('TexNoise', {'Vector': s.n('CombineXYZ', {0: s.m_('MULTIPLY', az, 9), 1: s.m_('MULTIPLY', el, 7), 2: 3}).outputs[0], 'Scale': 1.5, 'Detail': 12, 'Roughness': .62, 'Distortion': .5}).outputs[0]
-cen = s.m_('ADD', az0, s.m_('MULTIPLY', el, -.55)); lar = s.m_('ADD', .020, s.m_('MULTIPLY', el, .42)); dist = s.m_('DIVIDE', s.m_('ABSOLUTE', s.m_('SUBTRACT', az, cen)), lar); pen = s.n('MapRange', {0: s.m_('ADD', dist, s.m_('MULTIPLY', s.m_('SUBTRACT', turb, .5), 2.0)), 1: 1.05, 2: .60}, interpolation_type='SMOOTHSTEP').outputs[0]
-brace = s.m_('EXPONENT', s.m_('MULTIPLY', el, -5.2)); vic = s.m_('EXPONENT', s.m_('MULTIPLY', s.m_('POWER', s.m_('MULTIPLY', s.m_('SUBTRACT', az, az0), 2.4), 2), -1)); lum = s.m_('MULTIPLY', brace, s.m_('ADD', .42, s.m_('MULTIPLY', vic, .85)))
+pen = 0
+for x_, y_, h_, f_ in PENNACCHI:              # uno per ciminiera, piegati tutti dallo stesso vento: nasce stretto dalla bocca, si allarga e si disfa
+    e0 = (h_ + LAGO) / math.hypot(x_, y_); su = s.m_('MAXIMUM', s.m_('SUBTRACT', el, e0), 0); cen = s.m_('ADD', math.atan2(x_, y_), s.m_('MULTIPLY', s.m_('POWER', su, .72), -.62)); lar = s.m_('ADD', .0055 * f_, s.m_('MULTIPLY', su, .30 * f_)); dist = s.m_('DIVIDE', s.m_('ABSOLUTE', s.m_('SUBTRACT', az, cen)), lar)
+    pe = s.n('MapRange', {0: s.m_('ADD', dist, s.m_('MULTIPLY', s.m_('SUBTRACT', turb, .5), 2.4)), 1: 1.10, 2: .45}, interpolation_type='SMOOTHSTEP').outputs[0]
+    pe = s.m_('MULTIPLY', pe, s.m_('MULTIPLY', s.n('MapRange', {0: el, 1: e0 - .002, 2: e0 + .004}).outputs[0], s.n('MapRange', {0: su, 1: .10 * f_, 2: .42 * f_, 3: 1, 4: 0}).outputs[0])); pen = s.m_('MAXIMUM', pen, pe) if pen else pe
+brace = s.m_('EXPONENT', s.m_('MULTIPLY', el, -5.2)); vic = s.m_('EXPONENT', s.m_('MULTIPLY', s.m_('POWER', s.m_('MULTIPLY', s.m_('SUBTRACT', az, az0), 1.7), 2), -1)); lum = s.m_('MULTIPLY', brace, s.m_('ADD', .42, s.m_('MULTIPLY', vic, .85)))
 ch = s.m_('MULTIPLY', lum, s.m_('ADD', .10, s.m_('MULTIPLY', s.m_('POWER', rilievo, 1.7), 1.05))); ch = s.m_('ADD', ch, s.m_('MULTIPLY', s.m_('MULTIPLY', s.m_('SUBTRACT', 1, dens), brace), .30))
 cielo = s.rampa(ch, [(0, (.0045, .0022, .0022)), (.16, (.045, .0085, .006)), (.38, (.24, .032, .012)), (.66, (.80, .16, .034)), (1, (1.0, .46, .13))])
 fum = s.m_('MULTIPLY', s.m_('EXPONENT', s.m_('MULTIPLY', el, -11)), s.n('MapRange', {0: turb, 1: .40, 2: .66}).outputs[0]); fumo = s.rampa(s.m_('ADD', fum, s.m_('MULTIPLY', s.n('MapRange', {0: turb, 1: .45, 2: .70}).outputs[0], .13)), [(0, (.007, .0038, .0036)), (.22, (.060, .012, .008)), (.55, (.50, .075, .018)), (1, (1.0, .42, .10))])
 col = s.n('MixRGB', {0: s.m_('MULTIPLY', pen, .93), 1: cielo, 2: fumo}).outputs[0]; s.t.links.new(s.n('Background', {0: col, 1: 1.0}).outputs[0], s.out.inputs[0])
 # ---- le luci che aiutano, e la macchina fotografica
-for x, y, z, e, r in ((-10, 130, LAGO + 14, 2.2e4, 18), (-60, 205, LAGO + 12, 5e4, 24), (-90, 380, LAGO + 14, 3e5, 40), (90, 260, LAGO + 10, 1.0e5, 30), (VX - 40, VY - 170, LAGO + 40, 7e5, 60)):
+for x, y, z, e, r in ((-10, 130, LAGO + 14, 2.2e4, 18), (-60, 205, LAGO + 12, 5e4, 24), (-90, 380, LAGO + 14, 3e5, 40), (90, 260, LAGO + 10, 1.0e5, 30), (VX - 150, VY - 150, LAGO + 30, 5e5, 50), (VX + 130, VY - 130, LAGO + 30, 5e5, 50)):
     l = bpy.data.lights.new('l', 'POINT'); l.energy = e; l.color = (1, .20, .045); l.shadow_soft_size = r; o = bpy.data.objects.new('l', l); o.location = (x, y, z); sc.collection.objects.link(o)
 Sx, Dx, Su, Gi = FORMATI[FMT]; LA, AL = (Sx + Dx) * MARG, (Su + Gi) * MARG; cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; co.rotation_euler = (math.pi / 2, 0, 0); cam.clip_end = 5000; cam.sensor_width = 36
 W_, H_ = LARG, round(LARG * AL / LA); cam.sensor_fit = 'HORIZONTAL'; cam.lens = 36 / (LA * UNI); cam.shift_y = (((Su - Gi) / 2) * MARG - GIU) / LA                        # l'orizzonte sta GIU sopra il centro del monitor
@@ -196,7 +234,7 @@ r = sc.render; r.engine = 'CYCLES'; r.resolution_x, r.resolution_y = W_, H_; r.f
 sc.view_settings.view_transform = 'Filmic' if 'Filmic' in [i.identifier for i in type(sc.view_settings).bl_rna.properties['view_transform'].enum_items] else 'Standard'; sc.view_settings.look = 'None'; r.image_settings.file_format = 'PNG'; r.image_settings.color_depth = '16'; r.filepath = f'{TMP}/vista-{FMT}{"" if LARG > 1000 else "-p"}.png'
 if MASCH:
     for m in bpy.data.materials:
-        nt = m.node_tree; nt.nodes.clear(); e = nt.nodes.new('ShaderNodeEmission'); u_ = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(e.outputs[0], u_.inputs[0]); e.inputs[0].default_value = (1, 0, 0, 1) if m.name == 'lava' else (0, 0, 0, 1)
+        nt = m.node_tree; nt.nodes.clear(); e = nt.nodes.new('ShaderNodeEmission'); u_ = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(e.outputs[0], u_.inputs[0]); e.inputs[0].default_value = (1, 0, 0, 1) if m.name == 'lava' else (0, 1, 0, 1) if m.name == 'spie' else (0, 0, 0, 1)
         if m.name == 'roccia': a_ = nt.nodes.new('ShaderNodeAttribute'); a_.attribute_name = 'colata'; k_ = nt.nodes.new('ShaderNodeCombineColor'); nt.links.new(a_.outputs['Fac'], k_.inputs[1]); nt.links.new(k_.outputs[0], e.inputs[0])
     W.node_tree.nodes.clear(); b_ = W.node_tree.nodes.new('ShaderNodeBackground'); b_.inputs[0].default_value = (0, 0, 1, 1); W.node_tree.links.new(b_.outputs[0], W.node_tree.nodes.new('ShaderNodeOutputWorld').inputs[0])
     for o in list(sc.objects):

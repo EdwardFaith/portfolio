@@ -19,6 +19,9 @@
    cosa: verde = bosco, tela, stelle lontane; bianco = luce
    (coniglio, ragno, luna); rosso = gli occhi; blu = il nero pieno
    (la sagoma: un buco nel disegno).
+   DA UN'IMMAGINE ALL'ALTRA NON SI PASSA DAL NERO: ogni carattere lascia
+   il suo posto, si sparge, e va a fare il disegno dopo (morfosi()). Il
+   primo a scomporsi e' il corridoio (o.uscita, da viaggio.js).
    Lo usa avvio.js:  LiminalStoria.avvia({ L, sezioni, guasto, calmo })
    ============================================================ */
 (function () {
@@ -27,8 +30,8 @@
 
   var FONT = 'Consolas,"Lucida Console","Courier New",monospace';
   var CSS = '#liminal canvas.storia,#liminal canvas.storia-luce{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}' +
-    // il bagliore del fosforo: la stessa immagine, piccola, sfocata e accesa, sommata sopra
-    '#liminal canvas.storia-luce{filter:blur(7px) brightness(1.8) saturate(1.4);opacity:.6;mix-blend-mode:screen}';
+    // il bagliore del fosforo: la stessa immagine, piccolissima, sommata sopra. Ingrandita dal browser e' gia' sfocata: niente filtri, che su uno schermo grande costano piu' del disegno
+    '#liminal canvas.storia-luce{opacity:.5;mix-blend-mode:screen}';
 
   function cl(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function lerp(a, b, p) { return a + (b - a) * p; }
@@ -2417,7 +2420,7 @@
     L.insertBefore(cv2, L.querySelector('.pagina'));
     var Y = cv2.getContext('2d');
     if (!conLuce) cv2.style.display = 'none';
-    var pmx = 0, pmy = 0, scossaFino = 0;
+    var pmx = 0, pmy = 0, scossaFino = 0, sopra = false;
     function punta(e) { pmx = e.clientX / innerWidth * 2 - 1; pmy = e.clientY / innerHeight * 2 - 1; }
     addEventListener('pointermove', punta, { passive: true });
     var M = document.createElement('canvas'), MC = M.getContext('2d', { willReadFrequently: true });
@@ -2471,7 +2474,7 @@
       W = w; H = h;
       dpr = Math.min(window.devicePixelRatio || 1, DPR_MAX);
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-      cv2.width = Math.round(W / 2); cv2.height = Math.round(H / 2);
+      cv2.width = Math.round(W / 12); cv2.height = Math.round(H / 12);
       var fs = FS ? FS : W < 600 ? 5 : W < 1100 ? 6 : W < 1700 ? 6 : W < 2400 ? 7 : 8;   // caratteri piccolissimi: l'immagine e' fatta di codice   // caratteri piccoli: piu' dettaglio
       X.setTransform(1, 0, 0, 1, 0, 0); X.font = fs + 'px ' + FONT;
       var cw = X.measureText('0').width || fs * 0.55, ch = Math.round(fs * 1.15);
@@ -2482,10 +2485,53 @@
       secchi = SECCHI.map(function () { return new Uint16Array(G.cols).fill(32); });
       caselle = new Float32Array(G.cols * G.rows);
       for (var i = 0; i < caselle.length; i++) caselle[i] = caso(i * 0.731 + 3.1);
+      vento = null;
+    }
+
+    /* ---------------- LA MORFOSI ----------------
+       Due griglie di caratteri, quella che se ne va (A) e quella che arriva (B). Ogni casella ha una direzione sua: un vento a
+       gorghi, uguale per i vicini, piu' un po' di caso. Finche' k sale verso la meta' i pezzi di A partono col vento; dalla meta'
+       in poi arrivano quelli di B, e si posano. In mezzo lo schermo e' pieno di codice, mai vuoto. k: 0 tutto A, 1 tutto B */
+    var vento = null, misto = null, KC = null, KX = null, KI = null;
+    function creaVento() {
+      var n = G.cols * G.rows, i = 0, r, q; vento = { x: new Float32Array(n), y: new Float32Array(n), q: new Float32Array(n) }; misto = new Uint8ClampedArray(n * 4);
+      for (r = 0; r < G.rows; r++) for (q = 0; q < G.cols; q++, i++) {
+        var u = q / G.cols * 6.3 * (G.W / G.H), v = r / G.rows * 6.3, a = 2.2 * Math.sin(u * 0.9 + 1.3 * Math.sin(v * 0.7)) + 1.9 * Math.sin(v * 1.1 + u * 0.4 + 2), f = 0.35 + 0.65 * Math.abs(Math.sin(u * 0.6 + v * 0.8 + 1)), h = caselle[i], h2 = (h * 57.3) % 1;
+        vento.x[i] = (Math.cos(a) * f * 0.20 + (h - 0.5) * 0.10) * G.cols; vento.y[i] = (Math.sin(a) * f * 0.24 + (h2 - 0.5) * 0.12) * G.rows;
+        vento.q[i] = 0.30 + 0.24 * (0.5 + 0.5 * Math.sin(u * 1.3 - v * 0.9)) + 0.16 * h;   // quando passa da A a B
+      }
+    }
+    function morfosi(A, B, k) {
+      if (!vento) creaVento(); var cols = G.cols, rows = G.rows, i = 0, r, q, eA = Math.min(1, k / 0.62), eB = Math.min(1, (1 - k) / 0.62); eA = eA * eA * (3 - 2 * eA); eB = eB * eB * (3 - 2 * eB);
+      for (r = 0; r < rows; r++) for (q = 0; q < cols; q++, i++) {
+        var daB = k > vento.q[i], e = daB ? eB : eA, x = Math.round(q - vento.x[i] * e * (daB ? -1 : 1)), y = Math.round(r - vento.y[i] * e * (daB ? -1 : 1)), D = daB ? B : A, j = i * 4;
+        // chi esce da un bordo rientra dall'altro: niente zone vuote
+        x = x < 0 ? -x : x >= cols ? 2 * cols - 2 - x : x; y = y < 0 ? -y : y >= rows ? 2 * rows - 2 - y : y; if (x < 0 || y < 0 || x >= cols || y >= rows) { misto[j + 3] = 0; continue; }
+        var s = (y * cols + x) * 4; misto[j] = D[s]; misto[j + 1] = D[s + 1]; misto[j + 2] = D[s + 2]; misto[j + 3] = D[s + 3];
+      }
+      return misto;
+    }
+    /* il corridoio (o un'immagine qualsiasi) nei colori della maschera: rosso il rosso, bianco il resto. La foto arriva capovolta */
+    var Mc = null;
+    function daFoto(P, forza) {
+      var cols = G.cols, rows = G.rows, n = cols * rows * 4; if (!Mc || Mc.length !== n) Mc = new Uint8ClampedArray(n);
+      if (!KC) { KC = document.createElement('canvas'); KX = KC.getContext('2d'); } if (KC.width !== cols || KC.height !== rows) { KC.width = cols; KC.height = rows; KI = KX.createImageData(cols, rows); }
+      for (var r = 0; r < rows; r++) for (var q = 0; q < cols; q++) {
+        var a = ((rows - 1 - r) * cols + q) * 4, b = (r * cols + q) * 4, R = P[a], V = P[a + 1], Z = P[a + 2], l = Math.max(R, V, Z) / 255, ro = R > V * 1.75 && R > 24;
+        Mc[b] = ro ? 0 : 255; Mc[b + 1] = 255; Mc[b + 2] = ro ? 0 : 255; Mc[b + 3] = Math.min(255, Math.pow(l, 0.62) * 300 * forza);
+        KI.data[b] = R; KI.data[b + 1] = V; KI.data[b + 2] = Z; KI.data[b + 3] = 255;
+      }
+      KX.putImageData(KI, 0, 0); return Mc;
+    }
+    function maschera(v, t) {
+      var cw = G.cw, ch = G.ch;
+      MC.setTransform(1, 0, 0, 1, 0, 0); MC.globalAlpha = 1; MC.globalCompositeOperation = 'source-over'; MC.clearRect(0, 0, G.cols, G.rows);
+      G.oy = v.oy; MC.setTransform(1 / cw, 0, 0, 1 / ch, 0, v.oy / ch); MC.save(); MC.beginPath(); MC.rect(0, 0, W, H); MC.clip(); v.s.disegna(MC, G, v.p, t); MC.restore();
+      return MC.getImageData(0, 0, G.cols, G.rows).data;
     }
 
     function disegna(ora) {
-      if (L.classList.contains('lm-fuori')) return;
+      if (L.classList.contains('lm-fuori') && !L.classList.contains('lm-fuori-storia')) return;
       misura();
       var t = calmo ? 0 : ora / 1000, vis = [], k;
       var dt = oraPrima ? Math.min(0.1, (ora - oraPrima) / 1000) : 0; oraPrima = ora;
@@ -2499,7 +2545,7 @@
           else liscio[k] += (pp - liscio[k]) * Math.min(1, dt * 7);
           pp = liscio[k];
         }
-        vis.push({ s: PER[sezioni[k].dataset.n] || SCENE[0], oy: oy, p: pp, quanto: Math.min(H, r.bottom) - Math.max(0, r.top), el: sezioni[k] });
+        vis.push({ s: PER[sezioni[k].dataset.n] || SCENE[0], oy: oy, p: pp, quanto: Math.min(H, r.bottom) - Math.max(0, r.top), el: sezioni[k], cima: r.top });
       }
       if (continuo && !vis.length) {   // nessun intermezzo in vista: resta quello piu' vicino, fermo al suo capo
         var vicino = -1, dist = H * 2.4;
@@ -2514,6 +2560,15 @@
         }
       }
       if (fisso && vis.length > 1) { vis.sort(function (a, b) { return b.quanto - a.quanto; }); vis.length = 1; }
+      /* il cambio: il corridoio che diventa il primo disegno, o un disegno che diventa quello dopo */
+      var esce = null, km = -1, foto = null;
+      if (!fisso && !calmo) {
+        esce = o.uscita ? o.uscita() : null; if (esce && !(esce.a > 0.002 && esce.b < 1)) esce = null;
+        if (esce) foto = esce.campione(G.cols, G.rows);
+        if (foto) { km = esce.b; vis = [{ s: PER[sezioni[0].dataset.n] || SCENE[0], oy: 0, p: 0, quanto: H, el: sezioni[0], cima: 0 }]; }
+        else if (vis.length === 2 && vis[1].cima > 0) { km = cl(1 - vis[1].cima / H); vis[0].oy = vis[1].oy = 0; }
+      }
+      if (!!foto !== sopra) { sopra = !!foto; cv.style.zIndex = cv2.style.zIndex = sopra ? 30 : ''; }   // mentre il corridoio si scompone la storia gli sta davanti
       inVista = vis.length > 0;
       if (fisso) {
         if (!inVista) { scompo = 0; ultima = null; }
@@ -2540,6 +2595,10 @@
       var cols = G.cols, rows = G.rows, cw = G.cw, ch = G.ch;
       // 1 · la maschera: ogni scena disegna le sue figure, una casella per carattere
       G.extra = 0; G.volo = null; G.preso = null; G.limpido = 0;
+      var d;
+      if (foto) d = morfosi(daFoto(foto, esce.a), km > 0 ? maschera(vis[0], t) : Mc, km);
+      else if (km >= 0) { var dA = maschera(vis[0], t); d = morfosi(dA, maschera(vis[1], t), km); }
+      else {
       MC.setTransform(1, 0, 0, 1, 0, 0); MC.globalAlpha = 1; MC.globalCompositeOperation = 'source-over';
       MC.clearRect(0, 0, cols, rows);
       vis.forEach(function (v) {
@@ -2547,28 +2606,32 @@
         MC.setTransform(1 / cw, 0, 0, 1 / ch, 0, v.oy / ch);
         MC.save(); MC.beginPath(); MC.rect(0, 0, W, H); MC.clip(); v.s.disegna(MC, G, v.p, t); MC.restore();
       });
-      var d = MC.getImageData(0, 0, cols, rows).data;
+      d = MC.getImageData(0, 0, cols, rows).data;
+      }
       var giri = G.giri, cr = cl(guasto() * 0.5 + G.extra + giri * 0.06);
       if (ora < scossaFino) cr = Math.max(cr, 0.85);   // il salto del loop: un colpo di guasto
       if (G.limpido) cr = Math.min(cr, 0.04 + (1 - G.limpido) * cr);   // la 10: il disegno pulito, niente strappi
       // 2 · lo schermo: i fondi, poi il nero della sagoma, poi i segni
       X.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (calmo || aPezzi) X.clearRect(0, 0, W, H);
+      if (foto) {   // sotto ai caratteri il corridoio sfocato, che sparisce mentre si scompone
+        X.clearRect(0, 0, W, H); X.fillStyle = 'rgba(3,3,3,' + esce.a.toFixed(3) + ')'; X.fillRect(0, 0, W, H);
+        X.globalAlpha = 0.5 * esce.a * (1 - tratto(km, 0, 0.42)); if (X.globalAlpha > 0.01) X.drawImage(KC, 0, 0, W, H); X.globalAlpha = 1;
+      } else if (calmo || aPezzi) X.clearRect(0, 0, W, H);
       else { X.globalCompositeOperation = 'destination-out'; X.fillStyle = 'rgba(0,0,0,.5)'; X.fillRect(0, 0, W, H); X.globalCompositeOperation = 'source-over'; }   // il fosforo: quello di prima sfuma, non sparisce
-      vis.forEach(function (v) { if (v.s.fondo) { X.save(); X.translate(0, v.oy); v.s.fondo(X, G, v.p, t); X.restore(); } });
+      if (km < 0) vis.forEach(function (v) { if (v.s.fondo) { X.save(); X.translate(0, v.oy); v.s.fondo(X, G, v.p, t); X.restore(); } });
       /* 1b · IL DISEGNO LEVIGATO: la stessa scena, disegnata anche a piena risoluzione (a meta', per il peso)
          nei colori dello schermo (il verde del terminale, il bianco, il nero pieno), sotto i segni: le figure
          si leggono intere e morbide, e i caratteri ci stanno sopra come una trama */
-      var Uw = Math.ceil(W * LEV), Uh = Math.ceil(H * LEV);
+      var velato = km >= 0 && (foto ? km < 0.62 : km > 0.38 && km < 0.62) ? 0 : 1, Uw = Math.ceil(W * LEV), Uh = Math.ceil(H * LEV);
       if (U.width !== Uw || U.height !== Uh) { U.width = Uw; U.height = Uh; }
       UC.setTransform(1, 0, 0, 1, 0, 0); UC.globalAlpha = 1; UC.globalCompositeOperation = 'source-over'; UC.clearRect(0, 0, Uw, Uh);
       var pal = [MV, MB, MR, MN, ML];
       MV = '205,40,32'; MB = '240,236,226'; MR = '255,59,43'; MN = '0,0,0'; ML = '96,78,74';
       try {
-        vis.forEach(function (v) { UC.setTransform(LEV, 0, 0, LEV, 0, v.oy * LEV); UC.save(); UC.beginPath(); UC.rect(0, 0, W, H); UC.clip(); v.s.disegna(UC, G, v.p, t); UC.restore(); });
+        vis.forEach(function (v, n) { if (km >= 0) { var av = foto || n ? tratto(km, 0.62, 1) : 1 - tratto(km, 0, 0.38); if (av <= 0.01) return; UC.globalAlpha = 1; velato = av; if (foto || n === (km < 0.5 ? 0 : 1)) { /* uno solo per volta */ } else return; } UC.setTransform(LEV, 0, 0, LEV, 0, v.oy * LEV); UC.save(); UC.beginPath(); UC.rect(0, 0, W, H); UC.clip(); v.s.disegna(UC, G, v.p, t); UC.restore(); });
       } finally { MV = pal[0]; MB = pal[1]; MR = pal[2]; MN = pal[3]; ML = pal[4]; }
-      var aU = 0.88;   // forte: le figure devono vedersi bene
-      vis.forEach(function (v) { if (v.s.codice) aU = Math.min(aU, 0.14); });   // le scene nuove: comanda il codice, il disegno levigato fa solo da ombra
+      var aU = 0.88 * velato;   // forte: le figure devono vedersi bene
+      vis.forEach(function (v) { if (v.s.codice) aU = Math.min(aU, 0.14 * velato); });   // le scene nuove: comanda il codice, il disegno levigato fa solo da ombra
       X.globalAlpha = aU; X.drawImage(U, 0, 0, W, H); X.globalAlpha = 1;
       X.font = G.fs + 'px ' + FONT; X.textBaseline = 'top';
       var tick = Math.floor(t * 3), tickS = Math.floor(t * 10), brilla = calmo ? 0 : t * 0.7;
@@ -2631,15 +2694,16 @@
         }
       }
       // la vignetta: i bordi si spengono; poi il bagliore
-      X.globalCompositeOperation = 'destination-out';
+      X.globalCompositeOperation = foto ? 'source-over' : 'destination-out';
       var vg = X.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.38, W / 2, H / 2, Math.max(W, H) * 0.78);
-      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,' + (0.7 - 0.35 * (G.limpido || 0)).toFixed(2) + ')');
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,' + ((0.7 - 0.35 * (G.limpido || 0)) * (foto ? km : 1)).toFixed(2) + ')');
       X.fillStyle = vg; X.fillRect(0, 0, W, H);
       X.globalCompositeOperation = 'source-over';
       if (aPezzi) tessere(scompo);
-      if (conLuce) { Y.clearRect(0, 0, cv2.width, cv2.height); Y.drawImage(cv, 0, 0, cv2.width, cv2.height); }
+      if (conLuce) { Y.clearRect(0, 0, cv2.width, cv2.height); Y.imageSmoothingQuality = 'high'; Y.drawImage(cv, 0, 0, cv2.width, cv2.height); Y.globalCompositeOperation = 'lighter'; Y.drawImage(cv2, 0, 0); Y.globalCompositeOperation = 'source-over'; }
     }
 
+    var costo = 0, alleg = 0, gradino = 0;
     function giro(ora) {
       if (!vivo) return;
       if (!document.body.contains(L)) { vivo = false; return; }
@@ -2647,7 +2711,10 @@
       if (prima && ora - prima < passoOra) return;   // trenta volte al secondo bastano (o quanto dice o.passo)
       prima = ora;
       if (document.hidden) return;
-      disegna(ora);
+      var t0 = performance.now(); disegna(ora);
+      /* se disegnare costa troppo (schermo grande, computer lento) si toglie peso un poco alla volta, senza togliere niente dal
+         disegno: prima la risoluzione, poi la grandezza dei caratteri, per ultimo i fotogrammi */
+      if (!fisso && inVista) { costo += (performance.now() - t0 - costo) * 0.12; if (costo > 19 && ora - alleg > 1600 && gradino < 4) { alleg = ora; gradino++; if (gradino === 1) DPR_MAX = 1; else if (gradino === 2) { LEV = 0.34; FS = (G ? G.fs : 7) + 1.5; } else if (gradino === 3) FS += 2; else passoOra = PASSO = 50; G = null; costo = 12; } }
     }
     // a movimento ridotto: niente animazione, si ridisegna solo quando si scorre
     var inCoda = false;

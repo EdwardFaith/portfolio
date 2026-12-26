@@ -3,7 +3,9 @@
    La pagina delle scelte e' un computer acceso su una scrivania. Se
    stai fermo la camera si allontana: la stanza e' sventrata, e di
    fuori c'e' l'inferno. Un lago di lava, i palazzi che affondano, la
-   fila di gente sulla lingua di roccia, il vulcano.
+   fila di gente sulla lingua di roccia e, in lontananza, le fabbriche:
+   nessuno ci lavora, e sono tutte accese. Ogni tanto si spengono tutte
+   insieme. Nei lampi, dietro al fumo, c'e' qualcuno alto come il cielo.
    Qui non c'e' niente da leggere e niente da scegliere: si guarda.
    Un tocco, un clic, un tasto o la rotella, e si torna nella pagina.
    Le immagini le fa Blender (tools/liminal-forgia/vista.py,
@@ -40,7 +42,7 @@
      FORMATI: quanto si vede a sinistra e a destra, sopra e sotto (gli stessi numeri di scrivania.py e vista.py).
      La vista di fuori e' piu' larga di MARG e finisce a FONDO sotto lo zero: sotto c'e' la scrivania.
      BRACE: la punta della sigaretta, da dove sale il fumo */
-  var FORMATI = { largo: [1.95, 1.05, 1.40], alto: [1.02, 1.25, 2.25] }, FONDO = 0.62, MARG = 1.10, BRACE = { largo: [1.358, -0.725], alto: [0.494, -0.92] }, V = '?v=1', foto = {};
+  var FORMATI = { largo: [1.95, 1.05, 1.40], alto: [1.02, 1.25, 2.25] }, FONDO = 0.62, MARG = 1.10, BRACE = { largo: [1.358, -0.725], alto: [0.494, -0.92] }, V = '?v=2', foto = {};
   function nomi(fmt) { return ['vista', 'maschera', 'luce', 'monitor'].map(function (n) { return n + '-' + fmt; }); }
   function carica(base, fmt, fatto) { nomi(fmt).forEach(function (n) { if (foto[n]) return; var im = foto[n] = new Image(); im.onload = fatto; im.src = base + 'liminal/scrivania/' + n + '.webp' + V; }); }
   function pronta(fmt) { return nomi(fmt).every(function (n) { return foto[n] && foto[n].complete && foto[n].naturalWidth; }); }
@@ -59,8 +61,15 @@
   var CAPO = '#version 300 es\nprecision highp float;\n', NOI = 'float h2(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\nfloat no(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }\nfloat fb(vec2 p){ return no(p) * .5 + no(p * 2.03 + 7.1) * .27 + no(p * 4.1 + 3.7) * .15 + no(p * 8.3) * .08; }\n';
   // uC: il centro del monitor sullo schermo (px, y in su), e quanti px e' largo. s: il punto in «schermi»
   var VS = CAPO + 'void main(){ vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); gl_Position = vec4(p, 0, 1); }';
-  var VISTA = CAPO + NOI + `uniform sampler2D uA, uM; uniform vec4 uC, uF; uniform vec2 uR, uG; uniform float uT, uL, uX; out vec4 o;
+  var VISTA = CAPO + NOI + `uniform sampler2D uA, uM; uniform vec4 uC, uF; uniform vec2 uR, uG; uniform float uT, uL, uX, uSp, uGi; out vec4 o;
 const float OR = .27, UNI = .2442, LAGO = 15.;                                  // l'orizzonte, quanto e' grande uno «schermo», quanto sta sotto il lago
+/* CHI C'E' DIETRO. Un corpo troppo alto, fermo, la testa piegata da un lato, le braccia che arrivano a terra. Non si vede mai da solo:
+   si vede dove il lampo non passa. Ogni lampo e' un po' piu' vicino */
+float cap(vec2 p, vec2 a, vec2 b, float r0, float r1){ vec2 q = p - a, d = b - a; float k = clamp(dot(q, d) / dot(d, d), 0., 1.); return length(q - d * k) - mix(r0, r1, k); }
+float chi(vec2 p){ p.x += .010 * sin(p.y * 7. + uT * .7); vec2 t = p - vec2(.016, .640); float a = .34, c = cos(a), z = sin(a); t = mat2(c, -z, z, c) * t; float d = length(t / vec2(.040, .062)) * .046 - .046;
+  d = min(d, cap(p, vec2(.004, .585), vec2(0., .52), .013, .020)); d = min(d, cap(p, vec2(-.090, .500), vec2(.088, .512), .021, .021)); d = min(d, cap(p, vec2(0., .50), vec2(.004, .20), .066, .040));
+  d = min(d, cap(p, vec2(-.100, .495), vec2(-.128, .27), .016, .011)); d = min(d, cap(p, vec2(-.128, .27), vec2(-.104, -.02), .011, .008)); d = min(d, cap(p, vec2(.098, .507), vec2(.122, .27), .016, .011)); d = min(d, cap(p, vec2(.122, .27), vec2(.112, -.04), .011, .008));
+  return min(d, min(cap(p, vec2(-.026, .22), vec2(-.036, -.2), .026, .017), cap(p, vec2(.030, .22), vec2(.038, -.2), .026, .017))); }
 vec2 uv(vec2 s){ return vec2(s.x / (2. * uF.x * uF.w) + .5, (uF.y * uF.w - s.y) / ((uF.y + uF.z) * uF.w)); }
 void main(){
   vec2 s = (gl_FragCoord.xy - uC.xy) / uC.w + uG; float giu = OR - s.y;
@@ -74,10 +83,12 @@ void main(){
     vec3 l = mix(cc[0], cc[1], k); float a = smoothstep(.25, .85, max(l.r, l.g)), b = fb(P * vec2(.05, .030) + vec2(uT * .05, uT * .09));
     l *= mix(1., .62 + b * .95, a); l += vec3(1., .30, .05) * pow(max(0., fb(P * .11 - uT * .11) - .52), 1.) * a * 1.1; c = mix(c, l, smoothstep(.5, .95, m.r));
   }
-  c *= 1. + m.g * (no(vec2(q.x * 30., q.y * 46. + uT * 1.5)) - .42) * 1.0;        // le colate scendono
+  c *= 1. + m.g * (no(vec2(q.x * 30., q.y * 46. + uT * 1.5)) - .42) * 1.0;        // le colate scendono, le luci delle fabbriche tremano
+  if (s.y > OR - .10) c = mix(c, c * .10, smoothstep(.05, .4, m.g) * uSp);        // e ogni tanto se ne vanno tutte insieme
   if (m.b > .5) {                                                                // le nuvole vanno, e ogni tanto un lampo le accende da dentro
     vec2 v = vec2(.050, .012) * (1. + max(0., s.y)); vec3 n[2]; for (int i = 0; i < 2; i++) { vec2 w = uv(q - v * ((i == 0 ? f1 : f2) - .5) * 1.4); n[i] = mix(c, texture(uA, w).rgb, smoothstep(.7, 1., texture(uM, w).b)); }
-    vec3 l = mix(n[0], n[1], k); l *= .90 + .22 * no(vec2(s.x * 2.2 - uT * .10, s.y * 3.)); float lu = dot(l, vec3(.4, .4, .2)); l += vec3(1., .70, .52) * (lu * 2.4 + .035) * uL * exp(-pow(length((s - vec2(uX, .72)) * vec2(1., 1.5)) * 1.5, 2.)); c = mix(c, l, smoothstep(.5, .95, m.b));
+    vec3 l = mix(n[0], n[1], k); l *= .90 + .22 * no(vec2(s.x * 2.2 - uT * .10, s.y * 3.)); float lu = dot(l, vec3(.4, .4, .2)); l += vec3(1., .70, .52) * (lu * 2.4 + .035) * uL * exp(-pow(length((s - vec2(uX, .72)) * vec2(1., 1.5)) * 1.5, 2.));
+    if (uL > .01) { float n = chi((s - vec2(uX, OR - .06)) / uGi) * uGi, fu = no(s * 9. + uT * .2) * .5 + no(s * 21.) * .5; l *= 1. - .90 * smoothstep(.016 + .020 * fu, -.006, n) * smoothstep(0., .16, uL); } c = mix(c, l, smoothstep(.5, .95, m.b));
   }
   c *= 1. + uL * .22; vec2 p = gl_FragCoord.xy / uR - .5; c *= 1. - dot(p, p) * .55; o = vec4(c, 1.);
 }`;
@@ -122,7 +133,7 @@ void main(){ vec2 s = (gl_FragCoord.xy - uC.xy) / uC.z - uG; if (s.y < 0. || s.y
     return { disegna: function (s) {
       if (morta) return; var f = FORMATI[s.fmt], W = cv.width, H = cv.height, u, b = BRACE[s.fmt]; g.viewport(0, 0, W, H); g.disable(g.BLEND);
       function usa(p, a, m) { g.useProgram(p.p); u = p.u; if (a) { g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, trama(a + '-' + s.fmt)); g.uniform1i(u.uA, 0); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, trama(m + '-' + s.fmt)); g.uniform1i(u.uM, 1); } g.uniform4f(u.uC, s.cx, H - s.cy, s.U, s.Ul); g.uniform2f(u.uR, W, H); g.uniform1f(u.uT, s.t); }
-      usa(P.vista, 'vista', 'maschera'); g.uniform4f(u.uF, f[0], f[1], FONDO, MARG); g.uniform2f(u.uG, s.gx, s.gy); g.uniform1f(u.uL, s.lampo); g.uniform1f(u.uX, s.lampoX); g.drawArrays(g.TRIANGLES, 0, 3);
+      usa(P.vista, 'vista', 'maschera'); g.uniform4f(u.uF, f[0], f[1], FONDO, MARG); g.uniform2f(u.uG, s.gx, s.gy); g.uniform1f(u.uL, s.lampo); g.uniform1f(u.uX, s.lampoX); g.uniform1f(u.uSp, s.spento || 0); g.uniform1f(u.uGi, s.gigante || 1); g.drawArrays(g.TRIANGLES, 0, 3);
       g.enable(g.BLEND); g.blendFuncSeparate(g.ONE, g.ONE, g.ZERO, g.ONE); usa(P.braci); g.uniform4f(u.uF, f[0], f[1], f[2], 1); g.uniform2f(u.uG, s.gx, s.gy); g.uniform1f(u.uP, 0); g.uniform1f(u.uD, 1); g.drawArrays(g.POINTS, 0, s.fmt === 'alto' ? 60 : 110);
       // la scrivania sopra alla vista; poi il buco dello schermo, che lascia vedere la pagina
       g.blendFuncSeparate(g.ONE, g.ONE_MINUS_SRC_ALPHA, g.ONE, g.ONE_MINUS_SRC_ALPHA); usa(P.tavolo, 'luce', 'monitor'); g.uniform4f(u.uF, f[0], f[1], f[2], 1); g.uniform1f(u.uL, s.lampo); g.uniform1f(u.uS, s.luce); g.uniform1f(u.uH, s.sopra); g.uniform1f(u.uZ, s.vetro); g.uniform1f(u.uB, 0); g.drawArrays(g.TRIANGLES, 0, 3);
@@ -207,7 +218,7 @@ void main(){ vec2 s = (gl_FragCoord.xy - uC.xy) / uC.z - uG; if (s.y < 0. || s.y
     function arrivata() { if (viva3 || !G || !pronta(G.fmt)) return; prepara(); if (z > 0) ultimoDisegno = 0; else scalda(); }
     function scalda() { if (calda || !scena) return; calda = true; disegna(0, performance.now()); }
     function prepara() {
-      G = geometria(); viva3 = !!scena && pronta(G.fmt); DPR = Math.min(window.devicePixelRatio || 1, touch ? 1.75 : 2, Math.sqrt((touch ? 1700000 : 3000000) / (G.W * G.H))) * stretto;
+      G = geometria(); viva3 = !!scena && pronta(G.fmt); DPR = Math.min(window.devicePixelRatio || 1, touch ? 1.75 : 2, Math.sqrt((touch ? 1700000 : 2000000) / (G.W * G.H))) * stretto;
       var w = Math.round(G.W * DPR), h = Math.round(G.H * DPR); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       if (scena && !viva3) carica(BASE, G.fmt, arrivata);
       // l'occhio, nello schermo del monitor: al centro, e grande quanto ci sta
@@ -216,9 +227,11 @@ void main(){ vec2 s = (gl_FragCoord.xy - uC.xy) / uC.z - uG; if (s.y < 0. || s.y
 
     /* ---------------- la camera ----------------
        z: 0 e' la pagina, 1 e' la scrivania. Si parte da due posti: dall'occhio, o davanti a un sito del corridoio */
+    var inStoria = false;   // si era gia' nei disegni: nel monitor ci finisce la loro tela
     var z = 0, zDa = 0, zA = 0, zT0 = 0, zDur = 1, zCurva = easeQ, anim = false, inCorr = false, Tz = 0;
     var S = 1, cx = 0, cy = 0, sgX = 0, sgY = 0, mirX = 0, mirY = 0;   // sg: dove guarda, mir: dove sta il cursore (-1..1)
     function camera() { S = Math.pow(G.F, z); var u = G.F < 1 ? (1 - S) / (1 - G.F) : 0; cx = G.W / 2 + (G.cx1 - G.W / 2) * u; cy = G.H / 2 + (G.cy1 - G.H / 2) * u; }
+    function tele() { return [].slice.call(L.querySelectorAll('canvas.storia,canvas.storia-luce')); }
     var fuori = false, fermata = -1;   // fermata: davanti a quale sito si era
     function applica() {
       camera();
@@ -226,13 +239,14 @@ void main(){ vec2 s = (gl_FragCoord.xy - uC.xy) / uC.z - uG; if (s.y < 0. || s.y
         if (fuori) {
           fuori = false; pagina.inert = false; vetro.blur();
           ['transform', 'transformOrigin', 'clipPath', 'willChange'].forEach(function (p) { sez.style[p] = ''; }); cima.style.transform = filo.style.opacity = '';
-          cv.style.visibility = ''; L.classList.remove('lm-fuori'); viaggio.riposa(false);
+          tele().forEach(function (t) { t.style.transform = t.style.transformOrigin = ''; }); cv.style.visibility = ''; L.classList.remove('lm-fuori', 'lm-fuori-storia'); viaggio.riposa(false);
         }
       } else {
         if (!fuori) {
-          fuori = true; Tz = L.scrollTop; inCorr = Tz > G.H * 0.5; prima.classList.remove('nasce'); cv.style.visibility = 'visible'; L.classList.add('lm-fuori'); fermata = viaggio.fermata(); pagina.inert = true; vetro.focus({ preventScroll: true }); if (!inCorr) viaggio.riposa(true);
+          fuori = true; Tz = L.scrollTop; inCorr = Tz > 4; inStoria = Tz > viaggio.fine(); prima.classList.remove('nasce'); cv.style.visibility = 'visible'; L.classList.add('lm-fuori'); L.classList.toggle('lm-fuori-storia', inStoria); fermata = viaggio.fermata(); pagina.inert = true; vetro.focus({ preventScroll: true }); if (!inCorr) viaggio.riposa(true);
           sez.style.transformOrigin = '0 0'; sez.style.willChange = 'transform';
         }
+        if (inStoria) tele().forEach(function (t) { t.style.transformOrigin = '0 0'; t.style.transform = 'translate(' + (cx - S * G.W / 2).toFixed(2) + 'px,' + (cy - S * G.H / 2).toFixed(2) + 'px) scale(' + S.toFixed(5) + ')'; });
         var e = liscio(0, 0.9, z), T = Tz - sez.offsetTop, k = S * (inCorr ? 1 + (Math.min(G.U / G.F / G.W, 1.9) - 1) * e : 1), lato = inCorr ? 0 : -G.W;
         sez.style.clipPath = 'inset(' + Math.max(0, T) + 'px ' + lato + 'px ' + Math.max(0, sez.offsetHeight - T - G.H) + 'px ' + lato + 'px)';
         sez.style.transform = 'translate(' + (cx - k * G.W / 2).toFixed(2) + 'px,' + (cy - k * G.H / 2 + T * (1 - k)).toFixed(2) + 'px) scale(' + k.toFixed(5) + ')';
@@ -240,8 +254,7 @@ void main(){ vec2 s = (gl_FragCoord.xy - uC.xy) / uC.z - uG; if (s.y < 0. || s.y
       }
       if (suono) suono.volume(suonoSi ? 0.09 * (0.3 + 0.7 * z) * (1 - 0.75 * Cora) : 0);   // un fondo appena sentito: l'ambiente non deve coprire niente
     }
-    var vista = false;   // l'inferno si e' gia' visto almeno una volta
-    function vaiA(t, ms, curva) { if (calmo || !scena) return; if (t === 1) vista = true; zDa = z; zA = t; zT0 = performance.now(); zDur = ms; zCurva = curva || easeQ; anim = true; giro(); }
+    function vaiA(t, ms, curva) { if (calmo || !scena) return; zDa = z; zA = t; zT0 = performance.now(); zDur = ms; zCurva = curva || easeQ; anim = true; giro(); }
 
     var tAvvio = performance.now(), ultimoDisegno = 0, inGiro = false, media = 16, lenti = 0;
     function giro() { if (!inGiro) { inGiro = true; requestAnimationFrame(passo); } }
@@ -251,25 +264,27 @@ void main(){ vec2 s = (gl_FragCoord.xy - uC.xy) / uC.z - uG; if (s.y < 0. || s.y
       if (anim) { var p = lim((ora - zT0) / zDur); z = zDa + (zA - zDa) * zCurva(p); if (p >= 1) { z = zA; anim = false; } applica(); }
       if (z > 0) {
         if (!document.hidden) {
-          var dt = ora - ultimoDisegno; if (dt < 200) media += (dt - media) * 0.05; if (media > 34 && ++lenti > 40 && stretto > 0.5) { stretto *= 0.8; lenti = 0; media = 20; prepara(); }   // se il dispositivo fatica si disegna piu' in piccolo
+          var dt = ora - ultimoDisegno; if (dt < 200) media += (dt - media) * 0.05; if (media > (touch ? 34 : 25) && ++lenti > (touch ? 40 : 20) && stretto > 0.45) { stretto *= 0.8; lenti = 0; media = 20; prepara(); }   // se il dispositivo fatica si disegna piu' in piccolo
           ultimoDisegno = ora; disegna((ora - tAvvio) / 1000, ora);
         }
         giro();
       } else if (anim) giro();   // il primo fotogramma puo' cadere esattamente a zero
     }
     /* i lampi, dentro le nuvole: due o tre colpi, e il tuono */
-    var lampoDa = -9, lampoPross = 7 + Math.random() * 6, lampoX = 0, sopraK = 0;
+    var volte = 0, buioDa = -9, buioPross = 5 + Math.random() * 4, lampoDa = -9, lampoPross = 4 + Math.random() * 3, lampoX = 0, sopraK = 0;
     function lampo(t) {
-      if (t > lampoPross && z > 0.5) { lampoDa = t; lampoPross = t + 11 + Math.random() * 14; lampoX = (Math.random() < 0.6 ? 0.9 : -0.9) * (G.alto ? 0.6 : 1) + (Math.random() - 0.5) * 0.5; if (suono && suonoSi) setTimeout(function () { if (suono) suono.ringhio(); }, 700); }
+      if (t > lampoPross && z > 0.5) { lampoDa = t; lampoPross = t + 9 + Math.random() * 11; volte++; buioPross = Math.min(buioPross, t + 1.2); lampoX = (volte % 2 ? 0.86 : -0.80) * (G.alto ? 0.62 : 1) + (Math.random() - 0.5) * 0.12; if (suono && suonoSi) setTimeout(function () { if (suono) suono.ringhio(); }, 700); }
       var d = t - lampoDa; if (d < 0 || d > 1.1) return 0; return Math.exp(-d * 5) * (0.55 + 0.45 * Math.sin(d * 46)) + (d > 0.34 ? Math.exp(-(d - 0.34) * 9) * 0.8 : 0);
     }
+    /* le luci delle fabbriche: dopo un lampo se ne vanno tutte insieme, per qualche secondo; poi tornano, a scatti */
+    function spente(t) { if (t > buioPross && z > 0.5) { buioDa = t; buioPross = t + 16 + Math.random() * 14; } var d = t - buioDa; if (d < 0 || d > 4.2) return 0; if (d < 0.35) return Math.sin(d * 70) > 0 ? 1 : 0.2; if (d > 3.5) return Math.sin(d * 50) > -0.2 ? 1 : 0; return 1; }
     function disegna(t, ora) {
       if (!viva3) return;
       if (touch) { mirX = Math.sin(t * 0.23) * 0.9; mirY = Math.sin(t * 0.17 + 1) * 0.7; }
       sgX += (mirX - sgX) * 0.04; sgY += (mirY - sgY) * 0.04; sopraK += ((sopraMonitor ? 1 : 0) - sopraK) * 0.14; camera();
       // q: quanto la camera e' ancora dentro. All'inizio il bordo del monitor sta appena fuori dalla finestra
       var q = S / G.F * (1 + 0.09 * (1 - liscio(0, 0.5, z))), entra = liscio(0.05, 0.6, z), a = (G.alto ? 0.075 : 0.085) * entra;
-      scena.disegna({ fmt: G.fmt, cx: cx * DPR, cy: cy * DPR, U: G.U * q * DPR, Ul: G.U * Math.pow(q, 0.35) * DPR, gx: sgX * a, gy: -sgY * a * 0.45, t: t, lampo: lampo(t), lampoX: lampoX, luce: (0.86 + 0.10 * Math.sin(t * 7.3) * Math.sin(t * 2.1) + 0.04 * Math.sin(t * 61)) * 0.9, sopra: sopraK, vetro: liscio(0, 0.35, z) });
+      scena.disegna({ fmt: G.fmt, cx: cx * DPR, cy: cy * DPR, U: G.U * q * DPR, Ul: G.U * Math.pow(q, 0.35) * DPR, gx: sgX * a, gy: -sgY * a * 0.45, t: t, lampo: lampo(t), lampoX: lampoX, spento: spente(t), gigante: 0.88 + Math.min(5, volte) * 0.045, luce: (0.86 + 0.10 * Math.sin(t * 7.3) * Math.sin(t * 2.1) + 0.04 * Math.sin(t * 61)) * 0.9, sopra: sopraK, vetro: liscio(0, 0.35, z) });
     }
 
     /* ---------------- chi guarda, chi tocca ---------------- */
@@ -320,8 +335,9 @@ void main(){ vec2 s = (gl_FragCoord.xy - uC.xy) / uC.z - uG; if (s.y < 0. || s.y
     }, { capture: true, passive: true });
     ascolta(window, 'touchend', function () { pinza = null; }, { capture: true, passive: true });
     ascolta(L, 'wheel', function (e) { if (e.ctrlKey) return; azione(); if (fuori) { e.preventDefault(); rientra(); } }, { passive: false });   // Ctrl + rotella (o la pizzicata sul trackpad) e' lo zoom del browser
-    ascolta(L, 'pointermove', function (e) {
-      ultimoMoto = performance.now(); if (touch || !G) return;
+    var vx = -99, vy = -99; ascolta(L, 'pointermove', function (e) {
+      // il mouse appoggiato sul tavolo trema di un pixel: non e' uno che si muove
+      if (Math.abs(e.clientX - vx) + Math.abs(e.clientY - vy) > 3) { vx = e.clientX; vy = e.clientY; ultimoMoto = performance.now(); } if (touch || !G) return;
       mirX = e.clientX / G.W * 2 - 1; mirY = e.clientY / G.H * 2 - 1;
       sopraMonitor = fuori && z > 0.9 && Math.abs(e.clientX - G.cx1) < G.U * 0.61 && e.clientY > G.cy1 - G.U * 0.48 && e.clientY < G.cy1 + G.U * 0.52;
     });
@@ -351,13 +367,14 @@ void main(){ vec2 s = (gl_FragCoord.xy - uC.xy) / uC.z - uG; if (s.y < 0. || s.y
     function rifai() { tR = 0; decidiZoom(); prepara(); applica(); if (z > 0 || anim) giro(); }
     ascolta(window, 'resize', function () { ridim = performance.now(); if (!tR) tR = requestAnimationFrame(rifai); });
 
-    /* LA CAMERA SI ALLONTANA DA SOLA, quando sei fermo davanti all'occhio o a un sito. La prima volta dopo un momento: se
-       nel frattempo hai cliccato o scorso si rimanda di poco, non si rinuncia. Poi ogni volta che resti fermo un po' */
-    function posto() { var t = L.scrollTop; return t <= 4 || viaggio.fermata() >= 0; }
+    /* LA CAMERA SI ALLONTANA DA SOLA dopo FERMO secondi senza toccare niente, ovunque sei: davanti all'occhio, nel corridoio, nei
+       disegni. Non mentre il corridoio si sta scomponendo, e non in fondo, nella diagnostica */
+    var FERMO = 10000;
+    function posto() { var t = L.scrollTop, vh = L.clientHeight, f = viaggio.fine(), g = L.querySelector('section.diag'); return t < f - vh * 0.66 || (t > f + vh * 1.05 && (!g || t < g.offsetTop - vh)); }
     var tOzio = setInterval(function () {
       if (anim || z > 0 || document.hidden || !viva3 || !posto() || L.querySelector('.crollo,.lm-schermo.grande')) return;   // ne' durante il crollo, ne' mentre va lo spot
       var ora = performance.now(), fermo = ora - Math.max(ultimaAzione, tAvvio, ultimoMoto || 0);
-      if (fermo > (vista ? 20000 : 15000)) vaiA(1, vista ? 6000 : 5600, easeIO);   // si lascia il tempo di leggere
+      if (fermo > FERMO) vaiA(1, 5200, easeIO);
     }, 300);
     applica();
 
@@ -372,7 +389,7 @@ void main(){ vec2 s = (gl_FragCoord.xy - uC.xy) / uC.z - uG; if (s.y < 0. || s.y
         Cora = C || 0;
         if (fuori && Math.abs(top - Tz) > 4) {
           // ridimensionando, il browser sposta da solo lo scorrimento: non e' chi scorre, si torna li' e l'inferno resta
-          if (performance.now() - ridim < 800) { Tz = inCorr ? viaggio.scelta(fermata) : 0; L.scrollTop = Tz; } else { anim = false; z = 0; }
+          if (performance.now() - ridim < 800) { Tz = inCorr ? (fermata >= 0 ? viaggio.scelta(fermata) : top) : 0; L.scrollTop = Tz; } else { anim = false; z = 0; }
         }
         if (top > 4) ultimaAzione = performance.now();
         btBasso.classList.toggle('si', top > sez.offsetTop + sez.offsetHeight - G.H * 0.45);   // il suono in basso: solo nella storia, dove non copre niente

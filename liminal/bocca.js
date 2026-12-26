@@ -87,32 +87,33 @@
     '#liminal .bocca.aperta .hud{animation:lmViaHud .5s steps(4) forwards}' +
     '@keyframes lmViaHud{0%{opacity:1}30%{opacity:.25;transform:translateX(-10px)}60%{opacity:.7;transform:translateX(6px)}100%{opacity:0}}' +
     '#liminal .bocca .lm-tel{display:none!important}' +
-    /* un login normale: la bocca sta dietro, quasi invisibile; ogni tanto lo schermo bugga e per un attimo la vedi */
-    '#liminal .bocca:not(.mini){background:transparent}#liminal .bocca:not(.mini) canvas.b{opacity:.1;filter:blur(1px);mix-blend-mode:screen}#liminal .bocca.aperta canvas.b{mix-blend-mode:normal!important}' +
-    '#liminal .bocca:not(.mini).bug canvas.b{opacity:.95;filter:none;transition:none;mix-blend-mode:normal;transform:translateX(var(--bx,0px))}' +
+    /* l'accesso di un computer, e per sfondo la bocca (davanti al corridoio). Ogni tanto lo schermo bugga e per un attimo la bocca e' piena */
+    '#liminal .bocca:not(.mini){background:transparent}' +
+    '#liminal .bocca:not(.mini).bug canvas.b{transform:translateX(var(--bx,0px))}' +
     '#liminal .bocca:not(.mini).bug .acc-box{filter:drop-shadow(3px 0 0 rgba(255,40,30,.7)) drop-shadow(-3px 0 0 rgba(60,255,120,.5))}' +
-    '#liminal .bocca.aperta canvas.b{opacity:1;filter:none;transition:opacity .35s ease}' +
-    '#liminal .bocca.mini{background:transparent;cursor:pointer}' +
+        '#liminal .bocca.mini{background:transparent;cursor:pointer}' +
     /* niente fronzoli: solo la bocca, le due barre, la foto, EB e ACCEDI */
     '#liminal .bocca .fin,#liminal .bocca .icone,#liminal .bocca .scritte,#liminal .bocca .kaoss,#liminal .bocca .barra,#liminal .bocca .barra2,#liminal .bocca .ver{display:none!important}' +
     /* il login di un computer, come quello di prima: la foto grande, EB, Accedi; l'ora in basso a sinistra. Dietro, la bocca */
     '#liminal .bocca .hud .lm-tel.lm-tel{display:none!important}' +
-    '#liminal .bocca:not(.mini) .acc-box{gap:clamp(14px,2.4vh,24px);top:50%;bottom:auto!important;transform:translate(-50%,0)}#liminal .bocca:not(.mini)::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(52% 62% at 50% 52%,rgba(4,1,1,.82),rgba(4,1,1,.35) 70%,rgba(4,1,1,.6))}' +
-    '#liminal .bocca .chi2{flex-direction:column;gap:12px}' +
-    '#liminal .bocca .chi2 em{width:108px!important;height:108px!important;filter:grayscale(.6) contrast(1.15);box-shadow:0 0 0 2px rgba(255,255,255,.18),0 10px 40px rgba(0,0,0,.85)}' +
-    /* la foto sta dritta sopra EB e Accedi: lo scatto doppio ogni tanto, ma a riposo e' al centro */
-    '#liminal .bocca .chi2 em{animation-name:lmDoppioC}' +
+    /* impaginato come l'accesso di Windows: in mezzo allo schermo la foto tonda, sotto il nome, sotto «Accedi»; l'ora in basso
+       a sinistra, i tasti piccoli in basso a destra. Nessun'altra scritta */
+    '#liminal .bocca:not(.mini)::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(34% 46% at 50% 50%,rgba(3,1,1,.66),rgba(3,1,1,.34) 62%,rgba(3,1,1,0)),linear-gradient(0deg,rgba(3,1,1,.62),rgba(3,1,1,0) 30%);transition:opacity .4s}#liminal .bocca.aperta::after{opacity:0!important}#liminal .bocca .hud{z-index:2}' +
+    '#liminal .bocca:not(.mini) .acc-box{gap:0;top:50%;bottom:auto!important;transform:translate(-50%,-54%)}' +
+    '#liminal .bocca .chi2{flex-direction:column;gap:22px;letter-spacing:0}' +
+    '#liminal .bocca .chi2 em{width:clamp(150px,22vh,216px)!important;height:clamp(150px,22vh,216px)!important;filter:grayscale(.45) contrast(1.1);box-shadow:0 14px 60px rgba(0,0,0,.75);animation-name:lmDoppioC}' +
     '@keyframes lmDoppioC{0%,90%,100%{transform:none}93%{transform:translate(-14px,3px)}}' +
-    '#liminal .bocca .chi2 .nome{font:300 28px "Segoe UI",system-ui,sans-serif;letter-spacing:.04em;color:#f1ece4;text-shadow:0 0 14px #000,0 0 4px #000}' +
-    '#liminal .bocca .acc{padding:13px 56px!important;font:600 17px "Segoe UI",system-ui,sans-serif!important;letter-spacing:.12em!important;background:rgba(10,10,10,.72)!important;border:1px solid rgba(255,255,255,.3)!important;box-shadow:0 0 0 1px #000,0 6px 26px rgba(0,0,0,.8)!important;text-shadow:1.5px 0 rgba(255,40,30,.7),-1.5px 0 rgba(63,216,255,.6)!important}' +
+    '#liminal .bocca .chi2 .nome{font:300 clamp(38px,5.4vh,54px)/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:-.01em;color:#fff;text-shadow:0 1px 18px rgba(0,0,0,.8)}' +
+    '#liminal .bocca .acc{margin-top:26px;min-width:172px;min-height:44px;padding:9px 34px!important;font:400 17px/1.4 "Segoe UI",system-ui,sans-serif!important;letter-spacing:0!important;color:#fff;background:rgba(255,255,255,.20)!important;border:2px solid transparent!important;border-radius:0;box-shadow:none!important;text-shadow:none!important;animation:none!important;transition:border-color .12s,background .12s}' +
     '#liminal .bocca .acc::before,#liminal .bocca .acc::after,#liminal .bocca .acc u{display:none}' +
-    '#liminal .bocca .acc:hover,#liminal .bocca .acc:focus-visible{background:rgba(196,33,28,.45)!important;border-color:#c4211c!important}' +
-    '#liminal .bocca .ora3{position:absolute;left:clamp(28px,4.2vw,88px);bottom:calc(clamp(24px,5vh,56px) + env(safe-area-inset-bottom,0px));text-align:left;color:#f1ece4;font:13px "Segoe UI",system-ui,sans-serif;text-shadow:0 0 10px #000}' +
-    '#liminal .bocca .ora3 b{display:block;font:200 64px/1 "Segoe UI",system-ui,sans-serif}' +
-    '@media (max-width:760px){#liminal .bocca .ora3 b{font-size:44px}#liminal .bocca .ora3{left:18px}#liminal .bocca .chi2 em{width:88px!important;height:88px!important}}' +
+    '#liminal .bocca .acc:hover,#liminal .bocca .acc:focus-visible{border-color:rgba(255,255,255,.62)!important}#liminal .bocca .acc:active{background:rgba(255,255,255,.38)!important}' +
+    '#liminal .bocca .ora3{position:absolute;left:clamp(24px,2.6vw,52px);bottom:calc(clamp(20px,3.6vh,40px) + env(safe-area-inset-bottom,0px));text-align:left;color:#fff;font:400 16px "Segoe UI",system-ui,sans-serif;text-shadow:0 0 12px #000}' +
+    '#liminal .bocca .ora3 b{display:block;font:200 60px/1 "Segoe UI",system-ui,sans-serif;margin-bottom:4px}' +
+    '#liminal .bocca .tasti{position:absolute;right:clamp(14px,1.6vw,32px);bottom:calc(clamp(14px,2.6vh,30px) + env(safe-area-inset-bottom,0px));display:flex;gap:4px;pointer-events:auto}#liminal .bocca .tasti button{width:48px;height:48px;padding:0;display:flex;align-items:center;justify-content:center;background:none;border:0;color:#fff;cursor:pointer;transition:background .12s}#liminal .bocca .tasti button:hover,#liminal .bocca .tasti button:focus-visible{background:rgba(255,255,255,.18);outline:none}#liminal .bocca .tasti svg{width:22px;height:22px;filter:drop-shadow(0 0 5px #000)}' +
+    '@media (max-width:760px){#liminal .bocca .ora3 b{font-size:44px}#liminal .bocca .ora3{left:20px;font-size:14px}#liminal .bocca .chi2 em{width:min(38vw,20vh)!important;height:min(38vw,20vh)!important}}#liminal.con-striscia .bocca .ora3,#liminal.con-striscia .bocca .tasti{transition:transform .3s}' +
     '@media (max-width:760px){#liminal .bocca .lm-desk{display:none!important}#liminal .bocca .lm-tel{display:block!important}#liminal .bocca .barra.lm-tel,#liminal .bocca .barra2.lm-tel{display:flex!important}' +
     '#liminal .bocca .barra{font-size:12px;padding:0 12px;gap:10px}#liminal .bocca .barra.su{height:52px}' +
-    '#liminal .bocca .acc{padding:12px 40px;font-size:38px}#liminal .bocca .kaoss{font-size:13px}#liminal .bocca .chi2 em{width:34px;height:34px}}' +
+    '#liminal .bocca .kaoss{font-size:13px}}' +
     '#liminal .bocca .barra2{position:absolute;left:0;right:0;height:38px;display:flex;align-items:center;justify-content:center;gap:10px;background:rgba(8,12,10,.8);border-bottom:1px solid #1f2a24;font-size:13px;letter-spacing:.06em}' +
     '#liminal .bocca .audio.tel{border:1.5px solid ' + V + ';padding:5px 9px;color:' + V + ';box-shadow:0 0 10px rgba(141,255,138,.35)}' +
     /* il codice rosso dopo il video */
@@ -410,12 +411,56 @@
   var CODICE_HUD = 'avvio (liminal) {\n  segnale: rumore(bocca, accesso) {\n    // liminal.processo()\n    const kaoss = canale.apri("13");\n    occhio: chiuso;\n    porte: 8; // su 7\n  }\n}\nfunction accedi (EB) {\n  if (segnale.tuo) return null;\n  sorriso.allarga(1.35);\n  return occhio.apri();\n}';
   var LOG_HUD = '0x5T1001: KAOSS INTERFERENZA CRITICA\n0x5T1001: PORTE 8 SU 7\n0x5T1001: STATO NON TUO, ATTENZIONE\n0x5T1003: ED // CONNESSO\n0x5T1003: KAOSS // INTERFERENZA CRITICA\n0x5T1381: ENERGIA ANOMALA\n0x5T1331: KAOSS // INTERFERENZA CRITICA';
 
+  /* IL PENNELLO. La pittura (che colore c'e' in ogni casella) la fa sempre il processore, ed e' poca; stampare diecimila simboli,
+     colorarli, sfocarli e sommarli lo fa la scheda video, in un colpo solo. Prima li stampava il processore uno per uno, su tele
+     grandi quanto lo schermo: sul computer bastava quello a bloccare tutto. Senza WebGL2 resta il modo di prima.
+     tA: colore e forza di ogni quarto di casella. tB: il lucido, se la casella e' un dettaglio, quanto scivola la riga, il nero */
+  function pennello(cv) {
+    var g = null; try { g = cv.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true }); } catch (e) { /* niente */ } if (!g) return null;
+    var VS = '#version 300 es\nvoid main(){ gl_Position = vec4(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1., 0., 1.); }';
+    var FS = '#version 300 es\nprecision highp float; precision highp int; uniform sampler2D uA, uB, uH, uV, uAt; uniform vec4 uM; uniform vec2 uN; uniform vec3 uF; uniform float uT; out vec4 o;' +
+      'void main(){ vec2 p = vec2(gl_FragCoord.x, uM.y - gl_FragCoord.y) / uM.z, q = p / uM.w; ivec2 c = ivec2(floor(q)); vec2 f = fract(q), u = q / uN;' +
+      ' vec4 L = texture(uA, u), S = texture(uB, u); int dx = int(texelFetch(uB, c * 2, 0).b * 255. + .5) - 128; ivec2 s = ivec2(c.x - dx, c.y); float a = 0.;' +
+      ' if (s.x >= 0 && s.x < int(uN.x)) { bool fi = texelFetch(uB, s * 2, 0).g > .5; ivec2 k = fi ? ivec2(floor(f * 2.)) : ivec2(0); vec2 l = fi ? fract(f * 2.) : f; ivec2 w = s * 2 + k; float fo = texelFetch(uA, w, 0).a * (fi ? 1. : 1.1);' +
+      '  if (fo > .03) { vec4 v = texelFetch(uV, s, 0); float n = mod(floor(texelFetch(uH, w, 0).r * 255. + .5) + floor(uT * v.r * 2.55 + v.g * 7.), ' + NG + '.); a = textureLod(uAt, vec2((n + clamp(l.x, .02, .98)) / ' + NG + '., l.y), fi ? 1. : 0.).a * min(1., fo); } }' +
+      ' vec3 K = texelFetch(uA, ivec2(floor(q * 2.)), 0).rgb; float so = S.r, ne = uF.x > .5 ? 1. - (1. - S.a) * (1. - S.a) : uF.z;' +
+      // sotto il lucido, sopra i simboli, poi l'alone. La copertura (A) dice quanto si nasconde quello che c'e' dietro
+      ' vec3 r = mix(vec3(0.), L.rgb, so); float A = mix(ne, 1., so); r = mix(r, K, a); A = mix(A, 1., a); r += L.rgb * L.a * .17; if (uF.x < .5) A = max(A, L.a * .55); o = vec4(min(r, vec3(1.)), min(1., A)) * uF.y; }';
+    var p = g.createProgram(); [[g.VERTEX_SHADER, VS], [g.FRAGMENT_SHADER, FS]].forEach(function (a) { var s = g.createShader(a[0]); g.shaderSource(s, a[1]); g.compileShader(s); g.attachShader(p, s); }); g.linkProgram(p);
+    if (!g.getProgramParameter(p, g.LINK_STATUS)) { if (!g.isContextLost()) console.warn('bocca', g.getAttachedShaders(p).map(function (s) { return g.getShaderInfoLog(s); }).join(' ')); return null; }
+    var U = {}, T = {}, co, ri, cs, A, Bb, morto = false; ['uA', 'uB', 'uH', 'uV', 'uAt', 'uM', 'uN', 'uF', 'uT'].forEach(function (n) { U[n] = g.getUniformLocation(p, n); });
+    function trama(n, i, filtro) { if (!T[n]) T[n] = g.createTexture(); g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, T[n]); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, filtro); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, filtro === g.NEAREST ? filtro : g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); }
+    function carica(w, h, d) { g.pixelStorei(g.UNPACK_ALIGNMENT, 1); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, d.length === w * h ? g.R8 : g.RGBA, w, h, 0, d.length === w * h ? g.RED : g.RGBA, g.UNSIGNED_BYTE, d); }
+    cv.addEventListener('webglcontextlost', function () { morto = true; });
+    return {
+      misura: function (c, r, k, at) { co = c; ri = r; cs = k; A = new Uint8Array(c * r * 16); Bb = new Uint8Array(c * r * 16); trama('at', 4, g.LINEAR_MIPMAP_LINEAR); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, at); g.generateMipmap(g.TEXTURE_2D); },
+      caso: function (h1, h2, h3) {   // h1 sono quattro per casella: vanno rimessi in fila, riga per riga
+        var H = new Uint8Array(co * ri * 4), V = new Uint8Array(co * ri * 4), i, s;
+        for (i = 0; i < co * ri; i++) { var x = (i % co) * 2, y = ((i / co) | 0) * 2; for (s = 0; s < 4; s++) H[(y + (s >> 1)) * co * 2 + x + (s & 1)] = h1[i * 4 + s]; V[i * 4] = h2[i] * 100; V[i * 4 + 1] = h3[i] * 255; }
+        trama('h', 2, g.NEAREST); carica(co * 2, ri * 2, H); trama('v', 3, g.NEAREST); carica(co, ri, V);
+      },
+      disegna: function (dat, sdat, ndat, alfa, fin, bande, t, sosp, forza, nero) {
+        if (morto) return; var r, q, i = 0, W2 = co * 2, b, s;
+        for (r = 0; r < ri; r++) {
+          var dx = 128; for (b = 0; b < bande.length; b++) if (r >= bande[b].y0 && r < bande[b].y1) dx = 128 + bande[b].dx;
+          for (q = 0; q < co; q++, i++) for (s = 0; s < 4; s++) {
+            var j = ((r * 2 + (s >> 1)) * W2 + q * 2 + (s & 1)) * 4, f = alfa[fin[i] ? i * 4 + s : i * 4];
+            A[j] = dat[j]; A[j + 1] = dat[j + 1]; A[j + 2] = dat[j + 2]; A[j + 3] = f > 1 ? 255 : f * 255; Bb[j] = sdat[j + 3]; Bb[j + 1] = fin[i] ? 255 : 0; Bb[j + 2] = dx; Bb[j + 3] = ndat[j + 3];
+          }
+        }
+        g.viewport(0, 0, cv.width, cv.height); g.useProgram(p); trama('a', 0, g.LINEAR); carica(W2, ri * 2, A); trama('b', 1, g.LINEAR); carica(W2, ri * 2, Bb); g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, T.h); g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, T.v); g.activeTexture(g.TEXTURE4); g.bindTexture(g.TEXTURE_2D, T.at);
+        ['uA', 'uB', 'uH', 'uV', 'uAt'].forEach(function (n, k) { g.uniform1i(U[n], k); }); g.uniform4f(U.uM, cv.width, cv.height, cv.height / (cv.__h || cv.height), cs); g.uniform2f(U.uN, co, ri); g.uniform3f(U.uF, sosp ? 1 : 0, forza, nero); g.uniform1f(U.uT, t % 5000); g.drawArrays(g.TRIANGLES, 0, 3);
+      },
+      via: function () { morto = true; var e = g.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); }
+    };
+  }
+
   function monta(L, opt) {
     stile();
     var muto = false; try { muto = localStorage.getItem('liminal/suono') === '0'; } catch (e) { }
     var PIC = !!opt.piccola;   // la bocca piccola, dentro il monitor della stanza: niente login intorno
     var box = document.createElement('div'); box.className = 'bocca' + (PIC ? ' mini' : '');
-    box.setAttribute('role', 'group'); box.setAttribute('aria-label', PIC ? 'la bocca' : 'accesso a liminal.exe');
+    box.setAttribute('role', 'group'); box.setAttribute('aria-label', PIC ? 'la bocca' : 'accesso');
     var sotto = innerWidth < 760 ? 'calc(120px + env(safe-area-inset-bottom,0px))' : '9vh';
     box.innerHTML = '<canvas class="b" aria-hidden="true"></canvas>' +
       '<div class="hud">' +
@@ -447,11 +492,12 @@
       // l'accesso
       '<div class="ora3"><b>' + opt.ora + '</b>' + opt.data + '</div>' +
       '<div class="acc-box" style="bottom:' + sotto + '"><div class="chi2"><em style="background-image:url(' + opt.base + 'liminal/artista.jpg)"></em><span class="nome">EB</span></div>' +
-        '<button type="button" class="acc"><u></u>Accedi</button><div class="kaoss lm-tel">KAOSS: 98.4% // ENCRYPTED</div></div>' +
+        '<button type="button" class="acc">Accedi</button><div class="kaoss lm-tel">KAOSS: 98.4% // ENCRYPTED</div></div>' +
+      '<div class="tasti"><button type="button" class="t-suono"></button><button type="button" class="t-spegni" aria-label="riavvia il computer" title="riavvia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3v9M7 6.4a8 8 0 1 0 10 0"/></svg></button></div>' +
       '</div>';
     if (PIC) box.innerHTML = '<canvas class="b" aria-hidden="true"></canvas>';
     L.appendChild(box);
-    var cv = box.querySelector('canvas.b'), c = cv.getContext('2d', { alpha: PIC });   // l'occhio piccolo ha il fondo trasparente: sta sospeso
+    var cv = box.querySelector('canvas.b'), GP = pennello(cv), c = GP ? null : cv.getContext('2d', { alpha: PIC });   // l'occhio piccolo ha il fondo trasparente: sta sospeso
     var acc = box.querySelector('.acc'), nomeB = box.querySelector('.nome'), ora2 = box.querySelector('.ora3 b'), orologio = box.querySelector('.orologio');
     var mini = [];   // i grafici delle finestre: tolti, solo la bocca
 
@@ -463,6 +509,12 @@
       });
     }
     scriviAudio();
+    /* i due tasti in basso a destra: il suono, e il riavvio (rifa' tutta l'accensione) */
+    var tS = box.querySelector('.t-suono'), tR = box.querySelector('.t-spegni');
+    function scriviSuono() { if (tS) { tS.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/>' + (muto ? '<path d="M16 9.5l5 5M21 9.5l-5 5"/>' : '<path d="M15.5 9a4.4 4.4 0 0 1 0 6M18.2 6.4a8.2 8.2 0 0 1 0 11.2"/>') + '</svg>'; tS.setAttribute('aria-label', tS.title = muto ? 'accendi il suono' : 'spegni il suono'); } }
+    scriviSuono();
+    if (tS) tS.addEventListener('click', function (e) { e.stopPropagation(); muto = !muto; scriviAudio(); scriviSuono(); try { localStorage.setItem('liminal/suono', muto ? '0' : '1'); } catch (er) { } if (window.Sottofondo) window.Sottofondo.muto(muto); });
+    if (tR) tR.addEventListener('click', function (e) { e.stopPropagation(); location.href = location.pathname + '?riavvio'; });
     Array.prototype.forEach.call(box.querySelectorAll('.audio'), function (b) {
       b.addEventListener('click', function (e) {
         e.stopPropagation(); muto = !muto; scriviAudio();
@@ -551,23 +603,27 @@
       W = PIC ? box.clientWidth : innerWidth; H = PIC ? box.clientHeight : innerHeight;
       if (!W || !H) { W = W || 1; H = H || 1; }
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      cs = PIC ? Math.max(5, Math.round(W / 104)) : (W < 760 ? 11 : 13);   // lo schermo grande: stessa trama, simboli piu' grandi
+      cs = PIC ? Math.max(5, Math.round(W / 104)) : (W < 760 ? 11 : Math.max(13, Math.round(W / 150)));   // lo schermo grande: stessa trama, simboli piu' grandi
       gs = Math.max(12, Math.round(cs * dpr / 2) * 2); gh = gs / 2;
       cols = Math.ceil(W / cs) + 1; rows = Math.ceil(H / cs) + 1; N = cols * rows;
-      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-      atl = atlante(gs); atlP = atlante(gh);
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.__h = H;
+      if (GP) GP.misura(cols, rows, cs, atlante(Math.min(64, gs)), Math.min(64, gs));
+      else { atl = atlante(gs); atlP = atlante(gh); }
       col = document.createElement('canvas'); col.width = cols * 2; col.height = rows * 2; cctx = col.getContext('2d');
       img = cctx.createImageData(cols * 2, rows * 2); dat = img.data;
       sot = document.createElement('canvas'); sot.width = cols * 2; sot.height = rows * 2; sctx = sot.getContext('2d');
       simg = sctx.createImageData(cols * 2, rows * 2); sdat = simg.data;
       nero = document.createElement('canvas'); nero.width = cols * 2; nero.height = rows * 2; nctx = nero.getContext('2d');   // l'occhio sospeso: il nero pieno sotto di lui
       nimg = nctx.createImageData(cols * 2, rows * 2); ndat = nimg.data;
+      if (!GP) {
       gl = document.createElement('canvas'); gl.width = cols * gs; gl.height = rows * gs; gctx = gl.getContext('2d');
       alone = document.createElement('canvas'); alone.width = Math.ceil(gl.width / 6); alone.height = Math.ceil(gl.height / 6); actx = alone.getContext('2d');
+      }
       alfa = new Float32Array(N * 4); fin4 = new Uint8Array(N);
       h1 = new Uint8Array(N * 4); h2 = new Float32Array(N); h3 = new Float32Array(N);
       for (var i = 0; i < N; i++) { h2[i] = 0.3 + Math.random() * 2.2; h3[i] = Math.random(); }
       for (var i2 = 0; i2 < N * 4; i2++) h1[i2] = (Math.random() * NG) | 0;
+      if (GP) GP.caso(h1, h2, h3);
       pioggia = new Float32Array(cols * 3);
       for (var k = 0; k < cols; k++) { pioggia[k * 3] = 4 + Math.random() * 14; pioggia[k * 3 + 1] = Math.random() * 80; pioggia[k * 3 + 2] = Math.random(); }
       cx = W / 2;
@@ -616,7 +672,12 @@
       ndat[j + 3] = sotto ? 255 : 0;
     }
 
-    var bande = [];
+    /* niente verde nella bocca: solo rosso, osso, nero. Resta verde l'iride che sale dalla gola */
+    function senzaVerde(x, y) {
+      if (S.g > 0.01) { var ex = x / (0.64 * S.g), ey = (y - S.ey) / (0.40 * S.g); if (ex * ex + ey * ey < 1) return; }
+      var m = P[0] * 0.35 + P[1] * 0.5 + P[2] * 0.15; P[0] = m * 1.04; P[1] = m * 0.97; P[2] = m * 0.9;
+    }
+    var bande = [], forza = 0, buioG = 0;
     var vivo = true, t0 = performance.now(), ultimo = 0, ultimoMini = 0;
     var ferma = false;
     function disegna(now) {
@@ -630,7 +691,7 @@
         if (!aperta && (rb.bottom < 0 || rb.top > innerHeight)) return;   // scrollato via (giu' nella storia): non si disegna
         if (Math.abs(cw - W) > 1 || Math.abs(ch - H) > 1) misura();
       }
-      if (now - ultimo < (aperta ? 15 : 30)) return;
+      if (document.hidden || now - ultimo < (aperta ? 15 : PIC ? 30 : 38)) return;
       ultimo = now;
       var t = (now - t0) / 1000;
       if (PIC && !aperta) {   // l'occhio a riposo: guarda, ogni tanto sbatte, la pupilla respira
@@ -665,16 +726,16 @@
           var sx = q * cs + cs / 2, hh = h3[i];
           var yy = (zy + (sy - zy) / Z - ocy) / AA, xx = (zx + (sx - zx) / Z - ocx) / AA;
           if (PIC) { PELLE = false; FINE = false; NERO_A = 0; if (!occhio(xx / 0.9, yy / 0.9, S.e, S.pr, hh)) metti(0, 0, 0, 0); }   // nel monitor: solo l'occhio
-          else bocca(xx - S.dx * yy * 0.3, yy, S, hh);
+          else { bocca(xx - S.dx * yy * 0.3, yy, S, hh); if (P[1] > P[0]) senzaVerde(xx, yy); }
           var j0 = ((r * 2) * W2 + q * 2) * 4;
           if (FINE && !PIC) {
             fin4[i] = 1;
             for (var sub = 0; sub < 4; sub++) {
               var ox = (sub & 1) ? q4 : -q4, oy = (sub & 2) ? q4 : -q4;
               var y2 = (zy + (sy + oy - zy) / Z - ocy) / AA, x2 = (zx + (sx + ox - zx) / Z - ocx) / AA;
-              bocca(x2 - S.dx * y2 * 0.3, y2, S, (hh + sub * 0.37) % 1);
+              bocca(x2 - S.dx * y2 * 0.3, y2, S, (hh + sub * 0.37) % 1); if (P[1] > P[0]) senzaVerde(x2, y2);
               var R = P[0], G = P[1], Bb = P[2];
-              if (cb >= 0) { if (PIC && !aperta) { if (cb) { R = R * 0.5 + 0.5; G *= 0.3; Bb *= 0.3; } else { R = R * 0.5 + 0.5; G = G * 0.5 + 0.48; Bb = Bb * 0.5 + 0.45; } } else if (cb) { R *= 0.3; G = G * 0.6 + 0.3; Bb = 0.95; } else { R = 1; G *= 0.4; Bb *= 0.3; } }   // appeso: le bande del guasto verdi o bianche, come la storia
+              if (cb >= 0) { if (!aperta) { if (cb) { R = R * 0.5 + 0.5; G *= 0.3; Bb *= 0.3; } else { R = R * 0.5 + 0.5; G = G * 0.5 + 0.48; Bb = Bb * 0.5 + 0.45; } } else if (cb) { R *= 0.3; G = G * 0.6 + 0.3; Bb = 0.95; } else { R = 1; G *= 0.4; Bb *= 0.3; } }   // appeso: le bande del guasto verdi o bianche, come la storia
               scrivi(j0 + ((sub & 2) ? W2 * 4 : 0) + ((sub & 1) ? 4 : 0), R, G, Bb, PELLE || P[3] <= 0.02 ? 0 : 85);
               alfa[i * 4 + sub] = P[3];
             }
@@ -686,11 +747,11 @@
             var pv = pioggia[q * 3], fase = (t * pv + pioggia[q * 3 + 1]) % (rows + 40), dist = fase - r;
             if (dist > 0 && dist < 22) {
               var kk = (1 - dist / 22) * 0.55;
-              if (pioggia[q * 3 + 2] < 0.2) { Rr = 1; Gg = 0.25; Bc = 0.18; } else if (PIC) { Rr = 0.82; Gg = 0.8; Bc = 0.76; } else { Rr = 0.35; Gg = 1; Bc = 0.45; }
+              if (pioggia[q * 3 + 2] < 0.2) { Rr = 0.9; Gg = 0.16; Bc = 0.12; } else { Rr = 0.62; Gg = 0.58; Bc = 0.54; }
               f = dist < 1 ? 0.9 : kk * 0.6;
-            } else if (hh < 0.05) { if (PIC) { Rr = 0.6; Gg = 0.58; Bc = 0.55; } else { Rr = 0.3; Gg = 0.8; Bc = 0.4; } f = 0.12; }
+            } else if (hh < 0.05) { Rr = 0.6; Gg = 0.58; Bc = 0.55; f = 0.12; }
           }
-          if (cb >= 0 && f > 0) { if (PIC && !aperta) { if (cb) { Rr = Rr * 0.5 + 0.5; Gg *= 0.3; Bc *= 0.3; } else { Rr = Rr * 0.5 + 0.5; Gg = Gg * 0.5 + 0.48; Bc = Bc * 0.5 + 0.45; } } else if (cb) { Rr *= 0.3; Gg = Gg * 0.6 + 0.3; Bc = 0.95; } else { Rr = 1; Gg *= 0.4; Bc *= 0.3; } }
+          if (cb >= 0 && f > 0) { if (!aperta) { if (cb) { Rr = Rr * 0.5 + 0.5; Gg *= 0.3; Bc *= 0.3; } else { Rr = Rr * 0.5 + 0.5; Gg = Gg * 0.5 + 0.48; Bc = Bc * 0.5 + 0.45; } } else if (cb) { Rr *= 0.3; Gg = Gg * 0.6 + 0.3; Bc = 0.95; } else { Rr = 1; Gg *= 0.4; Bc *= 0.3; } }
           var so2 = corpo ? 60 : 0;
           scrivi(j0, Rr, Gg, Bc, so2); scrivi(j0 + 4, Rr, Gg, Bc, so2); scrivi(j0 + W2 * 4, Rr, Gg, Bc, so2); scrivi(j0 + W2 * 4 + 4, Rr, Gg, Bc, so2);
           if (PIC) { var na = NERO_A * 255; ndat[j0 + 3] = ndat[j0 + 7] = ndat[j0 + W2 * 4 + 3] = ndat[j0 + W2 * 4 + 7] = na; }   // la mandorla: nera piena, sfumata ai bordi
@@ -698,6 +759,10 @@
         }
       }
       var sosp = SOSPESO && !aperta; SOSPESO = false; NUDO = false;
+      if (GP) {   // la scheda video fa tutto il resto: i simboli, il colore, il lucido, l'alone
+        forza += ((aperta ? 1 : box.classList.contains('bug') ? 1 : 0.62) - forza) * (aperta ? 0.16 : 0.5); buioG += ((aperta ? 1 : 0) - buioG) * 0.14;
+        GP.disegna(dat, sdat, ndat, alfa, fin4, bande, t, sosp, PIC ? 1 : forza, PIC ? 0 : buioG); return;
+      }
       cctx.putImageData(img, 0, 0); sctx.putImageData(simg, 0, 0);
       if (sosp) nctx.putImageData(nimg, 0, 0);
 
@@ -817,7 +882,7 @@
       box.classList.add('aperta');
     }
     function smonta() {
-      vivo = false; clearInterval(tOra); clearTimeout(tBug); removeEventListener('resize', ridim);
+      vivo = false; if (GP) GP.via(); clearInterval(tOra); clearTimeout(tBug); removeEventListener('resize', ridim);
       removeEventListener('pointermove', motoOcchio); removeEventListener('pointerdown', motoOcchio); removeEventListener('touchmove', ditoOcchio);
       box.remove();
     }

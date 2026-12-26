@@ -18,15 +18,15 @@
    terra (Y): main.js disegna solo la stanza dove si e'.
    ========================================================= */
 import * as T from 'three';
-import { creaLuce, NT } from './notte04/luce.js?v=8';
-import { creaCitta } from './notte04/citta.js?v=9';
-import { schermiVideo } from './schermi.js?v=9';
+import { creaLuce, NT } from './notte04/luce.js?v=9';
+import { creaCitta } from './notte04/citta.js?v=10';
+import { schermiVideo } from './schermi.js?v=10';
 import { spotOcchio } from './spot.js?v=3';
 import { creaCreature, scarica } from './piazza/creature.js?v=3';
 import { animaPiazza } from './piazza/vita.js?v=1';
-import { creaCielo, CHARLES, SPOT, VIDEO } from './piazza/cielo.js?v=3';
+import { creaCielo, CHARLES, SPOT, VIDEO } from './piazza/cielo.js?v=4';
 import { creaVerde } from './piazza/verde.js?v=1';
-import { creaBuca, orloBuca, BUCA } from './piazza/buca.js?v=1';
+import { creaBuca, orloBuca, BUCA } from './piazza/buca.js?v=2';
 import { creaManifesti } from './piazza/manifesti.js?v=2';
 
 export const Y = -80;
@@ -318,7 +318,8 @@ export async function buildPiazza(scene, ctx) {
   const rt = new T.WebGLRenderTarget(hi ? 640 : 256, hi ? 360 : 256, { type: T.HalfFloatType, depthBuffer: true }); rt.texture.generateMipmaps = false; U.uRif.value = rt.texture;
   const cR = new T.PerspectiveCamera(); cR.layers.set(1); const rC = new T.Vector3(), tA = new T.Vector3(), qt = new T.Quaternion(), mezzo = new T.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1), lente = new T.Vector3(); let giroR = 0;
   function riflesso(camera, renderer) {
-    if (!renderer || (!hi && (giroR++ & 1) && U.uRifOk.value)) return; const w = hi ? Math.min(768, Math.round(renderer.domElement.width * .5)) : Math.min(300, Math.round(renderer.domElement.width * .5)), h = Math.max(64, Math.round(w / camera.aspect)); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
+    const ogni = !hi || ctx.livello === 1 ? 2 : ctx.livello > 1 ? 3 : 1; if (!renderer || (giroR++ % ogni && U.uRifOk.value)) return;   // se il computer fatica il riflesso si rifa' un fotogramma si' e due no
+     const w = hi ? Math.min(768, Math.round(renderer.domElement.width * .5)) : Math.min(300, Math.round(renderer.domElement.width * .5)), h = Math.max(64, Math.round(w / camera.aspect)); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
     camera.updateMatrixWorld(); rC.setFromMatrixPosition(camera.matrixWorld); camera.getWorldDirection(tA); cR.position.set(rC.x, 2 * Y - rC.y, rC.z); cR.up.set(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(qt)); cR.up.y *= -1; cR.up.negate(); cR.lookAt(rC.x + tA.x, 2 * Y - rC.y - tA.y, rC.z + tA.z); cR.projectionMatrix.copy(camera.projectionMatrix); cR.projectionMatrixInverse.copy(camera.projectionMatrixInverse); cR.updateMatrixWorld();
     U.uRifM.value.copy(mezzo).multiply(cR.projectionMatrix).multiply(cR.matrixWorldInverse).multiply(g.matrixWorld); const u0 = lente.copy(U.uCam.value); U.uCam.value.set(rC.x, Y - rC.y, rC.z); U.uRifOk.value = 0; U.uFig.value.w = 1;
     const tr = renderer.getRenderTarget(), sm = renderer.shadowMap.autoUpdate, ex = renderer.toneMapping; renderer.shadowMap.autoUpdate = false; renderer.toneMapping = T.NoToneMapping; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cR); renderer.setRenderTarget(tr); renderer.shadowMap.autoUpdate = sm; renderer.toneMapping = ex; U.uCam.value.copy(u0); U.uRifOk.value = 1; U.uFig.value.w = 0;

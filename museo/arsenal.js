@@ -111,7 +111,7 @@
   var MISSIONS = [
     {
       n: 1, w: "pistol", tg: "tg1.MP3",
-      it: "MEMORIE DEL COSMO", en: "MEMORIES OF THE COSMOS",
+      it: "MEMORIA DEL COSMO 1", en: "MEMORY OF THE COSMOS 1",
       yt: null,
       vt: null,
       found: {
@@ -121,7 +121,7 @@
     },
     {
       n: 2, w: "smg", tg: "tg2.MP3",
-      it: "IL SOTTOSUOLO", en: "THE UNDERGROUND",
+      it: "MEMORIA DEL COSMO 2", en: "MEMORY OF THE COSMOS 2",
       yt: "ljEb-Hk1RXM",
       vt: { it: "LA DANZA", en: "THE DANCE" },
       found: {
@@ -131,7 +131,7 @@
     },
     {
       n: 3, w: "flame", tg: "tg3.MP3",
-      it: "IL DIAVOLO", en: "THE DEVIL",
+      it: "MEMORIA DEL COSMO 3", en: "MEMORY OF THE COSMOS 3",
       yt: "J3xjF9M7McU",
       vt: { it: "PRESENTAZIONE MEMORIE DEL COSMO", en: "PRESENTATION MEMORIES OF THE COSMOS" },
       found: {
@@ -141,7 +141,7 @@
     },
     {
       n: 4, w: "sword", tg: "tg4.MP3",
-      it: "LA GUERRA DEI CONIGLI", en: "THE WAR OF THE RABBITS",
+      it: "MEMORIA DEL COSMO 4", en: "MEMORY OF THE COSMOS 4",
       yt: "ewnP55nij-w",
       vt: { it: "L'OCCHIO NEL CIELO", en: "THE EYE IN THE SKY" },
       found: {
@@ -151,7 +151,7 @@
     },
     {
       n: 5, w: "pistol", tg: "tg5.MP3",
-      it: "IL SEGNALE", en: "THE SIGNAL",
+      it: "MEMORIA DEL COSMO 5", en: "MEMORY OF THE COSMOS 5",
       yt: null,
       vt: null,
       found: {
@@ -161,7 +161,7 @@
     },
     {
       n: 6, w: "smg", tg: "tg6.MP3",
-      it: "LA TRASMISSIONE", en: "THE TRANSMISSION",
+      it: "MEMORIA DEL COSMO 6", en: "MEMORY OF THE COSMOS 6",
       yt: null,
       vt: null,
       found: {
@@ -171,7 +171,7 @@
     },
     {
       n: 7, w: "flame", tg: "tg7.MP3",
-      it: "L'ORBITA", en: "THE ORBIT",
+      it: "MEMORIA DEL COSMO 7", en: "MEMORY OF THE COSMOS 7",
       yt: null,
       vt: null,
       found: {
@@ -269,11 +269,11 @@
     unlockMemory(n);
     if (m) {
       if (m.yt) {
-        toast(one("MEMORIA " + n + " · " + mname(m) + " — il nastro è tuo, si guarda al cinema",
-          "MEMORY " + n + " · " + mname(m) + " — the tape is yours, it plays at the cinema"));
+        toast(one(mname(m) + " — il nastro è tuo, si guarda al cinema",
+          mname(m) + " — the tape is yours, it plays at the cinema"));
       } else {
-        toast(one("MEMORIA " + n + " · " + mname(m) + " — memoria sbloccata",
-          "MEMORY " + n + " · " + mname(m) + " — memory unlocked"));
+        toast(one(mname(m) + " — memoria sbloccata",
+          mname(m) + " — memory unlocked"));
       }
     }
     return m;
@@ -680,10 +680,10 @@
           : one("entra in MEMORIA 1 · il nastro è là dentro",
             "enter MEMORY 1 · the tape is in there");
       } else if (missionDone(o.n)) {
-        s = one("MEMORIA " + o.n + " · " + mname(o) + " · riascolta",
-          "MEMORY " + o.n + " · " + mname(o) + " · play again");
+        s = one(mname(o) + " · riascolta",
+          mname(o) + " · play again");
       } else if (armed(o.w)) {
-        s = one("apri MEMORIA " + o.n + " · " + mname(o), "open MEMORY " + o.n + " · " + mname(o));
+        s = one("apri " + mname(o), "open " + mname(o));
       } else {
         W = weaponOf(o.w);
         s = one("MEMORIA " + o.n + " vuole " + wname(W).toLowerCase(),
@@ -822,8 +822,8 @@
     }
     if (missionDone(m.n)) {
       playTg(m);
-      toast(one("MEMORIA " + m.n + " · " + mname(m) + " — di nuovo in onda",
-        "MEMORY " + m.n + " · " + mname(m) + " — on air again"));
+      toast(one(mname(m) + " — di nuovo in onda",
+        mname(m) + " — on air again"));
       return;
     }
     if (!armed(m.w)) {
@@ -872,7 +872,7 @@
     if (M.CRT && M.CRT.read) {
       for (i = 0; i < MISSIONS.length; i++) {
         m = MISSIONS[i];
-        body.push("> MEMORIA " + m.n + " · " + mname(m) + "\n" +
+        body.push("> " + mname(m) + "\n" +
           (M.lang.x ? M.lang.x(m.found) : m.found.it));
       }
       M.CRT.read({
@@ -898,7 +898,7 @@
     for (i = 0; i < MISSIONS.length; i++) {
       m = MISSIONS[i];
       if (!missionDone(m.n)) continue;
-      paras.push("M" + m.n + " · " + mname(m) + "\n" + (M.lang.x ? M.lang.x(m.found) : m.found.it));
+      paras.push(mname(m) + "\n" + (M.lang.x ? M.lang.x(m.found) : m.found.it));
     }
     M.PANEL.text({
       title: { it: "VETRINA DEI REPERTI", en: "SHOWCASE OF FINDS" },
@@ -938,7 +938,7 @@
     for (i = 0; i < MISSIONS.length; i++) {
       m = MISSIONS[i];
       if (!missionDone(m.n)) { lines.push("M" + m.n + " · " + one("sigillata", "sealed")); continue; }
-      lines.push("M" + m.n + " · " + mname(m) + "\n" + (M.lang.x ? M.lang.x(m.found) : m.found.it));
+      lines.push(mname(m) + "\n" + (M.lang.x ? M.lang.x(m.found) : m.found.it));
     }
     body = lines.concat(pageLines()).join("\n\n");
     if (M.CRT && M.CRT.read) {

@@ -5272,7 +5272,7 @@
         ctx.fillStyle = "rgba(26,22,18,0.95)";
         ctx.fillRect(skx - 18, sTop - 9, skw + 36, 9);
         for (sm = 0; sm < 10; sm++) {
-          ctx.fillStyle = sm % 2 ? "rgba(126,32,32,0.85)" : "rgba(206,196,176,0.72)";
+          ctx.fillStyle = sm % 2 ? "rgba(58,10,12,0.94)" : "rgba(104,94,84,0.86)";
           ctx.beginPath();
           ctx.moveTo(skx - 14 + sm * ((skw + 28) / 10), sTop);
           ctx.lineTo(skx - 14 + (sm + 1) * ((skw + 28) / 10), sTop);
@@ -5283,17 +5283,21 @@
         }
         ctx.fillStyle = "rgba(24,20,17,0.92)";
         ctx.fillRect(skx - 14, sTop + sH, skw + 28, 6);
+        /* la tela e' marcia: macchie, uno strappo, l'inchiostro che cola dal bordo */
+        for (sm = 0; sm < 14; sm++) { ctx.fillStyle = "rgba(8,4,5," + (0.25 + S2.rand(sm + 40) * 0.5).toFixed(2) + ")"; ctx.fillRect(skx - 10 + S2.rand(sm + 60) * skw, sTop + S2.rand(sm + 80) * 26, 6 + S2.rand(sm + 90) * 46, 3 + S2.rand(sm + 95) * 14); }
+        ctx.fillStyle = "#060304";
+        for (sm = 0; sm < 9; sm++) { var sgx = skx + S2.rand(sm + 11) * skw, sgl = 12 + S2.rand(sm + 21) * 58 + Math.sin(t * 0.8 + sm) * 3; ctx.fillRect(sgx - 2, sTop + sH, 4, sgl); ctx.beginPath(); ctx.arc(sgx, sTop + sH + sgl, 3.4, 0, 6.3); ctx.fill(); }
         /* i festoni del bordo */
         for (sm = 0; sm < 10; sm++) {
           var sdx = skx - 14 + (sm + 0.5) * ((skw + 28) / 10);
-          ctx.fillStyle = sm % 2 ? "rgba(140,38,38,0.9)" : "rgba(222,212,192,0.8)";
+          ctx.fillStyle = sm % 2 ? "rgba(66,12,14,0.95)" : "rgba(116,104,92,0.86)";
           ctx.beginPath();
           ctx.arc(sdx, sTop + sH + 6, (skw + 28) / 28, 0, Math.PI);
           ctx.fill();
         }
         /* la fila di lampadine appese al bordo */
         for (sm = 0; sm < 8; sm++) {
-          sGlow = 0.35 + 0.65 * Math.abs(Math.sin(t * 2.2 + sm * 0.7));
+          sGlow = sm % 3 === 1 ? 0.08 : (S2.rand(sm + Math.floor(t * 9)) > 0.12 ? 0.7 : 0.15);   /* una su tre e' fulminata */
           ctx.fillStyle = S2.rgba("#ffd9a0", sGlow);
           ctx.beginPath();
           ctx.arc(skx + 26 + sm * ((skw - 52) / 7), sTop + sH + 20, 3.4, 0, 6.3);
@@ -5338,7 +5342,7 @@
         /* ---- le cassette di cartone sul piano, piene di CD -----
            Non coprono la sagoma: stanno a destra del tavolo, basse
            abbastanza da lasciare la testa e le orecchie fuori. */
-        var sCds = ["#7f2b2b", "#2b4a6b", "#6b5f2b", "#3b3b46", "#2b5a44", "#5a2b52"];
+        var sCds = ["#4a1616", "#20262e", "#34302a", "#26262c", "#222a26", "#321a22"];
         for (sm = 0; sm < 2; sm++) {
           var srx = skx + 322 + sm * 156, sry = sky - 22;
           ctx.fillStyle = "rgba(120,96,64,0.9)";
@@ -5362,8 +5366,8 @@
 
         /* ---- il tavolo: piano, cavalletti, casse sotto --------- */
         var sWood = ctx.createLinearGradient(0, sky, 0, sky + 18);
-        sWood.addColorStop(0, "#7a6142");
-        sWood.addColorStop(1, "#4a3927");
+        sWood.addColorStop(0, "#4a3a30");
+        sWood.addColorStop(1, "#2a201b");
         ctx.fillStyle = sWood;
         ctx.fillRect(skx - 6, sky, skw + 12, 18);
         ctx.fillStyle = "rgba(240,220,180,0.28)";

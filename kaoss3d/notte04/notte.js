@@ -6,20 +6,20 @@
    ========================================================= */
 import * as T from 'three';
 import { armeria } from '../guerra.js';
-import { schermiVideo } from '../schermi.js?v=9';
+import { schermiVideo } from '../schermi.js?v=10';
 import { creaTransizione } from '../transizione.js?v=1';
-import { creaLuce } from './luce.js?v=8';
-import { creaCitta, NODI, quartiere } from './citta.js?v=9';
+import { creaLuce } from './luce.js?v=9';
+import { creaCitta, NODI, quartiere } from './citta.js?v=10';
 import { atlante } from './insegne.js?v=3';
 import { creaGente, creaEffetti, creaCielo } from './gente.js?v=6';
 import { creaGiocatore } from './giocatore.js?v=5';
 import { riflessiArma } from './riflessi.js?v=1';
-import { CONFINI } from './citta.js?v=9';
+import { CONFINI } from './citta.js?v=10';
 import { creaNemici } from './nemici.js?v=5';
-import { creaPartita, TRE } from './partita.js?v=12';
+import { creaPartita, TRE } from './partita.js?v=13';
 import { creaSuono } from './musica.js?v=3';
-import { creaFesta } from './festa.js?v=9';
-import { creaRovina } from './rovina.js?v=6';
+import { creaFesta } from './festa.js?v=10';
+import { creaRovina } from './rovina.js?v=7';
 import { creaIstanze, creaAntenne } from './antenna.js?v=1';
 
 export const Y = -420;

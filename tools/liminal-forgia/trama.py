@@ -4,7 +4,7 @@ Fa anche liminal/quadri.webp: i disegni appesi, 4 x 4.   python3 tools/liminal-f
 import tempfile, os
 import numpy as np, random, math
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-N = 1024; rs = np.random.RandomState(5); random.seed(5)
+N = 1536; rs = np.random.RandomState(5); random.seed(5)
 def rumore(f, ott=5, ax=(1, 1)):        # rumore che si richiude
     F = np.fft.fft2(rs.randn(N, N)); y, x = np.meshgrid(np.fft.fftfreq(N) * N * ax[1], np.fft.fftfreq(N) * N * ax[0], indexing='ij'); r = np.hypot(x, y); k = 1 / (1 + (r / f) ** 2) ** 1.0; k[r > f * 2 ** ott] = 0; a = np.real(np.fft.ifft2(F * k)); a -= a.mean(); return a / a.std()
 def cl(a): return np.clip(a, 0, 1)
@@ -27,14 +27,18 @@ MM = np.asarray(Image.fromarray((M * 255).astype('u1')).resize((CO, RI), Image.B
 for j in range(RI):
     for i in range(CO): D.text(((i + .5) * cw * S, (j + .5) * ch * S), random.choice(G), font=fo, fill=int(255 * min(1, .17 + 1.25 * MM[j, i])), anchor='mm')
 L = np.asarray(T.resize((N, N), Image.LANCZOS)) / 255.
-mac = rumore(5, 4); gr = rumore(120, 3); R = .40 + .52 * L * (1 + .10 * gr) + .035 * gr + .045 * mac; R *= 1 - .22 * cl(rumore(3, 5) - 1.1)
+mac = rumore(5, 4); gr = rumore(120, 3); 
+# il damasco e' velluto: la figura e' piena, col bordo tagliato netto, e solo da vicino ci si leggono dentro le lettere. Il fondo ha un rigato
+# sottile, le strisce della carta si toccano ogni 80 cm e in qualche punto la carta e' consumata fino al muro
+FI = cl((M - .34) / .14); FI = FI * FI * (3 - 2 * FI); usura = cl((rumore(4, 6) - .55) / .9); rig = .5 + .5 * np.cos(u * N / 8 * 2 * np.pi); giunta = np.exp(-(np.minimum((u * 2) % 1, 1 - (u * 2) % 1) / .0035) ** 2)
+R = .33 + .035 * rig * (1 - FI) + FI * (.40 + .16 * L) * (1 - .72 * usura) + .030 * gr + .040 * mac; R *= 1 - .30 * cl(rumore(3, 5) - 1.0); R *= 1 - .45 * giunta
 # --- il pavimento: mattonelle 40 cm, a scacchi, venate e scheggiate
 k = 4; tx, ty = (u * k) % 1, (v * k) % 1; ix, iy = (u * k).astype(int), (v * k).astype(int); tono = rs.rand(k, k)[iy, ix]; sc = (ix + iy) % 2; ve = np.abs(rumore(7, 5)); ve2 = np.abs(rumore(16, 4)); b = np.minimum(np.minimum(tx, 1 - tx), np.minimum(ty, 1 - ty)) + .003 * rumore(60, 3)
 P = np.where(sc == 0, .30 + .10 * tono, .74 + .12 * tono) + .05 * rumore(40, 4); P += .13 * np.exp(-(ve / .06) ** 2) * (sc == 0) - .20 * np.exp(-(ve / .05) ** 2) * (sc == 1) - .08 * np.exp(-(ve2 / .05) ** 2); P *= 1 - .75 * np.exp(-(cl(b) / .014) ** 2); P *= 1 - .25 * cl(rumore(4, 5) - .6)
 # --- la grana: lunga lungo il corridoio
 B = .72 + .085 * rumore(26, 5, (.10, 1)) + .05 * rumore(90, 3, (.2, 1)) + .06 * rumore(4, 4); B *= 1 - .5 * np.exp(-(np.abs(rumore(6, 5, (.25, 1))) / .025) ** 2) * .5
 Image.merge('RGB', [Image.fromarray((cl(a) * 255).astype('u1')) for a in (R, P, B)]).save('liminal/corridoio-trama.webp', quality=78, method=6)
-q = Image.open('cestino/liminal-corridoio-filmato/corridoio-forgia/quadri.webp').convert('RGB').resize((1280, 1280), Image.LANCZOS); q.save('liminal/quadri.webp', quality=74, method=6)
+if os.path.exists('cestino/liminal-corridoio-filmato/corridoio-forgia/quadri.webp') and '-quadri' in __import__('sys').argv: q = Image.open('cestino/liminal-corridoio-filmato/corridoio-forgia/quadri.webp').convert('RGB').resize((1280, 1280), Image.LANCZOS); q.save('liminal/quadri.webp', quality=74, method=6)
 import os; print(os.path.getsize('liminal/corridoio-trama.webp'), os.path.getsize('liminal/quadri.webp')); W = Image.new('RGB', (1536, 512))
 for i, a in enumerate((R, P, B)): W.paste(Image.fromarray((cl(a) * 255).astype('u1')).resize((512, 512)).convert('RGB'), (i * 512, 0))
 W.save(os.path.join(tempfile.gettempdir(), 'trama.jpg'))

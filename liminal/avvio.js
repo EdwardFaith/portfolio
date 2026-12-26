@@ -135,7 +135,8 @@
   var CORR = null;   // il corridoio: uno solo, passa da una schermata all'altra
   function corridoio(dove, luce) {
     CORR = window.LiminalCorridoio ? window.LiminalCorridoio.monta(dove) : null; if (CORR) { CORR.guida(null); CORR.luce(luce); }
-    else { L.classList.add('corr-ferma'); L.style.backgroundImage = 'linear-gradient(rgba(3,3,3,.4),rgba(3,3,3,.4)),url("' + BASE + 'liminal/corridoio-' + (innerHeight > innerWidth ? 'alto' : 'largo') + '.webp?v=4")'; }   // senza WebGL2: una foto ferma
+    // subito la foto ferma (20 KB): il corridoio vero ci sfuma sopra appena e' pronto. Senza WebGL2 resta lei
+    { L.classList.add('corr-ferma'); L.style.backgroundImage = 'linear-gradient(rgba(3,3,3,.4),rgba(3,3,3,.4)),url("' + BASE + 'liminal/corridoio-' + (innerHeight > innerWidth ? 'alto' : 'largo') + '.webp?v=5")'; }
   }
   function fase(html) { L.innerHTML = GRANA + '<div class="fase">' + html + '</div>'; return L.lastChild; }
 
@@ -334,6 +335,8 @@
   var apri = (q.match(/[?&]apri=(classico|desktop)\b/) || [])[1];
   if (giaAcceso) { scegli(); if (apri) apriDentro(apri, 'sostituisci'); consenso(); return; }
   if (apri) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* niente */ } }
+  /* si apre come un computer: subito la foto, EB, «Accedi». L'accensione con le scritte resta per chi preme «riavvia» (?riavvio) */
+  if (!forza) { accesso(); consenso(); return; }
   var righe = [
     'liminal bios 0.9 · memoria ok',
     'monto /EB ...',
@@ -471,11 +474,10 @@
     if (!window.LiminalBocca) { L.innerHTML = ''; perturbante(); return; }
     var bocca = window.LiminalBocca.monta(L, { base: BASE, ora: ora, data: data });
     corridoio(L, 1);
-    var marca = document.createElement('div'); marca.className = 'marca'; marca.setAttribute('aria-hidden', 'true'); marca.innerHTML = 'liminal<i>.</i>exe'; L.appendChild(marca);
     var fatto = false;
     function entra() {
       if (fatto) return; fatto = true; removeEventListener('keydown', tasto);
-      if (CORR) CORR.corri(1.2); marca.style.cssText = 'animation:none;opacity:0;transition:opacity .5s .7s';
+      if (CORR) CORR.corri(1.2);
       // la musica («Grubbed Host») parte qui, nel clic su ACCEDI: non aspetta la fine dell'animazione.
       // Dentro il gesto, cosi' anche il telefono la lascia suonare
       if (window.Sottofondo) window.Sottofondo.sblocca();
@@ -491,7 +493,7 @@
       if (window.Sottofondo) window.Sottofondo.sblocca();
       sottofondo();
     });
-    function tasto(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); entra(); } }
+    function tasto(e) { if ((e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('.tasti,.consenso,a'))) { e.preventDefault(); entra(); } }
     addEventListener('keydown', tasto);
     if (matchMedia('(pointer:fine)').matches) setTimeout(function () { try { bocca.accedi.focus({ preventScroll: true }); } catch (e) { /* niente */ } }, 50);
   }
@@ -506,7 +508,7 @@
   }
 
   function scegli() {
-    sottofondo();
+    sottofondo(); L.classList.remove('corr-ferma'); L.style.backgroundImage = '';
     if (!document.getElementById('lm-css2')) {
       var st2 = document.createElement('style'); st2.id = 'lm-css2'; st2.textContent = CSS2; document.head.appendChild(st2);
       var st3 = document.createElement('style'); st3.id = 'lm-css3'; st3.textContent = CSS_PORTE; document.head.appendChild(st3);
@@ -708,12 +710,14 @@
       sx.setTransform(DPR, 0, 0, DPR, 0, 0);
     }
     misura(); addEventListener('resize', function () { misura(); aggiorna(); });
-    var ultimo = 0;
+    var ultimo = 0, fermoR = false;
     function disturbo(ora) {
       if (!document.body.contains(L)) return;
       requestAnimationFrame(disturbo);
       if (document.hidden || calmo || ora - ultimo < 55) return;
       ultimo = ora;
+      if (C < 0.03) { if (!fermoR) { fermoR = true; rum.style.opacity = 0; sx.clearRect(0, 0, innerWidth, innerHeight); rum.style.display = scie.style.display = 'none'; } return; }   // finche' e' sano, due tele grandi quanto lo schermo non servono
+      if (fermoR) { fermoR = false; rum.style.display = scie.style.display = ''; }
       // le scie del cursore svaniscono: piano quando è guasto, subito quando è sano
       sx.globalCompositeOperation = 'destination-out';
       sx.fillStyle = 'rgba(0,0,0,' + (0.04 + (1 - C) * 0.5) + ')';
@@ -905,7 +909,7 @@
     /* ---- l'inferno dietro lo schermo (liminal/inferno.js): la camera si allontana e il
        monitor sta su una scrivania, davanti all'inferno. Si carica dopo, a parte ---- */
     if (!calmo) {
-      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=24';
+      var si = document.createElement('script'); si.src = BASE + 'liminal/inferno.js?v=25';
       si.onload = function () {
         if (!window.LiminalInferno || !document.body.contains(L)) return;
         inferno = LiminalInferno.avvia({ L: L, sezione: L.querySelector('section.entra'), base: BASE, viaggio: viaggio, daCapo: function () { daCapo(); } });
@@ -914,12 +918,24 @@
       document.head.appendChild(si);
     }
 
+    /* ---- la corda, a destra, sul computer (liminal/carrucola.js): si tira e la pagina scende. Un clic porta alla prossima fermata ---- */
+    var sc = document.createElement('script'); sc.src = BASE + 'liminal/carrucola.js?v=1';
+    sc.onload = function () {
+      if (!window.LiminalCarrucola || !document.body.contains(L)) return;
+      LiminalCarrucola.avvia({ L: L, calmo: calmo, prossima: function () {
+        var t = L.scrollTop + 8, vh = L.clientHeight, m = [viaggio.lettera()], i; for (i = 0; i < PORTE.length; i++) m.push(viaggio.scelta(i));
+        for (i = 0; i < m.length; i++) if (m[i] > t + vh * 0.12) { scorriA((function (n) { return function () { return n ? viaggio.scelta(n - 1) : viaggio.lettera(); }; })(i), false, i ? 1500 : 3200); return; }
+        var meta = L.scrollTop + vh * 1.15; scorriA(function () { return meta; }, false, 1700);
+      } });
+    };
+    document.head.appendChild(sc);
+
     /* ---- la storia di codice (liminal/storia.js): le bozze 05-09 riscritte coi caratteri,
        guaste quanto il resto della pagina. Si carica dopo, a parte ---- */
-    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=35';
+    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=40';
     ss.onload = function () {
       if (!window.LiminalStoria || !document.body.contains(L)) return;
-      storia = LiminalStoria.avvia({ L: L, sezioni: L.querySelectorAll('section.st'), guasto: function () { return C; }, giri: function () { return cicli; }, calmo: calmo });
+      storia = LiminalStoria.avvia({ L: L, sezioni: L.querySelectorAll('section.st'), guasto: function () { return C; }, giri: function () { return cicli; }, calmo: calmo, uscita: viaggio.uscita });
     };
     document.head.appendChild(ss);
   }

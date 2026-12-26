@@ -148,9 +148,11 @@
       var dr = 1 - liscio(0, 0.34, us); S.gx = M ? M.gx * dr : 0; S.gy = M ? M.gy * dr : 0; S.occhio = us < BUIO + 0.7 && M ? 1 : 0; S.vis = Math.max(M ? M.v : 0, liscio(0, 0.12, us)); if (us < 0.002) S.vis = 0;
       S.dentro = liscio(0.10, 0.55, us); S.muro = liscio(0.06, 0.40, us); S.polvere = liscio(0.62, 0.95, us) * (1 - liscio(BUIO - 0.05, BUIO + 0.45, us)); gocce += ((riposo || !M || o.occhio && !o.occhio() ? 0 : 1) - gocce) * Math.min(1, dt * 3.2); S.gocce = gocce * (1 - liscio(0, 0.16, us)) * (M ? 0.35 + 0.65 * M.v : 0);
       S.infinito = false; strada(us, S); S.corridoio = liscio(BUIO - 0.06, BUIO + 0.16, us); if (!calmo && us > BUIO - 0.06 && us < BUIO + 0.18 && Math.sin(ora * 0.071) * Math.sin(ora * 0.023) > 0.25) S.corridoio *= 0.25; S.vign = us < VIA ? 0.6 : 0.72; S.alone = mischia(0.26, 0.95, liscio(VIA, BUIO + 0.1, us));   // i neon ci mettono un attimo ad accendersi
-      S.buio = liscio(uF - 0.42, uF - 0.02, us);
+      S.buio = calmo ? liscio(uF - 0.42, uF - 0.02, us) : 0;   // il corridoio non si spegne piu': si scompone in caratteri, e i caratteri diventano il primo disegno (uscita(), storia.js)
       if (!calmo && us > VIA && !tuffo) { var pas = Math.abs(u - us); S.y += Math.sin(S.z * 3.4) * 0.014 * liscio(0, 0.05, pas); }
       S.siti = o.porte.map(function (p, n) { var q = posto(n), c = u0 + n * PASSO; su[n] += ((sopraQ === n ? 1 : 0) - su[n]) * Math.min(1, dt * 9); return { n: n, x: q.x, y: q.y, z: q.z, w: QW, h: QH, l: S.corridoio, rotto: liscio(c + 0.27, c + 0.52, us), su: su[n], r: RITAGLIO[p.v] }; });
+      /* in fondo al corridoio, dopo l'ultimo sito, qualcuno sta in piedi al buio. Quando ci si avvicina saltano i neon e non c'e' piu' */
+      if (!calmo) { var zc = posto(N - 1).z - 15, dz = S.z - zc, qui = liscio(8.6, 10.2, dz); if (dz < 10.4 && dz > 8.2) S.corridoio *= Math.sin(ora * 0.09) > -0.1 ? 0.12 : 1; S.chi = [zc, us > BUIO ? qui : 0, 0.52]; }
       if (tuffo) {   // si entra: la camera ci casca dentro
         var k = lim((ora - tuffo.t0) / tuffo.ms), e = k * k * k; if (!tuffo.da) tuffo.da = { x: S.x, y: S.y, z: S.z, sx: S.sx, sy: S.sy, fov: S.fov };
         ['x', 'y', 'z'].forEach(function (a) { S[a] = mischia(tuffo.da[a], tuffo.a[a], a === 'z' ? e : Math.min(1, e * 1.6)); }); S.sy = tuffo.da.sy * (1 - e); S.fov = tuffo.da.fov * (1 + 0.35 * Math.sin(k * Math.PI)); S.rol = 0.12 * e; S.siti[tuffo.q].rotto = 0;
@@ -174,6 +176,9 @@
     function sul(e) { var b = e.target.closest && e.target.closest('.scelta'); sopraQ = b ? staz.indexOf(b.closest('.lm-staz')) : -1; }
     ['pointerover', 'focusin'].forEach(function (n) { sez.addEventListener(n, sul); }); ['pointerleave', 'focusout'].forEach(function (n) { sez.addEventListener(n, function () { sopraQ = -1; }); });
     var api = {
+      /* L'USCITA: in fondo al corridoio l'immagine diventa codice (a: quanto), poi il codice si sparge e si rimette insieme nel
+         primo disegno della storia (b: quanto). campione: il corridoio com'e' adesso, un colore per carattere */
+      uscita: function () { var u = top / vh, s = Math.abs(u - us) > 1.6 ? u : us; return { a: liscio(uF - 0.60, uF - 0.24, s), b: lim((s - uF + 0.20) / 1.2), campione: C.campione }; },
       scorri: function (t) { top = t; }, scelta: function (i) { return Math.round((u0 + (i || 0) * PASSO) * vh); }, fine: function () { return uF * vh; }, altezza: function () { return vh; }, quanto: function () { return top / vh; }, lettera: function () { return Math.round((LETTE + 0.1) * vh); },
       fermata: function () { var i = Math.round((top / vh - u0) / PASSO); return i >= 0 && i < N && Math.abs(top / vh - u0 - i * PASSO) < 0.14 ? i : -1; },
       tuffo: function (b) {

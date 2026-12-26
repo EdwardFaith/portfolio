@@ -46,13 +46,13 @@
      della strada e il portello della nave non possono raccontare due
      cose diverse. */
   var MEMS = [
-    { n: 1, it: "MEMORIE DEL COSMO", sub: "il risveglio di b-e-p-e · la memoria", yt: null, vt: "" },
-    { n: 2, it: "IL SOTTOSUOLO", sub: "la danza · non c'è dio nel ritmo", yt: "ljEb-Hk1RXM", vt: "LA DANZA" },
-    { n: 3, it: "IL DIAVOLO", sub: "presentazione · memorie del cosmo", yt: "J3xjF9M7McU", vt: "PRESENTAZIONE MEMORIE DEL COSMO" },
-    { n: 4, it: "LA GUERRA DEI CONIGLI", sub: "l'occhio nel cielo · la registrazione", yt: "ewnP55nij-w", vt: "L'OCCHIO NEL CIELO" },
-    { n: 5, it: "IL SEGNALE", sub: "frequenze interrotte", yt: null, vt: "" },
-    { n: 6, it: "LA TRASMISSIONE", sub: "archivio post-atomico", yt: null, vt: "" },
-    { n: 7, it: "L'ORBITA", sub: "distorsione stellare", yt: null, vt: "" },
+    { n: 1, it: "MEMORIA DEL COSMO 1", sub: "il risveglio di b-e-p-e · la memoria", yt: null, vt: "" },
+    { n: 2, it: "MEMORIA DEL COSMO 2", sub: "la danza · non c'è dio nel ritmo", yt: "ljEb-Hk1RXM", vt: "LA DANZA" },
+    { n: 3, it: "MEMORIA DEL COSMO 3", sub: "presentazione · memorie del cosmo", yt: "J3xjF9M7McU", vt: "PRESENTAZIONE MEMORIE DEL COSMO" },
+    { n: 4, it: "MEMORIA DEL COSMO 4", sub: "l'occhio nel cielo · la registrazione", yt: "ewnP55nij-w", vt: "L'OCCHIO NEL CIELO" },
+    { n: 5, it: "MEMORIA DEL COSMO 5", sub: "frequenze interrotte", yt: null, vt: "" },
+    { n: 6, it: "MEMORIA DEL COSMO 6", sub: "archivio post-atomico", yt: null, vt: "" },
+    { n: 7, it: "MEMORIA DEL COSMO 7", sub: "distorsione stellare", yt: null, vt: "" },
     { n: 8, it: "DOPO TIX", sub: "il corto sperimentale · anno 3013 dopo Tix", yt: "kdEGkCbDpNo", vt: "MEMORIE DEL COSMO · IL CORTO SPERIMENTALE" }
   ];
   /* se un giorno l'arsenale torna a caricarsi, è lui a comandare:
@@ -310,7 +310,7 @@
     }
     if (t.kind === "mem") {
       var why = memWhy(t.n), mm = memInfo(t.n);
-      var who = "memoria " + t.n + (mm ? " · " + mm.it.toLowerCase() : "");
+      var who = (mm ? mm.it.toLowerCase() : "memoria " + t.n);
       if (why) return who + (t.n === 1 ? " · prima due armi" : " · sigillata");
       return (missionDone(t.n) ? "rigioca la " : "entra nella ") + who;
     }
@@ -399,8 +399,8 @@
   }
   function openMemory(nn) {
     var m = memInfo(nn), why = memWhy(nn);
-    if (why) { toast("memoria " + nn + " · " + (m ? m.it : "") + " — " + why); return; }
-    if (missionDone(nn)) toast("memoria " + nn + " · " + (m ? m.it : "") + " — di nuovo in onda");
+    if (why) { toast((m ? m.it : "memoria " + nn) + " — " + why); return; }
+    if (missionDone(nn)) toast((m ? m.it : "memoria " + nn) + " — di nuovo in onda");
     goCity(nn);
   }
 
@@ -711,12 +711,12 @@ function panelPc() {
      Per giocare si passa dal corridoio o dalla consolle. */
   var CONCEPT = [
     "la spedizione: la città dopo la guerra, la cassetta in fondo alle fogne, il furgone che aspetta.",
-    "il sottosuolo: la telecamera che scende verso le condutture nere.",
-    "il diavolo: la danza, e la regola che nessuno dice ad alta voce, che dio nel ritmo non c'è.",
-    "la guerra dei conigli: l'occhio nel cielo conta i secondi mentre corri.",
-    "il segnale: tele kaoss, frequenze interrotte e macerie radioattive.",
-    "la danza: il ritmo spezzato, le mani sul pad.",
-    "l'occhio nel cielo: l'orbita chiusa, e il visual che brucia.",
+    "la telecamera che scende verso le condutture nere.",
+    "la danza, e la regola che nessuno dice ad alta voce, che dio nel ritmo non c'è.",
+    "l'occhio nel cielo conta i secondi mentre corri.",
+    "tele kaoss, frequenze interrotte e macerie radioattive.",
+    "il ritmo spezzato, le mani sul pad.",
+    "l'orbita chiusa, e il visual che brucia.",
     "dopo tix: madama morte, e il conto delle margherite."
   ];
   function panelBoard(t) {
@@ -726,7 +726,7 @@ function panelPc() {
       have = (m.n <= done) || !!v[m.n];
       entries.push({
         n: String(m.n),
-        t: "concept " + m.n + " · " + m.it,
+        t: m.it,
         sub: have ? "cassetta a casa" : "cassetta da trovare · " + m.sub.toLowerCase(),
         x: CONCEPT[i]
       });

@@ -182,25 +182,13 @@ def cicca(a, b, r=.0040, accesa=False):
     a, b = V(a), V(b); d = b - a; L = d.length; d.normalize(); tubo('filtro', [a, a + d * .021], r * 1.03, FIL, 16); tubo('sigaretta', [a + d * .021, a + d * (L - .010 if accesa else L)], r, CAR, 16)
     if accesa: tubo('cenere lunga', [a + d * (L - .010 + .0135 * i / 8) + noise.noise_vector(V((i, 0, 0))) * .0005 for i in range(9)], lambda u: r * (.97 - .22 * u), CEN, 14); tubo('brace', [a + d * (L - .0118), a + d * (L - .0096)], r * 1.05, BRA, 16)
 cicca(PA + V((-.083, -.036, .0405)), PA + V((-.012, -.004, .0315)), accesa=True); cicca(PA + V((.020, .018, .020)), PA + V((-.008, .026, .014))); cicca(PA + V((.028, -.012, .018)), PA + V((.012, -.030, .015))); cicca(PA + V((-.004, .034, .019)), PA + V((-.026, .016, .014)))
-# ---------------- la tazza, i libri, il coniglio di gesso con l'orecchio rotto
+# ---------------- la tazza, i libri
 TZ = V((.690, 1.560, TAV) if not ALTO else (.330, 1.560, TAV)); tornio('tazza', [(.001, .003), (.034, .003), (.037, .0), (.039, .004), (.0405, .050), (.0415, .092), (.0400, .094), (.0385, .091), (.0375, .010), (.001, .007)], CER, TZ); tornio('caffe', [(.001, .066), (.0383, .066)], NER, TZ); tubo('manico', curva([TZ + V((.036, -.014, .078)), TZ + V((.062, -.026, .076)), TZ + V((.068, -.028, .048)), TZ + V((.052, -.022, .026)), TZ + V((.035, -.014, .022))], 8), lambda u: .0055 - .001 * math.sin(u * math.pi), CER)
 zz = TAV
 for i, (a, b, h, m, rz) in enumerate([(.172, .245, .034, LIB, .10), (.158, .225, .026, LIR, -.09), (.150, .215, .030, LIB, .20)]):
     R = Matrix.Rotation(rz + 1.35, 3, 'Z'); c = V((.565, 1.900, zz + h / 2)); Pila().sc(c + V((0, 0, h / 2 - .0018)), (a, b, .0036), R).sc(c - V((0, 0, h / 2 - .0018)), (a, b, .0036), R).sc(c + R @ V((-a / 2 + .002, 0, 0)), (.004, b, h), R).fai('copertina', m, .0012, 2); fo = Pila()
     for k in range(9): fo.sc(c + R @ V((.0015 + random.uniform(-.001, .001), 0, -h / 2 + .0036 + (h - .0072) * (k + .5) / 9)), (a - .009 + random.uniform(-.0015, .0015), b - .008, (h - .0072) / 9 * .93), R)
     fo.fai('pagine', CAR); zz += h
-CO = V((.555, 1.880, zz) if not ALTO else (.105, F + .085, SZ + SH / 2 + .0455)); mb = bpy.data.metaballs.new('coniglio'); mb.resolution = .006; mb.render_resolution = .0026; mb.threshold = .10; mo = bpy.data.objects.new('coniglio', mb); mo.location = CO; mo.rotation_euler = (0, 0, -.45); mo.scale = (1.12,) * 3; sc.collection.objects.link(mo); mb.materials.append(GES)
-def pal(p, r, s=(1, 1, 1), rot=None):
-    e = mb.elements.new(type='ELLIPSOID'); e.co = p; e.radius = r; e.size_x, e.size_y, e.size_z = s
-    if rot: e.rotation = rot
-from mathutils import Euler
-# il corpo raccolto, la schiena tonda, il petto, il collo, la testa col muso
-pal((0, .016, .030), .040, (.80, 1.05, .86)); pal((0, .030, .030), .036, (.92, .80, .86)); pal((0, -.004, .048), .032, (.74, .78, .90)); pal((0, -.014, .068), .025, (.70, .72, .86))
-pal((0, -.024, .086), .026, (.76, .98, .80)); pal((0, -.042, .081), .018, (.72, .86, .70)); pal((0, .062, .024), .013)
-for s in (-1, 1): pal((s * .013, -.028, .008), .013, (.60, 1.25, .60)); pal((s * .014, -.018, .026), .013, (.62, .70, 1.3)); pal((s * .025, .018, .022), .024, (.58, 1.10, .90)); pal((s * .024, -.004, .006), .012, (.70, 1.7, .55)); pal((s * .011, -.034, .086), .012, (.7, .9, .8))
-# un orecchio dritto, l'altro spezzato a meta'
-pal((.011, -.010, .116), .024, (.27, .22, 1.0), Euler((-.20, .16, 0)).to_quaternion()); pal((.016, -.005, .140), .022, (.27, .20, 1.0), Euler((-.16, .20, 0)).to_quaternion()); pal((-.011, -.012, .108), .017, (.36, .28, .90), Euler((-.14, -.20, 0)).to_quaternion())
-for s in (-1, 1): uovo('occhio', CO + Matrix.Rotation(-.45, 3, 'Z') @ V((s * .0165, -.0415, .0905)) * 1.12, (.0036, .0036, .0042), BAK, -.45)
 # ---------------- i fogli, la matita, il quaderno
 def foglio(c, w, h, rz, m, onda=.004, z=.001, seme=0):
     n, k = 22, 30; vs, fs = [], []; R = Matrix.Rotation(rz, 3, 'Z')
@@ -266,4 +254,7 @@ sc.view_settings.view_transform = 'Filmic' if COSA == 'luce' else 'Standard'; r.
 if COSA == 'luce': sc.view_settings.look = 'Medium High Contrast' if 'Medium High Contrast' in [i.identifier for i in type(sc.view_settings).bl_rna.properties['look'].enum_items] else 'None'
 if os.environ.get('TAGLIO'):              # per guardare da vicino: x0,x1,y0,y1 fra 0 e 1
     r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, os.environ['TAGLIO'].split(',')); r.filepath = f'{TMP}/taglio-{FMT}.png'; r.film_transparent = False
-print('render', r.resolution_x, r.resolution_y); bpy.ops.render.render(write_still=True)
+print('render', r.resolution_x, r.resolution_y)
+BO = os.environ.get('BORDO')              # solo un pezzo della foto (x0,x1,y0,y1 da 0 a 1, y in su): per ritoccare una cosa senza rifare tutto
+if BO: r = sc.render; r.use_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, BO.split(','))
+bpy.ops.render.render(write_still=True)

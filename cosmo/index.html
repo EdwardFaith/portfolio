@@ -254,19 +254,19 @@ if(!IS_ENDLESS && !(MEM>=1&&MEM<=8)) MEM=1;
    2280. La cassetta cambia piano ogni volta, il furgone resta in
    strada ma non sempre dallo stesso lato. */
 var MISSIONS=[
-  {n:1,it:"MEMORIE DEL COSMO",nome:"TIX-9",timer:46,hp:5,foes:1,
+  {n:1,it:"MEMORIA DEL COSMO 1",en:"MEMORY OF THE COSMOS 1",nome:"TIX-9",timer:46,hp:5,foes:1,
    cass:{x:4780,y:2280},exit:{x:300,y:1580},notes:["e01","e02","e03"],where:"e' in fondo alle fogne"},
-  {n:2,it:"IL SOTTOSUOLO",nome:"TIX-8",timer:44,hp:5,foes:1.2,
+  {n:2,it:"MEMORIA DEL COSMO 2",en:"MEMORY OF THE COSMOS 2",nome:"TIX-8",timer:44,hp:5,foes:1.2,
    cass:{x:3100,y:1000},exit:{x:5650,y:1580},notes:["e04","e05","e06"],where:"e' su un tetto, oltre le voragini"},
-  {n:3,it:"IL DIAVOLO",nome:"TIX-7",timer:42,hp:4,foes:1.4,
+  {n:3,it:"MEMORIA DEL COSMO 3",en:"MEMORY OF THE COSMOS 3",nome:"TIX-7",timer:42,hp:4,foes:1.4,
    cass:{x:3400,y:1580},exit:{x:360,y:1580},notes:["e07","e08","e09"],where:"e' in mezzo alla strada, sotto la luna rotta"},
-  {n:4,it:"LA GUERRA DEI CONIGLI",nome:"TIX-6",timer:40,hp:4,foes:1.6,
+  {n:4,it:"MEMORIA DEL COSMO 4",en:"MEMORY OF THE COSMOS 4",nome:"TIX-6",timer:40,hp:4,foes:1.6,
    cass:{x:6500,y:940},exit:{x:400,y:1580},notes:["e10","e11","e12"],where:"e' sul tetto piu' alto, nella zona di fallout"},
-  {n:5,it:"IL SEGNALE",nome:"TIX-5",timer:38,hp:3,foes:1.8,
+  {n:5,it:"MEMORIA DEL COSMO 5",en:"MEMORY OF THE COSMOS 5",nome:"TIX-5",timer:38,hp:3,foes:1.8,
    cass:{x:1600,y:2280},exit:{x:7350,y:1580},notes:["e13","e14","e15"],where:"e' nelle fogne radioattive, tra i fanghi tossici"},
-  {n:6,it:"LA DANZA",nome:"TIX-4",timer:36,hp:3,foes:2.0,
+  {n:6,it:"MEMORIA DEL COSMO 6",en:"MEMORY OF THE COSMOS 6",nome:"TIX-4",timer:36,hp:3,foes:2.0,
    cass:{x:4400,y:1220},exit:{x:350,y:1580},notes:["e16","e17","e18"],where:"e' sul tetto di mezzo, dove si ballava"},
-  {n:7,it:"L'OCCHIO NEL CIELO",nome:"TIX-3",timer:35,hp:3,foes:2.2,
+  {n:7,it:"MEMORIA DEL COSMO 7",en:"MEMORY OF THE COSMOS 7",nome:"TIX-3",timer:35,hp:3,foes:2.2,
    cass:{x:8350,y:1580},exit:{x:400,y:1580},notes:["e19","e20","e21"],where:"e' in strada, oltre le macerie atomiche"},
   {n:8,it:"DOPO TIX",nome:"TIX-2",timer:34,hp:2,foes:2.4,
    cass:{x:1100,y:1080},exit:{x:9150,y:1580},notes:["e22","e23","e24"],where:"e' sul primo bastione, alle soglie del cratere finale"}
@@ -284,7 +284,7 @@ var MZ_ENDLESS = {
   where: "resisti alle ondate della corruzione"
 };
 var MZ = IS_ENDLESS ? MZ_ENDLESS : MISSIONS[MEM-1];
-document.title = IS_ENDLESS ? "IL GIOCO ETERNO · ONDATE INFINITE · MEMORIE DEL COSMO" : ("MISSIONE "+MEM+" · "+MZ.it+" · MEMORIE DEL COSMO");
+document.title = IS_ENDLESS ? "IL GIOCO ETERNO · ONDATE INFINITE · MEMORIE DEL COSMO" : (MZ.it+" · MISSIONE "+MEM);
 function returnToCosmo(){
   var dest="../museo.html?stanza=cosmo";
   location.href=dest;

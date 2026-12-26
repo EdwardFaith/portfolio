@@ -23,7 +23,7 @@
 (function () {
   'use strict';
   if (window.LiminalCorridoio) return;
-  var BASE = (document.currentScript && document.currentScript.src || '').replace(/liminal\/corridoio\.js.*$/, ''), V = '?v=2';
+  var BASE = (document.currentScript && document.currentScript.src || '').replace(/liminal\/corridoio\.js.*$/, ''), V = '?v=3';
   var calmo = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches), uno = null;
   var PAV = -1.4, INIZIO = -14, PEZZO = 8, NPEZZI = 9, ALTURA = 42, FONDO = 1 / 0.3;   // FONDO: l'iride finisce sulla pupilla, tre volte e un terzo piu' lontano
 
@@ -35,6 +35,11 @@
   // l'aria: il lontano si perde nel rosso scuro. uLume e' la luce di tutto
   var ARIA = 'uniform vec3 uOcchio; uniform float uLume, uT; uniform vec3 uNebbia;' +
     'vec3 aria(vec3 c, float d){ float f = exp(-max(d - 2., 0.) * uNebbia.x); return c * f + vec3(.055, .0075, .005) * uNebbia.y * (1. - f); }';
+  /* L'ARIA FRA LE LAMPADE. Ogni neon accende la polvere che gli sta intorno: per le quattro lampade davanti a chi guarda si somma la luce
+     lungo lo sguardo (il conto esatto, un arcotangente, non tanti passi). Cosi' il corridoio ha una profondita' che si vede */
+  var FASCI = 'vec3 fasci(vec3 o, vec3 p, float vy){ vec3 v = p - o; float l = length(v); v /= l; vec3 s = vec3(0.); float zz = -(o.z - (' + INIZIO.toFixed(1) + ')), q0 = floor((zz + 1.) / 4.); vec3 w = accese(vy);' +
+    ' for (int i = 0; i < 5; i++) { float q = q0 + float(i); if (q < 0. && uBocca < 1e5) continue; vec3 c = vec3(0., 1.12, ' + INIZIO.toFixed(1) + ' - (2. + 4. * q)) - o; float t0 = dot(c, v), h = sqrt(max(dot(c, c) - t0 * t0, .0) + .030), k = (atan((l - t0) / h) + atan(t0 / h)) / h;' +
+    '  s += (mod(q, 2.) < .5 ? vec3(1., .82, .62) * w.r : vec3(1., .11, .055) * w.g) * k * exp(-float(i) * .22); } return s * .0125; }';
   var VS_CORR = COMUNE + 'layout(location=0) in vec3 aP; layout(location=1) in vec2 aT; layout(location=2) in vec2 aUv; layout(location=3) in vec4 aC;' +
     'uniform mat4 uVP; uniform float uZ, uGiu; out vec3 vP; out vec2 vUv, vQ; out vec4 vC; flat out float vT; out float vY;' +
     'void main(){ vec3 p = aP / 4000. ; vY = -p.z; p.y += ' + PAV.toFixed(1) + '; p.z += uZ; vP = p; vUv = vec2(aUv.x, 1. - aUv.y); vT = aT.x; vC = vec4(aC.rgb * aC.rgb, aC.a * 255.);' +
@@ -46,24 +51,28 @@
     'vec3 lume(vec2 uv, float y){ vec3 l = texture(uLuce, uv).rgb; l *= l * vec3(2.6, 2.6, 2.3); vec3 w = accese(y); return l.r * w.r * vec3(1., .86, .68) + l.g * w.g * vec3(1.25, .085, .045) + l.b * w.b * vec3(1., .60, .30); }' +
     // la luce che fanno le immagini dei siti sui muri
     'vec3 schermi(vec3 p, vec3 n){ vec3 c = vec3(0.); for (int i = 0; i < 2; i++) { vec3 d = vec3(uQ[i].x, .05, uQ[i].y + .1) - p; float r = dot(d, d); c += uQc[i] * uQ[i].z * max(dot(n, d) / sqrt(r) * .7 + .3, 0.) / (1. + r * 1.1); } return c; }';
-  var FS_CORR = COMUNE + ARIA + LUCI + 'in vec3 vP; in vec2 vUv, vQ; in vec4 vC; flat in float vT; in float vY; uniform float uGiu; out vec4 O;' +
+  var FS_CORR = COMUNE + ARIA + LUCI + FASCI + 'in vec3 vP; in vec2 vUv, vQ; in vec4 vC; flat in float vT; in float vY; uniform float uGiu; out vec4 O;' +
     'void main(){ vec3 V = uOcchio - vP; if (uGiu > .5) V.y = uOcchio.y - (2. * (' + PAV.toFixed(1) + ') - vP.y); float d = length(V); vec3 c;' +
     ' if (vC.a > 50.) { vec3 w = accese(vY); float k = vC.a > 170. ? w.b * 2.4 : vC.a > 110. ? w.g * (vP.y > 1. ? 2.6 : 1.5) : w.r * 2.8; c = vC.rgb * k; if (vC.a > 110. && vC.a < 170. && vP.y < 1.) c *= .55 + .6 * smoothstep(-1.4, .6, vP.y); }' +
     ' else { vec3 X = dFdx(vP), Y = dFdy(vP), N = normalize(cross(X, Y)); if (dot(N, uOcchio - vP) < 0.) N = -N;' +
-    '  vec3 t = texture(uTrama, vQ).rgb; float tr = vT < .5 ? 1. : vT < 1.5 ? t.r : vT < 2.5 ? t.g : t.b; vec3 L = lume(vUv, vY) + schermi(vP, N) * 1.4; vec3 a = vC.rgb; if (vT > .5 && vT < 1.5) tr = pow(tr, 1.7) * 1.55; if (vT > .5 && vT < 1.5) { float alto = smoothstep(-.5, 1.3, vP.y); a *= mix(vec3(.72, .60, .52), vec3(1.), alto); a = mix(a, a * vec3(1.35, .55, .45), smoothstep(.62, .86, tr) * .45); }' +
-    '  c = a * tr * L * 1.25;' +
+    '  vec3 t = texture(uTrama, vQ).rgb; float tr = vT < .5 ? 1. : vT < 1.5 ? t.r : vT < 2.5 ? t.g : t.b; vec3 L = lume(vUv, vY) + schermi(vP, N) * 1.4; vec3 a = vC.rgb; vec3 vv = normalize(uOcchio - vP); float ra = 1. - max(dot(N, vv), 0.); if (vT > .5 && vT < 1.5) {' +   // la carta: il fondo e' raso scuro, la figura velluto rosso, che di taglio si accende sull'orlo
+    '   float fg = smoothstep(.50, .66, t.r), al = smoothstep(-.6, 1.3, vP.y), um = no(vec2(vP.z * .55, vP.y * .35) + 7.) * .6 + no(vec2(vP.z * 2.1, vP.y * .8)) * .4; tr = .35 + t.r * .95; a = mix(a * vec3(.70, .60, .54), a * vec3(1.18, .34, .27), fg * mix(.45, 1., smoothstep(.72, .40, um))); a *= mix(.62, 1.08, al) * mix(1., .50, smoothstep(.52, .78, um + (.35 - al) * .25)); a += vec3(.11, .012, .010) * fg * pow(ra, 3.) + vec3(.030, .024, .018) * (1. - fg) * pow(ra, 4.); }' +
+    // la grana ha rilievo: la luce viene dall'alto e la segna
+    '  float ril = vT > .5 ? clamp(dFdy(vT < 1.5 ? t.r : vT < 2.5 ? t.g : t.b) * -2.2, -.35, .35) : 0.; ril *= smoothstep(9., 2., d); c = a * tr * L * (1.32 + ril * 2.);' +
+    // lo sporco dove le superfici si toccano: in fondo al muro, sotto il soffitto
+    '  c *= mix(.42, 1., smoothstep(-1.42, -1.12, vP.y)) * mix(.55, 1., smoothstep(1.34, 1.10, vP.y) + step(1.27, vP.y)) ;' +
     '  if (vC.a > 1.5) {' +   // legno lucido e ottone: ci si specchiano i neon
     '   vec3 v = normalize(uOcchio - vP), R = reflect(-v, N); if (R.y > .02) { vec3 h = vP + R * ((1.24 - vP.y) / R.y); float zz = -(h.z - (' + INIZIO.toFixed(1) + ')); float m = mod(zz - 2. + 2., 4.) - 2.; float largo = .10 + .10 * (1.24 - vP.y); float s = smoothstep(largo, .0, abs(h.x)) * smoothstep(.95, .5, abs(m)); float q = floor((zz) / 4.); vec3 w = accese(vY); vec3 cl = mod(q, 2.) < .5 ? vec3(1., .9, .74) * w.r : vec3(1., .10, .05) * w.g; c += cl * s * (.05 + .55 * pow(1. - max(dot(N, v), 0.), 4.)) * (.5 + .7 * tr); } }' +
     '  if (vC.a > .5 && vC.a < 1.5) c += vec3(.55, .48, .42) * pow(1. - max(dot(N, normalize(uOcchio - vP)), 0.), 3.) * L * .35; }' +   // i cavi: gomma nera, un filo di luce sull'orlo
     ' if (vP.y > 1.32 && uOcchio.z > uBocca - 1.) c *= 0.;' +   // da fuori non si vede cosa c'e' sopra il soffitto
-    ' c = aria(c, d) * smoothstep(uBocca, uBocca - 4.5, vP.z); O = vec4(c * uLume, 1.); }';
+    ' c = (aria(c, d) + (uGiu > .5 ? vec3(0.) : fasci(uOcchio, vP, vY))) * smoothstep(uBocca, uBocca - 4.5, vP.z); O = vec4(c * uLume, 1.); }';
   // il pavimento: le mattonelle, l'acqua sopra, e nell'acqua il corridoio alla rovescia
-  var FS_PAV = COMUNE + ARIA + LUCI + 'in vec3 vP; in vec2 vUv, vQ; in vec4 vC; flat in float vT; in float vY; uniform sampler2D uSotto; uniform vec2 uRis; out vec4 O;' +
+  var FS_PAV = COMUNE + ARIA + LUCI + FASCI + 'in vec3 vP; in vec2 vUv, vQ; in vec4 vC; flat in float vT; in float vY; uniform sampler2D uSotto; uniform vec2 uRis; out vec4 O;' +
     'void main(){ vec3 V = uOcchio - vP; float d = length(V); V /= d; float t = texture(uTrama, vQ).g; vec2 w = vP.xz;' +
     ' float pz = no(w * .62 + 3.) * .62 + no(w * 1.7 + 9.) * .28 + no(w * 5.) * .10; float ac = smoothstep(.40, .56, pz + (t - .55) * .06);' +
     ' float e = 1. / (1. + d * .35); vec2 o = vec2(no(w * 7. + vec2(uT * .45, 0.)) - .5, no(w * 7. + vec2(20., -uT * .4)) - .5) * .030 * ac + (vec2(no(w * 38.), no(w * 38. + 50.)) - .5) * .034 * (1. - ac); vec2 q = gl_FragCoord.xy / uRis + o * vec2(.7, 1.6) * e * 1.6;' +
     ' vec3 s = textureLod(uSotto, q, (1. - ac) * 3.).rgb; float fr = .05 + .95 * pow(1. - max(V.y, 0.), 4.); vec3 L = lume(vUv, vY) + schermi(vP, vec3(0., 1., 0.));' +
-    ' vec3 c = vC.rgb * t * L * mix(1.15, .45, ac); c = aria(c, d) * uLume; c = c * (1. - fr * .6 * ac) * smoothstep(uBocca, uBocca - 4.5, vP.z) + s * mix(.10 + .35 * fr, .42 + .58 * fr, ac) * 1.05; O = vec4(c, 1.); }';
+    ' vec3 c = vC.rgb * t * L * mix(1.15, .45, ac); c = (aria(c, d) + fasci(uOcchio, vP, vY)) * uLume; c = c * (1. - fr * .6 * ac) * smoothstep(uBocca, uBocca - 4.5, vP.z) + s * mix(.10 + .35 * fr, .42 + .58 * fr, ac) * 1.05; O = vec4(c, 1.); }';
   // un rettangolo appeso: i disegni sui muri e le immagini dei siti
   var VS_Q = COMUNE + 'uniform mat4 uVP; uniform vec3 uC, uU, uS; uniform float uGiu; out vec2 vU; out vec3 vP; void main(){ vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)); vU = q; vec3 p = uC + uU * (q.x - .5) + uS * (q.y - .5); vP = p; if (uGiu > .5) p.y = 2. * (' + PAV.toFixed(1) + ') - p.y; gl_Position = uVP * vec4(p, 1.); }';
   var FS_Q = COMUNE + ARIA + 'in vec2 vU; in vec3 vP; uniform sampler2D uIm; uniform vec4 uR; uniform vec4 uCh; uniform vec2 uM; uniform float uGiu; out vec4 O;' +
@@ -93,6 +102,11 @@
     ' p.z += ' + ALTURA.toFixed(1) + '; float di = uOcchio.z - p.z; a *= smoothstep(.15, 1.1, di); if (t > 1.5 && t < 3.5) a *= smoothstep(30., 9., di); if (a < .004) { gl_Position = vec4(2., 2., 2., 1.); return; }' +
     ' p += (X * q.x + Y * q.y) * m; gl_Position = uVP * vec4(p, 1.); float gi = floor(mod(aS.x + floor(uT * aS.y + aS.z * 7.), uLung)); vQ = q; vG = (vec2(mod(gi, 10.), floor(gi / 10.)) + vec2(q.x + .5, .5 - q.y / (t > 1.5 && t < 2.5 ? 1.5 : 1.))) / 10.; vA = vec2(a * aB.a * mix(1., 1.18, pieno), pieno * a * (1. - smoothstep(.0, .55, uK.y))); }';
   var FS_O = COMUNE + 'in vec2 vG, vQ; in vec3 vC; in vec2 vA; uniform sampler2D uAt; uniform float uLume; out vec4 O; void main(){ float g = texture(uAt, vG).r; vec3 c = pow(vC * min(1.1, g * vA.x + .24 * vA.y), vec3(2.2)); O = vec4(c * 2.3 * uLume, 0.); }';
+  /* CHI ASPETTA IN FONDO. Un'ombra in piedi in mezzo al corridoio, dove non arriva la luce. Non fa niente. Quando ti avvicini saltano i neon, e non c'e' piu' */
+  var FS_G = COMUNE + 'in vec2 vU; in vec3 vP; uniform float uT, uLume; uniform vec2 uV; out vec4 O; float cap(vec2 p, vec2 a, vec2 b, float r0, float r1){ vec2 q = p - a, d = b - a; float k = clamp(dot(q, d) / dot(d, d), 0., 1.); return length(q - d * k) - mix(r0, r1, k); }' +
+    'void main(){ vec2 p = vec2((vU.x - .5) * 1.1, vU.y * 2.2); p.x += .006 * sin(uT * .8 + p.y * 2.); vec2 t = p - vec2(.035, 1.92); float a = .30, d = length(mat2(cos(a), -sin(a), sin(a), cos(a)) * t / vec2(.088, .125)) * .1 - .1;' +
+    ' d = min(d, cap(p, vec2(.01, 1.82), vec2(0., 1.66), .034, .05)); d = min(d, cap(p, vec2(-.17, 1.60), vec2(.17, 1.63), .055, .055)); d = min(d, cap(p, vec2(0., 1.60), vec2(.005, .98), .155, .11)); d = min(d, cap(p, vec2(-.205, 1.59), vec2(-.245, 1.05), .042, .030)); d = min(d, cap(p, vec2(-.245, 1.05), vec2(-.215, .46), .030, .020)); d = min(d, cap(p, vec2(.205, 1.62), vec2(.240, 1.06), .042, .030)); d = min(d, cap(p, vec2(.240, 1.06), vec2(.225, .44), .030, .020)); d = min(d, cap(p, vec2(-.062, 1.), vec2(-.075, .03), .080, .045)); d = min(d, cap(p, vec2(.066, 1.), vec2(.080, .03), .080, .045));' +
+    ' float k = smoothstep(.012, -.012, d) * uV.x; if (k < .01) discard; float oc = exp(-pow(length((t - vec2(-.030, .012)) * vec2(1., 1.6)) / .010, 2.)) + exp(-pow(length((t - vec2(.040, -.010)) * vec2(1., 1.6)) / .010, 2.)); O = vec4(vec3(.004, .0015, .0015) * k + vec3(.75, .42, .26) * oc * uV.y * uLume * k, k); }';
   // la polvere
   var VS_P = COMUNE + 'uniform mat4 uVP; uniform vec3 uOcchio; uniform float uT, uPx; out float vA; void main(){ float i = float(gl_VertexID); vec3 q = vec3(h1(i * 1.3), h1(i * 2.7 + 5.), h1(i * 3.9 + 9.)); vec3 s = vec3(uOcchio.z < -12. ? 2.6 : 15., uOcchio.z < -12. ? 2.4 : 9., 11.); vec3 p = q * s + vec3(sin(uT * .21 + i) * .25, uT * -.045 * (.4 + q.x), cos(uT * .17 + i * 2.) * .25); p = mod(p - uOcchio + s * .5, s) - s * .5; p.z -= 5.2; vec3 w = p + uOcchio; if (uOcchio.z < -12.) w.xy = p.xy + vec2(0., -.05); gl_Position = uVP * vec4(w, 1.); float d = length(w - uOcchio); gl_PointSize = uPx * (.35 + h1(i * 7.) * .9) / d; vA = (.25 + .75 * h1(i)) * smoothstep(.4, 1.6, d) * smoothstep(10., 5., d) * (.6 + .4 * sin(uT * 1.3 + i)); }';
   var FS_P = COMUNE + 'uniform float uLume; in float vA; out vec4 O; void main(){ float r = length(gl_PointCoord - .5) * 2.; O = vec4(vec3(1., .52, .36) * vA * exp(-r * r * 4.) * .5 * uLume, 0.); }';
@@ -111,11 +125,24 @@
   function crea() {
     var cv = document.createElement('canvas'); cv.className = 'lm-corr'; cv.setAttribute('aria-hidden', 'true');
     if (!window.DecompressionStream) return null;
-    var g = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' }); if (!g) return null;
+    // la scheda video puo' dire di no la prima volta (e' occupata, o si sta riprendendo): si chiede in altri modi prima di rinunciare
+    var g = null; ['high-performance', 'default', 'low-power'].some(function (pp) { return (g = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: pp })); }); if (!g) return null;
+    /* SI COMPARE SUBITO. Finche' forma, luce e shader non sono pronti la tela e' trasparente e sotto si vede la foto ferma del
+       corridoio (la mette avvio.js); poi la tela ci sfuma sopra. Gli shader si compilano tutti insieme, senza fermare la pagina */
+    cv.style.opacity = '0'; cv.style.transition = 'opacity .7s';
+    var KHR = g.getExtension('KHR_parallel_shader_compile'), acceso = false;
     var tel = matchMedia('(pointer:coarse)').matches, P = {}, T = {}, G = null, vivo = true, W = 0, H = 0, q = 1, B = {}, chi = null, visto = true, svegli = [];
     function prog(vs, fs) {
-      var p = g.createProgram(); [[g.VERTEX_SHADER, vs], [g.FRAGMENT_SHADER, fs]].forEach(function (a) { var s = g.createShader(a[0]); g.shaderSource(s, a[1]); g.compileShader(s); if (!g.getShaderParameter(s, g.COMPILE_STATUS)) console.warn('corridoio', g.getShaderInfoLog(s)); g.attachShader(p, s); });
-      g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error('corridoio'); var U = {}, n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); for (var i = 0; i < n; i++) { var u = g.getActiveUniform(p, i); U[u.name.replace('[0]', '')] = g.getUniformLocation(p, u.name); } return { p: p, U: U };
+      var p = g.createProgram(); [[g.VERTEX_SHADER, vs], [g.FRAGMENT_SHADER, fs]].forEach(function (a) { var s = g.createShader(a[0]); g.shaderSource(s, a[1]); g.compileShader(s); g.attachShader(p, s); });
+      g.linkProgram(p); return { p: p, U: null };
+    }
+    /* sono pronti? si chiede senza aspettare: chi compila lavora per conto suo */
+    function pronti() {
+      if (P.ok) return true; var k, q;
+      if (KHR) for (k in P) if (!g.getProgramParameter(P[k].p, KHR.COMPLETION_STATUS_KHR)) return false;
+      for (k in P) { q = P[k]; if (!g.getProgramParameter(q.p, g.LINK_STATUS)) { if (!g.isContextLost()) console.warn('corridoio', k, g.getProgramInfoLog(q.p), g.getAttachedShaders(q.p).map(function (s) { return g.getShaderInfoLog(s); }).join(' ')); vivo = false; return false; }
+        q.U = {}; for (var i = 0, n = g.getProgramParameter(q.p, g.ACTIVE_UNIFORMS); i < n; i++) { var u = g.getActiveUniform(q.p, i); q.U[u.name.replace('[0]', '')] = g.getUniformLocation(q.p, u.name); } }
+      Object.defineProperty(P, 'ok', { value: true }); return true;
     }
     function trama(nome, rip, n) {
       var t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, 1, 1, 0, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
@@ -156,7 +183,7 @@
       PZ.e = [(m.cx - m.vw / 2) * M, (m.vh / 2 - m.cy) * M, m.k * M, m.cs * M];
     }
     function prepara() {
-      P = { corr: prog(VS_CORR, FS_CORR), pav: prog(VS_CORR, FS_PAV), q: prog(VS_Q, FS_Q), o: prog(VS_O, FS_O), p: prog(VS_P, FS_P), sf: prog(VS_F, FS_SF), fin: prog(VS_F, FS_FIN) }; G = g.createVertexArray(); B = {}; W = 0; PZ = null; C3 = null;
+      P = { corr: prog(VS_CORR, FS_CORR), pav: prog(VS_CORR, FS_PAV), q: prog(VS_Q, FS_Q), g: prog(VS_Q, FS_G), o: prog(VS_O, FS_O), p: prog(VS_P, FS_P), sf: prog(VS_F, FS_SF), fin: prog(VS_F, FS_FIN) }; G = g.createVertexArray(); B = {}; W = 0; PZ = null; C3 = null;
       T = { luce: trama('corridoio-luce.webp' + V), trama: trama('corridoio-trama.webp' + V, true), quadri: trama('quadri.webp' + V), siti: (T.siti || []).map(function (s) { return trama(s.u, false, true); }).map(function (o, i) { o.u = T.siti[i].u; return o; }) };
       forma('corridoio', function (b) { var d = new DataView(b), n = d.getUint32(4, true), m = d.getUint32(8, true); C3 = { n: m, secco: d.getUint32(12, true), v: vao([[3, g.SHORT, false, 0], [2, g.UNSIGNED_BYTE, false, 6], [2, g.UNSIGNED_SHORT, true, 8], [4, g.UNSIGNED_BYTE, true, 12]], 16, new Uint8Array(b, 16, n * 16), new Uint16Array(b.slice(16 + n * 16))) }; });
       if (pm) pozzo(pm);
@@ -166,7 +193,7 @@
     function via(o) { if (!o) return; if (o.t) g.deleteTexture(o.t); g.deleteFramebuffer(o.f); o.r.forEach(function (r) { g.deleteRenderbuffer(r); }); }
     function misura() {
       var w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return false;
-      var s = Math.min(Math.min(window.devicePixelRatio || 1, 2), Math.sqrt((tel ? 1150000 : 2300000) / (w * h))) * q, a = Math.max(2, Math.round(w * s)), b = Math.max(2, Math.round(h * s)); if (a === W && b === H) return true;
+      var s = Math.min(Math.min(window.devicePixelRatio || 1, 2), Math.sqrt((tel ? 1150000 : 1700000) / (w * h))) * q, a = Math.max(2, Math.round(w * s)), b = Math.max(2, Math.round(h * s)); if (a === W && b === H) return true;
       W = cv.width = a; H = cv.height = b; via(B.ms); via(B.a); via(B.sotto); via(B.s1); via(B.s2);
       B.a = foglio(W, H); B.sotto = foglio(Math.max(2, W >> 1), Math.max(2, H >> 1), true, true, 5); B.s1 = foglio(Math.max(2, W >> 2), Math.max(2, H >> 2)); B.s2 = foglio(Math.max(2, W >> 2), Math.max(2, H >> 2));
       var f = g.createFramebuffer(), c = g.createRenderbuffer(), d = g.createRenderbuffer(), n = Math.min(4, g.getParameter(g.MAX_SAMPLES)); g.bindFramebuffer(g.FRAMEBUFFER, f);
@@ -175,7 +202,7 @@
     }
 
     /* ---------------- lo stato: chi guida lo riempie ---------------- */
-    var S = { x: 0, y: 0, z: INIZIO - 6, yaw: 0, pitch: 0, rol: 0, fov: 1.08, sx: 0, sy: 0, occhio: 0, vis: 1, gx: 0, gy: 0, dentro: 0, muro: 0, polvere: 0, gocce: 0, corridoio: 1, buio: 0, siti: [], infinito: true }, VP = null, lume = 0, lumeM = 1, corsa = 0, cammino = 0, mx = 0, my = 0, tx = 0, ty = 0;
+    var S = { x: 0, y: 0, z: INIZIO - 6, yaw: 0, pitch: 0, rol: 0, fov: 1.08, chi: null, sx: 0, sy: 0, occhio: 0, vis: 1, gx: 0, gy: 0, dentro: 0, muro: 0, polvere: 0, gocce: 0, corridoio: 1, buio: 0, siti: [], infinito: true }, VP = null, lume = 0, lumeM = 1, corsa = 0, cammino = 0, mx = 0, my = 0, tx = 0, ty = 0;
     // la luce di ogni pezzo: chi salta, chi e' quasi morto, chi sta fermo
     function sfarfalla(i, t) { function h(n) { var v = Math.sin((i * 12.9 + n * 78.2) + 4.1) * 43758.5453; return v - Math.floor(v); } var a = h(1) < 0.34 ? (Math.sin(t * 31 + h(2) * 9) + Math.sin(t * 13.7 + h(3) * 9) > -0.55 ? 1 : 0.12) : 1, b = h(4) < 0.4 ? (Math.sin(t * 23 + h(5) * 9) * Math.sin(t * 7.3 + i) > -0.35 ? 1 : 0.35) : 0.92 + 0.08 * Math.sin(t * 40); if (calmo) a = b = 1; return [a * (0.55 + 0.45 * h(6)), b, 0.92]; }
     function modulo(n, m) { return ((n % m) + m) % m; }
@@ -195,19 +222,25 @@
         // i fili che lo tengono: due, rossi, dal soffitto
         g.uniform2f(U.uM, 1e4, 1e4); g.uniform4f(U.uCh, 1, 1, 0, 0); [-1, 1].forEach(function (k) { var y0 = s.y + s.h / 2 + 0.04, y1 = 1.24, dx = k * 0.10; g.uniform3f(U.uC, s.x + k * s.w * 0.36 + dx / 2, (y0 + y1) / 2, s.z); g.uniform3f(U.uU, 0.012, 0, 0); g.uniform3f(U.uS, dx, y1 - y0, 0); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); }); });
     }
+    /* l'ombra in fondo: S.chi = [z, quanto c'e'] la mette chi guida; camminando da soli (l'accesso) compare solo quando salta la luce */
+    function ombra(giu, t) {
+      var q = S.chi; if (!q || q[1] < 0.02) return; var U = usa(P.g); aria(U, t, 0); g.uniform1f(U.uGiu, giu); g.uniform3f(U.uC, q[2] || 0, PAV + 1.1, q[0]); g.uniform3f(U.uU, 1.1, 0, 0); g.uniform3f(U.uS, 0, 2.2, 0); g.uniform2f(U.uV, q[1], 0.35 + 0.65 * Math.max(0, Math.sin(t * 0.9)));
+      g.bindVertexArray(G); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.depthMask(false); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); g.depthMask(true); g.disable(g.BLEND);
+    }
+    var fatica = 0, nR = 0;   // fatica: quanto il dispositivo e' in affanno. L'acqua si rifa' un fotogramma si' e uno no prima di togliere altra nitidezza
     function disegna(t) {
       var asp = W / H, bob = calmo ? 0 : 1; mx += (tx - mx) * 0.05; my += (ty - my) * 0.05;
       var c = { x: S.x + mx * 0.10 * bob, y: S.y - my * 0.06 * bob, z: S.z, yaw: S.yaw - mx * 0.035 * bob, pitch: S.pitch - my * 0.02 * bob, rol: S.rol }; VP = per(proietta(S.fov, asp, 0.06, 80, -S.sx, -S.sy), vista(c));
       var corr = C3 && T.luce.ok && T.trama.ok && S.corridoio > 0.01, neb = 0.062, U;
       g.enable(g.DEPTH_TEST); g.disable(g.BLEND); g.clearColor(0, 0, 0, 1);
-      if (corr && S.z < INIZIO + 16) {   // il corridoio alla rovescia, per l'acqua
+      if (corr && S.z < INIZIO + 16 && !(fatica && nR++ & 1)) {   // il corridoio alla rovescia, per l'acqua
         g.bindFramebuffer(g.FRAMEBUFFER, B.sotto.f); g.viewport(0, 0, B.sotto.w, B.sotto.h); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); g.enable(g.CULL_FACE); g.cullFace(g.FRONT);
-        U = usa(P.corr); aria(U, t, neb); corridoioDisegna(U, 0, C3.secco, 1, t); g.disable(g.CULL_FACE); quadriDisegna(1, t); g.bindTexture(g.TEXTURE_2D, B.sotto.t); g.generateMipmap(g.TEXTURE_2D);
+        U = usa(P.corr); aria(U, t, neb); corridoioDisegna(U, 0, C3.secco, 1, t); g.disable(g.CULL_FACE); quadriDisegna(1, t); ombra(1, t); g.bindTexture(g.TEXTURE_2D, B.sotto.t); g.generateMipmap(g.TEXTURE_2D);
       }
       g.bindFramebuffer(g.FRAMEBUFFER, B.ms.f); g.viewport(0, 0, W, H); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
       if (corr) {
         g.enable(g.CULL_FACE); g.cullFace(g.BACK); U = usa(P.corr); aria(U, t, neb); corridoioDisegna(U, 0, C3.secco, 0, t); g.disable(g.CULL_FACE); quadriDisegna(0, t);
-        U = usa(P.pav); aria(U, t, neb); attacca(U, 'uSotto', B.sotto.t, 2); g.uniform2f(U.uRis, W, H); corridoioDisegna(U, C3.secco, C3.n - C3.secco, 0, t);
+        U = usa(P.pav); aria(U, t, neb); attacca(U, 'uSotto', B.sotto.t, 2); g.uniform2f(U.uRis, W, H); corridoioDisegna(U, C3.secco, C3.n - C3.secco, 0, t); ombra(0, t);
       }
       U = usa(P.p); aria(U, t, 0); g.uniform1f(U.uPx, H * 0.034); g.bindVertexArray(G); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE); g.depthMask(false); g.drawArrays(g.POINTS, 0, tel ? 90 : 170);
       if (PZ && S.occhio > 0) { U = usa(P.o); aria(U, t, 0); attacca(U, 'uAt', PZ.at, 0); g.uniform4fv(U.uE, PZ.e); g.uniform2f(U.uGz, S.gx, S.gy); g.uniform4f(U.uK, S.vis, S.dentro, S.muro, S.polvere); g.uniform1f(U.uGoc, S.gocce); g.uniform1f(U.uLung, PZ.ng); g.bindVertexArray(PZ.v); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, PZ.n); }
@@ -221,19 +254,29 @@
     /* ---------------- il tempo ---------------- */
     var ult = 0, T0 = performance.now(), lenti = 0, conto = 0, fermo = false, riposo = false;
     function giro(ora) {
-      requestAnimationFrame(giro); if (!vivo || riposo || !cv.isConnected || document.hidden || !visto || !misura()) { ult = ora; return; }
+      requestAnimationFrame(giro); if (!vivo || riposo || !cv.isConnected || document.hidden || !visto || !pronti() || !misura()) { ult = ora; return; }
       var dt = Math.min(0.1, Math.max(0.001, (ora - ult) / 1000)); ult = ora; conto += (dt - conto) * 0.06;
-      if (conto > 0.040 && ++lenti > 45 && q > 0.5) { q *= 0.8; lenti = 0; conto = 0.02; }   // se il dispositivo fatica si disegna piu' in piccolo
-      if (conto < 0.036) lenti = Math.max(0, lenti - 1);
+      // se il dispositivo fatica si disegna piu' in piccolo, e presto: sotto i 25 fotogrammi sul telefono, sotto i 42 sul computer
+      if (conto > (tel ? 0.040 : 0.024) && ++lenti > (tel ? 45 : 20) && (q > 0.5 || !fatica)) { if (!fatica && q < 0.8) fatica = 1; else q = Math.max(0.5, q * (conto > 0.05 ? 0.7 : 0.84)); lenti = 0; conto = 0.016; }
+      if (conto < (tel ? 0.036 : 0.021)) lenti = Math.max(0, lenti - 1);
       var t = (ora - T0) / 1000; if (corsa > 0) corsa -= dt; lume += (lumeM * (C3 && T.luce.ok || PZ ? 1 : 0) - lume) * Math.min(1, dt * 2.2);
       if (chi) chi(S, ora, dt); else cammina(dt, t); disegna(calmo ? 3 : t); fermo = true;
+      if (!acceso && (C3 && T.luce.ok && T.trama.ok || S.occhio > 0)) { acceso = true; cv.style.opacity = '1'; }
     }
-    function cammina(dt, t) { var v = corsa > 0 ? 9 : 0.85; cammino += (v - cammino) * Math.min(1, dt * 2.5); if (!calmo) S.z -= cammino * dt; if (S.z < INIZIO - 800) S.z += 640; var p = -S.z * 2.1; S.x = calmo ? 0 : Math.sin(p * 0.5) * 0.03; S.y = 0.12 + (calmo ? 0 : Math.abs(Math.sin(p * 0.75)) * 0.022); S.yaw = S.pitch = 0; S.fov = (H > W ? 1.42 : 1.12) + (cammino > 1 ? (cammino - 1) * 0.05 : 0); S.sx = 0; S.sy = 0; S.occhio = 0; S.alone = 0.95; S.corridoio = 1; S.buio = 0; S.siti = []; S.infinito = true; S.vign = 0.72; }
+    function cammina(dt, t) { var v = corsa > 0 ? 9 : 0.85; cammino += (v - cammino) * Math.min(1, dt * 2.5); if (!calmo) S.z -= cammino * dt; if (S.z < INIZIO - 800) S.z += 640; var p = -S.z * 2.1; S.x = calmo ? 0 : Math.sin(p * 0.5) * 0.03; S.y = 0.12 + (calmo ? 0 : Math.abs(Math.sin(p * 0.75)) * 0.022); S.yaw = S.pitch = 0; S.fov = (H > W ? 1.42 : 1.12) + (cammino > 1 ? (cammino - 1) * 0.05 : 0); S.sx = 0; S.sy = 0; S.occhio = 0; S.alone = 0.95; S.corridoio = 1; S.buio = 0; S.siti = []; S.infinito = true; S.vign = 0.72; var h = Math.sin(t * 0.61) * Math.sin(t * 0.37 + 1); S.chi = calmo ? null : [S.z - 15, h > 0.62 && Math.sin(t * 41) > -0.4 ? 1 : 0, 0.5]; }
     function sveglia() { svegli = svegli.filter(function (f) { return !f(api); }); }
     prepara(); addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; tx = e.clientX / innerWidth * 2 - 1; ty = e.clientY / innerHeight * 2 - 1; }, { passive: true });
     cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); vivo = false; }); cv.addEventListener('webglcontextrestored', function () { vivo = true; try { prepara(); } catch (e) { vivo = false; } });
     if (window.IntersectionObserver) new IntersectionObserver(function (e) { visto = e[e.length - 1].isIntersecting; }, { rootMargin: '20%' }).observe(cv);
-    var api = { el: cv, stato: S, vai: function () { }, luce: function (k) { lumeM = k; }, riposa: function (k) { riposo = !!k; }, corri: function (s) { corsa = s || 1; },
+    /* quello che si vede adesso, in piccolo (w per h, righe dal basso): serve alla storia, che scompone il corridoio in caratteri */
+    var CP = null;
+    function campione(w, h) {
+      if (!vivo || !P.ok || !B.a) return null;
+      if (!CP || CP.w !== w || CP.h !== h) { via(CP); CP = foglio(w, h); CP.d = new Uint8Array(w * h * 4); }
+      g.disable(g.DEPTH_TEST); g.disable(g.BLEND); g.bindVertexArray(G); g.bindFramebuffer(g.FRAMEBUFFER, CP.f); g.viewport(0, 0, w, h); var U = usa(P.fin); attacca(U, 'uA', B.a.t, 0); attacca(U, 'uB', B.s1.t, 1); g.uniform1f(U.uT, 1); g.uniform1f(U.uAlone, 0.95); g.uniform2f(U.uV, 0.4, 0); g.drawArrays(g.TRIANGLES, 0, 3);
+      g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, CP.d); g.bindFramebuffer(g.FRAMEBUFFER, null); return CP.d;
+    }
+    var api = { el: cv, stato: S, campione: campione, vai: function () { }, luce: function (k) { lumeM = k; }, riposa: function (k) { riposo = !!k; }, corri: function (s) { corsa = s || 1; },
       guida: function (f) { chi = f; if (!f) S.z = INIZIO - 6; }, pozzo: pozzo,
       siti: function (u) { if (T.siti.length) return; T.siti = u.map(function (x) { var o = trama(x, false, true); o.u = x; return o; }); },
       misure: function () { return [cv.clientWidth, cv.clientHeight]; },
@@ -241,6 +284,6 @@
     requestAnimationFrame(giro); return api;
   }
   window.LiminalCorridoio = { INIZIO: INIZIO, PEZZO: PEZZO, ALTURA: ALTURA, FONDO: FONDO, monta: function (genitore) {
-    if (uno === null) { try { uno = crea() || false; } catch (e) { console.warn(e); uno = false; } } if (!uno) return null;
+    if (!uno) { try { uno = crea() || false; } catch (e) { console.warn(e); uno = false; } } if (!uno) return null;   // se prima non c'era riuscito, ci riprova
     if (uno.el.parentNode !== genitore || genitore.firstChild !== uno.el) genitore.insertBefore(uno.el, genitore.firstChild); return uno; } };
 })();

@@ -13,7 +13,7 @@ import { Q, cacheTexture, ambito, registraCottura, registro } from '../stanza/te
 import { fontsReady } from '../stanza/graffiti.js';
 import { KAOSS } from '../stanza/dati.js';
 import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=5';
-import { buildPiazza, Y as CORR_Y } from './piazza.js?v=5';
+import { buildPiazza, Y as CORR_Y } from './piazza.js?v=6';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js?v=5';
 import { creaComandi } from './comandi.js?v=4';
@@ -38,6 +38,7 @@ function densita() {
   const budget = risparmio ? 550000 : mobile ? 900000 : 2400000;
   return Math.min(devicePixelRatio, leggero ? 1 : 1.5, Math.sqrt(budget / Math.max(1, innerWidth * innerHeight)));
 }
+const leggiQ = () => { try { return leggero ? 0 : sessionStorage.getItem('eb3d.gradino'); } catch (e) { return 0; } }, scriviQ = l => { try { sessionStorage.setItem('eb3d.gradino', l); } catch (e) { /* niente */ } };
 Q.ppm = quality.high ? 170 : 72; Q.aniso = quality.high ? 8 : 2;
 const status = t => { $('loading-step').textContent = t; if (window.Attesa && window.Attesa.aperta) window.Attesa.stato(t); };
 const tick = () => new Promise(r => { requestAnimationFrame(() => r()); setTimeout(r, 60); });
@@ -201,7 +202,7 @@ async function build() {
   }
   if(COTTURA||direttaIniziale!=='fuori'){
     status('la piazza…');await tick();await preparaAtrio();
-  }else import('./notte04/notte.js?v=11').catch(()=>{});
+  }else import('./notte04/notte.js?v=12').catch(()=>{});
   const MODULI = {
     visual: { zona: 'cinema', file: './cinema3d.js?v=5', fn: 'buildCinema', nome: 'il cinema' },
     chi: { zona: 'cucina', file: './cucina3d.js?v=5', fn: 'buildCucina', nome: 'la cucina' },
@@ -211,7 +212,7 @@ async function build() {
     gioco1: { zona: 'gioco1', file: './gioco1.js?v=13', fn: 'buildGioco1', nome: 'il fanciullo' },
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=14', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=4', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
-    fuori: { zona: 'fuori', file: './notte04/notte.js?v=11', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
+    fuori: { zona: 'fuori', file: './notte04/notte.js?v=12', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
     metro: { zona: 'metro', file: './metro3d.js?v=8', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
   };
   const zona = () => {
@@ -504,7 +505,7 @@ async function build() {
         float riga = floor(uv.y * res.y / 2.0);
         // il nastro: le righe tremano appena, e ogni tanto passa la banda di tracking che scivola
         float banda = smoothstep(0.035, 0.0, abs(uv.y - fract(t * 0.055))) * track;
-        uv.x += (h(vec2(riga, mod(floor(t * 24.0), 997.0))) - 0.5) * 0.0012 * track + banda * 0.012 * sin(uv.y * 380.0 + t * 30.0);
+        uv.x += (h(vec2(riga, mod(floor(t * 24.0), 997.0))) - 0.5) * 0.004 * banda + banda * 0.012 * sin(uv.y * 380.0 + t * 30.0);   // solo dove passa la banda: su tutto lo schermo faceva frizzare il legno e le righe sottili
         // i blocchi del glitch: rari, a scatti brevi
         float scatto = step(0.93, h(vec2(mod(floor(t * 3.0), 991.0), 7.0))) * blocchi;
         vec2 blk = floor(uv * vec2(10.0, 22.0)); float bh = h(blk + mod(floor(t * 14.0), 983.0));
@@ -682,16 +683,20 @@ async function build() {
       else if (moduloDi(z)) ctx.entra(moduloDi(z));
     } catch (er) { console.error(er); daStoria = false; }
   });
-  let frames = 0, fpsT = 0, livello = 0, lisci = 0, salite = 0, entratoA = 0;
+  let frames = 0, fpsT = 0, livello = +leggiQ() || 0, lisci = 0, salite = 0, entratoA = 0;
   const pr0 = Infinity; // densita() ricalcola il limite anche dopo la rotazione
-  const LIVELLI = leggero ? [{ pr: pr0 }, { pr: 0.85 }, { pr: 0.72, bloom: false }, { pr: 0.6, bloom: false, ombre: false }] : [{ pr: pr0 }, { pr: 1 }, { pr: 1, bloom: false }, { pr: 0.85, bloom: false, ombre: false }];
+  const LIVELLI = leggero ? [{ pr: pr0 }, { pr: 0.85 }, { pr: 0.72, bloom: false }, { pr: 0.6, bloom: false, ombre: false }] : [{ pr: pr0 }, { pr: pr0, k: 0.86 }, { pr: pr0, k: 0.74 }, { pr: pr0, k: 0.74, bloom: false }, { pr: pr0, k: 0.6, bloom: false, ombre: false }];
+  /* sul computer i gradini sono una FRAZIONE dei pixel che si disegnano davvero (k). Prima erano una densita' fissa (1, poi 0,85):
+     in piazza su uno schermo 1920 si disegna gia' a 0,85, quindi scendere di gradino non cambiava niente e restava lento.
+     L'ultimo gradino buono si ricorda: la pagina dopo parte da li', non rifa' tutta la discesa */
+  livello = Math.min(livello, LIVELLI.length - 1);
   let daApplicare = false;
   function applicaLivello(resize = false) {
     const L = LIVELLI[livello];
     const fiaba = zonaOra === 'gioco1' && modoQ !== 'alta';
     const strada=(zonaOra==='fuori'||zonaOra==='corridoio')&&modoQ!=='alta';
     const limite = strada ? Math.sqrt((leggero ? 430000 : 1500000)/Math.max(1,innerWidth*innerHeight)) : fiaba ? Math.sqrt((leggero ? 560000 : 1450000) / Math.max(1, innerWidth*innerHeight)) : Infinity;
-    const pr = Math.min(densita(), L.pr, limite);
+    const pr = Math.min(densita(), L.pr, limite) * (L.k || 1); ctx.livello = livello;
     if (pr !== renderer.getPixelRatio()) { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); }
     if (resize) { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); }
     ottica.uniforms.passo.value.set(1 / Math.max(1, innerWidth * pr), 1 / Math.max(1, innerHeight * pr));
@@ -805,13 +810,13 @@ async function build() {
     /* la qualita' si adatta: sotto i 30 fps meno pixel, poi via le ombre; sul telefono si scende fino a 0,6 pixel per punto.
        I primi secondi in un posto non contano (la citta' si sta ancora costruendo: e' lenta lei, non il telefono): prima
        bastavano quelli per restare sgranati tutta la partita. E se poi va liscia si risale, due volte al massimo */
-    if ((qui && qui.citta && !qui.citta.pronta) || performance.now() - entratoA < 5000) { frames = 0; fpsT = 0; return; }
+    if ((qui && qui.citta && !qui.citta.pronta) || performance.now() - entratoA < (leggero ? 5000 : 3000)) { frames = 0; fpsT = 0; return; }
     frames++; fpsT += Math.min(0.25, reale);
-    if (fpsT > 2) {
+    if (fpsT > (leggero ? 2 : 1.2)) {
       const fps = frames / fpsT; frames = 0; fpsT = 0;
       // il primo gradino (solo meno pixel: il bagliore e le ombre restano) scatta gia' sotto i 50: si punta ai 60, non ai 30
-      if (modoQ === 'auto' && (fps < 30 || (fps < 48 && livello === 0)) && livello < LIVELLI.length - 1) { livello++; lisci = 0; if (salite) salite = 2; daApplicare = true; }
-      else if (fps > 55) { if (modoQ === 'auto' && livello > 0 && salite < 2 && ++lisci > 4) { livello--; salite++; lisci = 0; daApplicare = true; } }
+      if (modoQ === 'auto' && (fps < 30 || (fps < 48 && livello === 0)) && livello < LIVELLI.length - 1) { livello = Math.min(LIVELLI.length - 1, livello + (fps < 18 ? 2 : 1)); lisci = 0; if (salite) salite = 2; daApplicare = true; scriviQ(livello); }
+      else if (fps > 55) { if (modoQ === 'auto' && livello > 0 && salite < 2 && ++lisci > 4) { livello--; salite++; lisci = 0; daApplicare = true; scriviQ(livello); } }
       else lisci = 0;
     }
   });
