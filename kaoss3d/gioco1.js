@@ -200,7 +200,7 @@ export async function buildGioco1(scene, ctx) {
   const attivo = () => inCasa && g.visible, armato = () => !!(ctx.ovunque && ctx.ovunque.armato);   // con un'arma in mano acqua e ago aspettano (ovunque.js)
   if (ctx.comandi) {   // sul telefono: il tasto grande punge, accanto il rampino, sopra il gomitolo
     ctx.comandi.metti('punge', { zona: 'gioco1', nome: 'punge', icona: 'lama', posto: 'grande', guarda: true, su: () => fendente(), mostra: () => attivo() && !armato() });
-    ctx.comandi.metti('rampino', { zona: 'gioco1', nome: 'rampino', icona: 'gancio', posto: [184, 34, 54], guarda: true, su: () => lanciaRampino(), mostra: attivo, carica: () => arm.rampCd > 0 ? arm.rampCd / 1.5 : 0 });
+    ctx.comandi.metti('rampino', { zona: 'gioco1', nome: 'rampino', icona: 'gancio', posto: [240, 96, 54], guarda: true, su: () => lanciaRampino(), mostra: attivo, carica: () => arm.rampCd > 0 ? arm.rampCd / 1.5 : 0 });
     ctx.comandi.metti('gomitolo', { zona: 'gioco1', nome: 'gomitolo', posto: [150, 144, 50], guarda: true, su: () => lanciaGomitolo(), mostra: attivo, acceso: () => !!arm.gom });
   }
   addEventListener('mousedown', e => { if (!attivo() || !document.pointerLockElement || armato()) return; if (e.button === 0) fendente(); if (e.button === 2) lanciaRampino(); });
