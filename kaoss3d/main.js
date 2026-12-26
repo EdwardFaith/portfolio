@@ -552,11 +552,11 @@ async function build() {
   composer.addPass(film); composer.addPass(vhs); composer.addPass(uscitaVideo);
   // All'esterno una lettura sola per controluce, ombre blu e schermi in trasparenza.
   const ottica=new ShaderPass({
-    uniforms:{tDiffuse:{value:null},chiave:{value:0},passo:{value:new THREE.Vector2(1/800,1/400)}},
+    uniforms:{tDiffuse:{value:null},chiave:{value:0},casa:{value:0},t:{value:0},passo:{value:new THREE.Vector2(1/800,1/400)}},
     vertexShader:'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader:`varying vec2 vUv;
     uniform sampler2D tDiffuse;
-    uniform float chiave;
+    uniform float chiave, casa, t;
     uniform vec2 passo;
     // i bordi lisci (FXAA, la versione corta): senza, sul telefono ogni spigolo e' una scaletta
     float lu(vec2 p){vec3 q=max(texture2D(tDiffuse,p).rgb,0.);float l=dot(q,vec3(.299,.587,.114));return l/(.25+l);}
@@ -584,6 +584,19 @@ async function build() {
         c=max(c-vec3(a,0.,a),0.)*mix(1.,.6,smoothstep(.06,.4,a));
       }
       vec2 d=vUv-.5;
+      // il fanciullo: i particolari piu' incisi (si toglie la media dei vicini), le ombre che non affogano, il freddo e il caldo separati
+      if(casa>.5){
+        vec3 a=texture2D(tDiffuse,vUv+vec2(passo.x,0.)).rgb,b=texture2D(tDiffuse,vUv-vec2(passo.x,0.)).rgb,e=texture2D(tDiffuse,vUv+vec2(0.,passo.y)).rgb,f=texture2D(tDiffuse,vUv-vec2(0.,passo.y)).rgb;
+        vec3 mn=min(min(a,b),min(e,f)),mx=max(max(a,b),max(e,f));vec3 n=clamp(c+(c-(a+b+e+f)*.25)*.55,min(mn,c)*.92,max(mx,c)*1.08);c=max(n,0.);
+        float l=dot(c,vec3(.2126,.7152,.0722));c*=1.+.55*exp(-l*9.)*(1.-exp(-l*260.));
+        float cal=smoothstep(.02,.55,l);c*=mix(vec3(.88,1.02,1.16),vec3(1.05,1.,.94),cal);c=mix(vec3(l),c,1.10);
+        c*=1.-.34*smoothstep(.10,.52,dot(d,d));
+        c+=(fract(sin(dot(gl_FragCoord.xy+fract(t*7.)*61.,vec2(12.9898,78.233)))*43758.5)-.5)*.012*(.05+l);
+        gl_FragColor=vec4(max(c,0.),1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        return;
+      }
       float y=dot(c,vec3(.2126,.7152,.0722));
       float luce=smoothstep(.04,.66,y);
       c*=mix(vec3(.79,1.04,1.23),vec3(1.09,1.02,.92),luce);
@@ -702,12 +715,16 @@ async function build() {
     const fiaba = zonaOra === 'gioco1' && modoQ !== 'alta';
     const strada=(zonaOra==='fuori'||zonaOra==='corridoio')&&modoQ!=='alta';
     const pcL = leggero && !mobile && !risparmio;
-    const limite = strada ? Math.sqrt((risparmio && !mobile ? 260000 : pcL ? 600000 : leggero ? 430000 : 1200000)/Math.max(1,innerWidth*innerHeight)) : fiaba ? Math.sqrt((risparmio && !mobile ? 260000 : pcL ? 720000 : leggero ? 560000 : 1300000) / Math.max(1, innerWidth*innerHeight)) : Infinity;
-    const pr = Math.max(mobile ? 0 : 0.36, Math.min(densita(), L.pr, limite) * (L.k || 1)); ctx.livello = livello;
+    const limite = strada ? Math.sqrt((risparmio && !mobile ? 260000 : pcL ? 600000 : leggero ? 430000 : 1200000)/Math.max(1,innerWidth*innerHeight)) : Infinity;
+    /* il fanciullo si disegna fitto: prima aveva meno pixel di tutti (sul telefono uno per punto, su certi PC uno su quattro) e non si
+       vedeva niente. Adesso ha i suoi: costa di meno in un altro modo (un filtro solo invece di tre, il disegno a strati in casa.js),
+       e quando il computer non ce la fa scende poco: mai sotto il 62% per lato */
+    const fitta = fiaba ? Math.min(devicePixelRatio, 2, Math.sqrt((window.Peso?.senza && !mobile ? 420000 : mobile ? (risparmio ? 700000 : 1200000) : leggero ? 1500000 : 2600000) / Math.max(1, innerWidth * innerHeight))) * Math.max(.62, L.k || 1) : 0;
+    const pr = fiaba ? Math.max(.5, fitta) : Math.max(mobile ? 0 : 0.36, Math.min(densita(), L.pr, limite) * (L.k || 1)); ctx.livello = livello;
     if (pr !== renderer.getPixelRatio()) { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); }
     if (resize) { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); }
     ottica.uniforms.passo.value.set(1 / Math.max(1, innerWidth * pr), 1 / Math.max(1, innerHeight * pr));
-    bagliore(!fiaba && L.bloom !== false && (!leggero || modoQ === 'alta'));
+    bagliore(L.bloom !== false && (!leggero || modoQ === 'alta'));
     const ombre = !(strada && leggero) && L.ombre !== false && (!risparmio || modoQ === 'alta');   // tornando su (dal menu) le ombre si riaccendono
     if (ombre !== renderer.shadowMap.enabled) { renderer.shadowMap.enabled = ombre; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
   }
@@ -771,7 +788,8 @@ async function build() {
     if (daApplicare) { daApplicare = false; applicaLivello(); }   // prima di disegnare: cambiare misura svuota la tela, e dopo si vedrebbe un lampo nero
     if (z !== zonaOra) {
       const prima = zonaOra; zonaOra = z; entratoA = performance.now();
-      ottica.enabled=z==='fuori'||z==='corridoio'||z==='gioco2';   // le due zone con il motore di notte04
+      ottica.enabled=z==='fuori'||z==='corridoio'||z==='gioco2'||z==='gioco1';   // le zone con un filtro solo
+      ottica.uniforms.casa.value = z === 'gioco1' ? 1 : 0;
       film.enabled=vhs.enabled=uscitaVideo.enabled=!ottica.enabled; segnaPassaggio(prima, z);
       if (['gioco1','gioco2','ascensore'].includes(z)) document.body.dataset.rkGioco=z;
       else delete document.body.dataset.rkGioco;
@@ -812,7 +830,7 @@ async function build() {
     if (!COTTURA) suoni.update(dt, (qui && qui.ambiente) || z, qui && qui.suono, camera, !!viaggio.st.trip);
     if (sentinella) sentinella.update(t, dt);
     if (corpo) corpo.dopo(t, dt, { yaw: viaggio.st.yaw, pitch: viaggio.st.pitch, esterno:z==="fuori"&&!reduced, mira:ctx.__armeria?.mira||0, viaggio: !!viaggio.st.trip });   // il corpo e il passo (kaoss3d/corpo.js)
-    film.uniforms.t.value = t; vhs.uniforms.t.value = t;
+    film.uniforms.t.value = t; vhs.uniforms.t.value = t; ottica.uniforms.t.value = t % 97;
     if (pacchi && DA_PACCO.has(z)) { const gr = z === 'sala' ? ctx.gruppoSala : STANZE[z].obj && STANZE[z].obj.group; if (gr) pacchi.aggiorna(z, gr, t); }
     // le ombre si rifanno un fotogramma si' e uno no: a occhio e' uguale, e sono mezzi disegni in meno
     renderer.shadowMap.autoUpdate = false; if (!(giroOmbre++ & 1)) renderer.shadowMap.needsUpdate = true;

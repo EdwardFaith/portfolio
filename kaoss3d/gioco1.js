@@ -39,7 +39,7 @@ import { creaPelle, balestrina, NOMI_CASA } from './stanze/armi-casa.js?v=3';
 import { creaMani } from './stanze/braccia.js?v=1';
 import { creaQuote } from './stanze/quote.js?v=1';
 import { creaFrasi } from './stanze/frasi.js?v=4';
-import { creaOrrore } from './stanze/orrore.js?v=1';
+import { creaOrrore } from './stanze/orrore.js?v=2';
 import { creaRovina, RX, RZ, BX, BZ, CAX, CAZ } from './stanze/rovina.js?v=5';
 
 export const Y = -280;
@@ -400,7 +400,7 @@ export async function buildGioco1(scene, ctx) {
   /* ---------- una stanza nuova ---------- */
   function prossima() { if (!ordine.length) { ordine = TIPI.slice(); for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[ordine[i], ordine[j]] = [ordine[j], ordine[i]]; } let j = livello === 1 ? ordine.indexOf('camera') : ordine.findIndex(t => t !== precedente);[ordine[0], ordine[j]] = [ordine[j], ordine[0]]; } return precedente = ordine.shift(); }
   /* quanto e' difficile la stanza numero n: muri di cose, strada, buchi finti, briciole, aria, luce sotto la tela, buio */
-  const difficile = n => ({ muri: Math.min(11, 2 + n), quanto: Math.min(.86, .52 + n * .07), finte: Math.min(5, n - 1), briciole: [1, 1, .6, .35, .2][n] || 0, portata: [99, 99, 30, 22, 17, 14, 12][n] || Math.max(7, 16 - n), svela: Math.max(0, 1.5 - n * .4), chiaro: Math.max(.26, .74 - n * .06) });
+  const difficile = n => ({ muri: Math.min(11, 2 + n), quanto: Math.min(.86, .52 + n * .07), finte: Math.min(5, n - 1), briciole: [1, 1, .6, .35, .2][n] || 0, portata: [99, 99, 30, 22, 17, 14, 12][n] || Math.max(7, 16 - n), svela: Math.max(0, 1.5 - n * .4), chiaro: Math.max(.42, .86 - n * .062) });
   /* i muri di cose: si aggiungono solo se nessun angolo della stanza resta chiuso fuori */
   function labirinto(S, n, largo, r) {
     const tutta = visita(liberoIn(S.col), partenza).coda.length; let messi = 0, area = tutta;
@@ -448,7 +448,7 @@ export async function buildGioco1(scene, ctx) {
   }
   const velo = document.getElementById('velo'), OR = creaOrrore({ ctx, casa, hi, suono, say }); let transizione;
   function battito(fn) { clearTimeout(transizione); if (velo) { velo.style.transition = 'opacity .35s'; velo.style.opacity = '1'; } transizione = setTimeout(() => { fn(); if (velo) velo.style.opacity = '0'; setTimeout(() => { if (velo) velo.style.transition = ''; }, 400); }, 380); }
-  const piazza = () => { ctx.viaggio.place([CX, Y + 1.6, hd - 2.5], 0, -0.02); daX = CX; daZ = hd - 2.5; mano.gioca('prende'); }, nebbiaCasa = si => { if (scene.fog) { scene.fog.color.set(0x000000); if (si) scene.fog.color.copy(OR.aria(livello)); scene.fog.density = si ? .030 + Math.min(.026, livello * .0034) : .0016; } };
+  const piazza = () => { ctx.viaggio.place([CX, Y + 1.6, hd - 2.5], 0, -0.02); daX = CX; daZ = hd - 2.5; mano.gioca('prende'); }, nebbiaCasa = si => { if (scene.fog) { scene.fog.color.set(0x000000); if (si) scene.fog.color.copy(OR.aria(livello)); scene.fog.density = si ? .017 + Math.min(.020, livello * .0024) : .0016; } };
   const arrivo0 = () => { const rec = +(localStorage.getItem(RECORD) || 0); return rec; };
   function inizia() {
     if (inCasa || passaggio) return; passaggio = true; battito(() => { passaggio = false; livello = 0; ordine = []; G1 = nuovaPartita(); O.forza = 1; O.ragni = !tolti; partite++; inCasa = true; casa.visible = true; landa.visible = false; nebbiaCasa(true); nuovaStanza(); piazza(); hud.style.display = 'block'; armi(true); ctx.ovunque && ctx.ovunque.rivedi(); annuncia(NOMI[stanza.tipo], 'trova l\'uscita', 'sei alto un dito', 2900); });

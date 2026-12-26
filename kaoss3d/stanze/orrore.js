@@ -17,7 +17,7 @@ const SCRITTE = [
 ];
 export function creaOrrore({ ctx, casa, hi, suono, say }) {
   const ray = new T.Raycaster(), v = new T.Vector3(), w = new T.Vector3(); let S = null, n = 1, evT = 9, buio = 0, tremola = 0, mats = [];
-  const rosso = new T.Color(0x1c0305), blu = new T.Color(0x0a0e12), luna0 = new T.Color(), aria = new T.Color();
+  const rosso = new T.Color(0x260609), blu = new T.Color(0x111a22), luna0 = new T.Color(), aria = new T.Color();
 
   /* ---- sui muri ---- */
   function foglio(k) {   // una scritta col dito, o un disegno da bambino

@@ -43,11 +43,11 @@ export function materiaPelle() {
     float lana=0.,benda=0.,carne=0.,unghia=0.,grana=0.;\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       lana=1.-smoothstep(.10,.20,vTipo);unghia=smoothstep(.88,.97,vTipo);benda=smoothstep(.18,.30,vTipo)*(1.-smoothstep(.42,.60,vTipo));carne=max(0.,1.-lana-benda-unghia);
       grana=nG(vLoc*900.)*.55+nG(vLoc*300.)*.45;float trama=.5+.5*sin(vLoc.z*5200.)*sin((vLoc.x+vLoc.y)*5200.);
-      diffuseColor.rgb*=.74;diffuseColor.rgb*=mix(1.,.80+.36*grana,carne)*mix(1.,.72+.5*trama*grana+.12,benda)*mix(1.,.55+.9*nG(vLoc*vec3(700.,700.,260.)),lana);`)
+      diffuseColor.rgb*=mix(.74,.56,carne);diffuseColor.rgb*=mix(1.,.80+.36*grana,carne)*mix(1.,.72+.5*trama*grana+.12,benda)*mix(1.,.55+.9*nG(vLoc*vec3(700.,700.,260.)),lana);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.50+.22*grana,.92,max(lana,benda)),.24,unghia);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       {float fr=1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);totalEmissiveRadiance+=(diffuseColor.rgb*.085+carne*diffuseColor.r*vec3(.085,.014,.006)*pow(fr,1.5)+(diffuseColor.rgb*.30+.004)*pow(fr,3.))*uLuce;}`)
-      .replace('#include <opaque_fragment>', `{float L=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));outgoingLight/=1.+max(0.,L-.30)*1.5;}\n#include <opaque_fragment>`);
+      .replace('#include <opaque_fragment>', `{float L=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));outgoingLight/=1.+max(0.,L-.20)*2.1;}\n#include <opaque_fragment>`);
   }; MAT.customProgramCacheKey = () => 'braccia-ossa1'; return MAT;
 }
 
