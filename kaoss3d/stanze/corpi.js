@@ -12,14 +12,15 @@ import * as T from 'three';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), { sin, cos, min, max, abs, PI, sqrt } = Math, lim = (v, a, b) => v < a ? a : v > b ? b : v;
 let dati = null;
-const scarica = () => dati ||= fetch(new URL('./bestie.bin?v=1', import.meta.url)).then(r => { if (!r.ok) throw Error('bestie.bin ' + r.status); return r.arrayBuffer(); }).then(b => {
+const apri = (nome, v) => fetch(new URL('./' + nome + '?v=' + v, import.meta.url)).then(r => { if (!r.ok) throw Error(nome + ' ' + r.status); return r.arrayBuffer(); }).then(b => {
   const h = new DataView(b).getUint32(0, true), Q = {}; let o = 4 + h;
   for (const q of JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, h)))) {
     const A = new Uint16Array(b, o, q.n * 4); o += q.n * 8; const N = new Int8Array(b, o, q.n * 4); o += q.n * 4; const I = new Uint16Array(b, o, q.i); o += Math.ceil(q.i * 2 / 4) * 4; const P = [], N3 = [], M = [];
     for (let i = 0; i < q.n; i++) { for (let k = 0; k < 3; k++) { P.push(q.lo[k] + A[i * 4 + k] / 65535 * q.gr); N3.push(N[i * 4 + k] / 127); } M.push(A[i * 4 + 3] >> 8, (A[i * 4 + 3] & 255) >> 4); }
     Q[q.nome] = { P, N: N3, M, I: Array.from(I) };
   } return Q;
-}).catch(e => { dati = null; throw e; });
+});
+const scarica = () => dati ||= Promise.all([apri('bestie.bin', 1), apri('ratti.bin', 1)]).then(([a, b]) => ({ ...a, ...b })).catch(e => { dati = null; throw e; });
 
 /* i peli: un triangolo sottile l'uno, piantati a caso dove la materia lo permette */
 function peli(q, n, lun, lar, giu = [0, -.1, -.55], quali = m => m === 0, dove = null) {
@@ -64,6 +65,7 @@ export function pelle(manto = 0, lungo = 0, freq = 1) {
         else if(m<5.5){gCo=mix(vec3(.010,.007,.006),vec3(.16,.035,.015),g*.5);gLu=.14;gAl*=.2;}
         else if(m<6.5){
           ${manto === 1 ? `float st=sin(vO.z*4.2+a.r*3.2+abs(vO.x)*1.1)*.5+.5,mu=smoothstep(.35,.95,vO.z)*smoothstep(.05,-.35,vO.y);vec3 k=mix(vec3(.085,.062,.046),vec3(.23,.165,.108),g);k=mix(k,vec3(.014,.010,.009),smoothstep(.50,.80,st));k=mix(k,vec3(.44,.38,.31),clamp(mu*uMuso+smoothstep(.55,-.2,vO.y)*uPancia,0.,1.));`
+        : manto === 0 ? `vec3 k=mix(vec3(.030,.024,.020),vec3(.150,.118,.092),smoothstep(.25,.75,g+vO.y*.6));k=mix(k,vec3(.20,.17,.145),smoothstep(-.04,-.16,vO.y)*.7);k=mix(k,vec3(.10,.018,.014),smoothstep(.62,.72,a.r)*step(.3,vO.z)*.7);`
         : `float st=smoothstep(.16,.02,abs(vO.x))*step(vO.y,9.)*smoothstep(.2,.45,vO.y);vec3 k=mix(vec3(.55,.28,.10),vec3(.78,.48,.20),g);k=mix(k,vec3(.86,.78,.66),smoothstep(.02,-.22,vO.y+.10*sin(vO.z*3.))+smoothstep(.10,.0,length(vec2(abs(vO.x)-.27,vO.y+.05))-.10)*.6*step(.2,vO.z));k=mix(k,vec3(.20,.09,.035),st*.7);`}
           gCo=k;gLu=.82;}
         else if(m<7.5){gCo=mix(vec3(.62,.26,.24),vec3(.80,.44,.40),g);gLu=.38;}
@@ -98,8 +100,10 @@ class Pezzo {
 /* come sono fatte le zampe di ognuno: anche, piedi a riposo, lunghezze, spessore */
 const FORME = {
   ragno: { alt: .34, L: [.56, .60, .46], r: .62, passo: .34, anche: [], piedi: [], pezzi: ['rcoscia', 'rgamba', 'rpiede'], giu: .62 },
-  blatta: { alt: .115, L: [.27, .34, .24], r: .40, passo: .20, anche: [], piedi: [], pezzi: ['icoscia', 'igamba', 'ipiede'], giu: .30, fuori: 1.5 }
+  blatta: { alt: .115, L: [.27, .34, .24], r: .40, passo: .20, anche: [], piedi: [], pezzi: ['icoscia', 'igamba', 'ipiede'], giu: .30, fuori: 1.5 },
+  ratto: { alt: .27, L: [.21, .19, .17], r: .62, passo: .24, anche: [], piedi: [], pezzi: ['tcoscia', 'tgamba', 'tpiede'], giu: .22 }
 };
+for (let i = 0; i < 2; i++) for (const k of [-1, 1]) { FORME.ratto.anche.push(V(k * .115, -.045, i ? -.34 : .19)); FORME.ratto.piedi.push(V(k * .15, 0, i ? -.24 : .34)); }
 for (let i = 0; i < 4; i++) for (const k of [-1, 1]) { const a = [.62, .12, -.42, -1.05][i]; FORME.ragno.anche.push(V(k * .22, .0, .06 + i * .105).setZ(.375 - i * .105)); FORME.ragno.piedi.push(V(k * cos(a) * [1.10, 1.20, 1.16, 1.12][i], 0, .22 + sin(a) * [1.25, 1.1, 1.1, 1.18][i])); }
 for (let i = 0; i < 3; i++) for (const k of [-1, 1]) { FORME.blatta.anche.push(V(k * .125, -.045, .235 - i * .165)); FORME.blatta.piedi.push(V(k * [.36, .46, .46][i], 0, [.56, .02, -.56][i])); }
 
@@ -113,7 +117,10 @@ export async function creaCorpi({ hi }) {
   const pezzo = (n, k, mat = ch, q = Q[n], om = true) => P[n] = new Pezzo(geo(q), mat, k, g, om);
   P.ragno = pezzo('ragno' + L, 16); pezzo('rcoscia', 128); pezzo('rgamba', 128); pezzo('rpiede', 128);
   P.blatta = pezzo('blatta' + L, 26); pezzo('icoscia', 220); pezzo('igamba', 220); pezzo('ipiede', 220);
-  P.mosca = pezzo('mosca' + L, 14); pezzo('ctesta', 3); pezzo('canello', 60); pezzo('czampa', 120);
+  P.mosca = pezzo('mosca' + L, 18); pezzo('ctesta', 3); pezzo('canello', 60); pezzo('czampa', 120);
+  // il ratto: pelo ispido, la coda a pezzetti.
+  peli(Q['ratto' + L], hi ? 3200 : 1100, .070, hi ? .0022 : .0030, [0, -.1, -.75], m => m === 6, (x, y, z) => z < .60); peli(Q.tcoscia, hi ? 120 : 40, .08, .004, [0, 0, .6], m => m === 6);
+  P.ratto = pezzo('ratto' + L, 14); pezzo('tcoscia', 56); pezzo('tgamba', 56); pezzo('tpiede', 56); pezzo('tcoda', 14 * 9);
   // le antenne: un filo che si assottiglia; la seta; le ali
   const filo = (n, r0, r1, curva, lati = 5) => { const p = [], N = [], M = [], I = [], S = 10; for (let i = 0; i <= S; i++) { const t = i / S, r = r0 + (r1 - r0) * t; for (let j = 0; j <= lati; j++) { const a = j / lati * 6.2832; p.push(cos(a) * r, sin(a) * r + curva * t * t, t); N.push(cos(a), sin(a), 0); M.push(255, 5); } } for (let i = 0; i < S; i++) for (let j = 0; j < lati; j++) { const a = i * (lati + 1) + j, b = a + lati + 1; I.push(a, a + 1, b, b, a + 1, b + 1); } return pezzo(n, 64, ch, { P: p, N, M, I }, false); };
   filo('antenna', .012, .003, .22);
@@ -164,6 +171,11 @@ export async function creaCorpi({ hi }) {
     for (const k of [-1, 1]) for (let j = 0; j < (mo ? 1 : 2); j++) { const bat = mo ? .1 : e.posata ? .06 : sin(t * 97 + j * 1.9 + e.seme) * .85 + .1; m5.makeRotationFromEuler(new T.Euler(0, k > 0 ? .75 : PI - .75, bat * (k > 0 ? 1 : 1), 'YXZ')); m5.scale(sc.set(.98, 1, k > 0 ? 1 : -1)); m5.setPosition(k * .13, .19, .02); m5.premultiply(m4); P.ala.mat(m5, Z0); }
     for (let i = 0; i < 6; i++) { const k = i & 1 ? 1 : -1, j = i >> 1, w = mo ? .1 : sin(t * 6 + i * 2.3) * .05, A = a1.set(k * .12, -.14, .15 - j * .125).applyMatrix4(m4), G = a2.set(k * (.36 + w), -.06 - w, .22 - j * .26).applyMatrix4(m4), C = a3.set(k * (.40 + w), -.36, .16 - j * .32).applyMatrix4(m4), E = a4.set(k * (.44 + w), -.55 - w, .10 - j * .38).applyMatrix4(m4); const r = s * .30; P.icoscia.metti(A.x, A.y, A.z, G.x, G.y, G.z, U.x, U.y, U.z, r, S); P.igamba.metti(G.x, G.y, G.z, C.x, C.y, C.z, F.x, F.y, F.z, r, S); P.ipiede.metti(C.x, C.y, C.z, E.x, E.y, E.z, F.x, F.y, F.z, r, S); }
   }
+  /* il ratto: quattro zampe come gli altri, e la coda che gli viene dietro */
+  function ratto(e, t, dt) {
+    zampe(e, t, dt); const s = e.s, K = e.codaP ||= Array.from({ length: 10 }, () => V().copy(e.p)), l = s * .135, mo = e.morta || 0; a1.set(0, -.02, -.62).applyMatrix4(m4); if (K[0].distanceTo(a1) > s * 3) for (const k of K) k.copy(a1); K[0].copy(a1);
+    for (let i = 1; i < K.length; i++) { const k = K[i]; k.y += ((.05 + (i < 4 && !mo ? .10 * (4 - i) / 4 : 0)) * s + e.p.y - k.y) * min(1, dt * 7); a2.subVectors(k, K[i - 1]); if (!mo) a2.addScaledVector(R, sin(t * 5 - i * .8 + e.seme * 9) * .010 * s * (1 + e.vel * .5)); const d = a2.length() || 1; k.copy(K[i - 1]).addScaledVector(a2, l / d); P.tcoda.metti(K[i - 1].x, K[i - 1].y, K[i - 1].z, k.x, k.y, k.z, 0, 1, .01, s * (1.15 - i * .095), e.S); }
+  }
   /* il centopiedi: e.catena = punti dalla testa alla coda, distanti e.s*.24 */
   function centopiedi(e, t, dt) {
     const s = e.s, S = e.S ||= [0, 0, 0, 1], C = e.catena; S[1] = e.bagnato || 0; const mo = e.morta || 0;
@@ -180,7 +192,7 @@ export async function creaCorpi({ hi }) {
     occhio(cam) { if (hi) return; vede = vede || new T.Frustum(); g.updateWorldMatrix(true, false); vede.setFromProjectionMatrix(m5.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(g.matrixWorld)); },
     disegna(e, t, dt) {
       via = !!vede && e.tipo !== 'centopiedi' && !!e.nate && !vede.intersectsSphere(palla.set(e.p, 1 + 2.4 * e.s));
-      e.tipo === 'mosca' ? mosca(e, t, dt) : e.tipo === 'centopiedi' ? centopiedi(e, t, dt) : zampe(e, t, dt); via = false;
+      e.tipo === 'ratto' ? ratto(e, t, dt) : e.tipo === 'mosca' ? mosca(e, t, dt) : e.tipo === 'centopiedi' ? centopiedi(e, t, dt) : zampe(e, t, dt); via = false;
     },
     filo(a, b) { P.seta.metti(a.x, a.y, a.z, b.x, b.y, b.z, 0, .02, 1, 1, Z0); },
     /* un pezzo che vola via, da dare a chi lancia la carne */

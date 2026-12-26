@@ -69,10 +69,10 @@
       ['chiudi', '[Esc] o la ✕ · si torna a giocare', 'la ✕ · si torna a giocare']
     ],
     'casa-fanciullo': [
-      ['trova l\'uscita', 'in ogni stanza c\'è un buco nel muro, dietro una tela: avvicinati e la tela brucia. la fiamma in alto si piega verso l\'uscita, le briciole ci portano', 'in ogni stanza c\'è un buco nel muro, dietro una tela: avvicinati e la tela brucia. la fiamma in alto si piega verso l\'uscita, le briciole ci portano', '#rk-filo .ce'],
-      ['ogni stanza è peggio', 'meno briciole, meno luce, buchi finti con qualcuno dentro. chi dorme si sveglia se spari o passi vicino: non serve ammazzarli tutti, serve uscire', 'meno briciole, meno luce, buchi finti con qualcuno dentro. chi dorme si sveglia se spari o passi vicino: non serve ammazzarli tutti, serve uscire'],
-      ['l\'arma, l\'acqua, l\'ago', '[clic] spara · [X] la riponi, e hai l\'acqua (clic) che li spinge via e l\'ago (tasto destro) che taglia le tele', 'il tasto grande spara · con RIPONI hai l\'acqua che li spinge via e l\'ago che taglia le tele'],
-      ['i bottoni rossi', 'sono la tua vita: chi cade ogni tanto ne lascia uno. entrando in una stanza nuova scegli una scatola sola', 'sono la tua vita: chi cade ogni tanto ne lascia uno. entrando in una stanza nuova scegli una scatola sola']
+      ['trova l\'uscita', 'in ogni stanza c\'è un buco nel muro, dietro uno straccio: avvicinati e brucia. la fiamma in alto si piega verso l\'uscita, le briciole ci portano', 'in ogni stanza c\'è un buco nel muro, dietro uno straccio: avvicinati e brucia. la fiamma in alto si piega verso l\'uscita, le briciole ci portano', '#rk-filo .ce'],
+      ['quello che hai in mano', '[clic] lo stuzzicadenti · [tasto destro] il rampino: ti porta via, o ti porta qui chi agganci · [G] il gomitolo: chi ci passa resta impigliato', 'PUNGE da vicino · RAMPINO ti porta via, o ti porta qui chi agganci · GOMITOLO: chi ci passa resta impigliato'],
+      ['le provviste', 'in ogni stanza ci sono colpi e cerotti: i colpi sono contati. le armi si trovano · [X] la prendi e la riponi', 'in ogni stanza ci sono colpi e cerotti: i colpi sono contati. le armi si trovano · la tocchi in basso, RIPONI la mette via'],
+      ['chi c\'è', 'mosche, scarafaggi, ratti: ogni stanza sono di più e più grossi. dalla quarta lui ti cerca: se senti il carillon, scappa o nasconditi sotto un mobile', 'mosche, scarafaggi, ratti: ogni stanza sono di più e più grossi. dalla quarta lui ti cerca: se senti il carillon, scappa o nasconditi sotto un mobile']
     ]
   };
 

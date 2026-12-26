@@ -920,7 +920,7 @@ sul telefono. Cambiano solo i numeri: `confini`, `marcia` (nei corridoi si va pi
 
 - **La stanza diroccata** (`stanze/rovina.js`): una camera da bambino in cima al mare, di notte, col muro di fondo e mezzo
   soffitto crollati. Lui è una sagoma nera in camicia da notte, con un coniglio bianco in mano; fuori, nell'acqua, la stessa
-  figura alta 160 metri tiene in mano la luna e ogni tanto apre gli occhi. Le quattro stanze accese della casa di bambola
+  figura alta 160 metri tiene in mano il sole rosso e ogni tanto apre gli occhi. Le quattro stanze accese della casa di bambola
   sono quelle del gioco. Non usa le tele in cache di `stanza/tex.js`: si può cambiare senza rompere le altre stanze.
 - **I modelli della stanza** sono fatti in Blender col codice (`tools/fanciullo-forgia/`): `bambino.py` → `fanciullo.bin`
   (corpo, testa coi capelli a ciocche, coniglio), `arredi.py` → `arredi.bin` (casa di bambola con dentro i mobili, letto col
@@ -931,26 +931,28 @@ sul telefono. Cambiano solo i numeri: `confini`, `marcia` (nei corridoi si va pi
   successo: chi ti ha preso, quante stanze hai fatto, che arma hai, che ora è.
 - **Le stanze** (`stanze/casa.js`): camera, cucina, salotto, bagno, ogni volta con le cose in altri posti. `materia()`
   sono i materiali fatti di calcolo (legno, carta da parati strappata, stoffa, ceramica, latta…).
-- **Si gioca a trovare l'uscita**: niente ondate. L'uscita è un buco nel battiscopa coperto da una tela, su un muro
+- **Si gioca a trovare l'uscita**: niente ondate. L'uscita è un buco nel battiscopa coperto da una tela (uno straccio, per chi gioca senza ragni), su un muro
   qualsiasi (`percorso.js` sceglie un punto dove si arriva davvero a piedi); arrivandoci davanti la tela brucia e si passa.
   La nascondono i **muri di cose** (`muretto()` in `stanze/casa.js`: libri in piedi, domino, cassette, lattine, rotoli),
   che si aggiungono solo se non chiudono fuori nessun angolo. Gli indizi: le briciole, la luce sotto la tela, il vento
   che si sente, e la fiamma del cerino in alto, che si piega verso l'uscita (sotto c'è scritto da che parte tira l'aria).
 - **Ogni stanza è più difficile**: tutto in `difficile(n)` di `gioco1.js` — più muri, strada più lunga, fino a cinque buchi
   finti (dietro c'è il muro, e qualcuno), briciole che finiscono, aria che si sente solo da vicino, meno luce.
-- **Chi abita le stanze** (`stanze/abitanti.js`): sono già lì quando entri, dormono o girano per i fatti loro; si svegliano
-  se ti vedono, se passi vicino o se spari, e ti perdono se ti nascondi. Più resti, più ne arrivano. Ragni che calano dal
-  filo, ragni sui muri che sputano la tela, blatte, pulci, mosche; ogni cinque stanze il giro dei grossi: centopiedi (2),
-  criceto nella palla (3), la madre che dorme davanti all'uscita (4), il gatto (5). Non serve ammazzarli per uscire.
-- **Le bestie** (`stanze/corpi.js`, `stanze/animali.js`): forme scolpite da `stanze/scolpisci.mjs` in `stanze/bestie.bin`
-  (830 KB); peli, zampe che cercano dove appoggiarsi, si smontano a pezzi. Il gatto ha gli occhi neri, con la finestra
-  riflessa dentro.
-- **Le armi** (`stanze/armi-casa.js`): le stesse del museo, ma di latta, matite, elastici e bachelite, con un altro nome
-  (la molletta, la doppia matita, la cucitrice). Si parte con una; entrando in ogni stanza nuova cadono due scatole di fiammiferi e
-  se ne prende una: un'arma (che resta anche nel museo) o un aiuto. Riposta l'arma restano **l'acqua** (spinge via, il
-  gatto la odia) e **l'ago** (taglia chi è vicino e le tele in volo).
-- **La vita** sono cinque bottoni rossi. Le gocce azzurre nei vicoli ciechi riempiono l'acqua (lì c'è anche un bottone); tre danno il ditale, che
-  para un colpo.
+- **La domanda sui ragni**: prima di entrare il fanciullo chiede se hai paura dei ragni. Sì: spariscono tutti, con le tele e
+  le frasi che ne parlano (`FR.senza`, `O.ragni`). No: restano.
+- **Chi abita le stanze** (`stanze/abitanti.js`): mosche, scarafaggi, ratti in branco, pulci, centopiedi, il gatto ogni cinque
+  stanze, e i ragni se vuoi. Nessun boss. Più si va avanti più sono tanti e grossi; più resti, più ne arrivano.
+- **Il bambino ombra** (dalla quarta stanza; corpo in `stanze/ombra.js`, cervello `bambino()` in `abitanti.js`): alto come un
+  bambino vero in quella stanza. Non si ammazza: gli spari lo fermano un attimo. Ti cerca, si china a mangiare gli altri, e
+  te. `altezze()` misura i mobili: dove sono alti non passa, e sotto non ti prende (si china a guardarti, poi si stufa).
+- **In mano**: stuzzicadenti (clic), rampino (tasto destro o F: ti porta via, o porta a te le bestie piccole), gomitolo (G: chi
+  ci passa resta impigliato; il gatto e il bambino lo guardano). Pistola ad acqua e ago: `cestino/fanciullo-acqua/`.
+- **Le armi** (`stanze/armi-casa.js`) si trovano: la molletta nella prima stanza, poi una scatola su due a ogni stanza. I colpi
+  sono contati (`SCATOLA`, `scorte()` in `gioco1.js`); in ogni stanza ci sono le provviste, spilli e cerotti.
+- **La vita** è una barra, come negli altri giochi (`DANNO`: quanto fa male ognuno).
+- **L'orrore** (`stanze/orrore.js`): scritte e disegni sui muri, l'aria che diventa rossa, la luce che muore, rumori dietro il
+  muro, e un carillon che suona più forte quando il bambino è vicino.
+- **Il ratto** si scolpisce con `stanze/scolpisci-ratti.mjs` → `ratti.bin`.
 - Per provare dalla console: `__stanze` (`salta()`, `apri()`, `pianta`, `difficile(n)`, `O.nasci('gatto')`, `avanza(secondi)`).
 
 ### Le mani sulla pistola (e sul revolver)

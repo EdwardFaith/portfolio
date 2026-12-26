@@ -8,8 +8,8 @@
    In basso a destra il tasto lo dice sempre. Se il mirino e' su una cosa da usare, da vicino, il clic la usa.
    Telefono: la scheda dell'arma in basso la prende, RIPONI accanto la
    mette via (comandi.js). Gli stessi tasti valgono in Lucidus e fuori.
-   Anche nel fanciullo (gioco1): con l'arma in mano la pistola ad acqua
-   e la spada aspettano; riposta, tornano. I ragni e le tele si sparano,
+   Anche nel fanciullo (gioco1): con l'arma in mano lo stuzzicadenti
+   aspetta; riposta, torna. Li' i colpi sono contati (st.scorte). I ragni e le tele si sparano,
    al fanciullo no: e' un bambino.
 
    I giochi (gioco2, fuori) hanno le loro regole: qui si esce,
@@ -124,7 +124,7 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
   const inGioco = () => (z === 'fuori' || z === 'gioco2') && (A || (A = ctx.__armeria)) && A.visibile;   // dentro un gioco: l'arma e' la sua, si ripone e si riprende e basta
   async function prendi(nome) {
     if (inGioco()) { A.riponi(false); segna(); return; }
-    if (!attivo) return; prepara(); if (A.stanza !== scena) monta(); const id = ++chiedo, l = vesti();
+    if (!attivo) return; if (st && st.arsenale && st.disarmato) { prepara(); const L = Object.keys(A.armi).filter(k => mia(k)); if (!L.length) return st.disarmato(); if (!nome || !mia(nome)) nome = A.arma && mia(A.arma) ? A.arma : mia('pistola') ? 'pistola' : L[0]; } prepara(); if (A.stanza !== scena) monta(); const id = ++chiedo, l = vesti();
     if (!l.userData.fatto?.has(z)) { (l.userData.fatto ??= new Set()).add(z); try { await Promise.race([renderer.compileAsync(l, camera, scene), new Promise(r => setTimeout(r, 1500))]); } catch (e) { } if (id !== chiedo || !attivo) return; }
     fuoriArma = true; const n = nome && A.armi[nome] && A.armi[nome].presa ? nome : A.arma || 'pistola'; A.arma = null; A.mostra(true); A.impugna(n); A.hud(); suggerisci(false); segna();
   }
@@ -132,7 +132,7 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
   /* l'arsenale del museo: quello che hai vinto, sempre carico. Quello dei giochi si mette da parte e torna uguale */
   let mio = null; const mia = k => st && st.arsenale ? st.arsenale(k) : tua(k);   // nel fanciullo le armi si trovano partita per partita
   function monta() {
-    prima = { armi: JSON.parse(JSON.stringify(A.armi)), arma: A.arma }; for (const k in A.armi) { const s = A.armi[k]; s.presa = mia(k); delete s.scorta; if (s.max) s.colpi = s.max; }
+    prima = { armi: JSON.parse(JSON.stringify(A.armi)), arma: A.arma }; for (const k in A.armi) { const s = A.armi[k]; s.presa = mia(k); delete s.scorta; if (s.max) s.colpi = s.max; if (st && st.scorte) st.scorte(k, s, s.presa); } if (st && st.versa) setTimeout(() => A.stanza === scena && st.versa(), 0);
     A.arma = mio && A.armi[mio] && A.armi[mio].presa ? mio : null; A.stanza = scena; A.morto = 0; A.vita = 100; raduna(); listaT = -9;
   }
   function smonta() {
@@ -156,7 +156,7 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
   return {
     get attivo() { return attivo; }, get riposta() { return inGioco() ? !!A.riposta : attivo && !fuoriArma; }, get armato() { return fuoriArma; }, get scena() { return scena; }, get fantasmi() { return fantasmi; }, prendi, via,
     /* le armi che si possono usare sono cambiate (nel fanciullo se ne vincono): si rivede l'elenco, e se serve se ne prende una */
-    rivedi(nome) { if (!attivo) return; if (A && A.stanza === scena) for (const k in A.armi) { const s = A.armi[k], c = mia(k); if (c && !s.presa && s.max) s.colpi = s.max; s.presa = c; } if (A && A.arma && !A.armi[A.arma].presa) A.arma = null; if (nome) prendi(nome); else if (fuoriArma && !A.arma) via(); },
+    rivedi(nome) { if (!attivo) return; if (A && A.stanza === scena) for (const k in A.armi) { const s = A.armi[k], c = mia(k); if (c && !s.presa && s.max) { s.colpi = s.max; if (st && st.scorte) delete s.scorta; } s.presa = c; if (st && st.scorte) st.scorte(k, s, c); } if (A && A.arma && !A.armi[A.arma].presa) A.arma = null; if (nome) prendi(nome); else if (fuoriArma && !A.arma) via(); },
     /* col mirino su una bestia, armati, il clic spara e basta */
     zittisci: p => fuoriArma && attivo && !usa(p),
     esci() { if (attivo) { smonta(); if (A) camera.add(A.luce); } attivo = false; },
