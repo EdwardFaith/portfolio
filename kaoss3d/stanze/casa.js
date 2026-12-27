@@ -53,12 +53,12 @@ export function materia(tipo, colore, { b = 0x222222, v = [0, 1], lato = T.Front
       uniform sampler2D uR,uMo;uniform vec3 uC,uC2;uniform vec2 uV;varying vec3 vO,vOn;vec3 c;float r,me,h;
       // la materia si legge da tre lati e si mescola: ma quasi tutto qui e' una faccia dritta, e i lati che non contano non si leggono
       vec3 tW,tX,tY;vec4 tri(vec3 p,float s){vec4 r=vec4(0.);if(tW.x>.0)r+=textureGrad(uR,p.zy*s,tX.zy*s,tY.zy*s)*tW.x;if(tW.y>.0)r+=textureGrad(uR,p.xz*s,tX.xz*s,tY.xz*s)*tW.y;if(tW.z>.0)r+=textureGrad(uR,p.xy*s,tX.xy*s,tY.xy*s)*tW.z;return r;}
-      void materia(){vec3 p=vO,n=normalize(vOn);tX=dFdx(p);tY=dFdy(p);tW=vOn*vOn;tW*=tW;tW/=tW.x+tW.y+tW.z+1e-4;tW=max(tW-.06,0.);tW/=tW.x+tW.y+tW.z;float px=length(abs(tX)+abs(tY)),vic=smoothstep(.10,.02,px);me=0.;h=0.;r=.7;${MATERIE[tipo]}
+      void materia(){vec3 p=vO,n=normalize(vOn+vec3(0.,1e-5,0.));tX=dFdx(p);tY=dFdy(p);tW=vOn*vOn;tW*=tW;tW/=tW.x+tW.y+tW.z+1e-4;tW=max(tW-.06,0.);float tS=tW.x+tW.y+tW.z;tW=tS>.01?tW/tS:vec3(0.,1.,0.);float px=length(abs(tX)+abs(tY)),vic=smoothstep(.10,.02,px);me=0.;h=0.;r=.7;${MATERIE[tipo]}
         ${scala || /assi|piastrelle|parete|soffitto/.test(tipo) ? '' : 'vec4 po=texture2D(uR,p.xz*.13);float su=smoothstep(.55,.95,n.y)*smoothstep(.25,.75,po.r+po.g*.25);c=mix(c,vec3(.25,.23,.20),su*.42);r=mix(r,.95,su*.6);c*=.60+.40*smoothstep(0.,1.1,p.y);'}
         h*=smoothstep(.16,.01,px);}`)
       .replace('#include <color_fragment>', 'materia();diffuseColor.rgb=c;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=r;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=me;')
       .replace('#include <normal_fragment_maps>', `{vec3 dx=dFdx(vViewPosition),dy=dFdy(vViewPosition);float hx=dFdx(h),hy=dFdy(h);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float de=dot(dx,r1);normal=normalize(abs(de)*normal-sign(de)*(hx*r1+hy*r2)*${(.085 / (scala || 1)).toFixed(5)}*faceDirection);}`);
-  }; m.customProgramCacheKey = () => 'casa3-' + tipo + (scala || ''); return m;
+  }; m.customProgramCacheKey = () => 'casa4-' + tipo + (scala || ''); return m;
 }
 
 /* ---------------- quello che cade per terra ---------------- */
@@ -215,8 +215,8 @@ export function creaCasa(hi) {
     }
     let aperta = 0, vuole = 0;
     let velato = 0, chiaro = 1; const fissi = [L1.intensity, L2.intensity];   // chiaro: 1 = si vede bene, giu' giu' la casa si spegne
-    return { g, col, collisioni: col, tane, semina, muretto, tende: tipo === 'bagno' ? null : fz, luci: { luna, L1, L2, LP, LT }, porta(u, svela) { LP.position.set(u.x + u.dx * 1.6, 1.3, u.z + u.dz * 1.6); velato = svela; }, buio(k) { chiaro = k; emi.intensity = 3.3 * k; luna.intensity = 1900 * (.45 + .55 * k); }, apri(si) { vuole = si ? 1 : 0; },
-      anima(t, dt, cam) { uT.value = t % 1000; L1.intensity = fissi[0]; L2.intensity = fissi[1]; for (const f of anim) f(t, dt); L1.intensity *= chiaro; L2.intensity *= chiaro; aperta += (vuole - aperta) * min(1, dt * 2.5); LP.color.setRGB(1, .10 + aperta * .55, .04 + aperta * .22); LP.intensity = (5 * velato + aperta * 42) * (.92 + .08 * sin(t * 6)); LT.position.set(cam.x + .3, cam.y + 1.5, cam.z); LT.intensity = 11.5 + sin(t * 11) * .45 + sin(t * 17.3) * .35; } };
+    return { g, col, collisioni: col, tane, semina, muretto, tende: tipo === 'bagno' ? null : fz, luci: { luna, L1, L2, LP, LT }, porta(u, svela) { LP.position.set(u.x + u.dx * 1.6, 1.3, u.z + u.dz * 1.6); velato = svela; }, buio(k) { chiaro = k; emi.intensity = 2.9 * k; luna.intensity = 1350 * (.45 + .55 * k); }, apri(si) { vuole = si ? 1 : 0; },
+      anima(t, dt, cam) { uT.value = t % 1000; L1.intensity = fissi[0]; L2.intensity = fissi[1]; for (const f of anim) f(t, dt); L1.intensity *= chiaro; L2.intensity *= chiaro; aperta += (vuole - aperta) * min(1, dt * 2.5); LP.color.setRGB(1, .10 + aperta * .55, .04 + aperta * .22); LP.intensity = (5 * velato + aperta * 42) * (.92 + .08 * sin(t * 6)); LT.position.set(cam.x + .3, cam.y + 1.5, cam.z); LT.intensity = 10 + sin(t * 11) * .45 + sin(t * 17.3) * .35; } };
   }
   return { stanza, M, MURI, PAV, statico };
 }

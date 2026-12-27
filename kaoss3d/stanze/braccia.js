@@ -25,6 +25,7 @@ export const MANO = {
   palla: { d: D4(.40, .62, .46, 1.1), p: [.10, -.05, 0, .30, .35] },
   bordo: { d: D4(.10, .95, .70, .7), p: [-.15, -.10, 0, .10, .20] },
   grilletto: { d: [[.52, .92, .50, .03], [1.0, 1.48, .84, 0], [1.08, 1.50, .85, -.02], [1.14, 1.46, .84, -.05]], p: [.18, .30, .08, .40, .45] },
+  coppa: { d: [[.62, 1.02, .55, 0], [.70, 1.08, .58, 0], [.76, 1.10, .58, 0], [.80, 1.06, .56, 0]], p: [.05, .10, 0, .10, .05] },
   sotto: { d: [[.50, .86, .60, .04], [.56, .92, .62, 0], [.62, .94, .62, 0], [.66, .90, .60, -.04]], p: [-.10, -.15, 0, .18, .20] },
   pizzico: { d: [[.78, .92, .55, -.02], [.86, 1.0, .6, 0], [1.0, 1.3, .8, 0], [1.05, 1.35, .8, 0]], p: [.32, .30, .05, .30, .35] }
 };
@@ -32,23 +33,25 @@ const piatta = m => [...m.d.flat(), ...m.p];
 const PIATTE = Object.fromEntries(Object.entries(MANO).map(([k, m]) => [k, piatta(m)]));
 
 /* ---- la pelle ---- */
-let MAT = null; export const forteP = { value: 1 };
+let MAT = null; export const forteP = { value: 1 }, sangueP = { value: 0 };   // quanta luce si fanno da sole · quanto sono sporche di sangue (i pugni, mischia.js)
 export function materiaPelle() {
   if (MAT) return MAT; MAT = new T.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: 0 });
   MAT.onBeforeCompile = s => {
-    s.uniforms.uLuce = forteP;
+    s.uniforms.uLuce = forteP; s.uniforms.uSangue = sangueP;
     s.vertexShader = 'attribute float tipo;varying float vTipo;varying vec3 vLoc;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLoc=position;vTipo=tipo;');
-    s.fragmentShader = `varying float vTipo;varying vec3 vLoc;uniform float uLuce;float hG(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+    s.fragmentShader = `varying float vTipo;varying vec3 vLoc;uniform float uLuce,uSangue;float hG(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
     float nG(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hG(i),hG(i+vec3(1,0,0)),f.x),mix(hG(i+vec3(0,1,0)),hG(i+vec3(1,1,0)),f.x),f.y),mix(mix(hG(i+vec3(0,0,1)),hG(i+vec3(1,0,1)),f.x),mix(hG(i+vec3(0,1,1)),hG(i+vec3(1,1,1)),f.x),f.y),f.z);}
     float lana=0.,benda=0.,carne=0.,unghia=0.,grana=0.;\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       lana=1.-smoothstep(.10,.20,vTipo);unghia=smoothstep(.88,.97,vTipo);benda=smoothstep(.18,.30,vTipo)*(1.-smoothstep(.42,.60,vTipo));carne=max(0.,1.-lana-benda-unghia);
       grana=nG(vLoc*900.)*.55+nG(vLoc*300.)*.45;float trama=.5+.5*sin(vLoc.z*5200.)*sin((vLoc.x+vLoc.y)*5200.);
-      diffuseColor.rgb*=mix(.74,.56,carne);diffuseColor.rgb*=mix(1.,.80+.36*grana,carne)*mix(1.,.72+.5*trama*grana+.12,benda)*mix(1.,.55+.9*nG(vLoc*vec3(700.,700.,260.)),lana);`)
+      diffuseColor.rgb*=mix(.74,.56,carne);diffuseColor.rgb*=mix(1.,.80+.36*grana,carne)*mix(1.,.72+.5*trama*grana+.12,benda)*mix(1.,.55+.9*nG(vLoc*vec3(700.,700.,260.)),lana);
+      if(uSangue>.01){float sg=smoothstep(.62-.40*uSangue,.80-.30*uSangue,nG(vLoc*46.)*.6+nG(vLoc*140.)*.4+.25*smoothstep(-.03,-.11,vLoc.z))*uSangue*(1.-lana);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.006,.005),sg*.92);}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.50+.22*grana,.92,max(lana,benda)),.24,unghia);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      {float fr=1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);totalEmissiveRadiance+=(diffuseColor.rgb*.085+carne*diffuseColor.r*vec3(.085,.014,.006)*pow(fr,1.5)+(diffuseColor.rgb*.30+.004)*pow(fr,3.))*uLuce;}`)
+      {float fr=1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.08,.96,.88)*.085*uLuce+carne*diffuseColor.r*vec3(.085,.014,.006)*pow(fr,1.5)+(diffuseColor.rgb*.30+.004)*pow(fr,3.);}`)
       .replace('#include <opaque_fragment>', `{float L=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));outgoingLight/=1.+max(0.,L-.20)*2.1;}\n#include <opaque_fragment>`);
-  }; MAT.customProgramCacheKey = () => 'braccia-ossa1'; return MAT;
+  }; MAT.customProgramCacheKey = () => 'braccia-ossa2'; MAT.userData.opaco = true;   // niente riflessi del museo: la pelle diventava verde
+  return MAT;
 }
 
 /* ---- il modello, una volta sola ---- */
@@ -68,7 +71,7 @@ const bx = V(), by = V(), bz = V(), m4 = new T.Matrix4(), q0 = new T.Quaternion(
 export function verso(a, f, q = new T.Quaternion()) { bx.copy(a).normalize().negate(); bz.copy(f).negate(); bz.addScaledVector(bx, -bz.dot(bx)).normalize(); by.crossVectors(bz, bx); return q.setFromRotationMatrix(m4.makeBasis(bx, by, bz)); }
 
 /* ---- un braccio ---- */
-export function creaBraccio(lato = 1) {
+export function creaBraccio(lato = 1, { spalla = SPALLA, polo = POLO } = {}) {
   const g = new T.Group(); g.scale.x = lato; g.name = 'braccio'; const os = Array.from({ length: 17 }, () => new T.Bone()), [av, ma] = os; g.add(av, ma);
   const presa = new T.Group(); presa.position.copy(PRESA); ma.add(presa);   // qui si attaccano le cose: x negativa = la punta
   let mesh = null, polB = null;
@@ -90,12 +93,14 @@ export function creaBraccio(lato = 1) {
   function aggiorna(pugno, q, D) {
     dita.set(D); metti(); quat.copy(q); polso.copy(PRESA).applyQuaternion(q).negate().add(pugno); ma.position.copy(polso); ma.quaternion.copy(q); av.position.copy(polso);
     // due ossa: la spalla nel corpo, il gomito in basso e in fuori. Se e' troppo lontano la spalla si sporge
-    s.copy(SPALLA); d.subVectors(s, polso); let L = d.length(); const M = (LA + LB) * .985; if (L > M) { s.copy(polso).addScaledVector(d, M / L); d.subVectors(s, polso); L = M; } d.divideScalar(L || 1); pol.copy(POLO).addScaledVector(d, -POLO.dot(d)).normalize(); const c = lim((LA * LA + L * L - LB * LB) / (2 * LA * L), -1, 1); e.copy(d).multiplyScalar(c).addScaledVector(pol, Math.sqrt(1 - c * c));
+    s.copy(spalla); d.subVectors(s, polso); let L = d.length(); const M = (LA + LB) * .985; if (L > M) { s.copy(polso).addScaledVector(d, M / L); d.subVectors(s, polso); L = M; } d.divideScalar(L || 1); pol.copy(polo).addScaledVector(d, -polo.dot(d)).normalize(); const c = lim((LA * LA + L * L - LB * LB) / (2 * LA * L), -1, 1); e.copy(d).multiplyScalar(c).addScaledVector(pol, Math.sqrt(1 - c * c));
     // il polso non si spezza: se l'avambraccio va troppo di traverso rispetto alla mano, la segue
     w.set(0, 0, 1).applyQuaternion(q); const an = e.angleTo(w); if (an > 1.05) e.lerp(w, (an - 1.05) / an).normalize(); if (e.y > -.22) { e.y = -.22; e.normalize(); }   // e il gomito non sale mai sopra la mano
     bz.copy(e).normalize(); bx.set(1, 0, 0).applyQuaternion(q).addScaledVector(pol, .0); bx.addScaledVector(bz, -bx.dot(bz)).normalize(); by.crossVectors(bz, bx); av.quaternion.setFromRotationMatrix(m4.makeBasis(bx, by, bz));
   }
-  return { g, presa, pronto, aggiorna, os, get mesh() { return mesh; } };
+  /* se si sa dove sta il polso e non il pugno (mischia.js) */
+  const daPolso = (w0, q, D) => aggiorna(pg.copy(PRESA).applyQuaternion(q).add(w0), q, D), pg = V();
+  return { g, presa, pronto, aggiorna, daPolso, os, get mesh() { return mesh; } };
 }
 export { V as vet, PIATTE, dolce, lim };
 
@@ -161,6 +166,7 @@ export function creaMani({ camera, spada, amo, palla }) {
   function suArma(l, vm, modello, nodo, m, o = L[l].arma ||= vuota()) { M1.multiplyMatrices(vm.matrix, modello.matrix); o.p.copy(nodo.p).applyMatrix4(M1); o.a.copy(nodo.a).transformDirection(M1); o.f.copy(nodo.f).transformDirection(M1); specchio(l, o.p); specchio(l, o.a); specchio(l, o.f); o.d.set(PIATTE[m]); return o; }
 
   function aggiorna(dt, t, S) {
+    forteP.value = 1;
     dt = min(dt, .05); tempo = t; const dy = yaw0 === null ? 0 : Math.atan2(sin(S.yaw - yaw0), cos(S.yaw - yaw0)), dp = S.pitch - pit0; yaw0 = S.yaw; pit0 = S.pitch;
     gx += (lim(dy / max(dt, .004) * .016, -.10, .10) - gx) * min(1, dt * 9); gy += (lim(dp / max(dt, .004) * .014, -.07, .07) - gy) * min(1, dt * 9); moto += ((S.vel > .25 && !S.aria ? 1 : 0) - moto) * min(1, dt * 7); corre += ((S.vel > 2.05 && !S.aria ? 1 : 0) - corre) * min(1, dt * 5); aria += ((S.aria ? 1 : 0) - aria) * min(1, dt * 8); fase += dt * (5.4 + 3.2 * corre) * (S.vel > .25 ? 1 : 0);
     molla(giu, 0, dt, 130, 13); molla(rin, 0, dt, 210, 17); molla(botta, 0, dt, 160, 12);

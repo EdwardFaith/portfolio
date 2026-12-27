@@ -946,10 +946,22 @@ sul telefono. Cambiano solo i numeri: `confini`, `marcia` (nei corridoi si va pi
 - **Il bambino ombra** (dalla quarta stanza; corpo in `stanze/ombra.js`, cervello `bambino()` in `abitanti.js`): alto come un
   bambino vero in quella stanza. Non si ammazza: gli spari lo fermano un attimo. Ti cerca, si china a mangiare gli altri, e
   te. `altezze()` misura i mobili: dove sono alti non passa, e sotto non ti prende (si china a guardarti, poi si stufa).
-- **In mano**: stuzzicadenti (clic), rampino (tasto destro o F: ti porta via, o porta a te le bestie piccole), gomitolo (G: chi
-  ci passa resta impigliato; il gatto e il bambino lo guardano). Pistola ad acqua e ago: `cestino/fanciullo-acqua/`.
-- **Le armi** (`stanze/armi-casa.js`) si trovano: la molletta nella prima stanza, poi una scatola su due a ogni stanza. I colpi
-  sono contati (`SCATOLA`, `scorte()` in `gioco1.js`); in ogni stanza ci sono le provviste, spilli e cerotti.
+- **In mano**: stuzzicadenti (clic: affondo, taglio, rovescio), rampino (tasto destro o F), gomitolo (G: chi ci passa resta
+  impigliato; il gatto e il bambino lo guardano). Pistola ad acqua e ago: `cestino/fanciullo-acqua/`.
+- **Il rampino fa salire** (`stanze/quote.js`): entrando in una stanza si legge ogni triangolo dei mobili e si segna dove si sta
+  in piedi (40 ms). Se il puntino al centro si accende, da lì si sale: `appiglio()` trova il posto, `piedi()` in `gioco1.js`
+  tiene la quota, i gradini e le cadute. Su un muro porta sotto; una bestia piccola la porta a te. In alto mezze provviste.
+- **In alto non si è al sicuro**: scarafaggi, ratti e ragni ci girano sotto e poi si arrampicano, due o tre alla volta (`sali()`
+  in `abitanti.js`, `q.base` = il piano su cui camminano); le mosche volano; il bambino ombra ci arriva, e se sei al centro di
+  un letto tira la coperta. L'unico riparo da lui è **sotto** i mobili.
+- **La balestrina** (`balestrina()` in `stanze/armi-casa.js`) è l'unica arma che si trova: bastoncini del ghiacciolo, elastico,
+  molletta; spara stuzzicadenti, contati (`SCATOLA`, `scorte()`). Niente armi da fuoco, e quelle del museo restano fuori.
+- **Le braccia** (`stanze/braccia.js`): un modello solo con le ossa (`mani/braccia.bin`, 185 KB, scolpito da
+  `node kaoss3d/mani/scolpisci-braccia.mjs <cartella con meshoptimizer> .00115 10500`). `MANO` sono le pose delle dita, `MOSSE`
+  le animazioni (posa dopo posa, col tempo); sopra si sommano respiro, passo, corsa, ritardo dello sguardo, atterraggio, tremito.
+  Sono **le stesse in tutto il sito**: `guanto.js` le mette sulle armi, `mischia.js` sui pugni.
+- **L'immagine**: questa zona ha la sua definizione (`fitta` in `main.js`, mai sotto il 62%), un filtro solo (`ottica`, `casa`) e
+  il disegno delle profondità prima dei colori (`prima` in `stanze/casa.js`).
 - **La vita** è una barra, come negli altri giochi (`DANNO`: quanto fa male ognuno).
 - **L'orrore** (`stanze/orrore.js`): scritte e disegni sui muri, l'aria che diventa rossa, la luce che muore, rumori dietro il
   muro, e un carillon che suona più forte quando il bambino è vicino.
@@ -958,10 +970,9 @@ sul telefono. Cambiano solo i numeri: `confini`, `marcia` (nei corridoi si va pi
 
 ### Le mani sulla pistola (e sul revolver)
 
-Le altre armi hanno le mani di `kaoss3d/guanto.js` (dita costruite attorno al manico). Pistola e revolver ne hanno due
-**scolpite** apposta, presa a due mani coi pollici in avanti: `kaoss3d/mani/scolpisci-mani.mjs` (Node, niente Blender)
-scrive `kaoss3d/mani/pistola.bin` (300 KB), `manoPistola()` le mette. Se si cambia una forma si rilancia lo script e si
-alza `pistola.bin?v=`.
+Le mani sulle armi sono quelle con le ossa di `kaoss3d/stanze/braccia.js`: `kaoss3d/guanto.js` dice solo dove stringono (i segnaposto
+`manoArma` e `manoPistola`), e un paio di braccia solo passa da un'arma all'altra. Quelle di prima, scolpite chiuse, stanno in
+`cestino/mani-vecchie/`.
 
 ### Le armi in tutto il museo, e la patina
 

@@ -18,6 +18,7 @@
    I pugni e il pestone usano quello che usano le armi: S.bersagli(), S.colpisci(), S.ostacoli, S.pavimento.
    ========================================================= */
 import * as THREE from 'three';
+import { creaBraccio, PIATTE, sangueP, forteP } from './stanze/braccia.js?v=1';
 
 export function mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI }) {
   const cam = ctx.camera, st = () => ctx.viaggio.st;
@@ -90,6 +91,11 @@ export function mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI }) {
     return { lato, omero, avamb, gomito, orlo, pieghe, S: V(), E: V(), W: V() };
   }
   const MANI = [mano(-1), mano(1)], BRACCIA = [braccio(-1), braccio(1)];
+  /* le braccia che si vedono sono quelle vere, con le ossa (stanze/braccia.js), le stesse di tutto il sito: queste di prima restano
+     come scheletro, per le pose e i conti, e non si disegnano piu' */
+  for (const h of MANI) h.polso.clear(); for (const B of BRACCIA) [B.omero, B.avamb, B.gomito, B.orlo, ...B.pieghe].forEach(m => mv.remove(m));
+  const VERE = [-1, 1].map(l => { const b = creaBraccio(l, { spalla: V(.25, -.47, .05), polo: V(.55, -1, .20) }); mv.add(b.g); return b; }), wV = V(), qV = new THREE.Quaternion(), dV = new Float32Array(21), eV = new THREE.Euler(), CHIUSE = [[-1.65, 'pugno'], [-1.15, 'manico'], [-.35, 'riposo'], [.30, 'aperta'], [.8, 'aperta']];
+  const quanto = c => { let i = 0; while (i < CHIUSE.length - 2 && c > CHIUSE[i + 1][0]) i++; const [a, A0] = CHIUSE[i], [b, B0] = CHIUSE[i + 1], k = Math.max(0, Math.min(1, (c - a) / (b - a))); for (let j = 0; j < 21; j++) dV[j] = PIATTE[A0][j] + (PIATTE[B0][j] - PIATTE[A0][j]) * k; return dV; };
   const SPALLA = [V(-0.25, -0.37, 0.15), V(0.25, -0.37, 0.15)], POLO = [V(-0.75, -1, 0.3).normalize(), V(0.75, -1, 0.3).normalize()];
   const BA = 0.33, BB = 0.31, ikD = V(), ikP = V(), segD = V();
   function segmento(m, a, b) { segD.subVectors(b, a); const L = segD.length() || 0.001; m.position.copy(a); m.quaternion.setFromUnitVectors(Y1, segD.multiplyScalar(1 / L)); m.scale.set(1, L, 1); }
@@ -137,6 +143,7 @@ export function mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI }) {
     mv.position.set(corpo.x, corpo.y, corpo.z); mv.rotation.set(0, corpo.ry, corpo.rz);
     MANI.forEach((h, i) => {
       h.polso.position.copy(h.p); h.polso.rotation.set(h.r.x, h.r.y, h.r.z);
+      { const L = h.lato; wV.set(h.p.x * L, h.p.y, h.p.z); qV.setFromEuler(eV.set(h.r.x, h.r.y, h.r.z)); if (L < 0) { qV.y *= -1; qV.z *= -1; } VERE[i].daPolso(wV, qV, quanto(h.c)); sangueP.value = sangueM.opacity; forteP.value = 2.8; }
       h.dita.forEach((f, j) => { f.d.rotation.x = h.c * (0.85 + j * 0.05) * (M.stato==="tiene" ? .75+.25*Math.min(1,Math.max(0,M.t*9-j*.18)) : 1); f.j1.rotation.x = h.c * 1.05; f.j2.rotation.x = h.c * 0.75; });
       h.pj.rotation.x = h.c * 0.45; h.pj2.rotation.x = h.c * 0.55;
       { const ch = Math.max(0, Math.min(1, -h.c / 1.6)), L = h.lato, pol = h.pol;   /* il pollice: aperto di lato; nel pugno scende sotto le dita (non resta su a uncino) */

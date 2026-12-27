@@ -20,7 +20,7 @@ import { creaComandi } from './comandi.js?v=6';
 import { createSentinella } from './sentinella.js';
 import { creaSuoni } from './suoni.js?v=4';
 import { creaMix } from './mix.js';
-import { creaMenu } from './menu.js?v=13';
+import { creaMenu } from './menu.js?v=14';
 import { creaCorpo } from './corpo.js?v=4';
 import { patina } from './patina.js?v=1';
 import { creaPacchi, vetriSemplici } from './impacchetta.js?v=1';
@@ -211,8 +211,8 @@ async function build() {
     cosmo: { zona: 'cameretta', file: './cameretta3d.js?v=6', fn: 'buildCameretta', nome: 'la cameretta' },
     codice: { zona: 'hotel', file: './hotel.js?v=12', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js?v=4', fn: 'buildAscensore', nome: 'l\'ascensore' },
-    gioco1: { zona: 'gioco1', file: './gioco1.js?v=16', fn: 'buildGioco1', nome: 'il fanciullo' },
-    gioco2: { zona: 'gioco2', file: './gioco2.js?v=14', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
+    gioco1: { zona: 'gioco1', file: './gioco1.js?v=17', fn: 'buildGioco1', nome: 'il fanciullo' },
+    gioco2: { zona: 'gioco2', file: './gioco2.js?v=15', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=4', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
     fuori: { zona: 'fuori', file: './notte04/notte.js?v=12', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
     metro: { zona: 'metro', file: './metro3d.js?v=8', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
@@ -590,7 +590,7 @@ async function build() {
         vec3 mn=min(min(a,b),min(e,f)),mx=max(max(a,b),max(e,f));vec3 n=clamp(c+(c-(a+b+e+f)*.25)*.55,min(mn,c)*.92,max(mx,c)*1.08);c=max(n,0.);
         float l=dot(c,vec3(.2126,.7152,.0722));c*=1.+.55*exp(-l*9.)*(1.-exp(-l*260.));
         float cal=smoothstep(.02,.55,l);c*=mix(vec3(.88,1.02,1.16),vec3(1.05,1.,.94),cal);c=mix(vec3(l),c,1.10);
-        c*=1.-.34*smoothstep(.10,.52,dot(d,d));
+        c*=.88*(1.-.40*smoothstep(.10,.52,dot(d,d)));
         c+=(fract(sin(dot(gl_FragCoord.xy+fract(t*7.)*61.,vec2(12.9898,78.233)))*43758.5)-.5)*.012*(.05+l);
         gl_FragColor=vec4(max(c,0.),1.);
         #include <tonemapping_fragment>

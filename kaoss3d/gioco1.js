@@ -63,7 +63,7 @@ function telaCanvas(seed, S = 256, vero = false) {
    Lo stuzzicadenti: legno chiaro, la punta sporca, il manico fasciato di filo rosso. */
 const via = g => { g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.renderOrder = 10; } }); return g; };
 function stuzzicadenti() {
-  const g = new THREE.Group(), legno = new THREE.MeshStandardMaterial({ color: 0xc79a5e, roughness: .82 }), filo = materia('stoffa', 0x8a1a18, { scala: 16 }), sporco = new THREE.MeshStandardMaterial({ color: 0x4a0a08, roughness: .35 }), p = (x, y) => new THREE.Vector2(x, y);
+  const g = new THREE.Group(), legno = new THREE.MeshStandardMaterial({ color: 0xa87e48, roughness: .9 }), filo = materia('stoffa', 0x8a1a18, { scala: 16 }), sporco = new THREE.MeshStandardMaterial({ color: 0x4a0a08, roughness: .35 }), p = (x, y) => new THREE.Vector2(x, y);
   g.add(new THREE.Mesh(new THREE.LatheGeometry([p(0, .80), p(.0030, .775), p(.0088, .69), p(.0106, .55), p(.0110, .20), p(.0108, -.10), p(.0092, -.15), p(.0040, -.19), p(0, -.20)].reverse(), 9), legno));
   g.add(new THREE.Mesh(new THREE.LatheGeometry([p(0, .803), p(.0034, .777), p(.0091, .70), p(.0100, .665), p(0, .66)].reverse(), 9), sporco));
   for (const [y, a] of [[.36, .4], [.47, 2.6], [.27, 4.4]]) { const s = new THREE.Mesh(new THREE.ConeGeometry(.0022, .06, 4), legno); s.position.set(Math.cos(a) * .011, y, Math.sin(a) * .011); s.rotation.set(.35 * Math.sin(a), 0, -.35 * Math.cos(a)); g.add(s); }

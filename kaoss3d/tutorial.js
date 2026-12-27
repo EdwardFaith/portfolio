@@ -70,9 +70,10 @@
     ],
     'casa-fanciullo': [
       ['trova l\'uscita', 'in ogni stanza c\'è un buco nel muro, dietro uno straccio: avvicinati e brucia. la fiamma in alto si piega verso l\'uscita, le briciole ci portano', 'in ogni stanza c\'è un buco nel muro, dietro uno straccio: avvicinati e brucia. la fiamma in alto si piega verso l\'uscita, le briciole ci portano', '#rk-filo .ce'],
-      ['quello che hai in mano', '[clic] lo stuzzicadenti · [tasto destro] il rampino: ti porta via, o ti porta qui chi agganci · [G] il gomitolo: chi ci passa resta impigliato', 'PUNGE da vicino · RAMPINO ti porta via, o ti porta qui chi agganci · GOMITOLO: chi ci passa resta impigliato'],
-      ['le provviste', 'in ogni stanza ci sono colpi e cerotti: i colpi sono contati. le armi si trovano · [X] la prendi e la riponi', 'in ogni stanza ci sono colpi e cerotti: i colpi sono contati. le armi si trovano · la tocchi in basso, RIPONI la mette via'],
-      ['chi c\'è', 'mosche, scarafaggi, ratti: ogni stanza sono di più e più grossi. dalla quarta lui ti cerca: se senti il carillon, scappa o nasconditi sotto un mobile', 'mosche, scarafaggi, ratti: ogni stanza sono di più e più grossi. dalla quarta lui ti cerca: se senti il carillon, scappa o nasconditi sotto un mobile']
+      ['quello che hai in mano', '[clic] lo stuzzicadenti · [G] il gomitolo: chi ci passa resta impigliato', 'PUNGE da vicino · GOMITOLO: chi ci passa resta impigliato'],
+      ['il rampino', '[tasto destro] mira a un mobile: quando il puntino si accende sali fin lassù. chi agganci te lo porta qui', 'mira a un mobile: quando il tasto dice SALI, sali fin lassù. chi agganci te lo porta qui'],
+      ['le provviste', 'per terra e sui mobili: cerotti, e stuzzicadenti per la balestrina. la balestrina va trovata · [X] la prendi e la riponi', 'per terra e sui mobili: cerotti, e stuzzicadenti per la balestrina. la balestrina va trovata · la tocchi in basso, RIPONI la mette via'],
+      ['chi c\'è', 'mosche, scarafaggi, ratti: ogni stanza sono di più e più grossi. dalla quarta lui ti cerca: se senti il carillon, scappa o vai sotto un mobile. in alto ti prende', 'mosche, scarafaggi, ratti: ogni stanza sono di più e più grossi. dalla quarta lui ti cerca: se senti il carillon, scappa o vai sotto un mobile. in alto ti prende']
     ]
   };
 
