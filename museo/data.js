@@ -393,7 +393,7 @@
           clips: [
             { yt: "ydTiEnOoZOw", title: "Tele KaOsS !!!!", sub: { it: "visual & ai", en: "visual & ai" } },
             { yt: "d15N1SJYna8", title: "Nadia", sub: { it: "visual & ai", en: "visual & ai" } },
-            { yt: "JVGrP0rJb6I", title: "Il Pagliaccio", sub: { it: "visual & ai", en: "visual & ai" } },
+            { yt: "NGz5EvXMUKc", title: "Il Pagliaccio", sub: { it: "visual & ai", en: "visual & ai" } },
             { yt: "dKZavelqOng", title: "Destino Formicaio", sub: { it: "visual & ai", en: "visual & ai" } },
             { yt: "TzRSjsjwbbY", title: "Satan", sub: { it: "visual & ai", en: "visual & ai" } },
             { yt: "1UVq6lwP8RY", title: "Generazione Madama Morte", sub: { it: "visual & ai", en: "visual & ai" } },

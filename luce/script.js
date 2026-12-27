@@ -150,7 +150,7 @@
     { tipo: "video", url: "../RadioKaoSs/cartella0/audio0.mp4", titolo: "L'Intermezzo" },
     { tipo: "youtube", id: "4pKc-7TpGa4", titolo: "Corto sperimentale" },
     { tipo: "youtube", id: "d15N1SJYna8", titolo: "Nadia · visual" },
-    { tipo: "youtube", id: "JVGrP0rJb6I", titolo: "Il Pagliaccio" },
+    { tipo: "youtube", id: "NGz5EvXMUKc", titolo: "Il Pagliaccio" },
     { tipo: "youtube", id: "dKZavelqOng", titolo: "Destino Formicaio" },
     { tipo: "youtube", id: "wfAFZMxOLRE", titolo: "Madama Morte" },
     { tipo: "youtube", id: "aSD5oB4C2k0", titolo: "Lettera di Dio" },

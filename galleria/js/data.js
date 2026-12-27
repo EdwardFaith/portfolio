@@ -46,7 +46,7 @@
       works: [
         { kind: "video", yt: "ydTiEnOoZOw", title: "Tele KaOsS !!!!", sub: "sigla" },
         { kind: "video", yt: "d15N1SJYna8", title: "Nadia", sub: "visual" },
-        { kind: "video", yt: "JVGrP0rJb6I", title: "Il Pagliaccio", sub: "visual" },
+        { kind: "video", yt: "NGz5EvXMUKc", title: "Il Pagliaccio", sub: "visual" },
         { kind: "video", yt: "dKZavelqOng", title: "Destino Formicaio", sub: "visual" },
         { kind: "video", yt: "TzRSjsjwbbY", title: "Satan", sub: "visual" },
         { kind: "video", yt: "1UVq6lwP8RY", title: "Generazione Madama Morte", sub: "visual" },

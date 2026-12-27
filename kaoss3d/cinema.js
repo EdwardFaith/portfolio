@@ -31,7 +31,7 @@ const X0 = -7, X1 = 7, Z0 = -9, Z1 = 9, H = 7, T = 0.28;
 const VIDEO = [
   { yt: 'ydTiEnOoZOw', title: 'Tele KaOsS !!!!' },
   { yt: 'd15N1SJYna8', title: 'Nadia' },
-  { yt: 'JVGrP0rJb6I', title: 'Il Pagliaccio' },
+  { yt: 'NGz5EvXMUKc', title: 'Il Pagliaccio' },
   { yt: 'dKZavelqOng', title: 'Destino Formicaio' },
   { yt: 'TzRSjsjwbbY', title: 'Satan' },
   { yt: '1UVq6lwP8RY', title: 'Generazione Madama Morte' },
