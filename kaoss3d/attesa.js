@@ -31,7 +31,7 @@
   // le tavole che si addicono a un posto (le altre possono uscire lo stesso, più di rado)
   var ADATTE = {
     fuori: ['9', '6', 'pasaggio', 'simboli', '14'], corrotta: ['impegno', '10', '4', '15', 'whisky'],
-    gioco1: ['5', '3', '13'], gioco2: ['11', '14', 'impegno'], cameretta: ['10', '5', '13'], mostra: ['simboli', '3', '11'],
+    gioco1: ['5', '3', '13'], gioco2: ['11', '14', 'impegno'], gioco3: ['9', 'whisky', '14'], cameretta: ['10', '5', '13'], mostra: ['simboli', '3', '11'],
     cucina: ['5', 'whisky'], corridoio: ['4', '15', 'pasaggio'], live: ['10', '3', '13'], sala: ['10', '11']
   };
   var CONSIGLI = {
@@ -49,8 +49,9 @@
     corridoio: ['ogni porta numerata è una stanza del sito: la II è Radio KaOsS. Le scale LIMINAL scendono alla metro.', 'i manifesti portano nel resto del sito.', 'le sagome nere passano e basta. Se ne colpisci una, sparisce.'],
     sala: ['al bancone c\'è chi trasmette: vai a sentirlo. La porta in fondo torna in piazza.'],
     live: ['tocca il telo verde: si entra in Radio KaOsS live. Il monitor del bancone apre il gioco della radio.', 'la lampadina non si spegne mai del tutto. Non chiederle perché.'],
-    ascensore: ['il bottone 1 è Lucidus, il bottone 2 è il fanciullo.'],
+    ascensore: ['il bottone 1 è Lucidus, il bottone 2 è il fanciullo, il bottone 3 è Punkman 3D.'],
     gioco1: ['in ogni stanza c\'è un\'uscita da trovare. La fiamma si piega da quella parte.', 'non serve ammazzarli tutti. Serve uscire.', 'gli insetti crescono, stanza dopo stanza.', 'se senti il carillon, nasconditi sotto un mobile.', 'i colpi sono contati. Lo stuzzicadenti no.'],
+    gioco3: ['mangia tutti i denti. L\'occhio grande ti dà la mascella: per un po\' mordi tu.', 'ogni labirinto è un posto nuovo: non torna mai uguale.', 'i due portali viola ai lati sono la stessa porta.', 'la cresta dice chi è: il primo ti sta dietro, il secondo ti taglia la strada.'],
     mostra: ['le illustrazioni sono appese anche qui, in un museo dopo il disastro.'],
     tutti: ['Esc apre il menu: lì ci sono i comandi e la qualità.', '1 2 3 cambiano arma, R ricarica, il tasto destro (o C) mira.', 'da vicino le cose si usano: F sul computer, un tocco sul telefono.', 'spazio salta. Shift corre.']
   };

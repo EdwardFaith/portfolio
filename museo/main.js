@@ -425,6 +425,7 @@
       if (mode === "boot") return false;
       if (M.BAR && M.BAR.isOn && M.BAR.isOn()) return false;
       if (M.FOGLIO && M.FOGLIO.isOn && M.FOGLIO.isOn()) return false;
+      if (botola()) return false;
       if (M.FPS && M.FPS.isOn && M.FPS.isOn()) return false;
       if (M.CAMERA && M.CAMERA.isOn && M.CAMERA.isOn()) return false;
       return !!(M.PANEL && M.PANEL.isOpen && M.PANEL.isOpen());
@@ -483,12 +484,17 @@
     return say("panel.watch") || "guarda";
   }
 
+  /* la discesa sotto la botola (botola.js): finche' e' accesa il museo sta fermo */
+  function botola() { return !!(M.BOTOLA && M.BOTOLA.isOn()); }
+
   function step(dt) {
     var i, p;
 
     /* LA PAUSA — Charles o la radio aperti: il tempo del museo non
        passa (il perché sta in `loop`, la regola in museo/sosta.js) */
     if (dt <= 0 || (M.SOSTA && M.SOSTA.fermo && M.SOSTA.fermo())) return;
+
+    if (botola()) { try { M.BOTOLA.update(dt); } catch (e) { note(e, "botola"); } return; }
 
     /* se il Foglio è aperto, il museo resta fermo sotto: chi si muove
        è solo il coniglio di carta */
@@ -812,6 +818,17 @@
     /* il primo FPS disegna sul suo canvas: qui non si dipinge niente */
     if (M.FPS && M.FPS.isOn && M.FPS.isOn()) {
       try { M.FPS.draw(dt); } catch (e) { note(e, "fps"); }
+      return;
+    }
+
+    /* la discesa: si dipinge sulla stessa tela del museo, e passa per lo stesso tubo catodico */
+    if (botola()) {
+      try { M.BOTOLA.draw(pctx, painted.width, painted.height); } catch (e) { note(e, "botola"); }
+      if (!M.GL.ok) { sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.drawImage(painted, 0, 0, stage.width, stage.height); return; }
+      M.GL.bind(scrT); M.GL.clear(0, 0, 0, 0);
+      M.GL.upload(sceneTex, painted);
+      M.FX.merge(mixT, sceneTex, scrT.tex, { time: time, fog: [0, 0, 0], fogAmt: 0, flick: 0, lights: [] });
+      M.FX.composite(mixT.tex, { alone: M.FX.alone(mixT.tex), bloom: 0.45, suolo: 0, lucido: 0, passo: 0, ombra: [0.92, 0.95, 1.0], chiaro: [1.05, 1.0, 0.95], time: time, damage: 0.24, scan: 1, grain: 0.03, vig: 0.3, desat: 0, zoom: 0 });
       return;
     }
 
@@ -1149,8 +1166,8 @@
     /* la botola: si scende, e non si chiede niente a nessuno */
     if (target.hatch) {
       if (M.SOT) {
-        M.SOT.descend(room, M.RABBIT.get ? M.RABBIT.get() : null);
-        hud();
+        keys.left = keys.right = keys.run = keys.jump = false;
+        M.SOT.descend();
       }
       return;
     }
@@ -2421,6 +2438,7 @@
         return;
       }
 
+      if (botola() && M.BOTOLA.key(e, true)) return;
       /* il quadro elettrico della camera del bambino: finché è aperto
          i tasti sono suoi (spazio aggancia la fase, esc esce) */
       if (M.CAMERA && M.CAMERA.isOn && M.CAMERA.isOn()) {
@@ -2473,6 +2491,7 @@
       var tag = (e.target && e.target.tagName) || "";
       if (tag === "INPUT" || tag === "TEXTAREA") return;
       var k = e.key;
+      if (botola() && M.BOTOLA.key(e, false)) return;
       if (M.CAMERA && M.CAMERA.isOn && M.CAMERA.isOn()) { if (M.CAMERA.key(e, false)) return; }
       if (M.FOGLIO && M.FOGLIO.isOn && M.FOGLIO.isOn()) { M.FOGLIO.key(e, false); return; }
       if (M.FPS && M.FPS.isOn && M.FPS.isOn()) { M.FPS.key(e, false); return; }
@@ -2556,6 +2575,7 @@
         muovi: {
           fn: function (x, y, m) {
             /* nel Mondo del Foglio la levetta è sua */
+            if (botola()) { M.BOTOLA.dito(x, y, m); keys.left = keys.right = keys.run = false; return; }
             if (foglioOn()) { if (M.FOGLIO.dito) M.FOGLIO.dito(x, y, m); keys.left = keys.right = keys.run = false; return; }
             keys.left = x < -0.3; keys.right = x > 0.3; keys.run = m > 0.92;
             if (y < -0.62 && saltoOk) { saltoOk = false; keys.jump = true; setTimeout(function () { keys.jump = false; }, 120); }
@@ -2571,6 +2591,7 @@
           /* nel foglio la pillola c'è solo quando davanti c'è qualcosa
              da fare (come nel museo, dove c'è solo con un bersaglio) */
           mostra: function () {
+            if (botola()) return false;
             if (foglioOn()) return M.FOGLIO.puntabile ? M.FOGLIO.puntabile() : true;
             return !!target;
           },
@@ -2762,6 +2783,7 @@
 
   /* un clic sul mondo: o è un'opera, o è una porta */
   function onClick(e) {
+    if (botola()) { M.BOTOLA.tocco(); return; }
     if (dialog) { nextLine(); return; }   // col dialogo aperto, un tocco ovunque va avanti
     if (mode !== "walk") return;
     var dpr = stage.width / Math.max(1, view.w);
@@ -2853,8 +2875,8 @@
     var hhAt = M.SOT ? M.SOT.hatch(room) : null;
     if (hhAt && wx > hhAt.x - hhAt.w / 2 - 16 && wx < hhAt.x + hhAt.w / 2 + 16 &&
       wy > hhAt.y - 46 && wy < hhAt.y + hhAt.h + 40 && dxw(hhAt.x) < 520) {
-      M.SOT.descend(room, M.RABBIT.get ? M.RABBIT.get() : null);
-      hud();
+      keys.left = keys.right = keys.run = keys.jump = false;
+      M.SOT.descend();
       return;
     }
     /* la sala d'armi si tocca con il dito: l'arma sul muro, la porta,

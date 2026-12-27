@@ -7,7 +7,9 @@
   <!-- si arriva da liminal: i caratteri girano ancora, e qui si rimettono insieme nel museo -->
   <script src="liminal/scomponi.js?v=1" data-arrivo="gioco" data-foto="liminal/siti/gioco.webp"></script>
   <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
-  <script src="audio-spento.js?v=1"></script>
+  <script src="audio-spento.js?v=3"></script>
+  <!-- da una pagina all'altra: la musica sfuma e l'occhio si chiude -->
+  <script src="passaggio.js?v=1"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -38,7 +40,7 @@
     
     
     
-    <link rel="stylesheet" href="museo/museo.css?v=18">
+    <link rel="stylesheet" href="museo/museo.css?v=19">
     <!-- il foglio che si apre in fondo a Radio Kaoss -->
     <link rel="stylesheet" href="museo/foglio.css?v=2">
     <!-- il punto di domanda rosso: Charles, in fila con gli altri bottoni -->
@@ -144,7 +146,7 @@
     </div>
 
     <!-- ── il motore: contenuti, lingue, shader, stanze, regia ── -->
-    <script src="museo/lang.js?v=11"></script>
+    <script src="museo/lang.js?v=12"></script>
     <script src="museo/data.js?v=10"></script>
     <script src="museo/panel.js?v=14"></script>
     <script src="museo/quiz.js?v=2"></script>
@@ -166,9 +168,9 @@
     <script src="museo/stato.js?v=6"></script>
 
     <script src="museo/gl.js?v=2"></script>
-    <script src="museo/fx.js?v=3"></script>
+    <script src="museo/fx.js?v=4"></script>
     <!-- i monitor con la faccia di Charles, e i fondali nuovi -->
-    <script src="museo/monitor.js?v=3"></script>
+    <script src="museo/monitor.js?v=5"></script>
     <script src="museo/belle.js?v=2"></script>
     <script src="museo/pozzo.js?v=3"></script>
     <script src="museo/scene.js?v=6"></script>
@@ -178,9 +180,10 @@
     <script src="museo/cosmo.js?v=5"></script>
     <!-- il ministero della carne: la sala d'attesa dietro il portello del razzo -->
     <script src="museo/ministero.js?v=2"></script>
-    <script src="museo/world.js?v=21"></script>
+    <script src="museo/world.js?v=22"></script>
     <!-- la carta da parati del corridoio, il linoleum, i ragni, i cavi -->
     <script src="museo/corridoio.js?v=2"></script>
+    <script src="museo/perturba.js?v=1"></script>
     <!-- la stazione in mezzo al giro: la galleria, il treno, e il
          viaggio in prima persona dentro al vagone -->
     <script src="museo/metro.js?v=6"></script>
@@ -197,7 +200,8 @@
     <script src="museo/foglio.js?v=6"></script>
 
     <!-- ── IL SOTTERRANEO: due piani sotto il corridoio ── -->
-    <script src="museo/sotterraneo.js?v=5"></script>
+    <script src="museo/sotterraneo.js?v=6"></script>
+    <script src="museo/botola.js?v=1"></script>
 
     <!-- ── IL BERE: la botola, il pinguino, e la stanza che non c'è ── -->
     <script src="museo/disco.js?v=3"></script>
@@ -214,7 +218,7 @@
     <script src="museo/sosta.js?v=1"></script>
 
     <script src="comandi-touch.js?v=5"></script>
-    <script src="museo/main.js?v=40"></script>
+    <script src="museo/main.js?v=41"></script>
     <!-- Charles: il punto di domanda. Va per ultimo: si costruisce da
          solo, e legge la sala corrente dal motore quando lo apri -->
     <script src="museo/charles.js?v=24"></script>

@@ -37,7 +37,7 @@
     if (img) return;
     img = new Image();
     img.onload = function () { pronta = true; };
-    img.src = "museo/volti-charles.webp?v=1";
+    img.src = "museo/volti-charles.webp?v=2";
     dis = new Image();
     dis.onload = function () { disPronti = true; };
     dis.src = "museo/disegni.webp?v=1";
@@ -81,7 +81,7 @@
   }
   V.texture = function () {
     if (!pronta || !M.GL || !M.GL.ok) return null;
-    if (!tex) { tex = M.GL.fromCanvas(img); font = M.GL.mip(M.GL.fromCanvas(strisciaCaratteri())); }
+    if (!tex) { tex = M.GL.mip ? M.GL.mip(M.GL.fromCanvas(img)) : M.GL.fromCanvas(img); font = M.GL.mip(M.GL.fromCanvas(strisciaCaratteri())); }
     if (!texDis && disPronti) texDis = M.GL.fromCanvas(dis);
     return { volti: tex, disegni: texDis, font: font, glifi: GLIFI };
   };
@@ -241,7 +241,7 @@
     if (alone) return alone;
     alone = document.createElement("canvas"); alone.width = alone.height = 128;
     var g = alone.getContext("2d"), r = g.createRadialGradient(64, 64, 6, 64, 64, 64);
-    r.addColorStop(0, "rgba(255,150,116,0.55)"); r.addColorStop(0.35, "rgba(214,84,62,0.24)"); r.addColorStop(1, "rgba(120,20,20,0)");
+    r.addColorStop(0, "rgba(255,236,226,0.42)"); r.addColorStop(0.35, "rgba(214,120,108,0.17)"); r.addColorStop(1, "rgba(120,20,20,0)");
     g.fillStyle = r; g.fillRect(0, 0, 128, 128);
     return alone;
   }
@@ -391,7 +391,7 @@
     if (!room.volti || spento()) return L;
     perOgni(room, cam, function (m, off) {
       if (m.w < 160 || acceso(m) < 0.3) return;
-      L.push({ x: m.x + off + m.w / 2, y: m.y + m.h / 2, r: m.w * 1.5, c: "#ff7a56", i: 0.15 * m.on * (m.lid === 2 ? 0.6 : 1), a: m.w });
+      L.push({ x: m.x + off + m.w / 2, y: m.y + m.h / 2, r: m.w * 1.5, c: "#ffd2c4", i: 0.15 * m.on * (m.lid === 2 ? 0.6 : 1), a: m.w });
     });
     L.sort(function (a, b) { return b.a - a.a; });
     return L.slice(0, 3);
@@ -404,7 +404,7 @@
     var L = V.vetri(room, cam, k, t), o = ordina();
     if (!pic) { pic = document.createElement("canvas"); px = pic.getContext("2d", { willReadFrequently: true }); }
     for (var i = 0; i < L.length; i++) {
-      var s = L[i], cols = Math.round(fra(s.w / 7, 18, s.w > 260 ? 72 : 40)), cw = s.w / cols, ch = cw / 0.6, rows = Math.max(6, Math.floor(s.h / ch));
+      var s = L[i], cols = Math.round(fra(s.w / 5, 28, s.w > 260 ? 96 : 60)), cw = s.w / cols, ch = cw / 0.6, rows = Math.max(6, Math.floor(s.h / ch));
       var F = img.width / NX, col = Math.round((s.u * 0.5 + 0.5) * (NX - 1)), rig = Math.round((s.v * 0.5 + 0.5) * (NY - 1)) * NP + s.lid;
       var lw = F / s.zoom, lh = lw * (s.h / s.w); if (lh > F) { lw *= F / lh; lh = F; }
       pic.width = cols; pic.height = rows;
@@ -416,7 +416,8 @@
       for (var r = 0; r < rows; r++) for (var q = 0; q < cols; q++) {
         var a = (r * cols + q) * 4, l = (D[a] * 0.3 + D[a + 1] * 0.59 + D[a + 2] * 0.11) / 255, n = Math.round(Math.max(0, l * 1.2 - 0.12) * (GLIFI - 1));
         if (n <= 0) continue;
-        ctx.fillStyle = "rgb(" + D[a] + "," + D[a + 1] + "," + D[a + 2] + ")";
+        var ros = D[a] - Math.max(D[a + 1], D[a + 2]) > D[a] * 0.36 && D[a] > 26, gri = Math.round(70 + 185 * l);   /* bianco, nero e rosso */
+        ctx.fillStyle = ros ? "rgb(" + Math.max(120, D[a]) + ",24,18)" : "rgb(" + gri + "," + gri + "," + Math.round(gri * 0.96) + ")";
         ctx.fillText(o[Math.min(GLIFI - 1, n)], s.x + q * cw, s.y + r * ch);
       }
     }
