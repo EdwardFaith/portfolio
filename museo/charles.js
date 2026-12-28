@@ -551,8 +551,8 @@
       id: "terza",
       k: ["terza porta", "terza-porta", "sputi", "sparo", "mirare"],
       r: {
-        it: "La terza porta è un gioco in prima persona: si cammina con W A S D, il mouse gira la testa, il click sputa. Se ti perdi, R ricomincia e ESC ti ridà il mouse.",
-        en: "The third door is a first-person game: walk with W A S D, the mouse turns your head, clicking spits. If you get lost, R starts over and ESC gives you the mouse back."
+        it: "La terza porta è un labirinto in prima persona: si cammina con W A S D, il mouse gira la testa. Raccogli i denti, mangia gli occhi grandi negli angoli e poi mordi quelli con la cresta; quello che mastichi lo sputi con il click. ESC ti ridà il mouse, e quando esci torni in soffitta.",
+        en: "The third door is a first-person maze: walk with W A S D, the mouse turns your head. Pick up the teeth, eat the big eyes in the corners and then bite the ones with the mohawk; whatever you chew, you spit with a click. ESC gives you the mouse back, and when you leave you're back in the attic."
       }
     },
     {

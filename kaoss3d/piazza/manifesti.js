@@ -18,7 +18,7 @@ export const MANIFESTI = [
   { id: 'fanciullo', t: 'IL FANCIULLO', s: 'vuoi giocare?', o: '11', fn: c => c.entra('gioco1') },
   { id: 'spedizione', t: 'SPEDIZIONE', s: 'memorie del cosmo · il gioco', o: '6', href: 'cosmo/index.html', x: .45 },
   { id: 'conigli', t: 'ANCHE I CONIGLI', s: 'hanno le ali', o: '12', href: 'subconscio/index.html', y: .1 },
-  { id: 'occhio', t: 'L\'OCCHIO', s: 'porta 03', o: 'simboli', href: 'terza-porta/index.html', x: .72 },
+  { id: 'occhio', t: 'PUNKMAN', s: 'gli occhi con la cresta · porta 03', o: 'simboli', fn: c => c.entra('gioco3'), x: .72 },
   { id: 'spiaggia', t: 'LA SPIAGGIA', s: 'porta 01', o: '13', href: 'spiaggia/index.html', x: .36 },
   { id: 'audio', t: 'MONTATORE.EXE', s: 'suona con le mani', o: 'whisky', href: 'audio/index.html', y: .1 },
   { id: 'metro', t: 'LA METRO', s: 'il treno passa sempre', o: 'pasaggio', fn: c => c.metro && c.metro(null), x: .6 },

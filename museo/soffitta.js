@@ -170,37 +170,29 @@
       title: "Porta 03 — l'Occhio",
       sub: "PORTA 03/03",
       hint: "ENTRA [E]",
-      nav: "terza-porta/index.html",
+      nav: "radio-kaoss.html?stanza=gioco3&da=2d",
       panel: {
         it: {
           head: "PORTA 03 — L'OCCHIO",
-          body: "Dentro non c'è una stanza: c'è uno stomaco, e ci stai in piedi. " +
-            "Le pareti sono carne che pulsa, il pavimento è sangue fermo, e il " +
-            "buio arriva a cinque passi. Nel labirinto camminano quattro uomini " +
-            "con un occhio al posto della testa: sono l'unica cosa che si vede " +
-            "da lontano, e se ti toccano ti prendono. Tu raccogli i denti per " +
-            "terra, uno per uno. Negli angoli ci sono quattro bulbi grandi come " +
-            "teste: quando ne ingoi uno lo schermo si accende di rosso e per " +
-            "venti secondi sei tu il predatore. La bocca si apre: chi sfiora " +
-            "finisce masticato, e ogni occhio inghiottito ti resta in bocca. " +
-            "Puoi sputarlo addosso al primo che passa, e quello torna al centro " +
-            "del labirinto. Poi il rosso si spegne, la bocca si chiude, e torni " +
-            "a essere la preda."
+          body: "Dentro c'è un labirinto di vicoli bagnati, neon e manifesti strappati, " +
+            "e non è mai lo stesso due volte. Ci camminano delle ombre con la " +
+            "cresta accesa e un occhio al posto della testa: se ti toccano ti " +
+            "prendono. Tu raccogli i denti, uno per uno. Negli angoli ci sono " +
+            "quattro occhi grandi: quando ne mangi uno ti cresce la mascella, e " +
+            "per qualche secondo il pranzo sono loro. Quello che mastichi puoi " +
+            "sputarlo addosso agli altri. Finito un labirinto, dietro ce n'è un " +
+            "altro. Quando esci torni qui, davanti alla porta."
         },
         en: {
           head: "DOOR 03 — THE EYE",
-          body: "Behind it there is no room: there is a stomach, and you are " +
-            "standing inside it. The walls are flesh that pulses, the floor is " +
-            "still blood, and darkness closes in after five steps. Four men " +
-            "walk the maze with an eye where their head should be: they are the " +
-            "only thing visible from a distance, and if they touch you they " +
-            "take you. You pick the teeth off the floor, one at a time. In the " +
-            "corners sit four bulbs as big as heads: swallow one and the screen " +
-            "floods red and for twenty seconds you are the predator. Your mouth " +
-            "opens: whatever you graze is chewed, and every eye you swallow " +
-            "stays in your mouth. You can spit it at the next one that comes, " +
-            "and that one goes back to the middle of the maze. Then the red " +
-            "fades, the mouth closes, and you are the prey again."
+          body: "Behind it there is a maze of wet alleys, neon and torn posters, never " +
+            "the same twice. Shadows walk it, with a glowing mohawk and an eye " +
+            "where the head should be: if they touch you, they take you. You " +
+            "pick up the teeth, one by one. In the corners there are four big " +
+            "eyes: eat one and you grow a jaw, and for a few seconds they are " +
+            "lunch. Whatever you chew you can spit at the others. When a maze is " +
+            "over there is another one behind it. When you leave you come back " +
+            "here, in front of the door."
         }
       }
     }

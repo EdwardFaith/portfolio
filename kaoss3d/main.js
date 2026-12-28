@@ -202,7 +202,10 @@ async function build() {
       else viaggio.go(e,()=>say('la piazza'));
     }catch(err){console.error(err);window.Attesa?.chiudi();avviso('Riprova ad aprire la piazza')}
   }
-  if(COTTURA||direttaIniziale!=='fuori'){
+  /* Punkman aperto dal sito 2D (la terza porta della soffitta: ?stanza=gioco3&da=2d): la piazza non serve, non si carica. E uscendo si torna di la' */
+  const soloPunk = !COTTURA && direttaIniziale === 'gioco3';
+  if (soloPunk && /[?&]da=2d\b/.test(location.search)) { ctx.da2d = true; ctx.tornaAl2d = () => { const u = 'museo.html?stanza=soffitta&x=2080'; if (window.Passaggio && window.Passaggio.vai) window.Passaggio.vai(u); else location.href = u; }; }
+  if(COTTURA||direttaIniziale!=='fuori'&&!soloPunk){
     status('la piazza…');await tick();await preparaAtrio();
   }else import('./notte04/notte.js?v=12').catch(()=>{});
   const MODULI = {
@@ -213,7 +216,7 @@ async function build() {
     lift: { zona: 'ascensore', file: './ascensore.js?v=5', fn: 'buildAscensore', nome: 'l\'ascensore' },
     gioco1: { zona: 'gioco1', file: './gioco1.js?v=19', fn: 'buildGioco1', nome: 'il fanciullo' },
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=15', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
-    gioco3: { zona: 'gioco3', file: './gioco3.js?v=1', fn: 'buildGioco3', nome: 'punkman 3d' },   // il bottone 3: il labirinto di denti, un posto nuovo a ogni livello
+    gioco3: { zona: 'gioco3', file: './gioco3.js?v=2', fn: 'buildGioco3', nome: 'punkman 3d' },   // il bottone 3: il labirinto di denti, un posto nuovo a ogni livello
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=4', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
     fuori: { zona: 'fuori', file: './notte04/notte.js?v=12', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
     metro: { zona: 'metro', file: './metro3d.js?v=8', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
@@ -668,7 +671,7 @@ async function build() {
      «indietro» non ti rimanda all'inizio del sito: ti riporta nella stanza di prima, davanti alla
      porta da cui eri uscito. E l'indirizzo dice dove sei (?stanza=...), cosi' ricaricando resti li'. */
   const campioni = []; let campT = 0, daStoria = false, tStoria = 0;
-  const urlDi = z => { const u = new URL(location.href); u.searchParams.delete('cam'); if (z === 'corridoio') u.searchParams.delete('stanza'); else u.searchParams.set('stanza', z); return u.pathname + u.search + u.hash; };
+  const urlDi = z => { const u = new URL(location.href); u.searchParams.delete('cam'); if (!ctx.da2d) u.searchParams.delete('da'); if (z === 'corridoio') u.searchParams.delete('stanza'); else u.searchParams.set('stanza', z); return u.pathname + u.search + u.hash; };
   const moduloDi = z => Object.keys(MODULI).find(k => MODULI[k].zona === z);
   const segnaPassaggio = (prima, z) => {
     if (COTTURA) return;
@@ -791,8 +794,8 @@ async function build() {
     campT -= dt; if (campT <= 0 && zonaOra) { campT = 0.5; campioni.push({ z: zonaOra, pos: camera.position.toArray(), yaw: viaggio.st.yaw }); if (campioni.length > 8) campioni.shift(); }
     if (daApplicare) { daApplicare = false; applicaLivello(); }   // prima di disegnare: cambiare misura svuota la tela, e dopo si vedrebbe un lampo nero
     if (z !== zonaOra) {
-      const prima = zonaOra; zonaOra = z; entratoA = performance.now();
-      ottica.enabled=z==='fuori'||z==='corridoio'||z==='gioco2'||z==='gioco1';   // le zone con un filtro solo
+      const prima = zonaOra; zonaOra = z; entratoA = performance.now(); if (prima === 'gioco3') ctx.da2d = false;   // se dal menu si va altrove nel 3D, da li' in poi si e' nel 3D
+      ottica.enabled=z==='fuori'||z==='corridoio'||z==='gioco2'||z==='gioco1'||z==='gioco3';   // le zone con un filtro solo
       ottica.uniforms.casa.value = z === 'gioco1' ? 1 : 0;
       film.enabled=vhs.enabled=uscitaVideo.enabled=!ottica.enabled; segnaPassaggio(prima, z);
       if (['gioco1','gioco2','gioco3','ascensore'].includes(z)) document.body.dataset.rkGioco=z;
