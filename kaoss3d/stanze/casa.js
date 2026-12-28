@@ -45,7 +45,55 @@ const MATERIE = {
 };
 let MO = null;   // il disegno della carta da parati: conigli, occhi, spirali
 const motivo = () => MO ||= (() => { const t = tela(512, 512, (f, n) => { f.fillStyle = '#7a7a7a'; f.fillRect(0, 0, n, n); f.lineCap = 'round'; const C = (x, y, s, chiaro) => { f.save(); f.translate(x, y); f.scale(s, s); f.strokeStyle = f.fillStyle = chiaro ? '#c4c4c4' : '#454545'; f.lineWidth = 5; f.beginPath(); f.ellipse(0, 18, 26, 30, 0, 0, 7); f.fill(); f.beginPath(); f.ellipse(-12, -34, 8, 32, -.14, 0, 7); f.ellipse(14, -32, 8, 30, .35, 0, 7); f.fill(); f.fillStyle = '#7a7a7a'; f.beginPath(); f.arc(-10, 12, 5, 0, 7); f.arc(11, 12, 5, 0, 7); f.fill(); f.beginPath(); f.moveTo(-8, 32); f.lineTo(0, 27); f.lineTo(8, 32); f.strokeStyle = '#7a7a7a'; f.stroke(); f.restore(); }, O = (x, y) => { f.strokeStyle = '#b2b2b2'; f.lineWidth = 5; f.beginPath(); f.moveTo(x - 44, y); f.quadraticCurveTo(x, y - 40, x + 44, y); f.quadraticCurveTo(x, y + 40, x - 44, y); f.stroke(); f.beginPath(); f.arc(x, y, 14, 0, 7); f.stroke(); f.fillStyle = '#3c3c3c'; f.beginPath(); f.arc(x, y, 7, 0, 7); f.fill(); for (let i = -2; i < 3; i++) { f.beginPath(); f.moveTo(x + i * 14, y - 27 + abs(i) * 5); f.lineTo(x + i * 19, y - 42 + abs(i) * 5); f.stroke(); } }; C(128, 128, 1.15, 1); C(384, 384, 1.15, 0); O(384, 128); O(128, 384); f.strokeStyle = '#5c5c5c'; f.lineWidth = 4; for (const [x, y] of [[256, 256], [0, 0], [512, 0], [0, 512], [512, 512]]) { f.beginPath(); for (let a = 0; a < 15; a += .2) f.lineTo(x + cos(a) * a * 2.6, y + sin(a) * a * 2.6); f.stroke(); } for (let i = 0; i < 9000; i++) { f.fillStyle = Math.random() < .5 ? '#0001' : '#fff1'; f.fillRect(Math.random() * n, Math.random() * n, 2, 2); } }); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; t.colorSpace = T.NoColorSpace; return t; })();
+/* =========================================================
+   LE MATERIE COTTE — la versione leggera, quella di sempre. Il conto della
+   materia (legno, carta, ruggine…) non si rifa' a ogni pixel e a ogni
+   fotogramma: si fa UNA volta, quando si entra, e resta in un'immagine
+   piccola. Poi tutto si disegna con lo stesso programma solo (prima erano
+   uno per materia: la scheda video si fermava a prepararli, uno per uno).
+   In «qualita' alta» (menu) si torna al conto vero, punto per punto.
+     [lato in larghezza, in altezza, pixel, come si legge]
+   come: 0 il lato che guarda · 1 per terra (x, z) · 2 lungo z
+   ========================================================= */
+export const cottura = { alta: false, piccola: false };   // li mette gioco1.js prima di costruire
+const FORMATO = { assi: [12.4, 26, 1024, 1], piastrelle: [0, 0, 1024, 0], parete: [16, 16, 1024, 0], soffitto: [16, 16, 512, 1], mattoni: [2, 1.992, 1024, 0], trave: [6, 12, 256, 2] }, LUCIDO = { metallo: .55, ceramica: .30, latta: .30, plastica: .20, vernice: .10, matita: .14, assi: .10, piastrelle: .16 };
+const CODA = [], FORNO = new Map(), PROVV = new Map(); let forno = null;
+const provvisoria = c => { if (!PROVV.has(c)) { const k = new T.Color(c).convertLinearToSRGB(), t = new T.DataTexture(new Uint8Array([k.r * 130, k.g * 130, k.b * 130, 255]), 1, 1); t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; PROVV.set(c, t); } return PROVV.get(c); };
+/* si cuociono tutte quelle in coda: gioco1.js lo chiama prima di disegnare (e a ogni stanza nuova: se la coda e' vuota non fa niente) */
+export function cuoci(R) {
+  if (!R || !CODA.length) return 0; const n = CODA.length; forno ||= { s: new T.Scene(), c: new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), q: new T.Mesh(new T.PlaneGeometry(2, 2)), M: new Map() }; if (!forno.s.children.length) { forno.q.frustumCulled = false; forno.s.add(forno.q); }
+  const prima = R.getRenderTarget(), tm = R.toneMapping, om = R.shadowMap.needsUpdate; R.toneMapping = T.NoToneMapping;
+  for (const o of CODA.splice(0)) {
+    const lato = cottura.piccola ? Math.max(128, o.px / 2) : o.px, rt = new T.WebGLRenderTarget(lato, lato, { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, wrapS: o.ripete ? T.RepeatWrapping : T.MirroredRepeatWrapping, wrapT: o.ripete ? T.RepeatWrapping : T.MirroredRepeatWrapping, colorSpace: T.SRGBColorSpace, anisotropy: 4 });
+    let m = forno.M.get(o.corpo); if (!m) { forno.M.set(o.corpo, m = new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { uR: { value: rumore() }, uMo: { value: null }, uC: { value: null }, uC2: { value: null }, uV: { value: null }, uSp: { value: V2() }, uOf: { value: 0 }, uRi: { value: 0 } }, vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 vU;uniform sampler2D uR,uMo;uniform vec3 uC,uC2;uniform vec2 uV,uSp;uniform float uOf,uRi;vec3 c;float r,me,h;vec3 tX,tY,tW;vec4 tri(vec3 p,float s){return texture2D(uR,p.xy*s);}${o.testa}
+      void main(){vec2 qF=vU*uSp+uOf;vec3 ${o.come ? "p=vec3(qF.x,0.,qF.y),n=vec3(0.,1.,0.)" : "p=vec3(qF,0.),n=vec3(0.,0.,1.)"};float vic=1.,px=0.;me=0.;h=0.;r=.7;${o.corpo}
+      c*=1.-.62*me;c*=clamp(1.+(dFdy(h)-dFdx(h)*.8)*uRi,.42,1.75);gl_FragColor=vec4(max(c,0.),1.);}` })); }
+    const u = m.uniforms; u.uMo.value = o.motivo ? o.motivo() : motivo(); u.uC.value = new T.Color(o.colore); u.uC2.value = new T.Color(o.b); u.uV.value = V2(...o.v); u.uSp.value.set(...o.sp); u.uOf.value = o.of; u.uRi.value = o.rilievo; forno.q.material = m; R.setRenderTarget(rt); R.render(forno.s, forno.c); o.uTx.value = rt.texture;
+  }
+  R.setRenderTarget(prima); R.toneMapping = tm; R.shadowMap.needsUpdate = om; return n;
+}
+/* una materia cotta. corpo: il conto (scrive c, h, me) · sp: quanto muro sta nell'immagine */
+export function cotto({ corpo, colore, b = 0x222222, v = [0, 1], sp, px, come = 0, of = 0, rilievo = 1.1, ripete = false, scala = 1, polvere = 0, lucido = 0, lato = T.FrontSide, motivo: mo = null, testa = '', grana = 1 }) {
+  const k = [corpo.length, corpo.slice(0, 60), colore, b, v, sp, px, come, ripete, rilievo].join(); let e = FORNO.get(k); if (!e) { FORNO.set(k, e = { uTx: { value: provvisoria(colore) } }); CODA.push({ corpo, colore, b, v, sp, px, come, of, rilievo, ripete, motivo: mo, testa, uTx: e.uTx }); }
+  const m = new T.MeshLambertMaterial({ side: lato }), uP = { value: new T.Vector4(1 / sp[0], 1 / sp[1], polvere, lucido) }, uG = { value: V2(come === 2 ? 1 : 0, grana) }, uS = { value: scala };
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, { uTx: e.uTx, uR: { value: rumore() }, uP, uG, uS });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uS;varying vec3 vO,vOn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position*uS;vOn=normal;\n#ifdef USE_INSTANCING\nvO=(instanceMatrix*vec4(position,1.)).xyz;vOn=mat3(instanceMatrix)*normal;\n#endif');
+    s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>
+      uniform sampler2D uTx,uR;uniform vec4 uP;uniform vec2 uG;varying vec3 vO,vOn;vec3 c;
+      void materia(){vec3 a=abs(vOn),dx=dFdx(vO),dy=dFdy(vO);vec2 q,qx,qy;
+        if(uG.x>.5){bool l=a.x>.6;q=vec2(l?vO.y:vO.x,vO.z);qx=vec2(l?dx.y:dx.x,dx.z);qy=vec2(l?dy.y:dy.x,dy.z);}
+        else if(a.y>.7){q=vO.xz;qx=dx.xz;qy=dy.xz;}else if(a.x>a.z){q=vO.zy;qx=dx.zy;qy=dy.zy;}else{q=vO.xy;qx=dx.xy;qy=dy.xy;}
+        c=textureGrad(uTx,q*uP.xy,qx*uP.xy,qy*uP.xy).rgb;c*=1.+(textureGrad(uR,q*.83,qx*.83,qy*.83).g-.5)*.55*uG.y;
+        if(uP.z>.5){c=mix(c,vec3(.25,.23,.20),smoothstep(.55,.95,vOn.y)*.16);c*=.60+.40*smoothstep(0.,1.1,vO.y);}}`)
+      .replace('#include <color_fragment>', 'materia();diffuseColor.rgb=c;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{vec3 V_=normalize(vViewPosition);float su=dot(reflect(-V_,normal),normalize((viewMatrix*vec4(-.25,1.,.15,0.)).xyz));totalEmissiveRadiance+=(c*.8+.035)*uP.w*(pow(max(0.,su),9.)+.25*pow(1.-max(0.,dot(normal,V_)),3.));}`);
+  }; m.customProgramCacheKey = () => 'cotto'; return m;
+}
 export function materia(tipo, colore, { b = 0x222222, v = [0, 1], lato = T.FrontSide, glow = 0, scala = 0 } = {}) {
+  if (!cottura.alta && !glow) {
+    const F = FORMATO[tipo] || [8, 8, 256, 0], pia = tipo === 'piastrelle', n = pia ? Math.max(2, Math.round(12 / v[0] / 2) * 2) : 0, lz = tipo === 'matita' && v[0] > .5, grande = !!FORMATO[tipo];
+    return cotto({ corpo: MATERIE[tipo], colore, b, v, sp: pia ? [v[0] * n, v[0] * n] : [F[0], F[1]], px: scala >= 20 ? Math.min(F[2], 256) : F[2], come: lz ? 2 : F[3], of: grande ? 0 : 3, rilievo: pia ? .9 : 1.1, ripete: pia, scala: scala || 1, polvere: scala || grande ? 0 : 1, lucido: LUCIDO[tipo] || 0, lato, grana: scala >= 20 ? .4 : 1 });
+  }
   const m = new T.MeshStandardMaterial({ side: lato }); if (glow) { m.emissive.setHex(colore); m.emissiveIntensity = glow; }
   m.onBeforeCompile = s => { Object.assign(s.uniforms, { uR: { value: rumore() }, uC: { value: new T.Color(colore) }, uC2: { value: new T.Color(b) }, uV: { value: V2(...v) }, uMo: { value: motivo() }, uS: { value: scala || 1 } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uS;varying vec3 vO,vOn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position*uS;vOn=normal;\n#ifdef USE_INSTANCING\nvO=(instanceMatrix*vec4(position,1.)).xyz;vOn=mat3(instanceMatrix)*normal;\n#endif');
@@ -210,7 +258,7 @@ export function creaCasa(hi) {
       P.forEach((L, mat) => { const m = new T.Mesh(mergeGeometries(L, false), mat); m.castShadow = mat !== SOF && mat !== PAV[tipo] && !Object.values(MURI).includes(mat) && !mat.transparent; m.receiveShadow = true; L.forEach(x => x.dispose()); g.add(m); m.geometry.computeBoundingSphere(); if (!mat.transparent && !mat.isShaderMaterial) solidi.push(m.geometry.attributes.position.array); }); P.clear();
       /* PRIMA LE PROFONDITA': tutta la stanza in un disegno solo, senza colore. Poi ogni materia colora soltanto i punti che si vedono
          davvero: qui le materie si fanno coi conti (legno, stoffa, ruggine) e costano, e dietro un mobile ce n'e' sempre un altro */
-      { const n0 = solidi.reduce((a, q) => a + q.length, 0), a = new Float32Array(n0); let o = 0; for (const q of solidi) { a.set(q, o); o += q.length; } const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.BufferAttribute(a, 3)); const m = new T.Mesh(ge, prima); m.renderOrder = -9; m.frustumCulled = false; m.raycast = () => { }; m.userData.finto = m.userData.intoccabile = true; g.add(m); }
+      if (cottura.alta) { const n0 = solidi.reduce((a, q) => a + q.length, 0), a = new Float32Array(n0); let o = 0; for (const q of solidi) { a.set(q, o); o += q.length; } const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.BufferAttribute(a, 3)); const m = new T.Mesh(ge, prima); m.renderOrder = -9; m.frustumCulled = false; m.raycast = () => { }; m.userData.finto = m.userData.intoccabile = true; g.add(m); }
       const n = hi ? 420 : 150, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = (r() - .5) * W; a[i * 3 + 1] = r() * 9; a[i * 3 + 2] = (r() - .5) * D; } const dg = new T.BufferGeometry(); dg.setAttribute('position', new T.BufferAttribute(a, 3)); const du = new T.Points(dg, dustM); du.raycast = () => { }; g.add(du); anim.push(t => { du.position.set(sin(t * .11) * .7, sin(t * .17) * .5, cos(t * .13) * .7); });
     }
     let aperta = 0, vuole = 0;

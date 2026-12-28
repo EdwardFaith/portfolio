@@ -32,10 +32,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, torn } from '../stanza/tex.js';
 import { sblocca } from './arsenale.js?v=1';
 import { effetti } from './guerra.js';
-import { creaCasa, materia } from './stanze/casa.js?v=3';
+import { creaCasa, materia, cuoci, cottura } from './stanze/casa.js?v=4';
 import { creaCorpi } from './stanze/corpi.js?v=4';
 import { creaAbitanti } from './stanze/abitanti.js?v=4';
-import { creaPelle, balestrina, NOMI_CASA } from './stanze/armi-casa.js?v=3';
+import { creaPelle, balestrina, NOMI_CASA } from './stanze/armi-casa.js?v=4';
 import { creaMani } from './stanze/braccia.js?v=3';
 import { creaQuote } from './stanze/quote.js?v=1';
 import { creaFrasi } from './stanze/frasi.js?v=4';
@@ -96,7 +96,8 @@ function amoG(k) { const L = []; for (const a of [0, 2.094, 4.189]) { const c = 
 
 export async function buildGioco1(scene, ctx) {
   const { quality, view, say } = ctx;
-  const hi = !!quality.fanciulloAlta;
+  const hi = !!quality.fanciulloAlta; cottura.alta = hi; cottura.piccola = !quality.high;   // le materie si cuociono in immagini una volta sola (stanze/casa.js); in qualita' alta si calcolano a ogni pixel
+  const inforna = () => { if (ctx.renderer) cuoci(ctx.renderer); };
   const g = new THREE.Group(); g.position.y = Y; scene.add(g);
   const interact = [], nodes = [];
   const at = (x, y, z) => [x, Y + y, z];
@@ -439,13 +440,14 @@ export async function buildGioco1(scene, ctx) {
     if (pronta || inCasa || !dialogo) return;
     if (!C3.g) { animali().then(ok => { if(ok && dialogo) prepara(); }); return; }
     pronta = costruisci('camera', 1); const s0 = [casa.visible, landa.visible, stanza && stanza.C.g.visible]; casa.add(pronta.C.g); casa.visible = true; landa.visible = false; pronta.C.anima(0, .016, { x: 0, y: 1.6, z: 14 }); if (stanza) stanza.C.g.visible = false;
-    for (const p of C3.tutti) p.m.visible = true; try { ctx.renderer && ctx.renderer.compileAsync && ctx.renderer.compileAsync(scene, ctx.camera).catch(() => { }); } catch (e) { } for (const p of C3.tutti) p.m.visible = p.m.count > 0; casa.visible = s0[0]; landa.visible = s0[1];
+    for (const p of C3.tutti) p.m.visible = true; inforna(); ctx.precompila && ctx.precompila(casa);   // solo la casa: prima si preparava tutto il museo, e lui restava muto per secondi
+    for (const p of C3.tutti) p.m.visible = p.m.count > 0; casa.visible = s0[0]; landa.visible = s0[1];
   }
   const allUscita = () => Math.hypot(camL.x - CX - percorso.uscita.x, camL.z - percorso.uscita.z);
   function togliUscite() { [uscitaIt, uscitaB].forEach(it => { const i = ctx.interact.indexOf(it); if (i >= 0) ctx.interact.splice(i, 1); }); uscitaIt = uscitaB = null; }
   function nuovaStanza() {
     togliScatole(); togliUscite(); pulisciTele(); libera(); EF.pulisci(); livello++; const tipo = prossima(); if (stanza && stanza !== pronta) butta(stanza);
-    if (pronta && pronta.tipo === tipo && pronta.n === livello) stanza = pronta; else { butta(pronta); stanza = costruisci(tipo, livello); casa.add(stanza.C.g); } pronta = null; stanza.C.g.visible = true; percorso = stanza.percorso; aperta = false; arm.gom = arm.ramp = null; presa = null; invulne = 1.5; spinta.x = spinta.z = 0;
+    if (pronta && pronta.tipo === tipo && pronta.n === livello) stanza = pronta; else { butta(pronta); stanza = costruisci(tipo, livello); casa.add(stanza.C.g); } pronta = null; inforna(); stanza.C.g.visible = true; percorso = stanza.percorso; aperta = false; arm.gom = arm.ramp = null; presa = null; invulne = 1.5; spinta.x = spinta.z = 0;
     colliderCasa = stanza.C.collisioni.map(c => ({ x: c.x + CX, z: c.z, w: c.w, d: c.d })); casa.updateMatrixWorld(true); QT.leggi(stanza.C.g); quota = vy = tonfoV = tonfoP = 0; aria = false; occhi = 1.6; arm.lancio = false; salibile = false; O.comincia(livello, percorso, stanza.C.g, [...stanza.C.tane, ...percorso.finte.map(b => [b.ax, b.az])], 0, hd - 2.5); OR.vesti(stanza.C, livello); nebbiaCasa(true);
     /* LE PROVVISTE: in ogni stanza. Una scatola di stuzzicadenti e' sempre sulla strada, il resto nei vicoli ciechi e IN ALTO,
        sui mobili: ci si arriva solo col rampino. La balestrina sta su un mobile della prima stanza; chi non la prende la ritrova per terra */
@@ -590,5 +592,5 @@ export async function buildGioco1(scene, ctx) {
       }
     }
   };
-  window.__stanze.obj = obj; return obj;
+  inforna(); window.__stanze.obj = obj; return obj;
 }

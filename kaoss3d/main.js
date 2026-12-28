@@ -741,18 +741,21 @@ async function build() {
      i pezzi nascosti in attesa) passa una volta dalla scheda video con le luci di quella stanza
      (renderer.compile prende tutti i materiali, anche dei pezzi nascosti): cosi' il primo sparo,
      la prima presa, il primo sangue non fanno scattare il gioco */
-  function precompila() {
+  function precompila(solo) {
     // la scena si disegna dentro il composer (non sullo schermo): gli shader vanno preparati per quel bersaglio,
     // se no tono e colori sono diversi e la scheda video li rifarebbe comunque al primo uso
     const prima = renderer.getRenderTarget();
     try {
       renderer.setRenderTarget(composer.renderTarget1);
-      const gruppo = STANZE[zona()]?.obj?.group || scene;
-      if (renderer.compileAsync) renderer.compileAsync(gruppo, camera, scene).catch(() => { }); else renderer.compile(gruppo, camera, scene);
+      const gruppo = solo || STANZE[zona()]?.obj?.group || scene;
+      /* compile() conta le luci di scene e poi, di nuovo, quelle del gruppo: stando gia' dentro scene erano il doppio, e gli shader
+         uscivano tutti sbagliati (preparati per niente, e rifatti al primo fotogramma: ogni stanza si fermava). Cosi' le conta una volta sola */
+      const G = gruppo === scene ? scene : { traverse: f => gruppo.traverse(f), traverseVisible() { } };
+      if (renderer.compileAsync) renderer.compileAsync(G, camera, scene).catch(() => { }); else renderer.compile(G, camera, scene);
     } catch (e) { }
     renderer.setRenderTarget(prima);
   }
-  ctx.precompila = () => { if (!COTTURA) precompila(); };   // le stanze che finiscono di costruirsi dopo (fuori.js, a pezzi) lo richiamano
+  ctx.precompila = g => { if (!COTTURA) precompila(g); };   // le stanze che finiscono di costruirsi dopo (fuori.js, a pezzi) lo richiamano
   /* IL MONDO FUORI SUL TELEFONO: e' grande, e le stanze gia' viste (la sala, il corridoio, l'hotel...)
      tenevano le loro immagini nella memoria della scheda video anche quando sei fuori: sul telefono e' quella che
      finisce, e il sito crasha. Entrando fuori si liberano (le immagini restano: se torni, si ricaricano da sole) */

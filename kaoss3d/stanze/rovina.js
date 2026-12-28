@@ -15,7 +15,7 @@ import { piccolo, ombraDi } from './fanciullo.js?v=1';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng } from '../../stanza/tex.js';
-import { materia } from './casa.js?v=3';
+import { materia, cotto, cottura } from './casa.js?v=4';
 
 export const RX = 5, RZ = 5.5, RH = 3.9, BX = -.22, BZ = -2.10;   // la stanza: x ±5, z ±5,5; lui
 const { sin, cos, abs, min, max, PI, hypot } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), V2 = (x, y) => new T.Vector2(x, y);
@@ -53,6 +53,11 @@ float fb(vec2 p){return n1(p)*.52+n1(p*2.1+7.)*.27+n1(p*4.3+3.)*.14+n1(p*8.7)*.0
 /* il colore dell'aria attorno al sole: rosso acceso, poi rosso bruciato, poi nero. Lo usano cielo e mare */
 const ARIA = `uniform vec3 uL;vec3 aria(vec3 d){float a=max(0.,dot(d,uL)),y=max(0.,d.y);vec3 c=mix(vec3(.058,.014,.012),vec3(.008,.006,.008),smoothstep(0.,.42,y));c+=vec3(.27,.012,.010)*pow(a,7.)*(1.-.55*smoothstep(.0,.55,y))+vec3(.42,.016,.010)*pow(a,60.);c+=vec3(.10,.012,.010)*exp(-y*16.)*(1.-a*.6);return c;}`;
 
+const PARATI = `vec2 q=abs(vOn.x)>.5?vO.zy:vO.xy;float a=fb(q*.9+3.),b=fb(q*2.7+11.),g=n1(q*70.)*.6+n1(q*190.)*.4;float st=a*.72+b*.42+.05*g,nu=smoothstep(.700,.716,st),or=smoothstep(.672,.700,st)*(1.-nu);float mo=texture2D(uMo,q*vec2(.62,.62)).r;
+      vec3 pa=vec3(.150,.165,.155)*mix(1.,mo*2.,.85)*(.80+.35*b)*(.9+.2*g);float um=smoothstep(.42,.75,fb(vec2(q.x*1.6,q.y*.28)+7.));pa=mix(pa,pa*vec3(.50,.36,.22),um*.85);vec3 mu=vec3(.115,.098,.085)*(.6+.7*g);vec3 c=mix(pa,mu,nu)+or*vec3(.10,.085,.065);h=-nu*.0030+or*.0014+g*mix(.0002,.0008,nu);
+      // la boiserie: doghe strette, la cornice, il battiscopa
+      if(q.y<.98){float d=fract(q.x/.105),fu=smoothstep(.06,.0,min(d,1.-d));float k=h1(vec2(floor(q.x/.105),3.));float ve=n1(vec2(q.x*90.+k*40.,q.y*4.))*.6+n1(vec2(q.x*240.,q.y*9.))*.4;float sc=smoothstep(.56,.66,fb(q*vec2(5.,2.2)+20.)+.16*(ve-.5));c=mix(vec3(.105,.098,.088)*(.75+.4*k),vec3(.050,.030,.020)*(.5+ve),sc);c*=1.-.75*fu;float co=smoothstep(.915,.925,q.y);c=mix(c,vec3(.085,.075,.065)*(.7+.5*ve),co);c*=1.-.65*smoothstep(.012,.0,abs(q.y-.915))-.4*smoothstep(.008,.0,abs(q.y-.955));h=-fu*.006+co*.008-sc*.0015+ve*.001;}
+      `;
 /* la carta da parati: righe larghe e una fila di coniglietti scoloriti, chiazze d'umido, strappi dove si vede l'intonaco; sotto, la boiserie */
 function parati() {
   const c = document.createElement('canvas'); c.width = c.height = 512; const f = c.getContext('2d'); f.fillStyle = '#808080'; f.fillRect(0, 0, 512, 512);
@@ -60,12 +65,12 @@ function parati() {
   f.lineCap = 'round'; const ramo = (x, y, s) => { f.save(); f.translate(x, y); f.scale(s, 1); f.strokeStyle = f.fillStyle = '#b4b4b4'; f.lineWidth = 2; f.beginPath(); f.moveTo(0, 60); f.bezierCurveTo(14, 30, -14, 0, 0, -44); f.stroke(); for (let i = 0; i < 6; i++) { const y = 44 - i * 15, k = i % 2 ? 1 : -1; f.save(); f.translate(3 * sin(i), y); f.rotate(k * .9); f.beginPath(); f.ellipse(0, -9, 3.6, 9, 0, 0, 7); f.fill(); f.restore(); } f.beginPath(); f.arc(0, -48, 5, 0, 7); f.fill(); f.restore(); };
   const lepre = (x, y, s) => { f.save(); f.translate(x, y); f.scale(s, 1); f.fillStyle = '#3e3e3e'; for (const [a, b, r, q, g] of [[0, 14, 17, 13, 0], [13, -2, 9, 8, .2], [9, -20, 3.2, 14, -.12], [15, -19, 3.2, 13, .22], [-17, 16, 4.5, 4.5, 0], [6, 26, 12, 4, 0]]) { f.beginPath(); f.ellipse(a, b, r, q, g, 0, 7); f.fill(); } f.restore(); };
   for (let i = 0; i < 4; i++) for (let j = -1; j < 3; j++) { ramo(i * 128 + 96, j * 256 + 128 + (i % 2) * 128, i % 2 ? 1 : -1); lepre(i * 128 + 32, j * 256 + 60 + (i % 2) * 128, i % 2 ? 1 : -1); }
-  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; const m = new T.MeshStandardMaterial({ roughness: .92 });
+  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4;
+  if (!cottura.alta) return cotto({ corpo: 'vec3 co_;{vec3 vO=p,vOn=n;' + PARATI + 'c*=.62+.38*smoothstep(0.,1.3,q.y);co_=c;}c=co_;h*=60.;', testa: RUM, colore: 0x808080, sp: [8, 4], px: 1024, rilievo: 1.4, motivo: () => t, grana: .7 });
+  const m = new T.MeshStandardMaterial({ roughness: .92 });
+
   m.onBeforeCompile = s => { s.uniforms.uMo = { value: t }; s.vertexShader = 'varying vec3 vO,vOn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;vOn=normal;');
-    s.fragmentShader = 'uniform sampler2D uMo;varying vec3 vO,vOn;float h;\n' + RUM + '\n' + s.fragmentShader.replace('#include <color_fragment>', `vec2 q=abs(vOn.x)>.5?vO.zy:vO.xy;float a=fb(q*.9+3.),b=fb(q*2.7+11.),g=n1(q*70.)*.6+n1(q*190.)*.4;float st=a*.72+b*.42+.05*g,nu=smoothstep(.700,.716,st),or=smoothstep(.672,.700,st)*(1.-nu);float mo=texture2D(uMo,q*vec2(.62,.62)).r;
-      vec3 pa=vec3(.150,.165,.155)*mix(1.,mo*2.,.85)*(.80+.35*b)*(.9+.2*g);float um=smoothstep(.42,.75,fb(vec2(q.x*1.6,q.y*.28)+7.));pa=mix(pa,pa*vec3(.50,.36,.22),um*.85);vec3 mu=vec3(.115,.098,.085)*(.6+.7*g);vec3 c=mix(pa,mu,nu)+or*vec3(.10,.085,.065);h=-nu*.0030+or*.0014+g*mix(.0002,.0008,nu);
-      // la boiserie: doghe strette, la cornice, il battiscopa
-      if(q.y<.98){float d=fract(q.x/.105),fu=smoothstep(.06,.0,min(d,1.-d));float k=h1(vec2(floor(q.x/.105),3.));float ve=n1(vec2(q.x*90.+k*40.,q.y*4.))*.6+n1(vec2(q.x*240.,q.y*9.))*.4;float sc=smoothstep(.56,.66,fb(q*vec2(5.,2.2)+20.)+.16*(ve-.5));c=mix(vec3(.105,.098,.088)*(.75+.4*k),vec3(.050,.030,.020)*(.5+ve),sc);c*=1.-.75*fu;float co=smoothstep(.915,.925,q.y);c=mix(c,vec3(.085,.075,.065)*(.7+.5*ve),co);c*=1.-.65*smoothstep(.012,.0,abs(q.y-.915))-.4*smoothstep(.008,.0,abs(q.y-.955));h=-fu*.006+co*.008-sc*.0015+ve*.001;}
+    s.fragmentShader = 'uniform sampler2D uMo;varying vec3 vO,vOn;float h;\n' + RUM + '\n' + s.fragmentShader.replace('#include <color_fragment>', `${PARATI}
       c*=.62+.38*smoothstep(0.,1.3,q.y);diffuseColor.rgb=c;`).replace('#include <normal_fragment_maps>', `{vec3 dx=dFdx(vViewPosition),dy=dFdy(vViewPosition);float px=length(fwidth(vO)),k=smoothstep(.02,.003,px);float hx=dFdx(h)*k,hy=dFdy(h)*k;vec3 r1=cross(dy,normal),r2=cross(normal,dx);float de=dot(dx,r1);normal=normalize(abs(de)*normal-sign(de)*(hx*r1+hy*r2)*faceDirection);}`); };
   m.customProgramCacheKey = () => 'parati'; return m;
 }
