@@ -20,10 +20,11 @@ import { creaComandi } from './comandi.js?v=7';
 import { createSentinella } from './sentinella.js';
 import { creaSuoni } from './suoni.js?v=6';
 import { creaMix } from './mix.js';
-import { creaMenu } from './menu.js?v=15';
+import { creaMenu } from './menu.js?v=16';
 import { creaCorpo } from './corpo.js?v=6';
 import { patina } from './patina.js?v=1';
 import { creaPacchi, vetriSemplici } from './impacchetta.js?v=1';
+import { controlla as controllaPacco, perChi as paccoPer } from './pacco.js?v=1';   // il sito 3D scaricato tutto insieme (lo offre il fattorino, in piazza)
 
 const $ = id => document.getElementById(id);
 // ?cuoci=desktop|telefono: si cuociono le texture (vedi tools/cuoci-server.js)
@@ -82,6 +83,7 @@ async function build() {
      riordina), le immagini cotte prima non valgono piu'. Si alza il numero: il vecchio manifest per
      quella stanza non si usa (si disegna dal vivo, giusto) finche' non la si cuoce di nuovo. */
   const VERSIONE_TEX = { fuori: 3, gioco2: 2, ascensore: 2, corridoio: 7, live: 2 }, chiaveTex = z => VERSIONE_TEX[z] ? z + 'v' + VERSIONE_TEX[z] : z;
+  paccoPer(modoTex); if (!COTTURA) await controllaPacco();   // chi ha il pacchetto: se il sito e' cambiato, via i file vecchi prima di usarli
   if (COTTURA) registraCottura((ZONE_PARTE[PARTE] || []).map(chiaveTex));
   if ((!COTTURA || PARTE !== 'base') && !/[?&]senzacache\b/.test(location.search)) {
     status('le immagini…');
@@ -664,6 +666,11 @@ async function build() {
   }
 
   const clock = new THREE.Clock();
+  /* IL FATTORINO (fattorino.js): il robot che in piazza ti chiede se vuoi scaricare tutto, e la grafica migliore. Arriva a piazza gia' disegnata */
+  let fattorino = null, fattorinoVia = COTTURA;
+  function chiamaFattorino(piazza) {
+    import('./fattorino.js?v=1').then(({ creaFattorino }) => { ctx.fattorino = fattorino = creaFattorino(ctx, { piazza, interact, mix, telefono: touch, inPiazza: () => zonaOra === 'corridoio', moduli: () => Object.values(MODULI).map(m => m.file), coperto: () => !$('entra').hidden || !$('loading').hidden || !!(window.Attesa && window.Attesa.aperta) || !!ctx.pausa || !!document.getElementById('sceltaC') || !!document.getElementById('tut3d') }); ctx.precompila(fattorino.gruppo); }).catch(e => console.warn('il fattorino non e\' arrivato', e));
+  }
   let zonaOra = null, comandiChiesti = false;
   /* LA STORIA DEL BROWSER: ogni passaggio da una stanza all'altra si ricorda.
      «indietro» non ti rimanda all'inizio del sito: ti riporta nella stanza di prima, davanti alla
@@ -832,6 +839,7 @@ async function build() {
     tremaC(t, dt);
     if (!COTTURA) suoni.update(dt, (qui && qui.ambiente) || z, qui && qui.suono, camera, !!viaggio.st.trip);
     if (sentinella) sentinella.update(t, dt);
+    if (fattorino) fattorino.update(t, dt); else if (z === 'corridoio' && qui && !fattorinoVia && performance.now() - entratoA > 900 && (!/[?&]auto\b/.test(location.search) || /[?&]fattorino\b/.test(location.search))) { fattorinoVia = true; chiamaFattorino(qui); }
     if (corpo) corpo.dopo(t, dt, { yaw: viaggio.st.yaw, pitch: viaggio.st.pitch, esterno:z==="fuori"&&!reduced, mira:ctx.__armeria?.mira||0, viaggio: !!viaggio.st.trip });   // il corpo e il passo (kaoss3d/corpo.js)
     film.uniforms.t.value = t; vhs.uniforms.t.value = t; ottica.uniforms.t.value = t % 97;
     if (pacchi && DA_PACCO.has(z)) { const gr = z === 'sala' ? ctx.gruppoSala : STANZE[z].obj && STANZE[z].obj.group; if (gr) pacchi.aggiorna(z, gr, t); }

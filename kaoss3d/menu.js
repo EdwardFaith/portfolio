@@ -14,6 +14,7 @@
    Le opzioni restano (localStorage 'kaoss/opzioni') e le leggono
    tutti: ctx.opz.
    ========================================================= */
+import * as PA from './pacco.js?v=1';   // il sito 3D scaricato tutto insieme
 const SALVA = 'kaoss/opzioni';
 
 export function creaMenu(ctx, D) {
@@ -272,6 +273,8 @@ export function creaMenu(ctx, D) {
     h += '<h3>grafica</h3>';
     h += r('qualita', 'qualità', `<div class="mk-scelte">${q.map(x => `<button data-q="${x}" class="${O.qualita === x ? 'si' : ''}">${x}</button>`).join('')}</div>`);
     h += '<p style="font-size:14px;opacity:.5">auto: si abbassa da sola se il gioco rallenta.</p>';
+    if (ctx.grafica) h += r('migliore', 'ombre, riflessi, luce nell\'aria', `<div class="mk-scelte">${[[1, 'sì'], [0, 'no']].map(([k, n]) => `<button data-g="${k}" class="${!!k === ctx.grafica.si ? 'si' : ''}">${n}</button>`).join('')}</div>`);
+    if (PA.possibile()) h += r('pacco', 'tutto il sito 3D sul dispositivo', `<div class="mk-scelte"><button data-pacco class="${PA.scelta() === 'si' ? 'si' : ''}">${PA.scelta() === 'si' ? 'c\'è · libera lo spazio' : 'scarica'}</button></div>`);
     h += '<button class="mk-azione" data-ripristina>ripristina tutto</button>';
     return h;
   }
@@ -284,6 +287,8 @@ export function creaMenu(ctx, D) {
     });
     $p.querySelectorAll('.mk-sino').forEach(b => b.addEventListener('click', () => { const k = b.dataset.o; O[k] = !O[k]; b.classList.toggle('si', O[k]); b.setAttribute('aria-checked', O[k]); applica(); salva(); }));
     $p.querySelectorAll('.mk-scelte button[data-c]').forEach(b => b.addEventListener('click', () => { O.comandi = b.dataset.c; applica(); salva(); ctx.comandi && ctx.comandi.usaTipo(O.comandi, true); mostra('opzioni'); }));
+    $p.querySelectorAll('.mk-scelte button[data-g]').forEach(b => b.addEventListener('click', () => { ctx.grafica.metti(b.dataset.g === '1').catch(() => { }); $p.querySelectorAll('.mk-scelte button[data-g]').forEach(x => x.classList.toggle('si', x === b)); }));
+    { const b = $p.querySelector('[data-pacco]'); if (b) b.addEventListener('click', async () => { if (b.disabled) return; if (PA.scelta() === 'si') { await PA.cancella(); b.textContent = 'scarica'; b.classList.remove('si'); return; } b.disabled = true; try { const e = await PA.scarica(q => { b.textContent = 'scarico… ' + Math.floor(q * 100) + '%'; }); b.textContent = e.bene ? 'c\'è · libera lo spazio' : 'interrotto · riprova'; b.classList.toggle('si', e.bene); } catch (e) { b.textContent = 'non riesce · riprova'; } b.disabled = false; }); }
     $p.querySelectorAll('.mk-scelte button[data-q]').forEach(b => b.addEventListener('click', () => { O.qualita = b.dataset.q; $p.querySelectorAll('.mk-scelte button[data-q]').forEach(x => x.classList.toggle('si', x === b)); applica(); salva(); }));
     const rip = $p.querySelector('[data-ripristina]'); if (rip) rip.addEventListener('click', () => { Object.assign(O, BASE, { comandi: O.comandi }); applica(); salva(); mostra('opzioni'); });
   }

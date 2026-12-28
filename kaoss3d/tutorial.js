@@ -73,6 +73,11 @@
       ['le difese', 'sacchi, mattoni, torrette, trappole: nel labirinto le metti con [B] e [V]', 'sacchi, mattoni, torrette, trappole: nel labirinto COSTRUISCI e METTI'],
       ['chiudi', '[Esc] o la ✕ · si torna a giocare', 'la ✕ · si torna a giocare']
     ],
+    'robot-lucidus': [
+      ['il robot', 'ti segue e spara. [H] gli dici: resta qui, oppure seguimi', 'ti segue e spara. ORDINE gli dici: resta qui, oppure seguimi'],
+      ['se cade', 'non è perso: guardalo da vicino e tieni premuto [V] entro 45 secondi. costa qualche lampada', 'non è perso: guardalo da vicino e tieni premuto METTI entro 45 secondi. costa qualche lampada'],
+      ['il grado', 'più ne spegne, più diventa forte: un cerchio azzurro sulle braccia, poi due d\'oro', 'più ne spegne, più diventa forte: un cerchio azzurro sulle braccia, poi due d\'oro']
+    ],
     'casa-fanciullo': [
       ['nascondino', 'lui conta davanti alla TANA, girato verso il muro. intanto tu cerca i conigli bianchi che ha nascosto: ti seguono in fila', 'lui conta davanti alla TANA, girato verso il muro. intanto tu cerca i conigli bianchi che ha nascosto: ti seguono in fila'],
       ['tana libera tutti', 'quando li hai tutti corri alla tana. se ti vede ti insegue: gattona sotto i tavoli, salta sui mobili, sfonda le cose. nasconditi sotto un mobile BASSO', 'quando li hai tutti corri alla tana. se ti vede ti insegue: gattona sotto i tavoli, salta sui mobili, sfonda le cose. nasconditi sotto un mobile BASSO'],

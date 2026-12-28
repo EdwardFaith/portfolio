@@ -752,7 +752,7 @@ l'occhio si chiude; di là si riapre. Va nel `<head>` dopo `audio-spento.js`.
 - **La corda** (`liminal/carrucola.js`): solo col mouse, a destra. Si tira per scendere o salire; un clic porta alla fermata dopo.
 - **Il peso** (`peso.js`, primo script di ogni pagina): guarda la scheda video e sceglie `forte`, `debole` (grafica integrata) o `senza` (accelerazione spenta). Da lì dipendono i pixel disegnati in Liminal, museo e 3D, e sugli schermi a 120–240 Hz le animazioni girano a circa 60. Per provare: `?peso=forte|debole|senza` (resta finché chiudi la scheda).
 - **I pacchi** (`kaoss3d/impacchetta.js`): nelle stanze 3D i pezzi fermi con la stessa materia si disegnano in un colpo solo; se uno si muove, esce dal pacco. `?sfusi` li spegne, per confrontare.
-- **La memoria** (`memoria.js`, service worker) tiene sul computer SOLO i file con `?v=` e `vendor/`: per questo il numero va alzato ogni volta che un file cambia. E mentre guardi il quadro di un sito, `anticipa()` in `avvio.js` comincia a scaricarlo.
+- **La memoria** (`memoria.js`, service worker) tiene sul computer SOLO i file con `?v=` e `vendor/` (e il pacchetto del 3D, per chi l'ha scaricato): per questo il numero va alzato ogni volta che un file cambia. E mentre guardi il quadro di un sito, `anticipa()` in `avvio.js` comincia a scaricarlo.
 - **La scomposizione** (`liminal/scomponi.js`): dall'occhio al video, dal video al corridoio, e all'apertura dei quattro siti, quello che hai davanti si stacca a caratteri, i caratteri fanno un'iride e si rimettono insieme in quello che si apre. Per museo e 3D (che sono altre pagine) l'iride continua di là: lo stesso file sta in cima a `museo.html` e `radio-kaoss.html` con `data-arrivo`. Durate in cima al file (`VIA`, `GIRO`, `TORNA`). Con «meno movimento» o senza WebGL2 si torna alle sfumature di prima.
 - **I video in 3D** (`kaoss3d/schermi.js`): sul computer se ne accendono tre insieme, non più dodici. In cielo il video è una proiezione, senza lettere.
 - **I gradini della qualità** (`LIVELLI` in `kaoss3d/main.js`): sul computer `k` è una frazione dei pixel veri, e l'ultimo si ricorda.
@@ -955,6 +955,42 @@ i pavimenti bagnati in cui si specchiano neon, insegne, frigoriferi e teste acce
 si decide in `gioco2.js`); i muri con lo zoccolo del colore del reparto (`vernicia`, colori in `REPARTI`); i fasci sotto i
 neon; la stoffa delle tute (`orlo`). Ogni reparto ha la sua luce e la sua insegna appesa (`INSEGNE` in `gioco2.js`). Il
 filtro del nastro qui è spento: l'immagine passa dallo stesso obiettivo del mondo fuori (`ottica` in `main.js`).
+
+### Lucidus: alla lunga, i robot, i nemici, il pavimento
+
+- **Quanto diventa difficile** sta tutto in `kaoss3d/lucidus-ondate.js` (solo numeri). Le prime cinque ondate sono quelle di
+  sempre. Poi `curva(n)`: vita ×2,1 alla decima, ×3,6 alla quindicesima; danno, passo, quanti insieme; la pausa scende da 120
+  a 64 secondi; dalla quindicesima due direttori, dalla ventesima tre. Un colpo solo non toglie mai più di 62 di vita. Dalla sesta
+  la ditta dà **ordini** (`ORDINI`: senza corrente, sciame, tute corazzate, interferenza, straordinario, ritiro merce,
+  demolizione, doppio turno): uno per ondata, due dalla dodicesima, tre dalla diciottesima. `studia()` guarda come giochi e
+  manda chi ti dà fastidio. Ricomprando la stessa cosa il prezzo sale (`carezza`).
+- **Il sabotatore** (dall'ottava): non cerca te, cerca torrette e robot, e li spegne per sette secondi.
+- **I robot** prendono ordini (**H**, o ORDINE sul telefono: seguimi / resta qui), salgono di grado (`GRADI`: quindici e
+  quarantacinque nemici spenti; il cerchio sulle braccia) e quando cadono restano a terra 45 secondi: guardandoli e tenendo
+  premuto V si rialzano. Le frasi importanti passano da `nota()` in `gioco2.js` (`say` nel sito 3D tace).
+- **Due versioni dei modelli.** Quelli base stanno in `gioco2.js`. Chi ha scaricato il pacchetto (sotto) vede quelli belli:
+  `kaoss3d/automi.js` (i robot: elettrodomestici del 1963, la faccia è uno shader) e `kaoss3d/lucidus-nemici.js` (gli uomini
+  lampadina: abiti in `ABITI`, la faccia piegata nel filamento in `FACCE`). Stessi snodi, quindi si muovono, si smembrano e
+  si spengono con lo stesso codice (`corpoBase` / `NE.corpo`, `autoBase` / `AU.crea…`).
+- **Il pavimento si rompe dappertutto** (`kaoss3d/lucidus-suolo.js`), con ogni arma: prima le crepe, poi una voragine vera (lo
+  shader non disegna quello che sta dentro il bordo, sotto c'è la fossa). Sul bordo si allarga fino a `RMAX`; quello che ci sta
+  sopra va giù; i nemici ci cadono finché non è piena, e dalle ondate alte imparano a saltarla. Resta intero solo il passo
+  davanti all'ascensore (`nelSicuro`), dove si nasce.
+
+### Il fattorino, il pacchetto, la grafica migliore
+
+- **Il fattorino** (`kaoss3d/fattorino.js`): la prima volta in piazza un robot ti viene incontro e chiede due cose: vuoi scaricare
+  tutto il sito 3D? vuoi la grafica migliore? Le frasi sono in `DICE`. Chi ha risposto non se lo ritrova davanti: sta accanto al
+  manifesto, e toccandolo si cambia idea. Le stesse scelte sono in Esc → opzioni → grafica.
+- **Il pacchetto** (`kaoss3d/pacco.js`, elenco in `pacco.json`): 31 MB sul computer, 20 sul telefono, nella scatola `eb-pacco` del
+  browser; poi li dà `memoria.js`. A ogni visita una richiesta di pochi byte (`pacco-v.txt`) dice se il sito è cambiato: i file
+  vecchi si buttano prima di usarli e i nuovi arrivano da soli.
+  **Prima di pubblicare qualcosa del 3D: `node tools/pacco.mjs`** (con `--controlla` dice solo se l'elenco è vecchio). Una stanza
+  nuova che carica modelli o immagini: aggiungerli in `tools/pacco-cose.json`.
+- **La grafica migliore** (`kaoss3d/grafica.js`): un passaggio in più dopo la stanza. Ombre negli angoli, pavimenti che riflettono,
+  luce che si spande nell'aria. Quanto, stanza per stanza: `ZONE`. Se il gioco va sotto i 34 fotogrammi toglie i riflessi, sotto i
+  26 si spegne. Il Fanciullo si disegna da sé e non la usa.
+- La scelta sta in `localStorage`: `kaoss/pacco`, `kaoss/grafica` (`si` / `no`). Per rivedere il fattorino: cancellarle.
 
 ### Lucidus: si combatte come nel mondo fuori
 
