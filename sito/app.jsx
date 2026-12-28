@@ -1093,7 +1093,7 @@
             "DSSlnXeicsQ", "TzRSjsjwbbY", "aSD5oB4C2k0", "7Nyp5zsjTrs",
             "yHmR2vto5jY", "IA8NHwhZ0mE", "3wkQ1VnV9MQ", "2Jwhzy_S8os",
             "J3xjF9M7McU", "kdEGkCbDpNo", "ljEb-Hk1RXM", "ewnP55nij-w",
-            "ydTiEnOoZOw", "d15N1SJYna8", "JVGrP0rJb6I", "OLdtHKF-bF0",
+            "ydTiEnOoZOw", "d15N1SJYna8", "NGz5EvXMUKc", "OLdtHKF-bF0",
             "mBuTbn52NwU", "pSX-55V5WDs", "gooO59AD_rs", "JssRfsHdp7E",
             "sTxUuiy72gg", "idShNGihgTo", "HazCE6VEUZg", "Jr15_es8qso",
             "1UVq6lwP8RY", "d4vJcflAObA"
@@ -1548,7 +1548,7 @@
         const VISUAL_AI = [
             { label: "Tele KaOsS !!!!", videoId: "ydTiEnOoZOw" },
             { label: "Nadia", videoId: "d15N1SJYna8" },
-            { label: "Il Pagliaccio", videoId: "JVGrP0rJb6I" },
+            { label: "Il Pagliaccio", videoId: "NGz5EvXMUKc" },
             { label: "Destino Formicaio", videoId: "dKZavelqOng" },
             { label: "Satan", videoId: "TzRSjsjwbbY" },
             { label: "Generazione Madama Morte", videoId: "1UVq6lwP8RY" },

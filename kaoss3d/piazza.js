@@ -38,7 +38,7 @@ export const PORTE = [
 /* dove sta ogni porta: x, z, la normale */
 const POSTI = { chi: [-LATO, 8, 1, 0], visual: [-LATO, -9, 1, 0], illustrazioni: [-LATO, -26, 1, 0], kaoss: [LATO, 8, -1, 0], cosmo: [LATO, -9, -1, 0], codice: [0, NORD, 0, 1] };
 /* i video del muro: passano uno alla volta, su tutti gli schermi insieme */
-const VIDEO_MURO = ['DSSlnXeicsQ', 'TzRSjsjwbbY', 'aSD5oB4C2k0', '7Nyp5zsjTrs', 'yHmR2vto5jY', 'IA8NHwhZ0mE', '3wkQ1VnV9MQ', '2Jwhzy_S8os', 'J3xjF9M7McU', 'kdEGkCbDpNo', 'ljEb-Hk1RXM', 'ewnP55nij-w', 'ydTiEnOoZOw', 'd15N1SJYna8', 'JVGrP0rJb6I', 'OLdtHKF-bF0', 'mBuTbn52NwU', 'pSX-55V5WDs', 'gooO59AD_rs', 'JssRfsHdp7E', 'sTxUuiy72gg', 'idShNGihgTo', 'HazCE6VEUZg', 'Jr15_es8qso', '1UVq6lwP8RY', 'd4vJcflAObA'];
+const VIDEO_MURO = ['DSSlnXeicsQ', 'TzRSjsjwbbY', 'aSD5oB4C2k0', '7Nyp5zsjTrs', 'yHmR2vto5jY', 'IA8NHwhZ0mE', '3wkQ1VnV9MQ', '2Jwhzy_S8os', 'J3xjF9M7McU', 'kdEGkCbDpNo', 'ljEb-Hk1RXM', 'ewnP55nij-w', 'ydTiEnOoZOw', 'd15N1SJYna8', 'NGz5EvXMUKc', 'OLdtHKF-bF0', 'mBuTbn52NwU', 'pSX-55V5WDs', 'gooO59AD_rs', 'JssRfsHdp7E', 'sTxUuiy72gg', 'idShNGihgTo', 'HazCE6VEUZg', 'Jr15_es8qso', '1UVq6lwP8RY', 'd4vJcflAObA'];
 /* gli schermi sulla facciata, in ordine attorno a quello grande: x, y, larghezza, altezza. Dal primo viene il suono */
 const SCHERMI = [[0, 10.5, 9.6, 5.4], [-8.05, 11.9, 5.6, 3.15], [8.05, 11.9, 5.6, 3.15], [-7.75, 8.45, 5, 2.8], [7.75, 8.45, 5, 2.8], [-13.9, 11.4, 5.2, 2.93], [13.9, 11.4, 5.2, 2.93], [-13.0, 8.15, 4.6, 2.6], [13.0, 8.15, 4.6, 2.6], [-2.6, 15.0, 5, 2.81], [2.6, 15.0, 5, 2.81]];
 /* i manifesti: due file corte ai lati della via, prima e dopo la buca */

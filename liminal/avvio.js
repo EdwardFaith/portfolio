@@ -326,13 +326,16 @@
     if (!dentro) return;
     var d = dentro; dentro = null;
     if (window.Scomponi) Scomponi.basta();   // indietro a meta' dell'apertura
-    if (!L.parentNode) document.body.insertBefore(L, document.body.firstChild);
-    L.style.opacity = '1'; document.title = TITOLO;
-    versoPorte = false;   // si torna all'occhio, in cima alla pagina
-    scegli(); scatto();
-    try { L.scrollTop = 0; } catch (e) { /* niente */ }
-    d.box.style.opacity = '0';
-    setTimeout(function () { try { d.fr.src = 'about:blank'; } catch (e) { /* niente */ } d.box.remove(); }, 470);
+    try { if (d.fr.contentWindow.Passaggio) d.fr.contentWindow.Passaggio.sfuma(480); } catch (e) { /* niente */ }   // i suoni del sito che si chiude; la musica di liminal continua
+    function scambia() {
+      if (!L.parentNode) document.body.insertBefore(L, document.body.firstChild);
+      L.style.opacity = '1'; document.title = TITOLO;
+      versoPorte = false;   // si torna all'occhio, in cima alla pagina
+      scegli(); scatto();
+      try { L.scrollTop = 0; } catch (e) { /* niente */ }
+      try { d.fr.src = 'about:blank'; } catch (e) { /* niente */ } d.box.remove();
+    }
+    if (window.Passaggio) Passaggio.batti(scambia, true); else scambia();
   }
   addEventListener('popstate', function (e) {
     var chi = e.state && e.state.lmDentro;
@@ -632,7 +635,7 @@
     /* ci si cade dentro: la camera si tuffa nell'immagine appesa nel corridoio, l'immagine si scompone in caratteri
        e i caratteri si rimettono insieme nel sito vero (scomponi.js) */
     var cadendo = false;
-    function riaffiora() { cadendo = false; viaggio.riemergi(); }   // chi torna indietro ritrova tutto com'era
+    function riaffiora() { cadendo = false; if (window.Passaggio) Passaggio.riaccendi(); viaggio.riemergi(); }   // chi torna indietro ritrova tutto com'era
     function cadi(b) {
       if (cadendo) return; var v = b.dataset.v, foto = fotoSito(v); if (calmo) { vai(v); return; }
       cadendo = true; var r = b.getBoundingClientRect(), S = window.Scomponi, dentroQui = v === 'classico' || v === 'desktop';
@@ -640,6 +643,7 @@
       if (dentroQui) o.copri = function (pronto) { vai(v, pronto); setTimeout(riaffiora, 600); };
       else { o.verso = v; o.vai = function () { vai(v); }; }
       viaggio.tuffo(b);
+      if (!dentroQui && window.Passaggio) Passaggio.sfuma(1200);   // si cambia pagina: la musica sfuma mentre l'immagine si scompone
       if (S && (dentroQui ? S.passa(o) : S.parti(o))) { if (!dentroQui) { addEventListener('pageshow', function su(e) { if (e.persisted) { removeEventListener('pageshow', su); riaffiora(); } }); setTimeout(riaffiora, 13000); } return; }
       // niente WebGL2: il buio di prima
       var velo = document.createElement('div');

@@ -42,7 +42,7 @@
       ['il vault', 'la porta rotonda in fondo: un clic e sei nel mondo esterno', 'la porta rotonda in fondo: la tocchi e sei nel mondo esterno'],
       ['il cabinato', 'nell\'angolo dopo la reception: GODKILLER, si gioca', 'nell\'angolo dopo la reception: GODKILLER, si gioca']
     ],
-    ascensore: [['i giochi', 'bottone [1]: lucidus · bottone [2]: il fanciullo · la porta alle spalle: torni all\'hotel', 'tocca il bottone 1 (lucidus) o il 2 (il fanciullo) · la porta alle spalle: torni all\'hotel']],
+    ascensore: [['i giochi', 'bottone [1]: lucidus · bottone [2]: il fanciullo · bottone [3]: punkman · la porta alle spalle: torni all\'hotel', 'tocca il bottone 1 (lucidus) il 2 (il fanciullo) o il 3 (punkman) · la porta alle spalle: torni all\'hotel']],
     gioco1: [
       ['il fanciullo', 'avvicinati: ti parla lui · se ti chiede di giocare, [S] sì, [N] no', 'avvicinati: ti parla lui, e ti chiede se vuoi giocare']
     ],
@@ -53,6 +53,11 @@
       ['il negozio', "l'uomo lanterna al bancone vende altre armi e difese: [F] vicino a lui", "tocca l'uomo lanterna al bancone: altre armi e difese"],
       ['le difese', '[B] scegli cosa costruire · [V] lo metti · [V] tenuto ripara', 'COSTRUISCI sceglie · METTI lo mette · METTI tenuto ripara', '#cmd [data-c=metti]'],
       ['le ondate', 'arrivano ogni 2 minuti, sempre di più · [R] ricarica · [M] mappa · [T] torcia', ['arrivano ogni 2 minuti, sempre di più · il tasto rosso colpisce', 'arrivano ogni 2 minuti, sempre di più · tocca dove vuoi colpire']]
+    ],
+    gioco3: [
+      ['i denti', 'cammina con W A S D: mangiali tutti e il labirinto cambia', 'cammina con la levetta: mangiali tutti e il labirinto cambia'],
+      ['gli occhi grandi', 'ti danno la mascella: per qualche secondo i mostri blu si mangiano · poi [clic] o [Spazio] li sputi addosso agli altri', 'ti danno la mascella: per qualche secondo i mostri blu si mangiano · poi SPUTA li tira addosso agli altri'],
+      ['l\'uscita', 'la porta dell\'ascensore è alle spalle di dove parti', 'esci ✕ in alto a destra, o la porta dell\'ascensore alle spalle di dove parti']
     ],
     fuori: [
       ['muoviti', '[Shift] corri · [Spazio] salta, anche due volte · [Q] scatto: mentre scatti non ti colpiscono', ['levetta in fondo: corri · trascina a destra: guardi · SALTA, anche due volte · SCATTO: mentre scatti non ti colpiscono', 'levetta in fondo: corri · muovi il telefono: guardi · SALTA, anche due volte · SCATTO: mentre scatti non ti colpiscono']],

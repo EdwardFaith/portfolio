@@ -1340,6 +1340,7 @@
       /* Satan crocifisso al centro, schermi ai lati */
       prop("lucidus_chair", 770, f - 350, 400, 350, { seed: s + 10, front: false });
       room.spawn = 970;
+      room.exitSign = { x: 1216, y: 168, w: 170, h: 66 };   /* l'uscita, in alto: la disegna lucidusRoom */
       room.narrator = prop("narrator", 970, f - 6 - 200, 400, 1, {
         seed: s + 15, who: "satan", zone: "lucidus", dir: 1, front: false,
         hang: 200, pose: null, hubX: 970
@@ -2068,6 +2069,16 @@
     ctx.fillStyle = su; ctx.fillRect(cx - 600, f - 800, 1200, 840);
     ctx.restore();
 
+    /* EXIT: il cartello appeso alla passerella, sempre acceso. E' l'unica via d'uscita della stanza */
+    var es = room.exitSign;
+    if (es) {
+      ctx.strokeStyle = "#0a0606"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(es.x + 24, cY + 60); ctx.lineTo(es.x + 24, es.y); ctx.moveTo(es.x + es.w - 24, cY + 60); ctx.lineTo(es.x + es.w - 24, es.y); ctx.stroke();
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; var eg = ctx.createRadialGradient(es.x + es.w / 2, es.y + es.h / 2, 10, es.x + es.w / 2, es.y + es.h / 2, 230);
+      eg.addColorStop(0, "rgba(255,60,50,0.55)"); eg.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = eg; ctx.fillRect(es.x - 200, es.y - 200, es.w + 400, es.h + 400); ctx.restore();
+      ctx.fillStyle = "#170405"; ctx.fillRect(es.x - 6, es.y - 6, es.w + 12, es.h + 12); ctx.fillStyle = "#e8242a"; ctx.fillRect(es.x, es.y, es.w, es.h);
+      ctx.fillStyle = "#fff"; ctx.font = "700 44px Consolas, 'Lucida Console', monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("EXIT", es.x + es.w / 2, es.y + es.h / 2 + 3); ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+    }
+
     /* la polvere che galleggia nella luce */
     for (k = 0; k < 60; k++) {
       var dx = cx - 500 + R(k * 3.3) * 1000, dy = cY + ((R(k * 7.1) * (f - cY) - t * (6 + R(k) * 10)) % (f - cY) + (f - cY)) % (f - cY);
@@ -2554,6 +2565,8 @@
     if (M.SOT && M.SOT.paintWorld) {
       try { M.SOT.paintWorld(ctx, room, t, cam); } catch (e) { }
     }
+
+    if (M.PERTURBA && M.PERTURBA.si(room)) M.PERTURBA.davanti(ctx, room, t, cam);   /* il buio che passa: copre il muro, non i vetri accesi */
 
     /* ---- i coni di luce e la polvere ------------------------- */
     var flick = 0;
@@ -3332,6 +3345,8 @@
     var p260 = giro(260, L), p640 = giro(640, L), p720 = giro(720, L);
     var p120 = giro(120, L), p340 = giro(340, L), p900 = giro(900, L);
 
+    /* il corridoio ha un vestito tutto suo: perturba.js. Quello qui sotto resta alle altre sale */
+    if (M.PERTURBA && M.PERTURBA.si(room)) { M.PERTURBA.muro(ctx, room, t, cam); } else {
     /* ---- il soffitto: cemento, travi, e quello che ci passa sopra -- */
     ctx.fillStyle = S2.shade(pal.wall, 0.26);
     ctx.fillRect(x0, -80, W2, ceilY + 82);
@@ -3523,6 +3538,7 @@
     if (M.CORRIDOIO && M.CORRIDOIO.ragni && M.CORRIDOIO.veste(room)) {
       M.CORRIDOIO.cavi(ctx, room, t, cam);
       M.CORRIDOIO.ragni(ctx, room, t, cam);
+    }
     }
 
     /* ---- la stazione della metropolitana ------------------------
@@ -6312,6 +6328,7 @@
           num: p.num, title: M.lang && M.lang.x ? M.lang.x(p.title, "d") : "",
           phase: t * 2 + p.x * 0.01
         });
+        if (M.PERTURBA && M.PERTURBA.si(room)) M.PERTURBA.anta(ctx, room, p, t);
         break;
     }
   }

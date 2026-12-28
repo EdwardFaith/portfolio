@@ -18,7 +18,7 @@ const X0 = -1.25, X1 = 1.25, Z0 = -1.25, Z1 = 1.25, H = 2.6;
 
 const GIOCHI = [
   { n: 1, nome: 'lucidus', modulo: 'gioco2', vivo: true },
-  { n: 2, nome: 'il fanciullo', modulo: 'gioco1', vivo: true }, { n: 3, nome: '· · ·' }, { n: 4, nome: '· · ·' }, { n: 5, nome: '· · ·' }, { n: 6, nome: '· · ·' }
+  { n: 2, nome: 'il fanciullo', modulo: 'gioco1', vivo: true }, { n: 3, nome: 'punkman 3d', modulo: 'gioco3', vivo: true }, { n: 4, nome: '· · ·' }, { n: 5, nome: '· · ·' }, { n: 6, nome: '· · ·' }
 ];
 
 function acciaio(seed, w, h) {
@@ -116,7 +116,7 @@ export async function buildAscensore(scene, ctx) {
   consolePiani.hidden = true;
   consolePiani.innerHTML = `
     <style>
-    #rk-piani{position:fixed;z-index:16;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(490px,68vw);color:#e4e6d9;font:11px/1.2 Consolas,monospace;letter-spacing:2px;pointer-events:none}
+    #rk-piani{position:fixed;z-index:16;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(700px,72vw);color:#e4e6d9;font:11px/1.2 Consolas,monospace;letter-spacing:2px;pointer-events:none}
     #rk-piani header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:#0b0e11ec;border-top:1px solid #9aaba9}
     #rk-piani output{color:#ffd590;letter-spacing:1px}
     #rk-piani section{display:flex;gap:2px}
@@ -129,13 +129,14 @@ export async function buildAscensore(scene, ctx) {
     #rk-piani svg{grid-row:span 2;width:32px;color:var(--ink)}
     #rk-piani small{font:10px monospace;letter-spacing:1px;color:var(--ink)}
     #rk-piani i{display:block;background:#ffca87;height:2px;transform-origin:left;transform:scaleX(0)}
-    @media(max-width:650px){#rk-piani{top:calc(52px + env(safe-area-inset-top));width:94vw}#rk-piani button{padding:7px;gap:3px 6px}#rk-piani small{letter-spacing:0}}
+    @media(max-width:650px){#rk-piani{top:calc(52px + env(safe-area-inset-top));width:94vw}#rk-piani button{padding:7px 6px;gap:3px 5px}#rk-piani svg{width:22px}#rk-piani strong{font-size:13px}#rk-piani small{letter-spacing:0}}
     @media(max-height:480px) and (min-width:651px){#rk-piani button{padding:6px 10px}#rk-piani{top:calc(4px + env(safe-area-inset-top))}}
     </style>
     <header>HOTEL / V <output>SELEZIONA IL PIANO</output></header>
     <section>
       <button style="--ink:#ffcd72"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 28C15 22 9 21 9 14a11 11 0 1 1 22 0c0 7-6 8-6 14ZM15 32h10m-8 4h6M18 28l-3-13 5 4 5-4-3 13M2 14h4m28 0h4M4 3l4 4m24 0 4-4"/></svg><strong>Lucidus</strong><small>01 / DIFESA</small></button>
       <button style="--ink:#ff9482"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 0v12M14 18L6 10 5 4M14 21L4 18 1 11M14 24L4 26 1 34M16 27L9 33 9 39M26 18L34 10 35 4M26 21L36 18 39 11M26 24L36 26 39 34M24 27L31 33 31 39"/><ellipse cx="20" cy="21" rx="6" ry="9"/><circle cx="20" cy="21" r="2" fill="currentColor"/></svg><strong>Il Fanciullo</strong><small>02 / FUGA</small></button>
+      <button style="--ink:#7df0ff"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M33 15A14 14 0 1 0 33 31L20 23Z"/><path d="M9 13 8 4l6 5 3-8 4 7 6-6 0 9"/><circle cx="19" cy="15.500" r="1.8" fill="currentColor"/><path d="M34 23h1M38 23h1"/></svg><strong>Punkman 3D</strong><small>03 / LABIRINTO</small></button>
     </section><i></i>`;
   document.body.append(consolePiani);
   const tastiPiano = [...consolePiani.querySelectorAll('button')], barraPiani = consolePiani.querySelector('i'), indicatore = consolePiani.querySelector('output');
@@ -146,7 +147,7 @@ export async function buildAscensore(scene, ctx) {
   tastiPiano.forEach((btn,i) => btn.onclick = () => seleziona(i));
   for (const tipo of ['pointerdown','mousedown','touchstart','click']) consolePiani.addEventListener(tipo,e=>e.stopPropagation());
   addEventListener('keydown', e => {
-    if (!e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey && /^(Digit|Numpad)[12]$/.test(e.code)) seleziona(Number(e.code.slice(-1))-1);
+    if (!e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey && /^(Digit|Numpad)[123]$/.test(e.code)) seleziona(Number(e.code.slice(-1))-1);
   });
   function resetPiani() {
     if (viaggio) viaggio.m.emissiveIntensity = 0.6;

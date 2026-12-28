@@ -687,6 +687,36 @@ In «Chi sono», nel Codice e nel corridoio ci sono dei tubi catodici, scritti i
 - `museo/cieli.js`: lo sfondo di Memorie del Cosmo (stanza IV): cielo con l'Occhio, città, B-E-P-E, scafo e vetrate sullo spazio, un colore e un segno per ogni memoria (`TEMI`). Le cose che si toccano restano in `museo/cosmo.js`.
 - L'alone, il rilievo e il pavimento bagnato valgono solo per il museo: pianeta, spiaggia e terza porta usano lo stesso `fx.js` ma restano com'erano.
 
+### Punkman, la discesa, il corridoio che non va bene, i passaggi
+
+**Punkman 3D** (`kaoss3d/gioco3.js`, `kaoss3d/punkman/`): il bottone 3
+dell'ascensore. Pac-Man in prima persona: si mangiano tutti i denti da latte,
+gli occhi grandi fanno venire fame (e allora i mostri si mordono; il boccone si
+può sputare addosso agli altri). Ogni livello finito ne costruisce un altro:
+labirinto, muri, colori, pavimento, luci, mostri e nome escono da un seme
+(`labirinto.js`, `mondo.js`, `nemici.js`). Tutto codice, niente Blender.
+`node tools/prova-punkman.mjs` controlla 720 livelli.
+
+**La discesa** (`museo/botola.js`): quello che c'è sotto la botola del
+corridoio 2D. Appesi a un filo si scende cinque piani (mattoni, bocche, mani,
+occhi, tela) col ragno alle spalle, poi i ruoli si rovesciano. A D dondola,
+W frena, S giù, Esc torna su; sul telefono la levetta. Alla fine si torna al
+banco del pinguino, come prima. `node tools/prova-botola.mjs` la gioca da sola
+e dice se ogni piano si può finire. `museo/sotterraneo.js` è rimasto solo per
+la botola disegnata; i due piani di prima sono in `cestino/botola-due-piani`.
+
+**Il corridoio** (`museo/perturba.js`): il vestito della stanza `hub`. Damasco
+di occhi chiusi che si aprono quando ti fermi, denti nella cornice, facce nel
+legno, ritratti senza faccia, gente che si vede solo riflessa, porte socchiuse
+e il buio che passa. Le altre sale tengono i pittori di sempre.
+
+**Charles negli schermi**: bianco, nero e rosso, sempre fatto di lettere. Ogni
+lettera prende luce dal pezzo di foto che ha sotto (`CODICE` in `museo/fx.js`).
+Le 81 pose (`museo/volti-charles.webp`) si rifanno con `tools/volti-charles.py`.
+
+**I passaggi** (`passaggio.js`): da una pagina all'altra la musica sfuma e
+l'occhio si chiude; di là si riapre. Va nel `<head>` dopo `audio-spento.js`.
+
 ### Dicembre 2026: più leggero sul computer, e le cose nuove
 - **L'accesso** (`liminal/bocca.js`): si apre subito sul login, impaginato come quello di Windows (foto, EB, «Accedi», ora, suono e riavvio).
   L'accensione con le scritte resta su `?riavvio`. La bocca la dipinge il processore, tutto il resto lo stampa la scheda video (`pennello()`).

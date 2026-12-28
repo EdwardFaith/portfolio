@@ -84,5 +84,5 @@
   window.addEventListener('pagehide', spegni);
   window.addEventListener('pageshow', function (e) { if (e.persisted && !document.hidden) riaccendi(); });
 
-  window.AudioSpento = { spegni: spegni, riaccendi: riaccendi, contesti: contesti };
+  window.AudioSpento = { spegni: spegni, riaccendi: riaccendi, contesti: contesti, sciolti: sciolti };
 })();

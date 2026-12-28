@@ -22,7 +22,7 @@ import { BESTIE } from './bestie.js?v=2';
 import { tua, SUBITO } from './arsenale.js?v=1';
 import { riflessiArma } from './notte04/riflessi.js?v=2';
 
-const GIOCHI = new Set(['gioco2', 'fuori']), RITORNO = 26;
+const GIOCHI = new Set(['gioco2', 'gioco3', 'fuori']), RITORNO = 26;
 const SANGUE = { ROSSO: COLORI.ROSSO, bava: [[.30, .42, .10], [.18, .26, .05], [.52, .56, .22], [.30, .02, .02]], nero: [[.05, .02, .04], [.10, .01, .03], [.02, .02, .02]], inchiostro: [[.012, .010, .012], [.03, .024, .026], [.006, .004, .006]] };
 
 export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntata, touch }) {

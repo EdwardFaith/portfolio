@@ -1839,3 +1839,8 @@ body.touch-device #dialog.with-face #dialogFace { left: 12px; right: 12px; top: 
     body.touch-device #dialog.with-face { padding: 10px 40px 8px 108px; }
     body.touch-device #dialog.with-face #dialogFace { left: 10px; top: 10px; bottom: 10px; right: auto; width: 86px; height: auto; }
 }
+
+/* ---- la discesa sotto la botola (botola.js): spariscono le scritte del museo, resta la via d'uscita ---- */
+#botolaEsci { position: fixed; top: max(14px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); z-index: 2147483000; display: none; padding: 11px 16px; font: 700 14px Consolas, Inconsolata, monospace; color: #ffe9d6; background: rgba(30, 4, 6, .86); border: 1px solid #e0333a; border-radius: 4px; cursor: pointer; }
+#botolaEsci:hover, #botolaEsci:focus-visible { background: #a3141b; }
+body.in-botola #hud, body.in-botola #roomHud, body.in-botola #tools, body.in-botola #prompt, body.in-botola #toast { visibility: hidden !important; }

@@ -292,14 +292,20 @@ void main(){
   vec2 id = floor(p * cel), in1 = fract(p * cel), mz = (id + 0.5) / cel;
   vec2 q = 0.5 + (mz - 0.5) * vec2(A, 1.0) / uZoom + uSposta;
   vec3 col = dis ? disegno(mz) : volto(q);
+  // il pezzo di faccia sotto ogni lettera, a piena finezza: la lettera ne prende il segno, non solo il grigio medio
+  vec3 fine = dis ? disegno(p) : volto(0.5 + (p - 0.5) * vec2(A, 1.0) / uZoom + uSposta);
   float lato = smoothstep(0.0, 0.07, q.x) * smoothstep(0.0, 0.07, 1.0 - q.x) * smoothstep(-0.01, 0.04, q.y) * smoothstep(-0.01, 0.03, 1.0 - q.y);
-  if (!dis) col *= lato;
+  if (!dis) { col *= lato; fine *= lato; }
   float l = dot(col, vec3(0.30, 0.59, 0.11));
   if (dis) l = mix(l, max(col.r, max(col.g, col.b)), 0.45);   // il rosso dei disegni conta: a occhio nudo e' chiaro
+  if (!dis) l = max(l, min(0.8, col.r * 1.3) * smoothstep(0.22, 0.52, (col.r - max(col.g, col.b)) / max(col.r, 0.02)));   // il trucco rosso ha le sue lettere
   float v = pow(clamp((l - 0.07) / 0.80, 0.0, 1.0), 0.85);
-  float mx = max(max(col.r, col.g), max(col.b, 0.004));
-  vec3 tinta = col / mx * (0.34 + 0.66 * v);
-  tinta = max(mix(vec3(dot(tinta, vec3(0.30, 0.59, 0.11))), tinta, 1.45), 0.0);   // il trucco resta trucco, gli occhi restano gialli
+  // tre inchiostri: nero, bianco, rosso. Rosso e' quello che nella foto e' molto piu' rosso del resto (iridi, bocca, naso)
+  float ro = smoothstep(0.22, 0.52, (fine.r - max(fine.g, fine.b)) / max(fine.r, 0.02)) * step(0.10, fine.r);
+  float lf = max(dot(fine, vec3(0.34, 0.33, 0.33)), min(1.0, fine.r * 1.4 + 0.05) * ro);
+  float vf = pow(clamp((lf - 0.05) / 0.80, 0.0, 1.0), 0.9);
+  vec3 INK = mix(vec3(1.0, 0.985, 0.95), vec3(1.35, 0.06, 0.05), ro);
+  vec3 tinta = INK * (0.10 + 0.92 * vf);
   // dove la faccia non c'è piove codice
   float vc = 0.25 + 0.5 * h(vec2(id.x, uSeme)), sc = fract(h(vec2(id.x, uSeme + 5.0)) - (id.y / cel.y) * 0.8 + uTime * vc * 0.55);
   float pio = pow(sc, 7.0) * (1.0 - smoothstep(0.03, 0.18, l)) * (dis ? 0.45 : 1.0);
@@ -314,8 +320,8 @@ void main(){
   float g = textureLod(uFont, gu, min(lod, 3.0)).r * step(0.5, n);
   g = clamp(g * (1.25 + 0.35 * min(lod, 2.0)), 0.0, 1.0);
   float forza = max(v * 0.25 + 0.75, pio);
-  vec3 c = tinta * g * forza * (0.22 + 0.62 * max(v * v, pio));
-  c += dis ? disegno(p) * 0.17 : col * col * 0.20;        // il fosforo sotto alle lettere
+  vec3 c = tinta * g * forza * (0.42 + 0.58 * max(v, pio));
+  c += INK * vf * vf * (dis ? 0.17 : 0.24);        // il fosforo sotto alle lettere: e' lui che tiene le ciglia e le rughe
   // righe, banda che scorre, neve
   c *= 0.86 + 0.14 * sin(vUV.y * uRes.y * 1.5708);
   c *= 0.93 + 0.12 * smoothstep(0.0, 0.16, abs(fract(vUV.y * 0.6 - uTime * 0.11 + uSeme) - 0.5));
@@ -431,7 +437,7 @@ void main(){
     GL.u2f(p, "uGuarda", s.u, s.v);
     GL.u2f(p, "uSposta", s.ox, s.oy);
     GL.u1f(p, "uTime", time); GL.u1f(p, "uPower", s.on); GL.u1f(p, "uLid", s.lid);
-    GL.u1f(p, "uCols", Math.round(Math.max(dis ? 34 : 22, Math.min(110, s.w / 4.7))));
+    GL.u1f(p, "uCols", Math.round(Math.max(dis ? 46 : 42, Math.min(168, s.w / 4.1))));
     GL.u1f(p, "uZoom", s.zoom); GL.u1f(p, "uSeme", (s.seme * 0.6180339) % 1); GL.u1f(p, "uGlifi", tx.glifi);
     GL.rect(s.x, s.y, s.w, s.h);
     GL.texture(0, tx.volti);

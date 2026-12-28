@@ -13,14 +13,14 @@ import { Q, cacheTexture, ambito, registraCottura, registro } from '../stanza/te
 import { fontsReady } from '../stanza/graffiti.js';
 import { KAOSS } from '../stanza/dati.js';
 import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=5';
-import { buildPiazza, Y as CORR_Y } from './piazza.js?v=6';
+import { buildPiazza, Y as CORR_Y } from './piazza.js?v=7';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js?v=5';
 import { creaComandi } from './comandi.js?v=6';
 import { createSentinella } from './sentinella.js';
-import { creaSuoni } from './suoni.js?v=4';
+import { creaSuoni } from './suoni.js?v=5';
 import { creaMix } from './mix.js';
-import { creaMenu } from './menu.js?v=14';
+import { creaMenu } from './menu.js?v=15';
 import { creaCorpo } from './corpo.js?v=4';
 import { patina } from './patina.js?v=1';
 import { creaPacchi, vetriSemplici } from './impacchetta.js?v=1';
@@ -77,7 +77,7 @@ async function build() {
   // in cottura: ?parte=base cuoce sala, stanza del live e corridoio; ?parte=<porta> una stanza sola
   // (la base è già cotta e arriva dalla cache: così la memoria basta)
   const PARTE = new URLSearchParams(location.search).get('parte') || 'base';
-  const ZONE_PARTE = { base: ['sala', 'live', 'corridoio'], visual: ['cinema'], chi: ['cucina'], cosmo: ['cameretta'], codice: ['hotel'], lift: ['ascensore'], gioco1: ['gioco1'], gioco2: ['gioco2'], fuori: ['fuori'], illustrazioni: ['mostra'] };
+  const ZONE_PARTE = { base: ['sala', 'live', 'corridoio'], visual: ['cinema'], chi: ['cucina'], cosmo: ['cameretta'], codice: ['hotel'], lift: ['ascensore'], gioco1: ['gioco1'], gioco2: ['gioco2'], gioco3: ['gioco3'], fuori: ['fuori'], illustrazioni: ['mostra'] };
   /* la versione delle texture di una stanza: quando una stanza cambia i suoi canvas (ne aggiunge, li
      riordina), le immagini cotte prima non valgono piu'. Si alza il numero: il vecchio manifest per
      quella stanza non si usa (si disegna dal vivo, giusto) finche' non la si cuoce di nuovo. */
@@ -206,13 +206,14 @@ async function build() {
     status('la piazza…');await tick();await preparaAtrio();
   }else import('./notte04/notte.js?v=12').catch(()=>{});
   const MODULI = {
-    visual: { zona: 'cinema', file: './cinema3d.js?v=5', fn: 'buildCinema', nome: 'il cinema' },
-    chi: { zona: 'cucina', file: './cucina3d.js?v=5', fn: 'buildCucina', nome: 'la cucina' },
+    visual: { zona: 'cinema', file: './cinema3d.js?v=6', fn: 'buildCinema', nome: 'il cinema' },
+    chi: { zona: 'cucina', file: './cucina3d.js?v=6', fn: 'buildCucina', nome: 'la cucina' },
     cosmo: { zona: 'cameretta', file: './cameretta3d.js?v=6', fn: 'buildCameretta', nome: 'la cameretta' },
     codice: { zona: 'hotel', file: './hotel.js?v=12', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
-    lift: { zona: 'ascensore', file: './ascensore.js?v=4', fn: 'buildAscensore', nome: 'l\'ascensore' },
+    lift: { zona: 'ascensore', file: './ascensore.js?v=5', fn: 'buildAscensore', nome: 'l\'ascensore' },
     gioco1: { zona: 'gioco1', file: './gioco1.js?v=17', fn: 'buildGioco1', nome: 'il fanciullo' },
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=15', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
+    gioco3: { zona: 'gioco3', file: './gioco3.js?v=1', fn: 'buildGioco3', nome: 'punkman 3d' },   // il bottone 3: il labirinto di denti, un posto nuovo a ogni livello
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=4', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
     fuori: { zona: 'fuori', file: './notte04/notte.js?v=12', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
     metro: { zona: 'metro', file: './metro3d.js?v=8', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
@@ -467,7 +468,7 @@ async function build() {
     tocca: (x, y) => { const p = zonaOra === 'fuori' ? null : pick(x, y); if (!p || !p.it) return false; if (!p.it.view || p.it.porta || camera.position.distanceTo(p.punto) < 4) { say(p.it.label); usaCosa(p.it); return true; } if (ovunque && ovunque.armato) return false; say('avvicinati · ' + p.it.label); return true; }
   });
   /* LE ARMI IN TUTTO IL MUSEO (kaoss3d/ovunque.js): arrivano quando la prima stanza e' gia' in piedi */
-  if (!COTTURA) setTimeout(function su() { if (ctx.caricando > 0 || !zonaOra) { setTimeout(su, 600); return; } import('./ovunque.js?v=6').then(m => { ovunque = ctx.ovunque = m.creaOvunque(ctx, { scene, camera, renderer, zona, touch, stanza: q => STANZE[q] && STANZE[q].obj, puntata: () => { const r = renderer.domElement.getBoundingClientRect(); return pick(r.left + r.width / 2, r.top + r.height / 2); } }); ovunque.entra(zonaOra); }).catch(e => console.warn('armi', e)); }, 1500);
+  if (!COTTURA) setTimeout(function su() { if (ctx.caricando > 0 || !zonaOra) { setTimeout(su, 600); return; } import('./ovunque.js?v=7').then(m => { ovunque = ctx.ovunque = m.creaOvunque(ctx, { scene, camera, renderer, zona, touch, stanza: q => STANZE[q] && STANZE[q].obj, puntata: () => { const r = renderer.domElement.getBoundingClientRect(); return pick(r.left + r.width / 2, r.top + r.height / 2); } }); ovunque.entra(zonaOra); }).catch(e => console.warn('armi', e)); }, 1500);
   // si parte nel corridoio, l'atrio del museo: Radio KaOsS e' una delle sue stanze
   const start = corridoio?.entry || {pos:[0,CORR_Y+1.6,.6],look:[0,CORR_Y+1.45,-12]};
   viaggio.place(start.pos, Math.atan2(-(start.look[0] - start.pos[0]), -(start.look[2] - start.pos[2])), start.su ?? -0.05);
@@ -791,17 +792,17 @@ async function build() {
       ottica.enabled=z==='fuori'||z==='corridoio'||z==='gioco2'||z==='gioco1';   // le zone con un filtro solo
       ottica.uniforms.casa.value = z === 'gioco1' ? 1 : 0;
       film.enabled=vhs.enabled=uscitaVideo.enabled=!ottica.enabled; segnaPassaggio(prima, z);
-      if (['gioco1','gioco2','ascensore'].includes(z)) document.body.dataset.rkGioco=z;
+      if (['gioco1','gioco2','gioco3','ascensore'].includes(z)) document.body.dataset.rkGioco=z;
       else delete document.body.dataset.rkGioco;
       // Due nastri diversi, senza passaggi grafici extra. Le altre stanze mantengono il proprio filtro.
-      if (/^gioco[12]$/.test(z) || /^gioco[12]$/.test(prima)) {
-        const u=vhs.uniforms, casa=z==='gioco1', difesa=z==='gioco2';
-        u.ca.value.set(...(casa?[0.014,0.020,0.040]:difesa?[0.008,0.03,0.028]:VHS.a));
-        u.cb.value.set(...(casa?[0.55,0.29,0.24]:difesa?[0.72,0.49,0.12]:VHS.b));
-        u.cc.value.set(...(casa?[1,0.92,0.79]:difesa?[1,0.92,0.68]:VHS.c));
-        u.split.value = casa||difesa ? 0.0007 : VHS.split;
-        u.blocchi.value = casa||difesa ? 0 : VHS.blocchi;
-        u.track.value = casa||difesa ? 0.05 : VHS.track;
+      if (/^gioco[123]$/.test(z) || /^gioco[123]$/.test(prima)) {
+        const u=vhs.uniforms, casa=z==='gioco1', difesa=z==='gioco2', punk=z==='gioco3';
+        u.ca.value.set(...(casa?[0.014,0.020,0.040]:difesa?[0.008,0.03,0.028]:punk?[0.012,0.006,0.024]:VHS.a));
+        u.cb.value.set(...(casa?[0.55,0.29,0.24]:difesa?[0.72,0.49,0.12]:punk?[0.5,0.46,0.52]:VHS.b));
+        u.cc.value.set(...(casa?[1,0.92,0.79]:difesa?[1,0.92,0.68]:punk?[1,0.98,0.96]:VHS.c));
+        u.split.value = casa||difesa||punk ? 0.0007 : VHS.split;
+        u.blocchi.value = casa||difesa||punk ? 0 : VHS.blocchi;
+        u.track.value = casa||difesa||punk ? 0.05 : VHS.track;
       }
       if(z==='gioco1'||prima==='gioco1'||z==='fuori'||prima==='fuori'||z==='corridoio'||prima==='corridoio') applicaLivello();
       const gruppi = Object.values(STANZE).filter(s => s.obj).map(s => s.obj.group);
@@ -818,7 +819,7 @@ async function build() {
       if (ovunque) ovunque.entra(z);
       if (STANZE[z].obj && z !== 'sala') precompila();
       if (z === 'fuori' && mobile && !COTTURA) liberaAltrove(STANZE[z].obj.group);
-      mix.aria({ metro: 0.32, fuori: 0.22, fogne: 0.34, cinema: 0.26, mostra: 0.24, corridoio: 0.2, hotel: 0.2, cucina: 0.1, ascensore: 0.08, gioco2: 0.12 }[z] ?? 0.15);
+      mix.aria({ metro: 0.32, fuori: 0.22, fogne: 0.34, cinema: 0.26, mostra: 0.24, corridoio: 0.2, hotel: 0.2, cucina: 0.1, ascensore: 0.08, gioco2: 0.12, gioco3: 0.05 }[z] ?? 0.15);
       ctx.filtroZona && ctx.filtroZona(z);
       if (!COTTURA && ctx.comandi && !comandiChiesti && ctx.opz && !ctx.opz.comandi && !/[?&]auto\b/.test(location.search)) { comandiChiesti = true; const chiedi = () => { if (!$('loading').hidden || (window.Attesa && window.Attesa.aperta)) { setTimeout(chiedi, 250); return; } ctx.comandi.scegli(t => { ctx.opz.comandi = t; ctx.opz.giro = t === 'giro'; ctx.opzSalva(); }); }; setTimeout(chiedi, 500); }
       if (!COTTURA && window.Tutorial3D) window.Tutorial3D.zona(z, touch, ctx);   // la prima volta in un posto: due o tre cartelli, poi si gioca (kaoss3d/tutorial.js)
@@ -861,7 +862,7 @@ async function build() {
     live: 'Sulla parete c\'è lo schermo di Radio KaOsS live.',
     corridoio: 'La piazza: ogni porta numerata è una stanza del sito (la II è Radio KaOsS), i manifesti portano nel resto. Le scale LIMINAL scendono alla metro, la mappa è lì accanto.',
     metro: 'Fai il biglietto alla macchinetta vicino alle scale, poi tocca una fermata sulla mappa grande: il treno arriva. Entra dalla porta aperta.',
-    ascensore: 'Il bottone 1 è Lucidus, il bottone 2 è il fanciullo.'
+    ascensore: 'Il bottone 1 è Lucidus, il 2 è il fanciullo, il 3 è Punkman 3D.'
   };
   creaMenu(ctx, {
     viaggio, camera, mix, dom: renderer.domElement, touch, zona,
