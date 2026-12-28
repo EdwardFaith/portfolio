@@ -982,11 +982,16 @@ filtro del nastro qui è spento: l'immagine passa dallo stesso obiettivo del mon
 - **Il fattorino** (`kaoss3d/fattorino.js`): la prima volta in piazza un robot ti viene incontro e chiede due cose: vuoi scaricare
   tutto il sito 3D? vuoi la grafica migliore? Le frasi sono in `DICE`. Chi ha risposto non se lo ritrova davanti: sta accanto al
   manifesto, e toccandolo si cambia idea. Le stesse scelte sono in Esc → opzioni → grafica.
-- **Il pacchetto** (`kaoss3d/pacco.js`, elenco in `pacco.json`): 31 MB sul computer, 20 sul telefono, nella scatola `eb-pacco` del
-  browser; poi li dà `memoria.js`. A ogni visita una richiesta di pochi byte (`pacco-v.txt`) dice se il sito è cambiato: i file
+- **Il pacchetto** (`kaoss3d/pacco.js`, elenco in `pacco.json`): tutto il sito 3D — codice, immagini, modelli, le cinque canzoni dei
+  ripetitori, lo spot — 47 MB sul computer, 35 sul telefono, nella scatola `eb-pacco` del browser; poi li dà `memoria.js`, anche a
+  pezzi (i suoni si chiedono così). Fuori restano solo i video di YouTube e le canzoni della radio (182 MB). A ogni visita una richiesta di pochi byte (`pacco-v.txt`) dice se il sito è cambiato: i file
   vecchi si buttano prima di usarli e i nuovi arrivano da soli.
   **Prima di pubblicare qualcosa del 3D: `node tools/pacco.mjs`** (con `--controlla` dice solo se l'elenco è vecchio). Una stanza
   nuova che carica modelli o immagini: aggiungerli in `tools/pacco-cose.json`.
+- **La prova generale** (`riscalda()` in `main.js`): la prima volta in una stanza, dietro la schermata del caricamento, la scheda video
+  prepara tutto: anche le cose nascoste, le armi, e quello che la stanza mette in scena con `obj.prova()` (Lucidus: tutti i nemici,
+  i robot, una voragine, un reparto per tipo; il mondo fuori: gli scoppi). Senza, ogni cosa nuova fermava il gioco la prima volta
+  che compariva. Un nemico o un'arma nuovi: metterli in `prova()`. Con `?auto&caldo` la console dice quanto ci mette.
 - **La grafica migliore** (`kaoss3d/grafica.js`): un passaggio in più dopo la stanza. Ombre negli angoli, pavimenti che riflettono,
   luce che si spande nell'aria. Quanto, stanza per stanza: `ZONE`. Se il gioco va sotto i 34 fotogrammi toglie i riflessi, sotto i
   26 si spegne. Il Fanciullo si disegna da sé e non la usa.
@@ -1063,7 +1068,7 @@ Le mani di prima sono in `cestino/mani-fasciate/` e `cestino/mani-vecchie/`, il 
 
 - `kaoss3d/ovunque.js`: in ogni stanza si prende un'arma (X, o il tasto in basso sul telefono) e si ripone. Tutto quello
   che vive si può uccidere (`bestia()` in `bestie.js`), e dopo un po' torna. Le armi vinte nei giochi restano
-  (`localStorage` `kaoss/arsenale`). Le stanze possono dire la loro: `volanti()` i bersagli, `arsenale(k)` quali armi ci
+  (`localStorage` `kaoss/arsenale`). L'occhio si vince solo prendendo la prima antenna del mondo fuori (`kaoss/occhio`). Le stanze possono dire la loro: `volanti()` i bersagli, `arsenale(k)` quali armi ci
   sono, `pelleArmi()` come sono fatte.
 - Nel fanciullo le armi non entrano: lì si usa quello che si ha in mano. Chi è lungo o alto (la lumaca della reception, i pinguini)
   ha più bersagli e una vita sola: `parti` in `bestia()`.

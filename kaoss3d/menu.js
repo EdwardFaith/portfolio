@@ -14,7 +14,7 @@
    Le opzioni restano (localStorage 'kaoss/opzioni') e le leggono
    tutti: ctx.opz.
    ========================================================= */
-import * as PA from './pacco.js?v=1';   // il sito 3D scaricato tutto insieme
+import * as PA from './pacco.js?v=2';   // il sito 3D scaricato tutto insieme
 const SALVA = 'kaoss/opzioni';
 
 export function creaMenu(ctx, D) {

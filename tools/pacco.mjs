@@ -6,14 +6,14 @@
    Dentro ci vanno:
      · il codice: si parte da main.js e si seguono gli import (solo quelli con ?v= e le librerie)
      · le texture cotte (kaoss3d/tex/desktop e telefono), solo delle stanze come sono adesso
-     · le altre cose (modelli, immagini): tools/pacco-cose.json, l'elenco di quello che le stanze chiedono davvero
+     · le altre cose (modelli, immagini, le canzoni dei ripetitori, lo spot): tools/pacco-cose.json, l'elenco di quello che le stanze chiedono davvero
    Ogni file: [indirizzo, byte, impronta]. Cambia l'impronta: chi ha gia' il pacchetto riprende solo quel file.
    ========================================================= */
 import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
-const R = join(dirname(fileURLToPath(import.meta.url)), '..'), leggi = p => readFileSync(join(R, p), 'utf8'), nudo = u => u.split('?')[0], avvisi = [];
+const R = join(dirname(fileURLToPath(import.meta.url)), '..'), leggi = p => readFileSync(join(R, p), 'utf8'), nudo = u => decodeURIComponent(u.split('?')[0]), avvisi = [];
 /* il codice */
 const html = leggi('radio-kaoss.html'), mappa = JSON.parse(/<script type="importmap">([\s\S]*?)<\/script>/.exec(html)[1]).imports, norma = u => posix.normalize(u).replace(/^\.\//, '');
 const dirotta = {}; for (const k in mappa) if (k.startsWith('./')) dirotta[norma(k)] = norma(mappa[k]);

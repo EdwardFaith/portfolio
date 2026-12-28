@@ -12,11 +12,11 @@
 import * as T from 'three';
 import { creaAutoma, creaValigia } from './automi.js?v=1';
 import { riflessiArma } from './notte04/riflessi.js?v=2';
-import * as PA from './pacco.js?v=1';
+import * as PA from './pacco.js?v=2';
 const { sin, cos, atan2, hypot, PI, min, max, abs } = Math;
 const mb = b => { const m = b / 1048576; return m < 10 ? m.toFixed(1).replace('.', ',') : String(Math.round(m)); };
 const DICE = {
-  ciao: m => `Benvenuto. Sono L-63, il fattorino. Vuoi che ti porti giù tutto il sito 3D adesso? Sono ${m} mega. Poi le porte si aprono subito, e in Lucidus trovi i robot e i nemici nuovi.`,
+  ciao: m => `Benvenuto. Sono L-63, il fattorino. Vuoi che ti scarichi tutto adesso? Stanze, immagini, animazioni, musica: ${m} mega. Poi il gioco non si ferma più ad aspettare, e in Lucidus trovi i robot e i nemici nuovi.`,
   grafica: 'Un’altra cosa. In valigia ho anche una grafica migliore: ombre vere negli angoli, pavimenti che riflettono, luce che si spande nell’aria. Se il tuo schermo fatica la tolgo io. La vuoi?',
   parto: 'Allora comincio. Tu gira pure: io continuo.', no: 'Come vuoi. Se cambi idea sono qui, accanto al manifesto.', noSi: 'Va bene, solo la grafica. Ecco: guardati intorno.',
   fatto: 'Ecco fatto. È tutto qui dentro. Buon viaggio.', male: 'Si è interrotta la linea. Quello che è arrivato resta: riproviamo?', spazio: 'Non c’è più posto sul tuo dispositivo. Il sito va lo stesso, come prima.',
@@ -118,5 +118,7 @@ export function creaFattorino(ctx, { piazza, interact, mix, telefono, alto, inPi
     { const c = cos(st.g), s = sin(st.g), k = 1 - Math.exp(-dt * 12), mano = v > .15 && st.fa === 'cammina'; let tx, ty, tz, ry; if (mano) { const b = au.braccia[0].go; P.set(0, -.36, 0); b.localToWorld(P); piazza.group.worldToLocal(P); tx = P.x; ty = P.y - .42; tz = P.z; ry = st.g + PI / 2; } else { tx = st.x + c * -.52 + s * .22; tz = st.z + s * .52 + c * .22; ty = piazza.quota ? piazza.quota(tx, tz) : 0; ry = st.g + .25; } if (!inMano && !valT) { va.position.set(tx, ty, tz); valT = 1; } va.position.x += (tx - va.position.x) * (mano ? 1 : k); va.position.y += (ty - va.position.y) * (mano ? 1 : k); va.position.z += (tz - va.position.z) * (mano ? 1 : k); va.rotation.y = giro(va.rotation.y, ry, k); inMano = mano; omV.position.set(va.position.x, (piazza.quota ? piazza.quota(tx, tz) : 0) + .011, va.position.z); if (carico) va.scale.setScalar(1 + .035 * sin(t * 22) * (volo.some(q => q.t > .9 && q.t < 1) ? 1 : 0)); }
     if (carico) { barra(); nuova -= dt; if (nuova <= 0) { nuova = .16; const q = volo.find(q => q.t >= 1); if (q) { q.t = 0; q.a = Math.random() * 6.28; q.h = 2.2 + Math.random() * 2; q.d = 1.4 + Math.random() * 1.8; } } volo.forEach((q, i) => { q.t += dt * .85; const k = min(1, q.t), e = k * k * (3 - 2 * k), r = q.d * (1 - e); P.set(va.position.x + cos(q.a + k * 2.4) * r, va.position.y + .3 + q.h * (1 - e) + sin(k * PI) * .4, va.position.z + sin(q.a + k * 2.4) * r); Q.setFromEuler(E.set(k * 5 + q.a, k * 7, 0)); S.setScalar(q.t >= 1 ? 0 : min(1, k * 6) * (1 - .55 * e)); M.compose(P, Q, S); carte.setMatrixAt(i, M); }); carte.instanceMatrix.needsUpdate = true; }
   }
+  /* chi l'ha gia' scaricato: a ogni visita il codice delle stanze si legge mentre sei in piazza, cosi' la prima porta e' gia' pronta */
+  if (PA.scelta() === 'si') setTimeout(prepara, 7000);
   return { update, st, tocco, get carico() { return carico; }, chiedi, inizia, gruppo: g };
 }

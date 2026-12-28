@@ -16,7 +16,7 @@ import { creaGiocatore } from './giocatore.js?v=5';
 import { riflessiArma } from './riflessi.js?v=1';
 import { CONFINI } from './citta.js?v=10';
 import { creaNemici } from './nemici.js?v=5';
-import { creaPartita, TRE } from './partita.js?v=13';
+import { creaPartita, TRE } from './partita.js?v=14';
 import { creaSuono } from './musica.js?v=3';
 import { creaFesta } from './festa.js?v=10';
 import { creaRovina } from './rovina.js?v=7';
@@ -115,7 +115,7 @@ export async function buildFuori(scene, ctx) {
     entry: { pos: [0, Y + P.OCCHI, 147], look: [0, Y + P.OCCHI + .4, 0] }, libero: () => true,
     benvenuto: 'fuori',
     get suono() { return { pavimento: 'muto' }; }, partita: G, festa: Z, nemici: N, rovina: V, giocatore: P, citta: C, luce: L,
-    primaDisegno(camera) { riflesso(camera, rend); }, dopoDisegno() { },
+    primaDisegno(camera) { riflesso(camera, rend); }, dopoDisegno() { }, prova: () => A.prova && A.prova(stanza),   // dietro la schermata d'attesa: quello che nasce al primo colpo
     attiva(si) {
       const c = ctx.camera, st = ctx.viaggio.st;
       if (si) {

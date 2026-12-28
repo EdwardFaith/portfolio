@@ -19,7 +19,7 @@
 import * as T from 'three';
 import { armeria, effetti, COLORI } from './guerra.js';
 import { BESTIE } from './bestie.js?v=2';
-import { tua, SUBITO } from './arsenale.js?v=1';
+import { tua, SUBITO } from './arsenale.js?v=2';
 import { riflessiArma } from './notte04/riflessi.js?v=2';
 
 const GIOCHI = new Set(['gioco2', 'gioco3', 'fuori']), RITORNO = 26;

@@ -15,7 +15,8 @@ export const scelta = () => leggi('kaoss/pacco'), rifiuta = () => scrivi('kaoss/
 export const possibile = () => typeof caches !== 'undefined' && window.isSecureContext;
 let elenco = null, tipo = 'desktop', fermo = null;
 export const perChi = t => { tipo = t; };
-const avvisa = () => { try { navigator.serviceWorker?.controller?.postMessage('pacco'); } catch (e) { /* niente */ } };
+/* memoria.js deve rileggere cosa c'e' nella scatola: anche se e' appena nata e non governa ancora questa pagina */
+const avvisa = () => { try { navigator.serviceWorker?.ready.then(r => r.active && r.active.postMessage('pacco')).catch(() => { }); } catch (e) { /* niente */ } };
 async function lista() { if (!elenco) { const r = await fetch(qui('kaoss3d/pacco.json'), { cache: 'no-cache' }); if (!r.ok) throw new Error('pacco.json ' + r.status); elenco = await r.json(); } return [...elenco.comune, ...elenco[tipo]]; }
 const indice = async c => { try { const r = await c.match(qui(INDICE)); return r ? await r.json() : {}; } catch (e) { return {}; } }, salvaIndice = (c, I) => c.put(qui(INDICE), new Response(JSON.stringify(I), { headers: { 'content-type': 'application/json' } }));
 export async function info() { const L = await lista(), c = await caches.open(SCATOLA), I = await indice(c), manca = L.filter(([u, , h]) => I[u] !== h); return { totale: L.reduce((s, f) => s + f[1], 0), manca: manca.reduce((s, f) => s + f[1], 0), file: manca.length }; }

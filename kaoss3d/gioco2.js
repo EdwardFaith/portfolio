@@ -3398,6 +3398,17 @@ export async function buildGioco2(scene, ctx) {
   function vesti(e) { const l = ctx.camera.getObjectByName('lente dell\'arma'); l && l.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) if (!m.userData.opaco && m.isMeshStandardMaterial && m.envMap !== e) { m.envMap = e; m.envMapIntensity = e ? 0.75 : 1; m.needsUpdate = true; } }); }
   const obj = {
     Y, group: g, interact, nodes, colliders: [], entry, libero,
+    /* LA PROVA GENERALE (main.js, riscalda): tutti i nemici, gli elite, il direttore, le macchine, una voragine, un reparto per
+       tipo. Si disegnano una volta dietro la schermata d'attesa e si tolgono: quando arrivano davvero sono gia' pronti */
+    prova() {
+      const L = [], su = o => { g.add(o); L.push(o); }, viste = new Set(elitiViste), N0 = nemici.length; Object.keys(ELITE).forEach(k => elitiViste.add(k)); while (cuciti.length) cuciti.shift()();
+      Object.keys(TIPI).forEach((t, i) => { const n = nuovoNemico(t, -2 + (i % 5) * 0.9, -2 - (i / 5 | 0)); if (t !== 'direttore') forseElite(n, Object.keys(ELITE)[i % 5]); n.crepa.visible = true; });
+      for (const t of Object.keys(DIMD)) if (t !== 'buca') { const m = modelloD(t); su(m); } { const m = new THREE.Mesh(fossa(0.7, 1), fossaM()); su(m); }
+      lasciaLampade(0, 1, -2, 1); const la = lampade.pop(); L.push(la.gr); { const a = new THREE.Sprite(new THREE.SpriteMaterial({ map: aloneT, color: 0xff3a2a, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false })); su(a); const c = new THREE.Mesh(crepaPG, crepaPM); su(c); for (const G of gradoM) su(new THREE.Mesh(gradoG, G)); }
+      const temi = new Set([...celle.values()].map(c => c.tema)), nuove = []; for (let R = 2; R < 9 && nuove.length < 8; R++) for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) { if (Math.max(Math.abs(a), Math.abs(b)) !== R || celle.has(KC(a, b))) continue; const te = temaDi(a, b); if (temi.has(te)) continue; temi.add(te); nuove.push(caricaCella(a, b)); }
+      const armi = A.prova ? A.prova(stanza) : null;
+      return () => { nemici.splice(N0).forEach(n => g.remove(n.g)); L.forEach(o => g.remove(o)); nuove.forEach(ce => scaricaCella(ce)); elitiViste.clear(); viste.forEach(k => elitiViste.add(k)); armi && armi(); };
+    },
     benvenuto: 'il supermercato Lucidus. l\'uomo lanterna vende armi e difese. hai pistola, mitra e fucile: i colpi della pistola non finiscono mai. fra un minuto arrivano',
     bounds: { x0: -1e4, x1: 1e4, z0: -1e4, z1: 1e4 },
     attiva(v) {
