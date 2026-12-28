@@ -17,7 +17,7 @@
 (function (root) {
   "use strict";
   var M = root.MUSEO || (root.MUSEO = {}), B = M.BOTOLA = {}, TAU = Math.PI * 2;
-  var W = 380, R = 24, LUNGO = 8600, KEY = "botola-record";      /* mezza larghezza del pozzo, il coniglio, un piano */
+  var W = 380, R = 24, LUNGO = 8600, LONTANO = 480, PRESO = 110, KEY = "botola-record";      /* mezza larghezza del pozzo, il coniglio, un piano */
   var S = null, k = {}, dx = 0, dy = 0, AC = null, G = null;
   function en() { return M.lang && M.lang.l === "en"; }
   function T(it, e) { return en() ? e : it; }
@@ -33,7 +33,7 @@
     { n: ["LE MANI", "THE HANDS"], c: ["dalla parte dove il muro non si muove", "stay on the side where the wall is still"], v: 410, a: "#664c3c", b: "#241813", l: "#ffd0a0" },
     { n: ["GLI OCCHI", "THE EYES"], c: ["quando ti guardano, lascia i comandi", "when they look at you, let go of the controls"], v: 410, a: "#643640", b: "#2a1219", l: "#ffc2b4" },
     { n: ["LA TELA", "THE WEB"], c: ["i piccoli dondolano. la seta rallenta", "the little ones swing. silk slows you down"], v: 440, a: "#443e52", b: "#1a1724", l: "#dcd6ff" },
-    { n: ["L'INVERSIONE", "THE REVERSAL"], c: ["ora il ragno sei tu. stagli sopra e scendi", "now you are the spider. stay above it and go down"], v: 520, a: "#560d12", b: "#1c0305", l: "#ff5a50" }
+    { n: ["L'INVERSIONE", "THE REVERSAL"], c: ["ora il ragno sei tu. mettiti sul filo: quando è rosso lo stai tirando su", "now you are the spider. get on the thread: when it is red you are pulling it up"], v: 520, a: "#560d12", b: "#1c0305", l: "#ff5a50" }
   ];
 
   /* ---- il pozzo di un piano ------------------------------------- */
@@ -48,7 +48,7 @@
       else if (p === 2) { var l = r() < .5 ? -1 : 1; if (r() < .3 + pr * .2) { c = varco(200, 260); o.push({ t: "h", y: y, l: -1, a: c - 130 + W, e: 0, s: r() }, { t: "h", y: y + 20, l: 1, a: W - c - 130, e: 0, s: r() }); denti(c, y - 20, 3); } else { o.push({ t: "h", y: y, l: l, a: 410 + r() * 80, e: 0, s: r() }); c = -l * 250; denti(c, y - 40, 4); } y += 500 - pr * 100; }
       else if (p === 3) { if (o.length && o[o.length - 1].t !== "o" && r() < .55) { o.push({ t: "o", y: y + 260, x: (r() - .5) * 200, st: 0, q: 0, s: r() }); y += 900; } else { c = varco(210, 250); o.push({ t: "m", y: y, c: c, g: 245, am: 0, w: 1, s: r() }); denti(c, y - 60, 3); y += 510; } }
       else if (p === 4) { if (r() < .3) { c = varco(200, 240); o.push({ t: "w", y: y, c: c, g: 230, s: r() }); denti(c, y - 50, 4); y += 400; } else { n = r() < .45 + pr * .4 ? 2 : 1; for (i = 0; i < n; i++) o.push({ t: "k", y: y + i * 210, x: (i ? -1 : 1) * r() * 90, am: 95 + r() * 85, w: 1.5 + r() * .7, f: r() * TAU, s: r() }); denti((r() - .5) * 400, y - 60, 3); y += 330 + n * 85; } }
-      else { c = varco(230, 280); o.push({ t: "m", y: y, c: c, g: 290, am: 0, w: 1, s: r() }); y += 760; }
+      else { c = (c > 0 ? -1 : 1) * (110 + r() * 70); o.push({ t: "m", y: y, c: c, g: 360, am: 0, w: 1, s: r() }); y += 1350; }
       if (r() < .13) d.push({ t: "f", x: fra(c + (r() - .5) * 160, -W + 50, W - 50), y: y - 200 });
     }
     return { o: o, d: d, f: f };
@@ -57,7 +57,7 @@
   /* ---- entrare e uscire ------------------------------------------ */
   function piano(p, tieni) {
     S.p = p; S.y = 0; S.x = 0; S.vx = 0; S.vy = PIANI[p].v * .6; S.livello = scava(p, S.seme + (S.tenta || 0) * 17); S.ry = -620; S.ferito = 1.6; S.luce = Math.max(S.luce, .8); S.titolo = 4.2; S.rit = 0;
-    if (!tieni) S.vite = Math.max(3, S.vite); if (p === 5) { S.px = 0; S.pd = 600; S.pt = 0; S.vite = Math.max(1, S.vite); }
+    if (!tieni) S.vite = Math.max(3, S.vite); if (p === 5) { S.px = 0; S.pd = LONTANO; S.pt = 0; S.rosso = 0; S.sopra = false; S.mosso = 0; S.vite = Math.max(1, S.vite); }
     nota(p === 5 ? 55 : 82 - p * 5, 2.4, .25, "sawtooth"); S.scossa = 14;
   }
   B.enter = function () {
@@ -134,14 +134,22 @@
     S.vita = Math.max(0, (S.vita || 0) - dt);
     if (S.y > L.f) { S.nero = .8; piano(S.p + 1, true); }
   };
-  /* l'inversione: si guadagna solo standogli sopra, sul suo filo */
+  /* l'inversione: sul filo del coniglio lo si tira su. Il filo diventa rosso subito, e da rosso in due secondi e mezzo e' preso
+     (S giu': meno). Se scappa di lato non si ricomincia da capo: si perde pochissimo. SULFILO = quanto si puo' stare larghi */
+  var SULFILO = 118;
   function caccia(dt, giu, su, P, L) {
-    S.pt += dt; S.vicino = 1 - li(100, 700, S.pd); var y = S.y + S.pd, i, o, c = null; for (i = 0; i < L.o.length; i++) { o = L.o[i]; if (o.y > y - 30) { c = o; break; } }
-    var meta = c ? c.c + Math.sin(S.pt * 2.3) * 96 : Math.sin(S.pt * 1.7) * 220; S.px += fra(meta - S.px, -1, 1) * Math.min(Math.abs(meta - S.px) * 3.6, 430) * dt; S.colla = Math.max(0, S.colla - dt);
-    var in_ = Math.abs(S.x - S.px) < 74, v = P.v * (S.colla > 0 ? .45 : 1); S.vy += (v - S.vy) * Math.min(1, dt * 5); S.y += S.vy * dt; S.sopra = in_; S.pd += (in_ && S.colla <= 0 ? (giu ? -50 : -30) : S.colla > 0 ? 95 : 46) * dt; S.pd = Math.min(S.pd, 640);
-    for (i = 0; i < L.o.length; i++) { o = L.o[i]; if (Math.abs(o.y - S.y) < 40 && !o.fatto) { o.fatto = 1; if (S.x < o.c - o.g / 2 + 10 || S.x > o.c + o.g / 2 - 10) { S.colla = .7; S.scossa = 20; o.rotto = 1; fruscio(.3, .6, 500); nota(110, .3, .4, "square", 60); } } }
+    S.pt += dt; S.vicino = 1 - li(PRESO, LONTANO, S.pd); var y = S.y + S.pd, i, o, c = null; for (i = 0; i < L.o.length; i++) { o = L.o[i]; if (o.y > y - 30) { c = o; break; } }
+    /* il coniglio dondola piano, e da quando e' agganciato e' stanco: si muove la meta' */
+    var meta = c ? c.c + Math.sin(S.pt * 1.5) * 60 : Math.sin(S.pt * 1.2) * 150; S.px += fra(meta - S.px, -1, 1) * Math.min(Math.abs(meta - S.px) * 2.6, S.sopra ? 110 : 230) * dt; S.colla = Math.max(0, S.colla - dt);
+    S.mosso = Math.max(0, S.mosso - dt); if (k.l || k.r || dx || giu) S.mosso = .7;   /* sul filo ci si va: stando fermi ad aspettare non si aggancia */
+    var in_ = Math.abs(S.x - S.px) < SULFILO * (S.sopra ? 1.35 : 1) && (S.sopra || S.mosso > 0), v = P.v * (S.colla > 0 ? .7 : 1); S.vy += (v - S.vy) * Math.min(1, dt * 5); S.y += S.vy * dt;
+    if (in_ && !S.sopra) { fruscio(.12, .3, 1500); nota(196, .18, .22, "triangle", 262); } S.sopra = in_; S.rosso = fra((S.rosso || 0) + (in_ ? dt * 5 : -dt * 3), 0, 1);
+    /* vicino al filo la mano (la zampa) ci va da sola: basta avviarsi dalla parte giusta */
+    if (Math.abs(S.x - S.px) < 230 && Math.abs(S.vx) > 30) S.vx += (S.px - S.x) * 5.5 * dt;
+    S.pd += (in_ ? (giu ? -215 : -150) : S.colla > 0 ? 26 : 12) * dt; S.pd = Math.min(S.pd, LONTANO + 40);
+    for (i = 0; i < L.o.length; i++) { o = L.o[i]; if (Math.abs(o.y - S.y) < 40 && !o.fatto) { o.fatto = 1; if (S.x < o.c - o.g / 2 + 10 || S.x > o.c + o.g / 2 - 10) { S.colla = .35; S.scossa = 12; o.rotto = 1; fruscio(.3, .6, 500); nota(110, .3, .4, "square", 60); } } }
     S.cuore -= dt; if (S.cuore <= 0) { S.cuore = .9 - S.vicino * .6; nota(62, .16, .5, "sine", 42); }
-    if (S.pd < 70) { S.fine = .01; S.lampo = 1.4; S.scossa = 40; nota(880, 1.8, .4, "sawtooth", 60); fruscio(1, .7, 700); var r = {}; try { r = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { } S.nuovo = !r.denti || S.denti > r.denti; S.rec = Math.max(r.denti || 0, S.denti); try { localStorage.setItem(KEY, JSON.stringify({ denti: S.rec, tempo: Math.min(r.tempo || 1e9, S.tempo) })); } catch (e) { } }
+    if (S.pd < PRESO) { S.fine = .01; S.lampo = 1.4; S.scossa = 40; nota(880, 1.8, .4, "sawtooth", 60); fruscio(1, .7, 700); var r = {}; try { r = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { } S.nuovo = !r.denti || S.denti > r.denti; S.rec = Math.max(r.denti || 0, S.denti); try { localStorage.setItem(KEY, JSON.stringify({ denti: S.rec, tempo: Math.min(r.tempo || 1e9, S.tempo) })); } catch (e) { } }
     else if (S.y > L.f - 300) { S.tenta++; S.nero = 1; piano(5, true); }
   }
 
@@ -225,7 +233,10 @@
       else if (o.t === "k") { var px = fra(o.x + Math.sin(t * o.w + o.f) * o.am, 30 - W, W - 30); g.strokeStyle = "rgba(236,232,255,.6)"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(o.x, o.y - 330); g.lineTo(px, o.y - 20); g.stroke(); g.strokeStyle = "#0a0608"; g.lineWidth = 5; g.lineCap = "round"; for (var j = 0; j < 8; j++) { var l = j < 4 ? -1 : 1, z = j % 4; g.beginPath(); g.moveTo(px, o.y); g.lineTo(px + l * (26 + z * 3), o.y - 24 + z * 13 + Math.sin(t * 9 + j) * 3); g.lineTo(px + l * (38 + z * 2), o.y - 4 + z * 15); g.stroke(); } g.fillStyle = "#2a1418"; g.beginPath(); g.arc(px, o.y - 8, 22, 0, TAU); g.fill(); g.strokeStyle = "rgba(255,150,140,.5)"; g.lineWidth = 2; g.stroke(); g.fillStyle = "#d8c4b0"; g.beginPath(); g.ellipse(px, o.y + 4, 14, 14, 0, 0, TAU); g.fill(); g.fillStyle = "#160204"; g.beginPath(); g.arc(px - 5, o.y + 2, 3.6, 0, TAU); g.arc(px + 5, o.y + 2, 3.6, 0, TAU); g.ellipse(px, o.y + 11, 4, 3, 0, 0, TAU); g.fill(); }
     }
     if (q) {
-      var ry = S.y + S.pd; g.strokeStyle = S.sopra ? "rgba(255,90,80,.95)" : "rgba(236,232,222,.45)"; g.lineWidth = S.sopra ? 4 : 2; g.beginPath(); g.moveTo(S.x, S.y + 60); g.quadraticCurveTo(S.px, (S.y + ry) / 2, S.px, ry - 34); g.stroke(); if (!S.fine) coniglio(g, S.px, ry, t, Math.sin(S.pt * 2.3) * 300, 600, 1, true); ragno(g, S.x, S.y, .8, t, S.fine ? 1 : S.vicino, true);
+      var ry = S.y + S.pd; var ro = S.rosso || 0, tr = ro * Math.sin(t * 60) * 2.5, filoG = function (c, w) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(S.x, S.y + 60); g.quadraticCurveTo(S.px + (S.x - S.px) * .5 * ro + tr, (S.y + ry) / 2, S.px, ry - 34); g.stroke(); };
+      /* dove si deve stare: due fili sottili ai lati, spariscono quando ci sei */
+      if (ro < 1 && !S.fine) { g.globalAlpha = .30 * (1 - ro); g.fillStyle = "#ff3a30"; g.fillRect(S.px - SULFILO, S.y - 40, 3, 150); g.fillRect(S.px + SULFILO - 3, S.y - 40, 3, 150); g.globalAlpha = 1; }
+      if (ro > .02) filoG("rgba(255,40,30," + (.30 * ro) + ")", 16); filoG(ro > .5 ? "rgba(255,70,58,.98)" : "rgba(236,232,222,.6)", 2 + 4 * ro); if (!S.fine) coniglio(g, S.px, ry, t, Math.sin(S.pt * 2.3) * 300, 600, 1, true); ragno(g, S.x, S.y, .8, t, S.fine ? 1 : S.vicino, true);
     } else if (!(S.ferito > 0 && Math.sin(t * 34) > .2) || S.morto) coniglio(g, S.x, S.y, t, S.vx, S.vy, S.vicino || 0, true);
     for (i = 0; i < S.polvere.length; i++) { o = S.polvere[i]; g.globalAlpha = fra(o.v, 0, 1); g.fillStyle = o.c; g.fillRect(o.x - 3, o.y - 3, 7, 7); } g.globalAlpha = 1;
     /* il buio: la luce e' una candela, e finisce */
@@ -235,8 +246,9 @@
     /* ---- sopra a tutto: le scritte ---- */
     g.setTransform(s, 0, 0, s, cw / 2, 0); var mx = Math.min(VW - 60, 1100), sin_ = -Math.min(VW / 2 - 34, 860), i2 = en() ? 1 : 0;
     if (S.vicino > .3 && !q) { gr = g.createLinearGradient(0, 0, 0, 260); gr.addColorStop(0, "rgba(200,10,16," + (S.vicino * .5 * (.7 + .3 * Math.sin(t * 9))).toFixed(3) + ")"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(-VW / 2, 0, VW, 260); }
-    if (!S.fine) { for (i = 0; i < Math.max(3, S.vite); i++) { g.globalAlpha = i < S.vite ? 1 : .2; g.save(); g.translate(sin_ + 18 + i * 38, 58); g.scale(.62, .62); g.fillStyle = "#f3ece0"; g.beginPath(); g.ellipse(-8, -22, 6, 20, -.2, 0, TAU); g.ellipse(8, -22, 6, 20, .2, 0, TAU); g.ellipse(0, 4, 18, 17, 0, 0, TAU); g.fill(); g.fillStyle = "#14090a"; g.beginPath(); g.arc(-6, 2, 3, 0, TAU); g.arc(6, 2, 3, 0, TAU); g.fill(); g.restore(); } g.globalAlpha = 1; latte(g, sin_ + 18, 112, 0); scritta(g, String(S.denti), sin_ + 42, 122, 30, "#fff0d8", "left"); g.fillStyle = "rgba(255,240,220,.18)"; g.fillRect(sin_, 146, 170, 6); g.fillStyle = q ? "#ff4a40" : "#ffd9a6"; g.fillRect(sin_, 146, 170 * (q ? 1 - fra((S.pd - 70) / 530, 0, 1) : fra(S.y / L.f, 0, 1)), 6); }
+    if (!S.fine) { for (i = 0; i < Math.max(3, S.vite); i++) { g.globalAlpha = i < S.vite ? 1 : .2; g.save(); g.translate(sin_ + 18 + i * 38, 58); g.scale(.62, .62); g.fillStyle = "#f3ece0"; g.beginPath(); g.ellipse(-8, -22, 6, 20, -.2, 0, TAU); g.ellipse(8, -22, 6, 20, .2, 0, TAU); g.ellipse(0, 4, 18, 17, 0, 0, TAU); g.fill(); g.fillStyle = "#14090a"; g.beginPath(); g.arc(-6, 2, 3, 0, TAU); g.arc(6, 2, 3, 0, TAU); g.fill(); g.restore(); } g.globalAlpha = 1; latte(g, sin_ + 18, 112, 0); scritta(g, String(S.denti), sin_ + 42, 122, 30, "#fff0d8", "left"); g.fillStyle = "rgba(255,240,220,.18)"; g.fillRect(sin_, 146, 170, 6); g.fillStyle = q ? "#ff4a40" : "#ffd9a6"; g.fillRect(sin_, 146, 170 * (q ? 1 - fra((S.pd - PRESO) / (LONTANO - PRESO), 0, 1) : fra(S.y / L.f, 0, 1)), 6); }
     if (S.titolo > 0) { g.globalAlpha = li(0, .7, S.titolo); scritta(g, (S.p < 5 ? "−" + (S.p + 1) + " · " : "") + P.n[i2], 0, VH * .20, 62, P.l, "center", mx); scritta(g, P.c[i2], 0, VH * .20 + 52, tocca ? 40 : 31, "#f6e8d6", "center", mx); if (S.p === 0) scritta(g, tocca ? T("levetta: dondola · su frena · giù lasciati andare", "stick: swing · up brakes · down lets go") : T("A D dondola · W frena · S lasciati andare · Esc torna su", "A D swing · W brake · S let go · Esc back up"), 0, VH * .20 + 100, tocca ? 36 : 28, "#e0c4ae", "center", mx); g.globalAlpha = 1; }
+    if (q && !S.fine) scritta(g, S.sopra ? T("LO TIRI SU", "PULLING IT UP") : T(S.px > S.x ? "vai sul filo →" : "← vai sul filo", S.px > S.x ? "get on the thread →" : "← get on the thread"), 0, VH * .90, S.sopra ? 44 : 32, S.sopra ? "#ff5a4c" : "#f0dcc8", "center", mx);
     if (S.guarda) scritta(g, T("FERMO", "DON'T MOVE"), 0, VH * .74, 74, "#ff4038", "center", mx); if (S.pelo > 0) scritta(g, T("per un pelo +1", "close one +1"), 0, VH * .56 - (1 - S.pelo) * 40, 27, "#ffe2b0"); if (S.bravo > 0) scritta(g, T("non ti ha visto +3", "it did not see you +3"), 0, VH * .56 - (1 - S.bravo) * 40, 30, "#ffe2b0"); if (S.vita > 0) scritta(g, T("una vita in più", "one more life"), 0, VH * .62, 36, "#fff");
     if (S.morto > .6) { g.fillStyle = "rgba(6,0,1," + .74 * li(.6, 1.2, S.morto) + ")"; g.fillRect(-VW / 2, 0, VW, VH); scritta(g, S.perche === "ragno" ? T("TI HA PRESO", "IT GOT YOU") : T("IL FILO S'È ROTTO", "THE THREAD SNAPPED"), 0, VH * .44, 78, "#ff4a40", "center", mx); if (S.morto > 1.1) scritta(g, (tocca ? T("tocca", "tap") : T("premi un tasto", "press a key")) + T(": si riparte dal piano −", ": start again from floor −") + (S.p + 1), 0, VH * .44 + 62, 29, "#f6e8d6", "center", mx); }
     if (S.fine) { g.fillStyle = "rgba(6,0,1," + .82 * li(.5, 1.3, S.fine) + ")"; g.fillRect(-VW / 2, 0, VW, VH); if (S.fine > 1) { scritta(g, T("L'HAI PRESO. ERI TU.", "YOU CAUGHT IT. IT WAS YOU."), 0, VH * .38, 70, "#ff4a40", "center", mx); var m = Math.floor(S.tempo / 60), se = Math.floor(S.tempo % 60); scritta(g, T("denti ", "teeth ") + S.denti + T(" · tempo ", " · time ") + m + ":" + (se < 10 ? "0" : "") + se + (S.nuovo ? T(" · RECORD", " · RECORD") : " · record " + S.rec), 0, VH * .38 + 64, 34, "#fff0d8", "center", mx); if (S.fine > 2.2) scritta(g, tocca ? T("tocca per tornare al banco", "tap to go back to the bar") : T("premi un tasto per tornare al banco", "press a key to go back to the bar"), 0, VH * .38 + 116, 27, "#cfae98", "center", mx); } }

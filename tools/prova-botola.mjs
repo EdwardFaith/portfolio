@@ -1,5 +1,6 @@
 /* La discesa sotto la botola (museo/botola.js), senza browser: un giocatore finto
-   che guarda il prossimo varco e ci va. Dice se ogni piano si puo' finire, e che a mani ferme non si va avanti
+   che guarda il prossimo varco e ci va. Il piano 6 (il ragno sei tu) si prova anche con un giocatore lento e impreciso: deve finire in pochi secondi.
+   Dice se ogni piano si puo' finire, e che a mani ferme non si va avanti
    (preso da solo, un piano puo' riuscire per caso una volta su quattro al massimo).
    node tools/prova-botola.mjs [quante discese] */
 import fs from 'fs'; import vm from 'vm';
@@ -23,4 +24,6 @@ function gioca(p, seme, molle) {
   return { ok: S.p > p || S.fine > 0, t, vite: S.vite, denti: S.denti, perche: S.perche };
 }
 let male = 0; for (let p = 0; p < 6; p++) { let ok = 0, t = 0, v = 0, d = 0, m = 0; const per = {}; for (let i = 0; i < N; i++) { const r = gioca(p, 100 + i * 37); if (r.ok) { ok++; t += r.t; v += r.vite; d += r.denti; } else per[r.perche || 'tempo'] = (per[r.perche || 'tempo'] || 0) + 1; if (gioca(p, 100 + i * 37, true).ok) m++; } console.log(`piano ${p + 1}: finiti ${ok}/${N}, ${(t / ok).toFixed(0)} s, vite rimaste ${(v / ok).toFixed(1)}, denti ${(d / ok).toFixed(0)} | senza toccare niente ${m}/${N}`, per); if (ok < N * .7 || m > N * .25) male++; }
+/* l'inversione, giocata male: guarda ogni 0,35 s, sbaglia mira fino a 90, non scende mai apposta */
+{ let ok = 0, tt = [], rr = []; for (let i = 0; i < N; i++) { B.exit(); B.enter(); let S = B.stato(); S.seme = 900 + i * 13; B.vai(5); S = B.stato(); let t = 0, ro = 0, kk = {}, w = 0, e = 0; while (t < 60 && !S.fine) { t += 1 / 60; if ((w -= 1 / 60) < 0) { w = .35; e = (Math.sin(i * 7 + t * 5)) * 90; const d = S.px + e - S.x; kk = Math.abs(d) < 40 ? {} : { [d > 0 ? 'r' : 'l']: true }; } B.tasti({ ...kk }); B.update(1 / 60); S = B.stato(); if (S.sopra) ro += 1 / 60; } if (S.fine) ok++; tt.push(t); rr.push(ro); } tt.sort((a, b) => a - b); const m = tt.reduce((a, b) => a + b) / N; console.log(`inversione, giocatore scarso: presi ${ok}/${N}, in media ${m.toFixed(1)} s (il peggiore ${tt[N - 1].toFixed(1)}), filo rosso ${(rr.reduce((a, b) => a + b) / N).toFixed(1)} s`); if (ok < N || m > 12) male++; }
 console.log(male ? 'DA RIVEDERE' : 'TUTTO BENE'); process.exit(male ? 1 : 0);
