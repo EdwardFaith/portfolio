@@ -726,7 +726,7 @@ la botola disegnata; i due piani di prima sono in `cestino/botola-due-piani`.
 
 **Il corridoio** (`museo/perturba.js`): il vestito della stanza `hub`. Damasco
 di occhi chiusi che si aprono quando ti fermi, denti nella cornice, facce nel
-legno, ritratti senza faccia, gente che si vede solo riflessa, porte socchiuse
+legno, gente che si vede solo riflessa, porte socchiuse
 e il buio che passa. Le altre sale tengono i pittori di sempre.
 
 **La stanza del diavolo** (`museo/diavolo.js`, stanza `lucidus`, quella con

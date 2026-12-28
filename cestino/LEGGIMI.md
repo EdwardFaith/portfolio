@@ -37,6 +37,7 @@ Spostato l'11/5/2026, quando il bere è diventato una discoteca
 | `corpo-cappotto/` | il corpo col cappotto che si vedeva guardando in giù (`corpo.js`). Adesso è una sagoma nera. |
 | `punkman-di-prima/` | Punkman prima dei manifesti, delle pozzanghere e delle mani (`gioco3.js`, `mondo.js`, `nemici.js`). |
 | `terza-porta-vecchia/` | il gioco della terza porta della soffitta: un labirinto di carne disegnato a raggi, con quattro occhi che ti cercavano. Adesso la porta si apre su Punkman. |
+| `corridoio-ritratti/` | il corridoio del sito 2D coi ritratti ovali accanto alle porte, quelli che giravano la testa quando passavi (`perturba.js`, la funzione `ritratti`). Adesso sul muro ci sono solo i monitor. |
 
 ## cosa NON è qui, e resta dov'è
 

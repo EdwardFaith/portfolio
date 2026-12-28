@@ -8,7 +8,6 @@
      · i nodi del legno sono facce;
      · il muro respira. Ogni tanto qualcuno preme da dietro la carta,
        all'altezza tua, e ti viene dietro;
-     · nei ritratti non c'e' la faccia, e la testa si gira lo stesso;
      · il pavimento riflette della gente che nel corridoio non c'e';
      · le porte sono socchiuse, e qualcuno le tiene;
      · IL BUIO PASSA: una fascia spenta cammina per tutto il giro, le
@@ -155,19 +154,6 @@
     [-1, 1].forEach(function (s, j) { var mx = x + s * 128, my = y + 26 + (j ? 34 : 0) + Math.sin(t * 1.3 + j * 2) * 9; bozza(ctx, mx, my + 8, 34, 38, .46 * a, false); bozza(ctx, mx - 3, my, 23, 25, .32 * a, true); for (var q = -2; q <= 2; q++) { var an = q * .30 + s * .1; bozza(ctx, mx + Math.sin(an) * 44, my - Math.cos(an) * (Math.abs(q) === 2 ? 34 : 47), 8, 19, .34 * a, true); bozza(ctx, mx + Math.sin(an) * 44 + 7, my - Math.cos(an) * 44 + 4, 5, 17, .42 * a, false); } });
   }
 
-  /* ---- i ritratti: un signore senza faccia, che si gira ----------- */
-  function ritratti(ctx, room, cam, L, t, rb) {
-    var d0 = M.WORLD.hubDoorX, mir = M.WORLD.hubMirror, giri = M.WORLD.loopShifts(room, cam) || [0], i, m, j; for (i = 0; i < 7; i++) for (m = 0; m < 2; m++) for (j = 0; j < giri.length; j++) {
-      var W = 74, x = d0(i) + 566; if (m) x = mir(x, W); x += giri[j]; if (x + W < cam.x - 30 || x > cam.x + cam.w + 30) continue; var y = 430 + (i * 37 % 60), A = 98, cx = x + W / 2, cy = y + A / 2, s = h(i * 3 + m * 11), d = rb ? dist(rb.x, cx, L) : 0, g = fra(d / 420, -1, 1), sto = Math.sin(t * .5 + i) * .02;
-      ctx.save(); ctx.translate(cx, cy); ctx.rotate(sto + (s - .5) * .09); ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.beginPath(); ctx.ellipse(7, 11, W / 2 + 9, A / 2 + 9, 0, 0, TAU); ctx.fill(); var gr = ctx.createLinearGradient(-W / 2, -A / 2, W / 2, A / 2); gr.addColorStop(0, "#c89a52"); gr.addColorStop(.4, "#5a3a18"); gr.addColorStop(.7, "#a87a3a"); gr.addColorStop(1, "#2a1808"); ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(0, 0, W / 2 + 8, A / 2 + 8, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(0, 0, W / 2, A / 2, 0, 0, TAU); ctx.fillStyle = "#1b1512"; ctx.fill(); ctx.clip();
-      gr = ctx.createRadialGradient(0, -8, 4, 0, 0, 60); gr.addColorStop(0, "#5c4c3a"); gr.addColorStop(1, "#0d0908"); ctx.fillStyle = gr; ctx.fillRect(-60, -70, 120, 140); ctx.fillStyle = s > .5 ? "#0b0a0c" : "#30100f"; ctx.beginPath(); ctx.moveTo(-40, 60); ctx.bezierCurveTo(-34, 20, -20, 20, -8, 16); ctx.lineTo(8, 16); ctx.bezierCurveTo(20, 20, 34, 20, 40, 60); ctx.fill(); ctx.fillStyle = "#cfc3ae"; ctx.beginPath(); ctx.moveTo(-8, 16); ctx.lineTo(0, 34); ctx.lineTo(8, 16); ctx.fill();
-      ctx.fillStyle = "#a89478"; ctx.fillRect(-6, 4, 12, 15); ctx.fillStyle = "#c0ab8c"; ctx.beginPath(); ctx.ellipse(g * 3, -8, 16, 21, 0, 0, TAU); ctx.fill(); ctx.fillStyle = "#1a100b"; ctx.beginPath(); ctx.ellipse(g * -2, -21, 17.5, 12, 0, 0, TAU); ctx.fill();
-      /* al posto della faccia: pelle strofinata via, e un buco che si apre se ti avvicini */
-      var vic = 1 - liscio(110, 330, Math.abs(d)); for (var q = 0; q < 7; q++) { ctx.fillStyle = q % 2 ? "rgba(96,70,50,.35)" : "rgba(226,206,176,.30)"; ctx.beginPath(); ctx.ellipse(g * 9 + Math.sin(q * 2.1 + t * .3) * 5, -9 + (q - 3) * 4, 13 - Math.abs(q - 3) * 2, 2.6, .3 + s, 0, TAU); ctx.fill(); } if (vic > .02) { ctx.fillStyle = "#050202"; ctx.beginPath(); ctx.ellipse(g * 9, -4, 7 * vic + 2, 13 * vic, 0, 0, TAU); ctx.fill(); }
-      ctx.fillStyle = "rgba(255,240,210,.07)"; ctx.beginPath(); ctx.ellipse(-14, -24, 30, 16, -.6, 0, TAU); ctx.fill(); ctx.restore();
-    }
-  }
-
   /* ---- il buio che passa ------------------------------------------- */
   var VB = 520, LB = 620;   /* svelto, e largo cosi' da una parte e dall'altra */
   P.buioX = function (t, L) { return ((t * VB + L * .42) % L + L) % L; };
@@ -201,7 +187,7 @@
     if (rb) { if (primaX != null && Math.abs(dist(rb.x, primaX, L)) < .5) fermoDa += dt; else fermoDa = Math.max(0, fermoDa - dt * 6); fermoDa = Math.min(fermoDa, 8); primaX = rb.x; } fermo = liscio(.8, 3, fermoDa);
     soffitto(ctx, cam, L);
     for (i = i0; i <= i1; i++) { var c = pezzo(ctx, "carta" + f + ":", ((i % n) + n) % n, w, f - CEIL, carta), s = c._s, q, Q = 10, lw = w / Q; for (q = 0; q < Q; q++) { var x = i * w + q * lw, r = 1 + .0075 * Math.sin(t * .85 + (x % L) / L * TAU * 26); ctx.drawImage(c, q * lw * s, 0, (lw + 1) * s, c.height, x, CEIL, lw + 1, (f - CEIL) * r); } }   /* il respiro: a strisce, mezzo punto percentuale */
-    aperti(ctx, cam, L, t, rb); preme(ctx, cam, L, t, rb, dt); ritratti(ctx, room, cam, L, t, rb); pavimento(ctx, cam, L, f); riflessi(ctx, cam, L, f, t, rb, fermo); lampade(ctx, cam, L, t, f);
+    aperti(ctx, cam, L, t, rb); preme(ctx, cam, L, t, rb, dt); pavimento(ctx, cam, L, f); riflessi(ctx, cam, L, f, t, rb, fermo); lampade(ctx, cam, L, t, f);
   };
   P.davanti = function (ctx, room, t, cam) { buio(ctx, cam, room.loop, t, room.floorY, coniglio()); };
 
