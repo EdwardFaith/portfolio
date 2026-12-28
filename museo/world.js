@@ -1174,17 +1174,11 @@
     /* ---- per la stanza Lucidus: monitor piccoli a tubo catodico ---- */
     if (m.arch === "lucidus") {
       var f = a.floorY;
-      /* Stanza bunker: opprimente e PIENA di schermi. Satan al centro. */
-      var crtLayout = [];
-      var rowY = [f - 500, f - 370, f - 240, f - 110];
-      var colL = [60, 220, 380];
-      var colR = [1200, 1360, 1520];
-      for (var rri = 0; rri < 4; rri++) {
-        for (var cci = 0; cci < 3; cci++) {
-          crtLayout.push({ x: colL[cci], y: rowY[rri], w: 150, h: 105 });
-          crtLayout.push({ x: colR[cci], y: rowY[rri], w: 150, h: 105 });
-        }
-      }
+      /* gli schermi stanno piantati nella carne, storti, di misure diverse: in mezzo si devono vedere i pazienti appesi */
+      var crtLayout = [
+        [30, 440, 176, 123], [1256, 462, 150, 105], [232, 520, 140, 98], [1430, 432, 172, 120], [64, 588, 150, 105], [1232, 594, 168, 118], [246, 642, 166, 116],
+        [1424, 580, 138, 97], [24, 716, 132, 92], [1250, 738, 142, 99], [178, 774, 148, 104], [1414, 700, 170, 119], [346, 782, 108, 76], [1566, 838, 60, 44]
+      ].map(function (q) { return { x: q[0], y: f - 890 + q[1], w: q[2], h: q[3] }; });
       var mediaWorks = [];
       for (i = 0; i < works.length; i++) {
         w = works[i];
@@ -1345,16 +1339,6 @@
         seed: s + 15, who: "satan", zone: "lucidus", dir: 1, front: false,
         hang: 200, pose: null, hubX: 970
       });
-
-      /* pile di televisori a tubo e roba sul pavimento, ai lati */
-      prop("crtstack", 80, f - 150, 200, 150, { seed: s + 21, n: 2, front: false });
-      prop("crtstack", 1460, f - 150, 200, 150, { seed: s + 22, n: 2, front: false });
-      prop("heatsink", 160, f - 140, 70, 140);
-      prop("heatsink", 1540, f - 140, 70, 140);
-      prop("crates", 340, f - 56, 86, 56, { seed: s + 31 });
-      prop("crates", 1300, f - 56, 86, 56, { seed: s + 32 });
-      prop("rubble", 520, f, 150, 26, { seed: s + 30 });
-      prop("rubble", 1050, f, 150, 26, { seed: s + 33 });
 
       room.doorL = null;
       room.doorR = null;
@@ -2424,7 +2408,7 @@
     } else if (room.arch === "soffitta") {
       if (M.SOFFITTA && M.SOFFITTA.paintRoom) M.SOFFITTA.paintRoom(ctx, room, t, cam);
     } else if (room.arch === "lucidus") {
-      lucidusRoom(ctx, room, t, cam);   /* il laboratorio rifatto da capo: niente piu' studio dentistico che marcisce */
+      if (M.DIAVOLO) M.DIAVOLO.fondo(ctx, room, t, cam); else lucidusRoom(ctx, room, t, cam);   /* la stanza del diavolo (diavolo.js): una bocca, e lui appeso nella gola */
     } else if (M.BELLE && M.BELLE.radio && room.id === "kaoss") {
       M.BELLE.radio(ctx, room, t, cam);
     } else if (room.arch === "hub" || room.arch === "corridor") {
@@ -5626,6 +5610,7 @@
          vanno al soffitto: è da lì che il ragno tesse. */
       case "lucidus_chair": {
         var S2 = scene();
+        if (M.DIAVOLO) { M.DIAVOLO.lui(ctx, p.x + p.w * 0.5, p.y + p.h, t); M.DIAVOLO.davanti(ctx, room, t); break; }
         if (S2.satanChair) {
           S2.satanChair(ctx, p.x + p.w * 0.5, p.y + p.h, 1, t, { seed: p.seed });
         }

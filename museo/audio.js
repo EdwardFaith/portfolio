@@ -232,6 +232,15 @@
     humGain.gain.linearRampToValueAtTime(p.hum, t + 1.2);
   };
 
+  /* una nota sola che scivola da a verso b: la usa la stanza del diavolo (il cuore, la luce che salta) */
+  A.nota = function (a, b, dur, vol, tipo) {
+    if (!A.ready || !A.on) return;
+    var t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = tipo || "sine"; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, b), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(amb); o.start(t); o.stop(t + dur + 0.05);
+  };
+
   /* il tremolio delle luci passa anche nel suono: 0..1 */
   A.flicker = function (v) {
     if (!A.ready || !A.on) return;
