@@ -972,13 +972,14 @@ sul telefono. Cambiano solo i numeri: `confini`, `marcia` (nei corridoi si va pi
 ### Il fanciullo: un cartone del 1963, si gioca a nascondino
 
 `kaoss3d/gioco1.js` è il gioco, `kaoss3d/cartone/` tutto il resto. Rifatto da zero: niente modelli scaricati, niente foto,
-niente Blender. Tutto è disegnato dal codice e pesa circa 300 KB. Le versioni di prima sono in `cestino/fanciullo-*` (l'ultima, quella
+niente Blender. Tutto è disegnato dal codice e pesa circa 400 KB. Le versioni di prima sono in `cestino/fanciullo-*` (l'ultima, quella
 realistica, in `cestino/fanciullo-realistico/`, coi suoi modelli e gli attrezzi per rifarli).
 
 **Come si gioca.** Lui sta davanti alla TANA, girato verso il muro, e conta. Tu, alto un dito, cerchi i conigli bianchi che ha
 nascosto: ti seguono in fila. Quando li hai tutti corri alla tana: *tana libera tutti*, e si va nella stanza dopo. Se ti vede
-ti insegue, se ti prende perdi una delle tre vite. L'occhio in alto è quanto ti sta vedendo. Sotto i mobili non ci arriva,
-ma allunga il collo e guarda: sul bordo ti prende. Chi corre fa rumore. Ogni quattro stanze la casa è tutta nera, disegnata
+ti insegue, se ti prende perdi una delle tre vite. L'occhio in alto è quanto ti sta vedendo. Sotto i tavoli ci passa gattonando,
+sui mobili ci salta, quello che è fragile lo sfonda. Sotto i mobili bassi non ci sta: infila il braccio, e la mano si schiva o si
+punge. Chi corre fa rumore, chi fa cadere un vaso di più. Ogni quattro stanze la casa è tutta nera, disegnata
 col gesso. Quanto è difficile la stanza `n` lo dice `difficile(n)` in `gioco1.js`.
 
 - **La mano** (`cartone/tratto.js`): la scena si disegna una volta a colori piatti (`guazzo`: tre toni, tondi di luce, un'ombra
@@ -989,10 +990,17 @@ col gesso. Quanto è difficile la stanza `n` lo dice `difficile(n)` in `gioco1.j
   occupa (`solido`) e dove ci si nasconde un coniglio (`posto`). I colori sono in `TAVOLE`, la disposizione in `STANZE`.
 - **Niente si infila in niente** (`cartone/urti.js`): mentre la stanza nasce, ogni pezzo è provato contro gli altri e contro i
   muri, triangolo per triangolo. Se tocca si sposta; se non ci sta non si mette. Se aggiungi un mobile non devi fare niente.
+- **Lui** è in tre file. `cartone/lui.js` è il corpo: niente animazioni registrate, ogni fotogramma decide dove stanno piedi e mani
+  (si piantano dove c'è posto e non scivolano) e il resto va dietro; braccia e gambe sono tubi di gomma che girano attorno agli
+  spigoli. I gesti sono in `GESTI`. `cartone/mente.js` è quello che fa: conta, gira, guarda, spia, sente, insegue, afferra, infila,
+  martella, salta, sfonda. Lo stesso corpo, piccolo, sta nella soglia.
+- **Lo spazio** (`cartone/spazio.js`): dai triangoli veri dei mobili fa una griglia 3D con la distanza dalla cosa più vicina. Da lì si
+  sa se una mano ci sta, se si passa in piedi o solo gattonando, dove si salta, che cosa si rompe (`FRAGILI`).
+- **Le cose** (`cartone/cose.js`): vasi, libri, sedie, barattoli hanno un peso. Si spostano, si ribaltano, cadono, il vetro si rompe.
+  In `mobili.js` una cosa sciolta si fa con `B.cosa(nome, peso, fn, { vetro: 1 })`. Finché nessuno le tocca non costano niente.
 - **La fisica** (`cartone/fisica.js`) sono scatole: camminare, salire, il rampino, se lui ti vede, da che parte passa.
 - **Chi c'è** (`cartone/gente.js`): il topo ruba i conigli, lo scarafaggio ti fa scivolare, la mosca spinge, il ragno
-  cade dal soffitto, il gatto dorme (non svegliarlo). Nessuno muore: si schiacciano e tornano. Il bambino è il disegno di
-  sempre (`stanze/fanciullo.js`, `stanze/ombra.js`); `collo()` gli allunga il collo.
+  cade dal soffitto. Nessuno muore: si schiacciano e tornano.
 - **In mano**: stuzzicadenti, rampino, buco portatile (ci casca lui; se ci caschi tu piovi dal soffitto da un'altra parte).
 - **La soglia** (`cartone/soglia.js`): la camera rotta sul mare. La casa di bambola ha dentro gli stessi mobili, piccoli.
 - **La banda** (`cartone/banda.js`): contrabbasso, vibrafono, spazzole e tromba, sintetizzati. A ogni passo una nota.

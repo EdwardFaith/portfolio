@@ -30,7 +30,7 @@ export function rumore() {
 
 /* ===================== IL FOGLIO ===================== */
 const v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), a_ = v(), b_ = v(), c_ = v();
-let numero = 7; const nuovo = () => 1 + (numero = (numero * 97 + 31) % 251);
+let numero = 7; const nuovo = () => { const n = 1 + (numero = (numero * 97 + 31) % 251); return n > 228 && n < 235 ? nuovo() : n; };   // 232 e' il bambino (lui.js)
 
 export class Foglio {
   constructor({ lato = 1024, seme = 5 } = {}) {
@@ -129,24 +129,24 @@ export function guazzo({ mappa = null, luce, ripeti = false, due = false, muove 
 /* i materiali normali (il bambino, i suoi occhi) qui dentro: scrivono i colori gia' pronti per la carta, e il numero 1 = non ripassare */
 export function daCarta(m) { if (m.userData.carta) return m; m.userData.carta = 1; m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <colorspace_fragment>', 'gl_FragColor.rgb=pow(max(gl_FragColor.rgb,0.),vec3(.4545));'); }; m.customProgramCacheKey = () => 'carta'; m.needsUpdate = true; return m; }
 /* una cosa trasparente (ombre per terra, coni di luce) che non cancella i numeri sotto */
-export const velo = o => Object.assign(new T.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, ...o }), { blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: o.somma ? T.OneFactor : T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor });
+export const velo = ({ somma, ...o }) => Object.assign(new T.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, ...o }), { blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: somma ? T.OneFactor : T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor });
 
 /* ===================== L'INCHIOSTRO ===================== */
 export function creaInchiostro() {
   const RT = new T.WebGLRenderTarget(4, 4, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: true, generateMipmaps: false }); RT.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType); RT.depthTexture.minFilter = RT.depthTexture.magFilter = T.NearestFilter;
-  const U = { tC: { value: RT.texture }, tD: { value: RT.depthTexture }, tR: { value: rumore() }, passo: { value: new T.Vector2() }, asp: { value: 1 }, px: { value: 1 }, seme: { value: new T.Vector2() }, t: { value: 0 }, vicino: { value: .05 }, lontano: { value: 100 }, nero: { value: new T.Vector3(.055, .035, .06) }, crema: { value: new T.Vector3(.95, .90, .80) }, aria: { value: new T.Vector4(0, 0, 0, 0) }, iride: { value: new T.Vector3(.5, .5, 3) }, paura: { value: 0 }, fuori: { value: 1 }, botta: { value: 0 }, vecchio: { value: 1 }, scala: { value: 1 } };
+  const U = { tC: { value: RT.texture }, tD: { value: RT.depthTexture }, tR: { value: rumore() }, passo: { value: new T.Vector2() }, asp: { value: 1 }, px: { value: 1 }, seme: { value: new T.Vector2() }, t: { value: 0 }, vicino: { value: .05 }, lontano: { value: 100 }, nero: { value: new T.Vector3(.055, .035, .06) }, crema: { value: new T.Vector3(.95, .90, .80) }, aria: { value: new T.Vector4(0, 0, 0, 0) }, iride: { value: new T.Vector3(.5, .5, 3) }, paura: { value: 0 }, fuori: { value: 1 }, botta: { value: 0 }, vecchio: { value: 1 }, scala: { value: 1 }, lui: { value: 1 } };
   const M = new T.ShaderMaterial({
     depthTest: false, depthWrite: false, uniforms: U, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: `varying vec2 u;uniform sampler2D tC,tD,tR;uniform vec2 passo,seme;uniform float asp,px,t,vicino,lontano,paura,fuori,botta,vecchio,scala;uniform vec3 nero,crema,iride;uniform vec4 aria;
+    fragmentShader: `varying vec2 u;uniform sampler2D tC,tD,tR;uniform vec2 passo,seme;uniform float asp,px,t,vicino,lontano,paura,fuori,botta,vecchio,scala,lui;uniform vec3 nero,crema,iride;uniform vec4 aria;
     float lin(float d){return vicino*lontano/(lontano-d*(lontano-vicino));}
     void main(){
       vec2 q=u*vec2(asp,1.);vec4 r=texture2D(tR,q*1.7+seme),r3=texture2D(tR,q*.55+seme*.3);
       vec2 w=((r.rg-.5)*3.4+(r3.gr-.5)*3.)*px*passo;
-      vec2 p=u+w;vec4 c0=texture2D(tC,p);float d=lin(texture2D(tD,p).r)*scala;if(c0.a>.90&&c0.a<.91)d=min(d,9.);
+      vec2 p=u+w;vec4 c0=texture2D(tC,p);float d=lin(texture2D(tD,p).r)*scala,dv=d;bool io=c0.a>.90&&c0.a<.91;if(io)d=min(d,9.);
       // la penna: sulle cose vicine preme, su quelle lontane sfiora
       float gr=px*clamp(.62+8./max(d,.5),.85,2.5)*(.50+1.15*r3.b);
       float e=0.,s=dot(c0.rgb,vec3(.3,.59,.11)),dm=d;
-      for(int i=0;i<8;i++){float a=float(i)*.7854+.39;vec2 o=vec2(cos(a),sin(a))*gr*(i-(i/2)*2==0?1.:.62)*passo;vec4 c=texture2D(tC,p+o);if(abs(c.a-c0.a)>.0018&&c.a<.998&&c0.a<.998){e+=1.;s=min(s,dot(c.rgb,vec3(.3,.59,.11)));}}
+      for(int i=0;i<8;i++){float a=float(i)*.7854+.39;vec2 o=vec2(cos(a),sin(a))*gr*(i-(i/2)*2==0?1.:.62)*passo;vec4 c=texture2D(tC,p+o);if(abs(c.a-c0.a)>.0018&&c.a<.998&&c0.a<.998){e+=1.;s=min(s,dot(c.rgb,vec3(.3,.59,.11)));}else if(io&&c.a>.90&&c.a<.91){float q=lin(texture2D(tD,p+o).r)*scala-dv;if(q>(.34+dv*.012)*lui)e+=.85;}}   // il bambino e' tutto nero: la penna segna dove un pezzo suo sta davanti a un altro
       float li=smoothstep(.6,2.6,e);
       // il colore: stampato un po' spostato, mai lo stesso
       vec2 sf=(vec2(1.5,-1.2)+(r3.rg-.5)*2.6)*px*passo*clamp(9./max(d,1.),.5,1.5);

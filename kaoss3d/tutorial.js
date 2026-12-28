@@ -75,9 +75,10 @@
     ],
     'casa-fanciullo': [
       ['nascondino', 'lui conta davanti alla TANA, girato verso il muro. intanto tu cerca i conigli bianchi che ha nascosto: ti seguono in fila', 'lui conta davanti alla TANA, girato verso il muro. intanto tu cerca i conigli bianchi che ha nascosto: ti seguono in fila'],
-      ['tana libera tutti', 'quando li hai tutti corri alla tana. se ti vede ti insegue: vai sotto un mobile, lontano dal bordo · chi corre [Maiusc] fa rumore', 'quando li hai tutti corri alla tana. se ti vede ti insegue: vai sotto un mobile, lontano dal bordo · chi corre fa rumore'],
-      ['l\'occhio in alto', 'più è aperto, più lui ti sta vedendo', 'più è aperto, più lui ti sta vedendo'],
-      ['quello che hai in mano', '[clic] punge e schiaccia · [tasto destro] il rampino: sali sui mobili, o tiri a te un coniglio · [G] il buco portatile: ci casca chi ci passa, anche tu · [Spazio] salta', 'PUNGE schiaccia · RAMPINO sale sui mobili, o tira a te un coniglio · BUCO: ci casca chi ci passa, anche tu · SALTA']
+      ['tana libera tutti', 'quando li hai tutti corri alla tana. se ti vede ti insegue: gattona sotto i tavoli, salta sui mobili, sfonda le cose. nasconditi sotto un mobile BASSO', 'quando li hai tutti corri alla tana. se ti vede ti insegue: gattona sotto i tavoli, salta sui mobili, sfonda le cose. nasconditi sotto un mobile BASSO'],
+      ['la mano', 'quando alza il braccio, scansati. se la infila sotto il mobile, spostati o pungila', 'quando alza il braccio, scansati. se la infila sotto il mobile, spostati o pungila'],
+      ['piano', 'vasi, libri e sedie sono veri: se li urti cadono, e lui sente. chi corre [Maiusc] fa rumore · l\'occhio in alto dice quanto ti sta vedendo', 'vasi, libri e sedie sono veri: se li urti cadono, e lui sente. chi corre fa rumore · l\'occhio in alto dice quanto ti sta vedendo'],
+      ['quello che hai in mano', '[clic] punge e schiaccia · [tasto destro] il rampino: sali sui mobili, tiri a te un coniglio o un oggetto · [G] il buco portatile: ci casca chi ci passa, anche tu · [Spazio] salta', 'PUNGE schiaccia · RAMPINO sale sui mobili, o tira a te un coniglio · BUCO: ci casca chi ci passa, anche tu · SALTA']
     ]
   };
 

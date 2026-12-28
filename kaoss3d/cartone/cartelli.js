@@ -6,9 +6,9 @@
    disco degli anni '60.
    ========================================================= */
 import * as T from 'three';
-import { disegni } from '../stanze/fanciullo.js?v=1';
-import { raggiera } from './mobili.js?v=1';
-import { caso } from './tratto.js?v=1';
+import { disegni } from '../stanze/fanciullo.js?v=2';
+import { raggiera } from './mobili.js?v=2';
+import { caso } from './tratto.js?v=2';
 const { PI, sin, cos, min, max, floor } = Math;
 let pronte = null;
 export const lettere = () => pronte ||= Promise.all([['Boogaloo', 'boogaloo'], ['Ranchers', 'ranchers']].map(([n, f]) => new FontFace(n, `url(${new URL(`../../vendor/font/${f}-latin-400-normal.woff2`, import.meta.url)})`).load().then(q => document.fonts.add(q)).catch(() => { })));

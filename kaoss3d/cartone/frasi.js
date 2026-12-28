@@ -8,8 +8,8 @@
 const una = L => L[Math.random() * L.length | 0];
 const N = n => ['zero', 'una', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci'][n] || String(n);
 const PRESO = {
-  sotto: ['eri sotto i mobili, ma sul bordo. il bordo è mio.', 'ti si vedevano i piedi.', 'là sotto ci guardo sempre per primo.'],
-  sopra: ['in alto si vede meglio. anche io vedo meglio te.', 'sei salito dove metto i giocattoli.'],
+  sotto: ['eri sotto i mobili. ho le braccia lunghe.', 'ti si vedevano i piedi.', 'là sotto ci guardo sempre per primo.'],
+  sopra: ['in alto si vede meglio. anche io vedo meglio te.', 'sei salito dove metto i giocattoli.', 'anche io so saltare.'],
   corri: ['correvi. chi corre fa rumore.', 'corri bene. la prossima volta corri di più.', 'ti sei girato a guardarmi. non bisogna girarsi.'],
   fermo: ['eri fermo in mezzo alla stanza. così non c\'è gusto.', 'ti sei fermato a pensare. io no.']
 };
@@ -25,7 +25,7 @@ export function creaFrasi() {
       if (!s.partite && !s.record) R.push('ciao, visitatore. sei alto.', 'giochiamo a nascondino. io conto, tu ti nascondi.', 'i conigli bianchi li ho nascosti io. se li porti tutti alla tana, vinci. se ti trovo prima, no.');
       else if (!s.partite) R.push(una(['sei tornato. avevo già cominciato a contare.', 'ti aspettavo. anche loro.']), s.record === 1 ? 'l\'altra volta sei uscito da una stanza sola. l\'ho segnata sul muro.' : `l'altra volta sei arrivato a ${N(s.record)} stanze. le ho segnate sul muro, col gesso.`);
       else if (s.tornato) R.push(una(['sei andato via a metà. i grandi fanno così.', 'ti ho cercato fino a stamattina.']));
-      else R.push(nuova(['ho nascosto i conigli in posti nuovi.', 'conto più in fretta, adesso. mi sono esercitato.', 'qualche volta salto dei numeri. non dirlo a nessuno.', 'il gatto dorme. lascialo dormire.', 'stanotte ho mangiato poco.', 'i ragni hanno rifatto le tele.', 'quella col pavimento nero l\'ho disegnata io.']));
+      else R.push(nuova(['ho nascosto i conigli in posti nuovi.', 'conto più in fretta, adesso. mi sono esercitato.', 'qualche volta salto dei numeri. non dirlo a nessuno.', 'ho imparato a gattonare senza far rumore.', 'i vasi non sono miei. rompili pure.', 'stanotte ho mangiato poco.', 'i ragni hanno rifatto le tele.', 'quella col pavimento nero l\'ho disegnata io.']));
       if (notte && R.length < 3) R.push(nuova(['è tardi anche da te. si vede dagli occhi.', 'a quest\'ora i conigli si sentono di più.'])); return R;
     },
     preso(s) {

@@ -5,9 +5,8 @@
    Qui ci sono i DISEGNI (una tela sola, tutti i pezzi insieme) e i
    FOGLI: ogni pezzo e' un rettangolo che sta girato verso di te, e si
    muove come un'ombra cinese (perno alla spalla, all'anca, al collo).
-     piccolo()   quello della stanza: in piedi, abbraccia il coniglio
-     grande()    quello che ti cerca per casa (ombra.js): cammina, si
-                 china, apre la bocca, trascina il coniglio per un orecchio
+   Oggi il bambino ha un corpo vero (cartone/lui.js): da qui escono solo i
+   disegni dei cartelli (cartone/cartelli.js).
    Metri, l'origine ai piedi, y in su. Si cambia un disegno qui sotto e
    cambia dappertutto: nessun file da rifare.
    ========================================================= */
@@ -137,42 +136,4 @@ export function occhi(x, y, r, ordine) {
   for (const s of [-1, 1]) { const o = new T.Mesh(new T.CircleGeometry(r, 18), rosso), a = new T.Mesh(new T.PlaneGeometry(1, 1), al); o.position.set(s * x, y, .003); a.position.set(s * x, y, .0035); o.renderOrder = ordine; a.renderOrder = ordine + 1; for (const m of [o, a]) { m.raycast = nullo; m.frustumCulled = false; g.add(m); } O.push(o); A.push(a); }
   /* ap: quanto sono aperti · luce: quanto e' grande l'alone · dx, dy: dove guardano */
   return { g, O, A, metti(ap, luce, dx = 0, dy = 0) { O.forEach((o, i) => { const s = i ? 1 : -1; o.scale.set(1.15, max(.06, ap), 1); o.rotation.z = -s * .16; o.position.set(s * x + dx, y + dy, .003); A[i].position.set(s * x + dx, y + dy, .0035); A[i].scale.setScalar(luce * (.45 + .55 * min(1, ap))); }); } };
-}
-
-/* ---------- IL PICCOLO: in piedi, abbraccia il coniglio ---------- */
-export function piccolo() {
-  const g = new T.Group(), mat = carta(), testa = new T.Group(), abbraccio = new T.Group(); g.name = 'il fanciullo';
-  const corpo = foglio('corpo', mat, 5), capo = foglio('testa', mat, 6), con = foglio('coniglio', mat, 9, .004), bra = foglio('braccia', mat, 10, .006), sor = foglio('sorriso', mat.clone(), 7, .002), oc = occhi(.047, .128, .0125, 7);
-  for (const m of [sor]) m.raycast = nullo; testa.position.set(0, .962, .002); sor.position.y = .064; sor.material.opacity = 0; testa.add(capo, oc.g, sor); abbraccio.position.set(0, .735, 0); abbraccio.add(con, bra); g.add(corpo, testa, abbraccio);
-  const P = corpo.geometry.attributes.position, P0 = P.array.slice(); let k = 0, colpo = 0;
-  return {
-    g, corpo, testa: capo, coniglio: con,
-    /* k: 0 sta chino sul coniglio, 1 ti guarda · sx, sy: da che parte guarda (-1..1) */
-    anima(t, dt, attento, colpito, sx = 0, sy = 0) {
-      k += (attento - k) * min(1, dt * 2.6); colpo = colpito; const e = k * k * (3 - 2 * k), re = sin(t * 1.5);
-      // la stoffa: l'orlo si muove col vento, il petto respira
-      for (let i = 0; i < P.count; i++) { const x = P0[i * 3], y = P0[i * 3 + 1], giu = max(0, 1 - y / .62), su = y > .16 ? 1 : 0; P.array[i * 3] = x * (1 + .010 * re * max(0, 1 - abs(y - .75) * 3)) + su * giu * giu * (.014 * sin(t * 1.3 + y * 7) + .006 * sin(t * 3.1 + x * 14)); } P.needsUpdate = true;
-      testa.position.y = .962 - .040 * (1 - e) + .0025 * re; testa.position.x = .010 * sin(t * .37) * (1 - e); testa.rotation.z = (.20 + .03 * sin(t * .43)) * (1 - e) + e * (.045 * sin(t * .5) + (sin(t * .31) > .965 ? .16 : 0)); testa.scale.set(1, 1 - .06 * (1 - e), 1);
-      const bat = t % 5.3 < .12 || t % 13.1 < .10 ? .06 : 1, ap = (.30 + .70 * e) * bat; oc.metti(ap, .060 + .045 * e + colpito * .14 + .006 * sin(t * 9), sx * .012 * e, sy * .006 * e - .022 * (1 - e));
-      sor.material.opacity = max(0, e - .55) * 2.2 * (.75 + .25 * sin(t * 2.1)); sor.position.x = sx * .008 * e;
-      abbraccio.position.y = .735 + .0035 * re; con.rotation.z = .035 * sin(t * .6) + (t % 7.7 < .5 ? .05 * sin((t % 7.7) * 25) : 0); con.scale.set(1, 1 + .012 * sin(t * 3.4), 1); bra.scale.set(1 - .02 * e, 1 - .02 * e, 1);
-      const sf = colpito * .05; corpo.position.x = (Math.random() - .5) * sf; mat.opacity = 1 - .45 * colpito;
-    }
-  };
-}
-
-/* ---------- IL GRANDE: gli stessi fogli, ma con le giunture. Di fronte, di spalle, o di lato (destra e sinistra) ----------
-   S: quanto e' grande · tutto il resto lo decide ombra.js */
-export function grande() {
-  const mat = carta({ nebbia: true }), g = new T.Group(), F = new T.Group(), Lt = new T.Group(); g.add(F, Lt);
-  const arti = (P, pre) => {
-    const o = { gambe: [], braccia: [] }; o.corpo = foglio(pre + 'Corpo', mat, 6);
-    for (const s of [-1, 1]) { const m = foglio(pre === 'g' ? 'gGamba' : 'lGamba', mat, 5); if (pre === 'g') { m.scale.x = -s; m.position.x = s * .052; } o.gambe.push(m); P.add(m); }
-    P.add(o.corpo); o.testa = new T.Group(); o.testa.add(foglio(pre === 'g' ? 'testa' : 'lTesta', mat, 7)); P.add(o.testa);
-    for (const s of [-1, 1]) { const b = new T.Group(), m = foglio('gBraccio', mat, pre === 'l' && s < 0 ? 4 : 8); m.scale.x = s; b.add(m); o.braccia.push(b); P.add(b); }
-    o.con = foglio('appeso', mat, pre === 'l' ? 9 : 7.5); P.add(o.con); return o;
-  };
-  const f = arti(F, 'g'), l = arti(Lt, 'l'), of = occhi(.045, .128, .0135, 9), ol = occhi(.001, .128, .0120, 9); f.testa.add(of.g); ol.O[0].visible = ol.A[0].visible = false; ol.g.position.x = .082; l.testa.add(ol.g);
-  g.traverse(o => { o.raycast = nullo; });
-  return { g, F, L: Lt, f, l, of, ol, mat };
 }

@@ -7,9 +7,9 @@
    Sul muro, col gesso, le stanze che hai fatto.
    ========================================================= */
 import * as T from 'three';
-import { Foglio, guazzo, caso, daCarta } from './tratto.js?v=1';
-import { M, TAVOLE, creaBanco, parati, pavimento, raggiera } from './mobili.js?v=1';
-import { piccolo } from '../stanze/fanciullo.js?v=1';
+import { Foglio, guazzo, caso, daCarta } from './tratto.js?v=2';
+import { M, TAVOLE, creaBanco, parati, pavimento, raggiera } from './mobili.js?v=2';
+import { creaLui } from './lui.js?v=1';
 const { PI, sin, cos, min, max, abs, hypot } = Math;
 export const RX = 5, RZ = 5.5, BX = -.25, BZ = -2.1, CAX = 2.05, CAZ = -2.7;
 const N = '#0b080c', C = '#f1e2bd', RO = '#d2321f';
@@ -52,15 +52,16 @@ export function creaSoglia(luce) {
   /* il gesso: le stanze fatte, a gruppi di cinque */
   const ges = document.createElement('canvas'); ges.width = 512; ges.height = 256; const gt = new T.CanvasTexture(ges), gm = new T.Mesh(new T.PlaneGeometry(2.4, 1.2), daCarta(new T.MeshBasicMaterial({ map: gt, transparent: true, depthWrite: false, fog: false, toneMapped: false }))); gt.colorSpace = T.SRGBColorSpace; gm.material.blending = T.CustomBlending; gm.material.blendSrcAlpha = T.ZeroFactor; gm.material.blendDstAlpha = T.OneFactor; gm.position.set(-RX + .03, 1.75, 1.6); gm.rotation.y = PI / 2; gm.raycast = () => { }; g.add(gm);
   const segnaConto = n => { const q = ges.getContext('2d'), k = caso(n + 5); q.clearRect(0, 0, 512, 256); q.strokeStyle = 'rgba(245,238,222,.92)'; q.lineCap = 'round'; for (let i = 0; i < min(n, 60); i++) { const u = i % 5, G = i / 5 | 0, x = 30 + (G % 6) * 80, y = 26 + (G / 6 | 0) * 112; q.lineWidth = 6 + k() * 2; q.beginPath(); if (u < 4) { q.moveTo(x + u * 13 + k() * 3, y + k() * 6); q.lineTo(x + u * 13 + k() * 4, y + 80 + k() * 6); } else { q.moveTo(x - 8, y + 60); q.lineTo(x + 52, y + 18); } q.stroke(); } gt.needsUpdate = true; };
-  /* lui: il disegno di sempre */
-  const lui = piccolo(); lui.g.position.set(BX, 0, BZ); g.add(lui.g); lui.g.traverse(o => { if (!o.isMesh) return; const m = o.material; daCarta(m); if (m.premultipliedAlpha) { if (!m.userData.lui) { m.userData.lui = 1; const q = m.onBeforeCompile; m.onBeforeCompile = s => { q(s); s.fragmentShader = s.fragmentShader.replace(/\}\s*$/, 'if(gl_FragColor.a<.5)discard;gl_FragColor.a=.905;}'); }; m.customProgramCacheKey = () => 'lui'; m.blending = T.NoBlending; } } else { const so = m.blending === T.AdditiveBlending; m.blending = T.CustomBlending; m.blendSrc = T.SrcAlphaFactor; m.blendDst = so ? T.OneFactor : T.OneMinusSrcAlphaFactor; m.blendSrcAlpha = T.ZeroFactor; m.blendDstAlpha = T.OneFactor; } });
+  /* lui: lo stesso della casa (lui.js), nella sua misura vera. Si abbraccia il coniglio */
+  const LS = .114, lg = new T.Group(); lg.position.set(BX, 0, BZ); lg.scale.setScalar(LS); g.add(lg); const lui = creaLui(lg, luce); Object.assign(lui.o, { gesto: 'abbraccia', tieni: 0, dir: .1 }); lui.riparti(); lui.s.groppa = 0;
   const om = new Foglio(); om.piatta([[-.16, 0], [.16, 0], [.24, 1.5], [.20, 2.9], [.36, 3.6], [.22, 4.3], [-.18, 4.3], [-.34, 3.6], [-.20, 2.9], [-.26, 1.5]], 0, N, { y: .012, id: 200 }); const omb = om.mesh({ luce, pieno: 1 }); omb.position.set(BX + .02, 0, BZ + .02); g.add(omb);
   const inv = (w, h, d, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ visible: false })); m.position.set(x, y, z); g.add(m); return m; };
-  let att = 0, gx = 0, dx0 = 0;
+  let att = 0, giro = 0, bocca = 0;
   return {
     g, pezzi, triangoli: f.p, muri: mu.p, tocca: { lui: inv(.6, 1.4, .5, BX, .7, BZ), casa: inv(1.7, 2.1, 1.0, CAX, 1.05, CAZ), porta: inv(1.8, 2.6, .3, 0, 1.3, RZ - .1) }, segnaConto, ombrosi: [fissi, muri],
     scontri: [{ x: BX, z: BZ, w: .5, d: .5 }, { x: CAX, z: CAZ, w: 1.8, d: 1.4 }, { x: -3.85, z: -.6, w: 1.7, d: 2.5 }, { x: 3.7, z: 1.6, w: .8, d: 1.4 }, { x: -3.6, z: 2.6, w: 1.2, d: .8 }, { x: 1.5, z: -4.2, w: .5, d: .5 }, { x: -2.6, z: -3.9, w: .7, d: .7 }, { x: -1.7, z: 2.9, w: .5, d: .5 }],
     luci: [[BX, 1.4, BZ + .3, 3.4], [.9, 2.5, -3.2, 3.6], [CAX, .9, CAZ + .8, 2.0]], notte: [.50, .30, .46],
-    anima(t, dt, cam, parla) { const k = Math.floor(t * 12) / 12; onde.forEach((m, i) => { m.position.x = sin(k * (.5 + i * .07) + i * 1.3) * (1.2 + i * .5); m.position.y = sin(k * .8 + i * 2.1) * .16; }); att += ((parla ? 1 : 0) - att) * min(1, dt * 2.2); lui.g.rotation.y = Math.atan2(cam.x - BX, cam.z - BZ); const v = (cam.x - dx0) / max(dt, .004); dx0 = cam.x; gx += (max(-1, min(1, v * .4)) - gx) * min(1, dt * 4); lui.anima(t, dt, att, 0, gx, max(-1, min(1, (cam.y - 1.3) * .8))); }
+    anima(t, dt, cam, parla) { const k = Math.floor(t * 12) / 12; onde.forEach((m, i) => { m.position.x = sin(k * (.5 + i * .07) + i * 1.3) * (1.2 + i * .5); m.position.y = sin(k * .8 + i * 2.1) * .16; }); const o = lui.o, dx = cam.x - BX, dz = cam.z - BZ, a = Math.atan2(dx, dz), q = Math.atan2(sin(a - o.dir), cos(a - o.dir)), vicino = hypot(dx, dz) < 5; att += ((parla ? 1 : 0) - att) * min(1, dt * 2.2);
+      if (abs(q) > (vicino ? .55 : 1.1)) giro = 1; if (giro) { o.dir += q * min(1, dt * 3.5); if (abs(q) < .08) giro = 0; } o.mira = { x: dx / LS, y: cam.y / LS, z: dz / LS }; o.storta = (vicino ? .22 : .05) * sin(t * .35) + .16 * att; o.apre = bocca = bocca + ((parla === 2 ? .16 + .22 * abs(sin(t * 11)) * abs(sin(t * 3.1)) : 0) - bocca) * min(1, dt * 16); lui.muovi(t, dt); }
   };
 }

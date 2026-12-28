@@ -5,10 +5,12 @@
    dove parti si arriva a piedi alla tana, e ci arriva anche lui.
    ========================================================= */
 import * as T from 'three';
-import { Foglio, guazzo, caso, esa } from './tratto.js?v=1';
-import { creaFisica, LX, LZ, ALTO } from './fisica.js?v=1';
+import { Foglio, guazzo, caso, esa } from './tratto.js?v=2';
+import { creaFisica, LX, LZ, ALTO } from './fisica.js?v=2';
 import { creaUrti } from './urti.js?v=1';
-import { M, STANZE, TAVOLE, ROVESCIO, creaBanco, parati, pavimento } from './mobili.js?v=1';
+import { creaSpazio } from './spazio.js?v=1';
+import { creaCose } from './cose.js?v=1';
+import { M, STANZE, TAVOLE, ROVESCIO, creaBanco, parati, pavimento } from './mobili.js?v=2';
 const { PI, sin, cos, min, max, abs, hypot, round } = Math;
 export const TIPI = ['camera', 'cucina', 'salotto', 'bagno'];
 export const PARTENZA = [0, 14.4], LARGO = 1.5;   // LARGO: quanto spazio vuole lui per passare senza infilarsi da nessuna parte
@@ -62,8 +64,14 @@ export function creaCasa(luce) {
     gu = Gu(); gl = Gl(); if (F.a(F.onda(gl, tana.ax, tana.az), PARTENZA[0], PARTENZA[1] - 2) < 0) throw Error('una mensola gli chiude la strada');
     // si disegna: tre pezzi
     const g = new T.Group(), mu = new T.Mesh(G.m.geometria(), guazzo({ luce, mappa: tinta(parati(D.carta, P, r, n)) })), pa = new T.Mesh(G.p.geometria(), guazzo({ luce, mappa: tinta(pavimento(D.terra, P, r)) })), zo = new T.Mesh(G.z.geometria(), guazzo({ luce })), mo = new T.Mesh(B.f.geometria(), guazzo({ luce, mappa: B.f.tinta() })); for (const m of [mu, pa, zo, mo]) { m.raycast = () => { }; g.add(m); }
-    const buone = B.posti.filter(p => abs(p.x) < 14.3 && abs(p.z) < 16.3 && (p.y > .5 ? p.y < 10.5 && F.libero(p.x, p.z, p.y, .42, 2) && abs(F.suolo(p.x, p.z, p.y, .3) - p.y) < .1 : F.a(du, p.x, p.z) >= 0 && F.libero(p.x, p.z, 0, .5, 2)) && hypot(p.x - PARTENZA[0], p.z - PARTENZA[1]) > 6 && hypot(p.x - tana.ax, p.z - tana.az) > 5);
-    return { tipo, n, nome: D.nome, P, g, F, pezzi: B.pezzi, triangoli: B.f.p, muri: G.m.p, S: B.S, gu, gl, tana, posti: buone, gt: F.griglia(.78, 1.5, .1), rifai() { this.gu = Gu(); this.gl = Gl(); this.gt = F.griglia(.78, 1.5, .1); }, lampade: B.lampade.slice(0, 4), sguardi: B.sguardi, ombrosi: [mo], butta() { g.removeFromParent(); g.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); const t = o.material.uniforms && o.material.uniforms.map.value; t && t.dispose(); o.material.dispose(); }); } };
+    const SP = creaSpazio(B.f.p, B.pezzi, B.S, B.cose); { const a = SP.accanto(tana.ax, tana.az, undefined, 4), b = SP.accanto(PARTENZA[0], PARTENZA[1] - 2, undefined, 6); if (a < 0 || b < 0 || SP.onda([a], { sfonda: 0, salta: false })[b] >= 1e9) throw Error('lui non arriva alla tana'); }
+    const buone = B.posti.filter(p => SP.d(p.x, p.y + .72, p.z) > .60 && (p.y > .5 || SP.d(p.x, 1.25, p.z) > .12) && abs(p.x) < 14.3 && abs(p.z) < 16.3 && (p.y > .5 ? p.y < 10.5 && F.libero(p.x, p.z, p.y, .42, 2) && abs(F.suolo(p.x, p.z, p.y, .3) - p.y) < .1 : F.a(du, p.x, p.z) >= 0 && F.libero(p.x, p.z, 0, .5, 2)) && hypot(p.x - PARTENZA[0], p.z - PARTENZA[1]) > 6 && hypot(p.x - tana.ax, p.z - tana.az) > 5);
+    const io = { tipo, n, nome: D.nome, P, g, F, SP, pezzi: B.pezzi, cose: B.cose, mobili: mo, triangoli: B.f.p, muri: G.m.p, S: B.S, gu, gl, tana, posti: buone, gt: F.griglia(.78, 1.5, .1), rifai() { this.gu = Gu(); this.gl = Gl(); this.gt = F.griglia(.78, 1.5, .1); }, lampade: B.lampade.slice(0, 4), sguardi: B.sguardi, ombrosi: [mo], butta() { io.CO && io.CO.butta(); g.removeFromParent(); g.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); const t = o.material.uniforms && o.material.uniforms.map.value; t && t.dispose(); o.material.dispose(); }); } };
+    /* le cose che si muovono: evento(chi, che cosa, quanto, dove) lo sente il gioco */
+    io.anima = evento => { io.CO = creaCose({ S: B.S, T: B.f.p, pezzi: B.pezzi, cose: B.cose, mesh: mo, gruppo: g, luce, evento }); return io.CO; };
+    /* lui ha sfondato un mobile: si rifa' la mappa. E poi si torna a com'era */
+    io.sfonda = (w, da, forza) => { if (!io.CO.sfonda(w, da, forza)) return false; SP.rompi(w); return true; }; io.ripara = () => { io.CO.ripara(); SP.ripara(); io.rifai(); };
+    return io;
   }
   return { stanza(tipo, n, r = caso(1 + Math.random() * 2e9 | 0)) { let e = null; for (let k = 0; k < 24; k++) try { const S = stanza(tipo, n, r); if (S.posti.length < 5 && k < 16) throw Error('pochi posti'); return S; } catch (q) { e = q; } throw e; } };
 }

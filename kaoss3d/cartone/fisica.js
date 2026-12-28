@@ -15,9 +15,9 @@ export function creaFisica(S) {   // S: le scatole
   const F = {
     S,
     /* il suolo sotto i piedi: la cima piu' alta che non superi y + un gradino */
-    suolo(x, z, y, r = PANCIA * .6) { let q = 0; for (const b of S) if (b.y1 > q && b.y1 <= y + GRADINO && tocca(b, x, z, r)) q = b.y1; return q; },
+    suolo(x, z, y, r = PANCIA * .6, fermi = false) { let q = 0; for (const b of S) if (!(fermi && b.mob) && b.y1 > q && b.y1 <= y + GRADINO && tocca(b, x, z, r)) q = b.y1; return q; },
     /* ci stai? coi piedi a y, largo r, alto h */
-    libero(x, z, y = 0, r = PANCIA, h = TU) { if (abs(x) > LX - .1 - r || abs(z) > LZ - .1 - r) return false; for (const b of S) if (b.y1 > y + GRADINO && b.y0 < y + h && tocca(b, x, z, r)) return false; return true; },
+    libero(x, z, y = 0, r = PANCIA, h = TU, fermi = false) { if (abs(x) > LX - .1 - r || abs(z) > LZ - .1 - r) return false; for (const b of S) if (b.y1 > y + GRADINO && b.y0 < y + h && !(fermi && b.mob) && tocca(b, x, z, r)) return false; return true; },   // fermi: le cose che si spostano (cose.js) non contano
     /* chi vola: a (x, y, z), largo r, sta in una scatola? */
     pieno(x, y, z, r) { if (abs(x) > LX - r - .1 || abs(z) > LZ - r - .1 || y < r || y > ALTO - r - .2) return true; for (const b of S) if (y + r > b.y0 && y - r < b.y1 && tocca(b, x, z, r)) return true; return false; },
     /* il soffitto sopra la testa (per i salti) */
@@ -33,10 +33,9 @@ export function creaFisica(S) {   // S: le scatole
     },
     /* si vedono? da a a b, niente di spesso in mezzo */
     vede(a, b) { const d = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z }, l = hypot(d.x, d.y, d.z) || 1; d.x /= l; d.y /= l; d.z /= l; const h = F.raggio(a, d, l - .05, q => q.fine); return !h || h.muro === 'terra' || !h.b && l - h.t < .6; },
-    /* dal gatto a te, all'altezza della zampa: c'e' qualcosa in mezzo? (lui non conta) */
-    raggioLibero(e, v) { const dx = v.x - e.x, dz = v.z - e.z, l = hypot(dx, dz) || 1, h = F.raggio({ x: e.x, y: 1.6, z: e.z }, { x: dx / l, y: 0, z: dz / l }, l, b => b.x === e.x && b.z === e.z); return !h; },
     /* il rampino ha preso qui: dove si sale? */
-    approdo(h, o) { const b = h.b; if (!b || b.y1 > 14.8 || b.y1 < .7) return null; const m = .42, mx = max(0, b.w / 2 - m), mz = max(0, b.d / 2 - m); let q = null, qd = 1e9; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const x = max(b.x - mx, min(b.x + mx, h.x + i * 1.1)), z = max(b.z - mz, min(b.z + mz, h.z + j * 1.1)); if (!F.libero(x, z, b.y1, .26)) continue; const e = hypot(x - h.x, z - h.z); if (e < qd) { qd = e; q = { x, y: b.y1, z }; } } return q && qd < 3.4 ? q : null; },
+    approdo(h, o) { let b = h.b; if (b && b.mob && b.y0 > 1) { let q = null; for (const s of S) if (!s.mob && s.y1 <= b.y0 + .3 && s.y1 > b.y0 - 1.2 && tocca(s, b.x, b.z, 0) && (!q || s.y1 > q.y1)) q = s; b = q || b; }   // un libro sulla mensola: si sale sulla mensola
+      if (!b || b.y1 > 14.8 || b.y1 < .7) return null; const m = .42, mx = max(0, b.w / 2 - m), mz = max(0, b.d / 2 - m); let q = null, qd = 1e9; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const x = max(b.x - mx, min(b.x + mx, h.x + i * 1.1)), z = max(b.z - mz, min(b.z + mz, h.z + j * 1.1)); if (!F.libero(x, z, b.y1, .26)) continue; const e = hypot(x - h.x, z - h.z); if (e < qd) { qd = e; q = { x, y: b.y1, z }; } } return q && qd < 3.4 ? q : null; },
 
     /* ---------- chi cammina: la griglia ---------- */
     griglia(r, h, bassi = .5) { const G = new Uint8Array(NX * NZ); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = X(i), z = Z(j); let no = abs(x) > LX - r || abs(z) > LZ - r; if (!no) for (const b of S) if (b.y1 > bassi && b.y0 < h && !b.scavalca && tocca(b, x, z, r)) { no = true; break; } G[j * NX + i] = no ? 1 : 0; } return G; },
