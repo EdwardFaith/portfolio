@@ -109,7 +109,7 @@ for (let i = 0; i < 3; i++) for (const k of [-1, 1]) { FORME.blatta.anche.push(V
 
 const Z0 = [0, 0, 0, 1], m4 = new T.Matrix4(), m5 = new T.Matrix4(), q1 = new T.Quaternion(), R = V(), U = V(), F = V(), a1 = V(), a2 = V(), a3 = V(), a4 = V(), a5 = V(), sc = V();
 export async function creaCorpi({ hi }) {
-  const Q = hi ? structuredClone(await scarica()) : await apri('fauna-leggera.bin', 1), g = new T.Group(); g.name = 'i corpi'; const L = hi ? '' : '0', ch = pelle(0), P = {};
+  const Q = hi ? structuredClone(await scarica()) : await apri('fauna-leggera.bin', 2), g = new T.Group(); g.name = 'i corpi'; const L = hi ? '' : '0', ch = pelle(0), P = {};
   const muso = (x, y, z) => !(z > .33 && y > .02);
   peli(Q['ragno' + L], hi ? 5200 : 700, .060, hi ? .0016 : .003, undefined, undefined, muso); peli(Q['ragno' + L], hi ? 320 : 60, .14, .0022, [0, .3, -.3], undefined, muso);
   for (const n of ['rcoscia', 'rgamba', 'rpiede']) { peli(Q[n], hi ? 340 : 40, .17, hi ? .0045 : .009, [0, 0, .6]); if (hi) peli(Q[n], 20, .40, .0065, [0, 0, .25]); }

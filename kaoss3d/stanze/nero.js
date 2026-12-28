@@ -32,7 +32,7 @@ export function nero({ ossa = false, filo = 0xcfc6bd, forza = 1, lato = T.FrontS
     void main(){
       vec3 N=normalize(vN)*(gl_FrontFacing?1.:-1.),V=normalize(vV);float f=1.-clamp(dot(N,V),0.,1.);
       float su=.30+.70*smoothstep(-.35,.95,dot(N,vec3(-.42,.82,.39)));          // la luce arriva da in alto, un po' da sinistra
-      vec3 c=vec3(.0022,.0019,.0024)+vec3(.010,.009,.011)*su*su*uForza;         // il volume, appena
+      vec3 c=vec3(.0008,.0006,.0008)+vec3(.0050,.0042,.0050)*su*su*uForza;         // il volume, appena
       c+=uFilo*(smoothstep(.58,.98,f)*su*.085+smoothstep(.86,1.,f)*.05)*uForza*(.55+.45*uLuce);
       if(uSangue>.01){float sg=smoothstep(.62-.40*uSangue,.80-.30*uSangue,nG(vL*46.)*.6+nG(vL*140.)*.4+.25*smoothstep(-.03,-.11,vL.z))*uSangue;c=mix(c,vec3(.13,.004,.004)*(.35+.9*su)+vec3(.35,.08,.06)*pow(max(0.,dot(N,normalize(V+vec3(-.42,.82,.39)))),40.),sg*.9);}
       gl_FragColor=vec4(c,1.);

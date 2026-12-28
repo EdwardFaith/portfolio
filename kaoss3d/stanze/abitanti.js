@@ -18,7 +18,8 @@
    danno i passi dal giocatore verso fuori, su una griglia di mezzo metro.
    ========================================================= */
 import * as T from 'three';
-import { creaGatto } from './animali.js?v=3';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { creaGatto } from './animali.js?v=9';
 import { creaBambino } from './ombra.js?v=2';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), { sin, cos, min, max, abs, PI, hypot, atan2, random, floor } = Math, caso = (a, b) => a + random() * (b - a), verso = (a, b, k) => { let d = (b - a) % (2 * PI); if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI; return a + max(-k, min(k, d)); };
@@ -122,9 +123,14 @@ export function creaAbitanti({ casa, hi, C, E, ev, QT, arma }) {
     }
     else if (che === 'cura') { const be = M(0xd89a72, { emissive: 0x2a140a, roughness: .9 }), ga = M(0xf0e6d6, { emissive: 0x3a3430 }), s = new T.CapsuleGeometry(.19, .52, 6, 16).scale(1, 1, .16); m(s, be, 0, 0, 0, 0, 0, .5); m(sc(.27, .30, .05), ga, 0, 0, .02, 0, 0, .5); for (const [a, b] of [[-.05, .05], [.05, .05], [-.05, -.05], [.05, -.05]]) m(new T.SphereGeometry(.012, 5, 4), M(0x8a5a40), a, b, .05); }
     else { const b = arma(); b.traverse(q => { q.renderOrder = 0; q.castShadow = true; }); b.scale.setScalar(3.1); b.rotation.set(-.25, 0, .15); b.position.set(0, -.05, .45); g.add(b); }   // la balestrina
-    const al = new T.Sprite(new T.SpriteMaterial({ map: aloneT(), color: che === 'cura' ? 0xffb490 : che === 'colpi' ? 0xff5a3a : 0xffd890, transparent: true, opacity: .32, depthWrite: false, blending: T.AdditiveBlending })); al.scale.setScalar(2.1); g.add(al); return modelli[che] = g;
+    const al = new T.Sprite(new T.SpriteMaterial({ map: aloneT(), color: che === 'cura' ? 0xffb490 : che === 'colpi' ? 0xff5a3a : 0xffd890, transparent: true, opacity: .32, depthWrite: false, blending: T.AdditiveBlending })); al.scale.setScalar(2.1); const f = fondi(g); f.add(al); return modelli[che] = f;
   }
   let aloT = null; const aloneT = () => aloT ||= (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const f = c.getContext('2d'), g = f.createRadialGradient(32, 32, 0, 32, 32, 32); for (let i = 0; i <= 10; i++) g.addColorStop(i / 10, `rgba(255,255,255,${(Math.pow(1 - i / 10, 3.2)).toFixed(4)})`); f.fillStyle = g; f.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
+  /* un vasetto di stuzzicadenti erano 38 disegni, e in una stanza ce ne sono otto: i pezzi della stessa materia diventano uno solo */
+  function fondi(g) {
+    const L = new Map(), out = new T.Group(); g.updateMatrixWorld(true); g.traverse(q => { if (!q.isMesh || !q.visible || Array.isArray(q.material)) return; const G = q.geometry.index ? q.geometry.toNonIndexed() : q.geometry.clone(); for (const k of Object.keys(G.attributes)) if (k !== 'position' && k !== 'normal') G.deleteAttribute(k); if (!G.attributes.normal) G.computeVertexNormals(); G.applyMatrix4(q.matrixWorld); if (!L.has(q.material)) L.set(q.material, []); L.get(q.material).push(G); });
+    for (const [m, a] of L) { const q = new T.Mesh(mergeGeometries(a), m); q.castShadow = true; a.forEach(G => G.dispose()); out.add(q); } return out;
+  }
   function lascia(che, x, z, sta, y = 0) { const [a, b] = y > 0 || passa(x, z) ? [x, z] : vicino(x, z), m = modello(che).clone(); m.position.set(a, y + .8, b); m.userData.y = y; if (y > 0) m.children.forEach(q => { if (q.isSprite) { q.material = q.material.clone(); q.material.opacity = .55; q.scale.setScalar(3.0); } }); m.traverse(q => { q.raycast = () => { }; }); casa.add(m); drop.push({ che, m, t: sta ? 1e9 : 30, seme: random() * 9 }); }
   function raccogli(t, dt) { for (let i = drop.length - 1; i >= 0; i--) { const d = drop[i]; d.t -= dt; d.m.rotation.y = t * 1.8 + d.seme; d.m.position.y = d.m.userData.y + .75 + sin(t * 2.6 + d.seme) * .13; d.m.visible = d.t > 4 || sin(t * 18) > -.2; const l = hypot(d.m.position.x - px, d.m.position.z - pz); if (l < 1.05 && abs(d.m.userData.y - quota) < 1.3 && ev.prendi(d.che) || d.t < 0) { if (d.t >= 0) E.emetti(d.m.position, v.set(0, 1, 0), 18, 1.8, SCHEGGE, 1.2); casa.remove(d.m); drop.splice(i, 1); } } }
 

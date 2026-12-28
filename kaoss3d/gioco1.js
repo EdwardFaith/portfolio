@@ -33,7 +33,7 @@ import { rng, torn } from '../stanza/tex.js';
 import { sblocca } from './arsenale.js?v=1';
 import { effetti } from './guerra.js';
 import { creaCasa, materia, cuoci, cottura } from './stanze/casa.js?v=4';
-import { creaCorpi } from './stanze/corpi.js?v=4';
+import { creaCorpi } from './stanze/corpi.js?v=5';
 import { creaAbitanti } from './stanze/abitanti.js?v=4';
 import { creaPelle, balestrina, NOMI_CASA } from './stanze/armi-casa.js?v=4';
 import { creaMani } from './stanze/braccia.js?v=3';
@@ -539,7 +539,7 @@ export async function buildGioco1(scene, ctx) {
     /* le braccia si mettono dopo l'arma (ovunque.js la muove per ultima): cosi' le mani non restano indietro di un fotogramma */
     dopoArmi(t, dt) { braccia(t, Math.min(dt, .05)); },
     /* ovunque.js ha rimesso a posto le armi: qui dentro i colpi si contano, di la' no */
-    scorte(k, a, nuova) { if (!inCasa) { delete a.scorta; if (a.max) a.colpi = a.max; } else if (SCATOLA[k] && a.scorta == null) a.scorta = 0; }, versa, pelleArmi: (si, lente, A) => pelle.metti(lente, A, si),
+    scorte(k, a, nuova) { if (!inCasa) { delete a.scorta; if (a.max) a.colpi = a.max; } else if (SCATOLA[k] && a.scorta == null) a.scorta = 0; }, versa, pelleArmi: (si, lente, A) => { const k = pelle.metti(lente, A, si); inforna(); return k; },
     Y, group: g, interact, nodes, entry, benvenuto: 'il fanciullo',
     spavento() { if (inCasa) O.rumore(); },
     get ambiente() { return inCasa ? 'casa' : 'stanza'; },
@@ -574,7 +574,7 @@ export async function buildGioco1(scene, ctx) {
       if (arm.trap) { arm.trap.t -= dt; cam.position.x = arm.trap.x; cam.position.z = arm.trap.z; addosso.style.transform = `translate(${(Math.random() - 0.5) * 14}px,${(Math.random() - 0.5) * 14}px) rotate(${Math.sin(t * 9) * 2}deg)`; addosso.style.opacity = String(0.4 + 0.45 * Math.min(1, arm.trap.t / 0.6)); if (arm.trap.t <= 0) libera(); }
       const ar = armato(); arm.spadaCd = Math.max(0, arm.spadaCd - dt); { const B = O.bambino; bambinoVicino = B ? Math.max(0, 1 - Math.hypot(B.p.x - lx, B.p.z - lz) / (B.stato === 'insegue' ? 16 : 9)) : 0; }
       // il puntino in mezzo: si accende quando il rampino ti porterebbe su
-      if ((mirT -= dt) < 0) { mirT = .17; const m = !arm.ramp && !arm.lancio && !arm.trap && !passaggio ? mirino() : null; salibile = !!(m && m.su && m.su.y > quota + .5); mira$.classList.toggle('su', salibile); mira$.style.opacity = ar ? 0 : 1; }
+      if ((mirT -= dt) < 0) { mirT = .24; const m = !arm.ramp && !arm.lancio && !arm.trap && !passaggio ? mirino() : null; salibile = !!(m && m.su && m.su.y > quota + .5); mira$.classList.toggle('su', salibile); mira$.style.opacity = ar ? 0 : 1; }
       // ---- le tele in volo: si tagliano quando il cerchio e' verde, o si sparano ----
       let vicina = 99; for (let i = tele.length - 1; i >= 0; i--) {
         const w = tele[i], via = () => { g.remove(w.m); w.m.material.dispose(); w.m.geometry.dispose(); tele.splice(i, 1); }; if (w.morta) { w.k += dt / 0.35; w.m.scale.x *= 1 + dt * 3; w.m.scale.y *= 1 - dt * 2.5; w.m.rotation.z += dt * 8; w.m.material.opacity = Math.max(0, 1 - w.k); w.m.position.y -= dt * 1.5; if (w.k >= 1) via(); continue; }

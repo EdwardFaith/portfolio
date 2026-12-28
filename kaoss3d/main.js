@@ -560,9 +560,10 @@ async function build() {
     uniform float chiave, casa, t;
     uniform vec2 passo;
     // i bordi lisci (FXAA, la versione corta): senza, sul telefono ogni spigolo e' una scaletta
-    float lu(vec2 p){vec3 q=max(texture2D(tDiffuse,p).rgb,0.);float l=dot(q,vec3(.299,.587,.114));return l/(.25+l);}
+    vec3 som,qmn,qmx;   // la somma, il minimo e il massimo dei quattro vicini: li legge gia' la lisciatura, l'incisione della casa li riusa (quattro letture in meno a pixel)
+    float lu(vec2 p){vec3 q=max(texture2D(tDiffuse,p).rgb,0.);som+=q;qmn=min(qmn,q);qmx=max(qmx,q);float l=dot(q,vec3(.299,.587,.114));return l/(.25+l);}
     vec3 liscia(vec3 c0){
-      float M0=dot(c0,vec3(.299,.587,.114));M0=M0/(.25+M0);
+      float M0=dot(c0,vec3(.299,.587,.114));M0=M0/(.25+M0);som=vec3(0.);qmn=qmx=c0;
       float a=lu(vUv+vec2(-.5,-.5)*passo),b=lu(vUv+vec2(.5,-.5)*passo),e=lu(vUv+vec2(-.5,.5)*passo),f=lu(vUv+vec2(.5,.5)*passo);
       float mn=min(M0,min(min(a,b),min(e,f))),mx=max(M0,max(max(a,b),max(e,f)));
       if(mx-mn<max(.03,mx*.11))return c0;
@@ -587,8 +588,7 @@ async function build() {
       vec2 d=vUv-.5;
       // il fanciullo: i particolari piu' incisi (si toglie la media dei vicini), le ombre che non affogano, il freddo e il caldo separati
       if(casa>.5){
-        vec3 a=texture2D(tDiffuse,vUv+vec2(passo.x,0.)).rgb,b=texture2D(tDiffuse,vUv-vec2(passo.x,0.)).rgb,e=texture2D(tDiffuse,vUv+vec2(0.,passo.y)).rgb,f=texture2D(tDiffuse,vUv-vec2(0.,passo.y)).rgb;
-        vec3 mn=min(min(a,b),min(e,f)),mx=max(max(a,b),max(e,f));vec3 n=clamp(c+(c-(a+b+e+f)*.25)*.55,min(mn,c)*.92,max(mx,c)*1.08);c=max(n,0.);
+        c=max(clamp(c+(px.rgb-som*.25)*.75,qmn*.92,qmx*1.08),0.);
         float l=dot(c,vec3(.2126,.7152,.0722));c*=1.+.55*exp(-l*9.)*(1.-exp(-l*260.));
         float cal=smoothstep(.02,.55,l);c*=mix(vec3(.88,1.02,1.16),vec3(1.05,1.,.94),cal);c=mix(vec3(l),c,1.10);
         c*=.88*(1.-.40*smoothstep(.10,.52,dot(d,d)));
@@ -719,7 +719,7 @@ async function build() {
     const pcL = leggero && !mobile && !risparmio;
     const limite = strada ? Math.sqrt((risparmio && !mobile ? 260000 : pcL ? 600000 : leggero ? 430000 : 1200000)/Math.max(1,innerWidth*innerHeight)) : Infinity;
     // Rispetta la scala dinamica anche su schermi 4K. Alta resta selezionabile.
-    const tetto = risparmio || window.Peso?.senza ? 300000 : mobile ? 490000 : leggero ? 600000 : 1000000;
+    const tetto = risparmio || window.Peso?.senza ? 260000 : mobile ? 400000 : leggero ? 460000 : 860000;
     const fitta = Math.min(devicePixelRatio,L.pr,Math.sqrt(tetto/Math.max(1,innerWidth*innerHeight))) * (L.k || 1);
     const pr = fiaba ? fitta : Math.max(mobile ? 0 : 0.36, Math.min(densita(), L.pr, limite) * (L.k || 1)); ctx.livello = livello;
     if (pr !== renderer.getPixelRatio()) { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); }
