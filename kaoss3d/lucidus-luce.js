@@ -6,6 +6,7 @@
    - fasci: il volume di luce sotto i neon piu' vicini. morbido(mat): i coni dei nemici senza bordi netti.
    Lo usa gioco2.js. Le misure (stanze da 8 m, soffitto a 3.2) sono le sue. */
 import * as THREE from 'three';
+import { GLSL as BUCHE } from './lucidus-suolo.js?v=1';   // il pavimento coi buchi
 
 export const REPARTI = {   // neon, zoccolo, riga
   atrio: [0xf2ffe6, 0x1f6a3a, 0xe8d9a0], mercato: [0xf2ffe6, 0x1f6a3a, 0xe8d9a0], studio: [0x93a8ff, 0x5a1a3a, 0xc8a0c0],
@@ -14,11 +15,11 @@ export const REPARTI = {   // neon, zoccolo, riga
 };
 
 export function luceLucidus({ Y, hi, NL, soffitto }) {
-  const NP = hi ? 8 : 4;
+  const NP = hi ? 8 : 4, NB = hi ? 16 : 8, BU = BUCHE(NB);
   const U = {
     luY: { value: Y }, luHC: { value: soffitto - 0.04 },
     luN: { value: Array.from({ length: NL }, () => new THREE.Vector4()) }, luNc: { value: Array.from({ length: NL }, () => new THREE.Color(0)) },   // neon: x, z, girato, -
-    luP: { value: Array.from({ length: NP }, () => new THREE.Vector4()) }, luPc: { value: Array.from({ length: NP }, () => new THREE.Color(0)) }    // punti accesi: x, y, z, raggio
+    luP: { value: Array.from({ length: NP }, () => new THREE.Vector4()) }, luPc: { value: Array.from({ length: NP }, () => new THREE.Color(0)) }, luB: { value: Array.from({ length: NB }, () => new THREE.Vector4()) }    // punti accesi: x, y, z, raggio
   };
   const VERT = `
     { vec4 lq = vec4(transformed, 1.0);
@@ -49,10 +50,11 @@ export function luceLucidus({ Y, hi, NL, soffitto }) {
 
   /* il pavimento: k = quanta acqua (0 moquette, 1 allagato) */
   function bagna(m, k) {
-    return innesta(m, 'bagna' + NL + NP, { ...U, luK: { value: k } }, `
+    return innesta(m, 'bagna' + NL + NP + 'b' + NB, { ...U, luK: { value: k } }, `
+      ${BU.testa}
       uniform float luK, luHC; uniform vec4 luN[${NL}]; uniform vec3 luNc[${NL}]; uniform vec4 luP[${NP}]; uniform vec3 luPc[${NP}];
       float luAcqua(vec2 p){ float n = luNoise(p * .55) * .62 + luNoise(p * 1.7 + 9.) * .28 + luNoise(p * 6.) * .1; return smoothstep(.62 - luK * .22, .72 - luK * .18, n) * min(1., luK * 1.6); }`,
-      `vec3 luQ = vLu; luQ.y -= luY; float luW = luAcqua(luQ.xz);
+      BU.corpo + `vec3 luQ = vLu; luQ.y -= luY; float luW = luAcqua(luQ.xz);
        { vec4 s = luSala(luQ.xz); vec2 b = s.zw - abs(luQ.xz - s.xy); float v = min(b.x, b.y);
          diffuseColor.rgb *= mix(.45, 1., smoothstep(.1, .9, v)) * mix(1., 1.45, luNoise(luQ.xz * .33 + 4.)) * mix(1., .6, luW); }`,
       `roughnessFactor = mix(roughnessFactor, .1, luW);`,
@@ -136,6 +138,8 @@ export function luceLucidus({ Y, hi, NL, soffitto }) {
   const tinta = new THREE.Color();
   return {
     bagna, vernicia, morbido, orlo, gruppo,
+    /* le voragini piu' vicine a chi guarda: le altre sono lontane, nel buio */
+    buche(L, cam) { const v = U.luB.value, q = L.length > v.length ? L.slice().sort((a, b) => Math.hypot(a.x - cam.x, a.z - cam.z) - Math.hypot(b.x - cam.x, b.z - cam.z)) : L; v.forEach((u, i) => { const o = q[i]; o ? u.set(o.x, o.z, o.R, o.seme) : u.set(0, 0, 0, 0); }); },
     neon(i, n) {   // il neon i-esimo piu' vicino (o niente)
       const v = U.luN.value[i], c = U.luNc.value[i], f = fasci[i];
       if (!n) { c.setRGB(0, 0, 0); if (f) f.visible = false; return; }

@@ -36,7 +36,8 @@
    le cambia in armi, colpi, vita, la torcia grande e la mappa (che si
    disegna da sola dove sei passato). Più ne spegni, più roba si sblocca.
    ========================================================= */
-import { luceLucidus, REPARTI, frigoTela, insegnaTela } from './lucidus-luce.js?v=1';
+import { luceLucidus, REPARTI, frigoTela, insegnaTela } from './lucidus-luce.js?v=2';
+import { fossa, colma, fossaM, bordo, RMAX } from './lucidus-suolo.js?v=1';   // il pavimento si rompe: il buco vero
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -2196,7 +2197,7 @@ export async function buildGioco2(scene, ctx) {
       m.userData.testa = testa; m.userData.bocca = bocca;
     }
     else if (tipo === 'trappola') { const b = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.04, 1.1), ferroM); b.position.y = 0.02; m.add(b); for (let k = 0; k < 16; k++) { const pt = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.22, 5), puntaM); pt.position.set(-0.42 + (k % 4) * 0.28, 0.15, -0.42 + Math.floor(k / 4) * 0.28); m.add(pt); } }
-    else if (tipo === 'buca') { const b = new THREE.Mesh(new THREE.CircleGeometry(0.6, 22), bucaM); b.rotation.x = -Math.PI / 2; b.position.y = 0.012; m.add(b); const bo = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.07, 6, 22), macerieM); bo.rotation.x = Math.PI / 2; bo.position.y = 0.02; m.add(bo); }
+    else if (tipo === 'bucaVecchia') { const b = new THREE.Mesh(new THREE.CircleGeometry(0.6, 22), bucaM); b.rotation.x = -Math.PI / 2; b.position.y = 0.012; m.add(b); const bo = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.07, 6, 22), macerieM); bo.rotation.x = Math.PI / 2; bo.position.y = 0.02; m.add(bo); }
     else if (tipo === "robot" || tipo === "sorvegliante") {
       const sv = tipo === "sorvegliante", visM = sv ? new THREE.MeshBasicMaterial({ color: 0xffa040, toneMapped: false }) : occhioVM;
       // il robot: il busto arrotondato, la visiera verde, l'antenna, il braccio-cannone, le gambe a pistone
@@ -2801,7 +2802,7 @@ export async function buildGioco2(scene, ctx) {
     agganci: [], canale: false,
     ostacolo(x, z, y, alto, q, passo) {
       passoMio = true; const muro = solido(x, z, Math.min(q, 0.3)); passoMio = false; if (muro) return FUORI;
-      for (const o of difese) { if (salibile(o)) { if (y + passo < altezzaD(o) && dentroD(o, x, z, q)) return { y1: altezzaD(o) }; } else if (o.tipo === 'buca' && y < 0.35 && Math.hypot(o.x - x, o.z - z) < 0.75) return { y1: 0 }; }   // la voragine si salta
+      for (const o of difese) { if (salibile(o)) { if (y + passo < altezzaD(o) && dentroD(o, x, z, q)) return { y1: altezzaD(o) }; } else if (o.tipo === 'buca' && o.usi < o.posti && y < 0.35 && inBuca(o, x, z, 0.12)) return { y1: 0 }; }   // la voragine si salta
       return null;
     },
     altezza(x, z, y, su, q) { let h = 0; for (const o of difese) if (salibile(o) && dentroD(o, x, z, q)) { const a = altezzaD(o); if (a <= y + su && a > h) h = a; } return h; }
@@ -2818,25 +2819,51 @@ export async function buildGioco2(scene, ctx) {
   const crepaPM = new THREE.MeshBasicMaterial({ map: crepaPT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   const crepaPG = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const crepe = new Map();
-  const nelSicuro = (x, z) => Math.abs(x) < MZ + 0.5 && Math.abs(z) < MZ + 0.5;   // l'atrio non si rompe (c'e' l'ascensore)
-  function colpoPavimento(p, forza) {
-    if (nelSicuro(p.x, p.z) || temaDi(Math.round(p.x / C), Math.round(p.z / C)) === 'mercato') { E.emetti(V3(p.x, 0.03, p.z), V3(0, 1, 0), 6, 1.2, COLORI.POLVERE, 1); return true; }
+  /* si rompe dappertutto: spari, mazza, piccone, pugni, granate. Restano interi solo i due passi davanti all'ascensore,
+     dove arrivi: se no la partita comincerebbe dentro un buco. Una voragine colpita ancora si allarga (fino a RMAX) */
+  const nelSicuro = (x, z, q = 0) => Math.abs(x) < 1.15 + q && z > 1.35 - q && z < MZ + 0.5;
+  const buchePav = () => difese.filter(o => o.tipo === 'buca');
+  const inBuca = (o, x, z, q = 0) => { const dx = x - o.x, dz = z - o.z, l = Math.hypot(dx, dz); return l < o.R * 1.3 + q && l < bordo(Math.atan2(dx, dz), o.R, o.seme) + q; };
+  function colpoPavimento(p, forza, sparo) {
+    if (nelSicuro(p.x, p.z)) { E.emetti(V3(p.x, 0.03, p.z), V3(0, 1, 0), 6, 1.2, COLORI.POLVERE, 1); return true; }
+    const vic = buchePav().find(o => inBuca(o, p.x, p.z, 0.45));
+    if (vic) {   // sul bordo: si allarga
+      if (inBuca(vic, p.x, p.z, -0.05) && vic.usi < vic.posti) return true;   // e' finito dentro
+      vic.crepa = (vic.crepa || 0) + forza; E.emetti(V3(p.x, 0.04, p.z), V3(0, 1, 0), 8, 1.6, COLORI.POLVERE, 1.2);
+      if (vic.crepa >= 5 && vic.R < RMAX) { vic.crepa = 0; scava(vic, Math.min(RMAX, vic.R + 0.22)); crollo(vic, 0.6); }
+      return true;
+    }
     const k = Math.round(p.x / 0.9) + ',' + Math.round(p.z / 0.9);
     let c = crepe.get(k);
     if (!c) { const m = new THREE.Mesh(crepaPG, crepaPM); m.position.set(p.x, 0.014, p.z); m.rotation.y = r() * 6.3; m.scale.setScalar(0.4); m.raycast = () => { }; g.add(m); c = { m, hp: 0, x: p.x, z: p.z }; crepe.set(k, c); }
-    c.hp += forza; c.m.scale.setScalar(Math.min(1.6, 0.4 + c.hp * 0.17));
-    E.emetti(V3(p.x, 0.04, p.z), V3(0, 1, 0), 10, 1.6, COLORI.POLVERE, 1.2); E.emetti(V3(p.x, 0.04, p.z), V3(0, 1, 0), 5, 1.8, MATTONE, 1);
-    suono('colpoMuro', 0.5);
+    c.hp += forza; c.m.scale.setScalar(Math.min(1.9, 0.4 + c.hp * 0.21));
+    E.emetti(V3(p.x, 0.04, p.z), V3(0, 1, 0), sparo ? 6 : 10, 1.6, COLORI.POLVERE, 1.2); E.emetti(V3(p.x, 0.04, p.z), V3(0, 1, 0), 5, 1.8, MATTONE, 1);
+    if (!sparo || rumoreMuroT <= 0) { suono('colpoMuro', sparo ? 0.3 : 0.5); rumoreMuroT = 0.05; }
     if (c.hp >= 7) { g.remove(c.m); crepe.delete(k); voragine(c.x, c.z); }
     return true;
   }
-  function voragine(x, z) {
-    if (nelSicuro(x, z) || difese.some(o => o.tipo === 'buca' && Math.hypot(o.x - x, o.z - z) < 1.1)) return;
-    const gr = modelloD('buca'); gr.position.set(x, 0, z); g.add(gr);
-    const o = { tipo: 'buca', gr, x, z, w: 1.2, d: 1.2, hp: 0, max: 0, cd: 0, usi: 0, t: 0, mT: 0, bers: null, blocca: false, livelli: 1, dir: 0, rotta: true };
-    difese.push(o);
-    E.emetti(V3(x, 0.1, z), V3(0, 1, 0), 40, 2.4, COLORI.POLVERE, 1.6); E.emetti(V3(x, 0.1, z), V3(0, 1, 0), 16, 2.2, MATTONE, 1.3);
-    suono('muro', 0.8); if (Math.hypot(camL.x - x, camL.z - z) < 7) { ctx.viaggio.st.pitch += 0.03; say('il pavimento ha ceduto: una voragine. ci cadono dentro'); }
+  function scava(o, R) {
+    // non arriva mai davanti all'ascensore
+    while (R > 0.35 && nelSicuro(o.x, o.z, R * 1.2)) R -= 0.1;
+    o.R = R; o.w = o.d = R * 2; o.posti = Math.round(5 * (R / 0.7) ** 2) + 1;
+    o.gr.children.slice().forEach(m => { o.gr.remove(m); m.geometry.dispose(); });
+    const m = new THREE.Mesh(fossa(R, o.seme), fossaM()); m.raycast = () => { }; m.receiveShadow = hi; o.gr.add(m); if (o.usi > 0) o.usi = Math.min(o.usi, o.posti - 1); versB = true;
+  }
+  /* quello che ci stava sopra va giu' */
+  function crollo(o, k) {
+    const { x, z, R } = o;
+    E.emetti(V3(x, 0.1, z), V3(0, 1, 0), 40 * k | 0, 2.4, COLORI.POLVERE, 1.8); E.emetti(V3(x, 0.1, z), V3(0, 1, 0), 18 * k | 0, 2.2, MATTONE, 1.4); suono('muro', 0.8 * k); suono('tonfo', 0.7 * k);
+    for (const q of difese.slice()) if (q !== o && q.tipo !== 'buca' && q.tipo !== 'drone' && !q.segue && q.tipo !== 'robot' && q.tipo !== 'sorvegliante' && Math.hypot(q.x - x, q.z - z) < R * 0.8) { if (q.tipo === 'generatore') { if (!q.rotto) rompiGeneratore(q); } else rompiDifesa(q, true); }
+    celle.forEach(ce => { if (Math.abs(ce.cx - x) > C || Math.abs(ce.cz - z) > C) return; (ce.casse || []).slice().forEach(q => { if (!q.via && Math.hypot(q.x - x, q.z - z) < R) rompiCassa(q, V3(0, -1, 0)); }); if (ce.mobili) for (const [a, b] of [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) { const mo = mobileA(ce, V3(x + a * R, 0.2, z + b * R)); if (mo) rompiMobile(mo, V3(0, 0.2, 0)); } });
+    if (Math.hypot(camL.x - x, camL.z - z) < 7) ctx.viaggio.st.pitch += 0.03 * k;
+  }
+  let versB = false, bucaDetta = false, bucheT = 0;
+  function voragine(x, z, R = 0.62 + r() * 0.16) {
+    if (nelSicuro(x, z, 0.3)) return; const vic = buchePav().find(o => Math.hypot(o.x - x, o.z - z) < o.R + 0.5); if (vic) { if (vic.R < RMAX) { scava(vic, Math.min(RMAX, vic.R + 0.3)); crollo(vic, 0.7); } return; }
+    const gr = new THREE.Group(); gr.position.set(x, 0, z); g.add(gr);
+    const o = { tipo: 'buca', gr, x, z, R, seme: r() * 6.28, w: 1.2, d: 1.2, hp: 0, max: 0, cd: 0, usi: 0, t: 0, mT: 0, bers: null, blocca: false, livelli: 1, dir: 0, rotta: true };
+    difese.push(o); scava(o, R); crollo(o, 1);
+    if (!bucaDetta && Math.hypot(camL.x - x, camL.z - z) < 7) { bucaDetta = true; say('il pavimento ha ceduto. ci cadono dentro; tu la salti. continua a colpire il bordo e si allarga'); }
   }
   function pulisciPavimento() { crepe.forEach(c => g.remove(c.m)); crepe.clear(); }
 
@@ -2919,7 +2946,15 @@ export async function buildGioco2(scene, ctx) {
         }
       }
       if (o.tipo === 'trappola') for (const n of vivi) { if (n.morto || (n.su || 0) > 0.3 || n.scavalca > 0) continue; if (Math.abs(n.g.position.x - o.x) < 0.6 && Math.abs(n.g.position.z - o.z) < 0.6) { n.vita -= dt * 2.2; n.stordito = 0.15; if (Math.random() < dt * 8) E.emetti(V3(n.g.position.x, 0.25, n.g.position.z), V3(0, 1, 0), 3, 1.4, INCHIOSTRO, 1); if (n.vita <= 0) muore(n, null, false); } }
-      if (o.tipo === 'buca' && o.usi < 6) for (const n of vivi) { if (n.morto || n.tipo === 'bruto' || (n.su || 0) > 0.3 || n.scavalca > 0) continue; if (Math.hypot(n.g.position.x - o.x, n.g.position.z - o.z) < 0.55) { n.inBuca = 0.001; o.usi++; muore(n, null, false); suono('urlo', 0.6); if (o.usi >= 6) { o.gr.children[0].material = macerieM; say('una buca è piena'); } } }
+      if (o.tipo === 'buca' && o.usi < o.posti) for (const n of vivi) {
+        if (n.morto || (n.su || 0) > 0.3 || n.scavalca > 0) continue; const px = n.g.position.x, pz = n.g.position.z, l = Math.hypot(px - o.x, pz - o.z); if (l > o.R * 1.3 + 0.8) continue;
+        // alla lunga imparano: arrivati al bordo la saltano (i grossi no: ci passano sopra, e se e' larga ci cadono)
+        if (inBuca(o, px, pz, 0.55) && !inBuca(o, px, pz, 0.05) && n.saltaB !== o) { n.saltaB = o; if (n.tipo !== 'bruto' && r() < Math.min(0.75, (onda - 5) * 0.09)) { n.scavDur = n.scavalca = 0.35 + o.R * 0.62 / Math.max(1, n.vel * 0.55); n.altScav = 0.9; continue; } }
+        if (!inBuca(o, px, pz, n.tipo === 'bruto' ? -0.45 : -0.08) || (n.tipo === 'bruto' && o.R < 1.1)) continue;
+        if (n.boss) { n.stordito = 0.6; n.vita -= dt * 14; if (n.vita > 0) continue; }
+        n.inBuca = 0.001; o.usi += n.tipo === 'bruto' ? 4 : 1; muore(n, null, false); suono('urlo', 0.6);
+        if (o.usi >= o.posti) { const m = new THREE.Mesh(colma(o.R, o.seme), fossaM()); m.raycast = () => { }; o.gr.add(m); say('una buca è piena: ci ripassano sopra'); break; }
+      }
       // chi gli sta addosso la rompe (il bruto in fretta)
       if (o.max > 0 && !o.rotto) { for (const n of vivi) { if (n.morto) continue; const dx = Math.abs(n.g.position.x - o.x) - o.w / 2, dz = Math.abs(n.g.position.z - o.z) - o.d / 2; if (dx < 0.5 && dz < 0.5) o.hp -= dt * (n.tipo === 'bruto' ? 40 : DF.morso); } if (o.hp <= 0) { if (o.tipo === "generatore") rompiGeneratore(o); else rompiDifesa(o); } }
     }
@@ -3021,7 +3056,7 @@ export async function buildGioco2(scene, ctx) {
     for (let i = 0; i < NBUCHI; i++) { buchi.setMatrixAt(i, ZERO); bPos[i].set(0, -99, 0); } buchi.instanceMatrix.needsUpdate = true;
     Object.keys(pot).forEach(k => { delete pot[k]; }); vampN = 0; batteria = 100; elitiViste.clear();
     onda = 0; DF = difficolta(0); OGNI = DF.ogni; ord = []; razze = {}; capiT = 0; risorgono.length = 0; S6.vedetta = S6.fermo = 0; ordine = 'segui'; Object.keys(comprati).forEach(k => { delete comprati[k]; }); stato = 'attesa'; avvioT = 60; prossimaT = 0; uccisi = 0; uccisiTot = 0; lampadeN = 0; fatti = 0;
-    difese.slice().forEach(o => togliD(o, false)); sopra = null; inAlto = 0; spintaT = 0; pulisciPavimento(); lamiere.forEach(m => { g.remove(m); m.dispose(); }); lamiere.length = 0; Object.keys(inv).forEach(k => { inv[k] = 0; }); inv.sacchi = 3; inv.mattoni = 8; scelta = null;
+    difese.slice().forEach(o => togliD(o, false)); versB = true; sopra = null; inAlto = 0; spintaT = 0; pulisciPavimento(); lamiere.forEach(m => { g.remove(m); m.dispose(); }); lamiere.length = 0; Object.keys(inv).forEach(k => { inv[k] = 0; }); inv.sacchi = 3; inv.mattoni = 8; scelta = null;
     mappaSi = false; torciaGrande = false; torcia.angle = 0.5; torcia.distance = 14; mini.style.display = 'none'; apriMappa(false);
     Object.keys(A.armi).forEach(k => { A.armi[k].presa = false; delete A.armi[k].scorta; }); A.arma = null; A.stato = 'pronta';
     nelGioco.fucile.scorta = 16; nelGioco.revolver.scorta = 12;
@@ -3326,7 +3361,7 @@ export async function buildGioco2(scene, ctx) {
   const stanza = {
     g, effetti: E, ostacoli,
     prese: [prese2],
-    pavimento: colpoPavimento,
+    pavimento: colpoPavimento, spariATerra: true,
     bersagli: () => { const l = []; nemici.forEach(n => { if (!n.morto) n.parti.forEach(m => { if (!m.userData.via && (m.userData.parte !== 'testa' || !n.testaRotta)) l.push(m); }); }); return l; },
     colpisci: (m, p, d, f) => { const n = m.userData.nem, vivo = n && !n.morto, testa = m.userData.parte === 'testa', ff = f * Math.pow(1.2, pot.mano || 0) * (testa ? Math.pow(1.4, pot.testa || 0) : 1); colpisci(m, p, d, ff); if (vivo) segnaColpo(n.morto, testa, p, Math.max(1, Math.round(ff * 10))); }, impatto, esplosione,
     sparo: () => { },
@@ -3343,7 +3378,7 @@ export async function buildGioco2(scene, ctx) {
   const entry = view(at(0, 1.6, 2.3), at(0, 1.5, -2));
   // dove puoi camminare: fuori dai muri e dalle difese; sopra la vedetta, dentro la pedana (oltre il bordo scendi); mai dentro una voragine
   const libero = (x, z) => {
-    if (difese.some(o => o.tipo === 'buca' && Math.hypot(o.x - x, o.z - z) < 0.75)) return false;
+    if (difese.some(o => o.tipo === 'buca' && o.usi < o.posti && inBuca(o, x, z, 0.12))) return false;
     return !solido(x, z, 0.3);
   };
   const P0 = V3();
@@ -3474,6 +3509,7 @@ export async function buildGioco2(scene, ctx) {
       }
       if (bossT > 0 && stato !== 'attesa') { const b0 = bossT; bossT -= dt; if (bossT > 0 && bossT < 3.2 && Math.floor(b0) !== Math.floor(bossT)) passoDirettore(3 - Math.floor(bossT)); if (bossT <= 0) spawnaDirettore(); }
       if (cuciti.length) cuciti.shift()();
+      bucheT -= dt; if (versB || bucheT <= 0) { versB = false; bucheT = 0.5; LU.buche(buchePav(), camL); }
       if (inAlto > 0.5) S6.vedetta += dt; if (stato === 'ondata') { if (Math.hypot(cam.x - S6.fx, cam.z - S6.fz) > 4) { S6.fx = cam.x; S6.fz = cam.z; } else S6.fermo += dt; }
       for (let i = risorgono.length - 1; i >= 0; i--) { const o = risorgono[i]; if ((o.t -= dt) > 0) continue; risorgono.splice(i, 1); const q = o.n.g.position; if (o.n.via || solido(q.x, q.z, 0.2) || stato !== 'ondata') continue; const f = nuovoNemico(o.n.T === TIPI.direttore ? 'camminatore' : o.n.tipo, q.x, q.z); f.vita *= 0.55; f.vita0 = f.vita; f.rialzato = true; f.giu = 1; f.aTerra = 0.25; f.g.rotation.y = o.n.g.rotation.y; g.remove(o.n.g); o.n.via = true; daFare++; fatti++; suono('bzz', 0.5); E.emetti(V3(q.x, 0.4, q.z), V3(0, 1, 0), 14, 1.6, COLORI.SCINTILLA, 1.2); }
       presagio = Math.max(0, presagio - dt); aggiornaNumeri(dt);

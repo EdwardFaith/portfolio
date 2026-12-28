@@ -739,6 +739,8 @@ export function armeria(ctx) {
   /* dove va il colpo: al centro dello sguardo o, col giroscopio, dove ha toccato il dito (A.punta) */
   const scarto = v => { const tf = Math.tan(THREE.MathUtils.degToRad(ctx.camera.fov) / 2); return v.set(A.punta ? A.punta.x * tf * ctx.camera.aspect : 0, A.punta ? A.punta.y * tf : 0, -1); };
   A.direzione = v => { ctx.camera.getWorldQuaternion(q); return scarto(v).normalize().applyQuaternion(q); };
+  /* le stanze col pavimento che si rompe (S.spariATerra: Lucidus): il colpo che non trova altro arriva per terra */
+  function terra(S, hO, far, forza) { tmp.copy(orig); S.g.worldToLocal(tmp); const d = tmp.y / -avanti.y; if (d <= 0 || d > far || hO && hO.distance < d - 0.02) return; tmp.addScaledVector(avanti, d); tmp.y = 0; S.pavimento(tmp, forza * 0.35, true); }
   function raggi(n, sx, sy, far, forzaBase, pen = 1, zitto = false) {
     const S = A.stanza, bersagli = S.bersagli(), colpiti = new Map();
     ctx.camera.getWorldPosition(orig); ctx.camera.getWorldQuaternion(q);
@@ -756,6 +758,7 @@ export function armeria(ctx) {
           corpi.add(chi); colpiti.set(h.object.uuid, { m: h.object, p: h.point.clone(), d: avanti.clone(), forza: f }); f *= 0.75; if (corpi.size >= pen) break;
         }
         if (hO && corpi.size < pen) { tmp.copy(hO.point); S.g.worldToLocal(tmp); !zitto && S.impatto && S.impatto(tmp, hO, forzaBase * 0.8); }
+        if (!zitto && S.spariATerra && avanti.y < -0.02 && !corpi.size) terra(S, hO, far, forzaBase);
         continue;
       }
       let hN = ray.intersectObjects(bersagli, false)[0];
@@ -768,6 +771,7 @@ export function armeria(ctx) {
       }
       if (hN && (!hO || hN.distance < hO.distance)) { const m = hN.object, forza = Math.max(0.3, 1 - hN.distance / 26) * forzaBase, c = colpiti.get(m.uuid); colpiti.set(m.uuid, { m, p: hN.point.clone(), d: avanti.clone(), forza: (c ? c.forza : 0) + forza }); }
       else if (hO) { tmp.copy(hO.point); S.g.worldToLocal(tmp); !zitto && S.impatto && S.impatto(tmp, hO); }
+      if (!zitto && S.spariATerra && avanti.y < -0.02 && !(hN && (!hO || hN.distance < hO.distance))) terra(S, hO, far, forzaBase);
     }
     return colpiti;
   }

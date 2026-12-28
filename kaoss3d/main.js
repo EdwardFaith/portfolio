@@ -482,17 +482,26 @@ async function build() {
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   // EffectComposer ridimensiona anche i pass disattivati. Su mobile non allocare la catena bloom finché non viene richiesta.
-  let bloom;
+  let bloom, grafica = null;
   function bagliore(si) {
     if (si && !bloom) {
       bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.4, 0.45, 0.82);
       // un pixel senza numero (NaN) in un punto solo, sfocato dall'alone, anneriva tutto lo schermo per un fotogramma: qui si ferma
       { const m = bloom.materialHighPassFilter; m.fragmentShader = m.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', 'vec4 texel = texture2D( tDiffuse, vUv ); if (any(isnan(texel)) || any(isinf(texel))) texel = vec4(0., 0., 0., 1.);'); m.needsUpdate = true; }
-      composer.insertPass(bloom, 1);
+      composer.insertPass(bloom, grafica ? 2 : 1);
     }
     if (!si && bloom) { composer.removePass(bloom); bloom.dispose(); bloom = null; }
   }
   bagliore(!leggero);
+  /* ---------- LA GRAFICA MIGLIORE (grafica.js): la offre il fattorino in piazza, o si accende dal menu. Si carica solo se la vuoi ---------- */
+  let graficaVuole = false, graficaT = 0;
+  const GRAF = { leggi: () => { try { return localStorage.getItem('kaoss/grafica') === 'si'; } catch (e) { return false; } }, scrivi: v => { try { localStorage.setItem('kaoss/grafica', v ? 'si' : 'no'); } catch (e) { /* niente */ } } };
+  async function mettiGrafica(si, ricorda = true) {
+    graficaVuole = si; if (ricorda) GRAF.scrivi(si);
+    if (si && !grafica) { const { Grafica } = await import('./grafica.js?v=1'); if (!graficaVuole || grafica) return; grafica = new Grafica(camera, { debole: leggero }); grafica.attacca(composer); grafica.chiave = film.uniforms.chiave.value; grafica.zona(zonaOra); composer.insertPass(grafica, 1); const m = renderer.getDrawingBufferSize(new THREE.Vector2()); grafica.setSize(m.x, m.y); }
+    if (!si && grafica) { composer.removePass(grafica); grafica.stacca(composer); grafica.dispose(); grafica = null; }
+  }
+  ctx.grafica = { get si() { return graficaVuole; }, get pass() { return grafica; }, metti: mettiGrafica };
   /* ---------- IL FILTRO VHS ROSSO, su tutto il sito 3D ----------
      Uno solo, sempre acceso, leggero: il nastro rosso. Niente scelta, è il colore del posto.
      Sta DOPO il film (che buca il magenta degli schermi) e ne rispetta la trasparenza. */
@@ -600,7 +609,8 @@ async function build() {
     }`
   });
   ottica.enabled=false;composer.addPass(ottica);
-  ctx.chiave = si => { ottica.uniforms.chiave.value = film.uniforms.chiave.value = si ? 1 : 0; };
+  ctx.chiave = si => { ottica.uniforms.chiave.value = film.uniforms.chiave.value = si ? 1 : 0; if (grafica) grafica.chiave = si ? 1 : 0; };
+  if (!COTTURA && GRAF.leggi()) mettiGrafica(true, false).catch(() => { });
   ctx.distopia = si => { film.uniforms.distopia.value = si ? 1 : 0; };
   // lo schermo intero avvisa piu' volte con la stessa misura: rifare ogni volta tutte le tele costa memoria
   let misura = innerWidth + 'x' + innerHeight;
@@ -783,7 +793,7 @@ async function build() {
     if (z !== zonaOra) {
       const prima = zonaOra; zonaOra = z; entratoA = performance.now(); if (prima === 'gioco3') ctx.da2d = false;   // se dal menu si va altrove nel 3D, da li' in poi si e' nel 3D
       ottica.enabled=z==='fuori'||z==='corridoio'||z==='gioco2'||z==='gioco3';   // le zone con un filtro solo. gioco1 si disegna da solo
-      film.enabled=vhs.enabled=uscitaVideo.enabled=!ottica.enabled; segnaPassaggio(prima, z);
+      film.enabled=vhs.enabled=uscitaVideo.enabled=!ottica.enabled; segnaPassaggio(prima, z); if (grafica) grafica.zona(z);
       if (['gioco1','gioco2','gioco3','ascensore'].includes(z)) document.body.dataset.rkGioco=z;
       else delete document.body.dataset.rkGioco;
       // Due nastri diversi, senza passaggi grafici extra. Le altre stanze mantengono il proprio filtro.
@@ -838,6 +848,8 @@ async function build() {
     frames++; fpsT += Math.min(0.25, reale);
     if (fpsT > (leggero ? 2 : 1.2)) {
       const fps = frames / fpsT; frames = 0; fpsT = 0;
+      // la grafica migliore paga per prima: sotto i 34 via i riflessi, e se non basta si spegne (la scelta resta: alla visita dopo riprova)
+      if (grafica && modoQ !== 'alta') { graficaT = fps < 34 ? graficaT + 1 : 0; if (graficaT > 1) { graficaT = 0; if (grafica.liv > 1) grafica.liv = 1; else if (fps < 26) mettiGrafica(false, false); else graficaT = -6; return; } }
       // il primo gradino (solo meno pixel: il bagliore e le ombre restano) scatta gia' sotto i 50: si punta ai 60, non ai 30
       if (modoQ === 'auto' && (fps < 30 || (fps < 48 && livello === 0)) && livello < LIVELLI.length - 1) { livello = Math.min(LIVELLI.length - 1, livello + (fps < 18 ? 2 : 1)); lisci = 0; if (salite) salite = 2; daApplicare = true; scriviQ(livello); }
       else if (fps > 55) { if (modoQ === 'auto' && livello > 0 && salite < 2 && ++lisci > 4) { livello--; salite++; lisci = 0; daApplicare = true; scriviQ(livello); } }
