@@ -13,7 +13,7 @@ import { Q, cacheTexture, ambito, registraCottura, registro } from '../stanza/te
 import { fontsReady } from '../stanza/graffiti.js';
 import { KAOSS } from '../stanza/dati.js';
 import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=5';
-import { buildPiazza, Y as CORR_Y } from './piazza.js?v=7';
+import { buildPiazza, Y as CORR_Y } from './piazza.js?v=8';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js?v=5';
 import { creaComandi } from './comandi.js?v=6';

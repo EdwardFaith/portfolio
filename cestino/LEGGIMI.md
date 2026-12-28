@@ -31,6 +31,11 @@ Spostato l'11/5/2026, quando il bere è diventato una discoteca
 | `liminal-cattedrale/` | l'inferno di liminal.exe con la cattedrale di server: `inferno.js`, la stanza a strati (`stanza3d/`, immagini e script di Blender) e `codice.js` per i televisori. Adesso è una scrivania davanti a un lago di lava. |
 | `liminal-neuroni/` | la pagina delle scelte coi quattro neuroni appesi a un nervo, i nervi rossi sul soffitto del corridoio e l'inferno coi nomi dei siti e «Torna alla pagina»: `viaggio.js`, `corridoio.js`, `inferno.js`, i due modelli `neuroni-*.bin` e `neuroni.py` per rifarli. Adesso dall'occhio si cade in un pozzo di codice, e nell'inferno non c'è niente di scritto. |
 | `fanciullo-scolpito/` | la prima sagoma del bambino, fatta con Node (`scolpisci-fanciullo.mjs`, `fanciullo.bin`): capelli a grumi e camicia rigida. Adesso i modelli li fa Blender (`tools/fanciullo-forgia/`). |
+| `fanciullo-gigante/` | la stanza del fanciullo col gigante nel mare che teneva il sole (`rovina.js`), il bambino ombra scolpito (`ombra.js`), e i modelli prima di togliere i triangoli che non si vedevano (`arredi.bin`, `fauna-leggera.bin`). Adesso lui è disegnato ed è uno solo. |
+| `mani-fasciate/` | le braccia con le bende (`braccia.js`, `sagome.js`). Adesso le mani sono una sfera nera e cinque dita. |
+| `corpo-cappotto/` | il corpo col cappotto che si vedeva guardando in giù (`corpo.js`). Adesso è una sagoma nera. |
+| `punkman-di-prima/` | Punkman prima dei manifesti, delle pozzanghere e delle mani (`gioco3.js`, `mondo.js`, `nemici.js`). |
+| `terza-porta-vecchia/` | il gioco della terza porta della soffitta: un labirinto di carne disegnato a raggi, con quattro occhi che ti cercavano. Adesso la porta si apre su Punkman. |
 
 ## cosa NON è qui, e resta dov'è
 

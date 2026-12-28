@@ -27,7 +27,7 @@ import { animaPiazza } from './piazza/vita.js?v=1';
 import { creaCielo, CHARLES, SPOT, VIDEO } from './piazza/cielo.js?v=4';
 import { creaVerde } from './piazza/verde.js?v=1';
 import { creaBuca, orloBuca, BUCA } from './piazza/buca.js?v=2';
-import { creaManifesti } from './piazza/manifesti.js?v=2';
+import { creaManifesti } from './piazza/manifesti.js?v=3';
 
 export const Y = -80;
 const OCCHI = 1.62, SCALE = { x: 2.6, z0: 17.5, z1: 24.4 }, NORD = -36, LATO = 17;

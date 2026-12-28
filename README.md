@@ -266,7 +266,7 @@ Poi apri il browser all'indirizzo [http://127.0.0.1:8080/](http://127.0.0.1:8080
 ### Dita o tastiera
 
 Il museo e le stanze capiscono da soli con cosa stai giocando (`museo/device.js`
-per il museo, le stesse regole dentro `terza-porta/game.js` e `spiaggia/game.js`):
+per il museo, le stesse regole dentro `spiaggia/game.js`):
 conta il puntatore principale, non l'elenco di quello che lo schermo saprebbe
 fare, così un portatile con lo schermo tattile resta un portatile.
 
@@ -685,30 +685,56 @@ In «Chi sono», nel Codice e nel corridoio ci sono dei tubi catodici, scritti i
 - `museo/belle.js`: i fondali di «Chi sono», Codice, Archivio, Visual, Illustrazioni e Zona larga. Si dipingono a pezzi una volta sola e poi si incollano. `PASTA` dice, stanza per stanza, quanto è bagnato il pavimento, quanto sbordano le luci e il colore di ombre e luci.
 - `museo/pozzo.js`: Radio KaOsS (stanza III), lo studio in fondo al Pozzo. Insegna, il vetro «IN ONDA» con la faccia di Charles in codice che segue il cursore (`monitor.js`, tipo `vetro`), cinque nicchie (una per episodio), jukebox, trasmettitore, bocca del pozzo.
 - `museo/cieli.js`: lo sfondo di Memorie del Cosmo (stanza IV): cielo con l'Occhio, città, B-E-P-E, scafo e vetrate sullo spazio, un colore e un segno per ogni memoria (`TEMI`). Le cose che si toccano restano in `museo/cosmo.js`.
-- L'alone, il rilievo e il pavimento bagnato valgono solo per il museo: pianeta, spiaggia e terza porta usano lo stesso `fx.js` ma restano com'erano.
+- L'alone, il rilievo e il pavimento bagnato valgono solo per il museo: pianeta e spiaggia usano lo stesso `fx.js` ma restano com'erano.
 
 ### Punkman, la discesa, il corridoio che non va bene, i passaggi
 
-**Punkman 3D** (`kaoss3d/gioco3.js`, `kaoss3d/punkman/`): il bottone 3
-dell'ascensore. Pac-Man in prima persona: si mangiano tutti i denti da latte,
-gli occhi grandi fanno venire fame (e allora i mostri si mordono; il boccone si
-può sputare addosso agli altri). Ogni livello finito ne costruisce un altro:
-labirinto, muri, colori, pavimento, luci, mostri e nome escono da un seme
-(`labirinto.js`, `mondo.js`, `nemici.js`). Tutto codice, niente Blender.
-`node tools/prova-punkman.mjs` controlla 720 livelli.
+**Punkman 3D** (`kaoss3d/gioco3.js`, `kaoss3d/punkman/`): Pac-Man in prima
+persona. Si mangiano tutti i denti da latte, gli occhi grandi fanno venire fame
+(e allora i mostri si mordono; il boccone si può sputare addosso agli altri).
+Ogni livello finito ne costruisce un altro: labirinto, muri, colori, pavimento,
+luci, manifesti, mostri e nome escono da un seme (`labirinto.js`, `mondo.js`,
+`nemici.js`). `node tools/prova-punkman.mjs` controlla 720 livelli.
+
+- **Da dove si entra, lì si torna.** Tre porte, un gioco solo: il bottone 3
+  dell'ascensore, il manifesto «Punkman» della piazza 3D, e la **terza porta della
+  soffitta** nel museo 2D. Quella apre `radio-kaoss.html?stanza=gioco3&da=2d`:
+  `da=2d` fa scrivere «torna al museo» sul tasto e riporta in soffitta davanti
+  alla porta (`ctx.da2d`, `ctx.tornaAl2d` in `main.js`). Se dal menu si va in
+  un'altra stanza del 3D, da lì in poi si è nel 3D. Aperto così non costruisce la
+  piazza, e parte prima.
+- **I mostri** (`nemici.js`): sagome nere, cappotto strappato, un occhio per testa,
+  la cresta accesa. Il filo di luce sul bordo è del loro colore. Chi ti prende ti
+  viene davanti e si piega su di te (`prendi()`).
+- **I vicoli** (`mondo.js`): i manifesti strappati sono i disegni di
+  `opere/telefono`; le pozzanghere specchiano davvero (il mondo è disegnato una
+  seconda volta a testa in giù sotto il pavimento, non è un effetto); i neon ogni
+  tanto sono rotti; dai cavi pendono scarpe e lampadine. I colori vanno a coppie
+  scelte a mano (`COLORI` in `labirinto.js`).
+- La terza porta di prima, un labirinto di carne disegnato a raggi, è in
+  `cestino/terza-porta-vecchia/`; `terza-porta/index.html` rimanda qui.
 
 **La discesa** (`museo/botola.js`): quello che c'è sotto la botola del
 corridoio 2D. Appesi a un filo si scende cinque piani (mattoni, bocche, mani,
-occhi, tela) col ragno alle spalle, poi i ruoli si rovesciano. A D dondola,
+occhi, tela) col ragno alle spalle, poi i ruoli si rovesciano: il ragno sei tu,
+e il coniglio si acchiappa in pochi secondi (`LONTANO`, `PRESO`,
+`SULFILO`; con S si va più svelti). Stare fermi non basta: bisogna muoversi. A D dondola,
 W frena, S giù, Esc torna su; sul telefono la levetta. Alla fine si torna al
 banco del pinguino, come prima. `node tools/prova-botola.mjs` la gioca da sola
-e dice se ogni piano si può finire. `museo/sotterraneo.js` è rimasto solo per
+e dice se ogni piano si può finire, anche con un giocatore scarso. `museo/sotterraneo.js` è rimasto solo per
 la botola disegnata; i due piani di prima sono in `cestino/botola-due-piani`.
 
 **Il corridoio** (`museo/perturba.js`): il vestito della stanza `hub`. Damasco
 di occhi chiusi che si aprono quando ti fermi, denti nella cornice, facce nel
 legno, ritratti senza faccia, gente che si vede solo riflessa, porte socchiuse
 e il buio che passa. Le altre sale tengono i pittori di sempre.
+
+**La stanza del diavolo** (`museo/diavolo.js`, stanza `lucidus`, quella con
+l'EXIT): la stanza è una bocca e tu ci sei dentro. Denti sopra e sotto, il
+palato che respira, i pazienti appesi per i piedi, e lui nella gola. Ogni pochi
+secondi la luce salta: quando torna, lui ha cambiato posa, o non c'è. Le pose
+e quanto durano sono in `DUR`; per guardarne una ferma: `MUSEO.DIAVOLO.posa("via")` dalla
+console. Quello che sta fermo si dipinge una volta sola.
 
 **Charles negli schermi**: bianco, nero e rosso, sempre fatto di lettere. Ogni
 lettera prende luce dal pezzo di foto che ha sotto (`CODICE` in `museo/fx.js`).
@@ -727,7 +753,6 @@ l'occhio si chiude; di là si riapre. Va nel `<head>` dopo `audio-spento.js`.
 - **Il peso** (`peso.js`, primo script di ogni pagina): guarda la scheda video e sceglie `forte`, `debole` (grafica integrata) o `senza` (accelerazione spenta). Da lì dipendono i pixel disegnati in Liminal, museo e 3D, e sugli schermi a 120–240 Hz le animazioni girano a circa 60. Per provare: `?peso=forte|debole|senza` (resta finché chiudi la scheda).
 - **I pacchi** (`kaoss3d/impacchetta.js`): nelle stanze 3D i pezzi fermi con la stessa materia si disegnano in un colpo solo; se uno si muove, esce dal pacco. `?sfusi` li spegne, per confrontare.
 - **La memoria** (`memoria.js`, service worker) tiene sul computer SOLO i file con `?v=` e `vendor/`: per questo il numero va alzato ogni volta che un file cambia. E mentre guardi il quadro di un sito, `anticipa()` in `avvio.js` comincia a scaricarlo.
-- **Il fanciullo** (`kaoss3d/stanze/rovina.js`): sagoma nera, regge il sole rosso (prima era la luna: `cestino/fanciullo-luna/`). L'attacco del collo è `COLLO`.
 - **La scomposizione** (`liminal/scomponi.js`): dall'occhio al video, dal video al corridoio, e all'apertura dei quattro siti, quello che hai davanti si stacca a caratteri, i caratteri fanno un'iride e si rimettono insieme in quello che si apre. Per museo e 3D (che sono altre pagine) l'iride continua di là: lo stesso file sta in cima a `museo.html` e `radio-kaoss.html` con `data-arrivo`. Durate in cima al file (`VIA`, `GIRO`, `TORNA`). Con «meno movimento» o senza WebGL2 si torna alle sfumature di prima.
 - **I video in 3D** (`kaoss3d/schermi.js`): sul computer se ne accendono tre insieme, non più dodici. In cielo il video è una proiezione, senza lettere.
 - **I gradini della qualità** (`LIVELLI` in `kaoss3d/main.js`): sul computer `k` è una frazione dei pixel veri, e l'ultimo si ricorda.
@@ -760,7 +785,7 @@ bruciata. Con Ctrl e -, o stringendo due dita, subito. Parte dall'occhio o davan
 
 ### Il vetro: un solo tubo per tutto il sito
 
-Le sezioni giocabili — le terre, la spiaggia onirica, la terza porta e il cosmo —
+Le sezioni giocabili — le terre, la spiaggia onirica e il cosmo —
 non hanno un filtro loro: caricano il **vetro del museo** (`museo/gl.js` e
 `museo/fx.js`, gli stessi file del corridoio) e alla fine di ogni fotogramma
 passano il disegno in `FX.composite` con i **numeri del museo**, non con numeri
@@ -770,7 +795,7 @@ il coniglio, i fumetti — senza che nessuna zona lo sappia.
 
 Ogni pagina ha un canvas `#vetro` sopra la tela. Quando lo shader parte il body
 prende `.vetro`, e il velo CSS che c'era prima (`#vhs` nelle terre, `#crt` nella
-spiaggia e nel cosmo, `#velo` nella terza porta) si spegne: due veli insieme
+spiaggia e nel cosmo) si spegne: due veli insieme
 sarebbero due arie diverse. Se WebGL non c'è — o se si chiede `?vetro=0` — il
 canvas resta spento e vale il velo CSS, cioè esattamente quello di prima.
 
@@ -938,8 +963,8 @@ Nell'ascensore dell'hotel Lucidus è il **bottone 1**, il fanciullo il 2. Il lab
 sul telefono. Cambiano solo i numeri: `confini`, `marcia` (nei corridoi si va più piano) e `tetto`.
 
 - **Le armi**: pistola, mitra e fucile subito in mano (`TRE` in `gioco2.js`). La pistola non finisce i colpi; le altre sì.
-- **Le mani**: gli stessi guanti di fuori. La torcia adesso sta davanti alle mani (prima le bruciava di bianco) e armi e
-  guanti hanno i riflessi di `notte04/riflessi.js`, solo loro: il supermercato resta buio.
+- **Le mani**: le stesse di fuori, nere. La torcia sta davanti alle mani e le armi hanno i riflessi di
+  `notte04/riflessi.js`, solo loro: il supermercato resta buio.
 - **Salire**: sacchi e vedetta hanno un'altezza vera (`terreno` in `gioco2.js`), ci si salta sopra; le buche si saltano.
 - I nemici vanno il 35% più svelti di prima, perché adesso corri anche tu.
 - Chi aveva comprato lo sblocco della pistola si ritrova la katana.
@@ -949,18 +974,23 @@ sul telefono. Cambiano solo i numeri: `confini`, `marcia` (nei corridoi si va pi
 `kaoss3d/gioco1.js` è il gioco, `kaoss3d/stanze/` quello che ci sta dentro. Niente modelli scaricati, niente foto.
 
 - **La stanza diroccata** (`stanze/rovina.js`): una camera da bambino in cima al mare, di notte, col muro di fondo e mezzo
-  soffitto crollati. Lui è una sagoma nera in camicia da notte, con un coniglio bianco in mano; fuori, nell'acqua, la stessa
-  figura alta 160 metri tiene in mano il sole rosso e ogni tanto apre gli occhi. Le quattro stanze accese della casa di bambola
-  sono quelle del gioco. Non usa le tele in cache di `stanza/tex.js`: si può cambiare senza rompere le altre stanze.
-- **I modelli della stanza** sono fatti in Blender col codice (`tools/fanciullo-forgia/`): `bambino.py` → `fanciullo.bin`
-  (corpo, testa coi capelli a ciocche, coniglio), `arredi.py` → `arredi.bin` (casa di bambola con dentro i mobili, letto col
-  lenzuolo di stoffa simulata, sedia). Serve `pip install bpy numpy scipy scikit-image`; in ogni punto c'è scritto di che
-  materia è e quanto sta in fondo a una piega. I file sono compressi: li apre `forme()`. Se ne rifai uno alza il suo `?v=`.
+  soffitto crollati. Lui sta in piedi davanti al sole che affonda nel mare: una sagoma nera, gli occhi rossi, e un coniglio
+  bianco stretto addosso. È uno solo e piccolo (il gigante col sole in mano è in `cestino/fanciullo-gigante/`). Le quattro stanze
+  accese della casa di bambola sono quelle del gioco.
+- **Lui è disegnato, non scolpito** (`stanze/fanciullo.js`): una tela con tutti i pezzi, ritagliati come un'ombra cinese e
+  girati verso chi guarda. `piccolo()` è quello della stanza, `grande()` quello che ti cerca per casa. Per cambiarlo si cambia
+  il disegno lì, e cambia in tutti e due i posti.
+- **I modelli della stanza** sono fatti in Blender col codice (`tools/fanciullo-forgia/arredi.py` → `arredi.bin`: casa di
+  bambola coi mobili, letto col lenzuolo di stoffa simulata, sedia). Serve `pip install bpy numpy scipy scikit-image`. Poi
+  `alleggerisci.mjs` toglie i triangoli che non si vedono. Se ne rifai uno alza il suo `?v=`.
 - **Il fanciullo**: ti parla lui quando ti avvicini. Se gli spari non si fa niente: sfuma,
   si ricompone e risponde («non mi sembra il caso»). Tutto quello che dice sta in `stanze/frasi.js` e dipende da cosa è
   successo: chi ti ha preso, quante stanze hai fatto, che arma hai, che ora è.
 - **Le stanze** (`stanze/casa.js`): camera, cucina, salotto, bagno, ogni volta con le cose in altri posti. `materia()`
   sono i materiali fatti di calcolo (legno, carta da parati strappata, stoffa, ceramica, latta…).
+- **Le materie si cuociono** (`cuoci()` in `stanze/casa.js`): il calcolo si fa una volta sola, quando la stanza nasce, e il
+  risultato resta in una foto. Prima si rifaceva a ogni pixel e a ogni fotogramma: era quello che pesava. Con la qualità
+  «alta» del menu si calcola ancora tutto dal vivo.
 - **Si gioca a trovare l'uscita**: niente ondate. L'uscita è un buco nel battiscopa coperto da una tela (uno straccio, per chi gioca senza ragni), su un muro
   qualsiasi (`percorso.js` sceglie un punto dove si arriva davvero a piedi); arrivandoci davanti la tela brucia e si passa.
   La nascondono i **muri di cose** (`muretto()` in `stanze/casa.js`: libri in piedi, domino, cassette, lattine, rotoli),
@@ -986,23 +1016,29 @@ sul telefono. Cambiano solo i numeri: `confini`, `marcia` (nei corridoi si va pi
   un letto tira la coperta. L'unico riparo da lui è **sotto** i mobili.
 - **La balestrina** (`balestrina()` in `stanze/armi-casa.js`) è l'unica arma che si trova: bastoncini del ghiacciolo, elastico,
   molletta; spara stuzzicadenti, contati (`SCATOLA`, `scorte()`). Niente armi da fuoco, e quelle del museo restano fuori.
-- **Le braccia** (`stanze/braccia.js`): un modello solo con le ossa (`mani/braccia.bin`, 185 KB, scolpito da
-  `node kaoss3d/mani/scolpisci-braccia.mjs <cartella con meshoptimizer> .00115 10500`). `MANO` sono le pose delle dita, `MOSSE`
-  le animazioni (posa dopo posa, col tempo); sopra si sommano respiro, passo, corsa, ritardo dello sguardo, atterraggio, tremito.
-  Sono **le stesse in tutto il sito**: `guanto.js` le mette sulle armi, `mischia.js` sui pugni.
+- **Le mani** (`stanze/braccia.js`): vedi sotto, «Tu sei una sagoma nera». `MOSSE` sono le animazioni (posa dopo posa, col
+  tempo); sopra si sommano respiro, passo, corsa, ritardo dello sguardo, atterraggio, tremito.
 - **L'immagine**: questa zona ha la sua definizione (`fitta` in `main.js`, mai sotto il 62%), un filtro solo (`ottica`, `casa`) e
-  il disegno delle profondità prima dei colori (`prima` in `stanze/casa.js`).
+  meno pixel sui computer deboli; il disegno delle profondità prima dei colori (`prima`) resta solo con la qualità «alta».
 - **La vita** è una barra, come negli altri giochi (`DANNO`: quanto fa male ognuno).
 - **L'orrore** (`stanze/orrore.js`): scritte e disegni sui muri, l'aria che diventa rossa, la luce che muore, rumori dietro il
   muro, e un carillon che suona più forte quando il bambino è vicino.
 - **Il ratto** si scolpisce con `stanze/scolpisci-ratti.mjs` → `ratti.bin`.
 - Per provare dalla console: `__stanze` (`salta()`, `apri()`, `pianta`, `difficile(n)`, `O.nasci('gatto')`, `avanza(secondi)`).
 
-### Le mani sulla pistola (e sul revolver)
+### Tu sei una sagoma nera: le mani e il corpo
 
-Le mani sulle armi sono quelle con le ossa di `kaoss3d/stanze/braccia.js`: `kaoss3d/guanto.js` dice solo dove stringono (i segnaposto
-`manoArma` e `manoPistola`), e un paio di braccia solo passa da un'arma all'altra. Quelle di prima, scolpite chiuse, stanno in
-`cestino/mani-vecchie/`.
+In tutto il sito 3D le mani sono **una sfera e cinque dita**, nere, senza braccia. Un modello solo:
+
+- `kaoss3d/stanze/sagome.js`: la forma (la sfera, le dita a tre falangi). `kaoss3d/stanze/braccia.js`: le ossa e le pose
+  (`MANO`, `RIPOSO`, `creaBraccio(lato)`).
+- `kaoss3d/stanze/nero.js`: la materia. Nero pieno e un filo di luce sul bordo, che stacca un dito dall'altro. Non usa le
+  luci della stanza: costa quasi niente. La usano anche il corpo e i mostri di Punkman.
+- `kaoss3d/guanto.js` le mette sulle armi (dice solo dove stringono: i segnaposto `manoArma` e `manoPistola`),
+  `kaoss3d/mischia.js` sui pugni, `gioco3.js` sui denti da raccogliere.
+- `kaoss3d/corpo.js`: il corpo che vedi guardando in giù, nero anche lui.
+
+Le mani di prima sono in `cestino/mani-fasciate/` e `cestino/mani-vecchie/`, il corpo col cappotto in `cestino/corpo-cappotto/`.
 
 ### Le armi in tutto il museo, e la patina
 
