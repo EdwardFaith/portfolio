@@ -34,13 +34,13 @@ import { sblocca } from './arsenale.js?v=1';
 import { effetti } from './guerra.js';
 import { creaCasa, materia } from './stanze/casa.js?v=3';
 import { creaCorpi } from './stanze/corpi.js?v=4';
-import { creaAbitanti } from './stanze/abitanti.js?v=3';
+import { creaAbitanti } from './stanze/abitanti.js?v=4';
 import { creaPelle, balestrina, NOMI_CASA } from './stanze/armi-casa.js?v=3';
 import { creaMani } from './stanze/braccia.js?v=3';
 import { creaQuote } from './stanze/quote.js?v=1';
 import { creaFrasi } from './stanze/frasi.js?v=4';
 import { creaOrrore } from './stanze/orrore.js?v=2';
-import { creaRovina, RX, RZ, BX, BZ, CAX, CAZ } from './stanze/rovina.js?v=6';
+import { creaRovina, RX, RZ, BX, BZ, CAX, CAZ } from './stanze/rovina.js?v=7';
 
 export const Y = -280;
 const CX = 600;          // dove sta la casa, lontano dalla stanza diroccata
@@ -336,7 +336,7 @@ export async function buildGioco1(scene, ctx) {
   function sputa(p) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), telaM.clone()); m.position.set(p.x + CX, p.y, p.z); m.scale.setScalar(0.25); m.raycast = () => { }; g.add(m); tele.push({ m, v: Math.min(10.5, 6.5 + livello * 0.3), fatto: 0, morta: false, k: 0, giro: (Math.random() - 0.5) * 6 }); suono('tela'); }
 
   /* ---------- quello che succede quando le bestie ti arrivano ---------- */
-  const O = creaAbitanti({ casa, hi, C: C3, E: EF, QT, arma: () => balestrina(), bimbo: () => [RV.corpo.geometry, RV.testa.geometry], ev: {
+  const O = creaAbitanti({ casa, hi, C: C3, E: EF, QT, arma: () => balestrina(), ev: {
     dito: telefono, trovato() { suono('risata', .9); suono('urlo', .35); }, perso() { say('ti ha perso. non farti sentire'); }, mangiato: q => catturato(q),
     suono, annuncia, tela: p => tele.filter(w => !w.morta).length < 3 && sputa(p), chiazza: (x, z, s) => EF.chiazza(x, z, s), trema: k => { trema = Math.max(trema, k); },
     spingi: (x, z) => { spinta.x += x; spinta.z += z; },
@@ -367,7 +367,7 @@ export async function buildGioco1(scene, ctx) {
   /* ti prende con due mani, ti solleva fino alla faccia, apre la bocca */
   function mangiami(t, dt, cam) {
     const P = presa, a = P.q.a, p = P.q.p, st = ctx.viaggio.st; P.t += dt; if (!P.da) { P.da = cam.position.clone(); a.dir = P.q.dir = Math.atan2(camL.x - CX - p.x, camL.z - p.z); } const su = THREE.MathUtils.smootherstep(P.t, .35, 1.75), den = THREE.MathUtils.smoothstep(P.t, 1.95, 2.45);
-    a.vel = 0; a.china = P.t < .35 ? Math.min(1, P.t * 4) : 1 - su; a.apre = P.t < 1.1 ? .25 : 1; a.mastica = 1; a.guarda.set(0, .18 + .30 * (1 - su)); a.disegna(t, dt, p); const f = a.testa.localToWorld(V3(0, .055, .10)), q = a.testa.localToWorld(V3(0, .035, .52 - .37 * den));
+    a.vel = 0; a.china = P.t < .35 ? Math.min(1, P.t * 4) : 1 - su; a.apre = P.t < 1.1 ? .25 : 1; a.mastica = 1; a.guarda.set(0, .18 + .30 * (1 - su)); a.occhio = null; a.disegna(t, dt, p); const f = a.testa.localToWorld(V3(0, .055, .10)), q = a.testa.localToWorld(V3(0, .035, .52 - .37 * den));
     cam.position.lerpVectors(P.da, q, su); const dx = f.x - cam.position.x, dz = f.z - cam.position.z, yaw = Math.atan2(-dx, -dz), k = Math.min(1, dt * 9); st.yaw += Math.atan2(Math.sin(yaw - st.yaw), Math.cos(yaw - st.yaw)) * k + (Math.random() - .5) * .02; st.pitch += (Math.atan2(f.y - cam.position.y, Math.hypot(dx, dz) || .01) - st.pitch) * k + (Math.random() - .5) * .02; BR.visible = false;
     if (P.t > 1.95 && !P.morso) { P.morso = 1; suono('urlo', 1.6); } if (P.t > 2.5) { presa = null; suono('mastica', 1.5); quota = 0; aria = false; occhi = 1.6; cam.position.y = Y + 1.6; preso(); }
   }

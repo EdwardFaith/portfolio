@@ -1,17 +1,17 @@
 /* =========================================================
    LA STANZA DEL FANCIULLO — dove ti parla prima del gioco.
-   Una camera da bambino in cima al mare, di notte: il muro in fondo e
+   Una camera da bambino in cima al mare, al tramonto: il muro in fondo e
    mezzo soffitto sono crollati, restano i mattoni a gradini, i travetti
-   nudi, la carta da parati strappata. Lui e' una sagoma nera in
-   camicia da notte, col filo di luce attorno, china su un coniglio
-   bianco che tiene in mano (il disegno opere/grande/13). Fuori,
-   nell'acqua fino alla vita, ce n'e' un altro uguale, enorme: tiene in
-   mano il sole rosso. Accanto a lui la casa di bambola accesa: le sue quattro
+   nudi, la carta da parati strappata. Lui e' uno solo, ed e' DISEGNATO
+   (fanciullo.js): una sagoma nera con gli occhi rossi che abbraccia un
+   coniglio bianco. Dietro, il sole rosso mezzo dentro il mare; davanti, la
+   sua ombra lunga che viene verso di te. (Il gigante che reggeva il sole:
+   cestino/fanciullo-gigante.) Accanto a lui la casa di bambola accesa: le sue quattro
    stanze sono quelle del gioco. Sopra, una lampadina.
    Niente cache del museo (canvas(), wallTextures()…): tutto e' fatto con
    materia() di casa.js e con tele sue, quindi si cambia senza paura.
    ========================================================= */
-import { bambino } from './sagome.js?v=1';
+import { piccolo, ombraDi } from './fanciullo.js?v=1';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng } from '../../stanza/tex.js';
@@ -20,8 +20,7 @@ import { materia } from './casa.js?v=3';
 export const RX = 5, RZ = 5.5, RH = 3.9, BX = -.22, BZ = -2.10;   // la stanza: x ±5, z ±5,5; lui
 const { sin, cos, abs, min, max, PI, hypot } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), V2 = (x, y) => new T.Vector2(x, y);
 export const CAX = 1.95, CAZ = -2.75;
-const SOLE = V(4, 52, -212), MARE = -6;
-const COLLO = .957;   // dove si appoggia la testa: a .995 il collo restava fuori, lungo
+const SOLE = V(-16, 7, -212), MARE = -6;   // il sole tramonta dritto dietro di lui, mezzo dentro l'acqua
 
 /* ---------- le forme scolpite (tools/fanciullo-forgia: bambino.py, arredi.py) ----------
    aM = quale materia, e quanto un punto e' in fondo a una piega (0 buio, 1 aperto) */
@@ -51,14 +50,8 @@ const forme = async file => {
 const RUM = `float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
 float fb(vec2 p){return n1(p)*.52+n1(p*2.1+7.)*.27+n1(p*4.3+3.)*.14+n1(p*8.7)*.07;}`;
-/* il colore dell'aria attorno al sole: rosso acceso, poi rosso bruciato, poi nero. Lo usano cielo, mare e il gigante */
+/* il colore dell'aria attorno al sole: rosso acceso, poi rosso bruciato, poi nero. Lo usano cielo e mare */
 const ARIA = `uniform vec3 uL;vec3 aria(vec3 d){float a=max(0.,dot(d,uL)),y=max(0.,d.y);vec3 c=mix(vec3(.058,.014,.012),vec3(.008,.006,.008),smoothstep(0.,.42,y));c+=vec3(.27,.012,.010)*pow(a,7.)*(1.-.55*smoothstep(.0,.55,y))+vec3(.42,.016,.010)*pow(a,60.);c+=vec3(.10,.012,.010)*exp(-y*16.)*(1.-a*.6);return c;}`;
-
-/* la sagoma: nera, con un filo di luce chiaro sul bordo, come tracciato a mano */
-function ombra(U, { filo = .55, colpo = { value: 0 } } = {}) {
-  return new T.ShaderMaterial({ uniforms: { ...U, uF: { value: filo }, uC: colpo }, vertexShader: `attribute vec2 aM;varying vec2 vM;varying vec3 n,v,p;uniform float uC,uT;void main(){p=position;vM=aM;vec3 q=position+normal*uC*.03*sin(position.y*60.+uT*40.);vec4 m=modelViewMatrix*vec4(q,1.);v=-m.xyz;n=normalMatrix*normal;gl_Position=projectionMatrix*m;}`,
-    fragmentShader: `varying vec2 vM;varying vec3 n,v,p;uniform float uF,uC,uT;${RUM}void main(){float f=1.-abs(dot(normalize(n),normalize(v)));float t=n1(p.xy*26.+p.z*19.),ca=step(1.5,vM.x)*step(vM.x,2.5);float l=smoothstep(.70+.12*t,.96,f)*(.35+.9*t)*smoothstep(.15,.95,vM.y)*mix(1.,.55,ca);gl_FragColor=vec4(vec3(.0035,.003,.0045)+vec3(.86,.20,.14)*l*uF+vec3(.5,.02,.01)*uC*f*f,1.-uC*.55*n1(p.xy*40.+uT*9.));}`, transparent: true });
-}
 
 /* la carta da parati: righe larghe e una fila di coniglietti scoloriti, chiazze d'umido, strappi dove si vede l'intonaco; sotto, la boiserie */
 function parati() {
@@ -98,7 +91,7 @@ function rotto(pt, come, r) {
 const forma = (P, buchi = []) => { const s = new T.Shape(P.map(p => V2(...p))); for (const b of buchi) s.holes.push(new T.Path(b.map(p => V2(...p)))); return s; };
 
 export async function creaRovina({ hi, tick, RECORD }) {
-  const g = new T.Group(), F = bambino(), AR = await forme('./arredi.bin?v=1'), r = rng(613), uT = { value: 0 }, uL = { value: SOLE.clone().setY(SOLE.y).normalize() }, U = { uT, uL }, fogli = [];
+  const g = new T.Group(), AR = await forme('./arredi.bin?v=1'), r = rng(613), uT = { value: 0 }, uL = { value: SOLE.clone().setY(SOLE.y).normalize() }, U = { uT, uL }, fogli = [];
   const legno = materia('legno', 0x3a2c24, { scala: 5, v: [1, 0] }), travi = materia('trave', 0x30261f, { scala: 4 }), mattoni = materia('mattoni', 0x5e3429, { scala: 1 }), carta = parati(), intonaco = materia('soffitto', 0x47443f, { scala: 3 }), ferro = materia('metallo', 0x4c4844, { v: [0, 1], scala: 8 }), lenzuolo = materia('stoffa', 0xa8a294, { scala: 9, lato: T.DoubleSide });
   const parti = new Map(), metti = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, par = null) => { const G = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(G.attributes)) if (k !== 'position' && k !== 'normal') G.deleteAttribute(k); G.clearGroups(); G.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz)).setPosition(x, y, z)); if (par) G.applyMatrix4(par); if (!parti.has(mat)) parti.set(mat, []); parti.get(mat).push(G); };
   const box = (w, h, d, m, x, y, z, rx, ry, rz, par) => metti(new T.BoxGeometry(w, h, d), m, x, y, z, rx, ry, rz, par), tubo = (pt, ra, m, par, n = 20, l = 7) => metti(new T.TubeGeometry(new T.CatmullRomCurve3(pt.map(p => V(...p))), n, ra, l), m, 0, 0, 0, 0, 0, 0, par);
@@ -165,28 +158,20 @@ export async function creaRovina({ hi, tick, RECORD }) {
   /* ---- tutto quello che sta fermo: un disegno per materia ---- */
   parti.forEach((L, m) => { const o = new T.Mesh(mergeGeometries(L, false), m); o.castShadow = true; o.receiveShadow = m !== travi && m !== legno; L.forEach(q => q.dispose()); g.add(o); });
 
-  /* ---- LUI: il corpo, la testa che si gira, il coniglio bianco ---- */
-  const colpo = { value: 0 }, nero = ombra(U, { colpo }), lui = new T.Group(), collo = new T.Group(); lui.position.set(BX, 0, BZ); lui.rotation.y = .95; g.add(lui); const corpo = new T.Mesh(F.corpo, nero), testa = new T.Mesh(F.testa, nero); collo.position.set(0, COLLO, .016); collo.add(testa); lui.add(corpo, collo); corpo.castShadow = testa.castShadow = true;
-  { const d = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); corpo.customDepthMaterial = testa.customDepthMaterial = d; }
-  const rosso = new T.MeshBasicMaterial({ color: 0xff2414, toneMapped: false }), occhi = [-1, 1].map(k => { const o = new T.Mesh(new T.SphereGeometry(.0105, 14, 10), rosso); o.scale.set(1.35, .75, .6); o.position.set(k * .036, .106, .102); testa.add(o); return o; }), alo = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const f = c.getContext('2d'), q = f.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,70,40,1)'); q.addColorStop(.25, 'rgba(255,24,12,.5)'); q.addColorStop(1, 'rgba(255,0,0,0)'); f.fillStyle = q; f.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })(), aloni = [-1, 1].map(k => { const s = new T.Sprite(new T.SpriteMaterial({ map: alo, blending: T.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false })); s.scale.setScalar(.05); s.position.set(k * .036, .106, .122); testa.add(s); return s; });
-  const pelo = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .85, emissive: 0xffffff, emissiveIntensity: .16 }); pelo.onBeforeCompile = s => { s.vertexShader = 'attribute vec2 aM;varying vec2 vM;varying vec3 vQ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM;vQ=position;'); s.fragmentShader = 'varying vec2 vM;varying vec3 vQ;\n' + RUM + '\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nfloat pe=n1(vec2(vQ.x*420.,vQ.y*160.)+vQ.z*300.);vec3 co=vec3(.60,.575,.55)*(.66+.5*pe);if(vM.x>3.5&&vM.x<4.5)co=vec3(.50,.05,.05);if(vM.x>2.5&&vM.x<3.5)co=vec3(.05,.002,.002);co*=.25+.75*vM.y;diffuseColor.rgb=co;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=diffuseColor.rgb;'); };
-  const coniglio = new T.Mesh(F.coniglio, pelo); coniglio.scale.setScalar(1.18); coniglio.position.set(0, .735, .224); coniglio.rotation.y = PI * .92; coniglio.castShadow = true; lui.add(coniglio);
+  /* ---- LUI: disegnato (fanciullo.js). Una sagoma nera, gli occhi rossi, il coniglio bianco in braccio. Sta sempre girato verso di te ---- */
+  const colpo = { value: 0 }, PI2 = piccolo(), lui = PI2.g, corpo = PI2.corpo, testa = PI2.testa, coniglio = PI2.coniglio; lui.position.set(BX, 0, BZ); g.add(lui);
+  /* la sua ombra, lunga: il sole gli sta alle spalle e l'ombra viene verso di te */
+  const ombraL = new T.Mesh(new T.PlaneGeometry(1, 1).translate(0, -.5, 0), new T.MeshBasicMaterial({ map: ombraDi(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, toneMapped: false })); ombraL.rotation.x = -PI / 2; ombraL.rotation.z = .07; ombraL.position.set(BX, .012, BZ + .03); ombraL.scale.set(.66, 4.1, 1); ombraL.renderOrder = 1; ombraL.raycast = () => { }; g.add(ombraL); lui.scale.setScalar(1.12);
 
-  /* ---- fuori: il cielo, il sole rosso, il mare, l'altro ---- */
+  /* ---- fuori: il cielo, il sole rosso, il mare. Nessun altro: solo lui ---- */
   const cielo = new T.Mesh(new T.SphereGeometry(620, 40, 24), new T.ShaderMaterial({ uniforms: U, side: T.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 d;uniform float uT;${RUM}${ARIA}void main(){vec3 v=normalize(d);vec3 c=aria(v);vec2 q=v.xz/(abs(v.y)+.16);float n=fb(q*1.15+vec2(uT*.010,0.)),n2=fb(q*2.6+vec2(uT*.016,3.)+n);float nu=smoothstep(.40,.74,n*.6+n2*.45);float a=max(0.,dot(v,uL));c=mix(c,c*.32+vec3(.070,.014,.012)*pow(a,3.)+vec3(.22,.012,.010)*pow(a,26.)*(1.-n2),nu*.88*smoothstep(-.02,.10,v.y));vec2 sq=v.xy/v.z*120.,s=floor(sq);float st=step(.993,h1(s))*smoothstep(.22,.02,length(fract(sq)-.5))*step(v.z,0.)*(1.-nu)*smoothstep(.12,.4,v.y);c+=st*.6*(.6+.4*sin(uT*2.+h1(s+3.)*40.));gl_FragColor=vec4(c,1.);}` })); cielo.renderOrder = -10; g.add(cielo);
-  const soleR = new T.Mesh(new T.PlaneGeometry(44, 44), new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, fog: false, vertexShader: 'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u;uniform float uT;${RUM}void main(){vec2 p=u*1.47;float r=length(p);vec3 n=vec3(p,sqrt(max(0.,1.-r*r)));/* il sole: un disco rosso pieno, il bordo appena piu' scuro, la superficie che bolle piano */float m=fb(p*3.+vec2(uT*.03,-uT*.02)),m2=fb(p*9.-uT*.05);vec3 c=mix(vec3(.62,.004,.004),vec3(1.,.018,.010),smoothstep(0.,.75,n.z)*(.72+.42*m))+vec3(.16,.012,.004)*smoothstep(.55,.8,m2)*n.z;float al=smoothstep(1.,.975,r);float g=exp(-max(0.,r-1.)*4.6)*.55*(1.-al)*smoothstep(1.47,1.05,r);gl_FragColor=vec4(c*al*1.15+vec3(.62,.012,.008)*g,max(al,g));}` })); soleR.position.copy(SOLE); soleR.lookAt(0, 1.6, 2); soleR.renderOrder = -8; g.add(soleR);
+  const soleR = new T.Mesh(new T.PlaneGeometry(104, 104), new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, fog: false, vertexShader: 'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u;uniform float uT;${RUM}void main(){vec2 p=u*1.47;float r=length(p);vec3 n=vec3(p,sqrt(max(0.,1.-r*r)));/* il sole: un disco rosso pieno, il bordo appena piu' scuro, la superficie che bolle piano */float m=fb(p*3.+vec2(uT*.03,-uT*.02)),m2=fb(p*9.-uT*.05);vec3 c=mix(vec3(.62,.004,.004),vec3(1.,.018,.010),smoothstep(0.,.75,n.z)*(.72+.42*m))+vec3(.16,.012,.004)*smoothstep(.55,.8,m2)*n.z;float al=smoothstep(1.,.975,r);float g=exp(-max(0.,r-1.)*4.6)*.55*(1.-al)*smoothstep(1.47,1.05,r);gl_FragColor=vec4(c*al*1.15+vec3(.62,.012,.008)*g,max(al,g));}` })); soleR.position.copy(SOLE); soleR.lookAt(0, 1.6, 2); soleR.renderOrder = -8; g.add(soleR);
   const mare = new T.Mesh(new T.PlaneGeometry(1240, 610, 1, 1), new T.ShaderMaterial({ uniforms: U, fog: false, vertexShader: 'varying vec3 w,o;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;o=cameraPosition;gl_Position=projectionMatrix*viewMatrix*q;}', fragmentShader: `varying vec3 w,o;uniform float uT;${RUM}${ARIA}
     void main(){vec3 v=normalize(w-o);float di=length(w-o);vec2 p=w.xz;float k=exp(-di*.006);vec2 e=vec2(.06+di*.004,0.);
     #define H(q) (n1((q)*vec2(.10,.24)+vec2(uT*.05,uT*.16))*1.6+n1((q)*vec2(.31,.70)+vec2(-uT*.10,uT*.34))*.55+n1((q)*vec2(1.1,2.3)+vec2(uT*.2,uT*.7))*.16*k)
     float h=H(p);vec3 n=normalize(vec3(-(H(p+e.xy)-h)/e.x*.30,1.,-(H(p+e.yx)-h)/e.x*.30));vec3 R=reflect(v,n);R.y=abs(R.y);float fr=.03+.97*pow(1.-max(0.,dot(-v,n)),5.);
     vec3 c=mix(vec3(.004,.007,.010),aria(normalize(R)),fr*.85);float s=max(0.,dot(normalize(R),uL));c+=vec3(1.,.035,.02)*(pow(s,420.)*2.4+pow(s,60.)*.34)*(.5+.5*k);
-    vec2 g=p-vec2(46.,-206.);float cr=exp(-abs(length(g*vec2(1.,1.6))-30.-3.*sin(uT*.5))*.16)*smoothstep(.45,.7,n1(p*.22+uT*.1));c+=vec3(.26,.045,.03)*cr*.6;
     vec3 or=aria(normalize(vec3(v.x,.004,v.z)));c=mix(c,or,smoothstep(150.,430.,di)*.97);gl_FragColor=vec4(c,1.);}` })); mare.rotation.x = -PI / 2; mare.position.set(0, MARE, -310); g.add(mare);
-  /* il grande: la stessa sagoma, 132 volte. Respira piano; ogni tanto apre gli occhi */
-  const lontano = new T.ShaderMaterial({ uniforms: { ...U, uP: { value: SOLE } }, fog: false, vertexShader: 'varying vec3 w,n,o;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;n=mat3(modelMatrix)*normal;o=cameraPosition;gl_Position=projectionMatrix*viewMatrix*q;}', fragmentShader: `varying vec3 w,n,o;uniform float uT;uniform vec3 uP;${RUM}${ARIA}void main(){vec3 v=normalize(w-o),N=normalize(n);vec3 a=aria(normalize(vec3(v.x,max(.01,v.y),v.z)));vec3 L=uP+vec3(0.,o.y-1.6,0.)-w;float d=length(L);float lu=max(0.,dot(N,L/d))*exp(-d*.030),f=pow(1.-abs(dot(N,v)),3.6);float ne=smoothstep(26.,-8.,w.y-o.y+6.+7.*fb(w.xz*.02+uT*.03));vec3 c=vec3(.0016,.0010,.0014);c+=vec3(1.,.075,.035)*(lu*lu*.10+f*.62*exp(-d*.045));c=mix(c,a*.80,ne*.80);gl_FragColor=vec4(c,1.);}` });
-  const grande = new T.Group(), gCollo = new T.Group(), SG = 132; grande.scale.setScalar(SG); grande.rotation.y = -PI / 2 + .16; { const f = V(0, 0, .242 * SG).applyAxisAngle(V(0, 1, 0), grande.rotation.y); grande.position.set(SOLE.x - f.x, SOLE.y - 14.5 - .738 * SG, SOLE.z - f.z); } const gC = new T.Mesh(F.corpo, lontano), gT = new T.Mesh(F.testa, lontano); gCollo.position.set(0, COLLO, .016); gCollo.add(gT); grande.add(gC, gCollo); g.add(grande); gC.frustumCulled = gT.frustumCulled = false;
-  const gOcchi = [-1, 1].map(k => { const o = new T.Mesh(new T.SphereGeometry(.0085, 12, 8), new T.MeshBasicMaterial({ color: 0xd01408, fog: false, transparent: true, opacity: 0 })); o.scale.set(1.5, .55, .6); o.position.set(k * .036, .106, .103); gT.add(o); return o; });
-
   /* ---- la tenda strappata che il vento muove ---- */
   const tenda = new T.Mesh(new T.PlaneGeometry(1.5, 3.1, 30, 34).translate(.75, -1.55, 0), new T.ShaderMaterial({ uniforms: U, transparent: true, side: T.DoubleSide, depthWrite: false, vertexShader: `varying vec2 u;varying float on;uniform float uT;void main(){u=uv;vec3 q=position;float g=1.-uv.y,x=uv.x;float w=sin(x*16.+uT*1.3-g*2.)*.055+sin(x*31.-uT*2.1+g*4.)*.018;q.z+=w*(.45+g)+g*g*(.55+.40*sin(uT*.55)+.16*sin(uT*1.7+g*3.));q.x=q.x*(1.-g*.18)+g*g*(.22+.18*sin(uT*.8+1.));q.y+=g*g*.16*(1.+sin(uT*.55));on=w;gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}`, fragmentShader: `varying vec2 u;varying float on;uniform float uT;${RUM}void main(){float g=1.-u.y;float x2=u.x+.035*n1(vec2(u.y*5.,3.))+.012*sin(u.y*23.);float st=n1(vec2(x2*17.,u.y*1.5+2.))*.72+n1(vec2(x2*61.,u.y*5.))*.28;float buchi=smoothstep(.80-.34*g,.815-.34*g,st);vec2 tq=u*vec2(11.,23.),ti=floor(tq);float ta=step(.90,h1(ti+5.))*smoothstep(.20,.16,length((fract(tq)-.5+.3*(h1(ti)-.5))*vec2(1.,1.)));buchi=max(buchi,ta);float orlo=smoothstep(.0,.05,u.y-.05*n1(vec2(u.x*14.,2.))-.09*n1(vec2(u.x*4.,8.)))*smoothstep(0.,.03,u.x)*smoothstep(1.,.93+.05*n1(vec2(u.y*20.,1.)),u.x);float tr=.5+.5*sin(u.x*620.)*sin(u.y*1250.);vec3 c=vec3(.150,.140,.135)*clamp(.55+on*4.2,.14,1.1)*(.8+.3*n1(u*vec2(6.,3.)))*(1.-.35*smoothstep(.05,.0,abs(st-.80+.34*g)));c=mix(c,vec3(.12,.05,.04),smoothstep(.55,.8,n1(u*vec2(3.,5.)+9.))*.5);float a=(.80+.12*tr)*orlo*(1.-buchi);if(a<.02)discard;gl_FragColor=vec4(c,a);}` })); tenda.position.set(-3.95, 3.62, -RZ + .32); g.add(tenda);
   { const o = new T.Mesh(new T.CylinderGeometry(.016, .016, 2.1, 8).rotateZ(PI / 2), ferro); o.position.set(-3.3, 3.64, -RZ + .32); o.rotation.z = -.05; g.add(o); }
@@ -203,7 +188,7 @@ export async function creaRovina({ hi, tick, RECORD }) {
   const lampo = new T.PointLight(0xffb070, 8, 9, 1.6); lampo.userData.prio = 2; g.add(lampo);
 
   /* ---- le luci ---- */
-  const sole = new T.DirectionalLight(0xff4a36, hi ? 1.35 : .9); sole.position.copy(SOLE).normalize().multiplyScalar(18).add(V(0, 1, 0)); sole.target.position.set(0, 0, -.5); sole.castShadow = hi; sole.shadow.mapSize.set(2048, 2048); Object.assign(sole.shadow.camera, { left: -6.5, right: 6.5, top: 5.5, bottom: -5.5, near: 6, far: 32 }); sole.shadow.bias = -.0006; sole.shadow.normalBias = .06; g.add(sole, sole.target);
+  const sole = new T.DirectionalLight(0xff4a36, hi ? 1.35 : .9); sole.position.set(SOLE.x, 52, SOLE.z).normalize().multiplyScalar(18).add(V(0, 1, 0)); sole.target.position.set(0, 0, -.5); sole.castShadow = hi; sole.shadow.mapSize.set(2048, 2048); Object.assign(sole.shadow.camera, { left: -6.5, right: 6.5, top: 5.5, bottom: -5.5, near: 6, far: 32 }); sole.shadow.bias = -.0006; sole.shadow.normalBias = .06; g.add(sole, sole.target);
   g.add(new T.HemisphereLight(0x56626c, 0x2a1c18, 1.35)); { const l = new T.PointLight(0x9fb0c4, 3.2, 5.5, 1.5); l.position.set(-3.1, 2.5, .9); g.add(l); }   // il chiarore del buco nel muro, sul letto
 
   /* ---- l'ascensore alle spalle: chiuso ---- */
@@ -224,9 +209,9 @@ export async function creaRovina({ hi, tick, RECORD }) {
 
   /* ---- la polvere nell'aria ---- */
   const nP = hi ? 170 : 80, pP = new Float32Array(nP * 3); for (let i = 0; i < nP; i++) { pP[i * 3] = (r() - .5) * 9; pP[i * 3 + 1] = r() * 3.4; pP[i * 3 + 2] = -5 + r() * 9; } const pG = new T.BufferGeometry(); pG.setAttribute('position', new T.BufferAttribute(pP, 3)); const polvere = new T.Points(pG, new T.PointsMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const f = c.getContext('2d'), q = f.createRadialGradient(16, 16, 0, 16, 16, 16); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(1, 'rgba(255,255,255,0)'); f.fillStyle = q; f.fillRect(0, 0, 32, 32); return new T.CanvasTexture(c); })(), color: 0xb8a48c, size: .022, transparent: true, opacity: .55, depthWrite: false, blending: T.AdditiveBlending })); polvere.raycast = () => { }; g.add(polvere);
-  for (const o of [cielo, soleR, mare, gC, gT, ...gOcchi, aLu, tenda, ...aloni]) o.raycast = () => { };
+  for (const o of [cielo, soleR, mare, aLu, tenda]) o.raycast = () => { };
 
-  const q1 = V(), gira = (a, b, k) => { let d = (b - a) % (2 * PI); if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI; return a + d * k; }; let attento = 0, tremola = 0, spento = 0;
+  const q1 = V(); let attento = 0, tremola = 0, spento = 0, daX = 0, daZ = 0, guardaX = 0;
   return {
     g, lui, corpo, testa, coniglio, casetta, ante, segnaConto, colpo, fogli,
     scontri: [{ x: BX, z: BZ, w: .5, d: .5 }, { x: CAX, z: CAZ, w: 1.6, d: 1.3 }, { x: -3.95, z: -.55, w: 1.15, d: 2.3 }, { x: -2.75, z: -4.15, w: .5, d: .5 }, { x: 3.5, z: -4.1, w: .9, d: 2.6 }],
@@ -237,15 +222,9 @@ export async function creaRovina({ hi, tick, RECORD }) {
       if ((spento -= dt) < 0) { spento = tremola ? 2.5 + Math.random() * 9 : .04 + Math.random() * .10; tremola = tremola ? 0 : 1; if (tremola && Math.random() < .4) spento = .05; } const lu = (tremola ? .30 : 1) * (.96 + .04 * sin(t * 37)); lampo.intensity = 8 * lu; vetro.material.emissiveIntensity = .5 * lu; filamento.material.color.setRGB(1.6 * lu, 1.1 * lu, .6 * lu); aLu.material.opacity = lu;
       // le quattro stanzette: la tele del salotto e il neon del bagno
       for (const m of luci) { const b = m.userData.base; if (!b) continue; const k = m.userData.nome === 'salotto' ? .7 + .3 * sin(t * 19) * sin(t * 7.3) : m.userData.nome === 'bagno' ? (sin(t * 31) * sin(t * 13.7) > .6 ? .25 : 1) : .95 + .05 * sin(t * 9); m.color.copy(b).multiplyScalar(k); const i = luci.indexOf(m); lumi.value[i].copy(b).multiplyScalar(k * [.44, .46, .46, .52][i]); } lCasa.intensity = 2.4 * (.94 + .06 * sin(t * 8.3) * sin(t * 3.1));
-      // lui: sta chino sul coniglio; quando ti avvicini alza la testa e ti guarda
-      attento += ((parla ? 1 : 0) - attento) * min(1, dt * 2.2); const k = attento * attento * (3 - 2 * attento), dx = cam.x - BX, dz = cam.z - BZ, v = Math.atan2(dx, dz), a = gira(lui.rotation.y, v, 1) - lui.rotation.y;
-      lui.rotation.y = gira(lui.rotation.y, .95 * (1 - k * .55) + v * k * .55, min(1, dt * 1.4)); collo.rotation.y = max(-1.1, min(1.1, a)) * k + sin(t * .43) * .05 * (1 - k); collo.rotation.x = .50 * (1 - k) - .10 * k + sin(t * 1.1) * .012; collo.rotation.z = .05 * sin(t * .37) + .10 * k * sin(t * .5);
-      corpo.scale.set(1 + .006 * sin(t * 1.5), 1 + .004 * sin(t * 1.5), 1 + .008 * sin(t * 1.5)); const sf = colpo.value * .05; lui.position.set(BX + (Math.random() - .5) * sf, 0, BZ + (Math.random() - .5) * sf);
-      const ba = t % 5.3 < .13 ? .08 : 1, ap = max(.10, k) * ba; occhi.forEach(o => { o.scale.y = .75 * ap; }); aloni.forEach(o => { o.scale.setScalar((.024 + .020 * k + colpo.value * .06) * (.5 + .5 * ba)); });
-      // il coniglio: annusa, muove le orecchie, ogni tanto si volta
-      coniglio.rotation.y = PI * .92 + .22 * sin(t * .31) + (t % 11 < 1.2 ? .5 * sin((t % 11) / 1.2 * PI) : 0); coniglio.position.y = .735 + .0012 * sin(t * 7); coniglio.scale.set(1.18, 1.18 * (1 + .012 * sin(t * 3.4)), 1.18);
-      // il grande
-      gCollo.rotation.set(.44 + .035 * sin(t * .21), .05 * sin(t * .13), 0); grande.rotation.z = .006 * sin(t * .17); const og = t % 23, oa = og > 15 && og < 19.5 ? sin((og - 15) / 4.5 * PI) : 0; gCollo.rotation.y += oa * .75; gOcchi.forEach(o => { o.material.opacity = min(1, oa * 2.2); });
+      // lui: sta chino sul coniglio; quando ti avvicini alza la testa e ti guarda. E' un foglio: si gira sempre verso di te
+      attento += ((parla ? 1 : 0) - attento) * min(1, dt * 2.2); lui.rotation.y = Math.atan2(cam.x - BX, cam.z - BZ); const vx = (cam.x - daX) / max(dt, .004), vz = (cam.z - daZ) / max(dt, .004); daX = cam.x; daZ = cam.z; guardaX += (max(-1, min(1, (vx * cos(lui.rotation.y) - vz * sin(lui.rotation.y)) * .5)) - guardaX) * min(1, dt * 3);
+      PI2.anima(t, dt, attento, colpo.value, guardaX, max(-1, min(1, (cam.y - 1.3) * .8)));
       polvere.position.set(.25 * sin(t * .10), .12 * sin(t * .17), .25 * cos(t * .13));
       for (const p of fogli) p.rotation.x = .05 * sin(t * (1 + p.userData.d * .13) + p.userData.d * 2) + .03;
     }

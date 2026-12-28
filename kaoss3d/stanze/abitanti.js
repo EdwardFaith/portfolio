@@ -19,7 +19,7 @@
    ========================================================= */
 import * as T from 'three';
 import { creaGatto } from './animali.js?v=3';
-import { creaBambino } from './ombra.js?v=1';
+import { creaBambino } from './ombra.js?v=2';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), { sin, cos, min, max, abs, PI, hypot, atan2, random, floor } = Math, caso = (a, b) => a + random() * (b - a), verso = (a, b, k) => { let d = (b - a) % (2 * PI); if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI; return a + max(-k, min(k, d)); };
 const NX = 59, NZ = 67, N = NX * NZ, CX = i => (i % NX - 29) * .5, CZ = i => (floor(i / NX) - 33) * .5, IND = (x, z) => max(0, min(58, Math.round(x * 2) + 29)) + NX * max(0, min(66, Math.round(z * 2) + 33));
@@ -27,7 +27,7 @@ const SUCCO = { ragno: [[.34, .38, .10], [.20, .24, .05], [.50, .50, .20]], madr
 const VITA = { ragno: 3.6, muro: 2.8, blatta: 1.6, pulce: 1, mosca: 1.3, centopiedi: 20, madre: 36, gatto: 92, ratto: 4.4 };
 SUCCO.ratto = [[.34, .02, .015], [.16, .01, .01], [.40, .10, .07]]; SUCCO.ombra = [[.012, .010, .012], [.035, .02, .022], [.20, .015, .01]];
 
-export function creaAbitanti({ casa, hi, C, E, ev, bimbo, QT, arma }) {
+export function creaAbitanti({ casa, hi, C, E, ev, QT, arma }) {
   const nem = [], drop = [], o = V(), v = V(), w = V(), ray = new T.Raycaster();
   let muri = null, mask = new Uint8Array(N), dist = new Int16Array(N), fila = new Int32Array(N), flussoT = 0, liberi = [], tane = [], L = 1, fermo = true, dentroDa = 0, arrivi = 0, ospite = null, ospiteT = 0, tempo = 0, px = 0, py = 1.6, pz = 0, bravura = 1, gat = null, bam = null, capo = null, ragni = true, ombraT = 1e9, esca = null, finta = false;
 
@@ -63,7 +63,7 @@ export function creaAbitanti({ casa, hi, C, E, ev, bimbo, QT, arma }) {
   /* calmo = sta per i fatti suoi finche' non ti sente */
   function nasci(tipo, calmo = false, dove = null) {
     const forte = 1 + (L - 1) * .06, ent = tipo === 'muro' || tipo === 'madre' ? 'ragno' : tipo === 'pulce' ? 'blatta' : tipo, q = { tipo, ent, vita: VITA[tipo] * forte, stato: 'esce', t: 0, r: .6, dir: 0, spX: 0, spZ: 0, tela: caso(1.5, 4), prede: [], giro: caso(0, 6), verso: random() < .5 ? -1 : 1, svelto: caso(.88, 1.14) }; q.max = q.vita; q.calmo = calmo; q.perso = 0; q.riposo = caso(0, 3);
-    if (tipo === 'ombra') { bam ||= creaBambino(...bimbo()); casa.add(bam.g); bam.g.visible = true; bam.riparti(); const i0 = suoi.reduce((b, i) => { const l = min(17, hypot(CX(i) - px, CZ(i) - pz)) + random() * 4; return l > b[1] ? [i, l] : b; }, [suoi[0], -1])[0]; q.a = bam; q.p = V(CX(i0), 0, CZ(i0)); q.dir = bam.dir = atan2(px - q.p.x, pz - q.p.z); q.r = 1.0; q.stato = 'cerca'; q.vita = q.max = 1e9; q.meta = null; q.visto = 0; q.fame = 3; bam.t0 = 0; }
+    if (tipo === 'ombra') { bam ||= creaBambino(); casa.add(bam.g); bam.g.visible = true; bam.riparti(); const i0 = suoi.reduce((b, i) => { const l = min(17, hypot(CX(i) - px, CZ(i) - pz)) + random() * 4; return l > b[1] ? [i, l] : b; }, [suoi[0], -1])[0]; q.a = bam; q.p = V(CX(i0), 0, CZ(i0)); q.dir = bam.dir = atan2(px - q.p.x, pz - q.p.z); q.r = 1.0; q.stato = 'cerca'; q.vita = q.max = 1e9; q.meta = null; q.visto = 0; q.fame = 3; bam.t0 = 0; }
     else if (tipo === 'gatto') { gat ||= creaGatto(C, hi); casa.add(gat.g); q.a = gat; q.p = gat.g.position; const [x, z] = covo(); q.p.set(x, 15, z); q.dir = atan2(px - x, pz - z); gat.g.rotation.y = q.dir; gat.zampe.forEach(k => { k.p.copy(k.rip); k.incl = 0; }); gat.colpo = gat.bagnato = gat.palpebra = gat.bocca = gat.abbassa = gat.alza = gat.coda = 0; q.stato = 'arriva'; q.r = 1.7; q.cd = 1; ev.suono('miao'); }
     else {
       const grosso = tipo === 'centopiedi' ? 1 : 1 + random() * min(.45, (L - 1) * .06) + (random() < min(.3, (L - 2) * .06) ? .55 : 0); q.vita *= grosso * grosso; q.max = q.vita;   // piu' avanti, piu' grossi; ogni tanto uno enorme
@@ -321,7 +321,7 @@ altezze(stanza); if (m === 0) { ospite = 'gatto'; ospiteT = max(9, 18 - liv * .5
       C.inizia(); for (let i = nem.length - 1; i >= 0; i--) {
         const q = nem[i], e = q.e; if (e) { e.colpo = max(0, e.colpo - dt * 5); e.bagnato = max(0, (e.bagnato || 0) - dt * .4); } else { q.a.colpo = max(0, q.a.colpo - dt * 5); q.a.bagnato = max(0, q.a.bagnato - dt * .35); }
         if (q.preso) { if (q.a) { if (q.finita) casa.remove(q.a.g); else { q.a.disegna(t, dt, q.p); continue; } } }
-        else if (q.a) { if (q.tipo === 'ombra') bambino(q, t, dt); else if (esca && !q.morta) { const a = px, b = pz; px = esca.x; pz = esca.z; finta = true; gatto(q, t, dt); finta = false; px = a; pz = b; } else gatto(q, t, dt); if (!q.finita) q.a.disegna(t, dt, q.p); else casa.remove(q.a.g); }
+        else if (q.a) { if (q.tipo === 'ombra') { bambino(q, t, dt); q.a.occhio = { x: px, z: pz }; } else if (esca && !q.morta) { const a = px, b = pz; px = esca.x; pz = esca.z; finta = true; gatto(q, t, dt); finta = false; px = a; pz = b; } else gatto(q, t, dt); if (!q.finita) q.a.disegna(t, dt, q.p); else casa.remove(q.a.g); }
         else if (q.morta) { if (!q.finita) { e.morta += dt; e.vel = 0; e.attacco = 0; if (q.vy != null && q.p.y > .05) { q.vy -= 12 * dt; const te = QT.suolo(q.p.x, q.p.z, q.p.y - .4); q.p.y = max(te + (q.ent === 'mosca' ? .16 : 0), q.p.y + q.vy * dt); } if (e.morta > 5) { q.p.y -= dt * .22; if (e.catena) for (const c of e.catena) c.y -= dt * .22; } if (e.morta > 7) q.finita = true; } }
         else if (!sali(q, dt)) { const B = q.base || 0; if (B) { q.p.y -= B; suQ = q; } (q.ent === 'ragno' ? ragno : q.ent === 'blatta' ? blatta : q.ent === 'mosca' ? mosca : q.ent === 'ratto' ? ratto : centopiedi)(q, t, dt); if (B) { q.p.y += B; suQ = null; } }
         if (q.finita) { nem.splice(i, 1); continue; } if (e) { if (q.stato === 'filo') C.filo(q.ancora, o.copy(e.p).addScaledVector(e.n, .05).setY(e.p.y + .35 * e.s)); C.disegna(e, t, dt); }
