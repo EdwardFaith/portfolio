@@ -25,7 +25,7 @@ export function creaBambino() {
   bocca.position.set(0, .052, .004); bocca.raycast = () => { }; bocca.renderOrder = 9; P.f.testa.add(bocca);
   const v = new T.Vector3(), q = new T.Vector3(), Z = new T.Vector3(0, 0, 1);
   const io = {
-    g, testa, U, s: S0, colpo: 0, bagnato: 0, vel: 0, dir: 0, apre: 0, china: 0, mastica: 0, falcata: 2.6, guarda: new T.Vector2(), sg: new T.Vector2(), t0: 0, occhio: null,   // occhio: da dove lo guardi (x, z); senza, ti sta di fronte
+    g, testa, P, U, s: S0, colpo: 0, bagnato: 0, vel: 0, dir: 0, apre: 0, china: 0, mastica: 0, falcata: 2.6, guarda: new T.Vector2(), sg: new T.Vector2(), t0: 0, occhio: null,   // occhio: da dove lo guardi (x, z); senza, ti sta di fronte
     riparti() { io.apre = io.china = io.colpo = io.mastica = io.vel = 0; for (const k in U) U[k].value = 0; io.guarda.set(0, .3); io.sg.set(0, .3); io.occhio = null; },
     /* dove finisce un punto del corpo, con la schiena com'e' piegata adesso (z = in avanti) */
     piega(p) { const c = U.uC.value, w = liscia(.34, .62, p.y) * c * 1.12, h = ANCA - .17 * c; p.y -= c * .17 * liscia(0, ANCA, p.y); const d = p.y - h, z = p.z; p.y = h + d * cos(w) - z * sin(w); p.z = z * cos(w) + d * sin(w); return p; },

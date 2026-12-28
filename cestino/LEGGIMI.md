@@ -32,6 +32,7 @@ Spostato l'11/5/2026, quando il bere è diventato una discoteca
 | `liminal-neuroni/` | la pagina delle scelte coi quattro neuroni appesi a un nervo, i nervi rossi sul soffitto del corridoio e l'inferno coi nomi dei siti e «Torna alla pagina»: `viaggio.js`, `corridoio.js`, `inferno.js`, i due modelli `neuroni-*.bin` e `neuroni.py` per rifarli. Adesso dall'occhio si cade in un pozzo di codice, e nell'inferno non c'è niente di scritto. |
 | `fanciullo-scolpito/` | la prima sagoma del bambino, fatta con Node (`scolpisci-fanciullo.mjs`, `fanciullo.bin`): capelli a grumi e camicia rigida. Adesso i modelli li fa Blender (`tools/fanciullo-forgia/`). |
 | `fanciullo-gigante/` | la stanza del fanciullo col gigante nel mare che teneva il sole (`rovina.js`), il bambino ombra scolpito (`ombra.js`), e i modelli prima di togliere i triangoli che non si vedevano (`arredi.bin`, `fauna-leggera.bin`). Adesso lui è disegnato ed è uno solo. |
+| `fanciullo-realistico/` | il fanciullo con la grafica vera: si cercava un buco nel battiscopa (`gioco1.js`, `percorso.js`, `stanze/`, i modelli `.bin` e `tools/fanciullo-forgia/` per rifarli in Blender). Adesso è un cartone degli anni '60 e si gioca a nascondino. |
 | `mani-fasciate/` | le braccia con le bende (`braccia.js`, `sagome.js`). Adesso le mani sono una sfera nera e cinque dita. |
 | `corpo-cappotto/` | il corpo col cappotto che si vedeva guardando in giù (`corpo.js`). Adesso è una sagoma nera. |
 | `punkman-di-prima/` | Punkman prima dei manifesti, delle pozzanghere e delle mani (`gioco3.js`, `mondo.js`, `nemici.js`). |

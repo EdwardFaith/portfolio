@@ -16,7 +16,7 @@
    sta dritto anche quando guardi in basso.
    ========================================================= */
 import * as THREE from 'three';
-import { nero } from './stanze/nero.js?v=1';
+import { nero } from './stanze/nero.js?v=2';
 
 const OCCHI = 1.6;   // gli occhi sopra i piedi, come in tutte le stanze
 

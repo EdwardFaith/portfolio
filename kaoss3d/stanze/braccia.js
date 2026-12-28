@@ -31,7 +31,7 @@ const piatta = m => [...m.d.flat(), ...m.p];
 const PIATTE = Object.fromEntries(Object.entries(MANO).map(([k, m]) => [k, piatta(m)]));
 
 /* ---- la pelle: nera (stanze/nero.js) ---- */
-import { nero, forteP, sangueP } from './nero.js?v=1';
+import { nero, forteP, sangueP } from './nero.js?v=2';
 export { forteP, sangueP };
 export const materiaPelle = () => nero({ ossa: true });
 

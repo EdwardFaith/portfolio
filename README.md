@@ -969,62 +969,36 @@ sul telefono. Cambiano solo i numeri: `confini`, `marcia` (nei corridoi si va pi
 - I nemici vanno il 35% più svelti di prima, perché adesso corri anche tu.
 - Chi aveva comprato lo sblocco della pistola si ritrova la katana.
 
-### Il fanciullo: la casa vista da un omino alto un dito
+### Il fanciullo: un cartone del 1963, si gioca a nascondino
 
-`kaoss3d/gioco1.js` è il gioco, `kaoss3d/stanze/` quello che ci sta dentro. Niente modelli scaricati, niente foto.
+`kaoss3d/gioco1.js` è il gioco, `kaoss3d/cartone/` tutto il resto. Rifatto da zero: niente modelli scaricati, niente foto,
+niente Blender. Tutto è disegnato dal codice e pesa circa 300 KB. Le versioni di prima sono in `cestino/fanciullo-*` (l'ultima, quella
+realistica, in `cestino/fanciullo-realistico/`, coi suoi modelli e gli attrezzi per rifarli).
 
-- **La stanza diroccata** (`stanze/rovina.js`): una camera da bambino in cima al mare, di notte, col muro di fondo e mezzo
-  soffitto crollati. Lui sta in piedi davanti al sole che affonda nel mare: una sagoma nera, gli occhi rossi, e un coniglio
-  bianco stretto addosso. È uno solo e piccolo (il gigante col sole in mano è in `cestino/fanciullo-gigante/`). Le quattro stanze
-  accese della casa di bambola sono quelle del gioco.
-- **Lui è disegnato, non scolpito** (`stanze/fanciullo.js`): una tela con tutti i pezzi, ritagliati come un'ombra cinese e
-  girati verso chi guarda. `piccolo()` è quello della stanza, `grande()` quello che ti cerca per casa. Per cambiarlo si cambia
-  il disegno lì, e cambia in tutti e due i posti.
-- **I modelli della stanza** sono fatti in Blender col codice (`tools/fanciullo-forgia/arredi.py` → `arredi.bin`: casa di
-  bambola coi mobili, letto col lenzuolo di stoffa simulata, sedia). Serve `pip install bpy numpy scipy scikit-image`. Poi
-  `alleggerisci.mjs` toglie i triangoli che non si vedono. Se ne rifai uno alza il suo `?v=`.
-- **Il fanciullo**: ti parla lui quando ti avvicini. Se gli spari non si fa niente: sfuma,
-  si ricompone e risponde («non mi sembra il caso»). Tutto quello che dice sta in `stanze/frasi.js` e dipende da cosa è
-  successo: chi ti ha preso, quante stanze hai fatto, che arma hai, che ora è.
-- **Le stanze** (`stanze/casa.js`): camera, cucina, salotto, bagno, ogni volta con le cose in altri posti. `materia()`
-  sono i materiali fatti di calcolo (legno, carta da parati strappata, stoffa, ceramica, latta…).
-- **Le materie si cuociono** (`cuoci()` in `stanze/casa.js`): il calcolo si fa una volta sola, quando la stanza nasce, e il
-  risultato resta in una foto. Prima si rifaceva a ogni pixel e a ogni fotogramma: era quello che pesava. Con la qualità
-  «alta» del menu si calcola ancora tutto dal vivo.
-- **Si gioca a trovare l'uscita**: niente ondate. L'uscita è un buco nel battiscopa coperto da una tela (uno straccio, per chi gioca senza ragni), su un muro
-  qualsiasi (`percorso.js` sceglie un punto dove si arriva davvero a piedi); arrivandoci davanti la tela brucia e si passa.
-  La nascondono i **muri di cose** (`muretto()` in `stanze/casa.js`: libri in piedi, domino, cassette, lattine, rotoli),
-  che si aggiungono solo se non chiudono fuori nessun angolo. Gli indizi: le briciole, la luce sotto la tela, il vento
-  che si sente, e la fiamma del cerino in alto, che si piega verso l'uscita (sotto c'è scritto da che parte tira l'aria).
-- **Ogni stanza è più difficile**: tutto in `difficile(n)` di `gioco1.js` — più muri, strada più lunga, fino a cinque buchi
-  finti (dietro c'è il muro, e qualcuno), briciole che finiscono, aria che si sente solo da vicino, meno luce.
-- **La domanda sui ragni è uno scherzo**: prima di entrare il fanciullo chiede se hai paura dei ragni, e fa il contrario. **Sì: li
-  lascia. No: li toglie tutti**, con le tele e le frasi che ne parlano (`tolti`, `FR.senza`, `O.ragni`). Ti prende in giro in
-  tutti e due i casi, e quando muori (`BURLA` in `stanze/frasi.js`); poi te lo richiede sempre, con lo stesso trucco.
-- **Chi abita le stanze** (`stanze/abitanti.js`): mosche, scarafaggi, ratti in branco, pulci, centopiedi, il gatto ogni cinque
-  stanze, e i ragni se vuoi. Nessun boss. Più si va avanti più sono tanti e grossi; più resti, più ne arrivano.
-- **Il bambino ombra** (dalla quarta stanza; corpo in `stanze/ombra.js`, cervello `bambino()` in `abitanti.js`): alto come un
-  bambino vero in quella stanza. Non si ammazza: gli spari lo fermano un attimo. Ti cerca, si china a mangiare gli altri, e
-  te. `altezze()` misura i mobili: dove sono alti non passa, e sotto non ti prende (si china a guardarti, poi si stufa).
-- **In mano**: stuzzicadenti (clic: affondo, taglio, rovescio), rampino (tasto destro o F), gomitolo (G: chi ci passa resta
-  impigliato; il gatto e il bambino lo guardano). Pistola ad acqua e ago: `cestino/fanciullo-acqua/`.
-- **Il rampino fa salire** (`stanze/quote.js`): entrando in una stanza si legge ogni triangolo dei mobili e si segna dove si sta
-  in piedi (40 ms). Se il puntino al centro si accende, da lì si sale: `appiglio()` trova il posto, `piedi()` in `gioco1.js`
-  tiene la quota, i gradini e le cadute. Su un muro porta sotto; una bestia piccola la porta a te. In alto mezze provviste.
-- **In alto non si è al sicuro**: scarafaggi, ratti e ragni ci girano sotto e poi si arrampicano, due o tre alla volta (`sali()`
-  in `abitanti.js`, `q.base` = il piano su cui camminano); le mosche volano; il bambino ombra ci arriva, e se sei al centro di
-  un letto tira la coperta. L'unico riparo da lui è **sotto** i mobili.
-- **La balestrina** (`balestrina()` in `stanze/armi-casa.js`) è l'unica arma che si trova: bastoncini del ghiacciolo, elastico,
-  molletta; spara stuzzicadenti, contati (`SCATOLA`, `scorte()`). Niente armi da fuoco, e quelle del museo restano fuori.
-- **Le mani** (`stanze/braccia.js`): vedi sotto, «Tu sei una sagoma nera». `MOSSE` sono le animazioni (posa dopo posa, col
-  tempo); sopra si sommano respiro, passo, corsa, ritardo dello sguardo, atterraggio, tremito.
-- **L'immagine**: questa zona ha la sua definizione (`fitta` in `main.js`, mai sotto il 62%), un filtro solo (`ottica`, `casa`) e
-  meno pixel sui computer deboli; il disegno delle profondità prima dei colori (`prima`) resta solo con la qualità «alta».
-- **La vita** è una barra, come negli altri giochi (`DANNO`: quanto fa male ognuno).
-- **L'orrore** (`stanze/orrore.js`): scritte e disegni sui muri, l'aria che diventa rossa, la luce che muore, rumori dietro il
-  muro, e un carillon che suona più forte quando il bambino è vicino.
-- **Il ratto** si scolpisce con `stanze/scolpisci-ratti.mjs` → `ratti.bin`.
-- Per provare dalla console: `__stanze` (`salta()`, `apri()`, `pianta`, `difficile(n)`, `O.nasci('gatto')`, `avanza(secondi)`).
+**Come si gioca.** Lui sta davanti alla TANA, girato verso il muro, e conta. Tu, alto un dito, cerchi i conigli bianchi che ha
+nascosto: ti seguono in fila. Quando li hai tutti corri alla tana: *tana libera tutti*, e si va nella stanza dopo. Se ti vede
+ti insegue, se ti prende perdi una delle tre vite. L'occhio in alto è quanto ti sta vedendo. Sotto i mobili non ci arriva,
+ma allunga il collo e guarda: sul bordo ti prende. Chi corre fa rumore. Ogni quattro stanze la casa è tutta nera, disegnata
+col gesso. Quanto è difficile la stanza `n` lo dice `difficile(n)` in `gioco1.js`.
+
+- **La mano** (`cartone/tratto.js`): la scena si disegna una volta a colori piatti (`guazzo`: tre toni, tondi di luce, un'ombra
+  di sbieco fatta una volta sola). Ogni faccia ha un numero, scritto nell'alfa; nell'ultimo passaggio (`creaInchiostro`), dove
+  due numeri diversi si toccano, passa la penna. Trema otto volte al secondo, il colore è stampato un po' storto, e sul nero il
+  segno è bianco, come nel bambino. Questa zona non usa i filtri del sito: `disegna()` in `gioco1.js`, chiamato da `main.js`.
+- **I mobili e le stanze** (`cartone/mobili.js`): ogni mobile è una funzione in `M`. Costruisce sul `Foglio`, dice quanto spazio
+  occupa (`solido`) e dove ci si nasconde un coniglio (`posto`). I colori sono in `TAVOLE`, la disposizione in `STANZE`.
+- **Niente si infila in niente** (`cartone/urti.js`): mentre la stanza nasce, ogni pezzo è provato contro gli altri e contro i
+  muri, triangolo per triangolo. Se tocca si sposta; se non ci sta non si mette. Se aggiungi un mobile non devi fare niente.
+- **La fisica** (`cartone/fisica.js`) sono scatole: camminare, salire, il rampino, se lui ti vede, da che parte passa.
+- **Chi c'è** (`cartone/gente.js`): il topo ruba i conigli, lo scarafaggio ti fa scivolare, la mosca spinge, il ragno
+  cade dal soffitto, il gatto dorme (non svegliarlo). Nessuno muore: si schiacciano e tornano. Il bambino è il disegno di
+  sempre (`stanze/fanciullo.js`, `stanze/ombra.js`); `collo()` gli allunga il collo.
+- **In mano**: stuzzicadenti, rampino, buco portatile (ci casca lui; se ci caschi tu piovi dal soffitto da un'altra parte).
+- **La soglia** (`cartone/soglia.js`): la camera rotta sul mare. La casa di bambola ha dentro gli stessi mobili, piccoli.
+- **La banda** (`cartone/banda.js`): contrabbasso, vibrafono, spazzole e tromba, sintetizzati. A ogni passo una nota.
+- **I cartelli** (`cartone/cartelli.js`): i titoli delle stanze e le parole gridate. Caratteri Boogaloo e Ranchers (licenza OFL).
+- Quello che dice sta in `cartone/frasi.js`. Il record è in `localStorage`, segnato col gesso sul muro.
+- Dalla console: `__cartone` (`inizia()`, `prossima()`, `vinci()`, `livello`, `V` sei tu, `LU` è lui).
 
 ### Tu sei una sagoma nera: le mani e il corpo
 
@@ -1033,7 +1007,8 @@ In tutto il sito 3D le mani sono **una sfera e cinque dita**, nere, senza bracci
 - `kaoss3d/stanze/sagome.js`: la forma (la sfera, le dita a tre falangi). `kaoss3d/stanze/braccia.js`: le ossa e le pose
   (`MANO`, `RIPOSO`, `creaBraccio(lato)`).
 - `kaoss3d/stanze/nero.js`: la materia. Nero pieno e un filo di luce sul bordo, che stacca un dito dall'altro. Non usa le
-  luci della stanza: costa quasi niente. La usano anche il corpo e i mostri di Punkman.
+  luci della stanza: costa quasi niente. La usano anche il corpo e i mostri di Punkman. Nel fanciullo
+  (`inchiostroP`) è nero piatto e il segno attorno a ogni dito lo passa la penna.
 - `kaoss3d/guanto.js` le mette sulle armi (dice solo dove stringono: i segnaposto `manoArma` e `manoPistola`),
   `kaoss3d/mischia.js` sui pugni, `gioco3.js` sui denti da raccogliere.
 - `kaoss3d/corpo.js`: il corpo che vedi guardando in giù, nero anche lui.
@@ -1046,7 +1021,7 @@ Le mani di prima sono in `cestino/mani-fasciate/` e `cestino/mani-vecchie/`, il 
   che vive si può uccidere (`bestia()` in `bestie.js`), e dopo un po' torna. Le armi vinte nei giochi restano
   (`localStorage` `kaoss/arsenale`). Le stanze possono dire la loro: `volanti()` i bersagli, `arsenale(k)` quali armi ci
   sono, `pelleArmi()` come sono fatte.
-- Una cosa sola non muore: il bambino ombra del fanciullo. Chi è lungo o alto (la lumaca della reception, i pinguini)
+- Nel fanciullo le armi non entrano: lì si usa quello che si ha in mano. Chi è lungo o alto (la lumaca della reception, i pinguini)
   ha più bersagli e una vita sola: `parti` in `bestia()`.
 - **Le porte**: chiuse, un clic e si entra, anche da lontano (`porta: true` in `interact`, `ctx.entra(id)`). Sul telefono
   si tocca la cosa, senza targhette (`tocca()` in `kaoss3d/comandi.js`).

@@ -18,7 +18,7 @@
    I pugni e il pestone usano quello che usano le armi: S.bersagli(), S.colpisci(), S.ostacoli, S.pavimento.
    ========================================================= */
 import * as THREE from 'three';
-import { creaBraccio, PIATTE, sangueP, forteP } from './stanze/braccia.js?v=3';
+import { creaBraccio, PIATTE, sangueP, forteP } from './stanze/braccia.js?v=4';
 
 export function mani(ctx, A, { telefono, guantoM, puntaVerso, COLORI }) {
   const cam = ctx.camera, st = () => ctx.viaggio.st;

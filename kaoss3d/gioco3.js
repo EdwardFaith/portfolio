@@ -18,8 +18,8 @@
 import * as THREE from 'three';
 import { difficile, labirinto, aspetto } from './punkman/labirinto.js?v=2';
 import { creaMondo, occhioTela, C } from './punkman/mondo.js?v=2';
-import { creaNemici } from './punkman/nemici.js?v=2';
-import { creaBraccio, PIATTE, verso } from './stanze/braccia.js?v=3';
+import { creaNemici } from './punkman/nemici.js?v=3';
+import { creaBraccio, PIATTE, verso } from './stanze/braccia.js?v=4';
 
 export const Y = -640;
 const OCCHIO = 1.6, R = .46, CHIAVE = 'liminal/punkman-record';

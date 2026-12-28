@@ -74,11 +74,10 @@
       ['chiudi', '[Esc] o la ✕ · si torna a giocare', 'la ✕ · si torna a giocare']
     ],
     'casa-fanciullo': [
-      ['trova l\'uscita', 'in ogni stanza c\'è un buco nel muro, dietro uno straccio: avvicinati e brucia. la fiamma in alto si piega verso l\'uscita, le briciole ci portano', 'in ogni stanza c\'è un buco nel muro, dietro uno straccio: avvicinati e brucia. la fiamma in alto si piega verso l\'uscita, le briciole ci portano', '#rk-filo .ce'],
-      ['quello che hai in mano', '[clic] lo stuzzicadenti · [G] il gomitolo: chi ci passa resta impigliato', 'PUNGE da vicino · GOMITOLO: chi ci passa resta impigliato'],
-      ['il rampino', '[tasto destro] mira a un mobile: quando il puntino si accende sali fin lassù. chi agganci te lo porta qui', 'mira a un mobile: quando il tasto dice SALI, sali fin lassù. chi agganci te lo porta qui'],
-      ['le provviste', 'per terra e sui mobili: cerotti, e stuzzicadenti per la balestrina. la balestrina va trovata · [X] la prendi e la riponi', 'per terra e sui mobili: cerotti, e stuzzicadenti per la balestrina. la balestrina va trovata · la tocchi in basso, RIPONI la mette via'],
-      ['chi c\'è', 'mosche, scarafaggi, ratti: ogni stanza sono di più e più grossi. dalla quarta lui ti cerca: se senti il carillon, scappa o vai sotto un mobile. in alto ti prende', 'mosche, scarafaggi, ratti: ogni stanza sono di più e più grossi. dalla quarta lui ti cerca: se senti il carillon, scappa o vai sotto un mobile. in alto ti prende']
+      ['nascondino', 'lui conta davanti alla TANA, girato verso il muro. intanto tu cerca i conigli bianchi che ha nascosto: ti seguono in fila', 'lui conta davanti alla TANA, girato verso il muro. intanto tu cerca i conigli bianchi che ha nascosto: ti seguono in fila'],
+      ['tana libera tutti', 'quando li hai tutti corri alla tana. se ti vede ti insegue: vai sotto un mobile, lontano dal bordo · chi corre [Maiusc] fa rumore', 'quando li hai tutti corri alla tana. se ti vede ti insegue: vai sotto un mobile, lontano dal bordo · chi corre fa rumore'],
+      ['l\'occhio in alto', 'più è aperto, più lui ti sta vedendo', 'più è aperto, più lui ti sta vedendo'],
+      ['quello che hai in mano', '[clic] punge e schiaccia · [tasto destro] il rampino: sali sui mobili, o tiri a te un coniglio · [G] il buco portatile: ci casca chi ci passa, anche tu · [Spazio] salta', 'PUNGE schiaccia · RAMPINO sale sui mobili, o tira a te un coniglio · BUCO: ci casca chi ci passa, anche tu · SALTA']
     ]
   };
 

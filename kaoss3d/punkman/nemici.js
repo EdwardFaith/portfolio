@@ -10,7 +10,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DIR } from './labirinto.js?v=2';
 import { C, occhioTela } from './mondo.js?v=2';
-import { nero } from '../stanze/nero.js?v=1';
+import { nero } from '../stanze/nero.js?v=2';
 
 const TINTE = [.985, .52, .13, .86, .34, .07, .72];
 const muto = o => { o.raycast = () => { }; return o; };

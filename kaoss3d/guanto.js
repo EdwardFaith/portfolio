@@ -10,7 +10,7 @@
    Le mani di prima stanno in cestino/mani-vecchie (scolpite chiuse) e cestino/mani-fasciate (con la manica).
    ========================================================= */
 import * as T from 'three';
-import { creaBraccio, materiaPelle, forteP, verso, PIATTE } from './stanze/braccia.js?v=3';
+import { creaBraccio, materiaPelle, forteP, verso, PIATTE } from './stanze/braccia.js?v=4';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const GRILLETTO = [0, .039, -.056];   // dove sta il grilletto, visto dal centro dell'impugnatura

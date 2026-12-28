@@ -16,12 +16,12 @@ import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=5';
 import { buildPiazza, Y as CORR_Y } from './piazza.js?v=8';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js?v=5';
-import { creaComandi } from './comandi.js?v=6';
+import { creaComandi } from './comandi.js?v=7';
 import { createSentinella } from './sentinella.js';
-import { creaSuoni } from './suoni.js?v=5';
+import { creaSuoni } from './suoni.js?v=6';
 import { creaMix } from './mix.js';
 import { creaMenu } from './menu.js?v=15';
-import { creaCorpo } from './corpo.js?v=5';
+import { creaCorpo } from './corpo.js?v=6';
 import { patina } from './patina.js?v=1';
 import { creaPacchi, vetriSemplici } from './impacchetta.js?v=1';
 
@@ -35,7 +35,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const risparmio = !COTTURA && (window.leggero3D || navigator.connection?.saveData || /^(slow-)?2g$/.test(navigator.connection?.effectiveType) || navigator.deviceMemory <= 2 || (!mobile && window.Peso?.senza));
 // un computer con la grafica integrata non e' un fisso da gioco: parte dalla versione leggera (peso.js guarda la scheda video)
 const leggero = mobile || risparmio || (!COTTURA && !!window.Peso?.leggero);
-const quality = { high: !leggero, fanciulloAlta: false };
+const quality = { high: !leggero };
 function densita() {
   const budget = window.Peso?.senza && !mobile ? 300000 : risparmio ? 550000 : leggero ? 900000 : 2000000;
   return Math.min(devicePixelRatio, leggero ? 1 : 1.5, Math.sqrt(budget / Math.max(1, innerWidth * innerHeight)));
@@ -214,9 +214,9 @@ async function build() {
     cosmo: { zona: 'cameretta', file: './cameretta3d.js?v=6', fn: 'buildCameretta', nome: 'la cameretta' },
     codice: { zona: 'hotel', file: './hotel.js?v=12', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js?v=5', fn: 'buildAscensore', nome: 'l\'ascensore' },
-    gioco1: { zona: 'gioco1', file: './gioco1.js?v=19', fn: 'buildGioco1', nome: 'il fanciullo' },
+    gioco1: { zona: 'gioco1', file: './gioco1.js?v=20', fn: 'buildGioco1', nome: 'il fanciullo' },
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=15', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
-    gioco3: { zona: 'gioco3', file: './gioco3.js?v=2', fn: 'buildGioco3', nome: 'punkman 3d' },   // il bottone 3: il labirinto di denti, un posto nuovo a ogni livello
+    gioco3: { zona: 'gioco3', file: './gioco3.js?v=3', fn: 'buildGioco3', nome: 'punkman 3d' },   // il bottone 3: il labirinto di denti, un posto nuovo a ogni livello
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=4', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
     fuori: { zona: 'fuori', file: './notte04/notte.js?v=12', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
     metro: { zona: 'metro', file: './metro3d.js?v=8', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
@@ -556,11 +556,11 @@ async function build() {
   composer.addPass(film); composer.addPass(vhs); composer.addPass(uscitaVideo);
   // All'esterno una lettura sola per controluce, ombre blu e schermi in trasparenza.
   const ottica=new ShaderPass({
-    uniforms:{tDiffuse:{value:null},chiave:{value:0},casa:{value:0},t:{value:0},passo:{value:new THREE.Vector2(1/800,1/400)}},
+    uniforms:{tDiffuse:{value:null},chiave:{value:0},t:{value:0},passo:{value:new THREE.Vector2(1/800,1/400)}},
     vertexShader:'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader:`varying vec2 vUv;
     uniform sampler2D tDiffuse;
-    uniform float chiave, casa, t;
+    uniform float chiave, t;
     uniform vec2 passo;
     // i bordi lisci (FXAA, la versione corta): senza, sul telefono ogni spigolo e' una scaletta
     vec3 som,qmn,qmx;   // la somma, il minimo e il massimo dei quattro vicini: li legge gia' la lisciatura, l'incisione della casa li riusa (quattro letture in meno a pixel)
@@ -589,18 +589,6 @@ async function build() {
         c=max(c-vec3(a,0.,a),0.)*mix(1.,.6,smoothstep(.06,.4,a));
       }
       vec2 d=vUv-.5;
-      // il fanciullo: i particolari piu' incisi (si toglie la media dei vicini), le ombre che non affogano, il freddo e il caldo separati
-      if(casa>.5){
-        c=max(clamp(c+(px.rgb-som*.25)*.75,qmn*.92,qmx*1.08),0.);
-        float l=dot(c,vec3(.2126,.7152,.0722));c*=1.+.55*exp(-l*9.)*(1.-exp(-l*260.));
-        float cal=smoothstep(.02,.55,l);c*=mix(vec3(.88,1.02,1.16),vec3(1.05,1.,.94),cal);c=mix(vec3(l),c,1.10);
-        c*=.88*(1.-.40*smoothstep(.10,.52,dot(d,d)));
-        c+=(fract(sin(dot(gl_FragCoord.xy+fract(t*7.)*61.,vec2(12.9898,78.233)))*43758.5)-.5)*.012*(.05+l);
-        gl_FragColor=vec4(max(c,0.),1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-        return;
-      }
       float y=dot(c,vec3(.2126,.7152,.0722));
       float luce=smoothstep(.04,.66,y);
       c*=mix(vec3(.79,1.04,1.23),vec3(1.09,1.02,.92),luce);
@@ -716,7 +704,6 @@ async function build() {
   let daApplicare = false;
   function applicaLivello(resize = false) {
     const L = LIVELLI[livello];
-    quality.fanciulloAlta = modoQ === 'alta';
     const fiaba = zonaOra === 'gioco1' && modoQ !== 'alta';
     const strada=(zonaOra==='fuori'||zonaOra==='corridoio')&&modoQ!=='alta';
     const pcL = leggero && !mobile && !risparmio;
@@ -795,8 +782,7 @@ async function build() {
     if (daApplicare) { daApplicare = false; applicaLivello(); }   // prima di disegnare: cambiare misura svuota la tela, e dopo si vedrebbe un lampo nero
     if (z !== zonaOra) {
       const prima = zonaOra; zonaOra = z; entratoA = performance.now(); if (prima === 'gioco3') ctx.da2d = false;   // se dal menu si va altrove nel 3D, da li' in poi si e' nel 3D
-      ottica.enabled=z==='fuori'||z==='corridoio'||z==='gioco2'||z==='gioco1'||z==='gioco3';   // le zone con un filtro solo
-      ottica.uniforms.casa.value = z === 'gioco1' ? 1 : 0;
+      ottica.enabled=z==='fuori'||z==='corridoio'||z==='gioco2'||z==='gioco3';   // le zone con un filtro solo. gioco1 si disegna da solo
       film.enabled=vhs.enabled=uscitaVideo.enabled=!ottica.enabled; segnaPassaggio(prima, z);
       if (['gioco1','gioco2','gioco3','ascensore'].includes(z)) document.body.dataset.rkGioco=z;
       else delete document.body.dataset.rkGioco;
@@ -841,7 +827,8 @@ async function build() {
     if (pacchi && DA_PACCO.has(z)) { const gr = z === 'sala' ? ctx.gruppoSala : STANZE[z].obj && STANZE[z].obj.group; if (gr) pacchi.aggiorna(z, gr, t); }
     // le ombre si rifanno un fotogramma si' e uno no: a occhio e' uguale, e sono mezzi disegni in meno
     renderer.shadowMap.autoUpdate = false; if (!(giroOmbre++ & 1)) renderer.shadowMap.needsUpdate = true;
-    if(qui?.primaDisegno){
+    if(qui?.disegna)qui.disegna(renderer,camera,t);   // la zona ha la sua mano (il fanciullo: cartone/tratto.js)
+    else if(qui?.primaDisegno){
       try{qui.primaDisegno(camera);composer.render()}finally{qui.dopoDisegno()}
     }else composer.render();
     /* la qualita' si adatta: sotto i 30 fps meno pixel, poi via le ombre; sul telefono si scende fino a 0,6 pixel per punto.

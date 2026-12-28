@@ -33,6 +33,7 @@ import * as THREE from 'three';
 
 const I = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
 const ICONE = {
+  buco: I('<ellipse cx="12" cy="13" rx="8.6" ry="4.8" fill="currentColor"/>'),
   fuoco: I('<path d="M8 21V10.2C8 6.6 10 3.6 12 2.4c2 1.2 4 4.2 4 7.8V21z"/><path d="M8 17.4h8M8 11.5h8"/>'),
   lama: I('<path d="M20.5 3.5 9.2 14.8l-2-2L18 3.2z"/><path d="m5.4 11.2 7.4 7.4M8 15.8 4 19.8M3 18.6l2.4 2.4"/>'),
   pugno: I('<path d="M6 11V8.2a1.7 1.7 0 0 1 3.4 0M9.4 10V6.6a1.7 1.7 0 0 1 3.4 0V10M12.8 10V7a1.7 1.7 0 0 1 3.4 0v3.2M16.2 10.4V9a1.6 1.6 0 0 1 3.2 0v5.2c0 4-2.6 6.8-6.6 6.8S6 18.6 6 15.4V11l4.6.2c1.6 0 1.8 2.4 0 2.5l-1.8.1"/>'),
