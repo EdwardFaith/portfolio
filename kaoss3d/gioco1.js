@@ -33,14 +33,14 @@ import { rng, torn } from '../stanza/tex.js';
 import { sblocca } from './arsenale.js?v=1';
 import { effetti } from './guerra.js';
 import { creaCasa, materia } from './stanze/casa.js?v=3';
-import { creaCorpi } from './stanze/corpi.js?v=3';
+import { creaCorpi } from './stanze/corpi.js?v=4';
 import { creaAbitanti } from './stanze/abitanti.js?v=3';
 import { creaPelle, balestrina, NOMI_CASA } from './stanze/armi-casa.js?v=3';
-import { creaMani } from './stanze/braccia.js?v=1';
+import { creaMani } from './stanze/braccia.js?v=2';
 import { creaQuote } from './stanze/quote.js?v=1';
 import { creaFrasi } from './stanze/frasi.js?v=4';
 import { creaOrrore } from './stanze/orrore.js?v=2';
-import { creaRovina, RX, RZ, BX, BZ, CAX, CAZ } from './stanze/rovina.js?v=5';
+import { creaRovina, RX, RZ, BX, BZ, CAX, CAZ } from './stanze/rovina.js?v=6';
 
 export const Y = -280;
 const CX = 600;          // dove sta la casa, lontano dalla stanza diroccata
@@ -96,7 +96,7 @@ function amoG(k) { const L = []; for (const a of [0, 2.094, 4.189]) { const c = 
 
 export async function buildGioco1(scene, ctx) {
   const { quality, view, say } = ctx;
-  const hi = quality.high;
+  const hi = !!quality.fanciulloAlta;
   const g = new THREE.Group(); g.position.y = Y; scene.add(g);
   const interact = [], nodes = [];
   const at = (x, y, z) => [x, Y + y, z];
@@ -146,7 +146,7 @@ export async function buildGioco1(scene, ctx) {
     scherzo = true; scrivi(prima === null ? 'prima dimmi una cosa. hai paura dei ragni?' : 'te lo richiedo. hai paura dei ragni?', [['sì', scegli(false)], ['no', scegli(true)]]);
   }
   function parla(morto) {
-    if (dialogo || inCasa) return; dialogo = true; const s = adesso(), frasi = morto ? FR.preso(s) : FR.saluto(s); setTimeout(prepara, 350);
+    if (dialogo || inCasa) return; dialogo = true; const s = adesso(), frasi = morto ? FR.preso(s) : FR.saluto(s); animali(); setTimeout(prepara, 350);
     (function di(i) { i < frasi.length ? scrivi(frasi[i], [], () => di(i + 1)) : domanda(morto); })(0);
   }
   for (const m of [RV.corpo, RV.testa, RV.coniglio]) interact.push({ mesh: m, label: 'il fanciullo', view: nB.view, action: () => parla() });
@@ -156,7 +156,15 @@ export async function buildGioco1(scene, ctx) {
   const casa = new THREE.Group(); casa.position.x = CX; casa.visible = false; g.add(casa);
   const W = 30, D = 34, hw = W / 2, hd = D / 2, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
   const FAB = creaCasa(hi); await tick();
-  const C3 = await creaCorpi({ hi }); casa.add(C3.g); await tick();
+  // La rovina non usa gli animali: caricali durante il dialogo.
+  const C3 = {}; let carico = null;
+  function animali() {
+    if (!carico) carico = creaCorpi({ hi }).then(c => {
+      Object.assign(C3,c); casa.add(c.g);
+      return true;
+    }).catch(err => { console.warn('Fanciullo: animali',err); carico=null; return false; });
+    return carico;
+  }
   const QT = creaQuote(casa), effG = new THREE.Group(); casa.add(effG); const EF = effetti(effG, hi), pelle = creaPelle();
   const TIPI = ['camera', 'cucina', 'bagno', 'salotto'], NOMI = { bagno: 'il bagno', cucina: 'la cucina', salotto: 'il salotto', camera: 'la camera' };
 
@@ -428,7 +436,9 @@ export async function buildGioco1(scene, ctx) {
   const butta = S => { if (!S) return; casa.remove(S.C.g); S.C.g.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); }); };
   /* mentre il fanciullo parla: la prima stanza si costruisce e i materiali si preparano, cosi' si entra senza scatti */
   function prepara() {
-    if (pronta || inCasa) return; pronta = costruisci('camera', 1); const s0 = [casa.visible, landa.visible, stanza && stanza.C.g.visible]; casa.add(pronta.C.g); casa.visible = true; landa.visible = false; pronta.C.anima(0, .016, { x: 0, y: 1.6, z: 14 }); if (stanza) stanza.C.g.visible = false;
+    if (pronta || inCasa || !dialogo) return;
+    if (!C3.g) { animali().then(ok => { if(ok && dialogo) prepara(); }); return; }
+    pronta = costruisci('camera', 1); const s0 = [casa.visible, landa.visible, stanza && stanza.C.g.visible]; casa.add(pronta.C.g); casa.visible = true; landa.visible = false; pronta.C.anima(0, .016, { x: 0, y: 1.6, z: 14 }); if (stanza) stanza.C.g.visible = false;
     for (const p of C3.tutti) p.m.visible = true; try { ctx.renderer && ctx.renderer.compileAsync && ctx.renderer.compileAsync(scene, ctx.camera).catch(() => { }); } catch (e) { } for (const p of C3.tutti) p.m.visible = p.m.count > 0; casa.visible = s0[0]; landa.visible = s0[1];
   }
   const allUscita = () => Math.hypot(camL.x - CX - percorso.uscita.x, camL.z - percorso.uscita.z);
@@ -450,8 +460,17 @@ export async function buildGioco1(scene, ctx) {
   function battito(fn) { clearTimeout(transizione); if (velo) { velo.style.transition = 'opacity .35s'; velo.style.opacity = '1'; } transizione = setTimeout(() => { fn(); if (velo) velo.style.opacity = '0'; setTimeout(() => { if (velo) velo.style.transition = ''; }, 400); }, 380); }
   const piazza = () => { ctx.viaggio.place([CX, Y + 1.6, hd - 2.5], 0, -0.02); daX = CX; daZ = hd - 2.5; mano.gioca('prende'); }, nebbiaCasa = si => { if (scene.fog) { scene.fog.color.set(0x000000); if (si) scene.fog.color.copy(OR.aria(livello)); scene.fog.density = si ? .017 + Math.min(.020, livello * .0024) : .0016; } };
   const arrivo0 = () => { const rec = +(localStorage.getItem(RECORD) || 0); return rec; };
-  function inizia() {
-    if (inCasa || passaggio) return; passaggio = true; battito(() => { passaggio = false; livello = 0; ordine = []; G1 = nuovaPartita(); O.forza = 1; O.ragni = !tolti; partite++; inCasa = true; casa.visible = true; landa.visible = false; nebbiaCasa(true); nuovaStanza(); piazza(); hud.style.display = 'block'; armi(true); ctx.ovunque && ctx.ovunque.rivedi(); annuncia(NOMI[stanza.tipo], 'trova l\'uscita', 'sei alto un dito', 2900); });
+  async function inizia() {
+    if (inCasa || passaggio) return;
+    passaggio = true;
+    if (!C3.g) {
+      const token=gen;
+      annuncia('la casa','sto preparando le stanze…','',1800);
+      const ok=await animali();
+      if(token!==gen || !passaggio || !g.visible) { if(token===gen) passaggio=false; return; }
+      if(!ok){ passaggio=false; dopoNo=0; annuncia('la casa','caricamento interrotto','parla ancora al fanciullo',3200); return; }
+    }
+    battito(() => { passaggio = false; livello = 0; ordine = []; G1 = nuovaPartita(); O.forza = 1; O.ragni = !tolti; partite++; inCasa = true; casa.visible = true; landa.visible = false; nebbiaCasa(true); nuovaStanza(); piazza(); hud.style.display = 'block'; armi(true); ctx.ovunque && ctx.ovunque.rivedi(); annuncia(NOMI[stanza.tipo], 'trova l\'uscita', 'sei alto un dito', 2900); });
   }
   function avanti() {
     if (!inCasa || passaggio || arm.trap || !aperta) return; passaggio = true; suono('tonfo', .4);

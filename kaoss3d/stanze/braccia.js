@@ -1,8 +1,6 @@
 /* =========================================================
    LE BRACCIA DEL FANCIULLO — due braccia vere, con le ossa: il polso, il pollice, quattro dita da tre falangi.
-   Il modello e' mani/braccia.bin (scolpito da mani/scolpisci-braccia.mjs): e' il destro; il sinistro e' lo stesso
-   allo specchio, percio' qui sotto si ragiona sempre «come se fosse il destro»: x positiva = in fuori.
-
+   Modello parametrico condiviso. Il gruppo sinistro viene riflesso una volta sola.
    Una posa della mano e' fatta di: p  dove sta il pugno (metri, davanti agli occhi: x in fuori, y in su, z negativa = avanti)
                                     a  da che parte punta quello che stringe (la punta esce dalla parte del pollice)
                                     f  da che parte vanno le nocche (il verso dell'avambraccio)
@@ -43,8 +41,8 @@ export function materiaPelle() {
     float nG(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hG(i),hG(i+vec3(1,0,0)),f.x),mix(hG(i+vec3(0,1,0)),hG(i+vec3(1,1,0)),f.x),f.y),mix(mix(hG(i+vec3(0,0,1)),hG(i+vec3(1,0,1)),f.x),mix(hG(i+vec3(0,1,1)),hG(i+vec3(1,1,1)),f.x),f.y),f.z);}
     float lana=0.,benda=0.,carne=0.,unghia=0.,grana=0.;\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       lana=1.-smoothstep(.10,.20,vTipo);unghia=smoothstep(.88,.97,vTipo);benda=smoothstep(.18,.30,vTipo)*(1.-smoothstep(.42,.60,vTipo));carne=max(0.,1.-lana-benda-unghia);
-      grana=nG(vLoc*900.)*.55+nG(vLoc*300.)*.45;float trama=.5+.5*sin(vLoc.z*5200.)*sin((vLoc.x+vLoc.y)*5200.);
-      diffuseColor.rgb*=mix(.74,.56,carne);diffuseColor.rgb*=mix(1.,.80+.36*grana,carne)*mix(1.,.72+.5*trama*grana+.12,benda)*mix(1.,.55+.9*nG(vLoc*vec3(700.,700.,260.)),lana);
+      grana=hG(floor(vLoc*530.));float trama=.5+.5*sin(vLoc.z*5200.)*sin((vLoc.x+vLoc.y)*5200.);
+      diffuseColor.rgb*=mix(.74,.56,carne);diffuseColor.rgb*=mix(1.,.80+.36*grana,carne)*mix(1.,.72+.5*trama*grana+.12,benda)*mix(1.,.55+.9*grana,lana);
       if(uSangue>.01){float sg=smoothstep(.62-.40*uSangue,.80-.30*uSangue,nG(vLoc*46.)*.6+nG(vLoc*140.)*.4+.25*smoothstep(-.03,-.11,vLoc.z))*uSangue*(1.-lana);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.006,.005),sg*.92);}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.50+.22*grana,.92,max(lana,benda)),.24,unghia);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -54,21 +52,19 @@ export function materiaPelle() {
   return MAT;
 }
 
-/* ---- il modello, una volta sola ---- */
-let FILE = null; const scarica = () => FILE ||= fetch(new URL('../mani/braccia.bin?v=1', import.meta.url)).then(r => { if (!r.ok) throw new Error('braccia: ' + r.status); return r.arrayBuffer(); }).then(b => {
-  const h = new DataView(b).getUint32(0, true), Q = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, h))), n = Q.n, G = new T.BufferGeometry(); let o = 4 + h;
-  const P = new Int16Array(b, o, n * 4), p = new Float32Array(n * 3); o += n * 8; for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) p[i * 3 + k] = P[i * 4 + k] / 32767 * Q.scala;
-  const N = new Int8Array(b, o, n * 4); o += n * 4; const C = new Uint8Array(b, o, n * 4), c = new Float32Array(n * 3), t = new Float32Array(n); o += n * 4; for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) c[i * 3 + k] = (C[i * 4 + k] / 255) ** 2; t[i] = C[i * 4 + 3] / 255; }
-  const I = new Uint8Array(b, o, n * 4); o += n * 4; const W = new Uint8Array(b, o, n * 4); o += n * 4;
-  G.setAttribute('position', new T.BufferAttribute(p, 3)); G.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(N, 4), 3, 0, true)); G.setAttribute('color', new T.BufferAttribute(c, 3)); G.setAttribute('tipo', new T.BufferAttribute(t, 1));
-  G.setAttribute('skinIndex', new T.BufferAttribute(I, 4)); G.setAttribute('skinWeight', new T.BufferAttribute(W, 4, true)); G.setIndex(new T.BufferAttribute(new Uint16Array(b, o, Q.i), 1)); G.computeBoundingSphere(); return { G, Q };
-}).catch(e => { FILE = null; console.warn(e.message); return null; });
-
-const PRESA = V(-.004, -.0275, -.0800);   // il centro del pugno, visto dal polso
+import { braccio } from './sagome.js?v=1';
+const PRESA = V(-.004, -.030, -.085);   // il centro del pugno, visto dal polso
 export const SPALLA = V(.190, -.550, -.070), POLO = V(.35, -1, .12), LA = .285, LB = .290;
 const bx = V(), by = V(), bz = V(), m4 = new T.Matrix4(), q0 = new T.Quaternion(), s = V(), d = V(), e = V(), pol = V(), w = V();
 /* la mano da due versi: a = dove punta la cosa stretta (dalla parte del pollice, -x), f = dove vanno le nocche (-z) */
-export function verso(a, f, q = new T.Quaternion()) { bx.copy(a).normalize().negate(); bz.copy(f).negate(); bz.addScaledVector(bx, -bz.dot(bx)).normalize(); by.crossVectors(bz, bx); return q.setFromRotationMatrix(m4.makeBasis(bx, by, bz)); }
+export function verso(a, f, q = new T.Quaternion()) { bx.copy(a).normalize().negate(); bz.copy(f).negate(); bz.addScaledVector(bx, -bz.dot(bx));
+  // Evita che le nocche si girino al contrario quando lama e polso diventano paralleli.
+  if (bx.lengthSq()<1e-8) bx.set(0,-1,0);
+  const asse = by.set(0,0,1).addScaledVector(bx,-bx.z);
+  if (asse.lengthSq()<.05) asse.set(0,1,0).addScaledVector(bx,-bx.y);
+  asse.normalize();
+  if (bz.dot(asse)<.18) bz.addScaledVector(asse,.18-bz.dot(asse));
+  bz.normalize(); by.crossVectors(bz, bx); return q.setFromRotationMatrix(m4.makeBasis(bx, by, bz)); }
 
 /* ---- un braccio ---- */
 export function creaBraccio(lato = 1, { spalla = SPALLA, polo = POLO } = {}) {
@@ -76,7 +72,7 @@ export function creaBraccio(lato = 1, { spalla = SPALLA, polo = POLO } = {}) {
   const presa = new T.Group(); presa.position.copy(PRESA); ma.add(presa);   // qui si attaccano le cose: x negativa = la punta
   let mesh = null, polB = null;
   const dita = new Float32Array(21), polso = V(), quat = new T.Quaternion();
-  const pronto = scarica().then(R => {
+  const pronto = Promise.resolve(braccio()).then(R => {
     if (!R) return; const { G, Q } = R, K = Q.piega;
     Q.dita.forEach((D, i) => { const [a, b, c] = [5 + i * 3, 6 + i * 3, 7 + i * 3].map(j => os[j]); a.rotation.order = 'YXZ'; ma.add(a); a.add(b); b.add(c); a.position.set(...D.k); b.position.set(0, 0, -D.l[0]); c.position.set(0, 0, -D.l[1]); a.userData.y = D.y; a.rotation.set(-K[0], D.y, 0); b.rotation.x = -K[1]; c.rotation.x = -K[2]; });
     const p = Q.pollice.p.map(v => V(...v)), B = [0, 1, 2].map(i => { const z = p[i].clone().sub(p[i + 1]).normalize(), y = V(...Q.pollice.su[i]), x = V().crossVectors(y, z).normalize(); y.crossVectors(z, x); return new T.Matrix4().makeBasis(x, y, z).setPosition(p[i]); });
@@ -93,10 +89,10 @@ export function creaBraccio(lato = 1, { spalla = SPALLA, polo = POLO } = {}) {
   function aggiorna(pugno, q, D) {
     dita.set(D); metti(); quat.copy(q); polso.copy(PRESA).applyQuaternion(q).negate().add(pugno); ma.position.copy(polso); ma.quaternion.copy(q); av.position.copy(polso);
     // due ossa: la spalla nel corpo, il gomito in basso e in fuori. Se e' troppo lontano la spalla si sporge
-    s.copy(spalla); d.subVectors(s, polso); let L = d.length(); const M = (LA + LB) * .985; if (L > M) { s.copy(polso).addScaledVector(d, M / L); d.subVectors(s, polso); L = M; } d.divideScalar(L || 1); pol.copy(polo).addScaledVector(d, -polo.dot(d)).normalize(); const c = lim((LA * LA + L * L - LB * LB) / (2 * LA * L), -1, 1); e.copy(d).multiplyScalar(c).addScaledVector(pol, Math.sqrt(1 - c * c));
+    s.copy(spalla); d.subVectors(s, polso); let L = d.length(); const M = (LA + LB) * .985; if (L > M) { s.copy(polso).addScaledVector(d, M / L); d.subVectors(s, polso); L = M; } d.divideScalar(L || 1); pol.copy(polo).addScaledVector(d, -polo.dot(d)).normalize(); const c = lim((LA * LA + L * L - LB * LB) / (2 * LA * max(L,.00001)), -1, 1); e.copy(d).multiplyScalar(c).addScaledVector(pol, Math.sqrt(1 - c * c));
     // il polso non si spezza: se l'avambraccio va troppo di traverso rispetto alla mano, la segue
     w.set(0, 0, 1).applyQuaternion(q); const an = e.angleTo(w); if (an > 1.05) e.lerp(w, (an - 1.05) / an).normalize(); if (e.y > -.22) { e.y = -.22; e.normalize(); }   // e il gomito non sale mai sopra la mano
-    bz.copy(e).normalize(); bx.set(1, 0, 0).applyQuaternion(q).addScaledVector(pol, .0); bx.addScaledVector(bz, -bx.dot(bz)).normalize(); by.crossVectors(bz, bx); av.quaternion.setFromRotationMatrix(m4.makeBasis(bx, by, bz));
+    bz.copy(e).normalize(); bx.set(1, 0, 0).applyQuaternion(q).addScaledVector(pol, .0); bx.addScaledVector(bz, -bx.dot(bz)); if(bx.lengthSq()<1e-7) bx.set(1,0,0).addScaledVector(bz,-bz.x); bx.normalize(); by.crossVectors(bz, bx); av.quaternion.setFromRotationMatrix(m4.makeBasis(bx, by, bz));
   }
   /* se si sa dove sta il polso e non il pugno (mischia.js) */
   const daPolso = (w0, q, D) => aggiorna(pg.copy(PRESA).applyQuaternion(q).add(w0), q, D), pg = V();
@@ -109,10 +105,10 @@ export { V as vet, PIATTE, dolce, lim };
    ========================================================= */
 /* a riposo */
 const RIPOSO = {
-  D: { p: [.180, -.155, -.540], a: [-.46, .54, -.70], f: [-.25, .66, -.71], m: 'manico' },      // lo stuzzicadenti, puntato avanti e in dentro
-  S: { p: [.185, -.168, -.520], a: [-.22, .86, -.46], f: [-.28, .62, -.73], m: 'manico' }       // l'amo
+  D: { p: [.180, -.155, -.540], a: [-.34, .82, -.46], f: [-.17, .14, -.98], m: 'manico' },      // lo stuzzicadenti, puntato avanti e in dentro
+  S: { p: [.185, -.168, -.520], a: [-.18, .92, -.35], f: [-.13, .11, -.98], m: 'manico' }       // l'amo
 };
-const CORSA = { D: { p: [.195, -.200, -.470], a: [-.70, .56, -.44], f: [-.22, .72, -.66], m: 'pugno' }, S: { p: [.200, -.212, -.455], a: [-.52, .80, -.30], f: [-.22, .70, -.68], m: 'pugno' } };
+const CORSA = { D: { p: [.195, -.200, -.470], a: [-.58, .69, -.40], f: [-.17, .23, -.96], m: 'pugno' }, S: { p: [.200, -.212, -.455], a: [-.52, .80, -.30], f: [-.22, .70, -.68], m: 'pugno' } };
 /* le mosse: t in secondi. L'ultima posa e' sempre il riposo (null) */
 const MOSSE = {
   affondo: { D: [[.085, { p: [.225, -.150, -.420], a: [-.22, .16, -.96], f: [-.28, .60, -.75], m: 'pugno' }], [.165, { p: [.035, -.105, -.690], a: [-.05, .10, -1], f: [-.14, .62, -.77], m: 'pugno' }], [.235, { p: [.028, -.112, -.705], a: [-.06, .06, -1], f: [-.14, .62, -.77], m: 'pugno' }], [.430, null]], S: [[.12, { p: [.215, -.205, -.450], a: [-.30, .86, -.40], f: [-.26, .64, -.72], m: 'pugno' }], [.40, null]], colpisce: .13 },

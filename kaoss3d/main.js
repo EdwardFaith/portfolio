@@ -35,7 +35,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const risparmio = !COTTURA && (window.leggero3D || navigator.connection?.saveData || /^(slow-)?2g$/.test(navigator.connection?.effectiveType) || navigator.deviceMemory <= 2 || (!mobile && window.Peso?.senza));
 // un computer con la grafica integrata non e' un fisso da gioco: parte dalla versione leggera (peso.js guarda la scheda video)
 const leggero = mobile || risparmio || (!COTTURA && !!window.Peso?.leggero);
-const quality = { high: !leggero };
+const quality = { high: !leggero, fanciulloAlta: false };
 function densita() {
   const budget = window.Peso?.senza && !mobile ? 300000 : risparmio ? 550000 : leggero ? 900000 : 2000000;
   return Math.min(devicePixelRatio, leggero ? 1 : 1.5, Math.sqrt(budget / Math.max(1, innerWidth * innerHeight)));
@@ -211,7 +211,7 @@ async function build() {
     cosmo: { zona: 'cameretta', file: './cameretta3d.js?v=6', fn: 'buildCameretta', nome: 'la cameretta' },
     codice: { zona: 'hotel', file: './hotel.js?v=12', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js?v=5', fn: 'buildAscensore', nome: 'l\'ascensore' },
-    gioco1: { zona: 'gioco1', file: './gioco1.js?v=17', fn: 'buildGioco1', nome: 'il fanciullo' },
+    gioco1: { zona: 'gioco1', file: './gioco1.js?v=18', fn: 'buildGioco1', nome: 'il fanciullo' },
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=15', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
     gioco3: { zona: 'gioco3', file: './gioco3.js?v=1', fn: 'buildGioco3', nome: 'punkman 3d' },   // il bottone 3: il labirinto di denti, un posto nuovo a ogni livello
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=4', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
@@ -713,20 +713,20 @@ async function build() {
   let daApplicare = false;
   function applicaLivello(resize = false) {
     const L = LIVELLI[livello];
+    quality.fanciulloAlta = modoQ === 'alta';
     const fiaba = zonaOra === 'gioco1' && modoQ !== 'alta';
     const strada=(zonaOra==='fuori'||zonaOra==='corridoio')&&modoQ!=='alta';
     const pcL = leggero && !mobile && !risparmio;
     const limite = strada ? Math.sqrt((risparmio && !mobile ? 260000 : pcL ? 600000 : leggero ? 430000 : 1200000)/Math.max(1,innerWidth*innerHeight)) : Infinity;
-    /* il fanciullo si disegna fitto: prima aveva meno pixel di tutti (sul telefono uno per punto, su certi PC uno su quattro) e non si
-       vedeva niente. Adesso ha i suoi: costa di meno in un altro modo (un filtro solo invece di tre, il disegno a strati in casa.js),
-       e quando il computer non ce la fa scende poco: mai sotto il 62% per lato */
-    const fitta = fiaba ? Math.min(devicePixelRatio, 2, Math.sqrt((window.Peso?.senza && !mobile ? 420000 : mobile ? (risparmio ? 700000 : 1200000) : leggero ? 1500000 : 2600000) / Math.max(1, innerWidth * innerHeight))) * Math.max(.62, L.k || 1) : 0;
-    const pr = fiaba ? Math.max(.5, fitta) : Math.max(mobile ? 0 : 0.36, Math.min(densita(), L.pr, limite) * (L.k || 1)); ctx.livello = livello;
+    // Rispetta la scala dinamica anche su schermi 4K. Alta resta selezionabile.
+    const tetto = risparmio || window.Peso?.senza ? 300000 : mobile ? 490000 : leggero ? 600000 : 1000000;
+    const fitta = Math.min(devicePixelRatio,L.pr,Math.sqrt(tetto/Math.max(1,innerWidth*innerHeight))) * (L.k || 1);
+    const pr = fiaba ? fitta : Math.max(mobile ? 0 : 0.36, Math.min(densita(), L.pr, limite) * (L.k || 1)); ctx.livello = livello;
     if (pr !== renderer.getPixelRatio()) { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); }
     if (resize) { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); }
     ottica.uniforms.passo.value.set(1 / Math.max(1, innerWidth * pr), 1 / Math.max(1, innerHeight * pr));
-    bagliore(L.bloom !== false && (!leggero || modoQ === 'alta'));
-    const ombre = !(strada && leggero) && L.ombre !== false && (!risparmio || modoQ === 'alta');   // tornando su (dal menu) le ombre si riaccendono
+    bagliore(!fiaba && L.bloom !== false && (!leggero || modoQ === 'alta'));
+    const ombre = !fiaba && !(strada && leggero) && L.ombre !== false && (!risparmio || modoQ === 'alta');   // tornando su (dal menu) le ombre si riaccendono
     if (ombre !== renderer.shadowMap.enabled) { renderer.shadowMap.enabled = ombre; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
   }
   /* la qualita' scelta nel menu: auto (si adatta, come sempre), oppure ferma su alta, media, bassa */

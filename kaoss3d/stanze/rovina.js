@@ -11,6 +11,7 @@
    Niente cache del museo (canvas(), wallTextures()…): tutto e' fatto con
    materia() di casa.js e con tele sue, quindi si cambia senza paura.
    ========================================================= */
+import { bambino } from './sagome.js?v=1';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng } from '../../stanza/tex.js';
@@ -97,7 +98,7 @@ function rotto(pt, come, r) {
 const forma = (P, buchi = []) => { const s = new T.Shape(P.map(p => V2(...p))); for (const b of buchi) s.holes.push(new T.Path(b.map(p => V2(...p)))); return s; };
 
 export async function creaRovina({ hi, tick, RECORD }) {
-  const g = new T.Group(), [F, AR] = await Promise.all([forme('./fanciullo.bin?v=2'), forme('./arredi.bin?v=1')]), r = rng(613), uT = { value: 0 }, uL = { value: SOLE.clone().setY(SOLE.y).normalize() }, U = { uT, uL }, fogli = [];
+  const g = new T.Group(), F = bambino(), AR = await forme('./arredi.bin?v=1'), r = rng(613), uT = { value: 0 }, uL = { value: SOLE.clone().setY(SOLE.y).normalize() }, U = { uT, uL }, fogli = [];
   const legno = materia('legno', 0x3a2c24, { scala: 5, v: [1, 0] }), travi = materia('trave', 0x30261f, { scala: 4 }), mattoni = materia('mattoni', 0x5e3429, { scala: 1 }), carta = parati(), intonaco = materia('soffitto', 0x47443f, { scala: 3 }), ferro = materia('metallo', 0x4c4844, { v: [0, 1], scala: 8 }), lenzuolo = materia('stoffa', 0xa8a294, { scala: 9, lato: T.DoubleSide });
   const parti = new Map(), metti = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, par = null) => { const G = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(G.attributes)) if (k !== 'position' && k !== 'normal') G.deleteAttribute(k); G.clearGroups(); G.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz)).setPosition(x, y, z)); if (par) G.applyMatrix4(par); if (!parti.has(mat)) parti.set(mat, []); parti.get(mat).push(G); };
   const box = (w, h, d, m, x, y, z, rx, ry, rz, par) => metti(new T.BoxGeometry(w, h, d), m, x, y, z, rx, ry, rz, par), tubo = (pt, ra, m, par, n = 20, l = 7) => metti(new T.TubeGeometry(new T.CatmullRomCurve3(pt.map(p => V(...p))), n, ra, l), m, 0, 0, 0, 0, 0, 0, par);
