@@ -19,8 +19,8 @@
    ========================================================= */
 import * as THREE from 'three';
 import { crash } from './glitch.js';
-import { mani } from './mischia.js?v=4';
-import { manoArma, manoPistola, GRILLETTO } from './guanto.js?v=7';
+import { mani } from './mischia.js?v=5';
+import { manoArma, manoPistola, GRILLETTO } from './guanto.js?v=8';
 import { creaArmiNuove, fiamme, raggio } from './armi-nuove.js?v=1';
 import { sblocca, tua, SEGRETE } from './arsenale.js?v=1';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';

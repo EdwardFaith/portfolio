@@ -21,7 +21,7 @@ import { createSentinella } from './sentinella.js';
 import { creaSuoni } from './suoni.js?v=5';
 import { creaMix } from './mix.js';
 import { creaMenu } from './menu.js?v=15';
-import { creaCorpo } from './corpo.js?v=4';
+import { creaCorpo } from './corpo.js?v=5';
 import { patina } from './patina.js?v=1';
 import { creaPacchi, vetriSemplici } from './impacchetta.js?v=1';
 
