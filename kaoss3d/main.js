@@ -219,7 +219,7 @@ async function build() {
     lift: { zona: 'ascensore', file: './ascensore.js?v=5', fn: 'buildAscensore', nome: 'l\'ascensore' },
     gioco1: { zona: 'gioco1', file: './gioco1.js?v=22', fn: 'buildGioco1', nome: 'il fanciullo' },
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=19', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
-    gioco3: { zona: 'gioco3', file: './gioco3.js?v=3', fn: 'buildGioco3', nome: 'punkman 3d' },   // il bottone 3: il labirinto di denti, un posto nuovo a ogni livello
+    gioco3: { zona: 'gioco3', file: './gioco3.js?v=4', fn: 'buildGioco3', nome: 'punkman 3d' },   // il bottone 3: il labirinto di denti, un posto nuovo a ogni livello
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=4', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
     fuori: { zona: 'fuori', file: './notte04/notte.js?v=15', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
     metro: { zona: 'metro', file: './metro3d.js?v=8', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
@@ -817,7 +817,7 @@ async function build() {
      fattorino mentre monta le stanze (montando: niente cartelli, niente storia del browser, la misura dell'immagine non cambia) */
   function cambiaZona(z) {
     const prima = zonaOra; zonaOra = z; entratoA = performance.now(); if (prima === 'gioco3') ctx.da2d = false;   // se dal menu si va altrove nel 3D, da li' in poi si e' nel 3D
-    ottica.enabled=z==='fuori'||z==='corridoio'||z==='gioco2'||z==='gioco3';   // le zone con un filtro solo. gioco1 si disegna da solo
+    ottica.enabled=z==='fuori'||z==='corridoio'||z==='gioco2'||z==='gioco3';   // le zone con un filtro solo. gioco1 e gioco3 si disegnano da soli (disegna)
     film.enabled=vhs.enabled=uscitaVideo.enabled=!ottica.enabled; if (!montando) segnaPassaggio(prima, z); if (grafica) grafica.zona(z, suoloDi(z), STANZE[z]?.obj?.aloni);
     if (['gioco1','gioco2','gioco3','ascensore'].includes(z)) document.body.dataset.rkGioco=z;
     else delete document.body.dataset.rkGioco;
@@ -892,7 +892,7 @@ async function build() {
   /* si disegna la stanza dove sei */
   function disegnaZona(t) {
     const qui = STANZE[zonaOra].obj;
-    if(qui?.disegna)qui.disegna(renderer,camera,t);   // la zona ha la sua mano (il fanciullo: cartone/tratto.js)
+    if(qui?.disegna)qui.disegna(renderer,camera,t);   // la zona ha la sua mano (il fanciullo: cartone/tratto.js · punkman: punkman/ottanta.js)
     else if(qui?.primaDisegno){
       try{qui.primaDisegno(camera);composer.render()}finally{qui.dopoDisegno()}
     }else composer.render();

@@ -78,6 +78,6 @@ const B = ['senza sonno', 'dei denti', 'che guarda', 'in fiamme', 'di nessuno', 
 export const COLORI = [[.995, .53, .30], [.13, .90, .22], [.985, .10, .34], [.33, .80, .26], [.055, .56, .30], [.90, .47, .24], [.60, .98, .28], [.78, .15, .22], [.48, .02, .30]];
 export function aspetto(partita, n) {
   const r = dado(partita ^ Math.imul(n, 0x9e3779b1)), giro = dado(partita), ordine = MURI.map(m => [giro(), m]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
-  const muro = ordine[(n - 1) % 6], pal = COLORI[((giro() * 9 | 0) + (n - 1) * 4) % 9];   // quattro passi su nove: due livelli vicini non si somigliano mai
-  return { seme: r() * 4294967296 >>> 0, muro, terra: TERRE[r() * 4 | 0], tinta: pal[0], tinta2: pal[1], sat: pal[2], alto: 2.9 + r() * .9, striscia: r() * 3 | 0, spine: r() < .5, soffitto: r() < .22, nome: A[muro][r() * 3 | 0] + ' ' + B[r() * B.length | 0] };
+  const muro = ordine[(n - 1) % 6], quale = ((giro() * 9 | 0) + (n - 1) * 4) % 9, pal = COLORI[quale];   // quattro passi su nove: due livelli vicini non si somigliano mai
+  return { pal: quale /* la tavolozza: PAL in ottanta.js */, seme: r() * 4294967296 >>> 0, muro, terra: TERRE[r() * 4 | 0], tinta: pal[0], tinta2: pal[1], sat: pal[2], alto: 2.9 + r() * .7, striscia: r() * 3 | 0, spine: r() < .5, soffitto: r() < .22, nome: A[muro][r() * 3 | 0] + ' ' + B[r() * B.length | 0] };
 }

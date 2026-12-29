@@ -1,48 +1,50 @@
 /* =========================================================
-   PUNKMAN — GLI OCCHI CON LA CRESTA. Sagome nere come te, magre, il
-   cappotto strappato, le spalle coi chiodi, le mani troppo grandi; un
-   occhio vero al posto della testa e la cresta al neon. Il filo di luce
-   sul bordo e' del loro colore (stanze/nero.js). Ognuno caccia a modo suo:
+   PUNKMAN — GLI OCCHI CON LA CRESTA. I cattivi del cartone: giubbotto
+   colorato coi chiodi gialli, guanti bianchi troppo grandi, stivali, un
+   occhio al posto della testa col ghigno, e la cresta. Si muovono «a due»
+   come i cartoni della televisione: una posa ogni due disegni.
+   Quando mordi tu diventano azzurri di paura. Ognuno caccia a modo suo:
      0 ti sta dietro · 1 ti taglia la strada · 2 ti prende dall'altra
      parte · 3 ti viene addosso e poi scappa
    ========================================================= */
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { DIR } from './labirinto.js?v=2';
-import { C, occhioTela } from './mondo.js?v=2';
-import { nero } from '../stanze/nero.js?v=2';
+import { DIR } from './labirinto.js?v=3';
+import { C, occhioTela } from './mondo.js?v=3';
+import { cel, quadro, raw } from './ottanta.js?v=1';
 
-const TINTE = [.985, .52, .13, .86, .34, .07, .72];
+/* giubbotto · maglia · chiodi · stivali · cresta */
+const TINTE = [['#ff3b4e', '#ffe14d', '#ffe94a', '#3a1470', '#3dff7a'], ['#22c8ff', '#ff7ae0', '#ffe94a', '#1a2a8a', '#ff3fa8'], ['#ffc021', '#ff4a3a', '#ffffff', '#7a2412', '#8a4cff'], ['#f04fd0', '#3af0e0', '#ffe94a', '#4a1470', '#ffe23a'], ['#4fdc4a', '#a04cff', '#ffe94a', '#14503a', '#ff7a2a'], ['#ff8a2a', '#2a8cff', '#ffffff', '#5a1a3a', '#2af0ff'], ['#8f5cff', '#b4ff3a', '#ffe94a', '#1c1460', '#ff4a5a']];
 const muto = o => { o.raycast = () => { }; return o; };
 
 export function creaNemici(scena, hi) {
   /* ---------- i corpi: poche forme, uguali per tutti. Nere: basta la sagoma ---------- */
-  const V2 = (x, y) => new T.Vector2(x, y), uni = L => mergeGeometries(L.map(q => { q = q.index ? q.toNonIndexed() : q; q.deleteAttribute('uv'); return q; }));
+  const V2 = (x, y) => new T.Vector2(x, y), uni = L => mergeGeometries(L.map(q => { const k = q.pt || 0; q = q.index ? q.toNonIndexed() : q; q.deleteAttribute('uv'); q.setAttribute('parte', new T.BufferAttribute(new Float32Array(q.attributes.position.count).fill(k), 1)); return q; })), pt = (q, k) => { q.pt = k; return q; };   // parte: 0 giubbotto, 1 maglia e calzoni, 2 chiodi, 3 stivali, 4 guanti
   const corpoG = (() => {
-    const L = []; L.push(new T.LatheGeometry([V2(0, .80), V2(.10, .80), V2(.125, .88), V2(.105, .98), V2(.115, 1.10), V2(.165, 1.26), V2(.20, 1.40), V2(.165, 1.49), V2(.07, 1.54), V2(.048, 1.60), V2(.05, 1.72), V2(0, 1.74)], 18).scale(1, 1, .70));
+    const L = []; L.push(pt(new T.LatheGeometry([V2(0, .80), V2(.10, .80), V2(.125, .88), V2(.105, .98), V2(.115, 1.10), V2(.165, 1.26), V2(.20, 1.40), V2(.165, 1.49), V2(.07, 1.54), V2(.048, 1.60), V2(.05, 1.72), V2(0, 1.74)], 18).scale(1.12, 1, .80), 1));
     // il cappotto: si apre in basso, l'orlo e' strappato
     { const c = new T.CylinderGeometry(.135, .30, .62, 26, 5, true).translate(0, .66, 0), p = c.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = Math.max(0, (.97 - y) / .62), an = Math.atan2(p.getZ(i), p.getX(i)); if (y < .37) p.setY(i, y - .02 - .17 * Math.abs(Math.sin(an * 5.5 + 1)) + .07 * Math.sin(an * 13)); p.setX(i, p.getX(i) * (1 + .10 * k * Math.sin(an * 7))); p.setZ(i, p.getZ(i) * (.78 + .12 * k * Math.cos(an * 6))); } c.computeVertexNormals(); L.push(c); }
     // le spalle, coi chiodi; il collare
-    for (const s of [-1, 1]) { L.push(new T.SphereGeometry(.085, 10, 8).scale(1.15, .8, .95).translate(s * .215, 1.435, 0)); for (let i = 0; i < 4; i++) L.push(new T.ConeGeometry(.018, .12 + .03 * (i % 2), 5).translate(0, .13, 0).rotateZ(-s * (.15 + i * .36)).translate(s * .215, 1.435, (i % 2 - .5) * .05)); }
-    for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283; L.push(new T.ConeGeometry(.013, .10, 4).rotateX(Math.PI / 2).rotateY(a).translate(Math.sin(a) * .105, 1.60, Math.cos(a) * .095)); }
+    for (const s of [-1, 1]) { L.push(new T.SphereGeometry(.115, 12, 9).scale(1.15, .8, .95).translate(s * .215, 1.435, 0)); for (let i = 0; i < 4; i++) L.push(pt(new T.ConeGeometry(.034, .16 + .04 * (i % 2), 6).translate(0, .15, 0).rotateZ(-s * (.15 + i * .36)).translate(s * .215, 1.435, (i % 2 - .5) * .07), 2)); }
+    for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; L.push(pt(new T.ConeGeometry(.024, .12, 5).rotateX(Math.PI / 2).rotateY(a).translate(Math.sin(a) * .105, 1.60, Math.cos(a) * .095), 2)); }
     return uni(L);
   })();
-  const gambaG = uni([new T.LatheGeometry([V2(0, .02), V2(.072, 0), V2(.066, -.16), V2(.050, -.34), V2(.054, -.44), V2(.042, -.62), V2(.052, -.70), V2(0, -.76)], 10), new T.SphereGeometry(1, 10, 8).scale(.068, .062, .15).translate(0, -.755, .055), new T.BoxGeometry(.125, .035, .29).translate(0, -.805, .055)]);
-  const braccioG = uni([new T.LatheGeometry([V2(0, .03), V2(.050, 0), V2(.040, -.22), V2(.034, -.34), V2(.038, -.42), V2(.028, -.62), V2(0, -.64)], 9), new T.SphereGeometry(.056, 12, 9).translate(0, -.67, 0), ...[-.50, -.17, .17, .50, 1.15].map((a, i) => new T.CapsuleGeometry(.0145, i > 3 ? .07 : .115, 2, 6).translate(0, -(i > 3 ? .075 : .105), 0).rotateX(-.25).rotateZ(a).translate(0, -.69, .01))]);
-  const testaG = new T.SphereGeometry(.31, hi ? 32 : 22, hi ? 22 : 16);
-  /* la cresta: undici aculei curvi, neri alla radice e accesi in punta */
-  const crestaG = (() => { const L = []; for (let i = 0; i < 11; i++) { const a = -1.15 + i * .265, l = .36 + .24 * Math.sin((i + .6) / 11 * Math.PI), c = new T.ConeGeometry(.050, l, 6, 5).translate(0, l / 2, 0), p = c.attributes.position, q = new Float32Array(p.count * 3); for (let j = 0; j < p.count; j++) { const k = p.getY(j) / l; p.setZ(j, p.getZ(j) * 1.35 - k * k * .10); q.fill(.02 + 1.35 * k * k, j * 3, j * 3 + 3); } c.setAttribute('color', new T.BufferAttribute(q, 3)); L.push(c.translate(0, .275, 0).rotateX(-a)); } return uni(L); })();
-  const palpebraG = new T.SphereGeometry(.326, 22, 9, 0, Math.PI * 2, 0, Math.PI * .5);
-  const paura = nero({ filo: 0x4a6cff, forza: 9, lato: T.DoubleSide }), pauraC = new T.MeshBasicMaterial({ color: 0x86a4ff, vertexColors: true });
-  const occhioT = c => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }, spentoM = new T.MeshStandardMaterial({ map: occhioT(occhioTela(.62, 128, .6, true)), roughness: .12, emissive: 0x3048c8, emissiveIntensity: .7 });
-  const alone = (() => { const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), f = c.getContext('2d'), g = f.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(.35, '#888'); g.addColorStop(1, '#000'); f.fillStyle = g; f.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
-  const veste = TINTE.map(h => { const c = new T.Color().setHSL(h, 1, .55); return { h, c, testa: new T.MeshStandardMaterial({ map: occhioT(occhioTela(h, hi ? 512 : 256, .8)), roughness: .08, emissive: 0xffffff, emissiveIntensity: .42 }), cresta: new T.MeshBasicMaterial({ color: c, vertexColors: true }), pelle: nero({ filo: c.clone().multiplyScalar(1.2).getHex(), forza: 5, lato: T.DoubleSide }), aura: new T.SpriteMaterial({ map: alone, color: c, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: .34 }), luce: new T.MeshBasicMaterial({ map: alone, color: c, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: .34 }) }; });
-  veste.forEach(v => { v.testa.emissiveMap = v.testa.map; }); spentoM.emissiveMap = null;
+  const gambaG = uni([pt(new T.LatheGeometry([V2(0, .02), V2(.072, 0), V2(.066, -.16), V2(.050, -.34), V2(.054, -.44), V2(.042, -.62), V2(.052, -.70), V2(0, -.76)], 10).scale(1.25, 1, 1.25), 1), pt(new T.CylinderGeometry(.085, .075, .26, 12).translate(0, -.62, 0), 3), pt(new T.SphereGeometry(1, 12, 9).scale(.105, .085, .19).translate(0, -.755, .065), 3), pt(new T.BoxGeometry(.19, .045, .36).translate(0, -.815, .065), 4)]);
+  const braccioG = uni([new T.LatheGeometry([V2(0, .03), V2(.050, 0), V2(.040, -.22), V2(.034, -.34), V2(.038, -.42), V2(.028, -.62), V2(0, -.64)], 9).scale(1.35, 1, 1.35), pt(new T.TorusGeometry(.050, .022, 7, 14).rotateX(Math.PI / 2).translate(0, -.60, 0), 4), pt(new T.SphereGeometry(.092, 14, 10).translate(0, -.69, 0), 4), ...[-.42, 0, .42, 1.25].map((a, i) => pt(new T.CapsuleGeometry(.030, i > 2 ? .06 : .10, 3, 8).translate(0, -(i > 2 ? .09 : .13), 0).rotateX(-.25).rotateZ(a).translate(0, -.70, .01), 4))]);
+  const testaG = new T.SphereGeometry(.38, hi ? 32 : 22, hi ? 22 : 16);
+  /* la cresta: sette punte grosse */
+  const crestaG = (() => { const L = []; for (let i = 0; i < 7; i++) { const a = -.66 + i * .36, l = .42 + .28 * Math.sin((i + .6) / 7 * Math.PI), c = new T.ConeGeometry(.105, l, 8, 5).translate(0, l / 2, 0), p = c.attributes.position, q = new Float32Array(p.count * 3); for (let j = 0; j < p.count; j++) { const k = p.getY(j) / l; p.setZ(j, p.getZ(j) * 1.35 - k * k * .10); q.fill(.02 + 1.35 * k * k, j * 3, j * 3 + 3); } c.setAttribute('color', new T.BufferAttribute(q, 3)); L.push(c.translate(0, .33, 0).rotateX(-a)); } return uni(L); })();
+  const palpebraG = new T.SphereGeometry(.402, 24, 10, 0, Math.PI * 2, 0, Math.PI * .5);
+  const parti = (L, n) => cel({ numero: n, lato: T.DoubleSide, ombra: '#8f6ae0', def: { PARTI: '' }, altri: { uQ: { value: L.map(h => raw(h)) } } }), testa = (t, n) => cel({ numero: n, mappa: quadro(t), ombra: '#b89cf4', luce: .6 });
+  const paura = parti(['#3f6cff', '#7fb2ff', '#d6ecff', '#1f2f9a', '#ffffff'], .80), pauraC = cel({ colore: '#9fe4ff', numero: .86, lato: T.DoubleSide }), pauraP = cel({ colore: '#3f6cff', numero: .87, lato: T.DoubleSide }), spentoM = testa(occhioTela('#3f6cff', hi ? 384 : 192, { spento: true, bocca: true }), .88);
+  /* l'ombra tonda per terra: stesso numero del pavimento, cosi' non prende il contorno */
+  const ombraM = cel({ colore: '#2a0e5e', numero: .30, def: { PIATTO: '' } }), ombraG = new T.CircleGeometry(.46, 24).rotateX(-Math.PI / 2);
+  const veste = TINTE.map((q, i) => { const n = .62 + i * .020; return { c: new T.Color(q[0]), testa: testa(occhioTela(q[0], hi ? 512 : 256, { bocca: true }), n + .012), cresta: cel({ colore: q[4], numero: n + .006, lato: T.DoubleSide }), pelle: parti([q[0], q[1], q[2], q[3], '#ffffff'], .60 + i * .004), pal: cel({ colore: q[0], numero: n + .016, lato: T.DoubleSide }) }; });
   function corpo(i) {
     const v = veste[i % TINTE.length], g = new T.Group(), me = (geo, mat, p = g) => { const m = muto(new T.Mesh(geo, mat)); p.add(m); return m; }, su = new T.Group(); g.add(su);
-    const b = { g, v, su, corpo: me(corpoG, v.pelle, su), testa: new T.Group(), arti: [] }; b.testa.position.y = 1.93; su.add(b.testa); b.occhio = me(testaG, v.testa, b.testa); b.cresta = me(crestaG, v.cresta, b.testa); b.pal = me(palpebraG, v.pelle, b.testa); b.aura = muto(new T.Sprite(v.aura)); b.aura.scale.setScalar(2.3); b.testa.add(b.aura);
+    const b = { g, v, su, corpo: me(corpoG, v.pelle, su), testa: new T.Group(), arti: [] }; b.testa.position.y = 1.98; su.add(b.testa); b.occhio = me(testaG, v.testa, b.testa); b.cresta = me(crestaG, v.cresta, b.testa); b.pal = me(palpebraG, v.pal, b.testa);
     for (const [geo, x, y, s] of [[gambaG, -.085, .83, 1], [gambaG, .085, .83, -1], [braccioG, -.245, 1.43, -1], [braccioG, .245, 1.43, 1]]) { const m = me(geo, v.pelle, su); if (geo === braccioG) m.rotation.z = Math.sign(x) * .13; m.position.set(x, y, 0); b.arti.push([m, s]); }
-    b.luce = me(new T.PlaneGeometry(2.7, 2.7).rotateX(-Math.PI / 2), v.luce); b.luce.position.y = .03; return b;
+    b.luce = me(ombraG, ombraM); b.luce.position.y = .025; return b;
   }
   const corpi = [], N = [];
   let L = null, D = null, campi = new Map(), modoT = 0, caccia = false;
@@ -78,10 +80,10 @@ export function creaNemici(scena, hi) {
       const [a, e] = DIR[n.d], muove = n.nx !== n.x || n.ny !== n.y; let gx = n.x + (muove ? a * n.k : 0); const gy = n.y + (muove ? e * n.k : 0); if (gx < -.5) gx += L.N; if (gx > L.N - .5) gx -= L.N; n.px = X(gx); n.pz = X(gy);
       const dx = p.x - n.px, dz = p.z - n.pz, dist = Math.hypot(dx, dz), verso = muove ? Math.atan2(a, e) : Math.atan2(dx, dz); let q = verso - n.giro; q = Math.atan2(Math.sin(q), Math.cos(q)); n.giro += q * Math.min(1, dt * 9); n.passo += n.vel * dt * 2.7;
       // il corpo: il passo, la testa che ti cerca, la palpebra
-      b.g.position.set(n.px, 0, n.pz); b.su.rotation.y = n.giro; const am = Math.min(1, n.vel / 2.4) * .75, s = Math.sin(n.passo); b.arti.forEach(([m, k], i) => { m.visible = !man; m.rotation.x = s * k * am * (i > 1 ? .8 : 1) - (i > 1 && pan ? 2.5 : i > 1 && dist < 5 && !man ? 1.15 : 0); }); b.corpo.visible = !man; b.su.position.y = man ? .0 : Math.abs(Math.cos(n.passo)) * .06 * am; if (n === boia) { boiaT += dt; const k = 1 - Math.exp(-boiaT * 5); n.px += (n.bx - n.px) * k; n.pz += (n.bz - n.pz) * k; b.g.position.set(n.px, 0, n.pz); b.su.rotation.order = 'YXZ'; b.su.rotation.y = n.giro = Math.atan2(p.x - n.px, p.z - n.pz); }
-      let g = Math.atan2(dx, dz) - n.giro; g = Math.atan2(Math.sin(g), Math.cos(g)); const vede = dist < 13 && !man; b.testa.rotation.y += ((vede ? Math.max(-1.3, Math.min(1.3, pan ? g * .4 : g)) : Math.sin(t * .9 + n.i * 2) * .5) - b.testa.rotation.y) * Math.min(1, dt * 7); b.testa.rotation.z = Math.sin(n.passo) * .06; b.testa.position.y = man ? 1.45 + Math.sin(t * 7 + n.i) * .1 : 1.93; b.testa.scale.setScalar(pan ? 1 + .05 * Math.sin(t * 22) : 1);
+      b.g.position.set(n.px + (n.i % 3 - 1) * .15, 0, n.pz + (n.i * 2 % 5 - 2) * .10); /* due nella stessa cella non sono mai uno dentro l'altro */ b.su.rotation.y = n.giro; const am = Math.min(1, n.vel / 2.4) * .75, s = Math.sin(Math.floor(n.passo / .52) * .52); b.arti.forEach(([m, k], i) => { m.visible = !man; m.rotation.x = s * k * am * (i > 1 ? .8 : 1) - (i > 1 && pan ? 2.5 : i > 1 && dist < 5 && !man ? 1.15 : 0); }); b.corpo.visible = !man; b.su.position.y = man ? .0 : Math.abs(Math.cos(Math.floor(n.passo / .52) * .52)) * .10 * am; if (n === boia) { boiaT += dt; const k = 1 - Math.exp(-boiaT * 5); n.px += (n.bx - n.px) * k; n.pz += (n.bz - n.pz) * k; b.g.position.set(n.px, 0, n.pz); b.su.rotation.order = 'YXZ'; b.su.rotation.y = n.giro = Math.atan2(p.x - n.px, p.z - n.pz); }
+      let g = Math.atan2(dx, dz) - n.giro; g = Math.atan2(Math.sin(g), Math.cos(g)); const vede = dist < 13 && !man; b.testa.rotation.y += ((vede ? Math.max(-1.3, Math.min(1.3, pan ? g * .4 : g)) : Math.sin(t * .9 + n.i * 2) * .5) - b.testa.rotation.y) * Math.min(1, dt * 7); b.testa.rotation.z = Math.sin(n.passo) * .06; b.testa.position.y = man ? 1.45 + Math.sin(t * 7 + n.i) * .1 : 1.98; b.testa.scale.setScalar(pan ? 1 + .05 * Math.sin(t * 22) : 1);
       if (n === boia) { const k = Math.min(1, boiaT * 1.6); b.su.rotation.x = .44 * k; b.arti.forEach(([m], i) => { m.rotation.x = i > 1 ? -(1.25 + .22 * Math.sin(t * 19 + i * 2)) * k : (i - .5) * .25; }); b.testa.rotation.set(.46 * k, 0, .10 * Math.sin(t * 5)); b.testa.scale.setScalar(1 + .60 * k + .02 * Math.sin(t * 31)); }
-      const lam = pan && fame < 2.6 && Math.sin(t * 17) > 0, blu = pan && !lam; b.occhio.material = blu ? spentoM : b.v.testa; b.cresta.material = blu ? pauraC : b.v.cresta; b.corpo.material = blu ? paura : b.v.pelle; b.arti.forEach(([m]) => { m.material = blu ? paura : b.v.pelle; }); b.aura.visible = !blu; b.pal.material = blu ? paura : b.v.pelle; b.pal.visible = !man; b.pal.rotation.x = -.62 - (pan ? .7 : 0) + (caccia && !pan ? .30 : 0) + ((t * .37 + n.i * .31) % 1 < .025 ? 1.5 : 0); b.luce.visible = !blu;
+      const lam = pan && fame < 2.6 && Math.sin(t * 17) > 0, blu = pan && !lam; b.occhio.material = blu ? spentoM : b.v.testa; b.cresta.material = blu ? pauraC : b.v.cresta; b.corpo.material = blu ? paura : b.v.pelle; b.arti.forEach(([m]) => { m.material = blu ? paura : b.v.pelle; }); b.pal.material = blu ? pauraP : b.v.pal; b.pal.visible = !man; b.pal.rotation.x = -.62 - (pan ? .7 : 0) + (caccia && !pan ? .30 : 0) + ((t * .37 + n.i * .31) % 1 < .025 ? 1.5 : 0); b.luce.visible = !man;
       n.dist = dist; n.preda = pan; if (dist < 1.05 && !man && n.attesa <= 0) vicini.push(n);
     }
     return vicini;
