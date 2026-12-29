@@ -9,17 +9,17 @@ import { armeria } from '../guerra.js';
 import { schermiVideo } from '../schermi.js?v=10';
 import { creaTransizione } from '../transizione.js?v=1';
 import { creaLuce } from './luce.js?v=9';
-import { creaCitta, NODI, quartiere } from './citta.js?v=10';
+import { creaCitta, NODI, quartiere } from './citta.js?v=11';
 import { atlante } from './insegne.js?v=3';
 import { creaGente, creaEffetti, creaCielo } from './gente.js?v=6';
 import { creaGiocatore } from './giocatore.js?v=5';
 import { riflessiArma } from './riflessi.js?v=1';
-import { CONFINI } from './citta.js?v=10';
+import { CONFINI } from './citta.js?v=11';
 import { creaNemici } from './nemici.js?v=5';
-import { creaPartita, TRE } from './partita.js?v=14';
+import { creaPartita, TRE } from './partita.js?v=15';
 import { creaSuono } from './musica.js?v=3';
-import { creaFesta } from './festa.js?v=10';
-import { creaRovina } from './rovina.js?v=7';
+import { creaFesta } from './festa.js?v=11';
+import { creaRovina } from './rovina.js?v=8';
 import { creaIstanze, creaAntenne } from './antenna.js?v=1';
 
 export const Y = -420;
@@ -113,7 +113,7 @@ export async function buildFuori(scene, ctx) {
   const obj = {
     Y, group: g, interact: [], nodes: [], colliders: [], bounds: { x0: -149, x1: 149, z0: -164, z1: 164 }, pavimento: 'asfalto', ambiente: 'notte04',
     entry: { pos: [0, Y + P.OCCHI, 147], look: [0, Y + P.OCCHI + .4, 0] }, libero: () => true,
-    benvenuto: 'fuori',
+    benvenuto: 'fuori', aloni: C.aloni,
     get suono() { return { pavimento: 'muto' }; }, partita: G, festa: Z, nemici: N, rovina: V, giocatore: P, citta: C, luce: L,
     primaDisegno(camera) { riflesso(camera, rend); }, dopoDisegno() { }, prova: () => A.prova && A.prova(stanza),   // dietro la schermata d'attesa: quello che nasce al primo colpo
     attiva(si) {

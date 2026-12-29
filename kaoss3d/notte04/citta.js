@@ -73,7 +73,7 @@ export async function creaCitta(g, L, hi, respiro0 = async () => { }, opt = {}) 
   /* aloni, fuochi e vapori: un disegno solo per tutta la citta', che si allunga man mano */
   const serie = (max, nomi, m, ord, rif) => { const G = new T.InstancedBufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); G.setIndex([0, 1, 2, 0, 2, 3]); const at = nomi.map(k => { const a = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); G.setAttribute(k, a); return a; }); G.instanceCount = 0; const q = new T.Mesh(G, m); q.matrixAutoUpdate = false; q.frustumCulled = false; q.raycast = () => { }; q.renderOrder = ord; if (rif) q.layers.enable(1); g.add(q); let n = 0; return { m: q, metti(...v) { if (n >= max) return; v.forEach((w, k) => at[k].array.set(w, n * 4)); n++; }, invia() { if (G.instanceCount === n) return; G.instanceCount = n; for (const a of at) a.needsUpdate = true; } }; };
   const sAloni = serie(2600, ['aP', 'aC'], L.alone, 6, true), sFuoco = serie(90, ['aP'], L.fuoco, 7, true), sVap = serie(hi ? 700 : 380, ['aP'], L.vapore, 7, false);
-  const alone = (x, y, z, r, col, k = 1) => sAloni.metti([x, y, z, r], [(col[0] / 255) ** 2, (col[1] / 255) ** 2, (col[2] / 255) ** 2, k]);
+  const ALO = [], alone = (x, y, z, r, col, k = 1) => (r < 8 && k > .3 && ALO.push({ x, y, z, r, k, c: col }), 0) || sAloni.metti([x, y, z, r], [(col[0] / 255) ** 2, (col[1] / 255) ** 2, (col[2] / 255) ** 2, k]);
   const vapore = { push(v) { const n = hi ? 5 : 3; for (let k = 0; k < n; k++) sVap.metti([v[0], v[1], v[2], k / n + (Math.abs(v[0]) * 7.7) % 1]); } };
   const fiamma = (x, y, z, s) => { sFuoco.metti([x, y, z, s]); alone(x, y + s * .6, z, s * 3.4, [255, 140, 50], .55); luce(x, z, 5 + s * 7, [255, 130, 44], 1); };
   const fasciQ = { push() { } };
@@ -718,7 +718,7 @@ export async function creaCitta(g, L, hi, respiro0 = async () => { }, opt = {}) 
     lotti(x0 + 2.8, z0 + 2.8, x1 - 2.8, z1 - 2.8, alt);
   }
   const passi1 = [[2, 0], [3, 0], [2, 1], [3, 1], [2, 2], [3, 2]], passi2 = [[1, 1], [4, 1], [1, 2], [4, 2], [1, 0], [4, 0], [1, 3], [4, 3], [2, 4], [3, 4], [1, 4], [4, 4], [0, 1], [0, 2], [0, 3], [0, 4], [0, 0], [5, 0], [5, 1], [5, 2], [5, 3], [5, 4], [0, 5], [1, 5], [4, 5], [5, 5]];
-  const citta = { mesh, muro, scatole, palazzi, agganci, casse, porte, scene, vasche, presse, VX, VZ, isolati: { xs, zs }, altezza, ostacolo, raggio, RN, vede, luceA, campo, freccia, aperto, passi, TINTE, versione: 0, pronta: false, quota: 0,
+  const citta = { aloni: ALO, /* dove sono le lampade: la grafica migliore ci accende l'aria intorno */ mesh, muro, scatole, palazzi, agganci, casse, porte, scene, vasche, presse, VX, VZ, isolati: { xs, zs }, altezza, ostacolo, raggio, RN, vede, luceA, campo, freccia, aperto, passi, TINTE, versione: 0, pronta: false, quota: 0,
     /* le cose piccole solo da vicino (chiamata a ogni fotogramma, costa niente) */
     guarda(x, y, z) { for (const m of mesh) { const q = m.userData.max, b = m.geometry.boundingBox, dx = Math.max(b.min.x - x, 0, x - b.max.x), dz = Math.max(b.min.z - z, 0, z - b.max.z), d = dx * dx + dz * dz; if (q < 1e8) m.visible = d < q * q; if (m.userData.rif) { if (d < LR) m.layers.enable(1); else m.layers.disable(1); } } } };
   if (opt.scena) {

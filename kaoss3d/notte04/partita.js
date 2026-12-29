@@ -20,7 +20,7 @@
    La moneta sono le teste di margherita. Si salva da solo.
    ========================================================= */
 import * as T from 'three';
-import { NODI, NOMI, quartiere, BUNKER, VALLE } from './citta.js?v=10';
+import { NODI, NOMI, quartiere, BUNKER, VALLE } from './citta.js?v=11';
 import { MAPPA } from './luce.js?v=9';
 
 const CHIAVE = 'kaoss/notte04b', VUOTO = { v: 1, festa: 0, nodi: [0, 0, 0, 0, 0], teste: 0, armi: [], pot: {}, casse: [], capo: 0, record: 0, uccisi: 0, visti: [] };

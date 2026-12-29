@@ -19,7 +19,7 @@
    ========================================================= */
 import * as T from 'three';
 import { creaLuce, NT } from './notte04/luce.js?v=9';
-import { creaCitta } from './notte04/citta.js?v=10';
+import { creaCitta } from './notte04/citta.js?v=11';
 import { schermiVideo } from './schermi.js?v=10';
 import { spotOcchio } from './spot.js?v=3';
 import { creaCreature, scarica } from './piazza/creature.js?v=3';
@@ -346,7 +346,7 @@ export async function buildPiazza(scene, ctx) {
   /* i muri della citta' fermano i colpi (e si bucano): li cerca nella sua griglia, non triangolo per triangolo */
   const muro = new T.Object3D(); g.add(muro); muro.raycast = (rc, hits) => { const o = rc.ray.origin, d = rc.ray.direction, far = Math.min(rc.far, 140), m = C.raggio(o.x, o.y - Y, o.z, d.x, d.y, d.z, far); if (m < far - 1e-3 && !(C.RN.y > .9 && Math.hypot(o.x + d.x * m - BUCA.x, o.z + d.z * m - BUCA.z) < BUCA.r)) hits.push({ distance: m, point: o.clone().addScaledVector(d, m), object: muro, normale: C.RN.clone() }); };
   const obj = {
-    muro, Y, group: g, interact, nodes, entry, porta, daMetro, libero: (x, z) => suolo(x, z), colliders, bounds: { x0: -LATO, x1: LATO, z0: NORD, z1: SCALE.z1 }, citta: { pronta: true }, luce: L, P, get vita() { return vita; }, pronte, quota,
+    muro, Y, group: g, interact, nodes, entry, porta, daMetro, libero: (x, z) => suolo(x, z), colliders, bounds: { x0: -LATO, x1: LATO, z0: NORD, z1: SCALE.z1 }, citta: { pronta: true }, aloni: C.aloni, luce: L, P, get vita() { return vita; }, pronte, quota,
     buca, cielo, spot, video, volanti: () => [buca.bersaglio],
     spavento() { vita && vita.spavento(); },
     primaDisegno(camera) { riflesso(camera, rend); }, dopoDisegno() { },

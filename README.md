@@ -980,8 +980,16 @@ filtro del nastro qui è spento: l'immagine passa dallo stesso obiettivo del mon
 ### Il fattorino, il pacchetto, la grafica migliore
 
 - **Il fattorino** (`kaoss3d/fattorino.js`): la prima volta in piazza un robot ti viene incontro e chiede due cose: vuoi scaricare
-  tutto il sito 3D? vuoi la grafica migliore? Le frasi sono in `DICE`. Chi ha risposto non se lo ritrova davanti: sta accanto al
-  manifesto, e toccandolo si cambia idea. Le stesse scelte sono in Esc → opzioni → grafica.
+  tutto il sito 3D? vuoi gli shader? Le frasi sono in `DICE`. Chi ha detto di no non se lo ritrova davanti: sta accanto al
+  manifesto, e toccandolo si cambia idea. Dicendo di no il sito resta com'era, e Lucidus ha i modelli base a tinta unita. Le stesse scelte sono in Esc → opzioni → grafica.
+- **Monta lui tutte le stanze** (`ctx.montaTutto()` in `main.js`, `montale()` in `fattorino.js`): finito di scaricare, e poi
+  all'inizio di ogni visita di chi ha il pacchetto, ti tiene lì davanti e una alla volta costruisce le tredici stanze, ci entra di
+  nascosto (l'immagine resta sulla piazza), le fa vivere un momento, prepara shader, immagini e forme, e torna. Dopo **nessuna porta
+  ha più la schermata del caricamento**. Le stanze vivono finché la pagina è aperta: per questo lo rifà a ogni visita. «Salta»: si
+  entra subito, e le stanze che mancano caricano alla porta come una volta. Una stanza nuova: metterla in `GIRO`. Sul telefono, e
+  coi computer fino a 4 GB, le immagini di ogni stanza montata si tolgono dalla scheda video e tornano entrando (tutte insieme
+  sarebbero 640 MB, sul computer 1,2 GB). Con 2 GB o senza scheda video non monta niente. Mentre monta, `montando` è vero e
+  `body.monta` nasconde le scritte dei giochi. Una stanza può spostare la telecamera mentre nasce: si rimette a posto da sola.
 - **Il pacchetto** (`kaoss3d/pacco.js`, elenco in `pacco.json`): tutto il sito 3D — codice, immagini, modelli, le cinque canzoni dei
   ripetitori, lo spot — 47 MB sul computer, 35 sul telefono, nella scatola `eb-pacco` del browser; poi li dà `memoria.js`, anche a
   pezzi (i suoni si chiedono così). Fuori restano solo i video di YouTube e le canzoni della radio (182 MB). A ogni visita una richiesta di pochi byte (`pacco-v.txt`) dice se il sito è cambiato: i file
@@ -992,9 +1000,13 @@ filtro del nastro qui è spento: l'immagine passa dallo stesso obiettivo del mon
   prepara tutto: anche le cose nascoste, le armi, e quello che la stanza mette in scena con `obj.prova()` (Lucidus: tutti i nemici,
   i robot, una voragine, un reparto per tipo; il mondo fuori: gli scoppi). Senza, ogni cosa nuova fermava il gioco la prima volta
   che compariva. Un nemico o un'arma nuovi: metterli in `prova()`. Con `?auto&caldo` la console dice quanto ci mette.
-- **La grafica migliore** (`kaoss3d/grafica.js`): un passaggio in più dopo la stanza. Ombre negli angoli, pavimenti che riflettono,
-  luce che si spande nell'aria. Quanto, stanza per stanza: `ZONE`. Se il gioco va sotto i 34 fotogrammi toglie i riflessi, sotto i
-  26 si spegne. Il Fanciullo si disegna da sé e non la usa.
+- **Gli shader** (`kaoss3d/grafica.js`): un passaggio in più dopo la stanza. Nebbia bassa che si muove e prende la luce, l'aria che
+  si accende attorno alle lampade, la luce che rimbalza sulle cose vicine, ombre negli angoli, pavimenti che riflettono, colori da
+  pellicola. Quanto, stanza per stanza: `ZONE` e `ARIA`. In piazza e in città le lampade sono quelle di `citta.aloni`. Quando si
+  accendono passa una riga (`svela()`): di qua dopo, di là prima. Se il gioco rallenta toglie i riflessi, poi le ombre, poi abbassa
+  i pixel, ma **non si spegne mai da sola**. Il Fanciullo si disegna da sé e non li usa.
+- **Lucidus vestito** (`kaoss3d/lucidus-vesti.js`): solo per chi ha il pacchetto. Ruggine, graffi, polvere, intonaco che si stacca:
+  una mano sopra ai materiali che ci sono già, secondo la materia (`TIPI`). Un materiale nuovo di Lucidus: aggiungerlo a `VE.vesti`.
 - La scelta sta in `localStorage`: `kaoss/pacco`, `kaoss/grafica` (`si` / `no`). Per rivedere il fattorino: cancellarle.
 
 ### Lucidus: si combatte come nel mondo fuori

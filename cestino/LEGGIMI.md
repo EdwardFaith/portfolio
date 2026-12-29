@@ -53,3 +53,4 @@ Spostato l'11/5/2026, quando il bere è diventato una discoteca
 
 Aprire `_bartest.html` dal server locale e leggere il titolo della
 scheda: lì c'è scritto tutto quello che è successo, in ordine.
+- `grafica-v1.js` — la prima grafica migliore del fattorino (28 dicembre 2026): si vedeva appena, e sotto i 26 fotogrammi si spegneva da sola. Rifatta in `kaoss3d/grafica.js`.

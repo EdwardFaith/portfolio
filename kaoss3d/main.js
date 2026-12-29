@@ -13,7 +13,7 @@ import { Q, cacheTexture, ambito, registraCottura, registro } from '../stanza/te
 import { fontsReady } from '../stanza/graffiti.js';
 import { KAOSS } from '../stanza/dati.js';
 import { buildCantina, Y0 as CANTINA_Y, portaRadio } from './cantina.js?v=5';
-import { buildPiazza, Y as CORR_Y } from './piazza.js?v=8';
+import { buildPiazza, Y as CORR_Y } from './piazza.js?v=9';
 import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js?v=5';
 import { creaComandi } from './comandi.js?v=7';
@@ -169,7 +169,7 @@ async function build() {
   }
   /* la porta del live e' una porta come le altre: si apre con la schermata d'attesa (attesa.js), e si arriva gia' dentro */
   const conCaricamento = async (luogo, nome, dove, benvenuto) => {
-    if (!window.Attesa) { viaggio.go(dove, () => say(benvenuto)); return; }
+    if (!window.Attesa || pronta(luogo)) { viaggio.go(dove, () => say(benvenuto)); return; }   // il fattorino l'ha gia' montata: si entra e basta
     say('si apre la porta… ' + nome);
     try { await conAttesa({ luogo, nome, stato: 'si apre la porta… ' + nome }, async () => { arriva(dove); }); await chiudiA(); say(benvenuto); }
     catch (e) { console.error(e); window.Attesa.chiudi(); }
@@ -209,7 +209,7 @@ async function build() {
   if (soloPunk && /[?&]da=2d\b/.test(location.search)) { ctx.da2d = true; ctx.tornaAl2d = () => { const u = 'museo.html?stanza=soffitta&x=2080'; if (window.Passaggio && window.Passaggio.vai) window.Passaggio.vai(u); else location.href = u; }; }
   if(COTTURA||direttaIniziale!=='fuori'&&!soloPunk){
     status('la piazza…');await tick();await preparaAtrio();
-  }else import('./notte04/notte.js?v=13').catch(()=>{});
+  }else import('./notte04/notte.js?v=14').catch(()=>{});
   const MODULI = {
     visual: { zona: 'cinema', file: './cinema3d.js?v=6', fn: 'buildCinema', nome: 'il cinema' },
     chi: { zona: 'cucina', file: './cucina3d.js?v=6', fn: 'buildCucina', nome: 'la cucina' },
@@ -217,10 +217,10 @@ async function build() {
     codice: { zona: 'hotel', file: './hotel.js?v=12', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js?v=5', fn: 'buildAscensore', nome: 'l\'ascensore' },
     gioco1: { zona: 'gioco1', file: './gioco1.js?v=22', fn: 'buildGioco1', nome: 'il fanciullo' },
-    gioco2: { zona: 'gioco2', file: './gioco2.js?v=17', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
+    gioco2: { zona: 'gioco2', file: './gioco2.js?v=18', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
     gioco3: { zona: 'gioco3', file: './gioco3.js?v=3', fn: 'buildGioco3', nome: 'punkman 3d' },   // il bottone 3: il labirinto di denti, un posto nuovo a ogni livello
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=4', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
-    fuori: { zona: 'fuori', file: './notte04/notte.js?v=13', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
+    fuori: { zona: 'fuori', file: './notte04/notte.js?v=14', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
     metro: { zona: 'metro', file: './metro3d.js?v=8', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
   };
   const zona = () => {
@@ -270,13 +270,13 @@ async function build() {
      (gli shader, le immagini, le forme) lo prepara tutto adesso, anche delle cose nascoste e di quelle che arrivano dopo: i nemici,
      le armi, gli scoppi. La stanza le mette in scena con obj.prova(), che torna la funzione per toglierle. Senza, ogni cosa
      nuova fermava il gioco la prima volta che compariva. */
-  const calde = new Set();
+  const calde = new Set(), montate = new Set(), pronta = z => montate.has(z);
   async function riscalda(z) {
     const o = z && (z === 'sala' ? { group: ctx.gruppoSala } : STANZE[z] && STANZE[z].obj); if (COTTURA || !o || !o.group || o.disegna || calde.has(z) || risparmio) return; calde.add(z); const T0 = performance.now(), P0 = renderer.info.programs.length;
     status('si prepara tutto, così poi non si ferma…'); if (z === 'corridoio' && !fattorinoVia && !/[?&]auto\b/.test(location.search)) { fattorinoVia = true; await presto(chiamaFattorino(o), 6000); }
     ctx.caricando = (ctx.caricando || 0) + 1; let via = null; const nascosti = [], tagliati = [], spente = []; const rt = composer.renderTarget1, vp = rt.viewport.clone(), sc = rt.scissor.clone(), st = rt.scissorTest, prima = renderer.getRenderTarget();
     try {
-      try { via = o.prova ? o.prova() : null; } catch (e) { console.warn('prova', z, e); }
+      try { via = typeof o.prova === 'function' ? o.prova() : null; } catch (e) { console.warn('prova', z, e); }
       const vera = q => { for (; q; q = q.parent) if (!q.visible) return false; return true; };
       for (const R of [o.group, camera]) { R.traverse(q => { if (q.isLight && q.visible && !vera(q)) spente.push(q); }); }   // le luci nascoste restano spente: il loro numero decide gli shader
       spente.forEach(l => { l.visible = false; }); for (const R of [o.group, camera]) R.traverse(q => { if (q.isLight) return; if (!q.visible) { q.visible = true; nascosti.push(q); } if (q.frustumCulled) { q.frustumCulled = false; tagliati.push(q); } });
@@ -307,7 +307,7 @@ async function build() {
         return;
       }
       const v = (await preparaRadio()).nodes[0].view;
-      if (zona() === 'sala' || !window.Attesa) { viaggio.go(v, () => say('la sala di Radio KaOsS')); return; }
+      if (zona() === 'sala' || !window.Attesa || pronta('sala')) { viaggio.go(v, () => say('la sala di Radio KaOsS')); return; }
       say('si apre la porta… radio kaoss');
       try { await conAttesa({ luogo: 'sala', nome: 'radio kaoss', stato: 'si apre la porta… radio kaoss' }, async () => { viaggio.place(v.pos, 0, -0.05); viaggio.align(); }); await chiudiA(); say('la sala di Radio KaOsS. Al bancone c\'è chi trasmette'); }
       catch (e) { console.error(e); window.Attesa.chiudi(); }
@@ -497,7 +497,8 @@ async function build() {
     tocca: (x, y) => { const p = zonaOra === 'fuori' ? null : pick(x, y); if (!p || !p.it) return false; if (!p.it.view || p.it.porta || camera.position.distanceTo(p.punto) < 4) { say(p.it.label); usaCosa(p.it); return true; } if (ovunque && ovunque.armato) return false; say('avvicinati · ' + p.it.label); return true; }
   });
   /* LE ARMI IN TUTTO IL MUSEO (kaoss3d/ovunque.js): arrivano quando la prima stanza e' gia' in piedi */
-  if (!COTTURA) setTimeout(function su() { if (ctx.caricando > 0 || !zonaOra) { setTimeout(su, 600); return; } import('./ovunque.js?v=8').then(m => { ovunque = ctx.ovunque = m.creaOvunque(ctx, { scene, camera, renderer, zona, touch, stanza: q => STANZE[q] && STANZE[q].obj, puntata: () => { const r = renderer.domElement.getBoundingClientRect(); return pick(r.left + r.width / 2, r.top + r.height / 2); } }); ovunque.entra(zonaOra); }).catch(e => console.warn('armi', e)); }, 1500);
+  let armiVia = null; const armi = () => armiVia || (armiVia = import('./ovunque.js?v=9').then(m => { ovunque = ctx.ovunque = m.creaOvunque(ctx, { scene, camera, renderer, zona, touch, stanza: q => STANZE[q] && STANZE[q].obj, puntata: () => { const r = renderer.domElement.getBoundingClientRect(); return pick(r.left + r.width / 2, r.top + r.height / 2); } }); ovunque.entra(zonaOra); }).catch(e => console.warn('armi', e)));
+  if (!COTTURA) setTimeout(function su() { if (ctx.caricando > 0 || !zonaOra) { setTimeout(su, 600); return; } armi(); }, 1500);
   // si parte nel corridoio, l'atrio del museo: Radio KaOsS e' una delle sue stanze
   const start = corridoio?.entry || {pos:[0,CORR_Y+1.6,.6],look:[0,CORR_Y+1.45,-12]};
   viaggio.place(start.pos, Math.atan2(-(start.look[0] - start.pos[0]), -(start.look[2] - start.pos[2])), start.su ?? -0.05);
@@ -520,11 +521,11 @@ async function build() {
   }
   bagliore(!leggero);
   /* ---------- LA GRAFICA MIGLIORE (grafica.js): la offre il fattorino in piazza, o si accende dal menu. Si carica solo se la vuoi ---------- */
-  let graficaVuole = false, graficaT = 0;
+  let graficaVuole = false, graficaT = 0; const suoloDi = z => STANZE[z] ? STANZE[z].Y : 0;
   const GRAF = { leggi: () => { try { return localStorage.getItem('kaoss/grafica') === 'si'; } catch (e) { return false; } }, scrivi: v => { try { localStorage.setItem('kaoss/grafica', v ? 'si' : 'no'); } catch (e) { /* niente */ } } };
   async function mettiGrafica(si, ricorda = true) {
     graficaVuole = si; if (ricorda) GRAF.scrivi(si);
-    if (si && !grafica) { const { Grafica } = await import('./grafica.js?v=1'); if (!graficaVuole || grafica) return; grafica = new Grafica(camera, { debole: leggero }); grafica.attacca(composer); grafica.chiave = film.uniforms.chiave.value; grafica.zona(zonaOra); composer.insertPass(grafica, 1); const m = renderer.getDrawingBufferSize(new THREE.Vector2()); grafica.setSize(m.x, m.y); }
+    if (si && !grafica) { const { Grafica } = await import('./grafica.js?v=2'); if (!graficaVuole || grafica) return; grafica = new Grafica(camera, { debole: leggero, scena: scene }); grafica.attacca(composer); grafica.chiave = film.uniforms.chiave.value; grafica.zona(zonaOra, suoloDi(zonaOra), STANZE[zonaOra]?.obj?.aloni); composer.insertPass(grafica, 1); const m = renderer.getDrawingBufferSize(new THREE.Vector2()); grafica.setSize(m.x, m.y); }
     if (!si && grafica) { composer.removePass(grafica); grafica.stacca(composer); grafica.dispose(); grafica = null; }
   }
   ctx.grafica = { get si() { return graficaVuole; }, get pass() { return grafica; }, metti: mettiGrafica };
@@ -693,9 +694,9 @@ async function build() {
   /* IL FATTORINO (fattorino.js): il robot che in piazza ti chiede se vuoi scaricare tutto, e la grafica migliore. Arriva a piazza gia' disegnata */
   let fattorino = null, fattorinoVia = COTTURA;
   function chiamaFattorino(piazza) {
-    return import('./fattorino.js?v=2').then(({ creaFattorino }) => { ctx.fattorino = fattorino = creaFattorino(ctx, { piazza, interact, mix, telefono: touch, inPiazza: () => zonaOra === 'corridoio', moduli: () => Object.values(MODULI).map(m => m.file), coperto: () => !$('entra').hidden || !$('loading').hidden || !!(window.Attesa && window.Attesa.aperta) || !!ctx.pausa || !!document.getElementById('sceltaC') || !!document.getElementById('tut3d') }); ctx.precompila(fattorino.gruppo); }).catch(e => console.warn('il fattorino non e\' arrivato', e));
+    return import('./fattorino.js?v=3').then(({ creaFattorino }) => { ctx.fattorino = fattorino = creaFattorino(ctx, { piazza, interact, mix, telefono: touch, inPiazza: () => zonaOra === 'corridoio', moduli: () => Object.values(MODULI).map(m => m.file), coperto: () => !$('entra').hidden || !$('loading').hidden || !!(window.Attesa && window.Attesa.aperta) || !!ctx.pausa || !!document.getElementById('sceltaC') || !!document.getElementById('tut3d') }); ctx.precompila(fattorino.gruppo); }).catch(e => console.warn('il fattorino non e\' arrivato', e));
   }
-  let zonaOra = null, comandiChiesti = false;
+  let zonaOra = null, comandiChiesti = false, montando = false;
   /* LA STORIA DEL BROWSER: ogni passaggio da una stanza all'altra si ricorda.
      «indietro» non ti rimanda all'inizio del sito: ti riporta nella stanza di prima, davanti alla
      porta da cui eri uscito. E l'indirizzo dice dove sei (?stanza=...), cosi' ricaricando resti li'. */
@@ -753,7 +754,7 @@ async function build() {
     const tetto = risparmio || window.Peso?.senza ? 260000 : mobile ? 400000 : leggero ? 460000 : 860000;
     const fitta = Math.min(devicePixelRatio,L.pr,Math.sqrt(tetto/Math.max(1,innerWidth*innerHeight))) * (L.k || 1);
     const pr = fiaba ? fitta : Math.max(mobile ? 0 : 0.36, Math.min(densita(), L.pr, limite) * (L.k || 1)); ctx.livello = livello;
-    if (pr !== renderer.getPixelRatio()) { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); }
+    if (!montando && pr !== renderer.getPixelRatio()) { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); }
     if (resize) { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); }
     ottica.uniforms.passo.value.set(1 / Math.max(1, innerWidth * pr), 1 / Math.max(1, innerHeight * pr));
     bagliore(!fiaba && L.bloom !== false && (!leggero || modoQ === 'alta'));
@@ -790,13 +791,17 @@ async function build() {
   /* IL MONDO FUORI SUL TELEFONO: e' grande, e le stanze gia' viste (la sala, il corridoio, l'hotel...)
      tenevano le loro immagini nella memoria della scheda video anche quando sei fuori: sul telefono e' quella che
      finisce, e il sito crasha. Entrando fuori si liberano (le immagini restano: se torni, si ricaricano da sole) */
+  const raccogli = (root, set) => root.traverse(o => { if (!o.material) return; for (const m of [].concat(o.material)) { if (!m) continue; for (const k in m) { const t = m[k]; if (t && t.isTexture) set.add(t); } if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k].value; if (v && v.isTexture) set.add(v); } } });
+  const butta = (via, tieni) => via.forEach(t => { if (!tieni.has(t) && !t.isRenderTargetTexture && !t.isVideoTexture && !t.isCubeTexture && t.image) t.dispose(); });
+  /* poca memoria (telefoni, computer fino a 4 GB): il fattorino monta la stanza e poi toglie le sue immagini dalla scheda video. Tornano da sole quando entri */
+  const stretto = mobile || navigator.deviceMemory <= 4;
+  function alleggerisci(g) { const tieni = new Set(), via = new Set(); raccogli(g, via); raccogli(camera, tieni); if (corridoio) raccogli(corridoio.group, tieni); if (ctx.gruppoSala && g !== ctx.gruppoSala && zonaOra === 'sala') raccogli(ctx.gruppoSala, tieni); butta(via, tieni); }
   function liberaAltrove(qui) {
     const tieni = new Set(), via = new Set();
-    const raccogli = (root, set) => root.traverse(o => { if (!o.material) return; for (const m of [].concat(o.material)) { if (!m) continue; for (const k in m) { const t = m[k]; if (t && t.isTexture) set.add(t); } if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k].value; if (v && v.isTexture) set.add(v); } } });
     raccogli(qui, tieni); raccogli(camera, tieni);   // il mondo fuori, e quello che hai in mano
     scene.children.forEach(o => { if (o !== qui && o !== camera && !o.visible) raccogli(o, via); });
     calde.clear();   // se ci torni si riscaldano di nuovo
-    via.forEach(t => { if (!tieni.has(t) && !t.isRenderTargetTexture && !t.isVideoTexture && !t.isCubeTexture && t.image) t.dispose(); });
+    butta(via, tieni);
   }
   // IL CORPO (kaoss3d/corpo.js): guardando giu' ci sei, e il passo muove la testa
   const corpo = COTTURA ? null : creaCorpo(camera, { ombre: quality.high, opz: () => ctx.opz || {} });
@@ -805,6 +810,90 @@ async function build() {
   let ingressoInCorso = !COTTURA && Object.values(MODULI).some(m=>m.zona===direttaIniziale);
   /* i pezzi fermi delle stanze diventano pochi pacchi (impacchetta.js). Non nei giochi e nella citta': li' e' tutto vivo, o e' gia' unito */
   const pacchi = COTTURA || /[?&]sfusi\b/.test(location.search) ? null : creaPacchi(), DA_PACCO = new Set(['sala', 'live', 'cinema', 'cucina', 'cameretta', 'hotel', 'mostra']); ctx.pacchi = pacchi; let giroOmbre = 0;
+  /* si passa da una stanza a un'altra: chi si vede, la nebbia, il filtro, le armi, i suoni. La chiama il ciclo quando ti sposti, e il
+     fattorino mentre monta le stanze (montando: niente cartelli, niente storia del browser, la misura dell'immagine non cambia) */
+  function cambiaZona(z) {
+    const prima = zonaOra; zonaOra = z; entratoA = performance.now(); if (prima === 'gioco3') ctx.da2d = false;   // se dal menu si va altrove nel 3D, da li' in poi si e' nel 3D
+    ottica.enabled=z==='fuori'||z==='corridoio'||z==='gioco2'||z==='gioco3';   // le zone con un filtro solo. gioco1 si disegna da solo
+    film.enabled=vhs.enabled=uscitaVideo.enabled=!ottica.enabled; if (!montando) segnaPassaggio(prima, z); if (grafica) grafica.zona(z, suoloDi(z), STANZE[z]?.obj?.aloni);
+    if (['gioco1','gioco2','gioco3','ascensore'].includes(z)) document.body.dataset.rkGioco=z;
+    else delete document.body.dataset.rkGioco;
+    // Due nastri diversi, senza passaggi grafici extra. Le altre stanze mantengono il proprio filtro.
+    if (/^gioco[123]$/.test(z) || /^gioco[123]$/.test(prima)) {
+      const u=vhs.uniforms, casa=z==='gioco1', difesa=z==='gioco2', punk=z==='gioco3';
+      u.ca.value.set(...(casa?[0.014,0.020,0.040]:difesa?[0.008,0.03,0.028]:punk?[0.012,0.006,0.024]:VHS.a));
+      u.cb.value.set(...(casa?[0.55,0.29,0.24]:difesa?[0.72,0.49,0.12]:punk?[0.5,0.46,0.52]:VHS.b));
+      u.cc.value.set(...(casa?[1,0.92,0.79]:difesa?[1,0.92,0.68]:punk?[1,0.98,0.96]:VHS.c));
+      u.split.value = casa||difesa||punk ? 0.0007 : VHS.split;
+      u.blocchi.value = casa||difesa||punk ? 0 : VHS.blocchi;
+      u.track.value = casa||difesa||punk ? 0.05 : VHS.track;
+    }
+    if(z==='gioco1'||prima==='gioco1'||z==='fuori'||prima==='fuori'||z==='corridoio'||prima==='corridoio') applicaLivello();
+    const gruppi = Object.values(STANZE).filter(s => s.obj).map(s => s.obj.group);
+    scene.children.forEach(o => {
+      if (gruppi.includes(o) || o === camera) return;
+      if (z === 'sala') o.visible = o.userData._vis !== undefined ? o.userData._vis : true;   // anche entrando dritti nella sala (?stanza=sala): il suo gruppo nasce nascosto
+      else if (prima === 'sala' || prima === null) { o.userData._vis = o.visible; o.visible = false; }
+    });
+    for (const id in STANZE) if (STANZE[id].obj) { const G = STANZE[id].obj.group; G.visible = G.matrixWorldAutoUpdate = id === z; }   // dove non sei non si fanno nemmeno i conti delle posizioni
+    if (ctx.gruppoSala) ctx.gruppoSala.matrixWorldAutoUpdate = z === 'sala'; scene.matrixAutoUpdate = false;
+    // la stanza che si lascia e quella in cui si entra lo sanno (nebbia, dialoghi, HUD)
+    if (prima && STANZE[prima] && STANZE[prima].obj && STANZE[prima].obj.attiva) STANZE[prima].obj.attiva(false);
+    if (ovunque) ovunque.esci();
+    if (STANZE[z].obj && STANZE[z].obj.attiva) STANZE[z].obj.attiva(true);
+    if (ovunque) ovunque.entra(z, montando);
+    if (STANZE[z].obj && z !== 'sala' && !montando && !pronta(z) && !STANZE[z].obj.disegna) precompila();   // le stanze montate dal fattorino hanno gia' i loro shader
+    if (z === 'fuori' && mobile && !COTTURA && !montando) liberaAltrove(STANZE[z].obj.group);
+    mix.aria({ metro: 0.32, fuori: 0.22, fogne: 0.34, cinema: 0.26, mostra: 0.24, corridoio: 0.2, hotel: 0.2, cucina: 0.1, ascensore: 0.08, gioco2: 0.12, gioco3: 0.05 }[z] ?? 0.15);
+    ctx.filtroZona && ctx.filtroZona(z);
+    if (!COTTURA && !montando && ctx.comandi && !comandiChiesti && ctx.opz && !ctx.opz.comandi && !/[?&]auto\b/.test(location.search)) { comandiChiesti = true; const chiedi = () => { if (!$('loading').hidden || (window.Attesa && window.Attesa.aperta)) { setTimeout(chiedi, 250); return; } ctx.comandi.scegli(t => { ctx.opz.comandi = t; ctx.opz.giro = t === 'giro'; ctx.opzSalva(); }); }; setTimeout(chiedi, 500); }
+    if (!COTTURA && !montando && window.Tutorial3D) window.Tutorial3D.zona(z, touch, ctx);   // la prima volta in un posto: due o tre cartelli, poi si gioca (kaoss3d/tutorial.js)
+  }
+  /* IL FATTORINO MONTA TUTTO (fattorino.js): dopo aver scaricato, e all'inizio di ogni visita di chi ha il pacchetto. Una stanza alla
+     volta: la costruisce, ci entra di nascosto, la fa vivere un momento (cosi' impacchetta.js sa cosa sta fermo e fa i suoi pacchi),
+     prepara shader, immagini e forme, e torna in piazza. L'immagine intanto resta sulla piazza, col robot e la sua barra.
+     Dopo, ogni porta si apre e basta: nessuna schermata. avanza(fatte, quante, nome) · basta() true: si smette, e le stanze che
+     mancano si caricano alla porta come prima */
+  const GIRO = ['kaoss', 'chi', 'visual', 'cosmo', 'codice', 'lift', 'illustrazioni', 'metro', 'gioco2', 'gioco1', 'gioco3', 'fuori', 'live'], NOMI_G = { kaoss: 'radio kaoss', live: 'la stanza del live', fuori: 'la città' }, zonaDi = id => id === 'kaoss' ? 'sala' : id === 'live' ? 'live' : MODULI[id].zona;
+  function vive(z, passi) {
+    const g = z === 'sala' ? ctx.gruppoSala : STANZE[z].obj.group, qui = STANZE[z].obj;
+    for (let i = 0; i < passi; i++) { clock.elapsedTime += .1; const t = clock.elapsedTime; if (qui) qui.update(t, .1, camera, renderer); else { lights.update(t, .1, reduced); notte(t, .1, camera); animateCurtain(room.curtain, t); sala.update(t, .1, camera, renderer); } g.updateMatrixWorld(); if (pacchi && DA_PACCO.has(z)) pacchi.aggiorna(z, g, t); }
+  }
+  async function montaStanza(id) {
+    if (corpo) corpo.prima(); const casa = [camera.position.toArray(), viaggio.st.yaw, viaggio.st.pitch], da = zonaOra, tutti = [];   // prima di costruire: qualche gioco, nascendo, si prende la telecamera
+    const z = zonaDi(id), T0 = performance.now(), o = id === 'kaoss' ? await preparaRadio() : id === 'live' ? await preparaLive() : await caricaStanza(id), T1 = performance.now(), e = id === 'kaoss' ? o.nodes[0].view : o.entry;
+    await new Promise(k => setTimeout(k, 0)); if (z === 'fuori' && o.citta && o.citta.lavori) await presto(o.citta.lavori, 25000); const T2 = performance.now();
+    montando = true;
+    try {
+      cambiaZona(z); arriva(e); vive(z, DA_PACCO.has(z) ? 40 : 2); await new Promise(k => setTimeout(k, 0));
+      calde.delete(z); await riscalda(z); if (z !== 'gioco1') vive(z, 1); else for (const q of o.group.children) q.traverse(k => { if (k.frustumCulled) { k.frustumCulled = false; tutti.push(k); } });
+      disegnaZona(clock.elapsedTime);   // una volta per davvero, coi suoi specchi e i suoi filtri: e qui sotto, nello stesso istante, ci si ridisegna sopra la piazza
+    } finally { tutti.forEach(k => { k.frustumCulled = true; }); cambiaZona(da); viaggio.place(...casa); vive(da, 1); disegnaZona(clock.elapsedTime); montando = false; clock.getDelta(); }
+    if (stretto) alleggerisci(z === 'sala' ? ctx.gruppoSala : o.group); montate.add(z); if (/[?&]auto\b/.test(location.search)) console.info('montata', z, Math.round(T1 - T0) + ' ms costruita', Math.round(T2 - T1) + ' attesa', Math.round(performance.now() - T2) + ' preparata', JSON.stringify(renderer.info.memory));
+  }
+  ctx.zonaOra = () => zonaOra; ctx.pocaMemoria = !!risparmio; ctx.daMontare = () => COTTURA || risparmio ? 0 : GIRO.filter(id => !pronta(zonaDi(id))).length;
+  ctx.montaTutto = async (avanza = () => { }, basta = () => false) => {
+    if (COTTURA || risparmio || zonaOra !== 'corridoio') return { bene: false, fatte: 0 }; const solo = /[?&]auto\b/.test(location.search) && (new URLSearchParams(location.search).get('solo') || '').split(',').filter(Boolean), L = GIRO.filter(id => !pronta(zonaDi(id)) && (!solo || !solo.length || solo.includes(id))), en = viaggio.st.enabled, G = mix.master && mix.master.context.state === 'running' ? mix.master.gain : null, v0 = G && G.value; let fatte = 0;
+    viaggio.enable(false); document.body.classList.add('monta'); if (G) G.setTargetAtTime(0, mix.master.context.currentTime, .06);
+    try {
+      await presto(armi(), 6000);   // le armi portano le loro luci, e il numero delle luci decide gli shader: prima loro, poi le stanze
+      for (const id of L) {
+        avanza(fatte, L.length, NOMI_G[id] || MODULI[id].nome); await presto(fotogrammi(2), 500); if (basta()) break;
+        ctx.caricando = (ctx.caricando || 0) + 1; const K = [camera.position.toArray(), viaggio.st.yaw, viaggio.st.pitch]; try { await montaStanza(id); fatte++; } catch (e) { console.warn('non montata', id, e); viaggio.place(...K); } finally { ctx.caricando--; }
+      }
+      if (fatte) { const F = [ottica, film, vhs, uscitaVideo], q = F.map(p => p.enabled); F.forEach(p => { p.enabled = true; }); try { composer.render(); } finally { F.forEach((p, i) => { p.enabled = q[i]; }); } disegnaZona(clock.elapsedTime); }   // anche i filtri delle altre stanze
+      avanza(fatte, L.length, ''); await presto(fotogrammi(2), 500);
+    } finally { document.body.classList.remove('monta'); if (G) G.setTargetAtTime(v0, mix.master.context.currentTime, .25); viaggio.enable(en); }
+    return { bene: fatte === L.length, fatte, quante: L.length };
+  };
+  /* si disegna la stanza dove sei */
+  function disegnaZona(t) {
+    const qui = STANZE[zonaOra].obj;
+    if(qui?.disegna)qui.disegna(renderer,camera,t);   // la zona ha la sua mano (il fanciullo: cartone/tratto.js)
+    else if(qui?.primaDisegno){
+      try{qui.primaDisegno(camera);composer.render()}finally{qui.dopoDisegno()}
+    }else composer.render();
+  }
   renderer.setAnimationLoop(() => {
     if (ingressoInCorso) { clock.getDelta(); return; }
     if (document.hidden || ctx.caricando > 0) { clock.getDelta(); return; }   // sotto la schermata d'attesa non si disegna niente: la costruzione va a tutta velocita'
@@ -822,42 +911,7 @@ async function build() {
     const z = zona();
     campT -= dt; if (campT <= 0 && zonaOra) { campT = 0.5; campioni.push({ z: zonaOra, pos: camera.position.toArray(), yaw: viaggio.st.yaw }); if (campioni.length > 8) campioni.shift(); }
     if (daApplicare) { daApplicare = false; applicaLivello(); }   // prima di disegnare: cambiare misura svuota la tela, e dopo si vedrebbe un lampo nero
-    if (z !== zonaOra) {
-      const prima = zonaOra; zonaOra = z; entratoA = performance.now(); if (prima === 'gioco3') ctx.da2d = false;   // se dal menu si va altrove nel 3D, da li' in poi si e' nel 3D
-      ottica.enabled=z==='fuori'||z==='corridoio'||z==='gioco2'||z==='gioco3';   // le zone con un filtro solo. gioco1 si disegna da solo
-      film.enabled=vhs.enabled=uscitaVideo.enabled=!ottica.enabled; segnaPassaggio(prima, z); if (grafica) grafica.zona(z);
-      if (['gioco1','gioco2','gioco3','ascensore'].includes(z)) document.body.dataset.rkGioco=z;
-      else delete document.body.dataset.rkGioco;
-      // Due nastri diversi, senza passaggi grafici extra. Le altre stanze mantengono il proprio filtro.
-      if (/^gioco[123]$/.test(z) || /^gioco[123]$/.test(prima)) {
-        const u=vhs.uniforms, casa=z==='gioco1', difesa=z==='gioco2', punk=z==='gioco3';
-        u.ca.value.set(...(casa?[0.014,0.020,0.040]:difesa?[0.008,0.03,0.028]:punk?[0.012,0.006,0.024]:VHS.a));
-        u.cb.value.set(...(casa?[0.55,0.29,0.24]:difesa?[0.72,0.49,0.12]:punk?[0.5,0.46,0.52]:VHS.b));
-        u.cc.value.set(...(casa?[1,0.92,0.79]:difesa?[1,0.92,0.68]:punk?[1,0.98,0.96]:VHS.c));
-        u.split.value = casa||difesa||punk ? 0.0007 : VHS.split;
-        u.blocchi.value = casa||difesa||punk ? 0 : VHS.blocchi;
-        u.track.value = casa||difesa||punk ? 0.05 : VHS.track;
-      }
-      if(z==='gioco1'||prima==='gioco1'||z==='fuori'||prima==='fuori'||z==='corridoio'||prima==='corridoio') applicaLivello();
-      const gruppi = Object.values(STANZE).filter(s => s.obj).map(s => s.obj.group);
-      scene.children.forEach(o => {
-        if (gruppi.includes(o) || o === camera) return;
-        if (z === 'sala') o.visible = o.userData._vis !== undefined ? o.userData._vis : true;   // anche entrando dritti nella sala (?stanza=sala): il suo gruppo nasce nascosto
-        else if (prima === 'sala' || prima === null) { o.userData._vis = o.visible; o.visible = false; }
-      });
-      for (const id in STANZE) if (STANZE[id].obj) STANZE[id].obj.group.visible = id === z;
-      // la stanza che si lascia e quella in cui si entra lo sanno (nebbia, dialoghi, HUD)
-      if (prima && STANZE[prima] && STANZE[prima].obj && STANZE[prima].obj.attiva) STANZE[prima].obj.attiva(false);
-      if (ovunque) ovunque.esci();
-      if (STANZE[z].obj && STANZE[z].obj.attiva) STANZE[z].obj.attiva(true);
-      if (ovunque) ovunque.entra(z);
-      if (STANZE[z].obj && z !== 'sala') precompila();
-      if (z === 'fuori' && mobile && !COTTURA) liberaAltrove(STANZE[z].obj.group);
-      mix.aria({ metro: 0.32, fuori: 0.22, fogne: 0.34, cinema: 0.26, mostra: 0.24, corridoio: 0.2, hotel: 0.2, cucina: 0.1, ascensore: 0.08, gioco2: 0.12, gioco3: 0.05 }[z] ?? 0.15);
-      ctx.filtroZona && ctx.filtroZona(z);
-      if (!COTTURA && ctx.comandi && !comandiChiesti && ctx.opz && !ctx.opz.comandi && !/[?&]auto\b/.test(location.search)) { comandiChiesti = true; const chiedi = () => { if (!$('loading').hidden || (window.Attesa && window.Attesa.aperta)) { setTimeout(chiedi, 250); return; } ctx.comandi.scegli(t => { ctx.opz.comandi = t; ctx.opz.giro = t === 'giro'; ctx.opzSalva(); }); }; setTimeout(chiedi, 500); }
-      if (!COTTURA && window.Tutorial3D) window.Tutorial3D.zona(z, touch, ctx);   // la prima volta in un posto: due o tre cartelli, poi si gioca (kaoss3d/tutorial.js)
-    }
+    if (z !== zonaOra) cambiaZona(z);
     const qui = STANZE[z].obj;
     if (qui) qui.update(t, dt, camera, renderer); else sala?.update(t, dt, camera, renderer);
     if (ovunque) ovunque.update(t, dt);
@@ -870,19 +924,16 @@ async function build() {
     if (pacchi && DA_PACCO.has(z)) { const gr = z === 'sala' ? ctx.gruppoSala : STANZE[z].obj && STANZE[z].obj.group; if (gr) pacchi.aggiorna(z, gr, t); }
     // le ombre si rifanno un fotogramma si' e uno no: a occhio e' uguale, e sono mezzi disegni in meno
     renderer.shadowMap.autoUpdate = false; if (!(giroOmbre++ & 1)) renderer.shadowMap.needsUpdate = true;
-    if(qui?.disegna)qui.disegna(renderer,camera,t);   // la zona ha la sua mano (il fanciullo: cartone/tratto.js)
-    else if(qui?.primaDisegno){
-      try{qui.primaDisegno(camera);composer.render()}finally{qui.dopoDisegno()}
-    }else composer.render();
+    disegnaZona(t);
     /* la qualita' si adatta: sotto i 30 fps meno pixel, poi via le ombre; sul telefono si scende fino a 0,6 pixel per punto.
        I primi secondi in un posto non contano (la citta' si sta ancora costruendo: e' lenta lei, non il telefono): prima
        bastavano quelli per restare sgranati tutta la partita. E se poi va liscia si risale, due volte al massimo */
-    if ((qui && qui.citta && !qui.citta.pronta) || performance.now() - entratoA < (leggero ? 5000 : 3000)) { frames = 0; fpsT = 0; return; }
+    if ((qui && qui.citta && !qui.citta.pronta) || (fattorino && fattorino.carico) || performance.now() - entratoA < (leggero ? 5000 : 3000)) { frames = 0; fpsT = 0; return; }
     frames++; fpsT += Math.min(0.25, reale);
     if (fpsT > (leggero ? 2 : 1.2)) {
       const fps = frames / fpsT; frames = 0; fpsT = 0;
-      // la grafica migliore paga per prima: sotto i 34 via i riflessi, e se non basta si spegne (la scelta resta: alla visita dopo riprova)
-      if (grafica && modoQ !== 'alta') { graficaT = fps < 34 ? graficaT + 1 : 0; if (graficaT > 1) { graficaT = 0; if (grafica.liv > 1) grafica.liv = 1; else if (fps < 26) mettiGrafica(false, false); else graficaT = -6; return; } }
+      // la grafica migliore paga per prima, ma quello che si vede di piu' (nebbia, aloni, colori) resta sempre: chi l'ha chiesta deve vederla
+      if (grafica && modoQ !== 'alta') { graficaT = fps < 32 ? graficaT + 1 : 0; if (graficaT > 2 && grafica.liv > 0) { graficaT = 0; grafica.liv--; return; } }   // non si spegne mai da sola: prima via i riflessi, poi le ombre degli angoli, poi meno pixel (qui sotto)
       // il primo gradino (solo meno pixel: il bagliore e le ombre restano) scatta gia' sotto i 50: si punta ai 60, non ai 30
       if (modoQ === 'auto' && (fps < 30 || (fps < 48 && livello === 0)) && livello < LIVELLI.length - 1) { livello = Math.min(LIVELLI.length - 1, livello + (fps < 18 ? 2 : 1)); lisci = 0; if (salite) salite = 2; daApplicare = true; scriviQ(livello); }
       else if (fps > 55) { if (modoQ === 'auto' && livello > 0 && salite < 2 && ++lisci > 4) { livello--; salite++; lisci = 0; daApplicare = true; scriviQ(livello); } }

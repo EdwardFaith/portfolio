@@ -162,9 +162,9 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
     /* col mirino su una bestia, armati, il clic spara e basta */
     zittisci: p => fuoriArma && attivo && !usa(p),
     esci() { if (attivo) { smonta(); if (A) camera.add(A.luce); } attivo = false; },
-    entra(nz) {
+    entra(nz, zitto) {   // zitto: ci passa il fattorino mentre monta le stanze, non tu
       z = nz; st = stanza(z); attivo = !GIOCHI.has(z); if (!attivo) return;
-      if (ctx.__armeria && !A) prepara(); if (A) camera.remove(A.luce); if (fuoriArma) prendi(mio || 'pistola'); else setTimeout(() => { if (attivo && !fuoriArma && !senzaNiente()) suggerisci(true); }, 6500);
+      if (ctx.__armeria && !A) prepara(); if (A) camera.remove(A.luce); if (fuoriArma) prendi(mio || 'pistola'); else if (!zitto) setTimeout(() => { if (attivo && !fuoriArma && !senzaNiente()) suggerisci(true); }, 6500);
     },
     update(t, dt) {
       tempo += dt; if ((segnaT -= dt) < 0) { segnaT = .3; segna(); } if (!attivo || !A || A.stanza !== scena) { if (attivo && st && st.dopoArmi) st.dopoArmi(t, dt); return; } A.update(t, dt); E.update(dt); st && st.dopoArmi && st.dopoArmi(t, dt);

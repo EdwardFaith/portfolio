@@ -49,9 +49,10 @@ import { riflessiArma } from './notte04/riflessi.js?v=2';
 import { curva as difficolta, ORDINI, ordini, studia, carezza, GRADI } from './lucidus-ondate.js?v=1';   // quanto diventa difficile
 import { leggiConto, scriviConto } from './missioni.js';   // il conto Lucidus: le lampade che restano fra una partita e l'altra (e lo sportello in citta')
 /* I MODELLI BELLI: chi ha scaricato il pacchetto dal fattorino (pacco.js) vede i robot e i nemici rifatti
-   (automi.js, lucidus-nemici.js); chi non l'ha scaricato gioca con quelli base, che stanno in questo file */
+   (automi.js, lucidus-nemici.js) e le superfici vere: ruggine, graffi, sporco (lucidus-vesti.js). Chi non
+   l'ha scaricato gioca con quelli base, a tinta unita, che stanno in questo file */
 const scaricato = (() => { try { return localStorage.getItem('kaoss/pacco') === 'si'; } catch (e) { return false; } })();
-const [AU, NE] = scaricato ? await Promise.all([import('./automi.js?v=1'), import('./lucidus-nemici.js?v=1')]).catch(() => []) : [];
+const [AU, NE, VE] = scaricato ? await Promise.all([import('./automi.js?v=1'), import('./lucidus-nemici.js?v=1'), import('./lucidus-vesti.js?v=1')]).catch(() => []) : [];
 
 export const Y = -520;
 const RECORD = 'kaoss/lucidus-record';
@@ -3366,6 +3367,10 @@ export async function buildGioco2(scene, ctx) {
   }]);
 
   ctx.__lucidus = { nemici, nuovoNemico };   // per le prove (window.__kaoss.ctx)
+  if (VE) {   // i muri e i pavimenti sopra la loro vernice, tutto il resto a seconda di che materia e'
+    VE.vesti([...['atrio', 'studio', 'clinica', 'uffici', 'magazzino', 'crollo'].map(k => MURO[k]), mattM, pilM], 'parete', hi); VE.vesti(['atrio', 'studio', 'uffici', 'magazzino', 'crollo'].map(k => PAV[k]), 'pavimento', hi);
+    VE.vesti([ferroM, plasticaM, plasticaB, pelleM, legnoM, cromoM, grigioM, verdeM, macerieM, cartoneM, cassaM, fogliM, astaM, portaM, buioM, nastroM, prodM, lattM, bottM, ...casseM, ...Object.values(CIBI).map(q => q && q.mat).filter(Boolean), g], '', hi);
+  }
   const stanza = {
     g, effetti: E, ostacoli,
     prese: [prese2],
