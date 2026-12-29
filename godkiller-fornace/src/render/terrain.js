@@ -297,6 +297,7 @@
           if (d.ty > maxy) maxy = d.ty;
         }
         level.wallDirty = [];
+        T.toccati = true;   // luce.js deve ricaricare i muri
         paintWallRegion(walls.ctx, level, minx - 1, miny - 1, maxx + 1, maxy + 1);
         paintAO(ao.ctx, level, minx - 2, miny - 2, maxx + 2, maxy + 2);
       },
@@ -758,7 +759,8 @@
           g.fillRect(x2 + TILE - 5, y2, 5, TILE);
         }
         // faccia frontale: lo spessore del muro
-        if (!solid(tx2, ty2 + 1)) {
+        // (con la luce vera i muri si alzano da soli: luce.js)
+        if (!level.pareti3d && !solid(tx2, ty2 + 1)) {
           var fy = y2 + TILE - FACE;
           var fg = g.createLinearGradient(0, fy, 0, y2 + TILE);
           fg.addColorStop(0, U.rgba(pal.wallFace, 0.4));

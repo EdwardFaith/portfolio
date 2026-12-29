@@ -13,6 +13,7 @@ body { display: grid; place-items: center; }
 #stage { position: relative; --u: 1px; background: #000; overflow: hidden;
   box-shadow: 0 0 0 1px rgba(196, 33, 28, .25), 0 0 120px rgba(196, 33, 28, .08); }
 #game { display: block; width: 100%; height: 100%; cursor: crosshair; }
+#luce { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; }
 #stage.gioca #game { cursor: none; }
 
 /* il velo CRT di GODKILLER I */

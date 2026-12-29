@@ -15,13 +15,15 @@
   <meta name="description" content="God Killer: La Fornace. Soldato a contratto contro la flotta di Dio. Cinque fronti, un codec, e un Occhio che legge la mente.">
   <meta name="theme-color" content="#050507">
   <link rel="icon" type="image/png" sizes="32x32" href="../immagini/favicon.png">
-  <link rel="stylesheet" href="css/fornace.css?v=6">
+  <link rel="stylesheet" href="css/fornace.css?v=7">
 </head>
 
 <body>
   <div id="shell">
     <div id="stage">
       <canvas id="game" aria-label="God Killer: La Fornace"></canvas>
+      <!-- la luce vera (src/render/luce.js): sta sopra al disegno, solo in missione -->
+      <canvas id="luce" aria-hidden="true"></canvas>
       <div id="crt" aria-hidden="true"><i class="scan"></i><i class="vig"></i></div>
 
       <div id="ui">
@@ -261,10 +263,11 @@
   <script src="src/data/weapons.js?v=3"></script>
   <script src="src/data/loadout.js?v=4"></script>
   <script src="src/world/generator.js?v=3"></script>
-  <script src="src/render/terrain.js?v=5"></script>
+  <script src="src/render/terrain.js?v=6"></script>
   <script src="src/render/props.js"></script>
   <script src="src/render/lighting.js?v=2"></script>
-  <script src="src/render/actors.js?v=4"></script>
+  <script src="src/render/luce.js?v=1"></script>
+  <script src="src/render/actors.js?v=5"></script>
   <script src="src/render/fx.js?v=3"></script>
   <script src="src/render/post.js?v=2"></script>
   <script src="src/game/player.js?v=4"></script>
@@ -275,7 +278,7 @@
   <script src="src/campagna/mappe.js?v=3"></script>
   <script src="src/campagna/livello.js?v=4"></script>
   <script src="src/campagna/storia.js?v=3"></script>
-  <script src="src/campagna/codec.js?v=3"></script>
+  <script src="src/campagna/codec.js?v=4"></script>
   <script src="src/campagna/sangue.js?v=3"></script>
   <script src="src/campagna/celesti.js?v=3"></script>
   <script src="src/campagna/boss.js?v=3"></script>
@@ -283,8 +286,8 @@
   <script src="src/campagna/missioni.js?v=3"></script>
   <script src="src/campagna/arreda.js?v=1"></script>
   <script src="src/campagna/impiego.js?v=1"></script>
-  <script src="src/campagna/nave.js?v=7"></script>
-  <script src="src/main.js?v=12"></script>
+  <script src="src/campagna/nave.js?v=8"></script>
+  <script src="src/main.js?v=13"></script>
   <script src="../comandi-touch.js?v=5"></script>
 </body>
 

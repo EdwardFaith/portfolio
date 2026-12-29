@@ -754,7 +754,7 @@
   }
 
   GK.actors = {
-    drawActor: drawActor, drawCorpse: drawCorpse, drawWeapon: drawWeapon,
+    drawActor: drawActor, drawMarks: drawMarks, drawCorpse: drawCorpse, drawWeapon: drawWeapon,
     drawGroundWeapon: drawGroundWeapon, drawVisionCone: drawVisionCone,
     STYLES: STYLES, poseOf: poseOf, limb: limb,
   };

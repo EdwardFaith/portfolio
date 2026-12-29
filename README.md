@@ -685,7 +685,7 @@ In «Chi sono», nel Codice e nel corridoio ci sono dei tubi catodici, scritti i
 - `museo/belle.js`: i fondali di «Chi sono», Codice, Archivio, Visual, Illustrazioni e Zona larga. Si dipingono a pezzi una volta sola e poi si incollano. `PASTA` dice, stanza per stanza, quanto è bagnato il pavimento, quanto sbordano le luci e il colore di ombre e luci.
 - `museo/pozzo.js`: Radio KaOsS (stanza III), lo studio in fondo al Pozzo. Insegna, il vetro «IN ONDA» con la faccia di Charles in codice che segue il cursore (`monitor.js`, tipo `vetro`), cinque nicchie (una per episodio), jukebox, trasmettitore, bocca del pozzo.
 - `museo/cieli.js`: lo sfondo di Memorie del Cosmo (stanza IV): cielo con l'Occhio, città, B-E-P-E, scafo e vetrate sullo spazio, un colore e un segno per ogni memoria (`TEMI`). Le cose che si toccano restano in `museo/cosmo.js`.
-- L'alone, il rilievo e il pavimento bagnato valgono solo per il museo: pianeta e spiaggia usano lo stesso `fx.js` ma restano com'erano.
+- L'alone, il rilievo e il pavimento bagnato valgono solo per il museo: il pianeta usa lo stesso `fx.js` ma resta com'era. La spiaggia ha il suo shader (`spiaggia/fondale.js`).
 
 ### Punkman, la discesa, il corridoio che non va bene, i passaggi
 
@@ -1008,6 +1008,50 @@ filtro del nastro qui è spento: l'immagine passa dallo stesso obiettivo del mon
 - **Lucidus vestito** (`kaoss3d/lucidus-vesti.js`): solo per chi ha il pacchetto. Ruggine, graffi, polvere, intonaco che si stacca:
   una mano sopra ai materiali che ci sono già, secondo la materia (`TIPI`). Un materiale nuovo di Lucidus: aggiungerlo a `VE.vesti`.
 - La scelta sta in `localStorage`: `kaoss/pacco`, `kaoss/grafica` (`si` / `no`). Per rivedere il fattorino: cancellarle.
+
+### 29 dicembre 2026: nome e lingua, passi, armi, pavimento
+
+- **Nome e lingua** (`lingua.js`, in tutte le pagine): il giocatore scrive il nome e sceglie italiano o inglese dal menu di
+  qualsiasi gioco (la sfera rossa, il menu del 3D, «it / en» nel sito classico). Restano in `localStorage` (`eb/nome`,
+  `cosmo_lang`) e valgono ovunque. I dizionari sono in `lingue/en-*.js`: **ogni scritta nuova va aggiunta** con
+  `node tools/lingue.mjs [gruppo] [file]` (elenca quelle che mancano) e `--metti tradotte.en frasi.txt`. Restano in italiano
+  apposta libri, racconti, canzoni, video e i testi sui muri. Se cambia un dizionario si alza il `?v=` di `lingua.js`.
+- **I passi** (`kaoss3d/passi.js`): suoni calcolati al volo per ogni pavimento (`SUPERFICI`), cadenza legata alla velocità, più
+  bassi di prima. Volume nelle opzioni del 3D. `node tools/prova-passi.mjs uscita.wav` li fa ascoltare tutti.
+- **Le armi restano dove le prendi**: quelle di Lucidus in Lucidus, quelle del mondo fuori nel mondo fuori. Gira ovunque solo la
+  pistola occhio. Il fattorino prepara anche animazioni e spari, così la prima volta che si sfodera non c'è lo scatto.
+- **Il pavimento di Lucidus** si richiude da solo in dieci secondi, a cominciare dai bordi del buco.
+- **Il cartello** «ti conviene scaricare» compare al mondo esterno e in ascensore a chi ha detto no al fattorino.
+- **Il fattorino** cammina da dove sta: non sparisce e non ricompare più.
+
+### Punkman: un cartone anni ottanta andato a male
+
+`kaoss3d/punkman/ottanta.js` è lo stile: nove tavolozze malate (`PAL`), l'inchiostro, il tratteggio inciso, i muri storti che
+respirano, la pellicola fuori registro (`Pellicola`: il salto ogni tanto si spegne con `prefers-reduced-motion`). `mondo.js` fa
+molari, occhi, carne incisa e un cielo che è l'interno di una bocca; in `nemici.js` le teste sono occhi che si aprono a metà.
+
+### La Spiaggia Onirica: lo shader, le figure, il combattimento
+
+- `fondale.js` (WebGL2): cielo con la luna, mare, battigia, sabbia con il rilievo del vento, fino a dodici luci vere, nebbia,
+  alone. `#cv` disegna solo le figure su un foglio trasparente e lo shader ce lo incolla sopra. La sabbia si cuoce una volta
+  sola. Senza WebGL2, o con `?vetro=0`, dipinge `beach.js` come prima.
+- `figure.js`: tutte le figure, controluce (l'orlo acceso è la stessa forma disegnata due volte). I ragni piantano le zampe, i
+  bagnanti hanno le ginocchia, la sciarpa resta indietro. Qui stanno anche i luoghi in fondo alla riva e i relitti.
+- `arena.js`: tre fendenti di fila, il terzo gira tutto attorno; **scatto** (maiusc, clic destro o il tasto sul telefono);
+  l'occhio avvisa prima di piombare; nessuno passa attraverso nessuno. Il tempo si legge dalle **candele** (una al secondo) e dalla
+  luna che si spegne: al buio arriva il guardiano.
+- Ogni tavolo cambia il cielo: quadrante senza lancette, quattro lune, luna rosa, aurora, l'occhio rosso.
+- `node spiaggia/_arena-test.js` gioca tutta la spiaggia senza browser.
+
+### GODKILLER, La Fornace: la luce vera
+
+- `godkiller-fornace/src/render/luce.js` (WebGL2): il gioco disegna pavimento e personaggi a luce piena, poi lo shader calcola per
+  ogni punto quali lampade lo vedono, camminando su una mappa delle distanze dai muri (porte chiuse e arredi alti compresi). Lo
+  stesso conto dice cosa vede il giocatore. Le guardie hanno la torcia: il fascio è quello che vedono.
+- I muri si alzano in prospettiva dal centro dello schermo. Quello che fa luce da sé (proiettili, segni, mirino) va sulla tela
+  `sopra`. Bagliore, colpi e glitch sono l'ultimo passaggio. Senza WebGL2, o con `?luce=0`, tornano `lighting.js` e `post.js`.
+- La nave tra un contratto e l'altro è ridisegnata (`disegnaNave` in `nave.js`). Se i fotogrammi arrivano tardi la definizione
+  scende da sola. Per le prove: `GK.parti('c3')` entra in un contratto, `GK.stato()` dà lo stato.
 
 ### Lucidus: si combatte come nel mondo fuori
 

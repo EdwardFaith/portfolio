@@ -35,7 +35,7 @@ import { creaFascio, creaEssere, creaSguardi, pezzo, cl, verso, NERO, CREMA, ROS
 import { creaLui } from './cartone/lui.js?v=1';
 import { creaMente } from './cartone/mente.js?v=1';
 import { creaCartelli } from './cartone/cartelli.js?v=2';
-import { creaBanda } from './cartone/banda.js?v=2';
+import { creaBanda } from './cartone/banda.js?v=3';
 import { creaFrasi, NUMERI, GRIDA } from './cartone/frasi.js?v=2';
 
 export const Y = -280;

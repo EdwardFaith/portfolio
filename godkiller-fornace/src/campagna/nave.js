@@ -355,52 +355,76 @@
   }
 
   // la nave: un ponte buio, il finestrone, l'Occhio che cresce col fronte
-  function disegnaNave(g, W, H, t, fronte) {
-    var F = ST.FRONTI[fronte] || ST.FRONTI[1];
-    g.fillStyle = '#07080a'; g.fillRect(0, 0, W, H);
-    // il finestrone a sinistra
-    var fx = 24, fy = 52, fw = 330, fh = 250;
-    g.save();
-    g.beginPath(); g.moveTo(fx + 30, fy); g.lineTo(fx + fw - 30, fy); g.lineTo(fx + fw, fy + fh); g.lineTo(fx, fy + fh); g.closePath(); g.clip();
-    cielo(g, W, H, t, '#0a0606');
-    // il pianeta del fronte
-    var pr = 90 + fronte * 6;
-    var pg = g.createRadialGradient(fx + 100, fy + fh + 40, 10, fx + 100, fy + fh + 60, pr * 1.4);
-    pg.addColorStop(0, U.rgba(F.col, 0.55)); pg.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = pg; g.beginPath(); g.arc(fx + 110, fy + fh + 70, pr * 1.4, 0, TAU); g.fill();
-    // l'Occhio: piu avanti vai, piu e grande e aperto
-    var R = 18 + fronte * 16, ap = 0.15 + fronte * 0.17;
-    if (Math.sin(t * 0.27) > 0.993) ap = 0.03;
-    GK.occhio.disegna(g, fx + fw * 0.62, fy + fh * 0.42, R, { apertura: Math.min(1, ap), t: t, raggi: 0.4 + fronte * 0.15, gx: Math.sin(t * 0.3) * 0.5, gy: 0.3 });
-    // la flotta, piccola, che passa
-    for (var n = 0; n < 4; n++) {
-      var sx = ((t * (8 + n * 3) + n * 90) % (fw + 60)) + fx - 30, sy = fy + 40 + n * 38;
-      g.fillStyle = 'rgba(230,220,190,.55)'; g.fillRect(sx, sy, 10 - n, 2); g.fillStyle = '#ffd23a'; g.fillRect(sx - 2, sy, 2, 2);
-    }
+  // le navi di Dio: cattedrali con i motori
+  function cattedrale(g, x, y, s, col, t) {
+    g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = col;
+    g.beginPath(); g.moveTo(-34, 5); g.lineTo(-30, -4); g.lineTo(-22, -5); g.lineTo(-19, -20); g.lineTo(-16, -5); g.lineTo(-6, -6); g.lineTo(-2, -34); g.lineTo(2, -6); g.lineTo(10, -6); g.lineTo(13, -18); g.lineTo(16, -5); g.lineTo(30, -3); g.lineTo(44, 1); g.lineTo(30, 6); g.lineTo(4, 9); g.lineTo(-26, 9); g.closePath(); g.fill();
+    g.strokeStyle = col; g.lineWidth = 1; g.beginPath(); g.moveTo(-2, -34); g.lineTo(-2, -41); g.moveTo(-4.5, -38.5); g.lineTo(0.5, -38.5); g.stroke();
+    g.fillStyle = 'rgba(255,206,110,.9)'; for (var i = 0; i < 9; i++) if (Math.sin(i * 7.3 + t * 0.6 + x) > -0.5) g.fillRect(-24 + i * 6, i % 2 ? 0 : 3, 1.6, 2.4);
+    var f = 0.7 + 0.3 * Math.sin(t * 17 + x), gg = g.createRadialGradient(-35, 3, 0, -35, 3, 13); gg.addColorStop(0, 'rgba(255,190,110,' + 0.9 * f + ')'); gg.addColorStop(1, 'rgba(255,110,40,0)'); g.fillStyle = gg; g.beginPath(); g.arc(-35, 3, 13, 0, TAU); g.fill();
     g.restore();
-    // i montanti
-    g.strokeStyle = '#1c1f24'; g.lineWidth = 10;
-    g.beginPath(); g.moveTo(fx + 30, fy); g.lineTo(fx + fw - 30, fy); g.lineTo(fx + fw, fy + fh); g.lineTo(fx, fy + fh); g.closePath(); g.stroke();
-    g.lineWidth = 6; g.beginPath(); g.moveTo(fx + fw / 2, fy); g.lineTo(fx + fw / 2, fy + fh); g.stroke();
-    // il pavimento e la consolle
-    var pv = g.createLinearGradient(0, fy + fh, 0, H);
-    pv.addColorStop(0, '#121418'); pv.addColorStop(1, '#050506');
-    g.fillStyle = pv; g.fillRect(0, fy + fh + 5, W, H);
-    g.strokeStyle = 'rgba(255,255,255,.04)'; g.lineWidth = 1;
-    for (var l = 0; l < 8; l++) { g.beginPath(); g.moveTo(0, fy + fh + 12 + l * l * 3); g.lineTo(W * 0.5, fy + fh + 12 + l * l * 3); g.stroke(); }
-    // Nove di spalle, davanti al vetro
-    var nx = fx + fw * 0.5, ny = fy + fh + 40;
-    g.fillStyle = '#000'; g.beginPath(); g.ellipse(nx, ny + 52, 34, 8, 0, 0, TAU); g.fill();
-    g.fillStyle = '#1a2230';
-    g.beginPath(); g.moveTo(nx - 24, ny + 50); g.quadraticCurveTo(nx - 26, ny + 6, nx, ny); g.quadraticCurveTo(nx + 26, ny + 6, nx + 24, ny + 50); g.fill();
-    g.fillStyle = '#2b3a4e'; g.beginPath(); g.arc(nx, ny - 10, 12, 0, TAU); g.fill();
-    g.fillStyle = '#4e7fa8'; g.font = 'bold 14px Consolas, monospace'; g.textAlign = 'center'; g.fillText('9', nx, ny + 30);
-    // la luce rossa di servizio che gira
-    var a = (Math.sin(t * 1.3) + 1) / 2;
-    g.fillStyle = 'rgba(255,40,30,' + (0.04 + a * 0.05) + ')'; g.fillRect(0, 0, W, H);
-    // la scritta sul vetro
-    g.fillStyle = 'rgba(154,255,200,.35)'; g.font = '10px Consolas, monospace'; g.textAlign = 'left';
-    g.fillText('EDWARD INDUSTRIES · NAVE DA CONTRATTO 09', fx + 34, fy + 16);
+  }
+  // una forma controluce: prima l'orlo acceso, poi il nero spostato di un pelo
+  function controluce(g, orlo, ink, dx, dy, fn) { g.fillStyle = orlo; g.beginPath(); fn(); g.fill(); g.save(); g.translate(dx, dy); g.fillStyle = ink; g.beginPath(); fn(); g.fill(); g.restore(); }
+  // Nove, di spalle, col fucile a tracolla
+  function nove(g, x, y, s, t, orlo) {
+    var r = Math.sin(t * 1.1) * 0.7, ink = '#090b10'; g.save(); g.translate(x, y); g.scale(s, s);
+    var om = g.createRadialGradient(0, 0, 2, 0, 0, 40); om.addColorStop(0, 'rgba(0,0,0,.8)'); om.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = om; g.save(); g.scale(1, 0.22); g.beginPath(); g.arc(0, 0, 40, 0, TAU); g.fill(); g.restore();
+    [-1, 1].forEach(function (k) { controluce(g, orlo, ink, -k * 0.8, 1, function () { g.moveTo(k * 2, -62); g.lineTo(k * 15, -60); g.lineTo(k * 14, -34); g.lineTo(k * 15.5, -8); g.lineTo(k * 18, 0); g.lineTo(k * 6, 0); g.lineTo(k * 5, -30); }); });
+    [-1, 1].forEach(function (k) { controluce(g, orlo, ink, -k * 0.9, 1.1, function () { g.moveTo(k * 17, -112 + r); g.quadraticCurveTo(k * 29, -108 + r, k * 27, -84); g.lineTo(k * 26, -60); g.quadraticCurveTo(k * 24, -50, k * 19, -54); g.lineTo(k * 18, -80); }); });
+    controluce(g, orlo, ink, 0, 1.5, function () { g.moveTo(-19, -114 + r); g.quadraticCurveTo(0, -121 + r, 19, -114 + r); g.quadraticCurveTo(20, -88, 15, -58); g.lineTo(-15, -58); g.quadraticCurveTo(-20, -88, -19, -114 + r); });
+    /* lo zaino, le cinghie, il numero */
+    controluce(g, '#2c3646', '#12161e', 0, 1.2, function () { g.rect(-11, -108 + r, 22, 32); }); g.fillStyle = '#1c2430'; g.fillRect(-8, -80 + r, 16, 3); g.fillStyle = 'rgba(120,190,240,.85)'; g.font = 'bold 15px Consolas, monospace'; g.textAlign = 'center'; g.fillText('9', 0, -88 + r); g.fillStyle = Math.sin(t * 3) > 0 ? '#ff3a28' : '#3a0c08'; g.fillRect(6.5, -105 + r, 2.4, 2.4);
+    [-1, 1].forEach(function (k) { controluce(g, orlo, '#10141b', -k * 0.8, 1.2, function () { g.ellipse(k * 21, -109 + r, 9, 7, k * 0.35, 0, TAU); }); });
+    /* il fucile, di traverso */
+    g.save(); g.translate(-1, -70 + r); g.rotate(-0.62); g.fillStyle = '#2f3846'; g.fillRect(-34, -2.6, 72, 1); g.fillStyle = '#0b0d12'; g.fillRect(-34, -2, 72, 4); g.fillRect(-34, -3, 16, 8); g.fillRect(4, 1, 5, 11); g.fillRect(-4, -6, 14, 3); g.restore();
+    /* il casco */
+    controluce(g, orlo, ink, 0, 1, function () { g.rect(-5, -123 + r, 10, 10); }); controluce(g, orlo, ink, 0, 1.4, function () { g.moveTo(-11, -120 + r); g.bezierCurveTo(-14, -146 + r, 14, -146 + r, 11, -120 + r); g.quadraticCurveTo(0, -115 + r, -11, -120 + r); }); g.strokeStyle = 'rgba(120,150,190,.25)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, -139 + r); g.lineTo(0, -120 + r); g.moveTo(-10, -126 + r); g.quadraticCurveTo(0, -122 + r, 10, -126 + r); g.stroke();
+    g.restore();
+  }
+  function disegnaNave(g, W, H, t, fronte) {
+    var F = ST.FRONTI[fronte] || ST.FRONTI[1], i, k, fx = 20, fy = 40, fw = 338, fh = 262, by = fy + fh, or = U.rgba(F.col, 0.75);
+    g.fillStyle = '#050608'; g.fillRect(0, 0, W, H);
+    function vetro() { g.beginPath(); g.moveTo(fx + 34, fy); g.lineTo(fx + fw - 34, fy); g.lineTo(fx + fw, fy + fh * 0.55); g.lineTo(fx + fw - 10, by); g.lineTo(fx + 10, by); g.lineTo(fx, fy + fh * 0.55); g.closePath(); }
+    function fuori() {
+      cielo(g, W, H, t, '#080507');
+      /* la nebulosa, del colore del fronte */
+      for (i = 0; i < 5; i++) { var nx = fx + 40 + i * 74 + Math.sin(t * 0.05 + i) * 8, ny = fy + 50 + (i * 53) % 110, nr = 70 + (i * 37) % 50, ng = g.createRadialGradient(nx, ny, 2, nx, ny, nr); ng.addColorStop(0, U.rgba(i % 2 ? F.col : '#5a2a6a', 0.13)); ng.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = ng; g.fillRect(nx - nr, ny - nr, nr * 2, nr * 2); }
+      /* l'Occhio: piu avanti vai, piu e grande e aperto */
+      var R = 20 + fronte * 16, ap = 0.15 + fronte * 0.17; if (Math.sin(t * 0.27) > 0.993) ap = 0.03;
+      GK.occhio.disegna(g, fx + fw * 0.66, fy + fh * 0.36, R, { apertura: Math.min(1, ap), t: t, raggi: 0.4 + fronte * 0.15, gx: Math.sin(t * 0.3) * 0.5, gy: 0.3 });
+      /* il pianeta, in fiamme lungo le coste */
+      var px = fx + 96, py = by + 118, pr = 190; g.save(); g.beginPath(); g.arc(px, py, pr, 0, TAU); g.clip(); var pg = g.createRadialGradient(px + 70, py - 150, 10, px, py, pr); pg.addColorStop(0, U.shade(F.col, 0.62)); pg.addColorStop(0.35, U.shade(F.col, 0.26)); pg.addColorStop(1, '#060406'); g.fillStyle = pg; g.fillRect(px - pr, py - pr, pr * 2, pr * 2);
+      for (i = 0; i < 26; i++) { var a = -2.6 + i * 0.085 + Math.sin(i * 9.1) * 0.05, d = pr * (0.80 + 0.17 * Math.sin(i * 5.7)), q = 0.5 + 0.5 * Math.sin(t * (1 + i % 3) + i * 3), cx = px + Math.cos(a) * d, cy = py + Math.sin(a) * d; g.fillStyle = U.rgba(i % 4 ? '#ffb060' : '#ff5a30', 0.25 + 0.5 * q); g.beginPath(); g.ellipse(cx, cy, 1.4 + (i % 5) * 0.6, 0.8 + (i % 3) * 0.3, a + 1.57, 0, TAU); g.fill(); } g.restore();
+      g.strokeStyle = U.rgba(F.col, 0.55); g.lineWidth = 1.6; g.beginPath(); g.arc(px, py, pr, -2.7, -0.4); g.stroke(); g.strokeStyle = U.rgba(F.col, 0.16); g.lineWidth = 7; g.beginPath(); g.arc(px, py, pr + 3, -2.7, -0.4); g.stroke();
+      /* la flotta di Dio, e ogni tanto qualcuno che le spara */
+      for (i = 0; i < 4; i++) { var sx = ((t * (5 + i * 2.4) + i * 121) % (fw + 160)) + fx - 80, sy = fy + 66 + i * 34 + Math.sin(t * 0.3 + i) * 3; cattedrale(g, sx, sy, 0.44 + i * 0.13, ['#241a22', '#1c141b', '#150f15', '#0d090d'][i], t + i * 9); }
+      k = t % 7; if (k < 0.5) { var ly = fy + 90 + (Math.floor(t / 7) * 37) % 70; g.strokeStyle = 'rgba(255,120,90,' + (0.9 - k * 1.8) + ')'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(fx, ly + 60); g.lineTo(fx + fw, ly); g.stroke(); }
+    }
+    g.save(); vetro(); g.clip(); fuori();
+    /* il vetro: due riflessi larghi */
+    g.fillStyle = 'rgba(200,220,255,.030)'; g.beginPath(); g.moveTo(fx + 60, fy); g.lineTo(fx + 120, fy); g.lineTo(fx + 40, by); g.lineTo(fx - 20, by); g.closePath(); g.fill(); g.beginPath(); g.moveTo(fx + 140, fy); g.lineTo(fx + 154, fy); g.lineTo(fx + 74, by); g.lineTo(fx + 60, by); g.closePath(); g.fill(); g.restore();
+    /* il pavimento: lucido, con dentro la finestra */
+    var pv = g.createLinearGradient(0, by, 0, H); pv.addColorStop(0, '#14161c'); pv.addColorStop(1, '#050608'); g.fillStyle = pv; g.fillRect(0, by, W, H - by);
+    g.save(); g.beginPath(); g.rect(0, by + 4, 372, H - by); g.clip(); var lu = g.createRadialGradient(fx + fw * 0.5, by - 10, 10, fx + fw * 0.5, by + 10, 250); lu.addColorStop(0, U.rgba(F.col, 0.34)); lu.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = lu; g.save(); g.translate(0, by); g.scale(1, 0.62); g.translate(0, -by); g.fillRect(0, by, 380, 300); g.restore();
+    g.fillStyle = 'rgba(210,70,50,.20)'; g.beginPath(); g.ellipse(fx + fw * 0.66, by + 58, 20 + fronte * 9, 26 + fronte * 6, 0, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1.4; g.beginPath(); for (i = -7; i < 8; i++) { g.moveTo(fx + fw / 2 + i * 32, by); g.lineTo(fx + fw / 2 + i * 82, H); } for (i = 0; i < 7; i++) { k = by + 8 + i * i * 3.6; g.moveTo(0, k); g.lineTo(372, k); } g.stroke(); g.strokeStyle = 'rgba(190,205,235,.05)'; g.lineWidth = 1; g.beginPath(); for (i = 0; i < 7; i++) { k = by + 9.4 + i * i * 3.6; g.moveTo(0, k); g.lineTo(372, k); } g.stroke(); g.restore();
+    /* il telaio, coi bulloni */
+    g.lineJoin = 'round'; g.strokeStyle = '#0b0d11'; g.lineWidth = 17; vetro(); g.stroke(); g.strokeStyle = '#1c212a'; g.lineWidth = 11; vetro(); g.stroke(); g.strokeStyle = U.rgba(F.col, 0.32); g.lineWidth = 1.3; g.save(); vetro(); g.clip(); g.lineWidth = 13.4; vetro(); g.stroke(); g.strokeStyle = '#141820'; g.lineWidth = 11; vetro(); g.stroke(); g.restore();
+    g.fillStyle = '#14181f'; g.fillRect(fx + fw * 0.335 - 4, fy, 8, fh); g.fillStyle = U.rgba(F.col, 0.35); g.fillRect(fx + fw * 0.335 + 3, fy, 1, fh);
+    g.fillStyle = '#39424f'; for (i = 0; i < 9; i++) { g.beginPath(); g.arc(fx + 44 + i * 31.2, fy, 1.6, 0, TAU); g.arc(fx + 24 + i * 36, by, 1.6, 0, TAU); g.fill(); }
+    /* i cavi e i tubi in alto */
+    g.fillStyle = '#0a0c10'; g.fillRect(0, 0, 372, 26); g.strokeStyle = '#171c24'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, 12); g.lineTo(372, 12); g.stroke(); g.strokeStyle = '#0f1319'; g.lineWidth = 3; for (i = 0; i < 4; i++) { g.beginPath(); g.moveTo(20 + i * 92, 20); g.bezierCurveTo(44 + i * 92, 44 + 6 * Math.sin(i), 84 + i * 92, 42, 112 + i * 92, 20); g.stroke(); }
+    /* la consolle, con le spie */
+    g.fillStyle = '#0c0f14'; g.beginPath(); g.moveTo(0, by + 20); g.lineTo(74, by + 26); g.lineTo(92, by + 62); g.lineTo(84, H); g.lineTo(0, H); g.closePath(); g.fill(); g.strokeStyle = '#28313e'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, by + 20); g.lineTo(74, by + 26); g.lineTo(92, by + 62); g.stroke();
+    for (i = 0; i < 30; i++) { k = Math.sin(t * (0.7 + (i % 5) * 0.5) + i * 4.7) > 0.1; g.fillStyle = k ? ['#9affc8', '#ff5a40', '#ffcf5c', '#7fd4ff'][i % 4] : '#1a2028'; g.fillRect(9 + (i % 6) * 12, by + 36 + Math.floor(i / 6) * 9 + (i % 6) * 1.1, 6, 2.6); }
+    g.fillStyle = 'rgba(154,255,200,.10)'; g.fillRect(10, by + 88, 58, 36); g.strokeStyle = 'rgba(154,255,200,.55)'; g.lineWidth = 1; g.strokeRect(10, by + 88, 58, 36); g.beginPath(); for (i = 0; i < 56; i++) { k = by + 106 + Math.sin(i * 0.35 + t * 4) * 7 * Math.sin(i * 0.09 + t) - (i % 19 === 0 ? 8 : 0); g[i ? 'lineTo' : 'moveTo'](11 + i, k); } g.stroke();
+    nove(g, fx + fw * 0.53, H - 14, 1.32, t, or);
+    /* la luce rossa di servizio che gira */
+    var a = Math.max(0, Math.sin(t * 1.3)); g.save(); g.globalCompositeOperation = 'lighter'; var rl = g.createRadialGradient(330, 14, 2, 330, 14, 240); rl.addColorStop(0, 'rgba(255,40,26,' + (0.10 + a * 0.38) + ')'); rl.addColorStop(1, 'rgba(255,30,20,0)'); g.fillStyle = rl; g.fillRect(0, 0, W, H); g.restore(); g.fillStyle = a > 0.3 ? '#ff6a50' : '#5a1610'; g.beginPath(); g.arc(330, 17, 4, 0, TAU); g.fill();
+    /* il buio attorno, e la targa sul telaio */
+    var vg = g.createRadialGradient(fx + fw * 0.5, H * 0.5, 120, fx + fw * 0.5, H * 0.5, 330); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.62)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(154,255,200,.55)'; g.font = '8.5px Consolas, monospace'; g.textAlign = 'left'; g.fillText('EDWARD INDUSTRIES · NAVE DA CONTRATTO 09', fx + 46, fy + 19);
   }
 
   // il cambio di fronte: il numero romano enorme, l'Occhio un poco piu aperto

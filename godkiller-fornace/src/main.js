@@ -13,7 +13,8 @@
   var SAVE_KEY = 'godkiller-fornace-v3';
   var dentro = window.self !== window.top;
 
-  var canvas, ctx, stage, input, audio, scene, lights, post, Q = 1;
+  var canvas, ctx, stage, input, audio, scene, sopra, lights, post, Q = 1;
+  var LUCE = GK.luce;   // la luce vera (luce.js); se non parte, si torna a lighting.js + post.js
   var touch = (function () {
     try {
       if (/[?&]touch=1\b/.test(location.search)) return true;
@@ -114,6 +115,7 @@
     stage = document.getElementById('stage');
     ctx = canvas.getContext('2d');
     if (touch) document.body.classList.add('touch');
+    if (LUCE) LUCE.init(document.getElementById('luce'));
 
     input = new GK.Input();
     input.view = { x: 0, y: 0, w: VIEW_W, h: VIEW_H };
@@ -136,6 +138,9 @@
     window.addEventListener('pointerdown', unlock, { once: true });
     window.addEventListener('keydown', unlock, { once: true });
 
+    // per le prove: lo stato, e partire dritti in un contratto
+    GK.stato = function () { return S; };
+    GK.parti = function (id) { if (!S.camp) S.camp = nuovoCamp(); parti(id); };
     window.__gkCentro = function () {
       var w = S.world; if (!w || S.mode !== 'gioco') return null;
       var p = w.player, r = canvas.getBoundingClientRect();
@@ -152,6 +157,19 @@
     requestAnimationFrame(frame);
   }
 
+  /* se la macchina non ce la fa si scende di un gradino; se scendere non
+     serve (uno schermo bloccato a trenta) si torna su e basta */
+  var fino = 1, lento = 0, passoM = 16, primaM = 0;
+  function misuraPasso(ms) {
+    if (ms > 200 || document.hidden || primaM < 0 || S.mode !== 'gioco') return;
+    passoM += (ms - passoM) * 0.03;
+    lento = Math.max(0, lento + (ms > 24 ? 1 : -0.6));
+    if (lento < 100 || fino <= 0.62) return;
+    lento = 0;
+    if (primaM && passoM > primaM * 0.88) { fino = Math.min(1, fino / 0.8); primaM = -1; }
+    else { primaM = passoM; fino = Math.max(0.6, fino * 0.8); }
+    resize();
+  }
   function resize() {
     var aw = window.innerWidth, ah = window.innerHeight;
     var w = Math.min(aw, ah * (VIEW_W / VIEW_H)), h = w * (VIEW_H / VIEW_W);
@@ -161,17 +179,19 @@
     var dpr = window.devicePixelRatio || 1;
     // sul telefono la risoluzione resta 1x: a 2x le tele (scena, luci,
     // nebbia, bagliore) pesano troppo e Safari chiude la pagina
-    Q = U.clamp((w * dpr) / VIEW_W, 1, touch ? 1 : 2);
+    Q = U.clamp((w * dpr) / VIEW_W, 1, touch ? 1 : 2) * fino;
     var cw = Math.round(VIEW_W * Q), chh = Math.round(VIEW_H * Q);
     // si ricrea tutto solo se la misura in pixel è cambiata davvero
     // (su iOS il resize scatta spesso: barra degli indirizzi, rotazione)
     if (!scene || canvas.width !== cw || canvas.height !== chh) {
       if (scene) U.libera(scene);
+      if (sopra) U.libera(sopra);
       if (lights) { U.libera(lights.light); U.libera(lights.fog); U.libera(lights.glow); }
       if (post) U.libera(post.glow);
       canvas.width = cw;
       canvas.height = chh;
       scene = U.layer(cw, chh);
+      sopra = LUCE && LUCE.ok ? U.layer(cw, chh) : null;
       lights = GK.lighting.create(cw, chh);
       post = GK.post.create(cw, chh);
     }
@@ -347,7 +367,9 @@
       U.libera(S.terrain.ao); U.libera(S.terrain.decals);
     }
     diag('avvio missione ' + run.id + ' · disegno della mappa');
+    if (LUCE && LUCE.ok) LUCE.livello(level);
     var terrain = GK.terrain.bake(level);
+    if (LUCE && LUCE.ok) LUCE.muri(level, terrain);
     diag('avvio missione ' + run.id + ' · creazione del mondo');
     var world = GK.combat.createWorld(level, { audio: audio, decalCtx: terrain.decals.ctx, terrain: terrain, gore: S.opts.sangue !== false });
     world.gibs = [];
@@ -923,6 +945,7 @@
   function frame(now) {
     requestAnimationFrame(frame);
     if (!S.last) S.last = now;
+    misuraPasso(now - S.last);
     var dt = Math.min(0.1, (now - S.last) / 1000);
     S.last = now;
     S.time += dt;
@@ -930,6 +953,7 @@
     GK.codec.update(dt, S.time);
     tasti();
 
+    if (LUCE) LUCE.accesa(S.mode === 'gioco' && !!S.world);
     if (S.mode === 'gioco' && S.world) {
       if (touch) comandiDita();
       if (!inPausa()) passo(dt);
@@ -1095,6 +1119,17 @@
     var camY = Math.round(S.cam.y + (sh > 0 ? Math.cos(S.time * 118) * sh * 0.5 : 0));
     var cam = { x: camX, y: camY };
     var t = w.time || S.time;
+    /* con la luce vera: `g` porta le cose illuminate, `a2` (la tela di
+       sopra) quelle che fanno luce da sole e i segni, che il buio non tocca */
+    var vera = !!(LUCE && LUCE.ok && sopra), a2 = g;
+    if (vera) {
+      a2 = sopra.ctx;
+      a2.setTransform(1, 0, 0, 1, 0, 0); a2.globalCompositeOperation = 'source-over'; a2.globalAlpha = 1;
+      a2.clearRect(0, 0, sopra.w, sopra.h);
+      a2.setTransform(Q, 0, 0, Q, 0, 0); a2.save(); a2.translate(-camX, -camY);
+      LUCE.raccogli(lv, w, cam, { w: VIEW_W, h: VIEW_H }, t);
+      if (terrain.toccati) { terrain.toccati = false; LUCE.muri(lv, terrain); }
+    }
 
     g.save();
     g.translate(-camX, -camY);
@@ -1134,10 +1169,12 @@
       cast.push(cyb.e);
     } else if (!w.player.dead) cast.push(w.player);
     cast.sort(function (a, b) { return (a.vola ? 1 : 0) - (b.vola ? 1 : 0) || (a.custom ? 1 : 0) - (b.custom ? 1 : 0) || a.y - b.y; });
+    if (vera) LUCE.ombre(g, cast);
     for (var k = 0; k < cast.length; k++) {
-      var a = cast[k];
+      var a = cast[k], segni = a.kind === 'enemy' && !a.boss && !(cyb && a === cyb.e);
       if (a === w.player && a.scudo) disegnaScudo(g, a, t, true);
-      GK.actors.drawActor(g, a, t, { marks: a.kind === 'enemy' && !a.boss && !(cyb && a === cyb.e) });
+      GK.actors.drawActor(g, a, t, { marks: segni && !vera });
+      if (vera && segni) GK.actors.drawMarks(a2, a, t);
       if (a === w.player && a.scudo) disegnaScudo(g, a, t, false);
       if (a.state === 'sleep' && !a.dormiente) {
         g.save(); g.fillStyle = 'rgba(200,220,255,.75)'; g.font = 'bold 11px Consolas, monospace';
@@ -1157,26 +1194,29 @@
       var spec = W.wspec(p.weapon.id);
       FX.drawSlash(g, p.x, p.y, p.swingFx.ang, p.swingFx.arc, 1 - p.swingFx.t / p.swingFx.max, p.swingFx.reach, spec.anim === 'blunt' ? '#ffd8a0' : '#dff2ff');
     }
-    FX.drawBullets(g, w);
+    FX.drawBullets(a2, w);
     FX.draw(g, w, t);
-    GK.celesti.disegnaPericoli(g, w, t);
+    GK.celesti.disegnaPericoli(a2, w, t);
     GK.boss.drawSpettacoli(g, w, t);
-    if (p.muzzle) FX.drawMuzzle(g, p.muzzle.x, p.muzzle.y, p.muzzle.ang, p.muzzle.size);
+    if (p.muzzle) FX.drawMuzzle(a2, p.muzzle.x, p.muzzle.y, p.muzzle.ang, p.muzzle.size);
     for (var mi = 0; mi < w.enemies.length; mi++) {
       var me = w.enemies[mi];
-      if (me.muzzle) FX.drawMuzzle(g, me.muzzle.x, me.muzzle.y, me.muzzle.ang, me.muzzle.size, '#ffb86b');
+      if (me.muzzle) FX.drawMuzzle(a2, me.muzzle.x, me.muzzle.y, me.muzzle.ang, me.muzzle.size, '#ffb86b');
     }
-    pezzo(g, terrain.walls, camX, camY);
+    if (!vera) pezzo(g, terrain.walls, camX, camY);
     for (var di = 0; di < lv.doors.length; di++) GK.props.drawDoor(g, lv.doors[di], lv.palette);
     for (var gi = 0; gi < lv.glass.length; gi++) GK.props.drawGlass(g, lv.glass[gi], t);
     for (var ki = 0; ki < lv.gates.length; ki++) if (lv.gates[ki].open < 1) GK.oggetti.drawGate(g, lv.gates[ki], t);
     g.restore();
 
-    GK.lighting.render(lights, lv, w, cam, { w: VIEW_W, h: VIEW_H }, t);
-    g.globalCompositeOperation = 'multiply';
-    g.drawImage(lights.light.cv, 0, 0, VIEW_W, VIEW_H);
-    g.globalCompositeOperation = 'source-over';
-    g.drawImage(lights.fog.cv, 0, 0, VIEW_W, VIEW_H);
+    if (vera) { a2.restore(); g = a2; }   // da qui in poi si disegna sulla tela di sopra
+    else {
+      GK.lighting.render(lights, lv, w, cam, { w: VIEW_W, h: VIEW_H }, t);
+      g.globalCompositeOperation = 'multiply';
+      g.drawImage(lights.light.cv, 0, 0, VIEW_W, VIEW_H);
+      g.globalCompositeOperation = 'source-over';
+      g.drawImage(lights.fog.cv, 0, 0, VIEW_W, VIEW_H);
+    }
 
     // quello che si vede anche al buio: carte, navetta attiva, e col Terzo Occhio tutti
     g.save(); g.translate(-camX, -camY);
@@ -1206,7 +1246,7 @@
     var fr = run.K.fronte;
     if (fr >= 2) {
       var aimA = p.aim;
-      GK.occhio.fondale(g, VIEW_W, VIEW_H, S.time, fr, Math.cos(aimA), Math.sin(aimA), (run.id === 'c10' ? 1.6 : 1) + (S.occhioFlash || 0) * 2);
+      GK.occhio.fondale(g, VIEW_W, VIEW_H, S.time, fr, Math.cos(aimA), Math.sin(aimA), ((run.id === 'c10' ? 1.6 : 1) + (S.occhioFlash || 0) * 2) * (vera ? 0.42 : 1));
     }
     S.occhioFlash = Math.max(0, (S.occhioFlash || 0) - dt * 0.8);
     if (p.occhioT > 0) {
@@ -1217,6 +1257,7 @@
 
     if (S.mode === 'gioco' && !inPausa() && input.mouse.inside && !touch) mirino(g, input.mouse.x, input.mouse.y, w);
 
+    if (vera) { luceVera(dt, w, lv, p, cam, t); return; }
     GK.post.apply(ctx, scene, post, {
       bloom: !touch, hit: w.hitFx || 0,
       chroma: (w.frozen > 0 ? 0.3 : 0) + (w.edwardStop > 0 ? 0.8 : 0) + (S.slow > 0 ? 0.5 : 0),
@@ -1233,6 +1274,23 @@
       ctx.fillStyle = vg; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore();
     }
     applicaGlitch(dt);
+  }
+
+  // tutto allo shader: luci, muri, umido, colpi, tempo fermo, glitch
+  function luceVera(dt, w, lv, p, cam, t) {
+    var c = U.hex2rgb(lv.palette.ambient), n = U.hex2rgb(lv.palette.neon || '#88aaff'), b = (lv.dark ? 0.44 : 1) * (w.alert ? 0.82 : 1), gl = S.gl, k = S.palluce || (S.palluce = {});
+    // il glitch va da solo, ogni tanto, come prima
+    gl.next -= dt;
+    if (gl.next <= 0) { gl.next = 2 + Math.random() * 5; gl.pow = Math.max(gl.pow, 0.15); gl.spike = Math.max(gl.spike, 0.05); }
+    if (gl.spike > 0) { gl.spike -= dt; if (gl.spike <= 0) gl.pow = 0; }
+    k.cam = cam; k.vista = k.vista || { w: VIEW_W, h: VIEW_H }; k.t = S.time; k.tu = p;
+    k.ambiente = [(c.r * 0.00300 + 0.030) * b, (c.g * 0.00300 + 0.034) * b, (c.b * 0.00340 + 0.048) * b];
+    k.tinta = [n.r / 255, n.g / 255, n.b / 255];
+    k.scuro = lv.dark ? 0.34 : 0.46; k.umido = lv.umido == null ? 0.62 : lv.umido; k.nebbia = lv.dark ? 1.25 : 1; k.alt = 0.066;
+    k.croma = (w.frozen > 0 ? 0.3 : 0) + (w.edwardStop > 0 ? 0.8 : 0) + (S.slow > 0 ? 0.6 : 0);
+    k.colpo = U.clamp01(w.hitFx || 0); k.gelo = w.frozenMax > 0 ? U.clamp01(w.frozen / 0.6) : 0; k.rabbia = U.clamp01(w.rage || 0);
+    k.fermo = w.edwardStop > 0 ? 1 : 0; k.bassa = p.hp <= 2 && !p.dead ? 1 : 0; k.glitch = gl.spike > 0 ? gl.pow : 0;
+    LUCE.disegna(lv, scene, sopra, k);
   }
 
   function mirino(g, x, y, w) {

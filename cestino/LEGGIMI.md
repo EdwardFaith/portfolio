@@ -39,6 +39,10 @@ Spostato l'11/5/2026, quando il bere è diventato una discoteca
 | `punkman-di-prima/` | Punkman prima dei manifesti, delle pozzanghere e delle mani (`gioco3.js`, `mondo.js`, `nemici.js`). |
 | `terza-porta-vecchia/` | il gioco della terza porta della soffitta: un labirinto di carne disegnato a raggi, con quattro occhi che ti cercavano. Adesso la porta si apre su Punkman. |
 | `corridoio-ritratti/` | il corridoio del sito 2D coi ritratti ovali accanto alle porte, quelli che giravano la testa quando passavi (`perturba.js`, la funzione `ritratti`). Adesso sul muro ci sono solo i monitor. |
+| `punkman-mondo-notte.js`, `punkman-nemici-notte.js` | Punkman coi muri dipinti di notte e i nemici tondi. Adesso è un cartone anni '80 d'avanguardia: `kaoss3d/punkman/ottanta.js`. |
+| `museo-quiz.js` | il questionario che il pinguino 2D faceva firmare. Il nome e la lingua adesso si scelgono nel menu di ogni gioco (`lingua.js`). |
+| `spiaggia-prima/` | la spiaggia onirica dipinta tutta in 2D (`beach.js`, `arena.js`, `game.js`, `style.css`). Adesso cielo, mare e sabbia sono uno shader (`fondale.js`) e le figure stanno in `figure.js`. |
+| `godkiller-fornace-prima/` | La Fornace con la luce piatta e i muri disegnati (`main.js`, `actors.js`, `terrain.js`, `nave.js`). Adesso la luce la fa `src/render/luce.js`. |
 
 ## cosa NON è qui, e resta dov'è
 

@@ -18,7 +18,7 @@ import { openWindow, closeWindow } from '../stanza/video.js';
 import { createViaggio } from './viaggio.js?v=5';
 import { creaComandi } from './comandi.js?v=7';
 import { createSentinella } from './sentinella.js';
-import { creaSuoni } from './suoni.js?v=6';
+import { creaSuoni } from './suoni.js?v=7';
 import { creaPassi } from './passi.js?v=1';
 import { creaMix } from './mix.js';
 import { creaMenu } from './menu.js?v=18';
@@ -219,7 +219,7 @@ async function build() {
     cosmo: { zona: 'cameretta', file: './cameretta3d.js?v=6', fn: 'buildCameretta', nome: 'la cameretta' },
     codice: { zona: 'hotel', file: './hotel.js?v=12', fn: 'buildHotel', nome: 'la hall dell\'hotel' },   // la porta V: prima la hall, poi l'ascensore
     lift: { zona: 'ascensore', file: './ascensore.js?v=5', fn: 'buildAscensore', nome: 'l\'ascensore' },
-    gioco1: { zona: 'gioco1', file: './gioco1.js?v=22', fn: 'buildGioco1', nome: 'il fanciullo' },
+    gioco1: { zona: 'gioco1', file: './gioco1.js?v=23', fn: 'buildGioco1', nome: 'il fanciullo' },
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=19', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
     gioco3: { zona: 'gioco3', file: './gioco3.js?v=4', fn: 'buildGioco3', nome: 'punkman 3d' },   // il bottone 3: il labirinto di denti, un posto nuovo a ogni livello
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=4', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
