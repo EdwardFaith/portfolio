@@ -20,7 +20,7 @@ const SALVA = 'kaoss/opzioni';
 
 export function creaMenu(ctx, D) {
   const { viaggio, camera, mix, dom, touch, zona, nomeZona, qualita, vaiCorridoio, schermataSu, mete, vai } = D;
-  const BASE = { volume: 100, muto: false, sens: 1, invY: false, fov: Math.round(camera.fov), ondeggia: true, qualita: 'auto', giro: false, comandi: '', tasti: 1, assist: true, sensG: 1.4 };   // comandi: '' finche' non si sceglie (comandi.js)
+  const BASE = { volume: 100, passi: 100, muto: false, sens: 1, invY: false, fov: Math.round(camera.fov), ondeggia: true, qualita: 'auto', giro: false, comandi: '', tasti: 1, assist: true, sensG: 1.4 };   // comandi: '' finche' non si sceglie (comandi.js)
   const O = Object.assign({}, BASE);
   try { Object.assign(O, JSON.parse(localStorage.getItem(SALVA) || '{}')); } catch (e) { }
   const salva = () => { try { localStorage.setItem(SALVA, JSON.stringify(O)); } catch (e) { } };
@@ -265,6 +265,7 @@ export function creaMenu(ctx, D) {
     }
     h += '<h3>suono</h3>';
     h += r('volume', 'volume', sl('volume', 0, 150, 5, O.volume, v => v + '%'));
+    h += r('passi', 'volume dei passi', sl('passi', 0, 200, 10, O.passi, v => v + '%'));
     h += r('muto', 'muto', sn('muto', O.muto));
     h += '<h3>visuale</h3>';
     h += r('sens', touch ? 'sensibilità del dito' : 'sensibilità del mouse', sl('sens', 0.3, 2.5, 0.05, O.sens, v => (+v).toFixed(2)));
@@ -283,7 +284,7 @@ export function creaMenu(ctx, D) {
     $p.querySelectorAll('input[type=range]').forEach(i => {
       const out = i.nextElementSibling, k = i.dataset.o;
       const pinta = () => i.style.setProperty('--k', ((i.value - i.min) / (i.max - i.min) * 100) + '%'); pinta();
-      i.addEventListener('input', () => { O[k] = +i.value; out.textContent = k === 'volume' ? i.value + '%' : k === 'tasti' ? Math.round(i.value * 100) + '%' : k === 'fov' ? i.value + '°' : (+i.value).toFixed(2); pinta(); if (k === 'volume') volume(); else applica(); salva(); });
+      i.addEventListener('input', () => { O[k] = +i.value; out.textContent = k === 'volume' || k === 'passi' ? i.value + '%' : k === 'tasti' ? Math.round(i.value * 100) + '%' : k === 'fov' ? i.value + '°' : (+i.value).toFixed(2); pinta(); if (k === 'volume') volume(); else if (k !== 'passi') applica(); salva(); });
       i.addEventListener('change', () => { if (k === 'volume') volume(); });
     });
     $p.querySelectorAll('.mk-sino').forEach(b => b.addEventListener('click', () => { const k = b.dataset.o; O[k] = !O[k]; b.classList.toggle('si', O[k]); b.setAttribute('aria-checked', O[k]); applica(); salva(); }));

@@ -19,6 +19,7 @@ import { createViaggio } from './viaggio.js?v=5';
 import { creaComandi } from './comandi.js?v=7';
 import { createSentinella } from './sentinella.js';
 import { creaSuoni } from './suoni.js?v=6';
+import { creaPassi } from './passi.js?v=1';
 import { creaMix } from './mix.js';
 import { creaMenu } from './menu.js?v=18';
 import { creaCorpo } from './corpo.js?v=6';
@@ -115,7 +116,8 @@ async function build() {
     luci.slice(max).forEach(l => { l.visible = false; l.castShadow = false; });
   }
   ctx.limitaLuci = limitaLuci;
-  const suoni = creaSuoni(listener); ctx.suoni = suoni;   // il sound design: ambienti, passi, porte
+  ctx.passi = creaPassi(listener, () => ((ctx.opz && ctx.opz.passi) ?? 100) / 100);   // i passi, uno solo per tutti i giochi (passi.js)
+  const suoni = creaSuoni(listener, ctx.passi); ctx.suoni = suoni;   // il sound design: ambienti, passi, porte
   const davantiPorta = { pos: [4.5, 1.6, -0.95], look: [6, 1.35, -0.95] };
   // Il gruppo della radio nasce soltanto al primo ingresso. Non cambia la nebbia della stanza attiva.
   function preparaRadio() {

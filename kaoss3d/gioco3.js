@@ -170,7 +170,7 @@ let scI = 0;
   nuova();
 
   const stanza = {
-    Y, group: g, interact, nodes: [], colliders: [], ambiente: 'gioco3', benvenuto: 'Punkman 3D. mangia tutti i denti, e non farti guardare',
+    Y, group: g, interact, nodes: [], colliders: [], ambiente: 'gioco3', get suono() { return { pavimento: { scacchi: 'piastrelle', grata: 'metallo', asfalto: 'asfalto', denti: 'denti' }[A && A.terra] || 'piastrelle' }; }, benvenuto: 'Punkman 3D. mangia tutti i denti, e non farti guardare',
     get entry() { return { pos: [V.x, Y + OCCHIO, V.z], look: [V.x + V.dx, Y + OCCHIO, V.z + V.dz] }; },
     bounds: { x0: -90, x1: 90, z0: -90, z1: 90 }, libero: (x, z) => sta(x, z),
     /* per le prove (tools/) */

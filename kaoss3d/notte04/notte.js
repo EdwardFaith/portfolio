@@ -18,6 +18,7 @@ import { CONFINI } from './citta.js?v=11';
 import { creaNemici } from './nemici.js?v=5';
 import { creaPartita, TRE } from './partita.js?v=15';
 import { creaSuono } from './musica.js?v=3';
+import { falcata } from '../passi.js?v=1';
 import { creaFesta } from './festa.js?v=11';
 import { creaRovina } from './rovina.js?v=8';
 import { creaIstanze, creaAntenne } from './antenna.js?v=1';
@@ -127,7 +128,7 @@ export async function buildFuori(scene, ctx) {
       rend = renderer; U.uT.value += dt; const T0 = U.uT.value; P.occhio.set(P.x, P.y + P.OCCHI, P.z); U.uCam.value.set(camera.position.x, camera.position.y - Y, camera.position.z);
       C.chi = P; C.guarda(P.x, P.y, P.z); if (vers !== C.versione) { vers = C.versione; for (; nCasse < C.casse.length; nCasse++) { const q = C.casse[nCasse]; casse.setMatrixAt(nCasse, new T.Matrix4().makeTranslation(q.x, q.y, q.z)); } casse.instanceMatrix.needsUpdate = true; G.ridisegna(); }
       P.cerca(dt); N.update(dt); Z.update(dt); G.update(T0, dt); V.update(dt, G.rovina(), P.z); fabbrica(dt); if (P.z < -119 && P.z > -164) U.uPioggia.value = 0; /* sotto il tetto non piove */ E.update(dt); A.update(t, dt); guardaSchermo(dt); video.aggiorna(camera, renderer, dt); musica.tace(Z.canzone.va); musica.update(dt, G.pericolo(), N.boss.vivo ? 1 : 0, P.y);
-      if (P.aTerra && P.vel > .6) { strada += P.vel * dt; if (strada > (P.corre ? 2.15 : 1.5)) { strada = 0; suono(P.y < .1 ? 'pozza' : 'passo', P.corre ? 1 : .75); } }
+      if (P.aTerra && P.vel > .6) { strada += P.vel * dt; if (strada > falcata(P.vel)) { strada = 0; ctx.passi.batti(P.y < .1 ? (Math.random() < .10 ? 'acqua' : 'bagnato') : 'pietra', { corre: P.corre }); } }
       const f = A.fov0; if (f != null) { const base = Math.max(fov0, ctx.touch ? 78 : 80), v2 = base + (P.scattoT > 0 ? 9 : P.gancio ? 12 : P.corre ? 5 : 0); A.fov0 = f + (v2 - f) * Math.min(1, dt * 8); }
       C.luceA(P.x, P.z, cN); const m = Math.max(cN.r, cN.g, cN.b, .02); cM.lerp(cN, Math.min(1, dt * 5)); const gN = (cM.r + cM.g + cM.b) / 3; neon.color.setRGB(gN * .6 + cM.r * .4, gN * .6 + cM.g * .4, gN * .6 + cM.b * .4).multiplyScalar(1 / Math.max(.05, Math.max(cM.r, cM.g, cM.b))); neon.intensity = 4 + 9 * m; const y = ctx.viaggio.st.yaw; neon.position.set(P.x - Math.cos(y) * .9 - Math.sin(y) * .2, P.y + 2.3, P.z + Math.sin(y) * .9 - Math.cos(y) * .2); emi.intensity = 1.7 + U.uLampo.value * 3 + (1 - U.uNotte.value) * 2.4; emi.color.setHex(0x94a0b4).lerp(cG, 1 - U.uNotte.value);
       C.casse.forEach((q, i) => { if (G.D.casse.includes(q.id) && !q.via) { q.via = 1; casse.setMatrixAt(i, new T.Matrix4().makeScale(0, 0, 0)); casse.instanceMatrix.needsUpdate = true; } });

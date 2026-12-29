@@ -18,9 +18,10 @@
    · le PORTE quando entri in una stanza, il campanello dell'ascensore
    ========================================================= */
 
-const PAVIMENTO = { sala: 'legno', live: 'legno', corridoio: 'terra', cucina: 'piastrelle', cinema: 'moquette', cameretta: 'legno', ascensore: 'metallo', stanza: 'legno', casa: 'legno', gioco2: 'piastrelle', gioco3: 'metallo', metro: 'piastrelle', cartone: 'muto' };
+/* su cosa si cammina, stanza per stanza (i pavimenti sono in passi.js). muto: la stanza i passi se li fa da sola */
+const PAVIMENTO = { sala: 'legno', live: 'legno', corridoio: 'bagnato', cucina: 'piastrelle', cinema: 'moquette', cameretta: 'legno', ascensore: 'metallo', hotel: 'marmo', mostra: 'marmo', stanza: 'legno', casa: 'legno', gioco2: 'muto', gioco3: 'piastrelle', metro: 'piastrelle', cartone: 'muto' };
 
-export function creaSuoni(listener) {
+export function creaSuoni(listener, passi) {
   const AC = listener.context, OUT = listener.getInput();
   const vivo = () => AC.state === 'running';
   // il rumore bianco, uno solo per tutti
@@ -164,20 +165,8 @@ export function creaSuoni(listener) {
     live() { const out = guad(0), n = noise(), lp = filtro('lowpass', 160), g = guad(0.02); n.connect(lp); lp.connect(g); g.connect(out); n.start(); return { out, nodi: [n], tick() { } }; }
   };
   const attivi = {};   // nome → { out, nodi, tick, vol }
-  let corrente = null, ultimoPos = null, strada = 0, ultimaZona = null;
+  let corrente = null, ultimoPos = null, strada = 0, ultimaZona = null, andatura = 0;
 
-  function passo(tipo) {
-    if (tipo === 'muto') return;   // la stanza fa i passi da sola (notte04)
-    const v = 0.7 + Math.random() * 0.3;
-    if (tipo === 'legno') { colpo({ tipo: 'lowpass', f: 900, dur: 0.09, vol: 0.16 * v }); tono({ f0: 110 + Math.random() * 20, f1: 70, dur: 0.1, vol: 0.07 * v }); if (Math.random() < 0.15) tono({ tipo: 'sawtooth', f0: 300, f1: 180, dur: 0.25, vol: 0.006, att: 0.05 }); }
-    else if (tipo === 'piastrelle') { colpo({ tipo: 'highpass', f: 2500, dur: 0.04, vol: 0.12 * v }); colpo({ tipo: 'lowpass', f: 500, dur: 0.07, vol: 0.1 * v }); }
-    else if (tipo === 'metallo') { colpo({ tipo: 'lowpass', f: 700, dur: 0.08, vol: 0.12 * v }); [1800, 2730].forEach(f => colpo({ f, q: 25, dur: 0.35, vol: 0.06 * v })); }
-    else if (tipo === 'asfalto') { colpo({ tipo: 'lowpass', f: 650, dur: 0.07, vol: 0.13 * v }); colpo({ tipo: 'bandpass', f: 2200 + Math.random() * 800, q: 1.2, dur: 0.025, vol: 0.035 * v, quando: 0.012 }); }   // la suola sull'asfalto, un po' di ghiaia
-    else if (tipo === 'pietra') { colpo({ tipo: 'bandpass', f: 1400, q: 1.6, dur: 0.06, vol: 0.12 * v }); colpo({ tipo: 'lowpass', f: 420, dur: 0.06, vol: 0.08 * v }); }   // i sampietrini, la navata
-    else if (tipo === 'acqua') { colpo({ tipo: 'highpass', f: 1600, dur: 0.16, vol: 0.09 * v }); colpo({ tipo: 'lowpass', f: 500, dur: 0.08, vol: 0.07 * v }); }   // una pozza
-    else if (tipo === 'terra') { for (let i = 0; i < 4; i++) colpo({ tipo: 'bandpass', f: 1200 + Math.random() * 1500, q: 1.5, dur: 0.03, vol: 0.05 * v, quando: i * 0.018 + Math.random() * 0.01 }); colpo({ tipo: 'lowpass', f: 300, dur: 0.08, vol: 0.08 * v }); }
-    else colpo({ tipo: 'lowpass', f: 380, dur: 0.1, vol: 0.12 * v });   // moquette
-  }
   const EVENTI = {
     porta() { tono({ tipo: 'sawtooth', f0: 260, f1: 140, dur: 0.9, vol: 0.02, att: 0.2 }); colpo({ tipo: 'lowpass', f: 220, dur: 0.3, vol: 0.2, quando: 0.7 }); },
     ding() { [880, 1108.7].forEach((f, i) => { tono({ f0: f, dur: 1.6, vol: 0.06, quando: i * 0.38 }); tono({ f0: f * 2.76, dur: 0.6, vol: 0.01, quando: i * 0.38 }); }); },
@@ -201,12 +190,12 @@ export function creaSuoni(listener) {
         if (meta) a.tick(dt, st || {});
         else if (a.vol < 0.003) { a.nodi.forEach(n => { try { n.stop(); } catch (e) { } }); a.out.disconnect(); delete attivi[k]; }
       }
-      // i passi: ogni 0,7 m di strada fatta camminando
+      // i passi (passi.js): la falcata si allunga con la velocita'
       const p = cam.position;
       if (ultimoPos && !fermo) {
         const d = Math.hypot(p.x - ultimoPos.x, p.z - ultimoPos.z), v = d / Math.max(dt, 1e-3);
-        if (Math.abs(p.y - ultimoPos.y) < 0.5 && v > 0.3 && v < 7) { strada += d; if (strada > 0.7) { strada = 0; passo((st && st.pavimento) || PAVIMENTO[amb] || 'legno'); } }   // una stanza puo' dire su cosa cammini (fuori: asfalto, pietra, ferro, pozze)
-        else if (v <= 0.3) strada = 0.45;   // il primo passo arriva subito
+        if (Math.abs(p.y - ultimoPos.y) < 0.5 && v > 0.3 && v < 9) { andatura += (v - andatura) * Math.min(1, dt * 8); strada += d; if (strada > passi.falcata(andatura)) { strada = 0; passi.batti((st && st.pavimento) || PAVIMENTO[amb] || 'legno', { corre: andatura > 3 }); } }   // una stanza puo' dire su cosa cammini (fuori: asfalto, pietra, ferro, pozze)
+        else if (v <= 0.3) { strada = 0.5; andatura = 0; }   // il primo passo arriva subito
       }
       ultimoPos = { x: p.x, y: p.y, z: p.z };
     }

@@ -12,8 +12,6 @@ export function creaSuono(ctx) {
     salto: (t, v) => soffio(t, 'bandpass', 700, 300, 1, .12, .07 * v), salto2: (t, v) => { soffio(t, 'highpass', 900, 3800, 1, .2, .1 * v); tono(t, 'triangle', 260, 620, .16, .05 * v); },
     atterra: (t, v) => { soffio(t, 'lowpass', 420, 90, 1, .2, .34 * v); tono(t, 'sine', 90, 42, .18, .28 * v); }, presa: (t, v) => soffio(t, 'bandpass', 1500, 500, 2, .1, .1 * v),
     gancio: (t, v) => { tono(t, 'square', 900, 180, .09, .06 * v); soffio(t, 'bandpass', 2600, 6000, 4, .5, .1 * v); tono(t + .03, 'sawtooth', 120, 420, .42, .03 * v); },
-    passo: (t, v) => { soffio(t, 'lowpass', 520 + Math.random() * 200, 160, 1, .07, .13 * v); soffio(t + .012, 'bandpass', 2400 + Math.random() * 900, 1500, 1.2, .05, .035 * v); },
-    pozza: (t, v) => { soffio(t, 'bandpass', 1500 + Math.random() * 800, 700, .9, .16, .10 * v); soffio(t, 'lowpass', 480, 140, 1, .08, .1 * v); },
     laser: (t, v) => { tono(t, 'sawtooth', 1400, 220, .16, .06 * v); tono(t, 'square', 700, 90, .1, .03 * v); }, torretta: (t, v) => tono(t, 'square', 620, 160, .07, .035 * v),
     urlo: (t, v) => { tono(t, 'sawtooth', 190 + Math.random() * 90, 480, .16, .035 * v, fx, .03, 1600); tono(t + .14, 'sawtooth', 480, 130, .4, .04 * v, fx, .02, 1500); },
     graffio: (t, v) => soffio(t, 'bandpass', 3200, 800, 1.6, .13, .16 * v), carica: (t, v) => { tono(t, 'sawtooth', 60, 140, .7, .14 * v, fx, .1, 500); },

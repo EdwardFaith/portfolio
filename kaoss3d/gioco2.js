@@ -44,6 +44,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
 import { armeria, effetti, COLORI } from './guerra.js';
 import { nastri, partitura } from './segnale.js?v=2';
+import { falcata } from './passi.js?v=1';
 import { creaGiocatore } from './notte04/giocatore.js?v=5';   // si corre, si salta e si scatta come nel mondo fuori: lo stesso motore
 import { riflessiArma } from './notte04/riflessi.js?v=2';
 import { curva as difficolta, ORDINI, ordini, studia, carezza, GRADI } from './lucidus-ondate.js?v=1';   // quanto diventa difficile
@@ -336,6 +337,8 @@ export async function buildGioco2(scene, ctx) {
   const KL = (s, i, j) => KC(i, j) * 2 + s;   // s: 0 = il muro a est della stanza, 1 = quello a sud
   // la corruzione: 0 vicino al supermercato, 1 dalla sedicesima stanza in la'
   const corruzione = (i, j) => Math.max(0, Math.min(1, (Math.abs(i) + Math.abs(j) - 4) / 12));
+  /* su cosa si cammina, reparto per reparto (passi.js) */
+  const SUOLO = { studio: 'moquette', uffici: 'moquette', magazzino: 'pietra', carne: 'carne', crollo: 'terra' }, suoloDi = (x, z) => SUOLO[temaDi(Math.round(x / C), Math.round(z / C))] || 'piastrelle';
   const temaDi = (i, j) => {
     if (!i && !j) return 'atrio';
     if ((i === 0 || i === 1) && (j === 0 || j === -1)) return 'mercato';   // il resto del supermercato
@@ -644,7 +647,6 @@ export async function buildGioco2(scene, ctx) {
         for(const d of [0,.34]){tono(t0+d,125,.53,.21*v,'sine',39);tono(t0+d,294,.6,.057*v,'sine',285);}
       }
       else if(tipo==='fine'){for(const [d,f] of [[0,196],[.24,147],[.72,98]])tono(t0+d,f,1.3,.105*v,'sine');}
-      else if (tipo === 'passo') { rumore(t0, 0.07, 'lowpass', 500 + Math.random() * 300, 1, 0.25 * v); }
       else if (tipo === 'salto') { rumore(t0, 0.14, 'lowpass', 700, 1, 0.3 * v, 260); }
       else if (tipo === 'salto2') { rumore(t0, 0.2, 'bandpass', 700, 1.2, 0.3 * v, 1900); }
       else if (tipo === 'scatto') { rumore(t0, 0.24, 'bandpass', 500, 1.2, 0.45 * v, 3200); tono(t0, 210, 0.2, 0.1 * v, 'sine', 70); }
@@ -3526,7 +3528,7 @@ export async function buildGioco2(scene, ctx) {
         if (cand) { spintaT += dt; if (spintaT > 0.3) { spintaT = 0; P.salta(); } } else spintaT = 0;
       }
       // i passi, e l'obiettivo che si apre con la corsa e lo scatto (come fuori)
-      if (P.aTerra && P.vel > 0.6) { strada += P.vel * dt; if (strada > (P.corre ? 2.1 : 1.5)) { strada = 0; suono('passo', P.corre ? 0.9 : 0.55); } }
+      if (P.aTerra && P.vel > 0.6) { strada += P.vel * dt; if (strada > falcata(P.vel)) { strada = 0; ctx.passi.batti(suoloDi(P.x, P.z), { corre: P.corre }); } }
       if (A.fov0 != null) A.fov0 += (FOV + (P.scattoT > 0 ? 9 : P.corre ? 5 : 0) - A.fov0) * Math.min(1, dt * 8);
 
       if (caricaSerie>0) {
@@ -3692,7 +3694,7 @@ export async function buildGioco2(scene, ctx) {
           const fatto = Math.hypot(p.x - ox, p.z - oz);
           if (st === 'caccia' && fatto < v * dt * 0.25) { n.bloccoT += dt; const dif = difesaVicina(p.x, p.z, 1.1); if (dif && dif.tipo === 'sacchi' && dif.livelli < 3 && n.tipo !== 'bruto' && !(n.scavalca > 0)) { n.scavDur = n.scavalca = 1.2 * dif.livelli; n.altScav = 0.95 * dif.livelli; if (r() < 0.5) suono('urlo', 0.4); } if (n.bloccoT > 1.2) { n.bloccoT = 0; const ost = ostacoloIn(p.x + mx * 0.5, p.z + mz * 0.5, 0.2) || (dP > 0.1 ? ostacoloIn(p.x + dx / dP * 0.5, p.z + dz / dP * 0.5, 0.2) : null); if (ost) { n.stato = 'rompe'; n.ost = ost; n.strappoT = 0; n.rompeT = 0; } else { const mdv = muroDavanti(p.x, p.z, mx, mz) || (dP > 0.1 ? muroDavanti(p.x, p.z, dx / dP, dz / dP) : null); if (mdv) { n.stato = 'sfonda'; n.muro = mdv; n.strappoT = 0; } } } } else n.bloccoT = Math.max(0, n.bloccoT - dt);
           n.ph += dt * (n.quattro ? 9 : n.tipo === 'corridore' ? 11 : n.tipo === 'bruto' ? 4.5 : 6.5) * mov;
-          n.passoT -= dt; if (n.passoT <= 0) { n.passoT = n.tipo === 'bruto' ? 0.7 : 0.45; if (dP < 9) suono(n.tipo === 'bruto' ? 'tonfo' : 'passo', (n.tipo === 'bruto' ? 0.8 : 0.5) * (1 - dP / 9)); }
+          n.passoT -= dt; if (n.passoT <= 0) { n.passoT = n.tipo === 'bruto' ? 0.7 : 0.45; if (dP < 9) { if (n.tipo === 'bruto') suono('tonfo', 0.8 * (1 - dP / 9)); else ctx.passi.batti(suoloDi(n.x, n.z), { altri: true, vol: 0.6 * (1 - dP / 9), peso: 1.12, corre: true }); } }
         }
         // l'altezza: sopra i sacchi mentre li scavalca; il rampicante sul soffitto, a testa in giu', finche' non ti e' vicino
         if (n.scavalca > 0) { n.scavalca -= dt; n.g.position.y = n.scavalca > 0 ? Math.sin((1 - n.scavalca / n.scavDur) * Math.PI) * n.altScav : 0; }

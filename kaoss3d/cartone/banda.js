@@ -2,7 +2,7 @@
    LA BANDA — quattro musicisti in uno sgabuzzino: contrabbasso pizzicato,
    vibrafono, spazzole, una tromba con la sordina. Tutto sintetizzato.
    La musica guarda quello che succede, come nei cartoni:
-     · a ogni tuo passo il contrabbasso fa una nota (se corri, corre)
+     · a ogni tuo passo il contrabbasso fa una nota, piano (se corri, corre)
      · quando lui conta si ferma tutto: solo il legnetto
      · quando ti vede parte la caccia
    Suona nel canale del sito (ctx.listener): volume e muto sono quelli.
@@ -24,7 +24,7 @@ export function creaBanda(ctx) {
   const spazzola = (v = .05, t = 0) => soffio('highpass', 3800, 6200, .16, v, { t, a: .05 }), legno = (f = 900, v = .12, t = 0) => voce('sine', f, f * .92, .05, v, { t }), charl = (v = .03, t = 0) => soffio('highpass', 8200, 8200, .035, v, { t });
 
   const SUONI = {
-    passo() { basso(PASSI[passo++ % PASSI.length], .20); }, corri() { basso(CACCIA[passo++ % CACCIA.length], .24); spazzola(.03); },
+    passo() { basso(PASSI[passo++ % PASSI.length], .075); ctx.passi && ctx.passi.batti('scalzo', { vol: .8 }); }, corri() { basso(CACCIA[passo++ % CACCIA.length], .10); ctx.passi && ctx.passi.batti('scalzo', { vol: .9, corre: true }); },
     salto() { voce('triangle', 170, 520, .20, .16); }, atterra() { voce('sine', 130, 60, .16, .30); soffio('lowpass', 500, 160, .10, .20); }, boing() { voce('triangle', 130, 420, .5, .22, { vib: 19 }); },
     zac() { soffio('bandpass', 1800, 5200, .12, .30); }, colpito() { voce('square', 700, 110, .22, .11, { lp: 2400 }); soffio('bandpass', 2600, 700, .08, .40); vibra(84, .06, .06); vibra(91, .05, .14); vibra(88, .05, .22); }, piatto() { voce('sawtooth', 420, 60, .45, .10, { lp: 1200, q: 6 }); soffio('lowpass', 900, 200, .20, .45); },
     lancia() { voce('triangle', 300, 1400, .20, .10); soffio('bandpass', 900, 3200, .22, .16); }, aggancia() { legno(1700, .22); legno(2300, .14, .05); }, manca() { legno(300, .16); legno(240, .16, .09); }, vola() { voce('sine', 320, 1100, .42, .12, { vib: 9 }); },
