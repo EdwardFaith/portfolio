@@ -10,7 +10,9 @@
    all'inizio di ogni visita, perche' le stanze vivono finche' la pagina e' aperta; chi
    ha fretta preme «salta» e le porte caricano come una volta. Finito, torna al suo
    posto accanto al manifesto: toccandolo si cambia idea.
-   Chi dice di no trova il sito di prima, e in Lucidus i modelli base.
+   Chi dice di no trova il sito di prima, e in Lucidus i modelli base. Pero' davanti alle
+   cose pesanti (il mondo fuori, e appena entra in ascensore) il fattorino si fa vivo
+   dal citofono e consiglia di scaricare: si fa tutto da li' (consiglia).
    Le frasi sono in DICE: si riscrivono senza toccare altro.
    ========================================================= */
 import * as T from 'three';
@@ -23,12 +25,12 @@ const DICE = {
   ciao: m => `Benvenuto. Sono L-63, il fattorino. Vuoi che ti scarichi tutto adesso? Stanze, immagini, animazioni, musica: ${m} mega. Faccio tutto io, qui, una volta sola: poi le porte si aprono e basta, e Lucidus ha i robot, i nemici e le superfici nuove.`,
   grafica: 'Un’altra cosa. In valigia ho anche gli shader: nebbia per terra, lampade che accendono l’aria, pavimenti che riflettono, colori più forti. Guarda la riga che passa: di qua dopo, di là prima. Li vuoi?',
   parto: 'Allora comincio. Prima scarico, poi monto tutte le stanze: aspettami qui in piazza.', no: 'Come vuoi: il sito resta com’era prima. Se cambi idea sono qui, accanto al manifesto.', noSi: 'Va bene, solo gli shader. Ecco, guarda la riga che passa. Il resto del sito resta com’era.',
-  monto: 'Tutto scaricato. Adesso monto le stanze, una per una. Un momento solo.', rimonto: 'Bentornato. Ti monto le stanze, così le porte si aprono e basta.', fatto: 'Ecco fatto. Ogni stanza è pronta: le porte si aprono e basta. Buon viaggio.', fattoPoco: 'Ecco fatto. È tutto qui dentro: le porte si aprono molto prima. Buon viaggio.', salto: 'Va bene, vai. Le stanze che mancano si caricano alla porta.', male: 'Si è interrotta la linea. Quello che è arrivato resta: riproviamo?', spazio: 'Non c’è più posto sul tuo dispositivo. Il sito va lo stesso, come prima.',
+  monto: 'Tutto scaricato. Adesso monto le stanze, una per una. Un momento solo.', rimonto: 'Bentornato. Ti monto le stanze, così le porte si aprono e basta.', fatto: 'Ecco fatto. Ogni stanza è pronta: le porte si aprono e basta. Buon viaggio.', fattoPoco: 'Ecco fatto. È tutto qui dentro: le porte si aprono molto prima. Buon viaggio.', conviene: (dove, n) => (dove === 'fuori' ? 'Aspetta. Il mondo fuori è grande, e senza i pacchetti fatica.' : 'Qui L-63, dal citofono. I giochi qui sotto sono pesanti.') + ' È consigliabile scaricare i pacchetti per far girare bene il sito: ' + n + ' MB, una volta sola. Lo faccio adesso?', partoQui: 'Bene. Scarico e poi preparo le stanze: resta qui, ci penso io.', fattoQui: 'Ecco fatto. È tutto pronto: adesso gira come deve.', apro: 'Ecco fatto. È tutto pronto. Ti apro la porta.', salto: 'Va bene, vai. Le stanze che mancano si caricano alla porta.', male: 'Si è interrotta la linea. Quello che è arrivato resta: riproviamo?', spazio: 'Non c’è più posto sul tuo dispositivo. Il sito va lo stesso, come prima.',
   dopo: (g, p) => (p ? 'Il sito è già tutto qui.' : 'Il sito non è ancora in valigia.') + (g ? ' Gli shader sono accesi.' : ' Gli shader sono spenti.') + ' Cosa faccio?', serve: 'Per i nemici e i robot nuovi di Lucidus basta entrarci da adesso in poi.'
 };
 const CASA = { x: 4.15, z: 11.7, g: -2.35 }, DA = { x: 6.2, z: 4.2 };
 
-export function creaFattorino(ctx, { piazza, interact, mix, telefono, alto, inPiazza, coperto, moduli }) {
+export function creaFattorino(ctx, { piazza, interact, mix, telefono, alto, inPiazza, zonaQui = () => null, coperto, moduli }) {
   const viaggio = ctx.viaggio, Y = piazza.Y, au = creaAutoma('fattorino'), g = new T.Group(), va = creaValigia(); piazza.group.add(g); g.add(au.g); const st = { x: CASA.x, z: CASA.z, g: CASA.g, v: 0, fa: 'casa', meta: null, t: 0, parla: 0, umore: 0, saluta: 0, inchino: 0 };
   try { const env = riflessiArma(ctx.renderer, true); g.traverse(o => { if (o.isMesh && o.material.isMeshStandardMaterial) { o.material.envMap = env; o.material.envMapIntensity = 1.15; o.material.needsUpdate = true; } }); va.traverse(o => { if (o.isMesh && o.material.isMeshStandardMaterial && !o.material.envMap) o.material.envMap = env; }); } catch (e) { /* senza riflessi */ }
   /* l'ombra ai piedi, e la luce del suo schermo che cade sul petto e per terra */
@@ -56,6 +58,7 @@ export function creaFattorino(ctx, { piazza, interact, mix, telefono, alto, inPi
   #fatt.su{opacity:1;pointer-events:auto;transform:none}
   #fatt::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#0003 2px 3px)}
   #fatt h3{margin:0 0 7px;font:700 11px/1 Inconsolata,Consolas,monospace;letter-spacing:.2em;color:#ff8a72;text-transform:uppercase}
+  #fatt.avviso{border-top-color:#ffb347;box-shadow:0 14px 50px #000c,0 0 34px #ffb34733,inset 0 0 40px #0d3a2944}#fatt.avviso h3{color:#ffc873}
   #fatt p{margin:0;min-height:2.84em;text-shadow:0 0 9px #3affa055}#fatt .due{display:flex;gap:9px;margin-top:13px;flex-wrap:wrap}
   #fatt button{flex:1 1 150px;min-height:46px;font:700 15px/1.15 Inconsolata,Consolas,monospace;color:#e6fff2;background:#113024;border:1px solid #4fae84;padding:9px 12px;cursor:pointer;touch-action:manipulation;text-align:left}
   #fatt button:hover,#fatt button:focus-visible{background:#1b4a37;outline:none;border-color:#b6ffd9}#fatt button kbd{display:inline-block;min-width:1.2em;margin-right:8px;padding:1px 4px;text-align:center;font:inherit;color:#07100d;background:#8affc0}#fatt button.poi{background:#0a1512;border-color:#2f5a49;color:#a9d6c0}
@@ -74,6 +77,7 @@ export function creaFattorino(ctx, { piazza, interact, mix, telefono, alto, inPi
   function parla(s, bot, poi) { el.classList.remove('lavora'); testo = s; scrive = 0; p.textContent = ''; scelte = null; due.innerHTML = ''; clearTimeout(chiudiT); (bot || []).forEach(([t, f, c], i) => { const b = document.createElement('button'); b.type = 'button'; if (c) b.className = c; b.innerHTML = telefono ? '' : `<kbd>${i + 1}</kbd>`; b.append(t); b.addEventListener('click', () => sceglie(i)); due.appendChild(b); }); if (bot) scelte = bot; due.style.display = bot ? '' : 'none'; alza(); el.classList.add('su'); st.parla = 1; if (!bot) chiudiT = setTimeout(() => { zitto(); poi && poi(); }, 1500 + s.length * 42); }
   /* se c'e' la striscia dei cookie (preferenze.js) sta sopra, non sotto */
   function alza() { const b = document.getElementById('eb-consenso')?.shadowRoot?.querySelector('.s0'), r = b && !b.hidden && b.getBoundingClientRect(); el.style.setProperty('--alza', r && r.height ? Math.max(0, innerHeight - r.top) + 'px' : '0px'); }
+  const titolo = s => { el.querySelector('h3').textContent = s || 'L-63 · il fattorino'; el.classList.toggle('avviso', !!s); };
   function zitto() { el.classList.remove('su'); scelte = null; testo = ''; st.parla = 0; }
   function sceglie(i) { if (!scelte || !scelte[i]) return; const f = scelte[i][1]; scelte = null; bip(880, .07, .05); zitto(); f(); }
   addEventListener('keydown', e => { if (!scelte || e.repeat || !el.classList.contains('su') || ctx.pausa) return; const i = { Digit1: 0, Numpad1: 0, Digit2: 1, Numpad2: 1, Digit3: 2, Numpad3: 2, Digit4: 3, Numpad4: 3 }[e.code]; if (i != null && scelte[i]) { e.preventDefault(); e.stopPropagation(); sceglie(i); } }, true);
@@ -89,8 +93,8 @@ export function creaFattorino(ctx, { piazza, interact, mix, telefono, alto, inPi
   function barra() { if (!carico) return; pill.querySelector('span').textContent = `scarico il sito 3D  ${Math.floor(carico.q * 100)}%  ·  ${mb(carico.b)} / ${mb(carico.t)} MB`; pill.querySelector('b').style.transform = `scaleX(${carico.q})`; }
   function fine(r) {
     carico = null; carte.visible = false; pill.classList.remove('su'); if (st.fa === 'carica') st.fa = 'fermo';
-    if (r.bene) { finito = true; st.umore = 2; bip(660, .09, .05); setTimeout(() => bip(990, .14, .05), 110); daMontare = true; nM = .5; if (inPiazza()) st.fa = 'fermo'; else { pill.querySelector('span').textContent = 'scaricato. In piazza il fattorino monta le stanze'; pill.querySelector('b').style.transform = 'scaleX(1)'; pill.classList.add('su'); setTimeout(() => pill.classList.remove('su'), 4200); st.fa = 'casa'; Object.assign(st, CASA); } }
-    else { st.umore = 0; if (inPiazza() && !r.fermato) parla(r.spazio ? DICE.spazio : DICE.male, r.spazio ? null : [['Riprova', () => inizia()], ['Lascia stare', () => vaiA(CASA, 'casa'), 'poi']], () => vaiA(CASA, 'casa')); else vaiA(CASA, 'casa'); }
+    if (r.bene) { finito = true; st.umore = 2; bip(660, .09, .05); setTimeout(() => bip(990, .14, .05), 110); daMontare = true; nM = .5; if (inPiazza()) st.fa = 'fermo'; else if (citof && citof.va && ctx.montaQui && ctx.montaQui() && viaggio.st.enabled && !viaggio.st.trip) { st.fa = 'casa'; Object.assign(st, CASA); montale(); } else { citof = null; pill.querySelector('span').textContent = 'scaricato. In piazza il fattorino monta le stanze'; pill.querySelector('b').style.transform = 'scaleX(1)'; pill.classList.add('su'); setTimeout(() => pill.classList.remove('su'), 4200); st.fa = 'casa'; Object.assign(st, CASA); } }
+    else { st.umore = 0; if (citof && !inPiazza()) { const d = citof.dove; citof = null; st.fa = 'casa'; Object.assign(st, CASA); if (!r.fermato) { citof = { dove: d, zona: zonaQui() }; parla(r.spazio ? DICE.spazio : DICE.male, null, () => { citof = null; }); } } else if (inPiazza() && !r.fermato) parla(r.spazio ? DICE.spazio : DICE.male, r.spazio ? null : [['Riprova', () => inizia()], ['Lascia stare', () => vaiA(CASA, 'casa'), 'poi']], () => vaiA(CASA, 'casa')); else vaiA(CASA, 'casa'); }
   }
   pill.querySelector('button').addEventListener('click', () => { if (!carico) return; PA.ferma(); pill.classList.remove('su'); });
   /* ================= monta tutte le stanze =================
@@ -100,13 +104,22 @@ export function creaFattorino(ctx, { piazza, interact, mix, telefono, alto, inPi
   function davanti() { const yaw = viaggio.st.yaw, fx = -sin(yaw), fz = -cos(yaw), px = cam.position.x, pz = cam.position.z; for (const [d, l] of [[2.4, .55], [2.2, .3], [2.6, 0], [2.2, -.5], [1.9, 0], [3.2, .4]]) { const x = px + fx * d - fz * l, z = pz + fz * d + fx * l; if (piazza.libero(x, z)) { Object.assign(st, { x, z, g: atan2(px - x, pz - z), meta: null }); valT = 0; return; } } }
   async function montale() {
     if (monta || !ctx.montaTutto) return; const n0 = ctx.daMontare(); daMontare = false; if (!n0) { if (finito) { st.inchino = 1.6; parla(ctx.pocaMemoria ? DICE.fattoPoco : DICE.fatto, null, () => vaiA(CASA, 'casa')); } else prepara(); return; }
-    monta = { q: 0 }; salta = false; scende = null; viaggio.enable(false); if (st.fa !== 'fermo' || dist() > 4 || !visto()) davanti(); st.fa = 'fermo'; st.saluta = finito ? 0 : 1.2; st.umore = 0;
+    monta = { q: 0 }; salta = false; scende = null; viaggio.enable(false); const qui = inPiazza(), cit = citof; if (qui) { if (st.fa !== 'fermo' || dist() > 4 || !visto()) davanti(); st.fa = 'fermo'; } st.saluta = finito ? 0 : 1.2; st.umore = 0;
     parla(finito ? DICE.monto : DICE.rimonto, [['Salta: entro subito', () => { salta = true; }, 'poi']]); scrive = testo.length; p.textContent = testo; st.parla = 0; el.classList.add('lavora'); el.querySelector('.due').style.display = ''; nome.textContent = 'si comincia'; conto.textContent = ''; riga.style.transition = 'none'; riga.style.transform = 'scaleX(0)';
     await new Promise(k => setTimeout(k, 900)); let ultimo = performance.now(), medio = 900;
     let r = { bene: false, fatte: 0 }; try { r = await ctx.montaTutto((i, n, chi) => { const ora = performance.now(); if (i) medio = medio * .5 + (ora - ultimo) * .5; ultimo = ora; monta.q = i / n; nome.textContent = chi || 'tutto pronto'; conto.textContent = chi ? (i + 1) + ' di ' + n : ''; riga.style.transition = `transform ${Math.round(max(300, medio * 1.15))}ms cubic-bezier(.2,.6,.5,1)`; riga.style.transform = `scaleX(${min(1, (i + (chi ? .92 : 0)) / n)})`; bip(300 + i * 45, .05, .03); }, () => salta); } catch (e) { console.warn('le stanze', e); }
-    monta = null; viaggio.enable(true); st.umore = 2; const poi = () => vaiA(CASA, 'casa'); if (salta) { parla(DICE.salto, null, poi); prepara(); } else { st.inchino = 1.6; bip(660, .09, .05); setTimeout(() => bip(990, .14, .05), 110); parla(DICE.fatto, null, poi); }
+    monta = null; viaggio.enable(true); st.umore = 2; if (qui) citof = null; const poi = () => vaiA(CASA, 'casa'); if (!qui) { const va = cit && cit.dove === 'fuori'; citof = { dove: 'fatto', zona: zonaQui() }; parla(salta ? DICE.salto : va ? DICE.apro : DICE.fattoQui, null, () => { citof = null; titolo(); }); if (salta) prepara(); if (va) setTimeout(() => ctx.entra('fuori'), 1500); } else if (salta) { parla(DICE.salto, null, poi); prepara(); } else { st.inchino = 1.6; bip(660, .09, .05); setTimeout(() => bip(990, .14, .05), 110); parla(DICE.fatto, null, poi); }
   }
   const visto = () => { const a = atan2(st.x - cam.position.x, st.z - cam.position.z), b = viaggio.st.yaw + PI; return cos(a - b) > .82; };
+  /* ================= il consiglio =================
+     chi ha detto di no (o non ha mai risposto) e sta per fare una cosa pesante. Una volta per posto, a ogni visita. Torna true se si e'
+     messo in mezzo: allora la porta la apre lui, che si scarichi o no */
+  const detto = new Set(); let citof = null, nA = 0; const conviene = () => PA.scelta() !== 'si' && PA.possibile() && !carico && !monta && !scelte;
+  function consiglia(dove) {
+    if (detto.has(dove) || !conviene() || coperto()) return false; detto.add(dove); const vai = () => { if (dove === 'fuori') ctx.entra('fuori'); };
+    const mostra = () => { citof = { dove, zona: zonaQui() }; titolo('L-63 · ti conviene scaricare'); parla(DICE.conviene(dove, mb(peso.manca || peso.totale)), [['Scarica e prepara tutto', () => { citof = { dove, zona: zonaQui(), va: true }; titolo(); if (inPiazza()) st.meta = null; inizia(); parla(DICE.partoQui, null, () => { }); }], ['Continua così', () => { citof = null; titolo(); vai(); }, 'poi']]); };
+    if (peso) mostra(); else PA.info().then(i => { peso = i; mostra(); }).catch(() => vai()); return true;
+  }
   /* il codice delle stanze si legge adesso, una alla volta, quando il browser non ha da fare: la prima porta non aspetta */
   function prepara() { const L = moduli().slice(), idle = window.requestIdleCallback || (f => setTimeout(f, 400)); const uno = () => { if (!L.length) return; const f = L.shift(); import(new URL(f, import.meta.url).href).catch(() => { }).then(() => setTimeout(() => idle(uno, { timeout: 4000 }), 500)); }; idle(uno, { timeout: 4000 }); }
   function tocco() {
@@ -126,9 +139,15 @@ export function creaFattorino(ctx, { piazza, interact, mix, telefono, alto, inPi
   const giro = (a, b, k) => a + atan2(sin(b - a), cos(b - a)) * k;
   /* mentre monta lo guardi: la testa si gira verso di lui da sola */
   function guardami(dt) { const k = 1 - Math.exp(-min(dt, .05) * 6), dx = st.x - cam.position.x, dz = st.z - cam.position.z; viaggio.st.yaw = giro(viaggio.st.yaw, atan2(-dx, -dz) + (innerWidth > innerHeight ? .36 : 0), k); viaggio.st.pitch += (atan2(Y + 1.28 - cam.position.y, hypot(dx, dz)) - viaggio.st.pitch) * k; }
+  function detta(dt) { if (testo && scrive < testo.length) { const n = min(testo.length, scrive + dt * 58), a = scrive | 0, b = n | 0; if (b !== a) { p.textContent = testo.slice(0, b); if (b % 3 === 0 && /\w/.test(testo[b - 1])) bip(430 + (testo.charCodeAt(b - 1) * 37 % 9) * 42, .028, .022); } scrive = n; if (n >= testo.length) st.parla = 0; } }
   let nati = 0, valT = 0; const vp = new T.Vector3(CASA.x - .55, 0, CASA.z + .15); let inMano = false, scende = null, alzaT = 0;
   function update(t, dt) {
-    if (!inPiazza()) { if (carico) barra(); if (el.classList.contains('su') && !scelte) zitto(); else if (scelte) el.classList.remove('su'); return; } if (scelte && !el.classList.contains('su') && !coperto()) el.classList.add('su');
+    if (!inPiazza()) {
+      if (carico) barra(); const z = zonaQui(); if (z !== 'ascensore') nA = 0; else if (!detto.has('ascensore') && conviene() && !coperto() && viaggio.st.enabled && !viaggio.st.trip && (nA += dt) > 1) consiglia('ascensore');
+      if (citof && !monta && citof.zona !== z) { zitto(); titolo(); if (citof.va) citof.zona = z; else citof = null; }   // te ne sei andato: tace
+      if (!citof && !monta) { if (el.classList.contains('su') && !scelte) zitto(); else if (scelte) el.classList.remove('su'); } detta(dt); if (el.classList.contains('su') && (alzaT -= dt) < 0) { alzaT = .5; alza(); } return;
+    }
+    if (scelte && !el.classList.contains('su') && !coperto()) el.classList.add('su');
     st.t += dt; const px = cam.position.x, pz = cam.position.z, D = dist(); let v = 0;
     /* la prima volta: aspetta che non ci sia niente davanti (il caricamento, i cartelli, la scelta dei comandi), poi arriva */
     if (!incontro && !coperto() && viaggio.st.enabled) { if ((nati += dt) > 1.6) { incontro = true; const s = PA.scelta(); if ((s == null && PA.possibile()) || (!graficaRisposta() && s !== 'si')) arriva(); } } else if (!incontro) nati = 0;
@@ -141,12 +160,12 @@ export function creaFattorino(ctx, { piazza, interact, mix, telefono, alto, inPi
     if (el.classList.contains('su') && (alzaT -= dt) < 0) { alzaT = .5; alza(); }
     st.saluta = max(0, st.saluta - dt); st.inchino = max(0, st.inchino - dt);
     /* scrive e fa bip */
-    if (testo && scrive < testo.length) { const n = min(testo.length, scrive + dt * 58), a = scrive | 0, b = n | 0; if (b !== a) { p.textContent = testo.slice(0, b); if (b % 3 === 0 && /\w/.test(testo[b - 1])) bip(430 + (testo.charCodeAt(b - 1) * 37 % 9) * 42, .028, .022); } scrive = n; if (n >= testo.length) st.parla = 0; }
+    detta(dt);
     g.position.set(st.x, piazza.quota ? piazza.quota(st.x, st.z) : 0, st.z); g.rotation.y = st.g; const guarda = D < 9 ? cam.position : null; if (st.umore === 2 && !carico && st.t % 9 > 8.8) st.umore = 0;
     au.anima(t, dt, { v, guarda, saluta: st.saluta > 0, parla: !!st.parla, umore: carico || monta ? 0 : st.umore, inchino: st.inchino > 0 || (carico && st.fa === 'carica' && v === 0 && (st.t % 6) > 4.6), barra: carico ? carico.q : monta ? monta.q : -1 });
     /* la valigia: in mano mentre cammina, per terra quando si ferma, aperta mentre scarica */
     { const c = cos(st.g), s = sin(st.g), k = 1 - Math.exp(-dt * 12), mano = v > .15 && st.fa === 'cammina'; let tx, ty, tz, ry; if (mano) { const b = au.braccia[0].go; P.set(0, -.36, 0); b.localToWorld(P); piazza.group.worldToLocal(P); tx = P.x; ty = P.y - .42; tz = P.z; ry = st.g + PI / 2; } else { tx = st.x + c * -.52 + s * .22; tz = st.z + s * .52 + c * .22; ty = piazza.quota ? piazza.quota(tx, tz) : 0; ry = st.g + .25; } if (!inMano && !valT) { va.position.set(tx, ty, tz); valT = 1; } va.position.x += (tx - va.position.x) * (mano ? 1 : k); va.position.y += (ty - va.position.y) * (mano ? 1 : k); va.position.z += (tz - va.position.z) * (mano ? 1 : k); va.rotation.y = giro(va.rotation.y, ry, k); inMano = mano; omV.position.set(va.position.x, (piazza.quota ? piazza.quota(tx, tz) : 0) + .011, va.position.z); if (carico) va.scale.setScalar(1 + .035 * sin(t * 22) * (volo.some(q => q.t > .9 && q.t < 1) ? 1 : 0)); }
     if (carico) { barra(); nuova -= dt; if (nuova <= 0) { nuova = .16; const q = volo.find(q => q.t >= 1); if (q) { q.t = 0; q.a = Math.random() * 6.28; q.h = 2.2 + Math.random() * 2; q.d = 1.4 + Math.random() * 1.8; } } volo.forEach((q, i) => { q.t += dt * .85; const k = min(1, q.t), e = k * k * (3 - 2 * k), r = q.d * (1 - e); P.set(va.position.x + cos(q.a + k * 2.4) * r, va.position.y + .3 + q.h * (1 - e) + sin(k * PI) * .4, va.position.z + sin(q.a + k * 2.4) * r); Q.setFromEuler(E.set(k * 5 + q.a, k * 7, 0)); S.setScalar(q.t >= 1 ? 0 : min(1, k * 6) * (1 - .55 * e)); M.compose(P, Q, S); carte.setMatrixAt(i, M); }); carte.instanceMatrix.needsUpdate = true; }
   }
-  return { update, st, tocco, montale, get monta() { return monta; }, get carico() { return carico; }, chiedi, inizia, gruppo: g };
+  return { update, st, tocco, montale, get monta() { return monta; }, get carico() { return carico; }, chiedi, inizia, consiglia, gruppo: g };
 }

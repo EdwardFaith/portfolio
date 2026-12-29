@@ -6,7 +6,7 @@
    - fasci: il volume di luce sotto i neon piu' vicini. morbido(mat): i coni dei nemici senza bordi netti.
    Lo usa gioco2.js. Le misure (stanze da 8 m, soffitto a 3.2) sono le sue. */
 import * as THREE from 'three';
-import { GLSL as BUCHE } from './lucidus-suolo.js?v=1';   // il pavimento coi buchi
+import { GLSL as BUCHE } from './lucidus-suolo.js?v=2';   // il pavimento coi buchi
 
 export const REPARTI = {   // neon, zoccolo, riga
   atrio: [0xf2ffe6, 0x1f6a3a, 0xe8d9a0], mercato: [0xf2ffe6, 0x1f6a3a, 0xe8d9a0], studio: [0x93a8ff, 0x5a1a3a, 0xc8a0c0],
@@ -19,7 +19,7 @@ export function luceLucidus({ Y, hi, NL, soffitto }) {
   const U = {
     luY: { value: Y }, luHC: { value: soffitto - 0.04 },
     luN: { value: Array.from({ length: NL }, () => new THREE.Vector4()) }, luNc: { value: Array.from({ length: NL }, () => new THREE.Color(0)) },   // neon: x, z, girato, -
-    luP: { value: Array.from({ length: NP }, () => new THREE.Vector4()) }, luPc: { value: Array.from({ length: NP }, () => new THREE.Color(0)) }, luB: { value: Array.from({ length: NB }, () => new THREE.Vector4()) }    // punti accesi: x, y, z, raggio
+    luP: { value: Array.from({ length: NP }, () => new THREE.Vector4()) }, luPc: { value: Array.from({ length: NP }, () => new THREE.Color(0)) }, luB: { value: Array.from({ length: NB }, () => new THREE.Vector4()) }, luC: { value: Array.from({ length: NB }, () => new THREE.Vector2()) }    // punti accesi: x, y, z, raggio
   };
   const VERT = `
     { vec4 lq = vec4(transformed, 1.0);
@@ -139,7 +139,7 @@ export function luceLucidus({ Y, hi, NL, soffitto }) {
   return {
     bagna, vernicia, morbido, orlo, gruppo,
     /* le voragini piu' vicine a chi guarda: le altre sono lontane, nel buio */
-    buche(L, cam) { const v = U.luB.value, q = L.length > v.length ? L.slice().sort((a, b) => Math.hypot(a.x - cam.x, a.z - cam.z) - Math.hypot(b.x - cam.x, b.z - cam.z)) : L; v.forEach((u, i) => { const o = q[i]; o ? u.set(o.x, o.z, o.R, o.seme) : u.set(0, 0, 0, 0); }); },
+    buche(L, cam) { const v = U.luB.value, q = L.length > v.length ? L.slice().sort((a, b) => Math.hypot(a.x - cam.x, a.z - cam.z) - Math.hypot(b.x - cam.x, b.z - cam.z)) : L; v.forEach((u, i) => { const o = q[i]; o ? u.set(o.x, o.z, o.R, o.seme) : u.set(0, 0, 0, 0); U.luC.value[i].set(o ? o.R0 || o.R : 0, o ? o.oro || 0 : 0); }); },
     neon(i, n) {   // il neon i-esimo piu' vicino (o niente)
       const v = U.luN.value[i], c = U.luNc.value[i], f = fasci[i];
       if (!n) { c.setRGB(0, 0, 0); if (f) f.visible = false; return; }

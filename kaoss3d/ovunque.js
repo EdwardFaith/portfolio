@@ -13,13 +13,14 @@
    al fanciullo no: e' un bambino.
 
    I giochi (gioco2, fuori) hanno le loro regole: qui si esce,
-   e l'arsenale del museo resta com'era. Quali armi sono tue: arsenale.js.
+   e quello che prendi li' resta li'. Nel museo hai pistola, mitra e fucile, e l'occhio
+   se l'hai vinto: arsenale.js.
    Chi si puo' colpire: bestie.js, e la vita della piazza (piazza.js).
    ========================================================= */
 import * as T from 'three';
 import { armeria, effetti, COLORI } from './guerra.js';
 import { BESTIE } from './bestie.js?v=2';
-import { tua, SUBITO } from './arsenale.js?v=2';
+import { tua, SUBITO } from './arsenale.js?v=3';
 import { riflessiArma } from './notte04/riflessi.js?v=2';
 
 const GIOCHI = new Set(['gioco2', 'gioco3', 'fuori']), RITORNO = 26;
@@ -105,7 +106,7 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
     E.emetti(p, n, metallo ? 7 : 12, metallo ? 3 : 1.7, metallo ? COLORI.SCINTILLA : COLORI.POLVERE, 1); buchi.metti(p, n, (forza > 1.5 ? .17 : .085) + Math.random() * .05);
   }
   function ostacoli() {
-    if (tempo - listaT < 3) return lista; listaT = tempo; lista = []; if (st && st.muro) lista.push(st.muro); const r = gruppo(), mie = new Set(BESTIE.filter(b => b.qui).map(b => b.g));
+    if (tempo - listaT < 6) return lista; listaT = tempo; lista = []; if (st && st.muro) lista.push(st.muro); const r = gruppo(), mie = new Set(BESTIE.filter(b => b.qui).map(b => b.g));
     const giu = o => { if (!o.visible || o === G || o === camera || mie.has(o) || o.isLight || o.userData.intoccabile) return; if (o.isMesh && o.raycast.length && o.material) { const m = Array.isArray(o.material) ? o.material[0] : o.material; if (m && m.visible && (m.colorWrite || o.userData.schermo) && m.blending !== T.AdditiveBlending && !(m.transparent && m.opacity < .5) && !o.userData.persona) lista.push(o); } for (const c of o.children) giu(c); };
     giu(r); return lista;
   }
@@ -130,13 +131,23 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
   }
   function via() { if (inGioco()) { A.riponi(true); segna(); return; } chiedo++; fuoriArma = false; setTimeout(segna, 0); if (A) { A.mostra(false); A.suono('carrello', .5); } }
   /* l'arsenale del museo: quello che hai vinto, sempre carico. Quello dei giochi si mette da parte e torna uguale */
-  let mio = null; const mia = k => st && st.arsenale ? st.arsenale(k) : tua(k);   // nel fanciullo le armi si trovano partita per partita
+  let mio = null; const mia = k => st && st.arsenale ? st.arsenale(k) : tua(k, 'museo');   // nel fanciullo le armi si trovano partita per partita
   function monta() {
     prima = { armi: JSON.parse(JSON.stringify(A.armi)), arma: A.arma }; for (const k in A.armi) { const s = A.armi[k]; s.presa = mia(k); delete s.scorta; if (s.max) s.colpi = s.max; if (st && st.scorte) st.scorte(k, s, s.presa); } if (st && st.versa) setTimeout(() => A.stanza === scena && st.versa(), 0);
     A.arma = mio && A.armi[mio] && A.armi[mio].presa ? mio : null; A.stanza = scena; A.morto = 0; A.vita = 100; raduna(); listaT = -9;
   }
   function smonta() {
     if (!A || A.stanza !== scena) return; if (st && st.pelleArmi) st.pelleArmi(false, camera.getObjectByName('lente dell\'arma'), A); if (!(st && st.arsenale)) mio = A.arma; A.mostra(false); A.stanza = null; if (prima) { for (const k in prima.armi) A.armi[k] = prima.armi[k]; A.arma = null; if (prima.arma && A.armi[prima.arma].presa) A.impugna(prima.arma); prima = null; } buchi.pulisci(); crepe.pulisci(); G.visible = false;
+  }
+
+  /* la prova generale (main.js, riscalda): in questa stanza, tutto quello che si vede la prima volta che sfoderi e spari. Le armi coi
+     loro riflessi, il lampo, le schegge, i buchi, le crepe, la carne, il fuoco, il raggio. Torna la funzione per toglierle.
+     Senza, ogni arma tirata fuori fermava il gioco: 31 shader da preparare in piazza, 3 in ogni altra stanza */
+  function prova() {
+    if (!attivo || fuoriArma || st && st.arsenale) return null; prepara(); if (A.stanza && A.stanza !== scena) return null; raduna(); vesti();
+    const p = new T.Vector3(camera.position.x, 0, camera.position.z), su1 = new T.Vector3(0, 1, 0), cose = []; for (let i = 0; i < 26; i++) { const o = carne(.05, null); o.position.copy(p); G.add(o); cose.push(o); }
+    const b0 = buchi.m.count, c0 = crepe.m.count; buchi.metti(p, su1, .01); crepe.metti(p, su1, .01); E.emetti(p, su1, 4, .1, COLORI.POLVERE, .1); const fine = A.prova ? A.prova({ g: G }) : null;
+    return () => { fine && fine(); cose.forEach(o => G.remove(o)); buchi.m.count = b0; crepe.m.count = c0; if (st && st.pelleArmi) st.pelleArmi(false, camera.getObjectByName('lente dell\'arma'), A); G.visible = false; const l = camera.getObjectByName('lente dell\'arma'); if (l) (l.userData.fatto ??= new Set()).add(z); };
   }
 
   /* un cartello piccolo, la prima volta: come si prende l'arma */
@@ -156,7 +167,7 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
   addEventListener('wheel', () => { if (!fuoriArma && puo() && document.pointerLockElement) prendi(); }, { passive: true });
 
   return {
-    get attivo() { return attivo; }, get riposta() { return inGioco() ? !!A.riposta : attivo && !fuoriArma; }, get armato() { return fuoriArma; }, get vuoto() { return attivo && senzaNiente(); }, get scena() { return scena; }, get fantasmi() { return fantasmi; }, prendi, via,
+    get attivo() { return attivo; }, get riposta() { return inGioco() ? !!A.riposta : attivo && !fuoriArma; }, get armato() { return fuoriArma; }, get vuoto() { return attivo && senzaNiente(); }, get scena() { return scena; }, get fantasmi() { return fantasmi; }, prendi, via, prova,
     /* le armi che si possono usare sono cambiate (nel fanciullo se ne vincono): si rivede l'elenco, e se serve se ne prende una */
     rivedi(nome) { if (!attivo) return; if (A && A.stanza === scena) for (const k in A.armi) { const s = A.armi[k], c = mia(k); if (c && !s.presa && s.max) { s.colpi = s.max; if (st && st.scorte) delete s.scorta; } s.presa = c; if (st && st.scorte) st.scorte(k, s, c); } if (A && A.arma && !A.armi[A.arma].presa) A.arma = null; if (nome) prendi(nome); else if (fuoriArma && !A.arma) via(); },
     /* col mirino su una bestia, armati, il clic spara e basta */

@@ -36,8 +36,8 @@
    le cambia in armi, colpi, vita, la torcia grande e la mappa (che si
    disegna da sola dove sei passato). Più ne spegni, più roba si sblocca.
    ========================================================= */
-import { luceLucidus, REPARTI, frigoTela, insegnaTela } from './lucidus-luce.js?v=2';
-import { fossa, colma, fossaM, bordo, RMAX } from './lucidus-suolo.js?v=1';   // il pavimento si rompe: il buco vero
+import { luceLucidus, REPARTI, frigoTela, insegnaTela } from './lucidus-luce.js?v=3';
+import { fossa, colma, fossaM, bordo, RMAX, sarta } from './lucidus-suolo.js?v=2';   // il pavimento si rompe: il buco vero
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -650,6 +650,9 @@ export async function buildGioco2(scene, ctx) {
       else if (tipo === 'scatto') { rumore(t0, 0.24, 'bandpass', 500, 1.2, 0.45 * v, 3200); tono(t0, 210, 0.2, 0.1 * v, 'sine', 70); }
       else if (tipo === 'atterra') { rumore(t0, 0.18, 'lowpass', 420, 1, 0.6 * v, 90); }
       else if (tipo === 'presa') { rumore(t0, 0.12, 'bandpass', 600, 2, 0.35 * v); }
+      else if (tipo === 'ricuce') { rumore(t0, 2.6, 'bandpass', 180, 1.4, 0.34 * v, 1500); [196, 247, 294, 392, 494, 588].forEach((f, k) => { tono(t0 + 0.25 + k * 0.38, f, 1.5, 0.045 * v, 'sine', f * 1.004); tono(t0 + 0.25 + k * 0.38, f * 2.01, 0.8, 0.016 * v, 'triangle'); }); }
+      else if (tipo === 'posa') { rumore(t0, 0.05, 'bandpass', 1500 + Math.random() * 1700, 3, 0.26 * v); tono(t0, 620 + Math.random() * 380, 0.09, 0.03 * v, 'sine', 420); }
+      else if (tipo === 'richiusa') { rumore(t0, 0.22, 'lowpass', 420, 1, 0.55 * v, 90); tono(t0, 88, 0.3, 0.26 * v, 'sine', 48); for (const [d, f] of [[0.02, 784], [0.10, 988], [0.20, 1176]]) tono(t0 + d, f, 1.1, 0.04 * v, 'sine'); }
       else if (tipo === 'tonfo') { rumore(t0, 0.3, 'lowpass', 300, 1, 0.7 * v, 80); tono(t0, 70, 0.25, 0.3 * v, 'sine', 35); }
       else if (tipo === 'tink') { const f = 1800 + Math.random() * 600; tono(t0, f, 0.25, 0.09 * v, 'sine'); tono(t0 + 0.05, f * 1.5, 0.3, 0.06 * v, 'sine'); }
       else if (tipo === 'cassa') { tono(t0, 1568, 0.5, 0.12 * v, 'triangle'); tono(t0 + 0.09, 2093, 0.7, 0.1 * v, 'triangle'); rumore(t0, 0.12, 'bandpass', 3000, 2, 0.2 * v); }
@@ -2838,6 +2841,7 @@ export async function buildGioco2(scene, ctx) {
     const vic = buchePav().find(o => inBuca(o, p.x, p.z, 0.45));
     if (vic) {   // sul bordo: si allarga
       if (inBuca(vic, p.x, p.z, -0.05) && vic.usi < vic.posti) return true;   // e' finito dentro
+      if (SA.chiudendo(vic)) { E.emetti(V3(p.x, 0.04, p.z), V3(0, 1, 0), 6, 1.4, COLORI.SCINTILLA, 1); return true; }   // si sta richiudendo: non la fermi piu'
       vic.crepa = (vic.crepa || 0) + forza; E.emetti(V3(p.x, 0.04, p.z), V3(0, 1, 0), 8, 1.6, COLORI.POLVERE, 1.2);
       if (vic.crepa >= 5 && vic.R < RMAX) { vic.crepa = 0; scava(vic, Math.min(RMAX, vic.R + 0.22)); crollo(vic, 0.6); }
       return true;
@@ -2845,7 +2849,7 @@ export async function buildGioco2(scene, ctx) {
     const k = Math.round(p.x / 0.9) + ',' + Math.round(p.z / 0.9);
     let c = crepe.get(k);
     if (!c) { const m = new THREE.Mesh(crepaPG, crepaPM); m.position.set(p.x, 0.014, p.z); m.rotation.y = r() * 6.3; m.scale.setScalar(0.4); m.raycast = () => { }; g.add(m); c = { m, hp: 0, x: p.x, z: p.z }; crepe.set(k, c); }
-    c.hp += forza; c.m.scale.setScalar(Math.min(1.9, 0.4 + c.hp * 0.21));
+    c.t = 0; c.hp += forza; c.m.scale.setScalar(Math.min(1.9, 0.4 + c.hp * 0.21));
     E.emetti(V3(p.x, 0.04, p.z), V3(0, 1, 0), sparo ? 6 : 10, 1.6, COLORI.POLVERE, 1.2); E.emetti(V3(p.x, 0.04, p.z), V3(0, 1, 0), 5, 1.8, MATTONE, 1);
     if (!sparo || rumoreMuroT <= 0) { suono('colpoMuro', sparo ? 0.3 : 0.5); rumoreMuroT = 0.05; }
     if (c.hp >= 7) { g.remove(c.m); crepe.delete(k); voragine(c.x, c.z); }
@@ -2856,7 +2860,7 @@ export async function buildGioco2(scene, ctx) {
     while (R > 0.35 && nelSicuro(o.x, o.z, R * 1.2)) R -= 0.1;
     o.R = R; o.w = o.d = R * 2; o.posti = Math.round(5 * (R / 0.7) ** 2) + 1;
     o.gr.children.slice().forEach(m => { o.gr.remove(m); m.geometry.dispose(); });
-    const m = new THREE.Mesh(fossa(R, o.seme), fossaM()); m.raycast = () => { }; m.receiveShadow = hi; o.gr.add(m); if (o.usi > 0) o.usi = Math.min(o.usi, o.posti - 1); versB = true;
+    const m = new THREE.Mesh(fossa(R, o.seme), fossaM()); m.raycast = () => { }; m.receiveShadow = hi; o.gr.add(m); if (o.usi > 0) o.usi = Math.min(o.usi, o.posti - 1); versB = true; if (o.vitaB != null) SA.allarga(o);
   }
   /* quello che ci stava sopra va giu' */
   function crollo(o, k) {
@@ -2868,13 +2872,23 @@ export async function buildGioco2(scene, ctx) {
   }
   let versB = false, bucaDetta = false, bucheT = 0;
   function voragine(x, z, R = 0.62 + r() * 0.16) {
-    if (nelSicuro(x, z, 0.3)) return; const vic = buchePav().find(o => Math.hypot(o.x - x, o.z - z) < o.R + 0.5); if (vic) { if (vic.R < RMAX) { scava(vic, Math.min(RMAX, vic.R + 0.3)); crollo(vic, 0.7); } return; }
+    if (nelSicuro(x, z, 0.3)) return; const vic = buchePav().find(o => Math.hypot(o.x - x, o.z - z) < o.R + 0.5); if (vic) { if (vic.R < RMAX && !SA.chiudendo(vic)) { scava(vic, Math.min(RMAX, vic.R + 0.3)); crollo(vic, 0.7); } return; }
     const gr = new THREE.Group(); gr.position.set(x, 0, z); g.add(gr);
     const o = { tipo: 'buca', gr, x, z, R, seme: r() * 6.28, w: 1.2, d: 1.2, hp: 0, max: 0, cd: 0, usi: 0, t: 0, mT: 0, bers: null, blocca: false, livelli: 1, dir: 0, rotta: true };
-    difese.push(o); scava(o, R); crollo(o, 1);
-    if (!bucaDetta && Math.hypot(camL.x - x, camL.z - z) < 7) { bucaDetta = true; nota('il pavimento ha ceduto. ci cadono dentro; tu la salti. continua a colpire il bordo e si allarga'); }
+    difese.push(o); scava(o, R); SA.apri(o); crollo(o, 1);
+    if (!bucaDetta && Math.hypot(camL.x - x, camL.z - z) < 7) { bucaDetta = true; nota('il pavimento ha ceduto. ci cadono dentro, tu la salti. in dieci secondi si richiude da solo'); }
   }
-  function pulisciPavimento() { crepe.forEach(c => g.remove(c.m)); crepe.clear(); }
+  /* si richiude da solo, sempre: buche e crepe durano dieci secondi (lucidus-suolo.js, la sarta) */
+  const SA = sarta(g, hi, {
+    emetti: (p, n, oro) => E.emetti(p.clone(), V3(0, 1, 0), n, oro ? 1.5 : 2.6, oro ? COLORI.SCINTILLA : COLORI.POLVERE, 1),
+    suono: (che, o) => { const d = Math.hypot(camL.x - o.x, camL.z - o.z), v = Math.max(0, 1 - d / 15); if (v > 0.04) suono(che, v); },
+    chiusa: o => { togli(difese, o); g.remove(o.gr); o.gr.children.forEach(m => m.geometry.dispose()); versB = true; }
+  });
+  function rimargina(dt) {
+    if (SA.muovi(dt)) versB = true;
+    crepe.forEach((c, k) => { c.t = (c.t || 0) + dt; if (c.t > 10) { const q = 1 - (c.t - 10) / 0.7; if (q <= 0) { g.remove(c.m); crepe.delete(k); } else c.m.scale.setScalar(Math.max(0.01, Math.min(1.9, 0.4 + c.hp * 0.21) * q)); } });
+  }
+  function pulisciPavimento() { crepe.forEach(c => g.remove(c.m)); crepe.clear(); SA.via(); }
 
   function aggiornaDifese(dt, vivi, t) {
     for (let i = difese.length - 1; i >= 0; i--) {
@@ -3071,7 +3085,7 @@ export async function buildGioco2(scene, ctx) {
     nelGioco.fucile.scorta = 16; nelGioco.revolver.scorta = 12;
     lampadeN = 8;
     for (const k of TRE) { Object.assign(A.armi[k], DOTE[k], { presa: true }); }   // le stesse tre armi del mondo fuori, pronte da subito; il resto si compra
-    A.segrete();   // quelle vinte: arsenale.js
+    A.segrete('gioco2');   // quelle vinte qui, e l'occhio: arsenale.js
     A.impugna('mitra'); A.stato = 'cambio'; A.t = 0;
     raccolte.forEach(o => { o.via = false; o.gr.visible = true; });
     spotTV.forEach(o=>{if(o.rotto)riparaTV(o);});
@@ -3408,11 +3422,11 @@ export async function buildGioco2(scene, ctx) {
     prova() {
       const L = [], su = o => { g.add(o); L.push(o); }, viste = new Set(elitiViste), N0 = nemici.length; Object.keys(ELITE).forEach(k => elitiViste.add(k)); while (cuciti.length) cuciti.shift()();
       Object.keys(TIPI).forEach((t, i) => { const n = nuovoNemico(t, -2 + (i % 5) * 0.9, -2 - (i / 5 | 0)); if (t !== 'direttore') forseElite(n, Object.keys(ELITE)[i % 5]); n.crepa.visible = true; });
-      for (const t of Object.keys(DIMD)) if (t !== 'buca') { const m = modelloD(t); su(m); } { const m = new THREE.Mesh(fossa(0.7, 1), fossaM()); su(m); }
+      for (const t of Object.keys(DIMD)) if (t !== 'buca') { const m = modelloD(t); su(m); } { const m = new THREE.Mesh(fossa(0.7, 1), fossaM()); su(m); } 
       lasciaLampade(0, 1, -2, 1); const la = lampade.pop(); L.push(la.gr); { const a = new THREE.Sprite(new THREE.SpriteMaterial({ map: aloneT, color: 0xff3a2a, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false })); su(a); const c = new THREE.Mesh(crepaPG, crepaPM); su(c); for (const G of gradoM) su(new THREE.Mesh(gradoG, G)); }
       const temi = new Set([...celle.values()].map(c => c.tema)), nuove = []; for (let R = 2; R < 9 && nuove.length < 8; R++) for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) { if (Math.max(Math.abs(a), Math.abs(b)) !== R || celle.has(KC(a, b))) continue; const te = temaDi(a, b); if (temi.has(te)) continue; temi.add(te); nuove.push(caricaCella(a, b)); }
-      const armi = A.prova ? A.prova(stanza) : null;
-      return () => { nemici.splice(N0).forEach(n => g.remove(n.g)); L.forEach(o => g.remove(o)); nuove.forEach(ce => scaricaCella(ce)); elitiViste.clear(); viste.forEach(k => elitiViste.add(k)); armi && armi(); };
+      const armi = A.prova ? A.prova(stanza) : null, cuce = SA.prova();
+      return () => { nemici.splice(N0).forEach(n => g.remove(n.g)); L.forEach(o => g.remove(o)); nuove.forEach(ce => scaricaCella(ce)); elitiViste.clear(); viste.forEach(k => elitiViste.add(k)); armi && armi(); cuce(); };
     },
     benvenuto: 'il supermercato Lucidus. l\'uomo lanterna vende armi e difese. hai pistola, mitra e fucile: i colpi della pistola non finiscono mai. fra un minuto arrivano',
     bounds: { x0: -1e4, x1: 1e4, z0: -1e4, z1: 1e4 },
@@ -3534,7 +3548,7 @@ export async function buildGioco2(scene, ctx) {
       if (bossT > 0 && stato !== 'attesa') { const b0 = bossT; bossT -= dt; if (bossT > 0 && bossT < 3.2 && Math.floor(b0) !== Math.floor(bossT)) passoDirettore(3 - Math.floor(bossT)); if (bossT <= 0) spawnaDirettore(); }
       if (cuciti.length) cuciti.shift()();
       aggiornaNota(dt);
-      bucheT -= dt; if (versB || bucheT <= 0) { versB = false; bucheT = 0.5; LU.buche(buchePav(), camL); }
+      rimargina(dt); bucheT -= dt; if (versB || bucheT <= 0) { versB = false; bucheT = 0.5; LU.buche(SA.scie.length ? buchePav().concat(SA.scie) : buchePav(), camL); }
       if (inAlto > 0.5) S6.vedetta += dt; if (stato === 'ondata') { if (Math.hypot(cam.x - S6.fx, cam.z - S6.fz) > 4) { S6.fx = cam.x; S6.fz = cam.z; } else S6.fermo += dt; }
       for (let i = risorgono.length - 1; i >= 0; i--) { const o = risorgono[i]; if ((o.t -= dt) > 0) continue; risorgono.splice(i, 1); const q = o.n.g.position; if (o.n.via || solido(q.x, q.z, 0.2) || stato !== 'ondata') continue; const f = nuovoNemico(o.n.T === TIPI.direttore ? 'camminatore' : o.n.tipo, q.x, q.z); f.vita *= 0.55; f.vita0 = f.vita; f.rialzato = true; f.giu = 1; f.aTerra = 0.25; f.g.rotation.y = o.n.g.rotation.y; g.remove(o.n.g); o.n.via = true; daFare++; fatti++; suono('bzz', 0.5); E.emetti(V3(q.x, 0.4, q.z), V3(0, 1, 0), 14, 1.6, COLORI.SCINTILLA, 1.2); }
       presagio = Math.max(0, presagio - dt); aggiornaNumeri(dt);

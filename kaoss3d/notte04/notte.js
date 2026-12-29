@@ -84,7 +84,7 @@ export async function buildFuori(scene, ctx) {
   let env = null, env0 = null; 
 
   /* ---- la gente e la festa (festa.js) ---- */
-  const tre = () => { for (const a of TRE) A.armi[a].presa = true; A.segrete(); };
+  const tre = () => { for (const k in A.armi) A.armi[k].presa = TRE.includes(k) || (G.D.armi || []).includes(k); A.segrete('fuori'); if (A.arma && !A.armi[A.arma].presa) A.arma = null; };   // solo quelle di qui: niente armi di Lucidus o delle altre stanze
   Z = creaFesta({ C, F, P, A, N, E, L, g, ctx, hi, suono, R, armato: () => { tre(); A.impugna('mitra'); A.mostra(true); A.stato = 'cambio'; A.t = 0; A.hud(); }, finita: () => G.comincia() }); G.festa(Z);
 
   /* ---- la rovina (rovina.js), e quello che si muove nella Edward Industries: le presse, le vasche piene, i giganti mai finiti ---- */

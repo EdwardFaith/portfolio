@@ -22,7 +22,7 @@ import { crash } from './glitch.js';
 import { mani } from './mischia.js?v=6';
 import { manoArma, manoPistola, GRILLETTO } from './guanto.js?v=9';
 import { creaArmiNuove, fiamme, raggio } from './armi-nuove.js?v=1';
-import { sblocca, tua, SEGRETE } from './arsenale.js?v=2';
+import { sblocca, tua, SEGRETE } from './arsenale.js?v=3';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas, toTex, rng, torn } from '../stanza/tex.js';
@@ -726,14 +726,14 @@ export function armeria(ctx) {
   A.prossima = (d = 1) => { const prese = NOMI.filter(n => A.armi[n].presa); if (!prese.length) return; const i = prese.indexOf(A.arma); A.impugna(prese[(i + d + prese.length) % prese.length]); };
   A.prendi = (nome = 'fucile') => {
     if (A.armi[nome].presa) { A.impugna(nome); return; }
-    A.armi[nome].presa = true; sblocca(nome);   // la prima volta: da adesso e' tua in tutto il museo
+    A.armi[nome].presa = true; sblocca(nome);   // le segrete si ricordano (arsenale.js); le altre restano in questo gioco
     if (SEGRETE[nome]) { A.armi[nome].colpi = A.armi[nome].max; A.arma = null; A.impugna(nome); return; }
     // sul telefono niente tasti da tastiera (comandi.js)
     if (telefono) ctx.say && ctx.say({ fucile: 'il fucile a pompa. tocca dove vuoi colpire · ARMA per cambiare', pistola: 'la pistola. tocca dove vuoi sparare · ARMA per cambiare', katana: 'la katana. taglia gli arti di netto · tocca per colpire', revolver: 'il revolver. sei colpi pesanti: uno in testa basta', piccone: 'il piccone. spacca teste, muri, televisori', mitra: 'il mitra. tieni il dito giù: trenta colpi a raffica', carabina: 'la carabina. un colpo trapassa più corpi', mazza: 'la mazza. lenta, pesantissima: sfonda i muri in un colpo', lanciagranate: 'il lanciagranate. scoppiano dove toccano. non tirarle ai piedi' }[nome]);
     else ctx.say && ctx.say({ fucile: 'il fucile a pompa. due colpi, una pompata fra l\'uno e l\'altro, poi si ricarica (R). 1 2 3 per cambiare arma', pistola: 'la pistola. otto colpi, poi il caricatore (R). 1 2 3 per cambiare arma', katana: 'la katana. taglia gli arti di netto. 1 2 3 per cambiare arma', revolver: 'il revolver. sei colpi, pesanti: uno in testa basta. R per ricaricare, 4 per prenderlo', piccone: 'il piccone. spacca teste, muri, televisori. 5 per prenderlo', mitra: 'il mitra. tieni premuto: trenta colpi a raffica. 6 per prenderlo', carabina: 'la carabina col cannocchiale. un colpo trapassa più corpi; mira (tasto destro) per vedere lontano. 7 per prenderla', mazza: 'la mazza. lenta, pesantissima: sfonda i muri in un colpo. 8 per prenderla', lanciagranate: 'il lanciagranate. sei granate: scoppiano dove toccano e aprono i muri. non tirarle ai piedi. 9 per prenderlo' }[nome]);
     A.arma = null; A.impugna(nome);
   };
-  A.segrete = () => { for (const n in SEGRETE) if (tua(n)) { A.armi[n].presa = true; A.armi[n].colpi = A.armi[n].max; } };   // i giochi le ridanno a chi le ha gia' vinte
+  A.segrete = dove => { for (const n in SEGRETE) { const s = A.armi[n]; s.presa = tua(n, dove); if (s.presa) s.colpi = s.max; } };   // i giochi ridanno le loro a chi le ha gia' vinte, e l'occhio
   const segno = () => { const h = $('hit'); h.style.opacity = 1; clearTimeout(h._t); h._t = setTimeout(() => { h.style.opacity = 0; }, 140); };
   const ray = new THREE.Raycaster();
   /* dove va il colpo: al centro dello sguardo o, col giroscopio, dove ha toccato il dito (A.punta) */
