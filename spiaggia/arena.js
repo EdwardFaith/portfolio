@@ -73,25 +73,25 @@
     custode: {
       boss: true, nome: "IL CUSTODE DEL TAVOLO", sigla: "custode",
       fam: "ombra", s: 2.5, w: 30, h: 66, top: 70,
-      spd: 52, r: 36, hp: 26, dmg: 3, eye: "#ffe9c4",
+      spd: 58, r: 36, hp: 34, dmg: 3, eye: "#ffe9c4",
       skill: "blink", skillEvery: 4.8, adds: "tall", addMax: 3
     },
     tessitore: {
       boss: true, nome: "IL TESSITORE", sigla: "tessitore",
       fam: "ragno", s: 2.3, w: 34, h: 22, top: 42,
-      spd: 104, r: 32, hp: 20, dmg: 2, eye: "#ff6a4a",
+      spd: 112, r: 32, hp: 28, dmg: 2, eye: "#ff6a4a",
       skill: "spawn", skillEvery: 3.4, adds: "spider", addMax: 4
     },
     occhione: {
       boss: true, nome: "L'OCCHIO CHE NON DORME", sigla: "occhione",
       fam: "occhio", s: 2.4, w: 40, h: 40, top: 86,
-      spd: 58, r: 36, hp: 22, dmg: 2, eye: "#ff3a2a",
+      spd: 62, r: 36, hp: 30, dmg: 2, eye: "#ff3a2a",
       skill: "charge", skillEvery: 4.2, adds: "eye", addMax: 2
     },
     madre: {
       boss: true, nome: "LA MADRE DELLE LUMACHE", sigla: "madre",
       fam: "lumaca", s: 2.6, w: 54, h: 32, top: 70,
-      spd: 30, r: 44, hp: 30, dmg: 2, eye: "#b6f0a8",
+      spd: 34, r: 44, hp: 36, dmg: 2, eye: "#b6f0a8",
       skill: "web", skillEvery: 3.8, adds: "snail", addMax: 2
     }
   };
@@ -138,7 +138,11 @@
       hurt: 0, boost: 0,
       /* la spada: atkCd = quando puoi menare di nuovo,
          swing = quanto resta del fendente in corso */
-      atkCd: 0, swing: 0, swingA: 0
+      atkCd: 0, swing: 0, swingA: 0, swingD: 0.2, verso: 1, giro: false,
+      /* la catena: tre colpi di fila, il terzo gira tutto attorno */
+      catena: 0, catenaT: 0,
+      /* lo scatto: un passo lungo, e mentre lo fai non ti prendono */
+      scatto: 0, scCd: 0, sx: 1, sy: 0, scia: []
     };
     this.enemies = [];
     this.t = 0;
@@ -149,6 +153,10 @@
     this.rings = [];
     this.hearts = [];
     this.bits = [];
+    this.macchie = [];
+    this.anime = [];
+    this.fermo = 0;      /* il colpo pesa: un attimo in cui tutto si blocca */
+    this.candele = [];
     this.slime = [];
     /* i cuori veri, quelli che curano: uno ogni tanto, e solo
        quando la vita non è piena */
@@ -180,6 +188,39 @@
       this.startWave(1);
     } else {
       for (var i = 0; i < 8; i++) this.spawn();
+      this.piantaCandele(Math.round(this.goal));
+    }
+  };
+
+  /* ------------------------------------------------------------
+     LE CANDELE — il cerchio attorno al tavolo è anche il tempo:
+     se ne spegne una al secondo, e al buio arriva il guardiano. Da
+     lì in poi le candele accese sono i colpi che gli restano. Al
+     tavolo della donna ogni candela è una creatura dell'ondata.
+     ------------------------------------------------------------ */
+  Arena.prototype.piantaCandele = function (n) {
+    this.candele = [];
+    for (var i = 0; i < n; i++) {
+      var a = -1.5708 + (i + 0.5) / n * 6.2832, c = Math.cos(a), s = Math.sin(a);
+      this.candele.push({
+        x: 800 + 636 * (c < 0 ? -1 : 1) * Math.pow(Math.abs(c), 0.62),
+        y: 656 + 214 * (s < 0 ? -1 : 1) * Math.pow(Math.abs(s), 0.62),
+        h: 7 + rnd(i * 7 + 3) * 9, on: 1, spenta: 9, seed: rnd(i + 9) * 9
+      });
+    }
+  };
+
+  Arena.prototype.stepCandele = function (dt) {
+    var n = this.candele.length, vive, i, c, on;
+    if (!n) return;
+    if (this.endless) vive = this.waveGap > 0 ? n : this.waveLeft + (this.bossDone ? 0 : 1);
+    else if (this.phase === "boss") vive = this.boss ? Math.ceil(n * this.boss.hp / this.boss.maxHp) : 0;
+    else if (this.phase === "won") vive = n;
+    else vive = Math.ceil(this.goal - this.t);
+    for (i = 0; i < n; i++) {
+      c = this.candele[i]; on = i < vive ? 1 : 0;
+      if (c.on > 0.5 && !on) c.spenta = 0;
+      c.on += (on - c.on) * Math.min(1, dt * 9); c.spenta += dt;
     }
   };
 
@@ -211,7 +252,9 @@
   Arena.prototype.attack = function (point, powers) {
     var p = this.player;
     if (!this.live()) return;
-    if (p.atkCd > 0) return;
+    /* se premi un attimo prima, il colpo parte appena può */
+    if (p.atkCd > 0) { if (p.atkCd < 0.14) p.prenota = true; return; }
+    p.prenota = false;
 
     var shielded = !!(powers && powers.isShielded && powers.isShielded());
     var aim;
@@ -222,18 +265,23 @@
       aim = p.face > 0 ? 0.28 : Math.PI - 0.28;
     }
 
-    p.atkCd = shielded ? 0.2 : 0.27;
-    p.swing = 0.22;
+    p.catena = p.catenaT > 0 ? (p.catena + 1) % 3 : 0;
+    p.catenaT = 0.62;
+    p.giro = p.catena === 2;
+    p.swingD = p.giro ? 0.3 : 0.2;
+    p.atkCd = p.giro ? 0.42 : (shielded ? 0.2 : 0.25);
+    p.swing = p.swingD;
     p.swingA = aim;
+    p.verso = p.catena === 1 ? -1 : 1;
     p.face = Math.cos(aim) >= 0 ? 1 : -1;
 
     /* il fendente: solo aria, e solo se il colpo parte davvero */
     sfx("swing");
 
-    var reach = 104;
-    var arc = 1.24;
+    var reach = p.giro ? 126 : 104;
+    var arc = p.giro ? 3.1416 : 1.24;
     var dmg = shielded ? 3 : 2;
-    var i, e, d, a, diff, hit = 0;
+    var i, e, d, a, diff, hit = 0, spinta = p.giro ? 1.9 : 1;
 
     for (i = this.enemies.length - 1; i >= 0; i--) {
       e = this.enemies[i];
@@ -249,16 +297,49 @@
       if (Math.abs(diff) > arc) continue;
 
       hit++;
+      this.scintille(e.x, e.y - Math.min(60, e.k.top * 0.5 * ((e.k.boss && e.k.s) || 1)), a, p.giro ? 7 : 5);
       if (this.hitEnemy(e, dmg)) {
         if (this.enemies[i] === e) this.enemies.splice(i, 1);
       } else {
-        e.x += Math.cos(a) * 18;
-        e.y += Math.sin(a) * 13;
+        /* la botta li manda indietro scivolando, non di scatto */
+        var peso = e.k.boss ? 0.18 : 1;
+        e.bx = (e.bx || 0) + Math.cos(a) * 250 * spinta * peso;
+        e.by = (e.by || 0) + Math.sin(a) * 180 * spinta * peso;
         e.hitCd = Math.max(e.hitCd, 0.4);
       }
     }
 
-    if (hit) this.shake = Math.max(this.shake, 0.35);
+    if (hit) { this.shake = Math.max(this.shake, p.giro ? 0.6 : 0.35); this.fermo = p.giro ? 0.05 : 0.03; }
+  };
+
+  Arena.prototype.scintille = function (x, y, a, n) {
+    for (var i = 0; i < n; i++) {
+      var v = 180 + Math.random() * 320, b = a + (Math.random() - 0.5) * 1.5;
+      this.bits.push({ tipo: 1, x: x, y: y, vx: Math.cos(b) * v, vy: Math.sin(b) * v - 60, life: 0.16 + Math.random() * 0.16, max: 0.3, col: "#e6f0ff" });
+    }
+  };
+
+  /* ------------------------------------------------------------
+     LO SCATTO — maiusc (o il tasto del telefono): un passo lungo
+     dove stai andando. Finché dura non ti prende nessuno.
+     ------------------------------------------------------------ */
+  Arena.prototype.scatta = function (input) {
+    var p = this.player;
+    if (!this.live() || p.scCd > 0) return false;
+    var mx = (input.right ? 1 : 0) - (input.left ? 1 : 0), my = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+    if (!mx && !my) mx = p.face;
+    var n = Math.sqrt(mx * mx + my * my);
+    p.sx = mx / n; p.sy = my / n; p.scatto = 0.18; p.scCd = 0.8;
+    p.invuln = Math.max(p.invuln, 0.24); p.scia = [];
+    if (mx) p.face = mx > 0 ? 1 : -1;
+    this.sbuffo(p.x, p.y, 9);
+    sfx("swing");
+    return true;
+  };
+
+  /* la sabbia che si alza */
+  Arena.prototype.sbuffo = function (x, y, n) {
+    for (var i = 0; i < n; i++) this.bits.push({ tipo: 2, x: x + (Math.random() - 0.5) * 16, y: y - 2, vx: (Math.random() - 0.5) * 90, vy: -20 - Math.random() * 60, life: 0.35 + Math.random() * 0.35, max: 0.7, r: 3 + Math.random() * 5 });
   };
 
   /* un colpo andato a segno: ritorna true se la creatura cade */
@@ -313,21 +394,29 @@
   };
 
   Arena.prototype.killFx = function (e) {
+    var S = (e.k.boss && e.k.s) || 1;
     var col = e.k.fam === "occhio" ? "#ff7a62"
       : e.k.fam === "ragno" ? "#cdd8e6"
       : e.k.fam === "lumaca" ? "#a8e08c" : "#9fb4d6";
-    var y = e.y - e.k.top * 0.5;
-    this.rings.push({ x: e.x, y: y, r: 6, life: 0.42, max: 0.42, col: col });
-    for (var i = 0; i < 8; i++) {
+    var y = e.y - e.k.top * 0.5 * S, i, n = e.k.boss ? 46 : 15;
+    this.rings.push({ x: e.x, y: e.y - 4, r: 6, life: 0.42, max: 0.42, col: col });
+    /* si disfa in inchiostro: le gocce cadono, e la sabbia le beve */
+    for (i = 0; i < n; i++) {
       this.bits.push({
-        x: e.x, y: y,
-        vx: (Math.random() - 0.5) * 280,
-        vy: -60 - Math.random() * 240,
-        life: 0.45 + Math.random() * 0.4,
-        max: 0.85,
-        col: col
+        tipo: 0, x: e.x + (Math.random() - 0.5) * e.k.w * S * 0.8, y: y + (Math.random() - 0.5) * e.k.top * S * 0.7,
+        vx: (Math.random() - 0.5) * 260,
+        vy: -60 - Math.random() * 230,
+        terra: e.y + (Math.random() - 0.5) * 18,
+        r: 1.6 + Math.random() * 4.2 * Math.sqrt(S),
+        life: 0.6 + Math.random() * 0.5,
+        max: 1.1,
+        col: i % 5 === 0 ? col : "#08080e"
       });
     }
+    this.macchie.push({ x: e.x, y: e.y, r: e.k.w * 0.55 * S, life: 10, max: 10, seed: e.seed || 0 });
+    if (this.macchie.length > 40) this.macchie.shift();
+    /* e qualcosa di chiaro se ne va in alto */
+    this.anime.push({ x: e.x, y: y, life: 1.5, max: 1.5, s: S, seed: e.seed || 0 });
   };
 
   Arena.prototype.inside = function (x, y, pad) {
@@ -498,14 +587,17 @@
       var tx = clamp(p.x + Math.cos(a) * 132, BOUNDS.x0 + 70, BOUNDS.x1 - 70);
       var ty = clamp(p.y + Math.sin(a) * 104, BOUNDS.y0 + 70, BOUNDS.y1 - 70);
       this.rings.push({ x: e.x, y: e.y - 24, r: 18, life: 0.6, max: 0.6, col: "#c9d6ee" });
+      this.sbuffo(e.x, e.y, 14);
       e.x = tx;
       e.y = ty;
+      e.hitCd = Math.max(e.hitCd, 0.7);   /* arriva, e un attimo ti lascia */
+      this.sbuffo(e.x, e.y, 14);
       this.rings.push({ x: e.x, y: e.y - 24, r: 24, life: 0.6, max: 0.6, col: "#ffffff" });
       sfx("power");
     } else if (k.skill === "charge") {
       /* l'occhio chiude la palpebra e piomba */
-      e.dashing = 1.15;
-      e.dashT = 2.4;
+      e.dashT = 0.6;
+      e.lungo = 1.15;
       this.shake = Math.max(this.shake, 0.4);
       sfx("swing");
     } else if (k.skill === "web") {
@@ -563,6 +655,7 @@
         y: e.y - 30 - Math.random() * 50,
         vx: (Math.random() - 0.5) * 420,
         vy: -120 - Math.random() * 320,
+        r: 2 + Math.random() * 4, terra: e.y + (Math.random() - 0.5) * 30,
         life: 0.6 + Math.random() * 0.7,
         max: 1.3,
         col: Math.random() < 0.4 ? "#ffe9c4" : col
@@ -579,6 +672,9 @@
       this.bossDone = true;
       this.checkWave();
     } else {
+      /* caduto lui, gli altri si disfano dove sono */
+      for (i = 0; i < this.enemies.length; i++) if (this.enemies[i] !== e) this.killFx(this.enemies[i]);
+      this.enemies.length = 0;
       this.phase = "won";
       this.endT = 2.6;
     }
@@ -633,6 +729,7 @@
        con la sabbia vuota e si riempiono da sole */
     var apri = Math.min(6, this.waveTotal);
     for (var i = 0; i < apri; i++) this.spawnWaveOne();
+    this.piantaCandele(this.waveTotal + 1);
 
     if (w > 1) {
       this.flash = Math.max(this.flash, 0.35);
@@ -717,6 +814,28 @@
     }
   };
 
+  /* nessuno passa attraverso nessuno: le creature si fanno largo a
+     gomitate, e non entrano nemmeno addosso a te */
+  Arena.prototype.scosta = function (dt, p) {
+    var E = this.enemies, n = E.length, i, j, a, b, dx, dy, d, r, q, w;
+    for (i = 0; i < n; i++) {
+      a = E[i];
+      if (a.spawnT > 0.35) continue;
+      for (j = i + 1; j < n; j++) {
+        b = E[j];
+        if (b.spawnT > 0.35) continue;
+        if ((a.k.fam === "occhio") !== (b.k.fam === "occhio")) continue;   /* chi vola sta più su */
+        dx = b.x - a.x; dy = (b.y - a.y) * 1.9; r = (a.k.r + b.k.r) * 1.12; d = dx * dx + dy * dy;
+        if (d >= r * r) continue;
+        d = Math.sqrt(d) || 0.01; q = (r - d) * Math.min(1, dt * 12); w = a.k.boss ? 0.06 : b.k.boss ? 0.94 : 0.5;
+        dx /= d; dy /= d * 1.9;
+        if (!a.frozen || !b.frozen) { a.x -= dx * q * w; a.y -= dy * q * w; b.x += dx * q * (1 - w); b.y += dy * q * (1 - w); }
+      }
+      dx = a.x - p.x; dy = (a.y - p.y) * 1.7; r = a.k.r * 0.8 + 11; d = Math.sqrt(dx * dx + dy * dy) || 0.01;
+      if (d < r && a.k.fam !== "occhio") { q = (r - d) * Math.min(1, dt * 16); if (!a.frozen) { a.x += dx / d * q; a.y += dy / d / 1.7 * q; } }
+    }
+  };
+
   /* ============================================================
      EFFETTI MINORI: anelli del salto, cuori dell'innamoramento
      ============================================================ */
@@ -741,10 +860,14 @@
       b.life -= dt;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
-      b.vy += 260 * dt;
-      b.vx *= 0.985;
+      if (b.tipo === 2) { b.vx *= 0.94; b.vy *= 0.92; b.r += dt * 16; }
+      else if (b.tipo === 1) { b.vy += 300 * dt; }
+      else { b.vy += 760 * dt; b.vx *= 0.985; if (b.terra != null && b.y > b.terra && b.vy > 0) { b.y = b.terra; b.vy = 0; b.vx = 0; b.giu = true; } }
       if (b.life <= 0) this.bits.splice(i, 1);
     }
+    for (i = this.macchie.length - 1; i >= 0; i--) if ((this.macchie[i].life -= dt) <= 0) this.macchie.splice(i, 1);
+    for (i = this.anime.length - 1; i >= 0; i--) { var an = this.anime[i]; an.life -= dt; an.y -= dt * (46 + 26 * (1 - an.life / an.max)); an.x += Math.sin(an.life * 5 + an.seed) * dt * 22; if (an.life <= 0) this.anime.splice(i, 1); }
+    this.stepCandele(dt);
     /* la bava delle lumache si asciuga, piano */
     for (i = this.slime.length - 1; i >= 0; i--) {
       var s = this.slime[i];
@@ -780,6 +903,9 @@
 
     this.flash = Math.max(0, this.flash - dt * 2.2);
     this.shake = Math.max(0, this.shake - dt * 5);
+ 
+    /* il colpo pesa: per un paio di fotogrammi non si muove nessuno */
+    if (this.fermo > 0) { this.fermo -= dt; return null; }
     this.stepFx(dt);
 
     if (this.phase === "won" || this.phase === "lost") {
@@ -802,7 +928,13 @@
 
     var spd = 238 * slow;
     p.moving = !!(mx || my);
-    if (p.moving) {
+    if (p.scatto > 0) {
+      p.scatto -= dt;
+      p.scia.push({ x: p.x, y: p.y, t: 0.22 });
+      p.x = clamp(p.x + p.sx * 760 * dt, BOUNDS.x0 + 26, BOUNDS.x1 - 26);
+      p.y = clamp(p.y + p.sy * 600 * dt, BOUNDS.y0 + 26, BOUNDS.y1 - 18);
+      p.walk += dt * 14;
+    } else if (p.moving) {
       var inv = 1 / Math.sqrt(mx * mx + my * my);
       p.x = clamp(p.x + mx * inv * spd * dt, BOUNDS.x0 + 26, BOUNDS.x1 - 26);
       p.y = clamp(p.y + my * inv * spd * dt, BOUNDS.y0 + 26, BOUNDS.y1 - 18);
@@ -813,6 +945,10 @@
     p.hurt = Math.max(0, p.hurt - dt);
     p.atkCd = Math.max(0, p.atkCd - dt);
     p.swing = Math.max(0, p.swing - dt);
+    p.catenaT = Math.max(0, p.catenaT - dt);
+    p.scCd = Math.max(0, p.scCd - dt);
+    for (i = p.scia.length - 1; i >= 0; i--) if ((p.scia[i].t -= dt) <= 0) p.scia.splice(i, 1);
+    if (p.prenota && p.atkCd <= 0) this.attack(input.pointer, powers);
 
     /* --- i cuori caduti: raccoglierne uno cura di uno --- */
     for (i = this.drops.length - 1; i >= 0; i--) {
@@ -829,6 +965,8 @@
     var charmed = powers.isCharmed();
     var phased = powers.isPhased();
     var shielded = powers.isShielded();
+    /* adesso hai lo scatto e il colpo che gira: loro si fanno più svelti */
+    var furia = this.endless ? 1 + Math.min(0.5, (this.wave - 1) * 0.05) : 1.05 + 0.28 * Math.min(1, this.t / this.goal);
 
     /* la spiaggia si riempie in fretta: molti, e di tutti i tipi.
        Nel tavolo della donna comanda l'ondata, non il cronometro. */
@@ -858,6 +996,7 @@
       e.hitCd = Math.max(0, e.hitCd - dt);
       e.hitT = Math.max(0, e.hitT - dt);
       if (k.boss) this.bossTick(e, dt);
+      if (e.bx || e.by) { e.x += e.bx * dt; e.y += e.by * dt; var fr = Math.pow(0.0009, dt); e.bx *= fr; e.by *= fr; if (Math.abs(e.bx) + Math.abs(e.by) < 4) e.bx = e.by = 0; }
 
       if (frozen) {
         /* ferme dove sono: il tempo non passa per loro */
@@ -881,7 +1020,7 @@
       } else {
         e.frozen = false;
         var ang = Math.atan2(p.y - e.y, p.x - e.x);
-        var es = k.spd * (e.spawnT > 0 ? 0.35 : 1);
+        var es = k.spd * (e.spawnT > 0 ? 0.35 : 1) * furia;
         var fam = k.fam;
 
         if (fam === "ragno") {
@@ -906,11 +1045,18 @@
           /* resta a mezza distanza, e ogni tanto piomba */
           var d0 = dist(e.x, e.y, p.x, p.y);
           e.dashT -= dt;
-          if (e.dashT <= 0) { e.dashT = 2.4 + Math.random() * 1.8; e.dashing = 0.6; }
+          /* prima di piombare si ferma, stringe la pupilla e sceglie una
+             riga: se ti sposti da quella riga, ti manca */
+          if (e.dashing <= 0 && e.dashT < 0.55 && e.dashT > 0) { e.prep = e.dashT; if (e.dashT > 0.16) e.dashA = Math.atan2(p.y - e.y, p.x - e.x); }
+          else e.prep = 0;
+          if (e.dashT <= 0) { e.dashT = 2.4 + Math.random() * 1.8; e.dashing = e.lungo || 0.6; e.lungo = 0; if (e.dashA == null) e.dashA = ang; }
           e.dashing = Math.max(0, e.dashing - dt);
           if (e.dashing > 0) {
-            e.x += Math.cos(ang) * es * 3.2 * dt;
-            e.y += Math.sin(ang) * es * 2.3 * dt;
+            e.x += Math.cos(e.dashA) * es * 4 * dt;
+            e.y += Math.sin(e.dashA) * es * 3.4 * dt;
+          } else if (e.prep > 0) {
+            e.x -= Math.cos(e.dashA) * es * 0.35 * dt;
+            e.y -= Math.sin(e.dashA) * es * 0.3 * dt;
           } else if (d0 > 220) {
             e.x += Math.cos(ang) * es * dt;
             e.y += Math.sin(ang) * es * 0.8 * dt;
@@ -958,6 +1104,8 @@
       e.y = clamp(e.y, BOUNDS.y0 - 44, BOUNDS.y1 + 44);
     }
 
+    this.scosta(dt, p);
+
     if (p.hp <= 0) {
       p.hp = 0;
       this.phase = "lost";
@@ -967,598 +1115,51 @@
   };
 
   /* ============================================================
-     IL GIOCATORE — la stessa figura in tutti e due i posti
+     DISEGNO DEL COMBATTIMENTO
+     Le figure stanno in figure.js; qui c'è l'ordine: prima la sabbia
+     (macchie, bava, anelli), poi tutti in piedi in ordine di
+     profondità, candele comprese, poi quello che vola.
      ============================================================ */
-  function drawWalker(ctx, x, y, t, o) {
-    o = o || {};
-    var face = o.face || 1;
-    var walk = o.walk || 0;
-    var moving = !!o.moving;
-    var bob = moving ? Math.abs(Math.sin(walk)) * 3 : Math.sin(t * 1.5) * 1.2;
-    var alpha = o.alpha == null ? 1 : o.alpha;
-    var baseY = y - bob;
-    var swing = moving ? Math.sin(walk) * 8 : 0;
-
-    ctx.save();
-    ctx.globalAlpha = alpha;
-
-    /* ombra */
-    ctx.fillStyle = "rgba(0,0,0,0.5)";
-    ctx.beginPath();
-    ctx.ellipse(x, y + 2, 17, 6, 0, 0, 6.2832);
-    ctx.fill();
-
-    /* la lampada che porta addosso: un alone caldo */
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    var lg = ctx.createRadialGradient(x, baseY - 34, 2, x, baseY - 34, 86);
-    lg.addColorStop(0, "rgba(255,214,160,0.16)");
-    lg.addColorStop(1, "rgba(255,180,110,0)");
-    ctx.fillStyle = lg;
-    ctx.beginPath();
-    ctx.arc(x, baseY - 34, 86, 0, 6.2832);
-    ctx.fill();
-    ctx.restore();
-
-    /* gambe */
-    ctx.strokeStyle = "#151820";
-    ctx.lineWidth = 5;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(x - 4, baseY - 24);
-    ctx.lineTo(x - 5 + swing * 0.55, baseY);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(x + 4, baseY - 24);
-    ctx.lineTo(x + 5 - swing * 0.55, baseY);
-    ctx.stroke();
-
-    /* cappotto */
-    ctx.fillStyle = o.hurt ? "#5c1c1a" : "#1b1f2a";
-    ctx.beginPath();
-    ctx.moveTo(x - 12, baseY - 48);
-    ctx.quadraticCurveTo(x - 17, baseY - 28, x - 15, baseY - 19);
-    ctx.lineTo(x + 15, baseY - 19);
-    ctx.quadraticCurveTo(x + 17, baseY - 28, x + 12, baseY - 48);
-    ctx.closePath();
-    ctx.fill();
-
-    /* bavero */
-    ctx.fillStyle = "#2a2f3c";
-    ctx.beginPath();
-    ctx.moveTo(x - 9, baseY - 46);
-    ctx.lineTo(x, baseY - 38);
-    ctx.lineTo(x + 9, baseY - 46);
-    ctx.closePath();
-    ctx.fill();
-
-    /* testa incappucciata */
-    ctx.fillStyle = "#252a36";
-    ctx.beginPath();
-    ctx.ellipse(x + face * 1.6, baseY - 56, 10.5, 11.5, 0, 0, 6.2832);
-    ctx.fill();
-    ctx.fillStyle = "#0b0d12";
-    ctx.beginPath();
-    ctx.ellipse(x + face * 3, baseY - 56, 7, 8, 0, 0, 6.2832);
-    ctx.fill();
-
-    /* un occhio solo, chiaro */
-    ctx.fillStyle = "rgba(255,236,208,0.92)";
-    ctx.beginPath();
-    ctx.arc(x + face * 5.4, baseY - 57, 1.6, 0, 6.2832);
-    ctx.fill();
-
-    ctx.restore();
-  }
-
-  /* ============================================================
-     LE SAGOME — nere, senza faccia, con due occhi chiari
-     ============================================================ */
-  function drawSagoma(ctx, e, t, powers) {
-    var k = e.k;
-    var a = 1 - e.spawnT / 0.7;
-    if (a <= 0) return;
-
-    var sway = Math.sin(t * 3.2 + e.seed) * (e.frozen ? 0.4 : 2.4);
-    var bob = e.frozen ? 0 : Math.abs(Math.sin(t * 5 + e.seed)) * 2.2;
-    var x = e.x;
-    var y = e.y - bob;
-    var h = k.h;
-    var w = k.w;
-    var frozen = e.frozen;
-    var charmed = powers.isCharmed();
-
-    ctx.save();
-    ctx.globalAlpha = a;
-
-    /* ombra */
-    ctx.fillStyle = "rgba(0,0,0,0.52)";
-    ctx.beginPath();
-    ctx.ellipse(x + sway * 0.3, e.y + 2, w * 0.52, w * 0.19, 0, 0, 6.2832);
-    ctx.fill();
-
-    /* il corpo: un cencio che si regge in piedi */
-    var bodyCol = frozen ? "#132132" : (charmed ? "#2a1620" : "#080a10");
-    ctx.fillStyle = bodyCol;
-    ctx.beginPath();
-    ctx.moveTo(x - w * 0.42, e.y - 4);
-    ctx.quadraticCurveTo(x - w * 0.52 + sway, y - h * 0.62, x - w * 0.30 + sway, y - h * 0.86);
-    ctx.quadraticCurveTo(x + sway * 0.4, y - h * 1.0, x + w * 0.30 + sway, y - h * 0.86);
-    ctx.quadraticCurveTo(x + w * 0.52 + sway, y - h * 0.62, x + w * 0.42, e.y - 4);
-    ctx.quadraticCurveTo(x, e.y + 4, x - w * 0.42, e.y - 4);
-    ctx.closePath();
-    ctx.fill();
-
-    /* braccia lunghissime */
-    ctx.strokeStyle = bodyCol;
-    ctx.lineWidth = 3.4;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(x - w * 0.34 + sway, y - h * 0.72);
-    ctx.quadraticCurveTo(x - w * 0.62, y - h * 0.46, x - w * 0.44 + sway * 1.4, y - h * 0.16);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(x + w * 0.34 + sway, y - h * 0.72);
-    ctx.quadraticCurveTo(x + w * 0.62, y - h * 0.46, x + w * 0.44 + sway * 1.4, y - h * 0.16);
-    ctx.stroke();
-
-    /* la testa: un sasso nero */
-    var hx = x + sway * 0.7;
-    var hy = y - h * 0.94;
-    ctx.fillStyle = bodyCol;
-    ctx.beginPath();
-    ctx.ellipse(hx, hy, w * 0.27, w * 0.30, 0, 0, 6.2832);
-    ctx.fill();
-
-    /* gli occhi */
-    var eg = charmed ? "rgba(255,190,214,0.95)" : k.eye;
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    var gl = ctx.createRadialGradient(hx, hy, 0, hx, hy, 24);
-    gl.addColorStop(0, charmed ? "rgba(255,120,170,0.30)" : "rgba(190,215,255,0.22)");
-    gl.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = gl;
-    ctx.beginPath();
-    ctx.arc(hx, hy, 24, 0, 6.2832);
-    ctx.fill();
-    ctx.restore();
-
-    ctx.fillStyle = eg;
-    ctx.beginPath();
-    ctx.ellipse(hx - w * 0.11, hy - 1, 1.9, 2.4, 0, 0, 6.2832);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(hx + w * 0.11, hy - 1, 1.9, 2.4, 0, 0, 6.2832);
-    ctx.fill();
-
-    /* se il tempo è fermo, il ghiaccio la tiene */
-    if (frozen) {
-      ctx.strokeStyle = "rgba(150,214,255,0.5)";
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.ellipse(hx, hy, w * 0.34, w * 0.38, 0, 0, 6.2832);
-      ctx.stroke();
-      ctx.strokeStyle = "rgba(150,214,255,0.28)";
-      ctx.beginPath();
-      ctx.moveTo(x - w * 0.36, y - h * 0.66);
-      ctx.lineTo(x + w * 0.12, y - h * 0.2);
-      ctx.moveTo(x + w * 0.3, y - h * 0.72);
-      ctx.lineTo(x - w * 0.06, y - h * 0.3);
-      ctx.stroke();
-      ctx.fillStyle = "rgba(200,238,255,0.16)";
-      ctx.beginPath();
-      ctx.ellipse(x, y - h * 0.45, w * 0.5, h * 0.5, 0, 0, 6.2832);
-      ctx.fill();
-    }
-
-    /* se è innamorata, porta un cuore in testa */
-    if (charmed) {
-      var hy2 = hy - w * 0.5 - Math.abs(Math.sin(t * 2 + e.seed)) * 5;
-      ctx.fillStyle = "rgba(255,120,170,0.9)";
-      ctx.beginPath();
-      ctx.moveTo(hx, hy2 + 4);
-      ctx.bezierCurveTo(hx - 7, hy2 - 4, hx - 1, hy2 - 8, hx, hy2 - 3);
-      ctx.bezierCurveTo(hx + 1, hy2 - 8, hx + 7, hy2 - 4, hx, hy2 + 4);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    ctx.restore();
-  }
-
-  /* ============================================================
-     I RAGNI — otto zampe, zigzag, due colpi e cadono
-     ============================================================ */
-  function drawSpider(ctx, e, t, powers) {
-    var k = e.k;
-    var a = 1 - e.spawnT / 0.7;
-    if (a <= 0) return;
-
-    var x = e.x;
-    var y = e.y;
-    var w = k.w;
-    var frozen = e.frozen;
-    var charmed = powers.isCharmed();
-    var hit = e.hitT > 0;
-    var col = hit ? "#f2f8ff" : (frozen ? "#15384a" : (charmed ? "#2a1620" : "#08090f"));
-
-    ctx.save();
-    ctx.globalAlpha = a;
-
-    ctx.fillStyle = "rgba(0,0,0,0.5)";
-    ctx.beginPath();
-    ctx.ellipse(x, y + 2, w * 0.52, 8, 0, 0, 6.2832);
-    ctx.fill();
-
-    /* le otto zampe, ognuna col suo scatto */
-    ctx.strokeStyle = col;
-    ctx.lineWidth = 2.4;
-    ctx.lineCap = "round";
-    for (var i = 0; i < 8; i++) {
-      var side = i < 4 ? -1 : 1;
-      var idx = i % 4;
-      var ph = Math.sin(t * 9 + e.seed + i * 0.8) * (frozen ? 0 : 0.26);
-      var spread = 0.3 + idx * 0.26 + ph;
-      var kneeX = x + side * w * 0.66;
-      var kneeY = y - 22 - idx * 2;
-      var footX = x + side * w * 0.95 * Math.cos(spread);
-      var footY = y - 1 + Math.sin(spread) * 6 + ph * 14;
-      ctx.beginPath();
-      ctx.moveTo(x + side * w * 0.14, y - 12);
-      ctx.quadraticCurveTo(kneeX, kneeY, footX, footY);
-      ctx.stroke();
-    }
-
-    /* addome e cefalotorace */
-    ctx.fillStyle = col;
-    ctx.beginPath();
-    ctx.ellipse(x, y - 13, w * 0.34, w * 0.30, 0, 0, 6.2832);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(x, y - 24, w * 0.20, w * 0.17, 0, 0, 6.2832);
-    ctx.fill();
-
-    /* quattro occhi rossi */
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    for (var j = 0; j < 4; j++) {
-      var ex = x + (j < 2 ? -1 : 1) * (j % 2 ? 4.8 : 1.9);
-      var ey = y - 25 + (j % 2 ? 1.6 : -0.9);
-      var er = j % 2 ? 1.1 : 1.9;
-      ctx.fillStyle = charmed ? "rgba(255,150,200,0.95)" : "rgba(255,92,62,0.95)";
-      ctx.beginPath();
-      ctx.arc(ex, ey, er, 0, 6.2832);
-      ctx.fill();
-      ctx.fillStyle = charmed ? "rgba(255,120,180,0.14)" : "rgba(255,70,40,0.13)";
-      ctx.beginPath();
-      ctx.arc(ex, ey, er * 4.4, 0, 6.2832);
-      ctx.fill();
-    }
-    ctx.restore();
-
-    if (frozen) frost(ctx, x, y, w, 44);
-    if (charmed) charmHeart(ctx, x, y - 34, t, e.seed);
-
-    ctx.restore();
-  }
-
-  /* ============================================================
-     LE LUMACHE — lente, durissime, con la bava dietro
-     ============================================================ */
-  function drawSnail(ctx, e, t, powers) {
-    var k = e.k;
-    var a = 1 - e.spawnT / 0.7;
-    if (a <= 0) return;
-
-    var x = e.x;
-    var y = e.y;
-    var w = k.w;
-    var h = k.h;
-    var frozen = e.frozen;
-    var charmed = powers.isCharmed();
-    var hit = e.hitT > 0;
-    var col = hit ? "#f2f8ff" : (frozen ? "#15384a" : (charmed ? "#2a1620" : "#0b0f10"));
-
-    ctx.save();
-    ctx.globalAlpha = a;
-
-    ctx.fillStyle = "rgba(0,0,0,0.5)";
-    ctx.beginPath();
-    ctx.ellipse(x, y + 2, w * 0.62, 9, 0, 0, 6.2832);
-    ctx.fill();
-
-    /* il piede: una lingua di carne che striscia */
-    ctx.fillStyle = col;
-    ctx.beginPath();
-    ctx.moveTo(x - w * 0.6, y - 4);
-    ctx.quadraticCurveTo(x - w * 0.22, y - 15, x + w * 0.36, y - 7);
-    ctx.quadraticCurveTo(x + w * 0.64, y - 3, x + w * 0.58, y + 1);
-    ctx.quadraticCurveTo(x, y + 6, x - w * 0.6, y + 1);
-    ctx.closePath();
-    ctx.fill();
-
-    /* le antenne, con gli occhi in cima */
-    var sway = Math.sin(t * 1.6 + e.seed) * 3;
-    ctx.strokeStyle = col;
-    ctx.lineWidth = 2;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(x - w * 0.4, y - 11);
-    ctx.quadraticCurveTo(x - w * 0.52, y - h * 0.9, x - w * 0.44 + sway, y - h * 1.12);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(x - w * 0.22, y - 12);
-    ctx.quadraticCurveTo(x - w * 0.06, y - h * 0.82, x + sway, y - h * 1.02);
-    ctx.stroke();
-
-    ctx.fillStyle = charmed ? "rgba(255,150,200,0.95)" : "rgba(178,240,160,0.9)";
-    ctx.beginPath();
-    ctx.arc(x - w * 0.44 + sway, y - h * 1.12, 2.2, 0, 6.2832);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(x + sway, y - h * 1.02, 2.2, 0, 6.2832);
-    ctx.fill();
-
-    /* il guscio e la sua spirale */
-    var cx = x - w * 0.06;
-    var cy = y - h * 1.06;
-    var r = w * 0.40;
-    ctx.fillStyle = hit ? "#f2f8ff" : (frozen ? "#1c3d4e" : "#101a16");
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, 6.2832);
-    ctx.fill();
-
-    ctx.strokeStyle = charmed ? "rgba(255,150,200,0.55)" : "rgba(150,220,150,0.5)";
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    for (var i = 0; i < 30; i++) {
-      var aa = i * 0.52 + t * 0.22;
-      var rr = r * (1 - i / 34);
-      var px2 = cx + Math.cos(aa) * rr;
-      var py2 = cy + Math.sin(aa) * rr;
-      if (i === 0) ctx.moveTo(px2, py2); else ctx.lineTo(px2, py2);
-    }
-    ctx.stroke();
-
-    ctx.strokeStyle = "rgba(190,235,180,0.22)";
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, 6.2832);
-    ctx.stroke();
-
-    if (frozen) frost(ctx, x, y, w, 64);
-    if (charmed) charmHeart(ctx, x, y - 62, t, e.seed);
-
-    ctx.restore();
-  }
-
-  /* ============================================================
-     GLI OCCHI — fluttuano, ti guardano, poi piombano addosso
-     ============================================================ */
-  function drawEye(ctx, e, t, powers, p) {
-    var k = e.k;
-    var a = 1 - e.spawnT / 0.7;
-    if (a <= 0) return;
-
-    var x = e.x;
-    var y = e.y - 46 - (e.fly || 0);
-    var r = k.w * 0.5;
-    var frozen = e.frozen;
-    var charmed = powers.isCharmed();
-    var hit = e.hitT > 0;
-
-    ctx.save();
-    ctx.globalAlpha = a;
-
-    /* l'ombra resta a terra */
-    ctx.fillStyle = "rgba(0,0,0,0.34)";
-    ctx.beginPath();
-    ctx.ellipse(e.x, e.y + 2, r * 0.62, 7, 0, 0, 6.2832);
-    ctx.fill();
-
-    /* l'alone rosso */
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    var gl = ctx.createRadialGradient(x, y, 2, x, y, r * 3.1);
-    gl.addColorStop(0, charmed ? "rgba(255,140,190,0.26)" : "rgba(255,60,40,0.2)");
-    gl.addColorStop(1, "rgba(255,0,0,0)");
-    ctx.fillStyle = gl;
-    ctx.beginPath();
-    ctx.arc(x, y, r * 3.1, 0, 6.2832);
-    ctx.fill();
-    ctx.restore();
-
-    /* la sfera */
-    var bg = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
-    bg.addColorStop(0, "#ffffff");
-    bg.addColorStop(0.6, hit ? "#ffffff" : "#c3cadb");
-    bg.addColorStop(1, hit ? "#ffffff" : "#5f6879");
-    ctx.fillStyle = bg;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, 6.2832);
-    ctx.fill();
-
-    /* l'iride che ti segue */
-    var pa = p ? Math.atan2((p.y - 40) - y, p.x - x) : 0;
-    var ix = x + Math.cos(pa) * r * 0.3;
-    var iy = y + Math.sin(pa) * r * 0.3;
-    ctx.fillStyle = charmed ? "#ff86b6" : "#d8281c";
-    ctx.beginPath();
-    ctx.arc(ix, iy, r * 0.44, 0, 6.2832);
-    ctx.fill();
-    ctx.fillStyle = "#0a0507";
-    ctx.beginPath();
-    ctx.arc(ix, iy, r * 0.2, 0, 6.2832);
-    ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,0.8)";
-    ctx.beginPath();
-    ctx.arc(ix - r * 0.16, iy - r * 0.2, r * 0.1, 0, 6.2832);
-    ctx.fill();
-
-    /* le vene sul bianco */
-    ctx.strokeStyle = "rgba(190,40,30,0.4)";
-    ctx.lineWidth = 1.1;
-    for (var i = 0; i < 6; i++) {
-      var va = i * 1.05 + e.seed;
-      ctx.beginPath();
-      ctx.moveTo(x + Math.cos(va) * r * 0.74, y + Math.sin(va) * r * 0.74);
-      ctx.lineTo(x + Math.cos(va) * r * 0.97, y + Math.sin(va) * r * 0.97);
-      ctx.stroke();
-    }
-
-    if (frozen) frost(ctx, x, e.y, k.w, 30);
-    if (charmed) charmHeart(ctx, x, y - r - 10, t, e.seed);
-
-    ctx.restore();
-  }
-
-  /* ============================================================
-     CHI È CHI: una sola porta per disegnare tutte le famiglie
-     ============================================================ */
-  function drawEnemy(ctx, e, t, powers, p) {
-    var fam = e.k.fam;
-    var s = (e.k.boss && e.k.s) || 1;
-
-    if (e.k.boss) bossAura(ctx, e, t);
-
-    /* il guardiano è lo stesso disegno di sempre, ma grande: si scala
-       tutto attorno ai suoi piedi, così ombra e zampe restano a posto */
-    if (s !== 1) {
-      ctx.save();
-      ctx.translate(e.x, e.y);
-      ctx.scale(s, s);
-      ctx.translate(-e.x, -e.y);
-    }
-
-    if (fam === "ragno") drawSpider(ctx, e, t, powers);
-    else if (fam === "lumaca") drawSnail(ctx, e, t, powers);
-    else if (fam === "occhio") drawEye(ctx, e, t, powers, p);
-    else drawSagoma(ctx, e, t, powers);
-
-    if (s !== 1) ctx.restore();
-  }
-
-  /* l'alone del guardiano: da lontano si vede che quello è un altro
-     genere di creatura */
-  function bossAura(ctx, e, t) {
-    var r = 96 + Math.sin(t * 2 + e.seed) * 7;
-    var caldo = e.enraged ? "rgba(255,70,44,0.30)" : "rgba(255,206,140,0.20)";
-
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    var g = ctx.createRadialGradient(e.x, e.y - 8, 6, e.x, e.y - 8, r);
-    g.addColorStop(0, caldo);
-    g.addColorStop(1, "rgba(255,140,70,0)");
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.ellipse(e.x, e.y - 6, r, r * 0.42, 0, 0, 6.2832);
-    ctx.fill();
-
-    /* e quando ruggisce la sabbia si alza */
-    if (e.roar > 0) {
-      ctx.fillStyle = "rgba(255,90,60," + (0.22 * Math.min(1, e.roar)).toFixed(3) + ")";
-      ctx.beginPath();
-      ctx.ellipse(e.x, e.y - 4, 124, 48, 0, 0, 6.2832);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  /* il ghiaccio del tempo fermo */
-  function frost(ctx, x, y, w, h) {
-    ctx.strokeStyle = "rgba(150,214,255,0.45)";
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.ellipse(x, y - h * 0.55, w * 0.4, h * 0.28, 0, 0, 6.2832);
-    ctx.stroke();
-    ctx.fillStyle = "rgba(200,238,255,0.13)";
-    ctx.beginPath();
-    ctx.ellipse(x, y - h * 0.5, w * 0.5, h * 0.5, 0, 0, 6.2832);
-    ctx.fill();
-  }
-
-  /* il cuore dell'innamoramento */
-  function charmHeart(ctx, x, y, t, seed) {
-    var hy = y - Math.abs(Math.sin(t * 2 + seed)) * 5;
-    ctx.fillStyle = "rgba(255,120,170,0.9)";
-    ctx.beginPath();
-    ctx.moveTo(x, hy + 4);
-    ctx.bezierCurveTo(x - 7, hy - 4, x - 1, hy - 8, x, hy - 3);
-    ctx.bezierCurveTo(x + 1, hy - 8, x + 7, hy - 4, x, hy + 4);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  /* ============================================================
-     LA SPADA IN MANO
-     ============================================================ */
-  function drawSword(ctx, x, y, ang, swing) {
-    var rise = swing > 0 ? Math.sin(Math.min(1, swing) * Math.PI) : 0;
-    var len = 44 + rise * 26;
-
-    ctx.save();
-    ctx.translate(x, y - 34);
-    ctx.rotate(ang);
-
-    /* l'elsa */
-    ctx.strokeStyle = "rgba(196,150,96,0.95)";
-    ctx.lineWidth = 2.6;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(9, -7);
-    ctx.lineTo(9, 7);
-    ctx.stroke();
-
-    /* la lama */
-    ctx.strokeStyle = "rgba(232,242,255,0.92)";
-    ctx.lineWidth = 3.4;
-    ctx.beginPath();
-    ctx.moveTo(11, 0);
-    ctx.lineTo(11 + len, -rise * 12);
-    ctx.stroke();
-
-    if (rise > 0.1) {
+  function candela(ctx, c, t, col) {
+    var x = c.x, y = c.y, h = c.h;
+    ctx.fillStyle = "rgba(0,0,0,0.4)";
+    ctx.beginPath(); ctx.ellipse(x, y, 7, 2.4, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = "#4c463f";
+    ctx.fillRect(x - 2.6, y - h, 5.2, h);
+    ctx.fillStyle = "#8f877b";
+    ctx.fillRect(x + 0.6, y - h, 2, h);
+    ctx.fillRect(x - 3.8, y - h * 0.5, 1.8, h * 0.5);
+    if (c.on > 0.04) {
+      var f = c.on * (0.86 + 0.14 * Math.sin(t * 11 + c.seed * 7)), dx = Math.sin(t * 5 + c.seed * 3) * 0.9;
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      ctx.strokeStyle = "rgba(170,215,255," + (0.38 * rise).toFixed(2) + ")";
-      ctx.lineWidth = 10;
-      ctx.beginPath();
-      ctx.moveTo(11, 0);
-      ctx.lineTo(11 + len, -rise * 12);
-      ctx.stroke();
+      var g = ctx.createRadialGradient(x, y - h - 4, 0, x, y - h - 4, 26);
+      g.addColorStop(0, "rgba(" + col + "," + (0.34 * f).toFixed(3) + ")");
+      g.addColorStop(1, "rgba(" + col + ",0)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y - h - 4, 26, 0, 6.2832); ctx.fill();
+      g = ctx.createRadialGradient(x, y + 1, 0, x, y + 1, 34);
+      g.addColorStop(0, "rgba(" + col + "," + (0.16 * f).toFixed(3) + ")");
+      g.addColorStop(1, "rgba(" + col + ",0)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(x, y + 1, 34, 11, 0, 0, 6.2832); ctx.fill();
       ctx.restore();
+      ctx.fillStyle = "#fff6e2";
+      ctx.beginPath();
+      ctx.moveTo(x + dx, y - h - 11 * f);
+      ctx.quadraticCurveTo(x + 2.8, y - h - 3, x, y - h);
+      ctx.quadraticCurveTo(x - 2.8, y - h - 3, x + dx, y - h - 11 * f);
+      ctx.fill();
+    } else if (c.spenta < 2.4) {
+      /* il filo di fumo di quando si spegne */
+      var k = c.spenta / 2.4;
+      ctx.strokeStyle = "rgba(170,182,210," + (0.34 * (1 - k)).toFixed(3) + ")";
+      ctx.lineWidth = 1 + k * 2;
+      ctx.beginPath();
+      ctx.moveTo(x, y - h);
+      ctx.bezierCurveTo(x + 5 * Math.sin(t * 2 + c.seed), y - h - 14, x - 7 * Math.sin(t * 1.6 + c.seed), y - h - 26 - k * 12, x + 6 * Math.sin(t + c.seed), y - h - 34 - k * 30);
+      ctx.stroke();
     }
-
-    ctx.restore();
-  }
-
-  /* il fendente: un arco di luce che spazza la direzione */
-  function drawSlash(ctx, p, prog, aim) {
-    var kk = Math.min(1, prog * 1.15);
-    var half = 1.24;
-    var a0 = aim - half;
-    var a1 = aim + half;
-    var cur = a0 + (a1 - a0) * kk;
-    var rise = Math.sin(Math.min(1, prog) * Math.PI);
-
-    ctx.save();
-    ctx.translate(p.x, p.y - 34);
-    ctx.globalCompositeOperation = "lighter";
-
-    ctx.strokeStyle = "rgba(214,236,255," + (0.55 * (1 - prog * 0.55)).toFixed(3) + ")";
-    ctx.lineWidth = 2 + rise * 5;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.arc(0, 0, 84, a0, cur);
-    ctx.stroke();
-
-    ctx.strokeStyle = "rgba(150,200,255," + (0.26 * (1 - prog)).toFixed(3) + ")";
-    ctx.lineWidth = Math.max(1, rise * 14);
-    ctx.beginPath();
-    ctx.arc(0, 0, 74, Math.max(a0, cur - 0.95), cur);
-    ctx.stroke();
-
-    ctx.restore();
   }
 
   /* le barre dei colpi, sopra le creature (il guardiano ha la sua,
@@ -1566,330 +1167,288 @@
   Arena.prototype.drawBars = function (ctx) {
     for (var i = 0; i < this.enemies.length; i++) {
       var e = this.enemies[i];
-      if (e.k.boss) continue;
+      if (e.k.boss || e.spawnT > 0) continue;
       if (e.hp >= e.k.hp) continue;
-      var w = Math.max(16, e.k.w * 0.95);
-      var y = e.y - e.k.top - 10;
+      var w = Math.max(18, e.k.w * 0.8);
+      var y = e.y - e.k.top - 14 - (e.k.fam === "occhio" ? 6 : 0);
       var f = Math.max(0, e.hp / e.k.hp);
-      ctx.fillStyle = "rgba(2,4,8,0.62)";
-      ctx.fillRect(e.x - w / 2, y, w, 3);
-      ctx.fillStyle = f > 0.5 ? "#9ef0b8" : "#ff7a62";
-      ctx.fillRect(e.x - w / 2, y, w * f, 3);
+      ctx.fillStyle = "rgba(2,3,8,0.75)";
+      ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 4);
+      ctx.fillStyle = f > 0.5 ? "#d9dfee" : "#ff6a50";
+      ctx.fillRect(e.x - w / 2, y, w * f, 2);
     }
   };
 
-  /* ============================================================
-     UN CUORE, PER CONTARE I COLPI SUBITI
-     ============================================================ */
-  function heart(ctx, x, y, s, full) {
-    ctx.beginPath();
-    ctx.moveTo(x, y + s * 0.9);
-    ctx.bezierCurveTo(x - s * 2.1, y - s * 0.6, x - s * 0.7, y - s * 2.3, x, y - s * 0.7);
-    ctx.bezierCurveTo(x + s * 0.7, y - s * 2.3, x + s * 2.1, y - s * 0.6, x, y + s * 0.9);
-    ctx.closePath();
-    if (full) {
-      ctx.fillStyle = "rgba(255,92,74,0.92)";
-      ctx.fill();
-    } else {
-      ctx.strokeStyle = "rgba(255,92,74,0.35)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    }
-  }
-
-  /* ============================================================
-     DISEGNO DEL COMBATTIMENTO
-     ============================================================ */
   Arena.prototype.draw = function (ctx, t, powers) {
-    var p = this.player;
-    var i;
+    var p = this.player, F = SP.Figure, i, k;
+    var gelo = powers.isFrozen(), amore = powers.isCharmed(), scudo = powers.isShielded(), salto = powers.isPhased();
+    var st = { p: p, gelo: gelo, amore: amore };
 
     ctx.save();
     if (this.shake > 0.01) {
-      var sh = this.shake * 6;
+      var sh = this.shake * 7;
       ctx.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
     }
 
-    /* il cerchio di sabbia battuta: il limite del tavolo */
-    ctx.save();
-    ctx.strokeStyle = "rgba(222,232,244,0.09)";
-    ctx.lineWidth = 2;
-    ctx.setLineDash([10, 18]);
-    ctx.beginPath();
-    ctx.ellipse(800, 636, 604, 236, 0, 0, 6.2832);
-    ctx.stroke();
-    ctx.restore();
+    /* le macchie: dove è caduto qualcuno la sabbia resta nera */
+    for (i = 0; i < this.macchie.length; i++) {
+      var m = this.macchie[i]; k = Math.min(1, m.life / 3) * Math.min(1, (m.max - m.life) * 4);
+      ctx.fillStyle = "rgba(2,2,6," + (0.62 * k).toFixed(3) + ")";
+      ctx.beginPath();
+      for (var j = 0; j <= 22; j++) {
+        var an = j / 22 * 6.2832, rr = m.r * (0.82 + 0.24 * Math.sin(an * 3 + m.seed) + 0.14 * Math.sin(an * 7 + m.seed * 3));
+        ctx[j ? "lineTo" : "moveTo"](m.x + Math.cos(an) * rr, m.y + Math.sin(an) * rr * 0.4);
+      }
+      ctx.fill();
+    }
 
-    /* gli anelli lasciati dai salti */
+    /* la bava delle lumache: lucida */
+    for (i = 0; i < this.slime.length; i++) {
+      var sm = this.slime[i], sa = Math.min(1, sm.life / 2.4);
+      ctx.fillStyle = "rgba(34,50,30," + (0.62 * sa).toFixed(3) + ")";
+      ctx.beginPath(); ctx.ellipse(sm.x, sm.y, sm.r, sm.r * 0.42, 0, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = "rgba(186,240,176," + (0.34 * sa).toFixed(3) + ")";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(sm.x, sm.y - 0.5, sm.r * 0.74, sm.r * 0.28, 0, 3.5, 5.2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(sm.x + sm.r * 0.2, sm.y + sm.r * 0.1, sm.r * 0.3, sm.r * 0.1, 0, 0.3, 2.6); ctx.stroke();
+    }
+
+    F.disegnaOrme(ctx, t);
+
+    /* gli anelli lasciati dai salti e dai colpi */
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
     for (i = 0; i < this.rings.length; i++) {
       var r = this.rings[i];
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, r.life / r.max) * 0.75;
+      ctx.globalAlpha = Math.max(0, r.life / r.max) * 0.8;
       ctx.strokeStyle = r.col;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(r.x, r.y, r.r, r.r * 0.36, 0, 0, 6.2832);
-      ctx.stroke();
-      ctx.restore();
+      ctx.lineWidth = 1 + 5 * Math.max(0, r.life / r.max);
+      ctx.beginPath(); ctx.ellipse(r.x, r.y, r.r, r.r * 0.36, 0, 0, 6.2832); ctx.stroke();
     }
+    ctx.restore();
 
-    /* la bava delle lumache, prima di tutto il resto */
-    for (i = 0; i < this.slime.length; i++) {
-      var sm = this.slime[i];
-      var sa = Math.min(1, sm.life / 2.4);
-      ctx.save();
-      ctx.globalAlpha = sa * 0.35;
-      ctx.fillStyle = "#6f8f4a";
-      ctx.beginPath();
-      ctx.ellipse(sm.x, sm.y, sm.r, sm.r * 0.42, 0, 0, 6.2832);
-      ctx.fill();
-      ctx.globalAlpha = sa * 0.18;
-      ctx.fillStyle = "#c8e79a";
-      ctx.beginPath();
-      ctx.ellipse(sm.x - sm.r * 0.2, sm.y - 1, sm.r * 0.45, sm.r * 0.2, 0, 0, 6.2832);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    /* i cuori caduti: l'unica cosa rossa sulla sabbia */
-    for (i = 0; i < this.drops.length; i++) {
-      var dr = this.drops[i];
-      var fade = Math.min(1, dr.life / 2.2);
-      var beat = 0.86 + 0.14 * Math.sin(t * 4.4 + dr.seed);
-
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = fade * 0.9;
-      var dg = ctx.createRadialGradient(dr.x, dr.y, 1, dr.x, dr.y, 28);
-      dg.addColorStop(0, "rgba(255,86,72,0.32)");
-      dg.addColorStop(1, "rgba(255,60,50,0)");
-      ctx.fillStyle = dg;
-      ctx.beginPath();
-      ctx.arc(dr.x, dr.y, 28, 0, 6.2832);
-      ctx.fill();
-      ctx.restore();
-
-      ctx.save();
-      ctx.globalAlpha = fade;
-      heart(ctx, dr.x, dr.y, 5.4 * beat, true);
-      ctx.restore();
-    }
-
-    /* sagome e giocatore, in ordine di profondità */
-    var list = [];
+    /* la riga dell'occhio che sta per piombare */
     for (i = 0; i < this.enemies.length; i++) {
-      list.push({ y: this.enemies[i].y, e: this.enemies[i], p: false });
+      var q = this.enemies[i];
+      if (!(q.prep > 0) || q.frozen || amore) continue;
+      var lu = 330 * (q.k.boss ? 1.6 : 1), cx = Math.cos(q.dashA), sy = Math.sin(q.dashA) * 0.85, pr = 1 - q.prep / 0.55;
+      var lg = ctx.createLinearGradient(q.x, q.y, q.x + cx * lu, q.y + sy * lu);
+      lg.addColorStop(0, "rgba(255,52,34," + (0.2 + 0.4 * pr).toFixed(3) + ")");
+      lg.addColorStop(1, "rgba(255,52,34,0)");
+      ctx.strokeStyle = lg; ctx.lineWidth = 3 + 9 * (1 - pr); ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x + cx * lu, q.y + sy * lu); ctx.stroke();
     }
-    list.push({ y: p.y, e: null, p: true });
+
+    /* tutti quelli che stanno in piedi, in ordine di profondità */
+    var list = [];
+    for (i = 0; i < this.enemies.length; i++) list.push({ y: this.enemies[i].y, e: this.enemies[i] });
+    for (i = 0; i < this.candele.length; i++) list.push({ y: this.candele[i].y, c: this.candele[i] });
+    for (i = 0; i < this.drops.length; i++) list.push({ y: this.drops[i].y + 12, d: this.drops[i] });
+    list.push({ y: p.y, p: true });
     list.sort(function (a, b) { return a.y - b.y; });
+    var ccol = this.phase === "boss" ? "255,70,44" : this.endless ? "255,120,70" : "255,190,110";
 
     for (i = 0; i < list.length; i++) {
-      var item = list[i];
-      if (item.p) {
-        if (powers.isPhased()) {
-          for (var g = 2; g >= 1; g--) {
-            drawWalker(ctx, p.x - p.face * g * 18, p.y, t - g * 0.05, {
-              face: p.face, walk: p.walk, moving: p.moving, alpha: 0.1 * g
-            });
-          }
-        }
-        var blink = p.invuln > 0 ? (0.42 + 0.58 * Math.abs(Math.sin(t * 20))) : 1;
-        drawWalker(ctx, p.x, p.y, t, {
-          face: p.face, walk: p.walk, moving: p.moving,
-          hurt: p.hurt > 0, alpha: blink
-        });
-
-        /* la spada: a riposo, o a mezz'aria se stai menando */
-        var sw = p.swing > 0 ? 1 - p.swing / 0.22 : 0;
-        drawSword(ctx, p.x, p.y, p.swing > 0 ? p.swingA : (p.face > 0 ? 0.34 : 2.8), sw);
-        if (p.swing > 0) drawSlash(ctx, p, sw, p.swingA);
+      var it = list[i];
+      if (it.e) F.creatura(ctx, it.e, t, st);
+      else if (it.c) candela(ctx, it.c, t, ccol);
+      else if (it.d) {
+        var dr = it.d, fade = Math.min(1, dr.life / 2.2), beat = 1 + 0.14 * Math.pow(Math.abs(Math.sin(t * 3.4 + dr.seed)), 6);
+        ctx.save();
+        ctx.globalAlpha = fade;
+        F.ombra(ctx, dr.x, dr.y + 12, 8, 20, 0.7);
+        ctx.fillStyle = "#c81f2c"; F.cuore(ctx, dr.x, dr.y - 2, 7.4 * beat); ctx.fill();
+        ctx.fillStyle = "rgba(255,190,170,0.85)"; ctx.beginPath(); ctx.ellipse(dr.x - 4, dr.y - 7, 2.6, 1.5, -0.6, 0, 6.2832); ctx.fill();
+        ctx.strokeStyle = "#6d0d18"; ctx.lineWidth = 2; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(dr.x + 1, dr.y - 7); ctx.quadraticCurveTo(dr.x + 2, dr.y - 14, dr.x + 7, dr.y - 15); ctx.moveTo(dr.x - 1, dr.y - 7); ctx.lineTo(dr.x - 3, dr.y - 14); ctx.stroke();
+        ctx.restore();
       } else {
-        drawEnemy(ctx, item.e, t, powers, p);
+        for (k = 0; k < p.scia.length; k += 2) F.camminatore(ctx, p.scia[k].x, p.scia[k].y, t, { face: p.face, walk: p.walk, moving: true, fantasma: true, scatto: 1, alpha: p.scia[k].t * 1.5 });
+        if (salto) for (k = 2; k >= 1; k--) F.camminatore(ctx, p.x - p.face * k * 16 + Math.sin(t * 9 + k) * 4, p.y, t, { face: p.face, walk: p.walk, moving: p.moving, fantasma: true, alpha: 0.24, orlo: "#b48cff" });
+        var blink = p.invuln > 0 && p.scatto <= 0 && p.hurt <= 0 && p.scCd < 0.5 ? (0.42 + 0.58 * Math.abs(Math.sin(t * 20))) : 1;
+        var sw = p.swing > 0 ? 1 - p.swing / p.swingD : 0, scol = scudo ? "160,255,206" : salto ? "206,176,255" : amore ? "255,176,206" : null;
+        var spada = { ang: p.swing > 0 ? p.swingA : (p.face > 0 ? 0.62 : Math.PI - 0.62), prog: sw, verso: p.verso, meta: p.giro ? 3.1 : 1.24, giro: p.giro, lungo: p.giro ? 126 : 104, col: scol };
+        if (p.swing > 0) F.fendente(ctx, p, sw, spada);
+        if (this.phase !== "lost") F.camminatore(ctx, p.x, p.y, t, { face: p.face, walk: p.walk, moving: p.moving || p.scatto > 0, scatto: p.scatto > 0 ? 1 : 0, hurt: p.hurt > 0, alpha: blink, orlo: scol ? "rgb(" + scol + ")" : null, spada: spada });
+        else { /* caduto: la sabbia ti tira giù */
+          var gi = Math.min(1, ((this.endless ? 2.8 : 2.3) - this.endT) * 0.8);
+          ctx.save(); ctx.beginPath(); ctx.rect(p.x - 120, p.y - 200, 240, 202); ctx.clip();
+          F.camminatore(ctx, p.x, p.y + gi * 92, t, { face: p.face, walk: 0, moving: false, hurt: true }); ctx.restore();
+        }
+        /* lo scatto che torna: un filo d'arco ai piedi */
+        if (p.scCd > 0 && this.live()) { ctx.strokeStyle = "rgba(214,226,255,0.5)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(p.x, p.y + 3, 24, 8, 0, 0.3, 0.3 + (1 - p.scCd / 0.8) * 2.54); ctx.stroke(); }
+        if (scudo) {
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          for (k = 0; k < 9; k++) { var va = k / 9 * 6.2832 + t * 0.8, vx = p.x + Math.cos(va) * 44, vy = p.y - 36 + Math.sin(va) * 14; ctx.strokeStyle = "rgba(140,255,200," + (0.3 + 0.3 * Math.sin(va)).toFixed(3) + ")"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(vx, vy - 26); ctx.lineTo(vx + 9 * Math.abs(Math.sin(va)) + 2, vy - 12); ctx.lineTo(vx + 9 * Math.abs(Math.sin(va)) + 2, vy + 12); ctx.lineTo(vx, vy + 26); ctx.lineTo(vx - 9 * Math.abs(Math.sin(va)) - 2, vy + 12); ctx.lineTo(vx - 9 * Math.abs(Math.sin(va)) - 2, vy - 12); ctx.closePath(); ctx.stroke(); }
+          ctx.restore();
+        }
       }
     }
 
-    /* le barre dei colpi, sopra a tutto */
     this.drawBars(ctx);
 
     /* i cuori che salgono dalle creature innamorate */
     for (i = 0; i < this.hearts.length; i++) {
       var hs = this.hearts[i];
-      ctx.save();
       ctx.globalAlpha = Math.max(0, hs.life / hs.max) * 0.9;
-      heart(ctx, hs.x, hs.y, 4.4, true);
-      ctx.restore();
+      ctx.fillStyle = "#ff6f9f";
+      F.cuore(ctx, hs.x, hs.y, 4.4); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    /* le anime: due occhi e niente altro */
+    for (i = 0; i < this.anime.length; i++) {
+      var a = this.anime[i]; k = a.life / a.max; var as = 7 * Math.sqrt(a.s) * (1.5 - k * 0.5);
+      ctx.fillStyle = "rgba(206,220,250," + (0.34 * k).toFixed(3) + ")";
+      ctx.beginPath(); ctx.moveTo(a.x - as, a.y); ctx.bezierCurveTo(a.x - as, a.y - as * 1.9, a.x + as, a.y - as * 1.9, a.x + as, a.y); ctx.quadraticCurveTo(a.x + as * 0.5, a.y + as * 1.6, a.x + Math.sin(a.life * 9) * as, a.y + as * 3.2); ctx.quadraticCurveTo(a.x - as * 0.6, a.y + as * 1.6, a.x - as, a.y); ctx.fill();
+      ctx.fillStyle = "rgba(6,8,16," + (0.8 * k).toFixed(3) + ")";
+      ctx.beginPath(); ctx.arc(a.x - as * 0.36, a.y - as * 0.45, as * 0.18, 0, 6.2832); ctx.arc(a.x + as * 0.36, a.y - as * 0.45, as * 0.18, 0, 6.2832); ctx.fill();
     }
 
-    /* le schegge di chi è caduto sotto la spada */
+    /* inchiostro, scintille, sabbia */
     for (i = 0; i < this.bits.length; i++) {
-      var bb = this.bits[i];
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, bb.life / bb.max) * 0.9;
-      ctx.fillStyle = bb.col;
-      ctx.fillRect(bb.x - 1.6, bb.y - 1.6, 3.2, 3.2);
-      ctx.restore();
+      var bb = this.bits[i]; k = Math.max(0, bb.life / bb.max);
+      if (bb.tipo === 1) { ctx.strokeStyle = "rgba(230,240,255," + Math.min(1, k * 1.6).toFixed(3) + ")"; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(bb.x, bb.y); ctx.lineTo(bb.x - bb.vx * 0.035, bb.y - bb.vy * 0.035); ctx.stroke(); }
+      else if (bb.tipo === 2) { ctx.fillStyle = "rgba(126,116,108," + (0.2 * k).toFixed(3) + ")"; ctx.beginPath(); ctx.arc(bb.x, bb.y, bb.r, 0, 6.2832); ctx.fill(); }
+      else { ctx.globalAlpha = Math.min(1, k * 2.2); ctx.fillStyle = bb.col; ctx.beginPath(); if (bb.giu) ctx.ellipse(bb.x, bb.y, bb.r * 1.5, bb.r * 0.6, 0, 0, 6.2832); else ctx.ellipse(bb.x, bb.y, bb.r, bb.r * 1.25, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; }
     }
 
     ctx.restore();
-
-    /* --- veli di stato --- */
-    if (powers.isFrozen()) {
-      ctx.fillStyle = "rgba(118,188,255,0.06)";
-      ctx.fillRect(0, 0, SP.Beach.VIEW.w, SP.Beach.VIEW.h);
-      ctx.strokeStyle = "rgba(170,220,255,0.10)";
-      ctx.lineWidth = 1;
-      for (i = 0; i < 26; i++) {
-        var fx = SP.Beach.rnd(i + 3) * 1600;
-        var fy = 360 + SP.Beach.rnd(i + 40) * 520;
-        ctx.beginPath();
-        ctx.moveTo(fx, fy);
-        ctx.lineTo(fx + 9, fy - 14);
-        ctx.stroke();
-      }
-    }
-
-    if (powers.isShielded()) {
-      /* la pelle dura: una campana verde addosso */
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      var dg = ctx.createRadialGradient(p.x, p.y - 34, 12, p.x, p.y - 34, 140);
-      dg.addColorStop(0, "rgba(130,255,195,0.18)");
-      dg.addColorStop(0.5, "rgba(80,230,170,0.08)");
-      dg.addColorStop(1, "rgba(60,220,160,0)");
-      ctx.fillStyle = dg;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y - 34, 140, 0, 6.2832);
-      ctx.fill();
-      ctx.restore();
-
-      ctx.strokeStyle = "rgba(150,255,205,0.55)";
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.ellipse(p.x, p.y - 34, 44, 56, 0, 0, 6.2832);
-      ctx.stroke();
-      ctx.strokeStyle = "rgba(150,255,205,0.18)";
-      ctx.beginPath();
-      ctx.ellipse(p.x, p.y - 34, 52, 64, 0, 0, 6.2832);
-      ctx.stroke();
-    }
-
-    if (this.flash > 0.01) {
-      ctx.fillStyle = "rgba(190,26,18," + (this.flash * 0.26).toFixed(3) + ")";
-      ctx.fillRect(0, 0, SP.Beach.VIEW.w, SP.Beach.VIEW.h);
-    }
-
     this.drawHud(ctx, t, powers);
+  };
+
+  /* le luci che questa scena manda al fondale (x del mondo = x + 300) */
+  Arena.prototype.luci = function (L, powers) {
+    var p = this.player, i, e, n = 0, s = powers.isShielded() ? [0.55, 1, 0.78] : powers.isPhased() ? [0.75, 0.55, 1] : [1, 0.74, 0.44];
+    L.push({ x: p.x + 300 - p.face * 15, y: p.y + 4, h: 46, r: 150, c: s, f: 0.95 });
+    if (p.swing > 0) L.push({ x: p.x + 300 + Math.cos(p.swingA) * 40, y: p.y + Math.sin(p.swingA) * 30, h: 50, r: 150, c: [0.72, 0.84, 1], f: 1.5 * p.swing / p.swingD });
+    if (this.boss) { e = this.boss; L.push({ x: e.x + 300, y: e.y + 6, h: 80, r: 200, c: e.enraged ? [1, 0.2, 0.1] : [1, 0.66, 0.38], f: 0.8 }); }
+    /* le candele accese, a gruppi */
+    var C = this.candele, g = 6, m = C.length;
+    for (i = 0; i < g && m; i++) { var x = 0, y = 0, on = 0, q = 0; for (n = Math.floor(i * m / g); n < Math.floor((i + 1) * m / g); n++) { x += C[n].x; y += C[n].y; on += C[n].on; q++; } if (q && on > 0.1) L.push({ x: x / q + 300, y: y / q, h: 40, r: 230, c: this.phase === "boss" ? [1, 0.22, 0.12] : [1, 0.62, 0.3], f: 0.5 * on / q }); }
+    for (i = 0; i < this.drops.length && L.length < 12; i++) L.push({ x: this.drops[i].x + 300, y: this.drops[i].y + 10, h: 20, r: 60, c: [1, 0.16, 0.14], f: 0.9 });
   };
 
   /* ============================================================
      L'HUD DEL TAVOLO: ondate, cuori, guardiano
-     Sta in alto, sopra il tavolo: si legge mentre si mena.
+     Sta in alto, nel cielo: si legge mentre si mena.
      ============================================================ */
   Arena.prototype.drawHud = function (ctx, t, powers) {
-    var p = this.player;
+    var p = this.player, F = SP.Figure;
     var left = Math.max(0, this.goal - this.t);
     var mm = Math.floor(left / 60);
     var ss = Math.floor(left % 60);
     var label = mm + ":" + (ss < 10 ? "0" + ss : ss);
     var slot = powers.slot(this.powerId);
-    var boss = this.boss;
-
-    /* la fascia dell'HUD: tutta in alto, sopra il cerchio di sabbia */
-    var cx = 800, yTable = 148, yMode = 174, yBig = 216, yHearts = 240, ySmall = 262;
+    var boss = this.boss, font = "Inconsolata, Consolas, ui-monospace, monospace";
+    var cx = 800, i;
 
     ctx.save();
     ctx.textAlign = "center";
+    ctx.shadowColor = "rgba(0,0,0,0.9)";
+    ctx.shadowBlur = 8;
 
-    ctx.font = "700 10px Consolas, Inconsolata, system-ui, sans-serif";
-    ctx.fillStyle = "rgba(226,236,248,0.38)";
-    ctx.fillText(slot ? slot.table : "IL TAVOLO DELLA DONNA", cx, yTable);
+    ctx.font = "700 13px " + font;
+    ctx.fillStyle = "rgba(226,236,248,0.62)";
+    ctx.fillText(slot ? slot.table : "IL TAVOLO DELLA DONNA", cx, 38);
 
-    ctx.font = "400 14px Consolas, Inconsolata, system-ui, sans-serif";
-    ctx.fillStyle = "rgba(226,236,248,0.55)";
-    ctx.fillText(this.endless ? "N O N   S I   C H I U D E" : "S O P R A V V I V I", cx, yMode);
-
+    ctx.font = "400 58px " + font;
     if (this.endless) {
       /* il tavolo della donna non ha un cronometro: ha le ondate */
-      ctx.font = "400 40px Consolas, Inconsolata, system-ui, sans-serif";
+      ctx.font = "400 46px " + font;
       if (this.waveGap > 0) {
         /* l'ondata è chiusa: si vede subito, e si legge l'arrivo */
         ctx.fillStyle = "rgba(255,209,102," + (0.55 + 0.45 * Math.abs(Math.sin(t * 3))).toFixed(3) + ")";
-        ctx.fillText("ONDATA " + this.wave + " CHIUSA", cx, yBig);
+        ctx.fillText("ONDATA " + this.wave + " CHIUSA", cx, 86);
       } else {
         ctx.fillStyle = boss ? "#ffd166" : "#e9f1ff";
-        ctx.fillText("ONDATA " + this.wave, cx, yBig);
+        ctx.fillText("ONDATA " + this.wave, cx, 86);
       }
     } else if (this.phase === "boss" || this.phase === "won") {
       /* scaduto il tempo non si vince: arriva il guardiano */
-      ctx.font = "400 40px Consolas, Inconsolata, system-ui, sans-serif";
+      ctx.font = "400 42px " + font;
       ctx.fillStyle = this.phase === "won" ? "#e9f1ff" : "#ffb08a";
-      ctx.fillText("IL GUARDIANO", cx, yBig);
+      ctx.fillText("IL GUARDIANO", cx, 84);
     } else {
-      ctx.font = "400 44px Consolas, Inconsolata, system-ui, sans-serif";
-      ctx.fillStyle = left <= 6 ? "#ffd166" : "#e9f1ff";
-      ctx.fillText(label, cx, yBig);
+      ctx.fillStyle = left <= 6 ? "#ff8a66" : "#eef3ff";
+      ctx.fillText(label, cx, 90);
     }
 
-    var n = p.maxHp;
-    for (var i = 0; i < n; i++) {
-      heart(ctx, cx - (n - 1) * 9 + i * 18, yHearts, 4.6, i < p.hp);
+    /* i cuori: quando ne resta poco, battono */
+    var n = p.maxHp, batte = p.hp <= 2 ? 1 + 0.22 * Math.pow(Math.abs(Math.sin(t * 4.2)), 5) : 1;
+    ctx.shadowBlur = 0;
+    for (i = 0; i < n; i++) {
+      var hx = cx - (n - 1) * 14 + i * 28, pieno = i < p.hp;
+      F.cuore(ctx, hx, 117, 7 * (pieno ? batte : 1));
+      ctx.fillStyle = pieno ? "#d8232e" : "rgba(8,6,12,0.7)"; ctx.fill();
+      ctx.strokeStyle = pieno ? "rgba(255,190,176,0.75)" : "rgba(216,120,112,0.45)"; ctx.lineWidth = 1.2; ctx.stroke();
+      if (pieno) { ctx.fillStyle = "rgba(255,226,216,0.8)"; ctx.beginPath(); ctx.ellipse(hx - 4.4, 111.5, 2.4, 1.4, -0.6, 0, 6.2832); ctx.fill(); }
     }
 
     /* il conto dell'ondata (o quanti ne hai stesi) e i guardiani */
-    ctx.font = "700 10px Consolas, Inconsolata, system-ui, sans-serif";
+    ctx.shadowBlur = 8;
+    ctx.font = "700 12px " + font;
     var riga;
     if (this.endless) {
       riga = this.waveGap > 0
         ? "LA SABBIA SI RICOMPONE · ARRIVA LA ONDATA " + (this.wave + 1)
         : "NE RESTANO " + this.waveLeft + " DI " + this.waveTotal +
         " · UCCISI " + this.kills;
-      ctx.fillStyle = this.waveGap > 0 ? "rgba(255,209,102,0.8)" : "rgba(226,236,248,0.5)";
+      ctx.fillStyle = this.waveGap > 0 ? "rgba(255,209,102,0.85)" : "rgba(226,236,248,0.6)";
     } else {
       riga = "UCCISI " + this.kills + (this.bossKills ? " · GUARDIANI " + this.bossKills : "");
-      ctx.fillStyle = "rgba(226,236,248,0.42)";
+      ctx.fillStyle = "rgba(226,236,248,0.55)";
     }
-    ctx.fillText(riga, cx, ySmall);
+    ctx.fillText(riga, cx, 148);
 
     /* la vita del guardiano: larga, sotto i cuori */
     if (boss) {
-      var bw = 460, bx = cx - bw / 2, by = 288;
+      var bw = 520, bx = cx - bw / 2, by = 186;
       var frac = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
+      this.bossV = this.bossV == null || this.bossV < frac ? frac : this.bossV + (frac - this.bossV) * 0.06;
 
-      ctx.font = "700 10px Consolas, Inconsolata, system-ui, sans-serif";
-      ctx.fillStyle = boss.enraged ? "rgba(255,150,120,0.95)" : "rgba(255,226,190,0.85)";
-      ctx.fillText(boss.k.nome + (boss.enraged ? " · FURIOSO" : ""), cx, by - 7);
-
-      ctx.fillStyle = "rgba(2,4,8,0.72)";
-      ctx.fillRect(bx - 1, by, bw + 2, 9);
-      ctx.fillStyle = boss.enraged ? "#ff5c3c" : "#ffd166";
-      ctx.fillRect(bx, by + 1, bw * frac, 7);
-      ctx.strokeStyle = "rgba(255,220,170,0.35)";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(bx - 1.5, by - 0.5, bw + 3, 10);
-    }
+      ctx.font = "700 14px " + font;
+      ctx.fillStyle = boss.enraged ? "#ff9a7c" : "#ffe6c4";
+      ctx.fillText(boss.k.nome + (boss.enraged ? " · FURIOSO" : ""), cx, by - 9);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "rgba(3,3,8,0.8)";
+      ctx.beginPath(); ctx.moveTo(bx - 12, by + 4); ctx.lineTo(bx, by - 2); ctx.lineTo(bx + bw, by - 2); ctx.lineTo(bx + bw + 12, by + 4); ctx.lineTo(bx + bw, by + 10); ctx.lineTo(bx, by + 10); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(255,214,170,0.4)"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = "rgba(255,240,220,0.55)";
+      ctx.fillRect(bx, by, bw * this.bossV, 8);
+      ctx.fillStyle = boss.enraged ? "#e8331c" : "#d98a3c";
+      ctx.fillRect(bx, by, bw * frac, 8);
+      ctx.fillStyle = "rgba(255,255,255,0.28)";
+      ctx.fillRect(bx, by, bw * frac, 2);
+      ctx.fillStyle = "rgba(3,3,8,0.6)";
+      for (i = 1; i < 10; i++) ctx.fillRect(bx + bw * i / 10, by, 1.4, 8);
+    } else this.bossV = null;
 
     if (this.phase === "won" || this.phase === "lost") {
-      var k = Math.min(1, (2.8 - this.endT) * 1.6);
-      ctx.fillStyle = "rgba(4,5,10," + (0.6 * k).toFixed(3) + ")";
-      ctx.fillRect(0, 0, SP.Beach.VIEW.w, SP.Beach.VIEW.h);
+      var k = Math.max(0, Math.min(1, (2.8 - this.endT) * 1.6 - 0.2));
+      var vg = ctx.createLinearGradient(0, 330, 0, 580);
+      vg.addColorStop(0, "rgba(4,5,10,0)"); vg.addColorStop(0.3, "rgba(4,5,10," + (0.82 * k).toFixed(3) + ")"); vg.addColorStop(0.7, "rgba(4,5,10," + (0.82 * k).toFixed(3) + ")"); vg.addColorStop(1, "rgba(4,5,10,0)");
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 330, SP.Beach.VIEW.w, 250);
 
       var won = this.phase === "won";
-      ctx.font = "700 11px Consolas, Inconsolata, system-ui, sans-serif";
-      ctx.fillStyle = "rgba(220,230,245," + (0.5 * k).toFixed(3) + ")";
+      ctx.font = "700 14px " + font;
+      ctx.fillStyle = "rgba(220,230,245," + (0.65 * k).toFixed(3) + ")";
       ctx.fillText(won ? "IL TAVOLO SI SPEGNE"
-        : (this.endless ? "IL TAVOLO DELLA DONNA TI RIMETTE GIÙ" : "LA SABBIA TI HA PRESO"), 800, 402);
+        : (this.endless ? "IL TAVOLO DELLA DONNA TI RIMETTE GIÙ" : "LA SABBIA TI HA PRESO"), 800, 408);
 
-      ctx.font = "400 40px Consolas, Inconsolata, system-ui, sans-serif";
-      ctx.fillStyle = won ? "rgba(232,246,255," + k.toFixed(3) + ")" : "rgba(255,138,114," + k.toFixed(3) + ")";
+      ctx.font = "400 50px " + font;
+      ctx.fillStyle = won ? "rgba(232,246,255," + k.toFixed(3) + ")" : "rgba(255,126,100," + k.toFixed(3) + ")";
       ctx.fillText(won ? "SEI ANCORA IN PIEDI"
-        : (this.endless ? "ONDATA " + this.wave : "ERANO TROPPI, ANCHE PER LA SPADA"), 800, 452);
+        : (this.endless ? "ONDATA " + this.wave : "ERANO TROPPI, ANCHE PER LA SPADA"), 800, 466);
 
-      ctx.font = "400 12px Consolas, Inconsolata, system-ui, sans-serif";
-      ctx.fillStyle = "rgba(220,230,245," + (0.6 * k).toFixed(3) + ")";
+      ctx.font = "400 16px " + font;
+      ctx.fillStyle = "rgba(220,230,245," + (0.75 * k).toFixed(3) + ")";
       ctx.fillText(won ? "il tavolo resta aperto"
         : (this.endless
           ? this.bossKills + " guardiani abbattuti · " + this.kills + " uccisi"
-          : "ti rialzi comunque, il potere è tuo"), 800, 486);
+          : "ti rialzi comunque, il potere è tuo"), 800, 502);
     }
 
     ctx.restore();
@@ -1902,9 +1461,6 @@
     TABLE_BOSS: TABLE_BOSS,
     BOSS_CYCLE: BOSS_CYCLE,
     INFINITE: INFINITE,
-    create: function (powerId, opts) { return new Arena(powerId, opts); },
-    drawWalker: drawWalker,
-    drawSagoma: drawSagoma,
-    drawSword: drawSword
+    create: function (powerId, opts) { return new Arena(powerId, opts); }
   };
 })(window);

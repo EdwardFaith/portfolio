@@ -62,16 +62,15 @@
 
   <script src="sound.js?v=3"></script>
   <script src="powers.js"></script>
-  <script src="beach.js?v=2"></script>
-  <script src="arena.js"></script>
+  <script src="beach.js?v=3"></script>
+  <!-- cielo, mare, sabbia e luce: uno shader. Le figure: figure.js -->
+  <script src="fondale.js?v=1"></script>
+  <script src="figure.js?v=1"></script>
+  <script src="arena.js?v=1"></script>
   <!-- la pausa: Charles o la radio aperti fermano la spiaggia sotto.
        Va prima di game.js, che la chiede a ogni fotogramma -->
   <script src="../museo/sosta.js?v=1"></script>
-  <!-- il vetro del museo: stesso motore, stessi shader, stessi numeri.
-       Va prima di game.js, che lo chiama alla fine di ogni fotogramma -->
-  <script src="../museo/gl.js?v=1"></script>
-  <script src="../museo/fx.js?v=1"></script>
-  <script src="game.js?v=7"></script>
+  <script src="game.js?v=8"></script>
   <!-- lo schermo del telefono: a tutto schermo, in verticale -->
   <script src="../museo/orienta.js?v=10"></script>
   <!-- la radio: la stessa stazione del museo (RadioKaoSs), la stessa
@@ -102,7 +101,9 @@
       var ICO = { time: "⧖", warp: "↯", love: "♥", shield: "◈" };
       if (window.ComandiTouch && window.ComandiTouch.touch) {
         var CT = window.ComandiTouch, sel = 0, giro = 0;
+        document.body.classList.add("telefono");
         CT.monta({
+          arco: true,
           attivo: function () {
             return !(window.IntroCodice && window.IntroCodice.aperta) &&
               !(M.SOSTA && M.SOSTA.fermo && M.SOSTA.fermo());
@@ -135,8 +136,10 @@
             scegli: function (i, v) { sel = i; CT.batti(v.tasto); },
             gira: function () { var p = SP.poteri ? SP.poteri() : []; if (p[sel]) CT.batti(p[sel].tasto); }
           },
-          tasti: [{ icona: "◦", nome: "siediti", tasto: "KeyE",
-            etichetta: function () { return SP.modo && SP.modo() === "arena" ? "alzati" : "siediti"; } }]
+          tasti: [{ icona: "◦", nome: "siediti", tasto: "KeyE", pos: function () { return [16, 186]; },
+            etichetta: function () { return SP.modo && SP.modo() === "arena" ? "alzati" : "siediti"; } },
+            /* lo scatto: serve solo mentre si combatte */
+            { icona: "»", nome: "scatto", tasto: "ShiftLeft", classe: "grande", pos: function () { return [80, 112]; }, carica: function () { var a = SP.stato && SP.stato().arena; return a ? a.player.scCd / 0.8 : 0; }, mostra: function () { return !!SP.modo && SP.modo() === "arena"; } }]
         });
       }
       function parti() { if (SP.start) SP.start(); }
@@ -154,19 +157,22 @@
           "> obiettivo",
           "  · cammina sulla sabbia e siediti a un [TAVOLO]",
           "  · dal tavolo arrivano da tutti i lati: [SOPRAVVIVI] 42 secondi con la spada",
+          "  · si spegne una candela al secondo: al buio arriva il [GUARDIANO]",
           "  · ogni tavolo chiuso ti insegna un [POTERE]: tempo, salto, amore, scudo",
           "  · chiusi tutti e quattro, la [DONNA DAGLI OCCHI ROSSI] apre gli occhi",
           "> nota: i tavoli si aprono in fila. nessuno salta quello prima."
         ],
         tastiera: [
           "  [W A S D] cammina     [E] siediti / alzati     [SPAZIO / CLIC] spada",
-          "  [1 2 3 4] poteri      [ESC] alzati dal tavolo  [R] radio"
+          "  [MAIUSC] scatto, e non ti prendono     [1 2 3 4] poteri",
+          "  [ESC] alzati dal tavolo                [R] radio"
         ],
         telefono: [
           "  [levetta sinistra]  cammina",
           "  [levetta destra]    trascina verso dove colpire: la spada",
           "  [ruota ✦]           i poteri, seduti a un tavolo",
-          "  [◦ siediti]         il tasto in alto a destra"
+          "  [◦ siediti]         il tasto in alto a destra",
+          "  [» scatto]          un passo lungo: finché dura non ti prendono"
         ]
       }, parti);
     })();

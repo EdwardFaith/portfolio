@@ -81,7 +81,7 @@ body.vetro #crt { display: none; }
   position: absolute;
   top: 14px;
   left: 14px;
-  right: 14px;
+  right: 74px;          /* in alto a destra c'è la sfera rossa del menu */
   z-index: 45;
   display: flex;
   justify-content: space-between;
@@ -200,7 +200,7 @@ body.vetro #crt { display: none; }
 .pw-flag {
   position: absolute;
   right: 8px;
-  top: 6px;
+  bottom: 13px;
   font-size: 8px;
   letter-spacing: 0.16em;
   color: rgba(232, 226, 214, 0.4);
@@ -217,7 +217,7 @@ body.vetro #crt { display: none; }
 #prompt {
   position: absolute;
   left: 50%;
-  bottom: 104px;
+  bottom: 22px;
   transform: translateX(-50%);
   z-index: 45;
   font-size: 11px;
@@ -238,7 +238,7 @@ body.vetro #crt { display: none; }
 #toast {
   position: absolute;
   left: 50%;
-  top: 84px;
+  top: 25%;
   transform: translateX(-50%);
   z-index: 46;
   max-width: 640px;

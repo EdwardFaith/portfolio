@@ -6,9 +6,11 @@
      hub    — si cammina sulla spiaggia, si parla con i tavoli
      arena  — si è dentro un minigioco, con i quattro poteri
 
-   La scenografia sta in beach.js, i poteri in powers.js, le
-   sagome in arena.js, i rumori in sound.js. Qui c'è solo il filo
-   che li tiene insieme.
+   Il cielo, il mare e la sabbia stanno in fondale.js (uno shader),
+   tutte le figure in figure.js, i poteri in powers.js, il
+   combattimento in arena.js, i rumori in sound.js, le misure (e la
+   spiaggia dipinta di riserva) in beach.js. Qui c'è solo il filo che
+   li tiene insieme.
    ============================================================ */
 (function (root) {
   "use strict";
@@ -18,54 +20,26 @@
   var VIEW = B.VIEW;
 
   var canvas = document.getElementById("cv");
-  var ctx = canvas.getContext("2d", { alpha: false });
   var dpr = 1;
+  var F = SP.Figure, FO = SP.Fondale;
 
   /* ============================================================
-     IL VETRO — il tubo del museo (museo/gl.js, museo/fx.js)
-     La spiaggia aveva il velo CSS (#crt): righe, vignetta, un filo di
-     sfarfallio — piatto, senza curvatura. Il museo no: lì il
-     fotogramma è una texture e passa in uno shader che lo piega come
-     un tubo. È la stessa roba, chiamata con gli stessi numeri del
-     corridoio: nessuna taratura per sezione, perché il sito è uno.
-     Senza WebGL (o con ?vetro=0) VETRO.on resta falso e vale #crt.
+     IL FONDALE — fondale.js, su #vetro
+     Se WebGL2 c'è, #cv è un foglio trasparente con le sole figure e lo
+     shader ci mette sotto la spiaggia e sopra il vetro. Se non c'è (o
+     con ?vetro=0) #cv dipinge tutto da solo, con beach.js e #crt.
      ============================================================ */
   var vetroCv = document.getElementById("vetro");
-  var VETRO = { on: false, provato: false, tex: null };
-
-  function vetroAccendi() {
-    if (VETRO.provato) return VETRO.on;
-    VETRO.provato = true;
-    var M = root.MUSEO;
-    if (!vetroCv || !M || !M.GL || !M.FX) return false;
-    if (String((root.location && root.location.search) || "").indexOf("vetro=0") >= 0) return false;
-    if (!M.GL.init(vetroCv)) return false;
-    if (!M.FX.init()) return false;
-    VETRO.tex = M.GL.fromCanvas(canvas);
-    if (!VETRO.tex) return false;
-    VETRO.on = true;
-    return true;
+  var VETRO = !!(FO && F.relitti && vetroCv && FO.init(vetroCv, F.relitti()));
+  var ctx = canvas.getContext("2d", { alpha: VETRO });
+  if (VETRO) {
+    document.body.classList.add("vetro");
+    FO.perso = function () { VETRO = false; };
   }
-
-  /* gli stessi numeri del corridoio (museo/main.js, il velo) */
-  function vetroDisegna(t) {
-    if (!vetroAccendi()) return;
-    var M = root.MUSEO;
-    try {
-      M.GL.resize(canvas.width, canvas.height);
-      M.GL.upload(VETRO.tex, canvas);
-      M.FX.composite(VETRO.tex, {
-        time: t, damage: 0.38, scan: 1, grain: 0.03,
-        vig: 0.32, desat: 0.12, zoom: 0
-      });
-      /* il vetro si fa vedere solo adesso: ha già un fotogramma dentro */
-      if (document.body && document.body.classList) document.body.classList.add("vetro");
-    } catch (e) {
-      VETRO.on = false;
-      if (document.body && document.body.classList) document.body.classList.remove("vetro");
-      if (root.console && console.warn) console.warn("[vetro]", e);
-    }
-  }
+  /* quello che lo shader deve sapere, e che cambia piano */
+  var aria = { t: 0, mare: 0, cam: 0, fase: 0, umore: [0, 0, 0, 0], casa: 0, tinta: [0.10, 0.16, 0.32], gelo: 0, salto: 0, ferita: 0, buio: 1, centro: null };
+  var TINTE = { hub: [0.10, 0.16, 0.32], time: [0.20, 0.50, 1.0], warp: [0.52, 0.30, 1.0], love: [1.0, 0.26, 0.48], shield: [0.18, 0.80, 0.52], infinito: [1.0, 0.16, 0.08] };
+  var ORLI = { hub: "#7d93c4", time: "#7fb2ea", warp: "#a48ae0", love: "#d98ab0", shield: "#86c6a8", infinito: "#c4665a" };
 
   var mode = "intro";              /* intro | hub | arena */
   var powers = SP.Powers.create();
@@ -86,12 +60,7 @@
     { power: "shield", x: 2176, y: 758, seed: 4.6 }
   ];
 
-  var CLOTHS = [
-    "rgba(84,36,52,0.62)",
-    "rgba(44,40,86,0.62)",
-    "rgba(82,30,62,0.62)",
-    "rgba(84,60,22,0.62)"
-  ];
+  var CLOTHS = ["#3f5878", "#4a3f7c", "#7c2f4c", "#3c6656"];
 
   var tables = TABLE_DEFS.map(function (d, i) {
     var slot = powers.slot(d.power);
@@ -99,7 +68,7 @@
       power: d.power,
       x: d.x, y: d.y, seed: d.seed,
       color: slot.color,
-      cloth: CLOTHS[i],
+      panno: CLOTHS[i],
       open: false,
       ghost: { x: d.x, y: d.y - 58, seed: d.seed + 0.9, color: slot.color }
     };
@@ -112,13 +81,13 @@
      poteri sono tutti tuoi.
      ------------------------------------------------------------ */
   var INFINITE_ID = "infinito";
-  var DONNA = { x: 1300, y: 846, seed: 5.9, color: "#ff5a3c", cloth: "rgba(122,22,14,0.66)" };
+  var DONNA = { x: 1300, y: 846, seed: 5.9, color: "#ff5a3c", cloth: "#7c1c14" };
 
   tables.push({
     power: INFINITE_ID,
     x: DONNA.x, y: DONNA.y, seed: DONNA.seed,
     color: DONNA.color,
-    cloth: DONNA.cloth,
+    panno: DONNA.cloth,
     open: false,
     hidden: true,
     donna: true,
@@ -136,15 +105,64 @@
   };
 
   /* ------------------------------------------------------------
+     I LUOGHI — le cose piantate in fondo alla sabbia, contro il mare.
+     Come i tavoli e la donna, non ci si passa attraverso: `r` è quanto
+     occupano per terra (mezza larghezza, mezza profondità).
+     ------------------------------------------------------------ */
+  var LUOGHI = [
+    { nome: "testa", x: 300, y: 436, s: 1.05, r: [168, 20] },
+    { nome: "lampione", x: 640, y: 410, s: 0.95, r: [12, 6] },
+    { nome: "cabine", x: 1040, y: 414, s: 0.8, r: [148, 14] },
+    { nome: "porta", x: 1560, y: 432, s: 0.86, r: [42, 9] },
+    { nome: "ombrellone", x: 1960, y: 452, s: 1, r: [84, 14] },
+    { nome: "mano", x: 2360, y: 478, s: 1, r: [56, 13] }
+  ];
+  function ostacoli() {
+    var o = LUOGHI.map(function (l) { return [l.x, l.y - 4, l.r[0], l.r[1]]; });
+    o.push([hub.observer.x, hub.observer.y + 2, 64, 17]);
+    tables.forEach(function (t) { if (!t.hidden) o.push([t.x, t.y - 6, 66, 24], [t.x - 88, t.y + 5, 17, 9], [t.x, t.y - 44, 34, 12]); });
+    return o;
+  }
+  /* fuori dagli ostacoli: si scivola lungo il bordo, non ci si blocca */
+  function fuori(p) {
+    var o = ostacoli(), i, k, dx, dy, d, a, b;
+    for (k = 0; k < 2; k++) for (i = 0; i < o.length; i++) {
+      a = o[i][2] + 12; b = o[i][3] + 7; dx = (p.x - o[i][0]) / a; dy = (p.y - o[i][1]) / b; d = dx * dx + dy * dy;
+      if (d < 1) { d = Math.sqrt(d) || 0.001; p.x = o[i][0] + dx / d * a; p.y = o[i][1] + dy / d * b; }
+    }
+  }
+
+  /* ------------------------------------------------------------
      IL CANVAS: sempre 1600×900, scalato a stare nello schermo
      ------------------------------------------------------------ */
+  var fino = 1;   /* scende da solo se lo schermo non ce la fa */
   function resize() {
-    var scale = Math.min(window.innerWidth / VIEW.w, window.innerHeight / VIEW.h);
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    var scale = Math.min(window.innerWidth / VIEW.w, window.innerHeight / VIEW.h) || 1;
+    /* tanti punti quanti ne ha davvero lo schermo, non di più: sul
+       telefono prima si disegnava il doppio di quello che si vedeva */
+    dpr = clamp(scale * (window.devicePixelRatio || 1), 0.55, 1.6) * fino;
     canvas.width = Math.round(VIEW.w * dpr);
     canvas.height = Math.round(VIEW.h * dpr);
-    canvas.style.width = Math.round(VIEW.w * scale) + "px";
-    canvas.style.height = Math.round(VIEW.h * scale) + "px";
+    [canvas, vetroCv].forEach(function (c) {
+      if (!c) return;
+      c.style.width = Math.round(VIEW.w * scale) + "px";
+      c.style.height = Math.round(VIEW.h * scale) + "px";
+    });
+  }
+  /* se per due secondi i fotogrammi arrivano tardi, si scende di un
+     gradino. Se scendere non serve (uno schermo bloccato a trenta, per
+     esempio) si torna su e non ci si prova più. */
+  var lento = 0, passoM = 16, prima = 0;
+  function misuraPasso(ms) {
+    if (ms > 200 || document.hidden || prima < 0) return;
+    passoM += (ms - passoM) * 0.03;
+    lento += ms > 24 ? 1 : -0.6;
+    if (lento < 0) lento = 0;
+    if (lento < 100 || fino <= 0.5) return;
+    lento = 0;
+    if (prima && passoM > prima * 0.88) { fino = Math.min(1, fino / 0.8); prima = -1; }
+    else { prima = passoM; fino = Math.max(0.5, fino * 0.8); }
+    resize();
   }
   window.addEventListener("resize", resize);
   resize();
@@ -176,6 +194,7 @@
   var elIntro = document.getElementById("intro");
   var elStart = document.getElementById("btn-start");
 
+  var promptT = 0;   /* il promemoria dei tasti, dentro ai tavoli, dopo un po' se ne va */
   var slotEls = [];
   var toastT = 0;
 
@@ -265,7 +284,10 @@
     toastT = dur || 3.6;
   }
 
+  /* sul telefono i tasti non ci sono: le scritte non li nominano */
+  function telefono() { return !!(document.body && document.body.classList && document.body.classList.contains("telefono")); }
   function setPrompt(text) {
+    if (text && telefono()) text = text.indexOf("SPAZIO") === 0 ? "" : text.replace(/^E — /, "");
     if (!text) {
       if (elPrompt.classList.contains("is-on")) elPrompt.classList.remove("is-on");
       return;
@@ -321,6 +343,10 @@
       interact();
       return;
     }
+    if (k === "shift") {
+      if (mode === "arena" && arena) arena.scatta(readInput());
+      return;
+    }
     if (k === "escape") {
       if (mode === "arena") leaveArena("escape");
       return;
@@ -356,8 +382,15 @@
     pointer.y = (e.clientY - r.top) / r.height * VIEW.h;
     pointer.inside = true;
     /* il clic è il fendente, verso il punto che hai toccato */
-    if (mode === "arena") attack();
+    if (mode === "arena") {
+      if (e.button === 2) { if (arena) arena.scatta(readInput()); }
+      else { attack(); premuto = true; }
+    }
   });
+  /* tenendo premuto si continua a menare; col destro si scatta */
+  var premuto = false;
+  window.addEventListener("pointerup", function () { premuto = false; });
+  canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
   function readInput() {
     return {
@@ -409,10 +442,12 @@
 
     arena = SP.Arena.create(powerId);
     mode = "arena";
+    aria.buio = 1; F.orme.length = 0;
     setScene("tavolo · " + slot.short.toLowerCase());
     setObjective("SOPRAVVIVI", "42 s");
     elObj.classList.add("is-fight");
-    setPrompt("SPAZIO / clic — spada · ESC — alzati");
+    setPrompt("SPAZIO / clic — spada · MAIUSC — scatto · ESC — alzati");
+    promptT = 7;
     elPowers.classList.add("is-on");
     sfx("table");
 
@@ -444,10 +479,12 @@
     powers.unlockAll();
     arena = SP.Arena.create(INFINITE_ID, { endless: true });
     mode = "arena";
+    aria.buio = 1; F.orme.length = 0;
     setScene("tavolo · la donna");
     setObjective("ONDATA 1", arena.waveTotal + " da stendere");
     elObj.classList.add("is-fight");
-    setPrompt("SPAZIO / clic — spada · ESC — alzati");
+    setPrompt("SPAZIO / clic — spada · MAIUSC — scatto · ESC — alzati");
+    promptT = 7;
     elPowers.classList.add("is-on");
     sfx("table");
     if (SP.Sound && SP.Sound.duck) { try { SP.Sound.duck(true); } catch (e) { } }
@@ -464,6 +501,7 @@
     var slot = arena ? powers.slot(arena.powerId) : null;
     arena = null;
     mode = "hub";
+    aria.buio = 1; F.orme.length = 0;
     setScene("hub");
     setPrompt("");
     setObjective("MINIGIOCHI CHIUSI", powers.wonCount() + " / 4");
@@ -637,7 +675,7 @@
        manuale — WASD, spada, tavoli, poteri, e perfino da quale tavolo
        cominciare — e i quattro riquadri dei poteri si accendevano
        subito, su una sabbia dove non servono a niente. */
-    toast("WASD — muoversi · E — tavoli · SPAZIO — spada", 6);
+    if (!telefono()) toast("WASD — muoversi · E — tavoli · SPAZIO — spada", 6);
   }
 
   elStart.addEventListener("click", startGame);
@@ -645,6 +683,9 @@
   /* per chi sta fuori (l'intro a codice, le levette del telefono) */
   SP.start = startGame;
   SP.modo = function () { return mode; };
+  /* per le prove: dove sei, che partita è, sedersi a un tavolo */
+  SP.stato = function () { return { hub: hub, arena: arena, powers: powers, aria: aria, vetro: VETRO, fino: fino }; };
+  SP.siediti = enterArena;
   SP.poteri = function () {
     var out = [], ids = ["time", "warp", "love", "shield"], i, sl;
     for (i = 0; i < ids.length; i++) { sl = powers.slot(ids[i]); if (sl && sl.unlocked) out.push({ id: ids[i], nome: String(sl.short || sl.name || ids[i]).toLowerCase(), tasto: "Digit" + (i + 1) }); }
@@ -677,11 +718,13 @@
     p.moving = !!(mx || my);
     if (p.moving) {
       var inv = 1 / Math.sqrt(mx * mx + my * my);
-      p.x += mx * inv * 248 * dt;
-      p.y += my * inv * 248 * dt;
-      p.walk += dt * 8.6;
+      p.v = Math.min(1, (p.v || 0) + dt * 6);
+      p.x += mx * inv * 252 * p.v * dt;
+      p.y += my * inv * 214 * p.v * dt;
+      p.walk += dt * 9.4 * (0.4 + 0.6 * p.v);
       if (mx) p.face = mx > 0 ? 1 : -1;
-    }
+    } else p.v = 0;
+    fuori(p);
 
     p.x = clamp(p.x, 46, B.WORLD.w - 46);
     p.y = clamp(p.y, B.WORLD.walkTop, B.WORLD.walkBottom);
@@ -729,95 +772,129 @@
   }
 
   /* ============================================================
-     DISEGNO
+     L'ARIA — le cose che cambiano piano: il colore del tavolo, la luna
+     che si spegne col tempo, il mare che si ferma quando fermi il tempo
      ============================================================ */
-  function drawBackground(t, cam) {
-    B.drawSky(ctx, t);
-    B.drawSea(ctx, t, cam);
-    B.drawGiants(ctx, t, cam);
-    B.drawSand(ctx, t, cam);
+  function verso(v, a, k) { return v + (a - v) * k; }
+  function respira(dt) {
+    var chi = mode === "arena" && arena ? arena.powerId : "hub", k = Math.min(1, dt * 1.8), ids = ["time", "warp", "love", "shield"], i, fase = 0;
+    var gelo = mode === "arena" && powers.isFrozen(), T = TINTE[chi] || TINTE.hub;
+    aria.t = time; aria.cam = mode === "arena" ? 300 : hub.cam.x;
+    if (!gelo) aria.mare += dt;
+    for (i = 0; i < 4; i++) aria.umore[i] = verso(aria.umore[i], chi === ids[i] ? 1 : 0, aria.buio > 0.9 ? 1 : k);
+    for (i = 0; i < 3; i++) aria.tinta[i] = verso(aria.tinta[i], T[i], aria.buio > 0.9 ? 1 : k);
+    aria.casa = verso(aria.casa, chi === INFINITE_ID ? 1 : 0, aria.buio > 0.9 ? 1 : k);
+    /* la luna è l'orologio: quando è tutta nera arriva il guardiano */
+    if (mode === "arena" && arena && !arena.endless) fase = arena.phase === "fight" ? Math.min(1, arena.t / arena.goal) : arena.phase === "won" ? 0 : 1;
+    aria.fase = verso(aria.fase, fase, aria.buio > 0.9 ? 1 : k);
+    aria.gelo = verso(aria.gelo, gelo ? 1 : 0, Math.min(1, dt * 6));
+    aria.salto = verso(aria.salto, mode === "arena" && powers.isPhased() ? 1 : 0, Math.min(1, dt * 6));
+    aria.ferita = mode === "arena" && arena ? (arena.phase === "lost" ? Math.max(aria.ferita, 0.55) : arena.flash) : 0;
+    aria.buio = Math.max(0, aria.buio - dt * 1.5);
+    aria.centro = mode === "arena" && arena ? [arena.player.x, arena.player.y - 36] : [800, 450];
+    F.orlo = ORLI[chi] || ORLI.hub;
   }
 
-  /* il quinto tavolo non è come gli altri: un alone rosso e un ∞
-     inciso nel piano, così si vede da lontano che è un'altra cosa */
-  function drawDonnaMark(ctx, tbl, t) {
-    var x = tbl.x;
-    var ty = tbl.y - 52;
-    var pulse = 0.5 + 0.5 * Math.sin(t * 2.4);
-    var r = 9;
-
-    /* l'alone sulla sabbia */
-    var g = ctx.createRadialGradient(x, ty, 6, x, ty, 120);
-    g.addColorStop(0, "rgba(255,90,60," + (0.26 + pulse * 0.18).toFixed(3) + ")");
-    g.addColorStop(1, "rgba(255,90,60,0)");
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.ellipse(x, ty, 120, 56, 0, 0, 6.2832);
-    ctx.fill();
-
-    /* l'∞ inciso nel piano */
-    ctx.strokeStyle = "rgba(255,224,200," + (0.4 + pulse * 0.34).toFixed(3) + ")";
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.ellipse(x - r + 1, ty, r, r * 0.7, -0.26, 0, 6.2832);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(x + r - 1, ty, r, r * 0.7, 0.26, 0, 6.2832);
-    ctx.stroke();
+  /* ============================================================
+     DISEGNO
+     ============================================================ */
+  function sfondo(t, cam) {
+    if (VETRO) { F.lontani(ctx, t, cam.x); return; }
+    B.drawSky(ctx, t);
+    B.drawSea(ctx, t, cam);
+    F.lontani(ctx, t, cam.x);
+    B.drawSand(ctx, t, cam);
+  }
+  function luce(x, y, h, r, c, f) { FO.luci.push({ x: x, y: y, h: h, r: r, c: c, f: f }); }
+  function luceColore(hex) { var q = F.rgb(hex); return [q[0] / 255, q[1] / 255, q[2] / 255]; }
+  function luciFisse(t, cam) {
+    luce(668, 416, 150, 250, [1, 0.74, 0.42], 0.95 + 0.04 * Math.sin(t * 13));
+    luce(1538, 444, 44, 120, [1, 0.78, 0.48], 0.9);
+    /* il faro della lumaca, quando gira verso la riva */
+    if (F.faro && F.faro.f > 0.02) luce(cam + F.faro.x - 60, 470, 300, 900, [1, 0.94, 0.8], 0.34 * F.faro.f);
   }
 
   function drawHub(t) {
-    drawBackground(t, hub.cam);
+    var cam = hub.cam.x, i, it, tb;
+    F.lunaX = 1236 - cam * 0.035 + cam;
+    sfondo(t, hub.cam);
+    if (FO) {
+      FO.luci.length = 0;
+      luce(hub.x - hub.face * 16, hub.y + 4, 46, 150, [1, 0.74, 0.44], 0.95);
+      for (i = 0; i < tables.length; i++) { tb = tables[i]; if (tb.hidden || Math.abs(tb.x - cam - 800) > 1150) continue; luce(tb.x, tb.y + 4, 74, 175, luceColore(tb.color), tb.open ? 1.05 : 0.10); }
+      if (Math.abs(hub.observer.x - cam - 800) < 1100) luce(hub.observer.x, hub.observer.y + 10, 90, 190, [1, 0.13, 0.08], 0.62 + 0.08 * Math.sin(t * 1.7));
+      luciFisse(t, cam);
+    }
 
     ctx.save();
-    ctx.translate(-hub.cam.x, 0);
+    ctx.translate(-cam, 0);
+    F.disegnaOrme(ctx, t);
 
-    var list = [];
-    list.push({ y: hub.observer.y, kind: "observer" });
-
-    for (var i = 0; i < tables.length; i++) {
+    var list = [{ y: hub.observer.y, k: 0 }, { y: hub.y, k: 1 }];
+    for (i = 0; i < LUOGHI.length; i++) list.push({ y: LUOGHI[i].y, k: 2, r: LUOGHI[i] });
+    for (i = 0; i < tables.length; i++) {
       if (tables[i].hidden) continue;
-      list.push({ y: tables[i].ghost.y, kind: "ghost", ref: tables[i] });
-      list.push({ y: tables[i].y, kind: "table", ref: tables[i] });
+      list.push({ y: tables[i].ghost.y + 14, k: 3, r: tables[i] });
+      list.push({ y: tables[i].y, k: 4, r: tables[i] });
     }
-    list.push({ y: hub.y, kind: "player" });
     list.sort(function (a, b) { return a.y - b.y; });
 
     for (i = 0; i < list.length; i++) {
-      var it = list[i];
-      if (it.kind === "observer") {
-        B.drawObserver(ctx, t, hub.observer, { x: hub.x, y: hub.y });
-      } else if (it.kind === "ghost") {
-        B.drawGhost(ctx, it.ref.ghost, t);
-      } else if (it.kind === "table") {
-        B.drawTable(ctx, it.ref, t, hub.near === it.ref);
-        if (it.ref.donna) drawDonnaMark(ctx, it.ref, t);
-      } else {
-        SP.Arena.drawWalker(ctx, hub.x, hub.y, t, {
-          face: hub.face, walk: hub.walk, moving: hub.moving
-        });
-        /* la spada resta in mano anche fuori dai tavoli */
-        SP.Arena.drawSword(ctx, hub.x, hub.y, hub.face > 0 ? 0.34 : 2.8, 0);
-      }
+      it = list[i];
+      if (it.r && Math.abs(it.r.x - cam - 800) > 1060) continue;
+      if (it.k === 0) F.donna(ctx, t, hub.observer, hub, powers.infinite ? "chiusi" : powers.allWon() ? "attesa" : "");
+      else if (it.k === 2) F.luogo(ctx, it.r.nome, it.r.x, it.r.y, it.r.s, t);
+      else if (it.k === 3) F.ospite(ctx, it.r.ghost, t, it.r.power);
+      else if (it.k === 4) F.tavolo(ctx, it.r, t, hub.near === it.r);
+      else F.camminatore(ctx, hub.x, hub.y, t, {
+        face: hub.face, walk: hub.walk, moving: hub.moving,
+        spada: { ang: hub.face > 0 ? 0.94 : Math.PI - 0.94 }
+      });
     }
-
     ctx.restore();
+    lucciole(t, cam);
 
-    /* l'aria: la nebbia bassa e le lucciole del mare (beach.js) */
-    if (B.drawAtmos) B.drawAtmos(ctx, t, hub.cam);
+    if (!VETRO) {
+      if (B.drawAtmos) B.drawAtmos(ctx, t, hub.cam);
+      /* il buio ai bordi: la spiaggia non finisce, si scurisce */
+      var vg = ctx.createRadialGradient(VIEW.w / 2, VIEW.h * 0.56, 250, VIEW.w / 2, VIEW.h * 0.56, 980);
+      vg.addColorStop(0, "rgba(0,0,0,0)");
+      vg.addColorStop(1, "rgba(0,0,0,0.78)");
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, VIEW.w, VIEW.h);
+    }
+  }
 
-    /* il buio ai bordi: la spiaggia non finisce, si scurisce */
-    var vg = ctx.createRadialGradient(VIEW.w / 2, VIEW.h * 0.56, 250, VIEW.w / 2, VIEW.h * 0.56, 980);
-    vg.addColorStop(0, "rgba(0,0,0,0)");
-    vg.addColorStop(1, "rgba(0,0,0,0.78)");
-    ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, VIEW.w, VIEW.h);
+  /* le lucciole del mare: punti freddi che salgono dalla riva */
+  function lucciole(t, cam) {
+    if (!VETRO) return;
+    for (var i = 0; i < 26; i++) {
+      var r = B.rnd, vita = (t * (0.04 + r(i + 3001) * 0.06) + r(i + 3101)) % 1, k = 0.5 + r(i + 3401);
+      var x = B.wrap(r(i + 3201) * 2600 - cam * (0.7 + k * 0.4) + Math.sin(t * 0.4 + i) * 34, 1800) - 100, y = 380 + r(i + 3301) * 500 - vita * 160;
+      var a = Math.sin(vita * Math.PI) * (0.5 + 0.5 * Math.sin(t * 2.4 + i * 1.7));
+      if (a < 0.04) continue;
+      ctx.fillStyle = "rgba(196,222,255," + (a * 0.85).toFixed(3) + ")";
+      ctx.beginPath(); ctx.arc(x, y, 0.9 + k * 0.9, 0, 6.2832); ctx.fill();
+    }
   }
 
   function drawArena(t) {
-    drawBackground(t, { x: 300, y: 0 });
+    var cam = { x: 300, y: 0 }, i;
+    F.lunaX = 1225;
+    sfondo(t, cam);
+    if (FO) { FO.luci.length = 0; arena.luci(FO.luci, powers); luciFisse(t, cam.x); }
+    ctx.save();
+    ctx.translate(-cam.x, 0);
+    F.lunaX += 300;
+    for (i = 0; i < LUOGHI.length; i++) if (Math.abs(LUOGHI[i].x - 1100) < 1000) F.luogo(ctx, LUOGHI[i].nome, LUOGHI[i].x, LUOGHI[i].y, LUOGHI[i].s, t);
+    ctx.restore();
+    F.lunaX = 1225;
+    /* lei guarda, da lontano, contro il mare */
+    ctx.save(); ctx.translate(985, 402); ctx.scale(0.52, 0.52);
+    F.lunaX = 1900; F.donna(ctx, t, { x: 0, y: 0 }, { x: (arena.player.x - 985), y: 0 }, arena.endless ? "attesa" : ""); F.lunaX = 1225;
+    ctx.restore();
     arena.draw(ctx, t, powers);
-    if (B.drawAtmos) B.drawAtmos(ctx, t, { x: 300, y: 0 });
+    if (VETRO) lucciole(t, cam.x); else if (B.drawAtmos) B.drawAtmos(ctx, t, cam);
   }
 
   /* ============================================================
@@ -826,6 +903,7 @@
   var hudT = 0;
 
   function frame(now) {
+    if (last) misuraPasso(now - last);
     var dt = last ? (now - last) / 1000 : 0.016;
     last = now;
     if (dt > 0.05) dt = 0.05;
@@ -857,6 +935,11 @@
         if (toastT <= 0) elToast.classList.remove("is-on");
       }
     }
+
+    /* spada tenuta premuta, promemoria che se ne va, aria che cambia */
+    if (premuto && mode === "arena") attack();
+    if (mode === "arena" && promptT > 0 && (promptT -= dt) <= 0) setPrompt("");
+    respira(dt);
 
     if (mode === "hub") {
       updateHub(dt);
@@ -890,13 +973,17 @@
     }
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingQuality = "high";
     ctx.clearRect(0, 0, VIEW.w, VIEW.h);
 
     if (mode === "arena" && arena) drawArena(time);
     else drawHub(time);
 
-    /* per ultimo il vetro: il fotogramma è finito, e passa nel tubo */
-    vetroDisegna(time);
+    /* per ultimo lo shader: sotto la spiaggia, sopra il vetro */
+    if (VETRO) {
+      try { FO.disegna(aria, canvas); }
+      catch (e) { VETRO = false; document.body.classList.remove("vetro"); if (root.console && console.warn) console.warn("[fondale]", e); }
+    }
 
     requestAnimationFrame(frame);
   }

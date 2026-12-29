@@ -3,7 +3,7 @@
 
    Monta un DOM finto e un canvas "severo" (espone solo i membri veri di
    CanvasRenderingContext2D) e un AudioContext finto, carica sound.js,
-   powers.js, beach.js, arena.js e game.js in una vm e gioca davvero:
+   powers.js, beach.js, fondale.js, figure.js, arena.js e game.js in una vm e gioca davvero:
    clic su START, cammino, E ai tavoli, spada, poteri, cuori raccolti,
    vittoria, salvataggio, catena dei tavoli, la donna.
 
@@ -125,7 +125,7 @@ function makeWorld(seedStore, opts) {
   El.prototype.getAttribute = function () { return null; };
   El.prototype.focus = function () {};
   El.prototype.getBoundingClientRect = function () { return { left: 0, top: 0, right: 1600, bottom: 900, width: 1600, height: 900 }; };
-  El.prototype.getContext = function () { return this._ctx || (this._ctx = makeCtx()); };
+  El.prototype.getContext = function (k) { if (k && k !== "2d") return null; return this._ctx || (this._ctx = makeCtx()); };
   El.prototype.querySelector = function () { return null; };
   El.prototype.querySelectorAll = function () { return []; };
   El.prototype.fire = function (t, ev) {
@@ -179,6 +179,8 @@ function makeWorld(seedStore, opts) {
       removeItem(k) { store.delete(k); }
     },
     performance: { now: () => 0 },
+    Path2D: class { moveTo() {} lineTo() {} quadraticCurveTo() {} bezierCurveTo() {} arc() {} ellipse() {} rect() {} closePath() {} },
+    Uint8Array, Float32Array,
     AudioContext: FakeAudio,
     webkitAudioContext: FakeAudio
   };
@@ -187,8 +189,8 @@ function makeWorld(seedStore, opts) {
   win.self = win;
   vm.createContext(win);
 
-  const BASE = __dirname + "\\";
-  const files = opts.only || ["sound.js", "powers.js", "beach.js", "arena.js", "game.js"];
+  const BASE = __dirname + "/";
+  const files = opts.only || ["sound.js", "powers.js", "beach.js", "fondale.js", "figure.js", "arena.js", "game.js"];
   for (const f of files) {
     try {
       vm.runInContext(fs.readFileSync(BASE + f, "utf8"), win, { filename: f });
@@ -204,7 +206,7 @@ function makeWorld(seedStore, opts) {
     el: (id) => doc.getElementById(id),
     step(n) {
       for (let i = 0; i < (n || 1); i++) {
-        if (!rafCb) throw new Error("nessun frame in coda (rAF non richiamato)");
+        if (!rafCb) throw new Error("nessun frame in coda (rAF non richiamato) " + errs.join(" | "));
         const cb = rafCb;
         rafCb = null;
         now += 16.6667;
@@ -303,7 +305,7 @@ const say = (s) => R.push(s);
 /* --- B: l'arena misurata da dentro ---------------------------- */
 (function testB() {
   say("== B · l'arena da dentro ==");
-  const w = makeWorld({}, { only: ["sound.js", "powers.js", "beach.js", "arena.js"] });
+  const w = makeWorld({}, { only: ["sound.js", "powers.js", "beach.js", "figure.js", "arena.js"] });
   say("caricamento: " + (w.errs.length ? w.errs.join(" | ") : "ok"));
   const SP = w.SP;
   const KINDS = SP.Arena.KINDS;
@@ -561,7 +563,7 @@ const say = (s) => R.push(s);
 /* --- E: i cuori lasciati dalle creature e il suono ------------ */
 (function testE() {
   say("== E · cuori e suono ==");
-  const w = makeWorld({}, { only: ["sound.js", "powers.js", "beach.js", "arena.js"] });
+  const w = makeWorld({}, { only: ["sound.js", "powers.js", "beach.js", "figure.js", "arena.js"] });
   say("  caricamento: " + (w.errs.length ? w.errs.join(" | ") : "ok"));
 
   const SP = w.SP;
@@ -650,7 +652,7 @@ const say = (s) => R.push(s);
 /* --- F: i guardiani e il tavolo infinito ---------------------- */
 (function testF() {
   say("== F · i guardiani e il tavolo della donna ==");
-  const w = makeWorld({}, { only: ["sound.js", "powers.js", "beach.js", "arena.js"] });
+  const w = makeWorld({}, { only: ["sound.js", "powers.js", "beach.js", "figure.js", "arena.js"] });
   say("  caricamento: " + (w.errs.length ? w.errs.join(" | ") : "ok"));
 
   const SP = w.SP, A = SP.Arena;
