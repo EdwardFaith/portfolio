@@ -2,7 +2,7 @@
    MUSEO — i contenuti.
    Nove sale, le opere, ventidue canzoni.
    kind: video | image | portal | audio | note | lettering
-         chapter | end | quiz | reel  (reel = uno schermo con
+         chapter | end | reel  (reel = uno schermo con
          dentro tutti i video di una puntata, da scorrere)
    I testi possono essere stringhe (restano in italiano) oppure
    { it, en }: lang.js sceglie, il silenzio cancella tutto.
@@ -26,8 +26,8 @@
       num: "I",
       title: { it: "INGRESSO", en: "ENTRANCE" },
       line: {
-        it: "la home. E.B, la dedica appesa, le sei aree in fila e il questionario da compilare: qui, non all'inizio.",
-        en: "the home. E.B, the dedication on the wall, the six areas in a row and the questionnaire: here, not at the beginning."
+        it: "la home. E.B, la dedica appesa, le sei aree in fila.",
+        en: "the home. E.B, the dedication on the wall, the six areas in a row."
       },
       feature: {
         kind: "image", img: "giff-presentazione/bg.gif",
@@ -52,9 +52,6 @@
             en: "«Imagination is the fable of the lost people, blurred into a recovered freshness, often lost by the living. I walk the world, a citizen of the cosmos: one step, one furrow, the walk of humanity.»"
           }
         },
-        /* ---- il questionario non è più appeso: lo dà il pinguino ---
-           Stava qui, nella home, che non esiste più. Adesso si chiede
-           al bar del corridoio, o si preme Q. */
         /* ---- le sei aree, nell'ordine del sito ------------------ */
         {
           kind: "portal", href: "RadioKaoSs/index.html", icon: "◉", live: true,
@@ -1163,23 +1160,6 @@
 
   var RADIO = SONGS.slice();
 
-  /* ---- il questionario (solo impostazioni essenziali: Nome, Lingua, Login) ---- */
-  var QUESTIONS = [
-    {
-      id: "firma", k: "firma",
-      q: { it: "come ti chiami?", en: "what is your name?" },
-      hint: { it: "il nome viene salvato e i personaggi ti chiameranno così.", en: "the name is saved and characters will address you by it." }
-    },
-    {
-      id: "lang", k: "choice",
-      q: { it: "in che lingua vuoi ascoltare il museo?", en: "in which language do you want to experience the museum?" },
-      o: [
-        { v: "it", label: { it: "italiano", en: "italian" }, gl: "IT" },
-        { v: "en", label: { it: "inglese", en: "english" }, gl: "EN" }
-      ]
-    }
-  ];
-
   var LOOK = {
     name: "",
     font: "sans",
@@ -1214,7 +1194,6 @@
     rooms: ROOMS,
     songs: SONGS,
     radio: RADIO,
-    questions: QUESTIONS,
     look: LOOK,
     clown: CLOWN,
     guides: GUIDES,

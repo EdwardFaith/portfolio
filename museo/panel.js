@@ -98,7 +98,7 @@
     h.push('<div class="p-head">');
     h.push('<span class="p-kind">' + (work.kind === "video" ? "▶" :
       work.kind === "image" ? "▣" : (work.kind === "portal" || work.kind === "room") ? "→" :
-        work.kind === "audio" ? "♪" : work.kind === "quiz" ? "?" : "✎") + "</span>");
+        work.kind === "audio" ? "♪" : "✎") + "</span>");
     if (title) h.push('<h2 class="p-title">' + esc(title) + "</h2>");
     if (sub) h.push('<p class="p-sub">' + esc(sub) + "</p>");
     h.push("</div>");
@@ -123,12 +123,6 @@
       h.push('<button type="button" class="p-door" data-room="' + esc(work.to) + '">');
       h.push('<span class="p-door-icon">' + esc(work.icon || "→") + "</span>");
       h.push('<span class="p-door-txt">' + esc(lang.t("panel.room")) + "</span>");
-      h.push("</button>");
-      h.push('<p class="p-note">' + esc(lang.t("panel.room.inside")) + "</p>");
-    } else if (work.kind === "quiz") {
-      h.push('<button type="button" class="p-door" data-quiz>');
-      h.push('<span class="p-door-icon">?</span>');
-      h.push('<span class="p-door-txt">' + esc(lang.t("quiz.redo")) + "</span>");
       h.push("</button>");
       h.push('<p class="p-note">' + esc(lang.t("panel.room.inside")) + "</p>");
     } else if (work.kind === "portal") {
@@ -179,7 +173,7 @@
     P._hookDoors();
   };
 
-  /* ---- le porte: sale del museo e questionario --------------- */
+  /* ---- le porte: le sale del museo --------------- */
   P._hookDoors = function () {
     var rooms = body.querySelectorAll("[data-room]");
     Array.prototype.forEach.call(rooms, function (b) {
@@ -188,11 +182,6 @@
         P.close();
         if (M.GAME && M.GAME.goRoomById) M.GAME.goRoomById(id);
       });
-    });
-    var q = body.querySelector("[data-quiz]");
-    if (q) q.addEventListener("click", function () {
-      P.close();
-      if (M.GAME) M.GAME.quiz();
     });
   };
 
@@ -329,7 +318,7 @@
      Non è una frase sola: è una schermata da gioco. A sinistra il
      ritratto che si muove — parla, sbatte le palpebre, guarda chi ha
      davanti — a destra quello che dice, e in fondo le cose che si
-     possono chiedere. Il questionario, la radio, le istruzioni.
+     possono chiedere: che posto e', come si cammina, la radio.
      ============================================================ */
   P.penguin = function (opt) {
     var lang = M.lang, h = [], i;
@@ -362,11 +351,11 @@
          Dopo il foglio il pinguino non ha voglia di rifare il giro:
          restano solo due righe, "basta" e "riprova". Chi vuole le
          domande torna al banco a piedi, e le ritrova tutte. */
-      var from = opt.terse ? 5 : 1, shown = 0;
+      var from = opt.terse ? 5 : 2, shown = 0;
       for (i = from; i <= 5; i++) {
         shown++;
         h.push('<li><button type="button" data-p="' + i + '">' +
-          '<b>' + (opt.terse ? shown : i) + "</b>" +
+          '<b>' + shown + "</b>" +
           esc(lang.t("peng.o" + i) || "") + "</button></li>");
       }
       /* la sesta: c'è solo quando si torna dal foglio, ed è la sola
@@ -374,7 +363,7 @@
       if (opt.retry) {
         shown++;
         h.push('<li><button type="button" data-p="6" class="peng-again">' +
-          '<b>' + (opt.terse ? shown : 6) + "</b>" +
+          '<b>' + shown + "</b>" +
           esc(lang.t("peng.retry") || "riprova") + "</button></li>");
       }
     }
@@ -469,7 +458,7 @@
       });
     });
 
-    /* le cinque cose che si possono chiedere, e la sesta quando c'è */
+    /* le cose che si possono chiedere, e «riprova» quando c'è */
     Array.prototype.forEach.call(body.querySelectorAll("[data-p]"), function (b) {
       b.addEventListener("click", function () {
         var k2 = parseInt(b.getAttribute("data-p"), 10);
@@ -478,7 +467,6 @@
           if (typeof opt.retry === "function") opt.retry();
           return;
         }
-        if (k2 === 1 || k2 === 3) { P.close(); if (M.GAME && M.GAME.quiz) M.GAME.quiz(); return; }
         if (k2 === 4) {
           if (M.RADIO) M.RADIO.toggle();
           tell(M.RADIO && M.RADIO.on ? "peng.radioOn" : "peng.radioOff");
@@ -1587,7 +1575,7 @@ P.book = function (work, key, onClose) {
         (w.kind === "image" ? lang.t("panel.photo") : "senza titolo");
       var ico = w.kind === "video" ? "▶" : w.kind === "image" ? "▣" :
         w.kind === "audio" ? "♪" : (w.kind === "portal" || w.kind === "room") ? "→" :
-          w.kind === "quiz" ? "?" : "✎";
+          "✎";
       h.push('<li><button type="button" class="cat-i" data-i="' + i + '">' +
         '<span class="cat-k">' + ico + "</span>" +
         '<span class="cat-t">' + esc(t) + "</span>" +
@@ -1650,8 +1638,7 @@ P.book = function (work, key, onClose) {
 
   /* ============================================================
      LA MAPPA — tutte le sezioni del gioco, in fila.
-     È quello che apre il tasto ≡ nell'angolo (e la Q): non il
-     questionario — quello lo dà solo il bar — ma il disegno del
+     È quello che apre il tasto ≡ nell'angolo (e la Q): il disegno del
      museo, con tutte le porte a portata di dito. In fondo, la via
      d'uscita: il sito normale.
      ============================================================ */

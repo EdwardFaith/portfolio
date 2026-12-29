@@ -460,7 +460,7 @@ export function drawShop(g, ui, save, W, H) {
   g.fillStyle = 'rgba(0,0,0,0.5)';
   g.fillRect(px + 6, footY, pw - 12, 30);
   if (sel) {
-    const words = sel.desc.split(' ');
+    const words = (window.tr ? window.tr(sel.desc) : sel.desc).split(' ');
     let line = '';
     let ly = footY + 12;
     for (const wd of words) {

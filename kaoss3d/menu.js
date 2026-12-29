@@ -7,7 +7,8 @@
    · telefono: il tasto ❚❚ in alto a destra.
    · dentro: riprendi · opzioni (volume, sensibilita', asse
      invertito, campo visivo, ondeggiamento, qualita', giroscopio)
-     · comandi (quelli della stanza dove sei) · le pagine della
+     · comandi (quelli della stanza dove sei) · nome e lingua
+     (lingua.js, vale per tutto il sito) · le pagine della
      stanza (il diario del mondo fuori, gli sblocchi di Lucidus)
      · vai a… (il teletrasporto rapido: l'atrio, Radio KaOsS, ogni stanza
      del museo, la metro) · esci dal sito 3D.
@@ -303,7 +304,7 @@ export function creaMenu(ctx, D) {
   function voci() {
     const z = zona(), V = [['qui', 'riprendi', touch ? '' : 'Esc']];
     (ctx.menuZona[z] || []).forEach(p => V.push(['z:' + p.id, p.nome, '']));
-    V.push(['opzioni', 'opzioni', ''], ['comandi', 'comandi', '']);
+    V.push(['opzioni', 'opzioni', ''], ['comandi', 'comandi', '']); if (window.Profilo) V.push(['profilo', 'nome e lingua', '']);
     V.push(['sep']);
     if (mete && vai) V.push(['vai', 'vai a…', '']);
     else if (z !== 'corridoio') V.push(['corridoio', 'torna in piazza', '']);
@@ -328,6 +329,7 @@ export function creaMenu(ctx, D) {
     $p.classList.remove('vuoto');
     if (id === 'opzioni') { $p.innerHTML = opzioni(); legaOpzioni(); }
     else if (id === 'comandi') $p.innerHTML = comandi();
+    else if (id === 'profilo') { window.Profilo.riempi($p, { ricarica: () => { const z = zona(); location.href = 'radio-kaoss.html' + (/^gioco[123]$/.test(z) ? '?stanza=' + z : ''); } }); }   // i cartelli dipinti rinascono nell'altra lingua
     else if (id === 'vai') {   // IL TELETRASPORTO RAPIDO: l'atrio, Radio KaOsS, le stanze del museo, la metro
       const z = zona();
       $p.innerHTML = '<h2>vai a…</h2><p>la mappa della metro: tocca una fermata e ci sei.</p>' + metroMappa(mete(), z, $p.clientWidth < 560);
@@ -349,13 +351,18 @@ export function creaMenu(ctx, D) {
   }
   ctx.menuRidisegna = () => { if (aperto) mostra(pagina); };
 
+  function testata() {
+    $dove.innerHTML = `${window.Profilo && window.Profilo.nome ? `<span data-no-lingua>${esc(window.Profilo.nome)}</span> · ` : ''}<span>sei in</span> <b>${esc(nomeZona(zona()))}</b>`;
+    $piede.innerHTML = touch ? '' : 'Esc riprende · le opzioni restano anche la prossima volta';
+  }
+  addEventListener('profilo', () => { if (aperto) { testata(); voci(); } });   // cambiati il nome o la lingua: il menu si riscrive
+
   function apri(pg = 'qui') {
     if (aperto || schermataSu()) return;
     aperto = true; pausaPrima = !!ctx.pausa; ctx.pausa = true;
     viaggio.st.keys = {}; viaggio.st.joy.x = 0; viaggio.st.joy.y = 0;
     if (document.pointerLockElement) { uscitaProg = performance.now(); try { realeExit(); } catch (e) { } }
-    $dove.innerHTML = `sei in <b>${esc(nomeZona(zona()))}</b>`;
-    $piede.innerHTML = touch ? '' : 'Esc riprende · le opzioni restano anche la prossima volta';
+    testata();
     el.hidden = false; mostra(pg); requestAnimationFrame(() => el.classList.add('on'));
     const b = $v.querySelector('[data-v="qui"]'); if (b) b.focus({ preventScroll: true });
     ctx.suoni && ctx.suoni.evento && ctx.suoni.evento('tocco');

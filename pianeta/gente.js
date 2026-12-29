@@ -875,6 +875,7 @@
 
   /* ---- il testo che va a capo ---- */
   function a_capo(c, s, x, y, w, lh, max) {
+    if (root.tr) s = root.tr(s);   /* la lingua: lingua.js */
     var parole = s.split(" "), riga = "", n = 0;
     for (var i = 0; i < parole.length; i++) {
       var prova = riga ? riga + " " + parole[i] : parole[i];

@@ -3,7 +3,8 @@
    Lo stesso segno di tutti i siti (menu-rosso.js), qui accanto al
    punto di domanda di Charles, un po' piu' grande di lui.
    Dentro, come nel sito 3D: riprendi · vai a… (il teletrasporto in
-   ogni sala) · comandi · la radio · la lingua · gli altri siti ·
+   ogni sala) · comandi · la radio · nome e lingua (lingua.js) ·
+   gli altri siti ·
    esci e torna a liminal.exe.
    Col menu aperto il museo si ferma (museo/sosta.js).
    Esc apre e chiude, Q apre direttamente «vai a…».
@@ -30,9 +31,10 @@
     titolo: "PAUSA",
     dove: function () {
       var r = G().dove && G().dove();
-      return r ? (en() ? "you are in " : "sei in ") + "<b>" + esc(t(r.title)) + "</b>" : "";
+      var n = window.Profilo && window.Profilo.nome;
+      return r ? (n ? esc(n) + " · " : "") + (en() ? "you are in " : "sei in ") + "<b>" + esc(t(r.title)) + "</b>" : "";
     },
-    piede: "Esc · riprende   Q · teletrasporti",
+    piede: "Esc · riprende · Q · teletrasporti",
     prima: "riprendi",
     voci: function () {
       return [
@@ -47,7 +49,6 @@
         { id: "vai", nome: en() ? "go to…" : "vai a…", tasto: touch() ? "" : "Q", azione: function () { menu.chiudi(); if (G().mappa) setTimeout(function () { G().mappa(true); }, 60); } },   // i teletrasporti a cartelle di sempre
         { id: "comandi", nome: en() ? "controls" : "comandi", pagina: comandi },
         { id: "radio", nome: "radio kaoss", tasto: touch() ? "" : "R", azione: function () { menu.chiudi(); if (G().radio) G().radio(); } },
-        { id: "lingua", nome: en() ? "italiano" : "english", tasto: touch() ? "" : "M", azione: function () { if (G().lang) G().lang(); menu.chiudi(); menu.apri(); } },
         "sep",
         { id: "siti", nome: en() ? "the other sites" : "gli altri siti", pagina: function (el) {
           el.innerHTML = "<h2>" + (en() ? "The other sites" : "Gli altri siti") + "</h2><p>" + (en() ? "The same artist, different ways in." : "Lo stesso artista, in modi diversi di entrarci.") + "</p>" + MR.htmlSiti("", "2d");

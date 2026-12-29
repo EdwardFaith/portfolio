@@ -3,7 +3,8 @@
 
 <head>
   <script src="../peso.js?v=1"></script>
-  <script src="../preferenze.js?v=4"></script>
+  <script src="../lingua.js?v=1" data-parti="siti"></script>
+  <script src="../preferenze.js?v=6"></script>
   <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
   <script src="../audio-spento.js?v=3"></script>
   <!-- da una pagina all'altra: la musica sfuma e l'occhio si chiude -->
@@ -54,6 +55,9 @@
     </div>
 
     <a id="back" href="../museo.html?stanza=soffitta&amp;x=860" title="Torna alla soffitta, davanti alla grata della lumaca">◀ SOFFITTA</a>
+    <!-- il menu rosso: gli altri siti, nome e lingua -->
+    <script src="../menu-rosso.js?v=7"></script>
+    <script>MenuRosso.sfera({ misura: 34, fisso: true, tenue: true, titolo: "menu", tendina: { base: "../", qui: "2d" } });</script>
   </div>
 
   <script src="sound.js?v=3"></script>
@@ -69,7 +73,7 @@
   <script src="../museo/fx.js?v=1"></script>
   <script src="game.js?v=7"></script>
   <!-- lo schermo del telefono: a tutto schermo, in verticale -->
-  <script src="../museo/orienta.js?v=8"></script>
+  <script src="../museo/orienta.js?v=10"></script>
   <!-- la radio: la stessa stazione del museo (RadioKaoSs), la stessa
        fila, lo stesso secondo, e la stessa schermata — il ◉ e il tasto R
        aprono la scaletta con i tasti ⏮ ▶ ⏭, come nel corridoio.

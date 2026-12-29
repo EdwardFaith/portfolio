@@ -3,7 +3,8 @@
 
 <head>
   <script src="peso.js?v=1"></script>
-  <script src="preferenze.js?v=4" data-video></script>
+  <script src="lingua.js?v=1" data-parti="siti"></script>
+  <script src="preferenze.js?v=6" data-video></script>
   <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
   <script src="audio-spento.js?v=3"></script>
   <!-- da una pagina all'altra: la musica sfuma e l'occhio si chiude -->
@@ -542,6 +543,8 @@
         <p>il sipario si alza</p>
         <i></i>
     </div>
+    <button type="button" class="lingua-sito" data-profilo title="nome e lingua" aria-label="nome e lingua">it / en</button>
+    <style>.lingua-sito{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:60;padding:7px 11px;font:12px/1 Consolas,Inconsolata,monospace;letter-spacing:.12em;color:#cfc8bd;background:rgba(8,4,4,.72);border:1px solid rgba(255,60,50,.45);border-radius:3px;cursor:pointer}.lingua-sito:hover,.lingua-sito:focus-visible{color:#fff;border-color:#ff5a48;outline:none}@media print{.lingua-sito{display:none}}</style>
     <div class="noise-bg"></div>
     <div id="root"></div>
 

@@ -2580,25 +2580,6 @@
     }
   };
 
-  /* ---- il chiosco: dove sta il questionario -------------------- */
-  S.kiosk = function (ctx, x, y, w, h, pal) {
-    ctx.fillStyle = S.shade(pal.metal || "#2b2f33", 0.85);
-    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, y, w, h, 8); ctx.fill(); }
-    else ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = S.rgba("#000000", 0.45);
-    ctx.fillRect(x + 10, y + h * 0.62, w - 20, h * 0.3);
-    ctx.fillStyle = "#050506";
-    ctx.fillRect(x + 14, y + 16, w - 28, h * 0.44);
-    ctx.strokeStyle = S.rgba(pal.accent || "#dc2626", 0.35);
-    ctx.lineWidth = 1.4;
-    ctx.strokeRect(x + 14, y + 16, w - 28, h * 0.44);
-    ctx.fillStyle = S.rgba("#d8d2c4", 0.2);
-    ctx.fillRect(x + w * 0.42, y + h * 0.66, w * 0.16, 4);
-    ctx.fillStyle = S.rgba(pal.accent || "#dc2626", 0.5);
-    ctx.beginPath(); ctx.arc(x + w * 0.7, y + h * 0.78, 6, 0, 6.3); ctx.fill();
-    return { x: x + 14, y: y + 16, w: w - 28, h: h * 0.44 };
-  };
-
   /* ---- la targa: quello che sta scritto sotto l'opera ---------- */
   S.plate = function (ctx, text, x, y, w, color) {
     ctx.save();

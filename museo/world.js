@@ -1216,12 +1216,6 @@
         room.x += box[0] + 96;
         continue;
       }
-      if (w.kind === "quiz") {
-        item = mkItem(room, w, room.x, a.mount - 30, 300, 210, false);
-        room.x += 340;
-        room.items.push(item);
-        continue;
-      }
 
       /* tutto il resto è un vetro: video, immagine, porta, audio.
          L'archivio dell'Occhio nel Cielo è un computer, e vuole il
@@ -1370,7 +1364,7 @@
          Il bancone con il pinguino dietro, e accanto la radio: è la
          prima cosa che si incontra uscendo dal pinguino, in tutti e
          due i versi. Davanti al pinguino si preme E e si parla: è
-         lui che dà il questionario, la radio e le istruzioni. */
+         lui che dà la radio e le istruzioni. */
       var bar = prop("bar", HUB_BAR_X, f - 150, 500, 150, {
         seed: s + 2, front: false, talk: "penguin"
       });
@@ -6398,11 +6392,6 @@
       return;
     }
 
-    if (it.kind === "quiz") {
-      it.glass = S2.kiosk(ctx, it.x, it.y - 40, it.w, it.h + 60, pal);
-      S2.plate(ctx, label || "questionario", it.x, it.y + it.h + 26, it.w, pal.accent);
-      return;
-    }
 
     if (it.feature) {
       if (room.arch === "outdoor" || room.arch === "cinema" || room.arch === "street") {

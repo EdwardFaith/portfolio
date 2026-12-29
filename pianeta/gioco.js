@@ -1179,7 +1179,7 @@
     var stretto = VW < 560, col = stretto ? 100 : 170, corpo = stretto ? 11.5 : 13;
     var w = Math.min(600, VW - (stretto ? 12 : 30)), righeH = [], tot = 0;
     c.font = corpo + "px " + FONT;
-    righe.forEach(function (r) { var L = [], riga = ""; r[1].split(" ").forEach(function (p) { var q = riga ? riga + " " + p : p; if (riga && c.measureText(q).width > w - col - 14) { L.push(riga); riga = p; } else riga = q; }); L.push(riga); righeH.push({ L: L, y: tot }); tot += 6 + L.length * 16; });
+    righe.forEach(function (r) { var L = [], riga = ""; (root.tr ? root.tr(r[1]) : r[1]).split(" ").forEach(function (p) { var q = riga ? riga + " " + p : p; if (riga && c.measureText(q).width > w - col - 14) { L.push(riga); riga = p; } else riga = q; }); L.push(riga); righeH.push({ L: L, y: tot }); tot += 6 + L.length * 16; });
     var h = tot + 62;
     var x0 = VW / 2 - w / 2, y0 = VH / 2 - h / 2;
     pannello(c, x0, y0, w, h, "COMANDI");

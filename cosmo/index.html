@@ -1,6 +1,7 @@
 <!DOCTYPE html><html lang="it" data-orienta="landscape"><head>
   <script src="../peso.js?v=1"></script>
-  <script src="../preferenze.js?v=4"></script>
+  <script src="../lingua.js?v=1" data-parti="siti"></script>
+  <script src="../preferenze.js?v=6"></script>
   <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
   <script src="../audio-spento.js?v=3"></script>
   <!-- da una pagina all'altra: la musica sfuma e l'occhio si chiude -->
@@ -200,6 +201,9 @@ body > .ch-btn {
 <canvas id="cv"></canvas><div id="crt"></div>
 <canvas id="vetro" aria-hidden="true"></canvas>
 <a id="back" href="../museo.html?stanza=cosmo"><span class="hold-fill" id="backHoldFill"></span><span id="backText">&larr; MEMORIE DEL COSMO</span></a>
+<!-- il menu rosso: gli altri siti, nome e lingua -->
+<script src="../menu-rosso.js?v=7"></script>
+<script>MenuRosso.sfera({ misura: 34, fisso: true, tenue: true, alto: "max(54px, calc(46px + env(safe-area-inset-top)))", titolo: "menu", tendina: { base: "../", qui: "2d" } });</script>
 <div id="ver">MEMORIE DEL COSMO · MISSIONE 1 · TIX-9</div>
 
 <div id="cosmoTouch">
@@ -1339,6 +1343,7 @@ addEventListener("blur",function(){mouse.down=false;keys={};});
 function hitKey(a,b){return !!keys[a]||!!keys[b]}
 /* ---- memoria: le armi che scendono dal muro (e L'Occhio dono di B-E-P-E) ---- */
 var COSMO_LANG = (typeof localStorage !== "undefined" && localStorage.getItem("cosmo_lang")) || "it";
+addEventListener("profilo", function (e) { COSMO_LANG = e.detail.lingua; });   /* la lingua cambiata dal menu (lingua.js) vale subito */
 function T(it, en) { return COSMO_LANG === "en" ? en : it; }
 
 function syncAuthUserSave() {
@@ -4419,7 +4424,7 @@ window.COSMO_DBG={
 })();
 </script>
 <!-- lo schermo del telefono: a tutto schermo, in verticale -->
-<script src="../museo/orienta.js?v=8"></script>
+<script src="../museo/orienta.js?v=10"></script>
 <!-- la pausa: Charles aperto ferma il cosmo sotto (museo/sosta.js).
      Va prima di charles.js, che si registra qui -->
 <script src="../museo/sosta.js?v=1"></script>

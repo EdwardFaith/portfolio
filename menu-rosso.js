@@ -16,6 +16,7 @@
    MenuRosso.sfera({ misura, trasparenza, titolo, dove })   → il bottone
    MenuRosso.finestra({ titolo, dove, voci, piede })        → il menu di gioco
    MenuRosso.siti(base, qui)                                 → gli altri siti
+   «nome e lingua» (lingua.js) c'e' da solo in ogni menu e nella tendina.
    ========================================================= */
 (function () {
   'use strict';
@@ -181,11 +182,13 @@
     var extra = '';
     if (t.menu) extra += '<button class="mt-voce" role="menuitem" data-menu="1">' + esc(t.menuNome || 'menu') + '<small>' + esc(t.menuTasto || 'Esc') + '</small></button>';
     if (t.qui !== 'liminal') extra += '<button class="mt-voce" role="menuitem" data-href="' + esc(base + 'index.html') + '">\u2190 liminal.exe</button>';
+    if (window.Profilo) extra += '<button class="mt-voce" role="menuitem" data-profilo="1">nome e lingua</button>';
     if (window.Consenso) extra += '<button class="mt-voce" role="menuitem" data-consenso="1">schermi e cookie</button>';
     $t.innerHTML = h + (extra ? '<div class="mt-sep"></div>' + extra : '');
     $t.querySelectorAll('.mt-voce').forEach(function (v) {
       v.addEventListener('click', function (e) {
         e.stopPropagation(); chiudiTendina();
+        if (v.dataset.profilo) { window.Profilo.apri(); return; }
         if (v.dataset.consenso) { window.Consenso.apri(); return; }
         if (v.dataset.menu) { if (t.menu) t.menu(); return; }
         var href = v.dataset.href;
@@ -229,7 +232,11 @@
     // un clic sul fondo vuoto chiude
     el.addEventListener('click', function (e) { if (e.target === el) chiudi(); });
 
-    function voci() { return typeof o.voci === 'function' ? o.voci() : o.voci; }
+    /* «nome e lingua» sta in ogni menu, subito prima della riga che separa gli altri siti */
+    function voci() {
+      var L = (typeof o.voci === 'function' ? o.voci() : o.voci).slice(); if (!window.Profilo) return L;
+      var i = L.lastIndexOf('sep'); L.splice(i < 0 ? L.length : i, 0, { id: 'profilo', nome: 'nome e lingua', pagina: function (el) { window.Profilo.riempi(el, { ricarica: o.ricarica }); } }); return L;
+    }
     function disegnaVoci() {
       $v.innerHTML = voci().map(function (v) {
         if (v === 'sep') return '<div class="mr-sep"></div>';
@@ -253,12 +260,12 @@
       $p.querySelectorAll('[data-href]').forEach(function (b) { b.addEventListener('click', function () { vai(b.dataset.href); }); });
     }
     function vai(href) { chiudi(); if (o.vai) o.vai(href); else location.href = href; }
+    function testata() { $t.textContent = o.titolo || 'MENU'; $d.innerHTML = o.dove ? o.dove() : ''; $f.textContent = o.piede || 'Esc · chiude'; }
+    addEventListener('profilo', function () { if (aperto) { testata(); disegnaVoci(); } });   // cambiati il nome o la lingua: il menu si riscrive
     function apri(pg) {
       if (aperto) { if (pg) mostra(pg); return; }
       aperto = true; segnaVisto();
-      $t.textContent = o.titolo || 'MENU';
-      $d.innerHTML = o.dove ? o.dove() : '';
-      $f.textContent = o.piede || 'Esc · chiude';
+      testata();
       el.hidden = false; mostra(pg || o.prima || (voci()[0] && voci()[0].id));
       requestAnimationFrame(function () { el.classList.add('on'); });
       var b = $v.querySelector('.mr-voce'); if (b) b.focus({ preventScroll: true });

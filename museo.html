@@ -3,7 +3,8 @@
 
 <head>
   <script src="peso.js?v=1"></script>
-  <script src="preferenze.js?v=4" data-video></script>
+  <script src="lingua.js?v=1"></script>
+  <script src="preferenze.js?v=6" data-video></script>
   <!-- si arriva da liminal: i caratteri girano ancora, e qui si rimettono insieme nel museo -->
   <script src="liminal/scomponi.js?v=1" data-arrivo="gioco" data-foto="liminal/siti/gioco.webp"></script>
   <!-- quando il sito si spegne (telefono in tasca, altra scheda) si spegne anche il suono -->
@@ -40,7 +41,7 @@
     
     
     
-    <link rel="stylesheet" href="museo/museo.css?v=19">
+    <link rel="stylesheet" href="museo/museo.css?v=20">
     <!-- il foglio che si apre in fondo a Radio Kaoss -->
     <link rel="stylesheet" href="museo/foglio.css?v=2">
     <!-- il punto di domanda rosso: Charles, in fila con gli altri bottoni -->
@@ -113,15 +114,6 @@
         </div>
     </div>
 
-    <!-- ── il questionario: dentro a un altro monitor ─────────── -->
-    <div id="quiz" role="dialog" aria-modal="true">
-        <div class="crt crt-quiz">
-            <div class="crt-glass"></div>
-            <div id="quizBody"></div>
-            <div class="crt-curve"></div>
-        </div>
-    </div>
-
     <!-- ── quello che vedono i motori di ricerca ──────────────── -->
     <div id="seo" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">
         <h2>Emanuele Baccigalupi — opere</h2>
@@ -146,10 +138,9 @@
     </div>
 
     <!-- ── il motore: contenuti, lingue, shader, stanze, regia ── -->
-    <script src="museo/lang.js?v=12"></script>
-    <script src="museo/data.js?v=11"></script>
-    <script src="museo/panel.js?v=14"></script>
-    <script src="museo/quiz.js?v=2"></script>
+    <script src="museo/lang.js?v=24"></script>
+    <script src="museo/data.js?v=12"></script>
+    <script src="museo/panel.js?v=26"></script>
     <!-- la fila delle canzoni: le ventidue di RadioKaoSs, con i percorsi
          ricavati da dove sta lo script. Va prima di radio.js, che da qui
          in poi pesca questa e non la copia dentro data.js: il museo suona
@@ -160,7 +151,7 @@
     <!-- il dispositivo: dito o mouse. Una risposta sola per tutto il museo -->
     <script src="museo/device.js?v=1"></script>
     <!-- lo schermo del telefono: orientamento libero (verticale o orizzontale), a schermo intero -->
-    <script src="museo/orienta.js?v=9"></script>
+    <script src="museo/orienta.js?v=10"></script>
 
     <!-- il quaderno: inchiostro, armi, porte aperte, segnalibri.
          Lo leggono anche le terre, e la grata della soffitta si apre
@@ -173,14 +164,14 @@
     <script src="museo/monitor.js?v=5"></script>
     <script src="museo/belle.js?v=2"></script>
     <script src="museo/pozzo.js?v=3"></script>
-    <script src="museo/scene.js?v=6"></script>
+    <script src="museo/scene.js?v=7"></script>
     <script src="museo/player.js?v=4"></script>
     <!-- la strada delle memorie: la città, il robot spento, il razzo, la nave -->
     <script src="museo/cieli.js?v=1"></script>
     <script src="museo/cosmo.js?v=5"></script>
     <!-- il ministero della carne: la sala d'attesa dietro il portello del razzo -->
     <script src="museo/ministero.js?v=2"></script>
-    <script src="museo/world.js?v=23"></script>
+    <script src="museo/world.js?v=24"></script>
     <!-- la carta da parati del corridoio, il linoleum, i ragni, i cavi -->
     <script src="museo/corridoio.js?v=2"></script>
     <script src="museo/perturba.js?v=2"></script>
@@ -220,12 +211,12 @@
     <script src="museo/sosta.js?v=1"></script>
 
     <script src="comandi-touch.js?v=5"></script>
-    <script src="museo/main.js?v=41"></script>
+    <script src="museo/main.js?v=42"></script>
     <!-- Charles: il punto di domanda. Va per ultimo: si costruisce da
          solo, e legge la sala corrente dal motore quando lo apri -->
     <script src="museo/charles.js?v=25"></script>
-    <script src="menu-rosso.js?v=6"></script>
-    <script src="museo/menu-gioco.js?v=6"></script>
+    <script src="menu-rosso.js?v=7"></script>
+    <script src="museo/menu-gioco.js?v=7"></script>
     <script>
         // Il museo si accende subito senza schermata iniziale di scelta
         window.addEventListener("load", function () {

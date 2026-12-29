@@ -1522,6 +1522,7 @@
   }
 
   function fumetto(c, X, Y, testo, k) {
+    if (root.tr) testo = root.tr(testo);
     c.save();
     c.font = "13px Inconsolata, Consolas, monospace";
     var w = Math.min(260, c.measureText(testo).width + 16);

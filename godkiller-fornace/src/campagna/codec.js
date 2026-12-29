@@ -207,7 +207,7 @@
     if (stato.rubrica) return;
     if (stato.ring > 0) { stato.ring = 0; el.classList.remove('squilla'); mostraRiga(); return; }
     var r = stato.righe[stato.i];
-    if (stato.shown < r[1].length) { stato.shown = r[1].length; scrivi(); return; }
+    if (stato.shown < detto(r).length) { stato.shown = detto(r).length; scrivi(); return; }
     stato.i++;
     if (stato.i >= stato.righe.length) { chiudi(); return; }
     mostraRiga();
@@ -245,9 +245,11 @@
     if (audio) audio.play('ui', { vol: 0.8 });
   }
 
+  /* la riga intera, nella lingua scelta (lingua.js): qui si scrive una lettera alla volta */
+  function detto(r) { return window.tr ? window.tr(r[1]) : r[1]; }
   function scrivi() {
     var r = stato.righe[stato.i];
-    el.querySelector('.cd-riga').innerHTML = formatta(r[1].slice(0, Math.floor(stato.shown)));
+    el.querySelector('.cd-riga').innerHTML = formatta(detto(r).slice(0, Math.floor(stato.shown)));
   }
 
   function update(dt, t) {
@@ -257,9 +259,9 @@
       if (stato.ring <= 0) { el.classList.remove('squilla'); mostraRiga(); }
     } else if (!stato.rubrica && stato.righe[stato.i]) {
       var r = stato.righe[stato.i];
-      if (stato.shown < r[1].length) {
+      if (stato.shown < detto(r).length) {
         var prima = Math.floor(stato.shown);
-        stato.shown = Math.min(r[1].length, stato.shown + dt * 52);
+        stato.shown = Math.min(detto(r).length, stato.shown + dt * 52);
         if (Math.floor(stato.shown) !== prima) {
           scrivi();
           if (audio && prima % 3 === 0 && r[0] !== 'nove') audio.play('blip', { vol: 0.6 });

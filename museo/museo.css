@@ -348,13 +348,13 @@ body.desktop-device #touch { display: none; }
 }
 
 /* ── il tubo catodico: pannello e questionario ─────────────── */
-#panel, #quiz {
+#panel {
     position: fixed; inset: 0; z-index: 50;
     display: none; align-items: center; justify-content: center;
     background: radial-gradient(ellipse at 50% 50%, rgba(4,4,6,0.86), rgba(0,0,0,0.96));
     backdrop-filter: blur(2px);
 }
-#panel.on, #quiz.on { display: flex; }
+#panel.on { display: flex; }
 .crt {
     position: relative;
     width: min(1180px, calc(100vw - 32px));
@@ -377,7 +377,6 @@ body.desktop-device #touch { display: none; }
     55% { transform: scaleY(1.03) scaleX(1); filter: brightness(1.4); }
     100% { transform: scaleY(1) scaleX(1); filter: brightness(1); }
 }
-.crt-quiz { width: min(820px, calc(100vw - 32px)); }
 
 /* un video vuole tutta la stanza: il tubo si allarga, il vetro resta */
 .crt-wide {
@@ -407,12 +406,12 @@ body.desktop-device #touch { display: none; }
     border-radius: 22px;
     box-shadow: inset 0 0 60px rgba(0,0,0,0.85), inset 0 0 14px rgba(120,180,220,0.10);
 }
-#panelBody, #quizBody {
+#panelBody {
     position: relative; z-index: 2;
     max-height: calc(100vh - 92px); overflow-y: auto;
     scrollbar-width: thin; scrollbar-color: rgba(220,38,38,0.5) transparent;
 }
-#panelBody::-webkit-scrollbar, #quizBody::-webkit-scrollbar { width: 6px; }
+#panelBody::-webkit-scrollbar { width: 6px; }
 #panelBody::-webkit-scrollbar-thumb { background: rgba(220,38,38,0.5); }
 
 #veil {

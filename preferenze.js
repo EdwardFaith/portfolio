@@ -107,7 +107,7 @@
   function monta() {
     host = document.createElement('div');
     host.id = 'eb-consenso';
-    const root = host.attachShadow({ mode: 'open' });
+    const root = host.attachShadow({ mode: 'open' }); if (window.Profilo) window.Profilo.osserva(root);
     root.innerHTML = `<style>${STILE}</style><dialog aria-labelledby="tit"><div class="f">
       <div class="t"><span>liminal.exe · <b>consenso</b></span><span>cookie</span></div><div class="c"></div></div></dialog>
       <div class="s0" role="region" aria-label="cookie" hidden><p><i>&gt;</i> Video, telecomando e alcune immagini chiamano servizi esterni, come YouTube: vedono il tuo IP e possono usare cookie. <button class="piu" data-a="piu">approfondisci</button></p>

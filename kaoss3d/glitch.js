@@ -37,7 +37,7 @@ export function crash(ctx, durata = 3.2) {
     f.fillStyle = '#fff'; f.font = `bold ${11 * S}px Consolas, monospace`; f.fillText(tit, x + 6 * S, y + 14 * S);
     f.fillStyle = '#c0bdb6'; f.fillRect(x + w - 16 * S, y + 4 * S, 12 * S, 12 * S); f.fillStyle = '#000'; f.fillText('x', x + w - 13 * S, y + 14 * S);
     f.fillStyle = '#d8a018'; f.beginPath(); f.moveTo(x + 22 * S, y + 30 * S); f.lineTo(x + 36 * S, y + 56 * S); f.lineTo(x + 8 * S, y + 56 * S); f.fill(); f.fillStyle = '#000'; f.fillText('!', x + 19 * S, y + 52 * S);
-    f.fillStyle = '#111'; f.font = `${10 * S}px Consolas, monospace`; const parole = msg.split(' '); let riga = '', ry = y + 38 * S; parole.forEach(p => { if (f.measureText(riga + p).width > w - 60 * S) { f.fillText(riga, x + 46 * S, ry); riga = ''; ry += 13 * S; } riga += p + ' '; }); f.fillText(riga, x + 46 * S, ry);
+    f.fillStyle = '#111'; f.font = `${10 * S}px Consolas, monospace`; const parole = (window.tr ? window.tr(msg) : msg).split(' '); let riga = '', ry = y + 38 * S; parole.forEach(p => { if (f.measureText(riga + p).width > w - 60 * S) { f.fillText(riga, x + 46 * S, ry); riga = ''; ry += 13 * S; } riga += p + ' '; }); f.fillText(riga, x + 46 * S, ry);
     f.strokeStyle = '#333'; f.strokeRect(x + w / 2 - 22 * S, y + h - 22 * S, 44 * S, 15 * S); f.fillStyle = '#111'; f.fillText('OK', x + w / 2 - 7 * S, y + h - 11 * S);
   };
   return new Promise(res => {

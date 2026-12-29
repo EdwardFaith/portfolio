@@ -20,7 +20,7 @@ import { creaComandi } from './comandi.js?v=7';
 import { createSentinella } from './sentinella.js';
 import { creaSuoni } from './suoni.js?v=6';
 import { creaMix } from './mix.js';
-import { creaMenu } from './menu.js?v=17';
+import { creaMenu } from './menu.js?v=18';
 import { creaCorpo } from './corpo.js?v=6';
 import { patina } from './patina.js?v=1';
 import { creaPacchi, vetriSemplici } from './impacchetta.js?v=1';

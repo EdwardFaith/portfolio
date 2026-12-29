@@ -18,7 +18,7 @@
    (`touch-device`, `ritratto`/`orizzontale`) e il foglietto che porta
    il canvas all'altezza vera dello schermo (100dvh: la barra degli
    indirizzi che va e viene non lascia più una striscia nera).
-   Uso: <script src="museo/orienta.js?v=9"></script>, dopo device.js
+   Uso: <script src="museo/orienta.js?v=10"></script>, dopo device.js
    se c'è. Lo schermo intero si lascia tenendo premuto Esc per un terzo
    di secondo: non c'è nessun tasto da cercare sopra il gioco, e non
    c'è nessuna scritta che lo dica.
@@ -170,7 +170,7 @@
     /* il sipario e i pannelli hanno i loro bottoni: toccare «entra»
        non è ancora voglia di schermo intero. In partita no: lì il primo
        gesto è il gioco che comincia, e va a schermo intero comunque */
-    if (!partita && b && b.closest && b.closest("#boot, #panel, #quiz")) return;
+    if (!partita && b && b.closest && b.closest("#boot, #panel")) return;
     togli();
     /* in partita si chiede a ogni ingresso: lo schermo intero finisce
        quando si cambia pagina, e chi torna dal cosmo deve ritrovarlo */

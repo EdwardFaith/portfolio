@@ -106,7 +106,7 @@
   document.head.appendChild(css);
 
   var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
-  var tasti = function (s) { return esc(s).replace(/\[([^\]]+)\]/g, '<kbd>$1</kbd>'); };
+  var tasti = function (s) { return esc(window.tr ? window.tr(s) : s).replace(/\[([^\]]+)\]/g, '<kbd>$1</kbd>'); };
   var aperto = false, coda = [];
 
   function mostra(z, touch, ctx) {
@@ -126,7 +126,7 @@
       var p = passi[i];
       d.innerHTML = '<div class="tc"><div class="tz"><span>come si gioca</span><span class="pt">' + passi.map(function (_, k) { return '<i' + (k === i ? ' class="su"' : '') + '></i>'; }).join('') + '</span></div>' +
         '<div class="tt">' + esc(p[0]) + '</div><div>' + tasti(touch ? (Array.isArray(p[2]) ? p[2][ctx.comandi && ctx.comandi.tipo === 'giro' ? 1 : 0] : p[2]) : p[1]) + '</div>' +
-        '<div class="tp"><span>' + (touch ? 'tocca' : 'clic o un tasto') + (i < passi.length - 1 ? ' · avanti' : ' · si gioca') + '</span><button type="button" class="salta">salta</button></div></div>';
+        '<div class="tp"><span>' + (touch ? 'tocca' : 'clic o un tasto') + (i < passi.length - 1 ? ' · avanti' : ' · si gioca') + '</span><button type="button" class="salta">salta tutto</button></div></div>';
       var r = trova(p[3]);   // la cosa vera, illuminata: si vede dove sta
       if (r) {
         var m = 8, an = document.createElement('div'); an.className = 'anello';

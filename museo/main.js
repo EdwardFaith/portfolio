@@ -71,7 +71,7 @@
     M.WORLD.figuresOnTop = true;
 
     M.PANEL.init();
-    M.QUIZ.init();
+    profilo();
 
     bind();
     resize();
@@ -1262,7 +1262,6 @@
       try { window.open(w.href, "_blank", "noopener,noreferrer"); } catch(e){}
     }
     var w = it.work;
-    if (w.kind === "quiz") { openQuiz(); return; }
     if (w.kind === "room" && w.to) {
       M.PANEL.close();
       closeFocus();
@@ -1392,11 +1391,6 @@
       } else if (w.kind === "portal") {
         /* i link personali restano nella sala contatti: qui ci sono i giochi */
         if (w.href && !w.external && w.href !== "sito.html") gioco(w);
-      } else if (w.kind === "quiz") {
-        if (once("quiz")) GI.push({
-          kind: "quiz", k: "?", t: om("il questionario", "the questionnaire"),
-          s: om("domande", "questions")
-        });
       }
     }
     /* il video che una sala dichiara suo: quello in fondo alla parete */
@@ -1504,10 +1498,6 @@
     }
     if (it.kind === "radioPanel") {
       fetchMedia(carryCard("rpanel", it.t, "audio"), function () { openJukebox(zoneX); });
-      return;
-    }
-    if (it.kind === "quiz") {
-      fetchMedia(carryCard("quiz", it.t), function () { openQuiz(); });
       return;
     }
     if (!it.work) return;
@@ -2038,7 +2028,7 @@
     for (i = 0; i < all.length; i++) {
       it = all[i];
       if (!it || !it.work) continue;
-      if (it.work.kind === "quiz" || it.work.kind === "room") continue;
+      if (it.work.kind === "room") continue;
       if (kind === "reel" && it.work.kind !== "reel") continue;
       out.push({ work: it.work, item: it });
     }
@@ -2261,23 +2251,21 @@
   }
   G.dialog = closeDialog;
 
-  /* ---- il questionario: appeso nella home --------------------- */
-
-  function openQuiz() {
-    M.PANEL.close();
-    focus = null;
-    mode = "walk";
-    M.RABBIT.wake();
-    M.QUIZ.open({
-      answers: M.DATA.look,
-      onChange: applyAnswer,
-      onDone: function () {
-        applyAnswer("__done", null);
-        toast(say("quiz.done.title") || "il museo è tuo");
-      }
+  /* ---- nome e lingua ------------------------------------------
+     Si scelgono dal menu (le tre lineette rosse) e valgono in tutto
+     il sito: li tiene lingua.js. Qui il museo li legge e li segue.
+     Una volta li chiedeva il pinguino, col questionario
+     (cestino/museo-quiz.js). */
+  function profilo() {
+    var P = root.Profilo; if (!P) return;
+    M.DATA.look.name = P.nome;
+    if (P.lingua === "en") { M.lang.set("en"); M.DATA.look.lingua = "en"; rebuild(); }
+    root.addEventListener("profilo", function (e) {
+      if (e.detail.che === "nome") { M.DATA.look.name = P.nome; if (P.nome) toast((M.lang.l === "en" ? "Hello " : "Ciao ") + P.nome); return; }
+      if (M.lang.l === P.lingua) return;
+      M.lang.set(P.lingua); M.DATA.look.lingua = P.lingua; rebuild();
     });
   }
-  G.quiz = openQuiz;
 
   /* ---- l'uscita, la mappa, l'archivio -------------------------
      Tre cose che stanno insieme perché sono le tre porte che non
@@ -2320,8 +2308,7 @@
   G.exit = leaveToSite;
 
   /* la mappa: tutte le sezioni del gioco, in una lista sola.
-     Il tasto ≡ non apre più il questionario — quello lo dà solo il
-     bar — apre questa. */
+     La apre il tasto ≡. */
   function meteList() {
     var list = [{ id: "hub", num: "0", title: { it: "IL CORRIDOIO", en: "THE CORRIDOR" } }];
     var src = (rooms && rooms.length ? rooms : (G.rooms || []));
@@ -2371,34 +2358,6 @@
   G.map = openMap;
 
 
-  /* ogni risposta cambia il mondo: subito, mentre la si dà */
-  function applyAnswer(k, v) {
-    if (k === "lingua" || k === "lang") {
-      M.lang.set(v);
-      M.DATA.look.lingua = v;
-      try { root.localStorage.setItem("cosmo_lang", v); } catch(e){}
-      rebuild();
-    } else if (k === "accent") {
-      M.DATA.look.accent = v;
-      paintAccent(v);
-    } else if (k === "corpo") {
-      M.DATA.look.corpo = v;
-      M.RABBIT.shape(M.DATA.look);
-    } else if (k === "font") {
-      M.DATA.look.font = v;
-    } else if (k === "luce" || k === "materia" || k === "ordine" ||
-      k === "suono" || k === "luogo") {
-      M.DATA.look[k] = v;
-    } else if (k === "firma" || k === "name") {
-      M.DATA.look.name = v;
-      if (v) toast((M.lang && M.lang.l === "en" ? "Hello " : "Ciao ") + v);
-    } else if (k === "__done") {
-      rebuild();
-    }
-    look = M.DATA.look;
-  }
-  G.applyAnswer = applyAnswer;
-
   /* l'accento cambia tutte le sale */
   function paintAccent(c) {
     for (var i = 0; i < rooms.length; i++) rooms[i].pal.accent = c;
@@ -2426,17 +2385,11 @@
   function bind() {
     document.addEventListener("keydown", function (e) {
       var k = e.key;
-      /* Se l'utente sta scrivendo in un campo di testo o se il questionario è aperto,
+      /* Se l'utente sta scrivendo in un campo di testo,
          non attiviamo le scorciatoie di gioco (come R per la radio, A/D per camminare, ecc.) */
       var tag = (e.target && e.target.tagName) || "";
       var isInput = tag === "INPUT" || tag === "TEXTAREA";
-      var isQuizOpen = M.QUIZ && M.QUIZ.isOpen && M.QUIZ.isOpen();
-      if (isInput || isQuizOpen) {
-        if (k === "Escape" && isQuizOpen && M.QUIZ.close) {
-          M.QUIZ.close();
-        }
-        return;
-      }
+      if (isInput) return;
 
       if (botola() && M.BOTOLA.key(e, true)) return;
       /* il quadro elettrico della camera del bambino: finché è aperto
@@ -2480,8 +2433,7 @@
         else if (M.MENUG) M.MENUG.apri();   // niente di aperto: Esc apre il menu di gioco
       } else if (k === "r" || k === "R") { e.preventDefault(); openRadio(); }
       else if (k === "q" || k === "Q") {
-        /* Q non apre più il questionario: quello lo dà solo il bar.
-           Qui si apre la mappa — tutte le sezioni, in fila. */
+        /* Q: la mappa — tutte le sezioni, in fila. */
         e.preventDefault();
         openMap();   // Q: i teletrasporti a cartelle, come sempre
       } else if (k === "m" || k === "M") cycleLang();
@@ -2512,12 +2464,10 @@
 
     var go1 = $("bootGo");
     if (go1) go1.addEventListener("click", begin);
-    var q1 = $("bootQuiz");
-    if (q1) q1.addEventListener("click", function () { begin(); openQuiz(); });
     var back = $("back"), radio = $("radio"), menu = $("menu");
     if (back) back.addEventListener("click", function () { leaveToSite(); });
     if (radio) radio.addEventListener("click", openRadio);
-    /* ≡ apre la mappa, non il questionario: il questionario sta al bar */
+    /* ≡ apre la mappa */
     if (menu) menu.addEventListener("click", openMap);
 
     if (M.DEVICE && M.DEVICE.segna) M.DEVICE.segna();
@@ -3035,6 +2985,7 @@
     var next = CYCLE[(i + 1) % CYCLE.length];
     M.lang.set(next);
     M.DATA.look.lingua = next;
+    if (root.Profilo && (next === "it" || next === "en")) root.Profilo.scegli(next);   /* le altre sono un gioco del museo: non valgono per il sito */
     rebuild();
     toast(next === "silenzio" ? "—" : next.toUpperCase());
   }
