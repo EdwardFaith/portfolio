@@ -2009,4 +2009,10 @@ Profilo.dizionario({"NON SOFFIARE":"DO NOT BLOW",
 "aperta come file la stanza non si apre (il browser blocca il 3D).":"opened as a file the room won't open (the browser blocks 3D).",
 "sul sito online funziona; sul computer apri":"it works on the online site; on a computer open",
 "nella cartella del sito.":"in the site's folder.",
-"Il 3D non è disponibile su questo schermo, o si è interrotto.":"3D isn't available on this screen, or it was interrupted."});
+"Il 3D non è disponibile su questo schermo, o si è interrotto.":"3D isn't available on this screen, or it was interrupted.",
+"volume dei passi":"footstep volume",
+"MASTICA":"CHEW",
+"INGOIA":"SWALLOW",
+"È TARDI":"IT'S LATE",
+"RIDI":"LAUGH",
+"APRI":"OPEN UP"});
