@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
   <script src="peso.js?v=1"></script>
-  <script src="lingua.js?v=1" data-parti="3d"></script>
+  <script src="lingua.js?v=2" data-parti="3d"></script>
   <script src="preferenze.js?v=6" data-video></script>
   <!-- si arriva da liminal: i caratteri girano ancora, qui diventano il codice che carica e poi la stanza -->
   <script src="liminal/scomponi.js?v=1" data-arrivo="tre" data-foto="liminal/siti/tre.webp?v=5"></script>
@@ -104,12 +104,12 @@
 </style>
 <script type="importmap">
 { "imports": {
-  "./kaoss3d/guerra.js": "./kaoss3d/guerra.js?v=20",
-  "three": "./vendor/three/build/three.module.min.js",
+  "./kaoss3d/guerra.js": "./kaoss3d/guerra.js?v=21",
+  "three": "./vendor/three/build/three.module.min.js?v=1",
   "three/addons/": "./vendor/three/examples/jsm/"
 } }
 </script>
-  <link rel="modulepreload" href="./vendor/three/build/three.module.min.js" crossorigin>
+  <link rel="modulepreload" href="./vendor/three/build/three.module.min.js?v=1" crossorigin>
 <style>@font-face{font-family:Inconsolata;font-weight:200 900;font-display:swap;src:url("vendor/font/Inconsolata.woff") format("woff")}</style>
 </head>
 <body>
@@ -202,6 +202,6 @@
   <dialog id="errore3d"><b>liminal.exe · segnale</b><p></p>
     <div><button onclick="riprova3D()">Riprova leggero</button><a href="sito.html">Sito classico</a></div>
   </dialog>
-  <script type="module" onerror="alternativa3D()" src="kaoss3d/main.js?v=90"></script>
+  <script type="module" onerror="alternativa3D()" src="kaoss3d/main.js?v=91"></script>
 </body>
 </html>

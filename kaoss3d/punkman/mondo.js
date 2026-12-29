@@ -18,7 +18,7 @@
 import * as T from 'three';
 import { dado, DIR } from './labirinto.js?v=3';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PAL, INK, raw, quadro, cel, neon, tempo } from './ottanta.js?v=1';
+import { PAL, INK, raw, quadro, cel, neon, tempo } from './ottanta.js?v=2';
 
 export const C = 2.5;   // una cella, in metri
 const tela = (w, h = w) => Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -78,7 +78,7 @@ function pelleMuro(tipo, r, P, S, scritta) {
     f.fillStyle = osso; f.fillRect(0, 0, W, H); f.save(); f.beginPath(); f.moveTo(0, H * .60); f.lineTo(W, H * .30); f.lineTo(W, H); f.lineTo(0, H); f.fillStyle = P.m2; f.fill(); f.clip(); incidi(f, 0, H * .3, W, H * .7, 16, 3, .6, 'rgba(255,255,255,.14)'); f.restore(); f.beginPath(); f.moveTo(0, 60); f.lineTo(W * .72, H * .42); f.lineTo(0, H * .46); f.closePath(); f.fillStyle = P.m3 === osso ? rosso : P.m3; f.fill(); segno(f, 8); f.stroke(); f.fillStyle = rosso; f.beginPath(); f.moveTo(W, 34); f.lineTo(W * .30, 90); f.lineTo(W, 170); f.fill(); f.stroke();
     f.beginPath(); f.arc(W * .64, H * .60, 112, 0, 7); f.fillStyle = INK; f.fill(); for (let i = 0; i < 16; i++) { const g = i * .3927; f.save(); f.translate(W * .64 + Math.cos(g) * 112, H * .60 + Math.sin(g) * 112); f.rotate(g); f.fillStyle = P.m1; f.fillRect(-14, -13, 30, 26); segno(f, 5); f.strokeRect(-14, -13, 30, 26); f.restore(); } f.beginPath(); f.arc(W * .64, H * .60, 96, 0, 7); f.fillStyle = P.m1; f.fill(); segno(f, 8); f.stroke(); bocca(f, r, W * .64, H * .60, 168, 104, rosso); palpebra(f, r, W * .22, H * .29, 46, P.n1, .8, P.m1); for (let i = 0; i < 5; i++) { segno(f, 11); f.beginPath(); f.moveTo(26, H * .70 + i * 26); f.lineTo(150 - i * 14, H * .66 + i * 26); f.stroke(); } f.save(); f.translate(W * .52, H * .19); f.rotate(-.30); f.font = '900 64px Impact,"Arial Narrow",sans-serif'; f.textAlign = 'center'; f.fillStyle = INK; f.fillText('N° 86', 0, 0); f.restore(); }
   else if (tipo === 'carne') {   // la carne incisa: le linee girano intorno alle cose come l'acqua
-    f.fillStyle = mix(P.m1, '#d8504a', .25); f.fillRect(0, 0, W, H); const C0 = [[W * .30, H * .36, 92], [W * .78, H * .66, 80], [W * .70, H * .20, 40]], campo = (x, y) => { let v = y * .070 + Math.sin(x / W * 6.283 * 2) * .55; for (const [a, b, q] of C0) for (const o of [-W, 0, W]) { const d = Math.hypot(x - a - o, (y - b) * 1.25); v += 5.2 * Math.exp(-d * d / (q * q * 2.4)); } return v; }, im = f.getImageData(0, 0, S, S), k = W / S, scuri = p => { const n = parseInt(p.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }, a0 = scuri(mix(P.m1, '#d8504a', .25)), a1 = scuri(rosso), a2 = scuri(INK); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const v = campo(x * k, y * H / S), fr = v - Math.floor(v), b = Math.floor(v) % 3 === 0 ? a1 : a0, l = .16 + .20 * (y / S) + .08 * Math.sin(v * 2.1), q = fr < l ? a2 : b, i = (y * S + x) * 4; im.data[i] = q[0]; im.data[i + 1] = q[1]; im.data[i + 2] = q[2]; im.data[i + 3] = 255; } f.putImageData(im, 0, 0);
+    f.fillStyle = mix(P.m1, '#d8504a', .25); f.fillRect(0, 0, W, H); const C0 = [[W * .30, H * .36, 92], [W * .78, H * .66, 80], [W * .70, H * .20, 40]], campo = (x, y) => { let v = y * .070 + Math.sin(x / W * 6.283 * 2) * .55; for (const [a, b, q] of C0) for (const o of [-W, 0, W]) { const d = Math.hypot(x - a - o, (y - b) * 1.25); v += 5.2 * Math.exp(-d * d / (q * q * 2.4)); } return v; }, im = f.getImageData(0, 0, S, S), k = W / S, Z = 6, gr = Math.ceil(S / Z) + 2, G0 = new Float32Array(gr * gr), campoV = (x, y) => { const a = x / Z, b = y / Z, i = a | 0, j = b | 0, u = a - i, w = b - j, q = j * gr + i; return (G0[q] * (1 - u) + G0[q + 1] * u) * (1 - w) + (G0[q + gr] * (1 - u) + G0[q + gr + 1] * u) * w; }; /* il campo e' liscio: si calcola un punto ogni sei, e in mezzo si tira dritto (era mezzo secondo fermo) */ for (let j = 0; j < gr; j++) for (let i = 0; i < gr; i++) G0[j * gr + i] = campo(i * Z * k, j * Z * H / S); const scuri = p => { const n = parseInt(p.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }, a0 = scuri(mix(P.m1, '#d8504a', .25)), a1 = scuri(rosso), a2 = scuri(INK); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const v = campoV(x, y), fr = v - Math.floor(v), b = Math.floor(v) % 3 === 0 ? a1 : a0, l = .16 + .20 * (y / S) + .08 * Math.sin(v * 2.1), q = fr < l ? a2 : b, i = (y * S + x) * 4; im.data[i] = q[0]; im.data[i + 1] = q[1]; im.data[i + 2] = q[2]; im.data[i + 3] = 255; } f.putImageData(im, 0, 0);
     bocca(f, r, C0[0][0], C0[0][1], 190, 120, rosso, { giro: 1.35 }); palpebra(f, r, C0[1][0], C0[1][1], 62, P.n1, .6, mix(P.m1, '#d8504a', .25)); segno(f, 9); const X = W * .14; f.beginPath(); f.moveTo(X, H * .60); f.lineTo(X + 16, H * .94); f.stroke(); segno(f, 6); for (let i = 0; i < 7; i++) { f.beginPath(); f.moveTo(X - 20 + i * 2, H * (.62 + i * .048)); f.lineTo(X + 24 + i * 2, H * (.632 + i * .048)); f.stroke(); } }
   else if (tipo === 'circuiti') {   // i nervi: una mano che cresce, e in ogni nodo un dente
     f.fillStyle = P.m2; f.fillRect(0, 0, W, H); incidi(f, 0, 0, W, H, 18, 2.4, -.7, 'rgba(255,255,255,.10)'); const ramo = (x, y, a, l, w, n) => { if (n < 0 || l < 14) return; const b = a + (r() - .5) * .9, X = x + Math.cos(b) * l, Y = y + Math.sin(b) * l; for (const o of [-W, 0, W]) for (const [k, c0] of [[w + 9, INK], [w, n % 2 ? P.m1 : rosso]]) { segno(f, k, c0); f.beginPath(); f.moveTo(x + o, y); f.quadraticCurveTo(x + o + Math.cos(a) * l * .6, y + Math.sin(a) * l * .6, X + o, Y); f.stroke(); } if (n === 0) giro(X, 30, q => { f.beginPath(); f.arc(q, Y, 15, 0, 7); f.fillStyle = osso; f.fill(); segno(f, 5); f.stroke(); f.beginPath(); f.arc(q + 3, Y - 2, 6, 0, 7); f.fillStyle = INK; f.fill(); }); ramo(X, Y, b - .5 - r() * .3, l * .76, w * .72, n - 1); ramo(X, Y, b + .5 + r() * .3, l * .76, w * .72, n - 1); };
@@ -137,7 +137,8 @@ export function creaMondo(hi) {
   { const t = quadro(manifesti(() => { t.needsUpdate = true; }), false); M.carta = cel({ numero: .40, mappa: t, def: { MURO: '', STORTO: '' }, ombra: '#a08a94' }); }
   /* i denti: una corona con quattro punte e due radici; girano piano, tutti insieme, nel vertex shader */
   const dG = (() => { const p = new T.SphereGeometry(1, hi ? 14 : 11, hi ? 10 : 8), a = p.attributes.position; for (let i = 0; i < a.count; i++) { let x = a.getX(i), y = a.getY(i), z = a.getZ(i); const q = Math.pow(Math.max(Math.abs(x), Math.abs(z), .001) / Math.max(Math.hypot(x, z), .001), .8); x /= q; z /= q; if (y > .2) y = .55 + .16 * Math.cos(x * 4.2) * -1 * Math.cos(z * 4.2) * -1 - .12 * (x * x + z * z) + (Math.abs(x) + Math.abs(z)) * .10; if (y < -.1) { const lato = x >= 0 ? 1 : -1, k = Math.min(1, (-y - .1) / .9); y = -.1 - k * 1.25; x = x * (1 - k * .55) + lato * k * .34; z *= 1 - k * .62; } a.setXYZ(i, x * .105, y * .115, z * .095); } p.computeVertexNormals(); return p; })();
-  const dM = cel({ colore: '#fffdf2', ombra: '#c98a76', numero: .36, def: { DENTI: '' }, altri: { uT } });
+  const mostri = Array.from({ length: 7 }, () => new T.Vector2(999, 999));   // dove sono i mostri: lo scrive gioco3.js
+  const dM = cel({ colore: '#fffdf2', ombra: '#c98a76', numero: .36, def: { DENTI: '' }, altri: { uT, uMo: { value: mostri } } });
   /* il cielo: tre colori sfumati con l'aerografo, i raggi che girano, le nuvole a due toni, i monti a griglia, la citta' */
   const cU = { uT, uFame, uA: v3(), uB: v3(), uCc: v3(), uN: v3(), uV: v3() }, cielo = muto(new T.Mesh(new T.SphereGeometry(170, 40, 20), new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false, fog: false, uniforms: { ...cU, uS: { value: 0 } }, vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -178,14 +179,18 @@ export function creaMondo(hi) {
   /* le luci non servono piu': chi le muove (gioco3.js) trova queste, finte */
   const altre = [0, 1].map(() => ({ position: new T.Vector3(), color: new T.Color(), intensity: 0 }));
   let liv = null; const D = new T.Object3D();
-  const cambia = (m, k, c) => { const u = m.uniforms[k], v = u.value; u.value = quadro(c); if (v) v.dispose(); };
+  const cambia = (m, k, c) => { const u = m.uniforms[k], v = u.value; u.value = c.isTexture ? c : quadro(c); if (v) v.dispose(); };
+  /* LE PELLI DEL LIVELLO DOPO si dipingono prima, una alla volta, mentre sullo schermo c'e' ancora il titolo (gioco3.js le chiede e le manda alla scheda grafica): quando si cambia posto sono gia' li' */
+  let dopo = null; const firma = a => [a.seme, a.pal, a.muro, a.terra].join(), PELLI = a => { const P8 = PAL[a.pal % PAL.length]; return [['muro', () => pelleMuro(a.muro, dado(a.seme ^ 0x1a2b3c), P8, S, false)], ['scritto', () => pelleMuro(a.muro, dado(a.seme ^ 0x2b3c4d), P8, S, true)], ['terra', () => pelleTerra(a.terra, dado(a.seme ^ 0x3c4d5e), P8, S)]]; };
+  function anticipa(a) { if (!dopo || dopo.f !== firma(a)) { if (dopo) for (const [k] of PELLI(a)) dopo[k] && dopo[k].dispose(); dopo = { f: firma(a) }; } for (const [k, fa] of PELLI(a)) if (!dopo[k]) return dopo[k] = quadro(fa()); return null; }
+  function pelli(a) { const q = dopo && dopo.f === firma(a) ? dopo : {}; dopo = null; for (const [k, fa] of PELLI(a)) if (!q[k]) q[k] = quadro(fa()); return q; }
 
   function costruisci(L, a) {
     if (liv) { liv.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && o.geometry !== dG) o.geometry.dispose(); }); g.remove(liv); }
     liv = new T.Group(); g.add(liv); const P8 = PAL[a.pal % PAL.length];
     const r = dado(a.seme ^ 0x5bd1e995), { N, g: P } = L, m = N >> 1, H = a.alto, X = x => (x - m) * C, muro = (x, y) => x < 0 || y < 0 || x >= N || y >= N ? !(y === L.tunnel) : !!P[y][x];
     // le pelli e i colori
-    cambia(M.muro, 'map', pelleMuro(a.muro, r, P8, S, false)); cambia(M.scritto, 'map', pelleMuro(a.muro, r, P8, S, true)); M.neon.color.set(P8.n1); M.neon2.color.set(P8.n2); M.neon.sincro(); M.neon2.sincro();
+    const PE = pelli(a); cambia(M.muro, 'map', PE.muro); cambia(M.scritto, 'map', PE.scritto); M.neon.color.set(P8.n1); M.neon2.color.set(P8.n2); M.neon.sincro(); M.neon2.sincro();
     M.palo.tinge(P8.m1); M.punta.tinge('#f1e6c9'); M.cimasa.tinge(P8.b); raw(P8.c1, cU.uA.value); raw(P8.c2, cU.uB.value); raw(P8.c3, cU.uCc.value); raw(P8.n1, cU.uN.value); raw(P8.b, cU.uV.value); raw(P8.m2, oU.uC.value); raw(P8.s1, oU.uS1.value); raw(P8.s2, oU.uS2.value); raw(P8.n1, pM.uniforms.uA.value); raw(P8.m2, pM.uniforms.uB.value); raw(P8.n2, M.terra.uniforms.uShin.value);
     // le facce dei muri che si vedono, una lista per i lisci e una per gli scritti; dove passa il neon e dove stanno gli spigoli
     const F = [[], []], lati = [], G = [[], []], U = [[], []], facce = [];
@@ -212,8 +217,8 @@ export function creaMondo(hi) {
     if (a.spine) { const Q = 3; tanti(new T.ConeGeometry(.13, .52, 7, 1, true), M.punta, lati.length * Q, i => { const l = lati[i / Q | 0], e = (i % Q + .5) / Q - .5; D.position.set(l[0] + l[3] * .12 + (l[2] ? 0 : e * C), H + .2, l[1] + l[4] * .12 + (l[2] ? e * C : 0)); D.rotation.set(-l[4] * .3, 0, l[3] * .3); }); }
     // l'ombra dei muri per terra, col bordo netto, e il neon che ci si specchia: si disegna una volta (rosso = ombra, verde = neon)
     const px = hi ? 40 : 24, lu = tela(N * px), f = lu.getContext('2d'); f.fillStyle = '#000'; f.fillRect(0, 0, N * px, N * px); f.globalCompositeOperation = 'lighter';
-    for (const [c, w, sf, sp] of [['#ff0000', .22, .10, .02], ['#00ff00', .055, .03, .20]]) { f.strokeStyle = f.shadowColor = c; f.shadowBlur = px * sf; f.lineWidth = px * w; for (const l of lati) { const x = (l[0] / C + m + .5 - l[3] * sp) * px, y = (l[1] / C + m + .5 - l[4] * sp) * px, h = px / 2; f.beginPath(); f.moveTo(l[2] ? x : x - h, l[2] ? y - h : y); f.lineTo(l[2] ? x : x + h, l[2] ? y + h : y); f.stroke(); } }
-    const [tx, ty] = L.tana; cambia(M.terra, 'map', pelleTerra(a.terra, r, P8, S)); cambia(M.terra, 'uL', lu); M.terra.uniforms.uN.value = N * C;
+    for (const [c, w, sf, sp] of [['#ff0000', .22, .10, .02], ['#00ff00', .055, .03, .20]]) { f.strokeStyle = f.shadowColor = c; f.shadowBlur = px * sf; f.lineWidth = px * w; f.beginPath(); /* un tratto solo per tutti i muri: con la sfumatura uno per uno, ai livelli grandi, il gioco si fermava due o tre secondi */ for (const l of lati) { const x = (l[0] / C + m + .5 - l[3] * sp) * px, y = (l[1] / C + m + .5 - l[4] * sp) * px, h = px / 2; f.moveTo(l[2] ? x : x - h, l[2] ? y - h : y); f.lineTo(l[2] ? x : x + h, l[2] ? y + h : y); } f.stroke(); }
+    const [tx, ty] = L.tana; cambia(M.terra, 'map', PE.terra); cambia(M.terra, 'uL', lu); M.terra.uniforms.uN.value = N * C;
     { const q = new T.PlaneGeometry(N * C, N * C).rotateX(-Math.PI / 2), u = q.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * N, u.getY(i) * N); const terra = new T.Mesh(q, M.terra); terra.name = 'terra'; liv.add(terra); }
     portali.forEach((p, i) => { p.position.set((i ? 1 : -1) * (m + .5) * C, H / 2, X(L.tunnel)); p.scale.set(C, H, 1); });
     // la tana: un tombino acceso
@@ -225,7 +230,10 @@ export function creaMondo(hi) {
   }
   let batte = 0, sole = -112;
   const M_ = {
-    g, costruisci, altre, uFame, M, X: null, H: 3, denti: null, a: null, P: PAL[0],
+    g, costruisci, anticipa, mostri, altre,
+    /* un campione di ogni materia, da sola e in tanti: per preparare gli shader prima di cominciare */
+    campioni() { const q = new T.PlaneGeometry(1, 1), t = m => { const o = new T.InstancedMesh(q, m, 1); o.setMatrixAt(0, D.matrix); if (m === M.neon) o.setColorAt(0, new T.Color(1, 1, 1)); return o; }; return [...Object.values(M).map(m => new T.Mesh(q, m)), ...[M.neon, M.neon2, M.palo, M.punta, M.cimasa, M.lampada, dM].map(t)]; },
+    uFame, M, X: null, H: 3, denti: null, a: null, P: PAL[0],
     anima(t, dt, p, fame, festa) {
       uT.value = t; tempo.value = t; uFame.value += (fame - uFame.value) * Math.min(1, dt * 4); cielo.position.set(p.x, 0, p.z); occhio.position.set(p.x, 47, p.z + sole);
       if (festa > 0) { M.neon.color.setHSL(t * 2 % 1, 1, .56); M.neon2.color.setHSL((t * 2 + .5) % 1, 1, .54); M.neon.sincro(); M.neon2.sincro(); }

@@ -21,11 +21,11 @@ import { createSentinella } from './sentinella.js';
 import { creaSuoni } from './suoni.js?v=7';
 import { creaPassi } from './passi.js?v=1';
 import { creaMix } from './mix.js';
-import { creaMenu } from './menu.js?v=18';
+import { creaMenu } from './menu.js?v=19';
 import { creaCorpo } from './corpo.js?v=6';
 import { patina } from './patina.js?v=1';
 import { creaPacchi, vetriSemplici } from './impacchetta.js?v=1';
-import { controlla as controllaPacco, perChi as paccoPer } from './pacco.js?v=2';   // il sito 3D scaricato tutto insieme (lo offre il fattorino, in piazza)
+import { controlla as controllaPacco, perChi as paccoPer } from './pacco.js?v=3';   // il sito 3D scaricato tutto insieme (lo offre il fattorino, in piazza)
 
 const $ = id => document.getElementById(id);
 // ?cuoci=desktop|telefono: si cuociono le texture (vedi tools/cuoci-server.js)
@@ -221,7 +221,7 @@ async function build() {
     lift: { zona: 'ascensore', file: './ascensore.js?v=5', fn: 'buildAscensore', nome: 'l\'ascensore' },
     gioco1: { zona: 'gioco1', file: './gioco1.js?v=23', fn: 'buildGioco1', nome: 'il fanciullo' },
     gioco2: { zona: 'gioco2', file: './gioco2.js?v=19', fn: 'buildGioco2', nome: 'lucidus' },   // il bottone 1 dell'ascensore: le ondate della Lucidus Company
-    gioco3: { zona: 'gioco3', file: './gioco3.js?v=4', fn: 'buildGioco3', nome: 'punkman 3d' },   // il bottone 3: il labirinto di denti, un posto nuovo a ogni livello
+    gioco3: { zona: 'gioco3', file: './gioco3.js?v=5', fn: 'buildGioco3', nome: 'punkman 3d' },   // il bottone 3: il labirinto di denti, un posto nuovo a ogni livello
     illustrazioni: { zona: 'mostra', file: './mostra3d.js?v=4', fn: 'buildMostra', nome: 'la mostra devastata' },   // la porta VI: le illustrazioni, in un museo dopo il disastro
     fuori: { zona: 'fuori', file: './notte04/notte.js?v=15', fn: 'buildFuori', nome: 'fuori' },   // dal vault della hall: il mondo esterno, si carica solo quando ci arrivi
     metro: { zona: 'metro', file: './metro3d.js?v=8', fn: 'buildMetro', nome: 'la metropolitana' }   // sotto il corridoio: la stazione LIMINAL, il treno porta in tutte le stanze
@@ -274,23 +274,28 @@ async function build() {
      le armi, gli scoppi. La stanza le mette in scena con obj.prova(), che torna la funzione per toglierle. Senza, ogni cosa
      nuova fermava il gioco la prima volta che compariva. */
   const calde = new Set(), montate = new Set(), pronta = z => montate.has(z);
-  async function riscalda(z) {
-    const o = z && (z === 'sala' ? { group: ctx.gruppoSala } : STANZE[z] && STANZE[z].obj); if (COTTURA || !o || !o.group || o.disegna || calde.has(z) || risparmio) return; calde.add(z); const T0 = performance.now(), P0 = renderer.info.programs.length;
+  /* avvia: fa solo partire la compilazione degli shader, senza aspettarla e senza disegnare (il fattorino, primo giro) */
+  async function riscalda(z, avvia = false) {
+    const o = z && (z === 'sala' ? { group: ctx.gruppoSala } : STANZE[z] && STANZE[z].obj);
+    if (avvia && o && (o.scalda || o.disegna)) return;
+    if (!COTTURA && o && o.scalda && !calde.has(z) && !risparmio) { calde.add(z); ctx.caricando = (ctx.caricando || 0) + 1; const T0 = performance.now(), P0 = renderer.info.programs.length; try { await presto(o.scalda(renderer, camera), 30000); } catch (e) { console.warn('prova generale', z, e); } finally { ctx.caricando--; clock.getDelta(); if (/[?&]auto\b/.test(location.search)) console.info('prova generale', z, Math.round(performance.now() - T0) + ' ms', P0 + ' → ' + renderer.info.programs.length + ' programmi'); } return; }   // chi si disegna da solo (Punkman) si prepara da solo
+    if (COTTURA || !o || !o.group || o.disegna || calde.has(z) || risparmio) return; if (!avvia) calde.add(z); const T0 = performance.now(), P0 = renderer.info.programs.length;
     status('si prepara tutto, così poi non si ferma…'); if (z === 'corridoio' && !fattorinoVia && !/[?&]auto\b/.test(location.search)) { fattorinoVia = true; await presto(chiamaFattorino(o), 6000); }
     ctx.caricando = (ctx.caricando || 0) + 1; let via = null, viaA = null; const nascosti = [], tagliati = [], spente = []; const rt = composer.renderTarget1, vp = rt.viewport.clone(), sc = rt.scissor.clone(), st = rt.scissorTest, prima = renderer.getRenderTarget();
     try {
       try { via = typeof o.prova === 'function' ? o.prova() : null; } catch (e) { console.warn('prova', z, e); }
       try { viaA = ovunque && z === zonaOra ? ovunque.prova() : null; } catch (e) { console.warn('prova armi', z, e); }   // le armi in mano, gli spari, i buchi: in questa stanza, con le sue luci
+      const salta = new Set(ovunque && z === zonaOra ? ovunque.altrui() : []), giraC = (q, f) => { if (salta.has(q)) return; f(q); for (const k of q.children.slice()) giraC(k, f); }; salta.forEach(q => { q.visible = false; });
       const vera = q => { for (; q; q = q.parent) if (!q.visible) return false; return true; };
-      for (const R of [o.group, camera]) { R.traverse(q => { if (q.isLight && q.visible && !vera(q)) spente.push(q); }); }   // le luci nascoste restano spente: il loro numero decide gli shader
-      spente.forEach(l => { l.visible = false; }); for (const R of [o.group, camera]) R.traverse(q => { if (q.isLight) return; if (!q.visible) { q.visible = true; nascosti.push(q); } if (q.frustumCulled) { q.frustumCulled = false; tagliati.push(q); } });
-      const G = { traverse: f => { o.group.traverse(f); camera.traverse(f); }, traverseVisible() { } };
-      const giro = async () => { renderer.setRenderTarget(rt); if (renderer.compileAsync) await presto(renderer.compileAsync(G, camera, scene).catch(() => { }), 15000); renderer.setRenderTarget(rt); rt.viewport.set(0, 0, 32, 18); rt.scissor.set(0, 0, 32, 18); rt.scissorTest = true; renderer.setRenderTarget(rt); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); rt.viewport.copy(vp); rt.scissor.copy(sc); rt.scissorTest = st; };
+      for (const R of [o.group, camera]) { giraC(R, q => { if (q.isLight && q.visible && !vera(q)) spente.push(q); }); }   // le luci nascoste restano spente: il loro numero decide gli shader
+      spente.forEach(l => { l.visible = false; }); for (const R of [o.group, camera]) giraC(R, q => { if (q.isLight) return; if (!q.visible) { q.visible = true; nascosti.push(q); } if (q.frustumCulled) { q.frustumCulled = false; tagliati.push(q); } });
+      const G = { traverse: f => { o.group.traverse(f); giraC(camera, f); }, traverseVisible() { } };
+      const giro = async () => { renderer.setRenderTarget(rt); if (avvia) { renderer.compile(G, camera, scene); return; } if (renderer.compileAsync) await presto(renderer.compileAsync(G, camera, scene).catch(() => { }), 15000); renderer.setRenderTarget(rt); rt.viewport.set(0, 0, 32, 18); rt.scissor.set(0, 0, 32, 18); rt.scissorTest = true; renderer.setRenderTarget(rt); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); rt.viewport.copy(vp); rt.scissor.copy(sc); rt.scissorTest = st; };
       await giro(); await new Promise(r => setTimeout(r, 0));
       const mie = spente.filter(l => { for (let q = l; q; q = q.parent) if (q === camera) return true; return false; }); if (mie.length) { mie.forEach(l => { l.visible = true; }); await giro(); mie.forEach(l => { l.visible = false; }); }   // e un'altra volta con la luce dell'arma in mano
     } finally {
       rt.viewport.copy(vp); rt.scissor.copy(sc); rt.scissorTest = st; renderer.setRenderTarget(prima); nascosti.forEach(q => { q.visible = false; }); tagliati.forEach(q => { q.frustumCulled = true; }); spente.forEach(l => { l.visible = true; });
-      try { via && via(); viaA && viaA(); } catch (e) { console.warn('prova', z, e); } ctx.caricando--; clock.getDelta(); if (/[?&]auto\b/.test(location.search)) console.info('prova generale', z, Math.round(performance.now() - T0) + ' ms', P0 + ' → ' + renderer.info.programs.length + ' programmi', nascosti.length + ' cose nascoste');
+      try { via && via(); viaA && viaA(); } catch (e) { console.warn('prova', z, e); } ctx.caricando--; clock.getDelta(); if (/[?&]auto\b/.test(location.search)) console.info('prova generale' + (avvia ? ' (via)' : ''), z, Math.round(performance.now() - T0) + ' ms', P0 + ' → ' + renderer.info.programs.length + ' programmi', nascosti.length + ' cose nascoste');
     }
   }
   function arriva(e) {
@@ -502,7 +507,7 @@ async function build() {
     tocca: (x, y) => { const p = zonaOra === 'fuori' ? null : pick(x, y); if (!p || !p.it) return false; if (!p.it.view || p.it.porta || camera.position.distanceTo(p.punto) < 4) { say(p.it.label); usaCosa(p.it); return true; } if (ovunque && ovunque.armato) return false; say('avvicinati · ' + p.it.label); return true; }
   });
   /* LE ARMI IN TUTTO IL MUSEO (kaoss3d/ovunque.js): arrivano quando la prima stanza e' gia' in piedi */
-  let armiVia = null; const armi = () => armiVia || (armiVia = import('./ovunque.js?v=10').then(m => { ovunque = ctx.ovunque = m.creaOvunque(ctx, { scene, camera, renderer, zona, touch, stanza: q => STANZE[q] && STANZE[q].obj, puntata: () => { const r = renderer.domElement.getBoundingClientRect(); return pick(r.left + r.width / 2, r.top + r.height / 2); } }); ovunque.entra(zonaOra); }).catch(e => console.warn('armi', e)));
+  let armiVia = null; const armi = () => armiVia || (armiVia = import('./ovunque.js?v=11').then(m => { ovunque = ctx.ovunque = m.creaOvunque(ctx, { scene, camera, renderer, zona, touch, stanza: q => STANZE[q] && STANZE[q].obj, puntata: () => { const r = renderer.domElement.getBoundingClientRect(); return pick(r.left + r.width / 2, r.top + r.height / 2); } }); ovunque.entra(zonaOra); }).catch(e => console.warn('armi', e)));
   if (!COTTURA) setTimeout(function su() { if (ctx.caricando > 0 || !zonaOra) { setTimeout(su, 600); return; } armi(); }, 1500);
   // si parte nel corridoio, l'atrio del museo: Radio KaOsS e' una delle sue stanze
   const start = corridoio?.entry || {pos:[0,CORR_Y+1.6,.6],look:[0,CORR_Y+1.45,-12]};
@@ -699,7 +704,7 @@ async function build() {
   /* IL FATTORINO (fattorino.js): il robot che in piazza ti chiede se vuoi scaricare tutto, e la grafica migliore. Arriva a piazza gia' disegnata */
   let fattorino = null, fattorinoVia = COTTURA;
   function chiamaFattorino(piazza) {
-    return import('./fattorino.js?v=4').then(({ creaFattorino }) => { ctx.fattorino = fattorino = creaFattorino(ctx, { piazza, interact, mix, telefono: touch, inPiazza: () => zonaOra === 'corridoio', zonaQui: () => zonaOra, moduli: () => Object.values(MODULI).map(m => m.file), coperto: () => !$('entra').hidden || !$('loading').hidden || !!(window.Attesa && window.Attesa.aperta) || !!ctx.pausa || !!document.getElementById('sceltaC') || !!document.getElementById('tut3d') }); ctx.precompila(fattorino.gruppo); }).catch(e => console.warn('il fattorino non e\' arrivato', e));
+    return import('./fattorino.js?v=5').then(({ creaFattorino }) => { ctx.fattorino = fattorino = creaFattorino(ctx, { piazza, interact, mix, telefono: touch, inPiazza: () => zonaOra === 'corridoio', zonaQui: () => zonaOra, moduli: () => Object.values(MODULI).map(m => m.file), coperto: () => !$('entra').hidden || !$('loading').hidden || !!(window.Attesa && window.Attesa.aperta) || !!ctx.pausa || !!document.getElementById('sceltaC') || !!document.getElementById('tut3d') }); ctx.precompila(fattorino.gruppo); }).catch(e => console.warn('il fattorino non e\' arrivato', e));
   }
   let zonaOra = null, comandiChiesti = false, montando = false;
   /* LA STORIA DEL BROWSER: ogni passaggio da una stanza all'altra si ricorda.
@@ -854,6 +859,9 @@ async function build() {
     if (!COTTURA && !montando && ctx.comandi && !comandiChiesti && ctx.opz && !ctx.opz.comandi && !/[?&]auto\b/.test(location.search)) { comandiChiesti = true; const chiedi = () => { if (!$('loading').hidden || (window.Attesa && window.Attesa.aperta)) { setTimeout(chiedi, 250); return; } ctx.comandi.scegli(t => { ctx.opz.comandi = t; ctx.opz.giro = t === 'giro'; ctx.opzSalva(); }); }; setTimeout(chiedi, 500); }
     if (!COTTURA && !montando && window.Tutorial3D) window.Tutorial3D.zona(z, touch, ctx);   // la prima volta in un posto: due o tre cartelli, poi si gioca (kaoss3d/tutorial.js)
   }
+  /* IN DUE GIRI. Prima le costruisce tutte e fa partire gli shader di ognuna senza aspettarli: la scheda video li prepara tutti
+     insieme, in parallelo, mentre qui si costruisce la stanza dopo. Poi ripassa, aspetta quelli che mancano e disegna ogni stanza una
+     volta. Prima si aspettava la fine di ogni stanza per cominciare quella dopo: ci voleva molto di piu'. */
   /* IL FATTORINO MONTA TUTTO (fattorino.js): dopo aver scaricato, e all'inizio di ogni visita di chi ha il pacchetto. Una stanza alla
      volta: la costruisce, ci entra di nascosto, la fa vivere un momento (cosi' impacchetta.js sa cosa sta fermo e fa i suoi pacchi),
      prepara shader, immagini e forme, e torna in piazza. L'immagine intanto resta sulla piazza, col robot e la sua barra.
@@ -864,16 +872,17 @@ async function build() {
     const g = z === 'sala' ? ctx.gruppoSala : STANZE[z].obj.group, qui = STANZE[z].obj;
     for (let i = 0; i < passi; i++) { clock.elapsedTime += .1; const t = clock.elapsedTime; if (qui) qui.update(t, .1, camera, renderer); else { lights.update(t, .1, reduced); notte(t, .1, camera); animateCurtain(room.curtain, t); sala.update(t, .1, camera, renderer); } g.updateMatrixWorld(); if (pacchi && DA_PACCO.has(z)) pacchi.aggiorna(z, g, t); }
   }
-  async function montaStanza(id) {
+  async function montaStanza(id, giro) {
     if (corpo) corpo.prima(); const casa = [camera.position.toArray(), viaggio.st.yaw, viaggio.st.pitch], da = zonaOra, tutti = [];   // prima di costruire: qualche gioco, nascendo, si prende la telecamera
     const z = zonaDi(id), T0 = performance.now(), qui = z === zonaOra, o = id === 'kaoss' ? await preparaRadio() : id === 'live' ? await preparaLive() : id === 'corridoio' ? await preparaAtrio() : await caricaStanza(id), T1 = performance.now(), e = id === 'kaoss' ? o.nodes[0].view : o.entry;
     await new Promise(k => setTimeout(k, 0)); if (z === 'fuori' && o.citta && o.citta.lavori) await presto(o.citta.lavori, 25000); const T2 = performance.now();
     montando = true;
     try {
-      if (!qui) { cambiaZona(z); arriva(e); vive(z, DA_PACCO.has(z) && !pronta(z) ? 40 : 2); }   // la stanza dove sei e' gia' in piedi: le mancano solo le armi in mano await new Promise(k => setTimeout(k, 0));
+      if (!qui) { cambiaZona(z); arriva(e); vive(z, giro === 1 && DA_PACCO.has(z) && !pronta(z) ? 40 : 2); }   // la stanza dove sei e' gia' in piedi: le mancano solo le armi in mano await new Promise(k => setTimeout(k, 0));
+      if (giro === 1) { await riscalda(z, true); return; }
       calde.delete(z); await riscalda(z); if (z !== 'gioco1') vive(z, 1); else for (const q of o.group.children) q.traverse(k => { if (k.frustumCulled) { k.frustumCulled = false; tutti.push(k); } });
       disegnaZona(clock.elapsedTime);   // una volta per davvero, coi suoi specchi e i suoi filtri: e qui sotto, nello stesso istante, ci si ridisegna sopra la piazza
-    } finally { tutti.forEach(k => { k.frustumCulled = true; }); if (!qui) cambiaZona(da); viaggio.place(...casa); vive(da, 1); disegnaZona(clock.elapsedTime); montando = false; clock.getDelta(); }
+    } finally { tutti.forEach(k => { k.frustumCulled = true; }); if (!qui) cambiaZona(da); viaggio.place(...casa); if (giro !== 1) { vive(da, 1); disegnaZona(clock.elapsedTime); } montando = false; clock.getDelta(); if (giro === 1 && /[?&]auto\b/.test(location.search)) console.info('montata (1)', z, Math.round(T1 - T0) + ' ms costruita', Math.round(T2 - T1) + ' attesa', Math.round(performance.now() - T2) + ' avviata'); }
     if (stretto && !qui && id !== 'corridoio') alleggerisci(z === 'sala' ? ctx.gruppoSala : o.group); montate.add(z); if (/[?&]auto\b/.test(location.search)) console.info('montata', z, Math.round(T1 - T0) + ' ms costruita', Math.round(T2 - T1) + ' attesa', Math.round(performance.now() - T2) + ' preparata', JSON.stringify(renderer.info.memory));
   }
   ctx.montaQui = () => DA_QUI(zonaOra); ctx.zonaOra = () => zonaOra; ctx.pocaMemoria = !!risparmio; ctx.daMontare = () => COTTURA || risparmio ? 0 : GIRO.filter(id => !pronta(zonaDi(id))).length;
@@ -882,12 +891,15 @@ async function build() {
     viaggio.enable(false); document.body.classList.add('monta'); if (G) G.setTargetAtTime(0, mix.master.context.currentTime, .06);
     try {
       await presto(armi(), 6000);   // le armi portano le loro luci, e il numero delle luci decide gli shader: prima loro, poi le stanze
-      for (const id of L) {
-        avanza(fatte, L.length, NOMI_G[id] || MODULI[id].nome); await presto(fotogrammi(2), 500); if (basta()) break;
-        ctx.caricando = (ctx.caricando || 0) + 1; const K = [camera.position.toArray(), viaggio.st.yaw, viaggio.st.pitch]; try { await montaStanza(id); fatte++; } catch (e) { console.warn('non montata', id, e); viaggio.place(...K); } finally { ctx.caricando--; }
-      }
+      const costruite = [], passo = async (id, giro, i) => {
+        avanza(i, L.length * 2, NOMI_G[id] || MODULI[id].nome); await presto(fotogrammi(1), 140); if (basta()) return false;
+        ctx.caricando = (ctx.caricando || 0) + 1; const K = [camera.position.toArray(), viaggio.st.yaw, viaggio.st.pitch]; try { await montaStanza(id, giro); if (giro === 1) costruite.push(id); else fatte++; } catch (e) { console.warn('non montata', id, e); viaggio.place(...K); } finally { ctx.caricando--; }
+        return true;
+      };
+      let i = 0, via = true; for (const id of L) if (!(via = await passo(id, 1, i++))) break;
+      i = L.length; if (via) for (const id of costruite) if (!await passo(id, 2, i++)) break;
       if (fatte) { const F = [ottica, film, vhs, uscitaVideo], q = F.map(p => p.enabled); F.forEach(p => { p.enabled = true; }); try { composer.render(); } finally { F.forEach((p, i) => { p.enabled = q[i]; }); } disegnaZona(clock.elapsedTime); }   // anche i filtri delle altre stanze
-      avanza(fatte, L.length, ''); await presto(fotogrammi(2), 500);
+      avanza(L.length * 2, L.length * 2, ''); await presto(fotogrammi(2), 500);
     } finally { document.body.classList.remove('monta'); if (G) G.setTargetAtTime(v0, mix.master.context.currentTime, .25); viaggio.enable(en); }
     return { bene: fatte === L.length, fatte, quante: L.length };
   };

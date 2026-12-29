@@ -15,8 +15,9 @@
                si cammina e' quello che si vede
      Pellicola l'ultimo passaggio: dove due numeri si toccano passa
                l'inchiostro; la lontananza cade nel nero a strati; i neon
-               sbavano; quando mordi arrivano le linee d'azione; ogni
-               tanto la pellicola salta
+               sbavano; quando mordi arrivano le linee d'azione. Il tratto
+               ondeggia piano, a ogni fotogramma: prima tremava otto volte al
+               secondo e la pellicola saltava, e sembrava un gioco lento
    Il numero viaggia nell'alfa: 0 cielo · fino a .07 neon (sbava, niente
    contorno) · da .90 in su le tue mani (nere: il segno e' colorato).
    I colori sono gia' quelli dello schermo: nessuna conversione.
@@ -42,7 +43,7 @@ export const quadro = (c, ripeti = true) => { const t = new T.CanvasTexture(c); 
 
 const VS = `varying vec2 vU;varying vec3 vN,vW,vC,vP;
 #ifdef DENTI
-uniform float uT;mat2 gira(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+uniform float uT;uniform vec2 uMo[7];mat2 gira(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 #endif
 #ifdef PARTI
 attribute float parte;flat varying float vQ;
@@ -57,6 +58,8 @@ vQ=parte;
 #endif
 #ifdef DENTI
 float fa=instanceMatrix[3].x*1.7+instanceMatrix[3].z;p.xz=gira(uT*1.6+fa)*p.xz;n.xz=gira(uT*1.6+fa)*n.xz;p.y+=.05*sin(uT*2.4+fa);
+/* passa un mostro: il dente si fa piccolo e lo lascia passare, poi torna */
+float ve=1.;for(int i=0;i<7;i++)ve=min(ve,smoothstep(.42,1.05,distance(instanceMatrix[3].xz,uMo[i])));p.xyz*=ve;
 #endif
 #ifdef USE_INSTANCING
 p=instanceMatrix*p;n=mat3(instanceMatrix)*n;
@@ -115,7 +118,6 @@ export function neon(numero = .03) { const m = cel({ numero, def: { PIATTO: '', 
 
 /* ================= LA PELLICOLA ================= */
 const V2 = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
-const fermo = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 export class Pellicola {
   constructor() {
     const v = x => ({ value: x }), mat = (f, uniforms) => new T.ShaderMaterial({ vertexShader: V2, fragmentShader: f, uniforms, depthTest: false, depthWrite: false });
@@ -123,10 +125,10 @@ export class Pellicola {
     this.rt = rt({ depthBuffer: true, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); this.rt.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType); this.a = rt(); this.b = rt(); this.c = rt(); this.d = rt(); this.w = this.h = 0;
     this.mP = mat('varying vec2 u;uniform sampler2D t;uniform vec2 p;void main(){vec3 s=vec3(0.);for(int y=0;y<4;y++)for(int x=0;x<4;x++){vec4 q=texture2D(t,u+(vec2(float(x),float(y))-1.5)*p);s+=q.rgb*step(.008,q.a)*step(q.a,.075);}gl_FragColor=vec4(s/16.*1.5,1.);}', { t: v(null), p: v(new T.Vector2()) });
     this.mB = mat('varying vec2 u;uniform sampler2D t;uniform vec2 p;void main(){vec3 s=texture2D(t,u).rgb*.227;s+=(texture2D(t,u+p*1.385).rgb+texture2D(t,u-p*1.385).rgb)*.316;s+=(texture2D(t,u+p*3.231).rgb+texture2D(t,u-p*3.231).rgb)*.0703;gl_FragColor=vec4(s,1.);}', { t: v(null), p: v(new T.Vector2()) });
-    this.mF = mat(`varying vec2 u;uniform sampler2D tC,tD,tA,tB;uniform vec2 p;uniform float cn,cf,tt,uFame,uSalto,sc;uniform vec3 uLon,uInk,uN1,uN2;
+    this.mF = mat(`varying vec2 u;uniform sampler2D tC,tD,tA,tB;uniform vec2 p;uniform float cn,cf,tt,uFame,sc;uniform vec3 uLon,uInk,uN1,uN2;
       float iz(vec2 q){float d=texture2D(tD,q).x;return (cf-d*(cf-cn))/(cn*cf);}   /* uno su la distanza: su un piano e' una retta, cosi' i muri di sbieco non si sporcano */
       float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
-      void main(){float b=floor(tt*8.);vec2 q=u+p*sc*.95*vec2(sin(u.y*37.+b*2.1),cos(u.x*41.+b*1.7))+vec2(h(vec2(b,3.))-.5,h(vec2(b,7.))-.5)*p*sc*1.3;q.y=fract(q.y+uSalto);vec4 c=texture2D(tC,q);float i0=iz(q),z=1./max(i0,1e-4);float mano=step(.895,c.a),neo=step(.008,c.a)*step(c.a,.075),cielo=step(c.a,.004);
+      void main(){float b=floor(tt*24.),b8=floor(tt*8.);vec2 q=u+p*sc*.95*vec2(sin(u.y*37.+tt*1.7),cos(u.x*41.+tt*1.3));vec4 c=texture2D(tC,q);float i0=iz(q),z=1./max(i0,1e-4);float mano=step(.895,c.a),neo=step(.008,c.a)*step(c.a,.075),cielo=step(c.a,.004);
         /* l'inchiostro: grosso da vicino, sottile lontano */
         float g=sc*mix(2.35,.95,smoothstep(2.,20.,z)),e=0.,ed=0.,m2=0.;for(int k=0;k<8;k++){float a=float(k)*.7854;vec2 o=vec2(cos(a),sin(a))*p*g;vec4 s=texture2D(tC,q+o);float ns=step(.008,s.a)*step(s.a,.075);float di=step(.0035,abs(s.a-c.a))*(1.-ns);e+=di;m2=max(m2,step(.895,s.a));if(k<4){float s1=iz(q+o),s2=iz(q-o);ed=max(ed,smoothstep(.10,.18,abs(s1+s2-2.*i0)/max(i0,1e-4)));}}
         float ink=max(smoothstep(.5,3.2,e),ed*(1.-cielo));ink*=1.-neo;ink*=mix(1.,.35,smoothstep(16.,42.,z)*(1.-cielo));
@@ -138,12 +140,14 @@ export class Pellicola {
         /* il neon acceso da dietro */
         vec3 gl=texture2D(tA,u).rgb*.62+texture2D(tB,u).rgb*.95;o=1.-(1.-o)*(1.-clamp(gl,0.,.92)*(1.-ink*.55));
         /* le linee d'azione: quando il predatore sei tu */
-        vec2 d=(u-.5)*vec2(p.y/p.x,1.);float l=length(d),an=atan(d.y,d.x),k=floor(an*26.),t12=floor(tt*12.),lung=.44+.26*h(vec2(k,t12)),li=smoothstep(.62,.70,h(vec2(k,t12+3.)))*smoothstep(lung,lung+.10,l)*smoothstep(.0,.25,.5-abs(fract(an*26.)-.5)-.12*lung/max(l,.01));o=mix(o,mix(uN2,vec3(1.),.45),li*uFame*.9);
+        vec2 d=(u-.5)*vec2(p.y/p.x,1.);float l=length(d),an=atan(d.y,d.x),k=floor(an*26.),t12=floor(tt*20.),lung=.44+.26*h(vec2(k,t12)),li=smoothstep(.62,.70,h(vec2(k,t12+3.)))*smoothstep(lung,lung+.10,l)*smoothstep(.0,.25,.5-abs(fract(an*26.)-.5)-.12*lung/max(l,.01));o=mix(o,mix(uN2,vec3(1.),.45),li*uFame*.9);
         /* il nastro: un'ombra di colore ai lati, la grana, gli angoli */
-        {float k=.62*(1.-ink)*(1.-mano)*(1.-f*.7);o.r=mix(o.r,texture2D(tC,q+vec2(2.1,.9)*p*sc).r,k);o.b=mix(o.b,texture2D(tC,q-vec2(1.7,-.8)*p*sc).b,k);}o+=(h(gl_FragCoord.xy+b*13.)-.5)*.055;o*=1.-.62*smoothstep(.40,1.0,length((u-.5)*vec2(1.45,1.25)));{float g=h(vec2(floor(u.x*760.),b));o=mix(o,vec3(.93,.90,.82),step(.9988,g)*step(h(vec2(g,b)),u.y)*.55);}o*=1.-.9*smoothstep(.012,.0,abs(fract(u.y+uSalto)-.002))*step(.001,uSalto);gl_FragColor=vec4(o,1.);}`,
-      { tC: v(null), tD: v(null), tA: v(null), tB: v(null), p: v(new T.Vector2()), cn: v(.1), cf: v(100), tt: v(0), uFame: v(0), uSalto: v(0), sc: v(1), uLon: v(new T.Vector3()), uInk: v(raw(INK)), uN1: v(new T.Vector3(1, 1, 1)), uN2: v(new T.Vector3(1, 1, 1)) });
+        {float k=.62*(1.-ink)*(1.-mano)*(1.-f*.7);o.r=mix(o.r,texture2D(tC,q+vec2(2.1,.9)*p*sc).r,k);o.b=mix(o.b,texture2D(tC,q-vec2(1.7,-.8)*p*sc).b,k);}o+=(h(gl_FragCoord.xy+b*13.)-.5)*.055;o*=1.-.62*smoothstep(.40,1.0,length((u-.5)*vec2(1.45,1.25)));{float g=h(vec2(floor(u.x*760.),b8));o=mix(o,vec3(.93,.90,.82),step(.9988,g)*step(h(vec2(g,b8)),u.y)*.55);}gl_FragColor=vec4(o,1.);}`,
+      { tC: v(null), tD: v(null), tA: v(null), tB: v(null), p: v(new T.Vector2()), cn: v(.1), cf: v(100), tt: v(0), uFame: v(0), sc: v(1), uLon: v(new T.Vector3()), uInk: v(raw(INK)), uN1: v(new T.Vector3(1, 1, 1)), uN2: v(new T.Vector3(1, 1, 1)) });
     this.fq = new FullScreenQuad(null); this.s = new T.Vector2();
   }
+  /* gli shader dei passaggi, prima di cominciare: ognuno per la tela su cui disegna */
+  async scalda(R) { this.misura(R); const q = new T.PlaneGeometry(2, 2), c = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); for (const [L, d] of [[[this.mP, this.mB], this.a], [[this.mF], null]]) { R.setRenderTarget(d); const s = new T.Scene(); L.forEach(m => s.add(new T.Mesh(q, m))); try { await (R.compileAsync ? R.compileAsync(s, c) : R.compile(s, c)); } catch (e) { } } R.setRenderTarget(null); }
   misura(R) { R.getDrawingBufferSize(this.s); const w = Math.max(8, this.s.x), h = Math.max(8, this.s.y); if (w === this.w && h === this.h) return; this.w = w; this.h = h; this.rt.setSize(w, h); const q = Math.ceil(w / 4), k = Math.ceil(h / 4); this.a.setSize(q, k); this.b.setSize(q, k); this.c.setSize(Math.ceil(q / 4), Math.ceil(k / 4)); this.d.setSize(Math.ceil(q / 4), Math.ceil(k / 4)); }
   passa(R, m, dove) { this.fq.material = m; R.setRenderTarget(dove); this.fq.render(R); }
   disegna(R, scena, cam, t, fame) {
@@ -151,7 +155,7 @@ export class Pellicola {
     try {
       R.setRenderTarget(this.rt); R.clear(); R.render(scena, cam); const { mP, mB, mF } = this, B = (da, a, x, y) => { mB.uniforms.t.value = da.texture; mB.uniforms.p.value.set(x / da.width, y / da.height); this.passa(R, mB, a); };
       mP.uniforms.t.value = this.rt.texture; mP.uniforms.p.value.set(1 / this.w, 1 / this.h); this.passa(R, mP, this.a); B(this.a, this.b, 1, 0); B(this.b, this.a, 0, 1); B(this.a, this.c, 2, 0); B(this.c, this.d, 0, 1); B(this.d, this.c, 1.6, 0); B(this.c, this.d, 0, 1.6);
-      const u = mF.uniforms; u.tC.value = this.rt.texture; u.tD.value = this.rt.depthTexture; u.tA.value = this.a.texture; u.tB.value = this.d.texture; u.p.value.set(1 / this.w, 1 / this.h); u.cn.value = cam.near; u.cf.value = cam.far; u.tt.value = t; u.uFame.value = fame; { const k = t % 23; u.uSalto.value = fermo || k > .14 ? 0 : k * 1.9; } u.sc.value = Math.max(.75, Math.min(this.h, this.w * 1.15) / 620); this.passa(R, mF, null);
+      const u = mF.uniforms; u.tC.value = this.rt.texture; u.tD.value = this.rt.depthTexture; u.tA.value = this.a.texture; u.tB.value = this.d.texture; u.p.value.set(1 / this.w, 1 / this.h); u.cn.value = cam.near; u.cf.value = cam.far; u.tt.value = t; u.uFame.value = fame; u.sc.value = Math.max(.75, Math.min(this.h, this.w * 1.15) / 620); this.passa(R, mF, null);
     } finally { R.setRenderTarget(null); R.setClearColor(cc, ca); R.autoClear = auto; R.shadowMap.enabled = omb; }
   }
   tavolozza(P) { const u = this.mF.uniforms; raw(P.l, u.uLon.value); raw(P.n1, u.uN1.value); raw(P.n2, u.uN2.value); }

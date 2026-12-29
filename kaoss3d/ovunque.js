@@ -126,9 +126,12 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
   async function prendi(nome) {
     if (inGioco()) { A.riponi(false); segna(); return; }
     if (!attivo) return; if (st && st.arsenale && st.disarmato) { prepara(); const L = Object.keys(A.armi).filter(k => mia(k)); if (!L.length) { fuoriArma = false; segna(); return st.disarmato(); } if (!nome || !mia(nome)) nome = A.arma && mia(A.arma) ? A.arma : mia('pistola') ? 'pistola' : L[0]; } prepara(); if (A.stanza !== scena) monta(); const id = ++chiedo, l = vesti();
-    if (!l.userData.fatto?.has(z)) { (l.userData.fatto ??= new Set()).add(z); try { await Promise.race([renderer.compileAsync(l, camera, scene), new Promise(r => setTimeout(r, 1500))]); } catch (e) { } if (id !== chiedo || !attivo) return; }
+    if (!l.userData.fatto?.has(tag())) { (l.userData.fatto ??= new Set()).add(tag()); try { await Promise.race([renderer.compileAsync(l, camera, scene), new Promise(r => setTimeout(r, 1500))]); } catch (e) { } if (id !== chiedo || !attivo) return; }
     fuoriArma = true; const n = nome && A.armi[nome] && A.armi[nome].presa ? nome : A.arma || 'pistola'; A.arma = null; A.mostra(true); A.impugna(n); A.hud(); suggerisci(false); segna();
   }
+  /* cosa e' gia' preparato in questa stanza: conta anche quali armi hai (se vinci l'occhio, lo si prepara al primo ingresso) */
+  const tag = () => z + '|' + (st && st.arsenale ? '' : NOMI0.filter(mia).join());
+  async function anzitempo() { if (!attivo || !A || A.stanza || st && st.arsenale) return; const l = vesti(); if (!l || l.userData.fatto?.has(tag())) return; (l.userData.fatto ??= new Set()).add(tag()); try { await renderer.compileAsync(l, camera, scene); } catch (e) { } }
   function via() { if (inGioco()) { A.riponi(true); segna(); return; } chiedo++; fuoriArma = false; setTimeout(segna, 0); if (A) { A.mostra(false); A.suono('carrello', .5); } }
   /* l'arsenale del museo: quello che hai vinto, sempre carico. Quello dei giochi si mette da parte e torna uguale */
   let mio = null; const mia = k => st && st.arsenale ? st.arsenale(k) : tua(k, 'museo');   // nel fanciullo le armi si trovano partita per partita
@@ -146,8 +149,8 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
   function prova() {
     if (!attivo || fuoriArma || st && st.arsenale) return null; prepara(); if (A.stanza && A.stanza !== scena) return null; raduna(); vesti();
     const p = new T.Vector3(camera.position.x, 0, camera.position.z), su1 = new T.Vector3(0, 1, 0), cose = []; for (let i = 0; i < 26; i++) { const o = carne(.05, null); o.position.copy(p); G.add(o); cose.push(o); }
-    const b0 = buchi.m.count, c0 = crepe.m.count; buchi.metti(p, su1, .01); crepe.metti(p, su1, .01); E.emetti(p, su1, 4, .1, COLORI.POLVERE, .1); const fine = A.prova ? A.prova({ g: G }) : null;
-    return () => { fine && fine(); cose.forEach(o => G.remove(o)); buchi.m.count = b0; crepe.m.count = c0; if (st && st.pelleArmi) st.pelleArmi(false, camera.getObjectByName('lente dell\'arma'), A); G.visible = false; const l = camera.getObjectByName('lente dell\'arma'); if (l) (l.userData.fatto ??= new Set()).add(z); };
+    const b0 = buchi.m.count, c0 = crepe.m.count; buchi.metti(p, su1, .01); crepe.metti(p, su1, .01); E.emetti(p, su1, 4, .1, COLORI.POLVERE, .1); const fine = A.prova ? A.prova({ g: G }, mia) : null;
+    return () => { fine && fine(); cose.forEach(o => G.remove(o)); buchi.m.count = b0; crepe.m.count = c0; if (st && st.pelleArmi) st.pelleArmi(false, camera.getObjectByName('lente dell\'arma'), A); G.visible = false; const l = camera.getObjectByName('lente dell\'arma'); if (l) (l.userData.fatto ??= new Set()).add(tag()); };
   }
 
   /* un cartello piccolo, la prima volta: come si prende l'arma */
@@ -168,6 +171,8 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
 
   return {
     get attivo() { return attivo; }, get riposta() { return inGioco() ? !!A.riposta : attivo && !fuoriArma; }, get armato() { return fuoriArma; }, get vuoto() { return attivo && senzaNiente(); }, get scena() { return scena; }, get fantasmi() { return fantasmi; }, prendi, via, prova,
+    /* i modelli delle armi che qui non puoi avere: la prova generale li salta (erano un terzo di tutti gli shader del sito) */
+    altrui() { return attivo && A && A.modelli && !(st && st.arsenale) ? Object.keys(A.modelli).filter(k => !mia(k)).map(k => A.modelli[k]) : []; },
     /* le armi che si possono usare sono cambiate (nel fanciullo se ne vincono): si rivede l'elenco, e se serve se ne prende una */
     rivedi(nome) { if (!attivo) return; if (A && A.stanza === scena) for (const k in A.armi) { const s = A.armi[k], c = mia(k); if (c && !s.presa && s.max) { s.colpi = s.max; if (st && st.scorte) delete s.scorta; } s.presa = c; if (st && st.scorte) st.scorte(k, s, c); } if (A && A.arma && !A.armi[A.arma].presa) A.arma = null; if (nome) prendi(nome); else if (fuoriArma && !A.arma) via(); },
     /* col mirino su una bestia, armati, il clic spara e basta */
@@ -175,7 +180,7 @@ export function creaOvunque(ctx, { scene, camera, renderer, zona, stanza, puntat
     esci() { if (attivo) { smonta(); if (A) camera.add(A.luce); } attivo = false; },
     entra(nz, zitto) {   // zitto: ci passa il fattorino mentre monta le stanze, non tu
       z = nz; st = stanza(z); attivo = !GIOCHI.has(z); if (!attivo) return;
-      if (ctx.__armeria && !A) prepara(); if (A) camera.remove(A.luce); if (fuoriArma) prendi(mio || 'pistola'); else if (!zitto) setTimeout(() => { if (attivo && !fuoriArma && !senzaNiente()) suggerisci(true); }, 6500);
+      if (ctx.__armeria && !A) prepara(); if (A) camera.remove(A.luce); if (fuoriArma) prendi(mio || 'pistola'); else if (!zitto) { setTimeout(() => { if (attivo && !fuoriArma && !senzaNiente()) suggerisci(true); }, 6500); if (A) setTimeout(() => { if (z === nz && !fuoriArma) anzitempo(); }, 1200); }
     },
     update(t, dt) {
       tempo += dt; if ((segnaT -= dt) < 0) { segnaT = .3; segna(); } if (!attivo || !A || A.stanza !== scena) { if (attivo && st && st.dopoArmi) st.dopoArmi(t, dt); return; } A.update(t, dt); E.update(dt); st && st.dopoArmi && st.dopoArmi(t, dt);

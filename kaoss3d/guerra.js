@@ -859,9 +859,9 @@ export function armeria(ctx) {
   const granataGeo = new THREE.CapsuleGeometry(0.02, 0.035, 4, 8), granataM = new THREE.MeshStandardMaterial({ color: 0x5a6a28, roughness: 0.5, metalness: 0.4 });
   const rayG = new THREE.Raycaster();
   /* la prova generale (main.js, riscalda): le cose che nascono al primo colpo, messe in scena un momento */
-  A.prova = S => {
+  A.prova = (S, ce = () => true) => {   // ce(arma): nelle stanze del museo solo quello che li' puoi avere in mano
     if (!S || !S.g) return null; const L = [], su = (o, d = S.g) => { o.traverse(q => { q.raycast = () => { }; }); d.add(o); L.push(o); };
-    FU = FU || fiamme(radice(), hi); RA = RA || raggio(radice()); su(new THREE.Mesh(granataGeo, granataM)); su((modelli.balestra.userData.dardo || NUOVE.dardo)());
+    if (ce('lanciafiamme')) FU = FU || fiamme(radice(), hi); if (ce('occhio')) RA = RA || raggio(radice()); if (ce('lanciagranate')) su(new THREE.Mesh(granataGeo, granataM)); if (ce('balestra')) su((modelli.balestra.userData.dardo || NUOVE.dardo)());
     return () => L.forEach(o => o.parent && o.parent.remove(o));
   };
   function lanciaGranata() {

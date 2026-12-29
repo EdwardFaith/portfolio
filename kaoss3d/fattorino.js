@@ -18,7 +18,7 @@
 import * as T from 'three';
 import { creaAutoma, creaValigia } from './automi.js?v=1';
 import { riflessiArma } from './notte04/riflessi.js?v=2';
-import * as PA from './pacco.js?v=2';
+import * as PA from './pacco.js?v=3';
 const { sin, cos, atan2, hypot, PI, min, max, abs } = Math;
 const mb = b => { const m = b / 1048576; return m < 10 ? m.toFixed(1).replace('.', ',') : String(Math.round(m)); };
 const DICE = {
@@ -107,7 +107,7 @@ export function creaFattorino(ctx, { piazza, interact, mix, telefono, alto, inPi
     monta = { q: 0 }; salta = false; scende = null; viaggio.enable(false); const qui = inPiazza(), cit = citof; if (qui) { if (st.fa !== 'fermo' || dist() > 4 || !visto()) davanti(); st.fa = 'fermo'; } st.saluta = finito ? 0 : 1.2; st.umore = 0;
     parla(finito ? DICE.monto : DICE.rimonto, [['Salta: entro subito', () => { salta = true; }, 'poi']]); scrive = testo.length; p.textContent = testo; st.parla = 0; el.classList.add('lavora'); el.querySelector('.due').style.display = ''; nome.textContent = 'si comincia'; conto.textContent = ''; riga.style.transition = 'none'; riga.style.transform = 'scaleX(0)';
     await new Promise(k => setTimeout(k, 900)); let ultimo = performance.now(), medio = 900;
-    let r = { bene: false, fatte: 0 }; try { r = await ctx.montaTutto((i, n, chi) => { const ora = performance.now(); if (i) medio = medio * .5 + (ora - ultimo) * .5; ultimo = ora; monta.q = i / n; nome.textContent = chi || 'tutto pronto'; conto.textContent = chi ? (i + 1) + ' di ' + n : ''; riga.style.transition = `transform ${Math.round(max(300, medio * 1.15))}ms cubic-bezier(.2,.6,.5,1)`; riga.style.transform = `scaleX(${min(1, (i + (chi ? .92 : 0)) / n)})`; bip(300 + i * 45, .05, .03); }, () => salta); } catch (e) { console.warn('le stanze', e); }
+    let r = { bene: false, fatte: 0 }; try { r = await ctx.montaTutto((i, n, chi) => { const ora = performance.now(); if (i) medio = medio * .5 + (ora - ultimo) * .5; ultimo = ora; monta.q = i / n; nome.textContent = chi || 'tutto pronto'; conto.textContent = chi ? Math.floor(i / n * 100) + '%' : ''; riga.style.transition = `transform ${Math.round(max(300, medio * 1.15))}ms cubic-bezier(.2,.6,.5,1)`; riga.style.transform = `scaleX(${min(1, (i + (chi ? .92 : 0)) / n)})`; bip(300 + i * 22, .05, .03); }, () => salta); } catch (e) { console.warn('le stanze', e); }
     monta = null; viaggio.enable(true); st.umore = 2; if (qui) citof = null; const poi = () => vaiA(CASA, 'casa'); if (!qui) { const va = cit && cit.dove === 'fuori'; citof = { dove: 'fatto', zona: zonaQui() }; parla(salta ? DICE.salto : va ? DICE.apro : DICE.fattoQui, null, () => { citof = null; titolo(); }); if (salta) prepara(); if (va) setTimeout(() => ctx.entra('fuori'), 1500); } else if (salta) { parla(DICE.salto, null, poi); prepara(); } else { st.inchino = 1.6; bip(660, .09, .05); setTimeout(() => bip(990, .14, .05), 110); parla(DICE.fatto, null, poi); }
   }
   const visto = () => { const a = atan2(st.x - cam.position.x, st.z - cam.position.z), b = viaggio.st.yaw + PI; return cos(a - b) > .82; };

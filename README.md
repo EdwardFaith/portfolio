@@ -990,8 +990,16 @@ filtro del nastro qui è spento: l'immagine passa dallo stesso obiettivo del mon
   coi computer fino a 4 GB, le immagini di ogni stanza montata si tolgono dalla scheda video e tornano entrando (tutte insieme
   sarebbero 640 MB, sul computer 1,2 GB). Con 2 GB o senza scheda video non monta niente. Mentre monta, `montando` è vero e
   `body.monta` nasconde le scritte dei giochi. Una stanza può spostare la telecamera mentre nasce: si rimette a posto da sola.
+- **Monta in due giri.** Nel primo costruisce tutte le stanze e fa partire i loro shader senza aspettarli: la scheda video li prepara
+  tutti insieme mentre lui costruisce la stanza dopo. Nel secondo ripassa e disegna ogni stanza una volta. Prima aspettava la fine di
+  una per cominciare l'altra.
+- **Meno shader.** Erano 641 per tutto il sito, adesso sono circa 430. Due cose: (1) in `vendor/three/build/three.module.min.js` c'è
+  una riga nostra (cerca «EB:») — chi non riceve luce non dipende da quante luci ci sono nella stanza, quindi uno shader solo va bene
+  dappertutto; se si aggiorna three va rimessa, e si alza `?v=` in `radio-kaoss.html`; (2) nelle stanze del museo si preparano solo
+  le armi che lì si possono avere (`altrui()` in `ovunque.js`).
+- **Chi si disegna da solo** (Punkman) ha `scalda(renderer, camera)`: è la sua prova generale, la chiama `riscalda()` in `main.js`.
 - **Il pacchetto** (`kaoss3d/pacco.js`, elenco in `pacco.json`): tutto il sito 3D — codice, immagini, modelli, le cinque canzoni dei
-  ripetitori, lo spot — 47 MB sul computer, 35 sul telefono, nella scatola `eb-pacco` del browser; poi li dà `memoria.js`, anche a
+  ripetitori, lo spot — 32 MB sul computer, 20 sul telefono, più 15 di canzoni e video che arrivano dopo, in silenzio, mentre giri (`dopo` in `pacco.json`) — nella scatola `eb-pacco` del browser; poi li dà `memoria.js`, anche a
   pezzi (i suoni si chiedono così). Fuori restano solo i video di YouTube e le canzoni della radio (182 MB). A ogni visita una richiesta di pochi byte (`pacco-v.txt`) dice se il sito è cambiato: i file
   vecchi si buttano prima di usarli e i nuovi arrivano da soli.
   **Prima di pubblicare qualcosa del 3D: `node tools/pacco.mjs`** (con `--controlla` dice solo se l'elenco è vecchio). Una stanza
@@ -1025,6 +1033,14 @@ filtro del nastro qui è spento: l'immagine passa dallo stesso obiettivo del mon
 - **Il fattorino** cammina da dove sta: non sparisce e non ricompare più.
 
 ### Punkman: un cartone anni ottanta andato a male
+
+- **Pronto prima di cominciare.** `scalda()` in `gioco3.js` compila e manda alla scheda video tutto quello che si vedrà: i sette
+  mostri, la paura, la mascella, i bocconi. Le pelli del livello dopo si dipingono mentre c'è il titolo (`anticipa()` in `mondo.js`).
+- **Il cambio di livello non ferma più il gioco.** L'ombra dei muri sfumata un muro alla volta costava fino a tre secondi ai
+  livelli grandi: adesso è un tratto solo.
+- **Animazioni lisce.** I mostri hanno ginocchia, gomiti e due falde del cappotto che seguono le gambe. Niente più pose «a due»,
+  immagine che trema e pellicola che salta: sembravano un gioco lento. I denti si fanno piccoli quando ci passa un mostro.
+- **Il titolo sta su una riga sola** (`inRiga()`): se è più largo dello schermo si rimpicciolisce tutto insieme.
 
 `kaoss3d/punkman/ottanta.js` è lo stile: nove tavolozze malate (`PAL`), l'inchiostro, il tratteggio inciso, i muri storti che
 respirano, la pellicola fuori registro (`Pellicola`: il salto ogni tanto si spegne con `prefers-reduced-motion`). `mondo.js` fa
