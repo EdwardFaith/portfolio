@@ -1043,7 +1043,7 @@ filtro del nastro qui è spento: l'immagine passa dallo stesso obiettivo del mon
 - **Il titolo sta su una riga sola** (`inRiga()`): se è più largo dello schermo si rimpicciolisce tutto insieme.
 
 `kaoss3d/punkman/ottanta.js` è lo stile: nove tavolozze malate (`PAL`), l'inchiostro, il tratteggio inciso, i muri storti che
-respirano, la pellicola fuori registro (`Pellicola`: il salto ogni tanto si spegne con `prefers-reduced-motion`). `mondo.js` fa
+respirano, la pellicola fuori registro (`Pellicola`). `mondo.js` fa
 molari, occhi, carne incisa e un cielo che è l'interno di una bocca; in `nemici.js` le teste sono occhi che si aprono a metà.
 
 ### La Spiaggia Onirica: lo shader, le figure, il combattimento
