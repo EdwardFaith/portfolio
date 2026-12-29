@@ -287,6 +287,7 @@
   G.donna = function (c, t, o, verso, stato) {
     var x = o.x, y = o.y, i, j, p, g, re = sin(t * .75) * 1.6, H = -196 + re, ap = stato === "chiusi" ? 0 : 1, vx = cl((verso.x - x) / 300, -1, 1) * 2.4; LX = x < G.lunaX ? 1 : -1; K = 1.25;
     ombra(c, x, y + 6, 66, 190, .9); c.save(); c.translate(x, y);
+    if (o.luce) { c.save(); c.globalCompositeOperation = "lighter"; alone(c, 0, -120, 170, "255,70,50", .34 + .07 * sin(t * 3.4)); c.restore(); }
     /* la pozza */
     p = new Path2D(); for (i = 0; i <= 40; i++) { var a = i / 40 * TAU, r = 1 + .10 * sin(a * 3 + t * .5) + .07 * sin(a * 7 - t * .8) + (sin(a) > 0 ? .16 * sin(a) : 0); p[i ? "lineTo" : "moveTo"](cos(a) * 92 * r, 5 + sin(a) * 23 * r); } p.closePath(); c.fillStyle = "#040407"; c.fill(p); c.strokeStyle = "rgba(196,54,44,.34)"; c.lineWidth = 1.2; c.stroke(p);
     c.save(); c.clip(p); c.globalCompositeOperation = "lighter"; for (i = 0; i < 6; i++) { c.strokeStyle = "rgba(210,46,36," + (.20 - i * .025).toFixed(3) + ")"; c.lineWidth = 1.1; var rr = ((t * .12 + i / 6) % 1); c.beginPath(); c.ellipse(0, 5, 34 + rr * 70, 8 + rr * 18, 0, 0, TAU); c.stroke(); } c.restore();
@@ -339,8 +340,9 @@
   G.tavolo = function (c, tb, t, vicino) {
     var x = tb.x, y = tb.y, T = -60, i, p, g, q = rgb(tb.color || "#ffd166"), C = q.join(","), ac = tb.open ? 1 : .14, pu = .88 + .12 * sin(t * 9 + tb.seed) * sin(t * 5.3), st = rgb(tb.panno || "#4a2430"); LX = x < G.lunaX ? 1 : -1; K = 1.1;
     ombra(c, x, y + 2, 66, 96, .95); c.save(); c.translate(x, y);
-    /* la sedia: è la tua */
-    c.save(); c.translate(-88, 6); ramo(c, [-9, 0, -8, -26, -12, -62], 3.4); ramo(c, [10, 3, 9, -24], 3.4); ramo(c, [-15, -4, -13, -26], 2.8); p = new Path2D(); p.moveTo(-16, -29); p.lineTo(10, -26); p.lineTo(15, -20); p.lineTo(-10, -22.5); p.closePath(); massa(c, p); ramo(c, [-12, -60, 1, -57, 3, -27], 3); ramo(c, [-10, -48, 1, -46], 2.2); ramo(c, [-9.5, -38, 2, -36], 2.2); c.restore();
+    /* la sedia: è la tua. Quando sei vicino si accende */
+    var orl = G.orlo; if (vicino) { c.save(); c.globalCompositeOperation = "lighter"; alone(c, -86, -26, 74, C, .34 + .08 * sin(t * 3.4)); alone(c, 0, T, 120, C, .20); c.restore(); G.orlo = tb.color; }
+    c.save(); c.translate(-88, 6); if (vicino) { c.shadowColor = tb.color; c.shadowBlur = 16; } ramo(c, [-9, 0, -8, -26, -12, -62], 3.4); ramo(c, [10, 3, 9, -24], 3.4); ramo(c, [-15, -4, -13, -26], 2.8); p = new Path2D(); p.moveTo(-16, -29); p.lineTo(10, -26); p.lineTo(15, -20); p.lineTo(-10, -22.5); p.closePath(); massa(c, p); ramo(c, [-12, -60, 1, -57, 3, -27], 3); ramo(c, [-10, -48, 1, -46], 2.2); ramo(c, [-9.5, -38, 2, -36], 2.2); c.restore(); if (vicino) G.orlo = tb.color;
     for (i = -1; i < 2; i += 2) ramo(c, [i * 40, T + 10, i * 44, -5], 5);
     /* la tovaglia */
     p = new Path2D(); p.moveTo(-68, T); p.bezierCurveTo(-68, T - 29, 68, T - 29, 68, T); var o = []; for (i = 0; i <= 16; i++) { var a = i / 16 * PI, px = cos(a) * (70 + 3 * (i % 2)), py = T + sin(a) * 23 + 26 + (i % 2 ? 5.5 : 0) + sin(t * 1.3 + i + tb.seed) * 1.1; o.push(px, py); p.lineTo(px, py); } p.closePath(); g = c.createLinearGradient(-70, 0, 70, 0); g.addColorStop(0, "rgb(" + st.map(function (v) { return v * .22 | 0; }) + ")"); g.addColorStop(.5, "rgb(" + st.map(function (v) { return v * .62 | 0; }) + ")"); g.addColorStop(1, "rgb(" + st.map(function (v) { return v * .3 | 0; }) + ")"); c.fillStyle = G.orlo; c.fill(p); c.translate(0, 1.4); c.fillStyle = g; c.fill(p); c.translate(0, -1.4);
@@ -356,7 +358,7 @@
     /* il sigillo: una catena vera, e il lucchetto */
     if (!tb.open) { for (i = 0; i < 26; i++) { a = i / 26 * PI; var cx = cos(a) * 71, cy = T + 9 + sin(a) * 22; c.strokeStyle = "#0c0c10"; c.lineWidth = 3.2; c.beginPath(); c.ellipse(cx, cy, 4.4, 2.3, i % 2 ? .3 : -.9, 0, TAU); c.stroke(); c.strokeStyle = "#747b90"; c.lineWidth = 1.3; c.beginPath(); c.ellipse(cx, cy - .4, 4.4, 2.3, i % 2 ? .3 : -.9, 0, TAU); c.stroke(); } c.strokeStyle = "#8a90a4"; c.lineWidth = 2.4; c.beginPath(); c.arc(0, T + 36, 5, PI, 0); c.stroke(); c.fillStyle = "#4e5160"; c.fillRect(-8, T + 36, 16, 13); c.fillStyle = "#9aa0b4"; c.fillRect(-8, T + 36, 16, 1.4); c.fillStyle = "#08080c"; c.beginPath(); c.arc(0, T + 41, 1.9, 0, TAU); c.fill(); c.fillRect(-.8, T + 41, 1.6, 5); }
     if (vicino) { c.strokeStyle = tb.color; c.globalAlpha = .5 + .3 * sin(t * 3.4); c.lineWidth = 1.8; c.setLineDash([7, 9]); c.lineDashOffset = -t * 22; c.beginPath(); c.ellipse(0, 3, 92, 30, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
-    c.restore(); K = 1;
+    c.restore(); K = 1; G.orlo = orl;
   };
   function cose(c, tb, T, t) {
     var i, a; c.lineCap = "round";
@@ -371,6 +373,16 @@
      LE COSE PIANTATE NELLA SABBIA — un foglio per ognuna
      ============================================================ */
   var FATTI = {};
+  /* quello che le cose si ricordano: il lampione acceso, e fino a quando la
+     testa è sveglia, la porta aperta, la cabina occupata, il mare fermo */
+  G.stato = { lampione: true, testa: 0, porta: 0, cabine: 0, fermo: 0 };
+  G.misure = function (nome) { return LUOGHI[nome] || [100, 200]; };
+  /* la targhetta sopra alla cosa accesa, e il segno dove hai toccato */
+  G.targhetta = function (c, x, y, testo, col, k, t) {
+    c.save(); c.translate(x, y + sin(t * 3) * 2.5); c.scale(k || 1, k || 1); c.font = "700 19px Inconsolata, Consolas, ui-monospace, monospace"; c.textAlign = "center"; c.textBaseline = "middle"; var w = c.measureText(testo).width + 30;
+    c.fillStyle = "rgba(6,7,12,.86)"; c.strokeStyle = col; c.lineWidth = 1.8; c.beginPath(); if (c.roundRect) c.roundRect(-w / 2, -17, w, 33, 16); else c.rect(-w / 2, -17, w, 33); c.fill(); c.stroke(); c.beginPath(); c.moveTo(-6, 16); c.lineTo(0, 24); c.lineTo(6, 16); c.closePath(); c.fillStyle = col; c.fill(); c.fillText(testo, 0, 0); c.restore();
+  };
+  G.segno = function (c, x, y, k) { c.strokeStyle = "rgba(255,226,184," + (.8 * (1 - k)).toFixed(3) + ")"; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, 7 + k * 24, 3 + k * 9, 0, 0, TAU); c.stroke(); };
   var LUOGHI = {
     lampione: [120, 250, function (c) { ramo(c, [60, 246, 60, 52, 66, 38, 80, 34, 88, 42], 5); ramo(c, [52, 246, 68, 246], 7); ramo(c, [54, 208, 66, 208], 3); var p = new Path2D(); p.moveTo(78, 46); p.lineTo(98, 46); p.lineTo(94, 72); p.lineTo(82, 72); p.closePath(); massa(c, p, "#1b150c"); c.fillStyle = "#ffdca0"; c.beginPath(); c.moveTo(80.5, 49); c.lineTo(95.5, 49); c.lineTo(92.4, 69); c.lineTo(83.6, 69); c.closePath(); c.fill(); p = new Path2D(); p.moveTo(74, 47); p.lineTo(88, 34); p.lineTo(102, 47); p.closePath(); massa(c, p); }],
     testa: [330, 210, function (c) { /* una testa di pietra che dorme, sepolta fino alla bocca */
@@ -388,13 +400,18 @@
     mano: [170, 210, function (c) { /* una mano che esce dalla sabbia, e chiede */
       var i, p = new Path2D(), D = [[44, 112, 26, 66, 22, 40], [68, 100, 58, 40, 60, 8], [92, 98, 94, 34, 98, 2], [114, 104, 124, 50, 134, 22]]; for (i = 0; i < 4; i++) ramo(c, D[i], 19, "#14141c", "#8ea2d4"); ramo(c, [118, 160, 148, 124, 158, 98], 19, "#14141c", "#8ea2d4"); p.moveTo(34, 108); p.bezierCurveTo(50, 92, 110, 92, 124, 106); p.bezierCurveTo(136, 140, 122, 170, 112, 208); p.lineTo(48, 208); p.bezierCurveTo(44, 170, 30, 140, 34, 108); p.closePath(); c.fillStyle = "#14141c"; c.fill(p); c.strokeStyle = "rgba(142,162,212,.34)"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(44, 126); c.quadraticCurveTo(74, 140, 116, 122); c.moveTo(52, 148); c.quadraticCurveTo(80, 150, 104, 134); c.moveTo(72, 108); c.quadraticCurveTo(66, 150, 78, 178); c.stroke(); for (i = 0; i < 4; i++) { var q = D[i]; c.fillStyle = "rgba(170,186,226,.40)"; c.beginPath(); c.ellipse(q[4], q[5] + 4, 5, 8, (i - 1.5) * .16, 0, TAU); c.fill(); } c.fillStyle = "#1a1613"; c.beginPath(); c.moveTo(14, 210); c.quadraticCurveTo(80, 186, 150, 210); c.closePath(); c.fill(); }]
   };
-  G.luogo = function (c, nome, x, y, s, t) {
+  G.luogo = function (c, nome, x, y, s, t, acceso) {
     var d = LUOGHI[nome], q = FATTI[nome], k = s || 1; LX = x < G.lunaX ? 1 : -1; K = 1.2;
     if (!q) { q = FATTI[nome] = foglio(d[0] * 2, d[1] * 2); var x2 = q.getContext("2d"); x2.scale(2, 2); d[2](x2); /* e la sua ombra */ var o = foglio(d[0], d[1]), z = o.getContext("2d"); z.drawImage(q, 0, 0, d[0], d[1]); z.globalCompositeOperation = "source-in"; var g = z.createLinearGradient(0, 0, 0, d[1]); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.66)"); z.fillStyle = g; z.fillRect(0, 0, d[0], d[1]); q.ombra = o; }
     K = 1; c.save(); c.translate(x, y - 4 * k); c.transform(1, 0, cl((x - G.lunaX) / 1000, -.7, .7), 1, 0, 0); c.scale(k, -k * .92); c.drawImage(q.ombra, -d[0] / 2, -d[1], d[0], d[1]); c.restore();
+    if (acceso) { c.save(); c.shadowColor = "#ffcf90"; c.shadowBlur = 26 + 6 * sin(t * 3.4); c.drawImage(q, x - d[0] / 2 * k, y - d[1] * k, d[0] * k, d[1] * k); c.restore(); }
     c.drawImage(q, x - d[0] / 2 * k, y - d[1] * k, d[0] * k, d[1] * k);
-    if (nome === "lampione") { c.save(); c.globalCompositeOperation = "lighter"; alone(c, x + 28 * k, y - 190 * k, 74 * k, "255,196,120", .30 + .02 * sin(t * 13)); c.restore(); }
-    else if (nome === "cabine") { var a = (sin(t * .37) + sin(t * .9) * .4) > .1 ? 1 : 0; if (a && (t * .3) % 1 > .05) { c.fillStyle = "#e9e2cc"; c.beginPath(); c.arc(x + (12 + 172 + 32 - 180) * k, y - 74 * k, 1.7 * k, 0, TAU); c.arc(x + (12 + 172 + 40 - 180) * k, y - 74 * k, 1.7 * k, 0, TAU); c.fill(); } }
+    if (acceso) { c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = .55 + .2 * sin(t * 3.4); c.drawImage(q, x - d[0] / 2 * k, y - d[1] * k, d[0] * k, d[1] * k); c.restore(); }
+    if (nome === "testa" && G.stato.testa > t) { var ap = max(.02, min(1, (G.stato.testa - t) * 2) * min(1, (6 - G.stato.testa + t) * 2)), ox = x + (244 - 165) * k, oy = y - (210 - 126) * k; c.fillStyle = "#e9e0cf"; c.beginPath(); c.ellipse(ox, oy, 28 * k, 13 * k * ap, .06, 0, TAU); c.fill(); c.fillStyle = "#a3231a"; c.beginPath(); c.ellipse(ox + 6 * k, oy, 10 * k, min(10, 13 * ap) * k, 0, 0, TAU); c.fill(); c.fillStyle = "#050204"; c.beginPath(); c.ellipse(ox + 7 * k, oy, 4.6 * k, min(4.6, 13 * ap) * k, 0, 0, TAU); c.fill(); }
+    if (nome === "porta" && G.stato.porta > t) { c.save(); c.globalCompositeOperation = "lighter"; alone(c, x - 22 * k, y - 100 * k, 150 * k, "255,214,150", .5); c.restore(); }
+    if (nome === "lampione" && !G.stato.lampione) { c.fillStyle = "rgba(10,10,16,.9)"; c.beginPath(); c.moveTo(x + 20 * k, y - 202 * k); c.lineTo(x + 36 * k, y - 202 * k); c.lineTo(x + 33 * k, y - 180 * k); c.lineTo(x + 23 * k, y - 180 * k); c.closePath(); c.fill(); }
+    else if (nome === "lampione") { c.save(); c.globalCompositeOperation = "lighter"; alone(c, x + 28 * k, y - 190 * k, 74 * k, "255,196,120", .30 + .02 * sin(t * 13)); c.restore(); }
+    else if (nome === "cabine") { var a = G.stato.cabine > t || (sin(t * .37) + sin(t * .9) * .4) > .1 ? 1 : 0; if (a && (t * .3) % 1 > .05) { c.fillStyle = "#e9e2cc"; c.beginPath(); c.arc(x + (12 + 172 + 32 - 180) * k, y - 74 * k, 1.7 * k, 0, TAU); c.arc(x + (12 + 172 + 40 - 180) * k, y - 74 * k, 1.7 * k, 0, TAU); c.fill(); } }
   };
 
   /* ============================================================

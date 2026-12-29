@@ -133,21 +133,43 @@
   }
 
   /* ------------------------------------------------------------
-     IL CANVAS: sempre 1600×900, scalato a stare nello schermo
+     IL CANVAS: il mondo è sempre 1600×900
+     Al computer si vede tutto, scalato a stare nello schermo. Sul telefono
+     lo schermo si riempie per intero e quello che si vede è una FINESTRA
+     (`fin`) che segue chi cammina: in verticale larga la metà e più alta
+     del mondo (sopra continua il cielo, sotto la sabbia si fa buia, e lì
+     stanno i comandi), di traverso un po' più stretta e più vicina.
+     s = punti dello schermo per ogni unità, k = quanto ingrandire l'HUD.
      ------------------------------------------------------------ */
+  var fin = SP.finestra = { x: 0, y: 0, w: VIEW.w, h: VIEW.h, s: 1, k: 1, alto: 0 };
   var fino = 1;   /* scende da solo se lo schermo non ce la fa */
   function resize() {
-    var scale = Math.min(window.innerWidth / VIEW.w, window.innerHeight / VIEW.h) || 1;
+    var W = window.innerWidth, H = window.innerHeight, scale = Math.min(W / VIEW.w, H / VIEW.h) || 1;
+    if (telefono()) {
+      fin.w = H > W ? clamp(1350 * W / H, 720, 1600) : clamp(690 * W / H, 1180, 1600);
+      fin.s = scale = W / fin.w; fin.h = H / scale;
+      if (fin.h > 900 && H <= W) { fin.s = scale = H / 900; fin.h = 900; fin.w = Math.min(1600, W / scale); }
+      fin.k = clamp(0.78 / scale, 1, 1.5); fin.alto = (H > W ? 62 : 4) / scale;
+    } else { fin.x = fin.y = 0; fin.w = VIEW.w; fin.h = VIEW.h; fin.s = scale; fin.k = 1; fin.alto = 0; }
     /* tanti punti quanti ne ha davvero lo schermo, non di più: sul
        telefono prima si disegnava il doppio di quello che si vedeva */
-    dpr = clamp(scale * (window.devicePixelRatio || 1), 0.55, 1.6) * fino;
-    canvas.width = Math.round(VIEW.w * dpr);
-    canvas.height = Math.round(VIEW.h * dpr);
+    dpr = clamp(scale * Math.min(telefono() ? 2 : 9, window.devicePixelRatio || 1), 0.55, 1.6) * fino;
+    canvas.width = Math.round(fin.w * dpr);
+    canvas.height = Math.round(fin.h * dpr);
     [canvas, vetroCv].forEach(function (c) {
       if (!c) return;
-      c.style.width = Math.round(VIEW.w * scale) + "px";
-      c.style.height = Math.round(VIEW.h * scale) + "px";
+      c.style.width = Math.round(fin.w * scale) + "px";
+      c.style.height = Math.round(fin.h * scale) + "px";
     });
+    inquadra(1);
+  }
+  /* la finestra va dietro a chi cammina (px, py: dov'è sullo schermo 1600×900) */
+  function inquadra(k) {
+    if (!telefono()) return;
+    var px = mode === "arena" && arena ? arena.player.x : hub.x - hub.cam.x, py = mode === "arena" && arena ? arena.player.y : hub.y;
+    /* al tavolo si può sbordare: così chi sta al bordo non finisce sotto ai pollici */
+    var al = mode === "arena" && arena ? 1 : 0, tx = clamp(px - fin.w / 2, al * -70, VIEW.w - fin.w + al * (fin.h < 900 ? 210 : 110)), ty = fin.h >= 900 ? -(fin.h - 900) * 0.27 : clamp(py - fin.h * 0.66, 0, 900 - fin.h);
+    fin.x += (tx - fin.x) * k; fin.y += (ty - fin.y) * k;
   }
   /* se per due secondi i fotogrammi arrivano tardi, si scende di un
      gradino. Se scendere non serve (uno schermo bloccato a trenta, per
@@ -165,7 +187,6 @@
     resize();
   }
   window.addEventListener("resize", resize);
-  resize();
 
   function clamp(v, a, b) {
     return v < a ? a : (v > b ? b : v);
@@ -362,13 +383,14 @@
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
   window.addEventListener("blur", function () {
+    SP.leva = null;
     for (var k in keys) keys[k] = false;
   });
 
   canvas.addEventListener("pointermove", function (e) {
     var r = canvas.getBoundingClientRect();
-    pointer.x = (e.clientX - r.left) / r.width * VIEW.w;
-    pointer.y = (e.clientY - r.top) / r.height * VIEW.h;
+    pointer.x = fin.x + (e.clientX - r.left) / r.width * fin.w;
+    pointer.y = fin.y + (e.clientY - r.top) / r.height * fin.h;
     pointer.inside = true;
   });
 
@@ -378,14 +400,14 @@
 
   canvas.addEventListener("pointerdown", function (e) {
     var r = canvas.getBoundingClientRect();
-    pointer.x = (e.clientX - r.left) / r.width * VIEW.w;
-    pointer.y = (e.clientY - r.top) / r.height * VIEW.h;
+    pointer.x = fin.x + (e.clientX - r.left) / r.width * fin.w;
+    pointer.y = fin.y + (e.clientY - r.top) / r.height * fin.h;
     pointer.inside = true;
     /* il clic è il fendente, verso il punto che hai toccato */
     if (mode === "arena") {
       if (e.button === 2) { if (arena) arena.scatta(readInput()); }
       else { attack(); premuto = true; }
-    }
+    } else if (mode === "hub" && !e.button) tocca(pointer.x, pointer.y);
   });
   /* tenendo premuto si continua a menare; col destro si scatta */
   var premuto = false;
@@ -398,6 +420,9 @@
       right: !!(keys["d"] || keys["arrowright"]),
       up: !!(keys["w"] || keys["arrowup"]),
       down: !!(keys["s"] || keys["arrowdown"]),
+      /* la levetta del telefono (dita.js): direzione e quanto */
+      ax: SP.leva ? SP.leva.x : 0,
+      ay: SP.leva ? SP.leva.y : 0,
       pointer: pointer
     };
   }
@@ -451,7 +476,7 @@
     elPowers.classList.add("is-on");
     sfx("table");
 
-    if (first) toast("Hai imparato " + slot.name + " — tasto " + slot.key + ". Dieci secondi, poi venti di attesa.", 5.2);
+    if (first) toast("Hai imparato " + slot.name + (telefono() ? "" : " — tasto " + slot.key) + ". Dieci secondi, poi venti di attesa.", 5.2);
     else toast(slot.table + ". Arrivano da tutti i lati: mena la spada.", 4);
 
     /* il vento si mette sotto: qui si sente il respiro, non l'aria */
@@ -571,7 +596,57 @@
       var woman = hub.nearWoman && hub.womanD <= hub.nearD;
       if (woman) talkToWoman();
       else if (hub.near) enterArena(hub.near.power);
+      else if (hub.cosa) usa(hub.cosa);
     }
+  }
+
+  /* ------------------------------------------------------------
+     LE COSE — quando sei vicino si illuminano; se ci clicchi (o le
+     tocchi) funzionano. Da lontano lui ci va da solo, e poi le usa. Un
+     tocco sulla sabbia vuota: cammina fin lì.
+     cosa = { tipo: tavolo | donna | luogo, r: chi è, x, y: dove mettersi }
+     ------------------------------------------------------------ */
+  var VERBI = { testa: "sveglia", lampione: "luce", cabine: "bussa", porta: "apri", ombrellone: "riposa", mano: "tocca" };
+  function cosa(tipo, r) {
+    return tipo === "tavolo" ? { tipo: tipo, r: r, x: r.x - 34, y: r.y + 34, su: 190 }
+      : tipo === "donna" ? { tipo: tipo, r: hub.observer, x: hub.observer.x - 30, y: hub.observer.y + 36, su: 262 }
+        : { tipo: tipo, r: r, x: clamp(r.x, 60, B.WORLD.w - 60), y: r.y + r.r[1] + 16, su: 0 };
+  }
+  function verbo(c) { return c.tipo === "tavolo" ? (c.r.open ? "siediti" : "sigillato") : c.tipo === "donna" ? "parla" : VERBI[c.r.nome]; }
+  /* cosa c'è sotto a un punto del mondo (la figura intera, non solo i piedi) */
+  function sotto(x, y) {
+    var i, t, l, best = null, by = -1;
+    function prova(ok, c, piedi) { if (ok && piedi > by) { by = piedi; best = c; } }
+    for (i = 0; i < tables.length; i++) { t = tables[i]; if (!t.hidden) prova(x > t.x - 116 && x < t.x + 82 && y > t.y - 172 && y < t.y + 22, cosa("tavolo", t), t.y); }
+    prova(Math.abs(x - hub.observer.x) < 58 && y > hub.observer.y - 236 && y < hub.observer.y + 26, cosa("donna"), hub.observer.y);
+    for (i = 0; i < LUOGHI.length; i++) { l = LUOGHI[i]; var m = F.misure(l.nome), a = Math.max(26, m[0] * l.s * 0.42); prova(Math.abs(x - l.x) < a && y > l.y - m[1] * l.s && y < l.y + 16, cosa("luogo", l), l.y); }
+    return best;
+  }
+  function usa(c) {
+    if (c.tipo === "tavolo") { enterArena(c.r.power); return; }
+    if (c.tipo === "donna") { talkToWoman(); return; }
+    var n = c.r.nome, S = F.stato;
+    sfx("ui");
+    if (n === "lampione") { S.lampione = !S.lampione; return; }
+    if (n === "testa") { S.testa = time + 6; toast("Apre un occhio. Ti ha visto. Si riaddormenta.", 3.6); }
+    else if (n === "cabine") { S.cabine = time + 5; toast("Bussi. Da dentro qualcuno bussa anche lui.", 3.6); }
+    else if (n === "mano") toast("È fredda, e ti stringe un dito. Poi ti lascia andare.", 3.6);
+    else if (n === "ombrellone") { S.fermo = time + 6; toast("Ti siedi un momento. Il mare ti aspetta.", 3.6); }
+    else if (n === "porta") {
+      if (S.porta > time) { var b = document.getElementById("back"); if (b && b.href) window.location.href = b.href; return; }
+      S.porta = time + 6; toast("Di là c'è la soffitta. Un altro tocco, ed esci.", 4.4);
+    }
+  }
+  /* un clic o un tocco sulla spiaggia: x, y nelle misure 1600×900 */
+  function tocca(x, y) {
+    if (mode !== "hub") return;
+    var w = x + hub.cam.x, c = sotto(w, y), q = hub.cosa;
+    if (c) {
+      if (q && q.r === c.r) { hub.meta = null; usa(c); return; }
+      hub.meta = { x: c.x, y: c.y, c: c, t: 0 };
+    } else hub.meta = { x: clamp(w, 50, B.WORLD.w - 50), y: clamp(y, B.WORLD.walkTop, B.WORLD.walkBottom), c: null, t: 0 };
+    hub.segno = { x: hub.meta.x, y: hub.meta.y, t: time };
+    if (SP.Sound) SP.Sound.unlock();
   }
 
   /* ------------------------------------------------------------
@@ -580,6 +655,7 @@
   function attack() {
     if (mode === "intro") { startGame(); return; }
     if (mode !== "arena" || !arena) return;
+    if (telefono()) prendiDiMira();
     arena.attack(pointer, powers);
   }
 
@@ -638,6 +714,16 @@
     } catch (err) { /* pazienza */ }
   }
 
+  /* sul telefono la spada va dove trascini, o se no da sola sul più vicino */
+  function prendiDiMira() {
+    var p = arena.player, i, e, d, m = 330, chi = null, v = SP.punta;
+    pointer.inside = true;
+    if (v) { pointer.x = p.x + v.x * 200; pointer.y = p.y - 34 + v.y * 200; return; }
+    for (i = 0; i < arena.enemies.length; i++) { e = arena.enemies[i]; if (e.spawnT > 0.4) continue; d = dist(e.x, e.y, p.x, p.y) - e.k.r; if (d < m) { m = d; chi = e; } }
+    if (chi) { pointer.x = chi.x; pointer.y = chi.y - 34; }
+    else pointer.inside = false;
+  }
+
   function usePower(id) {
     if (mode !== "arena" || !arena || !arena.live()) {
       if (mode === "hub") toast("I poteri si accendono solo seduti a un tavolo.", 2.6);
@@ -675,17 +761,29 @@
        manuale — WASD, spada, tavoli, poteri, e perfino da quale tavolo
        cominciare — e i quattro riquadri dei poteri si accendevano
        subito, su una sabbia dove non servono a niente. */
-    if (!telefono()) toast("WASD — muoversi · E — tavoli · SPAZIO — spada", 6);
+    if (!telefono()) toast("clicca dove vuoi andare, o usa WASD · le cose vicine si accendono: cliccale, o premi E", 7);
   }
 
   elStart.addEventListener("click", startGame);
 
   /* per chi sta fuori (l'intro a codice, le levette del telefono) */
+  resize();
   SP.start = startGame;
   SP.modo = function () { return mode; };
   /* per le prove: dove sei, che partita è, sedersi a un tavolo */
-  SP.stato = function () { return { hub: hub, arena: arena, powers: powers, aria: aria, vetro: VETRO, fino: fino }; };
+  SP.stato = function () { return { hub: hub, arena: arena, tables: tables, powers: powers, aria: aria, vetro: VETRO, fino: fino }; };
   SP.siediti = enterArena;
+  /* per dita.js, i comandi del telefono */
+  SP.mena = function (si) { premuto = !!si; if (si) attack(); };
+  SP.fai = function (cosa) {
+    if (cosa === "scatto") { if (mode === "arena" && arena) arena.scatta(readInput()); }
+    else if (cosa === "usa") { if (mode === "hub") interact(); }
+    else if (cosa === "alzati") { if (mode === "arena") leaveArena("escape"); }
+    else usePower(cosa);
+  };
+  SP.vicino = function () { var v = mode === "hub" && hub.cosa ? verbo(hub.cosa) : ""; return v === "sigillato" ? "" : v; };
+  SP.tocca = function (cx, cy) { var r = canvas.getBoundingClientRect(); tocca(fin.x + (cx - r.left) / r.width * fin.w, fin.y + (cy - r.top) / r.height * fin.h); };
+  SP.rimisura = resize;
   SP.poteri = function () {
     var out = [], ids = ["time", "warp", "love", "shield"], i, sl;
     for (i = 0; i < ids.length; i++) { sl = powers.slot(ids[i]); if (sl && sl.unlocked) out.push({ id: ids[i], nome: String(sl.short || sl.name || ids[i]).toLowerCase(), tasto: "Digit" + (i + 1) }); }
@@ -694,7 +792,7 @@
   SP.centro = function () {
     if (mode !== "arena" || !arena || !arena.player) return null;
     var r = canvas.getBoundingClientRect();
-    return { x: r.left + arena.player.x / VIEW.w * r.width, y: r.top + arena.player.y / VIEW.h * r.height };
+    return { x: r.left + (arena.player.x - fin.x) / fin.w * r.width, y: r.top + (arena.player.y - fin.y) / fin.h * r.height };
   };
 
   /* ------------------------------------------------------------
@@ -714,10 +812,18 @@
     var p = hub;
     var mx = ((keys["d"] || keys["arrowright"]) ? 1 : 0) - ((keys["a"] || keys["arrowleft"]) ? 1 : 0);
     var my = ((keys["s"] || keys["arrowdown"]) ? 1 : 0) - ((keys["w"] || keys["arrowup"]) ? 1 : 0);
+    if (SP.leva) { mx = SP.leva.x; my = SP.leva.y; }
+    if (mx || my) p.meta = null;
+    else if (p.meta) {
+      /* ci va da solo; se qualcosa lo ferma per strada, dopo un po' ci rinuncia */
+      var M0 = p.meta, ddx = M0.x - p.x, ddy = M0.y - p.y, dm = Math.sqrt(ddx * ddx + ddy * ddy); M0.t += dt;
+      if (dm < 9 || M0.t > 14 || (M0.c && p.cosa && p.cosa.r === M0.c.r && dm < 60)) { p.meta = null; if (M0.c && M0.t <= 14) { usa(M0.c); if (mode !== "hub") return; } }
+      else { mx = ddx / dm; my = ddy / dm; }
+    }
 
     p.moving = !!(mx || my);
     if (p.moving) {
-      var inv = 1 / Math.sqrt(mx * mx + my * my);
+      var inv = 1 / Math.max(1, Math.sqrt(mx * mx + my * my));
       p.v = Math.min(1, (p.v || 0) + dt * 6);
       p.x += mx * inv * 252 * p.v * dt;
       p.y += my * inv * 214 * p.v * dt;
@@ -753,6 +859,13 @@
     /* il suo tavolo è ai suoi piedi: vince chi è più vicino */
     var woman = hub.nearWoman && hub.womanD <= hub.nearD;
 
+    /* la cosa che si illumina: una sola, la più vicina */
+    var c0 = woman ? cosa("donna") : near ? cosa("tavolo", near) : null, bl = 58;
+    if (!c0) for (i = 0; i < LUOGHI.length; i++) { var L0 = LUOGHI[i], ex = Math.max(0, Math.abs(p.x - L0.x) - L0.r[0]), ey = Math.max(0, Math.abs(p.y - L0.y) - L0.r[1]), e0 = Math.sqrt(ex * ex + ey * ey); if (e0 < bl) { bl = e0; c0 = cosa("luogo", L0); } }
+    hub.cosa = c0;
+    hub.sotto = pointer.inside && !telefono() ? sotto(pointer.x + hub.cam.x, pointer.y) : null;
+    var cur = hub.sotto ? "pointer" : ""; if (canvas.style.cursor !== cur) canvas.style.cursor = cur;
+
     if (woman) {
       if (powers.infinite) setPrompt("la donna dagli occhi rossi — E per parlarle · il suo tavolo è lì ai suoi piedi");
       else if (powers.allWon()) setPrompt("E — la donna dagli occhi rossi ti aspetta");
@@ -779,8 +892,8 @@
   function respira(dt) {
     var chi = mode === "arena" && arena ? arena.powerId : "hub", k = Math.min(1, dt * 1.8), ids = ["time", "warp", "love", "shield"], i, fase = 0;
     var gelo = mode === "arena" && powers.isFrozen(), T = TINTE[chi] || TINTE.hub;
-    aria.t = time; aria.cam = mode === "arena" ? 300 : hub.cam.x;
-    if (!gelo) aria.mare += dt;
+    aria.fin = fin; aria.t = time; aria.cam = mode === "arena" ? 300 : hub.cam.x;
+    if (!gelo && !(mode === "hub" && F.stato.fermo > time)) aria.mare += dt;
     for (i = 0; i < 4; i++) aria.umore[i] = verso(aria.umore[i], chi === ids[i] ? 1 : 0, aria.buio > 0.9 ? 1 : k);
     for (i = 0; i < 3; i++) aria.tinta[i] = verso(aria.tinta[i], T[i], aria.buio > 0.9 ? 1 : k);
     aria.casa = verso(aria.casa, chi === INFINITE_ID ? 1 : 0, aria.buio > 0.9 ? 1 : k);
@@ -808,12 +921,14 @@
   function luce(x, y, h, r, c, f) { FO.luci.push({ x: x, y: y, h: h, r: r, c: c, f: f }); }
   function luceColore(hex) { var q = F.rgb(hex); return [q[0] / 255, q[1] / 255, q[2] / 255]; }
   function luciFisse(t, cam) {
-    luce(668, 416, 150, 250, [1, 0.74, 0.42], 0.95 + 0.04 * Math.sin(t * 13));
+    if (F.stato.lampione) luce(668, 416, 150, 250, [1, 0.74, 0.42], 0.95 + 0.04 * Math.sin(t * 13));
     luce(1538, 444, 44, 120, [1, 0.78, 0.48], 0.9);
     /* il faro della lumaca, quando gira verso la riva */
     if (F.faro && F.faro.f > 0.02) luce(cam + F.faro.x - 60, 470, 300, 900, [1, 0.94, 0.8], 0.34 * F.faro.f);
   }
 
+  /* è lei la cosa accesa? (quella vicina, o quella sotto al mouse) */
+  function brilla(r) { return !!((hub.cosa && hub.cosa.r === r) || (hub.sotto && hub.sotto.r === r)); }
   function drawHub(t) {
     var cam = hub.cam.x, i, it, tb;
     F.lunaX = 1236 - cam * 0.035 + cam;
@@ -821,7 +936,8 @@
     if (FO) {
       FO.luci.length = 0;
       luce(hub.x - hub.face * 16, hub.y + 4, 46, 150, [1, 0.74, 0.44], 0.95);
-      for (i = 0; i < tables.length; i++) { tb = tables[i]; if (tb.hidden || Math.abs(tb.x - cam - 800) > 1150) continue; luce(tb.x, tb.y + 4, 74, 175, luceColore(tb.color), tb.open ? 1.05 : 0.10); }
+      for (i = 0; i < tables.length; i++) { tb = tables[i]; if (tb.hidden || Math.abs(tb.x - cam - 800) > 1150) continue; luce(tb.x, tb.y + 4, 74, brilla(tb) ? 215 : 175, luceColore(tb.color), (tb.open ? 1.05 : 0.10) * (brilla(tb) ? 1.7 : 1)); }
+      if (hub.cosa && hub.cosa.tipo === "luogo") luce(hub.cosa.r.x, hub.cosa.r.y + 14, 60, 170, [1, 0.8, 0.55], 0.8);
       if (Math.abs(hub.observer.x - cam - 800) < 1100) luce(hub.observer.x, hub.observer.y + 10, 90, 190, [1, 0.13, 0.08], 0.62 + 0.08 * Math.sin(t * 1.7));
       luciFisse(t, cam);
     }
@@ -829,6 +945,7 @@
     ctx.save();
     ctx.translate(-cam, 0);
     F.disegnaOrme(ctx, t);
+    if (hub.segno && t - hub.segno.t < 0.7 && hub.segno.t <= t) F.segno(ctx, hub.segno.x, hub.segno.y, (t - hub.segno.t) / 0.7);
 
     var list = [{ y: hub.observer.y, k: 0 }, { y: hub.y, k: 1 }];
     for (i = 0; i < LUOGHI.length; i++) list.push({ y: LUOGHI[i].y, k: 2, r: LUOGHI[i] });
@@ -842,15 +959,18 @@
     for (i = 0; i < list.length; i++) {
       it = list[i];
       if (it.r && Math.abs(it.r.x - cam - 800) > 1060) continue;
-      if (it.k === 0) F.donna(ctx, t, hub.observer, hub, powers.infinite ? "chiusi" : powers.allWon() ? "attesa" : "");
-      else if (it.k === 2) F.luogo(ctx, it.r.nome, it.r.x, it.r.y, it.r.s, t);
+      if (it.k === 0) F.donna(ctx, t, brilla(hub.observer) ? { x: hub.observer.x, y: hub.observer.y, h: hub.observer.h, luce: 1 } : hub.observer, hub, powers.infinite ? "chiusi" : powers.allWon() ? "attesa" : "");
+      else if (it.k === 2) F.luogo(ctx, it.r.nome, it.r.x, it.r.y, it.r.s, t, brilla(it.r));
       else if (it.k === 3) F.ospite(ctx, it.r.ghost, t, it.r.power);
-      else if (it.k === 4) F.tavolo(ctx, it.r, t, hub.near === it.r);
+      else if (it.k === 4) F.tavolo(ctx, it.r, t, brilla(it.r));
       else F.camminatore(ctx, hub.x, hub.y, t, {
         face: hub.face, walk: hub.walk, moving: hub.moving,
         spada: { ang: hub.face > 0 ? 0.94 : Math.PI - 0.94 }
       });
     }
+    /* il nome della cosa accesa, sopra di lei */
+    var cc = hub.sotto || hub.cosa;
+    if (cc) F.targhetta(ctx, cc.r.x + (cc.tipo === "tavolo" ? -14 : 0), cc.r.y - (cc.su || F.misure(cc.r.nome)[1] * cc.r.s + 16), verbo(cc), cc.r.color || (cc.tipo === "donna" ? "#ff6a50" : "#ffd9a0"), fin.k, t);
     ctx.restore();
     lucciole(t, cam);
 
@@ -972,9 +1092,10 @@
       }
     }
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    inquadra(Math.min(1, dt * 7));
+    ctx.setTransform(dpr, 0, 0, dpr, -fin.x * dpr, -fin.y * dpr);
     ctx.imageSmoothingQuality = "high";
-    ctx.clearRect(0, 0, VIEW.w, VIEW.h);
+    ctx.clearRect(fin.x - 1, fin.y - 1, fin.w + 2, fin.h + 2);
 
     if (mode === "arena" && arena) drawArena(time);
     else drawHub(time);

@@ -1041,6 +1041,13 @@ molari, occhi, carne incisa e un cielo che è l'interno di una bocca; in `nemici
   l'occhio avvisa prima di piombare; nessuno passa attraverso nessuno. Il tempo si legge dalle **candele** (una al secondo) e dalla
   luna che si spegne: al buio arriva il guardiano.
 - Ogni tavolo cambia il cielo: quadrante senza lancette, quattro lune, luna rosa, aurora, l'occhio rosso.
+- **Le cose si accendono e si toccano.** La cosa più vicina (i tavoli con la loro sedia, la donna, la testa, il lampione, le cabine,
+  la porta, l'ombrellone, la mano) si illumina con una targhetta sopra: un clic, un tocco o E e funziona. Se è lontana ci va lui da
+  solo e poi la usa; un tocco sulla sabbia lo fa camminare fin lì. Tutto in `game.js`: `cosa()`, `sotto()`, `usa()`, `tocca()`.
+- **Il telefono** ha comandi suoi, `dita.js`: levetta a sinistra, spada grande a destra (tenuta premuta mira da sola, trascinata
+  mira dove dici tu), scatto, i poteri in arco. Lo schermo è pieno sia in verticale sia in orizzontale (`fin` in `game.js`).
+- **Chi muore resta morto.** Ogni tavolo ha un numero chiuso di creature, a branchi (`BRANCHI` in `arena.js`: da dieci a tredici in
+  tutto); in alto c'è scritto quante ne restano. Se le finisci prima, il tempo corre e il guardiano arriva in anticipo.
 - `node spiaggia/_arena-test.js` gioca tutta la spiaggia senza browser.
 
 ### GODKILLER, La Fornace: la luce vera

@@ -19,8 +19,12 @@
    cura di un punto. Arriva più spesso quando la vita è agli
    sgoccioli, mai a vita piena.
 
-   In fondo a ogni tavolo c'è un GUARDIANO: quarantadue secondi di
-   sagome, poi il boss del tavolo. Il tavolo si chiude quando cade
+   Chi muore resta morto. Ogni tavolo ha un numero chiuso di creature,
+   divise in tre branchi: il prossimo arriva quando hai steso quello che
+   c'è, o quando è passato troppo tempo. Stesi tutti, le candele si
+   spengono in fretta e il guardiano arriva prima.
+   In fondo a ogni tavolo c'è un GUARDIANO: al massimo quarantadue
+   secondi di sagome, poi il boss del tavolo. Il tavolo si chiude quando cade
    lui, non quando scade il tempo.
    Nel tavolo della donna (la partita infinita) si gioca a ondate:
    ognuna ha un conto chiuso di creature più il suo guardiano. Stesa
@@ -45,7 +49,7 @@
     /* ── i ragni ─────────────────────────────────────────────── */
     spider: { fam: "ragno", w: 34, h: 22, top: 42, spd: 128, r: 15, hp: 2, dmg: 1, eye: "#ff6a4a" },
     /* ── le lumache ──────────────────────────────────────────── */
-    snail: { fam: "lumaca", w: 54, h: 32, top: 70, spd: 34, r: 22, hp: 8, dmg: 2, eye: "#b6f0a8" },
+    snail: { fam: "lumaca", w: 54, h: 32, top: 70, spd: 34, r: 22, hp: 6, dmg: 1, eye: "#b6f0a8" },
     /* ── gli occhi ───────────────────────────────────────────── */
     eye: { fam: "occhio", w: 40, h: 40, top: 86, spd: 70, r: 19, hp: 5, dmg: 1, eye: "#ff3a2a" }
   };
@@ -73,8 +77,8 @@
     custode: {
       boss: true, nome: "IL CUSTODE DEL TAVOLO", sigla: "custode",
       fam: "ombra", s: 2.5, w: 30, h: 66, top: 70,
-      spd: 58, r: 36, hp: 34, dmg: 3, eye: "#ffe9c4",
-      skill: "blink", skillEvery: 4.8, adds: "tall", addMax: 3
+      spd: 58, r: 36, hp: 34, dmg: 2, eye: "#ffe9c4",
+      skill: "blink", skillEvery: 4.8, adds: "tall", addMax: 2
     },
     tessitore: {
       boss: true, nome: "IL TESSITORE", sigla: "tessitore",
@@ -100,6 +104,10 @@
   var TABLE_BOSS = { time: "custode", warp: "tessitore", love: "occhione", shield: "madre" };
   /* ...e l'ordine in cui si presentano nel tavolo della donna */
   var BOSS_CYCLE = ["custode", "tessitore", "occhione", "madre"];
+
+  /* i branchi di ogni tavolo: quante creature arrivano, e in quante volte */
+  var BRANCHI = { time: [3, 3, 4], warp: [3, 4, 4], love: [3, 4, 5], shield: [4, 4, 5] };
+  var BRANCO_OGNI = 13;   /* secondi: oltre questi il branco dopo arriva comunque */
 
   var INFINITE = "infinito";
 
@@ -161,7 +169,7 @@
     /* i cuori veri, quelli che curano: uno ogni tanto, e solo
        quando la vita non è piena */
     this.drops = [];
-    this.dropChance = 0.16;
+    this.dropChance = 0.26;
     this.flash = 0;
     this.shake = 0;
     this.kills = 0;
@@ -187,7 +195,11 @@
     if (this.endless) {
       this.startWave(1);
     } else {
-      for (var i = 0; i < 8; i++) this.spawn();
+      this.branchi = (BRANCHI[this.powerId] || BRANCHI.time).slice();
+      this.totale = this.branchi.reduce(function (a, b) { return a + b; }, 0);
+      this.stesi = 0;
+      this.brancoT = 0;
+      this.branco();
       this.piantaCandele(Math.round(this.goal));
     }
   };
@@ -221,6 +233,25 @@
       c = this.candele[i]; on = i < vive ? 1 : 0;
       if (c.on > 0.5 && !on) c.spenta = 0;
       c.on += (on - c.on) * Math.min(1, dt * 9); c.spenta += dt;
+    }
+  };
+
+  /* il branco dopo: arrivano insieme, e quando sono morti sono morti */
+  Arena.prototype.branco = function () {
+    var n = this.branchi.shift() || 0;
+    for (var i = 0; i < n; i++) this.spawn().spawnT = 0.7 + i * 0.35;
+    this.brancoT = 0;
+    return n;
+  };
+  Arena.prototype.stepBranchi = function (dt) {
+    var vivi = 0, i;
+    for (i = 0; i < this.enemies.length; i++) if (!this.enemies[i].addOf && !this.enemies[i].boss) vivi++;
+    this.brancoT += dt;
+    if (this.branchi.length) {
+      if ((vivi <= 0 && this.brancoT > 1.2) || (vivi <= 1 && this.brancoT > 5) || this.brancoT > BRANCO_OGNI) this.branco();
+    } else if (vivi === 0 && this.phase === "fight" && this.brancoT > 0.8) {
+      /* non c'è più nessuno: il tempo corre, le candele cadono una dopo l'altra */
+      this.t = Math.min(this.goal, this.t + dt * 11);
     }
   };
 
@@ -326,7 +357,7 @@
   Arena.prototype.scatta = function (input) {
     var p = this.player;
     if (!this.live() || p.scCd > 0) return false;
-    var mx = (input.right ? 1 : 0) - (input.left ? 1 : 0), my = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+    var mx = input.ax || (input.right ? 1 : 0) - (input.left ? 1 : 0), my = input.ay || (input.down ? 1 : 0) - (input.up ? 1 : 0);
     if (!mx && !my) mx = p.face;
     var n = Math.sqrt(mx * mx + my * my);
     p.sx = mx / n; p.sy = my / n; p.scatto = 0.18; p.scCd = 0.8;
@@ -358,6 +389,7 @@
       /* il conto dell'ondata: solo le creature chiamate dall'ondata,
          non quelle al seguito di un guardiano */
       if (this.endless && !e.addOf && this.waveLeft > 0) this.waveLeft--;
+      if (!e.addOf) this.stesi = (this.stesi || 0) + 1;
       this.dropHeart(e);
       this.checkWave();
     }
@@ -620,12 +652,11 @@
 
   Arena.prototype.bossAdds = function (e) {
     var k = e.k;
-    var n = 0, i;
-    for (i = 0; i < this.enemies.length; i++) if (this.enemies[i].addOf === e) n++;
-    if (n >= k.addMax) return;
-
-    var quanti = e.enraged ? 2 : 1;
-    for (i = 0; i < quanti; i++) {
+    var i;
+    /* ne chiama al massimo addMax in tutta la partita: chi muore non torna */
+    if ((e.chiamati || 0) >= k.addMax) return;
+    for (i = 0; i < 1; i++) {
+      e.chiamati = (e.chiamati || 0) + 1;
       var child = this.spawnKind(k.adds);
       if (!child) continue;
       child.x = clamp(e.x + (Math.random() - 0.5) * 150, BOUNDS.x0 + 24, BOUNDS.x1 - 24);
@@ -689,19 +720,19 @@
      Più creature, guardiano più grosso, mano più veloce.
      ============================================================ */
   Arena.prototype.waveQuota = function (w) {
-    return 5 + w * 2;                 /* 7, 9, 11, 13 … */
+    return Math.min(24, 3 + w * 2);   /* 5, 7, 9, 11 … e mai più di 24 */
   };
 
   Arena.prototype.waveCap = function () {
-    return Math.min(34, 10 + this.wave * 3);
+    return Math.min(12, 4 + this.wave);   /* quante in campo insieme */
   };
 
   Arena.prototype.waveBossDelay = function (w) {
-    return Math.max(2.4, 5.4 - (w - 1) * 0.35);
+    return Math.max(7, 12 - (w - 1) * 0.5);
   };
 
   Arena.prototype.waveSpawnT = function (w) {
-    return Math.max(0.18, 0.62 - (w - 1) * 0.05);
+    return Math.max(0.45, 1.3 - (w - 1) * 0.07);
   };
 
   /* una creatura dell'ondata: si conta, e la prossima arriva prima */
@@ -725,9 +756,8 @@
     this.bossT = this.waveBossDelay(w);
     this.spawnT = 0.2;
 
-    /* la prima ondata comincia già affollata, le altre si aprono
-       con la sabbia vuota e si riempiono da sole */
-    var apri = Math.min(6, this.waveTotal);
+    /* se ne vedono tre, gli altri arrivano uno alla volta */
+    var apri = Math.min(3, this.waveTotal);
     for (var i = 0; i < apri; i++) this.spawnWaveOne();
     this.piantaCandele(this.waveTotal + 1);
 
@@ -790,7 +820,8 @@
     /* e il guardiano dell'ondata: uno solo, e sempre più in fretta */
     if (!this.boss && !this.bossDone) {
       this.bossT -= dt;
-      if (this.bossT <= 0) this.spawnBoss();
+      /* il guardiano aspetta che la sabbia sia quasi vuota */
+      if (this.bossT <= 0 || this.waveLeft <= 1) this.spawnBoss();
     }
   };
 
@@ -917,8 +948,9 @@
     this.t += dt;
 
     /* --- il giocatore --- */
-    var mx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-    var my = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+    /* i tasti dicono solo da che parte, la levetta del telefono anche quanto */
+    var mx = input.ax || (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    var my = input.ay || (input.down ? 1 : 0) - (input.up ? 1 : 0);
     /* la bava delle lumache rallenta il passo */
     var slow = 1;
     for (i = 0; i < this.slime.length; i++) {
@@ -935,7 +967,7 @@
       p.y = clamp(p.y + p.sy * 600 * dt, BOUNDS.y0 + 26, BOUNDS.y1 - 18);
       p.walk += dt * 14;
     } else if (p.moving) {
-      var inv = 1 / Math.sqrt(mx * mx + my * my);
+      var inv = 1 / Math.max(1, Math.sqrt(mx * mx + my * my));
       p.x = clamp(p.x + mx * inv * spd * dt, BOUNDS.x0 + 26, BOUNDS.x1 - 26);
       p.y = clamp(p.y + my * inv * spd * dt, BOUNDS.y0 + 26, BOUNDS.y1 - 18);
       p.walk += dt * (slow < 1 ? 5.6 : 8.5);
@@ -966,21 +998,14 @@
     var phased = powers.isPhased();
     var shielded = powers.isShielded();
     /* adesso hai lo scatto e il colpo che gira: loro si fanno più svelti */
-    var furia = this.endless ? 1 + Math.min(0.5, (this.wave - 1) * 0.05) : 1.05 + 0.28 * Math.min(1, this.t / this.goal);
+    var furia = this.endless ? 1 + Math.min(0.35, (this.wave - 1) * 0.03) : 1 + 0.12 * Math.min(1, this.t / this.goal);
 
-    /* la spiaggia si riempie in fretta: molti, e di tutti i tipi.
+    /* pochi alla volta, e chi cade non torna.
        Nel tavolo della donna comanda l'ondata, non il cronometro. */
     if (this.endless) {
       this.stepWaves(dt);
     } else {
-      this.spawnT -= dt;
-      var rampa = Math.min(this.t, this.goal);
-      var cap = this.phase === "boss" ? 20 : Math.min(44, 12 + Math.floor(rampa / 1.3));
-      if (this.spawnT <= 0 && this.enemies.length < cap) {
-        this.spawn();
-        if (rampa > 5 && Math.random() < 0.5) this.spawn();
-        this.spawnT = Math.max(0.14, 0.55 - rampa * 0.007);
-      }
+      if (this.phase === "fight") this.stepBranchi(dt);
 
       /* il guardiano del tavolo arriva quando il tempo è scaduto */
       if (this.phase === "fight" && this.t >= this.goal) {
@@ -1342,9 +1367,12 @@
     var label = mm + ":" + (ss < 10 ? "0" + ss : ss);
     var slot = powers.slot(this.powerId);
     var boss = this.boss, font = "Inconsolata, Consolas, ui-monospace, monospace";
-    var cx = 800, i;
+    var cx = 800, i, W = SP.finestra || { x: 0, y: 0, w: 1600, h: 900, k: 1, alto: 0 };
 
     ctx.save();
+    ctx.save();
+    /* in cima a quello che si vede, e sul telefono più grande */
+    ctx.translate(W.x + W.w / 2, W.y + W.alto); ctx.scale(W.k, W.k); ctx.translate(-800, -20 * (W.k > 1 ? 1 : 0));
     ctx.textAlign = "center";
     ctx.shadowColor = "rgba(0,0,0,0.9)";
     ctx.shadowBlur = 8;
@@ -1397,7 +1425,8 @@
         " · UCCISI " + this.kills;
       ctx.fillStyle = this.waveGap > 0 ? "rgba(255,209,102,0.85)" : "rgba(226,236,248,0.6)";
     } else {
-      riga = "UCCISI " + this.kills + (this.bossKills ? " · GUARDIANI " + this.bossKills : "");
+      riga = this.phase === "fight" ? "NE RESTANO " + Math.max(0, this.totale - this.stesi) + " DI " + this.totale
+        : "UCCISI " + this.kills + (this.bossKills ? " · GUARDIANI " + this.bossKills : "");
       ctx.fillStyle = "rgba(226,236,248,0.55)";
     }
     ctx.fillText(riga, cx, 148);
@@ -1424,13 +1453,30 @@
       ctx.fillStyle = "rgba(3,3,8,0.6)";
       for (i = 1; i < 10; i++) ctx.fillRect(bx + bw * i / 10, by, 1.4, 8);
     } else this.bossV = null;
+    ctx.restore();
+
+    /* sul telefono non si vede tutto il cerchio: una freccia al bordo per
+       ogni creatura che sta fuori, più grande se è vicina */
+    if (W.w < 1590 && this.live()) {
+      for (i = 0; i < this.enemies.length; i++) {
+        var en = this.enemies[i], sx = en.x < W.x - 12 ? -1 : en.x > W.x + W.w + 12 ? 1 : 0;
+        if (!sx) continue;
+        var lon = sx < 0 ? W.x - en.x : en.x - W.x - W.w, r = (11 - Math.min(5, lon / 80)) * W.k * (en.boss ? 1.6 : 1), ax = sx < 0 ? W.x + 8 : W.x + W.w - 8, ay = Math.max(W.y + 260, en.y - 24);
+        ctx.fillStyle = en.boss ? "#ffb060" : "#ff6a50";
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax - sx * r * 1.5, ay - r); ctx.lineTo(ax - sx * r * 1.1, ay); ctx.lineTo(ax - sx * r * 1.5, ay + r); ctx.closePath(); ctx.fill();
+      }
+    }
 
     if (this.phase === "won" || this.phase === "lost") {
       var k = Math.max(0, Math.min(1, (2.8 - this.endT) * 1.6 - 0.2));
       var vg = ctx.createLinearGradient(0, 330, 0, 580);
       vg.addColorStop(0, "rgba(4,5,10,0)"); vg.addColorStop(0.3, "rgba(4,5,10," + (0.82 * k).toFixed(3) + ")"); vg.addColorStop(0.7, "rgba(4,5,10," + (0.82 * k).toFixed(3) + ")"); vg.addColorStop(1, "rgba(4,5,10,0)");
       ctx.fillStyle = vg;
-      ctx.fillRect(0, 330, SP.Beach.VIEW.w, 250);
+      ctx.textAlign = "center"; ctx.shadowColor = "rgba(0,0,0,0.9)"; ctx.shadowBlur = 8;
+      /* nel mezzo di quello che si vede, e mai più largo dello schermo */
+      var q = Math.min(1.25, W.w / 900) * (W.k > 1 ? 1 : 0) || 1;
+      ctx.translate(W.x + W.w / 2, W.k > 1 ? W.y + Math.min(W.h, 1000) * 0.46 : 455); ctx.scale(q, q); ctx.translate(-800, -455);
+      ctx.fillRect(-400, 330, 2400, 250);
 
       var won = this.phase === "won";
       ctx.font = "700 14px " + font;

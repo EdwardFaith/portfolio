@@ -612,6 +612,8 @@
 "executioner",
 "eye",
 "eye in the sky coretto",
+"fill=\"currentColor\"",
+"fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"",
 "fine",
 "formalina",
 "fov",

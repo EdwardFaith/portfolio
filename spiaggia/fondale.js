@@ -14,7 +14,8 @@
      ALONE     il chiarore attorno alle cose accese: un quarto di schermo.
      VETRO     l'ultima mano: alone, grana, vignetta, un filo di tubo.
 
-   Coordinate: sempre 1600×900, la telecamera scorre in orizzontale.
+   Coordinate: sempre 1600×900, la telecamera scorre in orizzontale. Sul
+   telefono se ne vede una finestra (s.fin), anche più alta del mondo.
    Senza WebGL2 SP.Fondale.ok resta falso e beach.js dipinge come prima.
    ============================================================ */
 (function (root) {
@@ -63,11 +64,11 @@ void main(){
   var SCENA = `#version 300 es
 precision highp float; in vec2 vUV; out vec4 o; ${RUMORE}
 uniform sampler2D uSab,uDec,uFig;
-uniform float uT,uMare,uCam,uFase,uCasa; uniform vec4 uUmore; uniform vec3 uTinta;
+uniform float uT,uMare,uCam,uFase,uCasa; uniform vec4 uUmore,uFin; uniform float uLunaY; uniform vec3 uTinta;
 uniform int uNL; uniform vec4 uL[${MAXL}]; uniform vec3 uLC[${MAXL}];
 const float OR=244.;
 /* uUmore: x tempo  y salto  z amore  w scudo   ·  uCasa: il tavolo della donna */
-vec2 luna(){ return vec2(1236.-uCam*.035,112.); }
+vec2 luna(){ return vec2(1236.-uCam*.035,uLunaY); }
 vec3 colLuna(){ return mix(mix(vec3(.93,.95,1.),vec3(1.,.62,.72),uUmore.z*.8),vec3(1.,.20,.12),uCasa); }
 
 vec3 disco(vec2 p, vec2 c, float R, out float m){
@@ -155,7 +156,7 @@ vec3 sabbia(vec2 p, float rv){
   vec3 cl=colLuna(); vec3 amb=vec3(.115,.14,.21)+uTinta*.075; amb=mix(amb,vec3(.17,.055,.06),uCasa*.7);
   float sp=0.; vec3 Lu=luci(w,n,.5+ba*2.,sp);
   vec3 dec=al*(amb*(.98+.55*lon)+cl*vec3(.66,.76,1.)*nl*buio*(.62+.66*lon)+Lu);
-  vec4 d=texture(uDec,vec2(w.x/2600.,(p.y-300.)/600.)); float q=0.; if(d.a>.003) dec=mix(dec,d.rgb*(amb*1.05+cl*buio*vec3(.5,.58,.76)*(.5+.5*lon)+luci(w,vec3(0.,0.,1.),0.,q)*1.25),d.a);
+  vec4 d=texture(uDec,vec2(w.x/2600.,(p.y-300.)/600.)); d.a*=step(p.y,898.); float q=0.; if(d.a>.003) dec=mix(dec,d.rgb*(amb*1.05+cl*buio*vec3(.5,.58,.76)*(.5+.5*lon)+luci(w,vec3(0.,0.,1.),0.,q)*1.25),d.a);
   /* i granelli che brillano */
   float ce=ha(floor(w*.62)); float br=step(.9965,ce)*pow(.5+.5*sin(uT*.7+ce*9000.+uCam*.05),6.); dec+=(cl*buio*.30*(.35+lon)+Lu*.55)*br*(1.-ba);
   dec+=(cl*sp*.0+Lu*0.)+Lu*sp*.16;
@@ -164,7 +165,8 @@ vec3 sabbia(vec2 p, float rv){
   return dec;
 }
 void main(){
-  vec2 p=vec2(vUV.x*1600.,(1.-vUV.y)*900.); vec3 c;
+  /* la finestra: tutto il mondo al computer, un pezzo sul telefono */
+  vec2 p=uFin.xy+vec2(vUV.x,1.-vUV.y)*uFin.zw; vec3 c;
   if(p.y<OR) c=cielo(p,true);
   else{
     float x=p.x+uCam; float rv=riva(x);
@@ -181,6 +183,7 @@ void main(){
   float neb=0.; vec3 nc=vec3(0.);
   if(p.y>OR-60.){ vec2 w=vec2(p.x+uCam,p.y); float f=fb(vec2(w.x*.0030+uT*.020,p.y*.0105-uT*.012)); neb=smoothstep(.40,.78,f)*smoothstep(OR-60.,350.,p.y)*(1.-.55*smoothstep(520.,900.,p.y)); float q=0.; nc=vec3(.095,.115,.165)*(1.-.5*uFase)+uTinta*.055+luci(w,vec3(0.,0.,1.),0.,q)*.13; nc=mix(nc,nc*vec3(1.4,.5,.5),uCasa*.6); }
   c=mix(c,nc,neb*.34);
+  c*=1.-.90*smoothstep(872.,1150.,p.y);   /* oltre il mondo la sabbia finisce nel buio */
   vec4 fg=texture(uFig,vec2(vUV.x,1.-vUV.y)); c=c*(1.-fg.a)+fg.rgb;
   c=mix(c,nc*1.15,neb*.16*smoothstep(300.,420.,p.y));
   o=vec4(c,1.);
@@ -249,7 +252,7 @@ void main(){
     for (i = 0; i < 27; i++) { orme[k++] = x + (i % 2 ? 7 : -7); orme[k++] = y + (i % 2 ? 2 : -2); orme[k++] = a; orme[k++] = 1; x -= Math.sin(a) * (13 + i * .55); y += 9 + i * .52; a += Math.sin(i * .5) * .07; }
     for (i = 0; i < 14; i++) { orme[k++] = 2096 + i * 21; orme[k++] = 640 + (i % 2 ? 7 : -4) + i * 4; orme[k++] = -1.32; orme[k++] = 1; }
     var r = tela(2600, 600); passa(P.sab, r); lega(0, T.rum, P.sab.u.uN); gl.uniform4fv(P.sab.u.uOrme, orme); gl.uniform1i(P.sab.u.uNO, k / 4); tira();
-    T.sab = r.t; gl.bindTexture(gl.TEXTURE_2D, T.sab);
+    T.sab = r.t; gl.bindTexture(gl.TEXTURE_2D, T.sab); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT);
   }
 
   /* i relitti sulla sabbia: un foglio 2600×600 disegnato da beach.js */
@@ -298,12 +301,14 @@ void main(){
     passa(P.sce, RT.a); lega(0, T.rum, u.uN); lega(1, T.sab, u.uSab); lega(2, T.dec, u.uDec); lega(3, T.fig, u.uFig);
     gl.uniform1f(u.uT, s.t % 3600); gl.uniform1f(u.uMare, s.mare % 3600); gl.uniform1f(u.uCam, s.cam); gl.uniform1f(u.uFase, s.fase || 0); gl.uniform1f(u.uCasa, s.casa || 0);
     gl.uniform4f(u.uUmore, s.umore[0], s.umore[1], s.umore[2], s.umore[3]); gl.uniform3f(u.uTinta, s.tinta[0], s.tinta[1], s.tinta[2]);
+    var W0 = s.fin || { x: 0, y: 0, w: 1600, h: 900 }; gl.uniform4f(u.uFin, W0.x, W0.y, W0.w, W0.h);
+    gl.uniform1f(u.uLunaY, W0.h > 900 ? 172 : 112);   /* in verticale sta bassa sul mare: in alto c'è il tempo */
     gl.uniform1i(u.uNL, n); gl.uniform4fv(u.uL, lp); gl.uniform3fv(u.uLC, lc); tira();
     gl.activeTexture(gl.TEXTURE0);
     passa(P.chi, RT.b); lega(0, RT.a.t, P.chi.u.uTex); gl.uniform2f(P.chi.u.uPx, 1 / W, 1 / H); tira();
     sfuma(RT.b, RT.b, RT.c, 1); passa(P.sfo, RT.d); lega(0, RT.b.t, P.sfo.u.uTex); gl.uniform2f(P.sfo.u.uPx, 1.5 / RT.b.w, 1.5 / RT.b.h); tira(); sfuma(RT.d, RT.d, RT.e, 1.3);
     u = P.vet.u; passa(P.vet, null); lega(0, RT.a.t, u.uTex); lega(1, RT.b.t, u.uAl); lega(2, RT.d.t, u.uAl2);
     gl.uniform2f(u.uRis, W, H); gl.uniform1f(u.uT, s.t % 600); gl.uniform1f(u.uGelo, s.gelo || 0); gl.uniform1f(u.uSalto, s.salto || 0); gl.uniform1f(u.uFerita, s.ferita || 0); gl.uniform1f(u.uBuio, s.buio || 0);
-    gl.uniform2f(u.uCentro, s.centro ? s.centro[0] / 1600 : .5, s.centro ? 1 - s.centro[1] / 900 : .5); tira(); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform2f(u.uCentro, s.centro ? (s.centro[0] - W0.x) / W0.w : .5, s.centro ? 1 - (s.centro[1] - W0.y) / W0.h : .5); tira(); gl.activeTexture(gl.TEXTURE0);
   };
 })(window);

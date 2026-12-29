@@ -256,6 +256,8 @@ body.vetro #crt { display: none; }
 }
 
 #toast.is-on { opacity: 1; }
+/* sul computer sta in basso, cosi' non copre la targhetta delle cose accese */
+body:not(.telefono) #toast { top: auto; bottom: 66px; }
 
 /* ── il foglio d'ingresso ──────────────────────────────────── */
 #intro {
@@ -334,33 +336,29 @@ body.vetro #crt { display: none; }
   border-color: rgba(196, 60, 40, 0.6);
 }
 
+/* ── SUL TELEFONO ───────────────────────────────────────────────
+   I comandi li fa dita.js. Qui si sgombra: niente riquadri dei poteri,
+   niente pannelli doppi, e tutto quello che è della pagina sta in una
+   riga sola in cima, lontano dai pollici: soffitta (o «alzati») a
+   sinistra; radio, Charles e menu a destra. ───────────────────── */
+.telefono #powers, .telefono #hud-where, .telefono.al-tavolo #hud, .telefono.al-tavolo #back { display: none; }
+.telefono #hud { left: 0; right: 0; top: calc(62px + env(safe-area-inset-top, 0px)); justify-content: center; }
+.telefono #hud .panel { border: 0; background: rgba(6, 7, 12, 0.5); border-radius: 14px; padding: 6px 14px; gap: 9px; }
+.telefono #hud .panel span { font-size: 11px; letter-spacing: 0.05em; color: rgba(232, 226, 214, 0.78); }
+.telefono #back { right: auto; bottom: auto; left: calc(12px + env(safe-area-inset-left, 0px)); top: calc(12px + env(safe-area-inset-top, 0px)); height: 40px; padding: 0 15px; border-radius: 20px; display: flex; align-items: center; font-size: 13px; letter-spacing: 0.04em; text-transform: none; color: rgba(232, 226, 214, 0.78); }
+.telefono #prompt { bottom: auto; top: calc(100px + env(safe-area-inset-top, 0px)); max-width: 86vw; white-space: normal; text-align: center; font-size: 13px; line-height: 1.4; letter-spacing: 0.02em; text-transform: none; border-radius: 14px; }
+.telefono #toast { top: calc(100px + env(safe-area-inset-top, 0px)); width: max-content; max-width: min(86vw, 460px); font-size: 14px; line-height: 1.45; border-radius: 14px; }
+.telefono.al-tavolo #toast { top: calc(190px + env(safe-area-inset-top, 0px)); }
+.telefono .ch-btn { right: calc(104px + env(safe-area-inset-right, 0px)) !important; top: calc(12px + env(safe-area-inset-top, 0px)) !important; bottom: auto !important; left: auto !important; width: 40px !important; height: 40px !important; font-size: 17px !important; }
+.telefono #radioHud { margin: 0 !important; transform: none !important; top: calc(12px + env(safe-area-inset-top, 0px)) !important; right: calc(56px + env(safe-area-inset-right, 0px)) !important; }
+.telefono #radioHud button { width: 40px !important; height: 40px !important; border-radius: 50% !important; }
+@media (orientation: landscape) and (max-height: 540px) {
+  .telefono #hud { top: calc(12px + env(safe-area-inset-top, 0px)); }
+  .telefono #prompt, .telefono #toast { top: calc(54px + env(safe-area-inset-top, 0px)); }
+  .telefono.al-tavolo #toast { top: calc(118px + env(safe-area-inset-top, 0px)); font-size: 13px; }
+}
+
 /* ── il suono non ha più un bottone ─────────────────────────────
    Si accende col primo gesto e resta acceso: il vento è il fondo
    della spiaggia, non un effetto da mettere e togliere. Chi vuole
    il silenzio lo spegne dal sistema. ───────────────────────────── */
-
-/* sul telefono la colonna si stringe ancora: quattro tasti devono
-   stare nella metà sinistra senza rubare la sabbia al pollice */
-@media (max-width: 640px) {
-  #powers { left: 10px; gap: 6px; }
-  .pw { width: 96px; padding: 5px 7px 6px; }
-  .pw-name { font-size: 8px; letter-spacing: 0.06em; }
-  .pw-emoji { font-size: 13px; }
-}
-
-/* di traverso lo schermo è basso: la colonna scende e si stringe di
-   un altro giro, così la prima voce non finisce sotto i pannelli in
-   alto e resta sotto il pollice sinistro. In basso a sinistra non c'è
-   altro: il ritorno sta dall'altra parte, accanto a Charles. */
-@media (max-height: 420px) {
-  #powers {
-    top: auto;
-    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-    transform: none;
-    gap: 5px;
-  }
-  .pw { width: 92px; padding: 4px 6px 5px; }
-  .pw-name { font-size: 7.5px; letter-spacing: 0.05em; }
-  .pw-emoji { font-size: 12px; }
-  .pw-bar { margin-top: 4px; }
-}

@@ -12,7 +12,7 @@
   <!-- lo schermo intero, sempre: al primo tocco o tasto (anche quello che chiude l'intro) -->
   <script src="../schermo-intero.js?v=4" data-sempre></script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
   <title>PORTA 01 // LA SPIAGGIA ONIRICA</title>
 
   <link rel="stylesheet" href="../vendor/font/font.css">
@@ -82,7 +82,7 @@
   <script src="../museo/radio.js?v=6"></script>
   <!-- il ◉ scende di 54px per non finire sopra all'HUD della spiaggia;
        qui R è libero, quindi apre la radio come nel museo -->
-  <script src="../museo/radio-schermo.js?v=3" data-tasto="r" data-angolo="tr" data-scarto="54"></script>
+  <script src="../museo/radio-schermo.js?v=3" data-tasto="r" data-angolo="tr" data-scarto="54" id="radio-spiaggia"></script>
   <!-- Charles: per ultimo, così non si mette in mezzo all'avvio.
        Con lui o con la radio aperti la spiaggia si ferma -->
   <script src="../museo/charles.js?v=25"></script>
@@ -93,55 +93,18 @@
        spada verso dove trascini, la ruota accende i poteri -->
   <script src="../intro-codice.js?v=3"></script>
   <script src="../comandi-touch.js?v=5"></script>
+  <script src="dita.js?v=1"></script>
   <script>
     (function () {
       var SP = window.SPIAGGIA || {}, M = window.MUSEO || {};
       var intro = document.getElementById("intro");
       if (intro) intro.style.display = "none";
-      var ICO = { time: "⧖", warp: "↯", love: "♥", shield: "◈" };
-      if (window.ComandiTouch && window.ComandiTouch.touch) {
-        var CT = window.ComandiTouch, sel = 0, giro = 0;
-        document.body.classList.add("telefono");
-        CT.monta({
-          arco: true,
-          attivo: function () {
-            return !(window.IntroCodice && window.IntroCodice.aperta) &&
-              !(M.SOSTA && M.SOSTA.fermo && M.SOSTA.fermo());
-          },
-          muovi: { su: "KeyW", giu: "KeyS", sinistra: "KeyA", destra: "KeyD" },
-          /* la mira: il puntatore va dove trascini, attorno al coniglio,
-             e finché tieni la spada continua a menare */
-          mira: {
-            modo: "funzione",
-            fn: function (x, y, on, m) {
-              var cv = document.getElementById("cv"), c = SP.centro ? SP.centro() : null;
-              if (!cv) return;
-              var r = cv.getBoundingClientRect();
-              if (!c) c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-              var n = Math.hypot(x, y) || 1, R = Math.min(r.width, r.height) * 0.16;
-              if (m > 0.15) {
-                try { cv.dispatchEvent(new PointerEvent("pointermove", { clientX: c.x + x / n * R, clientY: c.y + y / n * R, bubbles: true, pointerType: "mouse" })); } catch (e) { }
-              }
-              if (on && !giro) { CT.batti("Space"); giro = setInterval(function () { CT.batti("Space"); }, 300); }
-              if (!on && giro) { clearInterval(giro); giro = 0; }
-            },
-            tap: function () { CT.batti("Space"); }
-          },
-          armi: {
-            voci: function () {
-              var p = (SP.modo && SP.modo() === "arena" && SP.poteri) ? SP.poteri() : [];
-              return p.map(function (x) { return { nome: x.nome, icona: ICO[x.id] || "✦", tasto: x.tasto }; });
-            },
-            corrente: function () { return sel; },
-            scegli: function (i, v) { sel = i; CT.batti(v.tasto); },
-            gira: function () { var p = SP.poteri ? SP.poteri() : []; if (p[sel]) CT.batti(p[sel].tasto); }
-          },
-          tasti: [{ icona: "◦", nome: "siediti", tasto: "KeyE", pos: function () { return [16, 186]; },
-            etichetta: function () { return SP.modo && SP.modo() === "arena" ? "alzati" : "siediti"; } },
-            /* lo scatto: serve solo mentre si combatte */
-            { icona: "»", nome: "scatto", tasto: "ShiftLeft", classe: "grande", pos: function () { return [80, 112]; }, carica: function () { var a = SP.stato && SP.stato().arena; return a ? a.player.scCd / 0.8 : 0; }, mostra: function () { return !!SP.modo && SP.modo() === "arena"; } }]
-        });
-      }
+      /* sul telefono: i comandi di dita.js. Spenti finché è aperto l'intro o
+         la pausa (Charles, la radio, il menu) */
+      if (SP.dita && SP.dita({ attivo: function () {
+        return SP.modo() !== "intro" && !(window.IntroCodice && window.IntroCodice.aperta) &&
+          !(M.SOSTA && M.SOSTA.fermo && M.SOSTA.fermo());
+      } })) SP.rimisura();
       function parti() { if (SP.start) SP.start(); }
       if (!window.IntroCodice) { parti(); return; }
       window.IntroCodice.mostra({
@@ -163,16 +126,17 @@
           "> nota: i tavoli si aprono in fila. nessuno salta quello prima."
         ],
         tastiera: [
-          "  [W A S D] cammina     [E] siediti / alzati     [SPAZIO / CLIC] spada",
+          "  [W A S D / CLIC] cammina     [CLIC / E] usa le cose che si accendono     [SPAZIO / CLIC] spada",
           "  [MAIUSC] scatto, e non ti prendono     [1 2 3 4] poteri",
           "  [ESC] alzati dal tavolo                [R] radio"
         ],
         telefono: [
-          "  [levetta sinistra]  cammina",
-          "  [levetta destra]    trascina verso dove colpire: la spada",
-          "  [ruota ✦]           i poteri, seduti a un tavolo",
-          "  [◦ siediti]         il tasto in alto a destra",
-          "  [» scatto]          un passo lungo: finché dura non ti prendono"
+          "  [pollice sinistro]  la levetta: cammina",
+          "  [pollice destro]    la spada: tienila premuta, mira da sola",
+          "                      (o trascina, e colpisce dove dici tu)",
+          "  [» scatto]          un passo lungo: finché dura non ti prendono",
+          "  [tasti colorati]    i poteri che hai imparato",
+          "  · le cose vicine si accendono: [toccale], e funzionano"
         ]
       }, parti);
     })();
