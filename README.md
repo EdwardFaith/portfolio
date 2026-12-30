@@ -1062,8 +1062,12 @@ molari, occhi, carne incisa e un cielo che è l'interno di una bocca; in `nemici
   solo e poi la usa; un tocco sulla sabbia lo fa camminare fin lì. Tutto in `game.js`: `cosa()`, `sotto()`, `usa()`, `tocca()`.
 - **Il telefono** ha comandi suoi, `dita.js`: levetta a sinistra, spada grande a destra (tenuta premuta mira da sola, trascinata
   mira dove dici tu), scatto, i poteri in arco. Lo schermo è pieno sia in verticale sia in orizzontale (`fin` in `game.js`).
-- **Chi muore resta morto.** Ogni tavolo ha un numero chiuso di creature, a branchi (`BRANCHI` in `arena.js`: da dieci a tredici in
+- **Chi muore resta morto.** Ogni tavolo ha un numero chiuso di creature, a branchi (`BRANCHI` in `arena.js`: da dieci a quindici in
   tutto); in alto c'è scritto quante ne restano. Se le finisci prima, il tempo corre e il guardiano arriva in anticipo.
+- **La velocità** (in cima ad `arena.js`): tu cammini a 230 (`TU`), le creature vanno da 54 a 172 e ogni tavolo è più svelto di quello
+  prima (`PASSO`). Da vicino si tirano indietro, una riga rossa dice dove andranno, e **affondano** (`AFFONDI`): scansati, e mentre
+  riprendono fiato colpisci. Colpirle mentre prendono la mira le ferma. I guardiani si liberano dal tempo fermo e dall'amore dopo
+  quattro secondi. `node tools/prova-spiaggia.mjs` misura la difficoltà con un giocatore finto.
 - `node spiaggia/_arena-test.js` gioca tutta la spiaggia senza browser.
 
 ### GODKILLER, La Fornace: la luce vera

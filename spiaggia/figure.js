@@ -264,12 +264,14 @@
     dt = e._t == null ? 0 : cl(t - e._t, 0, .05); e._t = t; if (e.tt == null) e.tt = (e.seed || 0) * 9; if (!e.frozen) e.tt += dt;
     var mx = e.x - (e._x == null ? e.x : e._x), my = e.y - (e._y == null ? e.y : e._y), d = Math.sqrt(mx * mx + my * my); if (e.ph == null) e.ph = e.seed || 0; if (d < 40 && !e.frozen) e.ph += d * .125 / S; e._x = e.x; e._y = e.y;
     var dx = p.x - e.x, dy = p.y - e.y, D = Math.sqrt(dx * dx + dy * dy) || 1, f = dx >= 0 ? 1 : -1; if (e.frozen) f = e._f || f; e._f = f;
-    var vic = st.amore ? 0 : cl(1.25 - (D - 30 * S) / 105, 0, 1); e._v = mix(e._v || 0, vic, min(1, dt * 7 + .02));
+    var amo = st.amore && !e.sciolto, vic = amo ? 0 : cl(1.25 - (D - 30 * S) / 105, 0, 1); e._v = mix(e._v || 0, vic, min(1, dt * 7 + .02));
     LX = e.x < G.lunaX ? 1 : -1; K = k.boss ? .62 : .9;
-    var lampo = e.hitT > .08, L = { ink: lampo ? "#f4f0ff" : (e.enraged ? "#1c0608" : INK), lampo: lampo, occhio: st.amore ? "#ff9cc2" : e.frozen ? "#bfe6ff" : k.eye, batte: ((e.tt * .31 + e.seed) % 1) < .03 && !st.gelo ? .1 : 1, boss: !!k.boss, s: S, f: f, vic: e._v, dt: e.frozen ? 0 : dt, guarda: [dx / D, dy / D * .8], amore: st.amore, pre: e.prep > 0 };
+    var lampo = e.hitT > .08, L = { ink: lampo ? "#f4f0ff" : (e.enraged ? "#1c0608" : INK), lampo: lampo, occhio: amo ? "#ff9cc2" : e.frozen ? "#bfe6ff" : k.eye, batte: ((e.tt * .31 + e.seed) % 1) < .03 && !st.gelo ? .1 : 1, boss: !!k.boss, s: S, f: f, vic: e._v, dt: e.frozen ? 0 : dt, guarda: [dx / D, dy / D * .8], amore: amo, pre: e.prep > 0 || e.mira > 0 };
     c.save(); if (k.fam !== "occhio") ombra(c, e.x, e.y, k.w * .5 * S, k.top * 1.35 * S * a, a); else ombra(c, e.x, e.y, 17 * S, 60 * S, .62 * a);
     if (k.boss) { c.globalCompositeOperation = "lighter"; var ca = e.enraged ? "255,58,34" : "255,190,120"; c.save(); c.translate(e.x, e.y); c.scale(1, .36); alone(c, 0, 0, 120 + sin(t * 2) * 8, ca, .10 + .16 * min(1, e.roar || 0)); c.restore(); c.globalCompositeOperation = "source-over"; }
     c.translate(e.x, e.y); c.scale(S, S);
+    /* l'affondo: prima si schiaccia e si tira indietro, poi si allunga in avanti */
+    var pg = e.frozen ? 0 : e.affondo > 0 ? 1 : e.mira > 0 ? -1 : 0; e._p = mix(e._p || 0, pg, min(1, dt * (pg > 0 ? 30 : 12))); if (Math.abs(e._p) > .02) c.transform(1 - e._p * .06, 0, -cl((e.dashA == null ? dx / D : cos(e.dashA)), -1, 1) * e._p * (e._p > 0 ? .42 : .26), 1 + min(0, e._p) * .12, 0, 0);
     if (a < 1) { /* viene su dalla sabbia */
       var giu = (1 - morb(a)) * (k.top + 14); c.fillStyle = "rgba(30,26,24," + (.9 * sin(a * PI)).toFixed(3) + ")"; c.beginPath(); c.ellipse(0, 0, k.w * .62, k.w * .2, 0, 0, TAU); c.fill(); c.beginPath(); c.rect(-300, -500, 600, 502); c.clip(); c.translate(0, giu);
     }

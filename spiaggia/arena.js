@@ -7,8 +7,8 @@
    hai una spada. Non devi solo resistere: devi tagliarli.
 
    Quattro famiglie, quattro modi di muoversi:
-     ombra   ti segue, esitando
-     ragno   zigzag, velocissimo, due colpi e cade
+     ombra   ti segue, si ferma un attimo, si tira indietro e AFFONDA
+     ragno   zigzag, velocissimo, e da vicino salta; due colpi e cade
      lumaca  lenta e durissima, lascia la bava che ti rallenta
      occhio  fluttua a mezza distanza, poi piomba addosso
 
@@ -43,15 +43,15 @@
      (per la barra dei colpi e gli schizzi), hp = quanti colpi regge */
   var KINDS = {
     /* ── le ombre: le sagome di sempre ────────────────────────── */
-    tall: { fam: "ombra", w: 30, h: 66, top: 70, spd: 60, r: 16, hp: 3, dmg: 1, eye: "#dfe9ff" },
-    wide: { fam: "ombra", w: 46, h: 44, top: 54, spd: 52, r: 20, hp: 3, dmg: 1, eye: "#ffd9c0" },
-    small: { fam: "ombra", w: 20, h: 38, top: 46, spd: 92, r: 11, hp: 2, dmg: 1, eye: "#c9f2ff" },
+    tall: { fam: "ombra", w: 30, h: 66, top: 70, spd: 104, r: 16, hp: 3, dmg: 1, eye: "#dfe9ff" },
+    wide: { fam: "ombra", w: 46, h: 44, top: 54, spd: 84, r: 20, hp: 4, dmg: 1, eye: "#ffd9c0" },
+    small: { fam: "ombra", w: 20, h: 38, top: 46, spd: 138, r: 11, hp: 2, dmg: 1, eye: "#c9f2ff" },
     /* ── i ragni ─────────────────────────────────────────────── */
-    spider: { fam: "ragno", w: 34, h: 22, top: 42, spd: 128, r: 15, hp: 2, dmg: 1, eye: "#ff6a4a" },
+    spider: { fam: "ragno", w: 34, h: 22, top: 42, spd: 172, r: 15, hp: 2, dmg: 1, eye: "#ff6a4a" },
     /* ── le lumache ──────────────────────────────────────────── */
-    snail: { fam: "lumaca", w: 54, h: 32, top: 70, spd: 34, r: 22, hp: 6, dmg: 1, eye: "#b6f0a8" },
+    snail: { fam: "lumaca", w: 54, h: 32, top: 70, spd: 54, r: 22, hp: 6, dmg: 1, eye: "#b6f0a8" },
     /* ── gli occhi ───────────────────────────────────────────── */
-    eye: { fam: "occhio", w: 40, h: 40, top: 86, spd: 70, r: 19, hp: 5, dmg: 1, eye: "#ff3a2a" }
+    eye: { fam: "occhio", w: 40, h: 40, top: 86, spd: 92, r: 19, hp: 5, dmg: 1, eye: "#ff3a2a" }
   };
 
   /* ogni tavolo ha la sua mescolanza: nessun tipo manca mai del tutto,
@@ -77,26 +77,26 @@
     custode: {
       boss: true, nome: "IL CUSTODE DEL TAVOLO", sigla: "custode",
       fam: "ombra", s: 2.5, w: 30, h: 66, top: 70,
-      spd: 58, r: 36, hp: 34, dmg: 2, eye: "#ffe9c4",
+      spd: 80, r: 36, hp: 38, dmg: 2, eye: "#ffe9c4",
       skill: "blink", skillEvery: 4.8, adds: "tall", addMax: 2
     },
     tessitore: {
       boss: true, nome: "IL TESSITORE", sigla: "tessitore",
       fam: "ragno", s: 2.3, w: 34, h: 22, top: 42,
-      spd: 112, r: 32, hp: 28, dmg: 2, eye: "#ff6a4a",
+      spd: 156, r: 32, hp: 46, dmg: 2, eye: "#ff6a4a",
       skill: "spawn", skillEvery: 3.4, adds: "spider", addMax: 4
     },
     occhione: {
       boss: true, nome: "L'OCCHIO CHE NON DORME", sigla: "occhione",
       fam: "occhio", s: 2.4, w: 40, h: 40, top: 86,
-      spd: 62, r: 36, hp: 30, dmg: 2, eye: "#ff3a2a",
+      spd: 80, r: 36, hp: 40, dmg: 2, eye: "#ff3a2a",
       skill: "charge", skillEvery: 4.2, adds: "eye", addMax: 2
     },
     madre: {
       boss: true, nome: "LA MADRE DELLE LUMACHE", sigla: "madre",
       fam: "lumaca", s: 2.6, w: 54, h: 32, top: 70,
-      spd: 34, r: 44, hp: 36, dmg: 2, eye: "#b6f0a8",
-      skill: "web", skillEvery: 3.8, adds: "snail", addMax: 2
+      spd: 78, r: 44, hp: 66, dmg: 2, eye: "#b6f0a8",
+      skill: "web", skillEvery: 3.0, adds: "snail", addMax: 2
     }
   };
 
@@ -106,8 +106,28 @@
   var BOSS_CYCLE = ["custode", "tessitore", "occhione", "madre"];
 
   /* i branchi di ogni tavolo: quante creature arrivano, e in quante volte */
-  var BRANCHI = { time: [3, 3, 4], warp: [3, 4, 4], love: [3, 4, 5], shield: [4, 4, 5] };
-  var BRANCO_OGNI = 13;   /* secondi: oltre questi il branco dopo arriva comunque */
+  var BRANCHI = { time: [3, 3, 4], warp: [4, 4, 4], love: [4, 4, 5], shield: [5, 5, 5] };
+  var BRANCO_OGNI = 8;   /* secondi: oltre questi il branco dopo arriva comunque */
+
+  /* LA VELOCITÀ. Tu cammini a TU pixel al secondo; le creature vanno da un
+     quarto a tre quarti di te (spd qui sopra), quindi camminando si scappa ma
+     non basta girare in tondo: da vicino affondano. Ogni tavolo è un po' più
+     svelto di quello prima (PASSO), e verso la fine tutti accelerano (furia).
+     Per rendere il gioco più facile o più difficile si toccano questi numeri
+     e si riprova con node tools/prova-spiaggia.mjs. */
+  var TU = 230;
+  var PASSO = { time: 0.96, warp: 1.08, love: 1.15, shield: 1.30 };
+  /* l'affondo: da quanto lontano, quanto ci pensa, quanto dura, a che velocità,
+     e quanto resta senza fiato dopo (è il momento di colpire) */
+  var AFFONDI = {
+    tall: { da: 158, mira: 0.46, dura: 0.27, v: 440, fiato: 0.6 },
+    wide: { da: 140, mira: 0.56, dura: 0.32, v: 380, fiato: 0.75 },
+    small: { da: 150, mira: 0.34, dura: 0.24, v: 470, fiato: 0.5 },
+    spider: { da: 172, mira: 0.30, dura: 0.27, v: 530, fiato: 0.5 },
+    custode: { da: 220, mira: 0.62, dura: 0.32, v: 480, fiato: 1.0 },
+    tessitore: { da: 240, mira: 0.40, dura: 0.34, v: 560, fiato: 0.7 }
+  };
+  var PRESA_BOSS = 4;   /* secondi: tanto regge un guardiano al tempo fermo o all'amore, poi si libera */
 
   var INFINITE = "infinito";
 
@@ -169,7 +189,7 @@
     /* i cuori veri, quelli che curano: uno ogni tanto, e solo
        quando la vita non è piena */
     this.drops = [];
-    this.dropChance = 0.26;
+    this.dropChance = 0.18;
     this.flash = 0;
     this.shake = 0;
     this.kills = 0;
@@ -248,7 +268,7 @@
     for (i = 0; i < this.enemies.length; i++) if (!this.enemies[i].addOf && !this.enemies[i].boss) vivi++;
     this.brancoT += dt;
     if (this.branchi.length) {
-      if ((vivi <= 0 && this.brancoT > 1.2) || (vivi <= 1 && this.brancoT > 5) || this.brancoT > BRANCO_OGNI) this.branco();
+      if ((vivi <= 0 && this.brancoT > 1.2) || (vivi <= 1 && this.brancoT > 2.6) || this.brancoT > BRANCO_OGNI) this.branco();
     } else if (vivi === 0 && this.phase === "fight" && this.brancoT > 0.8) {
       /* non c'è più nessuno: il tempo corre, le candele cadono una dopo l'altra */
       this.t = Math.min(this.goal, this.t + dt * 11);
@@ -300,7 +320,7 @@
     p.catenaT = 0.62;
     p.giro = p.catena === 2;
     p.swingD = p.giro ? 0.3 : 0.2;
-    p.atkCd = p.giro ? 0.42 : (shielded ? 0.2 : 0.25);
+    p.atkCd = p.giro ? 0.48 : (shielded ? 0.24 : 0.29);
     p.swing = p.swingD;
     p.swingA = aim;
     p.verso = p.catena === 1 ? -1 : 1;
@@ -337,6 +357,8 @@
         e.bx = (e.bx || 0) + Math.cos(a) * 250 * spinta * peso;
         e.by = (e.by || 0) + Math.sin(a) * 180 * spinta * peso;
         e.hitCd = Math.max(e.hitCd, 0.4);
+        /* colpito mentre prende la mira: ci deve ripensare (i guardiani no) */
+        if (!e.k.boss && e.mira > 0) { e.mira = 0; e.affonda = 0.9; }
       }
     }
 
@@ -622,7 +644,7 @@
       this.sbuffo(e.x, e.y, 14);
       e.x = tx;
       e.y = ty;
-      e.hitCd = Math.max(e.hitCd, 0.7);   /* arriva, e un attimo ti lascia */
+      e.hitCd = Math.max(e.hitCd, 0.9);   /* arriva, e un attimo ti lascia */
       this.sbuffo(e.x, e.y, 14);
       this.rings.push({ x: e.x, y: e.y - 24, r: 24, life: 0.6, max: 0.6, col: "#ffffff" });
       sfx("power");
@@ -958,7 +980,7 @@
       if (dist(sl.x, sl.y, p.x, p.y) < sl.r + 10) { slow = 0.62; break; }
     }
 
-    var spd = 238 * slow;
+    var spd = TU * slow;
     p.moving = !!(mx || my);
     if (p.scatto > 0) {
       p.scatto -= dt;
@@ -998,7 +1020,7 @@
     var phased = powers.isPhased();
     var shielded = powers.isShielded();
     /* adesso hai lo scatto e il colpo che gira: loro si fanno più svelti */
-    var furia = this.endless ? 1 + Math.min(0.35, (this.wave - 1) * 0.03) : 1 + 0.12 * Math.min(1, this.t / this.goal);
+    var furia = this.endless ? 0.96 + Math.min(0.45, (this.wave - 1) * 0.04) : (PASSO[this.powerId] || 1) * (1 + 0.10 * Math.min(1, this.t / this.goal));
 
     /* pochi alla volta, e chi cade non torna.
        Nel tavolo della donna comanda l'ondata, non il cronometro. */
@@ -1014,19 +1036,32 @@
       }
     }
 
+    /* non si buttano tutti insieme: due alla volta, al primo tavolo uno, all'ultimo tre */
+    var inAria = 0, posti = this.powerId === "time" ? 1 : this.powerId === "shield" ? 3 : this.endless ? 2 + Math.floor(this.wave / 6) : 2;
+    for (i = 0; i < this.enemies.length; i++) if (this.enemies[i].mira > 0 || this.enemies[i].affondo > 0) inAria++;
+
     for (i = this.enemies.length - 1; i >= 0; i--) {
       e = this.enemies[i];
       var k = e.k;
       e.spawnT = Math.max(0, e.spawnT - dt);
       e.hitCd = Math.max(0, e.hitCd - dt);
       e.hitT = Math.max(0, e.hitT - dt);
-      if (k.boss) this.bossTick(e, dt);
+      /* il guardiano non resta fermo (o innamorato) dieci secondi: dopo quattro si libera */
+      if (k.boss) {
+        if (!frozen && !charmed) { e.presa = 0; e.sciolto = false; }
+        else if (!e.sciolto && (e.presa = (e.presa || 0) + dt) > PRESA_BOSS) {
+          e.sciolto = true; e.roar = 1.2; this.shake = Math.max(this.shake, 0.8);
+          this.rings.push({ x: e.x, y: e.y - 30, r: 24, life: 0.8, max: 0.8, col: "#ffffff" }); this.sbuffo(e.x, e.y, 16); sfx("power");
+        }
+        if (e.sciolto || !frozen && !charmed) this.bossTick(e, dt);
+      }
       if (e.bx || e.by) { e.x += e.bx * dt; e.y += e.by * dt; var fr = Math.pow(0.0009, dt); e.bx *= fr; e.by *= fr; if (Math.abs(e.bx) + Math.abs(e.by) < 4) e.bx = e.by = 0; }
 
-      if (frozen) {
+      if (frozen && !e.sciolto) {
         /* ferme dove sono: il tempo non passa per loro */
         e.frozen = true;
-      } else if (charmed) {
+      } else if (charmed && !e.sciolto) {
+        e.mira = e.affondo = 0;
         e.frozen = false;
         e.orbit += dt * 0.95 * e.orbitDir;
         var rad = 118 + 26 * Math.sin(this.t * 0.9 + e.seed);
@@ -1048,7 +1083,24 @@
         var es = k.spd * (e.spawnT > 0 ? 0.35 : 1) * furia;
         var fam = k.fam;
 
-        if (fam === "ragno") {
+        var AF = AFFONDI[k.sigla || e.kind], dv = AF ? dist(e.x, e.y, p.x, p.y) : 0;
+        if (AF && e.affonda == null) e.affonda = 0.5 + Math.random() * 1.1;
+
+        if (AF && e.affondo > 0) {
+          /* l'affondo: dritto sulla riga scelta. Se ti sei spostato, ti passa accanto */
+          e.affondo -= dt;
+          e.x += Math.cos(e.dashA) * AF.v * dt; e.y += Math.sin(e.dashA) * AF.v * 0.84 * dt;
+          if (e.affondo <= 0) { e.affondo = 0; e.fiato = AF.fiato; e.affonda = 1.1 + Math.random() * 1.3; }
+        } else if (AF && e.mira > 0) {
+          /* si tira indietro e ti guarda: la riga rossa dice dove andrà */
+          e.mira -= dt; if (e.mira > 0.12) e.dashA = ang;
+          e.x -= Math.cos(ang) * 26 * dt; e.y -= Math.sin(ang) * 20 * dt;
+          if (e.mira <= 0) { e.mira = 0; e.affondo = AF.dura; this.sbuffo(e.x, e.y, 5); }
+        } else if (AF && e.fiato > 0) {
+          e.fiato -= dt; e.x += Math.cos(ang) * es * 0.2 * dt; e.y += Math.sin(ang) * es * 0.16 * dt;
+        } else if (AF && (e.affonda -= dt) <= 0 && dv < AF.da && dv > k.r + 30 && e.spawnT <= 0 && inAria < posti) {
+          e.mira = AF.mira; e.dashA = ang; inAria++;
+        } else if (fam === "ragno") {
           /* zigzag: ti punta, ma corre di lato */
           var zig = Math.sin(this.t * 6.4 + e.seed) * 1.02;
           e.x += Math.cos(ang + zig) * es * dt;
@@ -1112,6 +1164,7 @@
             e.y += Math.sin(push) * 25;
           } else {
             p.hp -= k.dmg;
+            if (e.affondo > 0) { e.affondo = 0; e.fiato = AF ? AF.fiato : 0.5; e.affonda = 1.4; }   /* arrivato: si ferma, non ti passa dentro */
             p.invuln = 1.25;
             p.hurt = 0.55;
             this.flash = 1;
@@ -1262,6 +1315,17 @@
       lg.addColorStop(1, "rgba(255,52,34,0)");
       ctx.strokeStyle = lg; ctx.lineWidth = 3 + 9 * (1 - pr); ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x + cx * lu, q.y + sy * lu); ctx.stroke();
+    }
+
+    /* e quella, più corta, di chi sta per affondare */
+    for (i = 0; i < this.enemies.length; i++) {
+      var qa = this.enemies[i], ad = AFFONDI[qa.k.sigla || qa.kind];
+      if (!ad || !(qa.mira > 0) || qa.frozen) continue;
+      var pa = 1 - qa.mira / ad.mira, la = (ad.v * ad.dura + 26) * Math.min(1, pa * 3), xa = qa.x + Math.cos(qa.dashA) * la, ya = qa.y + Math.sin(qa.dashA) * la * 0.84;
+      var ga = ctx.createLinearGradient(qa.x, qa.y, xa, ya);
+      ga.addColorStop(0, "rgba(255,70,44," + (0.16 + 0.5 * pa).toFixed(3) + ")"); ga.addColorStop(1, "rgba(255,70,44,0)");
+      ctx.strokeStyle = ga; ctx.lineWidth = 2 + 7 * (1 - pa); ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(qa.x, qa.y); ctx.lineTo(xa, ya); ctx.stroke();
     }
 
     /* tutti quelli che stanno in piedi, in ordine di profondità */
