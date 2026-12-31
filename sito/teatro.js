@@ -164,7 +164,7 @@
     }
     function caricaStoria() {
         if (storiaInArrivo) return; storiaInArrivo = true;
-        var sc = document.createElement('script'); sc.src = 'liminal/storia.js?v=41';
+        var sc = document.createElement('script'); sc.src = 'liminal/storia.js?v=42';
         sc.onload = function () {
             if (!window.LiminalStoria) return;
             var sala = document.getElementById('storia-sala');

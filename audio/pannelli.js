@@ -282,7 +282,7 @@
 
   /* ===================== tutto insieme ===================== */
   // il vecchio blocco dei sottotitoli della voce lascia il posto al nuovo
-  var vecchio = $('v-sub'); if (vecchio) { var h = vecchio.closest('.pannello'); var tit = Array.prototype.filter.call(h.querySelectorAll('h4'), function (x) { return /SOTTOTITOLI/.test(x.textContent); })[0]; [tit, vecchio.closest('.riga-c'), $('v-stato')].forEach(function (x) { if (x) x.remove(); }); }
+  var vecchio = $('v-sub'); if (vecchio) { var h = vecchio.closest('.pannello'); var tit = Array.prototype.filter.call(h.querySelectorAll('h4'), function (x) { return /SOTTOTITOLI/.test(window.Profilo ? Profilo.originale(x) : x.textContent); })[0]; [tit, vecchio.closest('.riga-c'), $('v-stato')].forEach(function (x) { if (x) x.remove(); }); }
   costruisciEffetti();
   costruisciHost();
   costruisciVideo();

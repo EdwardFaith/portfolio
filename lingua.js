@@ -55,6 +55,7 @@
   function trova(s) {
     var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s), k = m[2].replace(/\s+/g, ' '), e = intera(k);
     if (e === undefined) { var u = /^([^a-zà-ù0-9]+)?([\s\S]*?)([^a-zà-ù0-9]+)?$/i.exec(k); if (u && u[2] && u[2] !== k) { e = intera(u[2]); if (e !== undefined) e = (u[1] || '') + e + (u[3] || ''); } }   // «» : … → attorno
+    if (e === undefined) { var h = /^([^a-zà-ù0-9]+)([\s\S]+)$/i.exec(k); if (h) { e = intera(h[2]); if (e !== undefined) e = h[1] + e; } }   // solo davanti: «> memoria ... ok (si)»
     if (e === undefined) { var c = / · |\n| — | \/ |\. (?=[A-ZÀ-Ù«])/, x = c.test(m[2]); if (x) { var q = m[2].split(/( · |\n| — | \/ |\. (?=[A-ZÀ-Ù«]))/), r = q.map(function (y, i) { return i % 2 ? y : t(y); }).join(''); if (r !== m[2]) return m[1] + r + m[3]; } }
     if (e === undefined) { if (PROVA && !/^[\d\s.,:%+-]*$/.test(k)) mancano.add(k); return s; }
     return m[1] + e + m[3];
@@ -81,6 +82,8 @@
     if (n.nodeType === 3) { testo(n); return; } if (n.nodeType !== 1 && n.nodeType !== 9 && n.nodeType !== 11) return; if (n.nodeType === 1) { if (fuori(n)) return; attr(n); }
     var w = document.createTreeWalker(n, 5, { acceptNode: function (x) { return x.nodeType === 1 && (/^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/.test(x.nodeName) || x.hasAttribute('data-no-lingua')) ? 2 : 1; } }), x; while ((x = w.nextNode())) x.nodeType === 3 ? testo(x) : attr(x);
   }
+  /* il testo italiano di un elemento, anche se a schermo e' gia' in inglese: per chi riconosce una scheda dal suo titolo */
+  function originale(el) { if (!el) return ''; var w = document.createTreeWalker(el, 4), s = '', x; while ((x = w.nextNode())) { var o = nodi.get(x); s += o && o.en === x.nodeValue ? o.it : x.nodeValue; } return s; }
   function titolo() { var e = document.querySelector('title'); if (e && e.firstChild) testo(e.firstChild); }
   function guarda() {
     if (!oss) oss = new MutationObserver(function (L) { for (var i = 0; i < L.length; i++) { var m = L[i]; if (m.type === 'childList') { for (var j = 0; j < m.addedNodes.length; j++) { var a = m.addedNodes[j]; if (a.isConnected && !fuori(a.nodeType === 1 ? a : a.parentNode)) ramo(a); } } else if (m.type === 'characterData') testo(m.target); else attr(m.target); } });
@@ -94,6 +97,7 @@
   function aggancia() {
     if (agganciati) return; agganciati = true;
     [window.CanvasRenderingContext2D, window.OffscreenCanvasRenderingContext2D].forEach(function (C) { if (C) ['fillText', 'strokeText', 'measureText'].forEach(function (f) { var vera = C.prototype[f]; C.prototype[f] = function (s) { if (l === 'en') arguments[0] = t(String(s)); return vera.apply(this, arguments); }; }); });
+    ['confirm', 'alert'].forEach(function (f) { var vera = window[f]; if (vera) window[f] = function (s) { return vera.call(window, l === 'en' && typeof s === 'string' ? t(s) : s); }; });
     if (window.speechSynthesis && window.SpeechSynthesis) { var parla = SpeechSynthesis.prototype.speak; SpeechSynthesis.prototype.speak = function (u) { if (l === 'en' && u) { var e = t(u.text); if (e !== u.text) { u.text = e; u.lang = 'en-GB'; u.voice = null; } } return parla.call(this, u); }; }
   }
   function accendi() { document.documentElement.lang = l; if (l === 'en') { aggancia(); guarda(); } else if (oss) oss.disconnect(); radici.forEach(ramo); titolo(); }
@@ -143,7 +147,7 @@
   window.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('[data-profilo]'); if (b && !b.closest('#mrTendina')) { e.preventDefault(); e.stopImmediatePropagation(); apri(); } }, true);
 
   window.tr = t;
-  window.Profilo = { get nome() { return nome; }, get lingua() { return l; }, set nome(v) { metti(v); }, scegli: scegli, dizionario: dizionario, t: t, riempi: riempi, apri: apri, chiudi: chiudi, osserva: osserva, mancano: mancano, get aperto() { return !!fin; } };
+  window.Profilo = { get nome() { return nome; }, get lingua() { return l; }, set nome(v) { metti(v); }, scegli: scegli, dizionario: dizionario, t: t, riempi: riempi, apri: apri, chiudi: chiudi, osserva: osserva, originale: originale, mancano: mancano, get aperto() { return !!fin; } };
 
   if (l === 'en') {
     caricati = true; aggancia();

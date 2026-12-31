@@ -28,7 +28,7 @@
   var LARGA = 350;
   /* l'ordine delle schede della MUSICA: prima la regia e le sue impostazioni (con l'orchestra: le inquadrature;
      solo visual: i disegni e i simboli), poi lo stile e le canzoni, e solo dopo gli effetti e il resto */
-  function titoloCarta(c) { var t = c.querySelector('h4, summary'); return t ? t.textContent.replace(/\s+/g, ' ').trim().toUpperCase() : ''; }
+  function titoloCarta(c) { var t = c.querySelector('h4, summary'); return t ? (window.Profilo ? Profilo.originale(t) : t.textContent).replace(/\s+/g, ' ').trim().toUpperCase() : ''; }
   function regiaOra() { var b = document.querySelector('#regia2 button.on'); return b ? b.dataset.r : 'musica'; }
   var ORDINE = {
     musica: ['LA REGIA', 'DA SCARICARE', 'LE INQUADRATURE', 'LO STILE DEL MONTAGGIO', 'LE CANZONI', 'IN CODA', 'GLI EFFETTI DAL VIVO', 'I DISEGNI', 'LE VISUAL IN SIMBOLI', 'GLI EFFETTI AUTOMATICI'],

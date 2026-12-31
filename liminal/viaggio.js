@@ -77,16 +77,19 @@
   function liscio(a, b, x) { x = lim((x - a) / (b - a)); return x * x * (3 - 2 * x); }
   function mischia(a, b, k) { return a + (b - a) * k; }
 
+  var scritto = ['', ''];
   var SEGNI = '0123456789ABCDEFGHKLMNPRSTUVXZ#%&?<>/=+*';
+  function dice(t) { return window.tr ? tr(t) : t; }   // la frase si traduce intera, prima di spezzarla in parole
+  function parole(t) { return dice(t).split(' ').map(function (w) { var c = ''; for (var i = 0; i < w.length + 1; i++) c += SEGNI[Math.random() * SEGNI.length | 0]; return '<s data-c="' + c.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '">' + w + '</s>'; }).join(' '); }
   function html(porte, testo, firma) {
-    function parole(t) { return t.split(' ').map(function (w) { var c = ''; for (var i = 0; i < w.length + 1; i++) c += SEGNI[Math.random() * SEGNI.length | 0]; return '<s data-c="' + c.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '">' + w + '</s>'; }).join(' '); }
+    scritto = [testo, firma];
     return '<section class="entra lm-viaggio">' +
       '<div class="lm-palco">' +
       '<div class="lm-prima nasce">' +
       '<div class="lm-testata"><span class="lm-nome" aria-hidden="true">liminal<i>.</i>exe</span><span class="lm-suono-posto"></span></div>' +
       '<div class="lm-cima"><div class="lm-schermo" role="button" tabindex="0" aria-label="guarda lo spot"><div class="lm-occhio-box"></div><video playsinline webkit-playsinline preload="metadata"></video></div></div>' +
       '<button type="button" class="lm-filo" aria-label="scendi: la descrizione, poi i siti"></button></div>' +
-      '<div class="lm-lettera"><div class="descr"><p>' + parole(testo) + '</p><p class="firma">' + parole(firma) + '</p></div></div>' +
+      '<div class="lm-lettera"><div class="descr" data-no-lingua><p>' + parole(testo) + '</p><p class="firma">' + parole(firma) + '</p></div></div>' +
       porte.map(function (p, i) { return '<div class="lm-staz ' + (i % 2 ? 'dx' : 'sx') + '" data-v="' + p.v + '"><button type="button" class="scelta quadro" data-v="' + p.v + '" tabindex="-1" aria-hidden="true"></button><div class="testo"><h2>' + p.n + '</h2><p>' + p.d + '</p><button type="button" class="scelta entra" data-v="' + p.v + '" aria-label="entra: ' + p.n + '">Entra</button></div></div>'; }).join('') +
       '</div>' +
       '</section>';
@@ -96,7 +99,9 @@
   function avvia(o) {
     var L = o.L, sez = o.sezione, N = o.porte.length, calmo = o.calmo;
     var palco = sez.querySelector('.lm-palco'), prima = sez.querySelector('.lm-prima'), testata = sez.querySelector('.lm-testata'), cima = sez.querySelector('.lm-cima'), filo = sez.querySelector('.lm-filo'), lettera = sez.querySelector('.lm-lettera'), descr = lettera.firstChild;
-    var staz = [].slice.call(sez.querySelectorAll('.lm-staz')), quadri = staz.map(function (s) { return s.querySelector('.quadro'); }), parole = [].slice.call(sez.querySelectorAll('.descr s'));
+    var staz = [].slice.call(sez.querySelectorAll('.lm-staz')), quadri = staz.map(function (s) { return s.querySelector('.quadro'); }), parole_ = [].slice.call(sez.querySelectorAll('.descr s'));
+    // chi cambia lingua dal menu mentre e' qui: la descrizione si riscrive
+    addEventListener('profilo', function (e) { if (!e.detail || e.detail.che !== 'lingua') return; [].forEach.call(descr.children, function (p, i) { p.innerHTML = parole(scritto[i]); }); parole_ = [].slice.call(sez.querySelectorAll('.descr s')); ultimaParola = -1; });
     var u0 = PRIMO, uF = u0 + (N - 1) * PASSO + USCITA, C = window.LiminalCorridoio ? LiminalCorridoio.monta(palco) : null, INIZIO = window.LiminalCorridoio ? LiminalCorridoio.INIZIO : -14;
     if (!C) {
       sez.classList.add('senza-gl'); quadri.forEach(function (q, i) { q.innerHTML = '<img alt="" loading="lazy" src="' + o.foto(o.porte[i].v) + '">'; });
@@ -172,7 +177,7 @@
       });
     }
     // la descrizione: le parole arrivano una dopo l'altra, in fretta quanto si scorre
-    function leggi(u) { var k = lim((u - PAROLE) / (LETTE - PAROLE)), n = Math.ceil(k * parole.length); if (n === ultimaParola) return; ultimaParola = n; parole.forEach(function (p, i) { p.classList.toggle('on', i < n); }); }
+    function leggi(u) { var k = lim((u - PAROLE) / (LETTE - PAROLE)), n = Math.ceil(k * parole_.length); if (n === ultimaParola) return; ultimaParola = n; parole_.forEach(function (p, i) { p.classList.toggle('on', i < n); }); }
     function sul(e) { var b = e.target.closest && e.target.closest('.scelta'); sopraQ = b ? staz.indexOf(b.closest('.lm-staz')) : -1; }
     ['pointerover', 'focusin'].forEach(function (n) { sez.addEventListener(n, sul); }); ['pointerleave', 'focusout'].forEach(function (n) { sez.addEventListener(n, function () { sopraQ = -1; }); });
     var api = {

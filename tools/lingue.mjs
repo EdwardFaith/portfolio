@@ -16,7 +16,8 @@ const GRUPPI = {
   '3d': /^radio-kaoss\.html$|^kaoss3d\/(?!tex|opere)/,
   siti: /^sito\.html$|^sito\/[^/]*\.js$|^desktop\/|^lucidus\/|^luce\/|^RadioKaoSs\/|^spiaggia\/(?!_)|^cosmo\/index\.html$|^privacy\.html$|^gioco\.html$|^simbolo\/|^eyes-in-the-sky\//,
   pianeta: /^pianeta\/(?!_)/,
-  godkiller: /^godkiller(?!\/tools)/
+  godkiller: /^godkiller(?!\/tools)/,
+  altre: /^audio\/(?!lib\/|visual\/|prova-)|^sandpay\/(app\.js|[^/]*\.html)$|^subconscio\/(?!testi|rabbit)/
 };
 const files = execSync('git ls-files -z --cached --others --exclude-standard', { cwd: QUI, maxBuffer: 1e8 }).toString().split('\0').filter(f => /\.(m?js|html)$/.test(f) && !/^(cestino|vendor|tools|lingue)\/|vendor\/|\.min\.js|\.bak\.|_old/.test(f));
 const leggi = g => { const p = path.join(QUI, 'lingue', `en-${g}.js`); if (!fs.existsSync(p)) return {}; const s = fs.readFileSync(p, 'utf8'); return JSON.parse(s.slice(s.indexOf('({') + 1, s.lastIndexOf('})') + 1)); };

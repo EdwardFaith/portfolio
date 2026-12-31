@@ -480,13 +480,16 @@
   /* il consenso (preferenze.js): una striscia piccola in basso, non ferma l'ingresso. Chi ha gia' scelto non la rivede */
   function consenso() { if (window.Consenso) window.Consenso.chiedi(); }
 
+  /* ore, date e numeri nella lingua scelta */
+  function LOC() { return window.Profilo && Profilo.lingua === 'en' ? 'en-GB' : 'it-IT'; }
+
   /* 2 · l'accesso: la bocca di codice (liminal/bocca.js). Basta un click, o Invio:
      la bocca sorride, spalanca le fauci, dentro si apre un occhio e nella pupilla c'e' il video */
   function accesso() {
     // (il video non si precarica piu': ora e' nel monitor della stanza, e parte se lo premi)
     var d = new Date();
-    var ora = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    var data = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+    var ora = d.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' });
+    var data = d.toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long' });
     L.innerHTML = GRANA;
     if (!window.LiminalBocca) { L.innerHTML = ''; perturbante(); return; }
     var bocca = window.LiminalBocca.monta(L, { base: BASE, ora: ora, data: data });
@@ -885,7 +888,7 @@
       }
       scritta.style.letterSpacing = (pc * 0.12).toFixed(3) + 'em';
       scritta.style.transform = 'scaleY(' + (1 + pc * 0.7).toFixed(3) + ')';
-      metri.textContent = Math.round(14 + Math.pow(pc, 2.4) * 9000).toLocaleString('it-IT');
+      metri.textContent = Math.round(14 + Math.pow(pc, 2.4) * 9000).toLocaleString(LOC());
       // il titolo della scheda
       document.title = C > 0.78 ? 'liminal.exe (Non risponde)' : C > 0.5 ? 'liminal.exe — errore' : titoloOrig;
       regolaFinestre();
@@ -987,7 +990,7 @@
 
     /* ---- la storia di codice (liminal/storia.js): le bozze 05-09 riscritte coi caratteri,
        guaste quanto il resto della pagina. Si carica dopo, a parte ---- */
-    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=41';
+    var ss = document.createElement('script'); ss.src = BASE + 'liminal/storia.js?v=42';
     ss.onload = function () {
       if (!window.LiminalStoria || !document.body.contains(L)) return;
       storia = LiminalStoria.avvia({ L: L, sezioni: L.querySelectorAll('section.st'), guasto: function () { return C; }, giri: function () { return cicli; }, calmo: calmo, uscita: viaggio.uscita });

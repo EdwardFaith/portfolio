@@ -37,7 +37,7 @@ function modoVhs(v) { return v === 'nessuno' ? false : v === false || v === 'c' 
   setInterval(function () {
     var ic = $('imp-cam'), on = !!(ic && ic.classList.contains('on')); $('fd-cam').classList.toggle('on', on);
     $('fd-cam').textContent = on ? '■ webcam' : '◉ webcam';
-    if (D && window.FacciaDiretta && !/carico|non parte/.test(st.textContent)) st.textContent = D.chi ? 'la muove la webcam' : 'accendi la webcam per muoverla';
+    if (D && window.FacciaDiretta && !/carico|non parte/.test(window.Profilo ? Profilo.originale(st) : st.textContent)) st.textContent = D.chi ? 'la muove la webcam' : 'accendi la webcam per muoverla';
   }, 500);
   var iv2 = $('imp-vhs'); if (iv2) iv2.addEventListener('change', function () { if (D) D.vhs({ '1': true, c: 'c', '0': false }[this.value]); });
   var prima = leggi().schermo; if (prima) prima = 'charles'; bottoni(); if (prima) metti(prima);   // i nomi vecchi (bimbo, gotica): ora c'e' solo Charles

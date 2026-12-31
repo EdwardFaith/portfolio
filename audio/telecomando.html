@@ -2,6 +2,7 @@
 <html lang="it">
 <head>
   <script src="../peso.js?v=1"></script>
+  <script src="../lingua.js?v=3" data-parti="altre"></script>
   <script src="../preferenze.js?v=6"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -379,7 +380,7 @@
     ['play', 'b-inizio', 'rec', 'b-off'].forEach(function (i) { var b = $(i), o = m.B[i], f = { metti: function (n) { b.disabled = !!n.no; b.classList.toggle('on', !!n.on); if (i === 'play') { scrivi(b, n.t); b.classList.toggle('su', !/play/.test(n.t)); } if (i === 'rec') scrivi(b, n.on ? '■ stop' : '● rec'); if (i === 'b-off') scrivi(b, n.on ? 'TORNA IN ONDA' : 'FUORI ONDA'); } }; voci[o.k] = f; f.metti(o); });
     allinea($('sezioni'), m.B.modi.concat([{ k: 'imp', t: 'IMPOSTA' }]), schede, function (o) {
       var b = preme(crea('button'), function () { if (o.k === 'imp') { guarda('imp'); manda({ vista: 'imp' }); return; } var era = vista; guarda('pan'); if (era === 'pan' || !b.classList.contains('on')) comanda({ tap: o.k }); });
-      return { el: b, metti: function (n) { scrivi(b, n.t.replace('VIDEO E SPOT', 'VIDEO')); if (n.k !== 'imp') b.classList.toggle('on', !!n.on); } };
+      return { el: b, metti: function (n) { scrivi(b, n.t.replace(/VIDEO E SPOT|VIDEOS AND ADS/, 'VIDEO')); if (n.k !== 'imp') b.classList.toggle('on', !!n.on); } };
     });
     for (var k in schede) if (k !== 'imp') voci[k] = schede[k];
     guarda(vista); if (cambia && vista === 'pan') $('centro').scrollTop = 0;

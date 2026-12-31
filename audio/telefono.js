@@ -163,7 +163,7 @@
       var el = $(p[0]); if (!el || via(el)) return;
       if (p[1]) b.push({ y: 'h', k: 'h:' + p[1], t: p[1] });
       if (/^(BUTTON|SELECT|INPUT)$/.test(el.tagName)) b.push(el.tagName === 'BUTTON' ? tasto(el) : campo(el, '', p[2]));
-      else raccogli(el, b, function (x) { if (x.toUpperCase() !== t) b.push({ y: 'h', k: 'h:' + t + x, t: x }); });
+      else raccogli(el, b, function (x) { if (x.toUpperCase() !== t && x.toUpperCase() !== (window.tr ? tr(t) : t).toUpperCase()) b.push({ y: 'h', k: 'h:' + t + x, t: x }); });
     });
     (extra || []).forEach(function (o) { b.push(o); });
     return b.length ? g : null;

@@ -1032,6 +1032,15 @@ filtro del nastro qui è spento: l'immagine passa dallo stesso obiettivo del mon
 - **Il cartello** «ti conviene scaricare» compare al mondo esterno e in ascensore a chi ha detto no al fattorino.
 - **Il fattorino** cammina da dove sta: non sparisce e non ricompare più.
 
+### 31 dicembre 2026: il coniglio sul telefono, l'inglese dappertutto
+
+- **La 07 in piedi** (`liminal/storia.js`): col telefono dritto il coniglio resta in mezzo e scorrendo gli corre incontro il mondo
+  (`stretto`, `via`). Prima attraversava lui il quadro e finiva contro il bordo destro. In orizzontale e sul computer è come prima.
+- **L'inglese dove mancava**: la descrizione di liminal.exe (si traduce intera e poi si spezza in parole), il montatore e il suo
+  telecomando, Sandpay, il Subconscio (non il testo del libro), le pagine legali di Lucidus. Dizionario nuovo: `lingue/en-altre.js`,
+  gruppo `altre` di `tools/lingue.mjs`. Il punto interrogativo ha già il concept in due lingue; le sue definizioni restano italiane.
+- **`Profilo.originale(el)`**: il testo italiano di un elemento già tradotto, per il codice che riconosce una scheda dal titolo.
+
 ### Punkman: un cartone anni ottanta andato a male
 
 - **Pronto prima di cominciare.** `scalda()` in `gioco3.js` compila e manda alla scheda video tutto quello che si vedrà: i sette

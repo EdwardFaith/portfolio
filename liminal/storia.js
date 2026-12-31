@@ -704,21 +704,24 @@
       },
       disegna: function (c, G, p, t) {
         var W = G.W, H = G.H, u = G.u, L1 = G.L1, cx = G.cx, k;
+        /* in piedi (telefono) il coniglio e' largo mezzo schermo: se attraversa lui il quadro finisce contro il bordo destro.
+           Resta in mezzo, e scorrendo e' il mondo che gli corre incontro (via: quanto e' passato) */
+        var stretto = W < H, via = stretto ? p : 0;
         // le ali fantasma, lontane: quelle dei conigli dei giri prima
         G.nuv.forEach(function (n, k) {   // le nuvole lontane corrono via: si vola
-          var nx = (((n.x - t * 0.05 * (k + 1)) % 1.4) + 1.4) % 1.4 * W - W * 0.2;
+          var nx = (((n.x - t * 0.05 * (k + 1) - via * (0.5 + 0.25 * k)) % 1.4) + 1.4) % 1.4 * W - W * 0.2;
           c.save(); c.translate(nx, (0.15 + n.y) * H); c.scale(1, 0.18); alone(c, 0, 0, n.w * u * 1.6, ML, 0.4); c.restore();
         });
         for (k = 0; k < 2 + Math.min(G.giri || 0, 6); k++) {   // un'ala in piu' per ogni giro del loop
-          var gx = W * (0.12 + caso(k * 5.1) * 0.8), gy2 = H * (0.12 + caso(k * 2.7) * 0.35), gs = u * (0.16 + caso(k * 9.3) * 0.12);
+          var gx = W * (stretto ? ((0.32 + caso(k * 5.1) * 0.8 - via * 0.9) % 1.4 + 1.4) % 1.4 - 0.2 : 0.12 + caso(k * 5.1) * 0.8), gy2 = H * (0.12 + caso(k * 2.7) * 0.35), gs = u * (0.16 + caso(k * 9.3) * 0.12);
           c.save(); c.translate(gx - G.mx * u * 0.02, gy2); if (k % 2) c.scale(-1, 1); ala(c, 0, 0, gs, Math.sin(t * 1.6 + k) * 0.3, 0.26, L1); c.restore();
         }
         G.nebbia.forEach(function (n) {
-          var nx = ((n.x + t * n.v * 2) % 1.3 + 1.3) % 1.3 * W - W * 0.15;
+          var nx = ((n.x + (stretto ? -t : t) * n.v * 2 - via * 1.6) % 1.3 + 1.3) % 1.3 * W - W * 0.15;
           c.save(); c.translate(nx, (n.y - 0.08) * H); c.scale(1, 0.1); alone(c, 0, 0, n.w * W, MV, 0.3); c.restore();
         });
         var e = easeIO(p), s = u * 0.3;
-        var x = lerp(cx - u * 0.38, cx + u * 0.34, e), y = H * 0.52 - Math.sin(p * Math.PI) * u * 0.14 + Math.sin(t * 2.2) * u * 0.015;
+        var x = stretto ? lerp(cx - u * 0.15, cx + u * 0.03, e) : lerp(cx - u * 0.38, cx + u * 0.34, e), y = H * (stretto ? lerp(0.58, 0.44, e) : 0.52) - Math.sin(p * Math.PI) * u * 0.14 + Math.sin(t * 2.2) * u * 0.015;
         var ali = easeIO(tratto(p, 0, 0.22)), batt = G.calmo ? -0.35 : Math.sin(t * 8) * 0.55 - 0.1;
         var f = 0.3 + tratto(p, 0, 0.3) * 0.7;
         c.lineCap = 'round';
@@ -732,13 +735,13 @@
           tinta(c, caso(k * 4.1) < 0.6 ? MB : MV, (1 - d) * 0.9); disco(c, px, py, L1 * (0.35 + caso(k * 5.3) * 0.5));
         }
         G.piume.forEach(function (q) {   // le piume che cadono
-          var py = ((q.ph + t * q.v) % 1.2 - 0.1) * H, px = q.x * W + Math.sin(t * 0.9 + q.g) * u * 0.04;
+          var py = ((q.ph + t * q.v) % 1.2 - 0.1) * H, px = (stretto ? ((q.x - via * 1.7) % 1.2 + 1.2) % 1.2 - 0.1 : q.x) * W + Math.sin(t * 0.9 + q.g) * u * 0.04;
           piuma(c, px, py, u * q.s * 1.6, Math.sin(t * 1.2 + q.g) * 0.8 + 0.4, 0.75, L1);
         });
         G.volo = { x: x, y: y, f: f };
         // lo stormo: uccelli neri che volano con lui, a onde, e lo superano
         for (k = 0; k < 9; k++) {
-          var ux = ((caso(k * 3.7) + t * (0.05 + caso(k) * 0.05) + p * 0.6) % 1.3 - 0.15) * W, uy = H * (0.18 + caso(k * 9.1) * 0.6) + Math.sin(t * 1.3 + k * 2) * u * 0.03, us = u * (0.05 + caso(k * 5.3) * 0.06);
+          var ux = (((caso(k * 3.7) + t * (0.05 + caso(k) * 0.05) + (stretto ? -0.8 : 0.6) * p) % 1.3 + 1.3) % 1.3 - 0.15) * W, uy = H * (0.18 + caso(k * 9.1) * 0.6) + Math.sin(t * 1.3 + k * 2) * u * 0.03, us = u * (0.05 + caso(k * 5.3) * 0.06);
           if (Math.abs(ux - x) < s * 0.8 && Math.abs(uy - y) < s * 0.6) continue;
           uccello(c, ux, uy, us, G.calmo ? 0.3 : Math.sin(t * (7 + caso(k) * 4) + k), L1);
         }
