@@ -89,6 +89,8 @@
     '#liminal .bocca .lm-tel{display:none!important}' +
     /* l'accesso di un computer, e per sfondo la bocca (davanti al corridoio). Ogni tanto lo schermo bugga e per un attimo la bocca e' piena */
     '#liminal .bocca:not(.mini){background:transparent}' +
+    /* all'ingresso la bocca non si vede: compare solo nei lampi (.bug) e quando si preme Accedi (.aperta) */
+    '#liminal .bocca:not(.mini):not(.bug):not(.aperta) canvas.b{visibility:hidden}' +
     '#liminal .bocca:not(.mini).bug canvas.b{transform:translateX(var(--bx,0px))}' +
     '#liminal .bocca:not(.mini).bug .acc-box{filter:drop-shadow(3px 0 0 rgba(255,40,30,.7)) drop-shadow(-3px 0 0 rgba(60,255,120,.5))}' +
         '#liminal .bocca.mini{background:transparent;cursor:pointer}' +
@@ -532,7 +534,7 @@
     }
     batti(); var tOra = setInterval(batti, 1000);
 
-    // IL BUG: ogni tanto (qualche secondo) la bocca dietro il login si vede per un lampo, a volte due
+    // IL BUG: la bocca dietro il login e' nascosta; ogni tanto si vede per un lampo, a volte due
     var tBug = 0;
     function bug() {
       if (PIC || !box.isConnected || box.classList.contains('aperta') || calmo) return;
@@ -543,11 +545,11 @@
         setTimeout(function () {
           box.classList.remove('bug');
           if (n > 1) setTimeout(function () { lampo(n - 1); }, 70 + Math.random() * 90);
-        }, 60 + Math.random() * 170);
+        }, 130 + Math.random() * 200);
       })(lampi);
-      tBug = setTimeout(bug, 1800 + Math.random() * 2800);   // un po' piu' spesso: la bocca si vede di piu'
+      tBug = setTimeout(bug, 5000 + Math.random() * 7000);   // ogni tanto, non di continuo
     }
-    if (!PIC) tBug = setTimeout(bug, 1200 + Math.random() * 1000);
+    if (!PIC) tBug = setTimeout(bug, 3500 + Math.random() * 2500);
 
     var S = { v: 1, o: 0.5, k: 1.3, g: 0, e: 0, pr: 1, ey: 0, Z: 1, zx: 0, zy: 0, sc: 1, sc0: 1, dx: 0, dy: 0, gx: 0, gy: 0 };
     var aperta = false;
@@ -706,6 +708,7 @@
         S.o += (vo - S.o) * 0.12; S.k += (vk - S.k) * 0.12;
         S.dx += ((fermo ? 0.04 * Math.sin(t * 0.4) : mira.dx) - S.dx) * 0.08; S.dy += ((fermo ? 0 : mira.dy) - S.dy) * 0.08;
       } else passo(now);
+      if (!PIC && !aperta && !box.classList.contains('bug')) return;   // nascosta: non si dipinge (e il telefono riposa)
       if (now - ultimoMini > 60 && !aperta) { ultimoMini = now; disegnaMini(t); }
 
       if (!calmo && Math.random() < (aperta ? 0.1 : 0.06)) {
@@ -877,6 +880,7 @@
         return;
       }
       o0 = S.o; k0 = S.k; dx0 = S.dx; dy0 = S.dy; v0 = 0; S.v = 0;
+      if (!PIC && !box.classList.contains('bug')) forza = 0;   // era nascosta: affiora dal buio mentre si spalanca
       aperta = true; tA = performance.now();
       clearTimeout(tBug); box.classList.remove('bug');
       box.classList.add('aperta');
